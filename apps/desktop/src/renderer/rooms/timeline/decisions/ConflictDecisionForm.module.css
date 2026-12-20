@@ -1,0 +1,32 @@
+/*
+ * “Welche Uhrzeit gilt?” in the sidebar of a contradiction (`ConflictDecisionForm.tsx`): reason,
+ * buttons, key line.
+ */
+@layer app {
+  .conflictDecisionForm {
+    display: grid;
+    margin-block-start: var(--space-3);
+  }
+
+  .forAll {
+    margin-block-start: var(--space-3);
+  }
+
+  .reasonLabel {
+    margin-block: var(--space-3) var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block: var(--space-3);
+  }
+
+  .keys {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

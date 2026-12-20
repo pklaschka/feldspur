@@ -1,0 +1,36 @@
+import type { ReactNode } from "react";
+import type { SourceView } from "../../../../shared/api.ts";
+import styles from "./DecisionPointSubject.module.css";
+
+/** Properties of `DecisionPointSubject`. */
+export interface DecisionPointSubjectProps {
+  /** The file the point is about (the first of a group). */
+  source: SourceView;
+  /** What stands in the place of the file's short label, such as “40 Videos” for a group. */
+  label?: string;
+  isOpen: boolean;
+  onOpen: () => void;
+  /** The sentence on what is open. */
+  children: ReactNode;
+}
+
+/**
+ * What a row of the list of points is about: the file's short label in the colour of its kind and a sentence, as one
+ * button that opens the point (selects the file on the axis). The open one says so to screen readers
+ * (`aria-current`).
+ */
+export function DecisionPointSubject({ source, label, isOpen, onOpen, children }: DecisionPointSubjectProps) {
+  return (
+    <button
+      type="button"
+      className={styles.decisionPointSubject}
+      aria-current={isOpen ? "true" : undefined}
+      onClick={onOpen}
+    >
+      <strong className={styles.label} data-kind={source.kind}>
+        {label ?? source.label}
+      </strong>{" "}
+      {children}
+    </button>
+  );
+}

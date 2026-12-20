@@ -26,6 +26,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `getFileCheckRunQuery()`: was an Originalen läuft (prüfen, suchen) mit Fortschritt, wie der Hauptprozess es ansagt;
   einmal gefragt, danach hält `followFileCheckRun()` es aktuell (`PlatformProvider`). `getFileCheckOutcomeQuery()`,
   `setFileCheckOutcome()`: wie der letzte Lauf eines Einsatzes ausging (die Antwort des Hauptprozesses).
+- `useOneTimeHint(kennung, anzahl)`: ein Hinweis, der nach `anzahl` Anlässen einmal erscheint und nach „Verstanden“ nie
+  wieder, gemerkt auf diesem Rechner (`stored.ts`); gezeichnet wird er mit `OneTimeHint` aus `ui`. `resetOneTimeHints()`
+  für Tests.
 - `getProjectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
   Projekts stehen (Seite „Originaldateien“).
 - `getEnvelopesQuery()`, `invalidateEnvelopes()`: die Hüllkurven der ausgewerteten Tonspuren eines Einsatzes; nach

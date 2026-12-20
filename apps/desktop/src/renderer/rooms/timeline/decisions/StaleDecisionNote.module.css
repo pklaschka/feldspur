@@ -1,0 +1,14 @@
+/*
+ * What changed since a decision (`StaleDecisionNote.tsx`), in the sidebar of a contradiction.
+ */
+@layer app {
+  .staleDecisionNote {
+    margin-block-start: var(--space-3);
+    font-size: var(--text-small);
+  }
+
+  .changes {
+    padding-inline-start: var(--space-4);
+    list-style: disc;
+  }
+}

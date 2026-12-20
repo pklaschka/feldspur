@@ -1,0 +1,343 @@
+// @vitest-environment happy-dom
+/**
+ * Room “Zeitachse”, the task “Zu entscheiden” (`apps/desktop/src/renderer/rooms/timeline/decisions`): the list of
+ * points with its filters, the sidebar of a contradiction in its states, deciding with mouse and keys, and the hint
+ * on the keys that shows once.
+ */
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { SessionView } from "../src/shared/api.ts";
+import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
+import {
+  VIEW_DECIDED,
+  VIEW_NOTHING_TO_DECIDE,
+  VIEW_STALE,
+  VIEW_TO_DECIDE,
+  VIEW_WITH_GROUP,
+} from "../src/renderer/gallery/timeline-decisions.tsx";
+import type { Platform } from "../src/renderer/platform/index.ts";
+import { resetOneTimeHints, resetRoomStores } from "../src/renderer/platform/index.ts";
+import { click, closeApps, openApp, press, settle, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
+
+const TASK = `/session/${SESSION_ID}/timeline/decisions`;
+
+const getRoom = () => document.querySelector("main")!;
+const getList = () => getRoom().querySelector('section[aria-label="Punkte zu entscheiden"]')!;
+const getRows = () => [...getList().querySelectorAll("li[data-point-id]")];
+const getRow = (pointId: string) => getList().querySelector(`li[data-point-id="${pointId}"]`)!;
+const getInspector = () => getRoom().querySelector('aside[aria-label="Geöffneter Punkt"]');
+const getButton = (within: Element, text: string) =>
+  [...within.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
+const getChips = () => [...getList().querySelectorAll('[role="radiogroup"] label, fieldset label')];
+const openTask = (search: string, sessionView: SessionView, calls: Partial<Platform> = {}) =>
+  openApp(`${TASK}${search}`, PROJECT, { getSession: async () => sessionView, ...calls });
+
+/** A mouse click as the browser reports it: `detail` counts the clicks, a key press on a button gives 0. */
+async function clickWithMouse(element: Element | null | undefined): Promise<void> {
+  await act(async () => {
+    element!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    await settle();
+    await settle();
+  });
+}
+
+describe("task “Zu entscheiden”", () => {
+  beforeEach(() => {
+    standInForPlayersAndWebAudio();
+    localStorage.clear();
+    resetOneTimeHints();
+  });
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("lists the points with their marks and counts them on the tab and the filters", async () => {
+    // When
+    await openTask("", VIEW_TO_DECIDE);
+
+    // Then
+    expect(getRows().map((row) => row.getAttribute("data-point-id"))).toEqual(["v3", "f14", "camera"]);
+    expect(getRow("v3").textContent).toContain("7:28 Min.");
+    expect(getRow("v3").textContent).toContain("V-03 Metadaten und Dateiname nennen verschiedene Uhrzeiten");
+    expect(getRow("f14").textContent).toContain("F-014 IMG_0234.jpg hat keine lesbare Uhrzeit");
+    expect(getRow("camera").textContent).toContain("8 Fotos liegen unsicher, bis die Uhr von Fotos Gehege");
+    expect(getList().textContent).toContain("Alle 2");
+    expect(getList().textContent).toContain("Widerspruch 1");
+    expect(getList().textContent).toContain("ohne Uhrzeit 1");
+    expect(getList().textContent).toContain("Entschieden 3");
+    const tab = [...getRoom().querySelectorAll('nav[aria-label="Aufgabe"] a')].find((link) =>
+      link.textContent.startsWith("Zu entscheiden"),
+    )!;
+    expect(tab.textContent).toBe("Zu entscheiden2");
+    expect(getInspector()).toBeNull();
+  });
+
+  it("shows only what a filter names and keeps the filter in the address", async () => {
+    // Given
+    const { history } = await openTask("", VIEW_TO_DECIDE);
+
+    // When
+    await click(
+      getChips()
+        .find((chip) => chip.textContent.startsWith("Entschieden"))
+        ?.querySelector("input"),
+    );
+
+    // Then
+    expect(history.location.search).toContain("filter=decided");
+    expect(getRows().map((row) => row.getAttribute("data-point-id"))).toEqual(["f3", "f2", "f1"]);
+    expect(getRow("f1").textContent).toContain("Lage von dir bestätigt");
+    expect(getRow("f1").textContent).toContain("Begründung: „Am Schatten geprüft.“");
+  });
+
+  it("says so when nothing is left to decide", async () => {
+    // When
+    await openTask("", VIEW_NOTHING_TO_DECIDE);
+
+    // Then
+    expect(getRows()).toEqual([]);
+    expect(getList().textContent).toContain("Nichts mehr zu entscheiden.");
+    expect(getButton(getRoom(), "Nächster Punkt")!.disabled).toBe(true);
+  });
+
+  it("opens a contradiction in the sidebar: both times, their distance, the probable cause and the choices", async () => {
+    // Given
+    const { history } = await openTask("", VIEW_TO_DECIDE);
+
+    // When
+    await click(getButton(getRow("v3"), "Entscheiden"));
+
+    // Then
+    expect(history.location.search).toContain("source=v3");
+    const inspector = getInspector()!;
+    expect(inspector.querySelector("h2")!.textContent).toBe("Zwei Zeitbelege nennen verschiedene Uhrzeiten.");
+    expect([...inspector.querySelectorAll("ul:first-of-type li")].map((mark) => mark.textContent)).toEqual([
+      "Dateiname 10:24:12",
+      "Metadaten 10:31:40",
+    ]);
+    expect(inspector.textContent).toContain("Abstand 7:28 Min. · das Video ist 7:28 Min. lang");
+    expect(inspector.textContent).toContain(
+      "Wahrscheinliche Ursache: Die Metadaten nennen das Ende der Aufnahme. 10:24:12 plus 7:28 Länge ergibt genau 10:31:40.",
+    );
+    expect(inspector.textContent).toContain("Gilt für 1 Video in diesem Einsatz");
+    expect([...inspector.querySelectorAll("fieldset label")].map((label) => label.textContent)).toEqual([
+      "Dateiname: Beginn 10:24:12dann bleibt V-03, wo es jetzt liegt",
+      "Metadaten: Beginn 10:31:40dann rückt V-03 um 7:28 Min. nach hinten",
+      "Keine der beidenUhrzeit von Hand eintragen oder Ansage markieren",
+    ]);
+    expect(
+      inspector.querySelector<HTMLInputElement>("fieldset input:checked")!.closest("label")!.textContent,
+    ).toContain("Dateiname");
+    expect(getRow("v3").textContent).toContain("gerade geöffnet");
+  });
+
+  it("stores the decision with its reason and moves on to the next open point", async () => {
+    // Given
+    const decidePlacement = vi.fn(async () => VIEW_DECIDED);
+    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+    const inspector = getInspector()!;
+    await click(inspector.querySelectorAll("fieldset input")[1]);
+    await type(inspector.querySelector("textarea")!, " Die Kamera stempelt am Ende. ");
+
+    // When
+    await click(getButton(inspector, "Entscheidung festhalten"));
+
+    // Then
+    expect(decidePlacement).toHaveBeenCalledWith({
+      sourceId: "v3",
+      evidenceId: "ev-v3-metadata",
+      expectedStartPlainDateTimeMs: VIEW_TO_DECIDE.sources.find((source) => source.id === "v3")!.startPlainDateTimeMs,
+      reason: "Die Kamera stempelt am Ende.",
+    });
+    expect(history.location.search).toContain("source=f14");
+    expect(getInspector()).toBeNull();
+    expect(getRows().map((row) => row.getAttribute("data-point-id"))).toEqual(["f14", "camera"]);
+    expect(document.activeElement?.closest("li")).toBe(getRow("f14"));
+  });
+
+  it("stores the decision with Mod+Enter, also from the reason field", async () => {
+    // Given
+    const decidePlacement = vi.fn(async () => VIEW_DECIDED);
+    await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+    getInspector()!.querySelector("textarea")!.focus();
+
+    // When
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+
+    // Then
+    expect(decidePlacement).toHaveBeenCalledWith(expect.objectContaining({ evidenceId: "ev-v3-filename", reason: "" }));
+  });
+
+  it("steps through the open points with N and back with Shift+N, all the way round", async () => {
+    // Given
+    const { history } = await openTask("", VIEW_TO_DECIDE);
+
+    // When
+    await press({ key: "n", code: "KeyN" });
+
+    // Then: the contradiction comes first, its sidebar takes the focus
+    expect(history.location.search).toContain("source=v3");
+    expect(document.activeElement).toBe(getInspector());
+
+    // When
+    await press({ key: "n", code: "KeyN" });
+
+    // Then: a file without a time has no sidebar of its own, the focus goes to its row
+    expect(history.location.search).toContain("source=f14");
+    expect(document.activeElement?.closest("li")).toBe(getRow("f14"));
+
+    // When: round to the first again, and back
+    await press({ key: "n", code: "KeyN" });
+    expect(history.location.search).toContain("source=v3");
+    await press({ key: "N", code: "KeyN", shiftKey: true });
+
+    // Then
+    expect(history.location.search).toContain("source=f14");
+  });
+
+  it("offers “Uhrzeit eintragen” when none of the pieces of evidence applies", async () => {
+    // Given
+    await openTask("?source=v3", VIEW_TO_DECIDE);
+    const inspector = getInspector()!;
+
+    // When
+    await click(inspector.querySelector("fieldset label:last-of-type input"));
+    await click(getButton(inspector, "Uhrzeit eintragen"));
+
+    // Then
+    expect(document.querySelector("dialog[open]")!.textContent).toContain("Uhrzeit für V-03 eintragen");
+  });
+
+  it("sets the probable cause right for the whole device", async () => {
+    // Given
+    const setDeviceStampMeaning = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
+    await openTask("?source=v3", VIEW_TO_DECIDE, { setDeviceStampMeaning });
+
+    // When
+    await click(getButton(getInspector()!, "Bei Handy Testperson A immer als Ende lesen"));
+
+    // Then
+    expect(setDeviceStampMeaning).toHaveBeenCalledWith("phone", "end");
+    expect(getInspector()).toBeNull();
+  });
+
+  it("shows a decision with its reason and takes it back", async () => {
+    // Given
+    const removeEvidence = vi.fn(async () => VIEW_TO_DECIDE);
+    await openTask("?filter=decided&source=v3", VIEW_DECIDED, { removeEvidence });
+    const inspector = getInspector()!;
+    expect(inspector.querySelector("h2")!.textContent).toBe("Dateiname gilt: Beginn 10:24:12.");
+    expect(inspector.textContent).toContain("Begründung: „Pixel schreibt das Aufnahmeende in die Metadaten.“");
+    expect(inspector.querySelector("fieldset")).toBeNull();
+
+    // When
+    await click(getButton(inspector, "Entscheidung zurücknehmen"));
+
+    // Then: the point is open again, in the same sidebar
+    expect(removeEvidence).toHaveBeenCalledWith("checked-v3");
+    expect(getInspector()!.querySelector("h2")!.textContent).toBe("Zwei Zeitbelege nennen verschiedene Uhrzeiten.");
+    expect(document.activeElement).toBe(getInspector());
+  });
+
+  it("says what changed since a decision that needs a second look, and starts from that decision", async () => {
+    // When
+    await openTask("?source=v3", VIEW_STALE);
+
+    // Then
+    const inspector = getInspector()!;
+    expect(inspector.textContent).toContain("Neu prüfen");
+    expect(inspector.textContent).toContain("hat sich etwas geändert:");
+    expect(inspector.textContent).toContain("Neu: Angesagte Uhrzeit nennt Beginn 10:25:47.");
+    expect(inspector.querySelector("textarea")!.value).toBe("Pixel schreibt das Aufnahmeende in die Metadaten.");
+    expect(
+      inspector.querySelector<HTMLInputElement>("fieldset input:checked")!.closest("label")!.textContent,
+    ).toContain("Dateiname");
+    expect(getRow("v3").textContent).toContain("Seit deiner Entscheidung hat sich ein Zeitbeleg geändert");
+  });
+
+  it("decides a group of similar contradictions for all its files at once", async () => {
+    // Given
+    const decideMany = vi.fn(async () => VIEW_TO_DECIDE);
+    await openTask("", VIEW_WITH_GROUP, { decideMany });
+    expect(getRow("g1").textContent).toContain("40 Videos von Handy Testperson A");
+
+    // When
+    await click(getButton(getRow("g1"), "Für alle 40 entscheiden"));
+    const inspector = getInspector()!;
+    expect(inspector.textContent).toContain("Dasselbe bei 39 Videos mehr von Handy Testperson A.");
+    await click(getButton(inspector, "Entscheidung festhalten"));
+
+    // Then
+    expect(decideMany).toHaveBeenCalledWith({
+      sourceIds: VIEW_WITH_GROUP.conflictGroups[0]!.sourceIds,
+      kind: "filename",
+      reason: "",
+    });
+  });
+
+  it("settles a file without a time in its row: enter a time or keep it as context", async () => {
+    // Given
+    const setContext = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
+    await openTask("", VIEW_TO_DECIDE, { setContext });
+
+    // When
+    await click(getButton(getRow("f14"), "Uhrzeit eintragen"));
+
+    // Then
+    expect(document.querySelector("dialog[open]")!.textContent).toContain("Uhrzeit für F-014 eintragen");
+
+    // When
+    await click(getButton(document.querySelector("dialog[open]")!, "Abbrechen"));
+    await click(getButton(getRow("f14"), "Als Kontext führen"));
+
+    // Then
+    expect(setContext).toHaveBeenCalledWith("source:f14", true);
+  });
+
+  it("leads from what waits for a clock to “Uhren”", async () => {
+    // Given
+    const { history } = await openTask("", VIEW_TO_DECIDE);
+
+    // When
+    await click(getButton(getRow("camera"), "Zu den Uhren"));
+
+    // Then
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/clocks`);
+  });
+
+  it("shows the hint on the keys once, after three decisions with the mouse, and never again after “Verstanden”", async () => {
+    // Given
+    const decidePlacement = vi.fn(async () => VIEW_TO_DECIDE);
+    await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+    const hint = () => getList().querySelector('[role="status"]')!;
+
+    // When: two decisions with the mouse
+    await clickWithMouse(getButton(getInspector()!, "Entscheidung festhalten"));
+    await click(getButton(getRow("v3"), "Entscheiden"));
+    await clickWithMouse(getButton(getInspector()!, "Entscheidung festhalten"));
+    await click(getButton(getRow("v3"), "Entscheiden"));
+
+    // Then
+    expect(hint().textContent).toBe("");
+
+    // When: the third
+    await clickWithMouse(getButton(getInspector()!, "Entscheidung festhalten"));
+
+    // Then
+    expect(hint().textContent).toContain("Schneller geht es mit der Tastatur");
+
+    // When
+    await click(getButton(hint(), "Verstanden"));
+
+    // Then
+    expect(hint().textContent).toBe("");
+    expect(JSON.parse(localStorage.getItem("feldspur.hint.decisions-keys")!)).toEqual({
+      occasionCount: 3,
+      isDismissed: true,
+    });
+  });
+});

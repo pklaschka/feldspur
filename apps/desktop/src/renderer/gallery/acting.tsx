@@ -71,7 +71,11 @@ export function showAfterSteps(steps: readonly Step[], render: () => ReactNode):
         }
         // React only notices a value that was set the way typing sets it, or choosing from a list.
         const isSelect = target instanceof HTMLSelectElement;
-        const fieldPrototype = isSelect ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+        const fieldPrototype = isSelect
+          ? HTMLSelectElement.prototype
+          : target instanceof HTMLTextAreaElement
+            ? HTMLTextAreaElement.prototype
+            : HTMLInputElement.prototype;
         Object.getOwnPropertyDescriptor(fieldPrototype, "value")?.set?.call(target, step.type);
         target.dispatchEvent(new Event(isSelect ? "change" : "input", { bubbles: true }));
       }, 20);

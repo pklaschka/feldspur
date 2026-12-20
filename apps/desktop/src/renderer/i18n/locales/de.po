@@ -12,6 +12,11 @@ msgstr ""
 msgid ", Uhr korrigiert"
 msgstr ", Uhr korrigiert"
 
+#. After the label “Begründung” in the sidebar of a contradiction: the field may stay empty, its text goes into the accompanying log
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "· freiwillig, steht im Begleitprotokoll"
+msgstr "· freiwillig, steht im Begleitprotokoll"
+
 #. {fileName}: the name given
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "„{fileName}“ ist ein Ordner, keine Datei."
@@ -86,6 +91,16 @@ msgstr "{appName} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du di
 msgid "{atMediaDigits} von {durationDigits}"
 msgstr "{atMediaDigits} von {durationDigits}"
 
+#. Row of a decided point, after the file's short label; {basisKindName}: kind of time evidence like “Dateiname”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "{basisKindName} gilt"
+msgstr "{basisKindName} gilt"
+
+#. Heading in the sidebar of a decided point; {basisKindName}: kind of time evidence like “Dateiname”; {startText}: like 10:24:12
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "{basisKindName} gilt: Beginn {startText}."
+msgstr "{basisKindName} gilt: Beginn {startText}."
+
 #. Change log: how many changes one step made, on the line that unfolds them
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "{changeCount, plural, one {# Änderung} other {# Änderungen}}"
@@ -115,6 +130,16 @@ msgstr "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln:
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
 msgid "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
 msgstr "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
+
+#. The last choice in the sidebar of a contradiction: none of the pieces of evidence applies
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "{choiceCount, plural, =2 {Keine der beiden} other {Keine davon}}"
+msgstr "{choiceCount, plural, =2 {Keine der beiden} other {Keine davon}}"
+
+#. Heading in the sidebar of a contradiction; the count is that of the pieces of time evidence that disagree
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "{choiceCount, plural, =2 {Zwei Zeitbelege nennen verschiedene Uhrzeiten.} other {Zeitbelege nennen verschiedene Uhrzeiten.}}"
+msgstr "{choiceCount, plural, =2 {Zwei Zeitbelege nennen verschiedene Uhrzeiten.} other {Zeitbelege nennen verschiedene Uhrzeiten.}}"
 
 #. In the bar shown while files are chosen; #: how many
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
@@ -179,12 +204,12 @@ msgid "{deviceLabel} geht richtig."
 msgstr "{deviceLabel} geht richtig."
 
 #. Entering a time by hand, below the file name; {deviceName}: name of the device
-#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+#: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
 msgid "{deviceName} · keine lesbare Uhrzeit in der Datei"
 msgstr "{deviceName} · keine lesbare Uhrzeit in der Datei"
 
 #. Entering a time by hand, below the file name; {deviceName}: name of the device, {currentTime}: time of day
-#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+#: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
 msgid "{deviceName} · liegt bisher bei {currentTime}"
 msgstr "{deviceName} · liegt bisher bei {currentTime}"
 
@@ -253,6 +278,11 @@ msgstr "{failedCount, plural, one {Eine} other {#}} von {recordingCount} Tonspur
 msgid "{farFromDateCount, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 msgstr "{farFromDateCount, plural, one {# Quelle weit vom Datum} other {# Quellen weit vom Datum}}"
 
+#. Row in the list of points to decide; {fileCountText}: a count of files like “9 Fotos”; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "{fileCount, plural, one {{fileCountText} liegt unsicher, bis die Uhr von {deviceLabel} abgeglichen ist.} other {{fileCountText} liegen unsicher, bis die Uhr von {deviceLabel} abgeglichen ist.}}"
+msgstr "{fileCount, plural, one {{fileCountText} liegt unsicher, bis die Uhr von {deviceLabel} abgeglichen ist.} other {{fileCountText} liegen unsicher, bis die Uhr von {deviceLabel} abgeglichen ist.}}"
+
 #. Second sentence of the message after a clock was synced; {fileList}: counts per kind, such as “1 Video und 5 Fotos”; {placementChangeDuration}: with its unit, like 0:12 Min. or 1:00:12 Std.; the plural follows the number of files
 #: apps/desktop/src/renderer/rooms/timeline/syncedClockMessage.ts
 msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} früher.} other {{fileList} liegen jetzt {placementChangeDuration} früher.}}"
@@ -292,6 +322,11 @@ msgstr "{fileCount, plural, one {# Datei rückt {placementChangeDuration} späte
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
 msgstr "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
+
+#. A count of files of mixed kinds in the list of points to decide in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/pointText.ts
+msgid "{fileCount, plural, one {# Datei} other {# Dateien}}"
+msgstr "{fileCount, plural, one {# Datei} other {# Dateien}}"
 
 #. Note after collecting; #: how many files; {dayText}: a calendar day other than the session's
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
@@ -333,6 +368,11 @@ msgstr "{fileCount, plural, one {# Video} other {# Videos}}"
 msgid "{fileCount, plural, one {# weitere Datei} other {# weitere Dateien}}"
 msgstr "{fileCount, plural, one {# weitere Datei} other {# weitere Dateien}}"
 
+#. Tooltip of “Uhr von … stimmt” in the list of points to decide: what follows; {fileCountText}: a count of files like “9 Fotos”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "{fileCount, plural, one {Die Uhr dieses Geräts ging richtig. {fileCountText} gilt dann als sicher.} other {Die Uhr dieses Geräts ging richtig. {fileCountText} gelten dann als sicher.}}"
+msgstr "{fileCount, plural, one {Die Uhr dieses Geräts ging richtig. {fileCountText} gilt dann als sicher.} other {Die Uhr dieses Geräts ging richtig. {fileCountText} gelten dann als sicher.}}"
+
 #. While collecting, second step: every file is read (kind, length, time of day, checksum)
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "{fileCount, plural, one {Feldspur sammelt # Datei ein.} other {Feldspur sammelt # Dateien ein.}}"
@@ -342,6 +382,11 @@ msgstr "{fileCount, plural, one {Feldspur sammelt # Datei ein.} other {Feldspur 
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "{fileCount, plural, one {Feldspur sucht Dateien: # gefunden.} other {Feldspur sucht Dateien: # gefunden.}}"
 msgstr "{fileCount, plural, one {Feldspur sucht Dateien: # gefunden.} other {Feldspur sucht Dateien: # gefunden.}}"
+
+#. Link at the end of the row of a group of similar contradictions: opens the sidebar that decides all of them alike
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "{fileCount, plural, one {Für # entscheiden} other {Für alle # entscheiden}}"
+msgstr "{fileCount, plural, one {Für # entscheiden} other {Für alle # entscheiden}}"
 
 #. Name of the box that chooses a file for a step on several; {fileLabel}: the file's short label
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
@@ -404,10 +449,25 @@ msgstr "{fileLabel}: Original wieder verknüpft."
 msgid "{fileLabel}: Ursprüngliche Datei suchen…"
 msgstr "{fileLabel}: Ursprüngliche Datei suchen…"
 
+#. Row in the list of points to decide, after the file's short label; {fileName}: the file's name
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "{fileName} hat keine lesbare Uhrzeit"
+msgstr "{fileName} hat keine lesbare Uhrzeit"
+
 #. {fileName}: name of a file that was to be moved into another session
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{fileName} liegt in dem anderen Einsatz schon."
 msgstr "{fileName} liegt in dem anderen Einsatz schon."
+
+#. Row in the list of points to decide, after the file's short label; {fileName}: the file's name
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "{fileName} liegt unsicher"
+msgstr "{fileName} liegt unsicher"
+
+#. Row in the list of points to decide, after the file's short label; {fileName}: the file's name; {uncertainty}: like ±5 Min.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "{fileName} liegt unsicher ({uncertainty})"
+msgstr "{fileName} liegt unsicher ({uncertainty})"
 
 #. {fileName}: file name of a video or recording that could not be read
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -489,6 +549,16 @@ msgstr "{groupHitCount, plural, one {# Treffer} other {# Treffer}}"
 msgid "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
 msgstr "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
 
+#. Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {kindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
+msgid "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
+msgstr "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
+
+#. A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "{kindName}: Beginn {timeText}"
+msgstr "{kindName}: Beginn {timeText}"
+
 #. Field calendar, facts of a session: how many lines its session transcript has
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
@@ -553,6 +623,11 @@ msgstr "{openCount, plural, =0 {Zuletzt: Nichts, das nur du entscheiden kannst} 
 #: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
 msgid "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
 msgstr "{otherKindCount, plural, one {# weiterer Zeitbeleg} other {# weitere Zeitbelege}}"
+
+#. Row of a contradiction in the list of points to decide, after the file's short label; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "{otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
+msgstr "{otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
 
 #. People of a dataset: button; {personLabel}: the person's name, or “Person 2” before one is typed
 #: apps/desktop/src/renderer/project/PersonRow.tsx
@@ -828,6 +903,31 @@ msgstr "<0>Kein gemeinsamer Ton mit einer anderen Aufnahme.</0> Die Aufnahmen li
 msgid "<0>Neues Gerät:</0> hier loslassen, wenn die Dateien von einem Gerät stammen, das noch nicht in der Liste steht"
 msgstr "<0>Neues Gerät:</0> hier loslassen, wenn die Dateien von einem Gerät stammen, das noch nicht in der Liste steht"
 
+#. Sidebar of a contradiction: the probable cause
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "<0>Wahrscheinliche Ursache:</0> Als Ortszeit gelesen passen die Zeitstempel dieses Geräts zusammen. Feldspur rechnet sie bisher aus UTC um."
+msgstr "<0>Wahrscheinliche Ursache:</0> Als Ortszeit gelesen passen die Zeitstempel dieses Geräts zusammen. Feldspur rechnet sie bisher aus UTC um."
+
+#. Sidebar of a contradiction: the probable cause
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "<0>Wahrscheinliche Ursache:</0> Aus UTC umgerechnet passen die Zeitstempel dieses Geräts zusammen. Feldspur liest sie bisher als Ortszeit."
+msgstr "<0>Wahrscheinliche Ursache:</0> Aus UTC umgerechnet passen die Zeitstempel dieses Geräts zusammen. Feldspur liest sie bisher als Ortszeit."
+
+#. Sidebar of a contradiction: the probable cause
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "<0>Wahrscheinliche Ursache:</0> Der Abstand ist ein glatter Betrag von Stunden oder Viertelstunden. Das spricht für Zeitzone oder Sommerzeit der Geräteuhr."
+msgstr "<0>Wahrscheinliche Ursache:</0> Der Abstand ist ein glatter Betrag von Stunden oder Viertelstunden. Das spricht für Zeitzone oder Sommerzeit der Geräteuhr."
+
+#. Sidebar of a contradiction: the probable cause; {startText}, {endText}: times like 10:24:12; {durationText}: a length like 7:28
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "<0>Wahrscheinliche Ursache:</0> Die Metadaten nennen das Ende der Aufnahme. {startText} plus {durationText} Länge ergibt genau {endText}."
+msgstr "<0>Wahrscheinliche Ursache:</0> Die Metadaten nennen das Ende der Aufnahme. {startText} plus {durationText} Länge ergibt genau {endText}."
+
+#. Sidebar of a contradiction: the probable cause
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "<0>Wahrscheinliche Ursache:</0> Eine Uhrzeit, die du kennst, steht gegen die abgeglichene Uhr des Geräts. Das spricht dafür, dass der Abgleich der Uhr nicht stimmt."
+msgstr "<0>Wahrscheinliche Ursache:</0> Eine Uhrzeit, die du kennst, steht gegen die abgeglichene Uhr des Geräts. Das spricht dafür, dass der Abgleich der Uhr nicht stimmt."
+
 #. Above the table of clocks: what the task “Uhren” is about. The first sentence is set bold.
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockTask.tsx
 msgid "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr stimmt“. Wo es Ton gibt, schlägt Feldspur den Anker vor."
@@ -881,6 +981,7 @@ msgstr "5 s"
 #. Button: stops the check of all originals; what was read so far counts
 #. Button: stops the collecting run; nothing is taken over
 #. Button: stops the running lookup on Zenodo
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 #: apps/desktop/src/renderer/project/BackupCopy.tsx
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 #: apps/desktop/src/renderer/project/Originals.tsx
@@ -892,7 +993,6 @@ msgstr "5 s"
 #: apps/desktop/src/renderer/rooms/material/DevicePerson.tsx
 #: apps/desktop/src/renderer/rooms/material/FileMove.tsx
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
@@ -908,7 +1008,7 @@ msgid "Abbrechen und schließen"
 msgstr "Abbrechen und schließen"
 
 #. Entering a time by hand: a choice under “Woher weißt du sie?”
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Abgelesen"
 msgstr "Abgelesen"
 
@@ -933,6 +1033,21 @@ msgstr "Abspielen oder anhalten"
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Abspielmarke"
 msgstr "Abspielmarke"
+
+#. Sidebar of a contradiction, below the band of times; {distanceText}: like 7:28 Min.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "Abstand {distanceText}"
+msgstr "Abstand {distanceText}"
+
+#. Sidebar of a contradiction of a video, below the band of times; {distanceText}, {lengthText}: like 7:28 Min.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "Abstand {distanceText} · das Video ist {lengthText} lang"
+msgstr "Abstand {distanceText} · das Video ist {lengthText} lang"
+
+#. Sidebar of a contradiction of a sound recording, below the band of times; {distanceText}, {lengthText}: like 7:28 Min.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "Abstand {distanceText} · die Aufnahme ist {lengthText} lang"
+msgstr "Abstand {distanceText} · die Aufnahme ist {lengthText} lang"
 
 #. Column heading in the table of clocks in the room “Zeitachse”
 #. Label in the result of fine alignment: how far the device's clock is off
@@ -976,6 +1091,11 @@ msgstr "Aktionen"
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Alle"
 msgstr "Alle"
+
+#. Filter mark above the list of points to decide: every open point; {openCount}: how many
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointFilters.tsx
+msgid "Alle {openCount}"
+msgstr "Alle {openCount}"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
@@ -1099,9 +1219,11 @@ msgid "Als Grafik speichern…"
 msgstr "Als Grafik speichern…"
 
 #. Entry in a file's menu in the room “Material”
+#. Link at the end of the row of a file without a time: keeps it as context, out of the chronology
 #. Link in the row of a file without a time of day: keeps it beside the chronology
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 #: apps/desktop/src/renderer/rooms/material/UntimedLinks.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
 msgid "Als Kontext führen"
 msgstr "Als Kontext führen"
 
@@ -1167,7 +1289,7 @@ msgid "älter als das Änderungsprotokoll"
 msgstr "älter als das Änderungsprotokoll"
 
 #. Entering a time by hand, beside the time field: the day of the session; {sessionDateText}: a date
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "am {sessionDateText}"
 msgstr "am {sessionDateText}"
 
@@ -1268,9 +1390,9 @@ msgid "angesagt"
 msgstr "angesagt"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#. Sidebar of a file on the time axis, list “Zeitbelege”: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
-#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+#: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Angesagte Uhrzeit"
 msgstr "Angesagte Uhrzeit"
 
@@ -1285,9 +1407,11 @@ msgstr "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgid "Anhalten"
 msgstr "Anhalten"
 
+#. Button in the sidebar of a contradiction: plays the time axis from where the file lies
 #. Button in the table of clocks: lets the suggestion's two recordings sound together, to check it by ear
 #. Button on the card of an anchor between two recordings: lets the two sound together in the task panel, as the anchor lays them
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
 msgid "Anhören"
 msgstr "Anhören"
@@ -1301,10 +1425,10 @@ msgstr "Anhören: {leftLabel} linkes Ohr, {rightLabel} rechtes"
 #. Change log: name of the area of the project a change was made in
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Legend of the time axis: name of a shape, or the sentence that explains it
-#. Sidebar of a file on the time axis, list “Zeitbelege”: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
-#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+#: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Anker"
 msgstr "Anker"
@@ -1514,7 +1638,7 @@ msgid "Aus dem Einsatz nehmen"
 msgstr "Aus dem Einsatz nehmen"
 
 #. Entering a time by hand: a choice under “Woher weißt du sie?”
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Aus dem Tagebuch"
 msgstr "Aus dem Tagebuch"
 
@@ -1613,6 +1737,33 @@ msgstr "Bearbeiten"
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Bearbeiten…"
 msgstr "Bearbeiten…"
+
+#. Label of the field for the reason of a decision in the sidebar of a contradiction
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "Begründung"
+msgstr "Begründung"
+
+#. In the row of a decided point: the reason the researcher wrote down; {reason}: their words
+#. Sidebar of a decided point: the reason the researcher wrote down; {reason}: their words
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "Begründung: „{reason}“"
+msgstr "Begründung: „{reason}“"
+
+#. Button in the sidebar of a contradiction: read this device's timestamps as local time; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "Bei {deviceLabel} als Ortszeit lesen"
+msgstr "Bei {deviceLabel} als Ortszeit lesen"
+
+#. Button in the sidebar of a contradiction: convert this device's timestamps from UTC; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "Bei {deviceLabel} aus UTC umrechnen"
+msgstr "Bei {deviceLabel} aus UTC umrechnen"
+
+#. Button in the sidebar of a contradiction: from now on the metadata of this device's recordings count as their end; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "Bei {deviceLabel} immer als Ende lesen"
+msgstr "Bei {deviceLabel} immer als Ende lesen"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
@@ -1772,9 +1923,24 @@ msgid "Danach führen fünf Räume durch den Einsatz"
 msgstr "Danach führen fünf Räume durch den Einsatz"
 
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
-#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+#: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
 msgid "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
 msgstr "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
+
+#. Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "dann bleibt {fileLabel}, wo es jetzt liegt"
+msgstr "dann bleibt {fileLabel}, wo es jetzt liegt"
+
+#. Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03; {distanceText}: like 7:28 Min.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "dann rückt {fileLabel} um {distanceText} nach hinten"
+msgstr "dann rückt {fileLabel} um {distanceText} nach hinten"
+
+#. Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03; {distanceText}: like 7:28 Min.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "dann rückt {fileLabel} um {distanceText} nach vorn"
+msgstr "dann rückt {fileLabel} um {distanceText} nach vorn"
 
 #. On the card of an anchor: what follows for the device's clock; {deviceLabel}: name of the device; {clockOffsetDigits}: how far its clock is off, m:ss, with whole days in front
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
@@ -1814,7 +1980,7 @@ msgid "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 msgstr "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 
 #. Entering a time by hand: what follows for a photo; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
 msgstr "Das Foto liegt dann bei <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
 
@@ -1888,6 +2054,11 @@ msgstr "Das Stück ist gerade kein Kontext."
 msgid "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
 msgstr "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
 
+#. Sidebar of a group of similar contradictions, below the heading; {otherCountText}: a count like “39 Videos”; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "Dasselbe bei {otherCountText} mehr von {deviceLabel}."
+msgstr "Dasselbe bei {otherCountText} mehr von {deviceLabel}."
+
 #. Column heading in the table of a device's files
 #. Title of a menu in the application menu (menu bar)
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
@@ -1953,10 +2124,10 @@ msgstr "Dateien von {deviceLabel}"
 
 #. Change log: kind of a time evidence that was weighed when a conflict was decided
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#. Sidebar of a file on the time axis, list “Zeitbelege”: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
-#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+#: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Dateiname"
 msgstr "Dateiname"
 
@@ -2002,12 +2173,12 @@ msgid "Datumsfelder schreiben das Datum erst nach einem Neustart von Feldspur in
 msgstr "Datumsfelder schreiben das Datum erst nach einem Neustart von Feldspur in der gewählten Sprache."
 
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
-#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+#: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
 msgid "Davor liegt {beforeLabel} um {beforeTime}, danach {afterLabel} um {afterTime}."
 msgstr "Davor liegt {beforeLabel} um {beforeTime}, danach {afterLabel} um {afterTime}."
 
 #. Entering a time by hand: files of the same device around this one; {beforeLabel}, {afterLabel}: short labels, {beforeTime}, {afterTime}: times of day
-#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+#: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
 msgid "Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem Gerät."
 msgstr "Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem Gerät."
 
@@ -2164,7 +2335,7 @@ msgid "Die Bilder gehören zu verschiedenen Einsätzen."
 msgstr "Die Bilder gehören zu verschiedenen Einsätzen."
 
 #. Entering a time by hand: what follows for a recording or other file; {plainTimeString}: time of day, {uncertainty}: e.g. “5 Min.”
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
 msgstr "Die Datei beginnt dann um <0>{plainTimeString}</0> auf der Zeitachse, als „von Hand, ± {uncertainty}“. So steht es auch im Begleitprotokoll."
 
@@ -2510,6 +2681,11 @@ msgstr "Dort läuft keine Aufnahme."
 msgid "Dort liegt schon ein Feldspur-Projekt."
 msgstr "Dort liegt schon ein Feldspur-Projekt."
 
+#. Heading in the sidebar of a decided point: the researcher confirmed where the file lies; {startText}: like 10:24:12
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "Du hast die Lage bestätigt: Beginn {startText}."
+msgstr "Du hast die Lage bestätigt: Beginn {startText}."
+
 #. Sidebar of a file on the time axis, below its time: why the file lies there
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
 msgid "Du hast die Lage geprüft."
@@ -2825,7 +3001,7 @@ msgstr "Eintrag und Rahmen löschen"
 
 #. Button that adds the typed time of day as evidence for the file
 #. Button that saves the time of day entered by hand
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 msgid "Eintragen"
 msgstr "Eintragen"
@@ -2873,15 +3049,54 @@ msgstr "Entf"
 msgid "Entfernen"
 msgstr "Entfernen"
 
+#. Link at the end of the row of a contradiction: opens the sidebar that decides it
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "Entscheiden"
+msgstr "Entscheiden"
+
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Entscheidung"
 msgstr "Entscheidung"
 
+#. Read out after a decision on a contradiction was stored
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "Entscheidung festgehalten."
+msgstr "Entscheidung festgehalten."
+
+#. Main button in the sidebar of a contradiction: stores the decision
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "Entscheidung festhalten"
+msgstr "Entscheidung festhalten"
+
+#. Read out after a decision on a file's place was taken back
+#. Read out after a decision on a file's place was taken back
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
+msgid "Entscheidung zurückgenommen."
+msgstr "Entscheidung zurückgenommen."
+
+#. Button in the sidebar of a decided point: takes the decision back, the point is open again
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "Entscheidung zurücknehmen"
+msgstr "Entscheidung zurücknehmen"
+
+#. Mark of a row in the list of points to decide: the researcher has decided this one
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "entschieden"
+msgstr "entschieden"
+
 #. Filter mark above the list of points to decide in the room “Zeitachse”, followed by a count
+#. Mark at the head of the sidebar of a point that is decided
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
 #: apps/desktop/src/renderer/rooms/timeline/decisions/decisionsTaskSearch.ts
 msgid "Entschieden"
 msgstr "Entschieden"
+
+#. Sidebar of a decided point; {decidedAtText}: day and time of the decision
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "Entschieden am {decidedAtText}"
+msgstr "Entschieden am {decidedAtText}"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -3203,6 +3418,11 @@ msgstr "Fertig"
 msgid "Festhalten"
 msgstr "Festhalten"
 
+#. Command in the task “Zu entscheiden” of the room “Zeitachse”: stores the decision on the open point (or confirms its uncertain place) and goes on to the next point
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Festhalten und weiter"
+msgstr "Festhalten und weiter"
+
 #. Name of the choice between citation formats
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Format des Zitats"
@@ -3275,6 +3495,11 @@ msgstr "Freiwillig. Steht im Kopf des Einsatztranskripts."
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Frühere Einträge zeigen"
 msgstr "Frühere Einträge zeigen"
+
+#. Box in the sidebar of a group of similar contradictions; {fileCountText}: a count like “40 Videos”; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "Für alle {fileCountText} von {deviceLabel} gleich entscheiden"
+msgstr "Für alle {fileCountText} von {deviceLabel} gleich entscheiden"
 
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer."
@@ -3407,6 +3632,11 @@ msgstr "Genauer ist die DOI von Version {versionNumber}. Feldspur ruft dafür di
 msgid "Genauigkeit"
 msgstr "Genauigkeit"
 
+#. Name of the sidebar that shows the open point of the task “Zu entscheiden”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "Geöffneter Punkt"
+msgstr "Geöffneter Punkt"
+
 #. Change log: kind of a time evidence that was weighed when a conflict was decided
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "geprüft"
@@ -3416,6 +3646,11 @@ msgstr "geprüft"
 #: apps/desktop/src/renderer/rooms/material/Collecting.tsx
 msgid "gerade {fileName}"
 msgstr "gerade {fileName}"
+
+#. At the end of a row in the list of points to decide: this point is shown in the sidebar right now
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "gerade geöffnet"
+msgstr "gerade geöffnet"
 
 #. Change log: name of the area of the project a change was made in
 #. Column heading in the table of clocks in the room “Zeitachse”
@@ -3455,7 +3690,7 @@ msgid "Geräte in diesem Projekt"
 msgstr "Geräte in diesem Projekt"
 
 #. Entering a time by hand: a choice under “Woher weißt du sie?”
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Geschätzt"
 msgstr "Geschätzt"
 
@@ -3529,6 +3764,16 @@ msgstr "gilt ± {uncertainty}"
 msgid "Gilt beim Anhören und im Montagevideo."
 msgstr "Gilt beim Anhören und im Montagevideo."
 
+#. Below the button that fixes the probable cause of a contradiction: what it covers; {recordingCountText}: a count like “1 Video”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "Gilt für {recordingCountText} in diesem Einsatz und für alle, die du später von diesem Gerät einsammelst."
+msgstr "Gilt für {recordingCountText} in diesem Einsatz und für alle, die du später von diesem Gerät einsammelst."
+
+#. Below the button that fixes the probable cause of a contradiction: what it covers
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "Gilt für alle Dateien dieses Geräts mit einem solchen Zeitstempel."
+msgstr "Gilt für alle Dateien dieses Geräts mit einem solchen Zeitstempel."
+
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 msgstr "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
@@ -3549,6 +3794,11 @@ msgstr "Größe stimmt"
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "Größe weicht ab."
 msgstr "Größe weicht ab."
+
+#. At the right end above the list of points to decide: how the list is sorted
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointFilters.tsx
+msgid "Größter Abstand zuerst"
+msgstr "Größter Abstand zuerst"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -3635,6 +3885,11 @@ msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
 msgid "Hier lassen"
 msgstr "Hier lassen"
+
+#. Short explanation of the task “Zu entscheiden”, first paragraph
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsHelp.tsx
+msgid "Hier steht, was Feldspur nicht allein klären kann: Zeitbelege einer Datei, die verschiedene Uhrzeiten nennen, und Dateien ohne Uhrzeit. Öffne einen Punkt, sieh dir an, was jede Wahl für die Lage der Datei bedeutet, und halte fest, was gilt."
+msgstr "Hier steht, was Feldspur nicht allein klären kann: Zeitbelege einer Datei, die verschiedene Uhrzeiten nennen, und Dateien ohne Uhrzeit. Öffne einen Punkt, sieh dir an, was jede Wahl für die Lage der Datei bedeutet, und halte fest, was gilt."
 
 #. Button of the system's folder dialog: search this folder
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
@@ -3836,6 +4091,11 @@ msgstr "Ja, Rahmen dort fortsetzen"
 msgid "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe mit."
 msgstr "Jede Änderung am Projekt, die neueste oben, mit den Werten vorher und nachher. Es geht mit jeder Ausgabe mit."
 
+#. Short explanation of the task “Zu entscheiden”, second paragraph
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsHelp.tsx
+msgid "Jede Entscheidung steht mit deiner Begründung im Begleitprotokoll und lässt sich unter „Entschieden“ zurücknehmen. Was auf eine Uhr wartet, klärst du bei den Uhren."
+msgstr "Jede Entscheidung steht mit deiner Begründung im Begleitprotokoll und lässt sich unter „Entschieden“ zurücknehmen. Was auf eine Uhr wartet, klärst du bei den Uhren."
+
 #. Explanation of syncing clocks, first paragraph. “Referenzuhr” and “Anker” are set bold.
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockHelp.tsx
 msgid "Jedes Gerät hat seine eigene Uhr, und keine geht genau. Eine gilt als <0>Referenzuhr</0>, meist der Audiorekorder. Jedes andere Gerät braucht einen <1>Anker</1>: einen Moment, der in zwei Quellen vorkommt, etwa ein Klatschen oder ein Satz."
@@ -3878,6 +4138,11 @@ msgstr "Kein passender Ausschlag in der Nähe."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Kein Projekt geöffnet."
 msgstr "Kein Projekt geöffnet."
+
+#. In the list of points to decide while a filter is chosen that shows no point
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
+msgid "Kein Punkt dieser Art."
+msgstr "Kein Punkt dieser Art."
 
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Kein Schritt passt dazu."
@@ -4026,6 +4291,11 @@ msgstr "Lage"
 msgid "Lage ist zu prüfen"
 msgstr "Lage ist zu prüfen"
 
+#. Link at the end of the row of a file with an uncertain place: the researcher has looked, the place is right
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "Lage passt"
+msgstr "Lage passt"
+
 #. Badge in the sidebar of a file on the time axis: Feldspur only assumes its place
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
 msgid "Lage unsicher"
@@ -4035,6 +4305,11 @@ msgstr "Lage unsicher"
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
 msgid "Lage unsicher · ± {uncertainty}"
 msgstr "Lage unsicher · ± {uncertainty}"
+
+#. Row of a decided point, after the file's short label: the researcher confirmed the file's place
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "Lage von dir bestätigt"
+msgstr "Lage von dir bestätigt"
 
 #. Tooltip and name of the small mark on the lower waveform of fine alignment that shows where the waveform lay before
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
@@ -4050,6 +4325,11 @@ msgstr "Länge"
 #: apps/desktop/src/renderer/project/Start.tsx
 msgid "Lässt sich ein Projekt nicht öffnen?"
 msgstr "Lässt sich ein Projekt nicht öffnen?"
+
+#. Foot of the sidebar of a contradiction; <0/>, <1/>, <2/>: keys
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "Lässt sich jederzeit zurücknehmen. Festhalten mit <0/>, nächster Punkt mit <1/>, zurück mit <2/>"
+msgstr "Lässt sich jederzeit zurücknehmen. Festhalten mit <0/>, nächster Punkt mit <1/>, zurück mit <2/>"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -4101,7 +4381,7 @@ msgid "Letzte Änderungen in diesem Stand"
 msgstr "Letzte Änderungen in diesem Stand"
 
 #. Entering a time by hand: keeps the file without a time of day beside the chronology
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Lieber als Kontext führen"
 msgstr "Lieber als Kontext führen"
 
@@ -4228,9 +4508,9 @@ msgid "Meldungen"
 msgstr "Meldungen"
 
 #. Change log: kind of a time evidence that was weighed when a conflict was decided
-#. Sidebar of a file on the time axis, list “Zeitbelege”: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
-#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+#: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Metadaten"
 msgstr "Metadaten"
 
@@ -4357,6 +4637,13 @@ msgstr "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Ze
 msgid "Nächste Scanseite"
 msgstr "Nächste Scanseite"
 
+#. Button in the head of the task “Zu entscheiden”: selects the next point that waits for a decision; its key stands beside it
+#. Command and button in the task “Zu entscheiden” of the room “Zeitachse”: selects the next point that waits for a decision
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
+msgid "Nächster Punkt"
+msgstr "Nächster Punkt"
+
 #. New session: label of the field for its name
 #. Preview: stands where the session's name will be
 #. Researcher: label of the field for the full name
@@ -4404,6 +4691,16 @@ msgstr "Nein, der Eintrag endet hier"
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
 msgid "nennt {observedPlainTimeString}"
 msgstr "nennt {observedPlainTimeString}"
+
+#. Mark at the head of the sidebar of a contradiction whose decision needs a second look
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
+msgid "Neu prüfen"
+msgstr "Neu prüfen"
+
+#. Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {kindName}: like “Metadaten”; {timeText}: like 10:31:40
+#: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
+msgid "Neu: {kindName} nennt Beginn {timeText}."
+msgstr "Neu: {kindName} nennt Beginn {timeText}."
 
 #. Button: takes the changed file as it is now as the original; can be undone
 #. Entry in a file's menu in the room “Material”
@@ -4486,6 +4783,11 @@ msgstr "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Nichts gefunden für „{shownQuery}“."
 msgstr "Nichts gefunden für „{shownQuery}“."
+
+#. In the list of points to decide when nothing is left: no contradiction, no file without a time
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
+msgid "Nichts mehr zu entscheiden. Kein Widerspruch zwischen Zeitbelegen, keine Datei ohne Uhrzeit."
+msgstr "Nichts mehr zu entscheiden. Kein Widerspruch zwischen Zeitbelegen, keine Datei ohne Uhrzeit."
 
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
 msgid "Nichts Neues eingesammelt."
@@ -4730,8 +5032,10 @@ msgstr "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 #. Badge on a file for which no time of day is known
 #. Filter above the list of a session's files; a count follows the word
 #. Filter mark above the list of points to decide in the room “Zeitachse”, followed by a count
+#. Mark of a row in the list of points to decide: the file has no time of day
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/decisions/decisionsTaskSearch.ts
 msgid "ohne Uhrzeit"
 msgstr "ohne Uhrzeit"
@@ -5031,6 +5335,16 @@ msgstr "Prüfsumme weicht ab."
 msgid "Prüfsummenliste"
 msgstr "Prüfsummenliste"
 
+#. Name of the group of filter marks above the list of points to decide
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointFilters.tsx
+msgid "Punkte zeigen"
+msgstr "Punkte zeigen"
+
+#. Name of the list of points in the task “Zu entscheiden” of the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
+msgid "Punkte zu entscheiden"
+msgstr "Punkte zu entscheiden"
+
 #. Change log: name of a changed field, in front of its value before and after
 #. Change log: name of the area of the project a change was made in
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
@@ -5208,10 +5522,30 @@ msgstr "Schlagworte"
 msgid "Schließen"
 msgstr "Schließen"
 
+#. Hint shown once in the task “Zu entscheiden” after three confirmations with the mouse; the two <0/>, <1/> are keys
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionKeyHint.tsx
+msgid "Schneller geht es mit der Tastatur: <0/> hält fest und geht zum nächsten Punkt. <1/> springt weiter, ohne festzuhalten."
+msgstr "Schneller geht es mit der Tastatur: <0/> hält fest und geht zum nächsten Punkt. <1/> springt weiter, ohne festzuhalten."
+
 #. Screen reader: the tag just typed is already in the list
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "Schon eingetragen"
 msgstr "Schon eingetragen"
+
+#. Row in the list of points to decide, after the file's short label: a decision needs a second look
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "Seit deiner Entscheidung hat sich ein Zeitbeleg geändert"
+msgstr "Seit deiner Entscheidung hat sich ein Zeitbeleg geändert"
+
+#. Sidebar of a contradiction whose decision needs a second look
+#: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
+msgid "Seit deiner Entscheidung hat sich etwas geändert:"
+msgstr "Seit deiner Entscheidung hat sich etwas geändert:"
+
+#. Sidebar of a contradiction whose decision needs a second look; {decidedAtText}: day and time of the decision
+#: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
+msgid "Seit deiner Entscheidung vom {decidedAtText} hat sich etwas geändert:"
+msgstr "Seit deiner Entscheidung vom {decidedAtText} hat sich etwas geändert:"
 
 #. Below the folders of originals, before the first full check since Feldspur started
 #: apps/desktop/src/renderer/project/Originals.tsx
@@ -5356,6 +5690,11 @@ msgstr "Sind UTC, in Ortszeit umrechnen"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Skala"
 msgstr "Skala"
+
+#. Heading of the short explanation of the task “Zu entscheiden”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsHelp.tsx
+msgid "So entscheidest du"
+msgstr "So entscheidest du"
 
 #. Heading of the short explanation of how clocks are synced
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockHelp.tsx
@@ -5629,7 +5968,7 @@ msgstr "Tonspuren werden verglichen."
 msgid "Trag den Tag ein, an dem du im Feld warst."
 msgstr "Trag den Tag ein, an dem du im Feld warst."
 
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Trag die Uhrzeit ein, zum Beispiel 11:05."
 msgstr "Trag die Uhrzeit ein, zum Beispiel 11:05."
 
@@ -5730,6 +6069,11 @@ msgstr "Uhr nicht abgeglichen"
 msgid "Uhr stimmt"
 msgstr "Uhr stimmt"
 
+#. Button in the list of points to decide: this device's clock showed the right time; {deviceLabel}: name of the device
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "Uhr von {deviceLabel} stimmt"
+msgstr "Uhr von {deviceLabel} stimmt"
+
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Uhrabweichung"
@@ -5749,7 +6093,7 @@ msgstr "Uhren der Geräte"
 
 #. Entering a time by hand: label of the field for the time of day
 #. Label of the field for a time of day read off a photo or scan
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 msgid "Uhrzeit"
 msgstr "Uhrzeit"
@@ -5766,9 +6110,13 @@ msgstr "Uhrzeit an der Abspielmarke"
 msgid "Uhrzeit an dieser Stelle"
 msgstr "Uhrzeit an dieser Stelle"
 
+#. Link at the end of a row in the list of points to decide: opens the dialog that enters a time of day by hand
 #. Link in the row of a file without a time of day: opens the dialog to enter one by hand
 #. Link under “Zeitbelege” in the sidebar of a photo or scan: opens a form for a time of day
+#. Main button in the sidebar of a contradiction while “Keine der beiden” is chosen: opens the dialog that enters a time by hand
 #: apps/desktop/src/renderer/rooms/material/UntimedLinks.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 msgid "Uhrzeit eintragen"
 msgstr "Uhrzeit eintragen"
@@ -5789,7 +6137,7 @@ msgid "Uhrzeit fehlt"
 msgstr "Uhrzeit fehlt"
 
 #. Heading of the dialog that enters a time of day by hand; {fileLabel}: the file's short label
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Uhrzeit für {fileLabel} eintragen"
 msgstr "Uhrzeit für {fileLabel} eintragen"
 
@@ -5797,6 +6145,16 @@ msgstr "Uhrzeit für {fileLabel} eintragen"
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
 msgid "Uhrzeit ist zu sehen oder zu hören"
 msgstr "Uhrzeit ist zu sehen oder zu hören"
+
+#. Below the choice “Keine der beiden” in the sidebar of a contradiction of a photo
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "Uhrzeit von Hand eintragen"
+msgstr "Uhrzeit von Hand eintragen"
+
+#. Below the choice “Keine der beiden” in the sidebar of a contradiction of a recording
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "Uhrzeit von Hand eintragen oder Ansage markieren"
+msgstr "Uhrzeit von Hand eintragen oder Ansage markieren"
 
 #. Result of fine alignment after a move by hand; {moveSeconds}: seconds with two decimals
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
@@ -5836,6 +6194,18 @@ msgstr "Umschalt"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Unbekannte Zeitzone „{typedTimeZone}“."
 msgstr "Unbekannte Zeitzone „{typedTimeZone}“."
+
+#. After what follows from a choice in the sidebar of a contradiction: how precise the place would be; {precision}: like ±5 Min.
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "und liegt auf {precision} genau"
+msgstr "und liegt auf {precision} genau"
+
+#. Filter mark above the list of points to decide in the room “Zeitachse”, followed by a count
+#. Mark of a row in the list of points to decide: the file's place on the time axis is uncertain
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/decisionsTaskSearch.ts
+msgid "unsichere Lage"
+msgstr "unsichere Lage"
 
 #. Why a file is not taken as the original of a recording or image; one sentence after the file's name
 #: apps/desktop/src/renderer/errors/mismatch.ts
@@ -5915,6 +6285,11 @@ msgstr "Version"
 msgid "Version {versionNumber} steht noch nicht auf Zenodo."
 msgstr "Version {versionNumber} steht noch nicht auf Zenodo."
 
+#. Button on a hint that is shown once: the person has read it, it never shows again
+#: apps/desktop/src/renderer/ui/OneTimeHint.tsx
+msgid "Verstanden"
+msgstr "Verstanden"
+
 #. Name of the slider that sets a recording's gain by hand
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Verstärkung"
@@ -5951,8 +6326,13 @@ msgstr "Viewer"
 msgid "Vollbild"
 msgstr "Vollbild"
 
+#. Row of a group of similar contradictions in the list of points to decide, after the count of files; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
+msgstr "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
+
 #. Entering a time by hand: no other file of the device has a time of day
-#: apps/desktop/src/renderer/rooms/material/TimeEntrySubject.tsx
+#: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
 msgid "Von diesem Gerät hat keine andere Datei eine Uhrzeit."
 msgstr "Von diesem Gerät hat keine andere Datei eine Uhrzeit."
 
@@ -5962,9 +6342,9 @@ msgid "Von diesem Gerät liegt noch keine Datei nach seiner Uhr auf der Zeitachs
 msgstr "Von diesem Gerät liegt noch keine Datei nach seiner Uhr auf der Zeitachse. Ohne eine solche Datei lässt sich kein Anker setzen."
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#. Sidebar of a file on the time axis, list “Zeitbelege”: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
-#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+#: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Von dir geprüft"
 msgstr "Von dir geprüft"
 
@@ -5980,9 +6360,9 @@ msgid "von Hand"
 msgstr "von Hand"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#. Sidebar of a file on the time axis, list “Zeitbelege”: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
-#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+#: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Von Hand eingetragen"
 msgstr "Von Hand eingetragen"
 
@@ -6000,6 +6380,11 @@ msgstr "vor neuer Version"
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Vorige Scanseite"
 msgstr "Vorige Scanseite"
+
+#. Command in the task “Zu entscheiden” of the room “Zeitachse”: selects the previous point that waits for a decision
+#: apps/desktop/src/renderer/rooms/timeline/commands.ts
+msgid "Voriger Punkt"
+msgstr "Voriger Punkt"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
@@ -6109,6 +6494,11 @@ msgstr "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
 msgid "Wann"
 msgstr "Wann"
 
+#. Mark of a row in the list of points to decide: these files wait for their device's clock to be synced
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "wartet auf die Uhr"
+msgstr "wartet auf die Uhr"
+
 #. Change log: column with what was done in a step
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Was"
@@ -6178,6 +6568,11 @@ msgstr "weiteres Bild zu {linkedFileLabel}"
 msgid "Welche Formate gehen?"
 msgstr "Welche Formate gehen?"
 
+#. Heading above the choices in the sidebar of a contradiction
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+msgid "Welche Uhrzeit gilt?"
+msgstr "Welche Uhrzeit gilt?"
+
 #. Name of the lower waveform of fine alignment, a slider; {deviceClockLabel}: short label of the recording
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementWaveforms.tsx
 msgid "Welle von {deviceClockLabel} verschieben"
@@ -6212,10 +6607,17 @@ msgstr "Wert für {shownName}"
 
 #. Badge on a file whose pieces of time evidence contradict each other
 #. Filter mark above the list of points to decide in the room “Zeitachse”, followed by a count
+#. Mark at the head of the sidebar of a contradiction between pieces of time evidence
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
 #: apps/desktop/src/renderer/rooms/timeline/decisions/decisionsTaskSearch.ts
 msgid "Widerspruch"
 msgstr "Widerspruch"
+
+#. Read out before the distance on the mark of a contradiction in the list of points to decide
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "Widerspruch, Abstand"
+msgstr "Widerspruch, Abstand"
 
 #. Time zone of a device: the default choice; {sessionTimeZoneName}: the session's zone with its offset
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
@@ -6287,7 +6689,7 @@ msgid "Woher die Uhrzeit bekannt ist"
 msgstr "Woher die Uhrzeit bekannt ist"
 
 #. Entering a time by hand: question above three choices
-#: apps/desktop/src/renderer/rooms/material/TimeEntry.tsx
+#: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Woher weißt du sie?"
 msgstr "Woher weißt du sie?"
 
@@ -6392,7 +6794,7 @@ msgstr "Zeitachse vergrößern"
 #. Name of a piece of time evidence of a kind Feldspur has no name for
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
-#: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
+#: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Zeitbeleg"
 msgstr "Zeitbeleg"
 
@@ -6400,6 +6802,11 @@ msgstr "Zeitbeleg"
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
 msgid "Zeitbelege"
 msgstr "Zeitbelege"
+
+#. Row of a contradiction in the list of points to decide, after the file's short label
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "Zeitbelege nennen verschiedene Uhrzeiten"
+msgstr "Zeitbelege nennen verschiedene Uhrzeiten"
 
 #. Entry in a device's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
@@ -6505,6 +6912,13 @@ msgstr "zu {chosenCount} von {sessionCount} Einsätzen mit Häkchen"
 #: apps/desktop/src/renderer/shell/commands.ts
 msgid "Zu den Meldungen springen"
 msgstr "Zu den Meldungen springen"
+
+#. Link at the end of a row in the list of points to decide: leads to the task “Uhren”
+#. Link in the sidebar of a contradiction: leads to the task “Uhren”
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/LikelyCauseNote.tsx
+msgid "Zu den Uhren"
+msgstr "Zu den Uhren"
 
 #. Shown instead of the list when the chosen filter lets no file through
 #: apps/desktop/src/renderer/rooms/material/Room.tsx
@@ -6624,6 +7038,11 @@ msgstr "Zur Zeitachse"
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Zurück in die Chronologie"
 msgstr "Zurück in die Chronologie"
+
+#. Link at the end of the row of a decided point: takes the decision back
+#: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointRow.tsx
+msgid "Zurücknehmen"
+msgstr "Zurücknehmen"
 
 #. Button that puts the device's files under the chosen device
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx

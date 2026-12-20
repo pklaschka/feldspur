@@ -40,6 +40,8 @@ describe("Module boundaries", () => {
     ${"entry point reaches into the shell"}             | ${`${RENDERER}/main.tsx`}                | ${"./shell/App.tsx"}            | ${/imported past its door/}
     ${"room imports error message via the door"}        | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../errors/index.ts"}      | ${null}
     ${"building block imports error message"}           | ${`${RENDERER}/ui/Button.tsx`}           | ${"../errors/index.ts"}         | ${/run in one direction only/}
+    ${"room imports what rooms share about a file"}     | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../files/index.ts"}       | ${null}
+    ${"shared file dialog imports a room"}              | ${`${RENDERER}/files/TimeEntry.tsx`}     | ${"../rooms/material/index.ts"} | ${/run in one direction only/}
     ${"package from outside"}                           | ${`${RENDERER}/ui/Button.tsx`}           | ${"react"}                      | ${null}
     ${"shared types of the app"}                        | ${`${RENDERER}/platform/platform.ts`}    | ${"../../shared/api.ts"}        | ${null}
   `("$scenario", ({ file, imported, message }) => {

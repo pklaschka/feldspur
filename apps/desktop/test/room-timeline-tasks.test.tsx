@@ -49,13 +49,15 @@ describe("tasks of the time axis", () => {
     expect(getTabs().map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
       ["Uhren2", `${ROOM}/clocks`],
       ["Tagebuch", `${ROOM}/diary`],
-      ["Zu entscheiden", `${ROOM}/decisions`],
+      ["Zu entscheiden2", `${ROOM}/decisions`],
     ]);
     expect(getRoom().querySelector('[role="tablist"]')).toBeNull();
     expect(getTooltipOf(getTab("Uhren")).textContent).toBe("Zuerst: 2 Uhren noch nicht abgeglichen1");
     expect(getTab("Uhren").getAttribute("aria-keyshortcuts")).toBe("1");
     expect(getTooltipOf(getTab("Tagebuch")).textContent).toBe("Dann: Jede Scanseite ist eingeordnet2");
-    expect(getTooltipOf(getTab("Zu entscheiden")).textContent).toBe("Zuletzt: Nichts, das nur du entscheiden kannst3");
+    expect(getTooltipOf(getTab("Zu entscheiden")).textContent).toBe(
+      "Zuletzt: 2 Punkte, die nur du entscheiden kannst3",
+    );
   });
 
   it("opens a task by its tab, with its own address and lead", async () => {

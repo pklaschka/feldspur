@@ -12,7 +12,7 @@ import { getKindToSwitchAllTo } from "./fileTasks.ts";
 import { NewDeviceZone } from "./NewDeviceZone.tsx";
 import styles from "./SelectionBar.module.css";
 import { material } from "./store.ts";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useSessionChangeMutation } from "../../files/index.ts";
 
 /** How many short labels the picture under the pointer names; more would make it wider than a device. */
 const DRAG_PICTURE_LABEL_LIMIT = 3;

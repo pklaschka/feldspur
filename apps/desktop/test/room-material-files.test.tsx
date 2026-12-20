@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { getContextChoice, getPages, getPredecessors } from "../src/renderer/rooms/material/fileTasks.ts";
+import { getContextChoice } from "../src/renderer/files/index.ts";
+import { getPages, getPredecessors } from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const sessionView = VIEW;

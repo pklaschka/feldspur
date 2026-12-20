@@ -23,6 +23,9 @@ import { hasNoRecordingToPlay, timeline } from "./store.ts";
 import { usePlayer } from "./usePlayer.ts";
 import { FileInspector } from "./FileInspector.tsx";
 import { useInspectedFile } from "./useInspectedFile.ts";
+import { useOpenTask } from "./useOpenTask.ts";
+import { ConflictInspector } from "./decisions/ConflictInspector.tsx";
+import { findInspectedDecisionPoint } from "./decisions/decisionPoints.ts";
 import styles from "./Room.module.css";
 
 /**
@@ -55,7 +58,6 @@ function TimelineRoomContent({ sessionView, axisRange }: { sessionView: SessionV
   );
   const tracks = getTracks(sessionView, axisRange);
   const timelineId = useId();
-  const { inspectedFile, closeInspector, closeInspectorOfRemovedFile } = useInspectedFile(sessionView);
   const contentRange = getContentRange(sessionView) ?? axisRange;
   // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
   // anchor is set, the recordings in its panes are the ones to hear.
@@ -96,16 +98,36 @@ function TimelineRoomContent({ sessionView, axisRange }: { sessionView: SessionV
           />
           <TaskPanel sessionId={sessionView.session.id} />
         </div>
-        {inspectedFile && (
-          <FileInspector
-            key={inspectedFile.id}
-            source={inspectedFile}
-            sessionView={sessionView}
-            onClose={closeInspector}
-            onRemoved={closeInspectorOfRemovedFile}
-          />
-        )}
+        <RoomInspector sessionView={sessionView} />
       </div>
     </div>
+  );
+}
+
+/**
+ * The sidebar beside the time axis for the file the address names (`?source=`): that of the file, or, while the task
+ * “Zu entscheiden” is open and the file is a contradiction or a decision there, that of the point. Nothing without a
+ * selected file.
+ */
+function RoomInspector({ sessionView }: { sessionView: SessionView }) {
+  const { inspectedFile, closeInspector, closeInspectorOfRemovedFile } = useInspectedFile(sessionView);
+  const isDecisionsTaskOpen = useOpenTask() === "decisions";
+  if (!inspectedFile) return null;
+  const inspectedPoint = isDecisionsTaskOpen ? findInspectedDecisionPoint(sessionView, inspectedFile.id) : null;
+  return inspectedPoint ? (
+    <ConflictInspector
+      key={inspectedPoint.id}
+      point={inspectedPoint}
+      sessionView={sessionView}
+      onClose={closeInspector}
+    />
+  ) : (
+    <FileInspector
+      key={inspectedFile.id}
+      source={inspectedFile}
+      sessionView={sessionView}
+      onClose={closeInspector}
+      onRemoved={closeInspectorOfRemovedFile}
+    />
   );
 }

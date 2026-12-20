@@ -35,10 +35,11 @@ export function classesOf(css) {
  * shows everything and is imported by no one.
  */
 const MAY_IMPORT = {
-  gallery: ["shell", "project", "rooms", "errors", "ui", "commands", "i18n", "platform"],
-  shell: ["project", "rooms", "errors", "ui", "commands", "i18n", "platform"],
+  gallery: ["shell", "project", "rooms", "files", "errors", "ui", "commands", "i18n", "platform"],
+  shell: ["project", "rooms", "files", "errors", "ui", "commands", "i18n", "platform"],
   project: ["errors", "ui", "commands", "i18n", "platform"],
-  rooms: ["errors", "ui", "commands", "i18n", "platform"],
+  rooms: ["files", "errors", "ui", "commands", "i18n", "platform"],
+  files: ["errors", "ui", "commands", "i18n", "platform"],
   errors: ["ui", "i18n", "platform"],
   ui: ["commands", "i18n"],
   commands: ["i18n"],
@@ -83,7 +84,7 @@ export function boundaryProblem(file, source) {
   if (from.kind !== "root" && !MAY_IMPORT[from.kind]?.includes(to.kind)) {
     const why =
       from.kind === "rooms" && to.kind === "rooms"
-        ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui` or `platform`; assembly happens in `shell`."
+        ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform` or `files`; assembly happens in `shell`."
         : `Dependencies run in one direction only (table in apps/desktop/src/renderer/README.md). \`${from.kind}\` may import: ${MAY_IMPORT[from.kind]?.join(", ") || "nothing"}.`;
     return `\`${from.name}\` imports \`${to.name}\`. ${why}`;
   }

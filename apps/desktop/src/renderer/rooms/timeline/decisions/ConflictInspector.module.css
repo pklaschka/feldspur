@@ -1,0 +1,82 @@
+/*
+ * The sidebar of a contradiction (`ConflictInspector.tsx`): a column at the right edge of the room, wider than the
+ * sidebar of a file.
+ */
+@layer app {
+  .conflictInspector {
+    --inspector-width: calc(96 * var(--grid));
+    /* In a narrow window the sidebar gives way, down to the width at which its lines still read. */
+    --inspector-min-width: calc(72 * var(--grid));
+    --inspector-preferred-width: 42cqi;
+
+    flex: none;
+    inline-size: clamp(var(--inspector-min-width), var(--inspector-preferred-width), var(--inspector-width));
+    overflow-y: auto;
+    border-inline-start: var(--hairline) solid var(--line);
+    padding: var(--space-4) var(--space-5);
+    background-color: var(--panel);
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: calc(-1 * var(--focus-width));
+    }
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .label {
+    flex: none;
+    color: var(--kind-other);
+    font-size: var(--text-small);
+
+    &[data-kind="video"] {
+      color: var(--kind-video);
+    }
+
+    &[data-kind="audio"] {
+      color: var(--kind-audio);
+    }
+
+    &[data-kind="photo"] {
+      color: var(--kind-photo);
+    }
+  }
+
+  .fileName {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .heading {
+    margin-block-start: var(--space-3);
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    text-wrap: balance;
+  }
+
+  /* A quiet line: the distance, when it was decided, how many files more. */
+  .summary {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .reason {
+    margin-block-start: var(--space-3);
+  }
+
+  .buttons {
+    display: flex;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+  }
+}

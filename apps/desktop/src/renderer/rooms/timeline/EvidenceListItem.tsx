@@ -1,29 +1,11 @@
-import type { MessageDescriptor } from "@lingui/core";
-import type { EvidenceKind } from "@feldspur/core";
-import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { EvidenceView } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays, formatUncertainty } from "../../i18n/index.ts";
 import { Badge, Switch } from "../../ui/index.ts";
+import { getEvidenceKindName } from "./evidenceKindText.ts";
 import { getEvidenceTimes } from "./fileInspector.ts";
 import styles from "./EvidenceListItem.module.css";
-
-/** The kinds of time evidence by their names in the list, one for each kind `packages/core` knows. */
-const EVIDENCE_KIND_TEXT = {
-  // lingui-set comment="Sidebar of a file on the time axis, list “Zeitbelege”: name of a kind of time evidence"
-  metadata: msg`Metadaten`,
-  filename: msg`Dateiname`,
-  spoken: msg`Angesagte Uhrzeit`,
-  anchor: msg`Anker`,
-  manual: msg`Von Hand eingetragen`,
-  checked: msg`Von dir geprüft`,
-  // lingui-reset
-} as const satisfies Record<EvidenceKind, MessageDescriptor>;
-
-/** The view types the kind only as text: is it one of the kinds with a name? */
-const isNamedEvidenceKind = (kind: string): kind is keyof typeof EVIDENCE_KIND_TEXT =>
-  Object.hasOwn(EVIDENCE_KIND_TEXT, kind);
 
 /** Properties of `EvidenceListItem`. */
 export interface EvidenceListItemProps {
@@ -39,10 +21,8 @@ export interface EvidenceListItemProps {
  * the axis.
  */
 export function EvidenceListItem({ evidence, onEnabledChange }: EvidenceListItemProps) {
-  const { i18n, t } = useLingui();
-  const kindName = isNamedEvidenceKind(evidence.kind)
-    ? i18n._(EVIDENCE_KIND_TEXT[evidence.kind])
-    : t({ comment: "Name of a piece of time evidence of a kind Feldspur has no name for", message: "Zeitbeleg" });
+  const { i18n } = useLingui();
+  const kindName = getEvidenceKindName(evidence.kind, i18n);
   const uncertainty = formatUncertainty(evidence.uncertaintyMs, i18n);
   return (
     <li className={styles.evidenceListItem}>

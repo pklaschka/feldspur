@@ -11,7 +11,7 @@ import { ErrorNote } from "../../errors/index.ts";
 import { getTimeZones, formatZoneName } from "../../i18n/index.ts";
 import { Button, Dialog, Field, RadioGroup, Select } from "../../ui/index.ts";
 import type { Platform } from "../../platform/index.ts";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useSessionChangeMutation } from "../../files/index.ts";
 import styles from "./DeviceClock.module.css";
 
 /** The choice “as the session”; no time zone has this name. */
