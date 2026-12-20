@@ -113,6 +113,19 @@
     pointer-events: none;
   }
 
+  /* The flag of a frame being drawn for an entry that has one already: its number, as on its other frames. */
+  .drawnFlag {
+    position: absolute;
+    inset-block-start: calc(-1 * var(--drawn-border-width));
+    inset-inline-start: calc(-1 * var(--drawn-border-width));
+    border-end-end-radius: var(--radius-row);
+    padding-inline: var(--space-2);
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+  }
+
   /* “Rechte Seite in voller Breite. …”: over the lower left corner of the scan, as in the design. */
   .sideNote {
     position: absolute;

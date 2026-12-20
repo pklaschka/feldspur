@@ -6,10 +6,11 @@ import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
-import type { RegionBox } from "./regionEdit.ts";
+import { ExtraFrameNote } from "./ExtraFrameNote.tsx";
+import { getExtraRegionBox, type RegionBox } from "./regionEdit.ts";
 import { ScanPageCanvas } from "./ScanPageCanvas.tsx";
 import type { ScanPageSide } from "./scanPageSides.ts";
-import type { DiaryPlace } from "./scanPages.ts";
+import { getFrameFlagText, getRegionsOnScanPage, type DiaryPlace } from "./scanPages.ts";
 import { ScanPageToolbar } from "./ScanPageToolbar.tsx";
 import { useScanPageZoom } from "./useScanPageZoom.ts";
 import styles from "./ScanPageView.module.css";
@@ -24,8 +25,15 @@ export interface ScanPageViewProps {
   onSelectEntry: (entryId: string) => void;
   /** Shows the scan page before (-1) or after (1) this one; `undefined` where there is none. */
   onShowNeighbour: { previous?: () => void; next?: () => void };
-  /** A frame was drawn where none was (coordinates of the file): a new entry, or the next frame of the selected one. */
+  /**
+   * A frame was drawn where none was (coordinates of the file): a new entry, or, while `extraFrameEntry` is set, a
+   * further frame of that entry.
+   */
   onDrawRegion: (fileBox: RegionBox) => void;
+  /** The entry the next frame drawn belongs to (“Weiteren Rahmen ziehen”, `useExtraFrame`); `null` while none does. */
+  extraFrameEntry: DiaryEntryView | null;
+  /** “Abbrechen” in the sentence about the further frame. */
+  onStopExtraFrame: () => void;
   /** Makes a change to the session (move or remove a frame, turn the scan); resolves once it is saved. */
   onChange: (change: SessionChange) => Promise<unknown>;
   /** Opens the sheet of the page numbering; see `ScanPageToolbar`. */
@@ -40,8 +48,9 @@ export interface ScanPageViewProps {
  * A scan page with its bar (`ScanPageToolbar`) and its frames (`ScanPageCanvas`). It keeps what belongs to looking at
  * this one page, the zoom and which half of a double page is shown; `DiaryTask` gives it a new `key` per scan page,
  * so both start anew there. It attaches what the commands of the bar do: paging, zooming (also `+`, `−`, `0`), turning,
- * the magnifier (L).
+ * the magnifier (L). While “Weiteren Rahmen ziehen” is on, a sentence above the page says so (`ExtraFrameNote`).
  */
+// long-function: the commands of the bar and the parts of the column are attached in one place, as the bar shows them
 export function ScanPageView(props: ScanPageViewProps) {
   const { place, onChange } = props;
   const { scan, scanPage } = place;
@@ -61,6 +70,11 @@ export function ScanPageView(props: ScanPageViewProps) {
         platform.setScanPageRotation(scan.id, scanPage.pageIndex, (scanPage.quarterTurns + 1) % 4),
       ),
   );
+  const { extraFrameEntry } = props;
+  const putExtraFrame = () => {
+    const lastRegionHere = extraFrameEntry && getRegionsOnScanPage([extraFrameEntry], scanPage).at(-1);
+    if (lastRegionHere) props.onDrawRegion(getExtraRegionBox(lastRegionHere.region, scanPage));
+  };
   return (
     <div className={styles.scanPageView}>
       <ScanPageToolbar
@@ -70,6 +84,13 @@ export function ScanPageView(props: ScanPageViewProps) {
         onOpenPageNumbering={props.onOpenPageNumbering}
         isMagnifierOn={props.isMagnifierOn}
       />
+      {extraFrameEntry && (
+        <ExtraFrameNote
+          entryLabel={extraFrameEntry.label}
+          onPutFrame={putExtraFrame}
+          onCancel={props.onStopExtraFrame}
+        />
+      )}
       <ScanPageCanvas
         scan={scan}
         scanPage={scanPage}
@@ -81,6 +102,7 @@ export function ScanPageView(props: ScanPageViewProps) {
         stageRef={zoom.stageRef}
         onSelectEntry={props.onSelectEntry}
         onDrawRegion={props.onDrawRegion}
+        drawnFlagText={extraFrameEntry ? getFrameFlagText(extraFrameEntry) : null}
         onMoveRegion={(entryId, regionIndex, fileBox) =>
           onChange((platform) =>
             platform.moveDiaryRegion(entryId, regionIndex, { ...fileBox, page: scanPage.pageIndex }),

@@ -103,6 +103,26 @@ describe("Typing up the diary", () => {
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
+  it("a further frame on a scan page the entry lies on comes before its continuation on the next one", () => {
+    const { session, p1, p2 } = seed();
+    // Given: an entry on the left half of page 1 that goes on at the top of page 2
+    const entry = createEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.4 }).entry;
+    addRegion(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
+    // When: a further frame is drawn for it on the right half of page 1
+    addRegion(store, entry.id, p1.id, { x: 0.55, y: 0.05, width: 0.4, height: 0.3 });
+    // Then: it stands between the two, in reading order
+    const regions = getSessionView(store, session.id).diaryEntries[0]!.regions;
+    expect(regions.map((region) => [region.sourceId, region.x])).toEqual([
+      [p1.id, 0.05],
+      [p1.id, 0.55],
+      [p2.id, 0],
+    ]);
+    // And: a further frame that is too small is refused
+    expect(() => addRegion(store, entry.id, p1.id, { x: 0.1, y: 0.1, width: 0.001, height: 0.3 })).toThrow(
+      "main/diary.regionTooSmall",
+    );
+  });
+
   it("double pages: first left, then right, with page labels from the notebook", () => {
     const { session, p1, p2 } = seed();
     // Given: top right was created before bottom left, plus an entry on the next double page

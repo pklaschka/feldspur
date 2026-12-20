@@ -79,12 +79,25 @@ export function createEntry(store: ProjectStore, sourceId: Id, region: Region): 
   return { sessionId: source.sessionId, entry };
 }
 
-/** Continue an entry on another page (or add another frame). */
+/**
+ * Add a frame to an entry: its continuation on another scan page (“Ja, Rahmen auf S. 4 fortsetzen”), or a further
+ * frame on a scan page it already has one on (“Weiteren Rahmen ziehen”). The frames stay in reading order: a frame on a
+ * scan page the entry already lies on comes right after the entry's last frame there, before any continuation on a
+ * later page; any other frame comes last.
+ */
 export function addRegion(store: ProjectStore, entryId: Id, sourceId: Id, region: Region): Id {
   const source = requirePage(store, sourceId);
   const diaryEntry = store.getDiaryEntry(entryId);
   if (diaryEntry.sessionId !== source.sessionId) throw E.pageOtherSession();
-  store.updateDiaryEntry(entryId, { regions: [...diaryEntry.regions, { sourceId, ...cleanRegion(region) }] });
+  const cleaned = cleanRegion(region);
+  if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.regionTooSmall();
+  const regions = [...diaryEntry.regions];
+  const lastIndexOnSamePage = regions.findLastIndex(
+    (existing) => existing.sourceId === sourceId && (existing.page ?? 0) === cleaned.page,
+  );
+  const insertIndex = lastIndexOnSamePage === -1 ? regions.length : lastIndexOnSamePage + 1;
+  regions.splice(insertIndex, 0, { sourceId, ...cleaned });
+  store.updateDiaryEntry(entryId, { regions });
   return diaryEntry.sessionId;
 }
 

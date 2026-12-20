@@ -189,3 +189,30 @@ export function getContinuationRegionBox(
     nextPage.quarterTurns,
   );
 }
+
+/** Gap between a frame and a further frame put below it with the keyboard, as a fraction of the page's height. */
+const EXTRA_REGION_GAP = 0.02;
+
+/**
+ * Where a further frame of an entry goes on the same scan page when it is put there with the keyboard (“Rahmen
+ * einsetzen” while “Weiteren Rahmen ziehen” is on): as large as the entry's last frame there; on a double page in the
+ * same place of the other half (left → right, right → left), on a single page below it, or at the top when there is no
+ * room below. It is meant to be adjusted afterwards, with the arrow keys at its flag.
+ *
+ * @param lastFileBox The entry's last frame on this scan page, in the coordinates of the file.
+ * @param page Whether the scan page shows a double page, and how it is turned.
+ * @returns The new frame in the coordinates of the file.
+ */
+export function getExtraRegionBox(lastFileBox: RegionBox, page: PageLayout): RegionBox {
+  const lastShownBox = getShownRegionBox(lastFileBox, page.quarterTurns);
+  const { width, height } = lastShownBox;
+  if (page.isSpread) {
+    const isOnRightPage = lastShownBox.x + width / 2 >= 0.5;
+    const otherHalfLeft = clamp(lastShownBox.x + (isOnRightPage ? -0.5 : 0.5), 0, 1 - width);
+    return getFileRegionBox({ ...lastShownBox, x: otherHalfLeft }, page.quarterTurns);
+  }
+  const belowTop = lastShownBox.y + height + EXTRA_REGION_GAP;
+  const fittedHeight = Math.min(height, 1 - EXTRA_REGION_GAP);
+  const top = belowTop + fittedHeight <= 1 ? belowTop : EXTRA_REGION_GAP;
+  return getFileRegionBox({ ...lastShownBox, y: top, height: Math.min(fittedHeight, 1 - top) }, page.quarterTurns);
+}
