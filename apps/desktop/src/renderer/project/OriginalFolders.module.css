@@ -26,6 +26,8 @@
   /* A long path breaks anywhere rather than pushing the other columns out. */
   .folderPath {
     overflow-wrap: anywhere;
+    /* A path, to find the folder by hand. */
+    user-select: text;
   }
 
   .fileCount {

@@ -2890,6 +2890,10 @@ msgstr "Feldspur liest die Originale nur und verändert keins."
 msgid "Feldspur merkt sich, wo die Originale liegen, und rührt sie nie an."
 msgstr "Feldspur merkt sich, wo die Originale liegen, und rührt sie nie an."
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur misst gerade die Pegel dieses Einsatzes."
+msgstr "Feldspur misst gerade die Pegel dieses Einsatzes."
+
 #. While every original is read again; {currentNumber}: the file in hand, {fileCount}: count of files
 #: apps/desktop/src/renderer/ui/FileCheckRunHeadline.tsx
 msgid "Feldspur prüft die Originale: {currentNumber} von {fileCount}."

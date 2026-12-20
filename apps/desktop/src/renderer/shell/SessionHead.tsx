@@ -156,7 +156,7 @@ function RoomTab(props: { sessionId: string; roomId: string; command: Command })
       >
         <span>{commandInfo.label}</span>
       </Link>
-      {/* What happens in the room, and below it the key that opens it (Zuri's test, 20.12.2026: the key alone said
+      {/* What happens in the room, and beside it the key that opens it (Zuri's test, 20.12.2026: the key alone said
           too little). */}
       <Tooltip id={tooltipId} describes>
         {workSummary && i18n._(workSummary)}

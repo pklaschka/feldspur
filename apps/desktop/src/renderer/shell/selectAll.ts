@@ -6,7 +6,12 @@
  */
 
 /** Elements that take “Alles auswählen” for their own text. */
-const TEXT_FIELD_SELECTOR = "input, textarea, [contenteditable]:not([contenteditable='false'])";
+const TEXT_FIELD_SELECTOR = [
+  // Boxes, choices, sliders and buttons are inputs too, but have no text of their own.
+  "input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='reset'], [type='color'], [type='file'])",
+  "textarea",
+  "[contenteditable]:not([contenteditable='false'])",
+].join(", ");
 
 /**
  * A selection that begins at the page itself is “Alles auswählen”: a selection made with the pointer begins at the

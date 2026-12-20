@@ -15,7 +15,7 @@ const startSelecting = (target: EventTarget) => {
 describe("“Alles auswählen”", () => {
   let release: () => void = () => {};
   beforeEach(() => {
-    document.body.innerHTML = `<button>Abspielen</button><input value="10:40"><p>C:\\Daten\\Zoo</p>`;
+    document.body.innerHTML = `<button>Abspielen</button><input value="10:40"><input type="radio" name="mode"><p>C:\\Daten\\Zoo</p>`;
     release = keepSelectAllInFields();
   });
   afterEach(() => {
@@ -24,10 +24,11 @@ describe("“Alles auswählen”", () => {
   });
 
   it.each`
-    focused      | selector    | isPrevented
-    ${"nothing"} | ${null}     | ${true}
-    ${"button"}  | ${"button"} | ${true}
-    ${"field"}   | ${"input"}  | ${false}
+    focused      | selector               | isPrevented
+    ${"nothing"} | ${null}                | ${true}
+    ${"button"}  | ${"button"}            | ${true}
+    ${"choice"}  | ${"[type=radio]"}      | ${true}
+    ${"field"}   | ${"input:not([type])"} | ${false}
   `("selects the whole page or not with the focus on $focused: prevented $isPrevented", ({ selector, isPrevented }) => {
     if (selector) document.querySelector<HTMLElement>(selector)!.focus();
     expect(startSelecting(document.body).defaultPrevented).toBe(isPrevented);

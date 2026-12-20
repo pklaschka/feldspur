@@ -25,7 +25,7 @@ import { confirmPlacement, decideMany, decidePlacement } from "../decisions.ts";
 import { addManualAnchor, confirmAnchors, findProposalsToConfirm, replaceAnchor } from "../anchors.ts";
 import { getSessionView } from "../view.ts";
 import { findUnreachableSourcesForAnalysis } from "../originals.ts";
-import { runningAnalyses, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
+import { runningAnalyses, runningVolumeMeasurements, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { handleSessionChange } from "./undoable.ts";
 import { formatKindHolds, getKindName } from "../evidence-kind-text.ts";
@@ -35,6 +35,7 @@ const E = defineErrors("main/ipc/sync", {
   analysisRunning: busy(),
   sourcesNotAnalyzed: outside<{ count: number; total: number }>(),
   volumeLevelsNotMeasured: outside<{ count: number; total: number }>(),
+  volumeLevelsMeasuring: busy(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SyncIpcErrors = ErrorsOf<typeof E>;
@@ -82,6 +83,7 @@ function registerAnalysisIpc(): void {
     const store = requireStore();
     // One at a time, for all sessions: the UI shows one analysis.
     if (runningAnalyses.size > 0) throw E.analysisRunning();
+    if (runningVolumeMeasurements.size > 0) throw E.volumeLevelsMeasuring();
     const controller = new AbortController();
     runningAnalyses.set(sessionId, controller);
     reportAnalysisRun({ sessionId, done: 0, total: 0, fileName: "", cancelling: false });
@@ -256,7 +258,15 @@ function registerFineAlignmentAndVolumeIpc(): void {
   });
   handle(IPC.measureVolumeLevels, async (_event, sessionId: string) => {
     const store = requireStore();
-    const { total, errors } = await runWhileOpen(store, measureMissingVolumeLevels(store, sessionId));
+    // The analysis measures the same files; both at once would decode each twice.
+    if (runningAnalyses.size > 0) throw E.analysisRunning();
+    if (runningVolumeMeasurements.has(sessionId)) throw E.volumeLevelsMeasuring();
+    const controller = new AbortController();
+    runningVolumeMeasurements.set(sessionId, controller);
+    const { total, errors } = await runWhileOpen(
+      store,
+      measureMissingVolumeLevels(store, sessionId, { signal: controller.signal }),
+    ).finally(() => runningVolumeMeasurements.delete(sessionId));
     // One aggregate error for the files that could not be read; what was measured stays and comes with the view.
     const failed = errors.length
       ? toWire(E.volumeLevelsNotMeasured({ count: errors.length, total }, { errors }))

@@ -224,7 +224,7 @@ describe("UI shell", () => {
     expect(current?.getAttribute("aria-keyshortcuts")).toBe("Control+2");
   });
 
-  it("says in the tooltip of a room's tab what happens there, and below it the key", async () => {
+  it("says in the tooltip of a room's tab what happens there, and beside it the key", async () => {
     const { host } = await openShell("/session/s1/material");
     const tab = [...host.querySelectorAll('nav[aria-label="Räume"] a')].find(
       (link) => link.textContent === "Zeitachse",

@@ -95,11 +95,9 @@
     }
   }
 
-  /* The key under the half sentence in the tooltip of a room's tab. */
+  /* The key after the half sentence in the tooltip of a room's tab, on the same line. */
   .roomTabKeys {
-    display: block;
-    inline-size: fit-content;
-    margin-block-start: var(--space-1);
+    margin-inline-start: var(--space-2);
   }
 
   .roomTab {

@@ -34,6 +34,8 @@
   /* A path breaks anywhere rather than pushing the note wider than the room. */
   .rejectedFilePath {
     overflow-wrap: anywhere;
+    /* A path, to look for the file by hand. */
+    user-select: text;
   }
 
   .dismissLine {

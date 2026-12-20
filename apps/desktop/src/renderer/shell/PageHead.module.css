@@ -43,6 +43,8 @@
     font-style: italic;
     text-overflow: ellipsis;
     white-space: nowrap;
+    /* Such as the path of the project file, worth copying. */
+    user-select: text;
   }
 
   .headerTools {
