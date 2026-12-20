@@ -51,10 +51,10 @@ Stand: 30. November 2026
 
 ![Zeitachse mit dem erfundenen Testmarkt](docs/zeitachse.png)
 
-Tagebuch abtippen: Rahmen um einen Eintrag ziehen, Notierzeit, Bezugszeitraum und Kurzform oder Volltext eintragen.
-Ein Eintrag kann auf einer anderen Seite weitergehen.
+Tagebuch einordnen: Rahmen um einen Eintrag ziehen, Notierzeit und Bezugszeitraum eintragen, Kontext und Randnotizen
+kennzeichnen. Ein Eintrag kann auf der nächsten Scanseite weitergehen; abgetippt wird später.
 
-![Abtipp-Ansicht mit zwei Einträgen auf einer erfundenen Seite](docs/tagebuch.png)
+![Aufgabe „Tagebuch“ der Zeitachse mit einer erfundenen Doppelseite](docs/tagebuch.png)
 
 ## Installieren
 
@@ -182,7 +182,7 @@ Bewusste Abweichungen vom Tech-Stack-Dokument (mit Zuri abzustimmen):
   Klatscher für den Abgleich, ein Durchlauf statt zwei.
 - **docx** (9.15.0, MIT) schreibt das Einsatztranskript als Word-Datei, mit eingebetteten Bildern. Kein Zusatzprogramm
   nötig; Pandoc oder LibreOffice wären schwerer mitzuliefern.
-- **pdf.js** (`pdfjs-dist`, 6.x) für PDF-Scans in Vorschau und Abtipp-Ansicht.
+- **pdf.js** (`pdfjs-dist`, 6.x) für PDF-Scans in der Aufgabe „Tagebuch“ und in der Vorschau; im Hauptprozess zählt es die Seiten.
 - **Schriften Source Sans 3 und Source Serif 4** (`@fontsource-variable/…`, SIL OFL 1.1) liegen in der App, damit sie
   auf jedem System gleich aussehen und ohne Netz laden.
 

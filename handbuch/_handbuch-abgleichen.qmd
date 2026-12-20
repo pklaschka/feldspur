@@ -59,8 +59,9 @@ sitzt danach auf etwa ± 20 ms genau.
 ### Uhrzeit von Hand
 
 Hat eine Quelle gar keine Zeit, oder ist eine Uhrzeit in der Aufnahme angesagt ("Es ist jetzt 10 Uhr 15"), trägst du
-sie in der Detailleiste mit **+ Uhrzeit eintragen** ein (bei Ton und Video heißt der Link **+ Uhrzeit eintragen oder
-Ansage markieren**) und bestätigst mit **Eintragen**:
+sie mit **Uhrzeit eintragen** ein und bestätigst mit **Eintragen**: im Material über das Menü der Datei, auf der
+Zeitachse in der Aufgabe "Zu entscheiden" in der Zeile einer Datei ohne Uhrzeit oder bei einem Widerspruch mit **Keine
+der beiden** (@sec-widersprueche). Es ist überall derselbe Dialog:
 
 - **Angesagt**: eine Uhrzeit, die an einer Stelle der Aufnahme zu hören ist. Hat die Aufnahme auch eine Zeit der
   Geräteuhr, gleicht das die Uhr des ganzen Geräts ab; die übrigen Clips rücken mit.
