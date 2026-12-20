@@ -1,42 +1,168 @@
-## Tagebuch abtippen {#sec-tagebuch}
+## Tagebuch einordnen {#sec-tagebuch}
 
 Feldnotizen entstehen selten genau dann, wenn etwas passiert. Ein Eintrag, der um 14:23 notiert wurde, betrifft oft
-schon, was um 14:16 geschah. Feldspur trennt deshalb die **Seite** (der Scan) vom **Eintrag** (ein Rahmen auf der
-Seite mit eigener Zeit).
+schon, was um 14:16 geschah. Feldspur trennt deshalb den **Scan** (die Datei) vom **Eintrag** (ein Rahmen auf dem
+Scan mit eigener Uhrzeit).
 
-Hat Feldspur eine abfotografierte Seite beim Einsammeln für ein Foto gehalten, stellst du das im Menü der Quelle mit
-**Als Tagebuchseite behandeln** um (@sec-einsammeln).
+Das Tagebuch ordnest du in der Zeitachse ein, in der Aufgabe **Tagebuch** (der zweite Reiter unter den Spuren, Taste
+[2]{.kbd}). Jeder Eintrag bekommt dort seinen Rahmen und seine Uhrzeit. Abgetippt wird später, in der Transkription.
+Die Zahl am Reiter sagt, wie viele Scanseiten noch nicht eingeordnet sind.
 
-![Abtipp-Ansicht mit zwei Einträgen auf einer erfundenen Seite](bilder/tagebuch.png){#fig-tagebuch}
+Hat Feldspur eine abfotografierte Seite beim Einsammeln für ein Foto gehalten, stellst du das im Material im Menü der
+Datei mit **Als Tagebuchseite führen** um (@sec-einsammeln).
 
-### Randnotiz der Seite
+![Aufgabe "Tagebuch": links die Scanseiten, in der Mitte die Scanseite mit ihren Rahmen, rechts die Einträge](bilder/tagebuch.png){#fig-tagebuch}
 
-Steht am Rand einer Seite eine Uhrzeit, trägst du sie in der Detailleiste als **Randnotiz** ein. Daraus ergibt sich,
-auf welchen Zeitraum sich die Seite bezieht, auch ohne einzelne Einträge. Hat die Seite mehrere Einträge, zählen
-deren Zeiten, und das Feld entfällt.
+### Scans und Scanseiten {#sec-scanseiten}
 
-### Einträge
+Ein **Scan** ist eine Datei: ein Bild oder ein PDF. Eine **Scanseite** ist ein Bild oder eine Seite eines PDFs. Sie
+zeigt eine Seite deines Hefts oder eine Doppelseite. Ein Bild hat genau eine Scanseite, ein PDF so viele, wie es
+Seiten hat.
 
-Öffne die Seite mit **Abtippen…** (an der Quelle oder in der Detailleiste) und zieh einen Rahmen um einen Eintrag. Dann trägst du ein:
+Die Spalte links führt jeden Scan mit seinen Scanseiten auf. Unter jeder Scanseite steht ihr Stand:
 
-- **Notiert um**: die Uhrzeit, zu der du den Eintrag geschrieben hast.
-- **bezieht sich auf … Min. davor**: wie weit der Eintrag zurückreicht. Der Standard steht in den Einsatzdaten.
-- wie du ihn erfasst:
-  - **Nur Scan**: nicht abtippen, der Scan steht für sich,
-  - **Kurzform**: Stichworte, worum es geht,
-  - **Volltext**: wortgetreu abgetippt.
+- **2 Einträge**: so viele Einträge mit Uhrzeit beginnen hier.
+- **Forts., 1 Eintrag** oder **Fortsetzung**: hier geht ein Eintrag der vorigen Scanseite weiter.
+- **kein Eintrag**: du hast die Scanseite als leer markiert.
+- **kein Eintrag mit Uhrzeit**: hier stehen nur Kontext oder Randnotizen.
+- **noch offen** (mit Punkt, Miniatur gestrichelt): hier fehlt noch etwas.
 
-  Ein neuer Eintrag beginnt in der Form, in der du den letzten Eintrag des Einsatzes abgetippt hast (Kurzform oder
-  Volltext); der erste beginnt mit Kurzform.
+Eine Scanseite ist **eingeordnet**, wenn jeder Eintrag "Mit Uhrzeit", der auf ihr beginnt, seine Uhrzeit hat, oder
+wenn du sie als leer markiert hast. Solange sie weder einen Rahmen hat noch als leer gilt, ist sie offen.
 
-Ein Eintrag kann auf einer anderen Seite weitergehen; dann wählst du am Eintrag **auf anderer Seite fortsetzen** und
-ziehst dort einen weiteren Rahmen für denselben Eintrag.
-Eine Seite kann umgekehrt mehrere Einträge mit verschiedenen Zeiten enthalten.
+Über dem Scan steht, wo du bist, etwa **Scanseite 1 von 5 · S. 2–3**. Mit **‹** und **›** oder mit [Bild ↑]{.kbd}
+und [Bild ↓]{.kbd} blätterst du zur vorigen oder nächsten Scanseite, auch während du in einem Feld tippst. Ein Klick
+auf einen Eintrag in der Tagebuchspur der Zeitachse zeigt seine Scanseite und wählt ihn.
 
-Sitzt ein Rahmen nicht ganz, korrigierst du ihn, statt einen neuen Eintrag anzulegen: Ein Klick in den Rahmen gibt
-ihm Griffe an Kanten und Ecken, am Nummernschild oben links verschiebst du ihn. Mit der Tastatur verschieben ihn die
-Pfeiltasten, mit [Alt]{.kbd} ändern sie die Größe. Notierzeit und Text bleiben am Eintrag; nur die Nummer kann sich
-ändern, weil Einträge von oben nach unten gezählt werden.
+Solange die Aufgabe offen ist, zeigt die Zeitachse darüber nur das Tagebuch: die Tagebuchspur mit ihren Einträgen und
+eine Zeile **Aufnahmen, zum Vergleich** mit einem dünnen Strich je Aufnahme. So siehst du, was lief, während du
+geschrieben hast.
+
+### Rahmen ziehen {#sec-rahmen}
+
+Zieh auf dem Scan mit der Maus einen **Rahmen** um einen Eintrag. Jeder neue Rahmen ist ein neuer Eintrag; er ist
+gleich gewählt, und rechts steht der Zeiger im Feld **Notiert um**. Der Rahmen trägt oben links ein Fähnchen mit der
+Nummer des Eintrags. Einträge werden in Lesereihenfolge gezählt, die Nummer kann sich also ändern, wenn du einen
+Rahmen verschiebst.
+
+Sitzt ein Rahmen nicht ganz, korrigierst du ihn, statt einen neuen anzulegen:
+
+- Ein Klick in den Rahmen oder auf sein Fähnchen wählt den Eintrag. Der gewählte Rahmen hat Griffe an Ecken und
+  Kanten, an denen du die Größe änderst.
+- Am Fähnchen ziehst du den Rahmen an eine andere Stelle.
+- Mit der Tastatur: Liegt der Fokus auf dem Fähnchen, verschieben die Pfeiltasten den Rahmen, mit [Umschalt]{.kbd}
+  ändern sie die Größe. [Entf]{.kbd} oder die Rücktaste löscht ihn.
+
+Der letzte Rahmen eines Eintrags nimmt den Eintrag mit. Jeder Schritt lässt sich rückgängig machen. Notierzeit und
+Art bleiben am Eintrag, wenn du nur den Rahmen änderst.
+
+Zum Entziffern zoomst du mit [Strg/⌘]{.kbd} + Mausrad oder mit den Tasten [+]{.kbd} und [−]{.kbd}; [0]{.kbd} zeigt
+wieder die ganze Scanseite. Liegt ein Scan quer, dreht ihn **Scan um 90° drehen**. Die Rahmen drehen sich mit.
+
+### Notierzeit und Bezugszeitraum
+
+Rechts unter **Auf dieser Scanseite** steht jeder Eintrag als Zeile, der gewählte als Karte mit seinen Feldern:
+
+- **Notiert um**: die Uhrzeit, zu der du den Eintrag geschrieben hast. Du kannst sie ohne Doppelpunkt tippen ("1056"
+  wird 10:56).
+- **Bezieht sich auf … Min. davor**: wie weit der Eintrag zurückreicht. Dahinter steht, ab welcher Uhrzeit das ist.
+  Der Standard steht in den Einsatzdaten.
+
+Ein Feld speichert, wenn du es verlässt; [Esc]{.kbd} verwirft, was du gerade getippt hast. Danach steht
+**Gespeichert** auf der Karte. Mit der Notierzeit liegt der Eintrag auf der Zeitachse. Fehlt sie, sagt seine Zeile
+**Uhrzeit fehlt**, und die Scanseite bleibt offen.
+
+Das **×** der Karte löscht den Eintrag mit seinen Rahmen.
+
+### Art des Eintrags {#sec-art-des-eintrags}
+
+Nicht alles im Heft ist ein Eintrag mit eigener Uhrzeit. Unter **Art des Eintrags** wählst du eine von drei Arten;
+die Zeile darunter sagt, was die gewählte bedeutet:
+
+- **Mit Uhrzeit**: der gewöhnliche Eintrag. Er steht zur Notierzeit auf der Zeitachse.
+- **Kontext**: steht für sich, ohne Uhrzeit, etwa ein Lageplan oder eine Liste. Statt der Zeitfelder trägst du
+  einen **Titel** ein. Der Rahmen ist gestrichelt und trägt ein K mit Nummer ("K 2"). Mehr dazu in @sec-kontext.
+- **Randnotiz**: ein Nachtrag ohne eigene Uhrzeit, der an einem Eintrag mit Uhrzeit hängt (@sec-randnotiz).
+
+### Randnotiz {#sec-randnotiz}
+
+Eine **Randnotiz** ist ein Eintrag, der an seinem Nachbareintrag hängt: eine Bemerkung am Rand, ein späterer
+Nachtrag, ein Pfeil mit zwei Wörtern. Sie hat keine eigene Uhrzeit, liegt nicht auf der Zeitachse und ist kein
+Kontext. Im Einsatztranskript steht sie als Zusatz unter ihrem Eintrag ("Randnotiz: …").
+
+Zieh einen Rahmen um die Notiz und stell die Art auf **Randnotiz**. Feldspur hängt sie an den Eintrag mit Uhrzeit,
+dessen Rahmen auf derselben Scanseite am nächsten liegt, sonst an den vorigen in Lesereihenfolge. Kommen mehrere
+Einträge in Frage, wählst du unter **Hängt an** den richtigen. In der Liste heißt die Zeile dann etwa **Randnotiz
+zu T-02 · 1**. Gibt es im Einsatz keinen anderen Eintrag "Mit Uhrzeit", lässt sich "Randnotiz" nicht wählen; der Grund
+steht in der Zeile darunter.
+
+Löschst du den Eintrag, an dem eine Randnotiz hängt, oder machst du ihn selbst zu Kontext oder Randnotiz, wird die
+Randnotiz wieder ein Eintrag "Mit Uhrzeit" ohne Uhrzeit. Sie zählt dann als offen, bis du sie neu zuordnest.
+
+::: {.callout-note}
+## Bis Version 0.5 hieß etwas anderes "Randnotiz"
+
+Bis Version 0.5 nannte Feldspur die Uhrzeit, die am Rand einer Seite steht, "Randnotiz". Diese Uhrzeit heißt jetzt
+überall **Notiert um** (die Notierzeit) und gehört zum einzelnen Eintrag, nicht mehr zur Seite.
+:::
+
+### Fortsetzung auf der nächsten Scanseite {#sec-fortsetzung}
+
+Reicht der Rahmen eines Eintrags bis an den unteren Rand der Scanseite und folgt eine weitere, fragt die Karte:
+**Der Rahmen reicht bis zum Rand. Geht der Eintrag auf S. 4 weiter?** Am Rahmen steht so lange unten rechts
+"↪ S. 4?".
+
+- **Ja, Rahmen auf S. 4 fortsetzen** legt oben auf der nächsten Scanseite einen weiteren Rahmen desselben Eintrags
+  an und zeigt sie. Der Rahmen ist gewählt, du rückst ihn nur noch zurecht. Am ersten Rahmen steht danach "↪ weiter
+  auf S. 4", und die nächste Scanseite sagt in der Liste **Fortsetzung**.
+- **Nein, der Eintrag endet hier** hält das Ende fest; die Frage verschwindet.
+
+Beides lässt sich rückgängig machen. Ein fortgesetzter Eintrag bleibt ein Eintrag mit einer Notierzeit.
+
+### Scanseite ohne Eintrag
+
+Steht auf einer Scanseite nichts, was du einordnen willst (ein leeres Blatt, ein Umschlag), wählst du unter der Liste
+rechts **Auf dieser Scanseite steht kein Eintrag**. Die Scanseite gilt dann als eingeordnet und zählt nicht mehr als
+offen. Der Link erscheint nur, solange die Scanseite keinen Rahmen hat. Danach steht dort **Als leer markiert ·
+zurücknehmen**.
+
+### Eintrag ohne Scan
+
+Für Notizen, die du nicht gescannt hast, legt **+ Eintrag ohne Scan** im Kopf der Aufgabe einen Eintrag "Mit
+Uhrzeit" ohne Rahmen an. Solche Einträge stehen am Ende der Liste links in der Gruppe **Ohne Scan**. Du trägst ein,
+wann sie notiert wurden; den Text tippst du später in der Transkription.
+
+### Seitenzählung und Doppelseiten {#sec-seitenzaehlung}
+
+Die Scanseiten zählt Feldspur von selbst ("Scanseite 3"). Wie eine Seite **im Tagebuch** heißt, also in Zitaten und
+im Einsatztranskript, legst du unter **Seitenzählung…** über dem Scan fest. Das Blatt zeigt je Scanseite eine Zeile
+mit dem Feld **Seite im Tagebuch** und dem Kästchen **Doppelseite**:
+
+- Trag ein, was auf der Seite steht: "4", bei einer Doppelseite "6–7", im Anhang "A1".
+- Ein leeres Feld zählt von der Scanseite davor weiter; in Grau steht, was dabei herauskommt. Nach "4" kommt "5",
+  nach "6–7" kommt "8–9", nach "A1" kommt "A2". Ein Name ohne Zahl am Ende beendet das Zählen.
+- **Doppelseite** sagt, dass die Scanseite zwei Seiten zeigt. Eine Spanne im Feld ("6–7") setzt das Kästchen von
+  selbst. Ohne eigene Angabe gilt, was für die Scanseite davor gilt.
+
+**Fortlaufend ab S. 2 zählen** leert alle eigenen Angaben außer der ersten. **In den folgenden Scans weiterzählen**
+setzt die Zählung in den nächsten Scans desselben Geräts fort. **Übernehmen** speichert alle Zeilen in einem Schritt;
+**Abbrechen**, [Esc]{.kbd} oder ein Klick daneben verwerfen sie.
+
+Bei einer Doppelseite schaltest du über dem Scan zwischen **Beide Seiten**, **Links** und **Rechts** um. Eine
+einzelne Seite steht in voller Breite, den Rest erreichst du durch Rollen nach unten. Einträge heißen nach der
+Zählung etwa "T-02 · 2", ihre Fundstelle "S. 6–7".
+
+### Lupe {#sec-lupe}
+
+**Lupe** über dem Scan oder die Taste [L]{.kbd} schaltet eine Linse ein, die die Stelle unter dem Mauszeiger doppelt
+so groß zeigt. Arbeitest du mit der Tastatur, steht die Linse auf dem Rahmen, dessen Fähnchen den Fokus hat, sonst
+auf dem gewählten Eintrag. Die Lupe bleibt beim Blättern an, bis du sie ausschaltest.
+
+### Vom Abtippen zurück zum Rahmen {#sec-rueckweg}
+
+Merkst du beim Abtippen, dass ein Rahmen nicht stimmt, kommst du mit dem Eintrag in die Aufgabe "Tagebuch" zurück.
+Der Kopf sagt dann **Du kommst vom Abtippen. Rück den Rahmen von T-02 · 2 zurecht, dein Text bleibt.**, und der
+Hauptknopf **← Zurück zum Abtippen** bringt dich wieder zu diesem Eintrag in der Transkription.
 
 ### Kontext: Stücke ohne Uhrzeit {#sec-kontext}
 
@@ -48,50 +174,14 @@ Uhrzeit".
 
 Auf drei Wegen wird etwas zu Kontext:
 
-- **Ganze Datei**: im Menü ⋯ einer Quelle **Als Kontext führen**, bei Tagebuchseiten **Seite als Kontext führen**.
-  Bei einer Quelle ohne Uhrzeit steht derselbe Knopf auch in der Detailleiste ("Gehört nicht in die Chronologie?").
-  Hat das Foto eine Uhrzeit, verlässt es die Zeitachse; die Uhrzeit bleibt gemerkt.
-- **Teil einer Seite**: Zieh in der Abtipp-Ansicht einen Rahmen um die Karte und stell am Eintrag **Gehört zu** auf
-  **Kontext**. Im leeren Feld "Notiert um" geht das auch mit der Taste [K]{.kbd}. Statt der Zeitfelder trägst du dann
-  einen **Titel** ein (etwa "Karte 2: Standplan") und, wenn du magst, wann das Stück **entstanden** ist. Der Rahmen
-  ist gestrichelt und trägt ein K.
-- **Text ohne Scan**: **+ Text** in der Kontext-Zeile über der Zeitachse legt ein Stück an, das du direkt tippst, zum
-  Beispiel eine abends getippte Zusammenfassung. Eine Notizdatei (.txt, .md) geht als ganze Datei; ihr Inhalt steht
-  dann im Dokument.
+- **Ganze Datei**: im Material im Menü ⋯ einer Datei **Als Kontext führen**, bei Tagebuchseiten **Seite als Kontext
+  führen**. **Zurück in die Chronologie** im selben Menü nimmt es zurück.
+- **Datei ohne Uhrzeit**: in der Aufgabe "Zu entscheiden" an der Zeile der Datei **Als Kontext führen**
+  (@sec-widersprueche).
+- **Teil einer Scanseite**: Zieh in der Aufgabe "Tagebuch" einen Rahmen um die Karte und stell **Art des Eintrags**
+  auf **Kontext** (@sec-art-des-eintrags).
 
 Ton und Video können kein Kontext sein, weil sie ins Montagevideo gehen.
 
-![Kontext-Zeile über der Zeitachse und Kontext-Kasten in der Detailleiste](bilder/kontext.png){#fig-kontext}
-
-Die **Kontext-Zeile** über der Zeitachse zeigt alle Stücke in der Reihenfolge des Dokuments. Wähle ein Stück und
-verschieb es mit [Alt+←/→]{.kbd}; **Nach Seite ordnen** stellt einmal die Reihenfolge des Notizbuchs her (Tagebuch
-nach Seite, dann Fotos). Ohne Titel steht im Dokument die Fundstelle, etwa "Tagebuch T-01 · S. 3". **Zurück in die
-Chronologie** holt ein Stück wieder auf die Zeitachse.
-
-Bezieht sich ein datierter Eintrag auf ein Kontextstück ("siehe Karte 2"), setzt du am Eintrag unter **Verweist
-auf** mit **+ Kontext** einen Verweis. Im Dokument steht er hinter dem Eintrag ("→ Kontext: Karte 2: Standplan"), auf
-der Zeitachse trägt der Eintrag →K, und das Kontextstück zeigt unter **Erwähnt in**, woher es erwähnt wird.
-
-![Verweis von einem datierten Eintrag auf ein Kontextstück](bilder/kontext-verweis.png){#fig-kontext-verweis}
-
-### Blättern und Zoomen
-
-Mit [Bild ↑]{.kbd} und [Bild ↓]{.kbd} oder den Pfeilen oben rechts blätterst du zur vorigen oder nächsten Seite, auch
-während du tippst; dein Text wird dabei gespeichert, ebenso beim Schließen mit **Fertig** oder [Esc]{.kbd}. Zum
-Entziffern zoomst du mit **+** und **−** oben rechts oder mit [Strg/⌘]{.kbd} + Mausrad. Ein Klick auf die Prozentzahl
-(oder die Taste [0]{.kbd}) zeigt wieder die ganze Seite.
-
-### Seitenzahlen und Doppelseiten
-
-Oft passt die Reihenfolge der Scans nicht zur Seitenzählung im Notizbuch, zum Beispiel wenn du Doppelseiten
-zusammen fotografiert hast. Unter **Seitenzählung** in der Detailleiste eines Scans trägst du deshalb die
-Seitenzahl ein und schaltest **Doppelseite** ein, wenn ein Bild zwei Seiten zeigt. Ein Rahmen links gehört dann zur
-linken Seite, ein Rahmen rechts zur rechten. In der Abtipp-Ansicht deutet eine gestrichelte Linie den Falz an. Einträge
-heißen danach etwa "T-01 · S. 7". Der Knopf darunter (etwa **T-02 weiterzählen** oder **Folgende 3 Scans weiterzählen**) setzt die Zählung über die folgenden Scans desselben Geräts fort;
-PDF-Scans zählen dabei Seite für Seite weiter.
-
-Passt die Zählung für einen Eintrag nicht, trägst du die Seite direkt am Eintrag unter **Seite** ein. Ein leeres
-Feld gilt wieder als Zählung des Scans.
-
-Einsatztranskript, Montagevideo, Mitschrift und Suche führen jeden Eintrag an seiner **Notierzeit**. Der Bezugszeitraum steht
-als Hinweis dabei.
+Einsatztranskript, Montagevideo, Mitschrift und Suche führen jeden Eintrag an seiner **Notierzeit**. Der
+Bezugszeitraum steht als Hinweis dabei.

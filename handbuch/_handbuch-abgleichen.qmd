@@ -72,7 +72,7 @@ Bei einer **Stelle in der Aufnahme** füllen die Ziffern von rechts: "320" wird 
 
 **Über Mitternacht:** Eine Uhrzeit trägt kein Datum. Feldspur legt sie auf den Tag, der zu den Aufnahmen passt: Läuft
 ein Einsatz vom 14. bis kurz nach Mitternacht, landet "00:02" am 15. Bei einer Quelle zählt die Stelle in der
-Aufnahme, bei Randnotizen und Tagebucheinträgen die Spanne aller Aufnahmen. Liegt der Einsatz ganz an einem Tag,
+Aufnahme, bei Tagebucheinträgen die Spanne aller Aufnahmen. Liegt der Einsatz ganz an einem Tag,
 bleibt es beim Einsatzdatum.
 
 ![Eine Uhrzeit von Hand eintragen](bilder/von-hand.png){#fig-von-hand}

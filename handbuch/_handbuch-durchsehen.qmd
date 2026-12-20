@@ -16,11 +16,11 @@ prüfst du, ob jede Aufnahme zur richtigen Uhrzeit liegt. Das Ergebnis spielst d
 - Ein Klick auf eine Quelle öffnet sie in der Detailleiste.
 - Ein **Doppelklick** öffnet das Element dort, wo du damit weiterarbeitest:
   - **Audio, Video:** Mitschreiben an der geklickten Stelle (@sec-mitschreiben).
-  - **Tagebuchbalken:** Abtippen auf der Seite des Eintrags, der Eintrag ist gewählt (@sec-tagebuch).
+  - **Tagebucheintrag:** die Aufgabe "Tagebuch" auf seiner Scanseite, der Eintrag ist gewählt (@sec-tagebuch).
   - **Foto, Scan, PDF:** die große Vorschau.
   - **Episode, Zwischenzeit:** zoomt auf ihre Länge.
 
-  Das gilt auch in der Kontext-Zeile und unter „Ohne Uhrzeit“. Notizdateien, GPS und Texte ohne Scan öffnet der
+  Notizdateien, GPS und Texte ohne Scan öffnet der
   Doppelklick nicht; sie stehen in der Detailleiste.
 - Tagebuchbalken zeigen ihre Kurzform oder die erste Zeile, Clips zeigen ihre Mitschrift-Zeilen als Striche. Fährst
   du mit der Maus darüber, steht der Text dabei.
@@ -34,67 +34,100 @@ Die Legende unter der Zeitachse erklärt die Zeichen:
 - **≠** am Balken: Die Zeitbelege dieser Quelle widersprechen sich (@sec-widersprueche).
 - **Vergleichslage** (gestrichelter Umriss): Wo die Quelle stünde, wenn der abweichende Beleg gälte.
 
-### Lagen prüfen
+### Zu entscheiden: Widersprüche und Dateien ohne Uhrzeit {#sec-widersprueche}
 
-Ist die Lage einer Quelle unsicher, zeigt die Zeitachse oben einen Knopf wie **3 zu prüfen · Nächste →**. Er springt
-der Reihe nach zu diesen Stellen; mehrere Dateien mit demselben Widerspruch zählen als eine. Passt die Lage,
-bestätigst du das rechts in der Detailleiste mit **✓ Lage passt, als geprüft markieren**; dort steht dann **Von Hand
-geprüft: Die Lage passt.** Feldspur wählt danach gleich die nächste Stelle, und der Balken unter **Stand des
-Einsatzes** wird ein Stück grüner. Ist keine mehr übrig, steht statt des Knopfs **Alle Stellen geprüft · Weiter:
-Ausgeben →** (sobald auch keine Datei mehr ohne Zeit ist). Die Bestätigung ist ein eigener Zeitbeleg und lässt sich
-mit **Zurücknehmen** wieder löschen. Ist die Uhr des ganzen Geräts unbekannt, kannst du auch für alle seine Dateien
-bestätigen, dass die Uhr stimmt (**Uhr von … stimmt**).
+Manches kann Feldspur nicht allein klären. Das sammelt die Aufgabe **Zu entscheiden**, der dritte Reiter unter den
+Spuren der Zeitachse (Taste [3]{.kbd}). Die Zahl am Reiter zählt die offenen Punkte. Ein **Punkt** ist eines von
+dreien:
 
-Tastenkürzel in Durchsehen (nicht, solange du in einem Textfeld schreibst oder ein Dialog offen ist):
+- ein **Widerspruch**: Zwei Zeitbelege einer Datei nennen verschiedene Uhrzeiten, etwa die Aufnahmezeit in den
+  Metadaten und eine Uhrzeit im Dateinamen. Die Marke nennt den Abstand ("≠ 7:28 Min.").
+- eine Datei **ohne Uhrzeit**: Feldspur kennt für sie keine lesbare Uhrzeit.
+- eine **unsichere Lage**: Die Datei liegt auf der Zeitachse, aber nicht sicher.
 
-- [N]{.kbd}: nächste zu prüfende Stelle, [Umschalt+N]{.kbd}: vorige,
-- [Strg+Enter]{.kbd} (macOS: [⌘+Enter]{.kbd}): **Lage passt** für die gewählte Quelle.
+Haben mehrere Dateien eines Geräts denselben Widerspruch, etwa weil die Kamera zwei Stunden falsch ging, stehen sie
+als eine Zeile da (**Für alle 40 entscheiden**). Was **auf die Uhr wartet**, also unsicher liegt, bis die Uhr des
+Geräts abgeglichen ist, zählt nicht mit: **Zu den Uhren** führt dorthin (@sec-abgleichen), oder du bestätigst mit
+**Uhr von … stimmt**, dass die Uhr richtig ging.
 
-### Wenn Zeitbelege sich widersprechen {#sec-widersprueche}
+Über der Liste grenzen Marken ein: **Alle**, **Widerspruch**, **ohne Uhrzeit**, bei Bedarf **unsichere Lage**, und
+**Entschieden** für das, was du schon entschieden hast. Die Liste zeigt den größten Abstand zuerst.
 
-Oft hat eine Datei mehrere Zeitbelege, etwa die Aufnahmezeit in den Metadaten und eine Uhrzeit im Dateinamen. Feldspur
-vergleicht sie. Liegen sie weiter auseinander, als ihre Genauigkeit erklärt, ist das ein **Widerspruch**:
+![Aufgabe "Zu entscheiden": unten die Punkte, rechts der geöffnete Widerspruch](bilder/widerspruch.png){#fig-widerspruch}
 
-- **deutlich** (umrandetes ≠): unter 5 Minuten Unterschied,
-- **stark** (gefülltes ≠): 5 Minuten oder mehr.
+**Einen Widerspruch entscheiden.** **Entscheiden** an der Zeile öffnet den Punkt rechts in der Seitenleiste und wählt
+die Datei auf der Zeitachse. Die Seitenleiste zeigt von oben nach unten:
 
-Harmlose Unterschiede meldet Feldspur nicht: eine Minute Rundung, wenn der Dateiname nur die Minute kennt, oder ganze
-Stunden, die es als Zeitzone oder Sommerzeit deutet. Hängen Belege an verschiedenen Uhren, die noch nicht abgeglichen
-sind, steht dort nur **Uhr nicht abgeglichen** statt eines Widerspruchs.
+1. Ein Band mit den Uhrzeiten der Zeitbelege und darunter den **Abstand**, bei Aufnahmen neben ihrer Länge
+   ("Abstand 7:28 Min. · das Video ist 7:28 Min. lang").
+2. **Wahrscheinliche Ursache**, wenn Feldspur eine erkennt: Die Metadaten nennen das Ende statt des Beginns der
+   Aufnahme, die Zeitstempel sind in UTC statt in Ortszeit gelesen (oder umgekehrt), der Abstand ist ein glatter
+   Betrag von Stunden oder Viertelstunden (Zeitzone, Sommerzeit), oder der Abgleich der Geräteuhr passt nicht zu
+   einer Uhrzeit, die du kennst. Wo es geht, stellt ein Knopf die Ursache für das ganze Gerät ab, etwa **Bei
+   Kamera immer als Ende lesen**. Darunter steht, für wie viele Dateien das gilt.
+3. **Welche Uhrzeit gilt?** Je Zeitbeleg eine Wahl mit ihrer Folge: "dann bleibt V-03, wo es jetzt liegt" oder "dann
+   rückt V-03 um 7:28 Min. nach hinten". Passt keiner, wählst du **Keine der beiden** und trägst die Uhrzeit selbst
+   ein (@sec-abgleichen).
+4. Eine **Begründung**. Sie ist freiwillig und steht im Begleitprotokoll.
+5. **Entscheidung festhalten**. Bei einer Gruppe entscheidest du mit dem Kästchen **Für alle … von … gleich
+   entscheiden** für alle Dateien auf einmal.
 
-![Ein starker Widerspruch: rechts der Vergleich der Belege, auf der Zeitachse die Vergleichslage](bilder/widerspruch.png){#fig-widerspruch}
+Nach dem Festhalten springt Feldspur zum nächsten offenen Punkt. Eine Entscheidung lässt sich jederzeit aufheben:
+Unter **Entschieden** öffnest du sie und wählst **Entscheidung zurücknehmen**. Ändert sich später ein Zeitbeleg, etwa
+nach einem neuen Abgleich, meldet der Punkt **Neu prüfen** und sagt, was sich seit deiner Entscheidung geändert hat.
 
-Unter der Zeitachse sammelt die Liste **Zu prüfen** alles, was Aufmerksamkeit braucht, die starken Widersprüche
-zuerst (umstellbar auf **nach Uhrzeit**). Die Filter **Widerspruch stark**, **Widerspruch deutlich** und **Unsichere
-Lage** grenzen ein, **Entschieden** zeigt, was du schon entschieden hast. Haben mehrere
-Dateien eines Geräts denselben Widerspruch, etwa weil die Kamera zwei Stunden falsch ging, stehen sie als eine Zeile
-da.
+**Datei ohne Uhrzeit.** An ihrer Zeile wählst du **Uhrzeit eintragen** (derselbe Dialog wie im Material,
+@sec-abgleichen) oder **Als Kontext führen**, wenn sie gar nicht in den Ablauf gehört, etwa eine Kartenzeichnung
+(@sec-kontext).
 
-Wählst du eine Quelle mit Widerspruch, zeigt die Detailleiste:
+**Unsichere Lage.** Liegt die Datei richtig, bestätigst du das an ihrer Zeile mit **Lage passt**. Die Bestätigung
+lässt sich mit **Zurücknehmen** wieder löschen.
 
-1. Die Belege im Vergleich: jeden Wert mit Herkunft, Genauigkeit und Abstand zum verwendeten Beleg, darüber
-   ein kleines Zeitband.
-2. **Wahrscheinliche Ursache**, wenn Feldspur eine erkennt, mit dem passenden Knopf, zum Beispiel **Als Ortszeit lesen**
-   für alle Dateien des Geräts oder **Uhr in Abgleichen ansehen**.
-3. **Welche Zeit gilt?** Feldspur schlägt den genauesten Beleg vor und sagt, warum. Wählst du einen anderen, steht
-   vor dem Speichern da, wohin die Quelle rückt.
-4. Eine optionale **Begründung** und **Entscheidung festhalten**. Bei einer Gruppe steht zuerst die Ursache.
-   Darunter wählst du **Für alle 3 gleich entscheiden** (dann zum Beispiel **Dateiname gilt**; jede Datei behält
-   ihren eigenen Wert dieser Art) oder **Nur für diese Datei entscheiden**.
+Tasten in dieser Aufgabe (nicht, solange ein Dialog offen ist):
 
-Passt keiner der Belege, trägst du die Uhrzeit über **Keine der beiden: Uhrzeit von Hand eintragen** selbst ein
-(@sec-abgleichen). Einen einzelnen Beleg kannst du auch
-abschalten, dann zählt er nicht mehr.
+- [N]{.kbd}: nächster Punkt, [Umschalt+N]{.kbd}: voriger Punkt.
+- [Strg+Enter]{.kbd} (macOS: [⌘+Enter]{.kbd}): **Entscheidung festhalten** bzw. **Lage passt** und weiter zum
+  nächsten offenen Punkt. Das geht auch aus dem Feld "Begründung".
 
-Die Entscheidung wird im Projekt gespeichert, mit Datum, gewähltem Beleg, Begründung und dem Stand der Belege zu
-diesem Zeitpunkt. Sie steht im Änderungsprotokoll und lässt sich mit **Zurücknehmen** aufheben. Passt sie später
-nicht mehr zum Stand der Belege, etwa nach einem neuen Abgleich, meldet Feldspur **Entscheidung neu prüfen**.
+Hast du dreimal mit der Maus bestätigt, erinnert Feldspur einmal an diese Tasten. Nach **Verstanden** kommt der
+Hinweis nicht wieder.
 
-### Ohne Uhrzeit
+### Die Liste "Offen" {#sec-offen}
 
-Quellen, für die Feldspur noch keine Uhrzeit kennt, liegen unter der Zeitachse im Bereich **Ohne Uhrzeit**. Wähle sie aus und gib
-ihnen eine Zeit (@sec-abgleichen). Gehört eine Quelle gar nicht in den Ablauf, etwa eine Kartenzeichnung, führst du
-sie stattdessen als Kontext (@sec-kontext). Sie steht dann in der Kontext-Zeile über der Zeitachse.
+Im Kopf jedes Raums steht ein Knopf, der zählt, was im Einsatz noch zu tun ist: **10 offen**, oder **Nichts offen**
+mit Haken. Ein Klick oder [F6]{.kbd} öffnet darunter die Liste. Sie ist nach dem Ort der Arbeit gruppiert:
+
+- **Material**: Originaldateien, die fehlen (**Originale suchen…**).
+- **Zeitachse · Uhren**: Uhren ohne Abgleich (**Anker setzen**) und Uhren mit einem Vorschlag (**Vorschlag
+  prüfen**).
+- **Zeitachse · Tagebuch**: Scanseiten, die noch nicht eingeordnet sind (**Einordnen**, @sec-tagebuch).
+- **Zeitachse · Zu entscheiden**: Widersprüche, Dateien ohne Uhrzeit und unsichere Lagen (**Entscheiden**,
+  **Uhrzeit eintragen**, **Lage prüfen**).
+- **Ausgabe**: eine Ausgabe, die veraltet ist (**Erneut ausgeben**, @sec-ausgeben).
+- **Deine Notizen · zählen nicht mit**: deine eigenen Merkzettel, zum Abhaken und Öffnen.
+
+Jeder Link führt an die genaue Stelle. Die Liste hält dich nicht auf: **Ausgeben geht trotzdem**. Mitschreiben und
+Abtippen zählt sie nicht.
+
+![Die Liste "Offen" im Kopf des Einsatzes](bilder/offen.png){#fig-offen}
+
+Ist nichts mehr offen, steht dort **Nichts offen.** und **Zur Ausgabe →**.
+
+### Die Zeitachse steht {#sec-zeitachse-steht}
+
+Sind alle drei Aufgaben der Zeitachse erledigt (jede Uhr abgeglichen, jede Scanseite eingeordnet, jeder Punkt
+entschieden), sagt der Kopf des Arbeitsbereichs **Die Zeitachse steht.** und zählt, was du getan hast: "3 Uhren
+abgeglichen, 6 Scanseiten eingeordnet, 5 Punkte entschieden." Die Reiter tragen dann keine Zahl mehr, und **Weiter
+zur Transkription** im Kopf des Einsatzes wird zum Hauptknopf.
+
+### Video und Bild in der Seitenleiste {#sec-gross-ansehen}
+
+Wählst du auf der Zeitachse eine Datei, zeigt die Seitenleiste rechts ihr Bild. Bei einem Video ist das die Stelle
+unter der Abspielmarke: Spielst du ab und liegt die Marke auf dem Video, läuft es stumm mit; der Ton kommt wie
+immer von der Zeitachse. Liegt die Marke nicht auf dem Video, siehst du sein erstes Bild.
+
+**Groß ansehen** unten rechts am Bild zeigt Foto, Scan oder Video groß über der App. Ein
+Video läuft dort ebenso mit. [Esc]{.kbd} oder das Kreuz schließt es wieder.
 
 ![Wiedergabe mehrerer gleichzeitig laufender Aufnahmen](bilder/wiedergabe.png){#fig-wiedergabe}
 
@@ -129,4 +162,4 @@ Hast du etwas angepasst, steht unter "Episoden" **↺ zurücksetzen**; damit ver
 Feldspur speichert die Anpassung je Aufnahme ab Dateibeginn, sie wandert also mit, wenn du den Abgleich der Uhren
 später änderst.
 
-Von hier aus geht es weiter zum Abtippen des Tagebuchs (@sec-tagebuch) und zum Mitschreiben (@sec-mitschreiben).
+Von hier aus geht es weiter zum Einordnen des Tagebuchs (@sec-tagebuch) und zum Mitschreiben (@sec-mitschreiben).
