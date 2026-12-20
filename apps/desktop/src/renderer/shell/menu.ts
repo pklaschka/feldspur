@@ -168,13 +168,15 @@ function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toRoleEntry("selectAll"),
     toCommandEntry(MATERIAL_COMMANDS.chooseNone),
     toCommandEntry(TIMELINE_COMMANDS.removeAnchor),
+    toCommandEntry(TIMELINE_COMMANDS.removeDiaryFrame),
     SEPARATOR,
     toCommandEntry(NAV_COMMANDS.search),
   ];
 }
 
 /**
- * The menu “Ansicht”: the overview and the rooms, the tasks of the time axis, playback, the messages, and the size of
+ * The menu “Ansicht”: the overview and the rooms, the tasks of the time axis, the scan page of the
+ * task “Tagebuch” (paging, zoom, turning), playback, the messages, and the size of
  * the window's content.
  */
 function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
@@ -185,6 +187,13 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS["task.clocks"]),
     toCommandEntry(TIMELINE_COMMANDS["task.diary"]),
     toCommandEntry(TIMELINE_COMMANDS["task.decisions"]),
+    SEPARATOR,
+    toCommandEntry(TIMELINE_COMMANDS.previousScanPage),
+    toCommandEntry(TIMELINE_COMMANDS.nextScanPage),
+    toCommandEntry(TIMELINE_COMMANDS.zoomScanPageIn),
+    toCommandEntry(TIMELINE_COMMANDS.zoomScanPageOut),
+    toCommandEntry(TIMELINE_COMMANDS.resetScanPageZoom),
+    toCommandEntry(TIMELINE_COMMANDS.rotateScanPage),
     SEPARATOR,
     toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
     toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
