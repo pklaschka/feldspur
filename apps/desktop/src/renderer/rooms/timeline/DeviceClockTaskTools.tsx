@@ -1,25 +1,25 @@
 /**
  * What the task “Uhren” puts into the head of the task panel between the tabs and the help: its tools, or the
- * summary once every clock is synced. `TaskPanelTools` is a part of `DeviceClockTaskTools` and stands here with it.
+ * summary once all three tasks of the room are done. `TaskPanelTools` is a part of `DeviceClockTaskTools` and stands here with it.
  */
 import { useRef, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { AnalysisSearch } from "./AnalysisSearch.tsx";
 import { ClearProposalsButton } from "./ClearProposalsButton.tsx";
-import { countSyncedDeviceClocks } from "./deviceClockProgress.ts";
 import { TimelineDoneSummary } from "./TimelineDoneSummary.tsx";
+import { getTimelineDoneCounts } from "./timelineProgress.ts";
 import type { useAnalysis } from "./useAnalysis.ts";
 import styles from "./DeviceClockTaskTools.module.css";
 
 /**
- * What stands in the head of the task panel between the tabs and the help: the tools (`TaskPanelTools`), or, once every
- * clock is synced, “Die Zeitachse steht.” (`TimelineDoneSummary`). The summary takes the focus of the search it
+ * What stands in the head of the task panel between the tabs and the help: the tools (`TaskPanelTools`), or, once all
+ * three tasks of the room are done (`isTimelineWorkDone`), “Die Zeitachse steht.” (`TimelineDoneSummary`). The summary takes the focus of the search it
  * replaces, but not when the head showed it from the start (the room opened so, or a flow closed into it).
  */
 export function DeviceClockTaskTools(props: {
   sessionView: SessionView;
   analysis: ReturnType<typeof useAnalysis>;
-  /** Whether every clock is synced and no search runs. */
+  /** Whether all three tasks are done and no search runs. */
   isDone: boolean;
   /** Notes which devices' suggestions “Alle eindeutigen übernehmen” just accepted. */
   onProposalsAccepted: (deviceIds: readonly string[]) => void;
@@ -27,7 +27,7 @@ export function DeviceClockTaskTools(props: {
   const { sessionView, isDone } = props;
   const [wasDoneOnMount] = useState(isDone);
   return isDone ? (
-    <TimelineDoneSummary syncedClockCount={countSyncedDeviceClocks(sessionView)} takesLostFocus={!wasDoneOnMount} />
+    <TimelineDoneSummary doneCounts={getTimelineDoneCounts(sessionView)} takesLostFocus={!wasDoneOnMount} />
   ) : (
     <TaskPanelTools
       sessionView={sessionView}

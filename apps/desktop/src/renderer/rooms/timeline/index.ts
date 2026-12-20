@@ -1,12 +1,14 @@
 /**
  * Door of the room “Zeitachse” (timeline). It knows no other rooms; composition happens in `shell`, which also asks
- * `isEveryDeviceClockSynced` whether the way on to the next room is the header's main button, and which gives each of
+ * `isTimelineWorkDone` whether the way on to the next room is the header's main button and `getTimelineOpenPoints`
+ * what is still open for the list “Offen”, and which gives each of
  * the room's tasks its address (`/session/<session>/timeline/<task>`) with the component and the values after the `?`
  * exported here. See `README.md`.
  */
 export { TimelineRoom } from "./Room.tsx";
 export { TIMELINE_COMMANDS } from "./commands.ts";
-export { isEveryDeviceClockSynced } from "./deviceClockProgress.ts";
+export { getTimelineOpenPoints } from "./openPoints.ts";
+export { isTimelineWorkDone } from "./timelineProgress.ts";
 export { DeviceClockTask } from "./DeviceClockTask.tsx";
 export { DiaryTask } from "./diary/DiaryTask.tsx";
 export { parseDiaryTaskSearch } from "./diary/diaryTaskSearch.ts";

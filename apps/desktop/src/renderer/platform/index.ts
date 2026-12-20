@@ -31,6 +31,7 @@ export {
   getCitationQuery,
   createQueryClient,
   getEnvelopesQuery,
+  getExportStatusQuery,
   getHistoryQuery,
   invalidateEnvelopes,
   invalidateProjectOriginals,
@@ -50,5 +51,6 @@ export {
 } from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";
+export { countOpenPoints, type OpenPoint, type OpenPointContext, type OpenPointGroup } from "./openPoints.ts";
 export { readStored, writeStored } from "./stored.ts";
 export { resetOneTimeHints, useOneTimeHint } from "./oneTimeHint.ts";

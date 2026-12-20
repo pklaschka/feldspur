@@ -10,6 +10,7 @@ export {
   formatDurationShort,
   formatDurationWithDaysAndUnit,
   formatDurationWithUnit,
+  formatLabelList,
   formatSecondsDigits,
   toIntlLocale,
 } from "./format.ts";
