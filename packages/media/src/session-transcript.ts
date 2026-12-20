@@ -413,7 +413,8 @@ export function createSessionTranscript(
         kind: "diary",
         plainTimeString: `${formatHoursAndMinutes(diaryPlacement.notedAtPlainDateTimeMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.startPlainDateTimeMs)}–${formatHoursAndMinutes(diaryPlacement.endPlainDateTimeMs)})`,
         plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
-        head: `Tagebuch ${first && diaryEntry.regions[0] ? getDiaryPageLabel(getPagedScan(first, scanPages), diaryEntry.regions[0]) : (page?.label ?? "?")}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
+        // An entry without a scan (= „Eintrag ohne Scan“) names no page.
+        head: `Tagebuch${first && diaryEntry.regions[0] ? ` ${getDiaryPageLabel(getPagedScan(first, scanPages), diaryEntry.regions[0])}` : ""}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
         // Margin notes as additions below the entry, each on a line of its own, with their frames after the entry's.
         body:
           formatDiaryEntryText(diaryEntry) +

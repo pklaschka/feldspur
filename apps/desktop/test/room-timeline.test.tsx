@@ -199,6 +199,34 @@ describe("tracks of the axis", () => {
     }
   });
 
+  it("puts an entry without a scan on the diary's track, or on the track without a device if there is no diary", () => {
+    // Given: an entry without a scan that has a time
+    const entryWithoutScan = {
+      ...sessionView.diaryEntries[0]!,
+      id: "e9",
+      number: 3,
+      label: "T · 3",
+      regions: [],
+    };
+    const sessionViewWithEntry: SessionView = {
+      ...sessionView,
+      diaryEntries: [...sessionView.diaryEntries, entryWithoutScan],
+    };
+    // When: the session has a diary device, then the entry lies on its track, without a file
+    const diaryTrack = getTracks(sessionViewWithEntry, axisRange).find((track) => track.device?.kind === "diary")!;
+    expect(diaryTrack.timelineItems.find((item) => item.id === "entry-e9")).toMatchObject({ source: null });
+    // When: the session has no diary device, then the entry gets the track of the files without a device
+    const sessionViewWithoutDiary: SessionView = {
+      ...sessionViewWithEntry,
+      allDevices: sessionView.allDevices.filter((device) => device.kind !== "diary"),
+      sources: sessionView.sources.filter((source) => source.kind !== "diary"),
+      diaryEntries: [entryWithoutScan],
+    };
+    const tracksWithoutDiary = getTracks(sessionViewWithoutDiary, axisRange);
+    expect(tracksWithoutDiary.at(-1)).toMatchObject({ device: null });
+    expect(tracksWithoutDiary.at(-1)!.timelineItems.map((item) => item.id)).toEqual(["entry-e9"]);
+  });
+
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {
     // Given
     const untimedSource = sessionView.sources.find(
