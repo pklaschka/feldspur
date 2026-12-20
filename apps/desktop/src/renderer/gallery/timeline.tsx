@@ -13,6 +13,7 @@ import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 import { TIMELINE_CLOCK_STATES } from "./timeline-clocks.tsx";
 import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
+import { TIMELINE_DECISION_STATES } from "./timeline-decisions.tsx";
 import { TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -129,6 +130,7 @@ export const TIMELINE_STATES: GalleryState[] = [
   ...TIMELINE_CLOCK_STATES,
   ...TIMELINE_ANCHOR_STATES,
   ...TIMELINE_INSPECTOR_STATES,
+  ...TIMELINE_DECISION_STATES,
   {
     id: "timeline-playhead",
     group: "rooms/timeline",
@@ -169,12 +171,6 @@ export const TIMELINE_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Time axis with the task “Tagebuch” in the task panel: its tab marked, the sentence in the head",
     render: showApp(`${ROOM}/diary`),
-  },
-  {
-    id: "timeline-decisions-task",
-    group: "rooms/timeline",
-    title: "Time axis with the task “Zu entscheiden” in the task panel: its tab marked, the sentence below the head",
-    render: showApp(`${ROOM}/decisions`),
   },
   {
     id: "timeline-empty",

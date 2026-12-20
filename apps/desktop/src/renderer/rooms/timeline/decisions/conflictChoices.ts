@@ -91,7 +91,9 @@ export function getLikelyCause(
   device: DeviceView | null,
 ): LikelyCause | null {
   const metadataChoice = choices.find((choice) => choice.kind === "metadata");
-  if (metadataChoice && source.durationMs !== null && source.durationMs > 0 && device?.stampMeaning !== "end") {
+  // How the device's metadata are read now: as settled, or as detected while the setting is “auto”.
+  const stampMeaning = device?.stampMeaning === "auto" ? device.detectedStampMeaning : device?.stampMeaning;
+  if (metadataChoice && source.durationMs !== null && source.durationMs > 0 && stampMeaning !== "end") {
     const durationMs = source.durationMs;
     const earlierChoice = choices.find(
       (choice) =>
