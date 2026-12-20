@@ -18,10 +18,10 @@ und `platform` einbinden; Räume, `shell` und die Galerie binden es über `index
 - `getContextChoice`, `acceptsTimeEvidence`, `getTimedNeighbours`, `isRecording`: reine Fragen an eine Datei.
 - `useSessionChangeMutation`: eine Mutation für Aufrufe, deren Antwort die neue Ansicht des Einsatzes ist.
 
-| Datei                                           | Aufgabe                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------ |
-| `TimeEntry.tsx`, `TimeEntrySubject.tsx`         | der Dialog und sein Kopf mit Bild, Name und den Nachbarn der Datei |
-| `fileTasks.ts`                                  | Kontext ja oder nein, Uhrzeit von Hand ja oder nein, Nachbarn      |
-| `useSessionChangeMutation.ts`                   | die Mutation; die Antwort geht direkt in den Zwischenspeicher      |
+| Datei                                   | Aufgabe                                                            |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `TimeEntry.tsx`, `TimeEntrySubject.tsx` | der Dialog und sein Kopf mit Bild, Name und den Nachbarn der Datei |
+| `fileTasks.ts`                          | Kontext ja oder nein, Uhrzeit von Hand ja oder nein, Nachbarn      |
+| `useSessionChangeMutation.ts`           | die Mutation; die Antwort geht direkt in den Zwischenspeicher      |
 
 **Regel:** Hierher kommt nur, was wirklich zwei Räume benutzen. Was ein Raum allein braucht, bleibt im Raum.

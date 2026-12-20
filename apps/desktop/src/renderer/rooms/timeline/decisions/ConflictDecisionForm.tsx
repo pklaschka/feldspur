@@ -74,7 +74,12 @@ export function ConflictDecisionForm({ point, choices, sessionView, onDecided }:
             }),
       {
         onSuccess: (newSessionView) => {
-          announce(t({ comment: "Read out after a decision on a contradiction was stored", message: "Entscheidung festgehalten." }));
+          announce(
+            t({
+              comment: "Read out after a decision on a contradiction was stored",
+              message: "Entscheidung festgehalten.",
+            }),
+          );
           onDecided(newSessionView);
         },
       },

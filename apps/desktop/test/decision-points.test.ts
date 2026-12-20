@@ -33,9 +33,19 @@ const createConflictVideo = (number: number, differenceMs: number, more: Partial
     ...more,
   });
 
-const createDecision = (at: string) => ({ evidenceId: `checked-${at}`, at, reason: "", basisKind: "filename", basisId: null });
+const createDecision = (at: string) => ({
+  evidenceId: `checked-${at}`,
+  at,
+  reason: "",
+  basisKind: "filename",
+  basisId: null,
+});
 
-const createView = (sources: SourceView[], more: Partial<SessionView> = {}): SessionView => ({ ...VIEW, sources, ...more });
+const createView = (sources: SourceView[], more: Partial<SessionView> = {}): SessionView => ({
+  ...VIEW,
+  sources,
+  ...more,
+});
 
 const getSummary = (sessionView: SessionView) =>
   getDecisionPoints(sessionView).map((point) => `${point.kind}:${point.id}`);
@@ -125,14 +135,14 @@ describe("points of “Zu entscheiden”", () => {
   });
 
   it.each`
-    scenario                                         | given                                                                                              | expected
-    ${"an uncertain place no clock settles"}         | ${{ status: "check", placementClock: "reference" }}                                               | ${["uncertain:x"]}
-    ${"a certain place"}                             | ${{ status: "ok" }}                                                                                | ${[]}
-    ${"a scan of the diary without a time"}          | ${{ kind: "diary", status: "unplaced", startPlainDateTimeMs: null }}                               | ${[]}
-    ${"a further image of a page"}                   | ${{ status: "check", partOf: "t1" }}                                                               | ${[]}
-    ${"a contradiction to check again"}              | ${{ status: "check", conflict: { state: "stale", severity: "clear", worstDifferenceMs: 90_000, count: 1, staleBecause: [] }, decision: createDecision("2026-09-15T10:00:00") }} | ${["conflict:x"]}
-    ${"a confirmed place"}                           | ${{ status: "ok", decision: createDecision("2026-09-15T10:00:00") }}                               | ${["decided:x"]}
-    ${"a file kept as context"}                      | ${{ status: "context", startPlainDateTimeMs: null }}                                               | ${[]}
+    scenario                                 | given                                                                                                                                                                           | expected
+    ${"an uncertain place no clock settles"} | ${{ status: "check", placementClock: "reference" }}                                                                                                                             | ${["uncertain:x"]}
+    ${"a certain place"}                     | ${{ status: "ok" }}                                                                                                                                                             | ${[]}
+    ${"a scan of the diary without a time"}  | ${{ kind: "diary", status: "unplaced", startPlainDateTimeMs: null }}                                                                                                            | ${[]}
+    ${"a further image of a page"}           | ${{ status: "check", partOf: "t1" }}                                                                                                                                            | ${[]}
+    ${"a contradiction to check again"}      | ${{ status: "check", conflict: { state: "stale", severity: "clear", worstDifferenceMs: 90_000, count: 1, staleBecause: [] }, decision: createDecision("2026-09-15T10:00:00") }} | ${["conflict:x"]}
+    ${"a confirmed place"}                   | ${{ status: "ok", decision: createDecision("2026-09-15T10:00:00") }}                                                                                                            | ${["decided:x"]}
+    ${"a file kept as context"}              | ${{ status: "context", startPlainDateTimeMs: null }}                                                                                                                            | ${[]}
   `("$scenario gives $expected", ({ given, expected }) => {
     const source = createSourceView({
       id: "x",
@@ -199,9 +209,7 @@ describe("“Nächster Punkt”", () => {
     expect(orderedIds).toEqual(["c2", "u"]);
 
     // When: the decision settled c1 and, as it was for the whole device, c2 as well
-    const pointsAfterwards = getDecisionPoints(
-      createView(sessionView.sources.filter((source) => source.id === "u")),
-    );
+    const pointsAfterwards = getDecisionPoints(createView(sessionView.sources.filter((source) => source.id === "u")));
 
     // Then
     expect(findFirstOpenPoint(orderedIds, pointsAfterwards)?.id).toBe("u");

@@ -63,4 +63,3 @@ export function getTimedNeighbours(
   const ownIndex = sameDeviceFiles.findIndex((other) => other.id === source.id);
   return { before: sameDeviceFiles[ownIndex - 1] ?? null, after: sameDeviceFiles[ownIndex + 1] ?? null };
 }
-

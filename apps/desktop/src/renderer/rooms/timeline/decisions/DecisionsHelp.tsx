@@ -12,7 +12,9 @@ export function DecisionsHelp({ id }: { id: string }) {
     <TaskHelp
       id={id}
       handbookSection="sec-widersprueche"
-      heading={<Trans comment="Heading of the short explanation of the task “Zu entscheiden”">So entscheidest du</Trans>}
+      heading={
+        <Trans comment="Heading of the short explanation of the task “Zu entscheiden”">So entscheidest du</Trans>
+      }
     >
       <p>
         <Trans comment="Short explanation of the task “Zu entscheiden”, first paragraph">

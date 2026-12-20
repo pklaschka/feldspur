@@ -141,7 +141,11 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
   );
   const shownPoints = filterDecisionPoints(points, filter);
   return (
-    <section ref={list.ref} tabIndex={-1} className={styles.decisionsTask} aria-label={t({
+    <section
+      ref={list.ref}
+      tabIndex={-1}
+      className={styles.decisionsTask}
+      aria-label={t({
         comment: "Name of the list of points in the task “Zu entscheiden” of the room “Zeitachse”",
         message: "Punkte zu entscheiden",
       })}

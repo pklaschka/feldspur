@@ -43,7 +43,11 @@ export function LikelyCauseNote({ cause, device, sessionView, onFix, onShowClock
             Länge ergibt {endText}.
           </Trans>
         </p>
-        <Button size="sm" disabled={isPending} onClick={() => onFix((platform) => platform.setDeviceStampMeaning(device.id, "end"))}>
+        <Button
+          size="sm"
+          disabled={isPending}
+          onClick={() => onFix((platform) => platform.setDeviceStampMeaning(device.id, "end"))}
+        >
           <Trans comment="Button in the sidebar of a contradiction: from now on the metadata of this device's recordings count as their end; {deviceLabel}: name of the device">
             Bei {deviceLabel} immer als Ende lesen
           </Trans>
@@ -73,7 +77,11 @@ export function LikelyCauseNote({ cause, device, sessionView, onFix, onShowClock
             </Trans>
           )}
         </p>
-        <Button size="sm" disabled={isPending} onClick={() => onFix((platform) => platform.setDeviceUtc(device.id, !readsAsUtc))}>
+        <Button
+          size="sm"
+          disabled={isPending}
+          onClick={() => onFix((platform) => platform.setDeviceUtc(device.id, !readsAsUtc))}
+        >
           {readsAsUtc ? (
             <Trans comment="Button in the sidebar of a contradiction: read this device's timestamps as local time; {deviceLabel}: name of the device">
               Bei {deviceLabel} als Ortszeit lesen

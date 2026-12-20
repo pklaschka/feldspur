@@ -16,7 +16,10 @@ const FILTERS = Object.keys(DECISION_POINT_FILTERS) as DecisionPointFilter[];
  * Uhrzeit 1”, “Entschieden 3”), and at the right end how the list is sorted. Choosing a chip writes `?filter=` into
  * the address; “Alle” takes it out. “unsichere Lage” only stands while there is such a point (or it is chosen).
  */
-export function DecisionPointFilters(props: { points: readonly DecisionPoint[]; filter: DecisionPointFilter | undefined }) {
+export function DecisionPointFilters(props: {
+  points: readonly DecisionPoint[];
+  filter: DecisionPointFilter | undefined;
+}) {
   const { points, filter } = props;
   const { i18n, t } = useLingui();
   const navigate = useNavigate();
