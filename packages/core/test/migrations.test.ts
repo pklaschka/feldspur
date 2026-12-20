@@ -11,6 +11,7 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ProjectStore, SCHEMA_VERSION } from "../src/index.ts";
 import { MIGRATIONS } from "../src/db/migrations.ts";
+import { getDiaryPageLabel, getPagedScan, getScanPageLabels } from "../src/pages.ts";
 import { createPlainDateTimeMs } from "../src/time.ts";
 
 /**
@@ -500,6 +501,54 @@ describe("migrations of the project file", () => {
       expect(store.getDiaryEntry("t1")).toMatchObject({ marginNoteOfEntryId: null, isEndConfirmed: false });
       // And: no PDF page count is known yet
       expect(store.getScanPageCounts("s1")).toEqual(new Map());
+    } finally {
+      store.close();
+    }
+  });
+
+  it("bring diary scans and entries of a v0.5 project over with the same page labels and noted-at times", () => {
+    // Given: a project file as v0.5 wrote it (stage 16): a PDF scan of double pages counted from 6, an image scan
+    // counted from 4, an entry with its noted-at time (in v0.5 called “Randnotiz”) on the right half of the second PDF
+    // page, and a context entry
+    const db = new Database(file);
+    for (let stage = 0; stage < 16; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 16");
+    const notedAtMs = createPlainDateTimeMs(2026, 9, 14, 10, 23, 0);
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Tagebuch');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          imported_at, first_page, page_spread)
+        VALUES ('q1', 's1', 'd1', 'T-01', 'diary', '/raw/Heft.pdf', 'Heft.pdf', 1, '${"1".repeat(64)}',
+          '2026-09-14T12:00:00.000Z', 6, 1),
+          ('q2', 's1', 'd1', 'T-02', 'diary', '/raw/Blatt.jpg', 'Blatt.jpg', 1, '${"2".repeat(64)}',
+          '2026-09-14T12:00:00.000Z', 4, 0);
+      INSERT INTO diary_entries (id, session_id, regions, noted_at_ms, role, title)
+        VALUES ('t1', 's1', '[{"sourceId":"q1","page":1,"x":0.6,"y":0.1,"w":0.3,"h":0.2}]', ${notedAtMs}, 'timeline', ''),
+          ('k1', 's1', '[{"sourceId":"q2","page":0,"x":0.1,"y":0.1,"w":0.5,"h":0.5}]', NULL, 'context', 'Lageplan');
+    `);
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: the noted-at time stays the entry's time; no entry turns into a margin note of today's sense
+      expect(store.getDiaryEntry("t1")).toMatchObject({
+        notedAtPlainDateTimeMs: notedAtMs,
+        marginNoteOfEntryId: null,
+        role: "timeline",
+        regions: [{ sourceId: "q1", page: 1, x: 0.6, y: 0.1, width: 0.3, height: 0.2 }],
+      });
+      expect(store.getDiaryEntry("k1")).toMatchObject({ role: "context", title: "Lageplan", marginNoteOfEntryId: null });
+      // And: the pages are called as in v0.5 (second double page of the PDF “8–9”, its right half “9”; the image “4”)
+      const scanPages = store.listScanPages("s1");
+      const pdfScan = getPagedScan({ id: "q1", label: "T-01", fileName: "Heft.pdf" }, scanPages);
+      const imageScan = getPagedScan({ id: "q2", label: "T-02", fileName: "Blatt.jpg" }, scanPages);
+      expect(getScanPageLabels(pdfScan.scanPages, 2).map((page) => page.pageLabel)).toEqual(["6–7", "8–9"]);
+      expect(getDiaryPageLabel(pdfScan, { page: 1, x: 0.6, width: 0.3 })).toBe("T-01 · S. 9");
+      expect(getDiaryPageLabel(imageScan, { page: 0, x: 0.1, width: 0.5 })).toBe("T-02 · S. 4");
     } finally {
       store.close();
     }

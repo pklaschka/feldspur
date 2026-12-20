@@ -91,15 +91,27 @@ export function Magnifier(props: MagnifierProps) {
   useEffect(() => {
     const lensCanvas = lens.current!;
     const shownArea = lensCanvas.parentElement!;
+    // A picture still loading is drawn once it is there, at the last point asked for: one listener, however often the
+    // pointer moves meanwhile, and none left behind once the lens goes.
+    let pointWhileLoading: MagnifierPoint | null = null;
+    let loadingPicture: HTMLImageElement | null = null;
+    const onPictureLoad = () => {
+      loadingPicture = null;
+      showAt(pointWhileLoading);
+    };
     const showAt = (point: MagnifierPoint | null) => {
       const element = getMagnifiedElement();
       if (!point || !element) {
         lensCanvas.hidden = true;
         return;
       }
-      // A picture still loading is drawn once it is there.
       if (element instanceof HTMLImageElement && !element.complete) {
-        element.addEventListener("load", () => showAt(point), { once: true });
+        pointWhileLoading = point;
+        if (loadingPicture !== element) {
+          loadingPicture?.removeEventListener("load", onPictureLoad);
+          loadingPicture = element;
+          element.addEventListener("load", onPictureLoad, { once: true });
+        }
       }
       lensCanvas.hidden = false;
       lensCanvas.style.setProperty("--lens-x", `${point.x * 100}%`);
@@ -119,6 +131,7 @@ export function Magnifier(props: MagnifierProps) {
     return () => {
       shownArea.removeEventListener("pointermove", onPointerMove);
       shownArea.removeEventListener("pointerleave", onPointerLeave);
+      loadingPicture?.removeEventListener("load", onPictureLoad);
     };
   }, [getMagnifiedElement, restingX, restingY, quarterTurns, magnification]);
   return <canvas ref={lens} className={styles.magnifier} aria-hidden="true" hidden />;

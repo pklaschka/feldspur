@@ -15,12 +15,17 @@ export interface DiaryEntryTitleFieldProps {
 }
 
 /**
- * “Titel” of a context entry (“Lageplan”), as it heads the entry in the session transcript. Saves when it is left, and
- * only what changed; Esc puts back what is saved and stays with the field (no command of the room hears it).
+ * “Titel” of a context entry (“Lageplan”), as it heads the entry in the session transcript. Saves when it is left or on
+ * Enter, and only what changed; Esc puts back what is saved and stays with the field (no command of the room hears it).
  */
 export function DiaryEntryTitleField(props: DiaryEntryTitleFieldProps) {
   const { diaryEntry, onChange } = props;
   const [titleDraft, setTitleDraft, discardTitleDraft] = useDraft(diaryEntry.title);
+  const saveTitle = () => {
+    const title = titleDraft.trim();
+    if (title !== diaryEntry.title) onChange((platform) => platform.patchDiaryEntry(diaryEntry.id, { title }));
+    else discardTitleDraft();
+  };
   return (
     <Field
       layout="row"
@@ -35,15 +40,12 @@ export function DiaryEntryTitleField(props: DiaryEntryTitleFieldProps) {
         value={titleDraft}
         onChange={(event) => setTitleDraft(event.target.value)}
         onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) saveTitle();
           if (event.key !== "Escape") return;
           event.stopPropagation();
           discardTitleDraft();
         }}
-        onBlur={() => {
-          const title = titleDraft.trim();
-          if (title !== diaryEntry.title) onChange((platform) => platform.patchDiaryEntry(diaryEntry.id, { title }));
-          else discardTitleDraft();
-        }}
+        onBlur={saveTitle}
       />
     </Field>
   );
