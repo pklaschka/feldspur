@@ -24,6 +24,7 @@
     "@tanstack/react-router": "1.170.46",
     "better-sqlite3": "^13.2.0",
     "immer": "11.2.14",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "5.1.0"

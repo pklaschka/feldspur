@@ -1,0 +1,182 @@
+/**
+ * What the task “Tagebuch” shows, worked out from the session's view: the scans with their scan pages for the list at
+ * the left, the place the address names (a scan page, or the entries without a scan), and the entries of that place.
+ * Pure calculation, tested in `apps/desktop/test/diary-scan-pages.test.ts`.
+ */
+import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../../shared/api.ts";
+import type { DiaryTaskSearch } from "./diaryTaskSearch.ts";
+
+/** A diary scan with its scan pages, in the order of the pages: one group of the list at the left. */
+export interface ScanGroup {
+  /** The scan: an image or a PDF. */
+  scan: SourceView;
+  /** Its scan pages, from the first on; an image has one. */
+  scanPages: ScanPageView[];
+}
+
+/**
+ * What the task shows in its middle and at the right: one scan page with its entries, or, in the place of a scan
+ * page, the entries that have none (“Ohne Scan”).
+ */
+export type DiaryPlace =
+  | {
+      kind: "scanPage";
+      scan: SourceView;
+      scanPage: ScanPageView;
+      /** Where the scan page stands among those of its scan, counted from 1 (“Scanseite 1 von 5”). */
+      numberInScan: number;
+      /** How many scan pages the scan has. */
+      scanPageCount: number;
+    }
+  | { kind: "withoutScan" };
+
+/** The diary scans of a session with their scan pages, in the order the session's view lists the scan pages. */
+export function getScanGroups(sessionView: SessionView): ScanGroup[] {
+  const scanGroups = new Map<string, ScanGroup>();
+  for (const scanPage of sessionView.scanPages) {
+    let scanGroup = scanGroups.get(scanPage.sourceId);
+    if (!scanGroup) {
+      const scan = sessionView.sources.find((source) => source.id === scanPage.sourceId);
+      if (!scan) continue;
+      scanGroup = { scan, scanPages: [] };
+      scanGroups.set(scanPage.sourceId, scanGroup);
+    }
+    scanGroup.scanPages.push(scanPage);
+  }
+  return [...scanGroups.values()];
+}
+
+/** The entries that have no frame on any scan (“Eintrag ohne Scan”), in the order of the session's view. */
+export function getEntriesWithoutScan(sessionView: SessionView): DiaryEntryView[] {
+  return sessionView.diaryEntries.filter((diaryEntry) => diaryEntry.regions.length === 0);
+}
+
+/** Whether a scan page is the one a frame lies on. */
+const isOnScanPage = (region: { sourceId: string; page?: number }, scanPage: ScanPageView) =>
+  region.sourceId === scanPage.sourceId && (region.page ?? 0) === scanPage.pageIndex;
+
+/**
+ * The place the task shows for an address: the scan page it names (`?scan=&page=`); else that of the selected entry
+ * (`?entry=`: the page its first frame lies on, or “Ohne Scan” for an entry without one); else the first scan page
+ * that is still open; else the first one; else the entries without a scan.
+ *
+ * @param search What stands after the `?`: the task's own values and the room's selected entry.
+ * @returns `null` when the session has neither a diary scan nor an entry without one.
+ */
+export function findDiaryPlace(
+  sessionView: SessionView,
+  search: Pick<DiaryTaskSearch, "scan" | "page"> & { entry?: string },
+): DiaryPlace | null {
+  const { scanPages } = sessionView;
+  const selectedEntry = sessionView.diaryEntries.find((diaryEntry) => diaryEntry.id === search.entry);
+  const namedScanPage =
+    search.scan === undefined
+      ? undefined
+      : scanPages.find((scanPage) => scanPage.sourceId === search.scan && scanPage.pageIndex === (search.page ?? 0));
+  const firstRegion = selectedEntry?.regions[0];
+  const scanPage =
+    namedScanPage ??
+    (firstRegion && scanPages.find((candidate) => isOnScanPage(firstRegion, candidate))) ??
+    (selectedEntry && !firstRegion
+      ? undefined
+      : (scanPages.find((candidate) => candidate.state === "open") ?? scanPages[0]));
+  if (!scanPage) {
+    return selectedEntry || getEntriesWithoutScan(sessionView).length > 0 ? { kind: "withoutScan" } : null;
+  }
+  const scanGroup = getScanGroups(sessionView).find((group) => group.scan.id === scanPage.sourceId);
+  if (!scanGroup) return null;
+  return {
+    kind: "scanPage",
+    scan: scanGroup.scan,
+    scanPage,
+    numberInScan: scanGroup.scanPages.indexOf(scanPage) + 1,
+    scanPageCount: scanGroup.scanPages.length,
+  };
+}
+
+/**
+ * The scan page before or after one, across the scans of the session (‹ and ›, Page Up and Page Down).
+ *
+ * @param step -1 for the one before, 1 for the one after.
+ * @returns `null` at the first or last scan page.
+ */
+export function findNeighbourScanPage(
+  sessionView: SessionView,
+  scanPage: ScanPageView,
+  step: -1 | 1,
+): ScanPageView | null {
+  const scanPageIndex = sessionView.scanPages.indexOf(scanPage);
+  return scanPageIndex === -1 ? null : (sessionView.scanPages[scanPageIndex + step] ?? null);
+}
+
+/** The entries of a place, in reading order: those with a frame on the scan page, or those without a scan. */
+export function getEntriesAtPlace(sessionView: SessionView, place: DiaryPlace): DiaryEntryView[] {
+  if (place.kind === "withoutScan") return getEntriesWithoutScan(sessionView);
+  const entriesById = new Map(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
+  return place.scanPage.entryIds.flatMap((entryId) => entriesById.get(entryId) ?? []);
+}
+
+/** A frame of an entry as the canvas of a scan page draws it. */
+export interface RegionOnScanPage {
+  diaryEntry: DiaryEntryView;
+  /** Which of the entry's frames this is (`DiaryEntryView.regions`), as the calls that change a frame name it. */
+  regionIndex: number;
+  /** The frame itself. */
+  region: DiaryEntryView["regions"][number];
+  /**
+   * Where the entry goes on after this frame, if it does: the label of the page its next frame lies on (“↪ weiter auf
+   * S. 4”); `null` when the next frame has no page label; `undefined` when this is its last frame or the next one lies
+   * on this same scan page.
+   */
+  continuedOnPageLabel: string | null | undefined;
+  /** Whether it is asked if the entry goes on after this frame (“↪ S. 4?”): its last frame, and a question is open. */
+  isContinuationAsked: boolean;
+}
+
+/** The frames on a scan page, entry by entry in reading order. */
+export function getRegionsOnScanPage(entries: readonly DiaryEntryView[], scanPage: ScanPageView): RegionOnScanPage[] {
+  return entries.flatMap((diaryEntry) =>
+    diaryEntry.regions.flatMap((region, regionIndex) => {
+      if (!isOnScanPage(region, scanPage)) return [];
+      const nextRegion = diaryEntry.regions[regionIndex + 1];
+      const isLastRegion = nextRegion === undefined;
+      return [
+        {
+          diaryEntry,
+          regionIndex,
+          region,
+          continuedOnPageLabel: nextRegion && !isOnScanPage(nextRegion, scanPage) ? nextRegion.pageLabel : undefined,
+          isContinuationAsked: isLastRegion && diaryEntry.continuation !== null,
+        },
+      ];
+    }),
+  );
+}
+
+/**
+ * The entries a margin note may hang on (“Hängt an”): every entry „Mit Uhrzeit“ of the session but the note itself,
+ * those of the same place first, each group in reading order.
+ *
+ * @param entriesAtPlace The entries of the place shown (`getEntriesAtPlace`).
+ */
+export function getMarginNoteTargets(
+  sessionView: SessionView,
+  diaryEntry: DiaryEntryView,
+  entriesAtPlace: readonly DiaryEntryView[],
+): DiaryEntryView[] {
+  const isTarget = (candidate: DiaryEntryView) => candidate.kind === "timed" && candidate.id !== diaryEntry.id;
+  const targetsAtPlace = entriesAtPlace.filter(isTarget);
+  const otherTargets = sessionView.diaryEntries.filter(
+    (candidate) => isTarget(candidate) && !targetsAtPlace.includes(candidate),
+  );
+  return [...targetsAtPlace, ...otherTargets];
+}
+
+/**
+ * The short text on the flag of a frame: the entry's number on its scan (“2” of “T-02 · 2”), for context the whole
+ * label (“K 2”), as in the design.
+ */
+export function getFrameFlagText(diaryEntry: DiaryEntryView): string {
+  if (diaryEntry.kind === "context") return diaryEntry.label;
+  return diaryEntry.label.split(" · ").at(-1) ?? diaryEntry.label;
+}

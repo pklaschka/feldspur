@@ -1,0 +1,154 @@
+/**
+ * Moving the frame (“Rahmen”) of a diary entry, or resizing it at its edges and corners. Everything in relative
+ * coordinates 0 … 1 of the page; the frame stays on the page and never gets smaller than `MIN_REGION_SIZE`. Pure
+ * calculation for `ScanPageCanvas.tsx`, taken over from v0.5 and tested in `apps/desktop/test/region-edit.test.ts`.
+ */
+import type { Region } from "../../../../shared/api.ts";
+
+/** Place and size of a frame on its page, without the page: each a fraction 0 … 1 of the page's width or height. */
+export type RegionBox = Pick<Region, "x" | "y" | "width" | "height">;
+
+/**
+ * The ways a frame is edited, each with the pointer's cursor over its handle: `move` shifts the whole frame, the
+ * compass points drag an edge or a corner (north is the top of the page as shown).
+ */
+export const REGION_EDIT_MODES = {
+  /** Shifts the whole frame; size stays. */
+  move: "move",
+  /** Top edge. */
+  n: "ns-resize",
+  /** Bottom edge. */
+  s: "ns-resize",
+  /** Right edge. */
+  e: "ew-resize",
+  /** Left edge. */
+  w: "ew-resize",
+  /** Top right corner. */
+  ne: "nesw-resize",
+  /** Top left corner. */
+  nw: "nwse-resize",
+  /** Bottom right corner. */
+  se: "nwse-resize",
+  /** Bottom left corner. */
+  sw: "nesw-resize",
+} as const satisfies Record<string, string>;
+
+/** A way to edit a frame: a key of `REGION_EDIT_MODES`. */
+export type RegionEditMode = keyof typeof REGION_EDIT_MODES;
+
+/** The eight handles of a selected frame, clockwise from the top left. */
+export const REGION_HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const satisfies readonly RegionEditMode[];
+
+/** The smallest frame, also when one is drawn: 1 % of the page. */
+export const MIN_REGION_SIZE = 0.01;
+
+/** How far an arrow key moves or resizes a frame: half a percent of the page. */
+const NUDGE_STEP = 0.005;
+
+/** Below this difference two frames count as the same: rounding noise, a hundredth of a percent of the page. */
+const SAME_BOX_TOLERANCE = 1e-4;
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/**
+ * The frame after a movement in the way `mode`.
+ *
+ * @param deltaX How far the pointer went to the right, as a fraction of the page's width (negative: to the left).
+ * @param deltaY How far the pointer went down, as a fraction of the page's height (negative: up).
+ */
+export function editRegionBox(box: RegionBox, mode: RegionEditMode, deltaX: number, deltaY: number): RegionBox {
+  if (mode === "move") {
+    return { ...box, x: clamp(box.x + deltaX, 0, 1 - box.width), y: clamp(box.y + deltaY, 0, 1 - box.height) };
+  }
+  let left = box.x;
+  let top = box.y;
+  let right = box.x + box.width;
+  let bottom = box.y + box.height;
+  if (mode.includes("w")) left = clamp(left + deltaX, 0, right - MIN_REGION_SIZE);
+  if (mode.includes("e")) right = clamp(right + deltaX, left + MIN_REGION_SIZE, 1);
+  if (mode.includes("n")) top = clamp(top + deltaY, 0, bottom - MIN_REGION_SIZE);
+  if (mode.includes("s")) bottom = clamp(bottom + deltaY, top + MIN_REGION_SIZE, 1);
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** The arrow keys, each with the direction it points in: to the right and down count up. */
+const NUDGE_DIRECTIONS = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+} as const satisfies Record<string, { x: number; y: number }>;
+
+/** A key that moves or resizes a focused frame: an arrow key. */
+export type RegionNudgeKey = keyof typeof NUDGE_DIRECTIONS;
+
+/** Whether a pressed key (`KeyboardEvent.key`) moves or resizes a focused frame. */
+export function isRegionNudgeKey(key: string): key is RegionNudgeKey {
+  return Object.hasOwn(NUDGE_DIRECTIONS, key);
+}
+
+/**
+ * The frame after an arrow key on it: without Shift it moves by half a percent of the page, with Shift its right or
+ * bottom edge does (the frame changes its size).
+ */
+export function nudgeRegionBox(box: RegionBox, key: RegionNudgeKey, isResizing: boolean): RegionBox {
+  const direction = NUDGE_DIRECTIONS[key];
+  const [deltaX, deltaY] = [direction.x * NUDGE_STEP, direction.y * NUDGE_STEP];
+  if (!isResizing) return editRegionBox(box, "move", deltaX, deltaY);
+  return editRegionBox(box, direction.x !== 0 ? "e" : "s", deltaX, deltaY);
+}
+
+/** The frame two opposite corners span, as when one is drawn with the pointer; cut off at the page's edges. */
+export function getRegionBoxBetween(start: { x: number; y: number }, end: { x: number; y: number }): RegionBox {
+  const left = clamp(Math.min(start.x, end.x), 0, 1);
+  const top = clamp(Math.min(start.y, end.y), 0, 1);
+  const right = clamp(Math.max(start.x, end.x), 0, 1);
+  const bottom = clamp(Math.max(start.y, end.y), 0, 1);
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** Whether a drawn frame is large enough to become one; smaller counts as a click. */
+export function isRegionBoxLargeEnough(box: RegionBox): boolean {
+  return box.width > MIN_REGION_SIZE && box.height > MIN_REGION_SIZE;
+}
+
+/** Whether two frames are the same, rounding noise aside. */
+export function isSameRegionBox(a: RegionBox, b: RegionBox): boolean {
+  return (
+    Math.abs(a.x - b.x) < SAME_BOX_TOLERANCE &&
+    Math.abs(a.y - b.y) < SAME_BOX_TOLERANCE &&
+    Math.abs(a.width - b.width) < SAME_BOX_TOLERANCE &&
+    Math.abs(a.height - b.height) < SAME_BOX_TOLERANCE
+  );
+}
+
+/**
+ * The same frame on a page shown turned: frames are stored in the coordinates of the file, the canvas shows the page
+ * turned clockwise by `quarterTurns` quarter turns (`ScanPageView.quarterTurns`).
+ *
+ * @param quarterTurns 0 to 3, clockwise.
+ * @returns The frame in the coordinates of the page as shown.
+ */
+export function getShownRegionBox(fileBox: RegionBox, quarterTurns: number): RegionBox {
+  const { x, y, width, height } = fileBox;
+  switch (((quarterTurns % 4) + 4) % 4) {
+    case 1:
+      return { x: 1 - (y + height), y: x, width: height, height: width };
+    case 2:
+      return { x: 1 - (x + width), y: 1 - (y + height), width, height };
+    case 3:
+      return { x: y, y: 1 - (x + width), width: height, height: width };
+    default:
+      return { x, y, width, height };
+  }
+}
+
+/**
+ * The reverse of `getShownRegionBox`: a frame drawn or moved on the page as shown, in the coordinates of the file, as
+ * it is stored.
+ *
+ * @param quarterTurns How far the page is shown turned clockwise, 0 to 3.
+ */
+export function getFileRegionBox(shownBox: RegionBox, quarterTurns: number): RegionBox {
+  return getShownRegionBox(shownBox, 4 - (((quarterTurns % 4) + 4) % 4));
+}
