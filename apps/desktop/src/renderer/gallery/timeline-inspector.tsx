@@ -92,8 +92,8 @@ export const VIEW_WITH_LONG_RECORDING: SessionView = {
   ),
 };
 
-/** “Groß ansehen” in the sidebar: the button right before the dialog it opens (named without the UI's words). */
-const ENLARGE_BUTTON_SELECTOR = "main aside button:has(+ dialog)";
+/** “Groß ansehen” in the sidebar: the button before the dialog it opens (named without the UI's words). */
+const ENLARGE_BUTTON_SELECTOR = "main aside button:has(~ dialog)";
 
 /** The states of the sidebar. */
 export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [

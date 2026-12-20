@@ -138,7 +138,7 @@ export const STATES: readonly GalleryState[] = [
     title: "Another project cannot be opened",
     render: showAfterSteps(
       // “Projekt öffnen…”: the first entry after the recent projects
-      [{ click: '.shell-rail hr + [role="menuitem"]' }],
+      [{ click: 'nav [role="menu"] hr + [role="menuitem"]' }],
       showApp("/overview", { openProject: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")) }),
     ),
   },
