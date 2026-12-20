@@ -9,5 +9,13 @@
     &:hover {
       text-decoration: none;
     }
+
+    /* A mode that is on (`aria-pressed`): pressed like the toggles of `Button`, no longer underlined. */
+    &[aria-pressed="true"] {
+      background-color: var(--accent-soft);
+      font-weight: var(--weight-strong);
+      text-decoration: none;
+      box-shadow: 0 0 0 var(--space-1) var(--accent-soft);
+    }
   }
 }

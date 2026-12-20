@@ -61,7 +61,16 @@ function requirePage(store: ProjectStore, sourceId: Id) {
 }
 
 /**
- * New entry with a frame on a page. It takes its form (short form or full text) from the most recently created entry of
+ * A frame drawn on a scan page marked as having no entry (= „Auf dieser Scanseite steht kein Eintrag“) takes the mark
+ * away, in the same step as the frame: undoing it brings back both.
+ */
+function clearNoEntryMark(store: ProjectStore, source: { id: Id; partOf: Id | null }, pageIndex: number): void {
+  const scanId = source.partOf ?? source.id;
+  if (store.getScanPage(scanId, pageIndex).hasNoEntry) store.updateScanPage(scanId, pageIndex, { hasNoEntry: false });
+}
+
+/**
+ * New entry with a frame on a page (which then no longer counts as having no entry). It takes its form (short form or full text) from the most recently created entry of
  * the session being typed up; “Nur Scan” (scan only) is not taken over.
  */
 export function createEntry(store: ProjectStore, sourceId: Id, region: Region): { sessionId: Id; entry: DiaryEntry } {
@@ -76,6 +85,7 @@ export function createEntry(store: ProjectStore, sourceId: Id, region: Region): 
     notedAtPlainDateTimeMs: null,
     mode: typed.at(-1)?.mode ?? "short",
   });
+  clearNoEntryMark(store, source, cleaned.page);
   return { sessionId: source.sessionId, entry };
 }
 
@@ -98,6 +108,7 @@ export function addRegion(store: ProjectStore, entryId: Id, sourceId: Id, region
   const insertIndex = lastIndexOnSamePage === -1 ? regions.length : lastIndexOnSamePage + 1;
   regions.splice(insertIndex, 0, { sourceId, ...cleaned });
   store.updateDiaryEntry(entryId, { regions });
+  clearNoEntryMark(store, source, cleaned.page);
   return diaryEntry.sessionId;
 }
 

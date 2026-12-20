@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { createEntry, patchEntry } from "../src/main/diary.ts";
+import { addRegion, createEntry, patchEntry } from "../src/main/diary.ts";
 import {
   continuePageNumbering,
   setScanPageEmpty,
@@ -185,6 +185,30 @@ describe("State of scan pages", () => {
     expect(getSessionView(store, session.id).scanPages.at(-1)!.quarterTurns).toBe(3);
     expect(() => setScanPageRotation(store, image.id, 0, 4)).toThrow("main/scan-pages.quarterTurns");
   });
+
+  it.each`
+    how                             | drawFrame
+    ${"as a new entry"}             | ${(pdfId: string) => createEntry(store, pdfId, { page: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
+    ${"as a further frame of one"}  | ${(pdfId: string) => addRegion(store, createEntry(store, pdfId, { page: 0, x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry.id, pdfId, { page: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
+  `(
+    "a frame drawn $how on a page marked as having no entry takes the mark away in the same step",
+    ({ drawFrame }: { drawFrame: (pdfId: string) => void }) => {
+      // Given: the second page is marked as having no entry
+      const { session, pdf } = seed();
+      store.saveScanPageCount(pdf.id, pdf.sha256, 3);
+      setScanPageEmpty(store, pdf.id, 1, true);
+      const getSecondPage = () => getSessionView(store, session.id).scanPages.find((page) => page.pageIndex === 1)!;
+
+      // When: a frame is drawn on it, as one step
+      store.history.record("Rahmen", () => drawFrame(pdf.id));
+
+      // Then: the mark is gone, the page holds the frame's entry
+      expect(getSecondPage()).toMatchObject({ hasNoEntry: false, entryIds: [expect.any(String)] });
+      // When: undone, then the page is marked again and has no frame
+      store.history.undo();
+      expect(getSecondPage()).toMatchObject({ hasNoEntry: true, entryIds: [] });
+    },
+  );
 
   it.each`
     step                     | change
