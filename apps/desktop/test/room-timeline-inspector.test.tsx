@@ -494,4 +494,29 @@ describe("the sidebar of the selected file", () => {
     expect(getInspector()).not.toBeNull();
     expect(document.activeElement).toBe(item);
   });
+
+  it.each`
+    control
+    ${"button"}
+    ${"switch"}
+    ${"text field"}
+  `("leaves the space bar to a focused $control in the sidebar and plays nothing", async ({ control }) => {
+    // Given: the sidebar of the second video, with the form for a time open so it has a text field
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
+    await click(getButton("Uhrzeit eintragen oder Stelle mit Uhrzeit markieren"));
+    const element = {
+      button: getButton("Mitschreiben"),
+      switch: getSwitches()[0],
+      "text field": getInspector()!.querySelector<HTMLInputElement>('input[inputmode="numeric"]'),
+    }[control as string]!;
+    element.focus();
+
+    // When: the space bar goes down on it, as the browser sends it, bubbling up to the window
+    await settleAfter(() =>
+      element.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true })),
+    );
+
+    // Then: nothing plays
+    expect(playback.get().playing).toBe(false);
+  });
 });

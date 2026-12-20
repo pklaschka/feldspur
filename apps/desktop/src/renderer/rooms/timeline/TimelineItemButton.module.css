@@ -20,16 +20,22 @@
     --uncertain-line-width: 1.5px;
     --noted-line-width: 2.5px;
 
+    /*
+     * However far zoomed out, an item stays something one can see and hit, but it never looks longer than it is: the
+     * bar is as long as the recording (only its two borders as the least), and a hit area of this width lies centred
+     * over it (`::before`). Before, the least width and the padding of the label made short files reach past their
+     * end and past the end of their episode (Zuri's test, 20.12.2026).
+     */
+    --smallest-hit-width: calc(3 * var(--grid));
+
     position: absolute;
     inset-block: var(--item-inset);
     inset-inline-start: var(--start-axis-fraction);
     inline-size: var(--length-axis-fraction);
-    /* However far zoomed out: an item stays something one can see and hit. */
-    min-inline-size: var(--grid);
-    overflow: hidden;
+    min-inline-size: calc(2 * var(--hairline));
     border: var(--hairline) solid color-mix(in oklch, var(--kind-color) 45%, transparent);
     border-radius: var(--radius-row);
-    padding-inline: var(--space-1);
+    padding: 0;
     background-color: var(--kind-soft-color);
     color: var(--kind-color);
     font-size: var(--text-label);
@@ -76,6 +82,15 @@
     &:focus-visible {
       z-index: 1;
     }
+
+    &::before {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 50%;
+      inline-size: max(100%, var(--smallest-hit-width));
+      translate: -50% 0;
+      content: "";
+    }
   }
 
   /* A file at one moment: a diamond whose middle sits on the moment. */
@@ -111,6 +126,7 @@
     display: block;
     overflow: hidden;
     padding-block-start: var(--hairline);
+    padding-inline: var(--space-1);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

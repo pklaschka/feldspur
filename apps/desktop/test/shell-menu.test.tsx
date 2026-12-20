@@ -102,6 +102,19 @@ describe("menus built from the commands", () => {
     expect(findEntry(menus, "app.redo")?.enabled).toBe(true);
   });
 
+  it.each`
+    platform   | commandId                          | accelerator
+    ${"linux"} | ${"rooms/timeline.togglePlayback"} | ${"Space"}
+    ${"mac"}   | ${"rooms/timeline.togglePlayback"} | ${undefined}
+    ${"mac"}   | ${"rooms/timeline.removeAnchor"}   | ${undefined}
+    ${"mac"}   | ${"app.undo"}                      | ${"CmdOrCtrl+Z"}
+  `(
+    "on $platform shows $accelerator for $commandId, so the Mac's menu takes no key typed into a field",
+    ({ platform, commandId, accelerator }) => {
+      expect(findEntry(getAppMenus(i18n, platform, new Set()), commandId)?.accelerator).toBe(accelerator);
+    },
+  );
+
   it("is in English when the UI is", () => {
     setLocale("en");
     const menus = getAppMenus(i18n, "linux", new Set());

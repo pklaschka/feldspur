@@ -24,10 +24,18 @@
     /* Ruler, episode track (empty without episodes), tracks. */
     grid-template-rows: auto auto auto;
     grid-template-columns: var(--header-width) var(--axis-width);
-    overflow: auto hidden;
+    /* Always a horizontal scrollbar, also when the whole day fits: otherwise it appears while zooming in and pushes
+       everything below it down by its height (Zuri's test, 20.12.2026). `scrollbar-gutter` keeps only the room of a
+       vertical one. */
+    overflow: scroll hidden;
     /* Scrolling to an item must not hide it under the headers. */
     scroll-padding-inline-start: var(--header-width);
     overscroll-behavior-inline: contain;
+
+    /* Dragged with the middle mouse button (`middleButtonPan.ts`). */
+    &[data-panning] {
+      cursor: grabbing;
+    }
   }
 
   .ruler {
