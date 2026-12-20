@@ -6,6 +6,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode, type Ref } from "react";
 import type { SourceNoteView } from "../../shared/api.ts";
+import { useErrorToast } from "../errors/index.ts";
 import { useSessionChangeMutation } from "../files/index.ts";
 import { formatDurationDigits } from "../i18n/index.ts";
 import type { OpenPoint } from "../platform/index.ts";
@@ -215,7 +216,8 @@ function OpenPointRow(props: { point: OpenPoint; onFollow: (event: { currentTarg
 
 /**
  * A note of the researcher: a box that marks it done, its file and point (“A-01 ab 12:30”) before its text, and the
- * link that opens it where it was written.
+ * link that opens it where it was written. A box the project file did not take reports it as a message at the upper
+ * edge (the row has no room for a note) and stays as it was.
  */
 function NoteRow(props: {
   note: SourceNoteView;
@@ -226,6 +228,7 @@ function NoteRow(props: {
 }) {
   const { note, sourceLabel } = props;
   const sessionChangeMutation = useSessionChangeMutation(props.sessionId);
+  const showErrorToast = useErrorToast();
   const noteText = note.text;
   const fromMediaTimeText = note.fromMediaMs === null ? null : formatDurationDigits(note.fromMediaMs);
   const address = getPlaceAddress(props.sessionId, getPlace("note"), {
@@ -239,7 +242,9 @@ function NoteRow(props: {
         checked={note.done}
         onChange={(isDone) => {
           if (isDone) props.onDone();
-          sessionChangeMutation.mutate((platform) => platform.updateSourceNote(note.id, { done: isDone }));
+          sessionChangeMutation.mutate((platform) => platform.updateSourceNote(note.id, { done: isDone }), {
+            onError: showErrorToast,
+          });
         }}
       >
         {fromMediaTimeText === null ? (

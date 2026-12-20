@@ -14,7 +14,7 @@ import {
 } from "../src/renderer/gallery/timeline-open-points.tsx";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { isTimelineWorkDone } from "../src/renderer/rooms/timeline/index.ts";
-import { click, closeApps, openApp, settle } from "./shell-app.tsx";
+import { click, closeApps, openApp, press, settle } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 // happy-dom cannot run pdf.js; the scan page a point leads to draws no page here.
@@ -105,6 +105,26 @@ describe("the list “Offen”", () => {
 
     // Then
     expect(`${history.location.pathname}${history.location.search}`).toBe(address);
+  });
+
+  it("opens and closes the list with F6, but not while a dialog is open", async () => {
+    // Given: happy-dom has no popovers; the test counts the toggles of the list
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_POINTS });
+    await settle();
+    const togglePopover = vi.spyOn(getSheet(), "togglePopover").mockReturnValue(true);
+
+    // When
+    await press({ key: "F6", code: "F6" });
+    // Then
+    expect(togglePopover).toHaveBeenCalledTimes(1);
+
+    // When: a dialog is open, F6 waits
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    dialog.showModal();
+    await press({ key: "F6", code: "F6" });
+    // Then
+    expect(togglePopover).toHaveBeenCalledTimes(1);
+    dialog.remove();
   });
 
   it("marks a note done with its box, which does not change the count", async () => {

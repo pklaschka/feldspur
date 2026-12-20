@@ -175,6 +175,34 @@ describe("task “Zu entscheiden”", () => {
     expect(document.activeElement?.closest("li")).toBe(getRow("f14"));
   });
 
+  it("says so and puts the focus on the list when the last point is decided", async () => {
+    // Given
+    const decidePlacement = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
+    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+
+    // When
+    await click(getButton(getInspector()!, "Entscheidung festhalten"));
+
+    // Then
+    expect(history.location.search).not.toContain("source=");
+    expect(getInspector()).toBeNull();
+    expect(getList().textContent).toContain("Nichts mehr zu entscheiden.");
+    expect(document.activeElement).toBe(getList());
+  });
+
+  it("keeps the point open and says what went wrong when the decision cannot be stored", async () => {
+    // Given
+    const decidePlacement = vi.fn(async () => Promise.reject(new Error("kaputt")));
+    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+
+    // When
+    await click(getButton(getInspector()!, "Entscheidung festhalten"));
+
+    // Then
+    expect(history.location.search).toContain("source=v3");
+    expect(getInspector()!.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
   it("stores the decision with Mod+Enter, also from the reason field", async () => {
     // Given
     const decidePlacement = vi.fn(async () => VIEW_DECIDED);
