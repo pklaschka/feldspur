@@ -336,6 +336,31 @@ describe("task “Zu entscheiden”", () => {
     });
   });
 
+  it("falls back to the file's sidebar when its point vanishes while it is open, as after undo in the header", async () => {
+    // Given: the contradiction of V-03 is open; undoing the last step settles it
+    const undo = vi.fn(async () => ({
+      label: "Beleg geändert",
+      project: PROJECT,
+      sessionView: VIEW_NOTHING_TO_DECIDE,
+      target: null,
+    }));
+    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, {
+      getHistoryState: async () => ({ undo: "Beleg geändert", redo: null, serial: 1 }),
+      undo,
+    });
+    expect(getInspector()).not.toBeNull();
+
+    // When
+    await press({ key: "z", code: "KeyZ", ctrlKey: true });
+
+    // Then: the file stays selected and shows its usual sidebar; the list says nothing is left
+    expect(undo).toHaveBeenCalledWith(SESSION_ID);
+    expect(getInspector()).toBeNull();
+    expect(getRoom().querySelector('aside[aria-label="Ausgewählte Datei"]')!.textContent).toContain("V-03");
+    expect(history.location.search).toContain("source=v3");
+    expect(getRows()).toEqual([]);
+  });
+
   it("settles a file without a time in its row: enter a time or keep it as context", async () => {
     // Given
     const setContext = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
