@@ -55,6 +55,14 @@ export default {
           "^[a-z][a-zA-Z0-9]*$",
           { message: "Class names are camelCase, so code reads `styles.hitList`. States and variants are attributes." },
         ],
+        "declaration-property-value-allowed-list": [
+          { "user-select": ["text", "none"] },
+          {
+            message:
+              "The app's controls cannot be selected (styles/base.css). A module only opens content worth copying " +
+              "(`text`: a path, a checksum, an error) or closes a control inside such content (`none`).",
+          },
+        ],
         "feldspur/module-shape": true,
         "feldspur/named-lengths": true,
       },

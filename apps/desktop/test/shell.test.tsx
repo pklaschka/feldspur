@@ -226,7 +226,9 @@ describe("UI shell", () => {
 
   it("says in the tooltip of a room's tab what happens there, and below it the key", async () => {
     const { host } = await openShell("/session/s1/material");
-    const tab = [...host.querySelectorAll('nav[aria-label="Räume"] a')].find((link) => link.textContent === "Zeitachse")!;
+    const tab = [...host.querySelectorAll('nav[aria-label="Räume"] a')].find(
+      (link) => link.textContent === "Zeitachse",
+    )!;
     const tooltip = document.getElementById(tab.getAttribute("aria-describedby")!)!;
     expect(tooltip.getAttribute("role")).toBe("tooltip");
     expect(tooltip.textContent).toBe("Geräte auf eine gemeinsame Zeit bringenStrg+2");

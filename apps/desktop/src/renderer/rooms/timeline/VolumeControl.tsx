@@ -236,8 +236,8 @@ function VolumeEffectSentence({ volume }: { volume: VolumeView }) {
   if (!volume.isVolumeLevelMeasured) {
     return (
       <Trans comment="Under the volume setting “automatisch” while the recording's volume level is not measured yet">
-        Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt. Feldspur
-        misst ihn von selbst vor dem Ausgeben und beim Suchen nach Vorschlägen aus den Tonspuren.
+        Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt. Feldspur misst
+        ihn von selbst vor dem Ausgeben und beim Suchen nach Vorschlägen aus den Tonspuren.
       </Trans>
     );
   }

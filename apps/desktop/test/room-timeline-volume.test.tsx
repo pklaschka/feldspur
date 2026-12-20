@@ -384,7 +384,8 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
     const analyze = vi.fn(
       () =>
         new Promise((resolve) => {
-          finishAnalysis = () => resolve({ sessionView: VIEW_AFTER_MEASURING, analyzed: 2, failed: null, cancelled: false });
+          finishAnalysis = () =>
+            resolve({ sessionView: VIEW_AFTER_MEASURING, analyzed: 2, failed: null, cancelled: false });
         }),
     );
     await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => VIEW_BEFORE_MEASURING, analyze });
