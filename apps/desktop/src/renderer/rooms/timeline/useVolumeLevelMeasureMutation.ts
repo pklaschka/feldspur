@@ -3,6 +3,8 @@ import { setSessionView, usePlatform } from "../../platform/index.ts";
 
 /** Key of the mutation that measures the volume level of a recording; the recording's id is its variable. */
 const VOLUME_LEVEL_MEASURE_MUTATION_KEY = ["volumeLevelMeasure"] as const;
+/** Key of the mutation that measures every recording of a session still unmeasured; the session's id is its variable. */
+const VOLUME_LEVELS_MEASURE_MUTATION_KEY = ["volumeLevelsMeasure"] as const;
 
 /**
  * Measures the volume level of one recording (“Pegel messen”): the main process decodes the whole file, which takes a
@@ -32,4 +34,27 @@ export function useVolumeLevelMeasureMutation(sessionId: string, sourceId: strin
       predicate: (mutation) => mutation.state.variables === sourceId,
     }) > 0;
   return { measureMutation, isMeasuring };
+}
+
+/**
+ * Measures every recording of the session that is on “automatisch” and has no volume level yet (“Alle Dateien
+ * messen”), like `useVolumeLevelMeasureMutation` for one: the reply replaces the session's view, and whether it runs
+ * is asked of the mutations themselves, so every sidebar of the session knows it.
+ *
+ * @returns `measureAllMutation`, whose `mutate()` starts it, and `isMeasuringAll`: it runs for this session.
+ */
+export function useAllVolumeLevelsMeasureMutation(sessionId: string) {
+  const platform = usePlatform();
+  const client = useQueryClient();
+  const measureAllMutation = useMutation({
+    mutationKey: VOLUME_LEVELS_MEASURE_MUTATION_KEY,
+    mutationFn: (measuredSessionId: string) => platform.measureVolumeLevels(measuredSessionId),
+    onSuccess: (sessionView, measuredSessionId) => setSessionView(client, measuredSessionId, sessionView),
+  });
+  const isMeasuringAll =
+    useIsMutating({
+      mutationKey: VOLUME_LEVELS_MEASURE_MUTATION_KEY,
+      predicate: (mutation) => mutation.state.variables === sessionId,
+    }) > 0;
+  return { measureAllMutation, isMeasuringAll };
 }

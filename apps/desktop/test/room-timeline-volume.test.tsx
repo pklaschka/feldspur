@@ -19,7 +19,6 @@ import {
 import { getPlayableRecordings } from "../src/renderer/rooms/timeline/sounds.ts";
 import { connectToEars, getStereoPair, setEarVolumes } from "../src/renderer/rooms/timeline/stereoPair.ts";
 import type { SessionView, SourceView, VolumeView } from "../src/shared/api.ts";
-import type { Platform } from "../src/renderer/platform/index.ts";
 import { click, closeApps, openApp, settleAfter } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
@@ -379,17 +378,11 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
     expect(getMeasureButton()!.getAttribute("aria-disabled")).toBeNull();
   });
 
-  it("says that Feldspur measures by itself, and measures every file at once by comparing the audio tracks", async () => {
-    // Given: a comparison of the audio tracks that takes a while
-    let finishAnalysis: () => void = () => {};
-    const analyze = vi.fn(
-      () =>
-        new Promise<Awaited<ReturnType<Platform["analyze"]>>>((resolve) => {
-          finishAnalysis = () =>
-            resolve({ sessionView: VIEW_AFTER_MEASURING, analyzed: 2, failed: null, cancelled: false });
-        }),
-    );
-    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => VIEW_BEFORE_MEASURING, analyze });
+  it("says that Feldspur measures by itself, and measures every file of the session at once", async () => {
+    // Given: a measurement of all files that takes a while
+    const measurement = holdMeasurement();
+    const measureVolumeLevels = vi.fn(() => measurement.promise);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => VIEW_BEFORE_MEASURING, measureVolumeLevels });
     const getMeasureAllButton = () =>
       [...getInspector().querySelectorAll("button")].find((button) => button.textContent.startsWith("Alle"));
     expect(getInspector().textContent).toContain("Feldspur misst ihn von selbst vor dem Ausgeben");
@@ -397,12 +390,13 @@ describe("“Pegel messen” in the sidebar of a recording", () => {
     // When
     await click(getMeasureAllButton());
 
-    // Then: the comparison of this session runs, and its button rests
-    expect(analyze).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
+    // Then: it measures this session, rests meanwhile, and a second click starts nothing
     expect(getMeasureAllButton()!.textContent).toBe("Alle werden gemessen …");
+    await click(getMeasureAllButton());
+    expect(measureVolumeLevels).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
 
-    // When: it is done, then: the level is there and the buttons are gone
-    await settleAfter(() => finishAnalysis());
+    // When: the levels are there, then: the buttons are gone
+    await settleAfter(() => measurement.resolve(VIEW_AFTER_MEASURING));
     expect(getMeasureAllButton()).toBeUndefined();
     expect(getInspector().textContent).toContain("+6 dB");
   });

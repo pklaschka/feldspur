@@ -20,8 +20,9 @@ function createScrollingTracks() {
   return { page, tracks };
 }
 
-const pointer = (type: string, button: number, clientX: number, clientY: number) =>
-  new PointerEvent(type, { button, clientX, clientY, pointerId: 1, bubbles: true, cancelable: true });
+/** A pointer event; `buttons` is what is held during it (4: the middle button). */
+const pointer = (type: string, button: number, clientX: number, clientY: number, buttons = 4) =>
+  new PointerEvent(type, { button, buttons, clientX, clientY, pointerId: 1, bubbles: true, cancelable: true });
 
 afterEach(() => document.body.replaceChildren());
 
@@ -40,10 +41,25 @@ describe("dragging with the middle mouse button", () => {
     expect(page.scrollTop).toBe(280);
     expect(tracks.hasAttribute("data-panning")).toBe(true);
     // When: the button is let go and the pointer moves on
-    tracks.dispatchEvent(pointer("pointerup", 1, 550, 320));
-    tracks.dispatchEvent(pointer("pointermove", -1, 600, 400));
+    tracks.dispatchEvent(pointer("pointerup", 1, 550, 320, 0));
+    tracks.dispatchEvent(pointer("pointermove", -1, 600, 400, 0));
     // Then: nothing moves any more
     expect(tracks.scrollLeft).toBe(350);
+    expect(tracks.hasAttribute("data-panning")).toBe(false);
+    detach();
+  });
+
+  it("stops once the middle button is let go while another one is held", () => {
+    // Given: dragging, then the left button joins
+    const { tracks } = createScrollingTracks();
+    const detach = attachMiddleButtonPan(tracks);
+    tracks.dispatchEvent(pointer("pointerdown", 1, 500, 300));
+    // When: the middle button is let go first (a move, as another button is still held), then the left one
+    tracks.dispatchEvent(pointer("pointermove", -1, 500, 300, 1));
+    tracks.dispatchEvent(pointer("pointerup", 0, 500, 300, 0));
+    tracks.dispatchEvent(pointer("pointermove", -1, 600, 300, 0));
+    // Then: the view stays where it was
+    expect(tracks.scrollLeft).toBe(400);
     expect(tracks.hasAttribute("data-panning")).toBe(false);
     detach();
   });
@@ -55,8 +71,8 @@ describe("dragging with the middle mouse button", () => {
   `("leaves the $buttonName button alone", ({ button }) => {
     const { tracks } = createScrollingTracks();
     const detach = attachMiddleButtonPan(tracks);
-    tracks.dispatchEvent(pointer("pointerdown", button, 500, 300));
-    tracks.dispatchEvent(pointer("pointermove", -1, 550, 320));
+    tracks.dispatchEvent(pointer("pointerdown", button, 500, 300, 0));
+    tracks.dispatchEvent(pointer("pointermove", -1, 550, 320, 0));
     expect(tracks.scrollLeft).toBe(400);
     detach();
   });

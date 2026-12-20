@@ -145,6 +145,7 @@ const api: FeldspurApi = {
   setVolumeSetting: (id, volumeSetting) => call(IPC.setVolumeSetting, id, volumeSetting),
   setPageNumbering: (items) => call(IPC.setPageNumbering, items),
   measureVolumeLevel: (id) => call(IPC.measureVolumeLevel, id),
+  measureVolumeLevels: (id) => call(IPC.measureVolumeLevels, id),
   createDiaryEntry: (sourceId, region) => call(IPC.createDiaryEntry, sourceId, region),
   addDiaryRegion: (entryId, sourceId, region) => call(IPC.addDiaryRegion, entryId, sourceId, region),
   removeDiaryRegion: (entryId, index) => call(IPC.removeDiaryRegion, entryId, index),

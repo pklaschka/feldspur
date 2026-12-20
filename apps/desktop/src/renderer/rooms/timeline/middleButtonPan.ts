@@ -6,6 +6,8 @@
 
 /** The middle mouse button in `PointerEvent.button`. */
 const MIDDLE_BUTTON = 1;
+/** The middle mouse button in the bit mask `PointerEvent.buttons`. */
+const MIDDLE_BUTTON_FLAG = 4;
 
 /** The nearest element around `element` that scrolls up and down, or the page's scrolling element. */
 function findVerticalScroller(element: HTMLElement): Element {
@@ -34,18 +36,29 @@ export function attachMiddleButtonPan(scroller: HTMLElement): () => void {
     scroller.setPointerCapture(event.pointerId);
     scroller.dataset.panning = "";
   };
+  const stopPanning = (pointerId: number) => {
+    lastPointer = null;
+    verticalScroller = null;
+    if (scroller.hasPointerCapture(pointerId)) scroller.releasePointerCapture(pointerId);
+    delete scroller.dataset.panning;
+  };
   const onPointerMove = (event: PointerEvent) => {
     if (!lastPointer) return;
+    // Let go while another button was held: that reports a move, not a `pointerup`.
+    if ((event.buttons & MIDDLE_BUTTON_FLAG) === 0) {
+      stopPanning(event.pointerId);
+      return;
+    }
     scroller.scrollLeft -= event.clientX - lastPointer.x;
     if (verticalScroller) verticalScroller.scrollTop -= event.clientY - lastPointer.y;
     lastPointer = { x: event.clientX, y: event.clientY };
   };
   const onPointerUp = (event: PointerEvent) => {
-    if (!lastPointer || event.button !== MIDDLE_BUTTON) return;
-    lastPointer = null;
-    verticalScroller = null;
-    if (scroller.hasPointerCapture(event.pointerId)) scroller.releasePointerCapture(event.pointerId);
-    delete scroller.dataset.panning;
+    if (lastPointer && event.button === MIDDLE_BUTTON) stopPanning(event.pointerId);
+  };
+  // The capture can go for other reasons (the window loses focus, the element leaves the page).
+  const onLostPointerCapture = (event: PointerEvent) => {
+    if (lastPointer) stopPanning(event.pointerId);
   };
   // The middle button's `mousedown` would still start Chromium's own scrolling after the pointer event.
   const preventAutoscroll = (event: MouseEvent) => {
@@ -54,13 +67,15 @@ export function attachMiddleButtonPan(scroller: HTMLElement): () => void {
   scroller.addEventListener("pointerdown", onPointerDown);
   scroller.addEventListener("pointermove", onPointerMove);
   scroller.addEventListener("pointerup", onPointerUp);
-  scroller.addEventListener("pointercancel", onPointerUp);
+  scroller.addEventListener("pointercancel", onLostPointerCapture);
+  scroller.addEventListener("lostpointercapture", onLostPointerCapture);
   scroller.addEventListener("mousedown", preventAutoscroll);
   return () => {
     scroller.removeEventListener("pointerdown", onPointerDown);
     scroller.removeEventListener("pointermove", onPointerMove);
     scroller.removeEventListener("pointerup", onPointerUp);
-    scroller.removeEventListener("pointercancel", onPointerUp);
+    scroller.removeEventListener("pointercancel", onLostPointerCapture);
+    scroller.removeEventListener("lostpointercapture", onLostPointerCapture);
     scroller.removeEventListener("mousedown", preventAutoscroll);
   };
 }

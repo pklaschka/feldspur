@@ -9,7 +9,7 @@
  * which `packages/core/src/resolve.ts` recomputes it.
  */
 import type { ProjectStore, VolumeSetting } from "@feldspur/core";
-import { analyzeSession, measureSource, refineAlignment } from "@feldspur/media";
+import { analyzeSession, getSessionAppliedVolumes, measureSource, refineAlignment } from "@feldspur/media";
 import { handle } from "./handle.ts";
 import { getCurrentAnalysisRun, reportAnalysisRun } from "../analysis-run.ts";
 import {
@@ -252,5 +252,10 @@ function registerFineAlignmentAndVolumeIpc(): void {
     const store = requireStore();
     await runWhileOpen(store, measureSource(store, sourceId));
     return getSessionView(store, store.getSource(sourceId).sessionId);
+  });
+  handle(IPC.measureVolumeLevels, async (_event, sessionId: string) => {
+    const store = requireStore();
+    await runWhileOpen(store, getSessionAppliedVolumes(store, sessionId, { measureMissing: true }));
+    return getSessionView(store, sessionId);
   });
 }

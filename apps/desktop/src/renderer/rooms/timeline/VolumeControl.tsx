@@ -8,9 +8,8 @@ import type { VolumeView } from "../../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../../errors/index.ts";
 import { announce, Button, Segmented, Slider, Switch } from "../../ui/index.ts";
 import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
-import { useAnalysis } from "./useAnalysis.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
-import { useVolumeLevelMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
+import { useAllVolumeLevelsMeasureMutation, useVolumeLevelMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
 import styles from "./VolumeControl.module.css";
 
 /** The ways a recording's volume is set (`VolumeMode`), in the words of the sidebar. */
@@ -123,13 +122,13 @@ function ManualGainSlider(props: { manualGainDb: number; onDraft: (gainDb: numbe
 /**
  * “Pegel messen” and “Alle Dateien messen” under the sentence that says the volume level is not measured yet. The
  * first measures this recording: it rests and says so while it runs (also when the sidebar was closed and opened again
- * meanwhile), and says below itself why it failed. The second starts the comparison of all audio tracks of the session
- * (“Vorschläge aus den Tonspuren suchen”, `useAnalysis`), which measures every recording on the way and shows its
- * progress in the task panel. Once the level is measured, `VolumeControl` leaves both out.
+ * meanwhile), and says below itself why it failed. The second measures every recording of the session that has no
+ * level yet. Once the level is measured, `VolumeControl` leaves both out.
  */
 function VolumeLevelMeasurement(props: { sourceId: string; sessionId: string; onMeasured: () => void }) {
   const { t } = useLingui();
   const { measureMutation, isMeasuring } = useVolumeLevelMeasureMutation(props.sessionId, props.sourceId);
+  const measureAll = useAllVolumeLevelsMeasureMutation(props.sessionId);
   const measure = () => {
     if (isMeasuring) return;
     measureMutation.mutate(props.sourceId, {
@@ -159,27 +158,37 @@ function VolumeLevelMeasurement(props: { sourceId: string; sessionId: string; on
             </Trans>
           )}
         </Button>
-        <AllVolumeLevelsMeasurementButton sessionId={props.sessionId} />
+        <AllVolumeLevelsMeasurementButton sessionId={props.sessionId} measureAll={measureAll} />
       </div>
       {measureMutation.error && !isMeasuring && <ErrorNote error={measureMutation.error} />}
+      {measureAll.measureAllMutation.error && !measureAll.isMeasuringAll && (
+        <ErrorNote error={measureAll.measureAllMutation.error} />
+      )}
     </div>
   );
 }
 
 /**
- * “Alle Dateien messen”: starts the comparison of the session's audio tracks, which measures every recording on the
- * way. Rests with `aria-disabled` while a comparison runs; its progress shows in the task panel.
+ * “Alle Dateien messen”: measures every recording of the session that is on “automatisch” and has no volume level yet,
+ * one after the other. Rests with `aria-disabled` while it runs; `VolumeLevelMeasurement` says why it failed.
  */
-function AllVolumeLevelsMeasurementButton(props: { sessionId: string }) {
-  const analysis = useAnalysis(props.sessionId);
+function AllVolumeLevelsMeasurementButton(props: {
+  sessionId: string;
+  measureAll: ReturnType<typeof useAllVolumeLevelsMeasureMutation>;
+}) {
+  const { measureAllMutation, isMeasuringAll } = props.measureAll;
   return (
-    <Button size="sm" aria-disabled={analysis.isRunning || undefined} onClick={analysis.start}>
-      {analysis.isRunning ? (
-        <Trans comment="Button in “Lautstärke im Montagevideo” while all audio tracks of the session are being compared and measured">
+    <Button
+      size="sm"
+      aria-disabled={isMeasuringAll || undefined}
+      onClick={() => !isMeasuringAll && measureAllMutation.mutate(props.sessionId)}
+    >
+      {isMeasuringAll ? (
+        <Trans comment="Button in “Lautstärke im Montagevideo” while the volume level of every recording of the session is being measured">
           Alle werden gemessen …
         </Trans>
       ) : (
-        <Trans comment="Button in “Lautstärke im Montagevideo”: measures the volume level of every recording of the session at once (by comparing all audio tracks, which also finds suggestions for the clocks)">
+        <Trans comment="Button in “Lautstärke im Montagevideo”: measures the volume level of every recording of the session that has none yet">
           Alle Dateien messen
         </Trans>
       )}

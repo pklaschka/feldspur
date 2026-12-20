@@ -5,7 +5,7 @@
  */
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { restoreFromWire } from "@feldspur/core/errors";
 import {
   getAnalysisErrorQuery,
@@ -28,8 +28,7 @@ const ANALYSIS_MUTATION_KEY = ["rooms/timeline", "analysis"] as const;
  * say; it arrives in the cache through `platform`.
  *
  * @param sessionId The session whose audio tracks are compared.
- * @returns `currentRun`: the run, whichever session it belongs to (`null`: none); `isRunning`: a run is asked for or
- *   under way, also before the main process has said so; `error`: what went wrong last time
+ * @returns `currentRun`: the run, whichever session it belongs to (`null`: none); `error`: what went wrong last time
  *   (`null`: nothing); `start`: starts a run, a call while one runs does nothing; `cancel`: asks the main process to
  *   stop, what is analysed until then stays; `dismissError`: takes the note about the last run away.
  */
@@ -40,7 +39,6 @@ export function useAnalysis(sessionId: string) {
   const showErrorToast = useErrorToast();
   const { data: currentRun = null } = useQuery(getAnalysisRunQuery(platform));
   const { data: error } = useQuery(getAnalysisErrorQuery(sessionId));
-  const startingRunCount = useIsMutating({ mutationKey: ANALYSIS_MUTATION_KEY });
   const analysisMutation = useMutation({
     mutationKey: ANALYSIS_MUTATION_KEY,
     mutationFn: (analyzedSessionId: string) => platform.analyze(analyzedSessionId),
@@ -77,7 +75,6 @@ export function useAnalysis(sessionId: string) {
   });
   return {
     currentRun,
-    isRunning: currentRun !== null || startingRunCount > 0,
     error,
     start: () => {
       // Asked from the mutation cache too: two clicks in a row come before the main process has said that one runs.

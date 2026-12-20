@@ -926,7 +926,7 @@ msgstr "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgid "Alle anderen Uhren werden an ihr gemessen."
 msgstr "Alle anderen Uhren werden an ihr gemessen."
 
-#. Button in “Lautstärke im Montagevideo”: measures the volume level of every recording of the session at once (by comparing all audio tracks, which also finds suggestions for the clocks)
+#. Button in “Lautstärke im Montagevideo”: measures the volume level of every recording of the session that has none yet
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Alle Dateien messen"
 msgstr "Alle Dateien messen"
@@ -993,7 +993,7 @@ msgstr "Alle Tasten"
 msgid "Alle Tasten: {roomName}"
 msgstr "Alle Tasten: {roomName}"
 
-#. Button in “Lautstärke im Montagevideo” while all audio tracks of the session are being compared and measured
+#. Button in “Lautstärke im Montagevideo” while the volume level of every recording of the session is being measured
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Alle werden gemessen …"
 msgstr "Alle werden gemessen …"

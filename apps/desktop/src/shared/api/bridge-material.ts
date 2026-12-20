@@ -143,6 +143,11 @@ export interface MaterialApi {
   /** Measure the volume level of a source (decodes the whole file). */
   measureVolumeLevel(sourceId: string): Promise<SessionView>;
   /**
+   * Measure the volume level of every recording of a session on “automatisch” that has none yet (decodes each whole
+   * file, one after the other); an unreadable file stays unmeasured. Finds no suggestions for the clocks.
+   */
+  measureVolumeLevels(sessionId: string): Promise<SessionView>;
+  /**
    * Check all originals of a session: present, size and SHA-256 as when collected. video = with montage video (then
    * missing audio and video files also block the export).
    */
