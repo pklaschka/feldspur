@@ -140,5 +140,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     keys: ["Mod+Enter"],
     // The reason is typed in a text field right above the button; the key holds there too.
     inInputs: true,
+    // Held down, the key would store point after point (bestandsliste: “Gehaltenes Strg Enter bestätigt nur einmal”).
+    ignoresKeyRepeat: true,
   },
 });

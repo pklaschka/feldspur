@@ -38,6 +38,14 @@ const getUncertainIds = (sessionView: SessionView) =>
 const openTask = (search: string, sessionView: SessionView, calls: Partial<Platform> = {}) =>
   openApp(`${TASK}${search}`, PROJECT, { getSession: async () => sessionView, ...calls });
 
+/** Lets a key go, as the browser reports it. */
+async function release(init: KeyboardEventInit): Promise<void> {
+  await act(async () => {
+    document.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, ...init }));
+    await settle();
+  });
+}
+
 /** A mouse click as the browser reports it: `detail` counts the clicks, a key press on a button gives 0. */
 async function clickWithMouse(element: Element | null | undefined): Promise<void> {
   await act(async () => {
@@ -219,6 +227,31 @@ describe("task “Zu entscheiden”", () => {
 
     // Then
     expect(decidePlacement).toHaveBeenCalledWith(expect.objectContaining({ evidenceId: "ev-v3-filename", reason: "" }));
+  });
+
+  it("stores once while Mod+Enter is held down, so the next point is not settled as well, and again after letting go", async () => {
+    // Given: the group is open; after its decision the contradiction of V-03 comes next
+    const decideMany = vi.fn(async () => VIEW_WITH_GROUP);
+    const decidePlacement = vi.fn(async () => VIEW_WITH_GROUP);
+    const { history } = await openTask("?source=g1", VIEW_WITH_GROUP, { decideMany, decidePlacement });
+
+    // When: the key is held down, the keyboard repeats it
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+    expect(history.location.search).toContain("source=v3");
+    await press({ key: "Enter", code: "Enter", ctrlKey: true, repeat: true });
+    await press({ key: "Enter", code: "Enter", ctrlKey: true, repeat: true });
+
+    // Then: only the group is decided
+    expect(decideMany).toHaveBeenCalledTimes(1);
+    expect(decidePlacement).not.toHaveBeenCalled();
+
+    // When: let go and pressed again
+    await release({ key: "Enter", code: "Enter", ctrlKey: true });
+    await release({ key: "Control", code: "ControlLeft" });
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+
+    // Then
+    expect(decidePlacement).toHaveBeenCalledTimes(1);
   });
 
   it("steps through the open points with N and back with Shift+N, all the way round", async () => {

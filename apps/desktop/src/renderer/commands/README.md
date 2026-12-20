@@ -55,6 +55,10 @@ erledigt TanStack Hotkeys mit `ignoreInputs`). Solange ein Dialog offen ist oder
 Tasten aller Befehle ganz (`binding.ts`): die Seite dahinter ist nicht erreichbar. Knöpfe und das Anwendungsmenü
 rufen den Befehl weiter direkt.
 
+Eine gehaltene Taste wiederholt einen Befehl, wie der Browser es tut. Ein Befehl, der etwas festhält und weitergeht
+(„Festhalten und weiter“, Strg Enter in „Zu entscheiden“), setzt `ignoresKeyRepeat`: Er läuft je Druck einmal, bis alle
+seine Tasten losgelassen sind.
+
 ## Esc
 
 Esc gehört zuerst dem, was oben liegt (Dialog, Menü, Popover, Tooltip): Ein Druck schließt eine Sache. Ein Befehl

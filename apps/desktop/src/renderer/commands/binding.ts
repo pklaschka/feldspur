@@ -52,6 +52,8 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
         // Not the library's "auto": that lets every key with Ctrl or Cmd through, and Ctrl+Z in a text field would
         // then undo a step of the project instead of the typing.
         ignoreInputs: !command.inInputs,
+        // A held key fires once until it is let go (`CommandInput.ignoresKeyRepeat`).
+        requireReset: command.ignoresKeyRepeat === true,
         // One key may serve commands of two scopes that never apply at once (Esc in “Material” and in “Zeitachse”);
         // `findConflicts` in `define.ts` rules out real overlaps, and `enabled` lets only the active one run.
         conflictBehavior: "allow",
