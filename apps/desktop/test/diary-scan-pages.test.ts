@@ -1,7 +1,7 @@
 /**
  * What the task “Tagebuch” shows, worked out from the session's view
  * (`apps/desktop/src/renderer/rooms/timeline/diary/scanPages.ts`, `diaryProgress.ts`): scans with their scan pages,
- * the place an address names, the frames of a scan page.
+ * the place an address names; and the frames of a scan page (`src/renderer/session/scan`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
