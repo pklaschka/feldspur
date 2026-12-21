@@ -6,21 +6,19 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import type { SessionView } from "../../../shared/api.ts";
-import { runCommand, useCommand } from "../../commands/index.ts";
-import { getEnvelopesQuery, getSessionViewQuery, playback, usePlatform } from "../../platform/index.ts";
+import { runCommand } from "../../commands/index.ts";
+import { getEnvelopesQuery, getSessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { getAxisRange, getContentRange } from "./axis.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { Minimap } from "./Minimap.tsx";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
-import { getPlayableRecordings } from "./sounds.ts";
 import { preventPressOnSpaceKeyUp, togglePlaybackOnSpaceKeyDown } from "./spaceKey.ts";
 import { TimelineToolbar } from "./TimelineToolbar.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { getTracks } from "./tracks.ts";
 import { TaskPanel } from "./TaskPanel.tsx";
+import { useTimelinePlayback } from "./useTimelinePlayback.ts";
 import { useTimelineViewport } from "./useTimelineViewport.ts";
-import { hasNoRecordingToPlay, timeline } from "./store.ts";
-import { usePlayer } from "./usePlayer.ts";
 import { FileInspector } from "./FileInspector.tsx";
 import { useInspectedFile } from "./useInspectedFile.ts";
 import { useOpenTask } from "./useOpenTask.ts";
@@ -50,10 +48,10 @@ const NO_ENVELOPES = {};
 
 /**
  * The room of one session, with or without something on the axis: minimap, bar and tracks share one zoom and scroll
- * position. The task panel keeps its place in the tree whether the axis is empty or not, so it stays mounted (with the
- * focus in a diary entry's field) when the first entry gets its time and the axis appears above it.
+ * position, and the playback (`useTimelinePlayback`). The task panel keeps its place in the tree whether the axis is
+ * empty or not, so it stays mounted (with the focus in a diary entry's field) when the first entry gets its time and
+ * the axis appears above it.
  */
-// long-function: the room's parts and the playback they share read as one piece; split, the shared viewport would have to travel
 function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
   const axisRange = getAxisRange(sessionView);
   const viewport = useTimelineViewport(axisRange);
@@ -65,21 +63,9 @@ function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
   );
   const timelineId = useId();
   const contentRange = getContentRange(sessionView) ?? axisRange;
-  // While a suggestion is listened to, the shared playback plays its two recordings instead of the axis; while an
-  // anchor is set, the recordings in its panes are the ones to hear.
-  const hasOwnPlayers = timeline.useValue((state) => state.taskPanelFlow !== null);
-  usePlayer(getPlayableRecordings(sessionView), contentRange, hasOwnPlayers);
-  const isPlaybackAvailable = !timeline.useValue(hasNoRecordingToPlay) && contentRange !== null;
+  useTimelinePlayback(sessionView, contentRange);
   // While the diary is put in place, the axis shrinks to what the task needs, so the scan has the height.
   const isDiaryTaskOpen = useOpenTask() === "diary";
-  useCommand(
-    TIMELINE_COMMANDS.togglePlayback,
-    () => {
-      if (playback.get().playing) playback.pause();
-      else playback.play();
-    },
-    isPlaybackAvailable,
-  );
   // Both or neither: the viewport comes into being with the first range of the axis.
   const axis = axisRange && viewport ? { axisRange, viewport, tracks: getTracks(sessionView, axisRange) } : null;
   // The children keep their places with or without an axis (an empty place where a part is missing), so the task
