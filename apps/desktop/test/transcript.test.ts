@@ -1,0 +1,337 @@
+/**
+ * Transcript lines of a recording (= „Zeilen“): splitting one, importing a finished transcript with its preview, and
+ * the mark for imported lines nobody has read yet (`apps/desktop/src/main/transcript.ts`, channels `transcript:…` of
+ * `ipc/transcript.ts`), checked through the IPC calls with a project file in a throwaway folder.
+ */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { restoreFromWire } from "@feldspur/core/errors";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  IPC,
+  type CallArgs,
+  type CallChannel,
+  type CallReply,
+  type IpcReply,
+  type SessionView,
+} from "../src/shared/api.ts";
+import { fakeWebContents } from "./fake-webcontents.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "feldspur-transcript-"));
+const electron = vi.hoisted(() => ({
+  handlers: new Map<string, (...args: unknown[]) => unknown>(),
+  dialogResult: { canceled: true, filePaths: [] as string[] },
+}));
+vi.mock("electron", () => ({
+  app: {
+    getPath: () => dir,
+    getVersion: () => "0.0.0",
+    isPackaged: false,
+    getAppPath: () => dir,
+    addRecentDocument: () => {},
+  },
+  ipcMain: {
+    on: () => {},
+    handle: (channel: string, fn: (...args: unknown[]) => unknown) => electron.handlers.set(channel, fn),
+  },
+  dialog: { showOpenDialog: async () => electron.dialogResult },
+  clipboard: {},
+  ClipboardItem: class {},
+  shell: {},
+  powerSaveBlocker: { start: () => 0, stop: () => {}, isStarted: () => false },
+}));
+vi.mock("../src/main/native-texts.ts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getNativeText: (key: string) => key,
+}));
+const { registerIpc } = await import("../src/main/ipc/index.ts");
+const { closeStore, openStore, requireStore } = await import("../src/main/state.ts");
+registerIpc();
+
+/** Like the bridge: take the answer out of the envelope, throw an error in it as `FeldspurError`. */
+const call = async <C extends CallChannel>(channel: C, ...args: CallArgs<C>): Promise<CallReply<C>> => {
+  const reply = (await electron.handlers.get(channel)!({ sender: fakeWebContents() }, ...args)) as IpcReply<
+    CallReply<C>
+  >;
+  if (reply.ok) return reply.value;
+  throw restoreFromWire(reply.error);
+};
+
+/** Three lines, the last after the end of the recording (60 s); only the second names its speaker. */
+const SRT = `1
+00:00:04,000 --> 00:00:06,000
+Drei Meter.
+
+2
+00:00:10,500 --> 00:00:12,000
+[B2]: Wegen der Zufahrt.
+
+3
+00:02:00,000 --> 00:02:02,000
+Danke fürs Zuhören.
+`;
+
+let projectCount = 0;
+let recordingId = "";
+let photoId = "";
+let srtPath = "";
+beforeEach(() => {
+  closeStore();
+  openStore(join(dir, `Projekt-${++projectCount}.feldspur`), { create: true });
+  const store = requireStore();
+  const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} }).id;
+  const deviceId = store.addDevice({ sessionId, label: "Rekorder", isReference: true }).id;
+  const base = { sessionId, deviceId, originalPath: "/x", sizeBytes: 1, metadata: {} };
+  recordingId = store.addSource({
+    ...base,
+    kind: "audio",
+    fileName: "REC.m4a",
+    sha256: "1".repeat(64),
+    durationMs: 60_000,
+  }).id;
+  photoId = store.addSource({ ...base, kind: "photo", fileName: "F.jpg", sha256: "2".repeat(64), durationMs: null }).id;
+  srtPath = join(dir, "REC_whisper.srt");
+  writeFileSync(srtPath, SRT);
+  electron.dialogResult = { canceled: true, filePaths: [] };
+});
+
+afterAll(() => {
+  closeStore();
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+});
+
+/** Adds a line through the call, as the input row does; returns its id. */
+const addLine = async (atMediaMs: number, speaker: string, text: string) =>
+  (await call(IPC.addTranscriptLine, recordingId, { atMediaMs, speaker, text })).lineId;
+
+/** The lines of a view, each as time, speaker, text and mark. */
+const getLineRows = (sessionView: SessionView) =>
+  sessionView.transcript.map((line) => [line.atMediaMs, line.speaker, line.text, line.isUnreadImport]);
+
+/** The lines in the project as it stands now. */
+const getStoredLineRows = () => {
+  const store = requireStore();
+  return store
+    .listTranscript(store.getSource(recordingId).sessionId)
+    .map((line) => [line.atMediaMs, line.speaker, line.text, line.isUnreadImport]);
+};
+
+/** Expects the failure in the log of the main process, where errors that are no input end up. */
+const expectLoggedError = async (code: string, failingCall: () => Promise<unknown>) => {
+  const errorLines = vi.spyOn(console, "error").mockImplementation(() => {});
+  await expect(failingCall()).rejects.toMatchObject({ code });
+  expect(errorLines).toHaveBeenCalledTimes(1);
+  errorLines.mockRestore();
+};
+
+describe("splitting a line", () => {
+  it("makes two lines of the same speaker, undone in one step", async () => {
+    // Given: a line with two sentences
+    const lineId = await addLine(5_000, "B1", "Drei Meter. Wegen der Zufahrt.");
+
+    // When: it is split between them
+    const { sessionView, secondLineId } = await call(IPC.splitTranscriptLine, lineId, {
+      firstText: "Drei Meter. ",
+      secondText: " Wegen der Zufahrt.",
+      secondAtMediaMs: 6_200,
+    });
+
+    // Then: the first keeps its time, the second has its own, both the speaker
+    expect(getLineRows(sessionView)).toEqual([
+      [5_000, "B1", "Drei Meter.", false],
+      [6_200, "B1", "Wegen der Zufahrt.", false],
+    ]);
+    expect(sessionView.transcript.find((line) => line.id === secondLineId)?.atMediaMs).toBe(6_200);
+
+    // When: undone, then the line is whole again
+    expect(requireStore().history.undo()).toBe("Zeile geteilt");
+    expect(getStoredLineRows()).toEqual([[5_000, "B1", "Drei Meter. Wegen der Zufahrt.", false]]);
+  });
+
+  it("keeps both halves of an imported line marked as not read", async () => {
+    await call(IPC.importTranscript, recordingId, { mode: "append", path: srtPath, speaker: "" });
+    const lineId = requireStore().listTranscript(requireStore().getSource(recordingId).sessionId)[0]!.id;
+    const split = { firstText: "Drei", secondText: "Meter.", secondAtMediaMs: 4_500 };
+    const { sessionView } = await call(IPC.splitTranscriptLine, lineId, split);
+    expect(getLineRows(sessionView).slice(0, 2)).toEqual([
+      [4_000, "", "Drei", true],
+      [4_500, "", "Meter.", true],
+    ]);
+  });
+
+  it.each`
+    case                                                   | atMediaMs | secondAtMediaMs | storedAtMediaMs
+    ${"falls on the first only by rounding"}               | ${5_000}  | ${5_000.3}      | ${5_001}
+    ${"begins at the very end of the recording"}           | ${60_000} | ${60_000}       | ${60_001}
+    ${"lies past the end of the recording, so at its end"} | ${5_000}  | ${70_000}       | ${60_000}
+  `("the second half $case", async ({ atMediaMs, secondAtMediaMs, storedAtMediaMs }: Record<string, number>) => {
+    const lineId = await addLine(atMediaMs!, "", "Drei Meter.");
+    await call(IPC.splitTranscriptLine, lineId, {
+      firstText: "Drei",
+      secondText: "Meter.",
+      secondAtMediaMs: secondAtMediaMs!,
+    });
+    expect(getStoredLineRows().map(([lineAtMediaMs]) => lineAtMediaMs)).toEqual([atMediaMs, storedAtMediaMs]);
+  });
+
+  it.each`
+    problem                                    | firstText | secondText  | secondAtMediaMs
+    ${"the second half lies before the first"} | ${"Drei"} | ${"Meter."} | ${4_000}
+    ${"the first half is empty"}               | ${" "}    | ${"Meter."} | ${6_000}
+    ${"the second half is empty"}              | ${"Drei"} | ${""}       | ${6_000}
+  `("changes nothing if $problem", async ({ firstText, secondText, secondAtMediaMs }) => {
+    const lineId = await addLine(5_000, "", "Drei Meter.");
+    await expect(
+      call(IPC.splitTranscriptLine, lineId, { firstText, secondText, secondAtMediaMs }),
+    ).rejects.toMatchObject({ code: "main/transcript.splitOutsideLine" });
+    expect(getStoredLineRows()).toEqual([[5_000, "", "Drei Meter.", false]]);
+  });
+});
+
+describe("the preview of a transcript import", () => {
+  it("says what the file holds and imports nothing", async () => {
+    expect(await call(IPC.previewTranscriptImport, recordingId, srtPath)).toEqual({
+      path: srtPath,
+      fileName: "REC_whisper.srt",
+      format: "srt",
+      lineCount: 2,
+      droppedLineCount: 1,
+      firstAtMediaMs: 4_000,
+      lastAtMediaMs: 10_500,
+      hasSpeakers: true,
+    });
+    expect(getStoredLineRows()).toEqual([]);
+    expect(requireStore().history.getState().undo).toBeNull();
+  });
+
+  it("is null when the system's dialog is cancelled, otherwise about the chosen file", async () => {
+    expect(await call(IPC.previewTranscriptImport, recordingId)).toBeNull();
+    electron.dialogResult = { canceled: false, filePaths: [srtPath] };
+    expect(await call(IPC.previewTranscriptImport, recordingId)).toMatchObject({ path: srtPath });
+  });
+
+  it("names no times if every line lies after the end of the recording", async () => {
+    writeFileSync(srtPath, "1\n00:05:00,000 --> 00:05:01,000\nZu spät.\n");
+    expect(await call(IPC.previewTranscriptImport, recordingId, srtPath)).toMatchObject({
+      lineCount: 0,
+      droppedLineCount: 1,
+      firstAtMediaMs: null,
+      lastAtMediaMs: null,
+      hasSpeakers: false,
+    });
+  });
+
+  it("fails for a file without times and for a source that is no recording", async () => {
+    await expectLoggedError("main/transcript.notAv", () => call(IPC.previewTranscriptImport, photoId, srtPath));
+    writeFileSync(srtPath, "nur Text");
+    await expect(call(IPC.previewTranscriptImport, recordingId, srtPath)).rejects.toMatchObject({
+      code: "media/transcript-import.noTimedLines",
+    });
+  });
+});
+
+describe("importing a transcript", () => {
+  it("adds the lines between the existing ones, with the speaker only where the file names none", async () => {
+    // Given: a line of one's own
+    await addLine(8_000, "I", "Wie breit?");
+
+    // When: the file is added to it with a speaker
+    const imported = await call(IPC.importTranscript, recordingId, { mode: "append", path: srtPath, speaker: " B1 " });
+
+    // Then: the lines stand in the order of their time, only the imported ones are marked
+    expect(imported).toMatchObject({ count: 2, dropped: 1 });
+    expect(getLineRows(imported.sessionView)).toEqual([
+      [4_000, "B1", "Drei Meter.", true],
+      [8_000, "I", "Wie breit?", false],
+      [10_500, "B2", "Wegen der Zufahrt.", true],
+    ]);
+    expect(requireStore().history.getState().undo).toBe("Transkript importiert");
+  });
+
+  it("takes the place of the existing lines, and undoing brings them back", async () => {
+    // Given: a line of one's own
+    await addLine(8_000, "I", "Wie breit?");
+
+    // When: the file replaces it, without a speaker
+    await call(IPC.importTranscript, recordingId, { mode: "replace", path: srtPath, speaker: "" });
+
+    // Then: only the lines of the file are left
+    expect(getStoredLineRows()).toEqual([
+      [4_000, "", "Drei Meter.", true],
+      [10_500, "B2", "Wegen der Zufahrt.", true],
+    ]);
+
+    // When: undone, then the own line is back
+    expect(requireStore().history.undo()).toBe("Zeilen ersetzt");
+    expect(getStoredLineRows()).toEqual([[8_000, "I", "Wie breit?", false]]);
+  });
+});
+
+describe("the mark for unread imported lines", () => {
+  /** Imports the file and returns the ids of its two lines. */
+  const importLineIds = async () => {
+    const { sessionView } = await call(IPC.importTranscript, recordingId, {
+      mode: "append",
+      path: srtPath,
+      speaker: "",
+    });
+    return sessionView.transcript.map((line) => line.id);
+  };
+
+  it.each`
+    patch                      | isUnreadImport
+    ${{ text: "Vier Meter." }} | ${false}
+    ${{ speaker: "B1" }}       | ${false}
+    ${{ atMediaMs: 4_300 }}    | ${true}
+    ${{ text: "Drei Meter." }} | ${true}
+  `("is $isUnreadImport after the change $patch", async ({ patch, isUnreadImport }) => {
+    const [lineId] = await importLineIds();
+    const sessionView = await call(IPC.updateTranscriptLine, lineId!, patch);
+    expect(sessionView.transcript.find((line) => line.id === lineId)?.isUnreadImport).toBe(isUnreadImport);
+  });
+
+  it("correcting text or speaker never moves the line", async () => {
+    const [lineId] = await importLineIds();
+    await call(IPC.updateTranscriptLine, lineId!, { text: "Vier Meter.", speaker: "B1" });
+    expect(getStoredLineRows()[0]).toEqual([4_000, "B1", "Vier Meter.", false]);
+  });
+
+  it("goes without an undo step, and undoing earlier steps works and leaves it gone", async () => {
+    // Given: an imported line whose time was changed
+    const lineIds = await importLineIds();
+    await call(IPC.updateTranscriptLine, lineIds[0]!, { atMediaMs: 4_300 });
+
+    // When: both lines are marked as read
+    const sessionView = await call(IPC.markTranscriptLinesRead, lineIds);
+
+    // Then: the marks are gone, the last step is still the change of the time
+    expect(sessionView.transcript.map((line) => line.isUnreadImport)).toEqual([false, false]);
+    expect(requireStore().history.undo()).toBe("Zeile geändert");
+
+    // And: undoing it puts the time back, not the mark
+    expect(getStoredLineRows()[0]).toEqual([4_000, "", "Drei Meter.", false]);
+
+    // When: the import itself is undone and redone, then the lines come back as read
+    expect(requireStore().history.undo()).toBe("Transkript importiert");
+    expect(getStoredLineRows()).toEqual([]);
+    requireStore().history.redo();
+    expect(getStoredLineRows().map(([, , , isUnreadImport]) => isUnreadImport)).toEqual([false, false]);
+  });
+
+  it("passes over lines that are gone, and fails if none is left", async () => {
+    const [firstLineId, secondLineId] = await importLineIds();
+    await call(IPC.deleteTranscriptLine, firstLineId!);
+    const sessionView = await call(IPC.markTranscriptLinesRead, [firstLineId!, secondLineId!]);
+    expect(sessionView.transcript.map((line) => line.isUnreadImport)).toEqual([false]);
+    await expectLoggedError("core/db.notFound", () => call(IPC.markTranscriptLinesRead, [firstLineId!]));
+  });
+
+  it("is reported as not saved if the project file refuses the write", async () => {
+    const lineIds = await importLineIds();
+    requireStore().db.run("PRAGMA query_only = 1");
+    await expectLoggedError("core/db/save.changeNotSaved", () => call(IPC.markTranscriptLinesRead, lineIds));
+    requireStore().db.run("PRAGMA query_only = 0");
+    expect(getStoredLineRows().map(([, , , isUnreadImport]) => isUnreadImport)).toEqual([true, true]);
+  });
+});

@@ -16,6 +16,7 @@ import {
   type ProjectStore,
 } from "@feldspur/core";
 import type { DiaryPatch, DiaryEntryFrame } from "../shared/api.ts";
+import { isTypedUpByPatch } from "./diary-typed-up.ts";
 import { dropRefsTo, setDiaryEntryContext } from "./context.ts";
 import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
 import { getLabelledScanPageOf, getSessionViewBasis } from "./view-basis.ts";
@@ -187,23 +188,6 @@ export function deleteDiaryEntry(store: ProjectStore, diaryEntryId: Id): Id {
     dropRefsTo(store, diaryEntry.sessionId, [contextKey.diaryEntry(diaryEntryId)]);
   });
   return diaryEntry.sessionId;
-}
-
-/**
- * Whether a patch decides how much of the entry stands as text (= „abgetippt“): it chooses “scan”, or it touches form
- * or text and the form chosen then has text. Emptying the text decides nothing, and takes nothing back either.
- *
- * @param patchedDiaryEntry The entry with the patch applied.
- */
-function isTypedUpByPatch(patch: DiaryPatch, patchedDiaryEntry: DiaryEntry): boolean {
-  if (patch.mode === undefined && patch.shortText === undefined && patch.fullText === undefined) return false;
-  if (patchedDiaryEntry.mode === "scan") return patch.mode === "scan";
-  return (patchedDiaryEntry.mode === "short" ? patchedDiaryEntry.shortText : patchedDiaryEntry.fullText).trim() !== "";
-}
-
-/** Say whether an entry counts as typed up (= „abgetippt“), whatever its form and text. Returns the session id. */
-export function setDiaryEntryTypedUp(store: ProjectStore, diaryEntryId: Id, isTypedUp: boolean): Id {
-  return store.updateDiaryEntry(diaryEntryId, { isTypedUp }).sessionId;
 }
 
 /**

@@ -28,8 +28,8 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  *   `device:merge`, `device:remove` and `device:set-person`
  * - `sync.ts` (syncing): `audio:`, `anchor:`, `evidence:`, `volume-setting:`, `volume-level:`
  * - `device-clock.ts` (syncing, device clocks): the remaining `device:`
- * - `review.ts` (reviewing, transcribing, diary, context): `episodes:`, `transcript:`, `waveform:`, `note:`, `diary:`,
- *   `context:`
+ * - `review.ts` (reviewing, diary, context, notes): `episodes:`, `waveform:`, `note:`, `diary:`, `context:`
+ * - `transcript.ts` (transcript lines and their import): `transcript:`
  * - `export.ts` (exporting, originals of a session): `export:`, `originals:`, `shell:`
  * - `originals.ts` (originals of the whole project, taking a new version): `originals:project`,
  *   `originals:check-project`, `originals:search-project`, `originals:accept-version`

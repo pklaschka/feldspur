@@ -4,7 +4,7 @@
  * Each line keeps its position in the recording; the time of day follows from the alignment as for a transcription.
  *
  * Context: “Mitschreiben” (transcribe) step. The main process lets the user choose a file, reads it and calls
- * `parseTranscript` (`apps/desktop/src/main/ipc/review.ts`). Only text is split here: no file access, no
+ * `parseTranscript` (`apps/desktop/src/main/transcript.ts`). Only text is split here: no file access, no
  * access to the project.
  */
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";

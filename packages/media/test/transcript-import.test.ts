@@ -56,6 +56,18 @@ Seit sieben.
     expect(parseTranscript(tsv, "a.tsv").lines.map((line) => line.atMediaMs)).toEqual([0, 1800]);
   });
 
+  it.each`
+    fileName      | body                                              | format
+    ${"a.srt"}    | ${"1\n00:00:01,000 --> 00:00:02,000\nJa."}        | ${"srt"}
+    ${"A.VTT"}    | ${"WEBVTT\n\n00:01.000 --> 00:02.000\nJa."}       | ${"vtt"}
+    ${"a.json"}   | ${'[{"start":1,"text":"Ja."}]'}                   | ${"json"}
+    ${"a.tsv"}    | ${"1000\t2000\tJa."}                              | ${"tsv"}
+    ${"a.txt"}    | ${"\uFEFFWEBVTT\n\n00:01.000 --> 00:02.000\nJa."} | ${"vtt"}
+    ${"untitled"} | ${"1\n00:00:01,000 --> 00:00:02,000\nJa."}        | ${"srt"}
+  `("says that $fileName is $format", ({ fileName, body, format }) => {
+    expect(parseTranscript(body, fileName)).toEqual({ format, lines: [{ atMediaMs: 1000, speaker: "", text: "Ja." }] });
+  });
+
   it("reports an unknown format and an empty file", () => {
     expect(() => parseTranscript("nur Text", "a.txt")).toThrow("media/transcript-import.unknownFormat");
     expect(() => parseTranscript("WEBVTT\n\n", "a.vtt")).toThrow("media/transcript-import.noTimedLines");

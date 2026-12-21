@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { toPlainTimeString, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { createContextText } from "../src/main/context.ts";
 import {
   addDiaryEntryFrame,
   createDiaryEntry,
@@ -16,6 +17,7 @@ import {
   removeDiaryEntryFrame,
   setDiaryEntryFrameDiaryPageNumber,
 } from "../src/main/diary.ts";
+import { setDiaryEntryTypedUp } from "../src/main/diary-typed-up.ts";
 import { continueScanPageNumbering, setScanPageNumbering } from "../src/main/scan-pages.ts";
 import { getSessionView } from "../src/main/view.ts";
 
@@ -259,5 +261,54 @@ describe("Typing up the diary", () => {
     expect(() => moveDiaryEntryFrame(store, diaryEntry.id, 5, { x: 0, y: 0, width: 0.5, height: 0.5 })).toThrow(
       "main/diary.diaryEntryFrameNotFound",
     );
+  });
+});
+
+describe("Whether a diary entry counts as typed up", () => {
+  /** A new entry with a frame, form “scan”, and whether the view then says it is typed up. */
+  function seedUntouchedDiaryEntry() {
+    const { session, p1 } = seed();
+    const { id } = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.8, height: 0.3 }).diaryEntry;
+    const isTypedUp = () => getSessionView(store, session.id).diaryEntries.find((entry) => entry.id === id)!.isTypedUp;
+    return { session, id, isTypedUp };
+  }
+
+  it.each`
+    action                                     | patch                                     | expected
+    ${"noting its time"}                       | ${{ notedAtPlainTimeString: "10:12" }}    | ${false}
+    ${"choosing “Nur Scan”"}                   | ${{ mode: "scan" }}                       | ${true}
+    ${"choosing “Volltext” without text"}      | ${{ mode: "full" }}                       | ${false}
+    ${"saving only whitespace"}                | ${{ mode: "full", fullText: " \n" }}      | ${false}
+    ${"saving text of the chosen form"}        | ${{ mode: "full", fullText: "Ankunft" }}  | ${true}
+    ${"saving text of the form not chosen"}    | ${{ mode: "full", shortText: "Ankunft" }} | ${false}
+    ${"saving text without choosing its form"} | ${{ fullText: "Ankunft" }}                | ${false}
+  `("is $expected after $action", ({ patch, expected }) => {
+    const { id, isTypedUp } = seedUntouchedDiaryEntry();
+    expect(isTypedUp()).toBe(false);
+    patchDiaryEntry(store, id, patch);
+    expect(isTypedUp()).toBe(expected);
+  });
+
+  it("stays when the text is emptied, until it is taken back", () => {
+    const { id, isTypedUp } = seedUntouchedDiaryEntry();
+    patchDiaryEntry(store, id, { mode: "short", shortText: "Ankunft" });
+    patchDiaryEntry(store, id, { shortText: "" });
+    expect(isTypedUp()).toBe(true);
+    setDiaryEntryTypedUp(store, id, false);
+    expect(isTypedUp()).toBe(false);
+  });
+
+  it("is undone together with the text that set it", () => {
+    const { id, isTypedUp } = seedUntouchedDiaryEntry();
+    store.history.record("Tagebucheintrag geändert", () => patchDiaryEntry(store, id, { mode: "scan" }));
+    expect(isTypedUp()).toBe(true);
+    store.history.undo();
+    expect(isTypedUp()).toBe(false);
+  });
+
+  it("holds from the start for a context written without a scan", () => {
+    const { session } = seed();
+    const diaryEntryId = createContextText(store, session.id, { title: "Lageplan", text: "" });
+    expect(store.getDiaryEntry(diaryEntryId).isTypedUp).toBe(true);
   });
 });
