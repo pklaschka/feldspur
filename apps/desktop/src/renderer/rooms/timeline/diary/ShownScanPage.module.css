@@ -1,0 +1,50 @@
+/*
+ * The scan page as shown (`ShownScanPage.tsx`): turned, as large as the clip of the canvas around it
+ * (`ScanPageCanvas.module.css`); the frames lie on it in percent.
+ */
+@layer app {
+  .shownScanPage {
+    /* Set by the component: the page's width by its height as shown, and how far it is turned. */
+    --shown-aspect-ratio: 0.707;
+    --page-rotation-angle: 0deg;
+
+    position: relative;
+    inline-size: 100%;
+    aspect-ratio: var(--shown-aspect-ratio);
+    /* The turned picture measures itself by the page (`.picture`). */
+    container-type: size;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+
+    /* One half of a double page in full width: the page is twice as wide as the clip around it. */
+    [data-side="left"] > * > &,
+    [data-side="right"] > * > & {
+      inline-size: 200%;
+    }
+
+    [data-side="right"] > * > & {
+      translate: -50% 0;
+    }
+  }
+
+  /* The picture as the file holds it, turned clockwise into the page: sideways it swaps width and height. */
+  .picture {
+    --page-width: 100cqi;
+    --page-height: 100cqb;
+
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: var(--page-width);
+    block-size: var(--page-height);
+    translate: -50% -50%;
+    rotate: var(--page-rotation-angle);
+    pointer-events: none;
+
+    [data-turned-sideways] > & {
+      inline-size: var(--page-height);
+      block-size: var(--page-width);
+    }
+  }
+}

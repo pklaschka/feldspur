@@ -24,6 +24,12 @@ export const DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE = "data-frame-edit";
 export const getDiaryEntryFrameKey = (frameOnScanPage: Pick<DiaryEntryFrameOnScanPage, "diaryEntry" | "frameIndex">) =>
   `${frameOnScanPage.diaryEntry.id}#${frameOnScanPage.frameIndex}`;
 
+/** The frame whose key (`getDiaryEntryFrameKey`) is given, among those on a scan page; `undefined` for none. */
+export const findDiaryEntryFrameByKey = (
+  frames: readonly DiaryEntryFrameOnScanPage[],
+  frameKey: string | null | undefined,
+): DiaryEntryFrameOnScanPage | undefined => frames.find((frame) => getDiaryEntryFrameKey(frame) === frameKey);
+
 /** Properties of `DiaryEntryFrameOutline`. */
 export interface DiaryEntryFrameOutlineProps {
   frameOnScanPage: DiaryEntryFrameOnScanPage;

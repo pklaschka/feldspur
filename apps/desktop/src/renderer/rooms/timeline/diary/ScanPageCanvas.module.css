@@ -1,7 +1,7 @@
 /*
  * The scan page with its frames (`ScanPageCanvas.tsx`). `.stage` scrolls and is the measure: at zoom 1 the page is as
- * large as fits into it. `.sideClip` cuts a double page to one half when only that is shown; `.page` is the page as
- * shown (turned), on which the frames lie in percent.
+ * large as fits into it. `.sideClip` cuts a double page to one half when only that is shown; inside it lies the page
+ * as shown (`ShownScanPage`), turned, on which the frames lie in percent.
  */
 @layer app {
   .scanPageCanvas {
@@ -52,78 +52,6 @@
       align-self: start;
       inline-size: calc(var(--stage-width) * var(--zoom-factor));
     }
-  }
-
-  .page {
-    --page-rotation-angle: 0deg;
-
-    position: relative;
-    inline-size: 100%;
-    aspect-ratio: var(--shown-aspect-ratio);
-    /* The turned picture measures itself by the page (`.picture`). */
-    container-type: size;
-    cursor: crosshair;
-    touch-action: none;
-    user-select: none;
-
-    [data-side="left"] > .sideClip > &,
-    [data-side="right"] > .sideClip > & {
-      inline-size: 200%;
-    }
-
-    [data-side="right"] > .sideClip > & {
-      translate: -50% 0;
-    }
-  }
-
-  /* The picture as the file holds it, turned clockwise into the page: sideways it swaps width and height. */
-  .picture {
-    --page-width: 100cqi;
-    --page-height: 100cqb;
-
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-start: 50%;
-    inline-size: var(--page-width);
-    block-size: var(--page-height);
-    translate: -50% -50%;
-    rotate: var(--page-rotation-angle);
-    pointer-events: none;
-
-    [data-turned-sideways] > & {
-      inline-size: var(--page-height);
-      block-size: var(--page-width);
-    }
-  }
-
-  /* The frame being drawn with the pointer. */
-  .drawnFrame {
-    --frame-left: 0%;
-    --frame-top: 0%;
-    --frame-width: 0%;
-    --frame-height: 0%;
-    --drawn-border-width: 2px;
-
-    position: absolute;
-    inset-block-start: var(--frame-top);
-    inset-inline-start: var(--frame-left);
-    inline-size: var(--frame-width);
-    block-size: var(--frame-height);
-    border: var(--drawn-border-width) dashed var(--accent);
-    pointer-events: none;
-  }
-
-  /* The flag of a frame being drawn for an entry that has one already: its number, as on its other frames. */
-  .drawnFlag {
-    position: absolute;
-    inset-block-start: calc(-1 * var(--drawn-border-width));
-    inset-inline-start: calc(-1 * var(--drawn-border-width));
-    border-end-end-radius: var(--radius-row);
-    padding-inline: var(--space-2);
-    background-color: var(--accent);
-    color: var(--accent-ink);
-    font-size: var(--text-label);
-    font-weight: var(--weight-strong);
   }
 
   /* “Rechte Seite in voller Breite. …”: over the lower left corner of the scan, as in the design. */
