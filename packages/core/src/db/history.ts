@@ -324,8 +324,8 @@ export class History {
    * `record` if the storage refuses the write; `label` then names the change.
    */
   saveWorkState<T>(label: string, work: () => T): T {
-    this.settle();
     try {
+      this.settle();
       return this.sqlite.transaction(() => {
         const result = work();
         if (this.maxSeq() > this.seen)
