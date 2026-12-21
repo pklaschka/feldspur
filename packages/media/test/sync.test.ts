@@ -114,7 +114,7 @@ describe.skipIf(!hasFFmpeg())("Alignment with a badly wrong clock", () => {
     store.setReferenceDevice(findByName("ZOOM0001.m4a").deviceId!);
     // The camera shows a day and five hours too much (date and time zone never set).
     const camera = store.getDevice(findByName("C0001.MP4").deviceId!);
-    store.updateDevice(camera.id, { timestampsAreUtc: false });
+    store.updateDevice(camera.id, { timestampsAreUTC: false });
     for (const evidence of store.listEvidence(sessionId))
       if (store.getSource(evidence.sourceId).deviceId === camera.id)
         store.updateEvidenceTime(evidence.id, evidence.plainDateTimeMs + 29 * 3600_000);

@@ -45,7 +45,7 @@ function createComparedEvidence(
       startPlainDateTimeMs: given.startPlainDateTimeMs,
       uncertaintyMs: 1000,
       evidencePlainDateTimeMs: given.startPlainDateTimeMs,
-      convertedFromUtc: false,
+      convertedFromUTC: false,
       correctionMs: 0,
       differenceMs,
       allowedMs: 2000,

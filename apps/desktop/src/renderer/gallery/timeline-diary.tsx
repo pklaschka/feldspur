@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import type { SessionView } from "../../shared/api.ts";
-import { MediaAddressProvider, PdfPagePainterProvider, type PaintPdfPage } from "../platform/index.ts";
+import { MediaAddressProvider, PDFPagePainterProvider, type PaintPDFPage } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
@@ -47,7 +47,7 @@ const FIRST_SINGLE_PAGE_INDEX = 3;
  * Paints a drawn page onto the canvas in place of a PDF page, a double page or a single one as the fixture says: the
  * gallery has neither the file nor the worker of pdf.js.
  */
-const paintPagePicture: PaintPdfPage = async (canvas, pdfPage, widthPx, signal) => {
+const paintPagePicture: PaintPDFPage = async (canvas, pdfPage, widthPx, signal) => {
   const picture = new Image();
   picture.src = pdfPage.pageIndex < FIRST_SINGLE_PAGE_INDEX ? SPREAD_PICTURE_ADDRESS : PAGE_PICTURE_ADDRESS;
   await picture.decode();
@@ -64,7 +64,7 @@ const paintPagePicture: PaintPdfPage = async (canvas, pdfPage, widthPx, signal) 
 export function withScanPictures(render: () => ReactNode): () => ReactNode {
   return () => (
     <MediaAddressProvider value={() => PAGE_PICTURE_ADDRESS}>
-      <PdfPagePainterProvider value={paintPagePicture}>{render()}</PdfPagePainterProvider>
+      <PDFPagePainterProvider value={paintPagePicture}>{render()}</PDFPagePainterProvider>
     </MediaAddressProvider>
   );
 }

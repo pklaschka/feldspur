@@ -8,7 +8,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
-import { isPdfName, type Id, type ProjectStore } from "@feldspur/core";
+import { isPDFName, type Id, type ProjectStore } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
 import { log } from "./log.ts";
 
@@ -16,7 +16,7 @@ const E = defineErrors("media/pdf-pages", {
   pdfUnreadable: outside<{ fileName: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
-export type PdfPagesErrors = ErrorsOf<typeof E>;
+export type PDFPagesErrors = ErrorsOf<typeof E>;
 
 /** pdf.js, loaded once on first use: it is large, and most sessions have no PDF. */
 let pdfjsLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
@@ -67,7 +67,7 @@ function loadPdfjs() {
  *
  * @throws `media/pdf-pages.pdfUnreadable` if the file is missing or is no PDF pdf.js can open.
  */
-export async function countPdfPages(path: string): Promise<number> {
+export async function countPDFPages(path: string): Promise<number> {
   const fileName = basename(path);
   try {
     const pdfjs = await loadPdfjs();
@@ -99,12 +99,12 @@ export async function countMissingScanPages(
   const pageCounts = store.getScanPageCounts(sessionId);
   const uncountedScans = store
     .listSources(sessionId)
-    .filter((source) => source.kind === "diary" && isPdfName(source.fileName))
+    .filter((source) => source.kind === "diary" && isPDFName(source.fileName))
     .filter((source) => !pageCounts.has(source.id) && !skipSha256.has(source.sha256));
   let counted = 0;
   for (const scan of uncountedScans) {
     try {
-      const pageCount = await countPdfPages(scan.originalPath);
+      const pageCount = await countPDFPages(scan.originalPath);
       store.saveScanPageCount(scan.id, scan.sha256, pageCount);
       log("collect", `counts ${pageCount} pages in ${scan.label} ${scan.fileName}`);
       counted++;

@@ -95,7 +95,7 @@ export interface SourceView {
   /** Image that can be shown as a preview (photo, scan). */
   previewable: boolean;
   /** PDF file (scan), displayed with pdf.js. */
-  isPdf: boolean;
+  isPDF: boolean;
   status: SourceStatus;
   /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
   role: Role;

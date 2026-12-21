@@ -9,7 +9,7 @@ import type { AnalyzeErrors } from "./analyze.ts";
 import type { MediaExportErrors } from "./export.ts";
 import type { ImportErrors } from "./import.ts";
 import type { OriginalsCopyErrors } from "./originals-copy.ts";
-import type { PdfPagesErrors } from "./pdf-pages.ts";
+import type { PDFPagesErrors } from "./pdf-pages.ts";
 import type { ProcessErrors } from "./process.ts";
 import type { StillsErrors } from "./stills.ts";
 import type { TranscriptImportErrors } from "./transcript-import.ts";
@@ -19,7 +19,7 @@ export type MediaErrors = AnalyzeErrors &
   MediaExportErrors &
   ImportErrors &
   OriginalsCopyErrors &
-  PdfPagesErrors &
+  PDFPagesErrors &
   ProcessErrors &
   StillsErrors &
   TranscriptImportErrors &

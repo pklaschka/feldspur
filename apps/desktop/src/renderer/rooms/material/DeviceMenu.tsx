@@ -10,7 +10,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
-import { formatUtcOffset } from "../../i18n/index.ts";
+import { formatUTCOffset } from "../../i18n/index.ts";
 import { setSessionView, usePlatform } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DeviceClock } from "./DeviceClock.tsx";
@@ -158,7 +158,7 @@ function DeviceClockMenuItems(props: {
     <>
       {/* lingui-set comment="Entry in a device's menu in the room “Material”" */}
       <MenuItem
-        detail={device.timeZone ? formatUtcOffset(device.timeZone, sessionView.session.date) : undefined}
+        detail={device.timeZone ? formatUTCOffset(device.timeZone, sessionView.session.date) : undefined}
         onSelect={() => props.onShowDialog("deviceClockDialog")}
       >{t`Zeitzone der Geräteuhr…`}</MenuItem>
       <MenuItem

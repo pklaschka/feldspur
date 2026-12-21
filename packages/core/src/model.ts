@@ -154,7 +154,7 @@ export const Device = z.object({
    * session's local time. Some cameras write local time there, though;
    * for such devices false (detected from the file name when collecting, or switched by hand).
    */
-  timestampsAreUtc: z.boolean().default(true),
+  timestampsAreUTC: z.boolean().default(true),
   /**
    * Time zone the device clock is set to (IANA, e.g. "UTC", "America/New_York").
    * null = like the session. The device's local-time evidence is converted from here into session time.

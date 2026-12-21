@@ -108,7 +108,7 @@ export interface EvidenceComparison {
   /** Date and time the evidence states for position `atMediaMs` (for a device clock: as the device showed it). */
   evidencePlainDateTimeMs: PlainDateTimeMs;
   /** Converted from a timestamp marked as UTC into the date and time at the session's place. */
-  convertedFromUtc: boolean;
+  convertedFromUTC: boolean;
   /** Applied device clock correction (−offset); 0 for true time. */
   correctionMs: number;
   /** `startPlainDateTimeMs` minus the start of the position used. */
@@ -387,7 +387,7 @@ export function getEffectivePlainDateTimeMs(
   timeZone: string,
 ): PlainDateTimeMs {
   const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
-  if (evidence.epochMs !== null && device?.timestampsAreUtc)
+  if (evidence.epochMs !== null && device?.timestampsAreUTC)
     return addDays(convertEpochMsToPlainDateTimeMs(evidence.epochMs, timeZone), correctionDays);
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
     return addDays(
@@ -562,7 +562,7 @@ function compareEvidence(
   clock: DeviceClock | undefined,
   timeZone: string,
 ): EvidenceComparison[] {
-  const alt = device ? { ...device, timestampsAreUtc: !device.timestampsAreUtc } : undefined;
+  const alt = device ? { ...device, timestampsAreUTC: !device.timestampsAreUTC } : undefined;
   // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
   const getAlternativeStart = (candidate: Candidate) =>
     candidate.evidence.epochMs !== null && alt
@@ -576,7 +576,7 @@ function compareEvidence(
       startPlainDateTimeMs: candidate.startPlainDateTimeMs,
       uncertaintyMs: candidate.uncertaintyMs,
       evidencePlainDateTimeMs: candidate.evidence.plainDateTimeMs,
-      convertedFromUtc: candidate.evidence.epochMs !== null && !!device?.timestampsAreUtc,
+      convertedFromUTC: candidate.evidence.epochMs !== null && !!device?.timestampsAreUTC,
       correctionMs: candidate.correctionMs,
       differenceMs: candidate.startPlainDateTimeMs - best.startPlainDateTimeMs,
       enabled: candidate.evidence.enabled,

@@ -97,7 +97,7 @@ type FileMediaKind = keyof typeof FILE_MEDIA_KINDS;
 
 /** How the picture of a file is shown in its sidebar; `null` when it has none. */
 function getFileMediaKind(source: SourceView): FileMediaKind | null {
-  if (source.isPdf) return source.kind === "diary" ? "pdfScan" : null;
+  if (source.isPDF) return source.kind === "diary" ? "pdfScan" : null;
   if (source.previewable) return "picture";
   return source.kind === "video" ? "video" : null;
 }

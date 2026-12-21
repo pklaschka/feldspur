@@ -1,17 +1,17 @@
 /**
- * The picture of one scan page: the image itself, or the page of a PDF drawn by pdf.js (`usePdfPagePainter` of
+ * The picture of one scan page: the image itself, or the page of a PDF drawn by pdf.js (`usePDFPagePainter` of
  * `platform`, which the state gallery replaces by a stand-in).
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
-import { useMediaAddress, usePdfPagePainter } from "../../../platform/index.ts";
+import { useMediaAddress, usePDFPagePainter } from "../../../platform/index.ts";
 import styles from "./ScanPagePicture.module.css";
 
 /** Properties of `ScanPagePicture`. */
 export interface ScanPagePictureProps {
   /** The scan: an image or a PDF. */
-  scan: Pick<SourceView, "id" | "isPdf" | "fileName">;
+  scan: Pick<SourceView, "id" | "isPDF" | "fileName">;
   /** Which page of a PDF, from 0; 0 for an image. */
   pageIndex: number;
   /** How many device pixels wide a PDF page is drawn; changes when the page is zoomed far in. */
@@ -29,32 +29,32 @@ export function ScanPagePicture(props: ScanPagePictureProps) {
   const { t } = useLingui();
   const { scan, pageIndex, resolutionWidthPx } = props;
   const getMediaAddress = useMediaAddress();
-  const paintPdfPage = usePdfPagePainter();
+  const paintPDFPage = usePDFPagePainter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [failedPdfPageKey, setFailedPdfPageKey] = useState<string | null>(null);
+  const [failedPDFPageKey, setFailedPDFPageKey] = useState<string | null>(null);
   const pdfPageKey = `${scan.id}#${pageIndex}`;
   const reportMeasured = useEffectEvent(props.onMeasured);
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!scan.isPdf || !canvas) return;
+    if (!scan.isPDF || !canvas) return;
     const abortController = new AbortController();
-    paintPdfPage(canvas, { sourceId: scan.id, pageIndex }, resolutionWidthPx, abortController.signal).then(
+    paintPDFPage(canvas, { sourceId: scan.id, pageIndex }, resolutionWidthPx, abortController.signal).then(
       () => {
         if (canvas.height > 0) reportMeasured(canvas.width / canvas.height);
       },
       () => {
         // A drawing that was aborted made way for the next one; any other failure is shown in the page's place.
-        if (!abortController.signal.aborted) setFailedPdfPageKey(`${scan.id}#${pageIndex}`);
+        if (!abortController.signal.aborted) setFailedPDFPageKey(`${scan.id}#${pageIndex}`);
       },
     );
     return () => abortController.abort();
-  }, [scan.id, scan.isPdf, pageIndex, resolutionWidthPx, paintPdfPage]);
+  }, [scan.id, scan.isPDF, pageIndex, resolutionWidthPx, paintPDFPage]);
   const fileName = scan.fileName;
   const pictureName = t({
     comment: "Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name",
     message: `Scan ${fileName}`,
   });
-  if (!scan.isPdf) {
+  if (!scan.isPDF) {
     return (
       <img
         className={styles.scanPagePicture}
@@ -68,7 +68,7 @@ export function ScanPagePicture(props: ScanPagePictureProps) {
       />
     );
   }
-  if (failedPdfPageKey === pdfPageKey) {
+  if (failedPDFPageKey === pdfPageKey) {
     return (
       <p className={styles.failure}>
         <Trans>Diese PDF-Seite lässt sich nicht anzeigen.</Trans>

@@ -48,7 +48,7 @@ export interface MaterialApi {
   setAsReferenceClock(deviceId: string): Promise<SessionView>;
   renameDevice(deviceId: string, label: string): Promise<SessionView>;
   /** Convert the device's timestamps marked as UTC (true) or read them as local time (false). */
-  setDeviceUtc(deviceId: string, utc: boolean): Promise<SessionView>;
+  setDeviceUTC(deviceId: string, utc: boolean): Promise<SessionView>;
   /** Time zone of the device clock (IANA); null = as the session. */
   setDeviceTimeZone(deviceId: string, timeZone: string | null): Promise<SessionView>;
   /** The device clock stood on a wrong day: add `days` (real day minus shown day) to all it shows; 0 = none. */

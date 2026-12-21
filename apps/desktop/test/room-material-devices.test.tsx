@@ -171,9 +171,9 @@ describe("the dialogs of a device", () => {
 
   it("saves only what changed about the clock", async () => {
     // Given: the phone's timestamps are read as UTC, its zone is the session's
-    const setDeviceUtc = vi.fn(async (_id: string, _utc: boolean) => sessionView);
+    const setDeviceUTC = vi.fn(async (_id: string, _utc: boolean) => sessionView);
     const setDeviceTimeZone = vi.fn(async (_id: string, _zone: string | null) => sessionView);
-    await openRoom({ setDeviceUtc, setDeviceTimeZone });
+    await openRoom({ setDeviceUTC, setDeviceTimeZone });
     await choose("Zeitzone der Geräteuhr");
     expect(getOpenDialog().querySelector("select")!.value).toBe("");
     // When: they are to be read as local time
@@ -181,7 +181,7 @@ describe("the dialogs of a device", () => {
     await submit();
     await settle();
     // Then: only that setting was sent
-    expect(setDeviceUtc).toHaveBeenCalledWith("phone", false);
+    expect(setDeviceUTC).toHaveBeenCalledWith("phone", false);
     expect(setDeviceTimeZone).not.toHaveBeenCalled();
   });
 
@@ -190,7 +190,7 @@ describe("the dialogs of a device", () => {
       ...sessionView,
       allDevices: sessionView.allDevices.map((device) => ({
         ...device,
-        hasUtcStamps: false,
+        hasUTCStamps: false,
         detectedStampMeaning: null,
       })),
     };

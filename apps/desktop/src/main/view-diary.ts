@@ -14,7 +14,7 @@ import {
 } from "@feldspur/core";
 import { getLabelledContextItems, type LabelledContextItem } from "@feldspur/media";
 import type { ContextView, DiaryEntryContinuation, DiaryEntryView } from "../shared/api.ts";
-import { getCountedScanPageOf, getPageId, isPdf, isPreviewableImage, type SessionViewBasis } from "./view-basis.ts";
+import { getCountedScanPageOf, getPageId, isPDF, isPreviewableImage, type SessionViewBasis } from "./view-basis.ts";
 import { getLookbackMinutes } from "./lookback.ts";
 
 /** The label of an entry as the time axis writes it: “T-02 · 2”, “K 2”, “T · 3”. */
@@ -162,7 +162,7 @@ function findContextThumbnail(basis: SessionViewBasis, labelledItem: LabelledCon
         }
       : null,
     previewable: isPreviewableImage(thumbnailSource.fileName),
-    isPdf: isPdf(thumbnailSource.fileName),
+    isPDF: isPDF(thumbnailSource.fileName),
   };
 }
 

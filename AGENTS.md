@@ -319,9 +319,13 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Auch ein Wort wie `reading`, `estimate` oder `renderError` lässt Wortart oder Bezug offen: `fileMetadata`,
   `lagEstimate`, `errorWhileRendering`. (#368)
 - **Abkürzungen aus mehreren Wörtern behalten ihre Großbuchstaben.** `UI` steht für zwei Wörter (user interface) und
-  heißt auch mitten im Namen so: `rememberUILocale`, `switchUILocale`, nie `Ui`. Marken stehen wie die Marke
-  (`runFFmpeg`). `Id` ist dagegen ein gekürztes Wort (identifier) und bleibt `sourceId`. Die Lint-Regel
-  `feldspur/uppercase-ui` meldet `Ui`. (#408)
+  heißt auch mitten im Namen so: `rememberUILocale`, `switchUILocale`, nie `Ui`. Ebenso `PDF` (portable document
+  format), `UTC` (coordinated universal time) und `JS` (JavaScript): `isPDF`, `PDFPagePainterProvider`,
+  `formatUTCOffset`, `loadPDFJS`, nie `Pdf`/`Utc`/`Js`. Am Anfang eines klein beginnenden Namens bleibt die Abkürzung
+  klein (`uiLocale`, `pdfPages`, `utcOffset`); Dateinamen und gespeicherte Namen (Spalten wie `timestamps_are_utc`)
+  bleiben, wie sie sind. Marken stehen wie die Marke (`runFFmpeg`). `Id` ist dagegen ein gekürztes Wort (identifier)
+  und bleibt `sourceId`. Die Lint-Regel `feldspur/uppercase-abbreviations` meldet `Ui`, `Pdf`, `Utc` und `Js`. (#408,
+  #413)
 - **Kürzel, die ein anderes Wort sind, werden ausgeschrieben.** `thumbnail`, nicht `thumb` (ein `thumb` ist der Griff
   eines Schiebereglers); `normalize…` für das Angleichen von Text vor dem Vergleichen, nicht `fold…`. (#408)
 - **Wahrheitswerte sind kein Befehl.** Ein Schalter heißt nach dem Zustand (`isCompressed`), nicht nach dem Verb
@@ -380,8 +384,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Arten), ist der Parameter ein Typ aus der Werteliste (`ItemMoveKey`), und der Aufrufer prüft vorher mit einem Type
   Guard (`isItemMoveKey(event.key)`), statt dass die Funktion beliebige Strings annimmt und `null` für Fremdes
   liefert. (#385)
-- **`FFmpeg` und `CSS` stehen in Namen wie geschrieben** (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg` oder `Css`.
-  Andere Abkürzungen bleiben im üblichen camelCase (`getDoiUrl()`, `formatSessionTranscriptHtml()`). Ausnahme bei
+- **`FFmpeg` und `CSS` stehen in Namen wie geschrieben** (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg` oder `Css`;
+  ebenso `UI`, `PDF`, `UTC` und `JS` (siehe „Abkürzungen aus mehreren Wörtern“). Andere Abkürzungen bleiben im
+  üblichen camelCase (`getDoiUrl()`, `formatSessionTranscriptHtml()`). Ausnahme bei
   Kurznamen: `cx()` für Klassennamen ist branchenüblich und bleibt kurz. (#368, #370)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar

@@ -142,6 +142,6 @@ export function isPreviewableImage(fileName: string): boolean {
 }
 
 /** Whether the file is a PDF, whose pages the UI renders one by one. */
-export function isPdf(fileName: string): boolean {
+export function isPDF(fileName: string): boolean {
   return /\.pdf$/i.test(fileName);
 }

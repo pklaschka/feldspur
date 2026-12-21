@@ -10,7 +10,7 @@ import {
   getContinuedPageLabels,
   getDiaryScansInListOrder,
   getSpreadOfLabel,
-  isPdfName,
+  isPDFName,
   type Id,
   type ProjectStore,
   type PageRotationQuarterTurnsCW,
@@ -47,7 +47,7 @@ function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
  * @returns null for a PDF whose pages are not counted yet.
  */
 export function getScanPageCount(source: Source, pageCounts: ReadonlyMap<Id, number>): number | null {
-  if (!isPdfName(source.fileName)) return 1;
+  if (!isPDFName(source.fileName)) return 1;
   const pageCount = pageCounts.get(source.id);
   return pageCount === undefined ? null : Math.max(1, pageCount);
 }

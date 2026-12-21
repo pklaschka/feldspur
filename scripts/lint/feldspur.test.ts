@@ -113,8 +113,10 @@ describe("Run in Oxlint", () => {
       "ui/Flags.tsx": `export const A = (p: { on: boolean }) => <p data-hidden="" data-on={p.on ? "" : undefined} data-x={p.on || undefined} data-y />;\n`,
       "ui/keys-named.ts": `declare const RUN: string[];\ndeclare const RUN_KEY: string[];\ndeclare const runKey: () => string[];\ndeclare const query: { queryKey: string[] };\nexport const a = { mutationKey: RUN };\nexport const b = { mutationKey: RUN_KEY, queryKey: runKey() };\nexport const c = { queryKey: query.queryKey };\n`,
       "ui/Borrowed.tsx": `import styles from "./Fine.module.css";\nexport const A = () => <p className={styles.fine} />;\n`,
-      // Reported: both names with “Ui”. Allowed: “UI” in capitals and a word that merely contains the letters.
-      "ui/ui-case.ts": `/** Doc. */\nexport const rememberUiLocale = 1;\n/** Doc. */\nexport const isShownInUi = 2;\n/** Doc. */\nexport const rememberUILocale = 3;\n/** Doc. */\nexport const equilibrium = 4;\n/** Doc. */\nexport const Uint8Buffer = 5;\n`,
+      // Reported: the six names with “Ui”, “Pdf”, “Utc” or “Js” (one finding per name, also for two in one). Allowed:
+      // the capitals, the lowercase start of a name (`pdfPages`, `utcOffset`) and words that merely contain the letters
+      // (`equilibrium`, `Uint8Buffer`, `toJson`).
+      "ui/ui-case.ts": `/** Doc. */\nexport const rememberUiLocale = 1;\n/** Doc. */\nexport const isShownInUi = 2;\n/** Doc. */\nexport const rememberUILocale = 3;\n/** Doc. */\nexport const equilibrium = 4;\n/** Doc. */\nexport const Uint8Buffer = 5;\n/** Doc. */\nexport const isPdf = 6;\n/** Doc. */\nexport const PdfPage = 7;\n/** Doc. */\nexport const formatUtcOffset = 8;\n/** Doc. */\nexport const loadPdfJs = 9;\n/** Doc. */\nexport const isPDF = 10;\n/** Doc. */\nexport const pdfPages = 11;\n/** Doc. */\nexport const utcOffset = 12;\n/** Doc. */\nexport const toJson = 13;\n/** Doc. */\nexport const loadPDFJS = 14;\n`,
       // Allowed: comparator (a, b), for counter i, coordinates { x, y }, `_`, `t` from useLingui, the error table E,
       // a type parameter and a library name imported as it is. Reported: s, the reducer's a and b, n, k, e, v and q.
       "ui/names.ts": `import { useLingui } from "@lingui/react/macro";
@@ -176,7 +178,7 @@ ${big}`,
       "english-code",
       "key-names",
       "no-single-letter-names",
-      "uppercase-ui",
+      "uppercase-abbreviations",
     ];
     writeFileSync(
       join(dir, "lint.json"),
@@ -212,37 +214,37 @@ ${big}`,
     ).length;
 
   it.each`
-    file                         | rule                        | hits
-    ${"across.ts"}               | ${"module-boundaries"}      | ${1}
-    ${"bridge.ts"}               | ${"no-bridge"}              | ${1}
-    ${"date.ts"}                 | ${"no-date"}                | ${1}
-    ${"color.ts"}                | ${"no-raw-color"}           | ${1}
-    ${"motion.ts"}               | ${"no-raw-motion"}          | ${2}
-    ${"text.tsx"}                | ${"no-fixed-text"}          | ${2}
-    ${"keys.ts"}                 | ${"library-homes"}          | ${3}
-    ${"binding.ts"}              | ${"library-homes"}          | ${0}
-    ${"store.ts"}                | ${"library-homes"}          | ${0}
-    ${"state.tsx"}               | ${"module-boundaries"}      | ${0}
-    ${"state.tsx"}               | ${"no-fixed-text"}          | ${0}
-    ${"Styled.tsx"}              | ${"css-module-classes"}     | ${3}
-    ${"Fine.tsx"}                | ${"css-module-classes"}     | ${0}
-    ${"Borrowed.tsx"}            | ${"css-module-classes"}     | ${1}
-    ${"Loose.tsx"}               | ${"css-module-classes"}     | ${1}
-    ${"union.ts"}                | ${"enum-from-list"}         | ${5}
-    ${"Flags.tsx"}               | ${"data-flags"}             | ${2}
-    ${"gallery.ts"}              | ${"module-boundaries"}      | ${1}
-    ${"error.ts"}                | ${"no-plain-error"}         | ${2}
-    ${"channel.ts"}              | ${"ipc-through-handle"}     | ${1}
-    ${"export.ts"}               | ${"export-docs"}            | ${2}
-    ${"german.ts"}               | ${"english-code"}           | ${2}
-    ${"keys-named.ts"}           | ${"key-names"}              | ${1}
-    ${"names.ts"}                | ${"no-single-letter-names"} | ${8}
-    ${"ui-case.ts"}              | ${"uppercase-ui"}           | ${2}
-    ${"long.ts"}                 | ${"max-function-lines"}     | ${1}
-    ${"long-justified.ts"}       | ${"max-function-lines"}     | ${0}
-    ${"LongWithJsxComments.tsx"} | ${"max-function-lines"}     | ${0}
-    ${"file.ts"}                 | ${"max-lines"}              | ${1}
-    ${"file-justified.ts"}       | ${"max-lines"}              | ${0}
+    file                         | rule                         | hits
+    ${"across.ts"}               | ${"module-boundaries"}       | ${1}
+    ${"bridge.ts"}               | ${"no-bridge"}               | ${1}
+    ${"date.ts"}                 | ${"no-date"}                 | ${1}
+    ${"color.ts"}                | ${"no-raw-color"}            | ${1}
+    ${"motion.ts"}               | ${"no-raw-motion"}           | ${2}
+    ${"text.tsx"}                | ${"no-fixed-text"}           | ${2}
+    ${"keys.ts"}                 | ${"library-homes"}           | ${3}
+    ${"binding.ts"}              | ${"library-homes"}           | ${0}
+    ${"store.ts"}                | ${"library-homes"}           | ${0}
+    ${"state.tsx"}               | ${"module-boundaries"}       | ${0}
+    ${"state.tsx"}               | ${"no-fixed-text"}           | ${0}
+    ${"Styled.tsx"}              | ${"css-module-classes"}      | ${3}
+    ${"Fine.tsx"}                | ${"css-module-classes"}      | ${0}
+    ${"Borrowed.tsx"}            | ${"css-module-classes"}      | ${1}
+    ${"Loose.tsx"}               | ${"css-module-classes"}      | ${1}
+    ${"union.ts"}                | ${"enum-from-list"}          | ${5}
+    ${"Flags.tsx"}               | ${"data-flags"}              | ${2}
+    ${"gallery.ts"}              | ${"module-boundaries"}       | ${1}
+    ${"error.ts"}                | ${"no-plain-error"}          | ${2}
+    ${"channel.ts"}              | ${"ipc-through-handle"}      | ${1}
+    ${"export.ts"}               | ${"export-docs"}             | ${2}
+    ${"german.ts"}               | ${"english-code"}            | ${2}
+    ${"keys-named.ts"}           | ${"key-names"}               | ${1}
+    ${"names.ts"}                | ${"no-single-letter-names"}  | ${8}
+    ${"ui-case.ts"}              | ${"uppercase-abbreviations"} | ${6}
+    ${"long.ts"}                 | ${"max-function-lines"}      | ${1}
+    ${"long-justified.ts"}       | ${"max-function-lines"}      | ${0}
+    ${"LongWithJsxComments.tsx"} | ${"max-function-lines"}      | ${0}
+    ${"file.ts"}                 | ${"max-lines"}               | ${1}
+    ${"file-justified.ts"}       | ${"max-lines"}               | ${0}
   `("$file: $rule fires $hits times", ({ file, rule, hits: expected }) => {
     expect(findHits(file, rule), output).toBe(expected);
   });

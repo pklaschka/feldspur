@@ -223,7 +223,7 @@ export interface ContextView {
   /** Dated entries that refer here. */
   mentionedBy: { entryId: string; number: number; notedAtPlainTimeString: string; pageId: string | null }[];
   /** Preview: whole image or frame on a page; null = nothing to show. */
-  thumbnail: { sourceId: string; region: Region | null; previewable: boolean; isPdf: boolean } | null;
+  thumbnail: { sourceId: string; region: Region | null; previewable: boolean; isPDF: boolean } | null;
 }
 
 /** Title and “Entstanden” (created) of a context item; only fields that are set are taken over. */

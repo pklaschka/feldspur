@@ -163,7 +163,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const magnifiedRegion = focusedRegion ?? regions.find((region) => region.diaryEntry.id === props.selectedEntryId);
   const magnifiedBox = magnifiedRegion && getSavedShownBox(magnifiedRegion);
 
-  if (!scan.previewable && !scan.isPdf) {
+  if (!scan.previewable && !scan.isPDF) {
     const fileName = scan.fileName;
     return (
       <p className={styles.unshownNote}>

@@ -60,7 +60,7 @@ export type SessionsIpcErrors = ErrorsOf<typeof E>;
 const scanCache = new ScanCache();
 
 /** Checksums of PDFs whose pages could not be counted; not tried again until the app restarts. */
-const uncountablePdfSha256 = new Set<string>();
+const uncountablePDFSha256 = new Set<string>();
 
 /** Registers the calls for sessions, one group after the other. */
 export function registerSessionsIpc(): void {
@@ -80,7 +80,7 @@ function registerSessionIpc(): void {
     const store = requireStore();
     // PDFs collected before their pages were counted (migration 26), or whose original was replaced, get their count
     // the first time their session is shown; after that it comes from the cache table.
-    await runWhileOpen(store, countMissingScanPages(store, sessionId, uncountablePdfSha256));
+    await runWhileOpen(store, countMissingScanPages(store, sessionId, uncountablePDFSha256));
     return getSessionView(store, sessionId);
   });
   handleUndoableChange(IPC.updateSession, "Einsatzdaten geändert", (_event, sessionId: string, patch: SessionPatch) => {

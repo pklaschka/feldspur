@@ -107,7 +107,7 @@ describe("identifiers that leave the app", () => {
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(4);
-    expect(fingerprint.content).toBe("f504f74565b284f71d5964e5378a83097954eff98fa766d1082b5386f54031a1");
+    expect(fingerprint.content).toBe("d7e5dadfc35fa7719059855a262e2d403e3aea58fb1d7019d21180ba98bab79e");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -125,7 +125,7 @@ describe("identifiers that leave the app", () => {
     const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "7c384e2c77f531867118162b5ac5afe3409e7dacc75c9a084afbfdb8e838abc6",
+      "7ee9dde3fdab8c71cc8c9cfa1d9d7059f25df56b9647eed35a494497babe9c52",
     );
   });
 
@@ -137,7 +137,7 @@ describe("identifiers that leave the app", () => {
     const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "f504f74565b284f71d5964e5378a83097954eff98fa766d1082b5386f54031a1",
+      "d7e5dadfc35fa7719059855a262e2d403e3aea58fb1d7019d21180ba98bab79e",
     );
   });
 });

@@ -33,7 +33,7 @@ export function LikelyCauseNote(props: LikelyCauseNoteProps) {
       {cause.kind === "stampIsEnd" ? (
         <StampIsEndCause {...props} cause={cause} />
       ) : cause.kind === "utc" ? (
-        <UtcCause {...props} />
+        <UTCCause {...props} />
       ) : (
         <ClockCause isHoursShift={cause.kind === "hours"} onShowClocks={props.onShowClocks} />
       )}
@@ -78,13 +78,13 @@ function StampIsEndCause(props: LikelyCauseNoteProps & { cause: Extract<LikelyCa
 }
 
 /** The device's timestamps fit in the other reading (UTC or local time); the button switches the reading. */
-function UtcCause({ device, onFix, isPending }: LikelyCauseNoteProps) {
+function UTCCause({ device, onFix, isPending }: LikelyCauseNoteProps) {
   const deviceLabel = device.label;
-  const readsAsUtc = device.timestampsAreUtc;
+  const readsAsUTC = device.timestampsAreUTC;
   return (
     <>
       <p>
-        {readsAsUtc ? (
+        {readsAsUTC ? (
           <Trans comment="Sidebar of a contradiction: the probable cause">
             <b>Wahrscheinliche Ursache:</b> Als Ortszeit gelesen passen die Zeitstempel dieses Geräts zusammen. Feldspur
             rechnet sie bisher aus UTC um.
@@ -99,9 +99,9 @@ function UtcCause({ device, onFix, isPending }: LikelyCauseNoteProps) {
       <Button
         size="sm"
         disabled={isPending}
-        onClick={() => onFix((platform) => platform.setDeviceUtc(device.id, !readsAsUtc))}
+        onClick={() => onFix((platform) => platform.setDeviceUTC(device.id, !readsAsUTC))}
       >
-        {readsAsUtc ? (
+        {readsAsUTC ? (
           <Trans comment="Button in the sidebar of a contradiction: read this device's timestamps as local time; {deviceLabel}: name of the device">
             Bei {deviceLabel} als Ortszeit lesen
           </Trans>

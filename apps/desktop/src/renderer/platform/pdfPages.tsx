@@ -8,7 +8,7 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { getMediaUrl } from "../../shared/api.ts";
 
 /** One page of a PDF source. */
-interface PdfPage {
+interface PDFPage {
   /** The source (a diary scan) whose original is the PDF. */
   sourceId: string;
   /** Which page of the PDF, counted from 0. */
@@ -22,9 +22,9 @@ interface PdfPage {
  * @param widthPx How many device pixels wide the picture should be; the painter may stay below it for a huge page.
  * @param signal Aborts the drawing; the promise then rejects with the signal's reason and the canvas stays as it was.
  */
-export type PaintPdfPage = (
+export type PaintPDFPage = (
   canvas: HTMLCanvasElement,
-  pdfPage: PdfPage,
+  pdfPage: PDFPage,
   widthPx: number,
   signal: AbortSignal,
 ) => Promise<void>;
@@ -32,36 +32,36 @@ export type PaintPdfPage = (
 /** Upper limit for the pixels of one drawn page (about 4096 × 4096): larger canvases cost much memory and may stay white. */
 const MAX_PICTURE_PIXELS = 16_777_216;
 
-type PdfJs = typeof import("pdfjs-dist");
-type PdfDocument = Awaited<ReturnType<PdfJs["getDocument"]>["promise"]>;
+type PDFJS = typeof import("pdfjs-dist");
+type PDFDocument = Awaited<ReturnType<PDFJS["getDocument"]>["promise"]>;
 
-let pdfJsPromise: Promise<PdfJs> | null = null;
+let pdfJSPromise: Promise<PDFJS> | null = null;
 
 /** pdf.js with its worker set, loaded once and only when a PDF is shown. */
-function loadPdfJs(): Promise<PdfJs> {
-  pdfJsPromise ??= import("pdfjs-dist").then((pdfJs) => {
-    pdfJs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-    return pdfJs;
+function loadPDFJS(): Promise<PDFJS> {
+  pdfJSPromise ??= import("pdfjs-dist").then((pdfJS) => {
+    pdfJS.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+    return pdfJS;
   });
-  return pdfJsPromise;
+  return pdfJSPromise;
 }
 
 /** The opened PDFs by source: each is opened once while the UI runs; a failure is not remembered. */
-const pdfDocuments = new Map<string, Promise<PdfDocument>>();
+const pdfDocuments = new Map<string, Promise<PDFDocument>>();
 
-function loadPdfDocument(sourceId: string): Promise<PdfDocument> {
+function loadPDFDocument(sourceId: string): Promise<PDFDocument> {
   let pdfDocument = pdfDocuments.get(sourceId);
   if (!pdfDocument) {
-    pdfDocument = loadPdfJs().then((pdfJs) => pdfJs.getDocument({ url: getMediaUrl(sourceId) }).promise);
+    pdfDocument = loadPDFJS().then((pdfJS) => pdfJS.getDocument({ url: getMediaUrl(sourceId) }).promise);
     pdfDocument.catch(() => pdfDocuments.delete(sourceId));
     pdfDocuments.set(sourceId, pdfDocument);
   }
   return pdfDocument;
 }
 
-/** Draws a PDF page with pdf.js from the source's original: what `PdfPagePainterProvider` holds in the app. */
-const paintPdfPageWithPdfJs: PaintPdfPage = async (canvas, pdfPage, widthPx, signal) => {
-  const pdfDocument = await loadPdfDocument(pdfPage.sourceId);
+/** Draws a PDF page with pdf.js from the source's original: what `PDFPagePainterProvider` holds in the app. */
+const paintPDFPageWithPDFJS: PaintPDFPage = async (canvas, pdfPage, widthPx, signal) => {
+  const pdfDocument = await loadPDFDocument(pdfPage.sourceId);
   const page = await pdfDocument.getPage(pdfPage.pageIndex + 1);
   signal.throwIfAborted();
   const pageSize = page.getViewport({ scale: 1 });
@@ -89,9 +89,9 @@ const paintPdfPageWithPdfJs: PaintPdfPage = async (canvas, pdfPage, widthPx, sig
  * Replaces how pages of PDFs are drawn for everything below: wrap it around a view that runs without the main process
  * (the state gallery, tests), with a function that paints a stand-in. The app needs no provider.
  */
-export const PdfPagePainterProvider = createContext<PaintPdfPage>(paintPdfPageWithPdfJs);
+export const PDFPagePainterProvider = createContext<PaintPDFPage>(paintPDFPageWithPDFJS);
 
-/** The function that draws a page of a PDF source onto a canvas (`PaintPdfPage`). */
-export function usePdfPagePainter(): PaintPdfPage {
-  return use(PdfPagePainterProvider);
+/** The function that draws a page of a PDF source onto a canvas (`PaintPDFPage`). */
+export function usePDFPagePainter(): PaintPDFPage {
+  return use(PDFPagePainterProvider);
 }

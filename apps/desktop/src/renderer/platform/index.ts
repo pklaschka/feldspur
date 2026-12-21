@@ -15,7 +15,7 @@ export { findAnchoredDevice, findDeviceProposal, getDeviceClockState } from "./d
 export { createFakePlatform } from "./fake.ts";
 export { KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
-export { PdfPagePainterProvider, usePdfPagePainter, type PaintPdfPage } from "./pdfPages.tsx";
+export { PDFPagePainterProvider, usePDFPagePainter, type PaintPDFPage } from "./pdfPages.tsx";
 export { onPosition, playback, usePlayback } from "./playback.ts";
 export {
   applyVolume,

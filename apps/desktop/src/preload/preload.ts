@@ -92,7 +92,7 @@ const api: FeldspurApi = {
     return () => ipcRenderer.removeListener(IPC.collecting, listener);
   },
   setAsReferenceClock: (id) => call(IPC.setAsReferenceClock, id),
-  setDeviceUtc: (id, utc) => call(IPC.setDeviceUtc, id, utc),
+  setDeviceUTC: (id, utc) => call(IPC.setDeviceUTC, id, utc),
   setDeviceTimeZone: (id, tz) => call(IPC.setDeviceTimeZone, id, tz),
   setDeviceDateShift: (id, days) => call(IPC.setDeviceDateShift, id, days),
   setDeviceStampMeaning: (id, stampMeaning) => call(IPC.setDeviceStampMeaning, id, stampMeaning),

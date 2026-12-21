@@ -77,7 +77,7 @@ export const IPC = {
   getCollecting: "import:running",
   collecting: "import:state",
   setAsReferenceClock: "device:set-reference",
-  setDeviceUtc: "device:set-utc",
+  setDeviceUTC: "device:set-utc",
   setDeviceTimeZone: "device:set-timezone",
   setDeviceDateShift: "device:set-date-shift",
   setDeviceStampMeaning: "device:set-stamp-meaning",

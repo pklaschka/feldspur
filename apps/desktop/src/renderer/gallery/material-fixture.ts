@@ -52,7 +52,7 @@ export function createSourceView(
     idle: [],
     loudAtPlainDateTimeMs: [],
     previewable: given.kind === "photo",
-    isPdf: false,
+    isPDF: false,
     status: timed ? "ok" : "unplaced",
     role: "timeline",
     entryCount: 0,
@@ -218,7 +218,7 @@ export const SOURCES: SourceView[] = [
     fileName: "Heft.pdf",
     status: "context",
     role: "context",
-    isPdf: true,
+    isPDF: true,
     ...DIARY,
   }),
 ];

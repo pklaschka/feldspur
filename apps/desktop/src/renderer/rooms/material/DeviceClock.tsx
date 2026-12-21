@@ -77,7 +77,7 @@ function DeviceClockForm(props: {
   const { device, session } = props;
   const sessionChangeMutation = useSessionChangeMutation(session.id);
   const [timeZone, setTimeZone] = useState(device.timeZone ?? AS_SESSION_TIME_ZONE);
-  const [stampsAreUtc, setStampsAreUtc] = useState(device.timestampsAreUtc);
+  const [stampsAreUTC, setStampsAreUTC] = useState(device.timestampsAreUTC);
   const [stampMeaning, setStampMeaning] = useState(device.stampMeaning);
   const submitForm = (event: FormEvent) => {
     event.preventDefault();
@@ -85,8 +85,8 @@ function DeviceClockForm(props: {
     const deviceClockCalls: ((platform: Platform) => Promise<SessionView>)[] = [];
     if (timeZone !== (device.timeZone ?? AS_SESSION_TIME_ZONE))
       deviceClockCalls.push((platform) => platform.setDeviceTimeZone(device.id, timeZone || null));
-    if (stampsAreUtc !== device.timestampsAreUtc)
-      deviceClockCalls.push((platform) => platform.setDeviceUtc(device.id, stampsAreUtc));
+    if (stampsAreUTC !== device.timestampsAreUTC)
+      deviceClockCalls.push((platform) => platform.setDeviceUTC(device.id, stampsAreUTC));
     if (stampMeaning !== device.stampMeaning)
       deviceClockCalls.push((platform) => platform.setDeviceStampMeaning(device.id, stampMeaning));
     if (deviceClockCalls.length === 0) return props.onDone();
@@ -103,7 +103,7 @@ function DeviceClockForm(props: {
   return (
     <form id={props.id} className={styles.deviceClock} onSubmit={submitForm}>
       <TimeZoneSelect timeZone={timeZone} deviceTimeZone={device.timeZone} session={session} onChange={setTimeZone} />
-      {device.hasUtcStamps && <UtcChoice stampsAreUtc={stampsAreUtc} onChange={setStampsAreUtc} />}
+      {device.hasUTCStamps && <UTCChoice stampsAreUTC={stampsAreUTC} onChange={setStampsAreUTC} />}
       {device.detectedStampMeaning && (
         <StampMeaningChoice
           chosenStampMeaning={stampMeaning}
@@ -153,7 +153,7 @@ function TimeZoneSelect(props: {
 }
 
 /** For files whose timestamp is marked as UTC: whether the mark is believed or the device wrote local time under it. */
-function UtcChoice(props: { stampsAreUtc: boolean; onChange: (stampsAreUtc: boolean) => void }) {
+function UTCChoice(props: { stampsAreUTC: boolean; onChange: (stampsAreUTC: boolean) => void }) {
   const { t } = useLingui();
   return (
     <RadioGroup
@@ -161,7 +161,7 @@ function UtcChoice(props: { stampsAreUtc: boolean; onChange: (stampsAreUtc: bool
         comment: "Time zone of a device: name of the choice for timestamps that are marked as UTC",
         message: "Zeitstempel in UTC (Metadaten, Dateiname)",
       })}
-      value={props.stampsAreUtc ? "utc" : "local"}
+      value={props.stampsAreUTC ? "utc" : "local"}
       onChange={(chosenZoneMeaning) => props.onChange(chosenZoneMeaning === "utc")}
       options={[
         {

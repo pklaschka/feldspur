@@ -604,15 +604,21 @@ const rules = {
     },
   },
 
-  "uppercase-ui": {
+  "uppercase-abbreviations": {
     meta: { type: "suggestion", schema: [] },
     create(context) {
+      // Abbreviations of several words: UI (user interface), PDF (portable document format), UTC (coordinated
+      // universal time), JS (JavaScript). Lowercase at the start of a name (`uiLocale`, `pdfPages`), capitals elsewhere.
+      const ABBREVIATION_IN_CAMEL_CASE = /(^|[a-z0-9])(Ui|Pdf|Utc|Js)(?![a-z])/;
       return {
         Identifier(node) {
-          if (!/(^|[a-z0-9])Ui(?![a-z])/.test(node.name)) return;
+          if (!ABBREVIATION_IN_CAMEL_CASE.test(node.name)) return;
+          const fixedName = node.name.replace(/(Ui|Pdf|Utc|Js)(?![a-z])/g, (abbreviation) =>
+            abbreviation.toUpperCase(),
+          );
           context.report({
             node,
-            message: `\`${node.name}\`: “UI” is an abbreviation of two words (user interface) and keeps both capitals inside a name: \`${node.name.replace(/Ui(?![a-z])/g, "UI")}\` (AGENTS.md, “Namen sagen, was etwas ist”).`,
+            message: `\`${node.name}\`: UI, PDF, UTC and JS are abbreviations of several words and keep all capitals inside a name: \`${fixedName}\` (AGENTS.md, “Abkürzungen aus mehreren Wörtern behalten ihre Großbuchstaben”).`,
           });
         },
       };

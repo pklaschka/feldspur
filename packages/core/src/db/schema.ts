@@ -96,7 +96,7 @@ export const devices = sqliteTable(
     // Drizzle writes this value itself on every insert without the field; the SQL default 0 only applies to raw SQL.
     // “true” is the safe value as in Zod: “false” would silently read UTC timestamps as local time. The schema test
     // lists this spot as a named exception (issue #191).
-    timestampsAreUtc: bool("timestamps_are_utc").notNull().default(true),
+    timestampsAreUTC: bool("timestamps_are_utc").notNull().default(true),
     timeZone: text("time_zone"),
     filenamePattern: text("filename_pattern"),
     dateShiftDays: integer("date_shift_days").notNull().default(0),

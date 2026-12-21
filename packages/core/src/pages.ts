@@ -195,7 +195,7 @@ export function getContinuedPageLabels(
 }
 
 /** Feldspur recognizes PDF scans by the file name: only they can have several pages per scan. */
-export function isPdfName(fileName: string): boolean {
+export function isPDFName(fileName: string): boolean {
   return /\.pdf$/i.test(fileName);
 }
 
@@ -239,7 +239,7 @@ export function getDiaryPageLabel(scan: PagedScan, region?: PageRegion): string 
   const side = countedPage.isSpread && region ? getPageSide(region) : "both";
   if (countedPage.pageLabel !== null)
     return `${scan.label} · S. ${side === "both" ? countedPage.pageLabel : getHalfPageLabel(countedPage.pageLabel, side)}`;
-  const pdfPage = isPdfName(scan.fileName) ? ` S. ${pageIndex + 1}` : "";
+  const pdfPage = isPDFName(scan.fileName) ? ` S. ${pageIndex + 1}` : "";
   const half = side === "both" ? "" : side === "left" ? " links" : " rechts";
   return `${scan.label}${pdfPage}${half}`;
 }

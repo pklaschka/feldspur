@@ -8,8 +8,8 @@ import { join } from "node:path";
 import { ProjectStore, type Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { countMissingScanPages, countPdfPages, isPdfjsDrawingSetupWarning } from "../src/pdf-pages.ts";
-import { makePdf } from "./fixtures.ts";
+import { countMissingScanPages, countPDFPages, isPdfjsDrawingSetupWarning } from "../src/pdf-pages.ts";
+import { makePDF } from "./fixtures.ts";
 
 let dir: string;
 let store: ProjectStore;
@@ -23,9 +23,9 @@ afterEach(() => {
 });
 
 /** A PDF with the given number of pages, one line of invented text on each. */
-function createPdfScan(fileName: string, pageCount: number): string {
+function createPDFScan(fileName: string, pageCount: number): string {
   const path = join(dir, fileName);
-  makePdf(
+  makePDF(
     path,
     Array.from({ length: pageCount }, (_, pageIndex) => [`Seite ${pageIndex + 1}`]),
   );
@@ -54,24 +54,24 @@ function addSessionWithScans(...paths: string[]): { sessionId: string; scans: So
 
 describe("Counting the pages of a PDF scan", () => {
   it("counts the pages of a PDF", async () => {
-    expect(await countPdfPages(createPdfScan("Tagebuch.pdf", 3))).toBe(3);
+    expect(await countPDFPages(createPDFScan("Tagebuch.pdf", 3))).toBe(3);
   });
 
   it("names the file when it is missing or no PDF", async () => {
-    const notPdfPath = join(dir, "kaputt.pdf");
-    writeFileSync(notPdfPath, "kein PDF");
-    await expect(countPdfPages(notPdfPath)).rejects.toMatchObject({
+    const notPDFPath = join(dir, "kaputt.pdf");
+    writeFileSync(notPDFPath, "kein PDF");
+    await expect(countPDFPages(notPDFPath)).rejects.toMatchObject({
       code: "media/pdf-pages.pdfUnreadable",
       params: { fileName: "kaputt.pdf" },
     });
-    await expect(countPdfPages(join(dir, "fehlt.pdf"))).rejects.toMatchObject({
+    await expect(countPDFPages(join(dir, "fehlt.pdf"))).rejects.toMatchObject({
       code: "media/pdf-pages.pdfUnreadable",
     });
   });
 
   it("counts a PDF while collecting and stores the count with the scan", async () => {
     // Given: a PDF with four pages in the folder being collected
-    const pdfPath = createPdfScan("Tagebuch_S01.pdf", 4);
+    const pdfPath = createPDFScan("Tagebuch_S01.pdf", 4);
     const session = store.addSession({ title: "Testmarkt", date: "2026-09-14", place: "", extra: {} });
     // When: it is collected and taken over
     const plan = await scanPaths([pdfPath]);
@@ -83,18 +83,18 @@ describe("Counting the pages of a PDF scan", () => {
 
   it("counts PDFs collected before once, and leaves out images and unreadable files", async () => {
     // Given: two PDFs, a broken PDF and an image, collected before pages were counted
-    const brokenPdfPath = join(dir, "kaputt.pdf");
-    writeFileSync(brokenPdfPath, "kein PDF");
+    const brokenPDFPath = join(dir, "kaputt.pdf");
+    writeFileSync(brokenPDFPath, "kein PDF");
     const imagePath = join(dir, "S03.jpg");
     const { sessionId, scans } = addSessionWithScans(
-      createPdfScan("S01.pdf", 2),
-      createPdfScan("S02.pdf", 5),
-      brokenPdfPath,
+      createPDFScan("S01.pdf", 2),
+      createPDFScan("S02.pdf", 5),
+      brokenPDFPath,
       imagePath,
     );
-    const uncountablePdfSha256 = new Set<string>();
+    const uncountablePDFSha256 = new Set<string>();
     // When: the missing counts are filled in
-    const counted = await countMissingScanPages(store, sessionId, uncountablePdfSha256);
+    const counted = await countMissingScanPages(store, sessionId, uncountablePDFSha256);
     // Then: both PDFs have their count; the broken one is remembered, so it is not tried again
     expect(counted).toBe(2);
     expect(store.getScanPageCounts(sessionId)).toEqual(
@@ -103,13 +103,13 @@ describe("Counting the pages of a PDF scan", () => {
         [scans[1]!.id, 5],
       ]),
     );
-    expect(uncountablePdfSha256).toEqual(new Set([scans[2]!.sha256]));
+    expect(uncountablePDFSha256).toEqual(new Set([scans[2]!.sha256]));
     // When: asked again, then nothing is left to count
-    expect(await countMissingScanPages(store, sessionId, uncountablePdfSha256)).toBe(0);
+    expect(await countMissingScanPages(store, sessionId, uncountablePDFSha256)).toBe(0);
     // When: the first original is replaced by another file, then its count is read anew
-    createPdfScan("S01.pdf", 3);
+    createPDFScan("S01.pdf", 3);
     store.updateSource(scans[0]!.id, { sha256: "9".padStart(64, "0") });
-    expect(await countMissingScanPages(store, sessionId, uncountablePdfSha256)).toBe(1);
+    expect(await countMissingScanPages(store, sessionId, uncountablePDFSha256)).toBe(1);
     expect(store.getScanPageCounts(sessionId).get(scans[0]!.id)).toBe(3);
   });
 });

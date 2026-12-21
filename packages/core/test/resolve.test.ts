@@ -361,7 +361,7 @@ describe("time resolution: special cases", () => {
     const input = createTestMarket();
     const evidence = input.evidence.find((sourceEvidence) => sourceEvidence.sourceId === "IMG_20260914_104050.jpg")!;
     evidence.epochMs = Date.UTC(2026, 8, 14, 8, 40, 50);
-    input.devices.find((device) => device.id === "phoneB")!.timestampsAreUtc = true;
+    input.devices.find((device) => device.id === "phoneB")!.timestampsAreUTC = true;
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
     // Then: the photo lies in Berlin local time

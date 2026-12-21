@@ -45,7 +45,7 @@ export function createTestMarket() {
     clockOffsetMs: 0,
     clockOffsetUncertaintyMs: 0,
     offsetBasis: "unknown",
-    timestampsAreUtc: false,
+    timestampsAreUTC: false,
     timeZone: null,
     filenamePattern: null,
     dateShiftDays: 0,

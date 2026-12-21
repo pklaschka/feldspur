@@ -44,7 +44,7 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
   Zustandsgalerie setzt dort ein Ersatzbild ein.
-- `usePdfPagePainter()`, `PdfPagePainterProvider`: zeichnet eine Seite eines PDF-Scans auf ein Canvas (`PaintPdfPage`). In
+- `usePDFPagePainter()`, `PDFPagePainterProvider`: zeichnet eine Seite eines PDF-Scans auf ein Canvas (`PaintPDFPage`). In
   der App macht das pdf.js aus dem Original (`pdfPages.tsx`, erst beim ersten PDF nachgeladen, Worker als `?url`);
   Zustandsgalerie und Tests setzen dort ein Ersatzbild ein.
 - `applyVolume()`, `releaseVolume()`: geben einem Player beim Anhören die Lautstärke, die die Aufnahme im Montagevideo

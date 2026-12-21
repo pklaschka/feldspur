@@ -41,7 +41,7 @@ function createEvidence(
       // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
       evidencePlainDateTimeMs:
         given.kind === "metadata" ? startPlainDateTimeMs - source.correctionMs : startPlainDateTimeMs,
-      convertedFromUtc: false,
+      convertedFromUTC: false,
       correctionMs: given.kind === "metadata" ? source.correctionMs : 0,
       differenceMs: 0,
       allowedMs: uncertaintyMs,

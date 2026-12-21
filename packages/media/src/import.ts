@@ -14,7 +14,7 @@ import { readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import {
   convertEpochMsToPlainDateTimeMs,
-  isPdfName,
+  isPDFName,
   type Device,
   type Id,
   type ProjectStore,
@@ -32,7 +32,7 @@ import {
 import { refineClipTimes } from "./clip-times.ts";
 import { computeFileSha256 } from "./hash.ts";
 import { log, logSince, logSize } from "./log.ts";
-import { countPdfPages } from "./pdf-pages.ts";
+import { countPDFPages } from "./pdf-pages.ts";
 import { probeMedia, readImageExif, type ImageExif, type MediaProbe } from "./probe.ts";
 import { defineErrors, type ErrorsOf, FeldspurError, outside } from "@feldspur/core/errors";
 import { toMilliseconds, type PlainDateTimeRange } from "@feldspur/core/time";
@@ -404,7 +404,7 @@ export async function inspectFile(
     kind = classify(fileName, { hasCameraExif: !!(exif?.model || exif?.dateTimeOriginal) });
   }
 
-  const pdfPageCount = isPdfName(fileName) ? await findPdfPageCount(path) : null;
+  const pdfPageCount = isPDFName(fileName) ? await findPDFPageCount(path) : null;
   const evidence = isEvidenceUsefulFor(kind) ? getTimeEvidence(fileName, probe, exif) : [];
   if (isEvidenceUsefulFor(kind) && evidence.length === 0) warnings.push("noTime");
 
@@ -430,9 +430,9 @@ export async function inspectFile(
 }
 
 /** The page count of a PDF being collected; null if pdf.js cannot open it (it is collected all the same). */
-async function findPdfPageCount(path: string): Promise<number | null> {
+async function findPDFPageCount(path: string): Promise<number | null> {
   try {
-    return await countPdfPages(path);
+    return await countPDFPages(path);
   } catch (error) {
     log("collect", `${basename(path)}: cannot count its pages: ${getErrorLine((error as Error).cause)}`);
     return null;
@@ -680,7 +680,7 @@ export function applyImport(
     result.devicesCreated = result.devicesCreated.map((createdDevice) => {
       const own = ordered.filter((candidate) => candidate.deviceKey === createdDevice.matchKey);
       return isLocalStampLikely(own, timeZone) || isCameraZoneDifferent(own, timeZone)
-        ? store.updateDevice(createdDevice.id, { timestampsAreUtc: false })
+        ? store.updateDevice(createdDevice.id, { timestampsAreUTC: false })
         : createdDevice;
     });
     return result;

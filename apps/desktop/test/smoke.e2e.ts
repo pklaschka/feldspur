@@ -62,7 +62,7 @@ function createGreyPng(width: number, height: number, grey: number): Buffer {
  * A PDF of `pageCount` pages, each with a dark box on light paper, written by hand: the test needs no PDF library.
  * Collecting counts its pages with pdf.js in the main process; the task “Tagebuch” draws them with pdf.js.
  */
-function createBoxesPdf(pageCount: number): Buffer {
+function createBoxesPDF(pageCount: number): Buffer {
   const objects = ["<< /Type /Catalog /Pages 2 0 R >>", ""];
   const pageIds: number[] = [];
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
@@ -108,7 +108,7 @@ function createPicturesToCollect(): string[] {
     return path;
   });
   const pdfPath = join(materialDir, PDF_SCAN_NAME);
-  writeFileSync(pdfPath, createBoxesPdf(PDF_SCAN_PAGE_COUNT));
+  writeFileSync(pdfPath, createBoxesPDF(PDF_SCAN_PAGE_COUNT));
   utimesSync(pdfPath, fileEpochSeconds, fileEpochSeconds);
   return [...pictures, pdfPath];
 }

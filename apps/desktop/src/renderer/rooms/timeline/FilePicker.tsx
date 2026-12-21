@@ -28,7 +28,7 @@ export function FilePicker({ label, files, selectedFileId, onSelect }: FilePicke
           aria-label={`${file.label} · ${file.fileName}`}
           onClick={() => onSelect(file)}
         >
-          {file.previewable && !file.isPdf ? (
+          {file.previewable && !file.isPDF ? (
             <img className={styles.thumbnail} src={getMediaAddress(file.id)} alt="" loading="lazy" />
           ) : (
             file.label

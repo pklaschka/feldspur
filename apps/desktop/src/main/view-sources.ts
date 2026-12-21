@@ -21,7 +21,7 @@ import {
   findDeviceClockStartPlainDateTimeMs,
   getPageId,
   getPersonNameOfDevice,
-  isPdf,
+  isPDF,
   isPreviewableImage,
   type SessionViewBasis,
 } from "./view-basis.ts";
@@ -143,7 +143,7 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
       deviceClockStartPlainDateTimeMs: findDeviceClockStartPlainDateTimeMs(basis, source),
       ...getPlacedAnalysis(basis, source, placement),
       previewable: (source.kind === "photo" || source.kind === "diary") && isPreviewableImage(source.fileName),
-      isPdf: isPdf(source.fileName),
+      isPDF: isPDF(source.fileName),
       id: source.id,
       label: source.label,
       kind: source.kind,
