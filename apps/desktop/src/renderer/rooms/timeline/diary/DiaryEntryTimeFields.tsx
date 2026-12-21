@@ -51,8 +51,7 @@ export function DiaryEntryTimeFields(props: DiaryEntryTimeFieldsProps) {
     diaryEntry.lookbackRange &&
     toPlainTimeString(diaryEntry.lookbackRange.startPlainDateTimeMs, { smallestUnit: "minute" });
   return (
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Esc belongs to the field it is pressed in;
-    // the group around the fields only puts back what is saved and keeps the key from the room's commands
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Esc belongs to the field it is pressed in; the group around the fields only puts back what is saved and keeps the key from the room's commands
     <div
       className={styles.diaryEntryTimeFields}
       onKeyDown={(event) => {

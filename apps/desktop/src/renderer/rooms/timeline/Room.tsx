@@ -53,8 +53,7 @@ const NO_ENVELOPES = {};
  * position. The task panel keeps its place in the tree whether the axis is empty or not, so it stays mounted (with the
  * focus in a diary entry's field) when the first entry gets its time and the axis appears above it.
  */
-// long-function: the room's parts and the playback they share read as one piece; split, the shared viewport would have
-// to travel
+// long-function: the room's parts and the playback they share read as one piece; split, the shared viewport would have to travel
 function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
   const axisRange = getAxisRange(sessionView);
   const viewport = useTimelineViewport(axisRange);

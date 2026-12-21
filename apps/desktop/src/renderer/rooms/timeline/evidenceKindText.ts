@@ -7,8 +7,7 @@ import { msg } from "@lingui/core/macro";
 
 /** The kinds of time evidence by their names, one for each kind `packages/core` knows. */
 const EVIDENCE_KIND_TEXT = {
-  // lingui-set comment="Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time
-  // evidence"
+  // lingui-set comment="Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence"
   metadata: msg`Metadaten`,
   filename: msg`Dateiname`,
   spoken: msg`Angesagte Uhrzeit`,

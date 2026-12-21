@@ -46,8 +46,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: ["Escape"],
   },
-  // lingui-set comment="Command in the room “Zeitachse”: shows one of the room's tasks in the task panel below the
-  // tracks; the task's name is the name of its tab"
+  // lingui-set comment="Command in the room “Zeitachse”: shows one of the room's tasks in the task panel below the tracks; the task's name is the name of its tab"
   showClocksTask: { label: msg`Aufgabe „Uhren“`, keys: ["[Digit1]"] },
   showDiaryTask: { label: msg`Aufgabe „Tagebuch“`, keys: ["[Digit2]"] },
   showDecisionsTask: { label: msg`Aufgabe „Zu entscheiden“`, keys: ["[Digit3]"] },

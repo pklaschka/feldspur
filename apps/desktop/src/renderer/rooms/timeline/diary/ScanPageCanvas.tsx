@@ -201,8 +201,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
         ref={stageRef}
         className={styles.stage}
         data-side={shownSide}
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a zoomed page scrolls and must be reachable
-        // by keyboard (axe: scrollable-region-focusable); it also takes the focus of a removed frame
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a zoomed page scrolls and must be reachable by keyboard (axe: scrollable-region-focusable); it also takes the focus of a removed frame
         tabIndex={0}
         style={toCSSVars({
           "shown-aspect-ratio": String(shownAspectRatio),
