@@ -104,6 +104,19 @@ describe("identifiers that leave the app", () => {
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
   });
 
+  it("keep the montage ID of a frame with a diary page number typed by hand (stage 26 renamed `pageNo`)", () => {
+    // Given: the frame of the diary entry carries the diary page number 7, typed by hand
+    store.updateDiaryEntry("entry-1", {
+      frames: [{ sourceId: "page-1", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25, diaryPageNumber: 7 }],
+    });
+
+    // Then: the montage ID is the one Feldspur before stage 26 built for the same session, whose frame was stored as
+    // `regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25, pageNo: 7 }]` (computed with
+    // the code of main before #413; that stage 26 moves the stored keys is tested in `migrations.test.ts`)
+    const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
+    expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-RGLD");
+  });
+
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(4);
