@@ -3,6 +3,7 @@
  * points in every room, the list with nothing open, and the time axis whose three tasks are done. Listed by
  * `timeline.tsx` among the room's states.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import type { ExportStatus, SessionView, SourceNoteView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
@@ -24,7 +25,7 @@ const NOTES: SourceNoteView[] = [
   {
     id: "note-a1",
     sourceId: "a1",
-    fromMediaMs: 750_000,
+    fromMediaMs: toMilliseconds({ minutes: 12, seconds: 30 }),
     toMediaMs: null,
     text: "noch mitschreiben, Gespräch am Brunnen",
     done: false,

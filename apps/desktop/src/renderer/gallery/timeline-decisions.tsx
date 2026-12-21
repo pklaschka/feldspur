@@ -5,6 +5,7 @@
  * from a row. Listed by `timeline.tsx` among the room's states.
  */
 import type { EvidenceKind } from "@feldspur/core";
+import { toMilliseconds } from "@feldspur/core/time";
 import type { DecisionView, DeviceView, EvidenceView, SessionView, SourceView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
@@ -21,7 +22,7 @@ const INSPECTOR_SELECTOR = "main aside";
 const TASK_PANEL_SELECTOR = 'section[data-task="decisions"]';
 
 /** How far the metadata of V-03 lie behind its file name: the video's length, 7:28. */
-const CONFLICT_DIFFERENCE_MS = 448_000;
+const CONFLICT_DIFFERENCE_MS = toMilliseconds({ minutes: 7, seconds: 28 });
 
 /** A piece of evidence that names `startPlainDateTimeMs` as the file's start, compared with where the file lies. */
 function createComparedEvidence(
@@ -38,17 +39,17 @@ function createComparedEvidence(
     enabled: true,
     own: false,
     derived: false,
-    uncertaintyMs: 1000,
+    uncertaintyMs: toMilliseconds({ seconds: 1 }),
     compare: {
       evidenceId: given.id,
       kind: given.kind,
       startPlainDateTimeMs: given.startPlainDateTimeMs,
-      uncertaintyMs: 1000,
+      uncertaintyMs: toMilliseconds({ seconds: 1 }),
       evidencePlainDateTimeMs: given.startPlainDateTimeMs,
       convertedFromUTC: false,
       correctionMs: 0,
       differenceMs,
-      allowedMs: 2000,
+      allowedMs: toMilliseconds({ seconds: 2 }),
       verdict: chosen ? "chosen" : differenceMs === 0 ? "agrees" : "conflict",
       ...(chosen || differenceMs === 0 ? {} : { severity: "strong" as const }),
       enabled: true,
@@ -154,14 +155,20 @@ export const VIEW_STALE: SessionView = {
             ...source.conflict,
             state: "stale",
             count: 2,
-            staleBecause: [{ evidenceId: "ev-v3-spoken", decidedDifferenceMs: null, currentDifferenceMs: 95_000 }],
+            staleBecause: [
+              {
+                evidenceId: "ev-v3-spoken",
+                decidedDifferenceMs: null,
+                currentDifferenceMs: toMilliseconds({ minutes: 1, seconds: 35 }),
+              },
+            ],
           },
           evidence: [
             ...source.evidence,
             createComparedEvidence(source, {
               id: "ev-v3-spoken",
               kind: "spoken",
-              startPlainDateTimeMs: source.startPlainDateTimeMs! + 95_000,
+              startPlainDateTimeMs: source.startPlainDateTimeMs! + toMilliseconds({ minutes: 1, seconds: 35 }),
             }),
           ],
         }
@@ -183,12 +190,18 @@ const GROUP_VIDEOS: SourceView[] = Array.from({ length: GROUP_SIZE }, (_, videoI
     deviceId: "phone",
     deviceLabel: "Handy Testperson A",
     startPlainDateTimeMs,
-    endPlainDateTimeMs: startPlainDateTimeMs + 40_000,
-    durationMs: 40_000,
+    endPlainDateTimeMs: startPlainDateTimeMs + toMilliseconds({ seconds: 40 }),
+    durationMs: toMilliseconds({ seconds: 40 }),
     placementClock: "reference",
     basisKind: "filename",
     status: "check",
-    conflict: { state: "open", severity: "strong", worstDifferenceMs: 3_600_000, count: 1, staleBecause: [] },
+    conflict: {
+      state: "open",
+      severity: "strong",
+      worstDifferenceMs: toMilliseconds({ hours: 1 }),
+      count: 1,
+      staleBecause: [],
+    },
   });
   return {
     ...video,
@@ -203,7 +216,7 @@ const GROUP_VIDEOS: SourceView[] = Array.from({ length: GROUP_SIZE }, (_, videoI
         ...createComparedEvidence(video, {
           id: `ev-${video.id}-metadata`,
           kind: "metadata",
-          startPlainDateTimeMs: startPlainDateTimeMs + 3_600_000,
+          startPlainDateTimeMs: startPlainDateTimeMs + toMilliseconds({ hours: 1 }),
         }),
       },
     ],
@@ -222,7 +235,7 @@ export const VIEW_WITH_GROUP: SessionView = {
       usedKind: "filename",
       otherKind: "metadata",
       sourceIds: GROUP_VIDEOS.map((video) => video.id),
-      differenceMs: 3_600_000,
+      differenceMs: toMilliseconds({ hours: 1 }),
       severity: "strong",
       cause: "hours",
     },

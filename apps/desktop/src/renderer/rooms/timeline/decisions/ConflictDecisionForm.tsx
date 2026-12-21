@@ -1,3 +1,4 @@
+import { toMilliseconds } from "@feldspur/core/time";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
@@ -20,7 +21,7 @@ import styles from "./ConflictDecisionForm.module.css";
 const NONE = "none";
 
 /** From this uncertainty on a choice says how precise the place would be; below it the place counts as certain. */
-const NOTABLE_UNCERTAINTY_MS = 2000;
+const NOTABLE_UNCERTAINTY_MS = toMilliseconds({ seconds: 2 });
 
 /** Properties of `ConflictDecisionForm`. */
 export interface ConflictDecisionFormProps {

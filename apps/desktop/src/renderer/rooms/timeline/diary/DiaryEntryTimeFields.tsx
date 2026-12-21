@@ -4,13 +4,14 @@
 import { toPlainTimeString } from "@feldspur/core/time";
 import { Trans } from "@lingui/react/macro";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
+import { LONGEST_LOOKBACK_DURATION } from "../../../../shared/lookback.ts";
 import { Field, PlainTimeInput, TextInput } from "../../../ui/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import { useDraft } from "./useDraft.ts";
 import styles from "./DiaryEntryTimeFields.module.css";
 
-/** The longest lookback that can be entered, in minutes: a day. */
-const MAX_LOOKBACK_MINUTES = 24 * 60;
+/** The longest lookback that can be entered, in minutes (`LONGEST_LOOKBACK_DURATION`: a day). */
+const MAX_LOOKBACK_MINUTES = LONGEST_LOOKBACK_DURATION.total("minutes");
 
 /** Properties of `DiaryEntryTimeFields`. */
 export interface DiaryEntryTimeFieldsProps {
