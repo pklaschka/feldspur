@@ -20,8 +20,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `SessionHead.tsx`        | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                                                                                   |
 | `PageHead.tsx`           | Schlichter Kopf (Übersicht, Projekt) und `HeaderTools`: im Einsatz „N offen“, Rückgängig, Wiederholen, Suche, Hilfe                                        |
 | `OpenTasksButton.tsx`    | Knopf „N offen“ / „Nichts offen“ im Kopf eines Einsatzes vor Rückgängig, F6; öffnet die Liste „Offen“                                                      |
-| `OpenTasksSheet.tsx`     | Die Liste „Offen“: Punkte aller Räume in Gruppen, je mit Link an ihre Stelle, darunter die eigenen Notizen (nicht gezählt)                                 |
-| `useOpenTasks.ts`        | Sammelt die Punkte der Räume (`RoomEntry.getOpenTaskGroups`) mit Ansicht und Ausgabestand des Einsatzes und zählt sie                                      |
+| `OpenTasksSheet.tsx`     | Die Liste „Offen“: offene Aufgaben aller Räume in Gruppen, je mit Link an ihre Stelle, darunter die eigenen Notizen (nicht gezählt)                        |
+| `useOpenTasks.ts`        | Sammelt die offenen Aufgaben der Räume (`RoomEntry.getOpenTaskGroups`) mit Ansicht und Ausgabestand des Einsatzes und zählt sie                            |
 | `History.tsx`            | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                                                                               |
 | `history.ts`             | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                                                                                     |
 | `Search.tsx`             | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                                                                                    |
@@ -126,7 +126,7 @@ offenen Aufgaben selbst über `RoomEntry.getOpenTaskGroups(sessionView, context)
 - Eine offene Aufgabe (`OpenTask` aus `platform`) hat einen Satz, eine Zahl und eine Handlung mit Adresse (`ToOptions`). Was im
   Satz fett steht, ist mit `<0>…</0>` markiert. Gruppen (`OpenTaskGroup`) tragen die Rubrik („Zeitachse · Uhren“).
 - Gezählt wird `count` jeder offenen Aufgabe (`countOpenTasks`). Ausgeben geht trotzdem: die Liste sperrt nichts.
-- Material meldet fehlende Originale, die Zeitachse Uhren ohne Abgleich, nicht eingeordnete Scanseiten und offene Punkte
+- Material meldet fehlende Originale, die Zeitachse Uhren ohne Abgleich, nicht eingeordnete Scanseiten und offene Entscheidungspunkte
   von „Zu entscheiden“, die Ausgabe eine veraltete letzte Ausgabe (`getExportStatusQuery`).
 - Darunter stehen die eigenen Notizen, die noch nicht erledigt sind; abhaken geht in der Liste, ein abgehakter Eintrag
   bleibt bis zum Schließen stehen. Sie zählen nicht mit („Mitschreiben und Abtippen zählt diese Liste nicht.“).

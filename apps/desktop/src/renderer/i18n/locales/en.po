@@ -226,7 +226,7 @@ msgstr "{doneCount, plural, one {Feldspur is searching the folder: # file looked
 #. After “Die Zeitachse steht. 3 Uhren abgeglichen,”: how many scan pages of the diary are sorted
 #: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
 msgid "{doneScanPageCount, plural, one {# Scanseite eingeordnet,} other {# Scanseiten eingeordnet,}}"
-msgstr ""
+msgstr "{doneScanPageCount, plural, one {# scan page sorted,} other {# scan pages sorted,}}"
 
 #. Shown under the pointer while files are dragged; #: how many
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
