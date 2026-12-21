@@ -126,7 +126,7 @@ export type HistoryTarget =
       atMediaMs?: number;
     }
   | {
-      kind: "diary";
+      kind: "diaryEntry";
       /** The diary entry; “Zeigen” leads to it like the search does. */
       entryId: string;
       /** The scan its first frame is on; `null` for an entry without a scan (= „Eintrag ohne Scan“). */

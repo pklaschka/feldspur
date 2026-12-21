@@ -1,7 +1,7 @@
 /**
  * Undo and redo for the open project: attaches the two commands, and shows the messages that belong to them. A step
  * that replaces asking beforehand (“Quelle entfernt”) announces itself with “Rückgängig”; an undone step says what was
- * undone, offers “Wiederholen” and, where the spot is in the open session, “Zeigen”.
+ * undone, offers “Wiederholen” and, where the jump target is in the open session, “Zeigen”.
  *
  * In a text field the keys stay with the field (the commands do not apply in inputs): there Ctrl+Z takes back typing.
  */
@@ -25,7 +25,7 @@ import {
 import { showToast } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
 import { getStepName, showsUndoMessage, findShownPlace } from "./history.ts";
-import { getPlaceAddress } from "./spot.ts";
+import { getRoomPlaceAddress } from "./jumpTarget.ts";
 
 /** The message after a step was taken back (`undo`) or done again (`redo`), with what the step did. */
 const STEP_DONE_TEXT = {
@@ -44,7 +44,7 @@ const STEP_DONE_TEXT = {
  *   where the room that made the step left sentences about it (`takePendingUndoMessageText`), those sentences;
  * - after a step that shows a message only when its room has something to say (`ROOM_ANNOUNCED_STEP`, such as the
  *   time read in a photo for “Anker setzen”): the room's sentences with “Rückgängig”, else nothing;
- * - after undo or redo: what was undone or redone, with the way back and, if the spot is in the open session, “Zeigen”;
+ * - after undo or redo: what was undone or redone, with the way back and, if the jump target is in the open session, “Zeigen”;
  * - when a step cannot be taken back right now: the reason.
  *
  * Mount it exactly once, inside the frame (`Frame.tsx`): it needs the router, the query client and the platform from
@@ -78,8 +78,8 @@ export function History() {
         action: { label: isRedo ? undoLabel : redoLabel, run: () => historyStepMutation.mutate(!isRedo) },
         secondary: shownPlace
           ? {
-              label: t({ comment: "Button in a message: leads to the spot that changed", message: "Zeigen" }),
-              run: () => void navigate(getPlaceAddress(sessionId!, shownPlace, shownPlace.search)),
+              label: t({ comment: "Button in a message: leads to the jump target that changed", message: "Zeigen" }),
+              run: () => void navigate(getRoomPlaceAddress(sessionId!, shownPlace, shownPlace.search)),
             }
           : undefined,
       });

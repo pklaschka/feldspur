@@ -28,9 +28,9 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `SearchResults.tsx`      | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                                                                               |
 | `search.ts`              | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                                                                               |
 | `searchQuery.ts`         | Die Anfrage selbst: Wörter in der Form zum Vergleichen, Uhrzeiten, markierte Stellen eines Treffers                                                        |
-| `spot.ts`                | Eine Stelle in einem Einsatz als Teil der Adresse: Ort (Raum, bei der Zeitachse mit Aufgabe) und `?source=…&at=…`                                          |
+| `jumpTarget.ts`          | Eine Stelle in einem Einsatz als Teil der Adresse: Ort (Raum, bei der Zeitachse mit Aufgabe) und `?source=…&at=…`                                          |
 | `useOpenRoomId.ts`       | Welcher Raum offen ist, aus `$room` oder der eigenen Route der Zeitachse                                                                                   |
-| `useSeekToSpot.ts`       | Die Stelle in der Adresse setzt den gemeinsamen Abspielstand dorthin, in jedem Raum (Suche, Feldkalender, „Zeigen“)                                        |
+| `useSeekToJumpTarget.ts` | Die Stelle in der Adresse setzt den gemeinsamen Abspielstand dorthin, in jedem Raum (Suche, Feldkalender, „Zeigen“)                                        |
 | `HelpMenu.tsx`           | Das „?“ im Kopf: Handbuch, Alle Tasten, Sprache, Feldspur zitieren                                                                                         |
 | `Help.tsx`               | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                                                                              |
 | `KeySheet.tsx`           | Blatt „Alle Tasten“ (F1), gelesen aus dem Befehlsregister                                                                                                  |
@@ -96,14 +96,14 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   „Zeigen“ führt über die Adresse: `/session/<Einsatz>/<Raum>?source=<Quelle>&at=<ms>`, ein Tagebucheintrag
   `/session/<Einsatz>/timeline/diary?entry=<Eintrag>`, eine Scanseite (Seitenzählung, „kein Eintrag“, Drehen; Art
   `scanPage` des Ziels, kein Treffer der Suche) `/session/<Einsatz>/timeline/diary?scan=<Scan>&page=<Scanseite>`
-  (`getPlaceAddress` in `spot.ts`; das Ziel bestimmt `main/history-target.ts`). In Textfeldern bleibt
+  (`getRoomPlaceAddress` in `jumpTarget.ts`; das Ziel bestimmt `main/history-target.ts`). In Textfeldern bleibt
   `Strg+Z` beim Feld.
 
 - **Die Suche** durchsucht, was in den Ansichten der Einsätze schon steht (Transkription, Notizen, Tagebuch, Quellen,
   Episoden), ohne Rücksicht auf Groß und Klein und Akzente; eine Uhrzeit findet alles aus dieser Minute. „Alle
   Einsätze“ lädt die Ansichten der übrigen Einsätze erst dann. Der Fokus bleibt im Feld (`combobox` mit
   `aria-activedescendant`), das Ergebnis wird als Status angesagt. Enter führt an die Stelle im Raum, in dem man
-  daran arbeitet (`spot.ts`), Alt+Enter in die Vorschau.
+  daran arbeitet (`jumpTarget.ts`), Alt+Enter in die Vorschau.
 
 - **Das Anwendungsmenü** speist sich aus demselben Register wie Knöpfe und Tasten (`menu.ts`). Die Oberfläche
   schickt es fertig beschriftet an den Hauptprozess (`main/menu.ts`), neu bei jedem Wechsel der Sprache und immer,

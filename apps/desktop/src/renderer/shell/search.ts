@@ -6,7 +6,7 @@
 import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
 import { normalizeForComparing, parsePlainTimeStringRange, splitNormalizedWords } from "./searchQuery.ts";
-import type { SpotKind, SpotSearch } from "./spot.ts";
+import type { JumpTargetKind, JumpTargetSearch } from "./jumpTarget.ts";
 
 /** What every hit has, whatever it points at. */
 interface HitBase {
@@ -24,14 +24,14 @@ interface HitBase {
   text: string;
 }
 
-/** Per kind of spot, what a hit of that kind points at. A new kind in `ROOM_OF` does not compile without its entry. */
+/** Per kind of jump target, what a hit of that kind points at. A new kind in `ROOM_OF` does not compile without its entry. */
 interface PointsAt {
   /** The source of the line and the point in it, in ms from the start of the file. */
   line: { source: string; atMediaMs: number };
   /** The source of the note and, for a note at a point, that point in ms from the start of the file. */
   note: { source: string; atMediaMs?: number };
   /** The diary entry itself, so that its page and its text can be found. */
-  diary: { entry: string };
+  diaryEntry: { entry: string };
   /** The source as a whole. */
   source: { source: string };
   /** The number of the episode. */
@@ -39,10 +39,10 @@ interface PointsAt {
 }
 
 /** Something that can be found, and at the same time a hit: what all hits have, and what its kind points at. */
-export type Hit = { [K in SpotKind]: HitBase & { kind: K } & PointsAt[K] }[SpotKind];
+export type Hit = { [K in JumpTargetKind]: HitBase & { kind: K } & PointsAt[K] }[JumpTargetKind];
 
 /** A hit of one kind. */
-type HitOf<K extends SpotKind> = Extract<Hit, { kind: K }>;
+type HitOf<K extends JumpTargetKind> = Extract<Hit, { kind: K }>;
 
 /** The few words the entries need in the UI language; the dialog passes them from the catalog. */
 export interface SearchWords {
@@ -83,8 +83,8 @@ interface Lookup {
   searchWords: SearchWords;
 }
 
-/** Per kind, how its entries are read out of a session's view. A new kind of spot needs its finder here. */
-const HIT_FINDERS: { [K in SpotKind]: (sessionView: SessionView, lookup: Lookup) => HitOf<K>[] } = {
+/** Per kind, how its entries are read out of a session's view. A new kind of jump target needs its finder here. */
+const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: Lookup) => HitOf<K>[] } = {
   line: (sessionView, { labelBySourceId }) =>
     sessionView.transcript.map((line) => ({
       kind: "line",
@@ -109,9 +109,9 @@ const HIT_FINDERS: { [K in SpotKind]: (sessionView: SessionView, lookup: Lookup)
       };
     }),
   // The label is the entry's own, as on the axis and in the task “Tagebuch” (“T-02 · 2”, “K 2”, “T · 3”).
-  diary: (sessionView, { searchWords }) =>
+  diaryEntry: (sessionView, { searchWords }) =>
     sessionView.diaryEntries.map((diaryEntry) => ({
-      kind: "diary",
+      kind: "diaryEntry",
       entry: diaryEntry.id,
       plainDateTimeMs: diaryEntry.lookbackRange?.endPlainDateTimeMs ?? null,
       label: diaryEntry.label,
@@ -217,9 +217,9 @@ function matches(searchEntry: SearchEntry, term: string): boolean {
   );
 }
 
-/** The spot a hit points at, as the address of its room carries it. */
-export function toSpot(hit: Hit): SpotSearch {
-  if (hit.kind === "diary") return { entry: hit.entry };
+/** The jump target a hit points at, as the address of its room carries it. */
+export function toJumpTargetSearch(hit: Hit): JumpTargetSearch {
+  if (hit.kind === "diaryEntry") return { entry: hit.entry };
   if (hit.kind === "episode") return { episode: hit.episode };
   const atMediaMs = hit.kind === "source" ? undefined : hit.atMediaMs;
   return atMediaMs === undefined ? { source: hit.source } : { source: hit.source, at: atMediaMs };

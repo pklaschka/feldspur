@@ -12,7 +12,7 @@ import { formatDurationDigits } from "../i18n/index.ts";
 import type { OpenPoint } from "../platform/index.ts";
 import { Button, Caption, Checkbox } from "../ui/index.ts";
 import { getRoomAddress } from "./rooms.ts";
-import { getPlace, getPlaceAddress } from "./spot.ts";
+import { getRoomPlace, getRoomPlaceAddress } from "./jumpTarget.ts";
 import type { OpenPointsOfSession } from "./useOpenPoints.ts";
 import styles from "./OpenPointsSheet.module.css";
 
@@ -231,7 +231,7 @@ function NoteRow(props: {
   const showErrorToast = useErrorToast();
   const noteText = note.text;
   const fromMediaTimeText = note.fromMediaMs === null ? null : formatDurationDigits(note.fromMediaMs);
-  const address = getPlaceAddress(props.sessionId, getPlace("note"), {
+  const address = getRoomPlaceAddress(props.sessionId, getRoomPlace("note"), {
     source: note.sourceId,
     ...(note.fromMediaMs !== null && { at: note.fromMediaMs }),
   });

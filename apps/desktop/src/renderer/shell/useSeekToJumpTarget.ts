@@ -1,12 +1,12 @@
 /**
- * The spot in the address moves the playback all rooms share (`playback` in `platform`): whoever comes from the search,
- * the field calendar or “Zeigen” finds the playhead at the spot, in whichever room it opens.
+ * The jump target in the address moves the playback all rooms share (`playback` in `platform`): whoever comes from the search,
+ * the field calendar or “Zeigen” finds the playhead at the jump target, in whichever room it opens.
  */
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { getSessionViewQuery, playback, usePlatform } from "../platform/index.ts";
-import { findSpotPlainDateTimeMs, type SpotSearch } from "./spot.ts";
+import { findJumpTargetPlainDateTimeMs, type JumpTargetSearch } from "./jumpTarget.ts";
 
 /**
  * Moves the shared playback to the point the address names, whenever the address names a new one. Playback continues
@@ -16,13 +16,13 @@ import { findSpotPlainDateTimeMs, type SpotSearch } from "./spot.ts";
  * @param sessionId The open session, whose view says where its files and episodes lie.
  * @param isRoomOpen False where the address names no room: then nothing asks for the session's view.
  */
-export function useSeekToSpot(sessionId: string, isRoomOpen: boolean): void {
+export function useSeekToJumpTarget(sessionId: string, isRoomOpen: boolean): void {
   const platform = usePlatform();
-  const spot: SpotSearch = useSearch({ strict: false });
+  const jumpTarget: JumpTargetSearch = useSearch({ strict: false });
   const { data: sessionView } = useQuery({ ...getSessionViewQuery(platform, sessionId), enabled: isRoomOpen });
-  const spotPlainDateTimeMs = sessionView ? findSpotPlainDateTimeMs(spot, sessionView) : null;
+  const jumpTargetPlainDateTimeMs = sessionView ? findJumpTargetPlainDateTimeMs(jumpTarget, sessionView) : null;
   // The playback lives outside React; the address is its source here, so it follows in an effect.
   useEffect(() => {
-    if (spotPlainDateTimeMs !== null) playback.seek(spotPlainDateTimeMs);
-  }, [spotPlainDateTimeMs]);
+    if (jumpTargetPlainDateTimeMs !== null) playback.seek(jumpTargetPlainDateTimeMs);
+  }, [jumpTargetPlainDateTimeMs]);
 }

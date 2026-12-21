@@ -1,6 +1,6 @@
 /**
  * The search (Ctrl+K): transcript, notes, diary, sources and episodes of the open session or of all sessions. One field
- * with the hits below it; ↑ ↓ walk through them while focus stays in the field, Enter leads to the spot in the room
+ * with the hits below it; ↑ ↓ walk through them while focus stays in the field, Enter leads to the jump target in the room
  * where it is worked on, Alt+Enter shows it in the preview.
  *
  * Built as a combobox with a list (ARIA: `combobox`, `listbox`, `aria-activedescendant`) in a native dialog. What
@@ -15,9 +15,9 @@ import { useDeferredValue, useId, useState, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
-import { indexSession, searchSessions, toSpot, type SearchWords } from "./search.ts";
+import { indexSession, searchSessions, toJumpTargetSearch, type SearchWords } from "./search.ts";
 import { HitList, getListedHits, getOptionId, SearchStatus, type ListedHit } from "./SearchResults.tsx";
-import { getPlace, getPlaceAddress } from "./spot.ts";
+import { getRoomPlace, getRoomPlaceAddress } from "./jumpTarget.ts";
 import styles from "./Search.module.css";
 
 /** More hits than this nobody reads through; the line below the list says how to narrow the search. */
@@ -37,7 +37,7 @@ type SearchScope = keyof typeof SEARCH_SCOPES;
 /**
  * The search dialog (Ctrl+K): one field that searches transcript lines, notes, diary entries, sources and episodes,
  * in the open session or in all sessions, with the hits listed below it. ↑ ↓ choose a hit while focus stays in the
- * field, Enter leads to the spot in the room where it is worked on, Alt+Enter shows it in the preview. The caller
+ * field, Enter leads to the jump target in the room where it is worked on, Alt+Enter shows it in the preview. The caller
  * holds `open`; the field starts empty every time the dialog opens.
  */
 export function Search(props: { project: ProjectInfo; open: boolean; onClose: () => void }) {
@@ -163,16 +163,16 @@ function handleHitKey(
 }
 
 /**
- * Opens a hit: closes the dialog and goes to the spot in the room where it is worked on, or with `inPreview` to the
- * same spot in the preview. Does nothing without a hit.
+ * Opens a hit: closes the dialog and goes to the jump target in the room where it is worked on, or with `inPreview` to the
+ * same jump target in the preview. Does nothing without a hit.
  */
 function useOpenHit(onClose: () => void) {
   const navigate = useNavigate();
   return (listedHit: ListedHit | undefined, inPreview: boolean) => {
     if (!listedHit) return;
     onClose();
-    const place = inPreview ? { room: "preview" as const } : getPlace(listedHit.hit.kind);
-    void navigate(getPlaceAddress(listedHit.sessionId, place, toSpot(listedHit.hit)));
+    const place = inPreview ? { room: "preview" as const } : getRoomPlace(listedHit.hit.kind);
+    void navigate(getRoomPlaceAddress(listedHit.sessionId, place, toJumpTargetSearch(listedHit.hit)));
   };
 }
 

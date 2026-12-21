@@ -1,5 +1,5 @@
 /**
- * The place in the app as an address (TanStack Router). Back, forward and jumping to an exact spot go through it; there
+ * The place in the app as an address (TanStack Router). Back, forward and jumping to an exact jump target go through it; there
  * is no separate place store.
  *
  * - `/`: the start, as long as no project is open; with a project it leads on to where work stopped.
@@ -47,7 +47,7 @@ import { SessionPage } from "./pages/SessionPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { Pending } from "./Pending.tsx";
 import { FIRST_ROOM, findRoom } from "./rooms.ts";
-import { parseSpotSearch } from "./spot.ts";
+import { parseJumpTargetSearch } from "./jumpTarget.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
 interface RouterContext {
@@ -146,8 +146,8 @@ const sessionIndexRoute = createRoute({
 const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
-  // A spot inside the room, as “Zeigen” and the search name it.
-  validateSearch: parseSpotSearch,
+  // A jump target inside the room, as “Zeigen” and the search name it.
+  validateSearch: parseJumpTargetSearch,
   // Every room shows the session's view; fetched here so the room draws at once (no placeholder flashes). An address
   // without a room behind it asks for nothing: it only says that the place does not exist.
   loader: ({ context, params }) =>
@@ -161,8 +161,8 @@ const roomRoute = createRoute({
 const timelineRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "timeline",
-  // A spot inside the room, as for every room.
-  validateSearch: parseSpotSearch,
+  // A jump target inside the room, as for every room.
+  validateSearch: parseJumpTargetSearch,
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(getSessionViewQuery(context.platform, params.sessionId)),
   component: RoomPage,
@@ -170,7 +170,7 @@ const timelineRoute = createRoute({
 });
 
 // The room without a task in the address (its tab in the head) shows the task open last, at first “Uhren”, keeping the
-// spot.
+// jump target.
 const timelineIndexRoute = createRoute({
   getParentRoute: () => timelineRoute,
   path: "/",

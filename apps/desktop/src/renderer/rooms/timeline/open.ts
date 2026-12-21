@@ -30,7 +30,7 @@ const PLACE_BY_OPEN_ACTION = {
 /** What a double click does with an item: the keys of `PLACE_BY_OPEN_ACTION`. */
 export type OpenAction = keyof typeof PLACE_BY_OPEN_ACTION;
 
-/** A place and the spot in it, as the address carries them. */
+/** A place and the jump target in it, as the address carries them. */
 export type OpenTarget = (typeof PLACE_BY_OPEN_ACTION)[OpenAction] & {
   /** `at`: point in the recording in ms from the start of the file, as the address of “Transkription” takes it. */
   search: { source?: string; at?: number; entry?: string };

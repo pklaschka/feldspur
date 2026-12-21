@@ -92,7 +92,7 @@ describe("undo and redo in the header", () => {
     expect(getToasts()).toEqual(["Wiederholt: Einsatzdaten geändertRückgängig"]);
   });
 
-  it("leads with “Zeigen” to the spot that changed, in the room where it is looked at", async () => {
+  it("leads with “Zeigen” to the jump target that changed, in the room where it is looked at", async () => {
     const { host, history } = await openShell("/session/s1/material", {
       getHistoryState: async () => createState("Notiz gelöscht"),
       undo: async () =>
@@ -113,7 +113,7 @@ describe("undo and redo in the header", () => {
       undo: async () =>
         createHistoryResult("Tagebucheintrag geändert", {
           sessionView: { ...sessionView, diaryEntries: [{ ...ENTRY_ON_IMAGE, id: "e1" }] },
-          target: { kind: "diary", entryId: "e1", sourceId: "a1" },
+          target: { kind: "diaryEntry", entryId: "e1", sourceId: "a1" },
         }),
     });
     await click(getButton(host, "Rückgängig"));
@@ -138,7 +138,7 @@ describe("undo and redo in the header", () => {
     expect(history.location.search).toBe(`?scan=${sourceId}&page=${scanPageIndex}`);
   });
 
-  it("offers no “Zeigen” when the spot is in another session", async () => {
+  it("offers no “Zeigen” when the jump target is in another session", async () => {
     const { host } = await openShell("/session/s1/material", {
       getHistoryState: async () => createState("Notiz gelöscht"),
       undo: async () =>
@@ -242,7 +242,7 @@ describe("history without React", () => {
     "shows a changed diary entry $scenario in the task “Tagebuch” of the time axis, named as the search names it",
     ({ diaryEntry, sourceId }: { diaryEntry: DiaryEntryView; sourceId: string | null }) => {
       const entryId = diaryEntry.id;
-      expect(findShownPlace({ kind: "diary", entryId, sourceId }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN)).toEqual({
+      expect(findShownPlace({ kind: "diaryEntry", entryId, sourceId }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN)).toEqual({
         room: "timeline",
         task: "diary",
         search: { entry: entryId },
@@ -274,7 +274,7 @@ describe("history without React", () => {
 
   it("shows no diary entry that the step took away", () => {
     expect(
-      findShownPlace({ kind: "diary", entryId: "gone", sourceId: null }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
+      findShownPlace({ kind: "diaryEntry", entryId: "gone", sourceId: null }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
     ).toBeNull();
   });
 

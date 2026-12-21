@@ -27,10 +27,10 @@ export function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView):
       const regionSourceId = regions[0]?.sourceId;
       const entryId = toStringOrNull(row.id);
       if (regionSourceId && entryId && known.has(regionSourceId))
-        return { kind: "diary", entryId, sourceId: regionSourceId };
+        return { kind: "diaryEntry", entryId, sourceId: regionSourceId };
       // An entry without a scan (= „Eintrag ohne Scan“) belongs to the open session by its own session id.
       if (!regionSourceId && entryId && row.session_id === sessionView.session.id)
-        return { kind: "diary", entryId, sourceId: null };
+        return { kind: "diaryEntry", entryId, sourceId: null };
     }
   }
   // A scan page (page numbering, “kein Eintrag”, turning): shown in the task “Tagebuch”, not in the material.

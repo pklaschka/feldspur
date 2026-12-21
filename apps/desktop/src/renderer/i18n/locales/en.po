@@ -396,7 +396,7 @@ msgid "{fileCount, plural, one {Für # entscheiden} other {Für alle # entscheid
 msgstr "{fileCount, plural, one {Decide for #} other {Decide for all #}}"
 
 #. Heading of a file's picture shown large: its short label like V-02 and its file name
-#: apps/desktop/src/renderer/rooms/timeline/FilePicture.tsx
+#: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
 msgid "{fileLabel} · {fileName}"
 msgstr "{fileLabel} · {fileName}"
 
@@ -3948,7 +3948,7 @@ msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in d
 msgstr "Applies to all times of this field session: timestamps in UTC are shown in this local time."
 
 #. Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large
-#: apps/desktop/src/renderer/rooms/timeline/FilePicture.tsx
+#: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
 msgid "Groß ansehen"
 msgstr "View large"
 
@@ -7003,7 +7003,7 @@ msgstr "Show the same moment in two sources. From that, Feldspur calculates how 
 msgid "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die Uhr abweicht."
 msgstr "First show the same moment in step 2. Then this says how far the clock is off."
 
-#. Button in a message: leads to the spot that changed
+#. Button in a message: leads to the jump target that changed
 #: apps/desktop/src/renderer/shell/History.tsx
 msgid "Zeigen"
 msgstr "Show"

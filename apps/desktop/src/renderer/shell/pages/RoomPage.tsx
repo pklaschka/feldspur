@@ -7,17 +7,17 @@ import { ErrorNote } from "../../errors/index.ts";
 import { MessagePage } from "../../ui/index.ts";
 import { findRoom } from "../rooms.ts";
 import { useOpenRoomId } from "../useOpenRoomId.ts";
-import { useSeekToSpot } from "../useSeekToSpot.ts";
+import { useSeekToJumpTarget } from "../useSeekToJumpTarget.ts";
 import { NotFound } from "./NotFound.tsx";
 
 /**
- * The room the address names, or the message that there is no such room. A spot in the address (`?source=…&at=…`,
+ * The room the address names, or the message that there is no such room. A jump target in the address (`?source=…&at=…`,
  * `?plainDateTimeMs=…`, `?episode=…`) moves the shared playback there.
  */
 export function RoomPage() {
   const { sessionId = "" } = useParams({ strict: false });
   const Component = findRoom(useOpenRoomId() ?? "")?.Component;
-  useSeekToSpot(sessionId, Component !== undefined);
+  useSeekToJumpTarget(sessionId, Component !== undefined);
   return Component ? <Component sessionId={sessionId} /> : <NotFound inFrame />;
 }
 

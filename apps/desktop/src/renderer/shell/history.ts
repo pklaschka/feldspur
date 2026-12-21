@@ -9,7 +9,7 @@
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
 import type { DiaryTaskSearch } from "../rooms/timeline/index.ts";
-import { getPlace, type RoomPlace, type SpotSearch } from "./spot.ts";
+import { getRoomPlace, type RoomPlace, type JumpTargetSearch } from "./jumpTarget.ts";
 
 /** The names of the steps after which a message with “Rückgängig” appears, as the main process assigns them. */
 const NOTIFYING_STEP_NAMES: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
@@ -32,23 +32,23 @@ export function getStepName(label: string): string {
 }
 
 /**
- * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the spot
- * in it. A scan page is a spot only the task “Tagebuch” knows (`?scan=&page=`), so it stands beside the spot of every
+ * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the jump target
+ * in it. A scan page is a jump target only the task “Tagebuch” knows (`?scan=&page=`), so it stands beside the jump target of every
  * room.
  */
-export type ShownPlace = RoomPlace & { search: SpotSearch & Pick<DiaryTaskSearch, "scan" | "page"> };
+export type ShownPlace = RoomPlace & { search: JumpTargetSearch & Pick<DiaryTaskSearch, "scan" | "page"> };
 
 /**
  * Where “Zeigen” leads after undoing or redoing a step.
  *
- * @param target What the main process names as the changed spot; `null` if the step has none.
+ * @param target What the main process names as the changed jump target; `null` if the step has none.
  * @param sessionView The open session's view after the step; `null` when no session is open.
- * @returns The place, or `null` if the spot is not in the open session (the history spans the whole project) or no
+ * @returns The place, or `null` if the jump target is not in the open session (the history spans the whole project) or no
  *   longer there (an entry whose creation was undone).
  */
 export function findShownPlace(target: HistoryTarget | null, sessionView: SessionView | null): ShownPlace | null {
   if (!target || !sessionView) return null;
-  // A scan page is no spot the search finds (`SpotKind`): its place is the task “Tagebuch”, where it is shown.
+  // A scan page is no jump target the search finds (`JumpTargetKind`): its place is the task “Tagebuch”, where it is shown.
   if (target.kind === "scanPage") {
     const isScanPageThere = sessionView.scanPages.some(
       (scanPage) => scanPage.sourceId === target.sourceId && scanPage.scanPageIndex === target.scanPageIndex,
@@ -63,10 +63,10 @@ export function findShownPlace(target: HistoryTarget | null, sessionView: Sessio
     const isSourceThere = sessionView.sources.some((source) => source.id === target.sourceId);
     return isSourceThere ? { room: "timeline", task: "decisions", search: { source: target.sourceId } } : null;
   }
-  const place = getPlace(target.kind);
-  // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`); also one without a
+  const place = getRoomPlace(target.kind);
+  // The diary entry itself, in the same form as the search names it (`toJumpTargetSearch` in `search.ts`); also one without a
   // scan, and none that the step took away.
-  if (target.kind === "diary") {
+  if (target.kind === "diaryEntry") {
     const isEntryThere = sessionView.diaryEntries.some((diaryEntry) => diaryEntry.id === target.entryId);
     return isEntryThere ? { ...place, search: { entry: target.entryId } } : null;
   }
