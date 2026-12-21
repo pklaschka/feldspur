@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { TaskHelp } from "../TaskHelp.tsx";
 
 /**
- * “Wie funktioniert das?” of the task “Zu entscheiden”: what the points are and that every decision can be taken
+ * “Wie funktioniert das?” of the task “Zu entscheiden”: what the decision points are and that every decision can be taken
  * back, on the sheet all tasks share (`TaskHelp`).
  *
  * @param props.id The id the link in the head of the task panel names.

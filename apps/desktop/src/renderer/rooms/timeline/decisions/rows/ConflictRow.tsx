@@ -1,5 +1,5 @@
 /**
- * The row of a contradiction in the list of points to decide, with the sentence that says which kinds of evidence
+ * The row of a contradiction in the list of decision points, with the sentence that says which kinds of evidence
  * disagree (`ConflictSentence`, a part of the row only).
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -13,35 +13,35 @@ import { DecisionPointSubject } from "./DecisionPointSubject.tsx";
 import { OpenMark, RowActionLink, RowActions } from "./RowActions.tsx";
 
 /** A contradiction of one file, or of several files of one device alike. */
-export function ConflictRow({ point, isOpen, onOpen }: RowProps<"conflict">) {
+export function ConflictRow({ decisionPoint, isOpen, onOpen }: RowProps<"conflict">) {
   const { i18n } = useLingui();
-  const distanceText = formatDurationWithUnit(point.distanceMs, i18n);
-  const fileCount = point.sources.length;
+  const distanceText = formatDurationWithUnit(decisionPoint.distanceMs, i18n);
+  const fileCount = decisionPoint.sources.length;
   return (
     <>
       <Badge tone="bad">
         <span aria-hidden="true">≠</span>
         <span data-visually-hidden>
-          <Trans comment="Read out before the distance on the mark of a contradiction in the list of points to decide">
+          <Trans comment="Read out before the distance on the mark of a contradiction in the list of decision points">
             Widerspruch, Abstand
           </Trans>
         </span>{" "}
         {distanceText}
       </Badge>
       <DecisionPointSubject
-        source={point.source}
-        label={point.group ? formatFileCount(point.sources, i18n) : undefined}
+        source={decisionPoint.source}
+        label={decisionPoint.group ? formatFileCount(decisionPoint.sources, i18n) : undefined}
         isOpen={isOpen}
-        onOpen={() => onOpen(point)}
+        onOpen={() => onOpen(decisionPoint)}
       >
-        <ConflictSentence point={point} />
+        <ConflictSentence decisionPoint={decisionPoint} />
       </DecisionPointSubject>
       <RowActions>
         {isOpen ? (
           <OpenMark />
         ) : (
-          <RowActionLink onClick={() => onOpen(point)}>
-            {point.group ? (
+          <RowActionLink onClick={() => onOpen(decisionPoint)}>
+            {decisionPoint.group ? (
               <Plural
                 comment="Link at the end of the row of a group of similar contradictions: opens the sidebar that decides all of them alike"
                 value={fileCount}
@@ -61,31 +61,31 @@ export function ConflictRow({ point, isOpen, onOpen }: RowProps<"conflict">) {
 }
 
 /** What a contradiction's row says: which kinds of evidence disagree, or that a decision needs a second look. */
-function ConflictSentence({ point }: { point: RowProps<"conflict">["point"] }) {
+function ConflictSentence({ decisionPoint }: { decisionPoint: RowProps<"conflict">["decisionPoint"] }) {
   const { i18n } = useLingui();
-  const choices = getConflictChoices(point.source);
+  const choices = getConflictChoices(decisionPoint.source);
   const [usedChoice, otherChoice] = choices;
   const usedKindName = usedChoice ? getEvidenceKindName(usedChoice.kind, i18n) : "";
   const otherKindName = otherChoice ? getEvidenceKindName(otherChoice.kind, i18n) : "";
-  const deviceLabel = point.group?.deviceLabel ?? "";
-  if (point.group)
+  const deviceLabel = decisionPoint.group?.deviceLabel ?? "";
+  if (decisionPoint.group)
     return (
-      <Trans comment="Row of a group of similar contradictions in the list of points to decide, after the count of files; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”">
+      <Trans comment="Row of a group of similar contradictions in the list of decision points, after the count of files; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”">
         von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten
       </Trans>
     );
-  if (point.source.conflict.state === "stale")
+  if (decisionPoint.source.conflict.state === "stale")
     return (
-      <Trans comment="Row in the list of points to decide, after the file's short label: a decision needs a second look">
+      <Trans comment="Row in the list of decision points, after the file's short label: a decision needs a second look">
         Seit deiner Entscheidung hat sich ein Zeitbeleg geändert
       </Trans>
     );
   return choices.length === 2 ? (
-    <Trans comment="Row of a contradiction in the list of points to decide, after the file's short label; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”">
+    <Trans comment="Row of a contradiction in the list of decision points, after the file's short label; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”">
       {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten
     </Trans>
   ) : (
-    <Trans comment="Row of a contradiction in the list of points to decide, after the file's short label">
+    <Trans comment="Row of a contradiction in the list of decision points, after the file's short label">
       Zeitbelege nennen verschiedene Uhrzeiten
     </Trans>
   );

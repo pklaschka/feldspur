@@ -1,9 +1,9 @@
 /**
- * Words the list of points and the sidebar of a contradiction share: counts of files and times of day.
+ * Words the list of decision points and the sidebar of a conflict share: counts of files and times of day.
  */
 import type { I18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import { toPlainTimeString } from "@feldspur/core/time";
+import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceView } from "../../../../shared/api.ts";
 import { KIND_COUNT } from "../../../i18n/index.ts";
 
@@ -19,12 +19,13 @@ export function formatFileCount(sources: readonly Pick<SourceView, "kind">[], i1
     return i18n._(KIND_COUNT[firstKind](fileCount));
   return i18n._(
     msg({
-      comment: "A count of files of mixed kinds in the list of points to decide in the room “Zeitachse”",
+      comment:
+        "A count of files of mixed kinds in the list of decision points (task “Zu entscheiden”) in the room “Zeitachse”",
       message: plural(fileCount, { one: "# Datei", other: "# Dateien" }),
     }),
   );
 }
 
-/** A time of day with seconds, as the evidence names it: “10:24:12”. */
-export const formatPointTime = (plainDateTimeMs: number): string =>
+/** A time of day with seconds, as the evidence of a decision point names it: “10:24:12”. */
+export const toPlainTimeStringWithSeconds = (plainDateTimeMs: PlainDateTimeMs): string =>
   toPlainTimeString(plainDateTimeMs, { smallestUnit: "second" });

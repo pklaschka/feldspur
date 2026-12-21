@@ -1,6 +1,6 @@
 /**
- * The points of the task “Zu entscheiden” (`apps/desktop/src/renderer/rooms/timeline/decisions/decisionPoints.ts`):
- * what counts as a point, in which order, what the tab counts and where “Nächster Punkt” leads.
+ * The decision points of the task “Zu entscheiden” (`apps/desktop/src/renderer/rooms/timeline/decisions/decisionPoints.ts`):
+ * what counts as a decision point, in which order, what the tab counts and where “Nächster Punkt” leads.
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { SessionView, SourceView } from "../src/shared/api.ts";
@@ -48,9 +48,9 @@ const createView = (sources: SourceView[], more: Partial<SessionView> = {}): Ses
 });
 
 const getSummary = (sessionView: SessionView) =>
-  getDecisionPoints(sessionView).map((point) => `${point.kind}:${point.id}`);
+  getDecisionPoints(sessionView).map((decisionPoint) => `${decisionPoint.kind}:${decisionPoint.id}`);
 
-describe("points of “Zu entscheiden”", () => {
+describe("decision points of “Zu entscheiden”", () => {
   it("finds in the sample session the contradiction of V-03, the photo without a time and the photos that wait for their clock", () => {
     // Given: the photos of the unsynced camera lie uncertain, as the main process marks them
     const sessionView = createView(
@@ -61,7 +61,7 @@ describe("points of “Zu entscheiden”", () => {
 
     // Then
     expect(getSummary(sessionView)).toEqual(["conflict:v3", "untimed:f14", "waitsForClock:camera"]);
-    const waiting = getDecisionPoints(sessionView).find((point) => point.kind === "waitsForClock")!;
+    const waiting = getDecisionPoints(sessionView).find((decisionPoint) => decisionPoint.kind === "waitsForClock")!;
     expect(waiting.kind === "waitsForClock" && waiting.sources).toHaveLength(8);
     // And: what waits for a clock is counted by “Uhren”, not here
     expect(countOpenDecisionPoints(sessionView)).toBe(2);
@@ -76,7 +76,7 @@ describe("points of “Zu entscheiden”", () => {
     expect(getSummary(sessionView)).toEqual(["conflict:c2", "conflict:c3", "conflict:c1"]);
   });
 
-  it("counts similar contradictions of one device as one point that opens its first file", () => {
+  it("counts similar contradictions of one device as one decision point that opens its first file", () => {
     // Given: 40 videos of the phone with the same contradiction, and one of its own
     const groupVideos = Array.from({ length: 40 }, (_, index) => createConflictVideo(index + 1, 7_200_000));
     const sessionView = createView([...groupVideos, createConflictVideo(50, 30_000)], {
@@ -98,13 +98,13 @@ describe("points of “Zu entscheiden”", () => {
     // Then
     expect(getSummary(sessionView)).toEqual(["conflict:c1", "conflict:c50"]);
     expect(countOpenDecisionPoints(sessionView)).toBe(2);
-    const groupPoint = getDecisionPoints(sessionView)[0]!;
-    expect(groupPoint.kind === "conflict" && groupPoint.sources).toHaveLength(40);
-    // And: any file of the group leads to the group's point
+    const groupDecisionPoint = getDecisionPoints(sessionView)[0]!;
+    expect(groupDecisionPoint.kind === "conflict" && groupDecisionPoint.sources).toHaveLength(40);
+    // And: any file of the group leads to the group's decision point
     expect(findDecisionPointOfFile(getDecisionPoints(sessionView), "c17")?.id).toBe("c1");
   });
 
-  it("keeps a group whose files are decided but one as a single point of that file", () => {
+  it("keeps a group whose files are decided but one as a single decision point of that file", () => {
     const videos = [
       createConflictVideo(1, 7_200_000, {
         status: "ok",
@@ -128,9 +128,9 @@ describe("points of “Zu entscheiden”", () => {
         },
       ],
     });
-    const points = getDecisionPoints(sessionView);
+    const decisionPoints = getDecisionPoints(sessionView);
     expect(getSummary(sessionView)).toEqual(["conflict:c2", "decided:c1"]);
-    const first = points[0];
+    const first = decisionPoints[0];
     expect(first?.kind === "conflict" && first.group).toBeNull();
   });
 
@@ -168,9 +168,9 @@ describe("points of “Zu entscheiden”", () => {
         decision: createDecision("2026-09-15T10:00:00"),
       }),
     ]);
-    const points = getDecisionPoints(sessionView);
+    const decisionPoints = getDecisionPoints(sessionView);
     const getIds = (filter: Parameters<typeof filterDecisionPoints>[1]) =>
-      filterDecisionPoints(points, filter).map((point) => point.id);
+      filterDecisionPoints(decisionPoints, filter).map((decisionPoint) => decisionPoint.id);
     expect(getIds(undefined)).toEqual(["c1", "u"]);
     expect(getIds("conflict")).toEqual(["c1"]);
     expect(getIds("untimed")).toEqual(["u"]);
@@ -185,7 +185,7 @@ describe("“Nächster Punkt”", () => {
     createConflictVideo(2, 200_000),
     createSourceView({ id: "u", label: "F-002", kind: "photo", fileName: "u.jpg" }),
   ]);
-  const points = getDecisionPoints(sessionView);
+  const decisionPoints = getDecisionPoints(sessionView);
 
   it.each`
     current | step          | expected
@@ -196,7 +196,7 @@ describe("“Nächster Punkt”", () => {
     ${"c1"} | ${"previous"} | ${"u"}
     ${"a1"} | ${"next"}     | ${"c1"}
   `("from $current with step $step leads to $expected", ({ current, step, expected }) => {
-    expect(findAdjacentOpenDecisionPoint(points, current, step)?.id).toBe(expected);
+    expect(findAdjacentOpenDecisionPoint(decisionPoints, current, step)?.id).toBe(expected);
   });
 
   it("leads nowhere when nothing is open", () => {
@@ -205,14 +205,16 @@ describe("“Nächster Punkt”", () => {
 
   it("moves on after a decision in the order seen before, skipping what is settled meanwhile", () => {
     // Given: the order after c1 as the researcher saw it
-    const orderedIds = getOpenDecisionPointIdsAfter(points, "c1");
+    const orderedIds = getOpenDecisionPointIdsAfter(decisionPoints, "c1");
     expect(orderedIds).toEqual(["c2", "u"]);
 
     // When: the decision settled c1 and, as it was for the whole device, c2 as well
-    const pointsAfterwards = getDecisionPoints(createView(sessionView.sources.filter((source) => source.id === "u")));
+    const decisionPointsAfterwards = getDecisionPoints(
+      createView(sessionView.sources.filter((source) => source.id === "u")),
+    );
 
     // Then
-    expect(findFirstOpenDecisionPoint(orderedIds, pointsAfterwards)?.id).toBe("u");
+    expect(findFirstOpenDecisionPoint(orderedIds, decisionPointsAfterwards)?.id).toBe("u");
     expect(findFirstOpenDecisionPoint(orderedIds, [])).toBeNull();
   });
 });

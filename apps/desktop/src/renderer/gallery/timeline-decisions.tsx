@@ -1,5 +1,5 @@
 /**
- * States of the gallery for the task “Zu entscheiden” of the room “Zeitachse”: the list of points, the sidebar of a
+ * States of the gallery for the task “Zu entscheiden” of the room “Zeitachse”: the list of decision points, the sidebar of a
  * contradiction in its three states, a group of similar contradictions, and the dialog “Uhrzeit eintragen” opened
  * from a row. Listed by `timeline.tsx` among the room's states; the sessions they show are in
  * `timeline-decisions-fixture.ts`.
@@ -22,7 +22,7 @@ const TASK = `/session/${SESSION_ID}/timeline/decisions`;
 // Selectors without the UI's words, so the steps act alike in German and in English.
 /** The sidebar of the decision point shown, for the steps that act in it: the room's only sidebar. */
 const INSPECTOR_SELECTOR = "main aside";
-/** The task panel showing “Zu entscheiden”, which holds the list of points. */
+/** The task panel showing “Zu entscheiden”, which holds the list of decision points. */
 const TASK_PANEL_SELECTOR = 'section[data-task="decisions"]';
 
 const showTask = (search: string, sessionView: SessionView) =>
@@ -35,7 +35,7 @@ export const TIMELINE_DECISION_STATES: GalleryState[] = [
     design: "zeitachse-pruefen",
     group: "rooms/timeline",
     title:
-      "Task “Zu entscheiden”: the list of points with the contradiction of V-03 open in the sidebar, a reason typed",
+      "Task “Zu entscheiden”: the list of decision points with the contradiction of V-03 open in the sidebar, a reason typed",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [{ type: "Pixel schreibt das Aufnahmeende in die Metadaten.", into: `${INSPECTOR_SELECTOR} textarea` }],
@@ -52,7 +52,7 @@ export const TIMELINE_DECISION_STATES: GalleryState[] = [
       showAfterSteps(
         [
           { type: "Pixel schreibt das Aufnahmeende in die Metadaten.", into: `${INSPECTOR_SELECTOR} textarea` },
-          { click: `${TASK_PANEL_SELECTOR} li[data-point-id="f14"] button[aria-haspopup="dialog"]` },
+          { click: `${TASK_PANEL_SELECTOR} li[data-decision-point-id="f14"] button[aria-haspopup="dialog"]` },
           { type: "1105", into: "dialog[open] form input[type=text]" },
         ],
         showTask("?source=v3", VIEW_TO_DECIDE),
@@ -62,7 +62,7 @@ export const TIMELINE_DECISION_STATES: GalleryState[] = [
   {
     id: "timeline-decisions-list",
     group: "rooms/timeline",
-    title: "Task “Zu entscheiden”: the list of points with none of them open",
+    title: "Task “Zu entscheiden”: the list of decision points with none of them open",
     render: withPicturesAndPlayableRecordings(showTask("", VIEW_TO_DECIDE)),
   },
   {

@@ -1,13 +1,13 @@
 /**
- * Where the focus goes when the selection of the task “Zu entscheiden” jumps to another point (a decision was stored,
+ * Where the focus goes when the selection of the task “Zu entscheiden” jumps to another decision point (a decision was stored,
  * `N` was pressed): onto the sidebar of a contradiction, or onto the row of the list. The one who moves the selection
  * asks for it here; the sidebar and the list each look, once they are drawn anew, whether the wish is theirs.
  */
 import { useSyncExternalStore } from "react";
 
-/** A wish for the focus: the point to focus (`null`: no point is left, the list itself), numbered so each one counts. */
+/** A wish for the focus: the decision point to focus (`null`: no decision point is left, the list itself), numbered so each one counts. */
 interface DecisionPointFocusRequest {
-  pointId: string | null;
+  decisionPointId: string | null;
   serial: number;
 }
 
@@ -15,22 +15,22 @@ let currentRequest: DecisionPointFocusRequest | null = null;
 const listeners = new Set<() => void>();
 
 /**
- * Asks for the focus on a point once it is shown.
+ * Asks for the focus on a decision point once it is shown.
  *
- * @param pointId The point the selection moved to; `null` when none is left and the list should take the focus.
+ * @param decisionPointId The decision point the selection moved to; `null` when none is left and the list should take the focus.
  */
-export function requestDecisionPointFocus(pointId: string | null): void {
-  currentRequest = { pointId, serial: (currentRequest?.serial ?? 0) + 1 };
+export function requestDecisionPointFocus(decisionPointId: string | null): void {
+  currentRequest = { decisionPointId, serial: (currentRequest?.serial ?? 0) + 1 };
   for (const listener of listeners) listener();
 }
 
 /**
  * Takes the wish, so that only one place answers it.
  *
- * @returns Whether there was a wish for exactly this point (`null`: for the list) that nobody has answered yet.
+ * @returns Whether there was a wish for exactly this decision point (`null`: for the list) that nobody has answered yet.
  */
-export function takeDecisionPointFocusRequest(pointId: string | null): boolean {
-  if (currentRequest?.pointId !== pointId) return false;
+export function takeDecisionPointFocusRequest(decisionPointId: string | null): boolean {
+  if (currentRequest?.decisionPointId !== decisionPointId) return false;
   currentRequest = null;
   return true;
 }

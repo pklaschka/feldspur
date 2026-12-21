@@ -11,7 +11,7 @@ import { defineCommands } from "../../commands/index.ts";
  * positions, since digits lie behind Shift on some layouts). For the task “Tagebuch”: paging through the scan pages,
  * zooming the scan (as positions: the keys that carry `+`, `−` and `0` on a US keyboard), turning it, and removing the
  * frame whose flag has the focus (Backspace; Delete is the anchor's, and the flag takes it itself). For the task “Zu
- * entscheiden”: stepping through the points (`N`, Shift `N`) and storing a decision (`Mod+Enter`).
+ * entscheiden”: stepping through the decision points (`N`, Shift `N`) and storing a decision (`Mod+Enter`).
  */
 export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   togglePlayback: {
@@ -118,7 +118,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   showNextDecisionPoint: {
     label: msg({
       comment:
-        "Command and button in the task “Zu entscheiden” of the room “Zeitachse”: selects the next point that waits for a decision",
+        "Command and button in the task “Zu entscheiden” of the room “Zeitachse”: selects the next decision point that waits for a decision",
       message: "Nächster Punkt",
     }),
     keys: ["[KeyN]"],
@@ -126,7 +126,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   showPreviousDecisionPoint: {
     label: msg({
       comment:
-        "Command in the task “Zu entscheiden” of the room “Zeitachse”: selects the previous point that waits for a decision",
+        "Command in the task “Zu entscheiden” of the room “Zeitachse”: selects the previous decision point that waits for a decision",
       message: "Voriger Punkt",
     }),
     keys: ["Shift+[KeyN]"],
@@ -134,13 +134,13 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   recordDecision: {
     label: msg({
       comment:
-        "Command in the task “Zu entscheiden” of the room “Zeitachse”: stores the decision on the decision point shown (or confirms its uncertain place) and goes on to the next point",
+        "Command in the task “Zu entscheiden” of the room “Zeitachse”: stores the decision on the decision point shown (or confirms its uncertain place) and goes on to the next decision point",
       message: "Festhalten und weiter",
     }),
     keys: ["Mod+Enter"],
     // The reason is typed in a text field right above the button; the key holds there too.
     inInputs: true,
-    // Held down, the key would store point after point (bestandsliste: “Gehaltenes Strg Enter bestätigt nur einmal”).
+    // Held down, the key would store decision point after decision point (bestandsliste: “Gehaltenes Strg Enter bestätigt nur einmal”).
     ignoresKeyRepeat: true,
   },
 });

@@ -1,5 +1,5 @@
 /**
- * The sessions of the gallery for the task “Zu entscheiden” of the room “Zeitachse”: points to decide as the design
+ * The sessions of the gallery for the task “Zu entscheiden” of the room “Zeitachse”: decision points as the design
  * `zeitachse-pruefen` shows them, the same after V-03 was decided, a decision to look at anew, a group of similar
  * contradictions, and nothing left to decide. Shared by the states in `timeline-decisions.tsx` and
  * the tests of the task. All made up.

@@ -1,35 +1,35 @@
 /**
  * The part after the `?` that only the task “Zu entscheiden” reads (`/session/<session>/timeline/decisions`). Which
- * point is open is the room's `?source=` (the file the point is about), which stands beside these.
+ * decision point is open is the room's `?source=` (the file the decision point is about), which stands beside these.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { DecisionPointKind } from "./decisionPoints.ts";
 
 /**
- * The filters above the list of points, each with the name on its mark (“Alle 2 | Widerspruch 1 | ohne Uhrzeit 1 |
- * Entschieden 3” in the design). Without a filter the list shows all points still to decide (“Alle”). Each key is the
- * kind of point the filter shows (`DecisionPointKind`).
+ * The filters above the list of decision points, each with the name on its mark (“Alle 2 | Widerspruch 1 | ohne Uhrzeit 1 |
+ * Entschieden 3” in the design). Without a filter the list shows all decision points still to decide (“Alle”). Each key is the
+ * kind of decision point the filter shows (`DecisionPointKind`).
  */
 export const DECISION_POINT_FILTERS = {
-  // lingui-set comment="Filter mark above the list of points to decide in the room “Zeitachse”, followed by a count"
+  // lingui-set comment="Filter mark above the list of decision points in the room “Zeitachse”, followed by a count"
   /** Contradictions between two pieces of time evidence. */
   conflict: msg`Widerspruch`,
   /** Files without a time. */
   untimed: msg`ohne Uhrzeit`,
   /** Uncertain positions the researcher confirms; the mark only stands while there are any. */
   uncertain: msg`unsichere Lage`,
-  /** Points already decided, to look at or take back. */
+  /** Decision points already decided, to look at or take back. */
   decided: msg`Entschieden`,
   // lingui-reset
 } as const satisfies Partial<Record<DecisionPointKind, MessageDescriptor>>;
 
-/** A filter of the list of points: the keys of `DECISION_POINT_FILTERS`. */
+/** A filter of the list of decision points: the keys of `DECISION_POINT_FILTERS`. */
 export type DecisionPointFilter = keyof typeof DECISION_POINT_FILTERS;
 
 /** The values after the `?` that belong to the task “Zu entscheiden”. Without them the list shows every open decision point. */
 export interface DecisionsTaskSearch {
-  /** Which points the list shows; missing: all still to decide. */
+  /** Which decision points the list shows; missing: all still to decide. */
   filter?: DecisionPointFilter;
 }
 

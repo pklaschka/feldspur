@@ -1,6 +1,6 @@
 /**
  * The task “Zu entscheiden” in the task panel (`/session/<session>/timeline/decisions`): what only the researcher can
- * decide, point by point (design `zeitachse-pruefen`).
+ * decide, decision point by decision point (design `zeitachse-pruefen`).
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -37,7 +37,7 @@ import styles from "./DecisionsTask.module.css";
  * The task “Zu entscheiden”, the content of the task panel at `/session/<session>/timeline/decisions` (a child route
  * of the room): the head with the tabs, “Nächster Punkt” (`N`; Shift `N` goes back), “Wie funktioniert das?”
  * (`DecisionsHelp`) and the button that folds the panel; below it the sentence on what the task is about, the filters
- * with their counts (`?filter=`), and the list of points (`DecisionPointRow`). A contradiction is decided in the
+ * with their counts (`?filter=`), and the list of decision points (`DecisionPointRow`). A contradiction is decided in the
  * sidebar the room shows for the decision point shown (`ConflictInspector`); a file without a time and an uncertain place are
  * settled right in their rows. `Mod+Enter` on an open uncertain place is “Lage passt” and goes on. Reads the
  * session's view itself; the room's route has loaded it.
@@ -46,40 +46,45 @@ export function DecisionsTask() {
   const sessionView = useTaskSessionView();
   const bodyId = useId();
   const isCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
-  const decisionPoints = useDecisionPoints(sessionView);
-  const hasOpenDecisionPoints = decisionPoints.points.some(isOpenDecisionPoint);
+  const decisionPointNavigation = useDecisionPoints(sessionView);
+  const hasOpenDecisionPoints = decisionPointNavigation.decisionPoints.some(isOpenDecisionPoint);
   useCommand(
     TIMELINE_COMMANDS.showNextDecisionPoint,
-    () => void decisionPoints.stepToDecisionPoint("next"),
+    () => void decisionPointNavigation.stepToDecisionPoint("next"),
     hasOpenDecisionPoints,
   );
   useCommand(
     TIMELINE_COMMANDS.showPreviousDecisionPoint,
-    () => void decisionPoints.stepToDecisionPoint("previous"),
+    () => void decisionPointNavigation.stepToDecisionPoint("previous"),
     hasOpenDecisionPoints,
   );
   return (
     <>
-      <TaskPanelHeader sessionView={sessionView} bodyId={bodyId} help={DecisionsHelp} tools={<NextPointButton />} />
+      <TaskPanelHeader
+        sessionView={sessionView}
+        bodyId={bodyId}
+        help={DecisionsHelp}
+        tools={<NextDecisionPointButton />}
+      />
       <div id={bodyId} hidden={isCollapsed}>
         <TaskLead>
           <Trans comment="Below the head of the task panel: what the task “Zu entscheiden” is about. The first sentence is set bold.">
             <b>Zuletzt, was nur du entscheiden kannst.</b> Widersprüche zwischen Zeitbelegen und Dateien ohne Uhrzeit.
           </Trans>
         </TaskLead>
-        <DecisionPointList sessionView={sessionView} decisionPoints={decisionPoints} />
+        <DecisionPointList sessionView={sessionView} decisionPointNavigation={decisionPointNavigation} />
       </div>
     </>
   );
 }
 
 /** “Nächster Punkt” with its key in the head of the task panel; it pushes help and folding to the right end. */
-function NextPointButton() {
+function NextDecisionPointButton() {
   const { keyParts } = useCommandInfo(TIMELINE_COMMANDS.showNextDecisionPoint);
   return (
     <span className={styles.tools}>
       <CommandButton command={TIMELINE_COMMANDS.showNextDecisionPoint} size="sm">
-        <Trans comment="Button in the head of the task “Zu entscheiden”: selects the next point that waits for a decision; its key stands beside it">
+        <Trans comment="Button in the head of the task “Zu entscheiden”: selects the next decision point that waits for a decision; its key stands beside it">
           Nächster Punkt
         </Trans>
         <Kbd keys={keyParts} />
@@ -91,43 +96,43 @@ function NextPointButton() {
 /** Properties of `DecisionPointList`. */
 interface DecisionPointListProps {
   sessionView: SessionView;
-  decisionPoints: ReturnType<typeof useDecisionPoints>;
+  decisionPointNavigation: ReturnType<typeof useDecisionPoints>;
 }
 
 /**
- * The filters, the list of points with what its rows do, the key hint and the dialog “Uhrzeit eintragen”. An error of
+ * The filters, the list of decision points with what its rows do, the key hint and the dialog “Uhrzeit eintragen”. An error of
  * a change stands above the list until the next change.
  */
 // long-function: the rows' actions are one table of short calls that share the mutation and the way on
-function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListProps) {
+function DecisionPointList({ sessionView, decisionPointNavigation }: DecisionPointListProps) {
   const { t } = useLingui();
   const navigate = useNavigate();
   const { filter }: DecisionsTaskSearch = useSearch({ strict: false });
-  const { points, shownDecisionPoint, showDecisionPoint, planMoveOn } = decisionPoints;
+  const { decisionPoints, shownDecisionPoint, showDecisionPoint, planMoveOn } = decisionPointNavigation;
   const sessionId = sessionView.session.id;
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const keyHint = useDecisionKeyHint();
   const [timeEntrySource, setTimeEntrySource] = useState<SourceView>();
   const listRef = useListFocus(shownDecisionPoint);
-  /** Makes a change and, once it is stored, moves on from the point it settled. */
-  const settle = (point: FileDecisionPoint, change: SessionChange) => {
-    const moveOn = planMoveOn(point.id);
+  /** Makes a change and, once it is stored, moves on from the decision point it settled. */
+  const settle = (decisionPoint: FileDecisionPoint, change: SessionChange) => {
+    const moveOn = planMoveOn(decisionPoint.id);
     sessionChangeMutation.mutate(change, { onSuccess: moveOn });
   };
-  const confirmPlace = (point: FileDecisionPoint, isMouseClick: boolean) => {
-    const { id, startPlainDateTimeMs } = point.source;
+  const confirmPlace = (decisionPoint: FileDecisionPoint, isMouseClick: boolean) => {
+    const { id, startPlainDateTimeMs } = decisionPoint.source;
     if (startPlainDateTimeMs === null) return;
     if (isMouseClick) keyHint.countMouseConfirmation();
-    settle(point, (platform) => platform.confirmPlacement(id, startPlainDateTimeMs));
+    settle(decisionPoint, (platform) => platform.confirmPlacement(id, startPlainDateTimeMs));
   };
   const actions: DecisionPointActions = {
-    onOpen: (point) => showDecisionPoint(point),
+    onOpen: (decisionPoint) => showDecisionPoint(decisionPoint),
     onEnterTime: setTimeEntrySource,
-    onKeepAsContext: (point) =>
-      settle(point, (platform) => platform.setContext(contextKey.source(point.source.id), true)),
+    onKeepAsContext: (decisionPoint) =>
+      settle(decisionPoint, (platform) => platform.setContext(contextKey.source(decisionPoint.source.id), true)),
     onConfirmPlace: confirmPlace,
-    onTakeBack: (point) => {
-      const evidenceId = point.source.decision?.evidenceId;
+    onTakeBack: (decisionPoint) => {
+      const evidenceId = decisionPoint.source.decision?.evidenceId;
       if (evidenceId === undefined) return;
       sessionChangeMutation.mutate((platform) => platform.removeEvidence(evidenceId), {
         onSuccess: () => {
@@ -151,34 +156,36 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
     () => shownDecisionPoint && confirmPlace(shownDecisionPoint, false),
     isUncertainOpen,
   );
-  const shownPoints = filterDecisionPoints(points, filter);
+  const shownDecisionPoints = filterDecisionPoints(decisionPoints, filter);
   return (
     <section
       ref={listRef}
       tabIndex={-1}
       className={styles.decisionsTask}
       aria-label={t({
-        comment: "Name of the list of points in the task “Zu entscheiden” of the room “Zeitachse”",
+        comment: "Name of the list of decision points in the task “Zu entscheiden” of the room “Zeitachse”",
         message: "Punkte zu entscheiden",
       })}
     >
-      <DecisionPointFilters points={points} filter={filter} />
+      <DecisionPointFilters decisionPoints={decisionPoints} filter={filter} />
       <DecisionKeyHint keyHint={keyHint} className={styles.hint} onDismissed={() => listRef.current?.focus()} />
       {sessionChangeMutation.error != null && (
         <div className={styles.error}>
           <ErrorNote error={sessionChangeMutation.error} />
         </div>
       )}
-      {shownPoints.length === 0 ? (
+      {shownDecisionPoints.length === 0 ? (
         <EmptyListMessage isFiltered={filter !== undefined} />
       ) : (
         <ul className={styles.list}>
-          {shownPoints.map((point) => (
+          {shownDecisionPoints.map((decisionPoint) => (
             <DecisionPointRow
-              key={`${point.kind}:${point.id}`}
-              point={point}
+              key={`${decisionPoint.kind}:${decisionPoint.id}`}
+              decisionPoint={decisionPoint}
               isOpen={
-                shownDecisionPoint !== null && point.kind !== "waitsForClock" && point.id === shownDecisionPoint.id
+                shownDecisionPoint !== null &&
+                decisionPoint.kind !== "waitsForClock" &&
+                decisionPoint.id === shownDecisionPoint.id
               }
               sessionView={sessionView}
               {...actions}
@@ -193,25 +200,28 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
 
 /**
  * Lets the focus follow the selection where the list is its place: onto the row of the decision point shown without a sidebar of
- * its own, or onto the list itself when no point is left (`decisionPointFocus.ts`).
+ * its own, or onto the list itself when no decision point is left (`decisionPointFocus.ts`).
  *
  * @returns The ref for the list's region.
  */
 function useListFocus(shownDecisionPoint: FileDecisionPoint | null) {
   const ref = useRef<HTMLElement>(null);
   const focusSerial = useDecisionPointFocusSerial();
-  const rowPointId = shownDecisionPoint && !hasConflictInspector(shownDecisionPoint) ? shownDecisionPoint.id : null;
+  const rowDecisionPointId =
+    shownDecisionPoint && !hasConflictInspector(shownDecisionPoint) ? shownDecisionPoint.id : null;
   const isListTarget = shownDecisionPoint === null;
-  // Syncs the focus with a request to move it (`requestDecisionPointFocus`): to the list when no point is open, else to the
+  // Syncs the focus with a request to move it (`requestDecisionPointFocus`): to the list when no decision point is open, else to the
   // row of the decision point shown when it has no sidebar of its own.
   useEffect(() => {
     if (focusSerial === 0) return;
     if (isListTarget) {
       if (takeDecisionPointFocusRequest(null)) ref.current?.focus();
-    } else if (rowPointId !== null && takeDecisionPointFocusRequest(rowPointId)) {
-      ref.current?.querySelector<HTMLElement>(`[data-point-id="${CSS.escape(rowPointId)}"] button`)?.focus();
+    } else if (rowDecisionPointId !== null && takeDecisionPointFocusRequest(rowDecisionPointId)) {
+      ref.current
+        ?.querySelector<HTMLElement>(`[data-decision-point-id="${CSS.escape(rowDecisionPointId)}"] button`)
+        ?.focus();
     }
-  }, [focusSerial, rowPointId, isListTarget]);
+  }, [focusSerial, rowDecisionPointId, isListTarget]);
   return ref;
 }
 
@@ -220,11 +230,11 @@ function EmptyListMessage({ isFiltered }: { isFiltered: boolean }) {
   return (
     <p className={styles.empty}>
       {isFiltered ? (
-        <Trans comment="In the list of points to decide while a filter is chosen that shows no point">
+        <Trans comment="In the list of decision points while a filter is chosen that shows no decision point">
           Kein Punkt dieser Art.
         </Trans>
       ) : (
-        <Trans comment="In the list of points to decide when nothing is left: no contradiction, no file without a time">
+        <Trans comment="In the list of decision points when nothing is left: no contradiction, no file without a time">
           Nichts mehr zu entscheiden. Kein Widerspruch zwischen Zeitbelegen, keine Datei ohne Uhrzeit.
         </Trans>
       )}

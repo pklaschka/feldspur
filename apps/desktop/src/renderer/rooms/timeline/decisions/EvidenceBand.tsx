@@ -3,7 +3,7 @@ import type { SourceView } from "../../../../shared/api.ts";
 import { toCSSVars } from "../../../ui/index.ts";
 import { getEvidenceKindName } from "../evidenceKindText.ts";
 import type { ConflictChoice } from "./conflictChoices.ts";
-import { formatPointTime } from "./decisionPointText.ts";
+import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./EvidenceBand.module.css";
 
 /** Where the first mark stands on the band, as a share of its width (6 % as in the design). */
@@ -45,7 +45,7 @@ export function EvidenceBand({ choices, sourceKind }: EvidenceBandProps) {
           data-kind={choice.isCurrent ? sourceKind : undefined}
           style={toCSSVars({ "mark-position": `${(FIRST_MARK_FRACTION + index * stepFraction) * 100}%` })}
         >
-          {getEvidenceKindName(choice.kind, i18n)} {formatPointTime(choice.startPlainDateTimeMs)}
+          {getEvidenceKindName(choice.kind, i18n)} {toPlainTimeStringWithSeconds(choice.startPlainDateTimeMs)}
         </li>
       ))}
     </ul>

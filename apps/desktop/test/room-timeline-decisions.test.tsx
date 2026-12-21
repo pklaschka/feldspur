@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, the task “Zu entscheiden” (`apps/desktop/src/renderer/rooms/timeline/decisions`): the list of
- * points with its filters, the sidebar of a contradiction in its states, deciding with mouse and keys, and the hint
+ * decision points with its filters, the sidebar of a contradiction in its states, deciding with mouse and keys, and the hint
  * on the keys that shows once.
  */
 import { act } from "react";
@@ -25,17 +25,17 @@ const TASK = `/session/${SESSION_ID}/timeline/decisions`;
 
 const getRoom = () => document.querySelector("main")!;
 const getList = () => getRoom().querySelector('section[aria-label="Punkte zu entscheiden"]')!;
-const getRows = () => [...getList().querySelectorAll("li[data-point-id]")];
-const getRow = (pointId: string) => getList().querySelector(`li[data-point-id="${pointId}"]`)!;
+const getRows = () => [...getList().querySelectorAll("li[data-decision-point-id]")];
+const getRow = (decisionPointId: string) => getList().querySelector(`li[data-decision-point-id="${decisionPointId}"]`)!;
 const getInspector = () => getRoom().querySelector('aside[aria-label="Geöffneter Punkt"]');
 const getButton = (within: Element, text: string) =>
   [...within.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
 const getChips = () => [...getList().querySelectorAll('[role="radiogroup"] label, fieldset label')];
 const getUncertainIds = (sessionView: SessionView) =>
   getDecisionPoints(sessionView)
-    .filter((point) => point.kind === "uncertain")
-    .map((point) => point.id);
-const openTask = (search: string, sessionView: SessionView, calls: Partial<Platform> = {}) =>
+    .filter((decisionPoint) => decisionPoint.kind === "uncertain")
+    .map((decisionPoint) => decisionPoint.id);
+const openDecisionsTask = (search: string, sessionView: SessionView, calls: Partial<Platform> = {}) =>
   openApp(`${TASK}${search}`, PROJECT, { getSession: async () => sessionView, ...calls });
 
 /** Lets a key go, as the browser reports it. */
@@ -69,12 +69,12 @@ describe("task “Zu entscheiden”", () => {
     vi.restoreAllMocks();
   });
 
-  it("lists the points with their marks and counts them on the tab and the filters", async () => {
+  it("lists the decision points with their marks and counts them on the tab and the filters", async () => {
     // When
-    await openTask("", VIEW_TO_DECIDE);
+    await openDecisionsTask("", VIEW_TO_DECIDE);
 
     // Then
-    expect(getRows().map((row) => row.getAttribute("data-point-id"))).toEqual(["v3", "f14", "camera"]);
+    expect(getRows().map((row) => row.getAttribute("data-decision-point-id"))).toEqual(["v3", "f14", "camera"]);
     expect(getRow("v3").textContent).toContain("7:28 Min.");
     expect(getRow("v3").textContent).toContain("V-03 Metadaten und Dateiname nennen verschiedene Uhrzeiten");
     expect(getRow("f14").textContent).toContain("F-014 IMG_0234.jpg hat keine lesbare Uhrzeit");
@@ -92,7 +92,7 @@ describe("task “Zu entscheiden”", () => {
 
   it("shows only what a filter names and keeps the filter in the address", async () => {
     // Given
-    const { history } = await openTask("", VIEW_TO_DECIDE);
+    const { history } = await openDecisionsTask("", VIEW_TO_DECIDE);
 
     // When
     await click(
@@ -103,14 +103,14 @@ describe("task “Zu entscheiden”", () => {
 
     // Then
     expect(history.location.search).toContain("filter=decided");
-    expect(getRows().map((row) => row.getAttribute("data-point-id"))).toEqual(["f3", "f2", "f1"]);
+    expect(getRows().map((row) => row.getAttribute("data-decision-point-id"))).toEqual(["f3", "f2", "f1"]);
     expect(getRow("f1").textContent).toContain("Lage von dir bestätigt");
     expect(getRow("f1").textContent).toContain("Begründung: „Am Schatten geprüft.“");
   });
 
   it("says so when nothing is left to decide", async () => {
     // When
-    await openTask("", VIEW_NOTHING_TO_DECIDE);
+    await openDecisionsTask("", VIEW_NOTHING_TO_DECIDE);
 
     // Then
     expect(getRows()).toEqual([]);
@@ -120,7 +120,7 @@ describe("task “Zu entscheiden”", () => {
 
   it("opens a contradiction in the sidebar: both times, their distance, the probable cause and the choices", async () => {
     // Given
-    const { history } = await openTask("", VIEW_TO_DECIDE);
+    const { history } = await openDecisionsTask("", VIEW_TO_DECIDE);
 
     // When
     await click(getButton(getRow("v3"), "Entscheiden"));
@@ -151,7 +151,7 @@ describe("task “Zu entscheiden”", () => {
 
   it("plays the axis from where the file of a contradiction lies with “Anhören”", async () => {
     // Given: the contradiction of a video is open
-    await openTask("?source=v3", VIEW_TO_DECIDE);
+    await openDecisionsTask("?source=v3", VIEW_TO_DECIDE);
     const video = VIEW_TO_DECIDE.sources.find((source) => source.id === "v3")!;
 
     // When
@@ -167,7 +167,7 @@ describe("task “Zu entscheiden”", () => {
   it("stores the decision with its reason and moves on to the next open decision point", async () => {
     // Given
     const decidePlacement = vi.fn(async () => VIEW_DECIDED);
-    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+    const { history } = await openDecisionsTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
     const inspector = getInspector()!;
     await click(inspector.querySelectorAll("fieldset input")[1]);
     await type(inspector.querySelector("textarea")!, " Die Kamera stempelt am Ende. ");
@@ -184,14 +184,14 @@ describe("task “Zu entscheiden”", () => {
     });
     expect(history.location.search).toContain("source=f14");
     expect(getInspector()).toBeNull();
-    expect(getRows().map((row) => row.getAttribute("data-point-id"))).toEqual(["f14", "camera"]);
+    expect(getRows().map((row) => row.getAttribute("data-decision-point-id"))).toEqual(["f14", "camera"]);
     expect(document.activeElement?.closest("li")).toBe(getRow("f14"));
   });
 
-  it("says so and puts the focus on the list when the last point is decided", async () => {
+  it("says so and puts the focus on the list when the last decision point is decided", async () => {
     // Given
     const decidePlacement = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
-    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+    const { history } = await openDecisionsTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
 
     // When
     await click(getButton(getInspector()!, "Entscheidung festhalten"));
@@ -203,10 +203,10 @@ describe("task “Zu entscheiden”", () => {
     expect(document.activeElement).toBe(getList());
   });
 
-  it("keeps the point open and says what went wrong when the decision cannot be stored", async () => {
+  it("keeps the decision point open and says what went wrong when the decision cannot be stored", async () => {
     // Given
     const decidePlacement = vi.fn(async () => Promise.reject(new Error("kaputt")));
-    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+    const { history } = await openDecisionsTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
 
     // When
     await click(getButton(getInspector()!, "Entscheidung festhalten"));
@@ -219,7 +219,7 @@ describe("task “Zu entscheiden”", () => {
   it("stores the decision with Mod+Enter, also from the reason field", async () => {
     // Given
     const decidePlacement = vi.fn(async () => VIEW_DECIDED);
-    await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+    await openDecisionsTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
     getInspector()!.querySelector("textarea")!.focus();
 
     // When
@@ -229,11 +229,11 @@ describe("task “Zu entscheiden”", () => {
     expect(decidePlacement).toHaveBeenCalledWith(expect.objectContaining({ evidenceId: "ev-v3-filename", reason: "" }));
   });
 
-  it("stores once while Mod+Enter is held down, so the next point is not settled as well, and again after letting go", async () => {
+  it("stores once while Mod+Enter is held down, so the next decision point is not settled as well, and again after letting go", async () => {
     // Given: the group is open; after its decision the contradiction of V-03 comes next
     const decideMany = vi.fn(async () => VIEW_WITH_GROUP);
     const decidePlacement = vi.fn(async () => VIEW_WITH_GROUP);
-    const { history } = await openTask("?source=g1", VIEW_WITH_GROUP, { decideMany, decidePlacement });
+    const { history } = await openDecisionsTask("?source=g1", VIEW_WITH_GROUP, { decideMany, decidePlacement });
 
     // When: the key is held down, the keyboard repeats it
     await press({ key: "Enter", code: "Enter", ctrlKey: true });
@@ -256,7 +256,7 @@ describe("task “Zu entscheiden”", () => {
 
   it("steps through the open decision points with N and back with Shift+N, all the way round", async () => {
     // Given
-    const { history } = await openTask("", VIEW_TO_DECIDE);
+    const { history } = await openDecisionsTask("", VIEW_TO_DECIDE);
 
     // When
     await press({ key: "n", code: "KeyN" });
@@ -283,7 +283,7 @@ describe("task “Zu entscheiden”", () => {
 
   it("offers “Uhrzeit eintragen” when none of the pieces of evidence applies", async () => {
     // Given
-    await openTask("?source=v3", VIEW_TO_DECIDE);
+    await openDecisionsTask("?source=v3", VIEW_TO_DECIDE);
     const inspector = getInspector()!;
 
     // When
@@ -297,7 +297,7 @@ describe("task “Zu entscheiden”", () => {
   it("sets the probable cause right for the whole device", async () => {
     // Given
     const setDeviceStampMeaning = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
-    await openTask("?source=v3", VIEW_TO_DECIDE, { setDeviceStampMeaning });
+    await openDecisionsTask("?source=v3", VIEW_TO_DECIDE, { setDeviceStampMeaning });
 
     // When
     await click(getButton(getInspector()!, "Bei Handy Testperson A immer als Ende lesen"));
@@ -310,7 +310,7 @@ describe("task “Zu entscheiden”", () => {
   it("shows a decision with its reason and takes it back", async () => {
     // Given
     const removeEvidence = vi.fn(async () => VIEW_TO_DECIDE);
-    await openTask("?filter=decided&source=v3", VIEW_DECIDED, { removeEvidence });
+    await openDecisionsTask("?filter=decided&source=v3", VIEW_DECIDED, { removeEvidence });
     const inspector = getInspector()!;
     expect(inspector.querySelector("h2")!.textContent).toBe("Dateiname gilt: Beginn 10:24:12.");
     expect(inspector.textContent).toContain("Begründung: „Pixel schreibt das Aufnahmeende in die Metadaten.“");
@@ -319,7 +319,7 @@ describe("task “Zu entscheiden”", () => {
     // When
     await click(getButton(inspector, "Entscheidung zurücknehmen"));
 
-    // Then: the point is open again, in the same sidebar
+    // Then: the decision point is open again, in the same sidebar
     expect(removeEvidence).toHaveBeenCalledWith("checked-v3");
     expect(getInspector()!.querySelector("h2")!.textContent).toBe("Zwei Zeitbelege nennen verschiedene Uhrzeiten.");
     expect(document.activeElement).toBe(getInspector());
@@ -328,7 +328,7 @@ describe("task “Zu entscheiden”", () => {
   it("takes a decision back from its row and keeps the focus in the list", async () => {
     // Given
     const removeEvidence = vi.fn(async () => VIEW_TO_DECIDE);
-    await openTask("?filter=decided", VIEW_DECIDED, { removeEvidence });
+    await openDecisionsTask("?filter=decided", VIEW_DECIDED, { removeEvidence });
 
     // When
     await click(getButton(getRow("v3"), "Zurücknehmen"));
@@ -340,7 +340,7 @@ describe("task “Zu entscheiden”", () => {
 
   it("says what changed since a decision that needs a second look, and starts from that decision", async () => {
     // When
-    await openTask("?source=v3", VIEW_STALE);
+    await openDecisionsTask("?source=v3", VIEW_STALE);
 
     // Then
     const inspector = getInspector()!;
@@ -357,7 +357,7 @@ describe("task “Zu entscheiden”", () => {
   it("decides a group of similar contradictions for all its files at once", async () => {
     // Given
     const decideMany = vi.fn(async () => VIEW_TO_DECIDE);
-    await openTask("", VIEW_WITH_GROUP, { decideMany });
+    await openDecisionsTask("", VIEW_WITH_GROUP, { decideMany });
     expect(getRow("g1").textContent).toContain("40 Videos von Handy Testperson A");
 
     // When
@@ -374,7 +374,7 @@ describe("task “Zu entscheiden”", () => {
     });
   });
 
-  it("falls back to the file's sidebar when its point vanishes while it is open, as after undo in the header", async () => {
+  it("falls back to the file's sidebar when its decision point vanishes while it is open, as after undo in the header", async () => {
     // Given: the contradiction of V-03 is open; undoing the last step settles it
     const undo = vi.fn(async () => ({
       label: "Beleg geändert",
@@ -382,7 +382,7 @@ describe("task “Zu entscheiden”", () => {
       sessionView: VIEW_NOTHING_TO_DECIDE,
       target: null,
     }));
-    const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, {
+    const { history } = await openDecisionsTask("?source=v3", VIEW_TO_DECIDE, {
       getHistoryState: async () => ({ undo: "Beleg geändert", redo: null, serial: 1 }),
       undo,
     });
@@ -402,7 +402,7 @@ describe("task “Zu entscheiden”", () => {
   it("settles a file without a time in its row: enter a time or keep it as context", async () => {
     // Given
     const setContext = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
-    await openTask("", VIEW_TO_DECIDE, { setContext });
+    await openDecisionsTask("", VIEW_TO_DECIDE, { setContext });
 
     // When
     await click(getButton(getRow("f14"), "Uhrzeit eintragen"));
@@ -420,7 +420,7 @@ describe("task “Zu entscheiden”", () => {
 
   it("leads from what waits for a clock to “Uhren”", async () => {
     // Given
-    const { history } = await openTask("", VIEW_TO_DECIDE);
+    const { history } = await openDecisionsTask("", VIEW_TO_DECIDE);
 
     // When
     await click(getButton(getRow("camera"), "Zu den Uhren"));
@@ -449,7 +449,9 @@ describe("task “Zu entscheiden”", () => {
       .fn()
       .mockResolvedValueOnce(withConfirmed(firstId))
       .mockResolvedValueOnce(withConfirmed(firstId, secondId));
-    const { history } = await openTask(`?source=${firstId}`, withSyncedCamera(VIEW_TO_DECIDE), { confirmPlacement });
+    const { history } = await openDecisionsTask(`?source=${firstId}`, withSyncedCamera(VIEW_TO_DECIDE), {
+      confirmPlacement,
+    });
 
     // When
     await press({ key: "Enter", code: "Enter", ctrlKey: true });
@@ -470,20 +472,20 @@ describe("task “Zu entscheiden”", () => {
   it("takes a device's clock as right from the row of what waits for it, which settles its files (L-06)", async () => {
     // Given
     const setDeviceOffset = vi.fn(async () => VIEW_NOTHING_TO_DECIDE);
-    await openTask("", VIEW_TO_DECIDE, { setDeviceOffset });
+    await openDecisionsTask("", VIEW_TO_DECIDE, { setDeviceOffset });
 
     // When
     await click(getButton(getRow("camera"), "Uhr von"));
 
     // Then
     expect(setDeviceOffset).toHaveBeenCalledWith("camera", 0);
-    expect(getList().querySelector('li[data-point-id="camera"]')).toBeNull();
+    expect(getList().querySelector('li[data-decision-point-id="camera"]')).toBeNull();
   });
 
   it("shows the hint on the keys once, after three decisions with the mouse, and never again after “Verstanden”", async () => {
     // Given
     const decidePlacement = vi.fn(async () => VIEW_TO_DECIDE);
-    await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
+    await openDecisionsTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
     const hint = () => getList().querySelector('[role="status"]')!;
 
     // When: two decisions with the mouse

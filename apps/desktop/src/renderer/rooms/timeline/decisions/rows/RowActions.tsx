@@ -1,5 +1,5 @@
 /**
- * The actions at the end of a row of the list of points to decide, and their parts: the links in the accent colour, a
+ * The actions at the end of a row of the list of decision points, and their parts: the links in the accent colour, a
  * small button for an action that is no link (“Uhr von … stimmt”), the link “Uhrzeit eintragen” that several kinds of
  * rows offer, and “gerade geöffnet” in place of the actions of the open row. Together because they exist only inside
  * `RowActions` and share its stylesheet.
@@ -24,10 +24,10 @@ export const RowActionButton = (props: Omit<ComponentProps<typeof Button>, "clas
   <Button {...props} size="sm" variant="ghost" className={styles.actionButton} />
 );
 
-/** “gerade geöffnet” at the end of the row whose point the sidebar shows. */
+/** “gerade geöffnet” at the end of the row whose decision point the sidebar shows. */
 export const OpenMark = () => (
   <span className={styles.openMark}>
-    <Trans comment="At the end of a row in the list of points to decide: this point is shown in the sidebar right now">
+    <Trans comment="At the end of a row in the list of decision points: this decision point is shown in the sidebar right now">
       gerade geöffnet
     </Trans>
   </span>
@@ -36,7 +36,7 @@ export const OpenMark = () => (
 /** “Uhrzeit eintragen”: opens the dialog that enters a time of day by hand. */
 export const EnterTimeLink = ({ onClick }: { onClick: () => void }) => (
   <RowActionLink aria-haspopup="dialog" onClick={onClick}>
-    <Trans comment="Link at the end of a row in the list of points to decide: opens the dialog that enters a time of day by hand">
+    <Trans comment="Link at the end of a row in the list of decision points: opens the dialog that enters a time of day by hand">
       Uhrzeit eintragen
     </Trans>
   </RowActionLink>

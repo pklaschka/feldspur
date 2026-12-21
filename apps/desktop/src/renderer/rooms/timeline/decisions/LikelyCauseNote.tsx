@@ -5,7 +5,7 @@ import { formatDurationDigits } from "../../../i18n/index.ts";
 import { Button, LinkButton, Note } from "../../../ui/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import type { LikelyCause } from "./conflictChoices.ts";
-import { formatFileCount, formatPointTime } from "./decisionPointText.ts";
+import { formatFileCount, toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./LikelyCauseNote.module.css";
 
 /** Properties of `LikelyCauseNote`. */
@@ -46,8 +46,8 @@ function StampIsEndCause(props: LikelyCauseNoteProps & { cause: Extract<LikelyCa
   const { cause, device, sessionView, onFix, isPending } = props;
   const { i18n } = useLingui();
   const deviceLabel = device.label;
-  const startText = formatPointTime(cause.startPlainDateTimeMs);
-  const endText = formatPointTime(cause.endPlainDateTimeMs);
+  const startText = toPlainTimeStringWithSeconds(cause.startPlainDateTimeMs);
+  const endText = toPlainTimeStringWithSeconds(cause.endPlainDateTimeMs);
   const durationText = formatDurationDigits(cause.durationMs);
   const recordings = sessionView.sources.filter((source) => source.deviceId === device.id && isRecording(source));
   const recordingCountText = formatFileCount(recordings, i18n);

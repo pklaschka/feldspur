@@ -41,7 +41,7 @@ export function TimelineDoneSummary(props: { doneCounts: TimelineDoneCounts; tak
           other="# Scanseiten eingeordnet,"
         />{" "}
         <Plural
-          comment="Last part after “Die Zeitachse steht.”: how many points the researcher decided"
+          comment="Last part after “Die Zeitachse steht.”: how many decision points the researcher decided"
           value={decidedDecisionPointCount}
           one="# Punkt entschieden."
           other="# Punkte entschieden."

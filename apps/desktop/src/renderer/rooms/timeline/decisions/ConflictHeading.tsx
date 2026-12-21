@@ -1,20 +1,20 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { PointBodyProps } from "./ConflictInspector.tsx";
+import type { DecisionPointBodyProps } from "./ConflictInspector.tsx";
 import { formatFileCount } from "./decisionPointText.ts";
 import styles from "./ConflictHeading.module.css";
 
 /** The sentence on what is the matter, and for a group how many files more it holds for. */
 export function ConflictHeading({
-  point,
+  decisionPoint,
   choiceCount,
 }: {
-  point: PointBodyProps<"conflict">["point"];
+  decisionPoint: DecisionPointBodyProps<"conflict">["decisionPoint"];
   choiceCount: number;
 }) {
   const { i18n } = useLingui();
-  const otherSources = point.sources.filter((groupSource) => groupSource.id !== point.source.id);
+  const otherSources = decisionPoint.sources.filter((groupSource) => groupSource.id !== decisionPoint.source.id);
   const otherCountText = otherSources.length > 0 ? formatFileCount(otherSources, i18n) : "";
-  const deviceLabel = point.group?.deviceLabel ?? "";
+  const deviceLabel = decisionPoint.group?.deviceLabel ?? "";
   return (
     <hgroup className={styles.conflictHeading}>
       <h2 className={styles.heading}>

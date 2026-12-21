@@ -8,7 +8,7 @@ import { useSessionChangeMutation, type SessionChange } from "../useSessionChang
 import { getLikelyCause } from "./conflictChoices.ts";
 import { ConflictDecisionForm } from "./ConflictDecisionForm.tsx";
 import { ConflictHeading } from "./ConflictHeading.tsx";
-import type { PointBodyProps } from "./ConflictInspector.tsx";
+import type { DecisionPointBodyProps } from "./ConflictInspector.tsx";
 import { findDecisionPointOfFile, getDecisionPoints, isOpenDecisionPoint } from "./decisionPoints.ts";
 import { DistanceLine } from "./DistanceLine.tsx";
 import { EvidenceBand } from "./EvidenceBand.tsx";
@@ -17,27 +17,27 @@ import { StaleDecisionNote } from "./StaleDecisionNote.tsx";
 import { useDecisionPoints } from "./useDecisionPoints.ts";
 
 /** A contradiction that waits: sentence, band, distance, probable cause, and the form that decides it. */
-export function OpenConflict({ point, choices, sessionView }: PointBodyProps<"conflict">) {
-  const { source } = point;
+export function OpenConflict({ decisionPoint, choices, sessionView }: DecisionPointBodyProps<"conflict">) {
+  const { source } = decisionPoint;
   const { planMoveOn } = useDecisionPoints(sessionView);
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const showClocksTask = useShowClocksTaskFunction();
   const device = sessionView.devices.find((candidate) => candidate.id === source.deviceId) ?? null;
   const cause = getLikelyCause(source, choices, device);
   const isStale = source.conflict.state === "stale";
-  /** Sets the cause right for the device; when that settles the point, the selection moves on. */
+  /** Sets the cause right for the device; when that settles the decision point, the selection moves on. */
   const fixCause = (change: SessionChange) => {
-    const moveOn = planMoveOn(point.id);
+    const moveOn = planMoveOn(decisionPoint.id);
     sessionChangeMutation.mutate(change, {
       onSuccess: (newSessionView) => {
-        const pointNow = findDecisionPointOfFile(getDecisionPoints(newSessionView), source.id);
-        if (!pointNow || !isOpenDecisionPoint(pointNow)) moveOn(newSessionView);
+        const decisionPointNow = findDecisionPointOfFile(getDecisionPoints(newSessionView), source.id);
+        if (!decisionPointNow || !isOpenDecisionPoint(decisionPointNow)) moveOn(newSessionView);
       },
     });
   };
   return (
     <>
-      <ConflictHeading point={point} choiceCount={choices.length} />
+      <ConflictHeading decisionPoint={decisionPoint} choiceCount={choices.length} />
       {isStale && <StaleDecisionNote source={source} />}
       <EvidenceBand choices={choices} sourceKind={source.kind} />
       <DistanceLine source={source} choices={choices} />
@@ -53,11 +53,11 @@ export function OpenConflict({ point, choices, sessionView }: PointBodyProps<"co
       )}
       {sessionChangeMutation.error != null && <ErrorNote error={sessionChangeMutation.error} />}
       <ConflictDecisionForm
-        point={point}
+        decisionPoint={decisionPoint}
         choices={choices}
         sessionView={sessionView}
         initialReason={isStale ? source.decision?.reason : undefined}
-        onDecided={planMoveOn(point.id)}
+        onDecided={planMoveOn(decisionPoint.id)}
       />
     </>
   );

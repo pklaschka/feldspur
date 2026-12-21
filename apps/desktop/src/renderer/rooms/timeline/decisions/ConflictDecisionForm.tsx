@@ -14,7 +14,7 @@ import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import type { ConflictChoice } from "./conflictChoices.ts";
 import { useDecisionKeyHint } from "./DecisionKeyHint.tsx";
 import type { DecisionPoint } from "./decisionPoints.ts";
-import { formatFileCount, formatPointTime } from "./decisionPointText.ts";
+import { formatFileCount, toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./ConflictDecisionForm.module.css";
 
 /** The choice “Keine der beiden”: no piece of evidence applies, a time is entered by hand. */
@@ -25,7 +25,7 @@ const NOTABLE_UNCERTAINTY_MS = toMilliseconds({ seconds: 2 });
 
 /** Properties of `ConflictDecisionForm`. */
 export interface ConflictDecisionFormProps {
-  point: Extract<DecisionPoint, { kind: "conflict" }>;
+  decisionPoint: Extract<DecisionPoint, { kind: "conflict" }>;
   /** What the reason field starts with: the reason of the earlier decision when it is looked at anew. */
   initialReason?: string;
   choices: readonly ConflictChoice[];
@@ -43,9 +43,9 @@ export interface ConflictDecisionFormProps {
  */
 // long-function: one form whose parts share the picked choice and the reason
 export function ConflictDecisionForm(props: ConflictDecisionFormProps) {
-  const { point, choices, sessionView, onDecided } = props;
+  const { decisionPoint, choices, sessionView, onDecided } = props;
   const { i18n, t } = useLingui();
-  const { source, group } = point;
+  const { source, group } = decisionPoint;
   const reasonId = useId();
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const keyHint = useDecisionKeyHint();
@@ -65,7 +65,7 @@ export function ConflictDecisionForm(props: ConflictDecisionFormProps) {
       group && isForAll
         ? (platform) =>
             platform.decideMany({
-              sourceIds: point.sources.map((groupSource) => groupSource.id),
+              sourceIds: decisionPoint.sources.map((groupSource) => groupSource.id),
               kind: pickedChoice.kind,
               reason: trimmedReason,
             })
@@ -95,7 +95,7 @@ export function ConflictDecisionForm(props: ConflictDecisionFormProps) {
   const previousKeys = useCommandInfo(TIMELINE_COMMANDS.showPreviousDecisionPoint).keyParts;
   const fileLabel = source.label;
   const deviceLabel = group?.deviceLabel ?? "";
-  const fileCountText = formatFileCount(point.sources, i18n);
+  const fileCountText = formatFileCount(decisionPoint.sources, i18n);
   return (
     <div className={styles.conflictDecisionForm}>
       <RadioGroup
@@ -207,7 +207,7 @@ export function ConflictDecisionForm(props: ConflictDecisionFormProps) {
 function ChoiceLabel({ choice }: { choice: ConflictChoice }) {
   const { i18n } = useLingui();
   const kindName = getEvidenceKindName(choice.kind, i18n);
-  const timeText = formatPointTime(choice.startPlainDateTimeMs);
+  const timeText = toPlainTimeStringWithSeconds(choice.startPlainDateTimeMs);
   return (
     <strong>
       <Trans comment="A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12">

@@ -151,11 +151,11 @@ function getScanPageOpenWorkItems(sessionView: SessionView): OpenWorkItem[] {
 /** The kinds of open decisions the list names, each with the words of its open work item: sentence and link. */
 const DECISION_POINT_TEXTS = {
   /** Contradictions between time evidence, a group of similar ones counting once. */
-  conflict: (pointCount: number, labelsText: string) => ({
+  conflict: (decisionPointCount: number, labelsText: string) => ({
     text: msg({
       comment:
         "Open work item in the list “Offen”: contradictions between time evidence; {labelsText}: short labels of the files like V-03; <0>…</0> is bold",
-      message: plural(pointCount, {
+      message: plural(decisionPointCount, {
         one: `<0># Widerspruch</0>, ${labelsText}`,
         other: `<0># Widersprüche</0>, ${labelsText}`,
       }),
@@ -166,11 +166,11 @@ const DECISION_POINT_TEXTS = {
     }),
   }),
   /** Files without a time of day. */
-  untimed: (pointCount: number, labelsText: string) => ({
+  untimed: (decisionPointCount: number, labelsText: string) => ({
     text: msg({
       comment:
         "Open work item in the list “Offen”: files without a time of day; {labelsText}: short labels of the files like F-014; <0>…</0> is bold",
-      message: plural(pointCount, {
+      message: plural(decisionPointCount, {
         one: `<0># Quelle</0> ohne Uhrzeit, ${labelsText}`,
         other: `<0># Quellen</0> ohne Uhrzeit, ${labelsText}`,
       }),
@@ -181,11 +181,11 @@ const DECISION_POINT_TEXTS = {
     }),
   }),
   /** Files whose place is uncertain for a reason no clock settles. */
-  uncertain: (pointCount: number, labelsText: string) => ({
+  uncertain: (decisionPointCount: number, labelsText: string) => ({
     text: msg({
       comment:
         "Open work item in the list “Offen”: files whose place on the time axis is uncertain; {labelsText}: their short labels; <0>…</0> is bold",
-      message: plural(pointCount, {
+      message: plural(decisionPointCount, {
         one: `<0># Lage</0> unsicher, ${labelsText}`,
         other: `<0># Lagen</0> unsicher, ${labelsText}`,
       }),
@@ -197,7 +197,7 @@ const DECISION_POINT_TEXTS = {
   }),
 } as const satisfies Record<
   string,
-  (pointCount: number, labelsText: string) => Pick<OpenWorkItem, "text"> & { label: MessageDescriptor }
+  (decisionPointCount: number, labelsText: string) => Pick<OpenWorkItem, "text"> & { label: MessageDescriptor }
 >;
 
 /** A kind of decision that waits for the researcher: the keys of `DECISION_POINT_TEXTS`. */
@@ -213,38 +213,39 @@ const isOpenDecisionKind = (kind: string): kind is OpenDecisionKind => Object.ha
 function getDecisionsOpenWorkItems(sessionView: SessionView, i18n: I18n): OpenWorkItem[] {
   const openDecisionPoints = getDecisionPoints(sessionView).filter(isOpenDecisionPoint);
   // In the order of the task's list: a group stands where its row stands, the other open work items by kind.
-  const pointsByKey = getGroupedBy(openDecisionPoints, (point): string =>
-    point.kind === "conflict" && point.group ? `group.${point.id}` : point.kind,
+  const decisionPointsByKey = getGroupedBy(openDecisionPoints, (decisionPoint): string =>
+    decisionPoint.kind === "conflict" && decisionPoint.group ? `group.${decisionPoint.id}` : decisionPoint.kind,
   );
-  return [...pointsByKey.values()].flatMap((decisionPoints): OpenWorkItem[] => {
-    const firstPoint = decisionPoints[0]!;
+  return [...decisionPointsByKey.values()].flatMap((decisionPoints): OpenWorkItem[] => {
+    const firstDecisionPoint = decisionPoints[0]!;
     const to = {
       to: TIMELINE_TASKS.decisions.to,
       params: { sessionId: sessionView.session.id },
-      search: { source: firstPoint.id },
+      search: { source: firstDecisionPoint.id },
     } as const;
-    if (firstPoint.kind === "conflict" && firstPoint.group) return [getConflictGroupOpenWorkItem(firstPoint, i18n, to)];
-    if (!isOpenDecisionKind(firstPoint.kind)) return [];
+    if (firstDecisionPoint.kind === "conflict" && firstDecisionPoint.group)
+      return [getConflictGroupOpenWorkItem(firstDecisionPoint, i18n, to)];
+    if (!isOpenDecisionKind(firstDecisionPoint.kind)) return [];
     const labelsText = formatLabelList(
-      decisionPoints.map((point) => point.source.label),
+      decisionPoints.map((decisionPoint) => decisionPoint.source.label),
       i18n.locale,
     );
-    const { text, label } = DECISION_POINT_TEXTS[firstPoint.kind](decisionPoints.length, labelsText);
-    return [{ id: `decision.${firstPoint.kind}`, count: decisionPoints.length, text, action: { label, to } }];
+    const { text, label } = DECISION_POINT_TEXTS[firstDecisionPoint.kind](decisionPoints.length, labelsText);
+    return [{ id: `decision.${firstDecisionPoint.kind}`, count: decisionPoints.length, text, action: { label, to } }];
   });
 }
 
 /** The open work item of a group of similar contradictions: one decision for all its files, counted once like on the tab. */
 function getConflictGroupOpenWorkItem(
-  point: Extract<DecisionPoint, { kind: "conflict" }>,
+  decisionPoint: Extract<DecisionPoint, { kind: "conflict" }>,
   i18n: I18n,
   to: OpenWorkItem["action"]["to"],
 ): OpenWorkItem {
-  const fileCountText = formatFileCount(point.sources, i18n);
-  const deviceLabel = point.group?.deviceLabel ?? "";
-  const fileCount = point.sources.length;
+  const fileCountText = formatFileCount(decisionPoint.sources, i18n);
+  const deviceLabel = decisionPoint.group?.deviceLabel ?? "";
+  const fileCount = decisionPoint.sources.length;
   return {
-    id: `decision.conflictGroup.${point.group?.key ?? point.id}`,
+    id: `decision.conflictGroup.${decisionPoint.group?.key ?? decisionPoint.id}`,
     count: 1,
     text: msg({
       comment:

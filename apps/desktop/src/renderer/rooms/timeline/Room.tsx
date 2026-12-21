@@ -129,18 +129,18 @@ function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
 
 /**
  * The sidebar beside the time axis for the file the address names (`?source=`): that of the file, or, while the task
- * “Zu entscheiden” is open and the file is a contradiction or a decision there, that of the point. Nothing without a
+ * “Zu entscheiden” is open and the file is a contradiction or a decision there, that of the decision point. Nothing without a
  * selected file.
  */
 function RoomInspector({ sessionView }: { sessionView: SessionView }) {
   const { inspectedFile, closeInspector, closeInspectorOfRemovedFile } = useInspectedFile(sessionView);
   const isDecisionsTaskOpen = useOpenTask() === "decisions";
   if (!inspectedFile) return null;
-  const inspectedPoint = isDecisionsTaskOpen ? findInspectedDecisionPoint(sessionView, inspectedFile.id) : null;
-  return inspectedPoint ? (
+  const inspectedDecisionPoint = isDecisionsTaskOpen ? findInspectedDecisionPoint(sessionView, inspectedFile.id) : null;
+  return inspectedDecisionPoint ? (
     <ConflictInspector
-      key={inspectedPoint.id}
-      point={inspectedPoint}
+      key={inspectedDecisionPoint.id}
+      decisionPoint={inspectedDecisionPoint}
       sessionView={sessionView}
       onClose={closeInspector}
     />

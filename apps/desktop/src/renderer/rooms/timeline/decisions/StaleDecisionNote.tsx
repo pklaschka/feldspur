@@ -3,7 +3,7 @@ import type { SourceView } from "../../../../shared/api.ts";
 import { formatDateTime, formatDurationWithUnit } from "../../../i18n/index.ts";
 import { Note } from "../../../ui/index.ts";
 import { getEvidenceKindName } from "../evidenceKindText.ts";
-import { formatPointTime } from "./decisionPointText.ts";
+import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
 import styles from "./StaleDecisionNote.module.css";
 
 /**
@@ -49,7 +49,7 @@ function StaleChangeSentence(props: { change: SourceView["conflict"]["staleBecau
   const evidence = source.evidence.find((candidate) => candidate.id === change.evidenceId);
   const kindName = getEvidenceKindName(evidence?.kind ?? "", i18n);
   if (change.decidedDifferenceMs === null) {
-    const timeText = evidence?.compare ? formatPointTime(evidence.compare.startPlainDateTimeMs) : "–";
+    const timeText = evidence?.compare ? toPlainTimeStringWithSeconds(evidence.compare.startPlainDateTimeMs) : "–";
     return (
       <Trans comment="Sidebar of a contradiction to look at anew: a piece of evidence that is new since the decision; {kindName}: like “Metadaten”; {timeText}: like 10:31:40">
         Neu: {kindName} nennt Beginn {timeText}.
