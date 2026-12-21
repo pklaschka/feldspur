@@ -14,7 +14,13 @@ import {
 } from "@feldspur/core";
 import { getLabelledContextItems, type LabelledContextItem } from "@feldspur/media";
 import type { ContextView, DiaryEntryContinuation, DiaryEntryView } from "../shared/api.ts";
-import { getLabelledScanPageOf, getPageId, isPDF, isPreviewableImage, type SessionViewBasis } from "./view-basis.ts";
+import {
+  getLabelledScanPageOf,
+  getMainSourceId,
+  isPDF,
+  isPreviewableImage,
+  type SessionViewBasis,
+} from "./view-basis.ts";
 import { getLookbackMinutes } from "./lookback.ts";
 
 /** The label of an entry as the time axis writes it: “T-02 · 2”, “K 2”, “T · 3”. */
@@ -26,7 +32,7 @@ function getDiaryEntryLabel(
 ): string {
   if (contextPosition !== null) return `K ${contextPosition}`;
   const firstFrame = diaryEntry.frames[0];
-  const scan = firstFrame && basis.sourceById.get(getPageId(basis, firstFrame.sourceId));
+  const scan = firstFrame && basis.sourceById.get(getMainSourceId(basis, firstFrame.sourceId));
   return `${scan?.label ?? "T"} · ${number}`;
 }
 
@@ -36,12 +42,12 @@ function findNextScanPage(
   scanPage: { sourceId: Id; scanPageIndex: number },
 ): DiaryEntryContinuation | null {
   const labelledScanPages = basis.labelledScanPagesBySourceId.get(scanPage.sourceId) ?? [];
-  const nextPage = labelledScanPages[scanPage.scanPageIndex + 1];
-  if (nextPage)
+  const nextScanPage = labelledScanPages[scanPage.scanPageIndex + 1];
+  if (nextScanPage)
     return {
       nextSourceId: scanPage.sourceId,
-      nextScanPageIndex: nextPage.scanPageIndex,
-      nextDiaryPageLabel: nextPage.diaryPageLabel,
+      nextScanPageIndex: nextScanPage.scanPageIndex,
+      nextDiaryPageLabel: nextScanPage.diaryPageLabel,
     };
   const scan = basis.sourceById.get(scanPage.sourceId);
   // The next scan of the device as the list of scans has them (`getDiaryScansInListOrder`: by short label as a number,
@@ -50,9 +56,9 @@ function findNextScanPage(
   const nextScanId = scanIdsInListOrder
     .slice(scanIdsInListOrder.indexOf(scanPage.sourceId) + 1)
     .find((sourceId) => basis.sourceById.get(sourceId)!.deviceId === scan?.deviceId);
-  const nextScanFirstPage = nextScanId && basis.labelledScanPagesBySourceId.get(nextScanId)?.[0];
-  return nextScanFirstPage
-    ? { nextSourceId: nextScanId, nextScanPageIndex: 0, nextDiaryPageLabel: nextScanFirstPage.diaryPageLabel }
+  const firstScanPageOfNextScan = nextScanId && basis.labelledScanPagesBySourceId.get(nextScanId)?.[0];
+  return firstScanPageOfNextScan
+    ? { nextSourceId: nextScanId, nextScanPageIndex: 0, nextDiaryPageLabel: firstScanPageOfNextScan.diaryPageLabel }
     : null;
 }
 
@@ -66,9 +72,10 @@ function findContinuation(basis: SessionViewBasis, diaryEntry: DiaryEntry): Diar
   const continuation = findNextScanPage(basis, getLabelledScanPageOf(basis, lastFrame));
   if (!continuation) return null;
   const isAlreadyContinued = diaryEntry.frames.some((frame) => {
-    const framePage = getLabelledScanPageOf(basis, frame);
+    const scanPageOfFrame = getLabelledScanPageOf(basis, frame);
     return (
-      framePage.sourceId === continuation.nextSourceId && framePage.scanPageIndex === continuation.nextScanPageIndex
+      scanPageOfFrame.sourceId === continuation.nextSourceId &&
+      scanPageOfFrame.scanPageIndex === continuation.nextScanPageIndex
     );
   });
   return isAlreadyContinued ? null : continuation;
@@ -118,7 +125,7 @@ function getDiaryEntryView(
     shortText: diaryEntry.shortText,
     fullText: diaryEntry.fullText,
     frames: diaryEntry.frames.map((frame) => {
-      const scanId = getPageId(basis, frame.sourceId);
+      const scanId = getMainSourceId(basis, frame.sourceId);
       const scanPages = basis.scanPages.filter((scanPage) => scanPage.sourceId === scanId);
       return {
         ...frame,
@@ -211,7 +218,7 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
         notedAtPlainTimeString: toPlainTimeString(mentioningDiaryEntry.notedAtPlainDateTimeMs, {
           smallestUnit: "minute",
         }),
-        pageId: firstFrame ? getPageId(basis, firstFrame.sourceId) : null,
+        scanId: firstFrame ? getMainSourceId(basis, firstFrame.sourceId) : null,
       };
     }),
     thumbnail: findContextThumbnail(basis, labelledItem),

@@ -63,7 +63,7 @@ const isDiaryTrack = (track: Track) =>
 
 /** The id of the selected item as the address names it: a file by `source`, a diary entry by `diaryEntry`. */
 function getSelectedItemId(search: { source?: string; diaryEntry?: string }): string | null {
-  if (search.diaryEntry) return `entry-${search.diaryEntry}`;
+  if (search.diaryEntry) return `diary-entry-${search.diaryEntry}`;
   return search.source ?? null;
 }
 

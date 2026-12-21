@@ -19,7 +19,7 @@ import type { DecisionView, EvidenceView, PlacementBeforeChangeView, SourceView,
 import { getQuickFileChecks } from "./originals.ts";
 import {
   findDeviceClockStartPlainDateTimeMs,
-  getPageId,
+  getMainSourceId,
   getPersonNameOfDevice,
   isPDF,
   isPreviewableImage,
@@ -99,13 +99,13 @@ function getPlacedAnalysis(
   };
 }
 
-/** The diary entries on each page (issue #108), to show a page with only context entries as “Kontext”. */
-function getDiaryEntriesByPageId(basis: SessionViewBasis): Map<Id, DiaryEntry[]> {
-  const diaryEntriesByPageId = new Map<Id, DiaryEntry[]>();
+/** The diary entries on each scan (issue #108), to show a scan with only context entries as “Kontext”. */
+function getDiaryEntriesByScanId(basis: SessionViewBasis): Map<Id, DiaryEntry[]> {
+  const diaryEntriesByScanId = new Map<Id, DiaryEntry[]>();
   for (const diaryEntry of basis.input.diaryEntries)
-    for (const pageId of new Set(diaryEntry.frames.map((frame) => getPageId(basis, frame.sourceId))))
-      diaryEntriesByPageId.set(pageId, [...(diaryEntriesByPageId.get(pageId) ?? []), diaryEntry]);
-  return diaryEntriesByPageId;
+    for (const scanId of new Set(diaryEntry.frames.map((frame) => getMainSourceId(basis, frame.sourceId))))
+      diaryEntriesByScanId.set(scanId, [...(diaryEntriesByScanId.get(scanId) ?? []), diaryEntry]);
+  return diaryEntriesByScanId;
 }
 
 /** The role of a file; a further image or PDF page has the role of its main file. */
@@ -121,14 +121,14 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
   const { input, resolvedTimeline } = basis;
   const fileChecks = getQuickFileChecks(input.sources);
   const volumeLevels = getVolumeLevels(basis.store, basis.sessionId, basis.analyses);
-  const diaryEntriesByPageId = getDiaryEntriesByPageId(basis);
+  const diaryEntriesByScanId = getDiaryEntriesByScanId(basis);
   const sourceViews = input.sources.map((source): SourceView => {
     const placement = resolvedTimeline.placements.get(source.id);
-    const diaryEntriesOnPage = diaryEntriesByPageId.get(getPageId(basis, source.id)) ?? [];
-    const contextDiaryEntryCount = diaryEntriesOnPage.filter((diaryEntry) => diaryEntry.role === "context").length;
+    const diaryEntriesOnScan = diaryEntriesByScanId.get(getMainSourceId(basis, source.id)) ?? [];
+    const contextDiaryEntryCount = diaryEntriesOnScan.filter((diaryEntry) => diaryEntry.role === "context").length;
     const isContext =
       source.kind === "diary"
-        ? contextDiaryEntryCount > 0 && contextDiaryEntryCount === diaryEntriesOnPage.length
+        ? contextDiaryEntryCount > 0 && contextDiaryEntryCount === diaryEntriesOnScan.length
         : getRoleOfSource(basis, source) === "context";
     const device = source.deviceId ? basis.deviceById.get(source.deviceId) : undefined;
     return {
@@ -161,7 +161,7 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
       placementClock: placement?.clock ?? null,
       status: isContext ? "context" : (placement?.status ?? "unplaced"),
       role: source.kind === "diary" ? "timeline" : getRoleOfSource(basis, source),
-      diaryEntryCount: diaryEntriesOnPage.length,
+      diaryEntryCount: diaryEntriesOnScan.length,
       conflict: placement?.conflict ?? NO_CONFLICT,
       decision: findDecisionView(basis, placement),
       volume: source.kind === "audio" || source.kind === "video" ? getVolumeView(source, volumeLevels) : null,

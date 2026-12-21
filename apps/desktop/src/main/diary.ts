@@ -25,9 +25,9 @@ import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/co
 import { getLookbackDurationMs } from "./lookback.ts";
 
 const E = defineErrors("main/diary", {
-  diaryEntryFrameNeedsDiaryPage: state(),
+  diaryEntryFrameNeedsDiaryScan: state(),
   diaryEntryFrameTooSmall: input(),
-  pageOtherSession: state(),
+  diaryScanOtherSession: state(),
   diaryEntryFrameNotFound: missing(),
   diaryPageNumber: input(),
   lookback: input(),
@@ -54,9 +54,9 @@ function cleanDiaryEntryFrame(frame: DiaryEntryFrame): Required<DiaryEntryFrame>
   };
 }
 
-function requirePage(store: ProjectStore, sourceId: Id) {
+function requireDiaryScanFile(store: ProjectStore, sourceId: Id) {
   const source = store.getSource(sourceId);
-  if (source.kind !== "diary") throw E.diaryEntryFrameNeedsDiaryPage();
+  if (source.kind !== "diary") throw E.diaryEntryFrameNeedsDiaryScan();
   return source;
 }
 
@@ -83,7 +83,7 @@ export function createDiaryEntry(
   sourceId: Id,
   frame: DiaryEntryFrame,
 ): { sessionId: Id; diaryEntry: DiaryEntry } {
-  const source = requirePage(store, sourceId);
+  const source = requireDiaryScanFile(store, sourceId);
   const cleaned = cleanDiaryEntryFrame(frame);
   if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.diaryEntryFrameTooSmall();
   // listDiaryEntries returns entries in creation order.
@@ -105,16 +105,16 @@ export function createDiaryEntry(
  * later page; any other frame comes last.
  */
 export function addDiaryEntryFrame(store: ProjectStore, diaryEntryId: Id, sourceId: Id, frame: DiaryEntryFrame): Id {
-  const source = requirePage(store, sourceId);
+  const source = requireDiaryScanFile(store, sourceId);
   const diaryEntry = store.getDiaryEntry(diaryEntryId);
-  if (diaryEntry.sessionId !== source.sessionId) throw E.pageOtherSession();
+  if (diaryEntry.sessionId !== source.sessionId) throw E.diaryScanOtherSession();
   const cleaned = cleanDiaryEntryFrame(frame);
   if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.diaryEntryFrameTooSmall();
   const frames = [...diaryEntry.frames];
-  const lastIndexOnSamePage = frames.findLastIndex(
+  const lastIndexOnSameScanPage = frames.findLastIndex(
     (existing) => existing.sourceId === sourceId && (existing.scanPageIndex ?? 0) === cleaned.scanPageIndex,
   );
-  const insertIndex = lastIndexOnSamePage === -1 ? frames.length : lastIndexOnSamePage + 1;
+  const insertIndex = lastIndexOnSameScanPage === -1 ? frames.length : lastIndexOnSameScanPage + 1;
   frames.splice(insertIndex, 0, { sourceId, ...cleaned });
   store.updateDiaryEntry(diaryEntryId, { frames });
   clearNoDiaryEntryMark(store, source, cleaned.scanPageIndex);

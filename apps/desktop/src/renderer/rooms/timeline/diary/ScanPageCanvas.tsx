@@ -128,10 +128,10 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   );
 
   const getScanPagePoint = (event: PointerEvent<HTMLElement>): ScanPagePoint => {
-    const pageBounds = event.currentTarget.getBoundingClientRect();
+    const scanPageBounds = event.currentTarget.getBoundingClientRect();
     return {
-      x: (event.clientX - pageBounds.left) / Math.max(1, pageBounds.width),
-      y: (event.clientY - pageBounds.top) / Math.max(1, pageBounds.height),
+      x: (event.clientX - scanPageBounds.left) / Math.max(1, scanPageBounds.width),
+      y: (event.clientY - scanPageBounds.top) / Math.max(1, scanPageBounds.height),
     };
   };
   /** A click without dragging: selects the smallest frame under the pointer (of nested frames the inner one). */

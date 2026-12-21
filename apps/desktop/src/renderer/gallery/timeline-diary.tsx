@@ -130,7 +130,7 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     ),
   },
   {
-    id: "timeline-diary-context-entry",
+    id: "timeline-diary-context-diary-entry",
     group: "rooms/timeline",
     title: "Task “Tagebuch”: the card of a context entry with its title in place of the time fields",
     render: showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD.id}`),

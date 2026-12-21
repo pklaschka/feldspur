@@ -228,7 +228,7 @@ export const TIMELINE_STATES: GalleryState[] = [
     render: showApp(`${ROOM}/diary`, { getSession: async () => VIEW_WITHOUT_FILES }),
   },
   {
-    id: "timeline-only-entry-without-scan",
+    id: "timeline-only-diary-entry-without-scan",
     group: "rooms/timeline",
     title: "Session without any file whose one entry without a scan has a time: it alone lies on the axis",
     render: showApp(`${ROOM}/diary?diaryEntry=${DIARY_ENTRY_WITHOUT_SCAN.id}`, {

@@ -32,7 +32,7 @@
   }
 
   /* “Auf dieser Scanseite steht kein Eintrag”, or “Als leer markiert · zurücknehmen”. */
-  .emptyPage {
+  .emptyScanPage {
     margin-block-start: var(--space-1);
     padding-inline: var(--space-1);
     color: var(--muted);

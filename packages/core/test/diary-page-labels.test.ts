@@ -62,14 +62,14 @@ describe("labels of scan pages", () => {
   });
 
   it.each`
-    label         | pagesInLabel
+    label         | diaryPagesInLabel
     ${"6–7"}      | ${2}
     ${"6-7"}      | ${2}
     ${"A1–2"}     | ${2}
     ${"6"}        | ${1}
     ${"Umschlag"} | ${null}
-  `("a page entered as “$label” names $pagesInLabel pages of the notebook", ({ label, pagesInLabel }) => {
-    expect(countDiaryPagesInLabel(label)).toBe(pagesInLabel);
+  `("a page entered as “$label” names $diaryPagesInLabel pages of the notebook", ({ label, diaryPagesInLabel }) => {
+    expect(countDiaryPagesInLabel(label)).toBe(diaryPagesInLabel);
   });
 
   it("continues numbering across following scans, as if they were one notebook", () => {
@@ -137,7 +137,7 @@ describe("page numbering in the diary", () => {
     expect(getScanSpreadSideSortKey({ isScanSpread: false }, { x: 0.6, width: 0.3 })).toBe(0);
   });
 
-  it("takes a page number entered on the entry before the scan's numbering", () => {
+  it("takes a page number entered on the diary entry before the scan's numbering", () => {
     const scanPages = [enter(0, "1–2", true)];
     expect(
       getScanAndDiaryPageLabel(scan(scanPages, "Heft.pdf"), {

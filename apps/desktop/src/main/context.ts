@@ -29,8 +29,8 @@ import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/co
 const E = defineErrors("main/context", {
   avNotContext: state(),
   textStaysContext: state(),
-  notDiaryPage: state(),
-  pageHasDiaryEntries: state(),
+  notDiaryScan: state(),
+  diaryScanHasDiaryEntriesWithTime: state(),
   notContextNow: state(),
   otherSession: state(),
 });
@@ -41,9 +41,12 @@ export type ContextErrors = ErrorsOf<typeof E>;
 const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
 
 /** What a context key names: a source or a diary entry. */
-type ContextTarget = { kind: "source"; source: Source } | { kind: "entry"; diaryEntry: DiaryEntry };
+type ContextTarget = { kind: "source"; source: Source } | { kind: "diaryEntry"; diaryEntry: DiaryEntry };
 
-/** Resolve “source:<id>” or “entry:<id>”. Further images of a page stand for their main source. */
+/**
+ * Resolve “source:<id>” or “entry:<id>”. Further images of a scan stand for their main source. The prefix “entry” stays
+ * although the code says `diaryEntry`: keys are stored in project files (`DiaryEntry.contextRefs`, see `contextKey`).
+ */
 function parseContextKey(store: ProjectStore, key: string): ContextTarget {
   const [kind, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
   if (kind === "source") {
@@ -51,7 +54,7 @@ function parseContextKey(store: ProjectStore, key: string): ContextTarget {
     if (source.partOf) source = store.getSource(source.partOf);
     return { kind: "source", source };
   }
-  if (kind === "entry") return { kind: "entry", diaryEntry: store.getDiaryEntry(id) };
+  if (kind === "entry") return { kind: "diaryEntry", diaryEntry: store.getDiaryEntry(id) };
   throw createBugError("main/context", `Unknown context item: ${key}`);
 }
 
@@ -128,15 +131,15 @@ export function setContext(store: ProjectStore, key: string, isContext: boolean)
   const target = parseContextKey(store, key);
   const sessionId = getTargetSessionId(target);
   if (target.kind === "source" && target.source.kind === "diary") {
-    if (isContext) return makePageContext(store, target.source.id);
+    if (isContext) return makeScanContext(store, target.source.id);
     store.transaction(() => {
-      for (const diaryEntry of findDiaryEntriesOnPage(store, target.source))
+      for (const diaryEntry of findDiaryEntriesOnScan(store, target.source))
         if (diaryEntry.role === "context") store.updateDiaryEntry(diaryEntry.id, { role: "timeline" });
       renumberContext(store, sessionId, null, null);
     });
     return sessionId;
   }
-  if (target.kind === "entry") {
+  if (target.kind === "diaryEntry") {
     if (!isContext && !target.diaryEntry.frames.length && target.diaryEntry.role === "context")
       throw E.textStaysContext();
     setDiaryEntryContext(store, target.diaryEntry, isContext);
@@ -192,37 +195,37 @@ function renumberContext(
   saveContextOrder(store, keys);
 }
 
-/** All entries with a frame on this diary page or one of its further images. */
-function findDiaryEntriesOnPage(store: ProjectStore, page: Source): DiaryEntry[] {
-  const pageSourceIds = new Set([
-    page.id,
+/** All entries with a frame on this diary scan or one of its further images. */
+function findDiaryEntriesOnScan(store: ProjectStore, scan: Source): DiaryEntry[] {
+  const scanSourceIds = new Set([
+    scan.id,
     ...store
-      .listSources(page.sessionId)
-      .filter((source) => source.partOf === page.id)
+      .listSources(scan.sessionId)
+      .filter((source) => source.partOf === scan.id)
       .map((source) => source.id),
   ]);
   return store
-    .listDiaryEntries(page.sessionId)
-    .filter((diaryEntry) => diaryEntry.frames.some((frame) => pageSourceIds.has(frame.sourceId)));
+    .listDiaryEntries(scan.sessionId)
+    .filter((diaryEntry) => diaryEntry.frames.some((frame) => scanSourceIds.has(frame.sourceId)));
 }
 
 /**
- * Whole diary page as context: without entries, one is created covering the whole page; entries
+ * Whole diary scan as context: without entries, one is created covering the whole scan; entries
  * without a time of day become context. Dated entries stay where they are: then it only works via the typing view.
  */
-function makePageContext(store: ProjectStore, sourceId: Id): Id {
-  let page = store.getSource(sourceId);
-  if (page.partOf) page = store.getSource(page.partOf);
-  if (page.kind !== "diary") throw E.notDiaryPage();
-  const diaryEntries = findDiaryEntriesOnPage(store, page);
+function makeScanContext(store: ProjectStore, sourceId: Id): Id {
+  let scan = store.getSource(sourceId);
+  if (scan.partOf) scan = store.getSource(scan.partOf);
+  if (scan.kind !== "diary") throw E.notDiaryScan();
+  const diaryEntries = findDiaryEntriesOnScan(store, scan);
   if (diaryEntries.some((diaryEntry) => diaryEntry.role === "timeline" && diaryEntry.notedAtPlainDateTimeMs !== null))
-    throw E.pageHasDiaryEntries();
+    throw E.diaryScanHasDiaryEntriesWithTime();
   store.transaction(() => {
-    const orderedCount = getContextItemsInOrder(store, page.sessionId).length;
+    const orderedCount = getContextItemsInOrder(store, scan.sessionId).length;
     if (!diaryEntries.length)
       store.addDiaryEntry({
-        sessionId: page.sessionId,
-        frames: [{ sourceId: page.id }],
+        sessionId: scan.sessionId,
+        frames: [{ sourceId: scan.id }],
         notedAtPlainDateTimeMs: null,
         mode: "scan",
         role: "context",
@@ -238,9 +241,9 @@ function makePageContext(store: ProjectStore, sourceId: Id): Id {
           contextOrder: orderedCount + 1 + diaryEntryIndex,
         });
       });
-    renumberContext(store, page.sessionId, null, null);
+    renumberContext(store, scan.sessionId, null, null);
   });
-  return page.sessionId;
+  return scan.sessionId;
 }
 
 /** Change title and “Entstanden” (created) of a context item (also while it rests in the chronology). */
@@ -277,12 +280,12 @@ export function getContextPosition(store: ProjectStore, key: string): number {
   );
 }
 
-/** Key in the notation of @feldspur/core (for further images of a page, that of the main source). */
+/** Key in the notation of @feldspur/core (for further images of a scan, that of the main source). */
 function toCanonicalKey(target: ContextTarget): string {
   return target.kind === "source" ? contextKey.source(target.source.id) : contextKey.diaryEntry(target.diaryEntry.id);
 }
 
-/** Sort once by location: diary by page and position, photos by short label, texts without scan last. */
+/** Sort once by location: diary by scan and position, photos by short label, texts without scan last. */
 export function sortContextByPage(store: ProjectStore, sessionId: Id): Id {
   store.transaction(() => {
     for (const source of store.listSources(sessionId))

@@ -98,7 +98,7 @@ describe("the menu of a file", () => {
   });
 });
 
-describe("entries of a file that act at once", () => {
+describe("diary entries of a file that act at once", () => {
   it("takes the file out of the session", async () => {
     const removeSource = vi.fn(async (_id: string) => ({
       ...sessionView,

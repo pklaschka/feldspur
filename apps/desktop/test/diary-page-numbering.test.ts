@@ -69,10 +69,10 @@ describe("page numbering sheet", () => {
     expect(getLabels(withRange)).toEqual(["4–5", "6–7"]);
 
     // When: the second page is ticked off as a double page
-    const withSinglePage = getRowsWithScanSpread(withRange, 1, false);
+    const withSingleDiaryPage = getRowsWithScanSpread(withRange, 1, false);
 
     // Then
-    expect(getLabels(withSinglePage)).toEqual(["4–5", "6"]);
+    expect(getLabels(withSingleDiaryPage)).toEqual(["4–5", "6"]);
   });
 
   it("empties every label but the first for “Fortlaufend ab S. … zählen”, and hands empty fields over as none", () => {

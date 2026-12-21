@@ -68,7 +68,7 @@ describe("task “Tagebuch”", () => {
     vi.restoreAllMocks();
   });
 
-  it("lists the scan pages of every scan with where each stands (entries with a time counted, not context), and counts the open ones on its tab", async () => {
+  it("lists the scan pages of every scan with where each stands (diary entries with a time counted, not context), and counts the open ones on its tab", async () => {
     // When
     await openDiaryTask(DIARY_TASK);
 
@@ -173,7 +173,7 @@ describe("task “Tagebuch”", () => {
     expect(setScanPageRotation).toHaveBeenCalledWith(PDF_SCAN_ID, 0, 90);
   });
 
-  it("selects an entry by its line or by the flag of its frame and shows it as a card", async () => {
+  it("selects a diary entry by its line or by the flag of its frame and shows it as a card", async () => {
     // Given
     const { history } = await openDiaryTask(SCAN_SPREAD);
     expect(getDiaryEntryCard()).toBeNull();
@@ -268,7 +268,7 @@ describe("task “Tagebuch”", () => {
     },
   );
 
-  it("changes the kind of an entry in one step", async () => {
+  it("changes the kind of a diary entry in one step", async () => {
     // Given
     const setDiaryEntryKind = createViewCall();
     await openDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`, { setDiaryEntryKind });
@@ -285,7 +285,7 @@ describe("task “Tagebuch”", () => {
     ]);
   });
 
-  it("shows a margin note with the entry it hangs on, and lets another one be chosen", async () => {
+  it("shows a margin note with the diary entry it hangs on, and lets another one be chosen", async () => {
     // Given: T-02 · 2 is a margin note to T-02 · 1
     const marginNote = {
       ...DIARY_ENTRY_REACHING_EDGE,
@@ -329,7 +329,7 @@ describe("task “Tagebuch”", () => {
     expect(setDiaryEntryKind).toHaveBeenCalledExactlyOnceWith(marginNote.id, "marginNote", "e1");
   });
 
-  it("does not offer “Randnotiz” while no other entry has a time, and says why", async () => {
+  it("does not offer “Randnotiz” while no other diary entry has a time, and says why", async () => {
     // Given: every other entry is context
     const sessionView: SessionView = {
       ...DIARY_VIEW,
@@ -350,7 +350,7 @@ describe("task “Tagebuch”", () => {
     );
   });
 
-  it("asks whether an entry that reaches the edge goes on, and continues it on the next scan page", async () => {
+  it("asks whether a diary entry that reaches the edge goes on, and continues it on the next scan page", async () => {
     // Given
     const addDiaryEntryFrame = createViewCall();
     const { history } = await openDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`, {
@@ -377,7 +377,7 @@ describe("task “Tagebuch”", () => {
     );
   });
 
-  it("notes that an entry ends where its frame ends", async () => {
+  it("notes that a diary entry ends where its frame ends", async () => {
     // Given
     const confirmDiaryEntryEnd = createViewCall();
     await openDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`, { confirmDiaryEntryEnd });
@@ -389,9 +389,9 @@ describe("task “Tagebuch”", () => {
     expect(confirmDiaryEntryEnd).toHaveBeenCalledExactlyOnceWith(DIARY_ENTRY_REACHING_EDGE.id, true);
   });
 
-  it("marks a scan page without a frame as holding no entry, and takes that back", async () => {
+  it("marks a scan page without a frame as holding no diary entry, and takes that back", async () => {
     // Given
-    const openPage = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&scanPageIndex=3`;
+    const scanPageAddress = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&scanPageIndex=3`;
     const markedView: SessionView = {
       ...DIARY_VIEW,
       scanPages: DIARY_VIEW.scanPages.map((scanPage) =>
@@ -401,7 +401,7 @@ describe("task “Tagebuch”", () => {
       ),
     };
     const setScanPageHasNoDiaryEntry = createViewCall(markedView);
-    await openDiaryTask(openPage, { setScanPageHasNoDiaryEntry });
+    await openDiaryTask(scanPageAddress, { setScanPageHasNoDiaryEntry });
     expect(getDiaryEntryColumn().textContent).toContain("Zieh auf dem Scan einen Rahmen um den nächsten Eintrag.");
 
     // When
@@ -430,7 +430,7 @@ describe("task “Tagebuch”", () => {
     expect(getButton("Auf dieser Scanseite steht kein Eintrag")).toBeUndefined();
   });
 
-  it("draws a frame with the pointer: a new entry, selected, with the focus in “Notiert um”", async () => {
+  it("draws a frame with the pointer: a new diary entry, selected, with the focus in “Notiert um”", async () => {
     // Given
     const newDiaryEntry = { ...DIARY_ENTRY_WITHOUT_SCAN, id: "e-new", label: "T-02 · 4" };
     const newFrame = {
@@ -544,7 +544,7 @@ describe("task “Tagebuch”", () => {
     expect(removeDiaryEntryFrame).toHaveBeenCalledExactlyOnceWith(FIRST_DIARY_ENTRY_ON_SCAN_SPREAD.id, 0);
   });
 
-  it("deletes an entry with its frames from its card and keeps the scan page", async () => {
+  it("deletes a diary entry with its frames from its card and keeps the scan page", async () => {
     // Given
     const deleteDiaryEntry = createViewCall();
     const { history } = await openDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`, {
@@ -559,7 +559,7 @@ describe("task “Tagebuch”", () => {
     expect(history.location.search).toBe(`?scan=${PDF_SCAN_ID}&scanPageIndex=0`);
   });
 
-  it("creates an entry without a scan and shows it in its own group, the focus in “Notiert um”", async () => {
+  it("creates a diary entry without a scan and shows it in its own group, the focus in “Notiert um”", async () => {
     // Given
     const createDiaryEntryWithoutScan = vi.fn(async () => ({
       sessionView: DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,

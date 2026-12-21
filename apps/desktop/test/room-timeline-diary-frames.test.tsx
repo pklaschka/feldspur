@@ -34,13 +34,13 @@ const getExtraFrameInstruction = () =>
     paragraph.textContent.startsWith("Zieh auf dem Scan einen weiteren Rahmen"),
   );
 // happy-dom lays nothing out: the page measures 0 × 0 and counts as 1 × 1, so client coordinates are fractions.
-const getPage = () => getTaskPanel().querySelector<HTMLElement>("[data-side] > div > div")!;
-const dragOnPage = async (target: Element, from: [number, number], to: [number, number]) => {
+const getScanPagePicture = () => getTaskPanel().querySelector<HTMLElement>("[data-side] > div > div")!;
+const dragOnScanPage = async (target: Element, from: [number, number], to: [number, number]) => {
   const createPointerEvent = (eventType: string, [clientX, clientY]: [number, number]) =>
     new PointerEvent(eventType, { bubbles: true, button: 0, pointerId: 1, clientX, clientY });
   await fire(target, createPointerEvent("pointerdown", from));
-  await fire(getPage(), createPointerEvent("pointermove", to));
-  await fire(getPage(), createPointerEvent("pointerup", to));
+  await fire(getScanPagePicture(), createPointerEvent("pointermove", to));
+  await fire(getScanPagePicture(), createPointerEvent("pointerup", to));
 };
 
 /** The view after a further frame of the first entry: it lies on the right page of the double page. */
@@ -81,7 +81,7 @@ describe("task “Tagebuch”, frames", () => {
       getTaskPanel().querySelector(`[data-frame-key="${frameKey}"][data-frame-edit="${editMode}"]`)!;
 
     // When: the lower right corner is dragged a tenth to the right and down
-    await dragOnPage(getGrip("se"), [0.466, 0.337], [0.566, 0.437]);
+    await dragOnScanPage(getGrip("se"), [0.466, 0.337], [0.566, 0.437]);
 
     // Then: the frame keeps its upper left corner and grows
     expect(moveDiaryEntryFrame).toHaveBeenLastCalledWith(FIRST_DIARY_ENTRY_ON_SCAN_SPREAD.id, 0, {
@@ -93,7 +93,7 @@ describe("task “Tagebuch”, frames", () => {
     });
 
     // When: the flag is dragged a tenth to the left
-    await dragOnPage(getGrip("move"), [0.07, 0.13], [0.03, 0.13]);
+    await dragOnScanPage(getGrip("move"), [0.07, 0.13], [0.03, 0.13]);
 
     // Then: the frame moves, as far as the edge of the page lets it, and keeps its size
     expect(moveDiaryEntryFrame).toHaveBeenLastCalledWith(FIRST_DIARY_ENTRY_ON_SCAN_SPREAD.id, 0, {
@@ -105,7 +105,7 @@ describe("task “Tagebuch”, frames", () => {
     });
   });
 
-  it("gives the selected entry a further frame on the same scan page after “Weiteren Rahmen ziehen”", async () => {
+  it("gives the selected diary entry a further frame on the same scan page after “Weiteren Rahmen ziehen”", async () => {
     // Given
     const addDiaryEntryFrame = vi.fn(async (..._args: unknown[]) => VIEW_WITH_EXTRA_FRAME);
     const createDiaryEntry = vi.fn();
@@ -121,11 +121,11 @@ describe("task “Tagebuch”, frames", () => {
     // When: a frame is drawn on the right page
     const createPointerEvent = (eventType: string, clientX: number, clientY: number) =>
       new PointerEvent(eventType, { bubbles: true, button: 0, pointerId: 1, clientX, clientY });
-    await fire(getPage(), createPointerEvent("pointerdown", 0.6, 0.1));
-    await fire(getPage(), createPointerEvent("pointermove", 0.9, 0.3));
+    await fire(getScanPagePicture(), createPointerEvent("pointerdown", 0.6, 0.1));
+    await fire(getScanPagePicture(), createPointerEvent("pointermove", 0.9, 0.3));
     // Then: while it is drawn, its flag carries the entry's number
-    expect(getPage().querySelector("span > span")!.textContent).toBe("1");
-    await fire(getPage(), createPointerEvent("pointerup", 0.9, 0.3));
+    expect(getScanPagePicture().querySelector("span > span")!.textContent).toBe("1");
+    await fire(getScanPagePicture(), createPointerEvent("pointerup", 0.9, 0.3));
 
     // Then: it is a frame of that entry, not a new entry, and the entry stays selected
     expect(createDiaryEntry).not.toHaveBeenCalled();
@@ -164,7 +164,7 @@ describe("task “Tagebuch”, frames", () => {
     expect(getExtraFrameInstruction()).toBeUndefined();
   });
 
-  it("puts a further frame in with the keyboard: on the other page of a double page, as large as the entry's frame", async () => {
+  it("puts a further frame in with the keyboard: on the other page of a double page, as large as the diary entry's frame", async () => {
     // Given
     const addDiaryEntryFrame = vi.fn(async (..._args: unknown[]) => VIEW_WITH_EXTRA_FRAME);
     await openDiaryTask({ addDiaryEntryFrame });

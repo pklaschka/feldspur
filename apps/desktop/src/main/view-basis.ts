@@ -98,7 +98,7 @@ export function getLabelledScanPageOf(
   basis: SessionViewBasis,
   frame: { sourceId: Id; scanPageIndex?: number },
 ): LabelledScanPage & { sourceId: Id } {
-  const sourceId = getPageId(basis, frame.sourceId);
+  const sourceId = getMainSourceId(basis, frame.sourceId);
   const scanPageIndex = frame.scanPageIndex ?? 0;
   const labelledScanPage =
     basis.labelledScanPagesBySourceId.get(sourceId)?.[scanPageIndex] ??
@@ -109,8 +109,8 @@ export function getLabelledScanPageOf(
   return { ...labelledScanPage, sourceId };
 }
 
-/** The id of the page a file belongs to: the main file of a further image or PDF page, otherwise the file itself. */
-export function getPageId(basis: SessionViewBasis, sourceId: Id): Id {
+/** The id of the main file a file belongs to: the main file of a further image, otherwise the file itself. */
+export function getMainSourceId(basis: SessionViewBasis, sourceId: Id): Id {
   return basis.sourceById.get(sourceId)?.partOf ?? sourceId;
 }
 

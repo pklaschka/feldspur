@@ -89,7 +89,7 @@ export function ScanPageDiaryEntryList(props: ScanPageDiaryEntryListProps) {
               Zieh auf dem Scan einen Rahmen um den nächsten Eintrag.
             </Trans>
           </p>
-          <EmptyPageMark
+          <EmptyScanPageMark
             hasNoDiaryEntry={place.scanPage.hasNoDiaryEntry}
             hasFrames={place.scanPage.diaryEntryIds.length > 0}
             onMark={props.onMarkScanPageEmpty}
@@ -117,7 +117,7 @@ function PlaceHeading({ place }: { place: DiaryPlace }) {
  * “Auf dieser Scanseite steht kein Eintrag” for a scan page without a frame, and “Als leer markiert · zurücknehmen”
  * once it is marked so. Nothing for a page with frames that is not marked.
  */
-function EmptyPageMark(props: {
+function EmptyScanPageMark(props: {
   hasNoDiaryEntry: boolean;
   hasFrames: boolean;
   onMark: (hasNoDiaryEntry: boolean) => void;
@@ -125,7 +125,7 @@ function EmptyPageMark(props: {
   const tooltipId = useId();
   if (props.hasNoDiaryEntry) {
     return (
-      <p className={styles.emptyPage}>
+      <p className={styles.emptyScanPage}>
         <Trans comment="Below the entries of a scan page that was marked as holding no diary entry; the link after the dot takes the mark back">
           Als leer markiert · <LinkButton onClick={() => props.onMark(false)}>zurücknehmen</LinkButton>
         </Trans>
@@ -134,7 +134,7 @@ function EmptyPageMark(props: {
   }
   if (props.hasFrames) return null;
   return (
-    <p className={styles.emptyPage}>
+    <p className={styles.emptyScanPage}>
       <LinkButton {...getTooltipProps(tooltipId, true)} onClick={() => props.onMark(true)}>
         <Trans comment="Link below the entries of a scan page without any frame: marks the page as holding no diary entry, so it no longer counts as open">
           Auf dieser Scanseite steht kein Eintrag

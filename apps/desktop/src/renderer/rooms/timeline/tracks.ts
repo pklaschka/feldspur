@@ -93,7 +93,7 @@ const TRACK_RANK_BY_KIND = {
   other: 6,
 } as const satisfies Record<DeviceView["kind"], number>;
 
-/** A file as an item of its track; `null` for files without a position and for diary pages (their entries stand in). */
+/** A file as an item of its track; `null` for files without a position and for diary scans (their entries stand in). */
 function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem | null {
   if (source.startPlainDateTimeMs === null || source.kind === "diary") return null;
   const startAxisFraction = getAxisFraction(axisRange, source.startPlainDateTimeMs);
@@ -109,27 +109,27 @@ function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem 
 }
 
 /**
- * The diary entries that start on one of these pages and have a time, as items; with `hasDiaryEntriesWithoutScan` also the
+ * The diary entries that start on one of these scans and have a time, as items; with `hasDiaryEntriesWithoutScan` also the
  * entries without a scan that have a time.
  */
 function getDiaryItems(
-  pages: readonly SourceView[],
+  scans: readonly SourceView[],
   diary: readonly DiaryEntryView[],
   axisRange: AxisRange,
   hasDiaryEntriesWithoutScan: boolean,
 ): TimelineItem[] {
-  const pageById = new Map(pages.map((page) => [page.id, page]));
+  const scanById = new Map(scans.map((scan) => [scan.id, scan]));
   const diaryItems = diary.flatMap((diaryEntry): DiaryEntryItem[] => {
     const firstFrame = diaryEntry.frames[0];
-    const page = firstFrame ? pageById.get(firstFrame.sourceId) : undefined;
-    const isOnThisTrack = firstFrame ? !!page : hasDiaryEntriesWithoutScan;
+    const scan = firstFrame ? scanById.get(firstFrame.sourceId) : undefined;
+    const isOnThisTrack = firstFrame ? !!scan : hasDiaryEntriesWithoutScan;
     if (!isOnThisTrack || !diaryEntry.lookbackRange) return [];
     const startAxisFraction = getAxisFraction(axisRange, diaryEntry.lookbackRange.startPlainDateTimeMs);
     return [
       {
         kind: "diaryEntry",
-        id: `entry-${diaryEntry.id}`,
-        source: page ?? null,
+        id: `diary-entry-${diaryEntry.id}`,
+        source: scan ?? null,
         diaryEntry,
         startAxisFraction,
         lengthAxisFraction: getAxisFraction(axisRange, diaryEntry.lookbackRange.endPlainDateTimeMs) - startAxisFraction,

@@ -92,7 +92,7 @@ describe("room “Zeitachse” of a session without files", () => {
     expect(getTaskPanel()!.textContent).toContain("Nichts mehr zu entscheiden.");
   });
 
-  it("makes an entry without a scan, which lies on the axis once it has its time, the task panel staying as it was", async () => {
+  it("makes a diary entry without a scan, which lies on the axis once it has its time, the task panel staying as it was", async () => {
     // Given
     const createDiaryEntryWithoutScan = vi.fn(async () => ({
       sessionView: { ...EMPTY_VIEW, diaryEntries: [NEW_DIARY_ENTRY] },
@@ -119,7 +119,7 @@ describe("room “Zeitachse” of a session without files", () => {
     // Then: the axis shows the entry, and the task panel is the same element, not made anew
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(NEW_DIARY_ENTRY.id, { notedAtPlainTimeString: "10:40" });
     expect(getMain().textContent).not.toContain("Noch liegt nichts auf der Zeitachse.");
-    expect(getMain().querySelector(`[data-item-id="entry-${NEW_DIARY_ENTRY.id}"]`)).not.toBeNull();
+    expect(getMain().querySelector(`[data-item-id="diary-entry-${NEW_DIARY_ENTRY.id}"]`)).not.toBeNull();
     expect(getTaskPanel()).toBe(taskPanel);
     expect(document.activeElement).toBe(getFieldOfCard("Notiert um"));
   });

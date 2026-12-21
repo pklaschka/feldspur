@@ -377,7 +377,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(store.getSource(photo.id).deviceId).toBe(diary.id);
   });
 
-  it("a diary page is positioned only by the noted-at times of its entries; as a photo by EXIF again", () => {
+  it("a diary page is positioned only by the noted-at times of its diary entries; as a photo by EXIF again", () => {
     const { session, photo } = seedPhoto();
     const getSourceView = () => getSessionView(store, session.id).sources.find((source) => source.id === photo.id)!;
     // Given: the photo is positioned by its EXIF data

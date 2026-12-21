@@ -100,16 +100,16 @@ export function countDiaryPagesInLabel(diaryPageLabel: string): 1 | 2 | null {
 }
 
 /** Where counting goes on: what stands before the number and the next number; null = counting stopped. */
-type NextPage = { prefix: string; number: number } | null;
+type NextDiaryPage = { prefix: string; number: number } | null;
 
 /** The label of a counted scan page: one number, or two for a double page (the prefix before both). */
-function formatCountedLabel(nextPage: NonNullable<NextPage>, isScanSpread: boolean): string {
-  const { prefix, number } = nextPage;
+function formatCountedLabel(nextDiaryPage: NonNullable<NextDiaryPage>, isScanSpread: boolean): string {
+  const { prefix, number } = nextDiaryPage;
   return isScanSpread ? `${prefix}${number}–${prefix}${number + 1}` : `${prefix}${number}`;
 }
 
 /** Where counting goes on after an entered label. */
-function getNextPageAfter(diaryPageLabel: string): NextPage {
+function getNextDiaryPageAfter(diaryPageLabel: string): NextDiaryPage {
   const countableLabel = parseCountableLabel(diaryPageLabel);
   if (!countableLabel) return null;
   return { prefix: countableLabel.prefix, number: (countableLabel.lastNumber ?? countableLabel.firstNumber) + 1 };
@@ -132,24 +132,26 @@ export function getLabelledScanPages(
 ): LabelledScanPage[] {
   const scanPageByIndex = new Map(scanPages.map((scanPage) => [scanPage.scanPageIndex, scanPage]));
   const labelledScanPages: LabelledScanPage[] = [];
-  let nextPage: NextPage = null;
+  let nextDiaryPage: NextDiaryPage = null;
   let isScanSpread = false;
   for (let scanPageIndex = 0; scanPageIndex < scanPageCount; scanPageIndex++) {
     const scanPage = scanPageByIndex.get(scanPageIndex);
     const ownDiaryPageLabel = scanPage?.ownDiaryPageLabel ?? null;
-    const pageCountInLabel = ownDiaryPageLabel === null ? null : countDiaryPagesInLabel(ownDiaryPageLabel);
-    isScanSpread = scanPage?.isScanSpread ?? (pageCountInLabel === null ? isScanSpread : pageCountInLabel === 2);
+    const diaryPageCountInLabel = ownDiaryPageLabel === null ? null : countDiaryPagesInLabel(ownDiaryPageLabel);
+    isScanSpread =
+      scanPage?.isScanSpread ?? (diaryPageCountInLabel === null ? isScanSpread : diaryPageCountInLabel === 2);
     if (ownDiaryPageLabel !== null) {
       labelledScanPages.push({ scanPageIndex, diaryPageLabel: ownDiaryPageLabel, isScanSpread });
-      nextPage = getNextPageAfter(ownDiaryPageLabel);
+      nextDiaryPage = getNextDiaryPageAfter(ownDiaryPageLabel);
       continue;
     }
     labelledScanPages.push({
       scanPageIndex,
-      diaryPageLabel: nextPage && formatCountedLabel(nextPage, isScanSpread),
+      diaryPageLabel: nextDiaryPage && formatCountedLabel(nextDiaryPage, isScanSpread),
       isScanSpread,
     });
-    if (nextPage) nextPage = { prefix: nextPage.prefix, number: nextPage.number + (isScanSpread ? 2 : 1) };
+    if (nextDiaryPage)
+      nextDiaryPage = { prefix: nextDiaryPage.prefix, number: nextDiaryPage.number + (isScanSpread ? 2 : 1) };
   }
   return labelledScanPages;
 }
@@ -172,24 +174,24 @@ export function getFirstDiaryPageLabelsOfFollowingScans(
   following: readonly { id: string; scanPages: readonly ScanPageLabelInput[]; scanPageCount: number }[],
 ): { id: string; ownDiaryPageLabel: string | null; isScanSpread: boolean }[] {
   const joinedScanPages: ScanPageLabelInput[] = [...start.scanPages];
-  const firstPageIndexById = new Map<string, number>();
+  const firstScanPageIndexById = new Map<string, number>();
   // A scan has a page at least (a PDF that could not be counted counts as one), as for the following scans.
-  let pageOffset = Math.max(1, start.scanPageCount);
+  let scanPageOffset = Math.max(1, start.scanPageCount);
   for (const scan of following) {
-    firstPageIndexById.set(scan.id, pageOffset);
+    firstScanPageIndexById.set(scan.id, scanPageOffset);
     for (const scanPage of scan.scanPages)
       joinedScanPages.push({
-        scanPageIndex: pageOffset + scanPage.scanPageIndex,
+        scanPageIndex: scanPageOffset + scanPage.scanPageIndex,
         // The first page counts on; labels entered further in stay.
         ownDiaryPageLabel: scanPage.scanPageIndex === 0 ? null : scanPage.ownDiaryPageLabel,
         isScanSpread: scanPage.isScanSpread,
       });
-    pageOffset += Math.max(1, scan.scanPageCount);
+    scanPageOffset += Math.max(1, scan.scanPageCount);
   }
-  const labelledScanPages = getLabelledScanPages(joinedScanPages, pageOffset);
+  const labelledScanPages = getLabelledScanPages(joinedScanPages, scanPageOffset);
   return following.map((scan) => {
-    const firstPage = labelledScanPages[firstPageIndexById.get(scan.id)!]!;
-    return { id: scan.id, ownDiaryPageLabel: firstPage.diaryPageLabel, isScanSpread: firstPage.isScanSpread };
+    const firstScanPage = labelledScanPages[firstScanPageIndexById.get(scan.id)!]!;
+    return { id: scan.id, ownDiaryPageLabel: firstScanPage.diaryPageLabel, isScanSpread: firstScanPage.isScanSpread };
   });
 }
 

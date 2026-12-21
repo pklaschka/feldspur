@@ -94,10 +94,10 @@ describe("scan pages of a session", () => {
   });
 });
 
-describe("entries and frames of a place", () => {
+describe("diary entries and frames of a place", () => {
   const scanSpreadPlace = findDiaryPlace(DIARY_VIEW, { scan: PDF_SCAN_ID, scanPageIndex: 0 })!;
 
-  it("lists the entries of a scan page in reading order, and those without a scan in their own place", () => {
+  it("lists the diary entries of a scan page in reading order, and those without a scan in their own place", () => {
     expect(getDiaryEntriesAtPlace(DIARY_VIEW, scanSpreadPlace).map((diaryEntry) => diaryEntry.label)).toEqual([
       "T-02 · 1",
       "K 2",
@@ -108,7 +108,7 @@ describe("entries and frames of a place", () => {
     ]);
   });
 
-  it("marks the frame after which it is asked whether the entry goes on", () => {
+  it("marks the frame after which it is asked whether the diary entry goes on", () => {
     // Given
     if (scanSpreadPlace.kind !== "scanPage") throw new TypeError("expected a scan page");
 
@@ -127,7 +127,7 @@ describe("entries and frames of a place", () => {
     expect(frames.every((frame) => frame.continuedOnDiaryPageLabel === undefined)).toBe(true);
   });
 
-  it("names the page an entry goes on on once it has a frame there", () => {
+  it("names the page a diary entry goes on on once it has a frame there", () => {
     // Given: the entry that reaches the edge got a second frame on the next scan page
     if (scanSpreadPlace.kind !== "scanPage") throw new TypeError("expected a scan page");
     const continuedDiaryEntry = {
@@ -155,7 +155,7 @@ describe("entries and frames of a place", () => {
     expect(frame).toMatchObject({ frameIndex: 0, continuedOnDiaryPageLabel: "4", isContinuationAsked: false });
   });
 
-  it("offers every other entry with a time as the entry a margin note hangs on, those of the place first", () => {
+  it("offers every other diary entry with a time as the diary entry a margin note hangs on, those of the place first", () => {
     // When
     const targets = getMarginNoteTargets(
       DIARY_VIEW,
@@ -167,7 +167,7 @@ describe("entries and frames of a place", () => {
     expect(targets.map((target) => target.label)).toEqual(["T-02 · 1", "T-01 · 1", "T-02 · 3"]);
   });
 
-  it("writes the entry's number on its scan onto the flag of a frame, for context the whole label", () => {
+  it("writes the diary entry's number on its scan onto the flag of a frame, for context the whole label", () => {
     expect(getDiaryEntryFrameFlagText(FIRST_DIARY_ENTRY_ON_SCAN_SPREAD)).toBe("1");
     expect(getDiaryEntryFrameFlagText(CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD)).toBe("K 2");
   });

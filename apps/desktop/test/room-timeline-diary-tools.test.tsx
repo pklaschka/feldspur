@@ -122,12 +122,12 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(getTimeline().querySelector("h2")!.textContent).toBe("Gerät und Uhr");
   });
 
-  it("shows an entry clicked on the axis on its scan page, leaving the scan page named before", async () => {
+  it("shows a diary entry clicked on the axis on its scan page, leaving the scan page named before", async () => {
     // Given
     const { history } = await openDiaryTask(`${SCAN_SPREAD}&returnTo=transcription`);
 
     // When
-    await click(getTimeline().querySelector(`[data-item-id="entry-${DIARY_ENTRY_ON_IMAGE.id}"]`));
+    await click(getTimeline().querySelector(`[data-item-id="diary-entry-${DIARY_ENTRY_ON_IMAGE.id}"]`));
 
     // Then
     const search = new URLSearchParams(history.location.search);
@@ -233,12 +233,12 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(getZoomFactor()).toBe("1");
 
     // When: Ctrl and the wheel turned forward over the scan
-    const zoomedPage = getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!;
+    const zoomedScanPage = getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!;
     const wheelEvent = new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true });
     // happy-dom leaves the modifier keys of a `WheelEvent` out of its init.
     Object.defineProperty(wheelEvent, "ctrlKey", { value: true });
     await act(async () => {
-      zoomedPage.dispatchEvent(wheelEvent);
+      zoomedScanPage.dispatchEvent(wheelEvent);
     });
 
     // Then
@@ -248,7 +248,7 @@ describe("task “Tagebuch”: around the scan", () => {
   it("counts every turn of the wheel, also several before the page is drawn anew (a touchpad pinching fast)", async () => {
     // Given
     await openDiaryTask(SCAN_SPREAD);
-    const zoomedPage = getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!;
+    const zoomedScanPage = getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!;
     const createCtrlWheelEvent = () => {
       const wheelEvent = new WheelEvent("wheel", { deltaY: -50, bubbles: true, cancelable: true });
       // happy-dom leaves the modifier keys of a `WheelEvent` out of its init.
@@ -256,19 +256,19 @@ describe("task “Tagebuch”: around the scan", () => {
       return wheelEvent;
     };
     await act(async () => {
-      zoomedPage.dispatchEvent(createCtrlWheelEvent());
+      zoomedScanPage.dispatchEvent(createCtrlWheelEvent());
     });
-    const zoomFactorAfterOneTurn = Number(zoomedPage.style.getPropertyValue("--zoom-factor"));
+    const zoomFactorAfterOneTurn = Number(zoomedScanPage.style.getPropertyValue("--zoom-factor"));
     await press({ code: "Digit0", key: "0" });
 
     // When: two turns before React draws
     await act(async () => {
-      zoomedPage.dispatchEvent(createCtrlWheelEvent());
-      zoomedPage.dispatchEvent(createCtrlWheelEvent());
+      zoomedScanPage.dispatchEvent(createCtrlWheelEvent());
+      zoomedScanPage.dispatchEvent(createCtrlWheelEvent());
     });
 
     // Then: twice the step of one turn (as factors, multiplied)
-    expect(Number(zoomedPage.style.getPropertyValue("--zoom-factor"))).toBeCloseTo(zoomFactorAfterOneTurn ** 2, 3);
+    expect(Number(zoomedScanPage.style.getPropertyValue("--zoom-factor"))).toBeCloseTo(zoomFactorAfterOneTurn ** 2, 3);
   });
 
   it("switches the magnifier on and off with its button and the key L", async () => {
@@ -296,7 +296,7 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(getLens()).toBeNull();
   });
 
-  it("says where someone came from typing up, and leads back to the entry there", async () => {
+  it("says where someone came from typing up, and leads back to the diary entry there", async () => {
     // Given
     const { history } = await openDiaryTask(
       `${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}&returnTo=transcription`,

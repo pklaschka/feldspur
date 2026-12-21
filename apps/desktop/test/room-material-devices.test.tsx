@@ -300,7 +300,7 @@ describe("a clock that stood on a wrong day", () => {
   });
 });
 
-describe("entries that act at once", () => {
+describe("diary entries that act at once", () => {
   it("takes the device out of the session", async () => {
     const removeDevice = vi.fn(async (_id: string) => ({
       ...sessionView,

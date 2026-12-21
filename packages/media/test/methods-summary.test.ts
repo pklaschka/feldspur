@@ -98,7 +98,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     expect(getRows("photo").every((row) => row.durationMs === 0)).toBe(true);
   });
 
-  it("lists the diary in one row without device and also counts entries without scan", () => {
+  it("lists the diary in one row without device and also counts diary entries without scan", () => {
     expect(getRows("diary")).toEqual([expect.objectContaining({ device: "", files: 1, diaryEntries: 2 })]);
   });
 
@@ -130,7 +130,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     });
   });
 
-  it("lists a diary page whose entries are all context as context without time of day", () => {
+  it("lists a diary page whose diary entries are all context as context without time of day", () => {
     // When: the entry on the page becomes context, then the page no longer counts as “noted time”
     const diaryEntry = store.listDiaryEntries(sessionId).find((candidate) => candidate.frames.length)!;
     store.history.record("Kontext", () => store.updateDiaryEntry(diaryEntry.id, { role: "context" }));

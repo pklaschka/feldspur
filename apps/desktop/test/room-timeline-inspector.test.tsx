@@ -280,7 +280,7 @@ describe("the sidebar of the selected file", () => {
     expect(getInspector()!.textContent).toContain("Für diese Datei nennt nichts eine Uhrzeit.");
   });
 
-  it("says that a diary page lies by its entries, not that nothing names a time", async () => {
+  it("says that a diary page lies by its diary entries, not that nothing names a time", async () => {
     // When: the address selects a diary page, which has no evidence of its own
     await openApp(`${ROOM}?source=t1`, PROJECT, { getSession });
 

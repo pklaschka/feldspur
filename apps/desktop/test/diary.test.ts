@@ -49,7 +49,7 @@ function seed() {
 }
 
 describe("Typing up the diary", () => {
-  it("two entries on one page, each with its own time", () => {
+  it("two diary entries on one page, each with its own time", () => {
     const { session, p1 } = seed();
     // When: one entry each with its own time is created at the bottom and at the top of the page
     const lowerDiaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.5, width: 0.8, height: 0.3 }).diaryEntry;
@@ -86,7 +86,7 @@ describe("Typing up the diary", () => {
     expect(toPlainTimeString(page.endPlainDateTimeMs!)).toBe("14:23:00");
   });
 
-  it("entry runs across two pages", () => {
+  it("diary entry runs across two pages", () => {
     const { session, p1, p2 } = seed();
     // When: an entry starts at the bottom of page 1 and continues at the top of page 2
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).diaryEntry;
@@ -103,7 +103,7 @@ describe("Typing up the diary", () => {
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
-  it("a further frame on a scan page the entry lies on comes before its continuation on the next one", () => {
+  it("a further frame on a scan page the diary entry lies on comes before its continuation on the next one", () => {
     const { session, p1, p2 } = seed();
     // Given: an entry on the left half of page 1 that goes on at the top of page 2
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.4 }).diaryEntry;
@@ -159,7 +159,7 @@ describe("Typing up the diary", () => {
     ]);
   });
 
-  it("page number by hand on the entry, also overriding the scan's numbering", () => {
+  it("page number by hand on the diary entry, also overriding the scan's numbering", () => {
     const { session, p1 } = seed();
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).diaryEntry;
     // Given: the scan is double page 11–12
@@ -189,7 +189,7 @@ describe("Typing up the diary", () => {
     );
   });
 
-  it("input is validated, deleting removes the entry", () => {
+  it("input is validated, deleting removes the diary entry", () => {
     const { session, p1 } = seed();
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 1 }).diaryEntry;
     // When: noted-at time or lookback are unreadable, the app rejects them
@@ -201,7 +201,7 @@ describe("Typing up the diary", () => {
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
-  it("a new entry takes the form of the most recently created one, except “Nur Scan”", () => {
+  it("a new diary entry takes the form of the most recently created one, except “Nur Scan”", () => {
     const { session, p1, p2 } = seed();
     // When: the first entry is created, then in short form
     const firstDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry;

@@ -51,7 +51,7 @@ interface ReadingPlace {
   partLabel: string;
   scanPageIndex: number;
   /** 0 for the left page or a single page, 1 for the right page of a double page. */
-  pageSide: number;
+  scanSpreadSideSortKey: number;
   y: number;
   x: number;
 }
@@ -82,7 +82,7 @@ function findReadingPlace(
     scanPosition: lookup.scanPositionById.get(mainSourceId) ?? Infinity,
     partLabel: source?.partOf ? source.label : "",
     scanPageIndex,
-    pageSide: getScanSpreadSideSortKey(scanPage, firstFrame),
+    scanSpreadSideSortKey: getScanSpreadSideSortKey(scanPage, firstFrame),
     y: firstFrame.y,
     x: firstFrame.x,
   };
@@ -97,7 +97,7 @@ function compareReadingPlaces(a: ReadingPlace, b: ReadingPlace): number {
     a.scanPosition - b.scanPosition ||
     compareShortLabels(a.partLabel, b.partLabel) ||
     a.scanPageIndex - b.scanPageIndex ||
-    a.pageSide - b.pageSide ||
+    a.scanSpreadSideSortKey - b.scanSpreadSideSortKey ||
     a.y - b.y ||
     a.x - b.x
   );

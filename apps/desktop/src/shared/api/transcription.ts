@@ -213,9 +213,9 @@ export interface ContextView {
   wouldStartPlainDateTimeMs: number | null;
   /** Can be brought back into the chronology (not for text without a scan). */
   canReturn: boolean;
-  /** Dated entries that refer here. */
-  mentionedBy: { diaryEntryId: string; number: number; notedAtPlainTimeString: string; pageId: string | null }[];
-  /** Preview: whole image or frame on a page; null = nothing to show. */
+  /** Diary entries with a time that refer here; `scanId`: the scan of their first frame, null without a scan. */
+  mentionedBy: { diaryEntryId: string; number: number; notedAtPlainTimeString: string; scanId: string | null }[];
+  /** Preview: whole image or a frame on a scan page; null = nothing to show. */
   thumbnail: { sourceId: string; frame: DiaryEntryFrame | null; previewable: boolean; isPDF: boolean } | null;
 }
 

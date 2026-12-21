@@ -112,7 +112,7 @@ describe("Context in the session transcript (issue #108)", () => {
   const mapKey = () =>
     `entry:${store.listDiaryEntries(sessionId).find((diaryEntry) => diaryEntry.role === "context")!.id}`;
 
-  it("context is at the front, without position in the video; references hang on the dated entry", () => {
+  it("context is at the front, without position in the video; references hang on the dated diary entry", () => {
     // When: the dated entry refers to the map
     store.updateDiaryEntry(ids.d1, { contextRefs: [mapKey()] });
     const transcript = createSessionTranscript(store, sessionId);
@@ -199,7 +199,7 @@ describe("Context in the session transcript (issue #108)", () => {
     expect(new Set([fingerprintBefore, fingerprintAfterTitle, fingerprintAfterOrder]).size).toBe(3);
   });
 
-  it("montage stays the same when an entry without position becomes context", () => {
+  it("montage stays the same when a diary entry without position becomes context", () => {
     // Given: an entry without time of day (so without position)
     const diaryEntry = store.addDiaryEntry({
       sessionId,

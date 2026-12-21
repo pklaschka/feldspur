@@ -82,7 +82,7 @@ describe("context: deliberately without time of day", () => {
     expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.conflict.state).toBe("open");
   });
 
-  it("a context entry without noted-at time is missing from the chronology and does not make the page uncertain", () => {
+  it("a context diary entry without noted-at time is missing from the chronology and does not make the page uncertain", () => {
     // Given: a map without noted-at time next to a dated entry on the same page
     const timeline = resolveTimeline(createMarketWithMap());
     // Then: it stands as context, and the page still counts as certain
@@ -93,7 +93,7 @@ describe("context: deliberately without time of day", () => {
     expect(page.notes).toEqual([]);
   });
 
-  it("a context entry with noted-at time: information, but no position", () => {
+  it("a context diary entry with noted-at time: information, but no position", () => {
     // Given: the map has a noted-at time 13:05
     const input = createMarketWithMap();
     input.diaryEntries.find((diaryEntry) => diaryEntry.id === "karte")!.notedAtPlainDateTimeMs = getPlainDateTimeMsAt(
@@ -116,7 +116,7 @@ describe("context: deliberately without time of day", () => {
     expect(resolveTimeline(input).placements.has("Tagebuch_S01.jpg")).toBe(false);
   });
 
-  it("a page with context and an undated chronology entry stays “prüfen” as before", () => {
+  it("a page with context and an undated chronology diary entry stays “prüfen” as before", () => {
     // Given: map, dated and undated entry on the same page
     const input = createMarketWithMap();
     input.diaryEntries.push({
@@ -177,7 +177,7 @@ describe("context: deliberately without time of day", () => {
     ]);
   });
 
-  it("references: only from dated entries, by noted-at time", () => {
+  it("references: only from dated diary entries, by noted-at time", () => {
     // Given: two dated entries refer to the map, one twice
     const input = createMarketWithMap();
     input.diaryEntries.find((diaryEntry) => diaryEntry.id === "d2")!.contextRefs = ["entry:karte"];

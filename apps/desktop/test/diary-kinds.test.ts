@@ -64,7 +64,7 @@ describe("Margin notes", () => {
     return { session, p1, p2, timedDiaryEntry, marginNote };
   }
 
-  it("a margin note belongs to the nearest entry with a time and has no time of its own", () => {
+  it("a margin note belongs to the nearest diary entry with a time and has no time of its own", () => {
     const { session, timedDiaryEntry, marginNote } = seedDiaryEntryWithMarginNote();
     // Then: the note hangs on the entry, has no place on the axis and is no context item
     expect(getDiaryEntryView(session.id, marginNote.id)).toMatchObject({
@@ -81,7 +81,7 @@ describe("Margin notes", () => {
     );
   });
 
-  it("deleting the entry makes its margin notes entries with a time again, still without one", () => {
+  it("deleting the diary entry makes its margin notes diary entries with a time again, still without one", () => {
     const { session, timedDiaryEntry, marginNote } = seedDiaryEntryWithMarginNote();
     // When
     deleteDiaryEntry(store, timedDiaryEntry.id);
@@ -97,7 +97,7 @@ describe("Margin notes", () => {
     newKind
     ${"context"}
     ${"marginNote"}
-  `("an entry that becomes $newKind lets go of its margin notes", ({ newKind }) => {
+  `("a diary entry that becomes $newKind lets go of its margin notes", ({ newKind }) => {
     // Given: a second entry with a time, on the next page, for the first one to belong to as a margin note
     const { session, p2, timedDiaryEntry, marginNote } = seedDiaryEntryWithMarginNote();
     const nextDiaryEntry = createDiaryEntry(store, p2.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).diaryEntry;
@@ -112,7 +112,7 @@ describe("Margin notes", () => {
     });
   });
 
-  it("an entry made context in the context list lets go of its margin notes, too", () => {
+  it("a diary entry made context in the context list lets go of its margin notes, too", () => {
     const { session, timedDiaryEntry, marginNote } = seedDiaryEntryWithMarginNote();
     // When
     setContext(store, contextKey.diaryEntry(timedDiaryEntry.id), true);
@@ -121,7 +121,7 @@ describe("Margin notes", () => {
     expect(getDiaryEntryView(session.id, marginNote.id).kind).toBe("timed");
   });
 
-  it("a margin note becomes an entry with a time again", () => {
+  it("a margin note becomes a diary entry with a time again", () => {
     const { session, marginNote } = seedDiaryEntryWithMarginNote();
     // When
     setDiaryEntryKind(store, marginNote.id, "timed");
@@ -132,7 +132,7 @@ describe("Margin notes", () => {
     });
   });
 
-  it("a margin note before every entry with a time belongs to the next one", () => {
+  it("a margin note before every diary entry with a time belongs to the next one", () => {
     // Given: an entry on page 1 without a time, and the only entry with a time on page 2
     const { session, p1, p2 } = seed();
     const firstDiaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).diaryEntry;
@@ -147,7 +147,7 @@ describe("Margin notes", () => {
     });
   });
 
-  it("without an entry with a time, or with a wrong one named, there is nothing to belong to", () => {
+  it("without a diary entry with a time, or with a wrong one named, there is nothing to belong to", () => {
     // Given: a single entry and a context entry
     const { p1 } = seed();
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).diaryEntry;
@@ -164,8 +164,8 @@ describe("Margin notes", () => {
   });
 });
 
-describe("Entries without a scan", () => {
-  it("an entry without a scan has no frame, is labelled by its number and lies on the axis by its time", () => {
+describe("Diary entries without a scan", () => {
+  it("a diary entry without a scan has no frame, is labelled by its number and lies on the axis by its time", () => {
     const { session } = seed();
     // When
     const diaryEntry = createDiaryEntryWithoutScan(store, session.id);
@@ -181,8 +181,8 @@ describe("Entries without a scan", () => {
   });
 });
 
-describe("Whether an entry goes on", () => {
-  it("asks for a frame that reaches the bottom edge, until the entry goes on or is said to end", () => {
+describe("Whether a diary entry goes on", () => {
+  it("asks for a frame that reaches the bottom edge, until the diary entry goes on or is said to end", () => {
     // Given: an entry whose frame reaches the bottom of the first scan
     const { session, p1, p2 } = seed();
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).diaryEntry;

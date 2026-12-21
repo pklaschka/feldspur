@@ -200,31 +200,34 @@ interface ScanPageLayout {
  * left page, where reading goes on; the person then drags it into shape.
  *
  * @param lastFileDiaryEntryFrameBox The entry's last frame, in the coordinates of its file.
- * @param lastPage The scan page that frame lies on.
- * @param nextPage The scan page the entry goes on on.
+ * @param lastScanPage The scan page that frame lies on.
+ * @param nextScanPage The scan page the entry goes on on.
  * @returns The new frame in the coordinates of the next page's file, as it is stored.
  */
 export function getContinuationDiaryEntryFrameBox(
   lastFileDiaryEntryFrameBox: DiaryEntryFrameBox,
-  lastPage: ScanPageLayout,
-  nextPage: ScanPageLayout,
+  lastScanPage: ScanPageLayout,
+  nextScanPage: ScanPageLayout,
 ): DiaryEntryFrameBox {
-  const lastShownDiaryEntryFrameBox = getShownDiaryEntryFrameBox(lastFileDiaryEntryFrameBox, lastPage.rotationDegrees);
+  const lastShownDiaryEntryFrameBox = getShownDiaryEntryFrameBox(
+    lastFileDiaryEntryFrameBox,
+    lastScanPage.rotationDegrees,
+  );
   // Column and width within one page of the notebook, 0 … 1: half of a double page counts as a whole page.
-  const isOnRightPage = lastPage.isScanSpread && lastShownDiaryEntryFrameBox.x >= 0.5;
-  const columnLeft = lastPage.isScanSpread
-    ? (lastShownDiaryEntryFrameBox.x - (isOnRightPage ? 0.5 : 0)) * 2
+  const isOnRightDiaryPage = lastScanPage.isScanSpread && lastShownDiaryEntryFrameBox.x >= 0.5;
+  const columnLeft = lastScanPage.isScanSpread
+    ? (lastShownDiaryEntryFrameBox.x - (isOnRightDiaryPage ? 0.5 : 0)) * 2
     : lastShownDiaryEntryFrameBox.x;
   const columnWidth = clamp(
-    lastPage.isScanSpread ? lastShownDiaryEntryFrameBox.width * 2 : lastShownDiaryEntryFrameBox.width,
+    lastScanPage.isScanSpread ? lastShownDiaryEntryFrameBox.width * 2 : lastShownDiaryEntryFrameBox.width,
     MIN_DIARY_ENTRY_FRAME_SIZE,
     1,
   );
   const left = clamp(columnLeft, 0, 1 - columnWidth);
-  const pageScale = nextPage.isScanSpread ? 0.5 : 1;
+  const scanSpreadSideScale = nextScanPage.isScanSpread ? 0.5 : 1;
   return getFileDiaryEntryFrameBox(
-    { x: left * pageScale, y: 0, width: columnWidth * pageScale, height: CONTINUATION_HEIGHT },
-    nextPage.rotationDegrees,
+    { x: left * scanSpreadSideScale, y: 0, width: columnWidth * scanSpreadSideScale, height: CONTINUATION_HEIGHT },
+    nextScanPage.rotationDegrees,
   );
 }
 
@@ -248,8 +251,8 @@ export function getExtraDiaryEntryFrameBox(
   const lastShownDiaryEntryFrameBox = getShownDiaryEntryFrameBox(lastFileDiaryEntryFrameBox, page.rotationDegrees);
   const { width, height } = lastShownDiaryEntryFrameBox;
   if (page.isScanSpread) {
-    const isOnRightPage = lastShownDiaryEntryFrameBox.x + width / 2 >= 0.5;
-    const otherHalfLeft = clamp(lastShownDiaryEntryFrameBox.x + (isOnRightPage ? -0.5 : 0.5), 0, 1 - width);
+    const isOnRightDiaryPage = lastShownDiaryEntryFrameBox.x + width / 2 >= 0.5;
+    const otherHalfLeft = clamp(lastShownDiaryEntryFrameBox.x + (isOnRightDiaryPage ? -0.5 : 0.5), 0, 1 - width);
     return getFileDiaryEntryFrameBox({ ...lastShownDiaryEntryFrameBox, x: otherHalfLeft }, page.rotationDegrees);
   }
   const belowTop = lastShownDiaryEntryFrameBox.y + height + EXTRA_DIARY_ENTRY_FRAME_GAP;

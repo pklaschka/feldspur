@@ -65,7 +65,7 @@ describe("Diary entries in reading order", () => {
     ]);
   });
 
-  it("keeps entries without a scan in the order they were made", () => {
+  it("keeps diary entries without a scan in the order they were made", () => {
     const diaryEntries = [createDiaryEntry("first", null), createDiaryEntry("second", null)];
     const ordered = getDiaryEntriesInReadingOrder(diaryEntries, { sources: [], scanPages: [] });
     expect(ordered.map((diaryEntry) => diaryEntry.name)).toEqual(["first", "second"]);

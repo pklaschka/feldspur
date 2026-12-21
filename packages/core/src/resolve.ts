@@ -226,7 +226,11 @@ export interface ContextItem {
   mentionedBy: { diaryEntryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[];
 }
 
-/** Build the key of a context item as it appears in `DiaryEntry.contextRefs`. */
+/**
+ * Build the key of a context item as it appears in `DiaryEntry.contextRefs`. A diary entry's key keeps the prefix
+ * “entry:” from before diary entries were called so in the code: the keys are stored in project files, renaming the
+ * prefix would need a migration of `diary_entries.context_refs` for no gain.
+ */
 export const contextKey = {
   diaryEntry: (id: Id) => `entry:${id}`,
   source: (id: Id) => `source:${id}`,
@@ -646,7 +650,7 @@ function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): 
 /** Diary pages (scans) have no time evidence of their own: they lie where their dated entries were noted. */
 function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, placements: Map<Id, Placement>): void {
   // Frames on additional images of a page count for the main source.
-  const pageOf = new Map(input.sources.map((source) => [source.id, source.partOf ?? source.id]));
+  const mainSourceIdBySourceId = new Map(input.sources.map((source) => [source.id, source.partOf ?? source.id]));
   for (const source of input.sources) {
     if (source.kind !== "diary" || source.partOf) continue;
     // Context entries and margin notes do not fix a page and are not missing either: they do not belong in the
@@ -654,7 +658,7 @@ function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, pl
     const diaryEntries = input.diaryEntries.filter(
       (diaryEntry) =>
         getDiaryEntryKind(diaryEntry) === "timed" &&
-        diaryEntry.frames.some((frame) => pageOf.get(frame.sourceId) === source.id),
+        diaryEntry.frames.some((frame) => mainSourceIdBySourceId.get(frame.sourceId) === source.id),
     );
     const placed = diaryEntries
       .map((diaryEntry) => diary.get(diaryEntry.id))
