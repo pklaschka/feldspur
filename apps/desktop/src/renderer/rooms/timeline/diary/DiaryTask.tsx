@@ -5,7 +5,7 @@
 import { Trans } from "@lingui/react/macro";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
+import type { SessionView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { Button } from "../../../ui/index.ts";
 import { TaskLead } from "../TaskLead.tsx";
@@ -13,24 +13,14 @@ import { TaskPanelHeader } from "../TaskPanelHeader.tsx";
 import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { useTaskSessionView } from "../useTaskSessionView.ts";
 import { DiaryHelp } from "./DiaryHelp.tsx";
+import { getScanPageDiaryEntryListHandlers, getScanPageListHandlers } from "./diaryTaskHandlers.ts";
 import { getDiaryReturnRoom, type DiaryTaskSearch } from "./diaryTaskSearch.ts";
-import { getContinuationDiaryEntryFrameBox, type DiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
-import { PageNumberingSheet } from "./PageNumberingSheet.tsx";
 import { ScanPageDiaryEntryList } from "./ScanPageDiaryEntryList.tsx";
 import { ScanPageList } from "./ScanPageList.tsx";
-import {
-  findNeighbourScanPage,
-  findScanPageOfDiaryEntryFrame,
-  getDiaryEntriesAtPlace,
-  getDiaryEntriesWithoutScan,
-  getScanGroups,
-  getScanPagesOfScan,
-  hasFollowingScansOfDevice,
-  type DiaryPlace,
-} from "./scanPages.ts";
-import { ScanPageWorkspace, type ScanPageWorkspaceProps } from "./ScanPageWorkspace.tsx";
+import { getDiaryEntriesAtPlace, getDiaryEntriesWithoutScan, getScanGroups } from "./scanPages.ts";
+import { ShownDiaryPlace } from "./ShownDiaryPlace.tsx";
 import { useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";
-import { useDiaryPlace } from "./useDiaryPlace.ts";
+import { useDiaryPlace, type DiaryPlaceInAddress } from "./useDiaryPlace.ts";
 import { useExtraFrame } from "./useExtraFrame.ts";
 import styles from "./DiaryTask.module.css";
 
@@ -144,7 +134,7 @@ function DiaryTaskLead({ selectedDiaryEntryLabel }: { selectedDiaryEntryLabel: s
 /** Properties of `DiaryTaskBody`. */
 interface DiaryTaskBodyProps {
   sessionView: SessionView;
-  diaryPlace: ReturnType<typeof useDiaryPlace>;
+  diaryPlace: DiaryPlaceInAddress;
   /** The mutation that creates entries, shared with “+ Eintrag ohne Scan” in the head, so its failure shows here. */
   createMutation: ReturnType<typeof useDiaryEntryCreateMutation>;
   freshDiaryEntryId: string | null;
@@ -152,20 +142,16 @@ interface DiaryTaskBodyProps {
 }
 
 /**
- * The three columns of the task “Tagebuch” and what a handling in one does to the others: a frame drawn on the scan
- * becomes a new entry that is selected and takes the focus; “Ja, Rahmen auf S. 4 fortsetzen” puts a frame at the top
- * of the next scan page and shows it; after “Weiteren Rahmen ziehen” the next frame drawn belongs to that entry
- * (`useExtraFrame`); deleting an entry leaves its scan page shown. A session without a diary says so.
+ * The three columns of the task “Tagebuch” (`ScanPageList`, `ShownDiaryPlace`, `ScanPageDiaryEntryList`) and what a
+ * handling in one does to the others: a frame drawn on the scan becomes a new entry that is selected and takes the
+ * focus; “Ja, Rahmen auf S. 4 fortsetzen” puts a frame at the top of the next scan page and shows it; after “Weiteren
+ * Rahmen ziehen” the next frame drawn belongs to that entry (`useExtraFrame`); deleting an entry leaves its scan page
+ * shown (`diaryTaskHandlers.ts`). A session without a diary says so.
  */
-// long-function: the handlers that tie the three columns together read as one piece
 function DiaryTaskBody(props: DiaryTaskBodyProps) {
   const { sessionView, diaryPlace, createMutation } = props;
   const { place, selectedDiaryEntryId } = diaryPlace;
   const changeMutation = useSessionChangeMutation(sessionView.session.id);
-  // The link “Seitenzählung…” while its sheet is open below it; `null` while it is closed.
-  const [pageNumberingLink, setPageNumberingLink] = useState<HTMLElement | null>(null);
-  // The magnifier stays on from one scan page to the next, until it is switched off.
-  const [isMagnifierOn, setMagnifierOn] = useState(false);
   const diaryEntries = place ? getDiaryEntriesAtPlace(sessionView, place) : [];
   const extraFrame = useExtraFrame(place ?? { kind: "withoutScan" }, diaryEntries);
   if (!place) {
@@ -181,59 +167,6 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
       </div>
     );
   }
-  const drawDiaryEntryFrame = (
-    scanPlace: Extract<DiaryPlace, { kind: "scanPage" }>,
-    fileDiaryEntryFrameBox: DiaryEntryFrameBox,
-  ) => {
-    const { extraFrameDiaryEntry } = extraFrame;
-    if (extraFrameDiaryEntry) {
-      const { sourceId, scanPageIndex } = scanPlace.scanPage;
-      changeMutation.mutate(
-        (platform) =>
-          platform.addDiaryEntryFrame(extraFrameDiaryEntry.id, sourceId, { ...fileDiaryEntryFrameBox, scanPageIndex }),
-        {
-          onSuccess: () => diaryPlace.selectDiaryEntry(extraFrameDiaryEntry.id),
-        },
-      );
-      // One frame per “Weiteren Rahmen ziehen”: the frame after it is a new entry again.
-      return extraFrame.stopExtraFrame();
-    }
-    createMutation.mutate(
-      (platform) =>
-        platform.createDiaryEntry(scanPlace.scan.id, {
-          ...fileDiaryEntryFrameBox,
-          scanPageIndex: scanPlace.scanPage.scanPageIndex,
-        }),
-      {
-        onSuccess: ({ diaryEntryId }) => {
-          props.onFreshDiaryEntryChange(diaryEntryId);
-          diaryPlace.selectDiaryEntry(diaryEntryId);
-        },
-      },
-    );
-  };
-  const continueDiaryEntry = (diaryEntry: DiaryEntryView) => {
-    const { continuation } = diaryEntry;
-    const lastFrame = diaryEntry.frames.at(-1);
-    const lastScanPage = lastFrame && findScanPageOfDiaryEntryFrame(sessionView, lastFrame);
-    const nextScanPage =
-      continuation &&
-      findScanPageOfDiaryEntryFrame(sessionView, {
-        sourceId: continuation.nextSourceId,
-        scanPageIndex: continuation.nextScanPageIndex,
-      });
-    if (!lastFrame || !lastScanPage || !nextScanPage) return;
-    const fileDiaryEntryFrameBox = getContinuationDiaryEntryFrameBox(lastFrame, lastScanPage, nextScanPage);
-    changeMutation.mutate(
-      (platform) =>
-        platform.addDiaryEntryFrame(diaryEntry.id, nextScanPage.sourceId, {
-          ...fileDiaryEntryFrameBox,
-          scanPageIndex: nextScanPage.scanPageIndex,
-        }),
-      // The next scan page is shown with the entry still selected: its new frame carries the handles to adjust it.
-      { onSuccess: () => diaryPlace.showScanPage(nextScanPage, diaryEntry.id) },
-    );
-  };
   const failedMutation = [changeMutation, createMutation].find((mutation) => mutation.isError);
   return (
     <div className={styles.diaryTask}>
@@ -244,48 +177,18 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
         scanGroups={getScanGroups(sessionView)}
         diaryEntryWithoutScanCount={getDiaryEntriesWithoutScan(sessionView).length}
         place={place}
-        onShowScanPage={(scanPage) => diaryPlace.showScanPage(scanPage)}
-        onShowDiaryEntriesWithoutScan={() => {
-          const firstDiaryEntryWithoutScan = getDiaryEntriesWithoutScan(sessionView)[0];
-          if (firstDiaryEntryWithoutScan) diaryPlace.showDiaryEntryWithoutScan(firstDiaryEntryWithoutScan.id);
-        }}
+        {...getScanPageListHandlers(sessionView, diaryPlace)}
       />
-      {place.kind === "scanPage" ? (
-        <ScanPageWorkspace
-          // Zoom and the half of a double page shown belong to one scan page: each starts with the whole page.
-          key={`${place.scan.id}#${place.scanPage.scanPageIndex}`}
-          place={place}
-          diaryEntries={diaryEntries}
-          selectedDiaryEntryId={selectedDiaryEntryId}
-          onSelectDiaryEntry={diaryPlace.selectDiaryEntry}
-          onShowNeighbour={getNeighbourHandlers(sessionView, place, diaryPlace.showScanPage)}
-          onDrawDiaryEntryFrame={(fileDiaryEntryFrameBox) => drawDiaryEntryFrame(place, fileDiaryEntryFrameBox)}
-          extraFrameDiaryEntry={extraFrame.extraFrameDiaryEntry}
-          onStopExtraFrame={extraFrame.stopExtraFrame}
-          onChange={(change) => changeMutation.mutateAsync(change).catch(() => undefined)}
-          onOpenPageNumbering={setPageNumberingLink}
-          isMagnifierOn={isMagnifierOn}
-          onToggleMagnifier={() => setMagnifierOn(!isMagnifierOn)}
-        />
-      ) : (
-        <p className={styles.note}>
-          <Trans comment="In the place of the scan in the task “Tagebuch” while the diary entries without a scan are shown">
-            Diese Einträge haben keinen Rahmen auf einem Scan. Trag rechts ein, wann sie notiert wurden; den Text tippst
-            du später in der Transkription.
-          </Trans>
-        </p>
-      )}
-      {pageNumberingLink && place.kind === "scanPage" && (
-        <PageNumberingSheet
-          key={place.scan.id}
-          scan={place.scan}
-          scanPages={getScanPagesOfScan(sessionView, place.scan.id)}
-          link={pageNumberingLink}
-          hasFollowingScans={hasFollowingScansOfDevice(sessionView, place.scan)}
-          onChange={(change) => changeMutation.mutate(change)}
-          onClose={() => setPageNumberingLink(null)}
-        />
-      )}
+      <ShownDiaryPlace
+        sessionView={sessionView}
+        place={place}
+        diaryEntries={diaryEntries}
+        diaryPlace={diaryPlace}
+        extraFrame={extraFrame}
+        changeMutation={changeMutation}
+        createMutation={createMutation}
+        onFreshDiaryEntryChange={props.onFreshDiaryEntryChange}
+      />
       <ScanPageDiaryEntryList
         sessionView={sessionView}
         place={place}
@@ -294,41 +197,10 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
         freshDiaryEntryId={props.freshDiaryEntryId}
         onFreshDiaryEntryFocused={() => props.onFreshDiaryEntryChange(null)}
         onSelectDiaryEntry={diaryPlace.selectDiaryEntry}
-        onContinueDiaryEntry={continueDiaryEntry}
+        {...getScanPageDiaryEntryListHandlers(sessionView, place, diaryPlace, extraFrame, changeMutation)}
         extraFrameDiaryEntryId={extraFrame.extraFrameDiaryEntry?.id ?? null}
-        onDrawExtraFrame={(diaryEntry) =>
-          extraFrame.extraFrameDiaryEntry?.id === diaryEntry.id
-            ? extraFrame.stopExtraFrame()
-            : extraFrame.startExtraFrame(diaryEntry)
-        }
-        onDeleteDiaryEntry={(diaryEntry) =>
-          changeMutation.mutate((platform) => platform.deleteDiaryEntry(diaryEntry.id), {
-            onSuccess: () => diaryPlace.selectDiaryEntry(null),
-          })
-        }
-        onMarkScanPageEmpty={(hasNoDiaryEntry) => {
-          if (place.kind !== "scanPage") return;
-          const { sourceId, scanPageIndex } = place.scanPage;
-          changeMutation.mutate((platform) =>
-            platform.setScanPageHasNoDiaryEntry(sourceId, scanPageIndex, hasNoDiaryEntry),
-          );
-        }}
         errorNote={failedMutation && <ErrorNote error={failedMutation.error} />}
       />
     </div>
   );
-}
-
-/** What ‹ and › above a scan page do: show the scan page before or after it, where there is one. */
-function getNeighbourHandlers(
-  sessionView: SessionView,
-  place: Extract<DiaryPlace, { kind: "scanPage" }>,
-  showScanPage: ReturnType<typeof useDiaryPlace>["showScanPage"],
-): ScanPageWorkspaceProps["onShowNeighbour"] {
-  const previousScanPage = findNeighbourScanPage(sessionView, place.scanPage, "previous");
-  const nextScanPage = findNeighbourScanPage(sessionView, place.scanPage, "next");
-  return {
-    previous: previousScanPage ? () => showScanPage(previousScanPage) : undefined,
-    next: nextScanPage ? () => showScanPage(nextScanPage) : undefined,
-  };
 }

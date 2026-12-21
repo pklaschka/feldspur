@@ -2733,7 +2733,7 @@ msgid "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung abl
 msgstr "This file has no time from the device clock to read the offset from."
 
 #. In the place of the scan in the task “Tagebuch” while the diary entries without a scan are shown
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntriesWithoutScanNote.tsx
 msgid "Diese Einträge haben keinen Rahmen auf einem Scan. Trag rechts ein, wann sie notiert wurden; den Text tippst du später in der Transkription."
 msgstr "These entries have no frame on a scan. Enter at the right when they were noted; you type up the text later in the transcription."
 
