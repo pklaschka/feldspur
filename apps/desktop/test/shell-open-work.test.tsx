@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * The list “Offen” in the header of a session (`shell/OpenTasksButton.tsx`, `OpenTasksSheet.tsx`): every room names
- * what is still to be done (`RoomEntry.getOpenTaskGroups`), the header counts it, and each open task leads to its place. Also
+ * The list “Offen” in the header of a session (`shell/OpenWorkButton.tsx`, `OpenWorkSheet.tsx`): every room names
+ * what is still to be done (`RoomEntry.getOpenWorkGroups`), the header counts it, and each open work item leads to its place. Also
  * the end of the time axis, “Die Zeitachse steht.”, which needs all three of its tasks done.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -9,16 +9,16 @@ import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import {
   STALE_EXPORT,
   VIEW_WITH_NOTHING_OPEN,
-  VIEW_WITH_OPEN_TASKS,
+  VIEW_WITH_OPEN_WORK,
   VIEW_WITH_TIMELINE_DONE,
-} from "../src/renderer/gallery/timeline-open-tasks.tsx";
+} from "../src/renderer/gallery/timeline-open-work.tsx";
 import { VIEW_WITH_GROUP } from "../src/renderer/gallery/timeline-decisions-fixture.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { isTimelineWorkDone } from "../src/renderer/rooms/timeline/index.ts";
 import { click, closeApps, getToasts, openApp, press, settle } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
-// happy-dom cannot run pdf.js; the scan page an open task leads to draws no page here.
+// happy-dom cannot run pdf.js; the scan page an open work item leads to draws no page here.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
@@ -27,8 +27,8 @@ vi.mock("pdfjs-dist", () => ({
 const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
 
 const getHeader = () => document.querySelector("header")!;
-const getOpenTasksButton = () => getHeader().querySelector<HTMLButtonElement>('button[aria-keyshortcuts="F6"]')!;
-const getSheet = () => document.getElementById(getOpenTasksButton().getAttribute("commandfor")!)!;
+const getOpenWorkButton = () => getHeader().querySelector<HTMLButtonElement>('button[aria-keyshortcuts="F6"]')!;
+const getSheet = () => document.getElementById(getOpenWorkButton().getAttribute("commandfor")!)!;
 const getGroups = () =>
   [...getSheet().querySelectorAll("section")].map((group) => ({
     heading: group.querySelector("h3")!.textContent,
@@ -50,13 +50,13 @@ describe("the list “Offen”", () => {
   it("counts what every room names as open on the button, and lists it by room with a link to each place", async () => {
     // When
     await openApp(ROOM, PROJECT, {
-      getSession: async () => VIEW_WITH_OPEN_TASKS,
+      getSession: async () => VIEW_WITH_OPEN_WORK,
       getExportStatus: async () => STALE_EXPORT,
     });
     await settle();
 
     // Then
-    expect(getOpenTasksButton().textContent).toBe("10 offen");
+    expect(getOpenWorkButton().textContent).toBe("10 offen");
     expect(getSheet().querySelector("h2")!.textContent).toBe("10 Punkte offen");
     expect(getGroups()).toEqual([
       { heading: "Material", rows: [["2 Originaldateien fehlen, V-04 und V-05", "Originale suchen…"]] },
@@ -113,15 +113,17 @@ describe("the list “Offen”", () => {
   });
 
   it.each`
-    openTask                                     | address
+    openWorkItem                                 | address
     ${"3 Scanseiten von T-02 nicht eingeordnet"} | ${`/session/${SESSION_ID}/timeline/diary?scan=t2&page=2`}
     ${"1 Widerspruch, V-03"}                     | ${`/session/${SESSION_ID}/timeline/decisions?source=v3`}
     ${"2 Originaldateien fehlen, V-04 und V-05"} | ${`/session/${SESSION_ID}/material`}
-  `("leads from “$openTask” to its place", async ({ openTask, address }) => {
+  `("leads from “$openWorkItem” to its place", async ({ openWorkItem, address }) => {
     // Given
-    const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_TASKS });
+    const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK });
     await settle();
-    const row = [...getSheet().querySelectorAll("li")].find((candidate) => candidate.textContent.startsWith(openTask))!;
+    const row = [...getSheet().querySelectorAll("li")].find((candidate) =>
+      candidate.textContent.startsWith(openWorkItem),
+    )!;
 
     // When
     await click(row.querySelector("a"));
@@ -132,7 +134,7 @@ describe("the list “Offen”", () => {
 
   it("opens and closes the list with F6, but not while a dialog is open", async () => {
     // Given: happy-dom has no popovers; the test counts the toggles of the list
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_TASKS });
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK });
     await settle();
     const togglePopover = vi.spyOn(getSheet(), "togglePopover").mockReturnValue(true);
 
@@ -152,8 +154,8 @@ describe("the list “Offen”", () => {
 
   it("marks a note done with its box, which does not change the count", async () => {
     // Given
-    const updateSourceNote = vi.fn(async () => VIEW_WITH_OPEN_TASKS);
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_TASKS, updateSourceNote });
+    const updateSourceNote = vi.fn(async () => VIEW_WITH_OPEN_WORK);
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK, updateSourceNote });
     await settle();
     const noteBox = getSheet().querySelector<HTMLInputElement>('li input[type="checkbox"]')!;
 
@@ -162,13 +164,13 @@ describe("the list “Offen”", () => {
 
     // Then
     expect(updateSourceNote).toHaveBeenCalledWith("note-a1", { done: true });
-    expect(getOpenTasksButton().textContent).toBe("9 offen");
+    expect(getOpenWorkButton().textContent).toBe("9 offen");
   });
 
   it("says so at the upper edge when a ticked note is not stored, and leaves the note open", async () => {
     // Given: the project file does not take the change
     const updateSourceNote = vi.fn().mockRejectedValue(new Error("not stored"));
-    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_TASKS, updateSourceNote });
+    await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK, updateSourceNote });
     await settle();
     const getNoteBox = () => getSheet().querySelector<HTMLInputElement>('li input[type="checkbox"]')!;
 
@@ -187,7 +189,7 @@ describe("the list “Offen”", () => {
     await settle();
 
     // Then
-    expect(getOpenTasksButton().textContent).toBe("Nichts offen");
+    expect(getOpenWorkButton().textContent).toBe("Nichts offen");
     expect(getSheet().querySelector("h2")!.textContent).toBe("Nichts offen.");
 
     // When
@@ -200,11 +202,11 @@ describe("the list “Offen”", () => {
 
 describe("the end of the time axis", () => {
   it.each`
-    case                            | sessionView                                                                  | isDone
-    ${"all three tasks done"}       | ${VIEW_WITH_TIMELINE_DONE}                                                   | ${true}
-    ${"a scan page still open"}     | ${{ ...VIEW_WITH_TIMELINE_DONE, scanPages: VIEW_WITH_OPEN_TASKS.scanPages }} | ${false}
-    ${"a contradiction still open"} | ${{ ...VIEW_WITH_TIMELINE_DONE, sources: VIEW_WITH_OPEN_TASKS.sources }}     | ${false}
-    ${"a clock still to sync"}      | ${{ ...VIEW_WITH_TIMELINE_DONE, devices: VIEW_WITH_OPEN_TASKS.devices }}     | ${false}
+    case                            | sessionView                                                                 | isDone
+    ${"all three tasks done"}       | ${VIEW_WITH_TIMELINE_DONE}                                                  | ${true}
+    ${"a scan page still open"}     | ${{ ...VIEW_WITH_TIMELINE_DONE, scanPages: VIEW_WITH_OPEN_WORK.scanPages }} | ${false}
+    ${"a contradiction still open"} | ${{ ...VIEW_WITH_TIMELINE_DONE, sources: VIEW_WITH_OPEN_WORK.sources }}     | ${false}
+    ${"a clock still to sync"}      | ${{ ...VIEW_WITH_TIMELINE_DONE, devices: VIEW_WITH_OPEN_WORK.devices }}     | ${false}
   `("is reached with $case: $isDone", ({ sessionView, isDone }) => {
     expect(isTimelineWorkDone(sessionView)).toBe(isDone);
   });

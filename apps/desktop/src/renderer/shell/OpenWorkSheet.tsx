@@ -1,5 +1,5 @@
 /**
- * The list “Offen” of a session (`OpenTasksSheet`), with its parts: a row per open task (`OpenTaskRow`) and a row per
+ * The list “Offen” of a session (`OpenWorkSheet`), with its parts: a row per open work item (`OpenWorkItemRow`) and a row per
  * note of the researcher (`NoteRow`). The parts exist only within the list and stand here with it.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -9,34 +9,34 @@ import type { SourceNoteView } from "../../shared/api.ts";
 import { useErrorToast } from "../errors/index.ts";
 import { useSessionChangeMutation } from "../files/index.ts";
 import { formatDurationDigits } from "../i18n/index.ts";
-import type { OpenTask } from "../platform/index.ts";
+import type { OpenWorkItem } from "../platform/index.ts";
 import { Button, Caption, Checkbox } from "../ui/index.ts";
 import { getRoomAddress } from "./rooms.ts";
 import { getRoomPlace, getRoomPlaceAddress } from "./jumpTarget.ts";
-import type { OpenTasksOfSession } from "./useOpenTasks.ts";
-import styles from "./OpenTasksSheet.module.css";
+import type { OpenWorkOfSession } from "./useOpenWork.ts";
+import styles from "./OpenWorkSheet.module.css";
 
 /**
  * The list “Offen” below the button “10 offen” in a session's header (designs `zeitachse-offen`, `offen-leer`): how
- * many open tasks there are and that exporting works anyway; the rooms' groups (“Material”, “Zeitachse · Uhren” …), each
- * open task with its sentence and the link to its exact place; last the researcher's notes, which do not count, each with
+ * many open work items there are and that exporting works anyway; the rooms' groups (“Material”, “Zeitachse · Uhren” …), each
+ * open work item with its sentence and the link to its exact place; last the researcher's notes, which do not count, each with
  * a box that marks it done. With nothing open it says so and leads on to the output. A popover in the top layer, hung
  * at its button, which names it by `id`; Esc, a click elsewhere and following a link close it, and the focus moves
  * into it on opening.
  *
  * @param props.onToggle Told whether the list is open, after it opened or closed.
  */
-export function OpenTasksSheet({
+export function OpenWorkSheet({
   ref,
   ...props
 }: {
   id: string;
   ref: Ref<HTMLDialogElement>;
-  openTasksOfSession: OpenTasksOfSession;
+  openWorkOfSession: OpenWorkOfSession;
   onToggle: (isOpen: boolean) => void;
 }) {
   const { i18n } = useLingui();
-  const { sessionView, groups, openCount } = props.openTasksOfSession;
+  const { sessionView, groups, openCount } = props.openWorkOfSession;
   const sessionId = sessionView.session.id;
   const headingId = `${props.id}-heading`;
   // Notes ticked while the list is open stay in it, ticked, so the row does not vanish under the pointer.
@@ -50,7 +50,7 @@ export function OpenTasksSheet({
       popover="auto"
       tabIndex={-1}
       aria-labelledby={headingId}
-      className={styles.openTasksSheet}
+      className={styles.openWorkSheet}
       onToggle={(event) => {
         const isOpen = event.newState === "open";
         if (isOpen) event.currentTarget.focus();
@@ -67,15 +67,15 @@ export function OpenTasksSheet({
         <section key={group.id} className={styles.group} aria-labelledby={`${props.id}-${group.id}`}>
           <GroupHeading id={`${props.id}-${group.id}`} heading={i18n._(group.heading)} />
           <ul className={styles.rows}>
-            {group.openTasks.map((openTask) => (
-              <OpenTaskRow key={openTask.id} openTask={openTask} onFollow={closeSheet} />
+            {group.workItems.map((openWorkItem) => (
+              <OpenWorkItemRow key={openWorkItem.id} openWorkItem={openWorkItem} onFollow={closeSheet} />
             ))}
           </ul>
         </section>
       ))}
       <NotesGroup
         id={`${props.id}-notes`}
-        openTasksOfSession={props.openTasksOfSession}
+        openWorkOfSession={props.openWorkOfSession}
         noteIdsDoneHere={noteIdsDoneHere}
         onDone={(noteId) => setNoteIdsDoneHere((noteIds) => new Set(noteIds).add(noteId))}
         onFollow={closeSheet}
@@ -90,12 +90,12 @@ export function OpenTasksSheet({
  */
 function NotesGroup(props: {
   id: string;
-  openTasksOfSession: OpenTasksOfSession;
+  openWorkOfSession: OpenWorkOfSession;
   noteIdsDoneHere: ReadonlySet<string>;
   onDone: (noteId: string) => void;
   onFollow: (event: { currentTarget: Element }) => void;
 }) {
-  const { sessionView } = props.openTasksOfSession;
+  const { sessionView } = props.openWorkOfSession;
   const shownNotes = sessionView.notes.filter((note) => !note.done || props.noteIdsDoneHere.has(note.id));
   if (shownNotes.length === 0) return null;
   return (
@@ -148,7 +148,7 @@ function OpenCountHeader(props: { headingId: string; openCount: number }) {
         />
       </h2>
       <p className={styles.headerNote}>
-        <Trans comment="Beside the heading of the list “Offen”: open tasks do not keep anyone from exporting">
+        <Trans comment="Beside the heading of the list “Offen”: open work items do not keep anyone from exporting">
           Ausgeben geht trotzdem
         </Trans>
       </p>
@@ -196,19 +196,19 @@ function NothingOpen(props: {
   );
 }
 
-/** An open task of the list: its sentence, stressed numbers and names bold, and the link to its place. */
-function OpenTaskRow(props: { openTask: OpenTask; onFollow: (event: { currentTarget: Element }) => void }) {
+/** An open work item of the list: its sentence, stressed numbers and names bold, and the link to its place. */
+function OpenWorkItemRow(props: { openWorkItem: OpenWorkItem; onFollow: (event: { currentTarget: Element }) => void }) {
   const { i18n } = useLingui();
-  const { openTask } = props;
+  const { openWorkItem } = props;
   return (
     <li className={styles.row}>
       <span className={styles.rowText}>
-        {getStressedParts(i18n._(openTask.text)).map((part, partIndex) =>
+        {getStressedParts(i18n._(openWorkItem.text)).map((part, partIndex) =>
           part.isStressed ? <strong key={partIndex}>{part.text}</strong> : part.text,
         )}
       </span>
-      <Link {...openTask.action.to} className={styles.rowLink} onClick={props.onFollow}>
-        {i18n._(openTask.action.label)}
+      <Link {...openWorkItem.action.to} className={styles.rowLink} onClick={props.onFollow}>
+        {i18n._(openWorkItem.action.label)}
       </Link>
     </li>
   );
@@ -264,11 +264,11 @@ function NoteRow(props: {
   );
 }
 
-/** The stress marks of an open task's sentence: what stands between `<0>` and `</0>` is drawn bold. */
+/** The stress marks of an open work item's sentence: what stands between `<0>` and `</0>` is drawn bold. */
 const STRESS_MARK = /<0>(.*?)<\/0>/;
 
 /**
- * Splits a translated sentence at its stress marks (`OpenTask.text`): “<0>2</0> Originaldateien fehlen” gives “2”
+ * Splits a translated sentence at its stress marks (`OpenWorkItem.text`): “<0>2</0> Originaldateien fehlen” gives “2”
  * stressed and “ Originaldateien fehlen” plain. A sentence without marks is one plain part.
  */
 function getStressedParts(sentence: string): { text: string; isStressed: boolean }[] {

@@ -51,6 +51,6 @@ export {
 } from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";
-export { countOpenTasks, type OpenTask, type OpenTaskContext, type OpenTaskGroup } from "./openTasks.ts";
+export { countOpenWork, type OpenWorkItem, type OpenWorkContext, type OpenWorkGroup } from "./openWork.ts";
 export { readStored, writeStored } from "./stored.ts";
 export { resetOneTimeHints, useOneTimeHint } from "./oneTimeHint.ts";

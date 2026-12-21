@@ -36,8 +36,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `getResearchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
 - `getExportStatusQuery()`: ob die letzte Ausgabe eines Einsatzes noch zum Stand passt (für die Liste „Offen“);
   `setSessionView()` lässt sie nach jeder Änderung neu fragen.
-- `OpenTask`, `OpenTaskGroup`, `OpenTaskContext`, `countOpenTasks()`: die Form, in der jeder Raum seine offenen
-  Aufgaben für die Liste „Offen“ meldet (`shell`, `RoomEntry.getOpenTaskGroups`).
+- `OpenWorkItem`, `OpenWorkGroup`, `OpenWorkContext`, `countOpenWork()`: die Form, in der jeder Raum seine offenen
+  Aufgaben für die Liste „Offen“ meldet (`shell`, `RoomEntry.getOpenWorkGroups`).
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben.

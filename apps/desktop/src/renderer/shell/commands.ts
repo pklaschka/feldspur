@@ -50,7 +50,7 @@ export const NAV_COMMANDS = defineCommands("app", {
     keys: ["Mod+K"],
     inInputs: true,
   },
-  toggleOpenTasksSheet: {
+  toggleOpenWorkSheet: {
     label: msg({
       comment: "Command and key sheet entry: opens and closes the list “Offen” of the session in the header",
       message: "Liste „Offen“",

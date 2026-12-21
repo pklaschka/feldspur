@@ -1,9 +1,9 @@
 /*
- * The list “Offen” (`OpenTasksSheet.tsx`): a `<dialog popover="auto">` in the top layer, hung below its button in the
+ * The list “Offen” (`OpenWorkSheet.tsx`): a `<dialog popover="auto">` in the top layer, hung below its button in the
  * session's header, as wide as the design's sheet; it rolls when it is longer than the window.
  */
 @layer app {
-  .openTasksSheet {
+  .openWorkSheet {
     --sheet-width: 25rem;
     --window-gap: 1rem;
 
@@ -101,7 +101,7 @@
     min-inline-size: 0;
   }
 
-  /* The way to the open task's place, in the colour of links but without underline, as in the design. */
+  /* The way to the open work item's place, in the colour of links but without underline, as in the design. */
   .rowLink {
     flex: none;
     color: var(--accent);

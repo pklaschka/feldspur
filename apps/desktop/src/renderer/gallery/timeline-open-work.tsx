@@ -1,6 +1,6 @@
 /**
  * States of the gallery for the list “Offen” in the header of a session and the end of the time axis: the list with
- * open tasks in every room, the list with nothing open, and the time axis whose three tasks are done. Listed by
+ * open work items in every room, the list with nothing open, and the time axis whose three tasks are done. Listed by
  * `timeline.tsx` among the room's states.
  */
 import { toMilliseconds } from "@feldspur/core/time";
@@ -18,7 +18,7 @@ import {
 const ROOM = `/session/${SESSION_ID}/timeline/clocks`;
 
 /** The button “10 offen” in the header, which F6 opens too. */
-const OPEN_TASKS_BUTTON_SELECTOR = 'header button[aria-keyshortcuts="F6"]';
+const OPEN_WORK_BUTTON_SELECTOR = 'header button[aria-keyshortcuts="F6"]';
 
 /** The researcher's two work notes, as the design shows them below the list. */
 const NOTES: SourceNoteView[] = [
@@ -73,7 +73,7 @@ export const STALE_EXPORT: ExportStatus = {
  * The session with something open in every room: two missing originals, two clocks, three scan pages, a contradiction
  * and a file without a time, and its export out of date; with two notes.
  */
-export const VIEW_WITH_OPEN_TASKS: SessionView = { ...DIARY_VIEW, notes: NOTES };
+export const VIEW_WITH_OPEN_WORK: SessionView = { ...DIARY_VIEW, notes: NOTES };
 
 /**
  * The session with its time axis done: every clock synced, every scan page done, nothing left to decide. The two
@@ -101,16 +101,16 @@ export const VIEW_WITH_NOTHING_OPEN: SessionView = {
 };
 
 /** The states of the list “Offen” and of the finished time axis. */
-export const TIMELINE_OPEN_TASK_STATES: GalleryState[] = [
+export const TIMELINE_OPEN_WORK_STATES: GalleryState[] = [
   {
-    id: "timeline-open-tasks",
+    id: "timeline-open-work",
     design: "zeitachse-offen",
     group: "rooms/timeline",
     title:
-      "The list “Offen” opened below “10 offen”: open tasks of every room, each with its link, and the researcher's notes",
+      "The list “Offen” opened below “10 offen”: open work items of every room, each with its link, and the researcher's notes",
     render: showAfterSteps(
-      [{ click: OPEN_TASKS_BUTTON_SELECTOR }],
-      showApp(ROOM, { getSession: async () => VIEW_WITH_OPEN_TASKS, getExportStatus: async () => STALE_EXPORT }),
+      [{ click: OPEN_WORK_BUTTON_SELECTOR }],
+      showApp(ROOM, { getSession: async () => VIEW_WITH_OPEN_WORK, getExportStatus: async () => STALE_EXPORT }),
     ),
   },
   {
@@ -119,7 +119,7 @@ export const TIMELINE_OPEN_TASK_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "The list “Offen” with nothing open: “Nichts offen.”, the way on to the output, and the notes",
     render: showAfterSteps(
-      [{ click: OPEN_TASKS_BUTTON_SELECTOR }],
+      [{ click: OPEN_WORK_BUTTON_SELECTOR }],
       showApp(ROOM, { getSession: async () => VIEW_WITH_NOTHING_OPEN }),
     ),
   },

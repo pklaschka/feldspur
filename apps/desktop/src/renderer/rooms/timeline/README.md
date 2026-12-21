@@ -363,7 +363,7 @@ Punkt für Punkt.
 
 ## Liste „Offen“ und „Die Zeitachse steht“
 
-`openTasks.ts` meldet der Liste „Offen“ (`shell`, über `RoomEntry.getOpenTaskGroups`) drei Gruppen: „Zeitachse · Uhren“
+`openWork.ts` meldet der Liste „Offen“ (`shell`, über `RoomEntry.getOpenWorkGroups`) drei Gruppen: „Zeitachse · Uhren“
 (jede Uhr ohne Abgleich, „Anker setzen“; mit Vorschlag „Vorschlag prüfen“), „Zeitachse · Tagebuch“ (je Scan die nicht
 eingeordneten Seiten, „Einordnen“ an der ersten) und „Zeitachse · Zu entscheiden“ (Widersprüche, Dateien ohne Uhrzeit,
 unsichere Lagen, je Art eine Zeile mit den ersten drei Kurznamen, „Entscheiden“ / „Uhrzeit eintragen“ / „Lage prüfen“

@@ -2,30 +2,30 @@ import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import type { SessionView } from "../../shared/api.ts";
 import {
-  countOpenTasks,
+  countOpenWork,
   getExportStatusQuery,
   getSessionViewQuery,
   usePlatform,
-  type OpenTaskGroup,
+  type OpenWorkGroup,
 } from "../platform/index.ts";
 import { ROOMS, type RoomEntry } from "./rooms.ts";
 
 /** The list “Offen” of a session: the rooms' groups in the order of the rooms, and how much they stand for. */
-export interface OpenTasksOfSession {
+export interface OpenWorkOfSession {
   sessionView: SessionView;
   /** The groups of all rooms, room by room in the order of the header; rooms with nothing open have none. */
-  groups: OpenTaskGroup[];
-  /** What the groups stand for together (`countOpenTasks`): the number on “10 offen”. */
+  groups: OpenWorkGroup[];
+  /** What the groups stand for together (`countOpenWork`): the number on “10 offen”. */
   openCount: number;
 }
 
 /**
- * Puts the list “Offen” of a session together: asks every room for its open tasks (`RoomEntry.getOpenTaskGroups`) with the
+ * Puts the list “Offen” of a session together: asks every room for its open work items (`RoomEntry.getOpenWorkGroups`) with the
  * session's view and the state of its last export. Reads the view from the cache without waiting for it (the room
  * loads it); until it is there, `null`. The export's state follows when it arrives; until then the room “Ausgabe”
  * reports nothing.
  */
-export function useOpenTasks(sessionId: string): OpenTasksOfSession | null {
+export function useOpenWork(sessionId: string): OpenWorkOfSession | null {
   const { i18n } = useLingui();
   const platform = usePlatform();
   const { data: sessionView } = useQuery(getSessionViewQuery(platform, sessionId));
@@ -36,6 +36,6 @@ export function useOpenTasks(sessionId: string): OpenTasksOfSession | null {
   if (!sessionView) return null;
   const rooms: readonly RoomEntry[] = ROOMS;
   const context = { locale: i18n.locale, i18n, exportStatus };
-  const groups = rooms.flatMap((room) => room.getOpenTaskGroups?.(sessionView, context) ?? []);
-  return { sessionView, groups, openCount: countOpenTasks(groups) };
+  const groups = rooms.flatMap((room) => room.getOpenWorkGroups?.(sessionView, context) ?? []);
+  return { sessionView, groups, openCount: countOpenWork(groups) };
 }

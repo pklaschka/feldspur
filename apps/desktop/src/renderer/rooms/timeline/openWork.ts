@@ -1,5 +1,5 @@
 /**
- * What the room “Zeitachse” reports to the list “Offen” of the session (`RoomEntry.getOpenTaskGroups`): one group per task,
+ * What the room “Zeitachse” reports to the list “Offen” of the session (`RoomEntry.getOpenWorkGroups`): one group per task,
  * read from the same functions as the numbers on the tasks' tabs, so list, tabs and “Die Zeitachse steht.” agree.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
@@ -8,9 +8,9 @@ import type { SessionView } from "../../../shared/api.ts";
 import {
   findDeviceProposal,
   getDeviceClockState,
-  type OpenTask,
-  type OpenTaskContext,
-  type OpenTaskGroup,
+  type OpenWorkItem,
+  type OpenWorkContext,
+  type OpenWorkGroup,
 } from "../../platform/index.ts";
 import { formatDurationDigitsWithDays, formatLabelList } from "../../i18n/index.ts";
 import { getDecisionPoints, isOpenDecisionPoint, type DecisionPoint } from "./decisions/decisionPoints.ts";
@@ -19,18 +19,18 @@ import { isOpenScanPage } from "./diary/diaryProgress.ts";
 import { TIMELINE_TASKS } from "./tasks.ts";
 
 /**
- * The open tasks of the room, one group per task of the time axis (“Zeitachse · Uhren”, “· Tagebuch”, “· Zu
+ * The open work items of the room, one group per task of the time axis (“Zeitachse · Uhren”, “· Tagebuch”, “· Zu
  * entscheiden”); a task of the time axis with nothing open has no group.
  */
-export function getTimelineOpenTaskGroups(sessionView: SessionView, context: OpenTaskContext): OpenTaskGroup[] {
-  const groups: OpenTaskGroup[] = [
+export function getTimelineOpenWorkGroups(sessionView: SessionView, context: OpenWorkContext): OpenWorkGroup[] {
+  const groups: OpenWorkGroup[] = [
     {
       id: "timeline.clocks",
       heading: msg({
         comment: "Heading in the list “Offen”: the room “Zeitachse” and, after the dot, its task (the name of its tab)",
         message: "Zeitachse · Uhren",
       }),
-      openTasks: getClockOpenTasks(sessionView, context.locale),
+      workItems: getClockOpenWorkItems(sessionView, context.locale),
     },
     {
       id: "timeline.diary",
@@ -38,7 +38,7 @@ export function getTimelineOpenTaskGroups(sessionView: SessionView, context: Ope
         comment: "Heading in the list “Offen”: the room “Zeitachse” and, after the dot, its task (the name of its tab)",
         message: "Zeitachse · Tagebuch",
       }),
-      openTasks: getScanPageOpenTasks(sessionView),
+      workItems: getScanPageOpenWorkItems(sessionView),
     },
     {
       id: "timeline.decisions",
@@ -46,20 +46,20 @@ export function getTimelineOpenTaskGroups(sessionView: SessionView, context: Ope
         comment: "Heading in the list “Offen”: the room “Zeitachse” and, after the dot, its task (the name of its tab)",
         message: "Zeitachse · Zu entscheiden",
       }),
-      openTasks: getDecisionsOpenTasks(sessionView, context.i18n),
+      workItems: getDecisionsOpenWorkItems(sessionView, context.i18n),
     },
   ];
-  return groups.filter((group) => group.openTasks.length > 0);
+  return groups.filter((group) => group.workItems.length > 0);
 }
 
-/** One open task per clock that waits: with a suggestion “… : Vorschlag 0:12 vor”, without “Uhr von … nicht abgeglichen”. */
-function getClockOpenTasks(sessionView: SessionView, locale: string): OpenTask[] {
+/** One open work item per clock that waits: with a suggestion “… : Vorschlag 0:12 vor”, without “Uhr von … nicht abgeglichen”. */
+function getClockOpenWorkItems(sessionView: SessionView, locale: string): OpenWorkItem[] {
   const to = { to: TIMELINE_TASKS.clocks.to, params: { sessionId: sessionView.session.id } } as const;
   // Clocks without a suggestion first: they need the researcher's hand, a suggestion only a look (design).
   const devices = sessionView.devices.toSorted(
     (a, b) => Number(findDeviceProposal(a, sessionView) !== null) - Number(findDeviceProposal(b, sessionView) !== null),
   );
-  return devices.flatMap((device): OpenTask[] => {
+  return devices.flatMap((device): OpenWorkItem[] => {
     const clockState = getDeviceClockState(device, sessionView);
     const deviceName = device.label;
     if (clockState.kind === "proposed" && findDeviceProposal(device, sessionView)) {
@@ -73,17 +73,17 @@ function getClockOpenTasks(sessionView: SessionView, locale: string): OpenTask[]
             aheadOfReferenceMs < 0
               ? msg({
                   comment:
-                    "Open task in the list “Offen”: the audio analysis suggests the device's clock runs behind by {clockOffsetDigits} (m:ss); <0>…</0> is bold",
+                    "Open work item in the list “Offen”: the audio analysis suggests the device's clock runs behind by {clockOffsetDigits} (m:ss); <0>…</0> is bold",
                   message: `<0>${deviceName}</0>: Vorschlag ${clockOffsetDigits} nach`,
                 })
               : msg({
                   comment:
-                    "Open task in the list “Offen”: the audio analysis suggests the device's clock runs ahead by {clockOffsetDigits} (m:ss); <0>…</0> is bold",
+                    "Open work item in the list “Offen”: the audio analysis suggests the device's clock runs ahead by {clockOffsetDigits} (m:ss); <0>…</0> is bold",
                   message: `<0>${deviceName}</0>: Vorschlag ${clockOffsetDigits} vor`,
                 }),
           action: {
             label: msg({
-              comment: "Link at an open task in the list “Offen”: leads to the suggestion",
+              comment: "Link at an open work item in the list “Offen”: leads to the suggestion",
               message: "Vorschlag prüfen",
             }),
             to,
@@ -97,12 +97,12 @@ function getClockOpenTasks(sessionView: SessionView, locale: string): OpenTask[]
         id: `clock.${device.id}`,
         count: 1,
         text: msg({
-          comment: "Open task in the list “Offen”: a device's clock has no anchor yet; <0>…</0> is bold",
+          comment: "Open work item in the list “Offen”: a device's clock has no anchor yet; <0>…</0> is bold",
           message: `Uhr von <0>${deviceName}</0> nicht abgeglichen`,
         }),
         action: {
           label: msg({
-            comment: "Link at an open task in the list “Offen”: leads to the table of clocks",
+            comment: "Link at an open work item in the list “Offen”: leads to the table of clocks",
             message: "Anker setzen",
           }),
           to,
@@ -112,8 +112,8 @@ function getClockOpenTasks(sessionView: SessionView, locale: string): OpenTask[]
   });
 }
 
-/** One open task per diary scan with open scan pages: “3 Scanseiten von T-02 nicht eingeordnet”, leading to the first. */
-function getScanPageOpenTasks(sessionView: SessionView): OpenTask[] {
+/** One open work item per diary scan with open scan pages: “3 Scanseiten von T-02 nicht eingeordnet”, leading to the first. */
+function getScanPageOpenWorkItems(sessionView: SessionView): OpenWorkItem[] {
   const openScanPagesByScan = getGroupedBy(
     sessionView.scanPages.filter(isOpenScanPage),
     (scanPage) => scanPage.sourceId,
@@ -127,7 +127,7 @@ function getScanPageOpenTasks(sessionView: SessionView): OpenTask[] {
       count: openScanPageCount,
       text: msg({
         comment:
-          "Open task in the list “Offen”: scan pages of a diary scan still to sort; {scanLabel}: the scan's short label like T-02; <0>…</0> is bold",
+          "Open work item in the list “Offen”: scan pages of a diary scan still to sort; {scanLabel}: the scan's short label like T-02; <0>…</0> is bold",
         message: plural(openScanPageCount, {
           one: `<0>#</0> Scanseite von ${scanLabel} nicht eingeordnet`,
           other: `<0>#</0> Scanseiten von ${scanLabel} nicht eingeordnet`,
@@ -135,7 +135,7 @@ function getScanPageOpenTasks(sessionView: SessionView): OpenTask[] {
       }),
       action: {
         label: msg({
-          comment: "Link at an open task in the list “Offen”: leads to the scan page in the diary",
+          comment: "Link at an open work item in the list “Offen”: leads to the scan page in the diary",
           message: "Einordnen",
         }),
         to: {
@@ -148,20 +148,20 @@ function getScanPageOpenTasks(sessionView: SessionView): OpenTask[] {
   });
 }
 
-/** The kinds of open decisions the list names, each with the words of its open task: sentence and link. */
+/** The kinds of open decisions the list names, each with the words of its open work item: sentence and link. */
 const DECISION_POINT_TEXTS = {
   /** Contradictions between time evidence, a group of similar ones counting once. */
   conflict: (pointCount: number, labelsText: string) => ({
     text: msg({
       comment:
-        "Open task in the list “Offen”: contradictions between time evidence; {labelsText}: short labels of the files like V-03; <0>…</0> is bold",
+        "Open work item in the list “Offen”: contradictions between time evidence; {labelsText}: short labels of the files like V-03; <0>…</0> is bold",
       message: plural(pointCount, {
         one: `<0># Widerspruch</0>, ${labelsText}`,
         other: `<0># Widersprüche</0>, ${labelsText}`,
       }),
     }),
     label: msg({
-      comment: "Link at an open task in the list “Offen”: leads to the contradiction",
+      comment: "Link at an open work item in the list “Offen”: leads to the contradiction",
       message: "Entscheiden",
     }),
   }),
@@ -169,14 +169,14 @@ const DECISION_POINT_TEXTS = {
   untimed: (pointCount: number, labelsText: string) => ({
     text: msg({
       comment:
-        "Open task in the list “Offen”: files without a time of day; {labelsText}: short labels of the files like F-014; <0>…</0> is bold",
+        "Open work item in the list “Offen”: files without a time of day; {labelsText}: short labels of the files like F-014; <0>…</0> is bold",
       message: plural(pointCount, {
         one: `<0># Quelle</0> ohne Uhrzeit, ${labelsText}`,
         other: `<0># Quellen</0> ohne Uhrzeit, ${labelsText}`,
       }),
     }),
     label: msg({
-      comment: "Link at an open task in the list “Offen”: leads to the file without a time",
+      comment: "Link at an open work item in the list “Offen”: leads to the file without a time",
       message: "Uhrzeit eintragen",
     }),
   }),
@@ -184,20 +184,20 @@ const DECISION_POINT_TEXTS = {
   uncertain: (pointCount: number, labelsText: string) => ({
     text: msg({
       comment:
-        "Open task in the list “Offen”: files whose place on the time axis is uncertain; {labelsText}: their short labels; <0>…</0> is bold",
+        "Open work item in the list “Offen”: files whose place on the time axis is uncertain; {labelsText}: their short labels; <0>…</0> is bold",
       message: plural(pointCount, {
         one: `<0># Lage</0> unsicher, ${labelsText}`,
         other: `<0># Lagen</0> unsicher, ${labelsText}`,
       }),
     }),
     label: msg({
-      comment: "Link at an open task in the list “Offen”: leads to the uncertain file",
+      comment: "Link at an open work item in the list “Offen”: leads to the uncertain file",
       message: "Lage prüfen",
     }),
   }),
 } as const satisfies Record<
   string,
-  (pointCount: number, labelsText: string) => Pick<OpenTask, "text"> & { label: MessageDescriptor }
+  (pointCount: number, labelsText: string) => Pick<OpenWorkItem, "text"> & { label: MessageDescriptor }
 >;
 
 /** A kind of decision that waits for the researcher: the keys of `DECISION_POINT_TEXTS`. */
@@ -206,24 +206,24 @@ type OpenDecisionKind = keyof typeof DECISION_POINT_TEXTS;
 const isOpenDecisionKind = (kind: string): kind is OpenDecisionKind => Object.hasOwn(DECISION_POINT_TEXTS, kind);
 
 /**
- * One open task per kind of open decision: “2 Widersprüche, V-03 und V-05”, “1 Quelle ohne Uhrzeit, F-014”, leading to the
- * first. A group of similar contradictions is an open task of its own and named like its row in “Zu entscheiden”: “1
+ * One open work item per kind of open decision: “2 Widersprüche, V-03 und V-05”, “1 Quelle ohne Uhrzeit, F-014”, leading to the
+ * first. A group of similar contradictions is an open work item of its own and named like its row in “Zu entscheiden”: “1
  * Widerspruch, 40 Videos von Handy Testperson A”, leading to the group.
  */
-function getDecisionsOpenTasks(sessionView: SessionView, i18n: I18n): OpenTask[] {
+function getDecisionsOpenWorkItems(sessionView: SessionView, i18n: I18n): OpenWorkItem[] {
   const openDecisionPoints = getDecisionPoints(sessionView).filter(isOpenDecisionPoint);
-  // In the order of the task's list: a group stands where its row stands, the other open tasks by kind.
+  // In the order of the task's list: a group stands where its row stands, the other open work items by kind.
   const pointsByKey = getGroupedBy(openDecisionPoints, (point): string =>
     point.kind === "conflict" && point.group ? `group.${point.id}` : point.kind,
   );
-  return [...pointsByKey.values()].flatMap((decisionPoints): OpenTask[] => {
+  return [...pointsByKey.values()].flatMap((decisionPoints): OpenWorkItem[] => {
     const firstPoint = decisionPoints[0]!;
     const to = {
       to: TIMELINE_TASKS.decisions.to,
       params: { sessionId: sessionView.session.id },
       search: { source: firstPoint.id },
     } as const;
-    if (firstPoint.kind === "conflict" && firstPoint.group) return [getConflictGroupOpenTask(firstPoint, i18n, to)];
+    if (firstPoint.kind === "conflict" && firstPoint.group) return [getConflictGroupOpenWorkItem(firstPoint, i18n, to)];
     if (!isOpenDecisionKind(firstPoint.kind)) return [];
     const labelsText = formatLabelList(
       decisionPoints.map((point) => point.source.label),
@@ -234,12 +234,12 @@ function getDecisionsOpenTasks(sessionView: SessionView, i18n: I18n): OpenTask[]
   });
 }
 
-/** The open task of a group of similar contradictions: one decision for all its files, counted once like on the tab. */
-function getConflictGroupOpenTask(
+/** The open work item of a group of similar contradictions: one decision for all its files, counted once like on the tab. */
+function getConflictGroupOpenWorkItem(
   point: Extract<DecisionPoint, { kind: "conflict" }>,
   i18n: I18n,
-  to: OpenTask["action"]["to"],
-): OpenTask {
+  to: OpenWorkItem["action"]["to"],
+): OpenWorkItem {
   const fileCountText = formatFileCount(point.sources, i18n);
   const deviceLabel = point.group?.deviceLabel ?? "";
   const fileCount = point.sources.length;
@@ -248,13 +248,13 @@ function getConflictGroupOpenTask(
     count: 1,
     text: msg({
       comment:
-        "Open task in the list “Offen”: one group of similar contradictions; {fileCountText}: a count like “40 Videos”; {deviceLabel}: name of the device; <0>…</0> is bold",
+        "Open work item in the list “Offen”: one group of similar contradictions; {fileCountText}: a count like “40 Videos”; {deviceLabel}: name of the device; <0>…</0> is bold",
       message: `<0>1 Widerspruch</0>, ${fileCountText} von ${deviceLabel}`,
     }),
     action: {
       label: msg({
         comment:
-          "Link at an open task in the list “Offen”: leads to a group of similar contradictions, decided for all alike",
+          "Link at an open work item in the list “Offen”: leads to a group of similar contradictions, decided for all alike",
         message: plural(fileCount, { one: "Für # entscheiden", other: "Für alle # entscheiden" }),
       }),
       to,

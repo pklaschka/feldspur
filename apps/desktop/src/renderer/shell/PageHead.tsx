@@ -12,12 +12,12 @@ import { getHistoryQuery, usePlatform } from "../platform/index.ts";
 import { Button, CommandIconButton, Kbd } from "../ui/index.ts";
 import { EDIT_COMMANDS, NAV_COMMANDS } from "./commands.ts";
 import { HelpMenu } from "./HelpMenu.tsx";
-import { OpenTasksButton } from "./OpenTasksButton.tsx";
+import { OpenWorkButton } from "./OpenWorkButton.tsx";
 import styles from "./PageHead.module.css";
 
 /**
  * The tools at the right end of every header, in one order on every page: inside a session “10 offen”
- * (`OpenTasksButton`, the list “Offen”), then undo, redo, search, help (Zuri's choice
+ * (`OpenWorkButton`, the list “Offen”), then undo, redo, search, help (Zuri's choice
  * for the session's header, design screen `zeitachse-uebernommen`; the overview's screen `uebersicht` shows the search
  * first, but the tools stay where the hand expects them, see the shell's README). Undo and redo name in their tooltip
  * the step they would take back or do again; what they do is attached in `History.tsx`, the search in `Frame.tsx`.
@@ -32,7 +32,7 @@ export function HeaderTools() {
   const searchCommandInfo = useCommandInfo(NAV_COMMANDS.search);
   return (
     <div className={styles.headerTools}>
-      {sessionId && <OpenTasksButton sessionId={sessionId} />}
+      {sessionId && <OpenWorkButton sessionId={sessionId} />}
       <CommandIconButton command={EDIT_COMMANDS.undo} icon="undo" detail={history?.undo ?? undefined} />
       <CommandIconButton command={EDIT_COMMANDS.redo} icon="redo" detail={history?.redo ?? undefined} />
       {/* The key is part of the button, not a tooltip: the search is the one tool people look for by its key. */}

@@ -6,13 +6,13 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { ComponentType } from "react";
 import type { SessionView } from "../../shared/api.ts";
-import type { OpenTaskContext, OpenTaskGroup } from "../platform/index.ts";
-import { getMaterialOpenTaskGroups, MaterialRoom } from "../rooms/material/index.ts";
-import { getOutputOpenTaskGroups, OutputRoom } from "../rooms/output/index.ts";
+import type { OpenWorkContext, OpenWorkGroup } from "../platform/index.ts";
+import { getMaterialOpenWorkGroups, MaterialRoom } from "../rooms/material/index.ts";
+import { getOutputOpenWorkGroups, OutputRoom } from "../rooms/output/index.ts";
 import { PreviewRoom } from "../rooms/preview/index.ts";
 import {
   TIMELINE_TASKS,
-  getTimelineOpenTaskGroups,
+  getTimelineOpenWorkGroups,
   isTimelineWorkDone,
   TimelineRoom,
   type TimelineTaskId,
@@ -55,10 +55,10 @@ export interface RoomEntry {
   isWorkDone?: (sessionView: SessionView) => boolean;
   /**
    * What is still to be done in the room for the session, as groups of the list “Offen” in the header
-   * (`OpenTasksSheet`): each room names its own open tasks, `shell` puts them together and counts them. A room without it
+   * (`OpenWorkSheet`): each room names its own open work items, `shell` puts them together and counts them. A room without it
    * reports nothing.
    */
-  getOpenTaskGroups?: (sessionView: SessionView, context: OpenTaskContext) => OpenTaskGroup[];
+  getOpenWorkGroups?: (sessionView: SessionView, context: OpenWorkContext) => OpenWorkGroup[];
   /** The room's page, below the session's header; it loads the session's view itself. */
   Component: ComponentType<{ sessionId: string }>;
 }
@@ -73,7 +73,7 @@ export const ROOMS = [
       comment: "Half a sentence after a room's name on what happens there",
       message: "Dateien des Tages einsammeln",
     }),
-    getOpenTaskGroups: getMaterialOpenTaskGroups,
+    getOpenWorkGroups: getMaterialOpenWorkGroups,
     Component: MaterialRoom,
   },
   {
@@ -108,7 +108,7 @@ export const ROOMS = [
       }),
     } satisfies Record<TimelineTaskId, MessageDescriptor>,
     isWorkDone: isTimelineWorkDone,
-    getOpenTaskGroups: getTimelineOpenTaskGroups,
+    getOpenWorkGroups: getTimelineOpenWorkGroups,
     Component: TimelineRoom,
   },
   {
@@ -162,7 +162,7 @@ export const ROOMS = [
       comment: "Half a sentence after a room's name on what happens there",
       message: "Einsatztranskript und Montagevideo erstellen",
     }),
-    getOpenTaskGroups: getOutputOpenTaskGroups,
+    getOpenWorkGroups: getOutputOpenWorkGroups,
     Component: OutputRoom,
   },
   // lingui-reset

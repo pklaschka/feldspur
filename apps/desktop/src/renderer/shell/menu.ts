@@ -184,7 +184,7 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
   return [
     toCommandEntry(NAV_COMMANDS.overview),
     ...Object.values(ROOM_COMMANDS).map(toCommandEntry),
-    toCommandEntry(NAV_COMMANDS.toggleOpenTasksSheet),
+    toCommandEntry(NAV_COMMANDS.toggleOpenWorkSheet),
     SEPARATOR,
     toCommandEntry(TIMELINE_COMMANDS["task.clocks"]),
     toCommandEntry(TIMELINE_COMMANDS["task.diary"]),
