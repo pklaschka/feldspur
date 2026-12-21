@@ -215,7 +215,7 @@ zeichnet ihren Kopf selbst (`TaskPanelHeader` mit `tools`, `help` und `bodyId`),
 (Scanseite, ab 0) und `?returnTo=transcription` (vom Abtippen gekommen), „Zu entscheiden“ `?source=` (offener Punkt)
 und `?filter=` (`conflict`, `untimed`, `decided`). Was die Aufgabe offen hat, sagt `useOpenTask()`; die Spur des
 Geräts ist nur in „Uhren“ abgesetzt. Wer von anderswo einen Ablauf von „Uhren“ startet (Karte eines Ankers), geht mit
-`useShowClocksTask()` erst dorthin.
+`useShowClocksTaskFunction()` erst dorthin.
 
 Die Uhrentabelle zeigt je Gerät mit Uhr, wie weit sie abweicht und woraus das folgt (`getDeviceClockState` aus
 `platform`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
