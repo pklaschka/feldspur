@@ -164,17 +164,17 @@ msgstr "{decidedDecisionPointCount, plural, one {# point decided.} other {# poin
 #. Open work item in the list “Offen”: files whose place on the time axis is uncertain; {labelsText}: their short labels; <0>…</0> is bold
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 msgid "{decisionPointCount, plural, one {<0># Lage</0> unsicher, {labelsText}} other {<0># Lagen</0> unsicher, {labelsText}}}"
-msgstr ""
+msgstr "{decisionPointCount, plural, one {<0># placement</0> uncertain, {labelsText}} other {<0># placements</0> uncertain, {labelsText}}}"
 
 #. Open work item in the list “Offen”: files without a time of day; {labelsText}: short labels of the files like F-014; <0>…</0> is bold
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 msgid "{decisionPointCount, plural, one {<0># Quelle</0> ohne Uhrzeit, {labelsText}} other {<0># Quellen</0> ohne Uhrzeit, {labelsText}}}"
-msgstr ""
+msgstr "{decisionPointCount, plural, one {<0># source</0> without a time, {labelsText}} other {<0># sources</0> without a time, {labelsText}}}"
 
 #. Open work item in the list “Offen”: contradictions between time evidence; {labelsText}: short labels of the files like V-03; <0>…</0> is bold
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 msgid "{decisionPointCount, plural, one {<0># Widerspruch</0>, {labelsText}} other {<0># Widersprüche</0>, {labelsText}}}"
-msgstr ""
+msgstr "{decisionPointCount, plural, one {<0># conflict</0>, {labelsText}} other {<0># conflicts</0>, {labelsText}}}"
 
 #. Under a file's name in its sidebar: its device and its length; {durationText}: length with its unit like 19:04 Min.
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
