@@ -23,10 +23,6 @@ Einsatztranskript
 : Das kombinierte Transkript eines Einsatzes: Mitschriften aller Aufnahmen, Fotos und Tagebucheinträge in zeitlicher
   Reihenfolge, als .docx für MAXQDA mit Zeitmarken ins Montagevideo. Hieß bis Version 0.2 "Zeitgerüst".
 
-Eintrag
-: Ein Stück im Tagebuch mit einer Notierzeit: ein Rahmen auf einer Scanseite, bei einer Fortsetzung mehrere. Seine
-  Art ist "Mit Uhrzeit", "Kontext" oder "Randnotiz" (@sec-art-des-eintrags).
-
 Episode
 : Zeitraum, in dem eine Aufnahme läuft und nicht nur Stille ist.
 
@@ -51,11 +47,13 @@ Notierzeit
 : Die Uhrzeit, zu der ein Tagebucheintrag geschrieben wurde (Feld "Notiert um"). Hieß bis Version 0.5 "Randnotiz".
 
 Offene Aufgabe
-: Etwas, das im Einsatz noch zu tun ist. Die Liste "Offen" zählt alle offenen Aufgaben (@sec-offen).
+: Etwas, das im Einsatz noch zu tun ist. Die Liste "Offen" zählt alle offenen Aufgaben (@sec-offen). Nicht zu
+  verwechseln mit den Aufgaben der Zeitachse ("Uhren", "Tagebuch", "Zu entscheiden"): Das sind die Reiter, in denen
+  man arbeitet, eine offene Aufgabe ist eine Zeile der Liste "Offen".
 
-Punkt
-: In der Aufgabe "Zu entscheiden" ein Widerspruch, eine Datei ohne Uhrzeit oder eine unsichere Lage
-  (@sec-widersprueche).
+Offene Entscheidung
+: In der Aufgabe "Zu entscheiden" ein Widerspruch, eine Datei ohne Uhrzeit oder eine unsichere Lage, über die noch
+  zu entscheiden ist (@sec-widersprueche). Die Oberfläche zählt sie als Punkte ("10 Punkte offen", "Nächster Punkt").
 
 Quelle
 : Eine Originaldatei mit Prüfsumme und Kurzzeichen (`V-01`, `A-01`, `F-001`, `T-01`).
@@ -75,6 +73,11 @@ Scan
 
 Scanseite
 : Ein Bild oder eine PDF-Seite eines Scans. Zeigt eine Seite des Hefts oder eine Doppelseite (@sec-scanseiten).
+
+Tagebucheintrag
+: Ein Stück im Tagebuch mit einer Notierzeit: ein Rahmen auf einer Scanseite, bei einer Fortsetzung mehrere. Seine
+  Art ist "Mit Uhrzeit", "Kontext" oder "Randnotiz" (@sec-art-des-eintrags). In der Aufgabe "Tagebuch" heißt er kurz
+  "Eintrag".
 
 Transkript
 : Mitschrift einer einzelnen Aufnahme, im Tool getippt oder importiert (etwa aus Whisper). Alle Transkripte eines
