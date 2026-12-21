@@ -143,7 +143,9 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/scan-pages.pageLabelTooLong": ({ maxLength }) => ({
     title: msg`Die Seite im Tagebuch darf höchstens ${maxLength} Zeichen lang sein.`,
   }),
-  "main/scan-pages.quarterTurns": { title: msg`Eine Scanseite lässt sich nur in Vierteldrehungen drehen.` },
+  "main/scan-pages.pageRotationQuarterTurnsCW": {
+    title: msg`Eine Scanseite lässt sich nur in Vierteldrehungen drehen.`,
+  },
   "main/scan-pages.pageCountUnknown": ({ label: sourceLabel }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a file as assigned by Feldspur",

@@ -415,9 +415,12 @@ export function getDiaryEntryKind(entry: Pick<DiaryEntry, "marginNoteOfEntryId" 
   return entry.role === "context" ? "context" : "timed";
 }
 
-/** How far a scan page is turned clockwise, in quarter turns (0 = as in the file, 1 = 90°, 2 = 180°, 3 = 270°). */
-export const QuarterTurns = z.number().int().min(0).max(3);
-export type QuarterTurns = z.infer<typeof QuarterTurns>;
+/**
+ * How far a scan page is shown turned, in quarter turns clockwise (“CW”): a quarter turn is 90°, so the values are 0 (as
+ * in the file), 1 (90°), 2 (180°) and 3 (270°).
+ */
+export const PageRotationQuarterTurnsCW = z.number().int().min(0).max(3);
+export type PageRotationQuarterTurnsCW = z.infer<typeof PageRotationQuarterTurnsCW>;
 
 /**
  * What is entered for a scan page (= „Scanseite“): one image or one PDF page of a diary scan (`Source` of kind
@@ -435,10 +438,10 @@ export const ScanPage = z.object({
   /** „Auf dieser Scanseite steht kein Eintrag“: the page is sorted without a frame. */
   hasNoEntry: z.boolean().default(false),
   /**
-   * „Scan um 90° drehen“: how far the page is shown turned clockwise. Frames stay stored in the coordinates of the
-   * file, unturned; the UI converts.
+   * „Scan um 90° drehen“: how far the page is shown turned, in quarter turns (90° each) clockwise (“CW”), 0 to 3.
+   * Frames stay stored in the coordinates of the file, unturned; the UI converts.
    */
-  quarterTurns: QuarterTurns.default(0),
+  pageRotationQuarterTurnsCW: PageRotationQuarterTurnsCW.default(0),
 });
 export type ScanPage = z.infer<typeof ScanPage>;
 

@@ -244,8 +244,8 @@ function registerScanPageIpc(): void {
   handleSessionChange(
     IPC.setScanPageRotation,
     "Scanseite gedreht",
-    (store, sourceId: string, pageIndex: number, quarterTurns: number) =>
-      setScanPageRotation(store, sourceId, pageIndex, quarterTurns),
+    (store, sourceId: string, pageIndex: number, pageRotationQuarterTurnsCW: number) =>
+      setScanPageRotation(store, sourceId, pageIndex, pageRotationQuarterTurnsCW),
   );
 }
 

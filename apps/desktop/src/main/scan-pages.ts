@@ -13,7 +13,7 @@ import {
   isPdfName,
   type Id,
   type ProjectStore,
-  type QuarterTurns,
+  type PageRotationQuarterTurnsCW,
   type Source,
 } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
@@ -23,7 +23,7 @@ const E = defineErrors("main/scan-pages", {
   notDiaryScan: state<{ label: string }>(),
   pageIndex: input<{ pageIndex: number }>(),
   pageLabelTooLong: input<{ maxLength: number }>(),
-  quarterTurns: input(),
+  pageRotationQuarterTurnsCW: input(),
   pageCountUnknown: state<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
@@ -125,19 +125,28 @@ export function setScanPageEmpty(store: ProjectStore, sourceId: Id, pageIndex: n
 }
 
 /** Whether a number is a turn a scan page can have (0 to 3 quarter turns clockwise). */
-function isQuarterTurns(quarterTurns: number): quarterTurns is QuarterTurns {
-  return Number.isInteger(quarterTurns) && quarterTurns >= 0 && quarterTurns <= 3;
+function isPageRotationQuarterTurnsCW(
+  pageRotationQuarterTurnsCW: number,
+): pageRotationQuarterTurnsCW is PageRotationQuarterTurnsCW {
+  return (
+    Number.isInteger(pageRotationQuarterTurnsCW) && pageRotationQuarterTurnsCW >= 0 && pageRotationQuarterTurnsCW <= 3
+  );
 }
 
 /**
  * Turn a scan page (= „Scan um 90° drehen“). Frames stay as stored, in the coordinates of the file.
  *
- * @param quarterTurns How far the page is turned clockwise, 0 to 3 quarter turns.
+ * @param pageRotationQuarterTurnsCW How far the page is turned clockwise, 0 to 3 quarter turns.
  */
-export function setScanPageRotation(store: ProjectStore, sourceId: Id, pageIndex: number, quarterTurns: number): Id {
+export function setScanPageRotation(
+  store: ProjectStore,
+  sourceId: Id,
+  pageIndex: number,
+  pageRotationQuarterTurnsCW: number,
+): Id {
   const source = requireDiaryScan(store, sourceId);
   requirePageIndex(store, source, pageIndex);
-  if (!isQuarterTurns(quarterTurns)) throw E.quarterTurns();
-  store.updateScanPage(sourceId, pageIndex, { quarterTurns });
+  if (!isPageRotationQuarterTurnsCW(pageRotationQuarterTurnsCW)) throw E.pageRotationQuarterTurnsCW();
+  store.updateScanPage(sourceId, pageIndex, { pageRotationQuarterTurnsCW });
   return source.sessionId;
 }

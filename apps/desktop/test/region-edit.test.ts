@@ -92,24 +92,27 @@ describe("drawing a frame", () => {
 
 describe("a frame on a page shown turned", () => {
   it.each`
-    quarterTurns | shown
-    ${0}         | ${{ x: 0.2, y: 0.3, width: 0.4, height: 0.2 }}
-    ${1}         | ${{ x: 0.5, y: 0.2, width: 0.2, height: 0.4 }}
-    ${2}         | ${{ x: 0.4, y: 0.5, width: 0.4, height: 0.2 }}
-    ${3}         | ${{ x: 0.3, y: 0.4, width: 0.2, height: 0.4 }}
-  `("after $quarterTurns quarter turns lies at $shown, and reads back as stored", ({ quarterTurns, shown }) => {
-    // When
-    const shownBox = getShownRegionBox(BOX, quarterTurns);
+    pageRotationQuarterTurnsCW | shown
+    ${0}                       | ${{ x: 0.2, y: 0.3, width: 0.4, height: 0.2 }}
+    ${1}                       | ${{ x: 0.5, y: 0.2, width: 0.2, height: 0.4 }}
+    ${2}                       | ${{ x: 0.4, y: 0.5, width: 0.4, height: 0.2 }}
+    ${3}                       | ${{ x: 0.3, y: 0.4, width: 0.2, height: 0.4 }}
+  `(
+    "after $pageRotationQuarterTurnsCW quarter turns lies at $shown, and reads back as stored",
+    ({ pageRotationQuarterTurnsCW, shown }) => {
+      // When
+      const shownBox = getShownRegionBox(BOX, pageRotationQuarterTurnsCW);
 
-    // Then
-    expect(getRoundedBox(shownBox)).toEqual(shown);
-    expect(getRoundedBox(getFileRegionBox(shownBox, quarterTurns))).toEqual(BOX);
-  });
+      // Then
+      expect(getRoundedBox(shownBox)).toEqual(shown);
+      expect(getRoundedBox(getFileRegionBox(shownBox, pageRotationQuarterTurnsCW))).toEqual(BOX);
+    },
+  );
 });
 
 describe("continuing an entry on the next scan page", () => {
-  const UPRIGHT_PAGE = { quarterTurns: 0, isSpread: false };
-  const UPRIGHT_SPREAD = { quarterTurns: 0, isSpread: true };
+  const UPRIGHT_PAGE = { pageRotationQuarterTurnsCW: 0, isSpread: false };
+  const UPRIGHT_SPREAD = { pageRotationQuarterTurnsCW: 0, isSpread: true };
 
   it.each`
     case                                  | lastBox                                         | lastPage          | nextPage          | expected
@@ -122,9 +125,9 @@ describe("continuing an entry on the next scan page", () => {
   });
 
   it("lies at the top of the page as shown, whatever way the next page is turned", () => {
-    for (const quarterTurns of [0, 1, 2, 3]) {
-      const fileBox = getContinuationRegionBox(BOX, UPRIGHT_PAGE, { quarterTurns, isSpread: false });
-      expect(getRoundedBox(getShownRegionBox(fileBox, quarterTurns))).toEqual({
+    for (const pageRotationQuarterTurnsCW of [0, 1, 2, 3]) {
+      const fileBox = getContinuationRegionBox(BOX, UPRIGHT_PAGE, { pageRotationQuarterTurnsCW, isSpread: false });
+      expect(getRoundedBox(getShownRegionBox(fileBox, pageRotationQuarterTurnsCW))).toEqual({
         x: 0.2,
         y: 0,
         width: 0.4,
@@ -136,19 +139,19 @@ describe("continuing an entry on the next scan page", () => {
 
 describe("a further frame put in with the keyboard", () => {
   it.each`
-    case                                        | lastBox                                         | page                                    | expected
-    ${"left page of a spread: the right page"}  | ${{ x: 0.1, y: 0.2, width: 0.3, height: 0.2 }}  | ${{ quarterTurns: 0, isSpread: true }}  | ${{ x: 0.6, y: 0.2, width: 0.3, height: 0.2 }}
-    ${"right page of a spread: the left page"}  | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.3 }} | ${{ quarterTurns: 0, isSpread: true }}  | ${{ x: 0.1, y: 0.5, width: 0.35, height: 0.3 }}
-    ${"single page: below the frame"}           | ${{ x: 0.2, y: 0.1, width: 0.6, height: 0.3 }}  | ${{ quarterTurns: 0, isSpread: false }} | ${{ x: 0.2, y: 0.42, width: 0.6, height: 0.3 }}
-    ${"single page, no room below: at the top"} | ${{ x: 0.2, y: 0.6, width: 0.6, height: 0.39 }} | ${{ quarterTurns: 0, isSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.39 }}
-    ${"frame as high as the page: fits"}        | ${{ x: 0.2, y: 0, width: 0.6, height: 1 }}      | ${{ quarterTurns: 0, isSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.98 }}
+    case                                        | lastBox                                         | page                                                  | expected
+    ${"left page of a spread: the right page"}  | ${{ x: 0.1, y: 0.2, width: 0.3, height: 0.2 }}  | ${{ pageRotationQuarterTurnsCW: 0, isSpread: true }}  | ${{ x: 0.6, y: 0.2, width: 0.3, height: 0.2 }}
+    ${"right page of a spread: the left page"}  | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.3 }} | ${{ pageRotationQuarterTurnsCW: 0, isSpread: true }}  | ${{ x: 0.1, y: 0.5, width: 0.35, height: 0.3 }}
+    ${"single page: below the frame"}           | ${{ x: 0.2, y: 0.1, width: 0.6, height: 0.3 }}  | ${{ pageRotationQuarterTurnsCW: 0, isSpread: false }} | ${{ x: 0.2, y: 0.42, width: 0.6, height: 0.3 }}
+    ${"single page, no room below: at the top"} | ${{ x: 0.2, y: 0.6, width: 0.6, height: 0.39 }} | ${{ pageRotationQuarterTurnsCW: 0, isSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.39 }}
+    ${"frame as high as the page: fits"}        | ${{ x: 0.2, y: 0, width: 0.6, height: 1 }}      | ${{ pageRotationQuarterTurnsCW: 0, isSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.98 }}
   `("$case", ({ lastBox, page, expected }) => {
     expect(getRoundedBox(getExtraRegionBox(lastBox, page))).toEqual(expected);
   });
 
   it("lies on the other page as shown on a double page turned a quarter", () => {
     const shownBox = { x: 0.1, y: 0.2, width: 0.3, height: 0.2 };
-    const fileBox = getExtraRegionBox(getFileRegionBox(shownBox, 1), { quarterTurns: 1, isSpread: true });
+    const fileBox = getExtraRegionBox(getFileRegionBox(shownBox, 1), { pageRotationQuarterTurnsCW: 1, isSpread: true });
     expect(getRoundedBox(getShownRegionBox(fileBox, 1))).toEqual({ x: 0.6, y: 0.2, width: 0.3, height: 0.2 });
   });
 });

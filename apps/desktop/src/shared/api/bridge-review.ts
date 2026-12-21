@@ -31,7 +31,7 @@ export interface TranscriptionApi {
   /** Mark a scan page as without entry (= „Auf dieser Scanseite steht kein Eintrag“), or take that back. */
   setScanPageEmpty(sourceId: string, pageIndex: number, hasNoEntry: boolean): Promise<SessionView>;
   /** Turn a scan page (= „Scan um 90° drehen“): 0 to 3 quarter turns clockwise; frames stay as stored. */
-  setScanPageRotation(sourceId: string, pageIndex: number, quarterTurns: number): Promise<SessionView>;
+  setScanPageRotation(sourceId: string, pageIndex: number, pageRotationQuarterTurnsCW: number): Promise<SessionView>;
   /** New diary entry with a frame; also returns the entry's id. */
   createDiaryEntry(sourceId: string, region: Region): Promise<{ sessionView: SessionView; entryId: string }>;
   /** New entry „Mit Uhrzeit“ without a frame (= „Eintrag ohne Scan“); also returns the entry's id. */

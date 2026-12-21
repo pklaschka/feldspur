@@ -476,9 +476,30 @@ describe("migrations of the project file", () => {
     try {
       // Then: each counted scan has its label on the first scan page, a double page as a range
       expect(store.listScanPages("s1")).toEqual([
-        { sourceId: "q1", pageIndex: 0, ownPageLabel: "4", isSpread: false, hasNoEntry: false, quarterTurns: 0 },
-        { sourceId: "q2", pageIndex: 0, ownPageLabel: "6–7", isSpread: true, hasNoEntry: false, quarterTurns: 0 },
-        { sourceId: "q3", pageIndex: 0, ownPageLabel: null, isSpread: true, hasNoEntry: false, quarterTurns: 0 },
+        {
+          sourceId: "q1",
+          pageIndex: 0,
+          ownPageLabel: "4",
+          isSpread: false,
+          hasNoEntry: false,
+          pageRotationQuarterTurnsCW: 0,
+        },
+        {
+          sourceId: "q2",
+          pageIndex: 0,
+          ownPageLabel: "6–7",
+          isSpread: true,
+          hasNoEntry: false,
+          pageRotationQuarterTurnsCW: 0,
+        },
+        {
+          sourceId: "q3",
+          pageIndex: 0,
+          ownPageLabel: null,
+          isSpread: true,
+          hasNoEntry: false,
+          pageRotationQuarterTurnsCW: 0,
+        },
       ]);
       // And: the sources no longer have the columns
       expect(store.getSource("q2")).not.toHaveProperty("firstPage");

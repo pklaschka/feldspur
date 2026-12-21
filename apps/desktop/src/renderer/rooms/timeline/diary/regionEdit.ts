@@ -124,14 +124,14 @@ export function isSameRegionBox(firstBox: RegionBox, secondBox: RegionBox): bool
 
 /**
  * The same frame on a page shown turned: frames are stored in the coordinates of the file, the canvas shows the page
- * turned clockwise by `quarterTurns` quarter turns (`ScanPageView.quarterTurns`).
+ * turned clockwise by `pageRotationQuarterTurnsCW` quarter turns (`ScanPageView.pageRotationQuarterTurnsCW`).
  *
- * @param quarterTurns 0 to 3, clockwise.
+ * @param pageRotationQuarterTurnsCW 0 to 3, clockwise.
  * @returns The frame in the coordinates of the page as shown.
  */
-export function getShownRegionBox(fileBox: RegionBox, quarterTurns: number): RegionBox {
+export function getShownRegionBox(fileBox: RegionBox, pageRotationQuarterTurnsCW: number): RegionBox {
   const { x, y, width, height } = fileBox;
-  switch (((quarterTurns % 4) + 4) % 4) {
+  switch (((pageRotationQuarterTurnsCW % 4) + 4) % 4) {
     case 1:
       return { x: 1 - (y + height), y: x, width: height, height: width };
     case 2:
@@ -147,10 +147,10 @@ export function getShownRegionBox(fileBox: RegionBox, quarterTurns: number): Reg
  * The reverse of `getShownRegionBox`: a frame drawn or moved on the page as shown, in the coordinates of the file, as
  * it is stored.
  *
- * @param quarterTurns How far the page is shown turned clockwise, 0 to 3.
+ * @param pageRotationQuarterTurnsCW How far the page is shown turned clockwise, 0 to 3.
  */
-export function getFileRegionBox(shownBox: RegionBox, quarterTurns: number): RegionBox {
-  return getShownRegionBox(shownBox, 4 - (((quarterTurns % 4) + 4) % 4));
+export function getFileRegionBox(shownBox: RegionBox, pageRotationQuarterTurnsCW: number): RegionBox {
+  return getShownRegionBox(shownBox, 4 - (((pageRotationQuarterTurnsCW % 4) + 4) % 4));
 }
 
 /** How high the frame is that continues an entry at the top of the next scan page: a quarter of the page as shown. */
@@ -158,7 +158,7 @@ const CONTINUATION_HEIGHT = 0.25;
 
 /** A scan page as far as the frames on it need it: how it is turned and whether it shows a double page. */
 interface PageLayout {
-  quarterTurns: number;
+  pageRotationQuarterTurnsCW: number;
   isSpread: boolean;
 }
 
@@ -177,7 +177,7 @@ export function getContinuationRegionBox(
   lastPage: PageLayout,
   nextPage: PageLayout,
 ): RegionBox {
-  const lastShownBox = getShownRegionBox(lastFileBox, lastPage.quarterTurns);
+  const lastShownBox = getShownRegionBox(lastFileBox, lastPage.pageRotationQuarterTurnsCW);
   // Column and width within one page of the notebook, 0 … 1: half of a double page counts as a whole page.
   const isOnRightPage = lastPage.isSpread && lastShownBox.x >= 0.5;
   const columnLeft = lastPage.isSpread ? (lastShownBox.x - (isOnRightPage ? 0.5 : 0)) * 2 : lastShownBox.x;
@@ -186,7 +186,7 @@ export function getContinuationRegionBox(
   const pageScale = nextPage.isSpread ? 0.5 : 1;
   return getFileRegionBox(
     { x: left * pageScale, y: 0, width: columnWidth * pageScale, height: CONTINUATION_HEIGHT },
-    nextPage.quarterTurns,
+    nextPage.pageRotationQuarterTurnsCW,
   );
 }
 
@@ -204,15 +204,18 @@ const EXTRA_REGION_GAP = 0.02;
  * @returns The new frame in the coordinates of the file.
  */
 export function getExtraRegionBox(lastFileBox: RegionBox, page: PageLayout): RegionBox {
-  const lastShownBox = getShownRegionBox(lastFileBox, page.quarterTurns);
+  const lastShownBox = getShownRegionBox(lastFileBox, page.pageRotationQuarterTurnsCW);
   const { width, height } = lastShownBox;
   if (page.isSpread) {
     const isOnRightPage = lastShownBox.x + width / 2 >= 0.5;
     const otherHalfLeft = clamp(lastShownBox.x + (isOnRightPage ? -0.5 : 0.5), 0, 1 - width);
-    return getFileRegionBox({ ...lastShownBox, x: otherHalfLeft }, page.quarterTurns);
+    return getFileRegionBox({ ...lastShownBox, x: otherHalfLeft }, page.pageRotationQuarterTurnsCW);
   }
   const belowTop = lastShownBox.y + height + EXTRA_REGION_GAP;
   const fittedHeight = Math.min(height, 1 - EXTRA_REGION_GAP);
   const top = belowTop + fittedHeight <= 1 ? belowTop : EXTRA_REGION_GAP;
-  return getFileRegionBox({ ...lastShownBox, y: top, height: Math.min(fittedHeight, 1 - top) }, page.quarterTurns);
+  return getFileRegionBox(
+    { ...lastShownBox, y: top, height: Math.min(fittedHeight, 1 - top) },
+    page.pageRotationQuarterTurnsCW,
+  );
 }

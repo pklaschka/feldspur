@@ -271,12 +271,12 @@ ersetzt die Adresse, statt den Verlauf des Fensters zu füllen.
 
 **Rahmen** sind Anteile 0 … 1 der Scanseite, gespeichert in den Koordinaten der Datei (ungedreht):
 
-| Maß                 | Name                            | Bedeutung                                                 |
-| ------------------- | ------------------------------- | --------------------------------------------------------- |
-| Rahmen in der Datei | `fileBox`, `getFileRegionBox`   | wie gespeichert, unabhängig von `quarterTurns`            |
-| Rahmen wie gezeigt  | `shownBox`, `getShownRegionBox` | auf der gedrehten Seite; damit rechnen Zeiger und Tasten  |
-| Punkt auf der Seite | `PagePoint`                     | Zeiger als Anteil von Breite und Höhe der gezeigten Seite |
-| Zoom                | `zoomFactor`                    | 1 = die ganze Scanseite passt; bis 6                      |
+| Maß                 | Name                            | Bedeutung                                                    |
+| ------------------- | ------------------------------- | ------------------------------------------------------------ |
+| Rahmen in der Datei | `fileBox`, `getFileRegionBox`   | wie gespeichert, unabhängig von `pageRotationQuarterTurnsCW` |
+| Rahmen wie gezeigt  | `shownBox`, `getShownRegionBox` | auf der gedrehten Seite; damit rechnen Zeiger und Tasten     |
+| Punkt auf der Seite | `PagePoint`                     | Zeiger als Anteil von Breite und Höhe der gezeigten Seite    |
+| Zoom                | `zoomFactor`                    | 1 = die ganze Scanseite passt; bis 6                         |
 
 **Mehrere Rahmen eines Eintrags auf derselben Scanseite** (Zuri, 20.12.2026; etwa linke und rechte Seite einer
 Doppelseite): „Weiteren Rahmen ziehen“ auf der Karte schaltet `useExtraFrame` ein. Der nächste aufgezogene Rahmen geht

@@ -55,7 +55,7 @@
   }
 
   .page {
-    --quarter-turns: 0;
+    --page-rotation-quarter-turns-cw: 0;
 
     position: relative;
     inline-size: 100%;
@@ -87,7 +87,7 @@
     inline-size: var(--page-width);
     block-size: var(--page-height);
     translate: -50% -50%;
-    rotate: calc(var(--quarter-turns) * 90deg);
+    rotate: calc(var(--page-rotation-quarter-turns-cw) * 90deg);
     pointer-events: none;
 
     [data-turned-sideways] > & {

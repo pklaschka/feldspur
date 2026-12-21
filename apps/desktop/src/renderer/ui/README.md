@@ -50,7 +50,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 `Magnifier` liegt als letztes Kind in dem Element, das das gezeigte Bild genau bedeckt (positioniert), und folgt dem
 Zeiger darüber selbst, ohne React neu zu zeichnen. Ohne Zeiger steht die Linse an `restingPoint` (die Stelle der
 Tastatur), mit `null` ist sie verborgen. Sie kopiert aus dem Element, das `getMagnifiedElement` liefert (`<img>`,
-`<canvas>`, `<video>`), auch gedreht (`quarterTurns`). Genutzt in der Aufgabe „Tagebuch“ und in der `Lightbox`
+`<canvas>`, `<video>`), auch gedreht (`rotationQuarterTurnsCW`). Genutzt in der Aufgabe „Tagebuch“ und in der `Lightbox`
 (Fotos und Bild-Scans, „Groß ansehen“ in der Seitenleiste einer Datei).
 
 `Placeholder` steht für einen Bereich, der nicht gebaut ist: Titel und ein Satz, wofür er da ist.

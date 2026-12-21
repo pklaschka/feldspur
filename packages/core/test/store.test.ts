@@ -158,21 +158,28 @@ describe("Project file", () => {
     // When: its second page gets a label and is turned
     store.history.record("Seitenzählung geändert", () => {
       store.updateScanPage(page.id, 1, { ownPageLabel: "A1" });
-      store.updateScanPage(page.id, 1, { quarterTurns: 1 });
+      store.updateScanPage(page.id, 1, { pageRotationQuarterTurnsCW: 1 });
     });
     // Then: that page has a row with both, the first page none
     expect(store.listScanPages(session.id)).toEqual([
-      { sourceId: page.id, pageIndex: 1, ownPageLabel: "A1", isSpread: null, hasNoEntry: false, quarterTurns: 1 },
+      {
+        sourceId: page.id,
+        pageIndex: 1,
+        ownPageLabel: "A1",
+        isSpread: null,
+        hasNoEntry: false,
+        pageRotationQuarterTurnsCW: 1,
+      },
     ]);
-    expect(store.getScanPage(page.id, 0)).toMatchObject({ ownPageLabel: null, quarterTurns: 0 });
+    expect(store.getScanPage(page.id, 0)).toMatchObject({ ownPageLabel: null, pageRotationQuarterTurnsCW: 0 });
     // When: everything is taken back on the page, its row goes
     store.history.record("Seitenzählung geändert", () =>
-      store.updateScanPage(page.id, 1, { ownPageLabel: null, quarterTurns: 0 }),
+      store.updateScanPage(page.id, 1, { ownPageLabel: null, pageRotationQuarterTurnsCW: 0 }),
     );
     expect(store.listScanPages(session.id)).toEqual([]);
     // When: that is undone, the row is back as it was
     store.history.undo();
-    expect(store.getScanPage(page.id, 1)).toMatchObject({ ownPageLabel: "A1", quarterTurns: 1 });
+    expect(store.getScanPage(page.id, 1)).toMatchObject({ ownPageLabel: "A1", pageRotationQuarterTurnsCW: 1 });
     store.close();
   });
 

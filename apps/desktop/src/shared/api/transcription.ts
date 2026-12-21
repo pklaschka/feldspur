@@ -10,7 +10,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
-import type { DiaryEntryKind, DiaryMode, QuarterTurns, Role } from "@feldspur/core/model";
+import type { DiaryEntryKind, DiaryMode, PageRotationQuarterTurnsCW, Role } from "@feldspur/core/model";
 
 /** Frame on a scanned page, relative 0 … 1. */
 export interface Region {
@@ -83,8 +83,8 @@ export interface ScanPageView {
   ownPageLabel: string | null;
   /** The page shows a double page (entered or like the page before). */
   isSpread: boolean;
-  /** How far the page is shown turned clockwise, 0 to 3 quarter turns. */
-  quarterTurns: QuarterTurns;
+  /** How far the page is shown turned, in quarter turns (90° each) clockwise (“CW”), 0 to 3. */
+  pageRotationQuarterTurnsCW: PageRotationQuarterTurnsCW;
   /** Marked „Auf dieser Scanseite steht kein Eintrag“. */
   hasNoEntry: boolean;
   /** Entries with a frame on this page, in reading order. */

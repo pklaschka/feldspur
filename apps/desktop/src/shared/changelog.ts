@@ -80,8 +80,8 @@ export const FIELD_LABEL = {
   is_spread: "Doppelseite",
   /** No entry stands on a scan page. */
   has_no_entry: "Kein Eintrag",
-  /** How far a scan page is turned, in quarter turns. */
-  quarter_turns: "Gedreht",
+  /** How far a scan page is shown turned, in quarter turns (90° each) clockwise, 0 to 3. */
+  page_rotation_quarter_turns_cw: "Gedreht",
   /** A diary entry ends on its page. */
   is_end_confirmed: "Eintrag endet hier",
 } as const satisfies Record<string, string>;

@@ -254,7 +254,8 @@ export const scanPages = sqliteTable(
     ownPageLabel: text("own_page_label"),
     isSpread: bool("is_spread"),
     hasNoEntry: bool("has_no_entry").notNull().default(false),
-    quarterTurns: integer("quarter_turns").notNull().default(0),
+    /** How far the page is shown turned, in quarter turns (90° each) clockwise (“CW”), 0 to 3. */
+    pageRotationQuarterTurnsCW: integer("page_rotation_quarter_turns_cw").notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.sourceId, table.pageIndex] })],
 );

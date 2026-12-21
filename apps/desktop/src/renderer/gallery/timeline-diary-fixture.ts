@@ -141,7 +141,7 @@ function createOpenScanPage(pageIndex: number, pageLabel: string, isSpread: bool
     pageLabel,
     ownPageLabel: null,
     isSpread,
-    quarterTurns: 0,
+    pageRotationQuarterTurnsCW: 0,
     hasNoEntry: false,
     entryIds: [],
     continuedEntryIds: [],

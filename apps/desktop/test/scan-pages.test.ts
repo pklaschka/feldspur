@@ -209,8 +209,8 @@ describe("State of scan pages", () => {
     // When
     setScanPageRotation(store, image.id, 0, 3);
     // Then
-    expect(getSessionView(store, session.id).scanPages.at(-1)!.quarterTurns).toBe(3);
-    expect(() => setScanPageRotation(store, image.id, 0, 4)).toThrow("main/scan-pages.quarterTurns");
+    expect(getSessionView(store, session.id).scanPages.at(-1)!.pageRotationQuarterTurnsCW).toBe(3);
+    expect(() => setScanPageRotation(store, image.id, 0, 4)).toThrow("main/scan-pages.pageRotationQuarterTurnsCW");
   });
 
   it.each`

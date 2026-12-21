@@ -67,7 +67,7 @@ export function ScanPageView(props: ScanPageViewProps) {
     TIMELINE_COMMANDS.rotateScanPage,
     () =>
       void onChange((platform) =>
-        platform.setScanPageRotation(scan.id, scanPage.pageIndex, (scanPage.quarterTurns + 1) % 4),
+        platform.setScanPageRotation(scan.id, scanPage.pageIndex, (scanPage.pageRotationQuarterTurnsCW + 1) % 4),
       ),
   );
   const { extraFrameEntry } = props;

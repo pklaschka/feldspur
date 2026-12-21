@@ -146,8 +146,8 @@ const api: FeldspurApi = {
   setScanPageNumbering: (sourceId, pages) => call(IPC.setScanPageNumbering, sourceId, pages),
   continuePageNumbering: (sourceId) => call(IPC.continuePageNumbering, sourceId),
   setScanPageEmpty: (sourceId, pageIndex, hasNoEntry) => call(IPC.setScanPageEmpty, sourceId, pageIndex, hasNoEntry),
-  setScanPageRotation: (sourceId, pageIndex, quarterTurns) =>
-    call(IPC.setScanPageRotation, sourceId, pageIndex, quarterTurns),
+  setScanPageRotation: (sourceId, pageIndex, pageRotationQuarterTurnsCW) =>
+    call(IPC.setScanPageRotation, sourceId, pageIndex, pageRotationQuarterTurnsCW),
   measureVolumeLevel: (id) => call(IPC.measureVolumeLevel, id),
   measureVolumeLevels: (id) => call(IPC.measureVolumeLevels, id),
   onVolumeLevelsMeasurement: (callback) => {
