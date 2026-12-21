@@ -1503,7 +1503,7 @@ msgid "angesagt"
 msgstr "announced"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Angesagte Uhrzeit"
@@ -1538,7 +1538,7 @@ msgstr "Listen: {leftLabel} left ear, {rightLabel} right"
 #. Change log: name of the area of the project a change was made in
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Legend of the time axis: name of a shape, or the sentence that explains it
-#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
@@ -2256,7 +2256,7 @@ msgstr "Files from {deviceLabel}"
 
 #. Change log: kind of a time evidence that was weighed when a conflict was decided
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
@@ -4708,7 +4708,7 @@ msgid "Meldungen"
 msgstr "Messages"
 
 #. Change log: kind of a time evidence that was weighed when a conflict was decided
-#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Metadaten"
@@ -6593,7 +6593,7 @@ msgid "Von diesem Gerät liegt noch keine Datei nach seiner Uhr auf der Zeitachs
 msgstr "No file from this device is placed on the timeline by its clock yet. Without such a file, no anchor can be set."
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Von dir geprüft"
@@ -6611,7 +6611,7 @@ msgid "von Hand"
 msgstr "by hand"
 
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
-#. Room “Zeitachse”, sidebar of a file and list of points to decide: name of a kind of time evidence
+#. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Von Hand eingetragen"
