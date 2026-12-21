@@ -151,7 +151,10 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   Rückfalllösungen. Regeln, Ebenen und Beispiel: `apps/desktop/src/renderer/styles/README.md`. Geprüft von Stylelint
   (`vp run lint:css`) und `feldspur/css-module-classes`. Tailwind ist seit Stufe 2.5 nicht mehr eingebunden.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
-  vorgesehen (`// long-file: <warum>`, `// long-function: <warum>`).
+  vorgesehen (`// long-file: <warum>`, `// long-function: <warum>`). Die Begründung muss tragen: „gehört zusammen“
+  oder „man sieht sie nebeneinander“ reicht nicht, denn Zusammengehöriges kann ein gemeinsamer Ordner bündeln
+  (`decisions/rows/` mit einer Datei je Art), und nebeneinander liest man Dateien besser als Abschnitte einer langen.
+  (#413)
 - Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren
   Grund. Eine neue Regel bekommt dort auch einen Test (`scripts/lint/feldspur.test.ts`).
 - Was die alte Oberfläche im Kleinen gut machte, steht in `docs/redesign/bestandsliste.md`. Wer einen Raum baut,
@@ -264,6 +267,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   den Typ (`(typeof LISTE)[number]`): es sagt über seine Werte nichts als ihre Namen (#328). So lässt sich jeder Wert
   einzeln erklären, und ein neuer Wert entsteht an einer Stelle. In der Oberfläche prüft das
   `feldspur/enum-from-list`; spiegelt ein Typ nur Werte von anderswo, steht darüber `// union: <warum>`. (#310)
+  Eine Zahl ist kein Unterscheidungswert: `group: 0 | 1 | 2` oder `step: -1 | 1` sagt am Aufruf nichts. Die Werte
+  bekommen Namen aus einer Werteliste (`CONTEXT_LOCATION_GROUPS`, `"next"`/`"previous"` in `DECISION_POINT_STEPS`);
+  eine Zahl bleibt nur, wo sie selbst die Sache ist (Grad einer Drehung, `rotationDegrees`). (#413)
 - **Was riecht, wird gelöst oder am Code begründet.** Alles im Speicher durchsuchen, eine lange Funktion mit einer
   Schleife je Fall, Arbeit bei jedem Tastendruck: Entweder anders bauen (je Fall eine kleine Funktion in einer
   vollständigen Tabelle; Abgeleitetes einmal je Eingabe bauen und behalten, nicht je Zeichnen) oder im Kommentar
@@ -318,7 +324,11 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Was die Oberfläche „Rahmen“ nennt, heißt im Code überall `DiaryEntryFrame`, nicht daneben `Region` oder `Box`
   für dasselbe; wo es zwei Fassungen gibt, sagt der Name welche (`fileDiaryEntryFrameBox`/`shownDiaryEntryFrameBox`).
   Befehle sind Verben und ohne Punkt im Namen (`showDiaryTask`, `showNextScanPage`, `recordDecision`, nicht
-  `task.diary`, `nextScanPage` oder `decisions.confirm`). (#413)
+  `task.diary`, `nextScanPage` oder `decisions.confirm`). Auch `point` steht nie allein: ein Entscheidungspunkt ist
+  `decisionPoint` (Glossar „offene Entscheidung“), ein Eintrag der Liste „Offen“ `OpenWorkItem`; geometrische Punkte
+  sagen, worauf (`ScanPagePoint`, `AnchorPoint`). Das gilt auch für lokale Namen, Props, Testhilfen, Testnamen,
+  Kennungen der Galerie und Kommentare. Was gespeichert ist, behält seinen alten Namen und sagt am Code, warum
+  (Kontextschlüssel `entry:<id>` in `contextKey`). (#413)
 - **Millisekunden sagen, worauf sie sich beziehen.** Übersicht aller Skalen mit Diagramm: `packages/core/README.md`. `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
   Position gemeint ist. Zeitpunkt in Einsatzzeit: `…PlainDateTimeMs` (`startPlainDateTimeMs`, nicht
   `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `…MediaMs` (`atMediaMs`,
@@ -366,7 +376,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   wie „exportiere den Eintrag“, darum `lastExport`; ebenso `expectedCheckDigit` statt `checkDigit`. `add…` heißt „ändert das Übergebene“; eine Funktion, die eine neue Liste liefert, heißt `get…With…`
   (`getChosenWithPageImages()`). Eine Mutation (React Query) endet immer auf `Mutation`, auch als Rückgabewert eines
   Hooks und als Prop (`createMutation`, `sessionChangeMutation`, `lookupMutation`). (#373) Ebenso der Hook, der sie
-  liefert: `useSessionChangeMutation()`, `useEpisodeChangeMutation()`. (#390)
+  liefert: `useSessionChangeMutation()`, `useEpisodeChangeMutation()`. (#390) Ein Hook, der eine Funktion liefert,
+  sagt es (`useShowClocksTaskFunction()`), einer, der eine Mutation samt Handlung liefert, endet auf `Mutation`
+  (`useTakeBackDecisionMutation()`); ein Handler nennt Wirkung und Ereignis (`togglePlaybackOnSpaceKeyDown`, nicht
+  `playOnSpace`). Am Aufruf muss klar sein, ob man eine Funktion, eine Mutation oder einen Handler bekommt. (#413)
   Ein Partizip allein ist ein Zustand, kein Ding: `resolved` sagt nicht, was aufgelöst wurde (`timeline`),
   `reopened` nicht, was wieder geöffnet wurde (`reopenedBackup`). In Tests sagen Hilfen, was sie genau liefern:
   `getOpenDialog()`, `getRadioButtons()`, `getFileRow()`, `getChoiceLabels()` statt `getDialog`/`getRadios`/`getLine`/
@@ -519,6 +532,8 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   - Ein Label umbenennen heißt: `.github/release.yml`, `.github/dependabot.yml` und die Workflows nachziehen.
 - Versionen nie von Hand ändern: das macht der Release-Workflow (`.github/workflows/release.yml`, `scripts/release.ts`).
 - README.md wird aus `README.qmd` und Bausteinen in `handbuch/` erzeugt (`vp run readme`); nie direkt bearbeiten. Neue Funktionen auch im Handbuch (`handbuch/_handbuch-*.qmd`) nachtragen.
+  Während des Neubaus der Oberfläche (#251) aber erst gesammelt, wenn alle Stufen gebaut sind, nicht je Stufen-PR
+  (Zuri, 21.12.2026, #413); bis dahin ändert ein PR in `handbuch/` höchstens das Glossar (`_begriffe.qmd`).
 
 ## Modern Web Guidance
 
