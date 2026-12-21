@@ -2380,6 +2380,10 @@ msgstr "Der Rahmen reicht bis zum Rand. Geht der Eintrag auf der nächsten Scans
 msgid "Der Rahmen reicht bis zum Rand. Geht der Eintrag auf S. {diaryPageLabel} weiter?"
 msgstr "Der Rahmen reicht bis zum Rand. Geht der Eintrag auf S. {diaryPageLabel} weiter?"
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Der Scan gehört zu einem anderen Einsatz."
+msgstr "Der Scan gehört zu einem anderen Einsatz."
+
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sich der Eintrag bezieht."
@@ -2626,10 +2630,6 @@ msgstr "Die Referenzuhr hat keine Abweichung."
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
 msgid "Die Scanseite gilt dann als eingeordnet und zählt nicht mehr als offen"
 msgstr "Die Scanseite gilt dann als eingeordnet und zählt nicht mehr als offen"
-
-#: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Die Seite gehört zu einem anderen Einsatz."
-msgstr "Die Seite gehört zu einem anderen Einsatz."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Seite im Tagebuch darf höchstens {maxLength} Zeichen lang sein."

@@ -69,7 +69,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
 
   "main/diary.diaryEntryFrameNeedsDiaryScan": { title: msg`Rahmen gehen nur auf Tagebuchseiten.` },
   "main/diary.diaryEntryFrameTooSmall": { title: msg`Der Rahmen ist zu klein.` },
-  "main/diary.diaryScanOtherSession": { title: msg`Die Seite gehört zu einem anderen Einsatz.` },
+  "main/diary.diaryScanOtherSession": { title: msg`Der Scan gehört zu einem anderen Einsatz.` },
   "main/diary.diaryEntryFrameNotFound": { title: msg`Diesen Rahmen gibt es nicht mehr.` },
   "main/diary.diaryPageNumber": PAGE_NUMBER,
   "main/diary.lookback": LOOKBACK,
