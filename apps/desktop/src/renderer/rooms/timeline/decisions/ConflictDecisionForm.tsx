@@ -14,7 +14,7 @@ import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import type { ConflictChoice } from "./conflictChoices.ts";
 import { useDecisionKeyHint } from "./DecisionKeyHint.tsx";
 import type { DecisionPoint } from "./decisionPoints.ts";
-import { formatFileCount, formatPointTime } from "./pointText.ts";
+import { formatFileCount, formatPointTime } from "./decisionPointText.ts";
 import styles from "./ConflictDecisionForm.module.css";
 
 /** The choice “Keine der beiden”: no piece of evidence applies, a time is entered by hand. */

@@ -5,7 +5,7 @@ import { formatDurationDigits } from "../../../i18n/index.ts";
 import { Button, LinkButton, Note } from "../../../ui/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import type { LikelyCause } from "./conflictChoices.ts";
-import { formatFileCount, formatPointTime } from "./pointText.ts";
+import { formatFileCount, formatPointTime } from "./decisionPointText.ts";
 import styles from "./LikelyCauseNote.module.css";
 
 /** Properties of `LikelyCauseNote`. */

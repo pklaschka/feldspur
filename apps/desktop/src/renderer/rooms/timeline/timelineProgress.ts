@@ -4,7 +4,7 @@
  * numbers on the tabs, which come from the same functions.
  */
 import type { SessionView } from "../../../shared/api.ts";
-import { countDecidedPoints, countOpenDecisionPoints } from "./decisions/decisionPoints.ts";
+import { countDecidedDecisionPoints, countOpenDecisionPoints } from "./decisions/decisionPoints.ts";
 import { countSyncedDeviceClocks, isEveryDeviceClockSynced } from "./deviceClockProgress.ts";
 import { countOpenScanPages } from "./diary/diaryProgress.ts";
 
@@ -27,7 +27,7 @@ export interface TimelineDoneCounts {
   /** Scan pages of the session's diary scans that are done (`ScanPageView.state` `done`). */
   doneScanPageCount: number;
   /** Decisions and confirmations of the task “Zu entscheiden”. */
-  decidedPointCount: number;
+  decidedDecisionPointCount: number;
 }
 
 /** Counts what the three tasks got done, for “3 Uhren abgeglichen, 6 Scanseiten eingeordnet, 5 Punkte entschieden.” */
@@ -35,6 +35,6 @@ export function getTimelineDoneCounts(sessionView: SessionView): TimelineDoneCou
   return {
     syncedClockCount: countSyncedDeviceClocks(sessionView),
     doneScanPageCount: sessionView.scanPages.filter((scanPage) => scanPage.state === "done").length,
-    decidedPointCount: countDecidedPoints(sessionView),
+    decidedDecisionPointCount: countDecidedDecisionPoints(sessionView),
   };
 }

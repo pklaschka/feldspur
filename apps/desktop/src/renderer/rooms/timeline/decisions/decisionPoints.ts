@@ -27,7 +27,7 @@ const DECISION_POINT_KINDS = {
 export type DecisionPointKind = keyof typeof DECISION_POINT_KINDS;
 
 /**
- * A point of the task “Zu entscheiden”. `id` is what the address names as the open point (`?source=`): the id of the
+ * A point of the task “Zu entscheiden”. `id` is what the address names as the decision point shown (`?source=`): the id of the
  * point's file, for a group that of its first file; for `waitsForClock`, which cannot be opened, the device's id.
  */
 export type DecisionPoint =
@@ -170,7 +170,7 @@ export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
 export type InspectedDecisionPoint = Extract<DecisionPoint, { kind: "conflict" | "decided" }>;
 
 /**
- * Whether the room shows the sidebar of a contradiction (`ConflictInspector`) for an open point, in place of the
+ * Whether the room shows the sidebar of a contradiction (`ConflictInspector`) for the decision point shown, in place of the
  * sidebar of the file: for a contradiction and for a decision, which it shows with its reason. A file without a time
  * and an uncertain place are settled in their rows; their file keeps its usual sidebar.
  */
@@ -203,7 +203,7 @@ export function countOpenDecisionPoints(sessionView: SessionView): number {
 }
 
 /** How many decisions and confirmations the session holds (“5 Punkte entschieden”, filter “Entschieden”). */
-export function countDecidedPoints(sessionView: SessionView): number {
+export function countDecidedDecisionPoints(sessionView: SessionView): number {
   return getDecisionPoints(sessionView).filter((point) => point.kind === "decided").length;
 }
 
@@ -221,22 +221,22 @@ export function findDecisionPointOfFile(points: readonly DecisionPoint[], source
   return null;
 }
 
-/** The directions “Nächster Punkt” walks in; the value is the step in the list of open points. */
+/** The directions “Nächster Punkt” walks in; the value is the step in the list of open decision points. */
 const DECISION_POINT_STEPS = {
-  /** The open point after the current one (“Nächster Punkt”, N). */
+  /** The open decision point after the current one (“Nächster Punkt”, N). */
   next: 1,
-  /** The open point before the current one (Shift N). */
+  /** The open decision point before the current one (Shift N). */
   previous: -1,
 } as const satisfies Record<string, number>;
 /** A direction of “Nächster Punkt”: `"next"` or `"previous"`. */
 export type DecisionPointStep = keyof typeof DECISION_POINT_STEPS;
 
 /**
- * The next or previous open point from the one that is open, all the way round, as “Nächster Punkt” (N, Shift N)
- * walks. Without an open point among them it starts at the first, or for `"previous"` at the last.
+ * The next or previous open decision point from the one shown, all the way round, as “Nächster Punkt” (N, Shift N)
+ * walks. Without the decision point shown among them it starts at the first, or for `"previous"` at the last.
  *
  * @param currentSourceId The file the address names (`?source=`); `null` when none is selected.
- * @returns `null` when no point is open.
+ * @returns `null` when no decision point is open.
  */
 export function findAdjacentOpenDecisionPoint(
   points: readonly DecisionPoint[],
@@ -256,7 +256,7 @@ export function findAdjacentOpenDecisionPoint(
 }
 
 /**
- * The ids of the open points after a given one, all the way round, without itself: settled before a decision is
+ * The ids of the open decision points after a given one, all the way round, without itself: settled before a decision is
  * stored, so that afterwards the selection moves on in the order the researcher saw (`findFirstOpenDecisionPoint`).
  */
 export function getOpenDecisionPointIdsAfter(points: readonly DecisionPoint[], pointId: string): string[] {
@@ -286,7 +286,7 @@ export function findFirstOpenDecisionPoint(
 
 /**
  * The points a filter of the list shows. Without a filter (“Alle”): everything not yet decided, also what waits for a
- * clock; “Entschieden” shows the decisions, every other filter the open points of its kind.
+ * clock; “Entschieden” shows the decisions, every other filter the open decision points of its kind.
  *
  * @param filter The filter from the address (`?filter=`); `undefined` for “Alle”.
  */

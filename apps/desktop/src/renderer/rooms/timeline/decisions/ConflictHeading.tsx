@@ -1,6 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { PointBodyProps } from "./ConflictInspector.tsx";
-import { formatFileCount } from "./pointText.ts";
+import { formatFileCount } from "./decisionPointText.ts";
 import styles from "./ConflictHeading.module.css";
 
 /** The sentence on what is the matter, and for a group how many files more it holds for. */

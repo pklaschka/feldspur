@@ -23,12 +23,12 @@ import {
   takeDecisionPointFocusRequest,
   useDecisionPointFocusSerial,
 } from "./decisionPointFocus.ts";
-import { formatPointTime } from "./pointText.ts";
+import { formatPointTime } from "./decisionPointText.ts";
 import styles from "./ConflictInspector.module.css";
 
 /** Properties of `ConflictInspector`. */
 export interface ConflictInspectorProps {
-  /** The open point of the task “Zu entscheiden” (`hasConflictInspector`). */
+  /** The decision point shown in the task “Zu entscheiden” (`hasConflictInspector`). */
   point: InspectedDecisionPoint;
   sessionView: SessionView;
   /** Closes the sidebar, which unselects the point's file. */
@@ -41,7 +41,7 @@ export interface ConflictInspectorProps {
  * of evidence name on a band, their distance, the probable cause with the button that sets it right for the device,
  * and “Welche Uhrzeit gilt?” (`ConflictDecisionForm`). A decided point shows what applies with its reason and
  * “Entscheidung zurücknehmen”; one to be looked at anew says what changed. After a decision the selection moves on
- * to the next open point and the focus follows (`decisionPointFocus.ts`). Esc or its close button closes it. Give it the
+ * to the next open decision point and the focus follows (`decisionPointFocus.ts`). Esc or its close button closes it. Give it the
  * point's id as `key`, so the form starts fresh for each point.
  */
 export function ConflictInspector({ point, sessionView, onClose }: ConflictInspectorProps) {
@@ -56,7 +56,7 @@ export function ConflictInspector({ point, sessionView, onClose }: ConflictInspe
       tabIndex={-1}
       className={styles.conflictInspector}
       aria-label={t({
-        comment: "Name of the sidebar that shows the open point of the task “Zu entscheiden”",
+        comment: "Name of the sidebar that shows the decision point shown in the task “Zu entscheiden”",
         message: "Geöffneter Punkt",
       })}
     >

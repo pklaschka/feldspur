@@ -164,7 +164,7 @@ describe("task “Zu entscheiden”", () => {
     expect(playback.get().playing).toBe(true);
   });
 
-  it("stores the decision with its reason and moves on to the next open point", async () => {
+  it("stores the decision with its reason and moves on to the next open decision point", async () => {
     // Given
     const decidePlacement = vi.fn(async () => VIEW_DECIDED);
     const { history } = await openTask("?source=v3", VIEW_TO_DECIDE, { decidePlacement });
@@ -254,7 +254,7 @@ describe("task “Zu entscheiden”", () => {
     expect(decidePlacement).toHaveBeenCalledTimes(1);
   });
 
-  it("steps through the open points with N and back with Shift+N, all the way round", async () => {
+  it("steps through the open decision points with N and back with Shift+N, all the way round", async () => {
     // Given
     const { history } = await openTask("", VIEW_TO_DECIDE);
 

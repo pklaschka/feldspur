@@ -3,7 +3,7 @@ import type { SourceView } from "../../../../shared/api.ts";
 import { formatDateTime, formatDurationWithUnit } from "../../../i18n/index.ts";
 import { Note } from "../../../ui/index.ts";
 import { getEvidenceKindName } from "../evidenceKindText.ts";
-import { formatPointTime } from "./pointText.ts";
+import { formatPointTime } from "./decisionPointText.ts";
 import styles from "./StaleDecisionNote.module.css";
 
 /**

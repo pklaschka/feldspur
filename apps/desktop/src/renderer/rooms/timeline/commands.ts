@@ -134,7 +134,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
   "decisions.confirm": {
     label: msg({
       comment:
-        "Command in the task “Zu entscheiden” of the room “Zeitachse”: stores the decision on the open point (or confirms its uncertain place) and goes on to the next point",
+        "Command in the task “Zu entscheiden” of the room “Zeitachse”: stores the decision on the decision point shown (or confirms its uncertain place) and goes on to the next point",
       message: "Festhalten und weiter",
     }),
     keys: ["Mod+Enter"],

@@ -3,7 +3,7 @@ import type { SourceView } from "../../../../shared/api.ts";
 import { toCSSVars } from "../../../ui/index.ts";
 import { getEvidenceKindName } from "../evidenceKindText.ts";
 import type { ConflictChoice } from "./conflictChoices.ts";
-import { formatPointTime } from "./pointText.ts";
+import { formatPointTime } from "./decisionPointText.ts";
 import styles from "./EvidenceBand.module.css";
 
 /** Where the first mark stands on the band, as a share of its width (6 % as in the design). */

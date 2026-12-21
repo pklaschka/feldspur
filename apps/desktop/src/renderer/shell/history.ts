@@ -58,7 +58,7 @@ export function findShownPlace(target: HistoryTarget | null, sessionView: Sessio
       : null;
   }
   // A decision on a contradiction or an uncertain position: its point in the task “Zu entscheiden” (`?source=` is the
-  // open point there), where it can be decided again.
+  // decision point shown there), where it can be decided again.
   if (target.kind === "decision") {
     const isSourceThere = sessionView.sources.some((source) => source.id === target.sourceId);
     return isSourceThere ? { room: "timeline", task: "decisions", search: { source: target.sourceId } } : null;

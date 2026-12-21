@@ -32,7 +32,7 @@ export function DecisionPointFilters(props: {
     {
       value: ALL,
       label: t({
-        comment: "Filter mark above the list of points to decide: every open point; {openCount}: how many",
+        comment: "Filter mark above the list of points to decide: every open decision point; {openCount}: how many",
         message: `Alle ${openCount}`,
       }),
     },

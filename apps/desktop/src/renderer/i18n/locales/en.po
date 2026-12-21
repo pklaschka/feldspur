@@ -158,8 +158,8 @@ msgstr "{dateTimeString} UTC"
 
 #. Last part after “Die Zeitachse steht.”: how many points the researcher decided
 #: apps/desktop/src/renderer/rooms/timeline/TimelineDoneSummary.tsx
-msgid "{decidedPointCount, plural, one {# Punkt entschieden.} other {# Punkte entschieden.}}"
-msgstr "{decidedPointCount, plural, one {# point decided.} other {# points decided.}}"
+msgid "{decidedDecisionPointCount, plural, one {# Punkt entschieden.} other {# Punkte entschieden.}}"
+msgstr "{decidedDecisionPointCount, plural, one {# point decided.} other {# points decided.}}"
 
 #. Under a file's name in its sidebar: its device and its length; {durationText}: length with its unit like 19:04 Min.
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
@@ -334,7 +334,7 @@ msgid "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und No
 msgstr "{fileCount, plural, one {# file moves with its time evidence, transcript and notes and gets a new label there.} other {# files move with their time evidence, transcripts and notes and get new labels there.}}"
 
 #. A count of files of mixed kinds in the list of points to decide in the room “Zeitachse”
-#: apps/desktop/src/renderer/rooms/timeline/decisions/pointText.ts
+#: apps/desktop/src/renderer/rooms/timeline/decisions/decisionPointText.ts
 msgid "{fileCount, plural, one {# Datei} other {# Dateien}}"
 msgstr "{fileCount, plural, one {# file} other {# files}}"
 
@@ -1200,7 +1200,7 @@ msgstr "Actions"
 msgid "Alle"
 msgstr "All"
 
-#. Filter mark above the list of points to decide: every open point; {openCount}: how many
+#. Filter mark above the list of points to decide: every open decision point; {openCount}: how many
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionPointFilters.tsx
 msgid "Alle {openCount}"
 msgstr "All {openCount}"
@@ -3582,7 +3582,7 @@ msgstr "Done"
 msgid "Festhalten"
 msgstr "Keep"
 
-#. Command in the task “Zu entscheiden” of the room “Zeitachse”: stores the decision on the open point (or confirms its uncertain place) and goes on to the next point
+#. Command in the task “Zu entscheiden” of the room “Zeitachse”: stores the decision on the decision point shown (or confirms its uncertain place) and goes on to the next point
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Festhalten und weiter"
 msgstr "Record and go on"
@@ -3801,7 +3801,7 @@ msgstr "The DOI of version {versionNumber} is more precise. To find it, Feldspur
 msgid "Genauigkeit"
 msgstr "Precision"
 
-#. Name of the sidebar that shows the open point of the task “Zu entscheiden”
+#. Name of the sidebar that shows the decision point shown in the task “Zu entscheiden”
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
 msgid "Geöffneter Punkt"
 msgstr "Open point"

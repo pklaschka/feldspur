@@ -38,7 +38,7 @@ import styles from "./DecisionsTask.module.css";
  * of the room): the head with the tabs, “Nächster Punkt” (`N`; Shift `N` goes back), “Wie funktioniert das?”
  * (`DecisionsHelp`) and the button that folds the panel; below it the sentence on what the task is about, the filters
  * with their counts (`?filter=`), and the list of points (`DecisionPointRow`). A contradiction is decided in the
- * sidebar the room shows for the open point (`ConflictInspector`); a file without a time and an uncertain place are
+ * sidebar the room shows for the decision point shown (`ConflictInspector`); a file without a time and an uncertain place are
  * settled right in their rows. `Mod+Enter` on an open uncertain place is “Lage passt” and goes on. Reads the
  * session's view itself; the room's route has loaded it.
  */
@@ -50,12 +50,12 @@ export function DecisionsTask() {
   const hasOpenDecisionPoints = decisionPoints.points.some(isOpenDecisionPoint);
   useCommand(
     TIMELINE_COMMANDS["decisions.nextPoint"],
-    () => void decisionPoints.stepToPoint("next"),
+    () => void decisionPoints.stepToDecisionPoint("next"),
     hasOpenDecisionPoints,
   );
   useCommand(
     TIMELINE_COMMANDS["decisions.previousPoint"],
-    () => void decisionPoints.stepToPoint("previous"),
+    () => void decisionPoints.stepToDecisionPoint("previous"),
     hasOpenDecisionPoints,
   );
   return (
@@ -103,12 +103,12 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
   const { t } = useLingui();
   const navigate = useNavigate();
   const { filter }: DecisionsTaskSearch = useSearch({ strict: false });
-  const { points, openPoint, showPoint, planMoveOn } = decisionPoints;
+  const { points, shownDecisionPoint, showDecisionPoint, planMoveOn } = decisionPoints;
   const sessionId = sessionView.session.id;
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const keyHint = useDecisionKeyHint();
   const [timeEntrySource, setTimeEntrySource] = useState<SourceView>();
-  const listRef = useListFocus(openPoint);
+  const listRef = useListFocus(shownDecisionPoint);
   /** Makes a change and, once it is stored, moves on from the point it settled. */
   const settle = (point: FileDecisionPoint, change: SessionChange) => {
     const moveOn = planMoveOn(point.id);
@@ -121,7 +121,7 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
     settle(point, (platform) => platform.confirmPlacement(id, startPlainDateTimeMs));
   };
   const actions: DecisionPointActions = {
-    onOpen: (point) => showPoint(point),
+    onOpen: (point) => showDecisionPoint(point),
     onEnterTime: setTimeEntrySource,
     onKeepAsContext: (point) =>
       settle(point, (platform) => platform.setContext(contextKey.source(point.source.id), true)),
@@ -145,10 +145,10 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
     onClockIsRight: (deviceId) => sessionChangeMutation.mutate((platform) => platform.setDeviceOffset(deviceId, 0)),
     onShowClocks: () => void navigate({ to: TIMELINE_TASKS.clocks.to, params: { sessionId } }),
   };
-  const isUncertainOpen = openPoint?.kind === "uncertain";
+  const isUncertainOpen = shownDecisionPoint?.kind === "uncertain";
   useCommand(
     TIMELINE_COMMANDS["decisions.confirm"],
-    () => openPoint && confirmPlace(openPoint, false),
+    () => shownDecisionPoint && confirmPlace(shownDecisionPoint, false),
     isUncertainOpen,
   );
   const shownPoints = filterDecisionPoints(points, filter);
@@ -177,7 +177,9 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
             <DecisionPointRow
               key={`${point.kind}:${point.id}`}
               point={point}
-              isOpen={openPoint !== null && point.kind !== "waitsForClock" && point.id === openPoint.id}
+              isOpen={
+                shownDecisionPoint !== null && point.kind !== "waitsForClock" && point.id === shownDecisionPoint.id
+              }
               sessionView={sessionView}
               {...actions}
             />
@@ -190,18 +192,18 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
 }
 
 /**
- * Lets the focus follow the selection where the list is its place: onto the row of an open point without a sidebar of
+ * Lets the focus follow the selection where the list is its place: onto the row of the decision point shown without a sidebar of
  * its own, or onto the list itself when no point is left (`decisionPointFocus.ts`).
  *
  * @returns The ref for the list's region.
  */
-function useListFocus(openPoint: FileDecisionPoint | null) {
+function useListFocus(shownDecisionPoint: FileDecisionPoint | null) {
   const ref = useRef<HTMLElement>(null);
   const focusSerial = useDecisionPointFocusSerial();
-  const rowPointId = openPoint && !hasConflictInspector(openPoint) ? openPoint.id : null;
-  const isListTarget = openPoint === null;
+  const rowPointId = shownDecisionPoint && !hasConflictInspector(shownDecisionPoint) ? shownDecisionPoint.id : null;
+  const isListTarget = shownDecisionPoint === null;
   // Syncs the focus with a request to move it (`requestDecisionPointFocus`): to the list when no point is open, else to the
-  // row of the open point when it has no sidebar of its own.
+  // row of the decision point shown when it has no sidebar of its own.
   useEffect(() => {
     if (focusSerial === 0) return;
     if (isListTarget) {

@@ -7,7 +7,7 @@ import type { SessionView, SourceView } from "../src/shared/api.ts";
 import { VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView, getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import {
-  countDecidedPoints,
+  countDecidedDecisionPoints,
   countOpenDecisionPoints,
   filterDecisionPoints,
   findAdjacentOpenDecisionPoint,
@@ -175,7 +175,7 @@ describe("points of “Zu entscheiden”", () => {
     expect(getIds("conflict")).toEqual(["c1"]);
     expect(getIds("untimed")).toEqual(["u"]);
     expect(getIds("decided")).toEqual(["d"]);
-    expect(countDecidedPoints(sessionView)).toBe(1);
+    expect(countDecidedDecisionPoints(sessionView)).toBe(1);
   });
 });
 

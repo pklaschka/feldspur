@@ -20,7 +20,7 @@ import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
 const TASK = `/session/${SESSION_ID}/timeline/decisions`;
 
 // Selectors without the UI's words, so the steps act alike in German and in English.
-/** The sidebar of the open point, for the steps that act in it: the room's only sidebar. */
+/** The sidebar of the decision point shown, for the steps that act in it: the room's only sidebar. */
 const INSPECTOR_SELECTOR = "main aside";
 /** The task panel showing “Zu entscheiden”, which holds the list of points. */
 const TASK_PANEL_SELECTOR = 'section[data-task="decisions"]';

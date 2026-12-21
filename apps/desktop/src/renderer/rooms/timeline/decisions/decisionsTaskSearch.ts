@@ -27,7 +27,7 @@ export const DECISION_POINT_FILTERS = {
 /** A filter of the list of points: the keys of `DECISION_POINT_FILTERS`. */
 export type DecisionPointFilter = keyof typeof DECISION_POINT_FILTERS;
 
-/** The values after the `?` that belong to the task “Zu entscheiden”. Without them the list shows every open point. */
+/** The values after the `?` that belong to the task “Zu entscheiden”. Without them the list shows every open decision point. */
 export interface DecisionsTaskSearch {
   /** Which points the list shows; missing: all still to decide. */
   filter?: DecisionPointFilter;
