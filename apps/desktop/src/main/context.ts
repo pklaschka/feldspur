@@ -90,22 +90,34 @@ export function getContextLocation(store: ProjectStore, key: string): string {
   return target.kind === "source" ? target.source.label : getDiaryEntryLocation(store, target.diaryEntry);
 }
 
-/** Location of an entry: “T-01 · S. 3, Eintrag 2” or “Text ohne Scan”. */
+/** Location of a diary entry: “T-01 · S. 3, Eintrag 2” or “Text ohne Scan”. */
 function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): string {
   const firstFrame = diaryEntry.frames[0];
   if (!firstFrame) return "Text ohne Scan";
   const source = store.getSource(firstFrame.sourceId);
-  const diaryEntriesOnPage = store
+  // The number counts the diary entries on the same scan page (not the whole PDF), top to bottom, then left to right.
+  const getFrameOnSameScanPage = (otherDiaryEntry: DiaryEntry) =>
+    otherDiaryEntry.frames.find(
+      (frame) => frame.sourceId === firstFrame.sourceId && frame.scanPageIndex === firstFrame.scanPageIndex,
+    );
+  const diaryEntriesOnScanPage = store
     .listDiaryEntries(diaryEntry.sessionId)
-    .filter((diaryEntryOnPage) => diaryEntryOnPage.frames.some((frame) => frame.sourceId === firstFrame.sourceId))
-    .sort((a, b) => (a.frames[0]?.y ?? 0) - (b.frames[0]?.y ?? 0) || (a.frames[0]?.x ?? 0) - (b.frames[0]?.x ?? 0));
-  const numberOnPage = diaryEntriesOnPage.findIndex((diaryEntryOnPage) => diaryEntryOnPage.id === diaryEntry.id) + 1;
+    .filter((otherDiaryEntry) => getFrameOnSameScanPage(otherDiaryEntry) !== undefined)
+    .sort((a, b) => {
+      const frameOfA = getFrameOnSameScanPage(a)!;
+      const frameOfB = getFrameOnSameScanPage(b)!;
+      return frameOfA.y - frameOfB.y || frameOfA.x - frameOfB.x;
+    });
+  const numberOnScanPage =
+    diaryEntriesOnScanPage.findIndex((otherDiaryEntry) => otherDiaryEntry.id === diaryEntry.id) + 1;
   const scan = source.partOf ? store.getSource(source.partOf) : source;
-  const diaryPageLabel = getScanAndDiaryPageLabel(
+  const scanAndDiaryPageLabel = getScanAndDiaryPageLabel(
     getLabelledScan(scan, store.listScanPages(diaryEntry.sessionId)),
     firstFrame,
   );
-  return diaryEntriesOnPage.length > 1 ? `${diaryPageLabel}, Eintrag ${numberOnPage}` : diaryPageLabel;
+  return diaryEntriesOnScanPage.length > 1
+    ? `${scanAndDiaryPageLabel}, Eintrag ${numberOnScanPage}`
+    : scanAndDiaryPageLabel;
 }
 
 /**

@@ -6,7 +6,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ProjectStore } from "@feldspur/core";
+import { contextKey, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { addDiaryEntryFrame, createDiaryEntry, patchDiaryEntry } from "../src/main/diary.ts";
 import {
@@ -15,6 +15,7 @@ import {
   setScanPageNumbering,
   setScanPageRotation,
 } from "../src/main/scan-pages.ts";
+import { getContextLocation } from "../src/main/context.ts";
 import { findHistoryTarget } from "../src/main/history-target.ts";
 import { getSessionView } from "../src/main/view.ts";
 
@@ -187,7 +188,7 @@ describe("Numbering of scan pages", () => {
 });
 
 describe("State of scan pages", () => {
-  it("a page is open until it has an entry with a time or is marked as having none", () => {
+  it("a scan page is open until it has a diary entry with a time or is marked as having none", () => {
     // Given: the PDF's three pages are counted, with an entry on the first
     const { session, pdf } = seed();
     store.saveScanPageCount(pdf.id, pdf.sha256, 3);
@@ -206,7 +207,7 @@ describe("State of scan pages", () => {
     });
   });
 
-  it("a page keeps how far it is turned", () => {
+  it("a scan page keeps how far it is turned", () => {
     const { session, image } = seed();
     // When
     setScanPageRotation(store, image.id, 0, 270);
@@ -220,22 +221,23 @@ describe("State of scan pages", () => {
     ${"as a new entry"}            | ${(pdfId: string) => createDiaryEntry(store, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
     ${"as a further frame of one"} | ${(pdfId: string) => addDiaryEntryFrame(store, createDiaryEntry(store, pdfId, { scanPageIndex: 0, x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).diaryEntry.id, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
   `(
-    "a frame drawn $how on a page marked as having no entry takes the mark away in the same step",
+    "a frame drawn $how on a scan page marked as having no diary entry takes the mark away in the same step",
     ({ drawFrame }: { drawFrame: (pdfId: string) => void }) => {
       // Given: the second page is marked as having no entry
       const { session, pdf } = seed();
       store.saveScanPageCount(pdf.id, pdf.sha256, 3);
       setScanPageHasNoDiaryEntry(store, pdf.id, 1, true);
-      const getSecondPage = () => getSessionView(store, session.id).scanPages.find((page) => page.scanPageIndex === 1)!;
+      const getSecondScanPage = () =>
+        getSessionView(store, session.id).scanPages.find((scanPage) => scanPage.scanPageIndex === 1)!;
 
       // When: a frame is drawn on it, as one step
       store.history.record("Rahmen", () => drawFrame(pdf.id));
 
       // Then: the mark is gone, the page holds the frame's entry
-      expect(getSecondPage()).toMatchObject({ hasNoDiaryEntry: false, diaryEntryIds: [expect.any(String)] });
+      expect(getSecondScanPage()).toMatchObject({ hasNoDiaryEntry: false, diaryEntryIds: [expect.any(String)] });
       // When: undone, then the page is marked again and has no frame
       store.history.undo();
-      expect(getSecondPage()).toMatchObject({ hasNoDiaryEntry: true, diaryEntryIds: [] });
+      expect(getSecondScanPage()).toMatchObject({ hasNoDiaryEntry: true, diaryEntryIds: [] });
     },
   );
 
@@ -263,4 +265,22 @@ describe("State of scan pages", () => {
       });
     },
   );
+});
+
+describe("Location of a diary entry", () => {
+  it("numbers the diary entries of one scan page, not of the whole PDF", () => {
+    // Given: the PDF's first two scan pages are labelled 1 and 2; one diary entry on the first, two on the second
+    const { pdf } = seed();
+    store.saveScanPageCount(pdf.id, pdf.sha256, 3);
+    setScanPageNumbering(store, pdf.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "1", isScanSpread: false }]);
+    const frame = { x: 0.1, width: 0.6, height: 0.2 };
+    createDiaryEntry(store, pdf.id, { ...frame, scanPageIndex: 0, y: 0.5 });
+    const lower = createDiaryEntry(store, pdf.id, { ...frame, scanPageIndex: 1, y: 0.6 }).diaryEntry;
+    const upper = createDiaryEntry(store, pdf.id, { ...frame, scanPageIndex: 1, y: 0.1 }).diaryEntry;
+    const getLocation = (diaryEntryId: string) => getContextLocation(store, contextKey.diaryEntry(diaryEntryId));
+
+    // Then: the second scan page counts its own two diary entries, from the top
+    expect(getLocation(upper.id)).toMatch(/2, Eintrag 1$/);
+    expect(getLocation(lower.id)).toMatch(/2, Eintrag 2$/);
+  });
 });
