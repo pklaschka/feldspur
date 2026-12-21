@@ -2382,7 +2382,7 @@ msgstr "The frame reaches the edge. Does the entry continue on p. {diaryPageLabe
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Scan gehört zu einem anderen Einsatz."
-msgstr "The scan belongs to another field session."
+msgstr "The diary scan belongs to another field session."
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
