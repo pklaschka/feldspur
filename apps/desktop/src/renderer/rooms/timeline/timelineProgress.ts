@@ -9,7 +9,7 @@ import { countSyncedDeviceClocks, isEveryDeviceClockSynced } from "./deviceClock
 import { countOpenScanPages } from "./diary/diaryProgress.ts";
 
 /**
- * Whether the room's work is done: every clock synced (`isEveryDeviceClockSynced`), every scan page sorted, nothing
+ * Whether the room's work is done: every clock synced (`isEveryDeviceClockSynced`), every scan page done, nothing
  * left to decide. A session without a device with a clock has nothing on the axis yet, so nothing is done.
  */
 export function isTimelineWorkDone(sessionView: SessionView): boolean {
@@ -24,8 +24,8 @@ export function isTimelineWorkDone(sessionView: SessionView): boolean {
 export interface TimelineDoneCounts {
   /** Clocks synced to the reference clock, which itself does not count. */
   syncedClockCount: number;
-  /** Scan pages of the session's diary scans that are sorted (`ScanPageView.state` `sorted`). */
-  sortedScanPageCount: number;
+  /** Scan pages of the session's diary scans that are done (`ScanPageView.state` `done`). */
+  doneScanPageCount: number;
   /** Decisions and confirmations of the task “Zu entscheiden”. */
   decidedPointCount: number;
 }
@@ -34,7 +34,7 @@ export interface TimelineDoneCounts {
 export function getTimelineDoneCounts(sessionView: SessionView): TimelineDoneCounts {
   return {
     syncedClockCount: countSyncedDeviceClocks(sessionView),
-    sortedScanPageCount: sessionView.scanPages.filter((scanPage) => scanPage.state === "done").length,
+    doneScanPageCount: sessionView.scanPages.filter((scanPage) => scanPage.state === "done").length,
     decidedPointCount: countDecidedPoints(sessionView),
   };
 }

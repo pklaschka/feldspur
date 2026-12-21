@@ -1,9 +1,9 @@
 /*
- * The list “Offen” (`OpenPointsSheet.tsx`): a `<dialog popover="auto">` in the top layer, hung below its button in the
+ * The list “Offen” (`OpenTasksSheet.tsx`): a `<dialog popover="auto">` in the top layer, hung below its button in the
  * session's header, as wide as the design's sheet; it rolls when it is longer than the window.
  */
 @layer app {
-  .openPointsSheet {
+  .openTasksSheet {
     --sheet-width: 25rem;
     --window-gap: 1rem;
 

@@ -50,9 +50,11 @@ Montage-ID
 Notierzeit
 : Die Uhrzeit, zu der ein Tagebucheintrag geschrieben wurde (Feld "Notiert um"). Hieß bis Version 0.5 "Randnotiz".
 
+Offene Aufgabe
+: Etwas, das im Einsatz noch zu tun ist. Die Liste "Offen" zählt alle offenen Aufgaben (@sec-offen).
+
 Punkt
-: Etwas, das im Einsatz noch zu tun ist. Die Liste "Offen" zählt alle Punkte (@sec-offen); in der Aufgabe "Zu
-  entscheiden" ist ein Punkt ein Widerspruch, eine Datei ohne Uhrzeit oder eine unsichere Lage
+: In der Aufgabe "Zu entscheiden" ein Widerspruch, eine Datei ohne Uhrzeit oder eine unsichere Lage
   (@sec-widersprueche).
 
 Quelle

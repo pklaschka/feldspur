@@ -1,19 +1,19 @@
 /**
- * What the room “Material” reports to the list “Offen” of the session (`RoomEntry.getOpenPoints`): originals Feldspur
+ * What the room “Material” reports to the list “Offen” of the session (`RoomEntry.getOpenTaskGroups`): originals Feldspur
  * does not get at, the same files the filter “Original fehlt” shows.
  */
 import { msg, plural } from "@lingui/core/macro";
 import type { SessionView } from "../../../shared/api.ts";
 import { formatLabelList } from "../../i18n/index.ts";
-import type { OpenPointContext, OpenPointGroup } from "../../platform/index.ts";
+import type { OpenTaskContext, OpenTaskGroup } from "../../platform/index.ts";
 import { FILTERS } from "./filter.ts";
 
 /**
- * The group “Material” of the list “Offen”: one point for all missing or unreadable originals (“2 Originaldateien
+ * The group “Material” of the list “Offen”: one open task for all missing or unreadable originals (“2 Originaldateien
  * fehlen, V-04 und V-05”), leading to the room, where “Originale suchen…” stands above the files. Empty while every
  * original is there.
  */
-export function getMaterialOpenPoints(sessionView: SessionView, context: OpenPointContext): OpenPointGroup[] {
+export function getMaterialOpenTaskGroups(sessionView: SessionView, context: OpenTaskContext): OpenTaskGroup[] {
   const missingSources = sessionView.sources.filter(FILTERS.originalMissing);
   const missingCount = missingSources.length;
   if (missingCount === 0) return [];
@@ -25,13 +25,13 @@ export function getMaterialOpenPoints(sessionView: SessionView, context: OpenPoi
     {
       id: "material",
       heading: msg({ comment: "Heading in the list “Offen”: the room “Material”", message: "Material" }),
-      points: [
+      openTasks: [
         {
           id: "material.originalMissing",
           count: missingCount,
           text: msg({
             comment:
-              "Point in the list “Offen”: originals Feldspur does not find; {labelsText}: their short labels like V-04 und V-05; <0>…</0> is bold",
+              "Open task in the list “Offen”: originals Feldspur does not find; {labelsText}: their short labels like V-04 und V-05; <0>…</0> is bold",
             message: plural(missingCount, {
               one: `<0>#</0> Originaldatei fehlt, ${labelsText}`,
               other: `<0>#</0> Originaldateien fehlen, ${labelsText}`,
@@ -40,7 +40,7 @@ export function getMaterialOpenPoints(sessionView: SessionView, context: OpenPoi
           action: {
             label: msg({
               comment:
-                "Link at a point in the list “Offen”: leads to the room “Material”, where originals are searched",
+                "Link at an open task in the list “Offen”: leads to the room “Material”, where originals are searched",
               message: "Originale suchen…",
             }),
             to: { to: "/session/$sessionId/$room", params: { sessionId: sessionView.session.id, room: "material" } },

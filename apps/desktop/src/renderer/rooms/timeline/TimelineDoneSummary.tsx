@@ -14,7 +14,7 @@ import styles from "./TimelineDoneSummary.module.css";
  */
 export function TimelineDoneSummary(props: { doneCounts: TimelineDoneCounts; takesLostFocus: boolean }) {
   const { takesLostFocus } = props;
-  const { syncedClockCount, sortedScanPageCount, decidedPointCount } = props.doneCounts;
+  const { syncedClockCount, doneScanPageCount, decidedPointCount } = props.doneCounts;
   const summary = useRef<HTMLParagraphElement>(null);
   // The focused button went away with the tools in the same commit, so the focus fell back to the page.
   useEffect(() => {
@@ -36,7 +36,7 @@ export function TimelineDoneSummary(props: { doneCounts: TimelineDoneCounts; tak
         />{" "}
         <Plural
           comment="After “Die Zeitachse steht. 3 Uhren abgeglichen,”: how many scan pages of the diary are sorted"
-          value={sortedScanPageCount}
+          value={doneScanPageCount}
           one="# Scanseite eingeordnet,"
           other="# Scanseiten eingeordnet,"
         />{" "}
