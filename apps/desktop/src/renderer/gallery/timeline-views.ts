@@ -153,13 +153,13 @@ export function getViewWithNothingToDecide(sessionView: SessionView): SessionVie
   };
 }
 
-/** The same session with every scan page of its diary sorted. */
-export function getViewWithEveryScanPageSorted(sessionView: SessionView): SessionView {
+/** The same session with every scan page of its diary done. */
+export function getViewWithEveryScanPageDone(sessionView: SessionView): SessionView {
   return {
     ...sessionView,
     scanPages: sessionView.scanPages.map((scanPage) => ({
       ...scanPage,
-      state: "sorted",
+      state: "done",
       hasNoEntry: scanPage.entryIds.length === 0,
     })),
   };

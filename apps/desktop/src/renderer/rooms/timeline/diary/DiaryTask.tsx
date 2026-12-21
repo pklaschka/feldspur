@@ -294,7 +294,7 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
         onMarkScanPageEmpty={(hasNoEntry) => {
           if (place.kind !== "scanPage") return;
           const { sourceId, pageIndex } = place.scanPage;
-          changeMutation.mutate((platform) => platform.setScanPageEmpty(sourceId, pageIndex, hasNoEntry));
+          changeMutation.mutate((platform) => platform.setScanPageHasNoEntry(sourceId, pageIndex, hasNoEntry));
         }}
         errorNote={failedMutation && <ErrorNote error={failedMutation.error} />}
       />

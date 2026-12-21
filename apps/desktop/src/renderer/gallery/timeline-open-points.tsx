@@ -10,7 +10,7 @@ import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { DIARY_VIEW } from "./timeline-diary-fixture.ts";
 import {
-  getViewWithEveryScanPageSorted,
+  getViewWithEveryScanPageDone,
   getViewWithNothingToDecide,
   VIEW_WITH_EVERY_CLOCK_SYNCED,
 } from "./timeline-views.ts";
@@ -80,7 +80,7 @@ export const VIEW_WITH_OPEN_POINTS: SessionView = { ...DIARY_VIEW, notes: NOTES 
  * originals are still missing and the export out of date, so the header says “3 offen” as in the design.
  */
 export const VIEW_WITH_TIMELINE_DONE: SessionView = getViewWithNothingToDecide(
-  getViewWithEveryScanPageSorted({
+  getViewWithEveryScanPageDone({
     ...VIEW_WITH_EVERY_CLOCK_SYNCED,
     // The diary's scans as the diary shows them.
     sources: VIEW_WITH_EVERY_CLOCK_SYNCED.sources.map((source) =>

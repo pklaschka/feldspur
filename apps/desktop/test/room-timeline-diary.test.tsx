@@ -161,7 +161,7 @@ describe("task “Tagebuch”", () => {
     expect(getTaskPanel().querySelector('[role="radiogroup"][aria-label="Gezeigte Seite"]')).toBeNull();
   });
 
-  it("turns the scan page a quarter turn clockwise", async () => {
+  it("turns the scan page by 90 degrees clockwise", async () => {
     // Given
     const setScanPageRotation = createViewCall();
     await openDiaryTask(SPREAD, { setScanPageRotation });
@@ -170,7 +170,7 @@ describe("task “Tagebuch”", () => {
     await click(getButton("Scan um 90° drehen"));
 
     // Then
-    expect(setScanPageRotation).toHaveBeenCalledWith(PDF_SCAN_ID, 0, 1);
+    expect(setScanPageRotation).toHaveBeenCalledWith(PDF_SCAN_ID, 0, 90);
   });
 
   it("selects an entry by its line or by the flag of its frame and shows it as a card", async () => {
@@ -386,19 +386,19 @@ describe("task “Tagebuch”", () => {
       ...DIARY_VIEW,
       scanPages: DIARY_VIEW.scanPages.map((scanPage) =>
         scanPage.sourceId === PDF_SCAN_ID && scanPage.pageIndex === 3
-          ? { ...scanPage, hasNoEntry: true, state: "sorted" }
+          ? { ...scanPage, hasNoEntry: true, state: "done" }
           : scanPage,
       ),
     };
-    const setScanPageEmpty = createViewCall(markedView);
-    await openDiaryTask(openPage, { setScanPageEmpty });
+    const setScanPageHasNoEntry = createViewCall(markedView);
+    await openDiaryTask(openPage, { setScanPageHasNoEntry });
     expect(getEntryColumn().textContent).toContain("Zieh auf dem Scan einen Rahmen um den nächsten Eintrag.");
 
     // When
     await click(getButton("Auf dieser Scanseite steht kein Eintrag"));
 
     // Then
-    expect(setScanPageEmpty).toHaveBeenLastCalledWith(PDF_SCAN_ID, 3, true);
+    expect(setScanPageHasNoEntry).toHaveBeenLastCalledWith(PDF_SCAN_ID, 3, true);
     expect(getEntryColumn().textContent).toContain("Als leer markiert · zurücknehmen");
     expect(getShownScanPageButton()!.textContent).toBe("S. 8kein Eintrag");
     expect(getTaskPanel().querySelector('nav[aria-label="Aufgabe"] a[aria-current="page"]')!.textContent).toBe(
@@ -409,7 +409,7 @@ describe("task “Tagebuch”", () => {
     await click(getButton("zurücknehmen"));
 
     // Then
-    expect(setScanPageEmpty).toHaveBeenLastCalledWith(PDF_SCAN_ID, 3, false);
+    expect(setScanPageHasNoEntry).toHaveBeenLastCalledWith(PDF_SCAN_ID, 3, false);
   });
 
   it("does not offer “kein Eintrag” on a scan page that has frames", async () => {

@@ -14,6 +14,7 @@ import { sql } from "drizzle-orm";
 import type { Decision, ExportFingerprint, ExportSettings } from "../model.ts";
 import {
   blob,
+  check,
   integer,
   real,
   sqliteTable,
@@ -254,10 +255,13 @@ export const scanPages = sqliteTable(
     ownPageLabel: text("own_page_label"),
     isSpread: bool("is_spread"),
     hasNoEntry: bool("has_no_entry").notNull().default(false),
-    /** How far the page is shown turned, in quarter turns (90° each) clockwise (“CW”), 0 to 3. */
-    pageRotationQuarterTurnsCW: integer("page_rotation_quarter_turns_cw").notNull().default(0),
+    /** How far the page is shown turned, in degrees clockwise: 0, 90, 180 or 270 (`ROTATION_DEGREES`). */
+    rotationDegrees: integer("rotation_degrees").notNull().default(0),
   },
-  (table) => [primaryKey({ columns: [table.sourceId, table.pageIndex] })],
+  (table) => [
+    primaryKey({ columns: [table.sourceId, table.pageIndex] }),
+    check("scan_pages_rotation_degrees", sql`${table.rotationDegrees} IN (0, 90, 180, 270)`),
+  ],
 );
 
 /**

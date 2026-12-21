@@ -3,6 +3,7 @@
  * coordinates 0 … 1 of the page; the frame stays on the page and never gets smaller than `MIN_REGION_SIZE`. Pure
  * calculation for `ScanPageCanvas.tsx`, taken over from v0.5 and tested in `apps/desktop/test/region-edit.test.ts`.
  */
+import type { RotationDegrees } from "@feldspur/core/model";
 import type { Region } from "../../../../shared/api.ts";
 
 /** Place and size of a frame on its page, without the page: each a fraction 0 … 1 of the page's width or height. */
@@ -122,35 +123,39 @@ export function isSameRegionBox(firstBox: RegionBox, secondBox: RegionBox): bool
   );
 }
 
+/** Per turn of a scan page: where a frame stored in the coordinates of the file lies on the page as shown. */
+const SHOWN_REGION_BOX_BY_ROTATION_DEGREES = {
+  0: ({ x, y, width, height }) => ({ x, y, width, height }),
+  90: ({ x, y, width, height }) => ({ x: 1 - (y + height), y: x, width: height, height: width }),
+  180: ({ x, y, width, height }) => ({ x: 1 - (x + width), y: 1 - (y + height), width, height }),
+  270: ({ x, y, width, height }) => ({ x: y, y: 1 - (x + width), width: height, height: width }),
+} as const satisfies Record<RotationDegrees, (fileBox: RegionBox) => RegionBox>;
+
+/** Per turn: the turn that brings a page shown so back to the file (the same angle counterclockwise). */
+const REVERSE_ROTATION_DEGREES = { 0: 0, 90: 270, 180: 180, 270: 90 } as const satisfies Record<
+  RotationDegrees,
+  RotationDegrees
+>;
+
 /**
  * The same frame on a page shown turned: frames are stored in the coordinates of the file, the canvas shows the page
- * turned clockwise by `pageRotationQuarterTurnsCW` quarter turns (`ScanPageView.pageRotationQuarterTurnsCW`).
+ * turned clockwise by `rotationDegrees` (`ScanPageView.rotationDegrees`).
  *
- * @param pageRotationQuarterTurnsCW 0 to 3, clockwise.
+ * @param rotationDegrees How far the page is shown turned clockwise: 0, 90, 180 or 270 degrees.
  * @returns The frame in the coordinates of the page as shown.
  */
-export function getShownRegionBox(fileBox: RegionBox, pageRotationQuarterTurnsCW: number): RegionBox {
-  const { x, y, width, height } = fileBox;
-  switch (((pageRotationQuarterTurnsCW % 4) + 4) % 4) {
-    case 1:
-      return { x: 1 - (y + height), y: x, width: height, height: width };
-    case 2:
-      return { x: 1 - (x + width), y: 1 - (y + height), width, height };
-    case 3:
-      return { x: y, y: 1 - (x + width), width: height, height: width };
-    default:
-      return { x, y, width, height };
-  }
+export function getShownRegionBox(fileBox: RegionBox, rotationDegrees: RotationDegrees): RegionBox {
+  return SHOWN_REGION_BOX_BY_ROTATION_DEGREES[rotationDegrees](fileBox);
 }
 
 /**
  * The reverse of `getShownRegionBox`: a frame drawn or moved on the page as shown, in the coordinates of the file, as
  * it is stored.
  *
- * @param pageRotationQuarterTurnsCW How far the page is shown turned clockwise, 0 to 3.
+ * @param rotationDegrees How far the page is shown turned clockwise: 0, 90, 180 or 270 degrees.
  */
-export function getFileRegionBox(shownBox: RegionBox, pageRotationQuarterTurnsCW: number): RegionBox {
-  return getShownRegionBox(shownBox, 4 - (((pageRotationQuarterTurnsCW % 4) + 4) % 4));
+export function getFileRegionBox(shownBox: RegionBox, rotationDegrees: RotationDegrees): RegionBox {
+  return getShownRegionBox(shownBox, REVERSE_ROTATION_DEGREES[rotationDegrees]);
 }
 
 /** How high the frame is that continues an entry at the top of the next scan page: a quarter of the page as shown. */
@@ -158,7 +163,7 @@ const CONTINUATION_HEIGHT = 0.25;
 
 /** A scan page as far as the frames on it need it: how it is turned and whether it shows a double page. */
 interface PageLayout {
-  pageRotationQuarterTurnsCW: number;
+  rotationDegrees: RotationDegrees;
   isSpread: boolean;
 }
 
@@ -177,7 +182,7 @@ export function getContinuationRegionBox(
   lastPage: PageLayout,
   nextPage: PageLayout,
 ): RegionBox {
-  const lastShownBox = getShownRegionBox(lastFileBox, lastPage.pageRotationQuarterTurnsCW);
+  const lastShownBox = getShownRegionBox(lastFileBox, lastPage.rotationDegrees);
   // Column and width within one page of the notebook, 0 … 1: half of a double page counts as a whole page.
   const isOnRightPage = lastPage.isSpread && lastShownBox.x >= 0.5;
   const columnLeft = lastPage.isSpread ? (lastShownBox.x - (isOnRightPage ? 0.5 : 0)) * 2 : lastShownBox.x;
@@ -186,7 +191,7 @@ export function getContinuationRegionBox(
   const pageScale = nextPage.isSpread ? 0.5 : 1;
   return getFileRegionBox(
     { x: left * pageScale, y: 0, width: columnWidth * pageScale, height: CONTINUATION_HEIGHT },
-    nextPage.pageRotationQuarterTurnsCW,
+    nextPage.rotationDegrees,
   );
 }
 
@@ -204,18 +209,15 @@ const EXTRA_REGION_GAP = 0.02;
  * @returns The new frame in the coordinates of the file.
  */
 export function getExtraRegionBox(lastFileBox: RegionBox, page: PageLayout): RegionBox {
-  const lastShownBox = getShownRegionBox(lastFileBox, page.pageRotationQuarterTurnsCW);
+  const lastShownBox = getShownRegionBox(lastFileBox, page.rotationDegrees);
   const { width, height } = lastShownBox;
   if (page.isSpread) {
     const isOnRightPage = lastShownBox.x + width / 2 >= 0.5;
     const otherHalfLeft = clamp(lastShownBox.x + (isOnRightPage ? -0.5 : 0.5), 0, 1 - width);
-    return getFileRegionBox({ ...lastShownBox, x: otherHalfLeft }, page.pageRotationQuarterTurnsCW);
+    return getFileRegionBox({ ...lastShownBox, x: otherHalfLeft }, page.rotationDegrees);
   }
   const belowTop = lastShownBox.y + height + EXTRA_REGION_GAP;
   const fittedHeight = Math.min(height, 1 - EXTRA_REGION_GAP);
   const top = belowTop + fittedHeight <= 1 ? belowTop : EXTRA_REGION_GAP;
-  return getFileRegionBox(
-    { ...lastShownBox, y: top, height: Math.min(fittedHeight, 1 - top) },
-    page.pageRotationQuarterTurnsCW,
-  );
+  return getFileRegionBox({ ...lastShownBox, y: top, height: Math.min(fittedHeight, 1 - top) }, page.rotationDegrees);
 }

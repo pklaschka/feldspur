@@ -143,7 +143,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/scan-pages.pageLabelTooLong": ({ maxLength }) => ({
     title: msg`Die Seite im Tagebuch darf höchstens ${maxLength} Zeichen lang sein.`,
   }),
-  "main/scan-pages.pageRotationQuarterTurnsCW": {
+  "main/scan-pages.rotationDegrees": {
     title: msg`Eine Scanseite lässt sich nur in Vierteldrehungen drehen.`,
   },
   "main/scan-pages.pageCountUnknown": ({ label: sourceLabel }) => ({

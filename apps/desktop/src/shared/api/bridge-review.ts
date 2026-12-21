@@ -27,11 +27,11 @@ export interface TranscriptionApi {
    * Count on in the following scans of the same device (= „In den folgenden Scans weiterzählen“): each one's first
    * page gets the label after the last page of the scan before it.
    */
-  continuePageNumbering(sourceId: string): Promise<SessionView>;
+  continueScanPageNumbering(sourceId: string): Promise<SessionView>;
   /** Mark a scan page as without entry (= „Auf dieser Scanseite steht kein Eintrag“), or take that back. */
-  setScanPageEmpty(sourceId: string, pageIndex: number, hasNoEntry: boolean): Promise<SessionView>;
-  /** Turn a scan page (= „Scan um 90° drehen“): 0 to 3 quarter turns clockwise; frames stay as stored. */
-  setScanPageRotation(sourceId: string, pageIndex: number, pageRotationQuarterTurnsCW: number): Promise<SessionView>;
+  setScanPageHasNoEntry(sourceId: string, pageIndex: number, hasNoEntry: boolean): Promise<SessionView>;
+  /** Turn a scan page (= „Scan um 90° drehen“): 0, 90, 180 or 270 degrees clockwise; frames stay as stored. */
+  setScanPageRotation(sourceId: string, pageIndex: number, rotationDegrees: number): Promise<SessionView>;
   /** New diary entry with a frame; also returns the entry's id. */
   createDiaryEntry(sourceId: string, region: Region): Promise<{ sessionView: SessionView; entryId: string }>;
   /** New entry „Mit Uhrzeit“ without a frame (= „Eintrag ohne Scan“); also returns the entry's id. */

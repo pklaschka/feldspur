@@ -49,7 +49,12 @@ import {
   setEntryKind,
   setRegionPage,
 } from "../diary.ts";
-import { continuePageNumbering, setScanPageEmpty, setScanPageNumbering, setScanPageRotation } from "../scan-pages.ts";
+import {
+  continueScanPageNumbering,
+  setScanPageHasNoEntry,
+  setScanPageNumbering,
+  setScanPageRotation,
+} from "../scan-pages.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
 import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
@@ -231,21 +236,23 @@ function registerScanPageIpc(): void {
     "Seitenzählung geändert",
     (store, sourceId: string, pages: ScanPageNumberingInput[]) => setScanPageNumbering(store, sourceId, pages),
   );
-  handleSessionChange(IPC.continuePageNumbering, "In den folgenden Scans weitergezählt", (store, sourceId: string) =>
-    continuePageNumbering(store, sourceId),
+  handleSessionChange(
+    IPC.continueScanPageNumbering,
+    "In den folgenden Scans weitergezählt",
+    (store, sourceId: string) => continueScanPageNumbering(store, sourceId),
   );
   handleSessionChange(
-    IPC.setScanPageEmpty,
+    IPC.setScanPageHasNoEntry,
     (_store, _sourceId: string, _pageIndex: number, hasNoEntry: boolean) =>
       hasNoEntry ? "Scanseite ohne Eintrag" : "Scanseite wieder offen",
     (store, sourceId: string, pageIndex: number, hasNoEntry: boolean) =>
-      setScanPageEmpty(store, sourceId, pageIndex, hasNoEntry),
+      setScanPageHasNoEntry(store, sourceId, pageIndex, hasNoEntry),
   );
   handleSessionChange(
     IPC.setScanPageRotation,
     "Scanseite gedreht",
-    (store, sourceId: string, pageIndex: number, pageRotationQuarterTurnsCW: number) =>
-      setScanPageRotation(store, sourceId, pageIndex, pageRotationQuarterTurnsCW),
+    (store, sourceId: string, pageIndex: number, rotationDegrees: number) =>
+      setScanPageRotation(store, sourceId, pageIndex, rotationDegrees),
   );
 }
 

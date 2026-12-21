@@ -74,7 +74,7 @@ describe("scan pages of a session", () => {
     // Given: every scan page is sorted
     const sortedView = {
       ...DIARY_VIEW,
-      scanPages: DIARY_VIEW.scanPages.map((scanPage) => ({ ...scanPage, state: "sorted" as const })),
+      scanPages: DIARY_VIEW.scanPages.map((scanPage) => ({ ...scanPage, state: "done" as const })),
     };
 
     // Then

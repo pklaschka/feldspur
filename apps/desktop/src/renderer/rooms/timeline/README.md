@@ -271,12 +271,12 @@ ersetzt die Adresse, statt den Verlauf des Fensters zu füllen.
 
 **Rahmen** sind Anteile 0 … 1 der Scanseite, gespeichert in den Koordinaten der Datei (ungedreht):
 
-| Maß                 | Name                            | Bedeutung                                                    |
-| ------------------- | ------------------------------- | ------------------------------------------------------------ |
-| Rahmen in der Datei | `fileBox`, `getFileRegionBox`   | wie gespeichert, unabhängig von `pageRotationQuarterTurnsCW` |
-| Rahmen wie gezeigt  | `shownBox`, `getShownRegionBox` | auf der gedrehten Seite; damit rechnen Zeiger und Tasten     |
-| Punkt auf der Seite | `PagePoint`                     | Zeiger als Anteil von Breite und Höhe der gezeigten Seite    |
-| Zoom                | `zoomFactor`                    | 1 = die ganze Scanseite passt; bis 6                         |
+| Maß                 | Name                            | Bedeutung                                                 |
+| ------------------- | ------------------------------- | --------------------------------------------------------- |
+| Rahmen in der Datei | `fileBox`, `getFileRegionBox`   | wie gespeichert, unabhängig von `rotationDegrees`         |
+| Rahmen wie gezeigt  | `shownBox`, `getShownRegionBox` | auf der gedrehten Seite; damit rechnen Zeiger und Tasten  |
+| Punkt auf der Seite | `PagePoint`                     | Zeiger als Anteil von Breite und Höhe der gezeigten Seite |
+| Zoom                | `zoomFactor`                    | 1 = die ganze Scanseite passt; bis 6                      |
 
 **Mehrere Rahmen eines Eintrags auf derselben Scanseite** (Zuri, 20.12.2026; etwa linke und rechte Seite einer
 Doppelseite): „Weiteren Rahmen ziehen“ auf der Karte schaltet `useExtraFrame` ein. Der nächste aufgezogene Rahmen geht
@@ -305,7 +305,7 @@ den Fokus zurück. Je Scanseite ein Feld „Seite im Tagebuch“ (leer zählt vo
 zeigt, wohin) und das Kästchen „Doppelseite“ (eine Spanne im Feld setzt es von selbst). Gezählt wird mit derselben
 Rechnung wie im Hauptprozess (`getScanPageLabels` aus `@feldspur/core/pages`, über `pageNumbering.ts`). „Übernehmen“
 schickt alle Scanseiten in einem Schritt (`setScanPageNumbering`); „In den folgenden Scans weiterzählen“ übernimmt erst
-und zählt dann weiter (`continuePageNumbering`, zwei Schritte im Verlauf), nur wenn Scans desselben Geräts folgen.
+und zählt dann weiter (`continueScanPageNumbering`, zwei Schritte im Verlauf), nur wenn Scans desselben Geräts folgen.
 
 **Lupe** (Bildschirm `zeitachse-tagebuch-lupe`): Knopf „Lupe“ und Taste L (`toggleScanPageMagnifier`, als Lage
 `[KeyL]`, auch im Menü „Ansicht“) schalten `ui/Magnifier` über der Scanseite ein. Die Linse folgt dem Zeiger, ohne

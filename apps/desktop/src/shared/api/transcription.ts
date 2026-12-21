@@ -10,7 +10,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
-import type { DiaryEntryKind, DiaryMode, PageRotationQuarterTurnsCW, Role } from "@feldspur/core/model";
+import type { DiaryEntryKind, DiaryMode, RotationDegrees, Role } from "@feldspur/core/model";
 
 /** Frame on a scanned page, relative 0 … 1. */
 export interface Region {
@@ -58,12 +58,12 @@ export interface ScanPageNumberingInput {
   isSpread: boolean | null;
 }
 
-/** Whether a scan page still needs work in the task “Tagebuch” (= „noch offen“) or is sorted. */
+/** Whether a scan page still needs work in the task “Tagebuch” (= „noch offen“) or is done. */
 const SCAN_PAGE_STATES = {
   /** Neither a frame nor marked as empty, or an entry “Mit Uhrzeit” begins here without a time. */
   open: true,
   /** Every entry beginning here has its time or is context or a margin note, or the page is marked as empty. */
-  sorted: true,
+  done: true,
 } as const satisfies Record<string, true>;
 
 /** The state of a scan page: a key of `SCAN_PAGE_STATES`. */
@@ -83,8 +83,8 @@ export interface ScanPageView {
   ownPageLabel: string | null;
   /** The page shows a double page (entered or like the page before). */
   isSpread: boolean;
-  /** How far the page is shown turned, in quarter turns (90° each) clockwise (“CW”), 0 to 3. */
-  pageRotationQuarterTurnsCW: PageRotationQuarterTurnsCW;
+  /** How far the page is shown turned, in degrees clockwise: 0, 90, 180 or 270. */
+  rotationDegrees: RotationDegrees;
   /** Marked „Auf dieser Scanseite steht kein Eintrag“. */
   hasNoEntry: boolean;
   /** Entries with a frame on this page, in reading order. */

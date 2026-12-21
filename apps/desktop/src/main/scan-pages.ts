@@ -8,12 +8,12 @@
  */
 import {
   getContinuedPageLabels,
+  countPagesInLabel,
   getDiaryScansInListOrder,
-  getSpreadOfLabel,
   isPDFName,
+  isRotationDegrees,
   type Id,
   type ProjectStore,
-  type PageRotationQuarterTurnsCW,
   type Source,
 } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
@@ -23,7 +23,7 @@ const E = defineErrors("main/scan-pages", {
   notDiaryScan: state<{ label: string }>(),
   pageIndex: input<{ pageIndex: number }>(),
   pageLabelTooLong: input<{ maxLength: number }>(),
-  pageRotationQuarterTurnsCW: input(),
+  rotationDegrees: input(),
   pageCountUnknown: state<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
@@ -80,7 +80,8 @@ export function setScanPageNumbering(store: ProjectStore, sourceId: Id, pages: r
       requirePageIndex(store, source, page.pageIndex);
       const ownPageLabel = toOwnPageLabel(page.ownPageLabel);
       // A label names the page: when it says one page or two, that decides.
-      const isSpread = ownPageLabel === null ? page.isSpread : getSpreadOfLabel(ownPageLabel, page.isSpread);
+      const pageCountInLabel = ownPageLabel === null ? null : countPagesInLabel(ownPageLabel);
+      const isSpread = pageCountInLabel === null ? page.isSpread : pageCountInLabel === 2;
       store.updateScanPage(sourceId, page.pageIndex, { ownPageLabel, isSpread });
     }
   });
@@ -92,7 +93,7 @@ export function setScanPageNumbering(store: ProjectStore, sourceId: Id, pages: r
  * first page gets the label that comes after the last page of the scan before it, as in one notebook. Labels entered
  * further into a following scan stay. “Following” as the task lists the scans (`getDiaryScansInListOrder`).
  */
-export function continuePageNumbering(store: ProjectStore, sourceId: Id): Id {
+export function continueScanPageNumbering(store: ProjectStore, sourceId: Id): Id {
   const source = requireDiaryScan(store, sourceId);
   const pageCounts = store.getScanPageCounts(source.sessionId);
   const scanPages = store.listScanPages(source.sessionId);
@@ -117,36 +118,22 @@ export function continuePageNumbering(store: ProjectStore, sourceId: Id): Id {
 }
 
 /** Note that no entry stands on a scan page (= „Auf dieser Scanseite steht kein Eintrag“), or take it back. */
-export function setScanPageEmpty(store: ProjectStore, sourceId: Id, pageIndex: number, hasNoEntry: boolean): Id {
+export function setScanPageHasNoEntry(store: ProjectStore, sourceId: Id, pageIndex: number, hasNoEntry: boolean): Id {
   const source = requireDiaryScan(store, sourceId);
   requirePageIndex(store, source, pageIndex);
   store.updateScanPage(sourceId, pageIndex, { hasNoEntry });
   return source.sessionId;
 }
 
-/** Whether a number is a turn a scan page can have (0 to 3 quarter turns clockwise). */
-function isPageRotationQuarterTurnsCW(
-  pageRotationQuarterTurnsCW: number,
-): pageRotationQuarterTurnsCW is PageRotationQuarterTurnsCW {
-  return (
-    Number.isInteger(pageRotationQuarterTurnsCW) && pageRotationQuarterTurnsCW >= 0 && pageRotationQuarterTurnsCW <= 3
-  );
-}
-
 /**
  * Turn a scan page (= „Scan um 90° drehen“). Frames stay as stored, in the coordinates of the file.
  *
- * @param pageRotationQuarterTurnsCW How far the page is turned clockwise, 0 to 3 quarter turns.
+ * @param rotationDegrees How far the page is turned clockwise, in degrees: 0, 90, 180 or 270.
  */
-export function setScanPageRotation(
-  store: ProjectStore,
-  sourceId: Id,
-  pageIndex: number,
-  pageRotationQuarterTurnsCW: number,
-): Id {
+export function setScanPageRotation(store: ProjectStore, sourceId: Id, pageIndex: number, rotationDegrees: number): Id {
   const source = requireDiaryScan(store, sourceId);
   requirePageIndex(store, source, pageIndex);
-  if (!isPageRotationQuarterTurnsCW(pageRotationQuarterTurnsCW)) throw E.pageRotationQuarterTurnsCW();
-  store.updateScanPage(sourceId, pageIndex, { pageRotationQuarterTurnsCW });
+  if (!isRotationDegrees(rotationDegrees)) throw E.rotationDegrees();
+  store.updateScanPage(sourceId, pageIndex, { rotationDegrees });
   return source.sessionId;
 }

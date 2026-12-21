@@ -13,7 +13,7 @@ import {
   ENTRY_REACHING_EDGE,
   PDF_SCAN_ID,
 } from "../src/renderer/gallery/timeline-diary-fixture.ts";
-import { getViewWithEveryScanPageSorted } from "../src/renderer/gallery/timeline-views.ts";
+import { getViewWithEveryScanPageDone } from "../src/renderer/gallery/timeline-views.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import type { SessionView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, press, type } from "./shell-app.tsx";
@@ -56,10 +56,10 @@ describe("task “Tagebuch”: around the scan", () => {
   });
 
   it.each`
-    task           | sessionView                                   | expectedSummary
-    ${"clocks"}    | ${DIARY_VIEW}                                 | ${/^\d+ Einträge?3 Scanseiten offen$/}
-    ${"diary"}     | ${DIARY_VIEW}                                 | ${/^\d+ Einträge?3 Scanseiten offen$/}
-    ${"decisions"} | ${getViewWithEveryScanPageSorted(DIARY_VIEW)} | ${/^\d+ Scanseiten · \d+ Einträge?$/}
+    task           | sessionView                                 | expectedSummary
+    ${"clocks"}    | ${DIARY_VIEW}                               | ${/^\d+ Einträge?3 Scanseiten offen$/}
+    ${"diary"}     | ${DIARY_VIEW}                               | ${/^\d+ Einträge?3 Scanseiten offen$/}
+    ${"decisions"} | ${getViewWithEveryScanPageDone(DIARY_VIEW)} | ${/^\d+ Scanseiten · \d+ Einträge?$/}
   `(
     "says in the diary track's head what is open of its scan pages, in every task ($task)",
     async ({ task, sessionView, expectedSummary }) => {

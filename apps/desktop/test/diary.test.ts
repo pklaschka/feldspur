@@ -16,7 +16,7 @@ import {
   removeRegion,
   setRegionPage,
 } from "../src/main/diary.ts";
-import { continuePageNumbering, setScanPageNumbering } from "../src/main/scan-pages.ts";
+import { continueScanPageNumbering, setScanPageNumbering } from "../src/main/scan-pages.ts";
 import { getSessionView } from "../src/main/view.ts";
 
 let dir: string;
@@ -131,7 +131,7 @@ describe("Typing up the diary", () => {
     const next = createEntry(store, p2.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
     // When: the first scan is labelled as double page 11–12 and the numbering is counted on
     setScanPageNumbering(store, p1.id, [{ pageIndex: 0, ownPageLabel: "11–12", isSpread: null }]);
-    continuePageNumbering(store, p1.id);
+    continueScanPageNumbering(store, p1.id);
     // Then: left comes before right, each with the half of the double page it stands on
     const sessionView = getSessionView(store, session.id);
     expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry.regions[0]!.pageLabel])).toEqual([

@@ -17,11 +17,11 @@ function getScanPageState(
   entriesHere: readonly DiaryEntryView[],
   beginsHere: (diaryEntry: DiaryEntryView) => boolean,
 ): ScanPageState {
-  if (!entriesHere.length) return hasNoEntry ? "sorted" : "open";
+  if (!entriesHere.length) return hasNoEntry ? "done" : "open";
   const hasUntimedEntry = entriesHere.some(
     (diaryEntry) => beginsHere(diaryEntry) && diaryEntry.kind === "timed" && diaryEntry.notedAtPlainTimeString === null,
   );
-  return hasUntimedEntry ? "open" : "sorted";
+  return hasUntimedEntry ? "open" : "done";
 }
 
 /**
@@ -56,7 +56,7 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
         pageLabel: countedPage.pageLabel,
         ownPageLabel: scanPage?.ownPageLabel ?? null,
         isSpread: countedPage.isSpread,
-        pageRotationQuarterTurnsCW: scanPage?.pageRotationQuarterTurnsCW ?? 0,
+        rotationDegrees: scanPage?.rotationDegrees ?? 0,
         hasNoEntry,
         entryIds: entriesHere.map((diaryEntry) => diaryEntry.id),
         continuedEntryIds: entriesHere

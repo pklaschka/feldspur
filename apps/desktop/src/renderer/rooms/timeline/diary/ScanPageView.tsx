@@ -1,6 +1,7 @@
 /**
  * The middle column of the task “Tagebuch”: one scan page with its bar and the frames of its entries.
  */
+import { ROTATION_DEGREES } from "@feldspur/core/model";
 import { useState } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
@@ -67,7 +68,11 @@ export function ScanPageView(props: ScanPageViewProps) {
     TIMELINE_COMMANDS.rotateScanPage,
     () =>
       void onChange((platform) =>
-        platform.setScanPageRotation(scan.id, scanPage.pageIndex, (scanPage.pageRotationQuarterTurnsCW + 1) % 4),
+        platform.setScanPageRotation(
+          scan.id,
+          scanPage.pageIndex,
+          ROTATION_DEGREES[scanPage.rotationDegrees].nextRotationDegrees,
+        ),
       ),
   );
   const { extraFrameEntry } = props;

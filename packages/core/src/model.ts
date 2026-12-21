@@ -416,11 +416,31 @@ export function getDiaryEntryKind(entry: Pick<DiaryEntry, "marginNoteOfEntryId" 
 }
 
 /**
- * How far a scan page is shown turned, in quarter turns clockwise (“CW”): a quarter turn is 90°, so the values are
- * 0 (as in the file), 1 (90°), 2 (180°) and 3 (270°).
+ * How far a scan page can be shown turned (= „Scan um 90° drehen“), in degrees clockwise, each with the turn one more
+ * press of the button gives (90° further, after 270° back to the file).
  */
-export const PageRotationQuarterTurnsCW = z.number().int().min(0).max(3);
-export type PageRotationQuarterTurnsCW = z.infer<typeof PageRotationQuarterTurnsCW>;
+export const ROTATION_DEGREES = {
+  /** As in the file. */
+  0: { nextRotationDegrees: 90 },
+  /** Turned once clockwise: the left edge of the file is at the top. */
+  90: { nextRotationDegrees: 180 },
+  /** Upside down. */
+  180: { nextRotationDegrees: 270 },
+  /** Turned three times clockwise (once counterclockwise): the right edge of the file is at the top. */
+  270: { nextRotationDegrees: 0 },
+} as const satisfies Record<number, { nextRotationDegrees: number }>;
+
+/** How far a scan page is shown turned, in degrees clockwise: a key of `ROTATION_DEGREES` (0, 90, 180 or 270). */
+export type RotationDegrees = keyof typeof ROTATION_DEGREES;
+
+/** Whether a number is a turn a scan page can have (a key of `ROTATION_DEGREES`). */
+export function isRotationDegrees(degrees: number): degrees is RotationDegrees {
+  return Object.hasOwn(ROTATION_DEGREES, degrees);
+}
+
+export const RotationDegrees = z.custom<RotationDegrees>(
+  (value) => typeof value === "number" && isRotationDegrees(value),
+);
 
 /**
  * What is entered for a scan page (= „Scanseite“): one image or one PDF page of a diary scan (`Source` of kind
@@ -438,10 +458,10 @@ export const ScanPage = z.object({
   /** „Auf dieser Scanseite steht kein Eintrag“: the page is sorted without a frame. */
   hasNoEntry: z.boolean().default(false),
   /**
-   * „Scan um 90° drehen“: how far the page is shown turned, in quarter turns (90° each) clockwise (“CW”), 0 to 3.
+   * „Scan um 90° drehen“: how far the page is shown turned, in degrees clockwise (0, 90, 180 or 270).
    * Frames stay stored in the coordinates of the file, unturned; the UI converts.
    */
-  pageRotationQuarterTurnsCW: PageRotationQuarterTurnsCW.default(0),
+  rotationDegrees: RotationDegrees.default(0),
 });
 export type ScanPage = z.infer<typeof ScanPage>;
 

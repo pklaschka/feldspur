@@ -62,18 +62,18 @@ describe("task “Tagebuch”: sheets", () => {
       calls.push(`setScanPageNumbering ${sourceId}`);
       return VIEW_WITH_ONE_NOTEBOOK;
     });
-    const continuePageNumbering = vi.fn(async (sourceId: string) => {
-      calls.push(`continuePageNumbering ${sourceId}`);
+    const continueScanPageNumbering = vi.fn(async (sourceId: string) => {
+      calls.push(`continueScanPageNumbering ${sourceId}`);
       return VIEW_WITH_ONE_NOTEBOOK;
     });
-    await openDiaryTask(IMAGE_SCAN_PAGE, VIEW_WITH_ONE_NOTEBOOK, { setScanPageNumbering, continuePageNumbering });
+    await openDiaryTask(IMAGE_SCAN_PAGE, VIEW_WITH_ONE_NOTEBOOK, { setScanPageNumbering, continueScanPageNumbering });
     await click(getButton("Seitenzählung…"));
 
     // When
     await click(getButton("In den folgenden Scans weiterzählen"));
 
     // Then: first the numbering of this scan, then counting on from it; the sheet is gone
-    expect(calls).toEqual([`setScanPageNumbering ${IMAGE_SCAN_ID}`, `continuePageNumbering ${IMAGE_SCAN_ID}`]);
+    expect(calls).toEqual([`setScanPageNumbering ${IMAGE_SCAN_ID}`, `continueScanPageNumbering ${IMAGE_SCAN_ID}`]);
     expect(getPageNumberingSheet()).toBeNull();
   });
 

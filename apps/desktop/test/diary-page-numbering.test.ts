@@ -21,7 +21,7 @@ const createScanPage = (pageIndex: number, ownPageLabel: string | null, isSpread
   pageLabel: null,
   ownPageLabel,
   isSpread,
-  pageRotationQuarterTurnsCW: 0,
+  rotationDegrees: 0,
   hasNoEntry: false,
   entryIds: [],
   continuedEntryIds: [],

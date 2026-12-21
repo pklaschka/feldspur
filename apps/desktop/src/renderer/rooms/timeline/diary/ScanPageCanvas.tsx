@@ -63,7 +63,7 @@ export interface ScanPageCanvasProps {
 }
 
 /**
- * A scan page (image or PDF page, turned as its `pageRotationQuarterTurnsCW` say) with the frames of its entries.
+ * A scan page (image or PDF page, turned clockwise by its `rotationDegrees`) with the frames of its entries.
  * Dragging on the
  * page draws a new frame; a click into a frame selects its entry (the innermost of nested ones). A frame is moved at
  * its flag and resized at the handles of the selected one, also with the keyboard (`RegionFrame`). The whole page fits
@@ -74,24 +74,20 @@ export interface ScanPageCanvasProps {
 export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const { t } = useLingui();
   const { scan, scanPage, shownSide, zoomFactor, stageRef } = props;
-  const { pageRotationQuarterTurnsCW } = scanPage;
+  const { rotationDegrees } = scanPage;
   const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
   const fileAspectRatio = pictureAspectRatio ?? UNMEASURED_ASPECT_RATIO;
-  const isTurnedSideways = pageRotationQuarterTurnsCW % 2 === 1;
+  const isTurnedSideways = rotationDegrees % 180 === 90;
   const shownAspectRatio = isTurnedSideways ? 1 / fileAspectRatio : fileAspectRatio;
   const regions = getRegionsOnScanPage(props.entries, scanPage);
   const findRegion = (regionKey: string | null | undefined) =>
     regions.find((region) => getRegionKey(region) === regionKey);
-  const getSavedShownBox = (region: RegionOnScanPage) => getShownRegionBox(region.region, pageRotationQuarterTurnsCW);
+  const getSavedShownBox = (region: RegionOnScanPage) => getShownRegionBox(region.region, rotationDegrees);
 
   const editing = useRegionEditing(async (regionKey, shownBox) => {
     const region = findRegion(regionKey);
     if (!region) return;
-    await props.onMoveRegion(
-      region.diaryEntry.id,
-      region.regionIndex,
-      getFileRegionBox(shownBox, pageRotationQuarterTurnsCW),
-    );
+    await props.onMoveRegion(region.diaryEntry.id, region.regionIndex, getFileRegionBox(shownBox, rotationDegrees));
     const entryLabel = region.diaryEntry.label;
     announce(
       t({
@@ -153,7 +149,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const onPointerUp = () => {
     if (editing.isDragging) return editing.endDrag();
     if (!drawnCorners || !drawnBox) return;
-    if (isRegionBoxLargeEnough(drawnBox)) props.onDrawRegion(getFileRegionBox(drawnBox, pageRotationQuarterTurnsCW));
+    if (isRegionBoxLargeEnough(drawnBox)) props.onDrawRegion(getFileRegionBox(drawnBox, rotationDegrees));
     else selectRegionAt(drawnCorners.start);
     setDrawnCorners(null);
   };
@@ -193,7 +189,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
           <div
             className={styles.page}
             data-turned-sideways={isTurnedSideways || undefined}
-            style={toCSSVars({ "page-rotation-quarter-turns-cw": String(pageRotationQuarterTurnsCW) })}
+            style={toCSSVars({ "page-rotation-angle": `${rotationDegrees}deg` })}
             onPointerDown={onPointerDown}
             onPointerMove={(event) => {
               if (editing.isDragging) editing.moveDrag(getPagePoint(event));
@@ -239,7 +235,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
                     ? { x: magnifiedBox.x + magnifiedBox.width / 2, y: magnifiedBox.y + magnifiedBox.height / 2 }
                     : null
                 }
-                rotationQuarterTurnsCW={pageRotationQuarterTurnsCW}
+                rotationDegrees={rotationDegrees}
               />
             )}
             {drawnBox && (

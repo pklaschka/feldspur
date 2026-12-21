@@ -99,13 +99,14 @@ function parseCountableLabel(pageLabel: string): CountableLabel | null {
 }
 
 /**
- * Whether a scan page with this label shows a double page: a range (“6–7”) does, a single number (“4”) does not.
+ * How many pages of the notebook a label names: a range (“6–7”) two, a single number (“4”) one.
  *
- * @param otherwise What applies for any other label (“Umschlag”), e.g. what the page before had.
+ * @returns 1 or 2; null for a label that names no count (“Umschlag”), where the caller decides, e.g. like the page before.
  */
-export function getSpreadOfLabel<T>(pageLabel: string, otherwise: T): boolean | T {
+export function countPagesInLabel(pageLabel: string): 1 | 2 | null {
   const countableLabel = parseCountableLabel(pageLabel);
-  return countableLabel ? countableLabel.lastNumber !== null : otherwise;
+  if (!countableLabel) return null;
+  return countableLabel.lastNumber === null ? 1 : 2;
 }
 
 /** Where counting goes on: what stands before the number and the next number; null = counting stopped. */
@@ -129,7 +130,7 @@ function getNextPageAfter(pageLabel: string): NextPage {
  * “6–7” comes “8–9”, after “A1” comes “A2”), until another label is entered. A label without a number at the end ends
  * the count: the pages after it stay without one. Whether a page is a double page is entered or like the page before;
  * the first page without an entry is a single page. A page with a label but no entry about double pages is one if its
- * label names two pages (`getSpreadOfLabel`).
+ * label names two pages (`countPagesInLabel`).
  *
  * @param scanPages What is entered for the scan's pages (any order; pages without a row count as entered nothing).
  * @param pageCount Number of scan pages (1 for an image, the page count for a PDF).
@@ -143,7 +144,8 @@ export function getScanPageLabels(scanPages: readonly ScanPageNumbering[], pageC
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
     const scanPage = scanPageByIndex.get(pageIndex);
     const ownPageLabel = scanPage?.ownPageLabel ?? null;
-    isSpread = scanPage?.isSpread ?? (ownPageLabel === null ? isSpread : getSpreadOfLabel(ownPageLabel, isSpread));
+    const pageCountInLabel = ownPageLabel === null ? null : countPagesInLabel(ownPageLabel);
+    isSpread = scanPage?.isSpread ?? (pageCountInLabel === null ? isSpread : pageCountInLabel === 2);
     if (ownPageLabel !== null) {
       countedPages.push({ pageIndex, pageLabel: ownPageLabel, isSpread });
       nextPage = getNextPageAfter(ownPageLabel);

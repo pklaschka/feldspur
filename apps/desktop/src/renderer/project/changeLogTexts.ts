@@ -62,7 +62,7 @@ const FIELD_TEXT = {
   own_page_label: msg`Seite im Tagebuch`,
   is_spread: msg`Doppelseite`,
   has_no_entry: msg`Kein Eintrag`,
-  page_rotation_quarter_turns_cw: msg`Gedreht`,
+  rotation_degrees: msg`Gedreht`,
   is_end_confirmed: msg`Eintrag endet hier`,
   // lingui-reset
 } as const satisfies Record<LabelledField, MessageDescriptor>;

@@ -10,8 +10,8 @@ import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { addRegion, createEntry, patchEntry } from "../src/main/diary.ts";
 import {
-  continuePageNumbering,
-  setScanPageEmpty,
+  continueScanPageNumbering,
+  setScanPageHasNoEntry,
   setScanPageNumbering,
   setScanPageRotation,
 } from "../src/main/scan-pages.ts";
@@ -81,7 +81,7 @@ describe("Numbering of scan pages", () => {
       [image.id, 0, null],
     ]);
     // When: counted on into the following scans, then the image goes on where the PDF ends
-    continuePageNumbering(store, pdf.id);
+    continueScanPageNumbering(store, pdf.id);
     expect(getPageLabels(session.id).at(-1)).toEqual([image.id, 0, "A4"]);
   });
 
@@ -106,7 +106,7 @@ describe("Numbering of scan pages", () => {
     setScanPageNumbering(store, scan99.id, [{ pageIndex: 0, ownPageLabel: "12", isSpread: null }]);
 
     // When
-    continuePageNumbering(store, scan99.id);
+    continueScanPageNumbering(store, scan99.id);
 
     // Then: the task lists T-99 first, and T-100 goes on after it
     expect(getPageLabels(session.id)).toEqual([
@@ -138,7 +138,7 @@ describe("Numbering of scan pages", () => {
     setScanPageNumbering(store, firstScan.id, [{ pageIndex: 0, ownPageLabel: "12", isSpread: null }]);
 
     // When
-    continuePageNumbering(store, firstScan.id);
+    continueScanPageNumbering(store, firstScan.id);
 
     // Then: the second scan keeps no label of its own
     expect(getPageLabels(session.id)).toEqual([
@@ -178,9 +178,9 @@ describe("Numbering of scan pages", () => {
     expect(() =>
       setScanPageNumbering(store, image.id, [{ pageIndex: 0, ownPageLabel: "1".repeat(41), isSpread: null }]),
     ).toThrow("main/scan-pages.pageLabelTooLong");
-    expect(() => setScanPageEmpty(store, photo.id, 0, true)).toThrow("main/scan-pages.notDiaryScan");
+    expect(() => setScanPageHasNoEntry(store, photo.id, 0, true)).toThrow("main/scan-pages.notDiaryScan");
     // A PDF whose pages are not counted yet cannot pass its end on.
-    expect(() => continuePageNumbering(store, pdf.id)).toThrow("main/scan-pages.pageCountUnknown");
+    expect(() => continueScanPageNumbering(store, pdf.id)).toThrow("main/scan-pages.pageCountUnknown");
   });
 });
 
@@ -195,9 +195,9 @@ describe("State of scan pages", () => {
     expect(getStates()).toEqual(["open", "open", "open", "open"]);
     // When: the entry gets a time and the second page is marked as having no entry
     patchEntry(store, entry.id, { notedAtPlainTimeString: "10:30" });
-    setScanPageEmpty(store, pdf.id, 1, true);
+    setScanPageHasNoEntry(store, pdf.id, 1, true);
     // Then
-    expect(getStates()).toEqual(["sorted", "sorted", "open", "open"]);
+    expect(getStates()).toEqual(["done", "done", "open", "open"]);
     expect(getSessionView(store, session.id).scanPages[0]).toMatchObject({
       entryIds: [entry.id],
       continuedEntryIds: [],
@@ -207,10 +207,10 @@ describe("State of scan pages", () => {
   it("a page keeps how far it is turned", () => {
     const { session, image } = seed();
     // When
-    setScanPageRotation(store, image.id, 0, 3);
+    setScanPageRotation(store, image.id, 0, 270);
     // Then
-    expect(getSessionView(store, session.id).scanPages.at(-1)!.pageRotationQuarterTurnsCW).toBe(3);
-    expect(() => setScanPageRotation(store, image.id, 0, 4)).toThrow("main/scan-pages.pageRotationQuarterTurnsCW");
+    expect(getSessionView(store, session.id).scanPages.at(-1)!.rotationDegrees).toBe(270);
+    expect(() => setScanPageRotation(store, image.id, 0, 45)).toThrow("main/scan-pages.rotationDegrees");
   });
 
   it.each`
@@ -223,7 +223,7 @@ describe("State of scan pages", () => {
       // Given: the second page is marked as having no entry
       const { session, pdf } = seed();
       store.saveScanPageCount(pdf.id, pdf.sha256, 3);
-      setScanPageEmpty(store, pdf.id, 1, true);
+      setScanPageHasNoEntry(store, pdf.id, 1, true);
       const getSecondPage = () => getSessionView(store, session.id).scanPages.find((page) => page.pageIndex === 1)!;
 
       // When: a frame is drawn on it, as one step
@@ -239,8 +239,8 @@ describe("State of scan pages", () => {
 
   it.each`
     step                     | change
-    ${"turning"}             | ${(pdfId: string) => setScanPageRotation(store, pdfId, 1, 1)}
-    ${"marking as no entry"} | ${(pdfId: string) => setScanPageEmpty(store, pdfId, 1, true)}
+    ${"turning"}             | ${(pdfId: string) => setScanPageRotation(store, pdfId, 1, 90)}
+    ${"marking as no entry"} | ${(pdfId: string) => setScanPageHasNoEntry(store, pdfId, 1, true)}
     ${"numbering"}           | ${(pdfId: string) => setScanPageNumbering(store, pdfId, [{ pageIndex: 1, ownPageLabel: "7", isSpread: null }])}
   `(
     "“Zeigen” after undoing $step leads to the scan page, not to the scan in the material",

@@ -4,13 +4,13 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
+  countPagesInLabel,
   getContinuedPageLabels,
   getDiaryPageLabel,
   getPageSide,
   getPageSideSortKey,
   getRegionPageLabel,
   getScanPageLabels,
-  getSpreadOfLabel,
   suggestPageNo,
   type ScanPageNumbering,
 } from "../src/pages.ts";
@@ -59,14 +59,14 @@ describe("labels of scan pages", () => {
   });
 
   it.each`
-    label         | isSpread
-    ${"6–7"}      | ${true}
-    ${"6-7"}      | ${true}
-    ${"A1–2"}     | ${true}
-    ${"6"}        | ${false}
+    label         | pagesInLabel
+    ${"6–7"}      | ${2}
+    ${"6-7"}      | ${2}
+    ${"A1–2"}     | ${2}
+    ${"6"}        | ${1}
     ${"Umschlag"} | ${null}
-  `("a page entered as “$label” is a double page: $isSpread", ({ label, isSpread }) => {
-    expect(getSpreadOfLabel(label, null)).toBe(isSpread);
+  `("a page entered as “$label” names $pagesInLabel pages of the notebook", ({ label, pagesInLabel }) => {
+    expect(countPagesInLabel(label)).toBe(pagesInLabel);
   });
 
   it("continues numbering across following scans, as if they were one notebook", () => {

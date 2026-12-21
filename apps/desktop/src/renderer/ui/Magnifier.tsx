@@ -26,14 +26,14 @@ export interface MagnifierProps {
    * focus), else the spot worked on. `null` hides the lens until the pointer comes.
    */
   restingPoint: MagnifierPoint | null;
-  /** How the picture is turned in its place, in quarter turns (90° each) clockwise (“CW”), 0 to 3, as CSS turns it. */
-  rotationQuarterTurnsCW?: number;
+  /** How the picture is turned in its place, in degrees clockwise as CSS turns it: 0, 90, 180 or 270. */
+  rotationDegrees?: number;
   /** How many times larger the lens shows; 2 by default. */
   magnification?: number;
 }
 
-/** Clockwise, as CSS turns a picture: a quarter turn. */
-const QUARTER_TURN_RADIANS = Math.PI / 2;
+/** Clockwise, as CSS turns a picture: one degree. */
+const DEGREE_RADIANS = Math.PI / 180;
 
 /** The size of what the magnified element holds, as drawn into its place. */
 function getNaturalSize(element: MagnifiedElement): { width: number; height: number } {
@@ -51,7 +51,7 @@ function drawLens(
   shownArea: Element,
   element: MagnifiedElement,
   point: MagnifierPoint,
-  rotationQuarterTurnsCW: number,
+  rotationDegrees: number,
   magnification: number,
 ): void {
   const context = lensCanvas.getContext("2d");
@@ -62,7 +62,7 @@ function drawLens(
   lensCanvas.width = Math.round(lensSizePx * pixelRatio);
   lensCanvas.height = lensCanvas.width;
   // In the file's own direction, the picture is as wide as the shown area is high when it is turned sideways.
-  const isTurnedSideways = rotationQuarterTurnsCW % 2 === 1;
+  const isTurnedSideways = rotationDegrees % 180 === 90;
   const fileWidth = isTurnedSideways ? shownHeight : shownWidth;
   const fileHeight = isTurnedSideways ? shownWidth : shownHeight;
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -71,7 +71,7 @@ function drawLens(
   context.scale(magnification, magnification);
   context.translate(-point.x * shownWidth, -point.y * shownHeight);
   context.translate(shownWidth / 2, shownHeight / 2);
-  context.rotate(rotationQuarterTurnsCW * QUARTER_TURN_RADIANS);
+  context.rotate(rotationDegrees * DEGREE_RADIANS);
   context.drawImage(element, -fileWidth / 2, -fileHeight / 2, fileWidth, fileHeight);
 }
 
@@ -84,7 +84,7 @@ function drawLens(
  * Mount it only while it is switched on.
  */
 export function Magnifier(props: MagnifierProps) {
-  const { getMagnifiedElement, restingPoint, rotationQuarterTurnsCW = 0, magnification = 2 } = props;
+  const { getMagnifiedElement, restingPoint, rotationDegrees = 0, magnification = 2 } = props;
   const lens = useRef<HTMLCanvasElement>(null);
   const restingX = restingPoint?.x ?? null;
   const restingY = restingPoint?.y ?? null;
@@ -118,7 +118,7 @@ export function Magnifier(props: MagnifierProps) {
       lensCanvas.hidden = false;
       lensCanvas.style.setProperty("--lens-x", `${point.x * 100}%`);
       lensCanvas.style.setProperty("--lens-y", `${point.y * 100}%`);
-      drawLens(lensCanvas, shownArea, element, point, rotationQuarterTurnsCW, magnification);
+      drawLens(lensCanvas, shownArea, element, point, rotationDegrees, magnification);
     };
     const restingAt = restingX === null || restingY === null ? null : { x: restingX, y: restingY };
     const onPointerMove = (event: PointerEvent) => {
@@ -135,6 +135,6 @@ export function Magnifier(props: MagnifierProps) {
       shownArea.removeEventListener("pointerleave", onPointerLeave);
       loadingPicture?.removeEventListener("load", onPictureLoad);
     };
-  }, [getMagnifiedElement, restingX, restingY, rotationQuarterTurnsCW, magnification]);
+  }, [getMagnifiedElement, restingX, restingY, rotationDegrees, magnification]);
   return <canvas ref={lens} className={styles.magnifier} aria-hidden="true" hidden />;
 }

@@ -482,7 +482,7 @@ describe("migrations of the project file", () => {
           ownPageLabel: "4",
           isSpread: false,
           hasNoEntry: false,
-          pageRotationQuarterTurnsCW: 0,
+          rotationDegrees: 0,
         },
         {
           sourceId: "q2",
@@ -490,7 +490,7 @@ describe("migrations of the project file", () => {
           ownPageLabel: "6–7",
           isSpread: true,
           hasNoEntry: false,
-          pageRotationQuarterTurnsCW: 0,
+          rotationDegrees: 0,
         },
         {
           sourceId: "q3",
@@ -498,7 +498,7 @@ describe("migrations of the project file", () => {
           ownPageLabel: null,
           isSpread: true,
           hasNoEntry: false,
-          pageRotationQuarterTurnsCW: 0,
+          rotationDegrees: 0,
         },
       ]);
       // And: the sources no longer have the columns

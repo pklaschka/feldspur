@@ -181,7 +181,7 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
               onClick={() =>
                 changeAndClose(async (platform) => {
                   await platform.setScanPageNumbering(scan.id, numbering);
-                  return platform.continuePageNumbering(scan.id);
+                  return platform.continueScanPageNumbering(scan.id);
                 })
               }
             >

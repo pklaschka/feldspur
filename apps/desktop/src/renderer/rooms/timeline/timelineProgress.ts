@@ -34,7 +34,7 @@ export interface TimelineDoneCounts {
 export function getTimelineDoneCounts(sessionView: SessionView): TimelineDoneCounts {
   return {
     syncedClockCount: countSyncedDeviceClocks(sessionView),
-    sortedScanPageCount: sessionView.scanPages.filter((scanPage) => scanPage.state === "sorted").length,
+    sortedScanPageCount: sessionView.scanPages.filter((scanPage) => scanPage.state === "done").length,
     decidedPointCount: countDecidedPoints(sessionView),
   };
 }

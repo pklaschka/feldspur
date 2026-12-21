@@ -434,7 +434,7 @@ export const MIGRATIONS: readonly string[] = [
   // 26: scan pages (= „Scanseiten“): what is entered per image or PDF page of a diary scan gets a row of its own, only
   // where something is entered: the page's label in the notebook (“4”, “6–7”, “A1”; null = counted on from the page
   // before), whether it shows a double page (null = like the page before), that no entry stands on it, and how far it
-  // is turned (in quarter turns of 90° clockwise, 0 to 3). The page numbering of a scan moves there: `first_page`
+  // is turned (in degrees clockwise: 0, 90, 180 or 270). The page numbering of a scan moves there: `first_page`
   // becomes the label of its first page (a double page as the range “n–n+1”), `page_spread` its `is_spread`, and both
   // columns go, in the change log too (keys removed from rows of sources, as in stages 19 and 20). The labels counted
   // on from it are the same as the page numbers before, so the session transcript and the montage ID stay as they were.
@@ -447,7 +447,7 @@ export const MIGRATIONS: readonly string[] = [
     own_page_label TEXT,
     is_spread INTEGER,
     has_no_entry INTEGER NOT NULL DEFAULT 0,
-    page_rotation_quarter_turns_cw INTEGER NOT NULL DEFAULT 0,
+    rotation_degrees INTEGER NOT NULL DEFAULT 0 CHECK (rotation_degrees IN (0, 90, 180, 270)),
     PRIMARY KEY (source_id, page_index)
   );
   INSERT INTO scan_pages (source_id, page_index, own_page_label, is_spread)
