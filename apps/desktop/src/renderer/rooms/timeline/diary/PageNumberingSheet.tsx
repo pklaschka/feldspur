@@ -55,8 +55,12 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
     const element = sheet.current!;
     element.showPopover({ source: link });
     element.querySelector("input")?.focus();
-    // Closing a closed popover would throw; `togglePopover(false)` does nothing then.
-    return () => void element.togglePopover(false);
+    // Closing a closed popover would throw; `togglePopover(false)` does nothing then. When the sheet leaves the
+    // page, React has taken the element out before this runs: the browser closed it with that, and a call on an
+    // element outside the page throws.
+    return () => {
+      if (element.isConnected) element.togglePopover(false);
+    };
   }, [link]);
   // Whether the sheet itself closed (“Abbrechen”, “Übernehmen”, “In den folgenden Scans weiterzählen”) and already
   // said so: the `toggle` that follows then reports nothing a second time; Esc and a click elsewhere report through it.

@@ -152,4 +152,33 @@ describe("sheet “Seitenzählung” on its own", () => {
     expect(onClose).toHaveBeenCalledOnce();
     sheet.unmount();
   });
+
+  it("leaves the page without closing a popover that is no longer in it", async () => {
+    // Given: a browser that refuses `togglePopover` on an element outside the page, as Chromium does
+    vi.spyOn(HTMLElement.prototype, "showPopover").mockImplementation(() => {});
+    const togglePopover = vi.spyOn(HTMLElement.prototype, "togglePopover").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (!this.isConnected) throw new DOMException("Invalid on disconnected popover elements.", "InvalidStateError");
+      return false;
+    });
+    const scan = DIARY_VIEW.sources.find((source) => source.id === PDF_SCAN_ID)!;
+    const scanPages = DIARY_VIEW.scanPages.filter((scanPage) => scanPage.sourceId === PDF_SCAN_ID);
+    const sheet = await mount(
+      <PageNumberingSheet
+        scan={scan}
+        scanPages={scanPages}
+        link={document.body}
+        hasFollowingScans={false}
+        onChange={() => {}}
+        onClose={() => {}}
+      />,
+    );
+
+    // When: the sheet is taken away while it is open (another scan, another task)
+    sheet.unmount();
+
+    // Then: no call reached the element after it left the page
+    expect(togglePopover.mock.results.every((result) => result.type === "return")).toBe(true);
+  });
 });
