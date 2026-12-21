@@ -9,7 +9,7 @@ import styles from "./ExtraFrameNote.module.css";
 export interface ExtraFrameNoteProps {
   /** The short label of the entry the next frame belongs to, such as “T-02 · 2”. */
   entryLabel: string;
-  /** “Rahmen einsetzen”: puts the further frame in with the keyboard, next to the entry's frame (`getExtraRegionBox`). */
+  /** “Rahmen einsetzen”: puts the further frame in with the keyboard, next to the entry's frame (`getExtraDiaryEntryFrameBox`). */
   onPutFrame: () => void;
   /** “Abbrechen” (also Esc): the next frame drawn is a new entry again. */
   onCancel: () => void;

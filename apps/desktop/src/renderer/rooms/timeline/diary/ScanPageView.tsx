@@ -8,7 +8,7 @@ import { useCommand } from "../../../commands/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import { ExtraFrameNote } from "./ExtraFrameNote.tsx";
-import { getExtraRegionBox, type RegionBox } from "./regionEdit.ts";
+import { getExtraDiaryEntryFrameBox, type DiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
 import { ScanPageCanvas } from "./ScanPageCanvas.tsx";
 import type { ScanPageSide } from "./scanPageSides.ts";
 import { getFrameFlagText, getDiaryEntryFramesOnScanPage, type DiaryPlace } from "./scanPages.ts";
@@ -30,7 +30,7 @@ export interface ScanPageViewProps {
    * A frame was drawn where none was (coordinates of the file): a new entry, or, while `extraFrameEntry` is set, a
    * further frame of that entry.
    */
-  onDrawDiaryEntryFrame: (fileBox: RegionBox) => void;
+  onDrawDiaryEntryFrame: (fileDiaryEntryFrameBox: DiaryEntryFrameBox) => void;
   /** The entry the next frame drawn belongs to (“Weiteren Rahmen ziehen”, `useExtraFrame`); `null` while none does. */
   extraFrameEntry: DiaryEntryView | null;
   /** “Abbrechen” in the sentence about the further frame. */
@@ -78,7 +78,7 @@ export function ScanPageView(props: ScanPageViewProps) {
   const { extraFrameEntry } = props;
   const putExtraFrame = () => {
     const lastFrameHere = extraFrameEntry && getDiaryEntryFramesOnScanPage([extraFrameEntry], scanPage).at(-1);
-    if (lastFrameHere) props.onDrawDiaryEntryFrame(getExtraRegionBox(lastFrameHere.frame, scanPage));
+    if (lastFrameHere) props.onDrawDiaryEntryFrame(getExtraDiaryEntryFrameBox(lastFrameHere.frame, scanPage));
   };
   return (
     <div className={styles.scanPageView}>
@@ -108,9 +108,12 @@ export function ScanPageView(props: ScanPageViewProps) {
         onSelectEntry={props.onSelectEntry}
         onDrawDiaryEntryFrame={props.onDrawDiaryEntryFrame}
         drawnFlagText={extraFrameEntry ? getFrameFlagText(extraFrameEntry) : null}
-        onMoveDiaryEntryFrame={(entryId, frameIndex, fileBox) =>
+        onMoveDiaryEntryFrame={(entryId, frameIndex, fileDiaryEntryFrameBox) =>
           onChange((platform) =>
-            platform.moveDiaryEntryFrame(entryId, frameIndex, { ...fileBox, scanPageIndex: scanPage.scanPageIndex }),
+            platform.moveDiaryEntryFrame(entryId, frameIndex, {
+              ...fileDiaryEntryFrameBox,
+              scanPageIndex: scanPage.scanPageIndex,
+            }),
           )
         }
         onRemoveDiaryEntryFrame={(entryId, frameIndex) =>

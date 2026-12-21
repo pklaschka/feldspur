@@ -1,7 +1,7 @@
 /**
  * The scan page with the frames of its entries: the middle of the task “Tagebuch”. Frames (`DiaryEntryFrame`) are relative
  * coordinates 0 … 1 on the scan as the file holds it, independent of zoom, window size and how the page is turned; the
- * calculation is in `regionEdit.ts`.
+ * calculation is in `diaryEntryFrameEdit.ts`.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
@@ -11,23 +11,23 @@ import { announce, Magnifier, toCSSVars } from "../../../ui/index.ts";
 import { formatPercent } from "../axis.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import {
-  getFileRegionBox,
-  getRegionBoxBetween,
-  getShownRegionBox,
-  isRegionBoxLargeEnough,
-  type RegionBox,
-  type RegionEditMode,
-} from "./regionEdit.ts";
+  getFileDiaryEntryFrameBox,
+  getDiaryEntryFrameBoxBetween,
+  getShownDiaryEntryFrameBox,
+  isDiaryEntryFrameBoxLargeEnough,
+  type DiaryEntryFrameBox,
+  type DiaryEntryFrameEditMode,
+} from "./diaryEntryFrameEdit.ts";
 import {
   getDiaryEntryFrameKey,
-  REGION_EDIT_ATTRIBUTE,
+  DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE,
   DIARY_ENTRY_FRAME_KEY_ATTRIBUTE,
   DiaryEntryFrameOutline,
 } from "./DiaryEntryFrameOutline.tsx";
 import { getDiaryEntryFramesOnScanPage, type DiaryEntryFrameOnScanPage } from "./scanPages.ts";
 import { ScanPagePicture } from "./ScanPagePicture.tsx";
 import { SCAN_PAGE_SIDES, type ScanPageSide } from "./scanPageSides.ts";
-import { useRegionEditing, type PagePoint } from "./useRegionEditing.ts";
+import { useDiaryEntryFrameEditing, type ScanPagePoint } from "./useDiaryEntryFrameEditing.ts";
 import styles from "./ScanPageCanvas.module.css";
 
 /** Width divided by height of a page whose picture is not measured yet: an upright sheet (1 : √2). */
@@ -56,14 +56,18 @@ export interface ScanPageCanvasProps {
   stageRef: RefObject<HTMLDivElement | null>;
   onSelectEntry: (entryId: string) => void;
   /** A frame was drawn where none was: in the coordinates of the file. */
-  onDrawDiaryEntryFrame: (fileBox: RegionBox) => void;
+  onDrawDiaryEntryFrame: (fileDiaryEntryFrameBox: DiaryEntryFrameBox) => void;
   /**
    * The flag of the frame being drawn while it belongs to an entry that has a frame already (“Weiteren Rahmen
    * ziehen”): the entry's number, as its other frames carry it; `null` while the frame drawn will be a new entry.
    */
   drawnFlagText: string | null;
   /** A frame was moved or resized: in the coordinates of the file. The frame is drawn there until the promise settles. */
-  onMoveDiaryEntryFrame: (entryId: string, frameIndex: number, fileBox: RegionBox) => Promise<unknown>;
+  onMoveDiaryEntryFrame: (
+    entryId: string,
+    frameIndex: number,
+    fileDiaryEntryFrameBox: DiaryEntryFrameBox,
+  ) => Promise<unknown>;
   onRemoveDiaryEntryFrame: (entryId: string, frameIndex: number) => void;
 }
 
@@ -87,15 +91,16 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const frames = getDiaryEntryFramesOnScanPage(props.entries, scanPage);
   const findDiaryEntryFrame = (frameKey: string | null | undefined) =>
     frames.find((frame) => getDiaryEntryFrameKey(frame) === frameKey);
-  const getSavedShownBox = (frame: DiaryEntryFrameOnScanPage) => getShownRegionBox(frame.frame, rotationDegrees);
+  const getSavedShownDiaryEntryFrameBox = (frame: DiaryEntryFrameOnScanPage) =>
+    getShownDiaryEntryFrameBox(frame.frame, rotationDegrees);
 
-  const editing = useRegionEditing(async (frameKey, shownBox) => {
+  const editing = useDiaryEntryFrameEditing(async (frameKey, shownDiaryEntryFrameBox) => {
     const frame = findDiaryEntryFrame(frameKey);
     if (!frame) return;
     await props.onMoveDiaryEntryFrame(
       frame.diaryEntry.id,
       frame.frameIndex,
-      getFileRegionBox(shownBox, rotationDegrees),
+      getFileDiaryEntryFrameBox(shownDiaryEntryFrameBox, rotationDegrees),
     );
     const entryLabel = frame.diaryEntry.label;
     announce(
@@ -107,8 +112,8 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
     );
   });
   /** The two corners of the frame being drawn with the pointer; `null` while none is. */
-  const [drawnCorners, setDrawnCorners] = useState<{ start: PagePoint; end: PagePoint } | null>(null);
-  const drawnBox = drawnCorners && getRegionBoxBetween(drawnCorners.start, drawnCorners.end);
+  const [drawnCorners, setDrawnCorners] = useState<{ start: ScanPagePoint; end: ScanPagePoint } | null>(null);
+  const drawnBox = drawnCorners && getDiaryEntryFrameBoxBetween(drawnCorners.start, drawnCorners.end);
   const [focusedFrameKey, setFocusedFrameKey] = useState<string | null>(null);
   const focusedFrame = findDiaryEntryFrame(focusedFrameKey);
   const removeDiaryEntryFrame = (frame: DiaryEntryFrameOnScanPage) => {
@@ -122,7 +127,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
     focusedFrame !== undefined,
   );
 
-  const getPagePoint = (event: PointerEvent<HTMLElement>): PagePoint => {
+  const getScanPagePoint = (event: PointerEvent<HTMLElement>): ScanPagePoint => {
     const pageBounds = event.currentTarget.getBoundingClientRect();
     return {
       x: (event.clientX - pageBounds.left) / Math.max(1, pageBounds.width),
@@ -130,9 +135,9 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
     };
   };
   /** A click without dragging: selects the smallest frame under the pointer (of nested frames the inner one). */
-  const selectDiaryEntryFrameAt = (point: PagePoint) => {
+  const selectDiaryEntryFrameAt = (point: ScanPagePoint) => {
     const hitFrame = frames
-      .map((frame) => ({ frame, box: getSavedShownBox(frame) }))
+      .map((frame) => ({ frame, box: getSavedShownDiaryEntryFrameBox(frame) }))
       .filter(
         ({ box }) =>
           point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height,
@@ -142,15 +147,20 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   };
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
-    const point = getPagePoint(event);
-    const editElement = (event.target as Element).closest(`[${REGION_EDIT_ATTRIBUTE}]`);
+    const point = getScanPagePoint(event);
+    const editElement = (event.target as Element).closest(`[${DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE}]`);
     const editedFrame = findDiaryEntryFrame(editElement?.getAttribute(DIARY_ENTRY_FRAME_KEY_ATTRIBUTE));
     event.currentTarget.setPointerCapture?.(event.pointerId);
     if (editElement && editedFrame) {
       // Grabbed at its flag or a handle: its entry is selected with that (the click itself goes to the page).
       props.onSelectEntry(editedFrame.diaryEntry.id);
-      const editMode = editElement.getAttribute(REGION_EDIT_ATTRIBUTE) as RegionEditMode;
-      editing.startDrag(getDiaryEntryFrameKey(editedFrame), editMode, point, getSavedShownBox(editedFrame));
+      const editMode = editElement.getAttribute(DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE) as DiaryEntryFrameEditMode;
+      editing.startDrag(
+        getDiaryEntryFrameKey(editedFrame),
+        editMode,
+        point,
+        getSavedShownDiaryEntryFrameBox(editedFrame),
+      );
       return;
     }
     setDrawnCorners({ start: point, end: point });
@@ -158,7 +168,8 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const onPointerUp = () => {
     if (editing.isDragging) return editing.endDrag();
     if (!drawnCorners || !drawnBox) return;
-    if (isRegionBoxLargeEnough(drawnBox)) props.onDrawDiaryEntryFrame(getFileRegionBox(drawnBox, rotationDegrees));
+    if (isDiaryEntryFrameBoxLargeEnough(drawnBox))
+      props.onDrawDiaryEntryFrame(getFileDiaryEntryFrameBox(drawnBox, rotationDegrees));
     else selectDiaryEntryFrameAt(drawnCorners.start);
     setDrawnCorners(null);
   };
@@ -167,7 +178,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const getMagnifiedElement = () =>
     picture.current?.querySelector<HTMLImageElement | HTMLCanvasElement>("img, canvas") ?? null;
   const magnifiedFrame = focusedFrame ?? frames.find((frame) => frame.diaryEntry.id === props.selectedEntryId);
-  const magnifiedBox = magnifiedFrame && getSavedShownBox(magnifiedFrame);
+  const magnifiedBox = magnifiedFrame && getSavedShownDiaryEntryFrameBox(magnifiedFrame);
 
   if (!scan.previewable && !scan.isPDF) {
     const fileName = scan.fileName;
@@ -201,8 +212,8 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
             style={toCSSVars({ "page-rotation-angle": `${rotationDegrees}deg` })}
             onPointerDown={onPointerDown}
             onPointerMove={(event) => {
-              if (editing.isDragging) editing.moveDrag(getPagePoint(event));
-              else if (drawnCorners) setDrawnCorners({ ...drawnCorners, end: getPagePoint(event) });
+              if (editing.isDragging) editing.moveDrag(getScanPagePoint(event));
+              else if (drawnCorners) setDrawnCorners({ ...drawnCorners, end: getScanPagePoint(event) });
             }}
             onPointerUp={onPointerUp}
             onPointerCancel={() => {
@@ -222,16 +233,19 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
             </div>
             {frames.map((frame) => {
               const frameKey = getDiaryEntryFrameKey(frame);
-              const savedShownBox = getSavedShownBox(frame);
+              const savedShownDiaryEntryFrameBox = getSavedShownDiaryEntryFrameBox(frame);
               return (
                 <DiaryEntryFrameOutline
                   key={frameKey}
                   frameOnScanPage={frame}
-                  shownBox={editing.getShownBox(frameKey, savedShownBox)}
+                  shownDiaryEntryFrameBox={editing.getCurrentShownDiaryEntryFrameBox(
+                    frameKey,
+                    savedShownDiaryEntryFrameBox,
+                  )}
                   isSelected={frame.diaryEntry.id === props.selectedEntryId}
                   onSelect={() => props.onSelectEntry(frame.diaryEntry.id)}
-                  onNudge={(key, isResizing) => editing.nudge(frameKey, savedShownBox, key, isResizing)}
-                  onNudgeEnd={() => editing.commitNudge(frameKey, savedShownBox)}
+                  onNudge={(key, isResizing) => editing.nudge(frameKey, savedShownDiaryEntryFrameBox, key, isResizing)}
+                  onNudgeEnd={() => editing.commitNudge(frameKey, savedShownDiaryEntryFrameBox)}
                   onRemove={() => removeDiaryEntryFrame(frame)}
                 />
               );

@@ -1,27 +1,27 @@
 /**
- * Moving and resizing the frame of a diary entry (`apps/desktop/src/renderer/rooms/timeline/diary/regionEdit.ts`):
+ * Moving and resizing the frame of a diary entry (`apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryFrameEdit.ts`):
  * pure calculation in fractions of the page.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
-  editRegionBox,
-  getContinuationRegionBox,
-  getExtraRegionBox,
-  getFileRegionBox,
-  getRegionBoxBetween,
-  getShownRegionBox,
-  isRegionBoxLargeEnough,
-  isRegionNudgeKey,
-  isSameRegionBox,
-  MIN_REGION_SIZE,
-  nudgeRegionBox,
-  type RegionBox,
-} from "../src/renderer/rooms/timeline/diary/regionEdit.ts";
+  editDiaryEntryFrameBox,
+  getContinuationDiaryEntryFrameBox,
+  getExtraDiaryEntryFrameBox,
+  getFileDiaryEntryFrameBox,
+  getDiaryEntryFrameBoxBetween,
+  getShownDiaryEntryFrameBox,
+  isDiaryEntryFrameBoxLargeEnough,
+  isDiaryEntryFrameNudgeKey,
+  isSameDiaryEntryFrameBox,
+  MIN_DIARY_ENTRY_FRAME_SIZE,
+  nudgeDiaryEntryFrameBox,
+  type DiaryEntryFrameBox,
+} from "../src/renderer/rooms/timeline/diary/diaryEntryFrameEdit.ts";
 
-const BOX: RegionBox = { x: 0.2, y: 0.3, width: 0.4, height: 0.2 };
+const BOX: DiaryEntryFrameBox = { x: 0.2, y: 0.3, width: 0.4, height: 0.2 };
 
 /** The box with every value rounded to a tenth of a percent of the page, so sums of fractions compare exactly. */
-const getRoundedBox = (box: RegionBox) =>
+const getRoundedBox = (box: DiaryEntryFrameBox) =>
   Object.fromEntries(Object.entries(box).map(([side, value]) => [side, Math.round(value * 1000) / 1000]));
 
 describe("editing a frame", () => {
@@ -37,16 +37,16 @@ describe("editing a frame", () => {
     ${"se"}   | ${0.1}  | ${0.1}  | ${{ x: 0.2, y: 0.3, width: 0.5, height: 0.3 }}
     ${"nw"}   | ${0.1}  | ${0.1}  | ${{ x: 0.3, y: 0.4, width: 0.3, height: 0.1 }}
   `("$mode by $deltaX, $deltaY stays on the page", ({ mode, deltaX, deltaY, expected }) => {
-    expect(getRoundedBox(editRegionBox(BOX, mode, deltaX, deltaY))).toEqual(expected);
+    expect(getRoundedBox(editDiaryEntryFrameBox(BOX, mode, deltaX, deltaY))).toEqual(expected);
   });
 
   it("never lets a frame get smaller than the smallest one", () => {
     // When: the right edge is dragged far past the left one, the bottom edge past the top one
-    const squeezedBox = editRegionBox(BOX, "se", -0.9, -0.9);
+    const squeezedBox = editDiaryEntryFrameBox(BOX, "se", -0.9, -0.9);
 
     // Then
-    expect(squeezedBox.width).toBeCloseTo(MIN_REGION_SIZE);
-    expect(squeezedBox.height).toBeCloseTo(MIN_REGION_SIZE);
+    expect(squeezedBox.width).toBeCloseTo(MIN_DIARY_ENTRY_FRAME_SIZE);
+    expect(squeezedBox.height).toBeCloseTo(MIN_DIARY_ENTRY_FRAME_SIZE);
     expect(squeezedBox.x).toBe(BOX.x);
   });
 });
@@ -60,18 +60,18 @@ describe("arrow keys on a frame", () => {
     ${"ArrowLeft"}  | ${true}    | ${{ x: 0.2, y: 0.3, width: 0.395, height: 0.2 }}
     ${"ArrowDown"}  | ${true}    | ${{ x: 0.2, y: 0.3, width: 0.4, height: 0.205 }}
   `("$key (resizing: $isResizing) gives $expected", ({ key, isResizing, expected }) => {
-    expect(getRoundedBox(nudgeRegionBox(BOX, key, isResizing))).toEqual(expected);
+    expect(getRoundedBox(nudgeDiaryEntryFrameBox(BOX, key, isResizing))).toEqual(expected);
   });
 
   it("knows the arrow keys from every other key", () => {
-    expect(isRegionNudgeKey("ArrowLeft")).toBe(true);
-    expect(isRegionNudgeKey("Delete")).toBe(false);
+    expect(isDiaryEntryFrameNudgeKey("ArrowLeft")).toBe(true);
+    expect(isDiaryEntryFrameNudgeKey("Delete")).toBe(false);
   });
 });
 
 describe("drawing a frame", () => {
   it("spans the frame between two corners, whichever way it was drawn, and cuts it at the page's edge", () => {
-    expect(getRoundedBox(getRegionBoxBetween({ x: 0.6, y: 0.5 }, { x: 0.2, y: 1.4 }))).toEqual({
+    expect(getRoundedBox(getDiaryEntryFrameBoxBetween({ x: 0.6, y: 0.5 }, { x: 0.2, y: 1.4 }))).toEqual({
       x: 0.2,
       y: 0.5,
       width: 0.4,
@@ -80,13 +80,13 @@ describe("drawing a frame", () => {
   });
 
   it("takes a frame smaller than the smallest one for a click", () => {
-    expect(isRegionBoxLargeEnough({ x: 0.1, y: 0.1, width: 0.005, height: 0.3 })).toBe(false);
-    expect(isRegionBoxLargeEnough(BOX)).toBe(true);
+    expect(isDiaryEntryFrameBoxLargeEnough({ x: 0.1, y: 0.1, width: 0.005, height: 0.3 })).toBe(false);
+    expect(isDiaryEntryFrameBoxLargeEnough(BOX)).toBe(true);
   });
 
   it("takes two frames that differ by rounding noise for the same", () => {
-    expect(isSameRegionBox(BOX, { ...BOX, x: BOX.x + 0.00001 })).toBe(true);
-    expect(isSameRegionBox(BOX, { ...BOX, x: BOX.x + 0.01 })).toBe(false);
+    expect(isSameDiaryEntryFrameBox(BOX, { ...BOX, x: BOX.x + 0.00001 })).toBe(true);
+    expect(isSameDiaryEntryFrameBox(BOX, { ...BOX, x: BOX.x + 0.01 })).toBe(false);
   });
 });
 
@@ -99,11 +99,11 @@ describe("a frame on a page shown turned", () => {
     ${270}          | ${{ x: 0.3, y: 0.4, width: 0.2, height: 0.4 }}
   `("turned by $rotationDegrees degrees lies at $shown, and reads back as stored", ({ rotationDegrees, shown }) => {
     // When
-    const shownBox = getShownRegionBox(BOX, rotationDegrees);
+    const shownDiaryEntryFrameBox = getShownDiaryEntryFrameBox(BOX, rotationDegrees);
 
     // Then
-    expect(getRoundedBox(shownBox)).toEqual(shown);
-    expect(getRoundedBox(getFileRegionBox(shownBox, rotationDegrees))).toEqual(BOX);
+    expect(getRoundedBox(shownDiaryEntryFrameBox)).toEqual(shown);
+    expect(getRoundedBox(getFileDiaryEntryFrameBox(shownDiaryEntryFrameBox, rotationDegrees))).toEqual(BOX);
   });
 });
 
@@ -118,13 +118,16 @@ describe("continuing an entry on the next scan page", () => {
     ${"spread to spread: the left page"}  | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.5 }} | ${UPRIGHT_SPREAD} | ${UPRIGHT_SPREAD} | ${{ x: 0.1, y: 0, width: 0.35, height: 0.25 }}
     ${"page to spread: half as wide"}     | ${{ x: 0.2, y: 0.5, width: 0.6, height: 0.5 }}  | ${UPRIGHT_PAGE}   | ${UPRIGHT_SPREAD} | ${{ x: 0.1, y: 0, width: 0.3, height: 0.25 }}
   `("$case", ({ lastBox, lastPage, nextPage, expected }) => {
-    expect(getRoundedBox(getContinuationRegionBox(lastBox, lastPage, nextPage))).toEqual(expected);
+    expect(getRoundedBox(getContinuationDiaryEntryFrameBox(lastBox, lastPage, nextPage))).toEqual(expected);
   });
 
   it("lies at the top of the page as shown, whatever way the next page is turned", () => {
     for (const rotationDegrees of [0, 90, 180, 270] as const) {
-      const fileBox = getContinuationRegionBox(BOX, UPRIGHT_PAGE, { rotationDegrees, isSpread: false });
-      expect(getRoundedBox(getShownRegionBox(fileBox, rotationDegrees))).toEqual({
+      const fileDiaryEntryFrameBox = getContinuationDiaryEntryFrameBox(BOX, UPRIGHT_PAGE, {
+        rotationDegrees,
+        isSpread: false,
+      });
+      expect(getRoundedBox(getShownDiaryEntryFrameBox(fileDiaryEntryFrameBox, rotationDegrees))).toEqual({
         x: 0.2,
         y: 0,
         width: 0.4,
@@ -143,12 +146,20 @@ describe("a further frame put in with the keyboard", () => {
     ${"single page, no room below: at the top"} | ${{ x: 0.2, y: 0.6, width: 0.6, height: 0.39 }} | ${{ rotationDegrees: 0, isSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.39 }}
     ${"frame as high as the page: fits"}        | ${{ x: 0.2, y: 0, width: 0.6, height: 1 }}      | ${{ rotationDegrees: 0, isSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.98 }}
   `("$case", ({ lastBox, page, expected }) => {
-    expect(getRoundedBox(getExtraRegionBox(lastBox, page))).toEqual(expected);
+    expect(getRoundedBox(getExtraDiaryEntryFrameBox(lastBox, page))).toEqual(expected);
   });
 
   it("lies on the other page as shown on a double page turned by 90 degrees", () => {
-    const shownBox = { x: 0.1, y: 0.2, width: 0.3, height: 0.2 };
-    const fileBox = getExtraRegionBox(getFileRegionBox(shownBox, 90), { rotationDegrees: 90, isSpread: true });
-    expect(getRoundedBox(getShownRegionBox(fileBox, 90))).toEqual({ x: 0.6, y: 0.2, width: 0.3, height: 0.2 });
+    const shownDiaryEntryFrameBox = { x: 0.1, y: 0.2, width: 0.3, height: 0.2 };
+    const fileDiaryEntryFrameBox = getExtraDiaryEntryFrameBox(getFileDiaryEntryFrameBox(shownDiaryEntryFrameBox, 90), {
+      rotationDegrees: 90,
+      isSpread: true,
+    });
+    expect(getRoundedBox(getShownDiaryEntryFrameBox(fileDiaryEntryFrameBox, 90))).toEqual({
+      x: 0.6,
+      y: 0.2,
+      width: 0.3,
+      height: 0.2,
+    });
   });
 });

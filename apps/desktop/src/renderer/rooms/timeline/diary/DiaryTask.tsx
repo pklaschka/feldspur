@@ -14,7 +14,7 @@ import { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
 import { useTaskSessionView } from "../useTaskSessionView.ts";
 import { DiaryHelp } from "./DiaryHelp.tsx";
 import { getDiaryReturnRoom, type DiaryTaskSearch } from "./diaryTaskSearch.ts";
-import { getContinuationRegionBox, type RegionBox } from "./regionEdit.ts";
+import { getContinuationDiaryEntryFrameBox, type DiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
 import { PageNumberingSheet } from "./PageNumberingSheet.tsx";
 import { ScanPageEntryList } from "./ScanPageEntryList.tsx";
 import { ScanPageList } from "./ScanPageList.tsx";
@@ -180,12 +180,16 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
       </div>
     );
   }
-  const drawDiaryEntryFrame = (scanPlace: Extract<DiaryPlace, { kind: "scanPage" }>, fileBox: RegionBox) => {
+  const drawDiaryEntryFrame = (
+    scanPlace: Extract<DiaryPlace, { kind: "scanPage" }>,
+    fileDiaryEntryFrameBox: DiaryEntryFrameBox,
+  ) => {
     const { extraFrameEntry } = extraFrame;
     if (extraFrameEntry) {
       const { sourceId, scanPageIndex } = scanPlace.scanPage;
       changeMutation.mutate(
-        (platform) => platform.addDiaryEntryFrame(extraFrameEntry.id, sourceId, { ...fileBox, scanPageIndex }),
+        (platform) =>
+          platform.addDiaryEntryFrame(extraFrameEntry.id, sourceId, { ...fileDiaryEntryFrameBox, scanPageIndex }),
         {
           onSuccess: () => diaryPlace.selectEntry(extraFrameEntry.id),
         },
@@ -195,7 +199,10 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
     }
     createMutation.mutate(
       (platform) =>
-        platform.createDiaryEntry(scanPlace.scan.id, { ...fileBox, scanPageIndex: scanPlace.scanPage.scanPageIndex }),
+        platform.createDiaryEntry(scanPlace.scan.id, {
+          ...fileDiaryEntryFrameBox,
+          scanPageIndex: scanPlace.scanPage.scanPageIndex,
+        }),
       {
         onSuccess: ({ entryId }) => {
           props.onFreshEntryChange(entryId);
@@ -215,11 +222,11 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
         scanPageIndex: continuation.nextScanPageIndex,
       });
     if (!lastFrame || !lastScanPage || !nextScanPage) return;
-    const fileBox = getContinuationRegionBox(lastFrame, lastScanPage, nextScanPage);
+    const fileDiaryEntryFrameBox = getContinuationDiaryEntryFrameBox(lastFrame, lastScanPage, nextScanPage);
     changeMutation.mutate(
       (platform) =>
         platform.addDiaryEntryFrame(diaryEntry.id, nextScanPage.sourceId, {
-          ...fileBox,
+          ...fileDiaryEntryFrameBox,
           scanPageIndex: nextScanPage.scanPageIndex,
         }),
       // The next scan page is shown with the entry still selected: its new frame carries the handles to adjust it.
@@ -251,7 +258,7 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
           selectedEntryId={selectedEntryId}
           onSelectEntry={diaryPlace.selectEntry}
           onShowNeighbour={getNeighbourHandlers(sessionView, place, diaryPlace.showScanPage)}
-          onDrawDiaryEntryFrame={(fileBox) => drawDiaryEntryFrame(place, fileBox)}
+          onDrawDiaryEntryFrame={(fileDiaryEntryFrameBox) => drawDiaryEntryFrame(place, fileDiaryEntryFrameBox)}
           extraFrameEntry={extraFrame.extraFrameEntry}
           onStopExtraFrame={extraFrame.stopExtraFrame}
           onChange={(change) => changeMutation.mutateAsync(change).catch(() => undefined)}

@@ -1,19 +1,19 @@
 /**
  * Moving the frame (“Rahmen”) of a diary entry, or resizing it at its edges and corners. Everything in relative
- * coordinates 0 … 1 of the page; the frame stays on the page and never gets smaller than `MIN_REGION_SIZE`. Pure
- * calculation for `ScanPageCanvas.tsx`, taken over from v0.5 and tested in `apps/desktop/test/region-edit.test.ts`.
+ * coordinates 0 … 1 of the page; the frame stays on the page and never gets smaller than `MIN_DIARY_ENTRY_FRAME_SIZE`. Pure
+ * calculation for `ScanPageCanvas.tsx`, taken over from v0.5 and tested in `apps/desktop/test/diary-entry-frame-edit.test.ts`.
  */
 import type { RotationDegrees } from "@feldspur/core/model";
 import type { DiaryEntryFrame } from "../../../../shared/api.ts";
 
 /** Place and size of a frame on its page, without the page: each a fraction 0 … 1 of the page's width or height. */
-export type RegionBox = Pick<DiaryEntryFrame, "x" | "y" | "width" | "height">;
+export type DiaryEntryFrameBox = Pick<DiaryEntryFrame, "x" | "y" | "width" | "height">;
 
 /**
  * The ways a frame is edited, each with the pointer's cursor over its handle: `move` shifts the whole frame, the
  * compass points drag an edge or a corner (north is the top of the page as shown).
  */
-export const REGION_EDIT_MODES = {
+export const DIARY_ENTRY_FRAME_EDIT_MODES = {
   /** Shifts the whole frame; size stays. */
   move: "move",
   /** Top edge. */
@@ -34,14 +34,23 @@ export const REGION_EDIT_MODES = {
   sw: "nesw-resize",
 } as const satisfies Record<string, string>;
 
-/** A way to edit a frame: a key of `REGION_EDIT_MODES`. */
-export type RegionEditMode = keyof typeof REGION_EDIT_MODES;
+/** A way to edit a frame: a key of `DIARY_ENTRY_FRAME_EDIT_MODES`. */
+export type DiaryEntryFrameEditMode = keyof typeof DIARY_ENTRY_FRAME_EDIT_MODES;
 
 /** The eight handles of a selected frame, clockwise from the top left. */
-export const REGION_HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const satisfies readonly RegionEditMode[];
+export const DIARY_ENTRY_FRAME_HANDLES = [
+  "nw",
+  "n",
+  "ne",
+  "e",
+  "se",
+  "s",
+  "sw",
+  "w",
+] as const satisfies readonly DiaryEntryFrameEditMode[];
 
 /** The smallest frame, also when one is drawn: 1 % of the page. */
-export const MIN_REGION_SIZE = 0.01;
+export const MIN_DIARY_ENTRY_FRAME_SIZE = 0.01;
 
 /** How far an arrow key moves or resizes a frame: half a percent of the page. */
 const NUDGE_STEP = 0.005;
@@ -57,7 +66,12 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * @param deltaX How far the pointer went to the right, as a fraction of the page's width (negative: to the left).
  * @param deltaY How far the pointer went down, as a fraction of the page's height (negative: up).
  */
-export function editRegionBox(box: RegionBox, mode: RegionEditMode, deltaX: number, deltaY: number): RegionBox {
+export function editDiaryEntryFrameBox(
+  box: DiaryEntryFrameBox,
+  mode: DiaryEntryFrameEditMode,
+  deltaX: number,
+  deltaY: number,
+): DiaryEntryFrameBox {
   if (mode === "move") {
     return { ...box, x: clamp(box.x + deltaX, 0, 1 - box.width), y: clamp(box.y + deltaY, 0, 1 - box.height) };
   }
@@ -65,10 +79,10 @@ export function editRegionBox(box: RegionBox, mode: RegionEditMode, deltaX: numb
   let top = box.y;
   let right = box.x + box.width;
   let bottom = box.y + box.height;
-  if (mode.includes("w")) left = clamp(left + deltaX, 0, right - MIN_REGION_SIZE);
-  if (mode.includes("e")) right = clamp(right + deltaX, left + MIN_REGION_SIZE, 1);
-  if (mode.includes("n")) top = clamp(top + deltaY, 0, bottom - MIN_REGION_SIZE);
-  if (mode.includes("s")) bottom = clamp(bottom + deltaY, top + MIN_REGION_SIZE, 1);
+  if (mode.includes("w")) left = clamp(left + deltaX, 0, right - MIN_DIARY_ENTRY_FRAME_SIZE);
+  if (mode.includes("e")) right = clamp(right + deltaX, left + MIN_DIARY_ENTRY_FRAME_SIZE, 1);
+  if (mode.includes("n")) top = clamp(top + deltaY, 0, bottom - MIN_DIARY_ENTRY_FRAME_SIZE);
+  if (mode.includes("s")) bottom = clamp(bottom + deltaY, top + MIN_DIARY_ENTRY_FRAME_SIZE, 1);
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
@@ -81,10 +95,10 @@ const NUDGE_DIRECTIONS = {
 } as const satisfies Record<string, { x: number; y: number }>;
 
 /** A key that moves or resizes a focused frame: an arrow key. */
-export type RegionNudgeKey = keyof typeof NUDGE_DIRECTIONS;
+export type DiaryEntryFrameNudgeKey = keyof typeof NUDGE_DIRECTIONS;
 
 /** Whether a pressed key (`KeyboardEvent.key`) moves or resizes a focused frame. */
-export function isRegionNudgeKey(key: string): key is RegionNudgeKey {
+export function isDiaryEntryFrameNudgeKey(key: string): key is DiaryEntryFrameNudgeKey {
   return Object.hasOwn(NUDGE_DIRECTIONS, key);
 }
 
@@ -92,15 +106,22 @@ export function isRegionNudgeKey(key: string): key is RegionNudgeKey {
  * The frame after an arrow key on it: without Shift it moves by half a percent of the page, with Shift its right or
  * bottom edge does (the frame changes its size).
  */
-export function nudgeRegionBox(box: RegionBox, key: RegionNudgeKey, isResizing: boolean): RegionBox {
+export function nudgeDiaryEntryFrameBox(
+  box: DiaryEntryFrameBox,
+  key: DiaryEntryFrameNudgeKey,
+  isResizing: boolean,
+): DiaryEntryFrameBox {
   const direction = NUDGE_DIRECTIONS[key];
   const [deltaX, deltaY] = [direction.x * NUDGE_STEP, direction.y * NUDGE_STEP];
-  if (!isResizing) return editRegionBox(box, "move", deltaX, deltaY);
-  return editRegionBox(box, direction.x !== 0 ? "e" : "s", deltaX, deltaY);
+  if (!isResizing) return editDiaryEntryFrameBox(box, "move", deltaX, deltaY);
+  return editDiaryEntryFrameBox(box, direction.x !== 0 ? "e" : "s", deltaX, deltaY);
 }
 
 /** The frame two opposite corners span, as when one is drawn with the pointer; cut off at the page's edges. */
-export function getRegionBoxBetween(start: { x: number; y: number }, end: { x: number; y: number }): RegionBox {
+export function getDiaryEntryFrameBoxBetween(
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+): DiaryEntryFrameBox {
   const left = clamp(Math.min(start.x, end.x), 0, 1);
   const top = clamp(Math.min(start.y, end.y), 0, 1);
   const right = clamp(Math.max(start.x, end.x), 0, 1);
@@ -109,12 +130,12 @@ export function getRegionBoxBetween(start: { x: number; y: number }, end: { x: n
 }
 
 /** Whether a drawn frame is large enough to become one; smaller counts as a click. */
-export function isRegionBoxLargeEnough(box: RegionBox): boolean {
-  return box.width > MIN_REGION_SIZE && box.height > MIN_REGION_SIZE;
+export function isDiaryEntryFrameBoxLargeEnough(box: DiaryEntryFrameBox): boolean {
+  return box.width > MIN_DIARY_ENTRY_FRAME_SIZE && box.height > MIN_DIARY_ENTRY_FRAME_SIZE;
 }
 
 /** Whether two frames are the same, rounding noise aside. */
-export function isSameRegionBox(firstBox: RegionBox, secondBox: RegionBox): boolean {
+export function isSameDiaryEntryFrameBox(firstBox: DiaryEntryFrameBox, secondBox: DiaryEntryFrameBox): boolean {
   return (
     Math.abs(firstBox.x - secondBox.x) < SAME_BOX_TOLERANCE &&
     Math.abs(firstBox.y - secondBox.y) < SAME_BOX_TOLERANCE &&
@@ -124,12 +145,12 @@ export function isSameRegionBox(firstBox: RegionBox, secondBox: RegionBox): bool
 }
 
 /** Per turn of a scan page: where a frame stored in the coordinates of the file lies on the page as shown. */
-const SHOWN_REGION_BOX_BY_ROTATION_DEGREES = {
+const SHOWN_DIARY_ENTRY_FRAME_BOX_BY_ROTATION_DEGREES = {
   0: ({ x, y, width, height }) => ({ x, y, width, height }),
   90: ({ x, y, width, height }) => ({ x: 1 - (y + height), y: x, width: height, height: width }),
   180: ({ x, y, width, height }) => ({ x: 1 - (x + width), y: 1 - (y + height), width, height }),
   270: ({ x, y, width, height }) => ({ x: y, y: 1 - (x + width), width: height, height: width }),
-} as const satisfies Record<RotationDegrees, (fileBox: RegionBox) => RegionBox>;
+} as const satisfies Record<RotationDegrees, (fileDiaryEntryFrameBox: DiaryEntryFrameBox) => DiaryEntryFrameBox>;
 
 /** Per turn: the turn that brings a page shown so back to the file (the same angle counterclockwise). */
 const REVERSE_ROTATION_DEGREES = { 0: 0, 90: 270, 180: 180, 270: 90 } as const satisfies Record<
@@ -144,25 +165,31 @@ const REVERSE_ROTATION_DEGREES = { 0: 0, 90: 270, 180: 180, 270: 90 } as const s
  * @param rotationDegrees How far the page is shown turned clockwise: 0, 90, 180 or 270 degrees.
  * @returns The frame in the coordinates of the page as shown.
  */
-export function getShownRegionBox(fileBox: RegionBox, rotationDegrees: RotationDegrees): RegionBox {
-  return SHOWN_REGION_BOX_BY_ROTATION_DEGREES[rotationDegrees](fileBox);
+export function getShownDiaryEntryFrameBox(
+  fileDiaryEntryFrameBox: DiaryEntryFrameBox,
+  rotationDegrees: RotationDegrees,
+): DiaryEntryFrameBox {
+  return SHOWN_DIARY_ENTRY_FRAME_BOX_BY_ROTATION_DEGREES[rotationDegrees](fileDiaryEntryFrameBox);
 }
 
 /**
- * The reverse of `getShownRegionBox`: a frame drawn or moved on the page as shown, in the coordinates of the file, as
+ * The reverse of `getShownDiaryEntryFrameBox`: a frame drawn or moved on the page as shown, in the coordinates of the file, as
  * it is stored.
  *
  * @param rotationDegrees How far the page is shown turned clockwise: 0, 90, 180 or 270 degrees.
  */
-export function getFileRegionBox(shownBox: RegionBox, rotationDegrees: RotationDegrees): RegionBox {
-  return getShownRegionBox(shownBox, REVERSE_ROTATION_DEGREES[rotationDegrees]);
+export function getFileDiaryEntryFrameBox(
+  shownDiaryEntryFrameBox: DiaryEntryFrameBox,
+  rotationDegrees: RotationDegrees,
+): DiaryEntryFrameBox {
+  return getShownDiaryEntryFrameBox(shownDiaryEntryFrameBox, REVERSE_ROTATION_DEGREES[rotationDegrees]);
 }
 
 /** How high the frame is that continues an entry at the top of the next scan page: a quarter of the page as shown. */
 const CONTINUATION_HEIGHT = 0.25;
 
 /** A scan page as far as the frames on it need it: how it is turned and whether it shows a double page. */
-interface PageLayout {
+interface ScanPageLayout {
   rotationDegrees: RotationDegrees;
   isSpread: boolean;
 }
@@ -172,31 +199,37 @@ interface PageLayout {
  * as the entry's last frame and in the same column, a quarter of the page high. On a double page it starts on the
  * left page, where reading goes on; the person then drags it into shape.
  *
- * @param lastFileBox The entry's last frame, in the coordinates of its file.
+ * @param lastFileDiaryEntryFrameBox The entry's last frame, in the coordinates of its file.
  * @param lastPage The scan page that frame lies on.
  * @param nextPage The scan page the entry goes on on.
  * @returns The new frame in the coordinates of the next page's file, as it is stored.
  */
-export function getContinuationRegionBox(
-  lastFileBox: RegionBox,
-  lastPage: PageLayout,
-  nextPage: PageLayout,
-): RegionBox {
-  const lastShownBox = getShownRegionBox(lastFileBox, lastPage.rotationDegrees);
+export function getContinuationDiaryEntryFrameBox(
+  lastFileDiaryEntryFrameBox: DiaryEntryFrameBox,
+  lastPage: ScanPageLayout,
+  nextPage: ScanPageLayout,
+): DiaryEntryFrameBox {
+  const lastShownDiaryEntryFrameBox = getShownDiaryEntryFrameBox(lastFileDiaryEntryFrameBox, lastPage.rotationDegrees);
   // Column and width within one page of the notebook, 0 … 1: half of a double page counts as a whole page.
-  const isOnRightPage = lastPage.isSpread && lastShownBox.x >= 0.5;
-  const columnLeft = lastPage.isSpread ? (lastShownBox.x - (isOnRightPage ? 0.5 : 0)) * 2 : lastShownBox.x;
-  const columnWidth = clamp(lastPage.isSpread ? lastShownBox.width * 2 : lastShownBox.width, MIN_REGION_SIZE, 1);
+  const isOnRightPage = lastPage.isSpread && lastShownDiaryEntryFrameBox.x >= 0.5;
+  const columnLeft = lastPage.isSpread
+    ? (lastShownDiaryEntryFrameBox.x - (isOnRightPage ? 0.5 : 0)) * 2
+    : lastShownDiaryEntryFrameBox.x;
+  const columnWidth = clamp(
+    lastPage.isSpread ? lastShownDiaryEntryFrameBox.width * 2 : lastShownDiaryEntryFrameBox.width,
+    MIN_DIARY_ENTRY_FRAME_SIZE,
+    1,
+  );
   const left = clamp(columnLeft, 0, 1 - columnWidth);
   const pageScale = nextPage.isSpread ? 0.5 : 1;
-  return getFileRegionBox(
+  return getFileDiaryEntryFrameBox(
     { x: left * pageScale, y: 0, width: columnWidth * pageScale, height: CONTINUATION_HEIGHT },
     nextPage.rotationDegrees,
   );
 }
 
 /** Gap between a frame and a further frame put below it with the keyboard, as a fraction of the page's height. */
-const EXTRA_REGION_GAP = 0.02;
+const EXTRA_DIARY_ENTRY_FRAME_GAP = 0.02;
 
 /**
  * Where a further frame of an entry goes on the same scan page when it is put there with the keyboard (“Rahmen
@@ -204,20 +237,26 @@ const EXTRA_REGION_GAP = 0.02;
  * same place of the other half (left → right, right → left), on a single page below it, or at the top when there is no
  * room below. It is meant to be adjusted afterwards, with the arrow keys at its flag.
  *
- * @param lastFileBox The entry's last frame on this scan page, in the coordinates of the file.
+ * @param lastFileDiaryEntryFrameBox The entry's last frame on this scan page, in the coordinates of the file.
  * @param page Whether the scan page shows a double page, and how it is turned.
  * @returns The new frame in the coordinates of the file.
  */
-export function getExtraRegionBox(lastFileBox: RegionBox, page: PageLayout): RegionBox {
-  const lastShownBox = getShownRegionBox(lastFileBox, page.rotationDegrees);
-  const { width, height } = lastShownBox;
+export function getExtraDiaryEntryFrameBox(
+  lastFileDiaryEntryFrameBox: DiaryEntryFrameBox,
+  page: ScanPageLayout,
+): DiaryEntryFrameBox {
+  const lastShownDiaryEntryFrameBox = getShownDiaryEntryFrameBox(lastFileDiaryEntryFrameBox, page.rotationDegrees);
+  const { width, height } = lastShownDiaryEntryFrameBox;
   if (page.isSpread) {
-    const isOnRightPage = lastShownBox.x + width / 2 >= 0.5;
-    const otherHalfLeft = clamp(lastShownBox.x + (isOnRightPage ? -0.5 : 0.5), 0, 1 - width);
-    return getFileRegionBox({ ...lastShownBox, x: otherHalfLeft }, page.rotationDegrees);
+    const isOnRightPage = lastShownDiaryEntryFrameBox.x + width / 2 >= 0.5;
+    const otherHalfLeft = clamp(lastShownDiaryEntryFrameBox.x + (isOnRightPage ? -0.5 : 0.5), 0, 1 - width);
+    return getFileDiaryEntryFrameBox({ ...lastShownDiaryEntryFrameBox, x: otherHalfLeft }, page.rotationDegrees);
   }
-  const belowTop = lastShownBox.y + height + EXTRA_REGION_GAP;
-  const fittedHeight = Math.min(height, 1 - EXTRA_REGION_GAP);
-  const top = belowTop + fittedHeight <= 1 ? belowTop : EXTRA_REGION_GAP;
-  return getFileRegionBox({ ...lastShownBox, y: top, height: Math.min(fittedHeight, 1 - top) }, page.rotationDegrees);
+  const belowTop = lastShownDiaryEntryFrameBox.y + height + EXTRA_DIARY_ENTRY_FRAME_GAP;
+  const fittedHeight = Math.min(height, 1 - EXTRA_DIARY_ENTRY_FRAME_GAP);
+  const top = belowTop + fittedHeight <= 1 ? belowTop : EXTRA_DIARY_ENTRY_FRAME_GAP;
+  return getFileDiaryEntryFrameBox(
+    { ...lastShownDiaryEntryFrameBox, y: top, height: Math.min(fittedHeight, 1 - top) },
+    page.rotationDegrees,
+  );
 }

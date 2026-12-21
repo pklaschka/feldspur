@@ -6,19 +6,19 @@ import { useId } from "react";
 import { getTooltipProps, toCSSVars, Tooltip } from "../../../ui/index.ts";
 import { formatPercent } from "../axis.ts";
 import {
-  isRegionNudgeKey,
-  REGION_EDIT_MODES,
-  REGION_HANDLES,
-  type RegionBox,
-  type RegionNudgeKey,
-} from "./regionEdit.ts";
+  isDiaryEntryFrameNudgeKey,
+  DIARY_ENTRY_FRAME_EDIT_MODES,
+  DIARY_ENTRY_FRAME_HANDLES,
+  type DiaryEntryFrameBox,
+  type DiaryEntryFrameNudgeKey,
+} from "./diaryEntryFrameEdit.ts";
 import { getFrameFlagText, type DiaryEntryFrameOnScanPage } from "./scanPages.ts";
 import styles from "./DiaryEntryFrameOutline.module.css";
 
 /** Names the frame a handle or flag belongs to, for the pointer handling of the canvas: `<entry id>#<frame index>`. */
 export const DIARY_ENTRY_FRAME_KEY_ATTRIBUTE = "data-frame-key";
-/** Says how a pointer that goes down on this element edits the frame (`RegionEditMode`). */
-export const REGION_EDIT_ATTRIBUTE = "data-frame-edit";
+/** Says how a pointer that goes down on this element edits the frame (`DiaryEntryFrameEditMode`). */
+export const DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE = "data-frame-edit";
 
 /** The key of a frame as `DIARY_ENTRY_FRAME_KEY_ATTRIBUTE` holds it. */
 export const getDiaryEntryFrameKey = (frameOnScanPage: Pick<DiaryEntryFrameOnScanPage, "diaryEntry" | "frameIndex">) =>
@@ -28,12 +28,12 @@ export const getDiaryEntryFrameKey = (frameOnScanPage: Pick<DiaryEntryFrameOnSca
 export interface DiaryEntryFrameOutlineProps {
   frameOnScanPage: DiaryEntryFrameOnScanPage;
   /** Where the frame is drawn, on the page as shown (turned, and while it is dragged). */
-  shownBox: RegionBox;
+  shownDiaryEntryFrameBox: DiaryEntryFrameBox;
   /** Whether its entry is the selected one: then it carries handles at corners and edges. */
   isSelected: boolean;
   onSelect: () => void;
   /** An arrow key on the frame's flag: move it, or with Shift change its size. */
-  onNudge: (key: RegionNudgeKey, isResizing: boolean) => void;
+  onNudge: (key: DiaryEntryFrameNudgeKey, isResizing: boolean) => void;
   /** The arrow key was let go. */
   onNudgeEnd: () => void;
   /** Delete on the frame's flag. */
@@ -47,12 +47,12 @@ export interface DiaryEntryFrameOutlineProps {
  * the grip that moves the frame, and takes the keys (arrows move, with Shift they resize, Delete removes). The frame
  * of the selected entry has handles at corners and edges. The area inside catches no pointer, so further frames can be
  * drawn in it; dragging itself is handled by the canvas, which finds flag and handles by their attributes
- * (`DIARY_ENTRY_FRAME_KEY_ATTRIBUTE`, `REGION_EDIT_ATTRIBUTE`).
+ * (`DIARY_ENTRY_FRAME_KEY_ATTRIBUTE`, `DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE`).
  */
 // long-function: the flag with its keys and tooltip is the frame; the continuation flag is already a part of its own
 export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
   const { t } = useLingui();
-  const { frameOnScanPage, shownBox, isSelected } = props;
+  const { frameOnScanPage, shownDiaryEntryFrameBox, isSelected } = props;
   const { diaryEntry, continuedOnPageLabel, isContinuationAsked } = frameOnScanPage;
   const frameKey = getDiaryEntryFrameKey(frameOnScanPage);
   const tooltipId = useId();
@@ -64,16 +64,16 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
       data-entry-kind={diaryEntry.kind}
       data-continued={continuedOnPageLabel !== undefined || isContinuationAsked || undefined}
       style={toCSSVars({
-        "frame-left": formatPercent(shownBox.x),
-        "frame-top": formatPercent(shownBox.y),
-        "frame-width": formatPercent(shownBox.width),
-        "frame-height": formatPercent(shownBox.height),
+        "frame-left": formatPercent(shownDiaryEntryFrameBox.x),
+        "frame-top": formatPercent(shownDiaryEntryFrameBox.y),
+        "frame-width": formatPercent(shownDiaryEntryFrameBox.width),
+        "frame-height": formatPercent(shownDiaryEntryFrameBox.height),
       })}
     >
       <button
         type="button"
         className={styles.flag}
-        {...{ [DIARY_ENTRY_FRAME_KEY_ATTRIBUTE]: frameKey, [REGION_EDIT_ATTRIBUTE]: "move" }}
+        {...{ [DIARY_ENTRY_FRAME_KEY_ATTRIBUTE]: frameKey, [DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE]: "move" }}
         aria-label={t({
           comment:
             "Name of the button on a frame drawn around a diary entry on a scan; {entryLabel} is the entry's short label such as “T-02 · 2” or “K 2”",
@@ -83,7 +83,7 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
         {...getTooltipProps(tooltipId, true)}
         onClick={props.onSelect}
         onKeyDown={(event) => {
-          if (isRegionNudgeKey(event.key)) {
+          if (isDiaryEntryFrameNudgeKey(event.key)) {
             event.preventDefault();
             event.stopPropagation();
             props.onNudge(event.key, event.shiftKey);
@@ -96,7 +96,7 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
           }
         }}
         onKeyUp={(event) => {
-          if (isRegionNudgeKey(event.key)) props.onNudgeEnd();
+          if (isDiaryEntryFrameNudgeKey(event.key)) props.onNudgeEnd();
         }}
       >
         {getFrameFlagText(diaryEntry)}
@@ -116,14 +116,14 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
         />
       )}
       {isSelected &&
-        REGION_HANDLES.map((handle) => (
+        DIARY_ENTRY_FRAME_HANDLES.map((handle) => (
           <span
             key={handle}
             aria-hidden
             className={styles.handle}
             data-handle={handle}
-            {...{ [DIARY_ENTRY_FRAME_KEY_ATTRIBUTE]: frameKey, [REGION_EDIT_ATTRIBUTE]: handle }}
-            style={toCSSVars({ "handle-cursor": REGION_EDIT_MODES[handle] })}
+            {...{ [DIARY_ENTRY_FRAME_KEY_ATTRIBUTE]: frameKey, [DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE]: handle }}
+            style={toCSSVars({ "handle-cursor": DIARY_ENTRY_FRAME_EDIT_MODES[handle] })}
           />
         ))}
     </div>
