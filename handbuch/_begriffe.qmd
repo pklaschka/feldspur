@@ -47,9 +47,9 @@ Notierzeit
 : Die Uhrzeit, zu der ein Tagebucheintrag geschrieben wurde (Feld "Notiert um"). Hieß bis Version 0.5 "Randnotiz".
 
 Offene Aufgabe
-: Etwas, das im Einsatz noch zu tun ist. Die Liste "Offen" zählt alle offenen Aufgaben (@sec-offen). Nicht zu
-  verwechseln mit den Aufgaben der Zeitachse ("Uhren", "Tagebuch", "Zu entscheiden"): Das sind die Reiter, in denen
-  man arbeitet, eine offene Aufgabe ist eine Zeile der Liste "Offen".
+: Etwas, das im Einsatz noch zu tun ist. Die Liste "Offen" zählt alle offenen Aufgaben. Nicht zu verwechseln
+  mit den Aufgaben der Zeitachse ("Uhren", "Tagebuch", "Zu entscheiden"): Das sind die Reiter, in denen man arbeitet,
+  eine offene Aufgabe ist eine Zeile der Liste "Offen".
 
 Offene Entscheidung
 : In der Aufgabe "Zu entscheiden" ein Widerspruch, eine Datei ohne Uhrzeit oder eine unsichere Lage, über die noch
@@ -59,11 +59,11 @@ Quelle
 : Eine Originaldatei mit Prüfsumme und Kurzzeichen (`V-01`, `A-01`, `F-001`, `T-01`).
 
 Rahmen
-: Der Ausschnitt einer Scanseite, der zu einem Eintrag gehört (@sec-rahmen).
+: Der Ausschnitt einer Scanseite, der zu einem Tagebucheintrag gehört.
 
 Randnotiz
-: Ein Tagebucheintrag ohne eigene Uhrzeit, der an einem Eintrag mit Uhrzeit hängt und im Einsatztranskript als
-  Zusatz darunter steht (@sec-randnotiz). Bis Version 0.5 hieß so die Notierzeit.
+: Ein Tagebucheintrag ohne eigene Uhrzeit, der an einem Tagebucheintrag mit Uhrzeit hängt und im
+  Einsatztranskript als Zusatz darunter steht. Bis Version 0.5 hieß so die Notierzeit.
 
 Referenzuhr
 : Das Gerät, dessen Uhr als richtig gilt. Genau eins pro Einsatz.
@@ -72,12 +72,11 @@ Scan
 : Eine Datei des Tagebuchs: ein Bild oder ein PDF.
 
 Scanseite
-: Ein Bild oder eine PDF-Seite eines Scans. Zeigt eine Seite des Hefts oder eine Doppelseite (@sec-scanseiten).
+: Ein Bild oder eine PDF-Seite eines Scans. Zeigt eine Seite des Hefts oder eine Doppelseite.
 
 Tagebucheintrag
 : Ein Stück im Tagebuch mit einer Notierzeit: ein Rahmen auf einer Scanseite, bei einer Fortsetzung mehrere. Seine
-  Art ist "Mit Uhrzeit", "Kontext" oder "Randnotiz" (@sec-art-des-eintrags). In der Aufgabe "Tagebuch" heißt er kurz
-  "Eintrag".
+  Art ist "Mit Uhrzeit", "Kontext" oder "Randnotiz". In der Aufgabe "Tagebuch" heißt er kurz "Eintrag".
 
 Transkript
 : Mitschrift einer einzelnen Aufnahme, im Tool getippt oder importiert (etwa aus Whisper). Alle Transkripte eines
