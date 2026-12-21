@@ -269,7 +269,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `feldspur/enum-from-list`; spiegelt ein Typ nur Werte von anderswo, steht darüber `// union: <warum>`. (#310)
   Eine Zahl ist kein Unterscheidungswert: `group: 0 | 1 | 2` oder `step: -1 | 1` sagt am Aufruf nichts. Die Werte
   bekommen Namen aus einer Werteliste (`CONTEXT_LOCATION_GROUPS`, `"next"`/`"previous"` in `DECISION_POINT_STEPS`);
-  eine Zahl bleibt nur, wo sie selbst die Sache ist (Grad einer Drehung, `rotationDegrees`). (#413)
+  eine Zahl bleibt nur, wo sie selbst die Sache ist (Grad einer Drehung, `rotationDegrees`). Das prüft
+  `feldspur/no-number-enum`: es meldet Union-Typen aus zwei oder mehr Zahlen, außer der Name sagt, was die Zahl misst
+  oder zählt (`…Degrees`, `…Count`, `count…`, `…Index`, `…Ms` usw.), sie ist der Wert einer Tabelle
+  (`Record<…, 1 | -1>`: der Fall hat dort seinen Namen im Schlüssel) oder darüber steht `// number: <warum>`. (#413)
 - **Was riecht, wird gelöst oder am Code begründet.** Alles im Speicher durchsuchen, eine lange Funktion mit einer
   Schleife je Fall, Arbeit bei jedem Tastendruck: Entweder anders bauen (je Fall eine kleine Funktion in einer
   vollständigen Tabelle; Abgeleitetes einmal je Eingabe bauen und behalten, nicht je Zeichnen) oder im Kommentar

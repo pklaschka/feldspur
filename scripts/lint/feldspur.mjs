@@ -627,6 +627,63 @@ const rules = {
     },
   },
 
+  "no-number-enum": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      const isNumber = (part) =>
+        part.type === "TSLiteralType" &&
+        (typeof part.literal?.value === "number" ||
+          (part.literal?.type === "UnaryExpression" && typeof part.literal.argument?.value === "number"));
+      const isNothing = (part) => part.type === "TSNullKeyword" || part.type === "TSUndefinedKeyword";
+      // Two or more numbers written out, perhaps with `null` or `undefined` beside them: `1 | 2`, `1 | -1 | null`.
+      const isNumberUnion = (type) =>
+        type.types.filter(isNumber).length > 1 && type.types.every((part) => isNumber(part) || isNothing(part));
+      // The name the type belongs to: the alias, the property or parameter it annotates, or the function whose
+      // result it is.
+      const ownerName = (node) => {
+        const holder = node.parent?.type === "TSTypeAnnotation" ? node.parent.parent : node.parent;
+        if (!holder) return "";
+        if (holder.type === "TSTypeAliasDeclaration" || holder.type === "Identifier")
+          return holder.id?.name ?? holder.name;
+        if (holder.type === "TSPropertySignature" || holder.type === "PropertyDefinition")
+          return holder.key?.name ?? "";
+        if (holder.returnType?.typeAnnotation === node) {
+          if (holder.id) return holder.id.name;
+          return holder.parent?.type === "VariableDeclarator" ? holder.parent.id.name : "";
+        }
+        return "";
+      };
+      // `// number: <why>` above the declaration, the member or the statement that holds the type.
+      const isExplained = (node) => {
+        for (let ancestor = node; ancestor && ancestor.type !== "Program"; ancestor = ancestor.parent) {
+          if (sourceCode.getCommentsBefore(ancestor).some((comment) => reason(comment, "number"))) return true;
+        }
+        return false;
+      };
+      // `Record<Key, 1 | -1>`: the cases have names, the table's keys; the number is what the code reckons with per
+      // key (a sign, a factor).
+      const isTableValue = (node) => {
+        const reference = node.parent?.parent;
+        return (
+          node.parent?.type === "TSTypeParameterInstantiation" &&
+          (reference?.typeName?.name ?? reference?.expression?.name) === "Record"
+        );
+      };
+      return {
+        TSUnionType(node) {
+          if (node.parent?.type === "TSUnionType" || !isNumberUnion(node) || isTableValue(node)) return;
+          const name = ownerName(node);
+          if (QUANTITY_NAME.test(name) || isExplained(node)) return;
+          context.report({
+            node,
+            message: `${name ? `\`${name}\`` : "This type"} tells its cases apart by numbers, which say nothing where they are used (\`step: 1 | -1\`, \`pointNumber: 1 | 2\`). Name the cases in a list of values (\`"next"\`/\`"previous"\`, \`"first"\`/\`"second"\`; a table \`{ … } as const\` and \`keyof typeof\`, like \`DECISION_POINT_STEPS\`). A number stays where it is the thing itself; then its name says what it measures (\`rotationDegrees\`, \`countDiaryPages…\`), or \`// number: <why>\` stands above it (AGENTS.md, “Eine Zahl ist kein Unterscheidungswert”).`,
+          });
+        },
+      };
+    },
+  },
+
   "no-single-letter-names": {
     meta: { type: "suggestion", schema: [] },
     create(context) {
@@ -727,6 +784,13 @@ const GERMAN_MARKER = /^\s*(Angenommen|Wenn|Dann|Und):/;
 
 /** Letters that only German names have. */
 const UMLAUT = /[äöüßÄÖÜ]/;
+
+/**
+ * A name that says what a number measures or counts: then the number is the thing itself, not a case. At the start
+ * (`countDiaryPages…`), as the last word (`rotationDegrees`, `pageCount`, `zoomFactor`) or alone (`size`).
+ */
+const QUANTITY_NAME =
+  /^count|(Count|Degrees|Index|Factor|Ms|Seconds|Minutes|Pixels|Percent|Width|Height|Size|Length)$|^(degrees|index|factor|seconds|minutes|pixels|percent|width|height|size|length)$/;
 
 /** Lingui macros in which text may appear. */
 const MACRO_ELEMENTS = new Set(["Trans", "Plural", "Select", "SelectOrdinal"]);

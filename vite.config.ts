@@ -59,6 +59,12 @@ export default defineConfig({
         rules: { "feldspur/no-single-letter-names": "error", "feldspur/uppercase-abbreviations": "error" },
       },
       {
+        // A number is not a discriminator: cases get names from a list of values (AGENTS.md, “Eine Zahl ist kein
+        // Unterscheidungswert”).
+        files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
+        rules: { "feldspur/no-number-enum": "error" },
+      },
+      {
         // Errors with code and module instead of `new Error("sentence")`, IPC only via `handle`:
         // packages/core/src/errors.ts.
         files: ["packages/*/src/**", "apps/*/src/**"],
