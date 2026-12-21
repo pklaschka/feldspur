@@ -14,7 +14,7 @@ const createViewport = (axisRange: AxisRange) =>
  * or the playing must not leave it out of view).
  *
  * @param axisRange `null` while nothing in the session has a position: then there is no viewport yet. It comes into
- *   being as soon as the axis gets something (an entry without a scan got its time), and stays should the axis empty
+ *   being as soon as the axis gets something (a diary entry without a scan got its time), and stays should the axis empty
  *   again.
  * @returns `null` until the axis first has a range.
  */
@@ -23,14 +23,20 @@ export function useTimelineViewport(axisRange: AxisRange | null): TimelineViewpo
   if (axisRange && !viewport) setViewport(createViewport(axisRange));
   const startPlainDateTimeMs = axisRange?.startPlainDateTimeMs;
   const endPlainDateTimeMs = axisRange?.endPlainDateTimeMs;
+  // Syncs the viewport (outside React, it owns zoom and scroll position) with the axis range: a file placed or removed
+  // widens or narrows the axis without losing where the researcher looks.
   useEffect(() => {
     if (!viewport || startPlainDateTimeMs === undefined || endPlainDateTimeMs === undefined) return;
     viewport.setAxisRange({ startPlainDateTimeMs, endPlainDateTimeMs });
   }, [viewport, startPlainDateTimeMs, endPlainDateTimeMs]);
+  // Syncs the room's store with the viewport when the room is left: zoom and scroll position are remembered there, so
+  // the room opens where it was left.
   useEffect(() => {
     if (!viewport) return;
     return () => timeline.send({ type: "rememberViewport", rememberedViewport: viewport.getRememberedViewport() });
   }, [viewport]);
+  // Syncs the scroll position with the playhead: a listener on the position of the player scrolls it into view while it
+  // moves (a typed time or playing must not leave it out of sight).
   useEffect(() => {
     if (!viewport || startPlainDateTimeMs === undefined || endPlainDateTimeMs === undefined) return;
     return onPosition((positionPlainDateTimeMs) => {

@@ -18,7 +18,9 @@ export function TaskPanel({ sessionId }: { sessionId: string }) {
   const { t } = useLingui();
   useTaskCommands(sessionId);
   const openTask = useOpenTask();
+  // Syncs the room's store with leaving the room: the clocks just synced are no longer marked as “eben abgeglichen”.
   useEffect(() => () => timeline.send({ type: "setJustSyncedDevices", deviceIds: [] }), []);
+  // Syncs the room's store with the task the address shows: the room opens it again when its address names none.
   useEffect(() => {
     if (openTask) timeline.send({ type: "rememberOpenTask", taskId: openTask });
   }, [openTask]);
