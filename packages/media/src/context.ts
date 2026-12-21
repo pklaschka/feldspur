@@ -74,13 +74,14 @@ export function getLabelledContextItems(
   const sourceById = new Map(input.sources.map((source) => [source.id, source]));
   const devices = new Map(input.devices.map((device) => [device.id, device]));
   const diaryEntries = new Map(input.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
-  const getEntryPerson = (source: Source | undefined) => {
+  // The person who carried the device a source comes from (for a diary entry: the device of its scan).
+  const getPersonOfSourceDevice = (source: Source | undefined) => {
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
     return device?.personId ? (persons.get(device.personId) ?? "") : "";
   };
   const formatDeviceAndPerson = (source: Source | undefined) => {
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
-    return [device?.label, getEntryPerson(source)].filter(Boolean).join(", ");
+    return [device?.label, getPersonOfSourceDevice(source)].filter(Boolean).join(", ");
   };
   return resolvedTimeline.context.map((item) => {
     const mentionedAt = item.mentionedBy.map((mention) => formatHoursAndMinutes(mention.notedAtPlainDateTimeMs));
@@ -99,7 +100,7 @@ export function getLabelledContextItems(
         name: source.title.trim() || find,
         find,
         who: formatDeviceAndPerson(source),
-        person: getEntryPerson(source),
+        person: getPersonOfSourceDevice(source),
         mode: text ? "full" : "scan",
         text,
         made: source.contextMade,
@@ -108,10 +109,10 @@ export function getLabelledContextItems(
         images: source.kind === "photo" ? [source, ...parts].map((imageSource) => ({ sourceId: imageSource.id })) : [],
       };
     }
-    // Otherwise a diary entry. Device and person come from the page its first cut-out lies on.
+    // Otherwise a diary entry. Device and person come from the scan its first frame lies on.
     const diaryEntry = diaryEntries.get(item.diaryEntryId!)!;
     const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
-    const page = first?.partOf ? sourceById.get(first.partOf) : first;
+    const scan = first?.partOf ? sourceById.get(first.partOf) : first;
     const find =
       first && diaryEntry.frames[0]
         ? `Tagebuch ${getScanAndDiaryPageLabel(getLabelledScan(first, scanPages), diaryEntry.frames[0])}`
@@ -120,14 +121,14 @@ export function getLabelledContextItems(
       diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
     return {
       item,
-      diaryEntry: diaryEntry,
+      diaryEntry,
       source: null,
       kind: "diary",
       title: diaryEntry.title.trim(),
       name: diaryEntry.title.trim() || find,
       find,
-      who: formatDeviceAndPerson(page),
-      person: getEntryPerson(page),
+      who: formatDeviceAndPerson(scan),
+      person: getPersonOfSourceDevice(scan),
       mode: diaryEntry.mode,
       text,
       made: diaryEntry.contextMade,
@@ -136,7 +137,7 @@ export function getLabelledContextItems(
       mentionedAt,
       images: diaryEntry.frames.map((diaryEntryFrame) => ({
         sourceId: diaryEntryFrame.sourceId,
-        diaryEntryFrame: diaryEntryFrame,
+        diaryEntryFrame,
       })),
     };
   });
