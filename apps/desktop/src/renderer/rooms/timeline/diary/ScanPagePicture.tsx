@@ -34,6 +34,8 @@ export function ScanPagePicture(props: ScanPagePictureProps) {
   const [failedPDFPageKey, setFailedPDFPageKey] = useState<string | null>(null);
   const pdfPageKey = `${scan.id}#${pageIndex}`;
   const reportMeasured = useEffectEvent(props.onMeasured);
+  // Syncs the canvas with the PDF page and resolution asked for: draws the page into it, aborting a drawing that a
+  // newer one replaces, and reports the page's proportions once it is drawn.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!scan.isPDF || !canvas) return;

@@ -44,7 +44,8 @@ export function DeviceClockTask() {
   const justSyncedDeviceIds = timeline.useValue((state) => state.justSyncedDeviceIds);
   const anchorFlowDevice = useAnchorFlowDevice(sessionView);
   const anchorRefinement = useAnchorRefinement(sessionView);
-  // Leaving the task ends a flow: coming back shows the table, nothing sounds.
+  // Syncs the timeline's flow with this task being shown: leaving the task ends a flow, so coming back shows the table
+  // and nothing sounds.
   useEffect(() => () => timeline.send({ type: "endFlow" }), []);
   // Still known after the flow closed: the device's row takes the focus as the table comes back.
   const [lastAnchorFlowDeviceId, setLastAnchorFlowDeviceId] = useState<string | null>(null);

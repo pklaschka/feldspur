@@ -50,7 +50,8 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
   const headingId = useId();
   const [rows, setRows] = useState(() => getInitialRows(props.scanPages));
   const countedRows = getCountedRows(rows);
-  // Opening is a step outside React; `source` hangs the sheet at the link and gives the focus back to it on closing.
+  // Syncs the popover's open state with the sheet being shown: opening is a step outside React; `source` hangs the
+  // sheet at the link and gives the focus back to it on closing.
   useEffect(() => {
     const element = sheet.current!;
     element.showPopover({ source: link });

@@ -65,6 +65,7 @@ export function Lightbox(props: LightboxProps) {
     event.preventDefault();
     setMagnifierOn(!isMagnifierOn);
   };
+  // Syncs the dialog element with the prop `open`: shows it as a modal or closes it.
   useEffect(() => {
     const element = lightbox.current;
     if (!element) return;
@@ -126,6 +127,8 @@ function MagnifiedArea(props: { isMagnifierOn: boolean; children: ReactNode }) {
   const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
   const getMagnifiedPicture = () =>
     magnifiedArea.current?.querySelector<HTMLImageElement | HTMLCanvasElement>(MAGNIFIED_PICTURE_SELECTOR) ?? null;
+  // Syncs the area's proportions with the picture in it: measured now, again when an image loads or a canvas gets
+  // its size.
   useEffect(() => {
     const area = magnifiedArea.current;
     if (!area) return;

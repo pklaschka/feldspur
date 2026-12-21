@@ -66,6 +66,8 @@ export function useScanPageZoom(): ScanPageZoom {
     }
     setZoomFactor(clampedZoomFactor);
   };
+  // Syncs the stage's scroll position with a new zoom factor, before the browser paints: the spot under the pointer
+  // (or the middle) stays where it was on screen.
   useLayoutEffect(() => {
     const stage = stageRef.current;
     const anchoredSpot = anchoredSpotRef.current;
@@ -84,7 +86,8 @@ export function useScanPageZoom(): ScanPageZoom {
       y: event.clientY - stageBounds.top,
     });
   });
-  // Registered by hand instead of `onWheel`: React listens passively, and `preventDefault` would do nothing.
+  // Syncs a wheel listener with the stage, for zooming with Ctrl/Cmd and the wheel. Registered by hand instead of
+  // `onWheel`: React listens passively, and `preventDefault` would do nothing.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;

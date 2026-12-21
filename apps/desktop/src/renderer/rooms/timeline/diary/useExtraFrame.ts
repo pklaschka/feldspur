@@ -53,6 +53,7 @@ export function useExtraFrame(place: DiaryPlace, entries: readonly DiaryEntryVie
     stopExtraFrame();
   });
   const isOn = extraFrameEntry !== null;
+  // Syncs a window listener for Esc with drawing a further frame: Esc stops it while it is on.
   useEffect(() => {
     if (!isOn) return;
     // Capture: before the key bindings of the commands hear the key.

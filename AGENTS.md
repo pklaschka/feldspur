@@ -250,6 +250,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Schlüssel), ist eine exportierte Konstante an einem Ort, den beide einbinden dürfen (`shared/`, wenn Hauptprozess
   und Oberfläche sie brauchen). (#309)
 - **Der Kommentar an einer Komponente steht für sich.** Siehe „Oberfläche in Modulen“. (#309)
+- **Jeder Effekt sagt in einem Kommentar, was er womit abgleicht.** Über jedem `useEffect`/`useLayoutEffect` steht,
+  welchen Zustand außerhalb von React (Fokus, Scrollposition, ein Listener, ein Element wie `<dialog>`, Wiedergabe) er
+  mit welchem Wert oder Ereignis in React in Einklang bringt, und wenn nötig, warum es ein Effekt sein muss
+  („Syncs the dialog element with the prop `open`: …“). (#413)
 - **Kommentare erklären Parameter und Rückgaben, die man nicht errät** (`@param`, `@returns`): Einheiten, Sonderwerte
   wie `null`, Grenzen. (#304)
 - **Aufzählungen kommen aus einer Werteliste, nicht aus einem von Hand geschriebenen Union-Typ.** Die Liste ist ein

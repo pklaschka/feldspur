@@ -88,6 +88,8 @@ export function Magnifier(props: MagnifierProps) {
   const lens = useRef<HTMLCanvasElement>(null);
   const restingX = restingPoint?.x ?? null;
   const restingY = restingPoint?.y ?? null;
+  // Syncs the lens with the pointer over the shown area: it follows the pointer, rests at `restingPoint` without it,
+  // and is drawn anew when the picture, its turn or the magnification changes.
   useEffect(() => {
     const lensCanvas = lens.current!;
     const shownArea = lensCanvas.parentElement!;

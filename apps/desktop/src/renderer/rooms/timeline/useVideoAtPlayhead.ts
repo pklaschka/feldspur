@@ -24,6 +24,7 @@ export function useVideoAtPlayhead(video: RefObject<HTMLVideoElement | null>, ra
   const isPlaying = usePlayback((state) => state.playing);
   const startPlainDateTimeMs = range?.startPlainDateTimeMs ?? null;
   const endPlainDateTimeMs = range?.endPlainDateTimeMs ?? null;
+  // Syncs the video element with the axis's playhead and playback: it follows them while the range is known.
   useEffect(() => {
     const element = video.current;
     if (!element) return;

@@ -94,6 +94,8 @@ export function ConflictInspector({ point, sessionView, onClose }: ConflictInspe
 function useInspectorFocus(pointId: string) {
   const ref = useRef<HTMLElement>(null);
   const focusSerial = usePointFocusSerial();
+  // Syncs the focus with a request to move it to this point (`requestPointFocus`): the sidebar takes it when the
+  // request is for its point.
   useEffect(() => {
     if (focusSerial !== 0 && takePointFocusRequest(pointId)) ref.current?.focus();
   }, [focusSerial, pointId]);

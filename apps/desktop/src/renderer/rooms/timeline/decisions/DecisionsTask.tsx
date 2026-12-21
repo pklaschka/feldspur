@@ -196,6 +196,8 @@ function useListFocus(openPoint: FileDecisionPoint | null) {
   const focusSerial = usePointFocusSerial();
   const rowPointId = openPoint && !hasConflictInspector(openPoint) ? openPoint.id : null;
   const isListTarget = openPoint === null;
+  // Syncs the focus with a request to move it (`requestPointFocus`): to the list when no point is open, else to the
+  // row of the open point when it has no sidebar of its own.
   useEffect(() => {
     if (focusSerial === 0) return;
     if (isListTarget) {
