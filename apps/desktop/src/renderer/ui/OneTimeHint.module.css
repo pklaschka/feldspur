@@ -1,0 +1,39 @@
+/*
+ * One-time hint (`OneTimeHint.tsx`): a line with an icon, the tip and “Verstanden”. Empty it takes no room.
+ */
+@layer ui {
+  .oneTimeHint {
+    /* How far the icon moves down to stand on the first line of the text. */
+    --icon-drop: 3px;
+
+    display: none;
+    align-items: flex-start;
+    gap: var(--space-3);
+    border: var(--hairline) solid color-mix(in oklab, var(--accent) 35%, transparent);
+    border-radius: var(--radius-control);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--accent-soft);
+    color: var(--ink);
+    font-size: var(--text-small);
+
+    &[data-shown] {
+      display: flex;
+    }
+
+    & > svg {
+      flex: none;
+      margin-block-start: var(--icon-drop);
+      color: var(--accent);
+    }
+
+    & > button {
+      flex: none;
+      align-self: center;
+    }
+  }
+
+  .text {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}

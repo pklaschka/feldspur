@@ -35,6 +35,58 @@ export interface TimelineItemButtonProps {
 }
 
 /**
+ * How much of a diary entry's length its label may take, counted from its noted-at line: all of it (1), or what lies
+ * behind the noted-at line of the entry noted before it. So the labels of overlapping entries do not run into each
+ * other.
+ */
+function getLabelRoomItemFraction(item: Extract<TimelineItem, { kind: "diaryEntry" }>): number {
+  if (item.lengthAxisFraction <= 0) return 1;
+  const endAxisFraction = item.startAxisFraction + item.lengthAxisFraction;
+  return (endAxisFraction - item.labelStartAxisFraction) / item.lengthAxisFraction;
+}
+
+/** What is read out for an item and what is written on it: the file's label, or the diary entry's label. */
+function useTimelineItemNames(item: TimelineItem): { accessibleName: string; visibleLabel: string | null } {
+  const { t } = useLingui();
+  let accessibleName: string;
+  let visibleLabel: string | null;
+  if (item.kind !== "diaryEntry") {
+    const { source } = item;
+    const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs ?? 0);
+    const endPlainTimeString = toPlainTimeString(source.endPlainDateTimeMs ?? source.startPlainDateTimeMs ?? 0);
+    const fileLabel = source.label;
+    const fileName = source.fileName;
+    visibleLabel = fileLabel;
+    if (item.kind === "recording") {
+      accessibleName = t({
+        comment:
+          "Read out for a recording on the time axis; {fileLabel}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
+        message: `${fileLabel}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
+      });
+    } else {
+      visibleLabel = null;
+      accessibleName = t({
+        comment:
+          "Read out for a photo on the time axis; {fileLabel}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
+        message: `${fileLabel}, ${fileName}, ${startPlainTimeString}`,
+      });
+    }
+  } else {
+    // An entry lies on the axis only with a noted-at time, so it is there.
+    const notedAtPlainTimeString = item.diaryEntry.notedAtPlainTimeString ?? "";
+    const diaryEntryLabel = item.diaryEntry.label;
+    visibleLabel = diaryEntryLabel;
+    // The name starts with what is written on the item, so that speech control finds it by what one reads.
+    accessibleName = t({
+      comment:
+        "Read out for a diary entry on the time axis; {diaryEntryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm",
+      message: `${diaryEntryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString}`,
+    });
+  }
+  return { accessibleName, visibleLabel };
+}
+
+/**
  * Something on a track of the time axis, as a button at its fraction of the axis: a recording as a bar in the colour
  * of its kind with its short label, a photo as a diamond, a diary entry as a stretch that fades in towards the
  * moment it was noted. What Feldspur only assumes the place of is drawn dashed (hollow for a photo). A recording whose
@@ -43,46 +95,14 @@ export interface TimelineItemButtonProps {
  * so that selecting one item does not draw the hundreds of others anew.
  */
 export const TimelineItemButton = memo(function TimelineItemButton(props: TimelineItemButtonProps) {
-  const { t } = useLingui();
   const { item, previousStartAxisFraction } = props;
-  const { source } = item;
-  const startPlainTimeString = toPlainTimeString(source.startPlainDateTimeMs ?? 0);
-  const endPlainTimeString = toPlainTimeString(source.endPlainDateTimeMs ?? source.startPlainDateTimeMs ?? 0);
-  const fileLabel = source.label;
-  const fileName = source.fileName;
-  let accessibleName: string;
-  let visibleLabel: string | null = fileLabel;
-  if (item.kind === "recording") {
-    accessibleName = t({
-      comment:
-        "Read out for a recording on the time axis; {fileLabel}: short label like V-01; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm:ss",
-      message: `${fileLabel}, ${fileName}, ${startPlainTimeString} bis ${endPlainTimeString}`,
-    });
-  } else if (item.kind === "moment") {
-    visibleLabel = null;
-    accessibleName = t({
-      comment:
-        "Read out for a photo on the time axis; {fileLabel}: short label like F-01; {startPlainTimeString}: time, hh:mm:ss",
-      message: `${fileLabel}, ${fileName}, ${startPlainTimeString}`,
-    });
-  } else {
-    // An entry lies on the axis only with a noted-at time, so it is there.
-    const notedAtPlainTimeString = item.diaryEntry.notedAtPlainTimeString ?? "";
-    const entryLabel = `${fileLabel} · ${item.diaryEntry.number}`;
-    visibleLabel = entryLabel;
-    // The name starts with what is written on the item, so that speech control finds it by what one reads.
-    accessibleName = t({
-      comment:
-        "Read out for a diary entry on the time axis; {entryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm",
-      message: `${entryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString}`,
-    });
-  }
+  const { accessibleName, visibleLabel } = useTimelineItemNames(item);
   return (
     <button
       type="button"
       className={styles.timelineItemButton}
       data-shape={item.kind}
-      data-kind={source.kind}
+      data-kind={item.kind === "diaryEntry" ? "diary" : item.source.kind}
       data-uncertain={isPlacementUncertain(item) || undefined}
       aria-label={accessibleName}
       data-moving-into-place={previousStartAxisFraction !== undefined || undefined}
@@ -91,6 +111,7 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
       style={toCSSVars({
         "start-axis-fraction": formatPercent(item.startAxisFraction),
         "length-axis-fraction": item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
+        "label-room-width": item.kind === "diaryEntry" ? formatPercent(getLabelRoomItemFraction(item)) : undefined,
         "previous-start-axis-fraction":
           previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
       })}

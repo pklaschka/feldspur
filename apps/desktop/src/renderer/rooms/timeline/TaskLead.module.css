@@ -1,0 +1,28 @@
+/*
+ * The sentence of a task in the task panel (`TaskLead.tsx`): muted, its first sentence (`<b>`) in the reading face.
+ */
+@layer app {
+  .taskLead {
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-small);
+
+    & b {
+      color: var(--ink);
+      font-family: var(--font-reading);
+      font-size: var(--text-body);
+    }
+
+    /* In the head line it shares the row with tabs and tools and is cut short rather than pushing them away. */
+    &.inHeader {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      overflow: hidden;
+      border-block-start: none;
+      padding: 0;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}

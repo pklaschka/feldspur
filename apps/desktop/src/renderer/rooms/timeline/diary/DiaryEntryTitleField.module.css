@@ -1,0 +1,12 @@
+/*
+ * “Titel” on the card of a diary entry of the kind “Kontext” (`DiaryEntryTitleField.tsx`): the label in the same
+ * narrow column as the other fields of the card.
+ */
+@layer app {
+  .diaryEntryTitleField {
+    --label-width: 6.25rem;
+
+    align-items: center;
+    gap: 0 var(--space-2);
+  }
+}

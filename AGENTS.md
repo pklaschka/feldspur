@@ -151,7 +151,10 @@ stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigen
   Rückfalllösungen. Regeln, Ebenen und Beispiel: `apps/desktop/src/renderer/styles/README.md`. Geprüft von Stylelint
   (`vp run lint:css`) und `feldspur/css-module-classes`. Tailwind ist seit Stufe 2.5 nicht mehr eingebunden.
 - Richtwerte 300 Zeilen je Datei und 60 je Funktion. Maßstab ist die Lesbarkeit; die begründete Ausnahme ist
-  vorgesehen (`// long-file: <warum>`, `// long-function: <warum>`).
+  vorgesehen (`// long-file: <warum>`, `// long-function: <warum>`). Die Begründung muss tragen: „gehört zusammen“
+  oder „man sieht sie nebeneinander“ reicht nicht, denn Zusammengehöriges kann ein gemeinsamer Ordner bündeln
+  (`decisions/rows/` mit einer Datei je Art), und nebeneinander liest man Dateien besser als Abschnitte einer langen.
+  (#413)
 - Die Regeln prüft `vp lint` mit eigenen Regeln (`scripts/lint/feldspur.mjs`, `feldspur/*`). Jede Meldung nennt ihren
   Grund. Eine neue Regel bekommt dort auch einen Test (`scripts/lint/feldspur.test.ts`).
 - Was die alte Oberfläche im Kleinen gut machte, steht in `docs/redesign/bestandsliste.md`. Wer einen Raum baut,
@@ -250,6 +253,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Schlüssel), ist eine exportierte Konstante an einem Ort, den beide einbinden dürfen (`shared/`, wenn Hauptprozess
   und Oberfläche sie brauchen). (#309)
 - **Der Kommentar an einer Komponente steht für sich.** Siehe „Oberfläche in Modulen“. (#309)
+- **Jeder Effekt sagt in einem Kommentar, was er womit abgleicht.** Über jedem `useEffect`/`useLayoutEffect` steht,
+  welchen Zustand außerhalb von React (Fokus, Scrollposition, ein Listener, ein Element wie `<dialog>`, Wiedergabe) er
+  mit welchem Wert oder Ereignis in React in Einklang bringt, und wenn nötig, warum es ein Effekt sein muss
+  („Syncs the dialog element with the prop `open`: …“). (#413)
 - **Kommentare erklären Parameter und Rückgaben, die man nicht errät** (`@param`, `@returns`): Einheiten, Sonderwerte
   wie `null`, Grenzen. (#304)
 - **Aufzählungen kommen aus einer Werteliste, nicht aus einem von Hand geschriebenen Union-Typ.** Die Liste ist ein
@@ -260,6 +267,12 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   den Typ (`(typeof LISTE)[number]`): es sagt über seine Werte nichts als ihre Namen (#328). So lässt sich jeder Wert
   einzeln erklären, und ein neuer Wert entsteht an einer Stelle. In der Oberfläche prüft das
   `feldspur/enum-from-list`; spiegelt ein Typ nur Werte von anderswo, steht darüber `// union: <warum>`. (#310)
+  Eine Zahl ist kein Unterscheidungswert: `group: 0 | 1 | 2` oder `step: -1 | 1` sagt am Aufruf nichts. Die Werte
+  bekommen Namen aus einer Werteliste (`CONTEXT_LOCATION_GROUPS`, `"next"`/`"previous"` in `DECISION_POINT_STEPS`);
+  eine Zahl bleibt nur, wo sie selbst die Sache ist (Grad einer Drehung, `rotationDegrees`). Das prüft
+  `feldspur/no-number-enum`: es meldet Union-Typen aus zwei oder mehr Zahlen, außer der Name sagt, was die Zahl misst
+  oder zählt (`…Degrees`, `…Count`, `count…`, `…Index`, `…Ms` usw.), sie ist der Wert einer Tabelle
+  (`Record<…, 1 | -1>`: der Fall hat dort seinen Namen im Schlüssel) oder darüber steht `// number: <warum>`. (#413)
 - **Was riecht, wird gelöst oder am Code begründet.** Alles im Speicher durchsuchen, eine lange Funktion mit einer
   Schleife je Fall, Arbeit bei jedem Tastendruck: Entweder anders bauen (je Fall eine kleine Funktion in einer
   vollständigen Tabelle; Abgeleitetes einmal je Eingabe bauen und behalten, nicht je Zeichnen) oder im Kommentar
@@ -306,6 +319,19 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
   (`acceptsTimeEvidence` statt `takesClock`). (#347)
+- **Ein Wort je Sache, in Modell und Oberfläche gleich, nie ein Oberbegriff allein.** `page` steht nie allein:
+  die Scanseite (Bild oder PDF-Seite eines Scans) ist `scanPage…` (`scanPageIndex`, `ScanPageWorkspace`), die Seite im
+  Heft `diaryPage…` (`diaryPageLabel`, `diaryPageNumber`). Ebenso `entry`: ein Tagebucheintrag ist `diaryEntry…`
+  (`createDiaryEntry`, `marginNoteOfDiaryEntryId`); Einträge anderer Art nennen ihre Sache (`MenuEntry`,
+  `SessionTranscriptEntry`). Eine Doppelseite auf einem Scan ist `scanSpread` (`isScanSpread`, `ScanSpreadSide`).
+  Was die Oberfläche „Rahmen“ nennt, heißt im Code überall `DiaryEntryFrame`, nicht daneben `Region` oder `Box`
+  für dasselbe; wo es zwei Fassungen gibt, sagt der Name welche (`fileDiaryEntryFrameBox`/`shownDiaryEntryFrameBox`).
+  Befehle sind Verben und ohne Punkt im Namen (`showDiaryTask`, `showNextScanPage`, `recordDecision`, nicht
+  `task.diary`, `nextScanPage` oder `decisions.confirm`). Auch `point` steht nie allein: ein Entscheidungspunkt ist
+  `decisionPoint` (Glossar „offene Entscheidung“), ein Eintrag der Liste „Offen“ `OpenWorkItem`; geometrische Punkte
+  sagen, worauf (`ScanPagePoint`, `AnchorPoint`). Das gilt auch für lokale Namen, Props, Testhilfen, Testnamen,
+  Kennungen der Galerie und Kommentare. Was gespeichert ist, behält seinen alten Namen und sagt am Code, warum
+  (Kontextschlüssel `entry:<id>` in `contextKey`). (#413)
 - **Millisekunden sagen, worauf sie sich beziehen.** Übersicht aller Skalen mit Diagramm: `packages/core/README.md`. `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
   Position gemeint ist. Zeitpunkt in Einsatzzeit: `…PlainDateTimeMs` (`startPlainDateTimeMs`, nicht
   `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `…MediaMs` (`atMediaMs`,
@@ -319,9 +345,13 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Auch ein Wort wie `reading`, `estimate` oder `renderError` lässt Wortart oder Bezug offen: `fileMetadata`,
   `lagEstimate`, `errorWhileRendering`. (#368)
 - **Abkürzungen aus mehreren Wörtern behalten ihre Großbuchstaben.** `UI` steht für zwei Wörter (user interface) und
-  heißt auch mitten im Namen so: `rememberUILocale`, `switchUILocale`, nie `Ui`. Marken stehen wie die Marke
-  (`runFFmpeg`). `Id` ist dagegen ein gekürztes Wort (identifier) und bleibt `sourceId`. Die Lint-Regel
-  `feldspur/uppercase-ui` meldet `Ui`. (#408)
+  heißt auch mitten im Namen so: `rememberUILocale`, `switchUILocale`, nie `Ui`. Ebenso `PDF` (portable document
+  format), `UTC` (coordinated universal time) und `JS` (JavaScript): `isPDF`, `PDFPagePainterProvider`,
+  `formatUTCOffset`, `loadPDFJS`, nie `Pdf`/`Utc`/`Js`. Am Anfang eines klein beginnenden Namens bleibt die Abkürzung
+  klein (`uiLocale`, `pdfPages`, `utcOffset`); Dateinamen und gespeicherte Namen (Spalten wie `timestamps_are_utc`)
+  bleiben, wie sie sind. Marken stehen wie die Marke (`runFFmpeg`). `Id` ist dagegen ein gekürztes Wort (identifier)
+  und bleibt `sourceId`. Die Lint-Regel `feldspur/uppercase-abbreviations` meldet `Ui`, `Pdf`, `Utc` und `Js`. (#408,
+  #413)
 - **Kürzel, die ein anderes Wort sind, werden ausgeschrieben.** `thumbnail`, nicht `thumb` (ein `thumb` ist der Griff
   eines Schiebereglers); `normalize…` für das Angleichen von Text vor dem Vergleichen, nicht `fold…`. (#408)
 - **Wahrheitswerte sind kein Befehl.** Ein Schalter heißt nach dem Zustand (`isCompressed`), nicht nach dem Verb
@@ -349,7 +379,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   wie „exportiere den Eintrag“, darum `lastExport`; ebenso `expectedCheckDigit` statt `checkDigit`. `add…` heißt „ändert das Übergebene“; eine Funktion, die eine neue Liste liefert, heißt `get…With…`
   (`getChosenWithPageImages()`). Eine Mutation (React Query) endet immer auf `Mutation`, auch als Rückgabewert eines
   Hooks und als Prop (`createMutation`, `sessionChangeMutation`, `lookupMutation`). (#373) Ebenso der Hook, der sie
-  liefert: `useSessionChangeMutation()`, `useEpisodeChangeMutation()`. (#390)
+  liefert: `useSessionChangeMutation()`, `useEpisodeChangeMutation()`. (#390) Ein Hook, der eine Funktion liefert,
+  sagt es (`useShowClocksTaskFunction()`), einer, der eine Mutation samt Handlung liefert, endet auf `Mutation`
+  (`useTakeBackDecisionMutation()`); ein Handler nennt Wirkung und Ereignis (`togglePlaybackOnSpaceKeyDown`, nicht
+  `playOnSpace`). Am Aufruf muss klar sein, ob man eine Funktion, eine Mutation oder einen Handler bekommt. (#413)
   Ein Partizip allein ist ein Zustand, kein Ding: `resolved` sagt nicht, was aufgelöst wurde (`timeline`),
   `reopened` nicht, was wieder geöffnet wurde (`reopenedBackup`). In Tests sagen Hilfen, was sie genau liefern:
   `getOpenDialog()`, `getRadioButtons()`, `getFileRow()`, `getChoiceLabels()` statt `getDialog`/`getRadios`/`getLine`/
@@ -380,8 +413,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Arten), ist der Parameter ein Typ aus der Werteliste (`ItemMoveKey`), und der Aufrufer prüft vorher mit einem Type
   Guard (`isItemMoveKey(event.key)`), statt dass die Funktion beliebige Strings annimmt und `null` für Fremdes
   liefert. (#385)
-- **`FFmpeg` und `CSS` stehen in Namen wie geschrieben** (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg` oder `Css`.
-  Andere Abkürzungen bleiben im üblichen camelCase (`getDoiUrl()`, `formatSessionTranscriptHtml()`). Ausnahme bei
+- **`FFmpeg` und `CSS` stehen in Namen wie geschrieben** (`runFFmpeg()`, `toCSSVars()`), nicht `Ffmpeg` oder `Css`;
+  ebenso `UI`, `PDF`, `UTC` und `JS` (siehe „Abkürzungen aus mehreren Wörtern“). Andere Abkürzungen bleiben im
+  üblichen camelCase (`getDoiUrl()`, `formatSessionTranscriptHtml()`). Ausnahme bei
   Kurznamen: `cx()` für Klassennamen ist branchenüblich und bleibt kurz. (#368, #370)
 - **Ein Wort, eine Bedeutung.** Hat ein Wort im Code schon eine Bedeutung (`manual` = von Hand), bekommt eine
   zweite Sache ein anderes Wort (`handbook` für das Handbuch). Neue Fachwörter stehen im Glossar
@@ -501,6 +535,8 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   - Ein Label umbenennen heißt: `.github/release.yml`, `.github/dependabot.yml` und die Workflows nachziehen.
 - Versionen nie von Hand ändern: das macht der Release-Workflow (`.github/workflows/release.yml`, `scripts/release.ts`).
 - README.md wird aus `README.qmd` und Bausteinen in `handbuch/` erzeugt (`vp run readme`); nie direkt bearbeiten. Neue Funktionen auch im Handbuch (`handbuch/_handbuch-*.qmd`) nachtragen.
+  Während des Neubaus der Oberfläche (#251) aber erst gesammelt, wenn alle Stufen gebaut sind, nicht je Stufen-PR
+  (Zuri, 21.12.2026, #413); bis dahin ändert ein PR in `handbuch/` höchstens das Glossar (`_begriffe.qmd`).
 
 ## Modern Web Guidance
 

@@ -122,3 +122,45 @@ export const VIEW_WITH_EVERY_CLOCK_SYNCED: SessionView = getViewWithCameraAnchor
   },
   false,
 );
+
+/** The moment the gallery's decisions were taken: the evening after the session. */
+const DECIDED_AT = "2026-09-14T18:30:00Z";
+
+/** Sources whose place the researcher decided once nothing was left to decide: the contradiction and four photos. */
+const DECIDED_SOURCE_IDS = new Set(["v3", "f14", "f1", "f2", "f3"]);
+
+/**
+ * The same session with nothing left to decide: the contradiction of V-03 decided, the photo without a time led as
+ * context, and five decisions in all (“5 Punkte entschieden”). Clocks, diary and originals stay as they are.
+ */
+export function getViewWithNothingToDecide(sessionView: SessionView): SessionView {
+  return {
+    ...sessionView,
+    sources: sessionView.sources.map((source) => ({
+      ...source,
+      ...(source.conflict.state === "open" && { conflict: VIEW.sources[0]!.conflict, status: "ok" as const }),
+      ...(source.status === "unplaced" && { status: "context" as const, role: "context" as const }),
+      ...(DECIDED_SOURCE_IDS.has(source.id) && {
+        decision: {
+          evidenceId: `checked-${source.id}`,
+          at: DECIDED_AT,
+          reason: "",
+          basisKind: "checked",
+          basisId: null,
+        },
+      }),
+    })),
+  };
+}
+
+/** The same session with every scan page of its diary done. */
+export function getViewWithEveryScanPageDone(sessionView: SessionView): SessionView {
+  return {
+    ...sessionView,
+    scanPages: sessionView.scanPages.map((scanPage) => ({
+      ...scanPage,
+      state: "done",
+      hasNoDiaryEntry: scanPage.diaryEntryIds.length === 0,
+    })),
+  };
+}

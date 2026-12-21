@@ -52,9 +52,9 @@ export interface SourceView {
   deviceLabel: string;
   personName: string;
   /**
-   * What the position rests on: the kind of the time evidence used, “diary” (margin note), “follows” (follow-up
-   * recording, see `continuesSourceId`) or “part” (further image of a page, see `partOf`); null = no position yet. The
-   * UI writes the sentence.
+   * What the position rests on: the kind of the time evidence used, “diary” (noted-at times of its entries), “follows”
+   * (follow-up recording, see `continuesSourceId`) or “part” (further image of a page, see `partOf`); null = no
+   * position yet. The UI writes the sentence.
    */
   basisKind: PlacementBasis["kind"] | null;
   /** Position on the timeline; null = no time yet. Computed, never stored. */
@@ -64,8 +64,8 @@ export interface SourceView {
   correctionMs: number;
   /**
    * Which clock the position's time comes from (`Placement.clock`, `packages/core/src/resolve.ts`): "device" = what the
-   * device's clock showed, corrected by its offset, so the file moves when the clock is synced anew; "reference" = a time
-   * that already is reference time (entered, announced, from an anchor, a diary note), which a new offset leaves
+   * device's clock showed, corrected by its offset, so the file moves when the clock is synced anew; "reference" = a
+   * time that already is reference time (entered, announced, from an anchor, a diary note), which a new offset leaves
    * where it is. null = no position yet.
    */
   placementClock: EvidenceClock | null;
@@ -95,16 +95,12 @@ export interface SourceView {
   /** Image that can be shown as a preview (photo, scan). */
   previewable: boolean;
   /** PDF file (scan), displayed with pdf.js. */
-  isPdf: boolean;
-  /** Diary: notebook page number for the (first) image; null = not numbered. */
-  firstPage: number | null;
-  /** Diary: every image shows a double page. */
-  pageSpread: boolean;
+  isPDF: boolean;
   status: SourceStatus;
   /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
   role: Role;
   /** Diary pages: this many entries the page has in total. */
-  entryCount: number;
+  diaryEntryCount: number;
   /** Conflicts between the time evidence and whether they are resolved. */
   conflict: ConflictSummary;
   /** Decision (“geprüft”, checked, evidence) if the position rests on it. */
@@ -219,8 +215,8 @@ export const IMAGE_KINDS = {
 export type ImageKind = keyof typeof IMAGE_KINDS;
 
 /**
- * How precise a time of day entered by hand is: per level the ± uncertainty in milliseconds that the time evidence keeps
- * (`EvidenceView.uncertaintyMs`, `AnchorView.uncertaintyMs`).
+ * How precise a time of day entered by hand is: per level the ± uncertainty in milliseconds that the time evidence
+ * keeps (`EvidenceView.uncertaintyMs`, `AnchorView.uncertaintyMs`).
  */
 export const PRECISION_UNCERTAINTY_MS = {
   /** To the second: read off a clock that shows seconds, or a mark set while listening. */

@@ -198,8 +198,8 @@ export function makeDiaryPage(path: string, seed: number) {
  * Invented PDF scan: a few lines of text on light paper per page.
  * Written by hand, so the tests get by without a PDF library.
  */
-export function makePdf(path: string, pages: string[][]) {
-  const escapePdfText = (text: string) => text.replace(/[\\()]/g, (character) => `\\${character}`);
+export function makePDF(path: string, pages: string[][]) {
+  const escapePDFText = (text: string) => text.replace(/[\\()]/g, (character) => `\\${character}`);
   const objects: string[] = [];
   const addObject = (body: string) => objects.push(body) && objects.length;
   const catalog = addObject("");
@@ -211,7 +211,7 @@ export function makePdf(path: string, pages: string[][]) {
       "0.23 0.25 0.35 rg",
       "BT /F1 14 Tf 40 540 Td 22 TL",
     ];
-    for (const line of lines) contentOperators.push(`(${escapePdfText(line)}) Tj T*`);
+    for (const line of lines) contentOperators.push(`(${escapePDFText(line)}) Tj T*`);
     contentOperators.push("ET");
     const stream = contentOperators.join("\n");
     const content = addObject(`<< /Length ${Buffer.byteLength(stream, "latin1")} >>\nstream\n${stream}\nendstream`);

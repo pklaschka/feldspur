@@ -10,7 +10,7 @@ import type { DeviceView } from "../../../shared/api.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { getResearchersQuery, usePlatform } from "../../platform/index.ts";
 import { Button, Dialog, RadioGroup } from "../../ui/index.ts";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useSessionChangeMutation } from "../../files/index.ts";
 import styles from "./DevicePerson.module.css";
 
 /** The choice that names nobody; no researcher has this id. */

@@ -1,0 +1,45 @@
+/*
+ * What a row of the list of points is about (`DecisionPointSubject.tsx`): short label and sentence as one button.
+ */
+@layer app {
+  .decisionPointSubject {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    border: none;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: var(--focus-offset);
+    }
+  }
+
+  .label {
+    color: var(--kind-other);
+    font-size: var(--text-small);
+
+    &[data-kind="video"] {
+      color: var(--kind-video);
+    }
+
+    &[data-kind="audio"] {
+      color: var(--kind-audio);
+    }
+
+    &[data-kind="photo"] {
+      color: var(--kind-photo);
+    }
+
+    &[data-kind="diary"] {
+      color: var(--kind-diary);
+    }
+  }
+}

@@ -5,14 +5,19 @@
 import type { Device, DiaryEntry, FieldSession, Source, SyncAnchor, TimeEvidence } from "../src/model.ts";
 import { createPlainDateTimeMs, type PlainDateTimeMs } from "../src/time.ts";
 
-/** New fields for context (issue #108) with their defaults: everything in the chronology. */
+/** Fields of a diary entry that a test seldom sets, with their defaults: a timed entry in the chronology. */
 export const CONTEXT_DEFAULTS = {
   role: "timeline",
   contextOrder: null,
   title: "",
   contextMade: "",
   contextRefs: [],
-} satisfies Pick<DiaryEntry, "role" | "contextOrder" | "title" | "contextMade" | "contextRefs">;
+  marginNoteOfDiaryEntryId: null,
+  isEndConfirmed: false,
+} satisfies Pick<
+  DiaryEntry,
+  "role" | "contextOrder" | "title" | "contextMade" | "contextRefs" | "marginNoteOfDiaryEntryId" | "isEndConfirmed"
+>;
 
 export const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
   createPlainDateTimeMs(2026, 9, 14, hours, minutes, seconds);
@@ -40,7 +45,7 @@ export function createTestMarket() {
     clockOffsetMs: 0,
     clockOffsetUncertaintyMs: 0,
     offsetBasis: "unknown",
-    timestampsAreUtc: false,
+    timestampsAreUTC: false,
     timeZone: null,
     filenamePattern: null,
     dateShiftDays: 0,
@@ -80,8 +85,6 @@ export function createTestMarket() {
     volumeMode: "auto",
     volumeManualGainDb: 0,
     isVolumeCompressed: true,
-    firstPage: null,
-    pageSpread: false,
     role: "timeline",
     contextOrder: null,
     contextMade: "",
@@ -144,7 +147,7 @@ export function createTestMarket() {
     {
       id: "d1",
       sessionId: "s1",
-      regions: [{ sourceId: "Tagebuch_S01.jpg", page: 0, x: 0, y: 0, width: 1, height: 1 }],
+      frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
       lookbackMs: 7 * 60_000,
       mode: "scan",
@@ -155,7 +158,7 @@ export function createTestMarket() {
     {
       id: "d2",
       sessionId: "s1",
-      regions: [{ sourceId: "Tagebuch_S02.jpg", page: 0, x: 0, y: 0, width: 1, height: 1 }],
+      frames: [{ sourceId: "Tagebuch_S02.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 25),
       lookbackMs: 8 * 60_000,
       mode: "short",

@@ -361,7 +361,7 @@ describe("time resolution: special cases", () => {
     const input = createTestMarket();
     const evidence = input.evidence.find((sourceEvidence) => sourceEvidence.sourceId === "IMG_20260914_104050.jpg")!;
     evidence.epochMs = Date.UTC(2026, 8, 14, 8, 40, 50);
-    input.devices.find((device) => device.id === "phoneB")!.timestampsAreUtc = true;
+    input.devices.find((device) => device.id === "phoneB")!.timestampsAreUTC = true;
     // When: Feldspur computes the timeline
     const pl = resolveTimeline(input).placements.get("IMG_20260914_104050.jpg")!;
     // Then: the photo lies in Berlin local time
@@ -557,7 +557,7 @@ describe("follow-up recordings and pages from several images", () => {
     input.diaryEntries.push({
       id: "d9",
       sessionId: "s1",
-      regions: [{ sourceId: "S02b", page: 0, x: 0, y: 0, width: 1, height: 0.5 }],
+      frames: [{ sourceId: "S02b", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 35),
       lookbackMs: null,
       mode: "short",
@@ -576,6 +576,30 @@ describe("follow-up recordings and pages from several images", () => {
       main.endPlainDateTimeMs,
     ]);
     expect(part.basis.kind).toBe("part");
+  });
+
+  it("a margin note neither places its scan page nor lies on the axis, and is no context item", () => {
+    // Given: a margin note on page 1 that belongs to entry d1, with a time left over from before
+    const input = createTestMarket();
+    const before = resolveTimeline(input).placements.get("Tagebuch_S01.jpg")!;
+    input.diaryEntries.push({
+      id: "note",
+      sessionId: "s1",
+      frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0.7, y: 0, width: 0.3, height: 0.2 }],
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(11, 59),
+      lookbackMs: null,
+      mode: "short",
+      shortText: "",
+      fullText: "",
+      ...CONTEXT_DEFAULTS,
+      marginNoteOfDiaryEntryId: "d1",
+    });
+    // When: Feldspur computes the timeline
+    const timeline = resolveTimeline(input);
+    // Then: the page lies as before, and the note has neither a place on the axis nor in the context
+    expect(timeline.placements.get("Tagebuch_S01.jpg")).toEqual(before);
+    expect(timeline.diary.has("note")).toBe(false);
+    expect(timeline.context.some((contextItem) => contextItem.diaryEntryId === "note")).toBe(false);
   });
 });
 

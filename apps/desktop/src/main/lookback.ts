@@ -3,10 +3,11 @@
  * minutes, with a fraction if wanted (“7,5”); the project file stores milliseconds, per session (`diaryLookbackMs`) and
  * per entry (`lookbackMs`). Both conversions are here, for `session.ts`, `diary.ts` and the view.
  */
-import { MINUTE_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
+import { MINUTE_DURATION_MS } from "@feldspur/core/time";
+import { LONGEST_LOOKBACK_DURATION } from "../shared/lookback.ts";
 
-/** The longest lookback that can be typed: one day. */
-const LONGEST_LOOKBACK_DURATION_MS = toMilliseconds({ days: 1 });
+/** The longest lookback that can be typed, in milliseconds (`LONGEST_LOOKBACK_DURATION`). */
+const LONGEST_LOOKBACK_DURATION_MS = LONGEST_LOOKBACK_DURATION.total("milliseconds");
 
 /**
  * A lookback typed in minutes, in milliseconds.

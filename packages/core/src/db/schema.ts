@@ -7,12 +7,14 @@
  * the fields of the same name in `packages/core/src/model.ts`; here they are camelCase, in the file snake_case. Tables:
  * `sessions` = Einsätze, `sources` = Quellen, `devices` = Geräte, `time_evidence` = Zeitbelege, `sync_anchors` = Anker,
  * `diary_entries` = Tagebucheinträge, `transcript_lines` = Mitschrift, `source_notes` = working notes (Arbeitsnotizen),
- * `episode_edits` = episodes by hand, `session_persons` = who was present at a session (= „Dabei waren“).
+ * `episode_edits` = episodes by hand, `session_persons` = who was present at a session (= „Dabei waren“),
+ * `scan_pages` = scan pages (= „Scanseiten“) of diary scans, `scan_page_counts` = PDF page counts (cache).
  */
 import { sql } from "drizzle-orm";
 import type { Decision, ExportFingerprint, ExportSettings } from "../model.ts";
 import {
   blob,
+  check,
   integer,
   real,
   sqliteTable,
@@ -95,7 +97,7 @@ export const devices = sqliteTable(
     // Drizzle writes this value itself on every insert without the field; the SQL default 0 only applies to raw SQL.
     // “true” is the safe value as in Zod: “false” would silently read UTC timestamps as local time. The schema test
     // lists this spot as a named exception (issue #191).
-    timestampsAreUtc: bool("timestamps_are_utc").notNull().default(true),
+    timestampsAreUTC: bool("timestamps_are_utc").notNull().default(true),
     timeZone: text("time_zone"),
     filenamePattern: text("filename_pattern"),
     dateShiftDays: integer("date_shift_days").notNull().default(0),
@@ -135,8 +137,6 @@ export const sources = sqliteTable(
       .default("auto"),
     volumeManualGainDb: real("volume_manual_gain_db").notNull().default(0),
     isVolumeCompressed: bool("is_volume_compressed").notNull().default(true),
-    firstPage: integer("first_page"),
-    pageSpread: bool("page_spread").notNull().default(false),
     role: text("role", { enum: ["timeline", "context"] })
       .notNull()
       .default("timeline"),
@@ -197,14 +197,15 @@ export const anchors = sqliteTable(
   (table) => [index("anchors_session").on(table.sessionId)],
 );
 
-/** A frame of a diary entry, as stored as JSON in `diary_entries.regions` (`DiaryEntry.regions`). */
-export interface DiaryRegionRow {
+/** A frame of a diary entry, as stored as JSON in `diary_entries.frames` (`DiaryEntry.frames`). */
+export interface DiaryEntryFrameRow {
   sourceId: string;
+  scanPageIndex?: number;
   x: number;
   y: number;
   width: number;
   height: number;
-  pageNo?: number | null;
+  diaryPageNumber?: number | null;
 }
 
 export const diaryEntries = sqliteTable(
@@ -214,7 +215,7 @@ export const diaryEntries = sqliteTable(
     sessionId: text("session_id")
       .notNull()
       .references(() => sessions.id, { onDelete: "cascade" }),
-    regions: json<DiaryRegionRow[]>("regions")
+    frames: json<DiaryEntryFrameRow[]>("frames")
       .notNull()
       .default(sql`'[]'`),
     notedAtPlainDateTimeMs: integer("noted_at_plain_date_time_ms"),
@@ -233,9 +234,48 @@ export const diaryEntries = sqliteTable(
     contextRefs: json<string[]>("context_refs")
       .notNull()
       .default(sql`'[]'`),
+    marginNoteOfDiaryEntryId: text("margin_note_of_diary_entry_id").references((): AnySQLiteColumn => diaryEntries.id, {
+      onDelete: "set null",
+    }),
+    isEndConfirmed: bool("is_end_confirmed").notNull().default(false),
   },
   (table) => [index("diary_session").on(table.sessionId)],
 );
+
+/**
+ * What is entered for one scan page (= „Scanseite“: an image or a PDF page of a diary scan); a row only where something
+ * is entered (`ScanPage` in `packages/core/src/model.ts`).
+ */
+export const scanPages = sqliteTable(
+  "scan_pages",
+  {
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => sources.id, { onDelete: "cascade" }),
+    scanPageIndex: integer("scan_page_index").notNull(),
+    ownDiaryPageLabel: text("own_diary_page_label"),
+    isScanSpread: bool("is_scan_spread"),
+    hasNoDiaryEntry: bool("has_no_diary_entry").notNull().default(false),
+    /** How far the page is shown turned, in degrees clockwise: 0, 90, 180 or 270 (`ROTATION_DEGREES`). */
+    rotationDegrees: integer("rotation_degrees").notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.sourceId, table.scanPageIndex] }),
+    check("scan_pages_rotation_degrees", sql`${table.rotationDegrees} IN (0, 90, 180, 270)`),
+  ],
+);
+
+/**
+ * Cached page count of a PDF scan, read with pdf.js when collecting (`packages/media/src/pdf-pages.ts`); valid for the
+ * file with this checksum. Can be read again at any time.
+ */
+export const scanPageCounts = sqliteTable("scan_page_counts", {
+  sourceId: text("source_id")
+    .primaryKey()
+    .references(() => sources.id, { onDelete: "cascade" }),
+  sha256: text("sha256").notNull(),
+  scanPageCount: integer("scan_page_count").notNull(),
+});
 
 export const transcriptLines = sqliteTable(
   "transcript_lines",

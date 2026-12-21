@@ -8,7 +8,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toExtraRecord } from "../src/renderer/project/ExtraFields.tsx";
 import { getSessionPatch } from "../src/renderer/project/sessionDetailsDraft.ts";
-import { setLocale, getTimeZones, formatUtcOffset } from "../src/renderer/i18n/index.ts";
+import { setLocale, getTimeZones, formatUTCOffset } from "../src/renderer/i18n/index.ts";
 import { getToday } from "../src/renderer/project/today.ts";
 import { findAddedSessionId, useSessionMutations } from "../src/renderer/project/useSessionMutations.ts";
 import {
@@ -161,12 +161,12 @@ describe("time zones", () => {
   });
 
   it("gives the offset from UTC on the day of the session", () => {
-    expect(formatUtcOffset("Europe/Berlin", "2026-09-14")).toBe("UTC+2");
-    expect(formatUtcOffset("Europe/Berlin", "2026-12-14")).toBe("UTC+1");
-    expect(formatUtcOffset("America/St_Johns", "2026-09-14")).toBe("UTC−2:30");
-    expect(formatUtcOffset("UTC", "2026-09-14")).toBe("UTC+0");
-    expect(formatUtcOffset("Mars/Olympus", "2026-09-14")).toBe("");
-    expect(formatUtcOffset("Europe/Berlin", "")).toBe("");
+    expect(formatUTCOffset("Europe/Berlin", "2026-09-14")).toBe("UTC+2");
+    expect(formatUTCOffset("Europe/Berlin", "2026-12-14")).toBe("UTC+1");
+    expect(formatUTCOffset("America/St_Johns", "2026-09-14")).toBe("UTC−2:30");
+    expect(formatUTCOffset("UTC", "2026-09-14")).toBe("UTC+0");
+    expect(formatUTCOffset("Mars/Olympus", "2026-09-14")).toBe("");
+    expect(formatUTCOffset("Europe/Berlin", "")).toBe("");
   });
 });
 
@@ -363,7 +363,7 @@ describe("renaming a session", () => {
     await click(
       [...menus[2]!.querySelectorAll('[role="menuitem"]')].find((menuItem) => menuItem.textContent.startsWith("Umb")),
     );
-    expect(history.location.pathname).toBe("/session/s2/timeline");
+    expect(history.location.pathname).toBe("/session/s2/timeline/clocks");
     expect(document.querySelector<HTMLInputElement>("header input")?.value).toBe("Zoo, zweiter Tag");
   });
 });

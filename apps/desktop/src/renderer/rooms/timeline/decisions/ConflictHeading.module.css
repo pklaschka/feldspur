@@ -1,0 +1,22 @@
+/*
+ * The heading of the sidebar of a contradiction (`ConflictHeading.tsx`): the sentence, and below it for a group how
+ * many files more it holds for.
+ */
+@layer app {
+  .conflictHeading {
+    margin-block-start: var(--space-3);
+  }
+
+  .heading {
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    text-wrap: balance;
+  }
+
+  /* A quiet line below the heading. */
+  .summary {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

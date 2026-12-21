@@ -5,11 +5,12 @@
 import type { DatasetInfo } from "@feldspur/core/model";
 import { cleanDataset } from "@feldspur/media/dataset";
 import type { SessionPatch, SessionView } from "../../shared/api.ts";
+import { LONGEST_LOOKBACK_DURATION } from "../../shared/lookback.ts";
 import { isSameDataset } from "./DatasetFields.tsx";
 import { toExtraRecord, type ExtraPair } from "./ExtraFields.tsx";
 
-/** Most minutes a diary entry may reach back. */
-const LOOKBACK_MAX_MINUTES = Temporal.Duration.from({ hours: 24 }).total("minutes");
+/** Most minutes a diary entry may reach back (`LONGEST_LOOKBACK_DURATION`). */
+const LOOKBACK_MAX_MINUTES = LONGEST_LOOKBACK_DURATION.total("minutes");
 
 /** What the form holds while it is open. Texts as typed; `getSessionPatch` turns them into what is saved. */
 export interface SessionDetailsDraft {

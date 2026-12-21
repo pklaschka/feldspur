@@ -48,6 +48,7 @@ function createCandidate(fileName: string, probe: MediaProbe, deviceKey = "model
     deviceLabel: "Testhandy",
     evidence: [...getEvidenceFromMediaTags(probe), ...getEvidenceFromFilename(fileName)],
     warnings: [],
+    pdfPageCount: null,
   };
 }
 
@@ -131,7 +132,7 @@ describe("creation_time: start or end?", () => {
     // When: they are collected
     const result = applyImport(store, session.id, plan);
     // Then: the device counts as UTC, the clips lie one after another by file name, without contradiction
-    expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(true);
+    expect(result.devicesCreated[0]!.timestampsAreUTC).toBe(true);
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
     const [placementA, placementB, placementC] = result.sources.map((source) => timeline.placements.get(source.id)!);
     // Summer time: 08:14:41 UTC = 10:14:41 local time, to the millisecond from the name.
@@ -315,10 +316,10 @@ describe("Camera time zone", () => {
       createZonedCandidate("+02:00", "2"),
     ]);
     // Then: only the matching camera counts as UTC, and both lie at 10:18:27
-    const isUtcByMatchKey = Object.fromEntries(
-      result.devicesCreated.map((device) => [device.matchKey, device.timestampsAreUtc]),
+    const isUTCByMatchKey = Object.fromEntries(
+      result.devicesCreated.map((device) => [device.matchKey, device.timestampsAreUTC]),
     );
-    expect(isUtcByMatchKey).toEqual({ cam1: false, cam2: true });
+    expect(isUTCByMatchKey).toEqual({ cam1: false, cam2: true });
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
     // Both lie at 10:18:27, as the cameras showed.
     for (const source of result.sources)

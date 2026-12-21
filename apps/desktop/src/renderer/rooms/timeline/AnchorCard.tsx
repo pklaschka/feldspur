@@ -13,6 +13,7 @@ import { timeline, type TaskPanelFlow } from "./store.ts";
 import { findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { useOpenAnchor } from "./useOpenAnchor.ts";
+import { useShowClocksTaskFunction } from "./useOpenTask.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./AnchorCard.module.css";
 
@@ -125,11 +126,14 @@ function AnchorCardBody(props: {
 
 /**
  * “Anhören” and “Fein abgleichen” on the card of an anchor between two recordings: each closes the card and opens
- * its flow in the task panel (`AnchorCheckFlow`, `AnchorRefinementFlow`).
+ * its flow in the task panel (`AnchorCheckFlow`, `AnchorRefinementFlow`), in the task “Uhren”, to which the flows
+ * belong.
  */
 function AnchorFlowButtons({ anchorId, onClose }: { anchorId: string; onClose: () => void }) {
+  const showClocksTask = useShowClocksTaskFunction();
   const startFlow = (flow: TaskPanelFlow) => {
-    onClose();
+    // The flows belong to “Uhren”: from another task, the way there closes the card as well.
+    if (!showClocksTask()) onClose();
     timeline.send({ type: "startFlow", flow });
   };
   return (

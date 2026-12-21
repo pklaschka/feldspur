@@ -1,6 +1,7 @@
 /** The part of `FeldspurApi` (`bridge.ts`) for the rooms “Vorschau” (preview) and “Ausgabe” (output). */
 import type { ExportStatus, MontageFormat } from "@feldspur/media";
 import type {
+  ExportChoices,
   ExportProgress,
   ExportRequest,
   ExportRequestOptions,
@@ -21,8 +22,11 @@ export interface OutputApi {
    * real time; false = by episodes, only if the session forms episodes.
    */
   getSessionTranscriptPreview(sessionId: string, realtime?: boolean): Promise<SessionTranscriptPreview>;
-  /** Last export compared with the current state and the chosen settings; null = never exported. */
-  getExportStatus(sessionId: string, options: ExportRequestOptions): Promise<ExportStatus | null>;
+  /**
+   * Last export compared with the current state and the chosen settings; null = never exported. Settings left out
+   * count as on (`ExportChoices`).
+   */
+  getExportStatus(sessionId: string, options: ExportChoices): Promise<ExportStatus | null>;
   /** Numbers for the receipt card after the export (issue #192). */
   getExportCard(sessionId: string, options: ExportRequestOptions): Promise<ExportCard>;
   /**

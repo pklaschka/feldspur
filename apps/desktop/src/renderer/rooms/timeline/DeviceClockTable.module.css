@@ -113,4 +113,11 @@
       }
     }
   }
+
+  /* In place of the table while the session has no device with a clock: a quiet sentence, as in the other tasks. */
+  .noDeviceClockNote {
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-4);
+    color: var(--muted);
+  }
 }

@@ -9,6 +9,7 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
+import { withScanPictures } from "./timeline-diary.tsx";
 import { withPicturesAndPlayableRecordings } from "./timeline-media.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -16,8 +17,8 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 /** The row of the phone in the table of clocks, whose suggestion waits. */
 const PHONE_ROW_SELECTOR = "main tbody tr:nth-child(3)";
 
-/** The sidebar, for the steps that act in it. */
-const INSPECTOR = 'aside[aria-label="Ausgewählte Datei"]';
+/** The sidebar, for the steps that act in it: the room's only sidebar (named without the UI's words). */
+const INSPECTOR_SELECTOR = "main aside";
 
 /** A piece of evidence of the tripod camera's second video as the view lists it. */
 function createEvidence(
@@ -40,7 +41,7 @@ function createEvidence(
       // The camera's clock runs ahead, so it showed a later time than it was; an announced time is true already.
       evidencePlainDateTimeMs:
         given.kind === "metadata" ? startPlainDateTimeMs - source.correctionMs : startPlainDateTimeMs,
-      convertedFromUtc: false,
+      convertedFromUTC: false,
       correctionMs: given.kind === "metadata" ? source.correctionMs : 0,
       differenceMs: 0,
       allowedMs: uncertaintyMs,
@@ -92,6 +93,9 @@ export const VIEW_WITH_LONG_RECORDING: SessionView = {
   ),
 };
 
+/** “Groß ansehen” in the sidebar: the button before the dialog it opens (named without the UI's words). */
+const ENLARGE_BUTTON_SELECTOR = "main aside button:has(~ dialog)";
+
 /** The states of the sidebar. */
 export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
   {
@@ -102,6 +106,28 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
       "Time axis with the sidebar of the selected video: where it lies, why, and its time evidence; beside it the narrow table of clocks with only marks and each row's main button",
     render: withPicturesAndPlayableRecordings(
       showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+    ),
+  },
+  {
+    id: "timeline-file-lightbox",
+    group: "rooms/timeline",
+    title: "The selected video shown large behind “Groß ansehen” in its sidebar (`ui/Lightbox`)",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [{ click: ENLARGE_BUTTON_SELECTOR }],
+        showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
+    ),
+  },
+  {
+    id: "timeline-file-lightbox-magnifier",
+    group: "rooms/timeline",
+    title: "A photo shown large behind “Groß ansehen” with “Lupe” switched on: the lens rests in the middle",
+    render: withPicturesAndPlayableRecordings(
+      showAfterSteps(
+        [{ click: ENLARGE_BUTTON_SELECTOR }, { click: "dialog[open] button[aria-pressed]" }],
+        showApp(`${ROOM}?source=f9`, { getSession: async () => VIEW_WITH_EVIDENCE }),
+      ),
     ),
   },
   {
@@ -119,8 +145,11 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
   {
     id: "timeline-file-inspector-context",
     group: "rooms/timeline",
-    title: "Sidebar of a diary kept as context: it belongs to the whole day instead of having a place",
-    render: withPicturesAndPlayableRecordings(showApp(`${ROOM}?source=t2`, { getSession: async () => VIEW })),
+    title:
+      "Sidebar of a diary kept as context: it belongs to the whole day instead of having a place; the picture is the first scan page of the PDF",
+    render: withScanPictures(
+      withPicturesAndPlayableRecordings(showApp(`${ROOM}?source=t2`, { getSession: async () => VIEW })),
+    ),
   },
   {
     id: "timeline-file-inspector-long-recording",
@@ -137,8 +166,8 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${INSPECTOR} ul + button` },
-          { type: "10:35:20", into: `${INSPECTOR} form input[inputmode="numeric"]` },
+          { click: `${INSPECTOR_SELECTOR} ul + button` },
+          { type: "10:35:20", into: `${INSPECTOR_SELECTOR} form input[inputmode="numeric"]` },
         ],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
@@ -150,7 +179,7 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     title: "Sidebar of a video with “Lautstärke im Montagevideo” unfolded",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
-        [{ click: `${INSPECTOR} details:first-of-type summary` }],
+        [{ click: `${INSPECTOR_SELECTOR} details:first-of-type summary` }],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_EVIDENCE }),
       ),
     ),
@@ -161,7 +190,7 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     title: "Sidebar of a video whose volume level is not measured yet: “Pegel messen” under the sentence",
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
-        [{ click: `${INSPECTOR} details:first-of-type summary` }],
+        [{ click: `${INSPECTOR_SELECTOR} details:first-of-type summary` }],
         showApp(`${ROOM}?source=v2`, { getSession: async () => VIEW_WITH_UNMEASURED_VOLUME }),
       ),
     ),
@@ -173,8 +202,8 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${INSPECTOR} details:first-of-type summary` },
-          { click: `${INSPECTOR} details:first-of-type p + div button` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type p + div button` },
         ],
         showApp(`${ROOM}?source=v2`, {
           getSession: async () => VIEW_WITH_UNMEASURED_VOLUME,
@@ -191,8 +220,8 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${INSPECTOR} details:first-of-type summary` },
-          { click: `${INSPECTOR} details:first-of-type p + div button:last-child` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type p + div button:last-child` },
         ],
         showMeasuringAll(),
       ),
@@ -205,8 +234,8 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     render: withPicturesAndPlayableRecordings(
       showAfterSteps(
         [
-          { click: `${INSPECTOR} details:first-of-type summary` },
-          { click: `${INSPECTOR} details:first-of-type p + div button` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type summary` },
+          { click: `${INSPECTOR_SELECTOR} details:first-of-type p + div button` },
         ],
         showApp(`${ROOM}?source=v2`, {
           getSession: async () => VIEW_WITH_UNMEASURED_VOLUME,

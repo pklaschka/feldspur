@@ -58,6 +58,7 @@ export function createSessionView(sessionId: string, more: Partial<SessionView> 
     anchors: [],
     placementsBeforeChange: [],
     diaryEntries: [],
+    scanPages: [],
     context: [],
     transcript: [],
     notes: [],
@@ -115,6 +116,7 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
   // happy-dom has no popovers; the shell only needs the calls to exist
   HTMLElement.prototype.showPopover ??= () => {};
   HTMLElement.prototype.hidePopover ??= () => {};
+  HTMLElement.prototype.togglePopover ??= () => false;
   const host = document.createElement("div");
   document.body.append(host);
   const history = createMemoryHistory({ initialEntries: [at] });

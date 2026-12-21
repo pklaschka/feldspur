@@ -1,0 +1,19 @@
+/*
+ * The buttons at the foot of the sheet “Seitenzählung von …” (`PageNumberingSheetFooter.tsx`): “Fortlaufend ab S. 2
+ * zählen” and “In den folgenden Scans weiterzählen” at the left, “Abbrechen” and “Übernehmen” at the right.
+ */
+@layer app {
+  .pageNumberingSheetFooter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+
+  .end {
+    display: flex;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+}

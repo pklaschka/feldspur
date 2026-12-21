@@ -26,17 +26,27 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `getFileCheckRunQuery()`: was an Originalen läuft (prüfen, suchen) mit Fortschritt, wie der Hauptprozess es ansagt;
   einmal gefragt, danach hält `followFileCheckRun()` es aktuell (`PlatformProvider`). `getFileCheckOutcomeQuery()`,
   `setFileCheckOutcome()`: wie der letzte Lauf eines Einsatzes ausging (die Antwort des Hauptprozesses).
+- `useOneTimeHint(kennung, anzahl)`: ein Hinweis, der nach `anzahl` Anlässen einmal erscheint und nach „Verstanden“ nie
+  wieder, gemerkt auf diesem Rechner (`stored.ts`); gezeichnet wird er mit `OneTimeHint` aus `ui`. `resetOneTimeHints()`
+  für Tests.
 - `getProjectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
   Projekts stehen (Seite „Originaldateien“).
 - `getEnvelopesQuery()`, `invalidateEnvelopes()`: die Hüllkurven der ausgewerteten Tonspuren eines Einsatzes; nach
   jeder Auswertung gelten sie als veraltet, auch wenn gleich viele Tonspuren ausgewertet sind.
 - `getResearchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
+- `getExportStatusQuery()`: ob die letzte Ausgabe eines Einsatzes noch zum Stand passt (für die Liste „Offen“);
+  `setSessionView()` lässt sie nach jeder Änderung neu fragen.
+- `OpenWorkItem`, `OpenWorkGroup`, `OpenWorkContext`, `countOpenWork()`: die Form, in der jeder Raum seine offenen
+  Aufgaben für die Liste „Offen“ meldet (`shell`, `RoomEntry.getOpenWorkGroups`).
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
   Zustandsgalerie setzt dort ein Ersatzbild ein.
+- `usePDFPagePainter()`, `PDFPagePainterProvider`: zeichnet eine Seite eines PDF-Scans auf ein Canvas (`PaintPDFPage`). In
+  der App macht das pdf.js aus dem Original (`pdfPages.tsx`, erst beim ersten PDF nachgeladen, Worker als `?url`);
+  Zustandsgalerie und Tests setzen dort ein Ersatzbild ein.
 - `applyVolume()`, `releaseVolume()`: geben einem Player beim Anhören die Lautstärke, die die Aufnahme im Montagevideo
   hat (Web Audio), und nehmen ihn aus dem Graphen, solange er nicht gebraucht wird (ein späteres `applyVolume()`
   verbindet ihn wieder, denn Web Audio nimmt ein Medienelement nur einmal an); `getAppliedVolumeOfSource()` liest sie aus der Ansicht, `createVolumeRouting()` baut die Kette für

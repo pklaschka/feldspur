@@ -4,7 +4,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useSessionChangeMutation } from "../../files/index.ts";
 
 /**
  * The dialog “Mit anderem Gerät zusammenlegen”: a choice among the other devices of the session. “Zusammenlegen”

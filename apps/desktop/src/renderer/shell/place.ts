@@ -6,11 +6,13 @@
 import type { LastPlace, PlaceInProject, ProjectInfo, RecentProject } from "../../shared/api.ts";
 import { readStored, writeStored } from "../platform/index.ts";
 import { isProjectPart, type ProjectPart } from "../project/index.ts";
+import { TIMELINE_TASKS, type TimelineTaskId } from "../rooms/timeline/index.ts";
 import { findRoom } from "./rooms.ts";
 
 /**
  * A place inside an open project, in the shape the router's `navigate` and `Link` take. A room that works on one file
- * at a time (`RoomEntry.labelWithFile`) keeps that file as part of the place (`search.source`).
+ * at a time (`RoomEntry.labelWithFile`) keeps that file as part of the place (`search.source`); the room “Zeitachse”
+ * keeps the task open in it, which is part of its address.
  */
 export type Place =
   | { to: "/overview" }
@@ -19,11 +21,16 @@ export type Place =
       to: "/session/$sessionId/$room";
       params: { sessionId: string; room: string };
       search: { source?: string };
+    }
+  | {
+      to: (typeof TIMELINE_TASKS)[TimelineTaskId]["to"];
+      params: { sessionId: string };
+      search: Record<string, never>;
     };
 
 /** An address inside the frame as the router has it: the path and the values after the `?`. */
 interface AddressInFrame {
-  /** Path of the address, such as `/session/s1/timeline` or `/project/log`. */
+  /** Path of the address, such as `/session/s1/timeline/clocks` or `/project/log`. */
   pathname: string;
   /** The values after the `?`, as the router read them. */
   search: Record<string, unknown>;
@@ -45,10 +52,16 @@ export function findPlace(address: AddressInFrame, project: ProjectInfo): Place 
     const [, part, ...restSegments] = segments;
     return part !== undefined && isProjectPart(part) && restSegments.length === 0 ? { to: `/project/${part}` } : null;
   }
-  const [firstSegment, sessionId, room] = segments;
-  if (firstSegment !== "session" || !sessionId || !room) return null;
+  const [firstSegment, sessionId, room, task, ...restSegments] = segments;
+  if (firstSegment !== "session" || !sessionId || !room || restSegments.length > 0) return null;
   const roomEntry = findRoom(room);
   if (!project.sessions.some((session) => session.id === sessionId) || !roomEntry) return null;
+  // A room of the time axis without a task (a place kept by an older version) is the first task, as the router has it.
+  if (room === "timeline") {
+    const taskId = task ?? "clocks";
+    return isTimelineTaskId(taskId) ? { to: TIMELINE_TASKS[taskId].to, params: { sessionId }, search: {} } : null;
+  }
+  if (task !== undefined) return null;
   // Only a room that works on one file keeps it; elsewhere `?source=` marks something inside the place.
   const keptSource = roomEntry.labelWithFile && typeof search.source === "string" ? search.source : undefined;
   return {
@@ -65,15 +78,30 @@ export function toPlaceInProject(place: Place): PlaceInProject {
     const { source } = place.search;
     return { kind: "session", ...place.params, ...(source !== undefined && { sourceId: source }) };
   }
+  if ("params" in place) {
+    const task = findTimelineTaskOfPath(place.to);
+    return { kind: "session", sessionId: place.params.sessionId, room: "timeline", ...(task && { task }) };
+  }
   return { kind: "project", part: place.to.slice("/project/".length) };
+}
+
+/** Whether a word in an address names a task of the room “Zeitachse”. */
+function isTimelineTaskId(taskId: string): taskId is TimelineTaskId {
+  return Object.hasOwn(TIMELINE_TASKS, taskId);
+}
+
+/** The task of the room “Zeitachse” whose address a place has, or `undefined` for a place elsewhere. */
+function findTimelineTaskOfPath(path: string): TimelineTaskId | undefined {
+  return (Object.keys(TIMELINE_TASKS) as TimelineTaskId[]).find((taskId) => TIMELINE_TASKS[taskId].to === path);
 }
 
 /** The address of a place the main process kept, such as `/session/s1/transcription?source=v2`. */
 function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
   if (lastPlace.kind === "overview") return { pathname: "/overview", search: {} };
   if (lastPlace.kind === "project") return { pathname: `/project/${lastPlace.part}`, search: {} };
+  const taskPath = lastPlace.task === undefined ? "" : `/${lastPlace.task}`;
   return {
-    pathname: `/session/${lastPlace.sessionId}/${lastPlace.room}`,
+    pathname: `/session/${lastPlace.sessionId}/${lastPlace.room}${taskPath}`,
     search: lastPlace.sourceId === undefined ? {} : { source: lastPlace.sourceId },
   };
 }

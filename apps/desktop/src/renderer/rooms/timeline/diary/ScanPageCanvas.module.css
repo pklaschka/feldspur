@@ -1,0 +1,76 @@
+/*
+ * The scan page with its frames (`ScanPageCanvas.tsx`). `.stage` scrolls and is the measure: at zoom 1 the page is as
+ * large as fits into it. `.sideClip` cuts a double page to one half when only that is shown; inside it lies the page
+ * as shown (`ShownScanPage`), turned, on which the frames lie in percent.
+ */
+@layer app {
+  .scanPageCanvas {
+    display: flex;
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  .stage {
+    /* Set by the component: the page's width by its height as shown, and how far it is zoomed in. */
+    --shown-aspect-ratio: 0.707;
+    --zoom-factor: 1;
+
+    display: grid;
+    flex: 1;
+    /* `safe`: a page larger than the stage starts at its top left instead of being cut off there. */
+    place-items: safe center;
+    min-inline-size: 0;
+    overflow: auto;
+    container-type: size;
+    border-radius: var(--radius-row);
+
+    /* One half of a double page always scrolls vertically: its scrollbar has its place from the start, so the page is
+       as wide as what is left and nothing scrolls sideways. */
+    &:is([data-side="left"], [data-side="right"]) {
+      scrollbar-gutter: stable;
+    }
+  }
+
+  .sideClip {
+    --stage-width: 100cqi;
+    --stage-height: 100cqb;
+    /* The whole page fits: as wide as the stage, or as wide as its height allows. */
+    --fitted-width: min(var(--stage-width), calc(var(--stage-height) * var(--shown-aspect-ratio)));
+
+    inline-size: calc(var(--fitted-width) * var(--zoom-factor));
+    overflow: hidden;
+    /* An outline, not a border: a border would make the clip a fraction higher than the stage, which then scrolls. */
+    outline: var(--hairline) solid var(--line-2);
+    outline-offset: calc(-1 * var(--hairline));
+    border-radius: var(--radius-row);
+    box-shadow: var(--shadow-sheet);
+
+    /* One half of a double page in the full width of the stage; the rest scrolls vertically. */
+    [data-side="left"] > &,
+    [data-side="right"] > & {
+      align-self: start;
+      inline-size: calc(var(--stage-width) * var(--zoom-factor));
+    }
+  }
+
+  /* “Rechte Seite in voller Breite. …”: over the lower left corner of the scan, as in the design. */
+  .sideNote {
+    position: absolute;
+    inset-block-end: var(--space-2);
+    inset-inline-start: var(--space-2);
+    border-radius: var(--radius-row);
+    padding-inline: var(--space-2);
+    background-color: var(--picture-ground);
+    color: var(--picture-ground-ink);
+    font-size: var(--text-label);
+    pointer-events: none;
+  }
+
+  /* In the place of a scan whose format cannot be shown. */
+  .unshownNote {
+    padding: var(--space-4);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

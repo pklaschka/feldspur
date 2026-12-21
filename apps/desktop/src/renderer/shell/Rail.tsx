@@ -13,18 +13,20 @@ import { APP_NAME, formatDate } from "../i18n/index.ts";
 import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { CollectingCard } from "../rooms/material/index.ts";
+import { useOpenTask } from "../rooms/timeline/index.ts";
 import { Caption, toCSSVars, Icon, LinkButton } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { getHandbookUrl } from "./help.ts";
 import { ProjectMenu } from "./ProjectMenu.tsx";
-import { FIRST_ROOM, findRoom } from "./rooms.ts";
+import { FIRST_ROOM, findRoom, getRoomAddress } from "./rooms.ts";
+import { useOpenRoomId } from "./useOpenRoomId.ts";
 import styles from "./Rail.module.css";
 
 /**
  * The bar on the left of an open project, the same on every page: the project menu, the link to the overview, the
  * list of sessions (each with its date, name and menu) with “Neuer Einsatz”, and at the foot a card while files are
  * being collected, the link to “Projekt und Datensatz”, the handbook, the version and “Zitieren” (cite Feldspur).
- * Switching between sessions keeps the room.
+ * Switching between sessions keeps the room, and in the room “Zeitachse” the task open there.
  *
  * @param props.width Width in CSS pixels; whoever lays out the frame keeps it.
  * @param props.edge The handle at the bar's right edge that resizes it; it belongs to the bar's landmark.
@@ -79,8 +81,11 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
 function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
   const { i18n } = useLingui();
   const openParams = useParams({ strict: false });
-  // Switching the session keeps the room: whoever compares clocks across days stays at the clocks.
-  const room = openParams.room && findRoom(openParams.room) ? openParams.room : FIRST_ROOM;
+  // Switching the session keeps the room, and in the room “Zeitachse” the task: whoever compares clocks across days
+  // stays at the clocks, whoever puts diaries in place stays at the diary.
+  const openRoomId = useOpenRoomId();
+  const openTimelineTaskId = useOpenTask() ?? undefined;
+  const room = openRoomId && findRoom(openRoomId) ? openRoomId : FIRST_ROOM;
   if (!props.sessions.length) {
     return (
       <p className={styles.none}>
@@ -93,8 +98,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
       {props.sessions.map((session) => (
         <li key={session.id}>
           <Link
-            to="/session/$sessionId/$room"
-            params={{ sessionId: session.id, room }}
+            {...getRoomAddress(session.id, room, openTimelineTaskId)}
             aria-current={openParams.sessionId === session.id ? "page" : undefined}
             className={styles.entry}
           >
@@ -118,7 +122,7 @@ function SessionList(props: { sessions: ProjectInfo["sessions"] }) {
  */
 function HandbookLink() {
   const handbookCommand = useCommandInfo(HELP_COMMANDS.handbook);
-  const { room } = useParams({ strict: false });
+  const room = useOpenRoomId();
   return (
     <a
       href={getHandbookUrl(room)}

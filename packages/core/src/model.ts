@@ -1,19 +1,19 @@
 /**
  * Feldspur's data model.
  *
- * Project (.feldspur file) → sessions → sources. Every source belongs to a device,
- * every device to a researcher. The position of a source on the timeline
- * is never stored directly but computed from its time evidence (`TimeEvidence`),
- * its device's clock offset and sync anchors (see resolve.ts).
- * That way it always stays traceable what a placement is based on.
+ * Project (.feldspur file) → sessions → sources. Every source belongs to a device, every device to a researcher. The
+ * position of a source on the timeline is never stored directly but computed from its time evidence (`TimeEvidence`),
+ * its device's clock offset and sync anchors (see resolve.ts). That way it always stays traceable what a placement is
+ * based on.
  *
  * The Zod schemas are type and validation at once: `packages/core/src/db/store.ts` uses them to validate everything
  * that goes into the project file or is read from it. The corresponding tables are in `packages/core/src/db/schema.ts`.
  * The UI reaches the types via `@feldspur/core/model`.
  *
  * German ↔ code: Einsatz = `FieldSession`, Quelle = `Source`, Gerät = `Device`, Zeitbeleg = `TimeEvidence`, Anker =
- * `SyncAnchor`, Tagebucheintrag = `DiaryEntry`, Mitschrift-Zeile = `TranscriptLine`, Kontext/Chronologie = `Role`,
- * Abweichung = `clockOffsetMs`, Bezugszeitraum = `lookbackMs`.
+ * `SyncAnchor`, Tagebucheintrag = `DiaryEntry`, Art des Eintrags = `DiaryEntryKind`, Randnotiz = a `DiaryEntry` with
+ * `marginNoteOfDiaryEntryId`, Scanseite = `ScanPage`, Mitschrift-Zeile = `TranscriptLine`, Kontext/Chronologie =
+ * `Role`, Abweichung = `clockOffsetMs`, Bezugszeitraum = `lookbackMs`.
  */
 import { z } from "zod";
 import { toMilliseconds } from "./time.ts";
@@ -153,7 +153,7 @@ export const Device = z.object({
    * session's local time. Some cameras write local time there, though;
    * for such devices false (detected from the file name when collecting, or switched by hand).
    */
-  timestampsAreUtc: z.boolean().default(true),
+  timestampsAreUTC: z.boolean().default(true),
   /**
    * Time zone the device clock is set to (IANA, e.g. "UTC", "America/New_York").
    * null = like the session. The device's local-time evidence is converted from here into session time.
@@ -217,13 +217,6 @@ export const Source = z.object({
   volumeManualGainDb: z.number().default(0),
   /** Raise quiet passages (compressor). */
   isVolumeCompressed: z.boolean().default(true),
-  /**
-   * Diary scans: page number in the notebook for the (first) image; null = not counted.
-   * For PDFs every PDF page counts on. See pages.ts.
-   */
-  firstPage: z.number().int().nullable().default(null),
-  /** Diary scans: an image shows a double page (one page each left and right). */
-  pageSpread: z.boolean().default(false),
   /** Chronology or context (see Role). Diary pages become context via their entries, not here. */
   role: Role.default("timeline"),
   /** Desired position among the session's context items; null = none (then at the end by location). */
@@ -348,30 +341,32 @@ export const DiaryMode = z.enum(["scan", "short", "full"]);
 export type DiaryMode = z.infer<typeof DiaryMode>;
 
 /**
- * A diary entry. Pages (scans) and entries are two different things: an entry
- * lies as a frame on one or more pages, a page can carry several
- * entries.
+ * A diary entry (= „Tagebucheintrag“). Scan pages and diary entries are two different things: a diary entry lies as one
+ * or more frames on one or more scan pages, a scan page can carry several diary entries.
  */
 export const DiaryEntry = z.object({
   id: Id,
   sessionId: Id,
-  /** Frames on scan pages, in reading order. Region in relative coordinates 0..1. */
-  regions: z
+  /** Frames (= „Rahmen“) on scan pages, in reading order; position and size relative to the scan page, 0..1. */
+  frames: z
     .array(
       z.object({
         sourceId: Id,
-        /** Page within a multi-page PDF scan (from 0); always 0 for images. */
-        page: z.number().int().nonnegative().default(0),
+        /** Scan page (= „Scanseite“) the frame lies on: the page of a PDF scan, from 0; always 0 for images. */
+        scanPageIndex: z.number().int().nonnegative().default(0),
         x: z.number().min(0).max(1).default(0),
         y: z.number().min(0).max(1).default(0),
         width: z.number().min(0).max(1).default(1),
         height: z.number().min(0).max(1).default(1),
-        /** Page number in the notebook, entered by hand on the entry; missing = from the scan's numbering. */
-        pageNo: z.number().int().nonnegative().nullable().optional(),
+        /** Diary page number (in the notebook), entered by hand on the frame; missing = from the scan's numbering. */
+        diaryPageNumber: z.number().int().nonnegative().nullable().optional(),
       }),
     )
     .default([]),
-  /** Noted-at time (margin note). null = not assigned yet. */
+  /**
+   * Noted-at time (= „Notiert um“, the time written at the entry's edge). null = not assigned yet; always null for a
+   * margin note.
+   */
   notedAtPlainDateTimeMs: PlainDateTimeMs.nullable(),
   /** Different lookback for this entry; null = the session's default. */
   lookbackMs: z.number().int().nonnegative().nullable().default(null),
@@ -388,8 +383,85 @@ export const DiaryEntry = z.object({
    * References to context items: “entry:<id>” or “source:<id>”. Targets that are not context at the moment are dormant.
    */
   contextRefs: z.array(z.string()).default([]),
+  /**
+   * Set for a margin note (= „Randnotiz“): the entry with a time it belongs to. A margin note has no noted-at time of
+   * its own, does not lie on the timeline and is no context item; the session transcript shows it below its entry.
+   * null = an entry of its own (see `getDiaryEntryKind`).
+   */
+  marginNoteOfDiaryEntryId: Id.nullable().default(null),
+  /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“): no continuation is asked. */
+  isEndConfirmed: z.boolean().default(false),
 });
 export type DiaryEntry = z.infer<typeof DiaryEntry>;
+
+/**
+ * Kind of a diary entry (= „Art des Eintrags“), derived from what is stored (`getDiaryEntryKind`), not stored itself.
+ */
+export const DiaryEntryKind = z.enum([
+  /** „Mit Uhrzeit“: stands on the timeline at its noted-at time (or counts as open while it has none). */
+  "timed",
+  /** „Kontext“: stands for itself, without a time, before the chronology (`role` “context”). */
+  "context",
+  /** „Randnotiz“: belongs to a diary entry with a time and stands below it in the session transcript. */
+  "marginNote",
+]);
+export type DiaryEntryKind = z.infer<typeof DiaryEntryKind>;
+
+/** The kind of a diary entry: a margin note if it belongs to another diary entry, otherwise by its role. */
+export function getDiaryEntryKind(diaryEntry: Pick<DiaryEntry, "marginNoteOfDiaryEntryId" | "role">): DiaryEntryKind {
+  if (diaryEntry.marginNoteOfDiaryEntryId !== null) return "marginNote";
+  return diaryEntry.role === "context" ? "context" : "timed";
+}
+
+/**
+ * How far a scan page can be shown turned (= „Scan um 90° drehen“), in degrees clockwise, each with the turn one more
+ * press of the button gives (90° further, after 270° back to the file).
+ */
+export const ROTATION_DEGREES = {
+  /** As in the file. */
+  0: { nextRotationDegrees: 90 },
+  /** Turned once clockwise: the left edge of the file is at the top. */
+  90: { nextRotationDegrees: 180 },
+  /** Upside down. */
+  180: { nextRotationDegrees: 270 },
+  /** Turned three times clockwise (once counterclockwise): the right edge of the file is at the top. */
+  270: { nextRotationDegrees: 0 },
+} as const satisfies Record<number, { nextRotationDegrees: number }>;
+
+/** How far a scan page is shown turned, in degrees clockwise: a key of `ROTATION_DEGREES` (0, 90, 180 or 270). */
+export type RotationDegrees = keyof typeof ROTATION_DEGREES;
+
+/** Whether a number is a turn a scan page can have (a key of `ROTATION_DEGREES`). */
+export function isRotationDegrees(degrees: number): degrees is RotationDegrees {
+  return Object.hasOwn(ROTATION_DEGREES, degrees);
+}
+
+export const RotationDegrees = z.custom<RotationDegrees>(
+  (value) => typeof value === "number" && isRotationDegrees(value),
+);
+
+/**
+ * What is entered for a scan page (= „Scanseite“): one image or one PDF page of a diary scan (`Source` of kind
+ * “diary”). Stored only where something is entered; a scan page without a row has all defaults. The labels counted on
+ * from `ownDiaryPageLabel` are computed in `packages/core/src/diary-page-labels.ts`.
+ */
+export const ScanPage = z.object({
+  sourceId: Id,
+  /** Image or PDF page of the scan, from 0 (always 0 for images). */
+  scanPageIndex: z.number().int().nonnegative(),
+  /** How the scan page is called in the notebook (“4”, “6–7”, “A1”); null = counted on from the scan page before. */
+  ownDiaryPageLabel: z.string().min(1).nullable().default(null),
+  /** The scan page shows a double page; null = like the scan page before (the first: no). */
+  isScanSpread: z.boolean().nullable().default(null),
+  /** „Auf dieser Scanseite steht kein Eintrag“: the scan page is done without a frame. */
+  hasNoDiaryEntry: z.boolean().default(false),
+  /**
+   * „Scan um 90° drehen“: how far the scan page is shown turned, in degrees clockwise (0, 90, 180 or 270).
+   * Frames stay stored in the coordinates of the file, unturned; the UI converts.
+   */
+  rotationDegrees: RotationDegrees.default(0),
+});
+export type ScanPage = z.infer<typeof ScanPage>;
 
 /**
  * One transcript line for an audio or video source. The position in the recording is stored,

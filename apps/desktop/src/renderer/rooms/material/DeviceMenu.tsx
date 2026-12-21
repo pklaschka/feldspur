@@ -10,14 +10,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { DeviceView, SessionView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
-import { formatUtcOffset } from "../../i18n/index.ts";
+import { formatUTCOffset } from "../../i18n/index.ts";
 import { setSessionView, usePlatform } from "../../platform/index.ts";
 import { MenuButton, MenuItem, MenuSeparator, showToast } from "../../ui/index.ts";
 import { DeviceClock } from "./DeviceClock.tsx";
 import { DeviceDate, findPlainDateStringShownByClock } from "./DeviceDate.tsx";
 import { DeviceMerge } from "./DeviceMerge.tsx";
 import { DevicePerson } from "./DevicePerson.tsx";
-import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
+import { useSessionChangeMutation } from "../../files/index.ts";
 
 /** The keys of the menu's dialogs, one per dialog; at most one dialog is open. */
 const DEVICE_DIALOG_KEYS = {
@@ -158,7 +158,7 @@ function DeviceClockMenuItems(props: {
     <>
       {/* lingui-set comment="Entry in a device's menu in the room “Material”" */}
       <MenuItem
-        detail={device.timeZone ? formatUtcOffset(device.timeZone, sessionView.session.date) : undefined}
+        detail={device.timeZone ? formatUTCOffset(device.timeZone, sessionView.session.date) : undefined}
         onSelect={() => props.onShowDialog("deviceClockDialog")}
       >{t`Zeitzone der Geräteuhr…`}</MenuItem>
       <MenuItem

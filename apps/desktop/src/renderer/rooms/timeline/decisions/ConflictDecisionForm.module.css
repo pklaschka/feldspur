@@ -1,0 +1,14 @@
+/*
+ * “Welche Uhrzeit gilt?” in the sidebar of a contradiction (`ConflictDecisionForm.tsx`): its parts one below the
+ * other, the box “Für alle … gleich entscheiden” with room above it.
+ */
+@layer app {
+  .conflictDecisionForm {
+    display: grid;
+    margin-block-start: var(--space-3);
+  }
+
+  .forAll {
+    margin-block-start: var(--space-3);
+  }
+}

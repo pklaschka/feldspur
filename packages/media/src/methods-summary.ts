@@ -29,7 +29,7 @@ export interface MethodsMaterialRow {
   /** Number of files. */
   files: number;
   /** Diary only: number of entries (including typed-up ones without scan). */
-  entries?: number;
+  diaryEntries?: number;
   /** Sum of the lengths for audio and video, otherwise 0. */
   durationMs: number;
   /** Time evidence → number of files whose position is based on it. */
@@ -99,10 +99,10 @@ export function getMethodsNumbers(
       main.id,
       ...input.sources.filter((source) => source.partOf === main.id).map((source) => source.id),
     ]);
-    const entries = input.diaryEntries.filter((diaryEntry) =>
-      diaryEntry.regions.some((region) => parts.has(region.sourceId)),
+    const diaryEntries = input.diaryEntries.filter((diaryEntry) =>
+      diaryEntry.frames.some((diaryEntryFrame) => parts.has(diaryEntryFrame.sourceId)),
     );
-    return entries.length > 0 && entries.every((diaryEntry) => diaryEntry.role === "context");
+    return diaryEntries.length > 0 && diaryEntries.every((diaryEntry) => diaryEntry.role === "context");
   };
   for (const source of input.sources) {
     const diary = source.kind === "diary";
@@ -126,7 +126,7 @@ export function getMethodsNumbers(
   if (input.diaryEntries.length) {
     const key = "diary\n";
     const row = rows.get(key) ?? { kind: "diary", device: "", files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
-    row.entries = input.diaryEntries.length;
+    row.diaryEntries = input.diaryEntries.length;
     rows.set(key, row);
   }
   const material = [...rows.values()].sort(

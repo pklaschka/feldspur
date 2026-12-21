@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
+import { DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { runCommand } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -183,7 +184,7 @@ describe("tracks of the axis", () => {
     );
   });
 
-  it("draws recordings as bars, photos as moments and the diary by its entries, in the order of time", () => {
+  it("draws recordings as bars, photos as moments and the diary by its diary entries, in the order of time", () => {
     // When
     const tripod = getTrackOfDevice("Kamera Stativ");
     const camera = getTrackOfDevice("Fotos Gehege");
@@ -192,11 +193,59 @@ describe("tracks of the axis", () => {
     // Then
     expect(getItemKinds(tripod.timelineItems)).toEqual(["recording"]);
     expect(getItemKinds(camera.timelineItems)).toEqual(["moment"]);
-    expect(diary.timelineItems.map((item) => item.id)).toEqual(["entry-e2"]);
+    expect(diary.timelineItems.map((item) => item.id)).toEqual(["diary-entry-e2"]);
     for (const track of tracks) {
       const startAxisFractions = track.timelineItems.map((item) => item.startAxisFraction);
       expect(startAxisFractions).toEqual(startAxisFractions.toSorted((a, b) => a - b));
     }
+  });
+
+  it("puts a diary entry without a scan on the diary's track, or on the track without a device if there is no diary", () => {
+    // Given: an entry without a scan that has a time
+    const diaryEntryWithoutScan = {
+      ...sessionView.diaryEntries[0]!,
+      id: "e9",
+      number: 3,
+      label: "T · 3",
+      frames: [],
+    };
+    const sessionViewWithDiaryEntry: SessionView = {
+      ...sessionView,
+      diaryEntries: [...sessionView.diaryEntries, diaryEntryWithoutScan],
+    };
+    // When: the session has a diary device, then the entry lies on its track, without a file
+    const diaryTrack = getTracks(sessionViewWithDiaryEntry, axisRange).find((track) => track.device?.kind === "diary")!;
+    expect(diaryTrack.timelineItems.find((item) => item.id === "diary-entry-e9")).toMatchObject({ source: null });
+    // When: the session has no diary device, then the entry gets the track of the files without a device
+    const sessionViewWithoutDiary: SessionView = {
+      ...sessionViewWithDiaryEntry,
+      allDevices: sessionView.allDevices.filter((device) => device.kind !== "diary"),
+      sources: sessionView.sources.filter((source) => source.kind !== "diary"),
+      diaryEntries: [diaryEntryWithoutScan],
+    };
+    const tracksWithoutDiary = getTracks(sessionViewWithoutDiary, axisRange);
+    expect(tracksWithoutDiary.at(-1)).toMatchObject({ device: null });
+    expect(tracksWithoutDiary.at(-1)!.timelineItems.map((item) => item.id)).toEqual(["diary-entry-e9"]);
+  });
+
+  it("gives the label of a diary entry room only behind the noted-at line of the diary entry noted before it", () => {
+    // Given: the made-up diary with three more entries noted at 10:26, 10:29 and 10:33, each looking back 15 minutes
+    const diaryAxisRange = getAxisRange(DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES)!;
+    const getNotedAtAxisFraction = (minute: number) =>
+      getAxisFraction(diaryAxisRange, getSessionPlainDateTimeMs(10, minute));
+
+    // When
+    const diaryItems = getTracks(DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES, diaryAxisRange)
+      .flatMap((track) => track.timelineItems)
+      .filter((item) => item.kind === "diaryEntry");
+    const getLabelStartOf = (diaryEntryId: string) =>
+      diaryItems.find((item) => item.id === `diary-entry-${diaryEntryId}`)!.labelStartAxisFraction;
+
+    // Then: the first entry has all its length, the others start behind the line before them
+    expect(getLabelStartOf("e1")).toBeCloseTo(getNotedAtAxisFraction(8 - 15));
+    expect(getLabelStartOf("e-close-0")).toBeCloseTo(getNotedAtAxisFraction(23));
+    expect(getLabelStartOf("e-close-1")).toBeCloseTo(getNotedAtAxisFraction(26));
+    expect(getLabelStartOf("e-close-2")).toBeCloseTo(getNotedAtAxisFraction(29));
   });
 
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {
@@ -397,10 +446,16 @@ describe("envelope of a recording", () => {
 describe("double click on an item", () => {
   const findTimelineItem = (itemId: string) =>
     tracks.flatMap((track) => track.timelineItems).find((item) => item.id === itemId)!;
+  /** An item of the axis that is a file; the test fails if it is a diary entry or missing. */
+  const findFileItem = (itemId: string) => {
+    const item = findTimelineItem(itemId);
+    if (item?.kind !== "recording" && item?.kind !== "moment") return expect.unreachable("a file on the axis");
+    return item;
+  };
 
   it("opens a recording for transcribing at the point under the playhead", () => {
     // Given
-    const recording = findTimelineItem("v2");
+    const recording = findFileItem("v2");
     const startPlainDateTimeMs = recording.source.startPlainDateTimeMs!;
 
     // Then
@@ -412,21 +467,22 @@ describe("double click on an item", () => {
     expect(getOpenTarget(recording, null).search.at).toBe(0);
   });
 
-  it("opens a diary entry in the transcription and shows a photo in the material", () => {
+  it("opens a diary entry in the task “Tagebuch” and shows a photo in the material", () => {
     // Given
     const photo = tracks.flatMap((track) => track.timelineItems).find((item) => item.kind === "moment")!;
 
     // Then
-    expect(getOpenTarget(findTimelineItem("entry-e2"), null)).toEqual({
-      room: "transcription",
-      search: { entry: "e2" },
+    expect(getOpenTarget(findTimelineItem("diary-entry-e2"), null)).toEqual({
+      room: "timeline",
+      task: "diary",
+      search: { diaryEntry: "e2" },
     });
     expect(getOpenTarget(photo, null)).toEqual({ room: "material", search: { source: photo.id } });
   });
 
   it("shows a file with a length that is neither sound nor video in the material", () => {
     // Given: a GPS track lies on the axis as a bar, like a recording
-    const recording = findTimelineItem("v2");
+    const recording = findFileItem("v2");
     const gpsTrack = { ...recording, id: "g1", source: { ...recording.source, id: "g1", kind: "gps" as const } };
 
     // Then
@@ -484,6 +540,7 @@ describe("what the room remembers", () => {
     // Given
     const state: TimelineState = {
       rememberedViewport: null,
+      lastOpenTaskId: "clocks",
       isTaskPanelCollapsed: false,
       taskPanelFlow: null,
       pendingAnchor: null,
@@ -748,10 +805,10 @@ describe("room “Zeitachse”", () => {
     const card = document.querySelector('main [role="tooltip"]')!;
 
     // When
-    await fire(getTimelineItemButton("entry-e2"), new FocusEvent("focusin", { bubbles: true }));
+    await fire(getTimelineItemButton("diary-entry-e2"), new FocusEvent("focusin", { bubbles: true }));
 
     // Then
-    expect(getTimelineItemButton("entry-e2").getAttribute("aria-describedby")).toBe(card.id);
+    expect(getTimelineItemButton("diary-entry-e2").getAttribute("aria-describedby")).toBe(card.id);
     expect(card.textContent).toContain("Doppelklick: im Tagebuch öffnen");
   });
 

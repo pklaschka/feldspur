@@ -44,7 +44,7 @@ describe("Session transcript by episodes", () => {
     // Noted before the photo: both fall on the interval card before the first recording.
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: page.id, page: 0, x: 0, y: 0, width: 1, height: 1 }],
+      frames: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 5),
       mode: "short",
       shortText: "Ankunft",
@@ -90,6 +90,104 @@ describe("Tail after the last event", () => {
     expect(transcript.plan.durationMs).toBe(650_000);
     // And: the tail gets no line of its own in the session transcript
     expect(transcript.entries.filter((entry) => entry.kind === "card")).toEqual([]);
+    store.close();
+  });
+});
+
+describe("Diary entries in the session transcript", () => {
+  it("lists margin notes below their entry, names the diary page by its label, and an entry without a scan by none", () => {
+    // Given: a diary scan labelled “A1” with an entry at 10:05 and its margin note, and an entry without a scan
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+    const device = store.addDevice({ sessionId, label: "Tagebuch" });
+    const page = store.addSource({
+      sessionId,
+      deviceId: device.id,
+      originalPath: "/x",
+      sizeBytes: 1,
+      metadata: {},
+      kind: "diary",
+      fileName: "S01.jpg",
+      sha256: fakeSha256(1),
+      durationMs: null,
+    });
+    store.updateScanPage(page.id, 0, { ownDiaryPageLabel: "A1", isScanSpread: false });
+    const entry = store.addDiaryEntry({
+      sessionId,
+      frames: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: 0, width: 0.7, height: 0.3 }],
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 5),
+      mode: "short",
+      shortText: "Ankunft",
+    });
+    store.addDiaryEntry({
+      sessionId,
+      frames: [{ sourceId: page.id, scanPageIndex: 0, x: 0.75, y: 0, width: 0.25, height: 0.2 }],
+      notedAtPlainDateTimeMs: null,
+      mode: "short",
+      shortText: "Regen",
+      marginNoteOfDiaryEntryId: entry.id,
+    });
+    store.addDiaryEntry({
+      sessionId,
+      frames: [],
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 30),
+      mode: "short",
+      shortText: "Nachgetragen",
+    });
+    // When: the session transcript is built
+    const transcript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    // Then: the margin note stands below its entry with its frame, and is no line of its own
+    const diaryLines = transcript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
+    expect(diaryLines.map((diaryLine) => [diaryLine.head, diaryLine.body])).toEqual([
+      ["Tagebuch T-01 · S. A1 (Tagebuch)", "Kurzform: Ankunft\nRandnotiz: Kurzform: Regen"],
+      ["Tagebuch", "Kurzform: Nachgetragen"],
+    ]);
+    expect(diaryLines[0]!.images.map((image) => image.diaryEntryFrame?.x)).toEqual([0, 0.75]);
+    store.close();
+  });
+
+  it("lists margin notes and entries with the same noted-at time in reading order, not in the order they were made", () => {
+    // Given: on one scan page an entry at the top, two entries noted at 10:20 made bottom first, and two margin
+    // notes of the top entry made bottom first
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+    const device = store.addDevice({ sessionId, label: "Tagebuch" });
+    const page = store.addSource({
+      sessionId,
+      deviceId: device.id,
+      originalPath: "/x",
+      sizeBytes: 1,
+      metadata: {},
+      kind: "diary",
+      fileName: "S01.jpg",
+      sha256: fakeSha256(1),
+      durationMs: null,
+    });
+    const addDiaryEntry = (shortText: string, top: number, notedAt: number | null, marginNoteOfDiaryEntryId?: string) =>
+      store.addDiaryEntry({
+        sessionId,
+        frames: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: top, width: 0.6, height: 0.1 }],
+        notedAtPlainDateTimeMs: notedAt,
+        mode: "short",
+        shortText,
+        ...(marginNoteOfDiaryEntryId ? { marginNoteOfDiaryEntryId } : {}),
+      });
+    const top = addDiaryEntry("Oben", 0, getPlainDateTimeMsAt(10, 5));
+    addDiaryEntry("Unten", 0.8, getPlainDateTimeMsAt(10, 20));
+    addDiaryEntry("Mitte", 0.5, getPlainDateTimeMsAt(10, 20));
+    addDiaryEntry("Zweite Randnotiz", 0.3, null, top.id);
+    addDiaryEntry("Erste Randnotiz", 0.15, null, top.id);
+    // When: the session transcript is built
+    const transcript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    // Then: the margin notes and the entries noted at the same time stand from top to bottom, as the task lists them
+    const diaryBodies = transcript.entries
+      .filter((transcriptEntry) => transcriptEntry.kind === "diary")
+      .map((diaryLine) => diaryLine.body);
+    expect(diaryBodies).toEqual([
+      "Kurzform: Oben\nRandnotiz: Kurzform: Erste Randnotiz\nRandnotiz: Kurzform: Zweite Randnotiz",
+      "Kurzform: Mitte",
+      "Kurzform: Unten",
+    ]);
     store.close();
   });
 });

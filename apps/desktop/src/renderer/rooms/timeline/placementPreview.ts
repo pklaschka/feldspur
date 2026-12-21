@@ -5,7 +5,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
-import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS } from "./anchorPoints.ts";
+import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS, type AnchorPointKind } from "./anchorPoints.ts";
 import { getAxisFraction, type AxisRange } from "./axis.ts";
 import type { PendingAnchor } from "./store.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
@@ -41,7 +41,7 @@ export interface TrackPlacementPreview {
    * A point of the anchor that is being set, if it lies in a file of this track: where on the axis, and whether it
    * is the first point (in the device's file) or the second (in the recording with the known time).
    */
-  pendingAnchorPoint: { axisFraction: number; pointNumber: 1 | 2 } | null;
+  pendingAnchorPoint: { axisFraction: number; anchorPointKind: AnchorPointKind } | null;
   /**
    * How far the files would move, written after the first ghost or after the first point, whichever lies further
    * right on the axis: positive is later. `null` when nothing would move or that is not known yet.
@@ -50,7 +50,10 @@ export interface TrackPlacementPreview {
 }
 
 /** The files of a track that lie on the axis as bars or diamonds; diary entries follow no device clock. */
-const getFileItems = (track: Track) => track.timelineItems.filter((timelineItem) => timelineItem.kind !== "diaryEntry");
+const getFileItems = (track: Track) =>
+  track.timelineItems.filter(
+    (timelineItem): timelineItem is Exclude<TimelineItem, { kind: "diaryEntry" }> => timelineItem.kind !== "diaryEntry",
+  );
 
 /**
  * Whether a file's place follows its device's clock, so that an anchor for the clock moves it, as the main process
@@ -95,12 +98,13 @@ export function getPendingAnchorPlacementPreview(
   if (firstPointAxisFraction === null) {
     const secondPointAxisFraction = findPointAxisFraction(track, axisRange, pendingAnchor.referencePoint);
     if (secondPointAxisFraction === null) return null;
-    const pendingAnchorPoint = { axisFraction: secondPointAxisFraction, pointNumber: 2 } as const;
+    const pendingAnchorPoint = { axisFraction: secondPointAxisFraction, anchorPointKind: "reference" } as const;
     return { ghostPlacement: "after", ghosts: [], pendingAnchorPoint, placementChange: null };
   }
   const { anchorOffsetMs } = pendingAnchor;
   // A file lies at what its device's clock showed plus the clock's correction; the anchor replaces the correction.
-  const getShiftDurationMs = (item: TimelineItem) => -(anchorOffsetMs ?? 0) - item.source.correctionMs;
+  const getShiftDurationMs = (item: Exclude<TimelineItem, { kind: "diaryEntry" }>) =>
+    -(anchorOffsetMs ?? 0) - item.source.correctionMs;
   // Files placed by a true time stay; a move too small to be written as “0:01” is none.
   const movedItems =
     anchorOffsetMs === null
@@ -117,7 +121,7 @@ export function getPendingAnchorPlacementPreview(
   return {
     ghostPlacement: "after",
     ghosts,
-    pendingAnchorPoint: { axisFraction: firstPointAxisFraction, pointNumber: 1 },
+    pendingAnchorPoint: { axisFraction: firstPointAxisFraction, anchorPointKind: "deviceClock" },
     // The label stands after the first ghost, or after the first point where that lies further right: the mark of
     // the point would cover it otherwise (files that move earlier leave their ghosts left of the point).
     placementChange: firstMovedItem
@@ -170,4 +174,4 @@ export function getPreviousStartAxisFractionByItemId(
 }
 
 /** Whether Feldspur only assumes where a file lies: drawn dashed (hollow for a photo) until its clock is synced. */
-export const isPlacementUncertain = (item: TimelineItem): boolean => item.source.status === "check";
+export const isPlacementUncertain = (item: TimelineItem): boolean => item.source?.status === "check";

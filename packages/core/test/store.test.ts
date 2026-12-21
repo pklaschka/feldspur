@@ -81,7 +81,7 @@ function seed(store: ProjectStore) {
   });
   store.addDiaryEntry({
     sessionId: session.id,
-    regions: [{ sourceId: page.id }],
+    frames: [{ sourceId: page.id }],
     notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
     lookbackMs: 7 * 60_000,
     mode: "short",
@@ -106,7 +106,14 @@ describe("Project file", () => {
     const input = again.loadResolveInput(session.id);
     expect(input.sources.map((source) => source.label)).toEqual(["A-01", "T-01", "V-01"]);
     expect(input.session.extra).toEqual({ doi: "" });
-    expect(input.diaryEntries[0]!.regions[0]).toEqual({ sourceId: page.id, page: 0, x: 0, y: 0, width: 1, height: 1 });
+    expect(input.diaryEntries[0]!.frames[0]).toEqual({
+      sourceId: page.id,
+      scanPageIndex: 0,
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+    });
     const timeline = resolveTimeline(input);
     expect(toPlainTimeString(timeline.placements.get(video.id)!.startPlainDateTimeMs)).toBe("10:16:00");
     expect(toPlainTimeString(timeline.placements.get(audio.id)!.startPlainDateTimeMs)).toBe("10:15:00");
@@ -148,6 +155,55 @@ describe("Project file", () => {
     store.setPersonPresent(session.id, personB.id, false);
     store.deleteSession(session.id);
     expect(store.getPresentSessionIdsByPerson().size).toBe(0);
+    store.close();
+  });
+
+  it("keeps a row only for scan pages where something is entered, and undoes a change", () => {
+    // Given: a diary scan
+    const store = ProjectStore.open(":memory:");
+    const { session, page } = seed(store);
+    // When: its second page gets a label and is turned
+    store.history.record("Seitenzählung geändert", () => {
+      store.updateScanPage(page.id, 1, { ownDiaryPageLabel: "A1" });
+      store.updateScanPage(page.id, 1, { rotationDegrees: 90 });
+    });
+    // Then: that page has a row with both, the first page none
+    expect(store.listScanPages(session.id)).toEqual([
+      {
+        sourceId: page.id,
+        scanPageIndex: 1,
+        ownDiaryPageLabel: "A1",
+        isScanSpread: null,
+        hasNoDiaryEntry: false,
+        rotationDegrees: 90,
+      },
+    ]);
+    expect(store.getScanPage(page.id, 0)).toMatchObject({ ownDiaryPageLabel: null, rotationDegrees: 0 });
+    // When: everything is taken back on the page, its row goes
+    store.history.record("Seitenzählung geändert", () =>
+      store.updateScanPage(page.id, 1, { ownDiaryPageLabel: null, rotationDegrees: 0 }),
+    );
+    expect(store.listScanPages(session.id)).toEqual([]);
+    // When: that is undone, the row is back as it was
+    store.history.undo();
+    expect(store.getScanPage(page.id, 1)).toMatchObject({ ownDiaryPageLabel: "A1", rotationDegrees: 90 });
+    store.close();
+  });
+
+  it("uses a PDF page count only for the file it was read from, and forgets the scan pages with their session", () => {
+    // Given: a diary scan with a counted page count and a label on a scan page
+    const store = ProjectStore.open(":memory:");
+    const { session, page } = seed(store);
+    store.saveScanPageCount(page.id, page.sha256, 5);
+    store.updateScanPage(page.id, 0, { hasNoDiaryEntry: true });
+    // Then: the count is known
+    expect(store.getScanPageCounts(session.id)).toEqual(new Map([[page.id, 5]]));
+    // When: the original is replaced by another file, the count no longer applies
+    store.updateSource(page.id, { sha256: fakeSha256(9) });
+    expect(store.getScanPageCounts(session.id)).toEqual(new Map());
+    // When: the session is deleted, its scan pages go with it
+    store.deleteSession(session.id);
+    expect(store.listScanPages(session.id)).toEqual([]);
     store.close();
   });
 

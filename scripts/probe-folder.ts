@@ -65,7 +65,7 @@ for (const diaryArg of diary) {
   if (!diaryMatch) throw new Error(`Diary format: file@hh:mm, not ${diaryArg}`);
   store.addDiaryEntry({
     sessionId: session.id,
-    regions: [{ sourceId: requireSource(diaryMatch[1]!).id }],
+    frames: [{ sourceId: requireSource(diaryMatch[1]!).id }],
     notedAtPlainDateTimeMs: createPlainDateTimeMs(
       sessionPlainDate.year,
       sessionPlainDate.month,

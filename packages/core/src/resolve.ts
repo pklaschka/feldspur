@@ -36,6 +36,8 @@ import type {
   SyncAnchor,
   TimeEvidence,
 } from "./model.ts";
+import { getDiaryEntryKind } from "./model.ts";
+import { compareShortLabels } from "./reading-order.ts";
 import {
   addDays,
   formatDuration,
@@ -106,7 +108,7 @@ export interface EvidenceComparison {
   /** Date and time the evidence states for position `atMediaMs` (for a device clock: as the device showed it). */
   evidencePlainDateTimeMs: PlainDateTimeMs;
   /** Converted from a timestamp marked as UTC into the date and time at the session's place. */
-  convertedFromUtc: boolean;
+  convertedFromUTC: boolean;
   /** Applied device clock correction (−offset); 0 for true time. */
   correctionMs: number;
   /** `startPlainDateTimeMs` minus the start of the position used. */
@@ -164,7 +166,8 @@ export interface Placement {
    * Which clock the position's time comes from: "device" when it is what the device's clock showed, corrected by the
    * clock's offset, so that the position moves when the clock is synced anew (also a confirmation that follows such
    * evidence, a follow-up recording or further image of a page that hangs on such a file); "reference" when it is a time
-   * that already is reference time (entered, announced, from an anchor with another device's file, a diary note).
+   * that already is reference time (entered, announced, from an anchor with another device's file, a diary
+   * entry's noted-at time).
    */
   clock: EvidenceClock;
   /** Applied device clock correction (−offset). */
@@ -187,7 +190,7 @@ export interface Placement {
  * the latter = noted-at time).
  */
 export interface DiaryPlacement {
-  entryId: Id;
+  diaryEntryId: Id;
   notedAtPlainDateTimeMs: PlainDateTimeMs;
   /** Start of the lookback. This is where the entry is placed in the session transcript. */
   startPlainDateTimeMs: PlainDateTimeMs;
@@ -211,7 +214,7 @@ export interface ResolveInput {
 export interface ContextItem {
   /** “entry:<id>” or “source:<id>”, stable; this is how diary entries refer to it. */
   key: string;
-  entryId?: Id;
+  diaryEntryId?: Id;
   sourceId?: Id;
   /** 1 … n in the order of the session transcript. */
   position: number;
@@ -220,12 +223,16 @@ export interface ContextItem {
   /** Where the item would lie if it came back into the chronology; null = then “ohne Uhrzeit” (without time of day). */
   wouldStartPlainDateTimeMs: PlainDateTimeMs | null;
   /** Dated entries that refer to the item, by noted-at time. */
-  mentionedBy: { entryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[];
+  mentionedBy: { diaryEntryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[];
 }
 
-/** Build the key of a context item as it appears in `DiaryEntry.contextRefs`. */
+/**
+ * Build the key of a context item as it appears in `DiaryEntry.contextRefs`. A diary entry's key keeps the prefix
+ * “entry:” from before diary entries were called so in the code: the keys are stored in project files, renaming the
+ * prefix would need a migration of `diary_entries.context_refs` for no gain.
+ */
 export const contextKey = {
-  entry: (id: Id) => `entry:${id}`,
+  diaryEntry: (id: Id) => `entry:${id}`,
   source: (id: Id) => `source:${id}`,
 };
 
@@ -384,7 +391,7 @@ export function getEffectivePlainDateTimeMs(
   timeZone: string,
 ): PlainDateTimeMs {
   const correctionDays = evidence.clock === "device" ? (device?.dateShiftDays ?? 0) : 0;
-  if (evidence.epochMs !== null && device?.timestampsAreUtc)
+  if (evidence.epochMs !== null && device?.timestampsAreUTC)
     return addDays(convertEpochMsToPlainDateTimeMs(evidence.epochMs, timeZone), correctionDays);
   if (evidence.clock === "device" && device?.timeZone && device.timeZone !== timeZone)
     return addDays(
@@ -559,7 +566,7 @@ function compareEvidence(
   clock: DeviceClock | undefined,
   timeZone: string,
 ): EvidenceComparison[] {
-  const alt = device ? { ...device, timestampsAreUtc: !device.timestampsAreUtc } : undefined;
+  const alt = device ? { ...device, timestampsAreUTC: !device.timestampsAreUTC } : undefined;
   // Start in the other reading UTC/local time; null if the evidence carries no UTC stamp.
   const getAlternativeStart = (candidate: Candidate) =>
     candidate.evidence.epochMs !== null && alt
@@ -573,7 +580,7 @@ function compareEvidence(
       startPlainDateTimeMs: candidate.startPlainDateTimeMs,
       uncertaintyMs: candidate.uncertaintyMs,
       evidencePlainDateTimeMs: candidate.evidence.plainDateTimeMs,
-      convertedFromUtc: candidate.evidence.epochMs !== null && !!device?.timestampsAreUtc,
+      convertedFromUTC: candidate.evidence.epochMs !== null && !!device?.timestampsAreUTC,
       correctionMs: candidate.correctionMs,
       differenceMs: candidate.startPlainDateTimeMs - best.startPlainDateTimeMs,
       enabled: candidate.evidence.enabled,
@@ -643,19 +650,21 @@ function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): 
 /** Diary pages (scans) have no time evidence of their own: they lie where their dated entries were noted. */
 function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, placements: Map<Id, Placement>): void {
   // Frames on additional images of a page count for the main source.
-  const pageOf = new Map(input.sources.map((source) => [source.id, source.partOf ?? source.id]));
+  const mainSourceIdBySourceId = new Map(input.sources.map((source) => [source.id, source.partOf ?? source.id]));
   for (const source of input.sources) {
     if (source.kind !== "diary" || source.partOf) continue;
-    // Context entries do not fix a page and are not missing either: they do not belong in the chronology.
-    const entries = input.diaryEntries.filter(
+    // Context entries and margin notes do not fix a page and are not missing either: they do not belong in the
+    // chronology on their own.
+    const diaryEntries = input.diaryEntries.filter(
       (diaryEntry) =>
-        diaryEntry.role !== "context" && diaryEntry.regions.some((region) => pageOf.get(region.sourceId) === source.id),
+        getDiaryEntryKind(diaryEntry) === "timed" &&
+        diaryEntry.frames.some((frame) => mainSourceIdBySourceId.get(frame.sourceId) === source.id),
     );
-    const placed = entries
+    const placed = diaryEntries
       .map((diaryEntry) => diary.get(diaryEntry.id))
       .filter((diaryPlacement): diaryPlacement is DiaryPlacement => !!diaryPlacement);
     if (placed.length === 0) continue; // stays “zuordnen” (to be placed)
-    const missing = entries.length - placed.length;
+    const missing = diaryEntries.length - placed.length;
     placements.set(source.id, {
       sourceId: source.id,
       // Pages stand where notes were taken; the lookback belongs to the individual entry.
@@ -665,7 +674,7 @@ function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, pl
       clock: "reference",
       basis: {
         kind: "diary",
-        detail: placed.length === 1 ? "Randnotiz im Tagebuch" : `${placed.length} Randnotizen im Tagebuch`,
+        detail: placed.length === 1 ? "Notierzeit im Tagebuch" : `${placed.length} Notierzeiten im Tagebuch`,
       },
       deviceCorrectionMs: 0,
       status: missing ? "check" : "ok",
@@ -688,13 +697,13 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   const derived: TimeEvidence[] = [];
   const hasReference = input.devices.some((device) => device.isReference);
 
-  // Diary entries depend only on the noted-at time, not on devices.
+  // Diary entries depend only on the noted-at time, not on devices. Context entries and margin notes have no position.
   const diary = new Map<Id, DiaryPlacement>();
   for (const diaryEntry of input.diaryEntries) {
-    if (diaryEntry.notedAtPlainDateTimeMs === null || diaryEntry.role === "context") continue;
+    if (diaryEntry.notedAtPlainDateTimeMs === null || getDiaryEntryKind(diaryEntry) !== "timed") continue;
     const back = diaryEntry.lookbackMs ?? session.diaryLookbackMs;
     diary.set(diaryEntry.id, {
-      entryId: diaryEntry.id,
+      diaryEntryId: diaryEntry.id,
       notedAtPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
       startPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs - back,
       endPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
@@ -1071,21 +1080,67 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   };
 }
 
-// Sorts after every real short label.
-const LAST = "\uffff";
-const compareByCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+/** The groups of context items, in the order they follow each other; the value is the group's place in that order. */
+const CONTEXT_LOCATION_GROUPS = {
+  /** A diary entry with a frame on a scan: sorted by scan, further image, page and position. */
+  framedDiaryEntry: 0,
+  /** A file (photo, note), sorted by its short label. */
+  file: 1,
+  /** A diary entry without a scan: after everything with a location. */
+  unframedDiaryEntry: 2,
+} as const satisfies Record<string, number>;
+type ContextLocationGroup = keyof typeof CONTEXT_LOCATION_GROUPS;
 
-/** Sort key by location: short label of the page, additional image, PDF page, position on the page. */
-function findKey(input: ResolveInput, item: { entryId?: Id; sourceId?: Id }): string {
+/**
+ * Where a context item lies, for its order among those without a desired position: first the diary by scan, further
+ * image, page and position, then photos and notes by short label, as in the notebook.
+ */
+interface ContextLocation {
+  /** Which kind of context item it is; the groups follow each other as `CONTEXT_LOCATION_GROUPS` lists them. */
+  group: ContextLocationGroup;
+  /** Short label of the scan or file; null if it is unknown (sorts last in its group). */
+  label: string | null;
+  /** Short label of the further image of a page the frame lies on; empty on the main file. */
+  partLabel: string;
+  scanPageIndex: number;
+  y: number;
+  x: number;
+}
+
+/** The location of a context item: its file, or the first frame of its entry. */
+function findContextLocation(input: ResolveInput, item: { diaryEntryId?: Id; sourceId?: Id }): ContextLocation {
   const byId = new Map(input.sources.map((inputSource) => [inputSource.id, inputSource]));
-  // As in the notebook: first the diary by page and position, then photos and notes by short label.
-  if (item.sourceId) return `1:${byId.get(item.sourceId)?.label ?? LAST}`;
-  const diaryEntry = input.diaryEntries.find((inputEntry) => inputEntry.id === item.entryId);
-  const first = diaryEntry?.regions[0];
-  if (!first) return LAST; // text without scan: after everything with a location
+  const withoutPlace = { partLabel: "", scanPageIndex: 0, y: 0, x: 0 };
+  if (item.sourceId) return { group: "file", label: byId.get(item.sourceId)?.label ?? null, ...withoutPlace };
+  const diaryEntry = input.diaryEntries.find((inputDiaryEntry) => inputDiaryEntry.id === item.diaryEntryId);
+  const first = diaryEntry?.frames[0];
+  if (!first) return { group: "unframedDiaryEntry", label: null, ...withoutPlace };
   const source = byId.get(first.sourceId);
   const main = source?.partOf ? byId.get(source.partOf) : source;
-  return `0:${main?.label ?? LAST}:${source?.partOf ? source.label : ""}:${String(first.page).padStart(4, "0")}:${first.y.toFixed(4)}:${first.x.toFixed(4)}`;
+  return {
+    group: "framedDiaryEntry",
+    label: main?.label ?? null,
+    partLabel: source?.partOf ? source.label : "",
+    scanPageIndex: first.scanPageIndex ?? 0,
+    y: first.y,
+    x: first.x,
+  };
+}
+
+/** Compares two context locations; short labels by their number (“T-99” before “T-100”, `compareShortLabels`). */
+function compareContextLocations(a: ContextLocation, b: ContextLocation): number {
+  const compareLabels = (labelA: string | null, labelB: string | null) =>
+    labelA === null || labelB === null
+      ? (labelA === null ? 1 : 0) - (labelB === null ? 1 : 0)
+      : compareShortLabels(labelA, labelB);
+  return (
+    CONTEXT_LOCATION_GROUPS[a.group] - CONTEXT_LOCATION_GROUPS[b.group] ||
+    compareLabels(a.label, b.label) ||
+    compareShortLabels(a.partLabel, b.partLabel) ||
+    a.scanPageIndex - b.scanPageIndex ||
+    a.y - b.y ||
+    a.x - b.x
+  );
 }
 
 /** The session's context items in export order: desired position, then location. */
@@ -1094,7 +1149,7 @@ export function getContextItems(
   diary: Map<Id, DiaryPlacement>,
   wouldStart: Map<Id, PlainDateTimeMs> = new Map(),
 ): ContextItem[] {
-  type Raw = Omit<ContextItem, "position" | "mentionedBy"> & { order: number | null; find: string };
+  type Raw = Omit<ContextItem, "position" | "mentionedBy"> & { order: number | null; location: ContextLocation };
   const raw: Raw[] = [];
   for (const source of input.sources) {
     if (source.role !== "context" || source.partOf || source.kind === "diary") continue;
@@ -1104,35 +1159,37 @@ export function getContextItems(
       notedAtPlainDateTimeMs: null,
       wouldStartPlainDateTimeMs: wouldStart.get(source.id) ?? null,
       order: source.contextOrder,
-      find: findKey(input, item),
+      location: findContextLocation(input, item),
     });
   }
   for (const diaryEntry of input.diaryEntries) {
-    if (diaryEntry.role !== "context") continue;
-    const it = { key: contextKey.entry(diaryEntry.id), entryId: diaryEntry.id };
+    if (getDiaryEntryKind(diaryEntry) !== "context") continue;
+    const it = { key: contextKey.diaryEntry(diaryEntry.id), diaryEntryId: diaryEntry.id };
     raw.push({
       ...it,
       notedAtPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
       wouldStartPlainDateTimeMs: diaryEntry.notedAtPlainDateTimeMs,
       order: diaryEntry.contextOrder,
-      find: findKey(input, it),
+      location: findContextLocation(input, it),
     });
   }
   raw.sort(
     (a, b) =>
-      (a.order ?? Infinity) - (b.order ?? Infinity) || compareByCode(a.find, b.find) || compareByCode(a.key, b.key),
+      (a.order ?? Infinity) - (b.order ?? Infinity) ||
+      compareContextLocations(a.location, b.location) ||
+      (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
   );
-  const mentions = new Map<string, { entryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[]>();
-  for (const entry of input.diaryEntries) {
-    const diaryPlacement = diary.get(entry.id);
+  const mentions = new Map<string, { diaryEntryId: Id; notedAtPlainDateTimeMs: PlainDateTimeMs }[]>();
+  for (const diaryEntry of input.diaryEntries) {
+    const diaryPlacement = diary.get(diaryEntry.id);
     if (!diaryPlacement) continue;
-    for (const contextRef of new Set(entry.contextRefs))
+    for (const contextRef of new Set(diaryEntry.contextRefs))
       mentions.set(contextRef, [
         ...(mentions.get(contextRef) ?? []),
-        { entryId: entry.id, notedAtPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs },
+        { diaryEntryId: diaryEntry.id, notedAtPlainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs },
       ]);
   }
-  return raw.map(({ order: _o, find: _f, ...rest }, index) => ({
+  return raw.map(({ order: _o, location: _l, ...rest }, index) => ({
     ...rest,
     position: index + 1,
     mentionedBy: (mentions.get(rest.key) ?? []).toSorted((a, b) => a.notedAtPlainDateTimeMs - b.notedAtPlainDateTimeMs),

@@ -1,0 +1,35 @@
+/*
+ * A diary entry as a line (`DiaryEntryRow.tsx`): label and summary, wrapping, with a line below.
+ */
+@layer app {
+  .diaryEntryRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    inline-size: 100%;
+    border-block-end: var(--hairline) solid var(--line);
+    padding: var(--space-2) var(--space-1);
+    text-align: start;
+
+    &:hover {
+      background-color: var(--panel-2);
+    }
+  }
+
+  .label {
+    color: var(--kind-diary);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    white-space: nowrap;
+  }
+
+  .summary {
+    color: var(--muted);
+    font-size: var(--text-small);
+
+    [data-time-missing] > & {
+      color: var(--warn);
+    }
+  }
+}

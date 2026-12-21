@@ -15,6 +15,7 @@ export { findAnchoredDevice, findDeviceProposal, getDeviceClockState } from "./d
 export { createFakePlatform } from "./fake.ts";
 export { KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
+export { PDFPagePainterProvider, usePDFPagePainter, type PaintPDFPage } from "./pdfPages.tsx";
 export { onPosition, playback, usePlayback } from "./playback.ts";
 export {
   applyVolume,
@@ -30,6 +31,7 @@ export {
   getCitationQuery,
   createQueryClient,
   getEnvelopesQuery,
+  getExportStatusQuery,
   getHistoryQuery,
   invalidateEnvelopes,
   invalidateProjectOriginals,
@@ -49,4 +51,6 @@ export {
 } from "./queries.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";
+export { countOpenWork, type OpenWorkItem, type OpenWorkContext, type OpenWorkGroup } from "./openWork.ts";
 export { readStored, writeStored } from "./stored.ts";
+export { resetOneTimeHints, useOneTimeHint } from "./oneTimeHint.ts";

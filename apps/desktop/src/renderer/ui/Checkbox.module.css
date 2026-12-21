@@ -134,6 +134,28 @@
     }
   }
 
+  /* A choice as a card (`appearance="cards"`): framed, the chosen one tinted; its filled dot says the same without
+   * colour. */
+  .card {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
+    padding: var(--space-2) var(--space-3);
+    cursor: pointer;
+
+    &:has(:checked) {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    &:has(:disabled) {
+      color: var(--muted);
+      cursor: default;
+    }
+  }
+
   .dot {
     /* Sits on the first line of a label that may run over several. */
     margin-block-start: var(--first-line-offset);

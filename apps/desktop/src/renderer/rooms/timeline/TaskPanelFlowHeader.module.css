@@ -46,12 +46,18 @@
     }
   }
 
-  /* The explanation hangs below its link (`DeviceClockHelp.module.css`). */
+  /* The explanation hangs below its link (`TaskHelp.module.css`). */
   .helpLink {
     flex: none;
     /* At the right end also on a line of its own. */
     margin-inline-start: auto;
     font-size: var(--text-small);
-    anchor-name: --clock-help-link;
+    anchor-name: --task-panel-help-link;
+    /* Not underlined, as in the design (`link small how`): it stands in the head line, not in running text. */
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }

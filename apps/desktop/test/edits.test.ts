@@ -13,9 +13,10 @@ import { addTimeEvidence, removeEvidence, setVolumeSetting, toggleEvidence } fro
 import { clearDeviceChecks, confirmPlacement, decideMany, decidePlacement } from "../src/main/decisions.ts";
 import { parseMediaPosition, parsePlainTimeString, parsePlainTimeStringNear } from "../src/main/typed-times.ts";
 import { addManualAnchor, confirmAnchors, pickBestPerDevice, replaceAnchor } from "../src/main/anchors.ts";
-import { createEntry, patchEntry } from "../src/main/diary.ts";
+import { createDiaryEntry, patchDiaryEntry } from "../src/main/diary.ts";
 import { updateSessionDetails } from "../src/main/session.ts";
 import { getSessionView } from "../src/main/view.ts";
+import { findHistoryTarget } from "../src/main/history-target.ts";
 import { addDays } from "@feldspur/core/time";
 import {
   createObservedTimeEvidenceInput,
@@ -106,6 +107,20 @@ describe("checking positions", () => {
     expect(clearDeviceChecks(store, cam.id)).toBe(session.id);
     expect(getDevice().checkedCount).toBe(0);
     expect(getSourceView(session.id, video.id).status).toBe("check");
+  });
+
+  it("leads “Zeigen” after undoing a confirmation to its point in “Zu entscheiden”, not to the file", () => {
+    // Given: an uncertain position confirmed as one step
+    const { session, video } = seed();
+    const startPlainDateTimeMs = getSourceView(session.id, video.id).startPlainDateTimeMs!;
+    store.history.record("Lage bestätigt", () => confirmPlacement(store, video.id, startPlainDateTimeMs));
+    // When
+    store.history.undo();
+    // Then
+    expect(findHistoryTarget(store.history.getLastTouchedRows(), getSessionView(store, session.id))).toEqual({
+      kind: "decision",
+      sourceId: video.id,
+    });
   });
 
   it("confirm an uncertain position, withdraw it and replace it with a manual entry", () => {
@@ -680,6 +695,47 @@ describe("Deciding a contradiction", () => {
     expect(result.conflict.state).toBe("stale");
   });
 
+  it("a decision looked at anew replaces the earlier one; taking it back leaves the contradiction open", () => {
+    const { session, mk } = seedConflicted();
+    const { src, exif } = mk(0);
+    // Given: a decision for the EXIF time, then an announced time that contradicts it
+    decidePlacement(store, {
+      sourceId: src.id,
+      evidenceId: exif.id,
+      expectedStartPlainDateTimeMs: getSourceView(session.id, src.id).startPlainDateTimeMs!,
+      reason: "alt",
+    });
+    const spoken = store.addEvidence({
+      sourceId: src.id,
+      kind: "spoken",
+      clock: "reference",
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 31, 10),
+      uncertaintyMs: 1000,
+      detail: "angesagt",
+    });
+    const stale = getSourceView(session.id, src.id);
+    expect(stale.conflict.state).toBe("stale");
+    // When: the announced time is chosen anew
+    decidePlacement(store, {
+      sourceId: src.id,
+      evidenceId: spoken.id,
+      expectedStartPlainDateTimeMs: stale.startPlainDateTimeMs!,
+      reason: "neu",
+    });
+    // Then: only the new decision is stored, and it applies
+    const checked = store.listEvidence(session.id).filter((evidence) => evidence.kind === "checked");
+    expect(checked).toHaveLength(1);
+    const decided = getSourceView(session.id, src.id);
+    expect(decided.conflict.state).toBe("decided");
+    expect(decided.decision).toMatchObject({ reason: "neu", basisKind: "spoken", basisId: spoken.id });
+    expect(toPlainTimeString(decided.startPlainDateTimeMs!)).toBe("10:31:10");
+    // When: it is taken back, the earlier decision does not come back: the contradiction is open
+    store.deleteEvidence(decided.decision!.evidenceId);
+    const takenBack = getSourceView(session.id, src.id);
+    expect(takenBack.decision).toBeNull();
+    expect(takenBack.conflict.state).toBe("open");
+  });
+
   it("a moved position is not resolved", () => {
     const { session, mk } = seedConflicted();
     const { src, exif } = mk(0);
@@ -742,9 +798,9 @@ describe("checking times of day", () => {
     );
   });
 
-  it("allows no seconds for margin notes", () => {
+  it("allows no seconds for noted-at times", () => {
     expect(parsePlainTimeString("10:15", { seconds: false }).toString()).toBe("10:15:00");
-    // When: a margin note has seconds, the app rejects it, pointing to hh:mm
+    // When: a noted-at time has seconds, the app rejects it, pointing to hh:mm
     expect(() => parsePlainTimeString("10:15:30", { seconds: false })).toThrow(
       expect.objectContaining({
         code: "main/typed-times.plainTimeInvalid",
@@ -879,7 +935,7 @@ describe("session past midnight (issue #152)", () => {
     expect(parsePlainTimeStringNear("2026-09-14", "00:30", null)).toBe(getPlainDateTimeMsAt(14, 0, 30));
   });
 
-  it("margin note and announced time after midnight land on the next day", () => {
+  it("noted-at time and announced time after midnight land on the next day", () => {
     // Given: a session on 14 Sep, audio from 23:55, video from 0:03 the next day, one diary page
     const session = store.addSession({ title: "Nacht", date: "2026-09-14", place: "", extra: {} });
     const rec = store.addDevice({ sessionId: session.id, label: "Rekorder" });
@@ -913,10 +969,10 @@ describe("session past midnight (issue #152)", () => {
     store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(14, 23, 55) });
     store.addEvidence({ ...evidence, sourceId: video.id, plainDateTimeMs: getPlainDateTimeMsAt(15, 0, 3) });
 
-    // When: a margin note is noted at 00:02, then on the next day
-    const entry = createEntry(store, page.id, { x: 0, y: 0, width: 1, height: 1 }).entry.id;
-    patchEntry(store, entry, { notedAtPlainTimeString: "00:02" });
-    expect(store.getDiaryEntry(entry).notedAtPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 2));
+    // When: an entry is noted at 00:02, then on the next day
+    const diaryEntry = createDiaryEntry(store, page.id, { x: 0, y: 0, width: 1, height: 1 }).diaryEntry.id;
+    patchDiaryEntry(store, diaryEntry, { notedAtPlainTimeString: "00:02" });
+    expect(store.getDiaryEntry(diaryEntry).notedAtPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 2));
 
     // When: 00:03:10 is announced in the video, the same, without a conflict
     addTimeEvidence(store, {

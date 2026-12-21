@@ -60,11 +60,11 @@ function getDeviceView(basis: SessionViewBasis, device: Device): DeviceView {
     offsetMs: deviceClock?.offsetMs ?? null,
     offsetBasis: deviceClock?.basis ?? "unknown",
     sourceCount: ownSources.length,
-    hasUtcStamps: ownEvidence.some((evidence) => evidence.epochMs !== null),
+    hasUTCStamps: ownEvidence.some((evidence) => evidence.epochMs !== null),
     checkedCount: new Set(
       ownEvidence.filter((evidence) => evidence.kind === "checked").map((evidence) => evidence.sourceId),
     ).size,
-    timestampsAreUtc: device.timestampsAreUtc,
+    timestampsAreUTC: device.timestampsAreUTC,
     timeZone: device.timeZone,
     dateShiftDays: device.dateShiftDays,
     stampMeaning: device.stampMeaning,

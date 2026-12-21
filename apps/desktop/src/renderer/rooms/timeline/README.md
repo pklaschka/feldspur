@@ -1,39 +1,46 @@
 # Raum „Zeitachse“
 
-**Wofür:** alles, was ein Einsatz hält, auf einer Achse der Zeit sehen, die Uhren der Geräte abgleichen. Das Tagebuch
-einordnen und Widersprüche entscheiden stehen als Reiter da, sind aber nicht gebaut. Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
+**Wofür:** alles, was ein Einsatz hält, auf einer Achse der Zeit sehen, die Uhren der Geräte abgleichen, das Tagebuch
+einordnen und Widersprüche entscheiden, jede dieser drei Aufgaben unter ihrer eigenen Adresse.
+Vorlage ist der Entwurf (`docs/redesign/entwurf`, Bildschirme
 `zeitachse…`).
 
-**Nach außen** (`index.ts`): die Raum-Komponente `TimelineRoom` und die Befehle `TIMELINE_COMMANDS`.
+**Nach außen** (`index.ts`): die Raum-Komponente `TimelineRoom`, die Befehle `TIMELINE_COMMANDS`, die Aufgaben
+`TIMELINE_TASKS` (Typ `TimelineTaskId`) und für die Routen in `shell/router.tsx` je Aufgabe ihre Komponente
+(`DeviceClockTask`, `DiaryTask`, `DecisionsTask`) und das Lesen ihrer Werte nach dem `?` (`parseDiaryTaskSearch`,
+`parseDecisionsTaskSearch`).
 
 ## Aufbau
 
-| Datei                                                                                                                                                                                                                                                                                                                | Was sie tut                                                                                                                                            |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Room.tsx`                                                                                                                                                                                                                                                                                                           | liest die Ansicht des Einsatzes, legt die Steuerung der Achse an, setzt Minimap, Leiste und Spuren zusammen                                            |
-| `axis.ts`                                                                                                                                                                                                                                                                                                            | reine Rechnung: Zeitraum der Achse, Anteile, Zoom, Schritte des Lineals                                                                                |
-| `tracks.ts`                                                                                                                                                                                                                                                                                                          | reine Rechnung: welche Datei auf welcher Spur liegt, wohin die Pfeiltasten führen                                                                      |
-| `timelineViewport.ts`, `useTimelineViewport.ts`                                                                                                                                                                                                                                                                      | `TimelineViewport`: Zoom und Rollen außerhalb von React; der Hook legt sie je Einsatz an, merkt sie sich und hält die Abspielmarke im Bild             |
-| `Minimap.tsx`                                                                                                                                                                                                                                                                                                        | der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                                                                             |
-| `TimelineToolbar.tsx`                                                                                                                                                                                                                                                                                                | Leiste über der Achse: Abspielen, Uhrzeit, „Episoden zeigen“, Zeichenerklärung, Zoom                                                                   |
-| `Timeline.tsx`, `TimelineTrack.tsx`, `TimelineItemButton.tsx`                                                                                                                                                                                                                                                        | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                                                                 |
-| `envelope.ts`, `EnvelopeCanvas.tsx`                                                                                                                                                                                                                                                                                  | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                                                                  |
-| `TimelineItemHoverCard.tsx`                                                                                                                                                                                                                                                                                          | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                                                                 |
-| `open.ts`                                                                                                                                                                                                                                                                                                            | wohin ein Doppelklick führt                                                                                                                            |
-| `episodes.ts`, `EpisodeTrack.tsx`, `EpisodeTrackItem.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useSessionChangeMutation.ts`, `useEpisodesSwitchMutation.ts`                                                                                                                                                        | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“                                      |
-| `Legend.tsx`                                                                                                                                                                                                                                                                                                         | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                                                               |
-| `TaskPanel.tsx`, `TaskPanelHeader.tsx`, `DeviceClockHelp.tsx`, `deviceClockProgress.ts`, `TimelineDoneSummary.tsx`                                                                                                                                                                                                   | Arbeitsbereich unter den Spuren: Aufgaben als Reiter, „Wie funktioniert das?“, einklappen                                                              |
-| `DeviceClockTable.tsx`, `DeviceClockRow.tsx`, `DeviceClockName.tsx`, `DeviceClockBasis.tsx`, `DeviceClockMenu.tsx`, `DeviceClockOffsetRow.tsx`, `deviceClockOffset.ts`                                                                                                                                               | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                                           |
-| `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                                                                                                                                                                                               | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                                                              |
-| `proposals.ts`, `useCurrentDeviceId.ts`, `DeviceClockActions.tsx`, `ClearProposalsButton.tsx`                                                                                                                                                                                                                        | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“                                              |
-| `stereoPair.ts`, `useStereoPairPlayer.ts`, `StereoPairCheck.tsx`, `UnplayableRecordingStatus.tsx`, `useProposalCheck.ts`, `ProposalCheckFlow.tsx`, `useAnchorCheck.ts`, `AnchorCheckFlow.tsx`                                                                                                                        | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags oder eines gesetzten Ankers, links und rechts; Bereich im Arbeitsbereich                  |
-| `anchorPoints.ts`, `AnchorFlow.tsx`, `AnchorPointPane.tsx`, `DeviceClockPointPane.tsx`, `ReferencePointPane.tsx`, `ObservedTimeSenseChoice.tsx`, `FramePicker.tsx`, `MediaScrubber.tsx`, `FilePicker.tsx`, `AnchorFlowResult.tsx`, `useAnchorFlowDevice.ts`, `useAnchorFlowPlayback.ts`, `useAnchorFlowReference.ts` | „Anker setzen“: zwei Stellen nebeneinander, was daraus folgt, Genauigkeit und Notiz                                                                    |
-| `TaskPanelFlowHeader.tsx`                                                                                                                                                                                                                                                                                            | Kopf eines Ablaufs im Arbeitsbereich: Titel und ein Satz, wahlweise mit Weg zurück zu „Uhren“                                                          |
-| `anchors.ts`, `AnchorMark.tsx`, `AnchorLink.tsx`, `AnchorCard.tsx`, `anchorNote.ts`, `useOpenAnchor.ts`                                                                                                                                                                                                              | Gesetzte Anker auf der Achse: Marke an jedem Ende, gestrichelte Linie dazwischen, Karte zum Ansehen und Löschen; ihre Notiz oder was die Analyse fand. |
-| `anchorRefinement.ts`, `useAnchorRefinement.ts`, `AnchorRefinementFlow.tsx`, `AnchorRefinementWaveforms.tsx`, `WaveformPicture.tsx`, `devicePixelSize.ts`, `AnchorRefinementControls.tsx`, `AnchorRefinementResult.tsx`                                                                                              | Feinabgleich eines Ankers im Arbeitsbereich: zwei Wellen, die untere wird gezogen; automatisch ausrichten, anhören, übernehmen.                        |
-| `EmptyTimelineMessage.tsx`                                                                                                                                                                                                                                                                                           | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material                                                                            |
-| `store.ts`                                                                                                                                                                                                                                                                                                           | was der Raum sich merkt: Zoom und Rollstand beim Verlassen, offener Ablauf, Anker im Entstehen, eben abgeglichene Uhren                                |
-| `placementPreview.ts`, `useGetPlacementPreview.ts`, `usePendingAnchorOnAxis.ts`, `TimelineItemGhost.tsx`, `PendingAnchorMark.tsx`, `PlacementChangeLabel.tsx`                                                                                                                                                        | Vorschau auf der Achse, wenn sich eine Uhr ändert: erste Stelle, Umrisse vorher oder nachher, „rückt … Min. später“                                    |
+| Datei                                                                                                                                                                                                                                                                                                                | Was sie tut                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Room.tsx`, `useTimelinePlayback.ts`                                                                                                                                                                                                                                                                                 | liest die Ansicht des Einsatzes, legt die Steuerung der Achse an, setzt Minimap, Leiste und Spuren zusammen; die Wiedergabe der Achse und den Befehl „Abspielen“ hängt `useTimelinePlayback` an |
+| `axis.ts`                                                                                                                                                                                                                                                                                                            | reine Rechnung: Zeitraum der Achse, Anteile, Zoom, Schritte des Lineals                                                                                                                         |
+| `tracks.ts`                                                                                                                                                                                                                                                                                                          | reine Rechnung: welche Datei auf welcher Spur liegt, wohin die Pfeiltasten führen                                                                                                               |
+| `timelineViewport.ts`, `useTimelineViewport.ts`                                                                                                                                                                                                                                                                      | `TimelineViewport`: Zoom und Rollen außerhalb von React; der Hook legt sie je Einsatz an, merkt sie sich und hält die Abspielmarke im Bild                                                      |
+| `Minimap.tsx`                                                                                                                                                                                                                                                                                                        | der ganze Einsatz in einer Zeile, der Rahmen ist der Rollbalken der Spuren                                                                                                                      |
+| `TimelineToolbar.tsx`                                                                                                                                                                                                                                                                                                | Leiste über der Achse: Abspielen, Uhrzeit, „Episoden zeigen“, Zeichenerklärung, Zoom                                                                                                            |
+| `Timeline.tsx`, `TimelineTrack.tsx`, `TimelineItemButton.tsx`, `CollapsedTimelineTrack.tsx`                                                                                                                                                                                                                          | Lineal, Spur je Gerät mit Kopf „Gerät und Uhr“, was auf der Spur liegt                                                                                                                          |
+| `envelope.ts`, `EnvelopeCanvas.tsx`                                                                                                                                                                                                                                                                                  | Hüllkurve einer Tonspur: lauteste Stelle je Spalte, gemalt in den Balken der Aufnahme                                                                                                           |
+| `TimelineItemHoverCard.tsx`                                                                                                                                                                                                                                                                                          | eine Karte für alle Dinge der Spuren: Name, Datei, Zeiten, Hinweis auf den Doppelklick                                                                                                          |
+| `open.ts`                                                                                                                                                                                                                                                                                                            | wohin ein Doppelklick führt                                                                                                                                                                     |
+| `episodes.ts`, `EpisodeTrack.tsx`, `EpisodeTrackItem.tsx`, `EpisodeMenu.tsx`, `useEdgeMove.ts`, `useSessionChangeMutation.ts`, `useEpisodesSwitchMutation.ts`                                                                                                                                                        | Zeile „Episoden“: Balken mit Griffen, Zwischenzeiten, laute Stellen, Menü; die Mutationen dazu; „Episoden zeigen“                                                                               |
+| `Legend.tsx`                                                                                                                                                                                                                                                                                                         | Zeichenerklärung: ein Blatt unter seinem Knopf, auch über das Hilfe-Menü                                                                                                                        |
+| `TaskPanel.tsx`, `TaskPanelHeader.tsx`, `TaskTabs.tsx`, `TaskLead.tsx`, `tasks.ts`, `useTaskCommands.ts`, `useOpenTask.ts`, `useTaskSessionView.ts`                                                                                                                                                                  | Arbeitsbereich unter den Spuren: Aufgaben als Links mit Zahl und Tooltip, Tasten 1 bis 3, Kopf mit Werkzeugen, Hilfe und Einklappen je Aufgabe                                                  |
+| `DeviceClockTask.tsx`, `DeviceClockTaskTools.tsx`, `AnalysisErrorNote.tsx`, `DeviceClockHelp.tsx`, `TaskHelp.tsx`, `deviceClockProgress.ts`, `TimelineDoneSummary.tsx`                                                                                                                                               | Aufgabe „Uhren“ (`…/timeline/clocks`): Abläufe an der Stelle der Tabelle, Suche, „Wie funktioniert das?“                                                                                        |
+| `diary/`                                                                                                                                                                                                                                                                                                             | Aufgabe „Tagebuch“ (`…/timeline/diary`): Scanseiten, Rahmen, Einträge; Aufbau im Abschnitt „Aufgabe ‚Tagebuch‘“                                                                                 |
+| `decisions/`                                                                                                                                                                                                                                                                                                         | Aufgabe „Zu entscheiden“ (`…/timeline/decisions`): Liste der offenen Entscheidungen, Seitenleiste des Widerspruchs, Tasten; siehe „Zu entscheiden“ unten                                        |
+| `DeviceClockTable.tsx`, `DeviceClockRow.tsx`, `DeviceClockName.tsx`, `DeviceClockBasis.tsx`, `DeviceClockMenu.tsx`, `DeviceClockOffsetRow.tsx`, `deviceClockOffset.ts`                                                                                                                                               | Uhrentabelle: Zeile je Gerät, Abweichung von Hand, „Uhr stimmt“, Referenzuhr                                                                                                                    |
+| `AnalysisSearch.tsx`, `useAnalysis.ts`                                                                                                                                                                                                                                                                               | „Vorschläge aus den Tonspuren suchen“: Knopf, Fortschritt, „Abbrechen“; die Mutation dazu                                                                                                       |
+| `proposals.ts`, `useCurrentDeviceId.ts`, `DeviceClockActions.tsx`, `ClearProposalsButton.tsx`                                                                                                                                                                                                                        | Vorschläge in der Uhrentabelle: „Übernehmen“, „Vorschlag verwerfen“ (Menü), „Alle eindeutigen übernehmen“                                                                                       |
+| `stereoPair.ts`, `useStereoPairPlayer.ts`, `StereoPairCheck.tsx`, `UnplayableRecordingStatus.tsx`, `useProposalCheck.ts`, `ProposalCheckFlow.tsx`, `useAnchorCheck.ts`, `AnchorCheckFlow.tsx`                                                                                                                        | „Zur Kontrolle anhören“: die zwei Aufnahmen eines Vorschlags oder eines gesetzten Ankers, links und rechts; Bereich im Arbeitsbereich                                                           |
+| `anchorPoints.ts`, `AnchorFlow.tsx`, `AnchorPointPane.tsx`, `DeviceClockPointPane.tsx`, `ReferencePointPane.tsx`, `ObservedTimeSenseChoice.tsx`, `FramePicker.tsx`, `MediaScrubber.tsx`, `FilePicker.tsx`, `AnchorFlowResult.tsx`, `useAnchorFlowDevice.ts`, `useAnchorFlowPlayback.ts`, `useAnchorFlowReference.ts` | „Anker setzen“: zwei Stellen nebeneinander, was daraus folgt, Genauigkeit und Notiz                                                                                                             |
+| `TaskPanelFlowHeader.tsx`                                                                                                                                                                                                                                                                                            | Kopf eines Ablaufs im Arbeitsbereich: Titel und ein Satz, wahlweise mit Weg zurück zu „Uhren“                                                                                                   |
+| `anchors.ts`, `AnchorMark.tsx`, `AnchorLink.tsx`, `AnchorCard.tsx`, `anchorNote.ts`, `useOpenAnchor.ts`                                                                                                                                                                                                              | Gesetzte Anker auf der Achse: Marke an jedem Ende, gestrichelte Linie dazwischen, Karte zum Ansehen und Löschen; ihre Notiz oder was die Analyse fand.                                          |
+| `anchorRefinement.ts`, `useAnchorRefinement.ts`, `AnchorRefinementFlow.tsx`, `AnchorRefinementWaveforms.tsx`, `WaveformPicture.tsx`, `devicePixelSize.ts`, `AnchorRefinementControls.tsx`, `AnchorRefinementResult.tsx`                                                                                              | Feinabgleich eines Ankers im Arbeitsbereich: zwei Wellen, die untere wird gezogen; automatisch ausrichten, anhören, übernehmen.                                                                 |
+| `EmptyTimelineMessage.tsx`                                                                                                                                                                                                                                                                                           | was der Raum sagt, solange nichts auf der Achse liegt, mit Weg ins Material; darunter der Arbeitsbereich                                                                                        |
+| `store.ts`                                                                                                                                                                                                                                                                                                           | was der Raum sich merkt: Zoom und Rollstand beim Verlassen, offener Ablauf, Anker im Entstehen, eben abgeglichene Uhren                                                                         |
+| `placementPreview.ts`, `useGetPlacementPreview.ts`, `usePendingAnchorOnAxis.ts`, `TimelineItemGhost.tsx`, `PendingAnchorMark.tsx`, `PlacementChangeLabel.tsx`                                                                                                                                                        | Vorschau auf der Achse, wenn sich eine Uhr ändert: erste Stelle, Umrisse vorher oder nachher, „rückt … Min. später“                                                                             |
 
 ## Teile des Raums und ihre Namen
 
@@ -57,11 +64,12 @@ bekommen ihren Namen genauso: erst Vorschlag mit Varianten, dann bauen. Was dazu
 | Karte beim Überfahren eines Dings                                                 | `TimelineItemHoverCard`                                                                                                                                                                                                      |
 | Uhrstand unter dem Gerätenamen (auch im Material)                                 | `DeviceClockStatus` (in `ui`, Typ `DeviceClockState` in `shared/api`)                                                                                                                                                        |
 | Zeile „Episoden“ über den Spuren                                                  | `EpisodeTrack`, eine Episode darin `EpisodeTrackItem`                                                                                                                                                                        |
+| Zeile „Aufnahmen, zum Vergleich“ im Tagebuch-Modus (`focus="diary"`)              | `CollapsedTimelineTrack` (von Zuri gewählt, #413)                                                                                                                                                                            |
 | Laute Stelle in einer Lücke                                                       | `LoudSpotMark`                                                                                                                                                                                                               |
 | Arbeitsbereich unter den Spuren mit Reitern                                       | `TaskPanel` (in der Oberfläche „Arbeitsbereich“)                                                                                                                                                                             |
 | Uhrentabelle im Arbeitsbereich                                                    | `DeviceClockTable`, `DeviceClockRow`, `DeviceClockName`, `DeviceClockBasis`, `DeviceClockMenu`, …                                                                                                                            |
 | Was für eine Weile an die Stelle der Aufgabe tritt                                | `TaskPanelFlow` im Store (`startFlow`, `endFlow`); Arten `proposalCheck`, `anchorCheck`, `anchor`, `anchorRefinement`                                                                                                        |
-| Eine Aufgabe, also ein Reiter                                                     | `Task`, `TASKS`, `DeviceClockTask`                                                                                                                                                                                           |
+| Eine Aufgabe, also ein Reiter                                                     | `TIMELINE_TASKS`, `TimelineTaskId`, `TaskTabs`; je Aufgabe `DeviceClockTask`, `DiaryTask`, `DecisionsTask`                                                                                                                   |
 | Kopfzeile des Arbeitsbereichs, Kopfzeile eines Ablaufs                            | `TaskPanelHeader`, `TaskPanelFlowHeader`                                                                                                                                                                                     |
 | „Die Zeitachse steht.“ im Kopf des Arbeitsbereichs, wenn jede Uhr abgeglichen ist | `TimelineDoneSummary`, Prüfung `isEveryDeviceClockSynced()` (Vorschlag, noch nicht von Zuri gewählt)                                                                                                                         |
 | „Zur Kontrolle anhören“                                                           | `StereoPairCheck`; Vorschlag: `ProposalCheckFlow`, `useProposalCheck()`; gesetzter Anker: `AnchorCheckFlow`, `useAnchorCheck()`, `ListenedAnchor`                                                                            |
@@ -100,7 +108,7 @@ sie gesetzt ist. Gemessen mit 708 Dateien (479 Videos, 200 Fotos, 29 Tonaufnahme
 6 ms Layout statt 38 ms, weil der Browser sonst den Stil jedes Dings neu ausrechnet. Wer eine weitere Variable
 braucht, die sich bei jedem Zoomschritt ändert, meldet sie genauso an.
 
-**Zustände:** Die Auswahl steht in der Adresse (`?source=…`, `?entry=…`). Zoom und Rollstand merkt sich `store.ts`
+**Zustände:** Die Auswahl steht in der Adresse (`?source=…`, `?diaryEntry=…`). Zoom und Rollstand merkt sich `store.ts`
 beim Verlassen des Raums, bis der Einsatz wechselt.
 
 **Tastatur:** Tab erreicht ein Ding auf den Spuren; ← → gehen die Spur entlang, ↑ ↓ wechseln zur nächsten Spur (zum
@@ -141,7 +149,7 @@ Die Achse wartet nicht auf die Kurven, und scheitert sie, bleiben die Balken ohn
 Über allen Dingen der Spuren liegt **eine** Karte (`TimelineItemHoverCard`), die auf Zeiger und Fokus an der Liste hört, statt
 je Ding ein eigener Tooltip (bei 708 Dateien wären das 708). Ein Doppelklick öffnet das Ding dort, wo man weiterarbeitet
 (`getOpenTarget`): eine Ton- oder Videoaufnahme zum Mitschreiben an der Stelle der Abspielmarke, einen
-Tagebucheintrag im Mitschreiben, jede andere Datei (Foto, GPS-Spur, Notiz) im Material. Das Ziel ist eine Adresse des
+Tagebucheintrag in der Aufgabe „Tagebuch“ (`?diaryEntry=`), jede andere Datei (Foto, GPS-Spur, Notiz) im Material. Das Ziel ist eine Adresse des
 Routers; was die Karte zum Doppelklick sagt, folgt derselben Unterscheidung (`getOpenAction`). Die Karte liegt außerhalb
 des rollenden Elements, damit ein Klick auf sie nicht spult.
 
@@ -170,9 +178,11 @@ das Blatt selbst, beim Schließen gibt der Browser ihn zurück. Der Befehl
 
 ## Arbeitsbereich und Uhren
 
-Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter. Gebaut ist „Uhren“; „Tagebuch“ und
-„Zu entscheiden“ sind nicht gebaut und darum nicht wählbar. Die Zahl am Reiter zählt die Uhren ohne
-Abgleich (`deviceClockProgress.ts`). Ob der Bereich eingeklappt ist, merkt sich `store.ts`.
+Unter den Spuren liegt der Arbeitsbereich mit den Aufgaben des Raums als Reiter: „Uhren“, „Tagebuch“ und „Zu entscheiden“
+(je ein eigener Abschnitt unten). Die Zahl am Reiter zählt, was in der Aufgabe offen ist
+(`countOpen` in `tasks.ts`): die Uhren ohne Abgleich (`deviceClockProgress.ts`), die Scanseiten ohne Einordnung
+(`countOpenScanPages`) und die offenen Entscheidungen, die nur die Forschenden treffen (`countOpenDecisionPoints`). Der Tooltip sagt es als Satz mit der Taste („Dann: 3 Scanseiten noch
+nicht eingeordnet“). Ob der Bereich eingeklappt ist, merkt sich `store.ts`.
 
 Ist jede Uhr abgeglichen (`isEveryDeviceClockSynced`), steht der Raum wie im Entwurf `zeitachse-fertig`: Im Kopf des
 Arbeitsbereichs sagt `TimelineDoneSummary` „Die Zeitachse steht. 3 Uhren abgeglichen.“ an der Stelle der Suche (läuft
@@ -181,12 +191,31 @@ Transkription“ im Kopf des Einsatzes wird der Hauptknopf: `shell` fragt dafür
 Funktion. Verschwindet die Suche mit dem Fokus (nach „Alle eindeutigen übernehmen“), nimmt ihn der Satz. Scanseiten und
 Entscheidungen, die der Satz im Entwurf auch zählt, zählt er nicht, weil der Raum diese Aufgaben nicht hat.
 
-**Aufgaben in der Adresse (Zuri, Review #391):** Hat mehr als eine Aufgabe eine Ansicht, ist die Aufgabe Teil der
-Adresse, wie die Teile von „Projekt und Datensatz“: Die Reiter werden `Link`s, der Inhalt des Bereichs ein `<Outlet />`,
-die Adresse heißt `/session/$sessionId/timeline/clocks` (`diary`, `decisions`). Dafür bekommt die Zeitachse in
-`shell/router.tsx` eine eigene Route neben dem allgemeinen `$room`, mit den Aufgaben als Kindern; ohne Aufgabe leitet
-sie auf `clocks` um, und die Konstante `TASKS` in `TaskPanelHeader.tsx` entfällt. Solange nur „Uhren“ eine Ansicht
-hat, sagt `TASKS`, welcher Reiter wählbar ist.
+**Leerer Einsatz (Zuri, 20.12.2026):** Liegt nichts auf der Achse (keine Datei, oder keine mit Uhrzeit), steht
+`EmptyTimelineMessage` („Noch liegt nichts auf der Zeitachse.“) an der Stelle von Minimap, Leiste und Spuren, und der
+Arbeitsbereich darunter arbeitet wie sonst: gleiche Adressen, Tasten 1 bis 3. So erreicht auch, wer nur ein
+ungescanntes Papiertagebuch hat, „+ Eintrag ohne Scan“. Ohne Gerät steht unter „Uhren“ ein Satz statt einer leeren
+Tabelle (`DeviceClockTable`); „Tagebuch“ und „Zu entscheiden“ haben ihre leeren Zustände schon. „Die Zeitachse steht.“
+erscheint nicht, weil `isEveryDeviceClockSynced` ein Gerät verlangt. `TimelineRoomContent` zeichnet beide Fälle mit
+denselben Kindern an denselben Plätzen (fehlende Teile als leerer Platz), damit `TaskPanel` nicht neu eingehängt wird,
+wenn der erste Eintrag seine Uhrzeit bekommt und die Achse darüber erscheint: Karte und Fokus bleiben.
+`useTimelineViewport` liefert dafür `null`, bis die Achse einen Zeitraum hat, `usePlayer` bleibt ohne Inhalt still.
+Einträge ohne Scan liegen ohne Tagebuch-Gerät auf der Spur ohne Gerät; im Tagebuch-Modus (`focus="diary"`) bleibt diese
+Spur dann stehen (`isDiaryTrack` in `Timeline.tsx`), sonst zeigte die Achse keinen Eintrag.
+
+**Aufgaben in der Adresse (Zuri, Review #391, umgesetzt in Stufe 5):** Jede Aufgabe ist eine Kind-Route der Zeitachse
+(`/session/$sessionId/timeline/clocks`, `diary`, `decisions`), die in `shell/router.tsx` neben dem allgemeinen `$room`
+steht; ohne Aufgabe leitet sie auf die zuletzt offene Aufgabe um (`getLastOpenTimelineTaskId` aus `store.ts`, im
+Einsatz gemerkt von `TaskPanel`, anfangs `clocks`) und behält, was nach dem `?` steht. So öffnet der Reiter
+„Zeitachse“ im Kopf wieder die Aufgabe, an der gearbeitet wurde. Die Reiter sind `Link`s in einem
+`<nav>` mit `aria-current`, keine ARIA-Reiter (Modern Web Guidance, „tabs“: kein Reitermuster für Navigation), der
+Inhalt des Bereichs ist ein `<Outlet />`. Die Tasten 1, 2 und 3 wechseln die Aufgabe (`useTaskCommands`). Jede Aufgabe
+zeichnet ihren Kopf selbst (`TaskPanelHeader` mit `tools`, `help` und `bodyId`), liest die Ansicht des Einsatzes mit
+`useTaskSessionView` und ihre Werte nach dem `?` mit `useSearch({ strict: false })`: „Tagebuch“ `?scan=&scanPageIndex=`
+(Scanseite, ab 0) und `?returnTo=transcription` (vom Abtippen gekommen), „Zu entscheiden“ `?source=` (gezeigte Entscheidung)
+und `?filter=` (`conflict`, `untimed`, `decided`). Was die Aufgabe offen hat, sagt `useOpenTask()`; die Spur des
+Geräts ist nur in „Uhren“ abgesetzt. Wer von anderswo einen Ablauf von „Uhren“ startet (Karte eines Ankers), geht mit
+`useShowClocksTaskFunction()` erst dorthin.
 
 Die Uhrentabelle zeigt je Gerät mit Uhr, wie weit sie abweicht und woraus das folgt (`getDeviceClockState` aus
 `platform`, dieselbe Aussage wie im Kopf der Spur und im Material). Die Abweichung von Hand wird in der Zeile selbst
@@ -201,6 +230,153 @@ Zeile. Wo Anker oder eine angesagte Uhrzeit die Abweichung geben, gehen sie eine
 in `platform`, auch für „1 Anker“ im Kopf der Spur); ein Anker, der ein anderes Gerät an einer Datei dieses Geräts misst,
 steht in der Zeile des anderen. Nach „eben gesetzt“ sagt die Zeile bei einem von Hand gesetzten Anker „von Hand“. Ein Anker steht als „A-01 = V-02 bei 10:36:10“ (Uhrzeit des Moments); den
 deutschen Satz `AnchorView.description` aus dem Hauptprozess zeigt die Tabelle nicht.
+
+## Aufgabe „Tagebuch“
+
+Ordner `diary/` (Unterordner, weil der Raum sonst zu viele Dateien flach hätte; nach außen weiter nur `index.ts` des
+Raums). Vorlage: Bildschirme `zeitachse-tagebuch`, `zeitachse-tagebuch-rechts`, `zeitachse-tagebuch-lupe`,
+`seitenzaehlung` und `zeitachse-tagebuch-zurueck`. Im ersten Durchgang bekommt jeder
+Eintrag seinen Rahmen und seine Uhrzeit; abgetippt wird in der Transkription.
+
+Der Arbeitsbereich füllt in dieser Aufgabe die Höhe, die das Fenster unter den Spuren lässt (`TaskPanel` nennt die
+offene Aufgabe in `data-task`), und hat drei Spalten, die jede für sich rollen:
+
+| Teil auf dem Bildschirm                                        | Name im Code                                                                                                                                                                                   | Was es tut                                                                                                                                                                                                              |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aufgabe mit Kopf („Dann das Tagebuch.“, „+ Eintrag ohne Scan“) | `DiaryTask`, Hilfe `DiaryHelp` (über `TaskHelp`)                                                                                                                                               | setzt die Spalten zusammen; was eine Handlung in einer Spalte in den anderen bewirkt (neuer Eintrag gewählt, Fortsetzung zeigt nächste Seite): `diaryTaskHandlers.ts`                                                   |
+| Links: Scans mit ihren Scanseiten, Gruppe „Ohne Scan“          | `ScanPageList`, `ScanPageListItem`                                                                                                                                                             | Miniatur, „S. 2–3“, Stand („2 Einträge“, „Forts., 1 Eintrag“, „kein Eintrag“, „noch offen“)                                                                                                                             |
+| Mitte: Scanseite oder Hinweis „Ohne Scan“                      | `ShownDiaryPlace`, Hinweis `DiaryEntriesWithoutScanNote`                                                                                                                                       | hält Lupe und Blatt „Seitenzählung“ über die Scanseiten hinweg                                                                                                                                                          |
+| Mitte: Leiste und Scanseite                                    | `ScanPageWorkspace`, Befehle `useScanPageCommands`                                                                                                                                             | hält Zoom und gezeigte Hälfte je Scanseite (neuer `key` je Scanseite), hängt die Befehle der Leiste an                                                                                                                  |
+| Leiste über dem Scan                                           | `ScanPageToolbar`, Schalter `ScanSpreadSideSwitch`, Knopf `ScanPageMagnifierButton`                                                                                                            | ‹ ›, „Scanseite 1 von 5 · S. 2–3“, „Seitenzählung…“, „Beide Seiten \| Links \| Rechts“, „Lupe“, „Scan um 90° drehen“                                                                                                    |
+| Scanseite mit Rahmen                                           | `ScanPageCanvas` (Rollbereich, Zoom, Hälfte), darin `ShownScanPage` (gedrehte Seite), Bild `ScanPagePicture`                                                                                   | Bild oder PDF-Seite (pdf.js über `platform`, `usePDFPagePainter`), Rahmen aufziehen, ziehen (`useScanPagePointerHandlers`, `DrawnDiaryEntryFrame`), per Tastatur ändern, Rücktaste löscht (`useFocusedDiaryEntryFrame`) |
+| Ein Rahmen mit Fähnchen und Griffen                            | `DiaryEntryFrameOutline`, alle einer Scanseite `DiaryEntryFrameOutlines`                                                                                                                       | das Fähnchen ist der Knopf des Rahmens: wählt, verschiebt, nimmt die Tasten; gespeichert über `useSaveMovedDiaryEntryFrameFunction`                                                                                     |
+| Rechts: „Auf dieser Scanseite“                                 | `ScanPageDiaryEntryList`                                                                                                                                                                       | Einträge als Zeilen, der gewählte als Karte; Hinweis zum Aufziehen; „Auf dieser Scanseite steht kein Eintrag“                                                                                                           |
+| Zeile eines Eintrags                                           | `DiaryEntryRow`                                                                                                                                                                                | Label und Stand („notiert 10:23 · bezieht sich auf …“, „Uhrzeit fehlt“)                                                                                                                                                 |
+| Blatt „Seitenzählung von …“                                    | `PageNumberingSheet` (Popover: `usePageNumberingSheetPopover`), Tabelle `PageNumberingTable` mit Kopf `PageNumberingTableHead`, Knöpfe `PageNumberingSheetFooter`, Rechnung `pageNumbering.ts` | je Scanseite Feld und „Doppelseite“, weiterzählen, übernehmen                                                                                                                                                           |
+| Lupe über der Scanseite                                        | `Magnifier` (aus `ui`)                                                                                                                                                                         | folgt dem Zeiger, sonst dem Rahmen mit dem Fokus                                                                                                                                                                        |
+| Karte des gewählten Eintrags                                   | `DiaryEntryCard`, Kopf `DiaryEntryCardHeader`, Fokus `useFreshDiaryEntryCardRef`                                                                                                               | „Gespeichert“ (`SavedMark` aus `ui`), ×, Felder je Art, Art, Fortsetzungsfrage; ein neuer Eintrag rollt ins Bild und nimmt den Fokus                                                                                    |
+| „Notiert um“, „Bezieht sich auf“                               | `DiaryEntryTimeFields`, Minutenfeld `LookbackInput` mit `useLookbackDraft`                                                                                                                     | speichern beim Verlassen, Esc verwirft                                                                                                                                                                                  |
+| „Titel“ eines Kontext-Eintrags                                 | `DiaryEntryTitleField`                                                                                                                                                                         | ebenso                                                                                                                                                                                                                  |
+| „Art des Eintrags“, „Hängt an“                                 | `DiaryEntryKindChoice`, „Hängt an“ `MarginNoteTargetField`, Namen `DIARY_ENTRY_KIND_LABELS`                                                                                                    | stellt die Art in einem Schritt um (`setDiaryEntryKind`)                                                                                                                                                                |
+| „Geht der Eintrag auf S. 4 weiter?“                            | `ContinuationPrompt`                                                                                                                                                                           | „Ja“ legt einen Rahmen oben auf die nächste Scanseite (`getContinuationDiaryEntryFrameBox`), „Nein“ hält das Ende fest                                                                                                  |
+| „Weiteren Rahmen ziehen“ (Karte), Satz über der Scanseite      | `useExtraFrame`, `ExtraFrameNote`                                                                                                                                                              | der nächste aufgezogene Rahmen gehört zum gewählten Eintrag; „Rahmen einsetzen“ (Tastatur, `getExtraDiaryEntryFrameBox`), „Abbrechen“, Esc                                                                              |
+
+Reine Rechnung, einzeln getestet: `scanPages.ts` (Gruppen der Liste, der Ort aus der Adresse `DiaryPlace`, Einträge
+und Rahmen eines Orts, Ziele einer Randnotiz), `diaryEntryFrameEdit.ts` (Rahmen verschieben, ändern, drehen, fortsetzen; aus
+v0.5 übernommen), `diaryProgress.ts` (Zahl am Reiter: `ScanPageView.state === "open"`, entschieden vom Hauptprozess).
+
+**Ort in der Adresse** (`useDiaryPlace`): `?scan=<sourceId>&scanPageIndex=<scanPageIndex>` nennt die Scanseite, `?diaryEntry=` den
+gewählten Eintrag (derselbe Wert wie auf der Achse). Ohne `scan` zeigt die Aufgabe die Scanseite des gewählten
+Eintrags, sonst die erste offene, sonst die erste; ein Eintrag ohne Rahmen führt zur Gruppe „Ohne Scan“. Blättern
+ersetzt die Adresse, statt den Verlauf des Fensters zu füllen.
+
+**Rahmen** sind Anteile 0 … 1 der Scanseite, gespeichert in den Koordinaten der Datei (ungedreht):
+
+| Maß                     | Name                                                    | Bedeutung                                                 |
+| ----------------------- | ------------------------------------------------------- | --------------------------------------------------------- |
+| Rahmen in der Datei     | `fileDiaryEntryFrameBox`, `getFileDiaryEntryFrameBox`   | wie gespeichert, unabhängig von `rotationDegrees`         |
+| Rahmen wie gezeigt      | `shownDiaryEntryFrameBox`, `getShownDiaryEntryFrameBox` | auf der gedrehten Seite; damit rechnen Zeiger und Tasten  |
+| Punkt auf der Scanseite | `ScanPagePoint`                                         | Zeiger als Anteil von Breite und Höhe der gezeigten Seite |
+| Zoom                    | `zoomFactor`                                            | 1 = die ganze Scanseite passt; bis 6                      |
+
+**Mehrere Rahmen eines Eintrags auf derselben Scanseite** (Zuri, 20.12.2026; etwa linke und rechte Seite einer
+Doppelseite): „Weiteren Rahmen ziehen“ auf der Karte schaltet `useExtraFrame` ein. Der nächste aufgezogene Rahmen geht
+dann per `addDiaryEntryFrame` an diesen Eintrag statt per `createDiaryEntry` an einen neuen; danach ist der Zustand wieder
+aus (ein Rahmen je Klick). Über der Scanseite steht so lange `ExtraFrameNote`, der Rahmen trägt schon beim Aufziehen
+das Fähnchen des Eintrags. Ohne Zeiger setzt „Rahmen einsetzen“ einen Rahmen gleicher Größe auf die andere Hälfte der
+Doppelseite bzw. darunter (`getExtraDiaryEntryFrameBox`), der mit den Pfeiltasten zurechtgerückt wird. Der Zustand gilt nur für
+die Scanseite, auf der er begann; Blättern oder Löschen des Eintrags beendet ihn. Esc ist dafür kein Befehl, weil Esc
+im Raum schon `closeFileInspector` gehört (eine Taste je Bereich); wie beim Ziehen an der Achse (`useEdgeMove`) hört
+der Zustand Esc selbst. Der Hauptprozess (`addDiaryEntryFrame`) setzt den Rahmen hinter den letzten Rahmen des Eintrags auf
+derselben Scanseite, also vor eine Fortsetzung auf der nächsten.
+
+Während ein Rahmen gezogen oder mit Pfeiltasten gerückt wird, zeichnet `useDiaryEntryFrameEditing` ihn dort, wo er hinkommt, und
+hält ihn, bis die gespeicherte Lage zurück ist (kein Zurückspringen). Gespeichert wird beim Loslassen (Zeiger oder
+Taste), jeder Schritt steht im Verlauf (Rückgängig).
+
+**Tasten:** Bild ↑ / Bild ↓ blättern (`showPreviousScanPage`, `showNextScanPage`, auch in Feldern); `+` `−` `0` zoomen (als
+Lage gebunden: `[Equal]`, `[Minus]`, `[Digit0]`), Strg/⌘ + Mausrad zoomt am Zeiger. Auf dem Fähnchen eines Rahmens:
+Pfeile verschieben, Umschalt + Pfeile ändern die Größe (rechte und untere Kante), Entf und Rücktaste löschen
+(`removeDiaryEntryFrame`; Entf gehört im Raum sonst dem Anker, darum nimmt das Fähnchen die Taste selbst). Der letzte
+Rahmen nimmt seinen Eintrag mit (so der Hauptprozess).
+
+**Seitenzählung** (`PageNumberingSheet`, Bildschirm `seitenzaehlung`): ein Blatt (`<dialog popover="auto">`) unter dem
+Link „Seitenzählung…“, kein modaler Dialog; `showPopover({ source })` hängt es an den Link und gibt ihm beim Schließen
+den Fokus zurück. Je Scanseite ein Feld „Seite im Tagebuch“ (leer zählt von der Scanseite davor weiter, der Platzhalter
+zeigt, wohin) und das Kästchen „Doppelseite“ (eine Spanne im Feld setzt es von selbst). Gezählt wird mit derselben
+Rechnung wie im Hauptprozess (`getLabelledScanPages` aus `@feldspur/core/diary-page-labels`, über `pageNumbering.ts`). „Übernehmen“
+schickt alle Scanseiten in einem Schritt (`setScanPageNumbering`); „In den folgenden Scans weiterzählen“ übernimmt erst
+und zählt dann weiter (`continueScanPageNumbering`, zwei Schritte im Verlauf), nur wenn Scans desselben Geräts folgen.
+
+**Lupe** (Bildschirm `zeitachse-tagebuch-lupe`): Knopf „Lupe“ und Taste L (`toggleScanPageMagnifier`, als Lage
+`[KeyL]`, auch im Menü „Ansicht“) schalten `ui/Magnifier` über der Scanseite ein. Die Linse folgt dem Zeiger, ohne
+dass React neu zeichnet; ohne Zeiger steht sie auf dem Rahmen, dessen Fähnchen den Fokus hat, sonst auf dem gewählten
+Eintrag. Sie bleibt beim Blättern an, bis sie ausgeschaltet wird.
+
+**Rückweg vom Abtippen** (Bildschirm `zeitachse-tagebuch-zurueck`): Mit `?returnTo=transcription` sagt der Kopf „Du
+kommst vom Abtippen. Rück den Rahmen von T-02 · 2 zurecht, dein Text bleibt.“, und „← Zurück zum Abtippen“ öffnet
+`/session/<session>/transcription?diaryEntry=<Eintrag>`. Der Weg hin ist die Adresse
+`/session/<session>/timeline/diary?diaryEntry=<Eintrag>&returnTo=transcription`; die Transkription (Stufe 6) hat dafür noch
+keine Stelle.
+
+**Achse im Tagebuch-Modus** (`Timeline` mit `focus="diary"`, gesetzt von `Room.tsx`, solange die Aufgabe offen ist):
+keine Leiste über den Spuren; der Kopf des Lineals nennt den sichtbaren Zeitraum („10:00 – 11:00“); statt der Episoden die
+Zeile „Aufnahmen, zum Vergleich“ (`CollapsedTimelineTrack`: dünne Striche je Aufnahme, Ton oben, Video darunter, nicht bedienbar,
+für Screenreader ein Satz mit der Zahl); von den Spuren nur die des Tagebuchs, hervorgehoben. Der Kopf einer
+Tagebuchspur sagt in jedem Modus „4 Einträge“ mit der Marke „3 Scanseiten offen“, sind alle eingeordnet „6 Scanseiten ·
+9 Einträge“ (`getScanPageCounts` je Spur aus den Scans des Geräts). Minimap und Abspielmarke bleiben. So hat der Arbeitsbereich bei 1440 × 900 die Höhe wie im Entwurf. Ein Klick auf einen
+Eintrag setzt `?diaryEntry=` und leert `scan`/`scanPageIndex` (sonst bliebe die genannte Scanseite stehen, `findDiaryPlace`), der
+Rückweg bleibt.
+
+**Liste links:** Der Stand zählt wie im Entwurf nur Einträge „Mit Uhrzeit“ („2 Einträge“ bei T-02 · 1, K 2, T-02 · 2);
+eine Scanseite nur mit Kontext oder Randnotizen sagt „kein Eintrag mit Uhrzeit“.
+
+## Zu entscheiden
+
+Ordner `decisions/`, Bildschirme `zeitachse-pruefen` und `uhrzeit-eintragen`. Was nur die Forschenden klären können,
+eine offene Entscheidung (`DecisionPoint`) nach der anderen.
+
+| Datei                                                                                                                                                                                                                                                                                                                                                           | Was sie tut                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `decisionPoints.ts`                                                                                                                                                                                                                                                                                                                                             | reine Rechnung, EINE Quelle für Liste, „Nächster Punkt“, Zahl am Reiter und die Liste „Offen“: Arten, Reihenfolge, Zählung, Filter, nächste Entscheidung |
+| `decisionsTaskSearch.ts`                                                                                                                                                                                                                                                                                                                                        | `?filter=` der Aufgabe; die gezeigte Entscheidung ist `?source=` des Raums                                                                               |
+| `useDecisionPoints.ts`, `decisionPointFocus.ts`                                                                                                                                                                                                                                                                                                                 | gezeigte Entscheidung aus der Adresse, „Nächster/Voriger Punkt“, danach weiter zur nächsten offenen; wohin der Fokus dabei geht                          |
+| `DecisionsTask.tsx` (Handlungen der Zeilen: `useDecisionPointActionsMutation.ts`), `DecisionPointFilters.tsx`, `DecisionsHelp.tsx`                                                                                                                                                                                                                              | Kopf mit „Nächster Punkt“, Leitsatz, Filter mit Zahlen, leerer Zustand, „Wie funktioniert das?“                                                          |
+| `rows/`: `DecisionPointRow.tsx` mit einer Datei je Art (`ConflictRow`, `UntimedRow`, `UncertainRow`, `WaitingRow`, `DecidedRow`) und den gemeinsamen Teilen `DecisionPointSubject`, `RowActions`, `RowSentence`, `DecisionReason`                                                                                                                               | Zeile je Entscheidung mit ihren Handlungen                                                                                                               |
+| `ConflictInspector.tsx`, `EvidenceBand.tsx`, `LikelyCauseNote.tsx`, `ConflictDecisionForm.tsx` (mit `ConflictChoiceRadioGroup.tsx`, `ConflictChoiceLabel.tsx`, `ConflictChoiceConsequence.tsx`, `ConflictDecisionReasonLabel.tsx`, `ConflictDecisionButtons.tsx`, `ConflictDecisionKeysNote.tsx`, `useRecordConflictDecisionMutation.ts`), `conflictChoices.ts` | Seitenleiste des Widerspruchs: Band mit den Uhrzeiten, Abstand, wahrscheinliche Ursache mit Knopf fürs Gerät, „Welche Uhrzeit gilt?“                     |
+| `DecisionKeyHint.tsx`                                                                                                                                                                                                                                                                                                                                           | einmaliger Tastenhinweis nach drei Bestätigungen mit der Maus (`ui/OneTimeHint`, `platform/useOneTimeHint`)                                              |
+| `decisionPointText.ts`, `../evidenceKindText.ts`                                                                                                                                                                                                                                                                                                                | Wörter, die Liste und Seitenleiste teilen                                                                                                                |
+
+- **Arten offener Entscheidungen** (`DecisionPointKind`): `conflict` (offen oder neu zu prüfen; gleichartige eines Geräts aus
+  `conflictGroups` als eine Zeile), `untimed`, `uncertain` zählen als offen; `waitsForClock` (liegt unsicher, bis die
+  Uhr abgeglichen ist) zählt nicht und führt zu „Uhren“; `decided` steht nur unter dem Filter „Entschieden“.
+- **Seitenleiste:** Solange die Aufgabe offen ist und die gewählte Datei (`?source=`) ein Widerspruch oder eine
+  Entscheidung ist, zeigt `Room.tsx` `ConflictInspector` statt `FileInspector` (`findInspectedDecisionPoint`). Drei
+  Zustände: offen, entschieden (mit „Entscheidung zurücknehmen“), neu prüfen (sagt, was sich geändert hat, und
+  beginnt mit der alten Wahl und Begründung). Datei ohne Uhrzeit und unsichere Lage werden in ihrer Zeile erledigt
+  („Uhrzeit eintragen“ ist der Dialog `TimeEntry` aus `files`) und behalten die Seitenleiste der Datei.
+- **Tasten:** `showNextDecisionPoint` (N), `showPreviousDecisionPoint` (Umschalt N), `recordDecision` (Strg/⌘ Enter,
+  auch aus dem Feld „Begründung“): hält die Entscheidung fest bzw. bestätigt eine unsichere Lage („Lage passt“) und
+  geht zur nächsten offenen Entscheidung. N ist als Lage gebunden (`[KeyN]`), weil `defineCommands` einen bloßen Buchstaben
+  ablehnt.
+- **Für die Liste „Offen“:** `getDecisionPoints(sessionView).filter(isOpenDecisionPoint)` sind die offenen Entscheidungen
+  eines Einsatzes, in der Reihenfolge der Liste; eine öffnet sich unter `…/timeline/decisions?source=<decisionPoint.id>`.
+
+## Liste „Offen“ und „Die Zeitachse steht“
+
+`openWork.ts` meldet der Liste „Offen“ (`shell`, über `RoomEntry.getOpenWorkGroups`) drei Gruppen: „Zeitachse · Uhren“
+(jede Uhr ohne Abgleich, „Anker setzen“; mit Vorschlag „Vorschlag prüfen“), „Zeitachse · Tagebuch“ (je Scan die nicht
+eingeordneten Seiten, „Einordnen“ an der ersten) und „Zeitachse · Zu entscheiden“ (Widersprüche, Dateien ohne Uhrzeit,
+unsichere Lagen, je Art eine Zeile mit den ersten drei Kurznamen, „Entscheiden“ / „Uhrzeit eintragen“ / „Lage prüfen“
+öffnet die erste). Gezählt wird aus denselben Rechnungen wie an den Reitern.
+
+`timelineProgress.ts`: `isTimelineWorkDone` ist wahr, wenn alle drei Aufgaben getan sind (Uhren abgeglichen, keine
+Scanseite offen, keine Entscheidung offen); dann ist „Weiter zur Transkription“ der Hauptknopf und der Kopf der Aufgabe „Uhren“
+sagt „Die Zeitachse steht.“ mit den Zahlen aus `getTimelineDoneCounts` (`TimelineDoneSummary`, Bildschirm
+`zeitachse-fertig`).
+
+Im Kopf des Arbeitsbereichs nimmt die Gruppe aus „Wie funktioniert das?“ und Einklappen den freien Platz zuerst; wird
+der Kopf schmaler als 40rem (1280 px mit Seitenleiste), steht die Taste N nur noch im Tooltip von „Nächster Punkt“.
 
 ## Schmales Fenster
 
@@ -250,7 +426,7 @@ heißt: Zuversicht über 0,5 (die Analyse gibt einem sicheren Treffer 0,5 … 1,
 eindeutigen übernehmen“ steht neben der Suche, sobald zwei eindeutige Vorschläge warten, und ist ein Schritt im
 Verlauf. Die Meldung mit „Rückgängig“ kommt vom Rahmen (`NOTIFYING_STEP.proposalConfirmed` mit dem Gerät bzw.
 `proposalsConfirmed` mit der Zahl hinter dem Doppelpunkt). Die Zeilen der eben abgeglichenen Uhren sagen „eben
-übernommen“, bis der Raum verlassen wird (der Zustand liegt in `TaskPanel`, weil Kopf und Tabelle ihn teilen). Die
+übernommen“, bis der Raum verlassen wird (der Zustand liegt im Store, weil Kopf und Tabelle ihn teilen; `TaskPanel` leert ihn beim Verlassen). Die
 Zeile, um die es gerade geht, ist abgesetzt (`aria-current`): die erste eben abgeglichene Uhr, sonst der erste
 wartende Vorschlag (`findCurrentDeviceId`). Die Spur desselben Geräts ist auf der Achse genauso hervorgehoben
 (`useCurrentDeviceId`, Entwurf `zeitachse-uebernommen`), solange die Tabelle zu sehen ist; ist eine Datei ausgewählt,
@@ -258,7 +434,7 @@ gilt die Aufmerksamkeit ihr, und weder Zeile noch Spur sind abgesetzt (Entwurf `
 „Alle eindeutigen übernehmen“ zur Suche daneben.
 
 „Anhören“ in der Zeile öffnet im Arbeitsbereich „Zur Kontrolle anhören“ (`ProposalCheckFlow`) an der Stelle der Tabelle;
-welcher Vorschlag das ist, hält der Store des Raums (`taskPanelFlow`). Er vergisst ihn beim Verlassen des Raums
+welcher Vorschlag das ist, hält der Store des Raums (`taskPanelFlow`). Er vergisst ihn beim Verlassen der Aufgabe
 und wenn der Vorschlag verschwindet (Rückgängig): beim Zurückkommen steht die Tabelle da, und nichts klingt von selbst.
 Beide Aufnahmen beginnen gleich weit vor dem Moment, den der Vorschlag nennt (`getStereoPair`), die Referenz im
 linken Ohr, die andere im rechten (`connectToEars`, Web Audio; die Player brauchen dafür `crossOrigin`). Ein Player
@@ -298,7 +474,7 @@ Wiedergabe der Achse. Stattdessen spielt sie, wie im Feinabgleich, die Aufnahme 
 über der Achse und die Leertaste spielen und halten sie an. Zeigt keine Spalte eine Aufnahme (ein Foto und eine darin
 abgelesene Uhrzeit), gibt es nichts zu hören: „Abspielen“ ruht und sagt im Tooltip, warum (`hasNoRecordingToPlay`, wie
 `aria-disabled` mit Tooltip bei „Vorschläge aus den Tonspuren suchen“), und die Leertaste spielt nichts. Öffnen und
-Schließen des Ablaufs halten die Wiedergabe an. Das Verlassen des Raums beendet jeden Ablauf (`TaskPanel`).
+Schließen des Ablaufs halten die Wiedergabe an. Das Verlassen der Aufgabe „Uhren“ (und damit des Raums) beendet jeden Ablauf (`DeviceClockTask`).
 
 Die Uhrzeit des Moments kann auch an der ersten Stelle selbst zu sehen oder zu hören sein (`ReferenceTimeOrigin`
 `observedTime`: eine Uhr im Bild, eine angesagte Uhrzeit). Dann tritt ein Feld an die Stelle der zweiten Aufnahme, und
@@ -366,7 +542,7 @@ je Spur aus (`TrackPlacementPreview`), `useGetPlacementPreview` reicht es an die
 ## Seitenleiste einer Datei
 
 Die Datei, die die Adresse als ausgewählt nennt (`?source=`, `useInspectedFile`), bekommt rechts neben der Zeitachse
-ihre Seitenleiste (`FileInspector`): Kurzname und Dateiname, Gerät und Länge, ihr Bild, darunter die Handlungen
+ihre Seitenleiste (`FileInspector`): Kurzname und Dateiname, Gerät und Länge, ihr Bild (`FilePreview`), darunter die Handlungen
 (`FileActions`), dann „Lage“ (`FilePlacement`: von wann bis wann, wie sicher nach `SourceView.status`, und in einem Satz, warum sie
 dort liegt; eine Kontext-Datei sagt stattdessen, dass sie für den ganzen Tag gilt), „Zeitbelege“ (`EvidenceList` mit je einem `EvidenceListItem`: die Marke ist gefüllt, wo die Lage auf dem
 Beleg ruht; der Schalter nimmt den Beleg in die Rechnung oder heraus, `platform.setEvidenceEnabled`, rückgängig zu
@@ -375,6 +551,10 @@ Montagevideo“ (`VolumeControl`, nur für Aufnahmen) und „Datei und Prüfsumm
 Werten der Ansicht (`fileInspector.ts`), nicht aus `detail` des Hauptprozesses. Schließen (Knopf oder Esc, Befehl
 `closeFileInspector`; Esc nur, wenn nichts darüber liegt, `useEscapeCommand`) nimmt `source` aus der Adresse und gibt
 den Fokus an die Datei auf der Achse zurück. Ein ausgewählter Tagebucheintrag öffnet keine Seitenleiste.
+
+`FilePreview`: Fotos und Scanseiten als Bild, ein Video als `<video>` an der Stelle unter dem Abspielkopf
+(`useVideoAtPlayhead`): Es läuft stumm mit, solange abgespielt wird und der Abspielkopf auf ihm liegt, sonst steht
+es (außerhalb auf dem ersten Bild). „Groß ansehen“ (Knopf unten rechts am Bild) zeigt dasselbe in `ui/Lightbox`.
 
 `FileActions`: „Mitschreiben“ (nur Aufnahmen) öffnet die Datei in „Transkription“ an der Stelle unter dem Abspielkopf,
 wie ein Doppelklick auf der Achse (`getTranscriptionOpenTarget` in `open.ts`); liegt der Abspielkopf nicht auf ihr, am

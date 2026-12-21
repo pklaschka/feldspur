@@ -1,12 +1,14 @@
 /**
- * The place in the app as an address (TanStack Router). Back, forward and jumping to an exact spot go through it; there
- * is no separate place store.
+ * The place in the app as an address (TanStack Router). Back, forward and jumping to an exact jump target go through
+ * it; there is no separate place store.
  *
  * - `/`: the start, as long as no project is open; with a project it leads on to where work stopped.
  * - `/overview`: overview of the project.
  * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, researchers, backups, change log, original
  *   files).
  * - `/session/<session>/<room>`: a room of a session.
+ * - `/session/<session>/timeline/<task>`: the room “Zeitachse” with one of its tasks (`clocks`, `diary`, `decisions`)
+ *   in the task panel; the room has a route of its own, since its tasks are parts of its address.
  *
  * Everything but the start sits in the frame (`Frame.tsx`) with the bar on the left.
  *
@@ -26,6 +28,15 @@ import {
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { Backups, ChangeLog, DatasetPart, Originals, getChangeLogSearch, Researchers } from "../project/index.ts";
+import {
+  DecisionsTask,
+  DeviceClockTask,
+  DiaryTask,
+  getLastOpenTimelineTaskId,
+  parseDecisionsTaskSearch,
+  parseDiaryTaskSearch,
+  TIMELINE_TASKS,
+} from "../rooms/timeline/index.ts";
 import { getProjectQuery, getRecentProjectsQuery, getSessionViewQuery, type Platform } from "../platform/index.ts";
 import { FramePage } from "./pages/FramePage.tsx";
 import { OverviewPage } from "./pages/OverviewPage.tsx";
@@ -36,7 +47,7 @@ import { SessionPage } from "./pages/SessionPage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { Pending } from "./Pending.tsx";
 import { FIRST_ROOM, findRoom } from "./rooms.ts";
-import { parseSpotSearch } from "./spot.ts";
+import { parseJumpTargetSearch } from "./jumpTarget.ts";
 
 /** What the routes' loaders need from outside: the cache and the interface to the main process. */
 interface RouterContext {
@@ -135,8 +146,8 @@ const sessionIndexRoute = createRoute({
 const roomRoute = createRoute({
   getParentRoute: () => sessionRoute,
   path: "$room",
-  // A spot inside the room, as “Zeigen” and the search name it.
-  validateSearch: parseSpotSearch,
+  // A jump target inside the room, as “Zeigen” and the search name it.
+  validateSearch: parseJumpTargetSearch,
   // Every room shows the session's view; fetched here so the room draws at once (no placeholder flashes). An address
   // without a room behind it asks for nothing: it only says that the place does not exist.
   loader: ({ context, params }) =>
@@ -144,6 +155,45 @@ const roomRoute = createRoute({
     context.queryClient.ensureQueryData(getSessionViewQuery(context.platform, params.sessionId)),
   component: RoomPage,
   errorComponent: RoomFailed,
+});
+
+// The room “Zeitachse” with its tasks as child routes; a static path goes before `$room`, so this route takes the room.
+const timelineRoute = createRoute({
+  getParentRoute: () => sessionRoute,
+  path: "timeline",
+  // A jump target inside the room, as for every room.
+  validateSearch: parseJumpTargetSearch,
+  loader: ({ context, params }) =>
+    context.queryClient.ensureQueryData(getSessionViewQuery(context.platform, params.sessionId)),
+  component: RoomPage,
+  errorComponent: RoomFailed,
+});
+
+// The room without a task in the address (its tab in the head) shows the task open last, at first “Uhren”, keeping the
+// jump target.
+const timelineIndexRoute = createRoute({
+  getParentRoute: () => timelineRoute,
+  path: "/",
+  beforeLoad: ({ params, search }) => {
+    throw redirect({ to: TIMELINE_TASKS[getLastOpenTimelineTaskId()].to, params, search });
+  },
+});
+
+// The tasks of the room, in the order of `TIMELINE_TASKS` in `rooms/timeline/tasks.ts`.
+const clocksRoute = createRoute({ getParentRoute: () => timelineRoute, path: "clocks", component: DeviceClockTask });
+const diaryRoute = createRoute({
+  getParentRoute: () => timelineRoute,
+  path: "diary",
+  // Which scan page is shown, and where “Zurück zum Abtippen” leads.
+  validateSearch: parseDiaryTaskSearch,
+  component: DiaryTask,
+});
+const decisionsRoute = createRoute({
+  getParentRoute: () => timelineRoute,
+  path: "decisions",
+  // Which points the list shows.
+  validateSearch: parseDecisionsTaskSearch,
+  component: DecisionsTask,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -158,7 +208,11 @@ const routeTree = rootRoute.addChildren([
       logRoute,
       originalsRoute,
     ]),
-    sessionRoute.addChildren([sessionIndexRoute, roomRoute]),
+    sessionRoute.addChildren([
+      sessionIndexRoute,
+      timelineRoute.addChildren([timelineIndexRoute, clocksRoute, diaryRoute, decisionsRoute]),
+      roomRoute,
+    ]),
   ]),
 ]);
 

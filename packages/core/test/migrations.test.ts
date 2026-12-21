@@ -11,6 +11,7 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ProjectStore, SCHEMA_VERSION } from "../src/index.ts";
 import { MIGRATIONS } from "../src/db/migrations.ts";
+import { getScanAndDiaryPageLabel, getLabelledScan, getLabelledScanPages } from "../src/diary-page-labels.ts";
 import { createPlainDateTimeMs } from "../src/time.ts";
 
 /**
@@ -99,8 +100,8 @@ describe("migrations of the project file", () => {
   });
 
   it("carry every value over when columns and keys get the names of the code (stage 19)", () => {
-    // Given: a project file at stage 18 with a time evidence, a follow-up recording, a framed diary entry and entries in
-    // the change log that still use the old names
+    // Given: a project file at stage 18 with a time evidence, a follow-up recording, a framed diary entry and entries
+    // in the change log that still use the old names
     const db = new Database(file);
     for (let stage = 0; stage < 18; stage++) db.exec(MIGRATIONS[stage]!);
     db.pragma("user_version = 18");
@@ -184,11 +185,20 @@ describe("migrations of the project file", () => {
         epochMs: evidenceEpochMs,
       });
       expect(store.getSource("q2").continuesSourceId).toBe("q1");
-      const entry = store.getDiaryEntry("t1");
-      expect(entry.notedAtPlainDateTimeMs).toBe(notedAtPlainDateTimeMs);
-      expect(entry.regions).toEqual([
-        { sourceId: "page", page: 0, x: 0.1, y: 0.2, width: 0.30000000000000004, height: 0.25, pageNo: 7 },
-        { sourceId: "page", page: 1, x: 0, y: 0, width: 1, height: 1 },
+      const diaryEntry = store.getDiaryEntry("t1");
+      expect(diaryEntry.notedAtPlainDateTimeMs).toBe(notedAtPlainDateTimeMs);
+      // (the scan page is called `scanPageIndex` since stage 26)
+      expect(diaryEntry.frames).toEqual([
+        {
+          sourceId: "page",
+          scanPageIndex: 0,
+          x: 0.1,
+          y: 0.2,
+          width: 0.30000000000000004,
+          height: 0.25,
+          diaryPageNumber: 7,
+        },
+        { sourceId: "page", scanPageIndex: 1, x: 0, y: 0, width: 1, height: 1 },
       ]);
       expect(store.listTranscript("s1").map((line) => line.atMediaMs)).toEqual([61000]);
       expect(store.getSourceNote("n1")).toMatchObject({ fromMediaMs: 120000, toMediaMs: 180000 });
@@ -218,9 +228,17 @@ describe("migrations of the project file", () => {
           table: "diary_entries",
           before: null,
           after: {
-            regions: JSON.stringify([
-              { sourceId: "page", page: 0, x: 0.1, y: 0.2, pageNo: 7, width: 0.30000000000000004, height: 0.25 },
-              { sourceId: "page", page: 1, x: 0, y: 0 },
+            frames: JSON.stringify([
+              {
+                sourceId: "page",
+                x: 0.1,
+                y: 0.2,
+                width: 0.30000000000000004,
+                height: 0.25,
+                scanPageIndex: 0,
+                diaryPageNumber: 7,
+              },
+              { sourceId: "page", x: 0, y: 0, scanPageIndex: 1 },
             ]),
             noted_at_plain_date_time_ms: notedAtPlainDateTimeMs,
           },
@@ -317,7 +335,8 @@ describe("migrations of the project file", () => {
   });
 
   it("carry reference times over when their clock is named “reference” instead of “true” (stage 22)", () => {
-    // Given: a project file at stage 21 with a time entered by hand, one read off the device, and both in the change log
+    // Given: a project file at stage 21 with a time entered by hand, one read off the device, and both in the change
+    // log
     const db = new Database(file);
     for (let stage = 0; stage < 21; stage++) db.exec(MIGRATIONS[stage]!);
     db.pragma("user_version = 21");
@@ -433,6 +452,186 @@ describe("migrations of the project file", () => {
     try {
       // Then: the session counts as dated by hand and keeps its date, though its recording lies a day earlier
       expect(store.getSession("s1")).toMatchObject({ date: "2026-09-14", isDateFollowingMaterial: false });
+    } finally {
+      store.close();
+    }
+  });
+
+  it("move the page numbering of diary scans to their first scan page and drop it from the sources (stage 26)", () => {
+    // Given: a project file at stage 25 with a counted scan, a counted double page, a double page without numbering and
+    // a scan without anything, an entry with frames on two scan pages, and changes of the numbering and of the frames
+    // in the change log
+    const db = new Database(file);
+    for (let stage = 0; stage < 25; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 25");
+    const insertScan = (id: string, label: string, firstPage: number | null, pageSpread: number) =>
+      `('${id}', 's1', 'd1', '${label}', 'diary', '/raw/${id}.pdf', '${id}.pdf', 1, '${id.at(-1)!.repeat(64)}',
+        NULL, '2026-09-14T12:00:00.000Z', ${firstPage ?? "NULL"}, ${pageSpread})`;
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Tagebuch');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          duration_ms, imported_at, first_page, page_spread)
+        VALUES ${insertScan("q1", "T-01", 4, 0)}, ${insertScan("q2", "T-02", 6, 1)}, ${insertScan("q3", "T-03", null, 1)},
+          ${insertScan("q4", "T-04", null, 0)};
+      INSERT INTO diary_entries (id, session_id, short_text) VALUES ('t1', 's1', 'Ankunft am Stand');
+    `);
+    const oldRegions = JSON.stringify([
+      { sourceId: "q1", page: 0, x: 0.1, y: 0.2, width: 0.3, height: 0.25 },
+      { sourceId: "q1", page: 2, x: 0, y: 0, width: 1, height: 1, pageNo: 7 },
+    ]);
+    db.prepare("INSERT INTO diary_entries (id, session_id, regions) VALUES ('t2', 's1', ?)").run(oldRegions);
+    const insertLog = db.prepare(
+      "INSERT INTO change_log (at, step, label, table_name, op, row_key, before, after) VALUES (?, 1, 'Test', ?, ?, ?, ?, ?)",
+    );
+    insertLog.run(
+      "2026-09-14T12:00:00.000Z",
+      "sources",
+      "update",
+      "q2",
+      '{"label":"T-02","first_page":null,"page_spread":0}',
+      '{"label":"T-02","first_page":6,"page_spread":1}',
+    );
+    insertLog.run(
+      "2026-09-14T12:00:01.000Z",
+      "diary_entries",
+      "update",
+      "t2",
+      JSON.stringify({ regions: JSON.stringify([{ sourceId: "q1", page: 1, x: 0, y: 0, width: 1, height: 1 }]) }),
+      JSON.stringify({ regions: oldRegions }),
+    );
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: each counted scan has its label on the first scan page, a double page as a range
+      expect(store.listScanPages("s1")).toEqual([
+        {
+          sourceId: "q1",
+          scanPageIndex: 0,
+          ownDiaryPageLabel: "4",
+          isScanSpread: false,
+          hasNoDiaryEntry: false,
+          rotationDegrees: 0,
+        },
+        {
+          sourceId: "q2",
+          scanPageIndex: 0,
+          ownDiaryPageLabel: "6–7",
+          isScanSpread: true,
+          hasNoDiaryEntry: false,
+          rotationDegrees: 0,
+        },
+        {
+          sourceId: "q3",
+          scanPageIndex: 0,
+          ownDiaryPageLabel: null,
+          isScanSpread: true,
+          hasNoDiaryEntry: false,
+          rotationDegrees: 0,
+        },
+      ]);
+      // And: the sources no longer have the columns
+      expect(store.getSource("q2")).not.toHaveProperty("firstPage");
+      const db2 = new Database(file, { readonly: true });
+      const columnNames = (db2.prepare("PRAGMA table_info(sources)").all() as { name: string }[]).map(
+        (column) => column.name,
+      );
+      db2.close();
+      expect(columnNames).not.toContain("first_page");
+      expect(columnNames).not.toContain("page_spread");
+      const db3 = new Database(file, { readonly: true });
+      const diaryEntryColumnNames = (db3.prepare("PRAGMA table_info(diary_entries)").all() as { name: string }[]).map(
+        (column) => column.name,
+      );
+      db3.close();
+      expect(diaryEntryColumnNames).toContain("frames");
+      expect(diaryEntryColumnNames).not.toContain("regions");
+      // And: the change log keeps the rest of the row without the numbering
+      const changes = store.history
+        .getChangeLog()
+        .flatMap((step) => step.changes)
+        .filter((change) => change.table !== "project_meta");
+      expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
+        { table: "sources", before: { label: "T-02" }, after: { label: "T-02" } },
+        {
+          table: "diary_entries",
+          before: {
+            frames: JSON.stringify([{ sourceId: "q1", x: 0, y: 0, width: 1, height: 1, scanPageIndex: 1 }]),
+          },
+          after: {
+            frames: JSON.stringify([
+              { sourceId: "q1", x: 0.1, y: 0.2, width: 0.3, height: 0.25, scanPageIndex: 0 },
+              { sourceId: "q1", x: 0, y: 0, width: 1, height: 1, scanPageIndex: 2, diaryPageNumber: 7 },
+            ]),
+          },
+        },
+      ]);
+      // And: the frames of the entry are in the column `frames` and name their scan page `scanPageIndex` and their page
+      // number `diaryPageNumber`, with the same values
+      expect(store.getDiaryEntry("t2").frames).toEqual([
+        { sourceId: "q1", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.3, height: 0.25 },
+        { sourceId: "q1", scanPageIndex: 2, x: 0, y: 0, width: 1, height: 1, diaryPageNumber: 7 },
+      ]);
+      // And: diary entries are entries with a time of their own, not confirmed to end on their page
+      expect(store.getDiaryEntry("t1")).toMatchObject({ marginNoteOfDiaryEntryId: null, isEndConfirmed: false });
+      // And: no PDF page count is known yet
+      expect(store.getScanPageCounts("s1")).toEqual(new Map());
+    } finally {
+      store.close();
+    }
+  });
+
+  it("bring diary scans and diary entries of a v0.5 project over with the same diary page labels and noted-at times", () => {
+    // Given: a project file as v0.5 wrote it (stage 16): a PDF scan of double pages counted from 6, an image scan
+    // counted from 4, an entry with its noted-at time (in v0.5 called “Randnotiz”) on the right half of the second PDF
+    // page, and a context entry
+    const db = new Database(file);
+    for (let stage = 0; stage < 16; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 16");
+    const notedAtMs = createPlainDateTimeMs(2026, 9, 14, 10, 23, 0);
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Tagebuch');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          imported_at, first_page, page_spread)
+        VALUES ('q1', 's1', 'd1', 'T-01', 'diary', '/raw/Heft.pdf', 'Heft.pdf', 1, '${"1".repeat(64)}',
+          '2026-09-14T12:00:00.000Z', 6, 1),
+          ('q2', 's1', 'd1', 'T-02', 'diary', '/raw/Blatt.jpg', 'Blatt.jpg', 1, '${"2".repeat(64)}',
+          '2026-09-14T12:00:00.000Z', 4, 0);
+      INSERT INTO diary_entries (id, session_id, regions, noted_at_ms, role, title)
+        VALUES ('t1', 's1', '[{"sourceId":"q1","page":1,"x":0.6,"y":0.1,"w":0.3,"h":0.2}]', ${notedAtMs}, 'timeline', ''),
+          ('k1', 's1', '[{"sourceId":"q2","page":0,"x":0.1,"y":0.1,"w":0.5,"h":0.5}]', NULL, 'context', 'Lageplan');
+    `);
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: the noted-at time stays the entry's time; no entry turns into a margin note of today's sense
+      expect(store.getDiaryEntry("t1")).toMatchObject({
+        notedAtPlainDateTimeMs: notedAtMs,
+        marginNoteOfDiaryEntryId: null,
+        role: "timeline",
+        frames: [{ sourceId: "q1", scanPageIndex: 1, x: 0.6, y: 0.1, width: 0.3, height: 0.2 }],
+      });
+      expect(store.getDiaryEntry("k1")).toMatchObject({
+        role: "context",
+        title: "Lageplan",
+        marginNoteOfDiaryEntryId: null,
+      });
+      // And: the pages are called as in v0.5 (second double page of the PDF “8–9”, its right half “9”; the image “4”)
+      const scanPages = store.listScanPages("s1");
+      const pdfScan = getLabelledScan({ id: "q1", label: "T-01", fileName: "Heft.pdf" }, scanPages);
+      const imageScan = getLabelledScan({ id: "q2", label: "T-02", fileName: "Blatt.jpg" }, scanPages);
+      expect(getLabelledScanPages(pdfScan.scanPages, 2).map((page) => page.diaryPageLabel)).toEqual(["6–7", "8–9"]);
+      expect(getScanAndDiaryPageLabel(pdfScan, { scanPageIndex: 1, x: 0.6, width: 0.3 })).toBe("T-01 · S. 9");
+      expect(getScanAndDiaryPageLabel(imageScan, { scanPageIndex: 0, x: 0.1, width: 0.5 })).toBe("T-02 · S. 4");
     } finally {
       store.close();
     }

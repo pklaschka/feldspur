@@ -182,7 +182,7 @@ Bewusste Abweichungen vom Tech-Stack-Dokument (mit Zuri abzustimmen):
   Klatscher für den Abgleich, ein Durchlauf statt zwei.
 - **docx** (9.15.0, MIT) schreibt das Einsatztranskript als Word-Datei, mit eingebetteten Bildern. Kein Zusatzprogramm
   nötig; Pandoc oder LibreOffice wären schwerer mitzuliefern.
-- **pdf.js** (`pdfjs-dist`, 6.x) für PDF-Scans in Vorschau und Abtipp-Ansicht.
+- **pdf.js** (`pdfjs-dist`, 6.x) für PDF-Scans in der Aufgabe „Tagebuch“ und in der Vorschau; im Hauptprozess zählt es die Seiten.
 - **Schriften Source Sans 3 und Source Serif 4** (`@fontsource-variable/…`, SIL OFL 1.1) liegen in der App, damit sie
   auf jedem System gleich aussehen und ohne Netz laden.
 

@@ -3,11 +3,12 @@
  * state that only appears after an action, the steps that lead to it.
  */
 import { createMemoryHistory } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { createFakePlatform, type Platform } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { CITATION, ENVELOPES, PROJECT, RECENT, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
+import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
@@ -27,6 +28,7 @@ const REPLIES: Partial<Platform> = {
   getEnvelopes: async () => ENVELOPES,
   getProjectOverview: async () => OVERVIEW,
   getResearchers: async () => [],
+  getExportStatus: async () => null,
 };
 
 /** The whole app at one address, with the replies the main process would give in this state. */
@@ -51,18 +53,28 @@ const getStepSelector = (step: Step) =>
 
 /**
  * A state that only appears after an action: draws `render` and then takes the steps one after the other, each as soon
- * as its element (a CSS selector) is there.
+ * as its element (a CSS selector) is there. Selectors name structure and attributes, not words of the UI, so the steps
+ * act alike in German and in English.
  */
 export function showAfterSteps(steps: readonly Step[], render: () => ReactNode): () => ReactNode {
   function Acted() {
-    useEffect(() => {
+    // Before the first paint, so the check never sees the state without the mark of its waiting step.
+    useLayoutEffect(() => {
+      const root = document.documentElement;
       let nextStepIndex = 0;
+      const markWaitingStep = () => {
+        const step = steps[nextStepIndex];
+        if (step) root.setAttribute(WAITING_STEP_ATTRIBUTE, getStepSelector(step));
+        else root.removeAttribute(WAITING_STEP_ATTRIBUTE);
+      };
+      markWaitingStep();
       const timer = setInterval(() => {
         const step = steps[nextStepIndex];
         if (!step) return clearInterval(timer);
         const target = document.querySelector<HTMLElement>(getStepSelector(step));
         if (!target) return;
         nextStepIndex++;
+        markWaitingStep();
         if ("click" in step) return target.click();
         if ("leave" in step) return void target.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
         if ("dragStart" in step) {
@@ -71,11 +83,18 @@ export function showAfterSteps(steps: readonly Step[], render: () => ReactNode):
         }
         // React only notices a value that was set the way typing sets it, or choosing from a list.
         const isSelect = target instanceof HTMLSelectElement;
-        const fieldPrototype = isSelect ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+        const fieldPrototype = isSelect
+          ? HTMLSelectElement.prototype
+          : target instanceof HTMLTextAreaElement
+            ? HTMLTextAreaElement.prototype
+            : HTMLInputElement.prototype;
         Object.getOwnPropertyDescriptor(fieldPrototype, "value")?.set?.call(target, step.type);
         target.dispatchEvent(new Event(isSelect ? "change" : "input", { bubbles: true }));
       }, 20);
-      return () => clearInterval(timer);
+      return () => {
+        clearInterval(timer);
+        root.removeAttribute(WAITING_STEP_ATTRIBUTE);
+      };
     }, []);
     return render();
   }

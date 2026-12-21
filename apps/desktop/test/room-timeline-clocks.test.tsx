@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { toMilliseconds } from "@feldspur/core/time";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { getViewWithNothingToDecide } from "../src/renderer/gallery/timeline-views.ts";
 import { formatDurationDigitsWithDays, setLocale } from "../src/renderer/i18n/index.ts";
 import { getDeviceClockState, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
@@ -107,6 +108,7 @@ describe("what the room remembers about the task panel", () => {
     // Given
     const state: TimelineState = {
       rememberedViewport: null,
+      lastOpenTaskId: "clocks",
       isTaskPanelCollapsed: false,
       taskPanelFlow: null,
       pendingAnchor: null,
@@ -153,7 +155,7 @@ describe("table of clocks", () => {
     expect(getDeviceClockRow("Kamera Stativ").textContent).toContain("A-01 = V-01 bei 10:08:10");
     expect(getDeviceClockRow("Handy Testperson A").textContent).toContain("Vorschlag: 0:12 vor");
     expect(getDeviceClockRow("Fotos Gehege").textContent).toContain("nicht abgeglichenKein Ton, also kein Vorschlag");
-    expect(document.querySelector('main [role="radiogroup"][aria-label="Aufgabe"]')!.textContent).toContain("Uhren2");
+    expect(document.querySelector('main nav[aria-label="Aufgabe"]')!.textContent).toContain("Uhren2");
   });
 
   it("names in a row only the anchors that set its clock, not one that measures another device against its file", async () => {
@@ -339,9 +341,9 @@ describe("table of clocks", () => {
     expect(document.querySelector("main")!.textContent).toContain("Anker für Fotos Gehege");
   });
 
-  it("says once every clock is synced that the timeline stands, and makes the way on the header's main button", async () => {
-    // Given: every clock but the reference synced
-    const everyClockSynced = {
+  it("says once all three tasks are done that the timeline stands, and makes the way on the header's main button", async () => {
+    // Given: every clock but the reference synced, and nothing left to decide
+    const everyClockSynced = getViewWithNothingToDecide({
       ...sessionView,
       devices: sessionView.devices.map((device) =>
         device.offsetMs === null && !device.isReference
@@ -349,7 +351,7 @@ describe("table of clocks", () => {
           : device,
       ),
       proposals: [],
-    };
+    });
     const getOnwardButton = () =>
       [...document.querySelectorAll("header button")].find(
         (button) => button.textContent === "Weiter zur Transkription",
@@ -363,7 +365,9 @@ describe("table of clocks", () => {
     const summary = [...taskPanel.querySelectorAll("header p")].find((paragraph) =>
       paragraph.textContent.startsWith("Die Zeitachse steht."),
     )!;
-    expect(summary.textContent).toBe("Die Zeitachse steht. 3 Uhren abgeglichen.");
+    expect(summary.textContent).toBe(
+      "Die Zeitachse steht. 3 Uhren abgeglichen, 0 Scanseiten eingeordnet, 5 Punkte entschieden.",
+    );
     expect(taskPanel.textContent).not.toContain("Vorschläge aus den Tonspuren suchen");
     expect(taskPanel.textContent).not.toContain("Zuerst die Uhren.");
     expect(document.activeElement).not.toBe(summary);

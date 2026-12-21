@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 /**
  * The search (`apps/desktop/src/renderer/shell/search.ts`, `Search.tsx`): what can be found in a session, and the
- * dialog that searches one session or all of them and leads to the spot of a hit.
+ * dialog that searches one session or all of them and leads to the jump target of a hit.
  */
 import { act } from "react";
 import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
-import { indexSession, search, searchSessions, toSpot } from "../src/renderer/shell/search.ts";
+import { indexSession, search, searchSessions, toJumpTargetSearch } from "../src/renderer/shell/search.ts";
 import { getHighlightedParts } from "../src/renderer/shell/searchQuery.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
@@ -21,7 +21,6 @@ const WORDS = {
   language: "de",
   untyped: "(noch nicht abgetippt)",
   done: "erledigt",
-  diary: "Tagebuch",
   episode: (episodeNumber: number) => `Episode ${episodeNumber}`,
 };
 
@@ -79,12 +78,18 @@ const sessionView = createSessionView("s2", {
       },
       lookbackMinutes: null,
       mode: "short",
-      regions: [{ sourceId: "t1", pageNo: 1, pageNoOwn: false, x: 0, y: 0, width: 1, height: 1 }],
+      frames: [{ sourceId: "t1", diaryPageNumber: 1, diaryPageLabel: "1", x: 0, y: 0, width: 1, height: 1 }],
       role: "timeline",
       title: "",
       contextMade: "",
       refs: [],
       contextPosition: null,
+      kind: "timed",
+      marginNoteOfDiaryEntryId: null,
+      marginNoteIds: [],
+      isEndConfirmed: false,
+      label: "T-01 · 2",
+      continuation: null,
     },
   ],
   episodes: [
@@ -118,11 +123,11 @@ describe("what a search finds", () => {
     const { hits } = search(items, "brunnen", 60);
     expect(hits.map((hit) => [hit.kind, hit.label])).toEqual([
       ["line", "A-01"],
-      ["diary", "T-01 · 2"],
+      ["diaryEntry", "T-01 · 2"],
     ]);
-    expect(toSpot(hits[0]!)).toEqual({ source: "a1", at: 5_000 });
+    expect(toJumpTargetSearch(hits[0]!)).toEqual({ source: "a1", at: 5_000 });
     // The entry itself, so typing opens on its page (also in the middle of a PDF)
-    expect(toSpot(hits[1]!)).toEqual({ entry: "e1" });
+    expect(toJumpTargetSearch(hits[1]!)).toEqual({ diaryEntry: "e1" });
   });
 
   it.each`
@@ -139,8 +144,8 @@ describe("what a search finds", () => {
 
   it("finds by time of day and by file name", () => {
     // The diary stands at the time it was noted.
-    expect(search(items, "10:30", 60).hits.map((hit) => hit.kind)).toContain("diary");
-    expect(search(items, "10:15", 60).hits.map((hit) => hit.kind)).not.toContain("diary");
+    expect(search(items, "10:30", 60).hits.map((hit) => hit.kind)).toContain("diaryEntry");
+    expect(search(items, "10:15", 60).hits.map((hit) => hit.kind)).not.toContain("diaryEntry");
     expect(search(items, "marktplatz", 60).hits.map((hit) => hit.kind)).toEqual(["source"]);
   });
 
@@ -175,8 +180,8 @@ describe("what a search finds", () => {
   it("finds notes at their point in the recording and episodes by their number", () => {
     const [note] = search(items, "abtippen", 60).hits;
     expect(note).toMatchObject({ kind: "note", plainDateTimeMs: getPlainDateTimeMsAt(10, 2) });
-    expect(toSpot(note!)).toEqual({ source: "a1", at: 120_000 });
-    expect(toSpot(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
+    expect(toJumpTargetSearch(note!)).toEqual({ source: "a1", at: 120_000 });
+    expect(toJumpTargetSearch(search(items, "episode 1", 60).hits[0]!)).toEqual({ episode: 1 });
   });
 
   it("builds the index of a view once and again when the language changes", () => {
@@ -305,7 +310,7 @@ describe("search dialog", () => {
     ).toBe(true);
   });
 
-  it("walks through the hits with the arrow keys and leads with Enter to the spot in its room", async () => {
+  it("walks through the hits with the arrow keys and leads with Enter to the jump target in its room", async () => {
     const { dialog, field, type, key, options, history } = await openSearch("/session/s2/material");
     await type("brunnen");
     await key({ key: "ArrowDown" });

@@ -74,13 +74,13 @@ describe("UI shell", () => {
     expect(rememberPlace.mock.calls.map(([, place]) => place)).toEqual([
       { kind: "session", sessionId: "s1", room: "material" },
       { kind: "session", sessionId: "s2", room: "material" },
-      { kind: "session", sessionId: "s2", room: "timeline" },
+      { kind: "session", sessionId: "s2", room: "timeline", task: "clocks" },
     ]);
     // When: the window is closed and the project is opened again
     closeApps();
     const { history } = await openShell("/", project, calls);
     // Then: the app is back there
-    expect(history.location.pathname).toBe("/session/s2/timeline");
+    expect(history.location.pathname).toBe("/session/s2/timeline/clocks");
   });
 
   it("lists overview, sessions, the project's settings and the handbook in the bar and marks the open session", async () => {
@@ -106,7 +106,9 @@ describe("UI shell", () => {
 
   it("names date, title and place of the session in the header", async () => {
     const { host } = await openShell("/session/s1/material");
-    expect(getTexts(getHead(host)!, "p, h1")).toEqual(["14.09.2026", "Zoo, erster Tag", "Zoo"]);
+    // The list “Offen” hangs in the header too, closed; its sentences do not count.
+    const sessionIdentity = getHead(host)!.querySelector("h1")!.parentElement!;
+    expect(getTexts(sessionIdentity, "p, h1")).toEqual(["14.09.2026", "Zoo, erster Tag", "Zoo"]);
   });
 
   it.each`
@@ -157,7 +159,7 @@ describe("UI shell", () => {
       (onward as HTMLElement).click();
       await settle();
     });
-    expect(history.location.pathname).toBe("/session/s1/timeline");
+    expect(history.location.pathname).toBe("/session/s1/timeline/clocks");
   });
 
   it("describes the button that leads on with what happens in the next room and the key that opens it", async () => {
@@ -218,7 +220,7 @@ describe("UI shell", () => {
   it("switches with Ctrl and the digit key at the room's position to that room", async () => {
     const { host, history } = await openShell("/session/s1/material");
     await press({ key: "2", code: "Digit2", ctrlKey: true });
-    expect(history.location.pathname).toBe("/session/s1/timeline");
+    expect(history.location.pathname).toBe("/session/s1/timeline/clocks");
     const current = host.querySelector('nav[aria-label="Räume"] [aria-current="page"]');
     expect(current?.textContent).toBe("Zeitachse");
     expect(current?.getAttribute("aria-keyshortcuts")).toBe("Control+2");

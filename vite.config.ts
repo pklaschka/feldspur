@@ -56,7 +56,13 @@ export default defineConfig({
         // Names say what something is, single letters only where a convention makes them clear (AGENTS.md, “Namen
         // sagen, was etwas ist”).
         files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
-        rules: { "feldspur/no-single-letter-names": "error", "feldspur/uppercase-ui": "error" },
+        rules: { "feldspur/no-single-letter-names": "error", "feldspur/uppercase-abbreviations": "error" },
+      },
+      {
+        // A number is not a discriminator: cases get names from a list of values (AGENTS.md, “Eine Zahl ist kein
+        // Unterscheidungswert”).
+        files: ["packages/**", "apps/**", "scripts/**", "handbuch/*.ts"],
+        rules: { "feldspur/no-number-enum": "error" },
       },
       {
         // Errors with code and module instead of `new Error("sentence")`, IPC only via `handle`:

@@ -1,0 +1,58 @@
+/*
+ * The body of the task “Tagebuch” (`DiaryTask.tsx`): three columns below the head of the task panel, the list of scan
+ * pages, the scan page and its entries, each scrolling by itself.
+ */
+@layer app {
+  .diaryTask {
+    --scan-page-list-width: 10.25rem;
+    --entry-list-width: 18.75rem;
+
+    display: grid;
+    flex: 1;
+    grid-template-columns: var(--scan-page-list-width) minmax(0, 1fr) var(--entry-list-width);
+    /* One row as high as the body: the columns scroll, they do not stretch it. */
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+    border-block-start: var(--hairline) solid var(--line);
+
+    /* A narrow task panel (a file's sidebar is open beside it): the outer columns give way to the scan. */
+    @container (inline-size < 56rem) {
+      --scan-page-list-width: 7.5rem;
+      --entry-list-width: 16.5rem;
+    }
+  }
+
+  /*
+   * The sentence and “+ Eintrag ohne Scan” between the tabs and the help link: they take what the head leaves, and
+   * the sentence is cut short before the help link has to go to a second line.
+   */
+  .headerTools {
+    --header-tools-min-width: 12rem;
+
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: var(--header-tools-min-width);
+  }
+
+  /* “← Zurück zum Abtippen”, right after the sentence; the sentence gives way first. */
+  .returnButton {
+    flex: none;
+  }
+
+  /* At the right end of the head, before the help link, as in the design. */
+  .withoutScanButton {
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  /* Without anything to list, the sentence takes the whole body. */
+  .emptyNote {
+    grid-column: 1 / -1;
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-4);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

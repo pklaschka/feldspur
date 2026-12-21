@@ -153,7 +153,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     const session = store.addSession({ title: "Beispiel", date: "2026-09-07" });
     const result = applyImport(store, session.id, cands);
     // Then: the device counts as UTC, and the video lies at 13:29:15 Berlin time
-    expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(true);
+    expect(result.devicesCreated[0]!.timestampsAreUTC).toBe(true);
     const timeline = resolveTimeline(store.loadResolveInput(session.id));
     expect(toPlainTimeString(timeline.placements.get(result.sources[0]!.id)!.startPlainDateTimeMs)).toBe("13:29:15");
     store.close();
@@ -178,7 +178,7 @@ describe.skipIf(!hasFFmpeg())("Collecting a field day", () => {
     const result = applyImport(store, session.id, candidates);
     // Then: the device counts as local time, and 14:00 stays 14:00
     expect(result.devicesCreated).toHaveLength(1);
-    expect(result.devicesCreated[0]!.timestampsAreUtc).toBe(false);
+    expect(result.devicesCreated[0]!.timestampsAreUTC).toBe(false);
     const input = store.loadResolveInput(session.id);
     const first = result.sources.find((source) => source.fileName.endsWith("140003.mp4"))!;
     const meta = input.evidence.find((evidence) => evidence.sourceId === first.id && evidence.kind === "metadata")!;
@@ -363,6 +363,7 @@ describe("Summary when collecting (issue #197)", () => {
     deviceLabel: "K",
     evidence: [],
     warnings: [],
+    pdfPageCount: null,
     ...patch,
   });
   const createEvidence = (plainDateTimeMs: PlainDateTimeMs, epochMs: number | null = null) => ({

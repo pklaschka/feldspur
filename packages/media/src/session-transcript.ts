@@ -27,7 +27,11 @@ import {
   type ResolveInput,
   type ResolveResult,
   type Source,
-  getDiaryPageLabel,
+  getScanAndDiaryPageLabel,
+  getLabelledScan,
+  compareShortLabels,
+  getDiaryEntriesInReadingOrder,
+  type DiaryEntry,
 } from "@feldspur/core";
 import { getSessionEpisodes } from "./analyze.ts";
 import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
@@ -50,7 +54,7 @@ export type SessionTranscriptKind = "card" | "episode" | "start" | "photo" | "di
 export interface ImageRef {
   sourceId: Id;
   /** Frame in fractions of the page (0 to 1); missing for the whole image. */
-  region?: { page: number; x: number; y: number; width: number; height: number };
+  diaryEntryFrame?: { scanPageIndex: number; x: number; y: number; width: number; height: number };
 }
 
 /**
@@ -265,7 +269,7 @@ export function createSessionTranscript(
   for (const seg of plan.segments) {
     if (seg.kind === "episode") {
       if (!named) continue;
-      const names = seg.episode.sourceIds.map(getSourceLabel).sort();
+      const names = seg.episode.sourceIds.map(getSourceLabel).toSorted(compareShortLabels);
       push({
         montageMs: seg.montageStartMs,
         kind: "episode",
@@ -366,7 +370,8 @@ export function createSessionTranscript(
   }
 
   // Context: before the chronology, without time mark (issue #108).
-  const labelledItems = getLabelledContextItems(input, resolvedTimeline, persons);
+  const scanPages = store.listScanPages(sessionId);
+  const labelledItems = getLabelledContextItems(input, resolvedTimeline, persons, scanPages);
   const labelledItemByKey = new Map(labelledItems.map((labelledItem) => [labelledItem.item.key, labelledItem]));
   const context: SessionTranscriptContext[] = labelledItems.map((contextItem) => ({
     key: contextItem.item.key,
@@ -377,36 +382,57 @@ export function createSessionTranscript(
     images: contextItem.images,
   }));
 
-  // Diary: at the start of the lookback.
-  const numbered = input.diaryEntries.toSorted((entryA, entryB) => {
+  // Diary: at the start of the lookback. In reading order (= „Lesereihenfolge“, as the task “Tagebuch” lists them),
+  // so that entries with the same noted-at time and the margin notes of one entry stand as they do there.
+  const diaryEntriesInReadingOrder = getDiaryEntriesInReadingOrder(input.diaryEntries, {
+    sources: input.sources,
+    scanPages,
+  });
+  const numbered = diaryEntriesInReadingOrder.toSorted((entryA, entryB) => {
     const notedAtA = resolvedTimeline.diary.get(entryA.id)?.notedAtPlainDateTimeMs ?? Infinity;
     const notedAtB = resolvedTimeline.diary.get(entryB.id)?.notedAtPlainDateTimeMs ?? Infinity;
-    return notedAtA - notedAtB;
+    return notedAtA === notedAtB ? 0 : notedAtA - notedAtB;
   });
+  // Margin notes (= „Randnotizen“) have no position of their own; they go with the entry they belong to.
+  const marginNotesByDiaryEntryId = new Map<Id, DiaryEntry[]>();
+  for (const marginNote of diaryEntriesInReadingOrder)
+    if (marginNote.marginNoteOfDiaryEntryId !== null)
+      marginNotesByDiaryEntryId.set(marginNote.marginNoteOfDiaryEntryId, [
+        ...(marginNotesByDiaryEntryId.get(marginNote.marginNoteOfDiaryEntryId) ?? []),
+        marginNote,
+      ]);
   for (const diaryEntry of numbered) {
     const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
     if (!diaryPlacement) continue;
     const at = plan.toMontageMs(diaryPlacement.notedAtPlainDateTimeMs, diaryEntry.id);
     if (at === null) continue;
     // The first frame determines under which page the entry is listed; parts of a page count toward the page.
-    const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
+    const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
     const page = first?.partOf ? sourceById.get(first.partOf) : first;
-    const text =
-      diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
-    const modeLabel = diaryEntry.mode === "full" ? "Volltext" : diaryEntry.mode === "short" ? "Kurzform" : "nur Scan";
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
     const refKeys = [...new Set(diaryEntry.contextRefs)].filter((contextRef) => labelledItemByKey.has(contextRef));
     const refs = refKeys.map((refKey) => labelledItemByKey.get(refKey)!.name);
     const refText = refs.length ? ` → Kontext: ${refs.join("; ")}` : "";
+    const marginNotes = marginNotesByDiaryEntryId.get(diaryEntry.id) ?? [];
     push(
       {
         montageMs: at,
         kind: "diary",
         plainTimeString: `${formatHoursAndMinutes(diaryPlacement.notedAtPlainDateTimeMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.startPlainDateTimeMs)}–${formatHoursAndMinutes(diaryPlacement.endPlainDateTimeMs)})`,
         plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
-        head: `Tagebuch ${first && diaryEntry.regions[0] ? getDiaryPageLabel(first, diaryEntry.regions[0]) : (page?.label ?? "?")}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
-        body: (text ? `${modeLabel}: ${text}` : modeLabel) + refText,
-        images: diaryEntry.regions.map((region) => ({ sourceId: region.sourceId, region: region })),
+        // An entry without a scan (= „Eintrag ohne Scan“) names no page.
+        head: `Tagebuch${first && diaryEntry.frames[0] ? ` ${getScanAndDiaryPageLabel(getLabelledScan(first, scanPages), diaryEntry.frames[0])}` : ""}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
+        // Margin notes as additions below the entry, each on a line of its own, with their frames after the entry's.
+        body:
+          formatDiaryEntryText(diaryEntry) +
+          refText +
+          marginNotes.map((marginNote) => `\nRandnotiz: ${formatDiaryEntryText(marginNote)}`).join(""),
+        images: [diaryEntry, ...marginNotes].flatMap((imageDiaryEntry) =>
+          imageDiaryEntry.frames.map((diaryEntryFrame) => ({
+            sourceId: diaryEntryFrame.sourceId,
+            diaryEntryFrame,
+          })),
+        ),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
         ...(page
           ? {
@@ -489,8 +515,8 @@ export function createSessionTranscript(
   const contextSources = new Set<Id>();
   for (const contextItem of labelledItems) {
     if (contextItem.source) contextSources.add(contextItem.source.id);
-    for (const region of contextItem.entry?.regions ?? [])
-      contextSources.add(sourceById.get(region.sourceId)?.partOf ?? region.sourceId);
+    for (const diaryEntryFrame of contextItem.diaryEntry?.frames ?? [])
+      contextSources.add(sourceById.get(diaryEntryFrame.sourceId)?.partOf ?? diaryEntryFrame.sourceId);
   }
   const isContextSource = (id: Id) => contextSources.has(id);
 
@@ -520,7 +546,7 @@ export function createSessionTranscript(
   // Images via the file's checksum, not via the source's internal identifier.
   const toImageKey = (imageRef: ImageRef) => [
     sourceById.get(imageRef.sourceId)?.sha256 ?? imageRef.sourceId,
-    imageRef.region ? toFrameAsInMontageId(imageRef.region) : null,
+    imageRef.diaryEntryFrame ? toFrameAsInMontageId(imageRef.diaryEntryFrame) : null,
   ];
   const text = getTextBlock({
     ...stated,
@@ -554,6 +580,14 @@ export function createSessionTranscript(
   };
 }
 
+/** The text of a diary entry as the session transcript writes it: its form, and its text if it is typed up. */
+function formatDiaryEntryText(diaryEntry: DiaryEntry): string {
+  const text =
+    diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
+  const modeLabel = diaryEntry.mode === "full" ? "Volltext" : diaryEntry.mode === "short" ? "Kurzform" : "nur Scan";
+  return text ? `${modeLabel}: ${text}` : modeLabel;
+}
+
 /** One line of the session transcript as text (without images), as it appears in the document. */
 export function formatEntryText(entry: SessionTranscriptEntry): string {
   const plainTimePrefix = entry.plainTimeString ? `Uhrzeit ${entry.plainTimeString} · ` : "";
@@ -574,15 +608,22 @@ function toIdChars(json: unknown, length: number): string {
 
 /**
  * Field names of a frame as they go into the montage ID. Frames used to store `w` and `h`; since migration 19 of the
- * project file they are `width` and `height`. The montage ID hashes the frame with its field names, so the old names
- * are put back here: a montage that someone already cited keeps its ID. Order and values stay as they are.
+ * project file they are `width` and `height`, and since migration 26 the scan page is `scanPageIndex`, not `page`, and
+ * the page number entered by hand is `diaryPageNumber`, not `pageNo`. The
+ * montage ID hashes the frame with its field names, so the old names are put back here: a montage that someone already
+ * cited keeps its ID. Order and values stay as they are.
  */
-const FRAME_FIELD_IN_MONTAGE_ID: Record<string, string> = { width: "w", height: "h" };
+const FRAME_FIELD_IN_MONTAGE_ID: Record<string, string> = {
+  scanPageIndex: "page",
+  width: "w",
+  height: "h",
+  diaryPageNumber: "pageNo",
+};
 
 /** The frame with the field names the montage ID has always used (see `FRAME_FIELD_IN_MONTAGE_ID`). */
-function toFrameAsInMontageId(region: NonNullable<ImageRef["region"]>): Record<string, unknown> {
+function toFrameAsInMontageId(diaryEntryFrame: NonNullable<ImageRef["diaryEntryFrame"]>): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(region).map(([field, value]) => [FRAME_FIELD_IN_MONTAGE_ID[field] ?? field, value]),
+    Object.entries(diaryEntryFrame).map(([field, value]) => [FRAME_FIELD_IN_MONTAGE_ID[field] ?? field, value]),
   );
 }
 

@@ -1,0 +1,140 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useRef, useState, type KeyboardEvent } from "react";
+import type { SourceView } from "../../../shared/api.ts";
+import { runCommand } from "../../commands/index.ts";
+import { useMediaAddress } from "../../platform/index.ts";
+import { Icon, IconButton, Lightbox } from "../../ui/index.ts";
+import { TIMELINE_COMMANDS } from "./commands.ts";
+import { ScanPagePicture } from "./diary/ScanPagePicture.tsx";
+import { PlaybackButton } from "./PlaybackButton.tsx";
+import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
+import styles from "./FilePreview.module.css";
+
+/**
+ * The picture of a file in its sidebar (`FileInspector`): a photo or scan itself, a video at the frame under the
+ * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
+ * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
+ * video has “Groß ansehen” in its corner, which shows it large in a `Lightbox`: a photo or a scan (image or PDF) there
+ * with “Lupe” (key L), a video in step with the playhead too, with “Abspielen” in the heading and the space bar
+ * playing and stopping as on the axis. The picture itself is hidden from screen readers: the
+ * heading names the file.
+ */
+export function FilePreview({ source }: { source: SourceView }) {
+  const { t } = useLingui();
+  const [isLarge, setIsLarge] = useState(false);
+  const { label: fileLabel, fileName } = source;
+  const kind = getFileMediaKind(source);
+  return (
+    <div className={styles.filePreview}>
+      <div className={styles.picture} aria-hidden="true">
+        {kind !== null ? (
+          <FileMedia source={source} kind={kind} />
+        ) : (
+          <Icon name={source.kind === "audio" ? "mic" : "file"} />
+        )}
+      </div>
+      {kind !== null && (
+        <>
+          <IconButton
+            icon="enlarge"
+            size="sm"
+            className={styles.enlargeButton}
+            label={t({
+              comment: "Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large",
+              message: "Groß ansehen",
+            })}
+            aria-haspopup="dialog"
+            onClick={() => setIsLarge(true)}
+          />
+          <Lightbox
+            open={isLarge}
+            onClose={() => setIsLarge(false)}
+            isMagnifiable={kind !== "video"}
+            controls={kind === "video" ? <PlaybackButton /> : undefined}
+            onKeyDown={kind === "video" ? togglePlaybackOnSpaceKeyDownInLightbox : undefined}
+            title={
+              <Trans comment="Heading of a file's picture shown large: its short label like V-02 and its file name">
+                {fileLabel} · {fileName}
+              </Trans>
+            }
+          >
+            <FileMedia source={source} kind={kind} />
+          </Lightbox>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A control that Space presses; within the lightbox these are its buttons. */
+const SPACE_PRESSED_CONTROL_SELECTOR = "button";
+
+/**
+ * The keydown handler of the lightbox of a video: Space starts or stops playing, as on the axis (Zuri, 21.12.2026).
+ * An open dialog holds the commands' keys (`commands/binding.ts`), so the lightbox hands the key over. A focused
+ * button keeps Space: the cross closes, and on “Abspielen” the room has played already
+ * (`togglePlaybackOnSpaceKeyDown`, which prevents the default).
+ */
+function togglePlaybackOnSpaceKeyDownInLightbox(event: KeyboardEvent<HTMLDialogElement>): void {
+  const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+  if (event.key !== " " || hasModifier || event.repeat || event.defaultPrevented) return;
+  if ((event.target as HTMLElement).closest(SPACE_PRESSED_CONTROL_SELECTOR)) return;
+  event.preventDefault();
+  runCommand(TIMELINE_COMMANDS.togglePlayback);
+}
+
+/** How a file's picture is shown in its sidebar; `null` for a file without one (sound, a document). */
+const FILE_MEDIA_KINDS = {
+  /** A photo or an image scan: the image itself. */
+  picture: "picture",
+  /** A PDF scan of the diary: its first scan page, drawn by pdf.js. */
+  pdfScan: "pdfScan",
+  /** A video, at the frame under the playhead. */
+  video: "video",
+} as const satisfies Record<string, string>;
+
+/** How a file's picture is shown (`FILE_MEDIA_KINDS`). */
+type FileMediaKind = keyof typeof FILE_MEDIA_KINDS;
+
+/** How the picture of a file is shown in its sidebar; `null` when it has none. */
+function getFileMediaKind(source: SourceView): FileMediaKind | null {
+  if (source.isPDF) return source.kind === "diary" ? "pdfScan" : null;
+  if (source.previewable) return "picture";
+  return source.kind === "video" ? "video" : null;
+}
+
+/** How many device pixels wide the first page of a PDF scan is drawn: enough for the lightbox on a large screen. */
+const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
+
+/**
+ * The photo or scan as an image, a PDF scan's first page drawn into a canvas, or the video in step with the playhead.
+ */
+function FileMedia({ source, kind }: { source: SourceView; kind: FileMediaKind }) {
+  const getMediaAddress = useMediaAddress();
+  const mediaAddress = getMediaAddress(source.id);
+  const video = useRef<HTMLVideoElement>(null);
+  const { startPlainDateTimeMs, endPlainDateTimeMs } = source;
+  useVideoAtPlayhead(
+    video,
+    kind === "video" && startPlainDateTimeMs !== null && endPlainDateTimeMs !== null
+      ? { startPlainDateTimeMs, endPlainDateTimeMs }
+      : null,
+  );
+  if (kind === "pdfScan") {
+    return (
+      <ScanPagePicture
+        scan={source}
+        scanPageIndex={0}
+        resolutionWidthPx={PDF_SCAN_RESOLUTION_WIDTH_PX}
+        // The canvas keeps its proportions by itself (`object-fit`); the lightbox reads them from it.
+        onMeasured={() => undefined}
+      />
+    );
+  }
+  // Without `autoplay` and `controls`: the playhead leads, the video follows (`useVideoAtPlayhead`).
+  return kind === "video" ? (
+    <video ref={video} src={mediaAddress} preload="metadata" muted playsInline />
+  ) : (
+    <img src={mediaAddress} alt="" />
+  );
+}

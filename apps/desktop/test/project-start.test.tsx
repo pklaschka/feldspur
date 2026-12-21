@@ -56,6 +56,7 @@ describe("start page", () => {
   it.each`
     lastPlace                                                                                                                                                                  | sentence
     ${{ kind: "session", sessionId: "s1", room: "timeline", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}                                           | ${"zuletzt: 14.09. Zoo, erster Tag · Zeitachse"}
+    ${{ kind: "session", sessionId: "s1", room: "timeline", task: "diary", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}                            | ${"zuletzt: 14.09. Zoo, erster Tag · Zeitachse · Tagebuch"}
     ${{ kind: "session", sessionId: "s1", room: "transcription", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14", sourceId: "v2", sourceLabel: "V-02" }} | ${"zuletzt: 14.09. Zoo, erster Tag · Transkription von V-02"}
     ${{ kind: "session", sessionId: "s1", room: "attic", sessionTitle: "Zoo, erster Tag", sessionPlainDateString: "2026-09-14" }}                                              | ${"zuletzt: 14.09. Zoo, erster Tag"}
     ${{ kind: "project", part: "backups" }}                                                                                                                                    | ${"zuletzt: Projekt und Datensatz · Sicherungen"}

@@ -8,8 +8,8 @@
  */
 import type { HistoryTarget, SessionView } from "../../shared/api.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
-import type { RoomId } from "./rooms.ts";
-import { getRoom, type SpotSearch } from "./spot.ts";
+import type { DiaryTaskSearch } from "../rooms/timeline/index.ts";
+import { getRoomPlace, type RoomPlace, type JumpTargetSearch } from "./jumpTarget.ts";
 
 /** The names of the steps after which a message with “Rückgängig” appears, as the main process assigns them. */
 const NOTIFYING_STEP_NAMES: ReadonlySet<string> = new Set(Object.values(NOTIFYING_STEP));
@@ -31,24 +31,47 @@ export function getStepName(label: string): string {
   return label.split(":")[0]!;
 }
 
-/** Where a step changed something: a room of the open session and the spot in it. */
-export interface ShownPlace {
-  room: RoomId;
-  search: SpotSearch;
-}
+/**
+ * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the jump
+ * target in it. A scan page is a jump target only the task “Tagebuch” knows (`?scan=&scanPageIndex=`), so it stands
+ * beside the jump target of every room.
+ */
+export type ShownPlace = RoomPlace & { search: JumpTargetSearch & Pick<DiaryTaskSearch, "scan" | "scanPageIndex"> };
 
 /**
  * Where “Zeigen” leads after undoing or redoing a step.
  *
- * @param target What the main process names as the changed spot; `null` if the step has none.
+ * @param target What the main process names as the changed jump target; `null` if the step has none.
  * @param sessionView The open session's view after the step; `null` when no session is open.
- * @returns The place, or `null` if the spot is not in the open session (the history spans the whole project).
+ * @returns The place, or `null` if the jump target is not in the open session (the history spans the whole project) or
+ *   no longer there (an entry whose creation was undone).
  */
 export function findShownPlace(target: HistoryTarget | null, sessionView: SessionView | null): ShownPlace | null {
-  if (!target || !sessionView?.sources.some((source) => source.id === target.sourceId)) return null;
-  const room = getRoom(target.kind);
-  // The diary entry itself, in the same form as the search names it (`toSpot` in `search.ts`).
-  if (target.kind === "diary") return { room, search: { entry: target.entryId } };
+  if (!target || !sessionView) return null;
+  // A scan page is no jump target the search finds (`JumpTargetKind`): its place is the task “Tagebuch”, where it is
+  // shown.
+  if (target.kind === "scanPage") {
+    const isScanPageThere = sessionView.scanPages.some(
+      (scanPage) => scanPage.sourceId === target.sourceId && scanPage.scanPageIndex === target.scanPageIndex,
+    );
+    return isScanPageThere
+      ? { room: "timeline", task: "diary", search: { scan: target.sourceId, scanPageIndex: target.scanPageIndex } }
+      : null;
+  }
+  // A decision on a contradiction or an uncertain position: its point in the task “Zu entscheiden” (`?source=` is the
+  // decision point shown there), where it can be decided again.
+  if (target.kind === "decision") {
+    const isSourceThere = sessionView.sources.some((source) => source.id === target.sourceId);
+    return isSourceThere ? { room: "timeline", task: "decisions", search: { source: target.sourceId } } : null;
+  }
+  const place = getRoomPlace(target.kind);
+  // The diary entry itself, in the same form as the search names it (`toJumpTargetSearch` in `search.ts`); also one
+  // without a scan, and none that the step took away.
+  if (target.kind === "diaryEntry") {
+    const isDiaryEntryThere = sessionView.diaryEntries.some((diaryEntry) => diaryEntry.id === target.diaryEntryId);
+    return isDiaryEntryThere ? { ...place, search: { diaryEntry: target.diaryEntryId } } : null;
+  }
+  if (!sessionView.sources.some((source) => source.id === target.sourceId)) return null;
   const { sourceId: source, atMediaMs: at } = target;
-  return { room, search: at === undefined ? { source } : { source, at } };
+  return { ...place, search: at === undefined ? { source } : { source, at } };
 }

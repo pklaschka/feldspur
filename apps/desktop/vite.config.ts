@@ -29,7 +29,8 @@ const shared: PackConfig = {
   target: "node24",
   dts: false,
   deps: {
-    alwaysBundle: [/^@feldspur\//, "better-sqlite3"],
+    // pdfjs-dist: the package has no node_modules, so pdf.js (page count of PDF scans) must be in the bundle too.
+    alwaysBundle: [/^@feldspur\//, "better-sqlite3", /^pdfjs-dist\//],
     // The bundled dependencies are intended for the self-contained Electron output.
     onlyBundle: false,
     // better-sqlite3 is bundled in; the native library always comes via nativeBinding.

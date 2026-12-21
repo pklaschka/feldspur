@@ -1,0 +1,40 @@
+/*
+ * The sheet “Seitenzählung von …” (`PageNumberingSheet.tsx`): a `<dialog popover="auto">` in the top layer, hung below
+ * the link “Seitenzählung…” that opened it (`showPopover({ source })` makes the link its anchor).
+ */
+@layer app {
+  .pageNumberingSheet {
+    /* Width of the sheet, and the room it leaves to the window's edge. */
+    --sheet-width: 30rem;
+    --window-gap: 1rem;
+
+    position-area: block-end;
+    position-try-fallbacks:
+      flip-block,
+      block-end span-inline-end,
+      block-end span-inline-start;
+    inset: auto;
+    inline-size: min(var(--sheet-width), calc(100vw - var(--window-gap)));
+    max-block-size: calc(100vh - var(--window-gap));
+    margin: var(--space-1) 0;
+    overflow-y: auto;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-floating);
+    font-size: var(--text-small);
+    line-height: var(--leading-body);
+  }
+
+  .heading {
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+  }
+
+  .description {
+    margin-block-start: var(--space-1);
+    color: var(--muted);
+  }
+}

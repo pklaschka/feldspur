@@ -7,11 +7,22 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
+import {
+  DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
+  DIARY_ENTRY_ON_IMAGE,
+  DIARY_ENTRY_WITHOUT_SCAN,
+} from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { showsUndoMessage, findShownPlace } from "../src/renderer/shell/history.ts";
-import type { HistoryResult, ProjectInfo } from "../src/shared/api.ts";
+import type { DiaryEntryView, HistoryResult, ProjectInfo } from "../src/shared/api.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import { click, closeApps, createSessionView, openApp, press, getToasts } from "./shell-app.tsx";
+
+// happy-dom cannot run pdf.js: every PDF page of the task “Tagebuch” fails to draw and says so in its place.
+vi.mock("pdfjs-dist", () => ({
+  GlobalWorkerOptions: {},
+  getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
+}));
 
 const project: ProjectInfo = {
   path: "/tmp/Feldforschung.feldspur",
@@ -81,7 +92,7 @@ describe("undo and redo in the header", () => {
     expect(getToasts()).toEqual(["Wiederholt: Einsatzdaten geändertRückgängig"]);
   });
 
-  it("leads with “Zeigen” to the spot that changed, in the room where it is looked at", async () => {
+  it("leads with “Zeigen” to the jump target that changed, in the room where it is looked at", async () => {
     const { host, history } = await openShell("/session/s1/material", {
       getHistoryState: async () => createState("Notiz gelöscht"),
       undo: async () =>
@@ -96,7 +107,38 @@ describe("undo and redo in the header", () => {
     expect(history.location.search).toBe("?source=a1&at=61000");
   });
 
-  it("offers no “Zeigen” when the spot is in another session", async () => {
+  it("leads with “Zeigen” to a diary entry in the task “Tagebuch” of the time axis", async () => {
+    const { host, history } = await openShell("/session/s1/material", {
+      getHistoryState: async () => createState("Tagebucheintrag geändert"),
+      undo: async () =>
+        createHistoryResult("Tagebucheintrag geändert", {
+          sessionView: { ...sessionView, diaryEntries: [{ ...DIARY_ENTRY_ON_IMAGE, id: "e1" }] },
+          target: { kind: "diaryEntry", diaryEntryId: "e1", sourceId: "a1" },
+        }),
+    });
+    await click(getButton(host, "Rückgängig"));
+    await click(getToastButton("Zeigen"));
+    expect(history.location.pathname).toBe("/session/s1/timeline/diary");
+    expect(history.location.search).toBe("?diaryEntry=e1");
+  });
+
+  it("leads with “Zeigen” after a change of a scan page to that scan page in the task “Tagebuch”", async () => {
+    const { sourceId, scanPageIndex } = DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN.scanPages[1]!;
+    const { host, history } = await openShell("/session/s1/material", {
+      getHistoryState: async () => createState("Scanseite gedreht"),
+      undo: async () =>
+        createHistoryResult("Scanseite gedreht", {
+          sessionView: { ...DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN, session: sessionView.session },
+          target: { kind: "scanPage", sourceId, scanPageIndex },
+        }),
+    });
+    await click(getButton(host, "Rückgängig"));
+    await click(getToastButton("Zeigen"));
+    expect(history.location.pathname).toBe("/session/s1/timeline/diary");
+    expect(history.location.search).toBe(`?scan=${sourceId}&scanPageIndex=${scanPageIndex}`);
+  });
+
+  it("offers no “Zeigen” when the jump target is in another session", async () => {
     const { host } = await openShell("/session/s1/material", {
       getHistoryState: async () => createState("Notiz gelöscht"),
       undo: async () =>
@@ -135,7 +177,9 @@ describe("message after a step that replaces asking beforehand", () => {
   beforeEach(() => setLocale("de"));
   afterEach(closeApps);
 
-  /** Opens the app and then makes a change (here: opening the same project again), after which the history is `after`. */
+  /**
+   * Opens the app and then makes a change (here: opening the same project again), after which the history is `after`.
+   */
   async function change(
     after: ReturnType<typeof createState>,
     undo = vi.fn(async () => createHistoryResult(after.undo)),
@@ -192,11 +236,55 @@ describe("history without React", () => {
     expect(findShownPlace({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
   });
 
-  it("shows a changed diary entry in the transcription, named in the address as the search names it", () => {
-    expect(findShownPlace({ kind: "diary", entryId: "e1", sourceId: "a1" }, sessionView)).toEqual({
-      room: "transcription",
-      search: { entry: "e1" },
+  it.each`
+    scenario            | diaryEntry                  | sourceId
+    ${"on a scan"}      | ${DIARY_ENTRY_ON_IMAGE}     | ${DIARY_ENTRY_ON_IMAGE.frames[0]!.sourceId}
+    ${"without a scan"} | ${DIARY_ENTRY_WITHOUT_SCAN} | ${null}
+  `(
+    "shows a changed diary entry $scenario in the task “Tagebuch” of the time axis, named as the search names it",
+    ({ diaryEntry, sourceId }: { diaryEntry: DiaryEntryView; sourceId: string | null }) => {
+      const diaryEntryId = diaryEntry.id;
+      expect(
+        findShownPlace({ kind: "diaryEntry", diaryEntryId, sourceId }, DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN),
+      ).toEqual({
+        room: "timeline",
+        task: "diary",
+        search: { diaryEntry: diaryEntryId },
+      });
+    },
+  );
+
+  it("shows a changed scan page in the task “Tagebuch” at that scan page, and none that is no longer there", () => {
+    const scanPage = DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN.scanPages[1]!;
+    const { sourceId, scanPageIndex } = scanPage;
+    expect(
+      findShownPlace({ kind: "scanPage", sourceId, scanPageIndex }, DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN),
+    ).toEqual({
+      room: "timeline",
+      task: "diary",
+      search: { scan: sourceId, scanPageIndex },
     });
+    expect(
+      findShownPlace({ kind: "scanPage", sourceId, scanPageIndex: 99 }, DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN),
+    ).toBeNull();
+  });
+
+  it("shows a changed decision at its point in the task “Zu entscheiden”, and none for a file no longer there", () => {
+    expect(findShownPlace({ kind: "decision", sourceId: "a1" }, sessionView)).toEqual({
+      room: "timeline",
+      task: "decisions",
+      search: { source: "a1" },
+    });
+    expect(findShownPlace({ kind: "decision", sourceId: "b7" }, sessionView)).toBeNull();
+  });
+
+  it("shows no diary entry that the step took away", () => {
+    expect(
+      findShownPlace(
+        { kind: "diaryEntry", diaryEntryId: "gone", sourceId: null },
+        DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
+      ),
+    ).toBeNull();
   });
 
   it("gives no place without a target, without an open session or for a source elsewhere", () => {

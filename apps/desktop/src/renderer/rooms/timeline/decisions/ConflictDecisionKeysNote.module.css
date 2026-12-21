@@ -1,0 +1,9 @@
+/*
+ * The line on taking back and the keys at the foot of the sidebar of a contradiction (`ConflictDecisionKeysNote.tsx`).
+ */
+@layer app {
+  .conflictDecisionKeysNote {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

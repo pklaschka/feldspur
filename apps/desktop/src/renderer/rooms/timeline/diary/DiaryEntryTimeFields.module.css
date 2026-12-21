@@ -1,0 +1,25 @@
+/*
+ * “Notiert um” and “Bezieht sich auf” on the card of a diary entry (`DiaryEntryTimeFields.tsx`): labels in a narrow
+ * column at the left, short fields.
+ */
+@layer app {
+  .diaryEntryTimeFields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  /* A field of the card: the label in a column as narrow as the card allows. */
+  .field {
+    --label-width: 6.25rem;
+
+    align-items: center;
+    gap: 0 var(--space-2);
+  }
+
+  .notedAtInput {
+    --noted-at-width: 4.5rem;
+
+    inline-size: var(--noted-at-width);
+  }
+}

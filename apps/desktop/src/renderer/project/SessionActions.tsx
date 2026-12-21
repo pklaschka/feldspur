@@ -67,14 +67,18 @@ interface ShownSessionDialog {
   sessionId: string;
 }
 
-/** Opens another session in the room that is open; from outside a session, the router opens the first room. */
+/**
+ * Opens another session at the same place: in the room that is open, with the task open in it (“Zeitachse”,
+ * “Tagebuch”), but without what is marked there, which belongs to the other session. From outside a session, the router
+ * opens the first room.
+ */
 function useOpenSessionInSameRoom(): (sessionId: string) => void {
   const navigate = useNavigate();
-  const { room } = useParams({ strict: false });
+  const { sessionId: openSessionId } = useParams({ strict: false });
   return (sessionId) =>
     void navigate(
-      room
-        ? { to: "/session/$sessionId/$room", params: { sessionId, room } }
+      openSessionId
+        ? { to: ".", params: (openParams) => ({ ...openParams, sessionId }) }
         : { to: "/session/$sessionId", params: { sessionId } },
     );
 }

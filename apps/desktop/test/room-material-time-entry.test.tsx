@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * The dialog “Uhrzeit eintragen” of the room “Material” (`apps/desktop/src/renderer/rooms/material/TimeEntry.tsx`):
+ * The dialog “Uhrzeit eintragen” of the room “Material” (`apps/desktop/src/renderer/files/TimeEntry.tsx`):
  * where it opens from, what it shows about the file, and what it sends.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -8,7 +8,7 @@ import type { TimeEvidenceInput } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { acceptsTimeEvidence, getTimedNeighbours } from "../src/renderer/rooms/material/fileTasks.ts";
+import { acceptsTimeEvidence, getTimedNeighbours } from "../src/renderer/files/index.ts";
 import { click, closeApps, openApp, settle, type } from "./shell-app.tsx";
 
 const sessionView = VIEW;

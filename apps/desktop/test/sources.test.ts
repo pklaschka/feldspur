@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { createEntry, patchEntry } from "../src/main/diary.ts";
+import { createDiaryEntry, patchDiaryEntry } from "../src/main/diary.ts";
 import { mergeDevices, removeDevice, setDevicePerson } from "../src/main/devices.ts";
 import { linkFollowUps, setFollows } from "../src/main/follow-ups.ts";
 import { setPartOf, setSourceKind, setSourcesKind } from "../src/main/page-images.ts";
@@ -377,7 +377,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(store.getSource(photo.id).deviceId).toBe(diary.id);
   });
 
-  it("a diary page is positioned only by its margin notes; as a photo by EXIF again", () => {
+  it("a diary page is positioned only by the noted-at times of its diary entries; as a photo by EXIF again", () => {
     const { session, photo } = seedPhoto();
     const getSourceView = () => getSessionView(store, session.id).sources.find((source) => source.id === photo.id)!;
     // Given: the photo is positioned by its EXIF data
@@ -387,9 +387,9 @@ describe("treating an image as a diary page or a photo", () => {
     // Then: the page stays without a position, because the photo's capture time is not a noted-at time
     expect(getSourceView().startPlainDateTimeMs).toBeNull();
     expect(store.listEvidence(session.id).filter((evidence) => evidence.sourceId === photo.id)).toHaveLength(1);
-    // When: a margin note with a noted-at time is added, the page is positioned by it and can no longer become a photo
-    const entry = createEntry(store, photo.id, { x: 0, y: 0, width: 1, height: 1 }).entry;
-    patchEntry(store, entry.id, { notedAtPlainTimeString: "14:30" });
+    // When: an entry with a noted-at time is added, the page is positioned by it and can no longer become a photo
+    const diaryEntry = createDiaryEntry(store, photo.id, { x: 0, y: 0, width: 1, height: 1 }).diaryEntry;
+    patchDiaryEntry(store, diaryEntry.id, { notedAtPlainTimeString: "14:30" });
     expect(getSourceView().startPlainDateTimeMs).toBe(Date.UTC(2026, 8, 14, 14, 30));
     expect(() => setSourceKind(store, photo.id, "photo")).toThrow(
       expect.objectContaining({
@@ -399,7 +399,7 @@ describe("treating an image as a diary page or a photo", () => {
     );
 
     // When: the note is deleted and the page becomes a photo again
-    store.deleteDiaryEntry(entry.id);
+    store.deleteDiaryEntry(diaryEntry.id);
     setSourceKind(store, photo.id, "photo");
     // Then: it is called F-001 again and is positioned by EXIF
     const back = store.getSource(photo.id);

@@ -9,7 +9,7 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
-import { VIEW_WITH_ACCEPTED_PROPOSAL, VIEW_WITH_EVERY_CLOCK_SYNCED } from "./timeline-views.ts";
+import { VIEW_WITH_ACCEPTED_PROPOSAL } from "./timeline-views.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 
@@ -74,7 +74,8 @@ export const TIMELINE_CLOCK_STATES: GalleryState[] = [
     render: showAfterSteps(
       [
         { click: `${PHOTOS_ROW_SELECTOR} button[aria-haspopup="menu"]` },
-        { click: `${PHOTOS_ROW_SELECTOR} [role="menuitem"]` },
+        // “Abweichung von Hand eintragen”, after “Anker setzen…” and “Uhr stimmt” of a clock not synced yet.
+        { click: `${PHOTOS_ROW_SELECTOR} [role="menuitem"]:nth-of-type(3)` },
         { type: "103", into: `${PHOTOS_ROW_SELECTOR} input` },
         // “geht nach”, as in the design.
         { click: `${PHOTOS_ROW_SELECTOR} [role="radiogroup"] label:last-child input` },
@@ -126,14 +127,6 @@ export const TIMELINE_CLOCK_STATES: GalleryState[] = [
       [{ click: `${PHONE_ROW_SELECTOR} td:last-child button:first-of-type` }],
       showApp(ROOM, getAcceptingCalls()),
     ),
-  },
-  {
-    id: "timeline-every-clock-synced",
-    design: "zeitachse-fertig",
-    group: "rooms/timeline",
-    title:
-      "Every clock synced: the head of the task panel says “Die Zeitachse steht.”, and “Weiter zur Transkription” is the main button",
-    render: showApp(ROOM, { getSession: async () => VIEW_WITH_EVERY_CLOCK_SYNCED }),
   },
   {
     id: "timeline-proposal-listening",

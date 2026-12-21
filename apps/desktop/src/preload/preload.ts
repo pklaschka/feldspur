@@ -92,7 +92,7 @@ const api: FeldspurApi = {
     return () => ipcRenderer.removeListener(IPC.collecting, listener);
   },
   setAsReferenceClock: (id) => call(IPC.setAsReferenceClock, id),
-  setDeviceUtc: (id, utc) => call(IPC.setDeviceUtc, id, utc),
+  setDeviceUTC: (id, timestampsAreUTC) => call(IPC.setDeviceUTC, id, timestampsAreUTC),
   setDeviceTimeZone: (id, tz) => call(IPC.setDeviceTimeZone, id, tz),
   setDeviceDateShift: (id, days) => call(IPC.setDeviceDateShift, id, days),
   setDeviceStampMeaning: (id, stampMeaning) => call(IPC.setDeviceStampMeaning, id, stampMeaning),
@@ -122,7 +122,6 @@ const api: FeldspurApi = {
   getWaveformPeaks: (id, fromMediaMs, toMediaMs, buckets) =>
     call(IPC.getWaveformPeaks, id, fromMediaMs, toMediaMs, buckets),
   setDeviceOffset: (id, offsetMs, dateShiftDays) => call(IPC.setDeviceOffset, id, offsetMs, dateShiftDays),
-  setDiaryNote: (id, notePlainTimeString) => call(IPC.setDiaryNote, id, notePlainTimeString),
   analyze: (id) => call(IPC.analyze, id),
   cancelAnalyze: (id) => call(IPC.cancelAnalyze, id),
   getAnalysisRun: () => call(IPC.getAnalysisRun),
@@ -144,7 +143,12 @@ const api: FeldspurApi = {
   replaceAnchor: (id, input) => call(IPC.replaceAnchor, id, input),
   alignRefine: (input) => call(IPC.alignRefine, input),
   setVolumeSetting: (id, volumeSetting) => call(IPC.setVolumeSetting, id, volumeSetting),
-  setPageNumbering: (items) => call(IPC.setPageNumbering, items),
+  setScanPageNumbering: (sourceId, pages) => call(IPC.setScanPageNumbering, sourceId, pages),
+  continueScanPageNumbering: (sourceId) => call(IPC.continueScanPageNumbering, sourceId),
+  setScanPageHasNoDiaryEntry: (sourceId, scanPageIndex, hasNoDiaryEntry) =>
+    call(IPC.setScanPageHasNoDiaryEntry, sourceId, scanPageIndex, hasNoDiaryEntry),
+  setScanPageRotation: (sourceId, scanPageIndex, rotationDegrees) =>
+    call(IPC.setScanPageRotation, sourceId, scanPageIndex, rotationDegrees),
   measureVolumeLevel: (id) => call(IPC.measureVolumeLevel, id),
   measureVolumeLevels: (id) => call(IPC.measureVolumeLevels, id),
   onVolumeLevelsMeasurement: (callback) => {
@@ -152,18 +156,23 @@ const api: FeldspurApi = {
     ipcRenderer.on(IPC.volumeLevelsMeasurement, listener);
     return () => ipcRenderer.removeListener(IPC.volumeLevelsMeasurement, listener);
   },
-  createDiaryEntry: (sourceId, region) => call(IPC.createDiaryEntry, sourceId, region),
-  addDiaryRegion: (entryId, sourceId, region) => call(IPC.addDiaryRegion, entryId, sourceId, region),
-  removeDiaryRegion: (entryId, index) => call(IPC.removeDiaryRegion, entryId, index),
-  moveDiaryRegion: (entryId, index, region) => call(IPC.moveDiaryRegion, entryId, index, region),
-  setDiaryRegionPage: (entryId, index, pageNo) => call(IPC.setDiaryRegionPage, entryId, index, pageNo),
-  deleteDiaryEntry: (entryId) => call(IPC.deleteDiaryEntry, entryId),
-  patchDiaryEntry: (entryId, patch) => call(IPC.patchDiaryEntry, entryId, patch),
+  createDiaryEntry: (sourceId, frame) => call(IPC.createDiaryEntry, sourceId, frame),
+  createDiaryEntryWithoutScan: (sessionId) => call(IPC.createDiaryEntryWithoutScan, sessionId),
+  setDiaryEntryKind: (diaryEntryId, kind, marginNoteOfDiaryEntryId) =>
+    call(IPC.setDiaryEntryKind, diaryEntryId, kind, marginNoteOfDiaryEntryId),
+  confirmDiaryEntryEnd: (diaryEntryId, isEndConfirmed) => call(IPC.confirmDiaryEntryEnd, diaryEntryId, isEndConfirmed),
+  addDiaryEntryFrame: (diaryEntryId, sourceId, frame) => call(IPC.addDiaryEntryFrame, diaryEntryId, sourceId, frame),
+  removeDiaryEntryFrame: (diaryEntryId, index) => call(IPC.removeDiaryEntryFrame, diaryEntryId, index),
+  moveDiaryEntryFrame: (diaryEntryId, index, frame) => call(IPC.moveDiaryEntryFrame, diaryEntryId, index, frame),
+  setDiaryEntryFrameDiaryPageNumber: (diaryEntryId, index, diaryPageNumber) =>
+    call(IPC.setDiaryEntryFrameDiaryPageNumber, diaryEntryId, index, diaryPageNumber),
+  deleteDiaryEntry: (diaryEntryId) => call(IPC.deleteDiaryEntry, diaryEntryId),
+  patchDiaryEntry: (diaryEntryId, patch) => call(IPC.patchDiaryEntry, diaryEntryId, patch),
   setContext: (key, on) => call(IPC.setContext, key, on),
   setContextDetails: (key, details) => call(IPC.setContextDetails, key, details),
   moveContext: (key, position) => call(IPC.moveContext, key, position),
   sortContextByPage: (sessionId) => call(IPC.sortContextByPage, sessionId),
-  setEntryRefs: (entryId, refs) => call(IPC.setEntryRefs, entryId, refs),
+  setDiaryEntryRefs: (diaryEntryId, refs) => call(IPC.setDiaryEntryRefs, diaryEntryId, refs),
   createContextText: (sessionId, input) => call(IPC.createContextText, sessionId, input),
   undo: (id) => call(IPC.undo, id),
   moveEpisodeEdge: (id, edge, from, to) => call(IPC.moveEpisodeEdge, id, edge, from, to),

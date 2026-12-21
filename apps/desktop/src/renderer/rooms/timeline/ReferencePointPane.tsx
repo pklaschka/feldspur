@@ -58,7 +58,7 @@ export function ReferencePointPane(props: ReferencePointPaneProps) {
   const isFromRecording = referenceTimeOrigin === "recording";
   return (
     <AnchorPointPane
-      stepNumber={2}
+      anchorPointKind="reference"
       heading={
         <Trans comment="Heading of the second pane of “Anker setzen”">Derselbe Moment mit bekannter Uhrzeit</Trans>
       }

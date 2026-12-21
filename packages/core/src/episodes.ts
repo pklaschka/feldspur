@@ -175,7 +175,7 @@ function findItemsOutsideEpisodes(sources: Source[], resolvedTimeline: ResolveRe
         plainDateTimeMs: resolvedTimeline.placements.get(source.id)?.startPlainDateTimeMs,
       })),
     ...[...resolvedTimeline.diary.values()].map((diaryPlacement) => ({
-      id: diaryPlacement.entryId,
+      id: diaryPlacement.diaryEntryId,
       isDiaryEntry: true,
       plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
     })),

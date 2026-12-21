@@ -1,0 +1,18 @@
+/*
+ * The question whether an entry goes on (`ContinuationPrompt.tsx`): below the fields of the card, set off by a line.
+ */
+@layer app {
+  .continuationPrompt {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    border-block-start: var(--hairline) solid color-mix(in srgb, var(--accent) 25%, transparent);
+    padding-block-start: var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--text-label);
+  }
+
+  .answer {
+    justify-content: center;
+  }
+}

@@ -22,6 +22,12 @@ import {
 import { findMediaMsAtPlayhead, getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } from "./shell-app.tsx";
 
+// happy-dom cannot run pdf.js: the first scan page of a PDF scan in the sidebar fails to draw and says so in its place.
+vi.mock("pdfjs-dist", () => ({
+  GlobalWorkerOptions: {},
+  getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
+}));
+
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const VIDEO = VIEW_WITH_EVIDENCE.sources.find((source) => source.id === "v2")!;
 const [METADATA, SPOKEN] = VIDEO.evidence as [SourceView["evidence"][number], SourceView["evidence"][number]];
@@ -274,7 +280,7 @@ describe("the sidebar of the selected file", () => {
     expect(getInspector()!.textContent).toContain("Für diese Datei nennt nichts eine Uhrzeit.");
   });
 
-  it("says that a diary page lies by its entries, not that nothing names a time", async () => {
+  it("says that a diary page lies by its diary entries, not that nothing names a time", async () => {
     // When: the address selects a diary page, which has no evidence of its own
     await openApp(`${ROOM}?source=t1`, PROJECT, { getSession });
 

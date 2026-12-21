@@ -138,7 +138,7 @@ const PROJECT_PARTS: readonly GalleryState[] = [
     group: "project",
     title: "“Projekt und Datensatz”: change log, one step opened",
     render: showAfterSteps(
-      [{ click: "main ol li:nth-of-type(2) summary" }],
+      [{ click: "main tbody tr:nth-of-type(2) summary" }],
       showApp("/project/log", { changeLog: async () => CHANGE_LOG }),
     ),
   },

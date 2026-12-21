@@ -193,10 +193,10 @@ describe("time zones and UTC", () => {
       [createStamp(8, 18, 47), { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47) }],
       {
         ...known,
-        timestampsAreUtc: true,
+        timestampsAreUTC: true,
       },
     );
-    expect(of("meta").convertedFromUtc).toBe(true);
+    expect(of("meta").convertedFromUTC).toBe(true);
     expect(getVerdict(of("name"))).toBe("agrees");
   });
 
@@ -207,7 +207,7 @@ describe("time zones and UTC", () => {
         createStamp(9, 18, 47, dateParts),
         { id: "name", kind: "filename", plainDateTimeMs: createPlainDateTimeMs(2026, 1, 14, 10, 18, 47) },
       ],
-      { ...known, timestampsAreUtc: true },
+      { ...known, timestampsAreUTC: true },
       "2026-01-14",
     );
     expect(getVerdict(of("name"))).toBe("agrees");
@@ -219,7 +219,7 @@ describe("time zones and UTC", () => {
       [createStamp(10, 18, 47), { id: "name", kind: "filename", plainDateTimeMs: getPlainDateTimeMsAt(10, 18, 47) }],
       {
         ...known,
-        timestampsAreUtc: true,
+        timestampsAreUTC: true,
       },
     );
     // Then: strong contradiction with cause utc
@@ -228,7 +228,7 @@ describe("time zones and UTC", () => {
     expect(placement.status).toBe("check");
     // Switched to “schon Ortszeit” (already local time): fits.
     // When: the device is switched to “schon Ortszeit” (already local time), it fits
-    input.devices.find((device) => device.id === "cam")!.timestampsAreUtc = false;
+    input.devices.find((device) => device.id === "cam")!.timestampsAreUTC = false;
     const after = resolveTimeline(input).placements.get("P.jpg")!;
     expect(after.conflict.state).toBe("none");
     void of;

@@ -1,0 +1,20 @@
+/*
+ * One row of the list of points to decide (`DecisionPointRow.tsx`): mark, file with sentence, actions at the end.
+ */
+@layer app {
+  .decisionPointRow {
+    /* A row is one line this high, with or without a button in it. */
+    --row-height: calc(8.5 * var(--grid));
+
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: var(--row-height);
+    border-block-start: var(--hairline) solid var(--line);
+    padding-inline: var(--space-4);
+
+    &[data-open] {
+      background-color: var(--accent-soft);
+    }
+  }
+}

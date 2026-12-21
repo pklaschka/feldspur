@@ -2,7 +2,7 @@
 
 **Wofür:** Die Montage ansehen, wie sie später im Viewer steht.
 
-**Nach außen** (`index.ts`): die Raum-Komponente `PreviewRoom`. Befehle und offene Punkte kommen dazu, sobald der Raum
+**Nach außen** (`index.ts`): die Raum-Komponente `PreviewRoom`. Befehle und offene Aufgaben kommen dazu, sobald der Raum
 gebaut wird.
 
 **Zustände:** keine; der Raum ist nicht gebaut und zeigt einen Platzhalter (`Placeholder`).

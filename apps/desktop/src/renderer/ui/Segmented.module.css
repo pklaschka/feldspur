@@ -1,6 +1,8 @@
 /*
  * Segmented choice (`Segmented.tsx`): radio buttons as a connected row. `.segmented` is the frame, each choice a
- * `.segment` (the label around its radio button, which itself is not drawn).
+ * `.segment` (the label around its radio button, which itself is not drawn). The same look leads to places
+ * (`SegmentedNav`): then the frame is a `<nav>` and each `.segment` a link, chosen while it is `aria-current`; a
+ * tooltip may stand between two links, which is why the outer segments are found by their type.
  */
 @layer ui {
   .segmented {
@@ -52,19 +54,25 @@
     transition-duration: var(--motion-fast);
     transition-timing-function: var(--ease-out);
 
+    /* A link keeps the colour and the plain look of a segment. */
+    &:any-link {
+      color: inherit;
+      text-decoration: none;
+    }
+
     /* The outer segments follow the round corners of the frame, less its border. */
-    &:first-child {
+    &:first-of-type {
       border-start-start-radius: var(--inner-radius);
       border-end-start-radius: var(--inner-radius);
       box-shadow: none;
     }
 
-    &:last-child {
+    &:last-of-type {
       border-start-end-radius: var(--inner-radius);
       border-end-end-radius: var(--inner-radius);
     }
 
-    &:hover:not(:has(:disabled, :checked)) {
+    &:hover:not(:has(:disabled, :checked), [aria-current]) {
       background-color: var(--panel-2);
     }
 
@@ -72,7 +80,8 @@
      * Not by colour alone: the chosen segment is semibold and carries a ring. The ring lies on the frame and on the
      * lines to both neighbours, so there is one line around the segment, round where the frame is round.
      */
-    &:has(:checked) {
+    &:has(:checked),
+    &[aria-current] {
       position: relative;
       z-index: 1;
       background-color: var(--accent-soft);
@@ -87,18 +96,20 @@
       cursor: not-allowed;
     }
 
-    &:has(:focus-visible) {
+    &:has(:focus-visible),
+    &:focus-visible {
       outline: var(--focus-width) solid var(--accent);
       outline-offset: calc(-1 * var(--focus-width));
     }
 
     @media (forced-colors: active) {
       /* Shadows are not drawn in forced colours; the line between segments becomes a border. */
-      &:not(:first-child) {
+      &:not(:first-of-type) {
         border-inline-start: var(--hairline) solid CanvasText;
       }
 
-      &:has(:checked) {
+      &:has(:checked),
+      &[aria-current] {
         background-color: Highlight;
         color: HighlightText;
         forced-color-adjust: none;

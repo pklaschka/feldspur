@@ -155,10 +155,10 @@ describe("moveSourcesToSession", () => {
       durationMs: null,
     });
     store.updateSource(part.id, { partOf: page.id });
-    const region = { sourceId: page.id, x: 0, y: 0, width: 1, height: 1 };
-    const entry = store.addDiaryEntry({
+    const frame = { sourceId: page.id, x: 0, y: 0, width: 1, height: 1 };
+    const diaryEntry = store.addDiaryEntry({
       sessionId: session.id,
-      regions: [region],
+      frames: [frame],
       notedAtPlainDateTimeMs: null,
       lookbackMs: null,
     });
@@ -169,7 +169,7 @@ describe("moveSourcesToSession", () => {
         .map((source) => source.fileName)
         .toSorted(),
     ).toEqual(["S1.jpg", "S1b.jpg"]);
-    expect(store.listDiaryEntries(toSessionId).map((diaryEntry) => diaryEntry.id)).toEqual([entry.id]);
+    expect(store.listDiaryEntries(toSessionId).map((moved) => moved.id)).toEqual([diaryEntry.id]);
     expect(store.listDiaryEntries(session.id)).toEqual([]);
   });
 

@@ -16,7 +16,7 @@ function createMarketWithMap() {
   input.diaryEntries.push({
     id: "karte",
     sessionId: "s1",
-    regions: [{ sourceId: "Tagebuch_S01.jpg", page: 0, x: 0, y: 0, width: 1, height: 0.4 }],
+    frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.4 }],
     notedAtPlainDateTimeMs: null,
     lookbackMs: null,
     mode: "short",
@@ -82,7 +82,7 @@ describe("context: deliberately without time of day", () => {
     expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.conflict.state).toBe("open");
   });
 
-  it("a context entry without noted-at time is missing from the chronology and does not make the page uncertain", () => {
+  it("a context diary entry without noted-at time is missing from the chronology and does not make the scan page uncertain", () => {
     // Given: a map without noted-at time next to a dated entry on the same page
     const timeline = resolveTimeline(createMarketWithMap());
     // Then: it stands as context, and the page still counts as certain
@@ -93,7 +93,7 @@ describe("context: deliberately without time of day", () => {
     expect(page.notes).toEqual([]);
   });
 
-  it("a context entry with noted-at time: information, but no position", () => {
+  it("a context diary entry with noted-at time: information, but no position", () => {
     // Given: the map has a noted-at time 13:05
     const input = createMarketWithMap();
     input.diaryEntries.find((diaryEntry) => diaryEntry.id === "karte")!.notedAtPlainDateTimeMs = getPlainDateTimeMsAt(
@@ -108,7 +108,7 @@ describe("context: deliberately without time of day", () => {
     expect(toOptionalPlainTimeString(timeline.placements.get("Tagebuch_S01.jpg")!.endPlainDateTimeMs)).toBe("10:12:00");
   });
 
-  it("a page with only context does not lie on the timeline", () => {
+  it("a scan page with only context does not lie on the timeline", () => {
     // Given: only the map is left on the page
     const input = createMarketWithMap();
     input.diaryEntries = input.diaryEntries.filter((diaryEntry) => diaryEntry.id !== "d1");
@@ -116,7 +116,7 @@ describe("context: deliberately without time of day", () => {
     expect(resolveTimeline(input).placements.has("Tagebuch_S01.jpg")).toBe(false);
   });
 
-  it("a page with context and an undated chronology entry stays “prüfen” as before", () => {
+  it("a scan page with context and an undated chronology diary entry stays “prüfen” as before", () => {
     // Given: map, dated and undated entry on the same page
     const input = createMarketWithMap();
     input.diaryEntries.push({
@@ -141,7 +141,7 @@ describe("context: deliberately without time of day", () => {
     input.diaryEntries.push({
       id: "text",
       sessionId: "s1",
-      regions: [],
+      frames: [],
       notedAtPlainDateTimeMs: null,
       lookbackMs: null,
       mode: "full",
@@ -161,14 +161,30 @@ describe("context: deliberately without time of day", () => {
     ]);
   });
 
-  it("references: only from dated entries, by noted-at time", () => {
+  it("order by location counts short labels as numbers: a photo F-100 after F-99", () => {
+    // Given: two photos as context, called F-100 and F-99
+    const input = createTestMarket();
+    const photoA = input.sources.find((source) => source.id === "IMG_0231.jpg")!;
+    const photoB = input.sources.find((source) => source.id === "IMG_0232.jpg")!;
+    Object.assign(photoA, { role: "context", label: "F-100" });
+    Object.assign(photoB, { role: "context", label: "F-99" });
+    // When: Feldspur computes the timeline
+    const timeline = resolveTimeline(input);
+    // Then: F-99 comes first
+    expect(timeline.context.map((contextItem) => contextItem.key)).toEqual([
+      "source:IMG_0232.jpg",
+      "source:IMG_0231.jpg",
+    ]);
+  });
+
+  it("references: only from dated diary entries, by noted-at time", () => {
     // Given: two dated entries refer to the map, one twice
     const input = createMarketWithMap();
     input.diaryEntries.find((diaryEntry) => diaryEntry.id === "d2")!.contextRefs = ["entry:karte"];
     input.diaryEntries.find((diaryEntry) => diaryEntry.id === "d1")!.contextRefs = ["entry:karte", "entry:karte"];
     const timeline = resolveTimeline(input);
     // Then: the map names both once, by noted-at time
-    expect(timeline.context[0]!.mentionedBy.map((mention) => mention.entryId)).toEqual(["d1", "d2"]);
+    expect(timeline.context[0]!.mentionedBy.map((mention) => mention.diaryEntryId)).toEqual(["d1", "d2"]);
   });
 
   it("an additional image of a context source does not appear on its own", () => {

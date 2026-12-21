@@ -9,11 +9,16 @@ import { stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
  * to it (`PlayableRecording.appliedVolume`, as in the montage video), and stops at the end of the content. A seek while
  * playing (a click on the axis, a typed time) is taken up at the next frame. Leaving the room stops the playback.
  *
- * @param contentRange From when to when the session's content reaches.
+ * @param contentRange From when to when the session's content reaches; `null` while nothing has a position, and then
+ *   the axis stays silent.
  * @param isMuted Something else plays through the shared playback right now (the two recordings of a suggestion,
  *   `useStereoPairPlayer`): the axis stays silent and leaves the playhead alone.
  */
-export function usePlayer(recordings: readonly PlayableRecording[], contentRange: AxisRange, isMuted: boolean): void {
+export function usePlayer(
+  recordings: readonly PlayableRecording[],
+  contentRange: AxisRange | null,
+  isMuted: boolean,
+): void {
   const getMediaAddress = useMediaAddress();
   const isPlaying = usePlayback((state) => state.playing);
   // Recordings and content are read anew at every frame, not handed to the effect: a new view of the session while
@@ -35,10 +40,12 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentRange
       if (player) applyVolume(player, recording.appliedVolume);
     }
   });
+  const hasContent = contentRange !== null;
   useEffect(() => {
-    if (!isPlaying || isMuted) return;
+    const startContentRange = getLatestContentRange();
+    if (!isPlaying || isMuted || !startContentRange) return;
     const sounds = new Map<string, HTMLAudioElement>();
-    const { startPlainDateTimeMs, endPlainDateTimeMs } = getLatestContentRange();
+    const { startPlainDateTimeMs, endPlainDateTimeMs } = startContentRange;
     const startPosition = playback.get().positionPlainDateTimeMs;
     const isInsideContent =
       startPosition !== null && startPosition >= startPlainDateTimeMs && startPosition < endPlainDateTimeMs;
@@ -53,7 +60,8 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentRange
       const elapsedDurationMs = Math.max(0, nowMs - lastFrameMs);
       positionPlainDateTimeMs = wasSought ? storedPosition : positionPlainDateTimeMs + elapsedDurationMs;
       lastFrameMs = nowMs;
-      const contentEndPlainDateTimeMs = getLatestContentRange().endPlainDateTimeMs;
+      // The content went from the axis while playing (its last time was taken back): the playhead stops where it is.
+      const contentEndPlainDateTimeMs = getLatestContentRange()?.endPlainDateTimeMs ?? positionPlainDateTimeMs;
       if (positionPlainDateTimeMs >= contentEndPlainDateTimeMs) {
         playback.tick(contentEndPlainDateTimeMs);
         playback.pause();
@@ -69,7 +77,7 @@ export function usePlayer(recordings: readonly PlayableRecording[], contentRange
       cancelAnimationFrame(frame);
       stopSounds(sounds, releaseVolume);
     };
-  }, [isPlaying, isMuted]);
+  }, [isPlaying, isMuted, hasContent]);
   // The playback belongs to the session, not to the room: without the room nothing would move the playhead.
   useEffect(() => () => playback.pause(), []);
 }

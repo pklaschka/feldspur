@@ -44,13 +44,13 @@ describe.skipIf(!dir || !existsSync(dir))("Testpaket Markttag", () => {
     const getPlainDateTimeMsAt = (hours: number, minutes: number) => createPlainDateTimeMs(2026, 9, 14, hours, minutes);
     store.addDiaryEntry({
       sessionId: session.id,
-      regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id }],
+      frames: [{ sourceId: findSource("Tagebuch_S01.jpg").id }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
       lookbackMs: 7 * 60_000,
     });
     store.addDiaryEntry({
       sessionId: session.id,
-      regions: [{ sourceId: findSource("Tagebuch_S02.jpg").id }],
+      frames: [{ sourceId: findSource("Tagebuch_S02.jpg").id }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 25),
       lookbackMs: 8 * 60_000,
     });

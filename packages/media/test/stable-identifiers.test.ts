@@ -85,7 +85,7 @@ describe("identifiers that leave the app", () => {
     store.addDiaryEntry({
       id: "entry-1",
       sessionId: SESSION_ID,
-      regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25 }],
+      frames: [{ sourceId: "page-1", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMs(10, 5),
       mode: "short",
       shortText: "Ankunft am Stand",
@@ -98,16 +98,29 @@ describe("identifiers that leave the app", () => {
     // The pinned session really uses both renamed fields: the second file is placed as a follow-up recording, and the
     // diary entry appears with its frame.
     expect(transcript.resolvedTimeline.placements.get("audio-2")?.basis.kind).toBe("follows");
-    expect(transcript.entries.flatMap((entry) => entry.images.map((image) => image.region))).toContainEqual(
+    expect(transcript.entries.flatMap((entry) => entry.images.map((image) => image.diaryEntryFrame))).toContainEqual(
       expect.objectContaining({ x: 0.1, y: 0.2 }),
     );
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
   });
 
+  it("keep the montage ID of a frame with a diary page number typed by hand (stage 26 renamed `pageNo`)", () => {
+    // Given: the frame of the diary entry carries the diary page number 7, typed by hand
+    store.updateDiaryEntry("entry-1", {
+      frames: [{ sourceId: "page-1", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25, diaryPageNumber: 7 }],
+    });
+
+    // Then: the montage ID is the one Feldspur before stage 26 built for the same session, whose frame was stored as
+    // `regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25, pageNo: 7 }]` (computed with
+    // the code of main before #413; that stage 26 moves the stored keys is tested in `migrations.test.ts`)
+    const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
+    expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-RGLD");
+  });
+
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
-    expect(fingerprint.version).toBe(3);
-    expect(fingerprint.content).toBe("3f59c552b00d3dfc85ca0550601d8a29f27f8a6126d5ff1edc22aa3ee8ad9580");
+    expect(fingerprint.version).toBe(4);
+    expect(fingerprint.content).toBe("c5e6fd6244b5d86835b68503d4e8910b94d9d8927128ab2a7ccfe1269ad09b45");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -125,7 +138,7 @@ describe("identifiers that leave the app", () => {
     const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "edf64a3529612805e81e66dafa6239be09e248624e6c947668411963d1a30240",
+      "0c439027ab3cb9b54ed9ca514e1b6f4b258b5995180ccc68d9cfcbed60aeaa53",
     );
   });
 
@@ -137,7 +150,7 @@ describe("identifiers that leave the app", () => {
     const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "3f59c552b00d3dfc85ca0550601d8a29f27f8a6126d5ff1edc22aa3ee8ad9580",
+      "c5e6fd6244b5d86835b68503d4e8910b94d9d8927128ab2a7ccfe1269ad09b45",
     );
   });
 });

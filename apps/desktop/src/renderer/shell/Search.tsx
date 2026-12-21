@@ -1,7 +1,7 @@
 /**
  * The search (Ctrl+K): transcript, notes, diary, sources and episodes of the open session or of all sessions. One field
- * with the hits below it; ↑ ↓ walk through them while focus stays in the field, Enter leads to the spot in the room
- * where it is worked on, Alt+Enter shows it in the preview.
+ * with the hits below it; ↑ ↓ walk through them while focus stays in the field, Enter leads to the jump target in the
+ * room where it is worked on, Alt+Enter shows it in the preview.
  *
  * Built as a combobox with a list (ARIA: `combobox`, `listbox`, `aria-activedescendant`) in a native dialog. What
  * matches is decided in `search.ts`, the list is drawn in `SearchResults.tsx`.
@@ -15,9 +15,9 @@ import { useDeferredValue, useId, useState, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
-import { indexSession, searchSessions, toSpot, type SearchWords } from "./search.ts";
+import { indexSession, searchSessions, toJumpTargetSearch, type SearchWords } from "./search.ts";
 import { HitList, getListedHits, getOptionId, SearchStatus, type ListedHit } from "./SearchResults.tsx";
-import { getRoom } from "./spot.ts";
+import { getRoomPlace, getRoomPlaceAddress } from "./jumpTarget.ts";
 import styles from "./Search.module.css";
 
 /** More hits than this nobody reads through; the line below the list says how to narrow the search. */
@@ -35,10 +35,10 @@ const SEARCH_SCOPES = {
 type SearchScope = keyof typeof SEARCH_SCOPES;
 
 /**
- * The search dialog (Ctrl+K): one field that searches transcript lines, notes, diary entries, sources and episodes,
- * in the open session or in all sessions, with the hits listed below it. ↑ ↓ choose a hit while focus stays in the
- * field, Enter leads to the spot in the room where it is worked on, Alt+Enter shows it in the preview. The caller
- * holds `open`; the field starts empty every time the dialog opens.
+ * The search dialog (Ctrl+K): one field that searches transcript lines, notes, diary entries, sources and episodes, in
+ * the open session or in all sessions, with the hits listed below it. ↑ ↓ choose a hit while focus stays in the field,
+ * Enter leads to the jump target in the room where it is worked on, Alt+Enter shows it in the preview. The caller holds
+ * `open`; the field starts empty every time the dialog opens.
  */
 export function Search(props: { project: ProjectInfo; open: boolean; onClose: () => void }) {
   const { t } = useLingui();
@@ -68,7 +68,6 @@ function useSearchWords(): SearchWords {
       message: "(noch nicht abgetippt)",
     }),
     done: t({ comment: "Search: appended to a work note that is ticked off", message: "erledigt" }),
-    diary: t({ comment: "Search: short name of a diary entry whose page is unknown", message: "Tagebuch" }),
     episode: (episodeNumber) =>
       t({
         comment: "Search: short name of an episode; {episodeNumber}: its number",
@@ -164,19 +163,16 @@ function handleHitKey(
 }
 
 /**
- * Opens a hit: closes the dialog and goes to the spot in the room where it is worked on, or with `inPreview` to the
- * same spot in the preview. Does nothing without a hit.
+ * Opens a hit: closes the dialog and goes to the jump target in the room where it is worked on, or with `inPreview` to
+ * the same jump target in the preview. Does nothing without a hit.
  */
 function useOpenHit(onClose: () => void) {
   const navigate = useNavigate();
   return (listedHit: ListedHit | undefined, inPreview: boolean) => {
     if (!listedHit) return;
     onClose();
-    void navigate({
-      to: "/session/$sessionId/$room",
-      params: { sessionId: listedHit.sessionId, room: inPreview ? "preview" : getRoom(listedHit.hit.kind) },
-      search: toSpot(listedHit.hit),
-    });
+    const place = inPreview ? { room: "preview" as const } : getRoomPlace(listedHit.hit.kind);
+    void navigate(getRoomPlaceAddress(listedHit.sessionId, place, toJumpTargetSearch(listedHit.hit)));
   };
 }
 

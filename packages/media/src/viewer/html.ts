@@ -352,7 +352,7 @@ function formatImagesHtml(
       formatImageButtonHtml(
         stills[index] ?? null,
         alt,
-        `[Scan ${imageRef.region ? `S. ${imageRef.region.page + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
+        `[Scan ${imageRef.diaryEntryFrame ? `S. ${imageRef.diaryEntryFrame.scanPageIndex + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
       ),
     )
     .join("")}</div>`;
@@ -426,19 +426,24 @@ function formatEntryHtml(
     }
     if (entry.kind === "card" && entry.plainTimeString)
       textHtml += `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(entry.plainTimeString)} · </span>`;
-    // The reference to context items is in the text at the end of the line (that is how the .docx needs it). Here it is
-    // cut off and replaced by buttons that open the context window at that place.
+    // The reference to context items is in the text at the end of the entry's own text (that is how the .docx needs
+    // it; margin notes may follow on lines of their own). Here it is cut out and replaced by buttons that open the
+    // context window at that place: right after the entry's own text, before its margin notes. The text after the
+    // buttons is a second `.body`, so that the search finds margin notes too (`runtime.ts` searches every `.body`).
     const refs = (entry.contextRefs ?? []).filter((contextRef) => contextLookup.keyToId.has(contextRef));
     const refText = ` → Kontext: ${refs.map((contextRef) => contextLookup.names.get(contextRef)).join("; ")}`;
-    if (refs.length && body.endsWith(refText)) body = body.slice(0, -refText.length);
-    textHtml += `<span class="body">${escapeHtml(body)}</span>`;
-    if (refs.length)
+    const refTextIndex = refs.length ? body.lastIndexOf(refText) : -1;
+    const ownText = refTextIndex >= 0 ? body.slice(0, refTextIndex) : body;
+    const textAfterRefs = refTextIndex >= 0 ? body.slice(refTextIndex + refText.length) : "";
+    textHtml += `<span class="body">${escapeHtml(ownText)}</span>`;
+    if (refTextIndex >= 0)
       textHtml += `<span class="context-refs"> ${refs
         .map(
           (contextRef) =>
             `<button class="context-ref" type="button" data-ctx="${contextLookup.keyToId.get(contextRef)}" aria-label="Kontext zeigen: ${escapeHtml(contextLookup.names.get(contextRef)!)}"><span class="context-mark" aria-hidden="true">→K</span>${escapeHtml(contextLookup.names.get(contextRef)!)}</button>`,
         )
         .join(" ")}</span>`;
+    if (textAfterRefs) textHtml += `<span class="body">${escapeHtml(textAfterRefs)}</span>`;
     textHtml += formatImagesHtml(
       entry.images,
       stills,

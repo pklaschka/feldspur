@@ -1,0 +1,115 @@
+/*
+ * The list “Offen” (`OpenWorkSheet.tsx`): a `<dialog popover="auto">` in the top layer, hung below its button in the
+ * session's header, as wide as the design's sheet; it rolls when it is longer than the window.
+ */
+@layer app {
+  .openWorkSheet {
+    --sheet-width: 25rem;
+    --window-gap: 1rem;
+
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-inline;
+    inset: auto;
+    inline-size: min(var(--sheet-width), calc(100vw - var(--window-gap)));
+    max-block-size: calc(100dvh - var(--head-line) - var(--window-gap));
+    margin: var(--space-1) 0;
+    overflow-y: auto;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    padding: var(--space-3) var(--space-4) var(--space-2);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-floating);
+
+    /* It takes the focus only so that Tab starts inside it; the sheet itself is no control. */
+    &:focus {
+      outline: none;
+    }
+  }
+
+  .header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .heading {
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+  }
+
+  .headerNote {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .nothingOpen {
+    padding-block-start: var(--space-1);
+  }
+
+  .nothingOpenHeading {
+    font-family: var(--font-reading);
+    font-size: var(--text-headline);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+
+  .nothingOpenText {
+    margin-block-start: var(--space-1);
+    color: var(--ink-2);
+  }
+
+  .onward {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+
+    & > p {
+      margin-inline-start: 0;
+    }
+  }
+
+  .group {
+    margin-block-start: var(--space-3);
+  }
+
+  .groupHeading {
+    margin-block-end: var(--space-1);
+  }
+
+  .rows {
+    list-style: none;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block: var(--space-2);
+
+    &:first-child {
+      border-block-start: 0;
+    }
+  }
+
+  .rowText {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  /* The way to the open work item's place, in the colour of links but without underline, as in the design. */
+  .rowLink {
+    flex: none;
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}

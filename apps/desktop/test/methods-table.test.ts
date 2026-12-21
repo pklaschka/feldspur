@@ -37,7 +37,7 @@ const createSession = (dayNumber: number, patch: Partial<MethodsSessionSummary> 
     createRow({ files: 10, durationMs: 3_600_000, basis: { metadata: 10 }, correctionsMs: [42_000] }),
     createRow({ kind: "audio", device: "Rekorder", files: 2, durationMs: 5_400_000, basis: { spoken: 1, follows: 1 } }),
     createRow({ kind: "photo", device: "Handy", files: 5, basis: { metadata: 4, none: 1 } }),
-    createRow({ kind: "diary", device: "", files: 2, entries: 7, basis: { diary: 2 } }),
+    createRow({ kind: "diary", device: "", files: 2, diaryEntries: 7, basis: { diary: 2 } }),
   ],
   output: {
     base: `Feldtag_2026-09-1${3 + dayNumber}_Testmarkt_${dayNumber}`,
@@ -77,7 +77,7 @@ describe("Cell “Zeitbeleg” (time evidence)", () => {
     ${"several clock corrections"}   | ${{ basis: { metadata: 3 }, correctionsMs: [70_000, -167_000] }} | ${"Metadaten; Uhr korrigiert (−2:47 bis +1:10)"}
     ${"sources without time of day"} | ${{ basis: { metadata: 4, none: 1 } }}                           | ${"Metadaten (4), ohne Uhrzeit (1)"}
     ${"context"}                     | ${{ basis: { context: 2 } }}                                     | ${"Kontext, ohne Uhrzeit"}
-    ${"diary with entries only"}     | ${{ kind: "diary", files: 0, entries: 3 }}                       | ${"notierte Uhrzeit"}
+    ${"diary with entries only"}     | ${{ kind: "diary", files: 0, diaryEntries: 3 }}                  | ${"notierte Uhrzeit"}
   `("$scenario: $text", ({ line, text }) => {
     expect(formatBasisText(createRow(line))).toBe(text);
   });
@@ -93,7 +93,7 @@ describe("input across several sessions", () => {
       ["diary", "", 4],
     ]);
     expect(sum[0]).toMatchObject({ durationMs: 7_200_000, basis: { metadata: 20 }, correctionsMs: [42_000] });
-    expect(sum[3]!.entries).toBe(14);
+    expect(sum[3]!.diaryEntries).toBe(14);
   });
 
   it("keeps different devices of the same kind apart", () => {

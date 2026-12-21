@@ -121,20 +121,22 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     item: HTMLElement;
     time: number;
     kind: string;
-    body: HTMLElement | null;
-    text: string;
+    /**
+     * The searchable parts of the line's text, each with its text as written: one, or for a diary entry with context
+     * buttons two (its own text before the buttons, its margin notes after them). None for an episode head.
+     */
+    bodies: { node: HTMLElement; text: string }[];
   }
   const entries: Entry[] = [...transcriptList.children].map((node) => {
     const item = node as HTMLElement;
-    const body = item.classList.contains("kind-episode")
-      ? null
-      : item.querySelector<HTMLElement>(".line-content > .body");
+    const bodyNodes = item.classList.contains("kind-episode")
+      ? []
+      : [...item.querySelectorAll<HTMLElement>(".line-content > .body")];
     return {
       item,
       time: Number(item.dataset.m) / 1000,
       kind: (/\bkind-(\w+)/.exec(item.className) ?? ["", ""])[1]!,
-      body,
-      text: body?.textContent ?? "",
+      bodies: bodyNodes.map((bodyNode) => ({ node: bodyNode, text: bodyNode.textContent ?? "" })),
     };
   });
   const hiddenKinds = new Set<string>();
@@ -880,8 +882,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       noting = false;
       const scrollerTop = scroller.getBoundingClientRect().top;
       const entry = entries.find(
-        (shownEntry) =>
-          shownEntry.item.offsetParent !== null && shownEntry.item.getBoundingClientRect().bottom > scrollerTop,
+        (shownDiaryEntry) =>
+          shownDiaryEntry.item.offsetParent !== null &&
+          shownDiaryEntry.item.getBoundingClientRect().bottom > scrollerTop,
       );
       anchor = entry ? { li: entry.item, dy: getOffsetInScroller(entry.item) } : null;
     });
@@ -1455,12 +1458,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   function search() {
     state.query = getElement<HTMLInputElement>("search-query").value.trim();
     state.hits = [];
-    for (const entry of entries) {
-      if (!entry.body) continue;
-      const matchCount = fillText(entry.body, entry.text);
-      if (matchCount && isVisible(entry))
-        entry.body.querySelectorAll("mark").forEach((mark) => state.hits.push({ entry, mark: mark }));
-    }
+    for (const entry of entries)
+      for (const body of entry.bodies) {
+        const matchCount = fillText(body.node, body.text);
+        if (matchCount && isVisible(entry))
+          body.node.querySelectorAll("mark").forEach((mark) => state.hits.push({ entry, mark }));
+      }
     let contextMatchCount = 0;
     for (const item of contextItems) if (item.body) contextMatchCount += fillText(item.body, item.text);
     getElement("marks")

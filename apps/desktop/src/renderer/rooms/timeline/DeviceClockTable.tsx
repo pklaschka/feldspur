@@ -34,7 +34,8 @@ export interface DeviceClockTableProps {
  * says how far the clock is off and what that follows from, and offers what can be done about it (`DeviceClockRow`).
  * One row at a time can turn into fields for typing the offset by hand (`DeviceClockOffsetRow`); as they close, the
  * focus goes back to the row's menu, as it does when “Übernehmen” goes after accepting. The row to look at now is set
- * off, like its device's track on the axis (`useCurrentDeviceId`).
+ * off, like its device's track on the axis (`useCurrentDeviceId`). For a session without a device with a clock (no file
+ * yet) the task shows `NoDeviceClockNote` instead.
  */
 export function DeviceClockTable(props: DeviceClockTableProps) {
   const { sessionView, justSyncedDeviceIds, onProposalsAccepted, initialFocusDeviceId } = props;
@@ -98,6 +99,20 @@ export function DeviceClockTable(props: DeviceClockTableProps) {
         )}
       </tbody>
     </Table>
+  );
+}
+
+/**
+ * The sentence that stands in place of the table of clocks while the session has no device with a clock (no file yet):
+ * an empty table would say nothing.
+ */
+export function NoDeviceClockNote() {
+  return (
+    <p className={styles.noDeviceClockNote}>
+      <Trans comment="In the task “Uhren” in place of the table of clocks, while the session has no file and so no device with a clock">
+        Dieser Einsatz hat noch kein Gerät mit Uhr. Sobald im Material Dateien liegen, steht hier je Gerät eine Zeile.
+      </Trans>
+    </p>
   );
 }
 

@@ -17,7 +17,7 @@ import type { ConflictGroupView, SourceView } from "./material.ts";
 import type { AnchorView, DeviceView, ProposalView } from "./clocks.ts";
 import type { ProjectInfo } from "./project.ts";
 import type { EpisodeView, GapView } from "./timeline.ts";
-import type { ContextView, DiaryEntryView, SourceNoteView, TranscriptView } from "./transcription.ts";
+import type { ContextView, DiaryEntryView, ScanPageView, SourceNoteView, TranscriptView } from "./transcription.ts";
 
 /** Where a file lay before the change that moved it (`SessionView.placementsBeforeChange`). */
 export interface PlacementBeforeChangeView {
@@ -49,7 +49,13 @@ export interface SessionView {
    * (reading, undo, redo, calls that reply with more than the view).
    */
   placementsBeforeChange: PlacementBeforeChangeView[];
+  /** Diary entries in reading order: by scan, scan page and place on it; entries without a scan last. */
   diaryEntries: DiaryEntryView[];
+  /**
+   * Every scan page of every diary scan (= „Scanseiten“), by scan and page. A PDF whose pages are not counted yet shows
+   * its first page only, until the count read in the background arrives with a new view.
+   */
+  scanPages: ScanPageView[];
   /** Context items in the order of the session transcript (issue #108). */
   context: ContextView[];
   /** Transcript of all audio and video sources, sorted by point per source. */
@@ -120,10 +126,25 @@ export type HistoryTarget =
       atMediaMs?: number;
     }
   | {
-      kind: "diary";
+      kind: "diaryEntry";
       /** The diary entry; “Zeigen” leads to it like the search does. */
-      entryId: string;
-      /** The scan its first area is on; only shown when this source belongs to the open session. */
+      diaryEntryId: string;
+      /** The scan its first frame is on; `null` for an entry without a scan (= „Eintrag ohne Scan“). */
+      sourceId: string | null;
+    }
+  | {
+      kind: "scanPage";
+      /** The diary scan; “Zeigen” leads to its scan page in the task “Tagebuch” (page numbering, no entry, turning). */
+      sourceId: string;
+      /** Which scan page of the scan, counted from 0 (`ScanPageView.scanPageIndex`). */
+      scanPageIndex: number;
+    }
+  | {
+      kind: "decision";
+      /**
+       * The file whose decision changed (= „Entscheidung festhalten“, „Lage passt“, „Entscheidung zurücknehmen“);
+       * “Zeigen” leads to its point in the task “Zu entscheiden”, not to the file in the material.
+       */
       sourceId: string;
     };
 

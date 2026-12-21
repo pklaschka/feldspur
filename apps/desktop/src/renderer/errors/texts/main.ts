@@ -10,10 +10,10 @@ import type { MainErrors } from "../../../shared/error-codes.ts";
 import { getMismatchText } from "../mismatch.ts";
 import type { ErrorTexts } from "../types.ts";
 
-const DIARY_TIME = { title: msg`Tagebuchseiten bekommen ihre Zeit über die Randnotiz.` };
+const DIARY_TIME = { title: msg`Tagebuchseiten bekommen ihre Zeit über die Notierzeit ihrer Einträge.` };
 const PAGE_NUMBER = { title: msg`Seitenzahl bitte als ganze Zahl ab 0.` };
 const LOOKBACK = { title: msg`Bezugszeitraum bitte zwischen 0 und 1440 Minuten.` };
-const NOT_DIARY_PAGE = { title: msg`Das ist keine Tagebuchseite.` };
+const NOT_DIARY_SCAN = { title: msg`Das ist keine Tagebuchseite.` };
 /** Why a file cannot be opened as a project, per kind of problem the main process found (`checkProjectFile`). */
 const PROJECT_FILE_PROBLEM_TEXT = {
   // lingui-set comment="Why a project file or backup cannot be opened; follows “… lässt sich nicht öffnen.”"
@@ -59,20 +59,25 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       message: "Du kannst ihn löschen.",
     }),
   },
-  "main/context.notDiaryPage": NOT_DIARY_PAGE,
-  "main/context.pageHasEntries": {
+  "main/context.notDiaryScan": NOT_DIARY_SCAN,
+  "main/context.diaryScanHasDiaryEntriesWithTime": {
     title: msg`Auf der Seite stehen datierte Einträge.`,
     hint: msg`Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist.`,
   },
   "main/context.notContextNow": { title: msg`Das Stück ist gerade kein Kontext.` },
   "main/context.otherSession": { title: msg`Das Kontextstück gehört zu einem anderen Einsatz.` },
 
-  "main/diary.regionNeedsDiaryPage": { title: msg`Rahmen gehen nur auf Tagebuchseiten.` },
-  "main/diary.regionTooSmall": { title: msg`Der Rahmen ist zu klein.` },
-  "main/diary.pageOtherSession": { title: msg`Die Seite gehört zu einem anderen Einsatz.` },
-  "main/diary.regionNotFound": { title: msg`Diesen Rahmen gibt es nicht mehr.` },
-  "main/diary.pageNumber": PAGE_NUMBER,
+  "main/diary.diaryEntryFrameNeedsDiaryScan": { title: msg`Rahmen gehen nur auf Tagebuchseiten.` },
+  "main/diary.diaryEntryFrameTooSmall": { title: msg`Der Rahmen ist zu klein.` },
+  "main/diary.diaryScanOtherSession": { title: msg`Der Scan gehört zu einem anderen Einsatz.` },
+  "main/diary.diaryEntryFrameNotFound": { title: msg`Diesen Rahmen gibt es nicht mehr.` },
+  "main/diary.diaryPageNumber": PAGE_NUMBER,
   "main/diary.lookback": LOOKBACK,
+  "main/diary.marginNoteNeedsDiaryEntry": {
+    title: msg`Eine Randnotiz braucht einen Eintrag mit Uhrzeit, an dem sie hängt.`,
+  },
+  "main/diary.marginNoteHostInvalid": { title: msg`An diesem Eintrag kann keine Randnotiz hängen.` },
+  "main/diary.marginNoteHasNoTime": { title: msg`Eine Randnotiz hat keine eigene Uhrzeit.` },
 
   "main/typed-times.plainTimeInvalid": ({ given: typedText, format: expectedNotation }) => ({
     title: msg({
@@ -128,15 +133,26 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       message: `${sourceLabel} hat keinen Ton.`,
     }),
   }),
-  "main/edits.noPages": { title: msg`Keine Seiten angegeben.` },
-  "main/edits.notDiaryPage": ({ label: sourceLabel }) => ({
+  "main/scan-pages.notDiaryScan": ({ label: sourceLabel }) => ({
     title: msg({
-      comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
-      message: `${sourceLabel} ist keine Tagebuchseite.`,
+      comment: "{sourceLabel}: short name of a file as assigned by Feldspur",
+      message: `${sourceLabel} ist kein Tagebuch-Scan.`,
     }),
   }),
-  "main/edits.pageNumber": PAGE_NUMBER,
-  "main/edits.pagesOtherSessions": { title: msg`Die Seiten gehören zu verschiedenen Einsätzen.` },
+  "main/scan-pages.scanPageIndex": { title: msg`Diese Scanseite gibt es nicht.` },
+  "main/scan-pages.diaryPageLabelTooLong": ({ maxLength }) => ({
+    title: msg`Die Seite im Tagebuch darf höchstens ${maxLength} Zeichen lang sein.`,
+  }),
+  "main/scan-pages.rotationDegrees": {
+    title: msg`Eine Scanseite lässt sich nur in Vierteldrehungen drehen.`,
+  },
+  "main/scan-pages.scanPageCountUnknown": ({ label: sourceLabel }) => ({
+    title: msg({
+      comment: "{sourceLabel}: short name of a file as assigned by Feldspur",
+      message: `Die Seiten von ${sourceLabel} sind noch nicht gezählt.`,
+    }),
+    hint: msg`Bitte gleich noch einmal versuchen.`,
+  }),
 
   "main/episodes.noRecordingThere": {
     title: msg`Dort läuft keine Aufnahme.`,
@@ -189,7 +205,6 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   }),
   "main/ipc/backups.openDuringExport": OPEN_DURING_EXPORT,
 
-  "main/ipc/review.notDiaryPage": NOT_DIARY_PAGE,
   "main/ipc/review.noSoundTrack": ({ label: sourceLabel }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
@@ -320,10 +335,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   },
   "main/page-images.onlyImagesSwitch": { title: msg`Nur Fotos und Tagebuchseiten lassen sich umstellen.` },
   "main/page-images.kindFromMainPage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
-  "main/page-images.hasDiaryEntries": ({ label: sourceLabel, count: entryCount }) => ({
+  "main/page-images.hasDiaryEntries": ({ label: sourceLabel, count: diaryEntryCount }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
-      message: `${sourceLabel} hat ${plural(entryCount, { one: "einen Tagebucheintrag", other: "# Tagebucheinträge" })}.`,
+      message: `${sourceLabel} hat ${plural(diaryEntryCount, { one: "einen Tagebucheintrag", other: "# Tagebucheinträge" })}.`,
     }),
     hint: msg`Bitte erst die Einträge löschen, dann als Foto behandeln.`,
   }),

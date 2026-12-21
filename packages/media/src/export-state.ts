@@ -27,9 +27,13 @@ import { createSessionTranscript, formatEntryText, type SessionTranscript } from
  * change. 3: fields renamed for v0.6.0 (`…PlainDateTimeMs`, `continuesSourceId`, frames with `width`/`height`, the
  * volume setting `volumeMode`/`volumeManualGainDb`/`isVolumeCompressed`); exports from before say “older version” instead
  * of “content changed”. The volume fields and the montage segments' `startPlainDateTimeMs`/`endPlainDateTimeMs` joined
- * 3 while it was unreleased: no published version wrote a 3 without them.
+ * 3 while it was unreleased: no published version wrote a 3 without them. 4: the sources lost `firstPage`/`pageSpread`
+ * (migration 26); a diary scan's numbering now lives in its scan pages and reaches an export only through the page
+ * labels in the entries' text, so the hashed sources differ from 3 even where nothing exported changed. The devices'
+ * `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before `page`, migration 26) and
+ * the images' `diaryEntryFrame` (before `region`, #413) joined 4 while it was unreleased.
  */
-export const FINGERPRINT_VERSION = 3;
+export const FINGERPRINT_VERSION = 4;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function toStableJson(value: unknown): string {

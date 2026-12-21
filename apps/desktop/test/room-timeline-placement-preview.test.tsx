@@ -14,7 +14,7 @@ import {
   getPendingAnchorPlacementPreview,
   isPlacementUncertain,
 } from "../src/renderer/rooms/timeline/placementPreview.ts";
-import { getTracks } from "../src/renderer/rooms/timeline/tracks.ts";
+import { getTracks, type TimelineItem } from "../src/renderer/rooms/timeline/tracks.ts";
 import { click, closeApps, openApp, type } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -23,7 +23,13 @@ const TRACKS = getTracks(VIEW, RANGE);
 const getTrack = (deviceId: string) => TRACKS.find((track) => track.device?.id === deviceId)!;
 const PHOTO_TRACK = getTrack("camera");
 const PHONE_TRACK = getTrack("phone");
-const FIRST_PHOTO = PHOTO_TRACK.timelineItems[0]!;
+/** An item of the axis that is a file; the test fails if it is a diary entry. */
+function getFileItem(item: TimelineItem | undefined): Exclude<TimelineItem, { kind: "diaryEntry" }> {
+  if (item?.kind !== "recording" && item?.kind !== "moment") expect.unreachable("a file on the axis");
+  return item;
+}
+
+const FIRST_PHOTO = getFileItem(PHOTO_TRACK.timelineItems[0]);
 /** The session after the phone's suggestion was accepted: its clock runs 0:12 ahead, its files lie 12 s earlier. */
 const withSyncedPhone = <Device extends { id: string }>(device: Device) =>
   device.id === "phone" ? { ...device, offsetMs: 12_000, offsetBasis: "anchor" } : device;
@@ -64,7 +70,7 @@ describe("what a track shows of the anchor that is being set", () => {
 
     // Then
     expect(placementPreview).toMatchObject({
-      pendingAnchorPoint: { axisFraction: FIRST_PHOTO.startAxisFraction, pointNumber: 1 },
+      pendingAnchorPoint: { axisFraction: FIRST_PHOTO.startAxisFraction, anchorPointKind: "deviceClock" },
       ghosts: [],
       placementChange: null,
     });
@@ -75,19 +81,19 @@ describe("what a track shows of the anchor that is being set", () => {
   it("marks the second point on the track of the recording it was shown in", () => {
     // Given: the same moment was shown 5 s into the tripod's first video
     const tripodTrack = getTrack("tripod");
-    const video = tripodTrack.timelineItems[0]!;
+    const video = getFileItem(tripodTrack.timelineItems[0]);
     const withSecondPoint = { ...pendingAnchor, referencePoint: { sourceId: video.source.id, atMediaMs: 5_000 } };
 
     // When
     const placementPreview = getPendingAnchorPlacementPreview(tripodTrack, RANGE, withSecondPoint)!;
 
     // Then
-    expect(placementPreview.pendingAnchorPoint?.pointNumber).toBe(2);
+    expect(placementPreview.pendingAnchorPoint?.anchorPointKind).toBe("reference");
     expect(placementPreview.pendingAnchorPoint!.axisFraction).toBeGreaterThan(video.startAxisFraction);
     expect(placementPreview.ghosts).toEqual([]);
-    expect(getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, withSecondPoint)!.pendingAnchorPoint?.pointNumber).toBe(
-      1,
-    );
+    expect(
+      getPendingAnchorPlacementPreview(PHOTO_TRACK, RANGE, withSecondPoint)!.pendingAnchorPoint?.anchorPointKind,
+    ).toBe("deviceClock");
   });
 
   it("shows each file where it would lie once the offset follows: later for a clock that runs behind", () => {

@@ -2,7 +2,7 @@
 
 **Wofür:** Mitschreiben, Tagebuch abtippen, Import und Notizen.
 
-**Nach außen** (`index.ts`): die Raum-Komponente `TranscriptionRoom`. Befehle und offene Punkte kommen dazu, sobald der Raum
+**Nach außen** (`index.ts`): die Raum-Komponente `TranscriptionRoom`. Befehle und offene Aufgaben kommen dazu, sobald der Raum
 gebaut wird.
 
 **Zustände:** keine; der Raum ist nicht gebaut und zeigt einen Platzhalter (`Placeholder`).

@@ -26,6 +26,7 @@ import {
   DiaryEntry,
   FieldSession,
   Person,
+  ScanPage,
   Source,
   SourceNote,
   EpisodeEdit,
@@ -233,6 +234,8 @@ export class ProjectStore {
           schema.sourceNotes,
           schema.episodeEdits,
           schema.audioAnalysis,
+          schema.scanPages,
+          schema.scanPageCounts,
         ])
           this.db.delete(table).where(inArray(table.sourceId, sourceIds)).run();
         this.db
@@ -441,8 +444,6 @@ export class ProjectStore {
         | "volumeMode"
         | "volumeManualGainDb"
         | "isVolumeCompressed"
-        | "firstPage"
-        | "pageSpread"
         | "originalPath"
         | "sizeBytes"
         | "sha256"
@@ -469,9 +470,9 @@ export class ProjectStore {
     const source = this.getSource(id);
     this.transaction(() => {
       for (const diaryEntry of this.listDiaryEntries(source.sessionId)) {
-        if (!diaryEntry.regions.some((region) => region.sourceId === id)) continue;
-        const regions = diaryEntry.regions.filter((region) => region.sourceId !== id);
-        if (regions.length) this.updateDiaryEntry(diaryEntry.id, { regions });
+        if (!diaryEntry.frames.some((frame) => frame.sourceId === id)) continue;
+        const frames = diaryEntry.frames.filter((frame) => frame.sourceId !== id);
+        if (frames.length) this.updateDiaryEntry(diaryEntry.id, { frames });
         else this.deleteDiaryEntry(diaryEntry.id);
       }
       this.db.delete(schema.sources).where(eq(schema.sources.id, id)).run();
@@ -706,6 +707,81 @@ export class ProjectStore {
 
   deleteDiaryEntry(id: Id): void {
     this.db.delete(schema.diaryEntries).where(eq(schema.diaryEntries.id, id)).run();
+  }
+
+  // ── Scan pages ───────────────────────────────────────────────────────────
+
+  /** What is entered for the scan pages of a session's diary scans, by short label of the scan and page. */
+  listScanPages(sessionId: Id): ScanPage[] {
+    return this.db
+      .select({ page: schema.scanPages })
+      .from(schema.scanPages)
+      .innerJoin(schema.sources, eq(schema.sources.id, schema.scanPages.sourceId))
+      .where(eq(schema.sources.sessionId, sessionId))
+      .orderBy(asc(schema.sources.label), asc(schema.scanPages.scanPageIndex))
+      .all()
+      .map(({ page }) => ScanPage.parse(page));
+  }
+
+  /** What is entered for one scan page; all defaults if nothing is. */
+  getScanPage(sourceId: Id, scanPageIndex: number): ScanPage {
+    const row = this.db
+      .select()
+      .from(schema.scanPages)
+      .where(and(eq(schema.scanPages.sourceId, sourceId), eq(schema.scanPages.scanPageIndex, scanPageIndex)))
+      .get();
+    return ScanPage.parse(row ?? { sourceId, scanPageIndex });
+  }
+
+  /**
+   * Change what is entered for a scan page; only the fields given. A page that ends up with all defaults loses its row,
+   * so the table holds only pages where something is entered.
+   */
+  updateScanPage(
+    sourceId: Id,
+    scanPageIndex: number,
+    patch: Partial<Omit<ScanPage, "sourceId" | "scanPageIndex">>,
+  ): ScanPage {
+    this.getSource(sourceId);
+    const next = ScanPage.parse({ ...this.getScanPage(sourceId, scanPageIndex), ...patch, sourceId, scanPageIndex });
+    const page = and(eq(schema.scanPages.sourceId, sourceId), eq(schema.scanPages.scanPageIndex, scanPageIndex));
+    const isDefault =
+      next.ownDiaryPageLabel === null &&
+      next.isScanSpread === null &&
+      !next.hasNoDiaryEntry &&
+      next.rotationDegrees === 0;
+    if (isDefault) this.db.delete(schema.scanPages).where(page).run();
+    else
+      this.db
+        .insert(schema.scanPages)
+        .values(next)
+        .onConflictDoUpdate({ target: [schema.scanPages.sourceId, schema.scanPages.scanPageIndex], set: next })
+        .run();
+    return next;
+  }
+
+  /**
+   * Cached page counts of the session's PDF scans, by source id; only counts read from the file as it is now (same
+   * checksum). Missing = not read yet.
+   */
+  getScanPageCounts(sessionId: Id): Map<Id, number> {
+    const rows = this.db
+      .select({ sourceId: schema.scanPageCounts.sourceId, scanPageCount: schema.scanPageCounts.scanPageCount })
+      .from(schema.scanPageCounts)
+      .innerJoin(schema.sources, eq(schema.sources.id, schema.scanPageCounts.sourceId))
+      .where(and(eq(schema.sources.sessionId, sessionId), eq(schema.sources.sha256, schema.scanPageCounts.sha256)))
+      .all();
+    return new Map(rows.map((row) => [row.sourceId, row.scanPageCount]));
+  }
+
+  /** Store the page count read from a PDF scan with the given checksum. Cache: does not clear the history. */
+  saveScanPageCount(sourceId: Id, sha256: string, scanPageCount: number): void {
+    const row = { sourceId, sha256, scanPageCount };
+    this.db
+      .insert(schema.scanPageCounts)
+      .values(row)
+      .onConflictDoUpdate({ target: schema.scanPageCounts.sourceId, set: row })
+      .run();
   }
 
   // ── Mitschrift ───────────────────────────────────────────────────────────

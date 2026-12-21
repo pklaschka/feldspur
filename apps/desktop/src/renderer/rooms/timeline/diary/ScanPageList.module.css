@@ -1,0 +1,126 @@
+/*
+ * The list of scan pages at the left of the task “Tagebuch” (`ScanPageList.tsx`).
+ */
+@layer app {
+  .scanPageList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-block-size: 0;
+    overflow-y: auto;
+    border-inline-end: var(--hairline) solid var(--line);
+    border-end-start-radius: var(--radius-surface);
+    padding: var(--space-3) var(--space-2);
+    background-color: var(--panel-2);
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  /* “T-02 Heft_Markt.pdf”: one line, cut short. */
+  .groupHeading {
+    overflow: hidden;
+    padding-inline: var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-label);
+    font-weight: var(--weight-normal);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .scanLabel {
+    color: var(--kind-diary);
+    font-weight: var(--weight-strong);
+  }
+
+  .items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    list-style: none;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    inline-size: 100%;
+    border-radius: var(--radius-control);
+    padding: var(--space-1);
+    font-size: var(--text-label);
+    line-height: var(--leading-tight);
+    text-align: start;
+
+    &:hover {
+      background-color: var(--panel);
+    }
+
+    &[aria-current] {
+      background-color: var(--panel);
+      box-shadow:
+        0 0 0 var(--hairline) var(--line),
+        var(--shadow-hint);
+    }
+  }
+
+  /* The small sheet: upright for a single page, twice as wide with a fold for a double page. */
+  .sheet {
+    --sheet-width: 22px;
+    --sheet-height: 30px;
+    /* A single page stands in the middle of the room a double page takes. */
+    --sheet-margin: calc(var(--sheet-width) / 2);
+    --fold-start: 49%;
+    --fold-end: 51%;
+
+    flex: none;
+    inline-size: var(--sheet-width);
+    block-size: var(--sheet-height);
+    margin-inline: var(--sheet-margin);
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-row);
+    background-color: var(--kind-diary-soft);
+
+    &[data-scan-spread] {
+      inline-size: calc(2 * var(--sheet-width));
+      margin-inline: 0;
+      background-image: linear-gradient(
+        to right,
+        transparent var(--fold-start),
+        var(--line-2) var(--fold-start),
+        var(--line-2) var(--fold-end),
+        transparent var(--fold-end)
+      );
+    }
+
+    /* Still to be sorted: an empty outline. */
+    [data-open] > & {
+      border-style: dashed;
+      background-color: var(--panel);
+      background-image: none;
+    }
+  }
+
+  .texts {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .status {
+    color: var(--muted);
+  }
+
+  .openDot {
+    --dot-size: 7px;
+
+    flex: none;
+    inline-size: var(--dot-size);
+    block-size: var(--dot-size);
+    margin-inline-start: auto;
+    border-radius: var(--radius-round);
+    background-color: var(--warn);
+  }
+}

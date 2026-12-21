@@ -1,0 +1,8 @@
+/*
+ * The reason in the row of a decided point (`DecisionReason.tsx`): it stands back behind what applies.
+ */
+@layer app {
+  .decisionReason {
+    color: var(--muted);
+  }
+}

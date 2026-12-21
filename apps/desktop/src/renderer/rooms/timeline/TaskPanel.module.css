@@ -1,6 +1,6 @@
 /*
- * The task panel below the tracks (`TaskPanel.tsx`): a sheet with its head line (`TaskPanelHeader.module.css`) and the
- * task below.
+ * The task panel below the tracks (`TaskPanel.tsx`): a sheet with the task the address names, each with its head line
+ * (`TaskPanelHeader.module.css`) and its body.
  */
 @layer app {
   .taskPanel {
@@ -10,36 +10,18 @@
     background-color: var(--panel);
     /* What stands in the panel measures itself by its width (`AnalysisSearch.module.css`). */
     container-type: inline-size;
-  }
 
-  /* Accepting all clear suggestions and the search: they push themselves, help and folding to the right end. */
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex: 1 1 auto;
-    justify-content: flex-end;
-    min-inline-size: 0;
-  }
+    /*
+     * “Tagebuch” is work on a scan, not a list: the sheet takes the height the window leaves below the tracks (never
+     * less than a scan page needs to be read), and its three columns scroll by themselves (`DiaryTask.module.css`).
+     */
+    &[data-task="diary"] {
+      --diary-task-min-height: 30rem;
 
-  .lead {
-    border-block-start: var(--hairline) solid var(--line);
-    padding: var(--space-3) var(--space-4) var(--space-1);
-    color: var(--muted);
-    font-size: var(--text-small);
-
-    & b {
-      color: var(--ink);
-      font-family: var(--font-reading);
-      font-size: var(--text-body);
+      display: flex;
+      flex: 1 0 var(--diary-task-min-height);
+      flex-direction: column;
+      min-block-size: 0;
     }
-  }
-
-  /* What went wrong in the last search for suggestions, with “Ausblenden” below. */
-  .searchError {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-1);
-    padding: var(--space-2) var(--space-4);
   }
 }

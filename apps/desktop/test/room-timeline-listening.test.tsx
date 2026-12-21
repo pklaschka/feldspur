@@ -53,6 +53,7 @@ describe("what the room remembers about listening", () => {
     // Given
     const state: TimelineState = {
       rememberedViewport: null,
+      lastOpenTaskId: "clocks",
       isTaskPanelCollapsed: true,
       taskPanelFlow: null,
       pendingAnchor: null,
@@ -322,7 +323,7 @@ describe("the pane “Zur Kontrolle anhören”", () => {
   it("goes back to the table with “Uhren”, the suggestion still waiting and the tab keeping the focus", async () => {
     // Given
     await openListening();
-    const clocksTab = getRoom().querySelector<HTMLInputElement>('input[type="radio"]')!;
+    const clocksTab = getRoom().querySelector<HTMLAnchorElement>('nav[aria-label="Aufgabe"] a')!;
 
     // When
     clocksTab.focus();

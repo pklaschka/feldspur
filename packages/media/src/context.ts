@@ -9,7 +9,9 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import {
-  getDiaryPageLabel,
+  getScanAndDiaryPageLabel,
+  getLabelledScan,
+  type ScanPage,
   toPlainTimeString,
   type ContextItem,
   type DiaryEntry,
@@ -23,12 +25,12 @@ import {
 import { getNoteText } from "./note-text.ts";
 import type { ImageRef } from "./session-transcript.ts";
 
-/** A context item, fully labelled. It is either a diary entry (`entry`) or a whole source. */
+/** A context item, fully labelled. It is either a diary entry (`diaryEntry`) or a whole source. */
 export interface LabelledContextItem {
   /** Position and references from time resolution. */
   item: ContextItem;
   /** The diary entry; null if the item is a source. */
-  entry: DiaryEntry | null;
+  diaryEntry: DiaryEntry | null;
   /** The source (photo, note, …); null if the item is a diary entry. */
   source: Source | null;
   /** Kind of source; always “diary” for diary entries. */
@@ -67,17 +69,19 @@ export function getLabelledContextItems(
   input: ResolveInput,
   resolvedTimeline: ResolveResult,
   persons: Map<Id, string>,
+  scanPages: readonly ScanPage[],
 ): LabelledContextItem[] {
   const sourceById = new Map(input.sources.map((source) => [source.id, source]));
   const devices = new Map(input.devices.map((device) => [device.id, device]));
-  const entries = new Map(input.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
-  const getEntryPerson = (source: Source | undefined) => {
+  const diaryEntries = new Map(input.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
+  // The person who carried the device a source comes from (for a diary entry: the device of its scan).
+  const getPersonOfSourceDevice = (source: Source | undefined) => {
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
     return device?.personId ? (persons.get(device.personId) ?? "") : "";
   };
   const formatDeviceAndPerson = (source: Source | undefined) => {
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
-    return [device?.label, getEntryPerson(source)].filter(Boolean).join(", ");
+    return [device?.label, getPersonOfSourceDevice(source)].filter(Boolean).join(", ");
   };
   return resolvedTimeline.context.map((item) => {
     const mentionedAt = item.mentionedBy.map((mention) => formatHoursAndMinutes(mention.notedAtPlainDateTimeMs));
@@ -89,14 +93,14 @@ export function getLabelledContextItems(
       const parts = input.sources.filter((inputSource) => inputSource.partOf === source.id);
       return {
         item,
-        entry: null,
+        diaryEntry: null,
         source,
         kind: source.kind,
         title: source.title.trim(),
         name: source.title.trim() || find,
         find,
         who: formatDeviceAndPerson(source),
-        person: getEntryPerson(source),
+        person: getPersonOfSourceDevice(source),
         mode: text ? "full" : "scan",
         text,
         made: source.contextMade,
@@ -105,31 +109,36 @@ export function getLabelledContextItems(
         images: source.kind === "photo" ? [source, ...parts].map((imageSource) => ({ sourceId: imageSource.id })) : [],
       };
     }
-    // Otherwise a diary entry. Device and person come from the page its first cut-out lies on.
-    const diaryEntry = entries.get(item.entryId!)!;
-    const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
-    const page = first?.partOf ? sourceById.get(first.partOf) : first;
+    // Otherwise a diary entry. Device and person come from the scan its first frame lies on.
+    const diaryEntry = diaryEntries.get(item.diaryEntryId!)!;
+    const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
+    const scan = first?.partOf ? sourceById.get(first.partOf) : first;
     const find =
-      first && diaryEntry.regions[0] ? `Tagebuch ${getDiaryPageLabel(first, diaryEntry.regions[0])}` : "Text ohne Scan";
+      first && diaryEntry.frames[0]
+        ? `Tagebuch ${getScanAndDiaryPageLabel(getLabelledScan(first, scanPages), diaryEntry.frames[0])}`
+        : "Text ohne Scan";
     const text =
       diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
     return {
       item,
-      entry: diaryEntry,
+      diaryEntry,
       source: null,
       kind: "diary",
       title: diaryEntry.title.trim(),
       name: diaryEntry.title.trim() || find,
       find,
-      who: formatDeviceAndPerson(page),
-      person: getEntryPerson(page),
+      who: formatDeviceAndPerson(scan),
+      person: getPersonOfSourceDevice(scan),
       mode: diaryEntry.mode,
       text,
       made: diaryEntry.contextMade,
       notedAtPlainTimeString:
         diaryEntry.notedAtPlainDateTimeMs === null ? null : formatHoursAndMinutes(diaryEntry.notedAtPlainDateTimeMs),
       mentionedAt,
-      images: diaryEntry.regions.map((region) => ({ sourceId: region.sourceId, region: region })),
+      images: diaryEntry.frames.map((diaryEntryFrame) => ({
+        sourceId: diaryEntryFrame.sourceId,
+        diaryEntryFrame,
+      })),
     };
   });
 }

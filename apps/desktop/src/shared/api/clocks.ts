@@ -137,11 +137,11 @@ export interface DeviceView {
   offsetBasis: DeviceClock["basis"];
   sourceCount: number;
   /** Does a file of the device carry a timestamp marked as UTC? Then the setting exists. */
-  hasUtcStamps: boolean;
+  hasUTCStamps: boolean;
   /** How many of the device's sources carry a confirmation (“geprüft”, checked). */
   checkedCount: number;
   /** Convert timestamps marked as UTC (true) or read them as local time (false). */
-  timestampsAreUtc: boolean;
+  timestampsAreUTC: boolean;
   /** Time zone the device clock is set to; null = as the session. */
   timeZone: string | null;
   /** Days added to everything the device clock shows because it stood on a wrong day; 0 = none. */

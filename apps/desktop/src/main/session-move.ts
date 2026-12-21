@@ -94,18 +94,18 @@ function cutTiesToStayingFiles(
  * @returns Context keys of the entries that moved.
  */
 function moveDiaryEntries(store: ProjectStore, fromId: string, toId: string, movedIds: ReadonlySet<string>): string[] {
-  const movedEntryKeys: string[] = [];
-  for (const entry of store.listDiaryEntries(fromId)) {
-    const staying = entry.regions.filter((region) => !movedIds.has(region.sourceId));
-    if (staying.length === entry.regions.length) continue;
+  const movedDiaryEntryKeys: string[] = [];
+  for (const diaryEntry of store.listDiaryEntries(fromId)) {
+    const staying = diaryEntry.frames.filter((frame) => !movedIds.has(frame.sourceId));
+    if (staying.length === diaryEntry.frames.length) continue;
     if (staying.length > 0) {
-      store.updateDiaryEntry(entry.id, { regions: staying });
+      store.updateDiaryEntry(diaryEntry.id, { frames: staying });
       continue;
     }
-    store.rehomeDiaryEntry(entry.id, toId);
-    movedEntryKeys.push(contextKey.entry(entry.id));
+    store.rehomeDiaryEntry(diaryEntry.id, toId);
+    movedDiaryEntryKeys.push(contextKey.diaryEntry(diaryEntry.id));
   }
-  return movedEntryKeys;
+  return movedDiaryEntryKeys;
 }
 
 /**
@@ -137,8 +137,11 @@ export function moveSourcesToSession(
         targetDeviceIds.set(device.id, findOrCreateDeviceIn(store, toSessionId, device));
       store.rehomeSource(source.id, toSessionId, device ? targetDeviceIds.get(device.id)! : null);
     }
-    const movedEntryKeys = moveDiaryEntries(store, fromSessionId, toSessionId, movedIds);
-    dropRefsTo(store, fromSessionId, [...sources.map((source) => contextKey.source(source.id)), ...movedEntryKeys]);
+    const movedDiaryEntryKeys = moveDiaryEntries(store, fromSessionId, toSessionId, movedIds);
+    dropRefsTo(store, fromSessionId, [
+      ...sources.map((source) => contextKey.source(source.id)),
+      ...movedDiaryEntryKeys,
+    ]);
     dropRefsTo(
       store,
       toSessionId,

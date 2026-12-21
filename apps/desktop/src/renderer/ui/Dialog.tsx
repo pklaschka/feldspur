@@ -52,6 +52,11 @@ export interface DialogProps {
    * names the dialog. `description`, `actions` and the cross are not shown.
    */
   bare?: boolean;
+  /**
+   * For content without any control, such as the sheet of all keys: its scrolling part takes the focus (Tab), so the
+   * keyboard can scroll what does not fit (WCAG “scrollable region must have keyboard access”).
+   */
+  isTextOnly?: boolean;
   children?: ReactNode;
 }
 
@@ -138,7 +143,8 @@ function Framed(props: DialogProps & { titleId: string; descriptionId: string; o
           />
         )}
       </div>
-      <div className={styles.body}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region without controls takes the focus, or the keyboard could not scroll it */}
+      <div className={styles.body} tabIndex={props.isTextOnly ? 0 : undefined}>
         {props.description && (
           <p id={descriptionId} className={styles.description}>
             {props.description}

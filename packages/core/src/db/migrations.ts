@@ -431,4 +431,97 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE sessions ADD COLUMN is_date_following_material INTEGER NOT NULL DEFAULT 0;
   `,
+  // 26: scan pages (= „Scanseiten“): what is entered per image or PDF page of a diary scan gets a row of its own, only
+  // where something is entered: the page's label in the notebook (“4”, “6–7”, “A1”; null = counted on from the page
+  // before), whether it shows a double page (null = like the page before), that no entry stands on it, and how far it
+  // is turned (in degrees clockwise: 0, 90, 180 or 270). The page numbering of a scan moves there: `first_page` becomes
+  // the label of its first page (a double page as the range “n–n+1”), `page_spread` its `is_scan_spread`, and both
+  // columns go, in the change log too (keys removed from rows of sources, as in stages 19 and 20). The labels counted
+  // on from it are the same as the page numbers before, so the session transcript and the montage ID stay as they were.
+  // Plus the PDF page counts as a cache, and per diary entry the entry a margin note (= „Randnotiz“, an entry without
+  // its own time) belongs to and whether the researcher said that an entry ends on its page. In the frames of diary
+  // entries the scan page is called `scanPageIndex` instead of `page`, in the change log too (as in stage 19); the
+  // montage ID still hashes it as `page` (`FRAME_FIELD_IN_MONTAGE_ID` in `packages/media/src/session-transcript.ts`).
+  // The page number entered by hand on a frame is called `diaryPageNumber` instead of `pageNo` (the montage ID hashes
+  // it as `pageNo`), and the column of these frames is called `frames` instead of `regions` (`DiaryEntry.frames`), in
+  // the change log too.
+  `
+  CREATE TABLE scan_pages (
+    source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+    scan_page_index INTEGER NOT NULL,
+    own_diary_page_label TEXT,
+    is_scan_spread INTEGER,
+    has_no_diary_entry INTEGER NOT NULL DEFAULT 0,
+    rotation_degrees INTEGER NOT NULL DEFAULT 0 CHECK (rotation_degrees IN (0, 90, 180, 270)),
+    PRIMARY KEY (source_id, scan_page_index)
+  );
+  INSERT INTO scan_pages (source_id, scan_page_index, own_diary_page_label, is_scan_spread)
+    SELECT id, 0,
+      CASE
+        WHEN first_page IS NULL THEN NULL
+        WHEN page_spread THEN first_page || '–' || (first_page + 1)
+        ELSE CAST(first_page AS TEXT)
+      END,
+      CASE WHEN page_spread THEN 1 ELSE 0 END
+    FROM sources WHERE first_page IS NOT NULL OR page_spread;
+  ALTER TABLE sources DROP COLUMN first_page;
+  ALTER TABLE sources DROP COLUMN page_spread;
+  UPDATE change_log SET before = json_remove(before, '$.first_page', '$.page_spread')
+    WHERE table_name = 'sources' AND json_valid(before)
+      AND (json_type(before, '$.first_page') IS NOT NULL OR json_type(before, '$.page_spread') IS NOT NULL);
+  UPDATE change_log SET after = json_remove(after, '$.first_page', '$.page_spread')
+    WHERE table_name = 'sources' AND json_valid(after)
+      AND (json_type(after, '$.first_page') IS NOT NULL OR json_type(after, '$.page_spread') IS NOT NULL);
+
+  CREATE TABLE scan_page_counts (
+    source_id TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,
+    sha256 TEXT NOT NULL,
+    scan_page_count INTEGER NOT NULL
+  );
+
+  ALTER TABLE diary_entries ADD COLUMN margin_note_of_diary_entry_id TEXT REFERENCES diary_entries(id) ON DELETE SET NULL;
+  ALTER TABLE diary_entries ADD COLUMN is_end_confirmed INTEGER NOT NULL DEFAULT 0;
+
+  -- Frames of diary entries (a JSON array as text): in every frame “page” becomes “scanPageIndex” and “pageNo” (the page
+  -- number entered by hand) “diaryPageNumber”. The same text sits
+  -- in the table and, as a string, in the columns before and after of the change log; all of them are collected,
+  -- renamed once, and written back.
+  CREATE TEMP TABLE old_frames (place TEXT NOT NULL, row_id TEXT NOT NULL, regions TEXT NOT NULL);
+  INSERT INTO temp.old_frames
+    SELECT 'entry', id, regions FROM diary_entries WHERE json_valid(regions) AND json_type(regions) = 'array';
+  INSERT INTO temp.old_frames
+    SELECT 'before', id, json_extract(before, '$.regions') FROM change_log
+    WHERE table_name = 'diary_entries' AND json_valid(before) AND json_type(before, '$.regions') = 'text'
+      AND json_valid(json_extract(before, '$.regions')) AND json_type(json_extract(before, '$.regions')) = 'array';
+  INSERT INTO temp.old_frames
+    SELECT 'after', id, json_extract(after, '$.regions') FROM change_log
+    WHERE table_name = 'diary_entries' AND json_valid(after) AND json_type(after, '$.regions') = 'text'
+      AND json_valid(json_extract(after, '$.regions')) AND json_type(json_extract(after, '$.regions')) = 'array';
+  CREATE TEMP TABLE new_frames AS
+    SELECT place, row_id, (
+      SELECT '' || json_group_array(json(
+        CASE WHEN json_type(frame, '$.pageNo') IS NULL THEN frame
+          ELSE json_set(json_remove(frame, '$.pageNo'), '$.diaryPageNumber', json_extract(frame, '$.pageNo')) END
+      ) ORDER BY key)
+      FROM (
+        SELECT key, CASE WHEN json_type(value, '$.page') IS NULL THEN value
+          ELSE json_set(json_remove(value, '$.page'), '$.scanPageIndex', json_extract(value, '$.page')) END AS frame
+        FROM json_each(old_frames.regions)
+      )
+    ) AS regions
+    FROM temp.old_frames;
+  UPDATE diary_entries SET regions = frames.regions
+    FROM temp.new_frames AS frames WHERE frames.place = 'entry' AND frames.row_id = diary_entries.id;
+  UPDATE change_log SET before = json_set(before, '$.regions', frames.regions)
+    FROM temp.new_frames AS frames WHERE frames.place = 'before' AND frames.row_id = CAST(change_log.id AS TEXT);
+  UPDATE change_log SET after = json_set(after, '$.regions', frames.regions)
+    FROM temp.new_frames AS frames WHERE frames.place = 'after' AND frames.row_id = CAST(change_log.id AS TEXT);
+  DROP TABLE temp.old_frames;
+  DROP TABLE temp.new_frames;
+  ALTER TABLE diary_entries RENAME COLUMN regions TO frames;
+  UPDATE change_log SET before = json_set(json_remove(before, '$.regions'), '$.frames', json_extract(before, '$.regions'))
+    WHERE table_name = 'diary_entries' AND json_valid(before) AND json_type(before, '$.regions') IS NOT NULL;
+  UPDATE change_log SET after = json_set(json_remove(after, '$.regions'), '$.frames', json_extract(after, '$.regions'))
+    WHERE table_name = 'diary_entries' AND json_valid(after) AND json_type(after, '$.regions') IS NOT NULL;
+  `,
 ];

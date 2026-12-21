@@ -19,6 +19,8 @@
      */
     --uncertain-line-width: 1.5px;
     --noted-line-width: 2.5px;
+    /* How much of a diary entry its label may take: up to the noted-at line of the entry noted before it. */
+    --label-room-width: 100%;
 
     /*
      * However far zoomed out, an item stays something one can see and hit, but it never looks longer than it is: the
@@ -131,9 +133,29 @@
     border: 0;
     border-inline-end: var(--noted-line-width) solid var(--kind-color);
     border-radius: 0;
-    background: linear-gradient(to right, transparent, var(--kind-soft-color) 70%);
+    background: none;
     font-weight: var(--weight-normal);
     text-align: end;
+
+    /*
+     * The fade lies beneath every entry of the lane (`z-index: -1` in the lane's stacking context, like the hit area):
+     * entries overlap wherever one looks back over the time another was noted, and a later entry's fade drawn on the
+     * entry itself would cover the labels and noted-at lines of the earlier ones (Zuri, 21.12.2026).
+     */
+    &::after {
+      z-index: -1;
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to right, transparent, var(--kind-soft-color) 70%);
+      content: "";
+      pointer-events: none;
+    }
+
+    /* The label ends at the noted-at line and reaches back no further than the line of the entry before. */
+    & .label {
+      max-inline-size: var(--label-room-width);
+      margin-inline-start: auto;
+    }
   }
 
   .label {
