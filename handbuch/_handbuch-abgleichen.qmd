@@ -59,9 +59,8 @@ sitzt danach auf etwa ± 20 ms genau.
 ### Uhrzeit von Hand
 
 Hat eine Quelle gar keine Zeit, oder ist eine Uhrzeit in der Aufnahme angesagt ("Es ist jetzt 10 Uhr 15"), trägst du
-sie mit **Uhrzeit eintragen** ein und bestätigst mit **Eintragen**: im Material über das Menü der Datei, auf der
-Zeitachse in der Aufgabe "Zu entscheiden" in der Zeile einer Datei ohne Uhrzeit oder bei einem Widerspruch mit **Keine
-der beiden** (@sec-widersprueche). Es ist überall derselbe Dialog:
+sie in der Detailleiste mit **+ Uhrzeit eintragen** ein (bei Ton und Video heißt der Link **+ Uhrzeit eintragen oder
+Ansage markieren**) und bestätigst mit **Eintragen**:
 
 - **Angesagt**: eine Uhrzeit, die an einer Stelle der Aufnahme zu hören ist. Hat die Aufnahme auch eine Zeit der
   Geräteuhr, gleicht das die Uhr des ganzen Geräts ab; die übrigen Clips rücken mit.
@@ -73,7 +72,7 @@ Bei einer **Stelle in der Aufnahme** füllen die Ziffern von rechts: "320" wird 
 
 **Über Mitternacht:** Eine Uhrzeit trägt kein Datum. Feldspur legt sie auf den Tag, der zu den Aufnahmen passt: Läuft
 ein Einsatz vom 14. bis kurz nach Mitternacht, landet "00:02" am 15. Bei einer Quelle zählt die Stelle in der
-Aufnahme, bei Tagebucheinträgen die Spanne aller Aufnahmen. Liegt der Einsatz ganz an einem Tag,
+Aufnahme, bei Randnotizen und Tagebucheinträgen die Spanne aller Aufnahmen. Liegt der Einsatz ganz an einem Tag,
 bleibt es beim Einsatzdatum.
 
 ![Eine Uhrzeit von Hand eintragen](bilder/von-hand.png){#fig-von-hand}
@@ -81,7 +80,7 @@ bleibt es beim Einsatzdatum.
 ### Nachvollziehbarkeit
 
 Feldspur speichert die Lage einer Quelle nie direkt, sondern berechnet sie jedes Mal aus den **Zeitbelegen**:
-Metadaten, Dateiname, angesagte Uhrzeit, Anker oder Eingabe von Hand. In der Seitenleiste siehst du, welcher Beleg
+Metadaten, Dateiname, angesagte Uhrzeit, Anker oder Eingabe von Hand. In der Detailleiste siehst du, welcher Beleg
 verwendet wird, und kannst einzelne Belege abschalten. Jede Lage hat eine Genauigkeit; "sicher" heißt ± 2 Sekunden
 oder besser bei bekannter Geräteuhr. Widersprechen sich die Belege, zeigt Feldspur das an und du entscheidest, welcher
 gilt (@sec-widersprueche).

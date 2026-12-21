@@ -7,7 +7,7 @@ setzt die Zeitmarken für dich.
 
 ### So geht's
 
-Öffne das Mitschreiben mit **Mitschreiben…** in der Seitenleiste oder im Menü einer Audio- oder Videoquelle und wähle
+Öffne das Mitschreiben mit **Mitschreiben…** in der Detailleiste oder im Menü einer Audio- oder Videoquelle und wähle
 die **Tonquelle**. Dann:
 
 - Tippe los. [Enter]{.kbd} legt die Zeile an und beginnt die nächste. Die Zeitmarke ist die Stelle, an der du angefangen
@@ -51,7 +51,7 @@ Kurzzeichen öffnet die andere Aufnahme an dieser Stelle. **Andere Spuren zeigen
 ### Notizen zu einer Datei
 
 Zu jeder Datei kannst du **Notizen** anlegen, mit oder ohne Zeitspanne, etwa "ab 12:30 noch abtippen, Gespräch am
-Gehege". Sie stehen in der Seitenleiste und beim Mitschreiben und lassen sich abhaken. Notizen sind dein
+Gehege". Sie stehen in der Detailleiste und beim Mitschreiben und lassen sich abhaken. Notizen sind dein
 Arbeitsstand und gehen nicht ins Einsatztranskript.
 
 Feldspur speichert zu jeder Zeile die Stelle in der Aufnahme. Die Uhrzeit folgt aus dem Abgleich; wenn du später eine
@@ -60,7 +60,7 @@ Uhr korrigierst, wandert die Mitschrift mit.
 ### Transkript importieren
 
 Hast du eine Aufnahme schon anderswo transkribiert, etwa mit Whisper oder in MAXQDA, kannst du das Transkript über
-**Transkript importieren…** in der Seitenleiste einlesen. Feldspur versteht SRT, WebVTT, JSON (Whisper) und TSV.
+**Transkript importieren…** in der Detailleiste einlesen. Feldspur versteht SRT, WebVTT, JSON (Whisper) und TSV.
 Gibt es schon Zeilen, wählst du **Zur Mitschrift hinzufügen…** oder **Mitschrift ersetzen…**. Der Import lässt sich mit **Rückgängig**
 zurücknehmen, auch das Ersetzen. Zeilen hinter dem Ende der Aufnahme übernimmt Feldspur nicht; wie viele es waren,
 steht in der Meldung nach dem Import.

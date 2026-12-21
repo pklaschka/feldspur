@@ -51,10 +51,10 @@ Stand: 30. November 2026
 
 ![Zeitachse mit dem erfundenen Testmarkt](docs/zeitachse.png)
 
-Tagebuch einordnen: Rahmen um einen Eintrag ziehen, Notierzeit und Bezugszeitraum eintragen, Kontext und Randnotizen
-kennzeichnen. Ein Eintrag kann auf der nächsten Scanseite weitergehen; abgetippt wird später.
+Tagebuch abtippen: Rahmen um einen Eintrag ziehen, Notierzeit, Bezugszeitraum und Kurzform oder Volltext eintragen.
+Ein Eintrag kann auf einer anderen Seite weitergehen.
 
-![Aufgabe „Tagebuch“ der Zeitachse mit einer erfundenen Doppelseite](docs/tagebuch.png)
+![Abtipp-Ansicht mit zwei Einträgen auf einer erfundenen Seite](docs/tagebuch.png)
 
 ## Installieren
 
@@ -165,7 +165,7 @@ Mitgelieferte Software Dritter, etwa FFmpeg (LGPL), behält ihre eigenen Lizenze
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | [`packages/core`](packages/core)   | Datenmodell (Zod), Zeitbestimmung, Uhrzeiten aus Dateinamen, Projektdatei (SQLite via better-sqlite3 + Drizzle)          |
 | [`packages/media`](packages/media) | Einsammeln: Dateiart erkennen, ffprobe/EXIF lesen, SHA-256, Gerätevermutung, Zeitbelege, Import ins Projekt              |
-| [`apps/desktop`](apps/desktop)     | Electron-App (React, CSS Modules). Schritte Einsammeln, Abgleichen, Durchsehen (Canvas-Zeitachse), Ansehen, Seitenleiste |
+| [`apps/desktop`](apps/desktop)     | Electron-App (React, CSS Modules). Schritte Einsammeln, Abgleichen, Durchsehen (Canvas-Zeitachse), Ansehen, Detailleiste |
 | [`scripts`](scripts)               | Entwicklerwerkzeuge                                                                                                      |
 
 Werkzeugkette ist [Vite+](https://viteplus.dev) (`vp`): Vitest, Oxlint, Oxfmt, tsdown, Vite.
