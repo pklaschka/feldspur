@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectStore, type Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { countMissingScanPages, countPDFPages, isPdfjsDrawingSetupWarning } from "../src/pdf-pages.ts";
+import { countMissingScanPages, countPDFPages, isPDFJSDrawingSetupWarning } from "../src/pdf-pages.ts";
 import { makePDF } from "./fixtures.ts";
 
 let dir: string;
@@ -125,10 +125,10 @@ describe("warnings of pdf.js while it loads", () => {
     ${"Cannot polyfill `DOMMatrix`"}                                                  | ${false}
     ${"something else entirely"}                                                      | ${false}
   `("holds back “$warning”: $isHeldBack", ({ warning, isHeldBack }) => {
-    expect(isPdfjsDrawingSetupWarning(warning)).toBe(isHeldBack);
+    expect(isPDFJSDrawingSetupWarning(warning)).toBe(isHeldBack);
   });
 
   it("holds back nothing that is not text", () => {
-    expect(isPdfjsDrawingSetupWarning(new Error("Warning: Cannot polyfill `Path2D`"))).toBe(false);
+    expect(isPDFJSDrawingSetupWarning(new Error("Warning: Cannot polyfill `Path2D`"))).toBe(false);
   });
 });

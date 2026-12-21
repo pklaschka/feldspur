@@ -609,11 +609,12 @@ const rules = {
     create(context) {
       // Abbreviations of several words: UI (user interface), PDF (portable document format), UTC (coordinated
       // universal time), JS (JavaScript). Lowercase at the start of a name (`uiLocale`, `pdfPages`), capitals elsewhere.
-      const ABBREVIATION_IN_CAMEL_CASE = /(^|[a-z0-9])(Ui|Pdf|Utc|Js)(?![a-z])/;
+      // “Pdfjs” is pdf.js (`pdfjs-dist`) inside a name: `loadPDFJS`.
+      const ABBREVIATION_IN_CAMEL_CASE = /(^|[a-z0-9])(Ui|Pdfjs|Pdf|Utc|Js)(?![a-z])/;
       return {
         Identifier(node) {
           if (!ABBREVIATION_IN_CAMEL_CASE.test(node.name)) return;
-          const fixedName = node.name.replace(/(Ui|Pdf|Utc|Js)(?![a-z])/g, (abbreviation) =>
+          const fixedName = node.name.replace(/(Ui|Pdfjs|Pdf|Utc|Js)(?![a-z])/g, (abbreviation) =>
             abbreviation.toUpperCase(),
           );
           context.report({

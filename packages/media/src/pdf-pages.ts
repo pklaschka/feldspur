@@ -1,6 +1,17 @@
 /**
- * Page count of a PDF (= how many scan pages a diary scan as PDF has), read with pdf.js (`pdfjs-dist`, legacy build
- * for Node). Images have one scan page each and are not read here.
+ * Page count of a PDF (= how many scan pages a diary scan as PDF has), read with pdf.js (`pdfjs-dist`). Images have one
+ * scan page each and are not read here.
+ *
+ * Why the `legacy` build: at pdf.js, “legacy” does not mean old or unmaintained code. Both builds come from the same
+ * source in the same release; the default build (`build/`) is written for the newest browsers and uses JavaScript that
+ * only they are sure to have, the `legacy/` build is the same code with polyfills (core-js) for older runtimes
+ * (`pdfjs-dist/README.md`: “For usage with older browsers/environments … please see the `legacy/` folder”). Node lags
+ * behind Chromium here: pdf.js 6.5 calls `Math.sumPrecise` 15 times in its worker (fonts, XFA), and Node 26, on which
+ * the tests run, does not have it (Electron 45's main process, Node 24.22 with V8 15.6, does). That is why pdf.js itself
+ * warns “Please use the `legacy` build in Node.js environments” when the default build loads in Node
+ * (`src/display/node_utils.js`); which runtimes each build supports, the README leaves to the FAQ
+ * (https://github.com/mozilla/pdf.js/wiki/Frequently-Asked-Questions#faq-support). The UI draws pages with the default
+ * build (`renderer/platform/pdfPages.tsx`), since Electron's Chromium is such a newest browser.
  *
  * Counted when a PDF is collected (`inspectFile`, stored by `applyImport`) and afterwards for PDFs collected before
  * (`countMissingScanPages`, called by the main process when a session's view is built). The count is kept in the cache
@@ -19,7 +30,7 @@ const E = defineErrors("media/pdf-pages", {
 export type PDFPagesErrors = ErrorsOf<typeof E>;
 
 /** pdf.js, loaded once on first use: it is large, and most sessions have no PDF. */
-let pdfjsLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
+let pdfJSLoading: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
 
 /**
  * What pdf.js warns about while it loads in Node without `@napi-rs/canvas` (the packaged app has no node_modules): it
@@ -32,7 +43,7 @@ const DRAWING_SETUP_WARNING =
  * Whether a warning is one of those pdf.js writes while it loads without a way to draw (`DRAWING_SETUP_WARNING`);
  * every other warning, also from pdf.js, is not.
  */
-export function isPdfjsDrawingSetupWarning(message: unknown): boolean {
+export function isPDFJSDrawingSetupWarning(message: unknown): boolean {
   return typeof message === "string" && DRAWING_SETUP_WARNING.test(message);
 }
 
@@ -41,14 +52,14 @@ export function isPdfjsDrawingSetupWarning(message: unknown): boolean {
  * worker file by path, which the bundled main process would not have. The warnings about drawing that pdf.js writes
  * while its module loads (`DRAWING_SETUP_WARNING`) are held back; every other warning passes.
  */
-function loadPdfjs() {
-  if (pdfjsLoading) return pdfjsLoading;
-  pdfjsLoading = (async () => {
+function loadPDFJS() {
+  if (pdfJSLoading) return pdfJSLoading;
+  pdfJSLoading = (async () => {
     const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
     (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
     const consoleWarn = console.warn;
     console.warn = (...args: unknown[]) => {
-      if (isPdfjsDrawingSetupWarning(args[0])) return;
+      if (isPDFJSDrawingSetupWarning(args[0])) return;
       consoleWarn(...args);
     };
     try {
@@ -58,8 +69,8 @@ function loadPdfjs() {
     }
   })();
   // A load that failed is tried again next time instead of failing every later count the same way.
-  pdfjsLoading.catch(() => (pdfjsLoading = null));
-  return pdfjsLoading;
+  pdfJSLoading.catch(() => (pdfJSLoading = null));
+  return pdfJSLoading;
 }
 
 /**
@@ -70,7 +81,7 @@ function loadPdfjs() {
 export async function countPDFPages(path: string): Promise<number> {
   const fileName = basename(path);
   try {
-    const pdfjs = await loadPdfjs();
+    const pdfjs = await loadPDFJS();
     // verbosity 0: pdf.js would otherwise write warnings on the console (e.g. that it draws without canvas).
     const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await readFile(path)), verbosity: 0 });
     try {
