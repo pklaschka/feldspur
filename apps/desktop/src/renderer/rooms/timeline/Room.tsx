@@ -8,7 +8,7 @@ import { useId } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { runCommand } from "../../commands/index.ts";
 import { getEnvelopesQuery, getSessionViewQuery, usePlatform } from "../../platform/index.ts";
-import { getAxisRange, getContentRange } from "./axis.ts";
+import { getAxisRange, getContentRange } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { Minimap } from "./Minimap.tsx";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";

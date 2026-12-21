@@ -1,0 +1,44 @@
+# Modul `session`
+
+**Wofür:** was mehr als ein Raum vom ganzen Einsatz zeigt. Räume kennen einander nicht; brauchen Zeitachse und
+Transkription dieselbe Tagesleiste, dieselbe Scanseite oder dieselbe Rechnung zwischen Aufnahme und Uhrzeit, liegt sie
+hier.
+
+**Warum ein eigenes Modul (Stufe 6):** `files` hält, was man mit _einer Datei_ tut (Dialog, Fragen an eine Datei, die
+Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `session` darf `files`, `errors`, `ui`,
+`commands`, `i18n` und `platform` einbinden; Räume, `shell` und die Galerie binden es über `index.ts` ein
+(`feldspur/module-boundaries`, Tabelle in `../README.md`).
+
+| Datei                                                                 | Aufgabe                                                                                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `DayStrip.tsx`, `SeekableDayStripLine.tsx`                            | die Tagesleiste: der ganze Einsatz in einer Zeile                                                        |
+| `dayStripMarks.ts`                                                    | Balken und Punkte der Leiste aus Dateien des Einsatzes (`getDayStripMarks`)                              |
+| `axisRange.ts`                                                        | welchen Zeitraum die Achse umspannt, wo ein Zeitpunkt darauf liegt (`axisFraction`), die Uhrzeiten daran |
+| `Playhead.tsx`                                                        | die Abspielmarke; folgt der geteilten Wiedergabe oder steht an einem festen Zeitpunkt                    |
+| `placement.ts`                                                        | Stelle in der Datei ↔ Uhrzeit (`findMediaMsAtPlayhead`, `getPlainDateTimeMsAtMediaMs`)                   |
+| `sounds.ts`                                                           | welche Aufnahmen an einem Zeitpunkt klingen, und ihr Gleichlauf mit der Abspielmarke (`syncSounds`)      |
+| `UnplayableRecordingStatus.tsx`                                       | der Satz „V-03 lässt sich nicht abspielen.“ mit der Folge                                                |
+| `useDraft.ts`                                                         | Entwurf eines Felds, das beim Verlassen speichert                                                        |
+| `scan/ScanPagePicture.tsx`                                            | das Bild einer Scanseite: Bild oder PDF-Seite                                                            |
+| `scan/DiaryEntryFrameOutline.tsx`, `scan/DiaryEntryFrameOutlines.tsx` | die Rahmen der Einträge auf einer Scanseite, änderbar oder nur gezeigt                                   |
+| `scan/diaryEntryFrameBox.ts`                                          | Rahmen in der Datei ↔ auf der gedreht gezeigten Seite                                                    |
+| `scan/diaryEntryFrameEditModes.ts`                                    | Griffe und Pfeiltasten eines änderbaren Rahmens                                                          |
+| `scan/diaryEntryFramesOnScanPage.ts`                                  | welche Rahmen auf einer Scanseite liegen, Text am Fähnchen                                               |
+
+**Die Tagesleiste** (`DayStrip`) umspannt denselben Zeitraum wie die Zeitachse (`getAxisRange`) und gibt es in zwei Formen:
+
+- Mit `onSeek` ist sie ein Regler (`role="slider"`): Klick, ← → (eine Minute), Bild auf/ab (zehn), Pos1 und Ende fragen
+  nach einer Uhrzeit. Sie fragt nur; wo sie steht, sagt allein die Stelle. Nimmt der Raum die Uhrzeit nicht an (dort
+  läuft keine Aufnahme), bleibt die Marke stehen, und die nächste Pfeiltaste zählt wieder von dort.
+- Ohne `onSeek` liegt auf ihr, was als `children` kommt, und `onLinePointerDown` hört jeden Druck auf die Zeile. So legt
+  die Zeitachse ihren Fensterrahmen darauf (`rooms/timeline/Minimap.tsx`).
+
+Ohne `positionPlainDateTimeMs` folgt die Marke der Wiedergabe selbst, ohne dass React neu zeichnet. Eine feste Stelle
+(etwa die Bezugszeit eines Eintrags, `null` für keine) nur übergeben, solange nichts spielt: Eine Stelle, die sich
+sechzigmal je Sekunde ändert, als Prop zu reichen, zeichnet den Raum ebenso oft neu.
+
+**Rahmen nur zeigen:** `DiaryEntryFrameOutlines` ohne `editing` zeichnet Rahmen und Fähnchen, ein Klick aufs Fähnchen
+wählt den Eintrag; Griffe, Tasten und der Hinweis zum Ziehen fehlen. Was eine Änderung aus einem Rahmen macht, rechnet
+die Zeitachse (`rooms/timeline/diary/diaryEntryFrameEdit.ts`).
+
+**Regel:** Hierher kommt nur, was wirklich zwei Räume benutzen. Was ein Raum allein braucht, bleibt im Raum.

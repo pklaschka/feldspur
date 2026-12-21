@@ -2,8 +2,7 @@
  * The frame being drawn with the pointer on a scan page in the task “Tagebuch” (`ShownScanPage`).
  */
 import { toCSSVars } from "../../../ui/index.ts";
-import { formatPercent } from "../axis.ts";
-import type { DiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
+import { formatPercent, type DiaryEntryFrameBox } from "../../../session/index.ts";
 import styles from "./DrawnDiaryEntryFrame.module.css";
 
 /** Properties of `DrawnDiaryEntryFrame`. */

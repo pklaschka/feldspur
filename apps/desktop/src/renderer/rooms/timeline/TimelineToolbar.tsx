@@ -3,7 +3,7 @@ import { useEffect, useId, useRef } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { Button, Slider, Switch } from "../../ui/index.ts";
-import type { AxisRange } from "./axis.ts";
+import type { AxisRange } from "../../session/index.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
 import { Legend } from "./Legend.tsx";
 import { PlaybackButton } from "./PlaybackButton.tsx";

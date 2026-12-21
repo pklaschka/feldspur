@@ -17,11 +17,11 @@ import {
   releaseVolume,
   resetRoomStores,
 } from "../src/renderer/platform/index.ts";
-import { getPlayableRecordings } from "../src/renderer/rooms/timeline/sounds.ts";
 import { connectToEars, getStereoPair, setEarVolumes } from "../src/renderer/rooms/timeline/stereoPair.ts";
 import type { SessionView, SourceView, VolumeLevelsMeasurement, VolumeView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, settleAfter } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
+import { getPlayableRecordings } from "../src/renderer/session/sounds.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const COMPRESSOR_ON_ROUTE = `compressor ${COMPRESSOR.thresholdDb} dB 1:${COMPRESSOR.ratio}`;

@@ -3,7 +3,8 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { useState } from "react";
 import { playback, usePlayback } from "../../platform/index.ts";
 import { PlainTimeInput } from "../../ui/index.ts";
-import { findFirstOccurrenceInAxisRange, type AxisRange } from "./axis.ts";
+import type { AxisRange } from "../../session/index.ts";
+import { findFirstOccurrenceInAxisRange } from "./axis.ts";
 import styles from "./PlaybackTimeField.module.css";
 
 /**

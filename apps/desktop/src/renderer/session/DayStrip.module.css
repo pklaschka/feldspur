@@ -1,19 +1,16 @@
 /*
- * The minimap (`Minimap.tsx`): the whole session in one narrow line on the second paper tone, with a frame around
- * the part the tracks show.
+ * The strip with the whole session (`DayStrip.tsx`): one narrow line on the second paper tone, with its marks.
  */
 @layer app {
-  .minimap {
-    /* Height of the minimap's line and of the marks in it. */
+  .dayStrip {
+    /* Height of the line and of the marks in it. */
     --strip-line-height: calc(10 * var(--grid));
-    --recording-mark-height: var(--grid);
-    --moment-mark-size: 5px;
-    /* The line of the frame, a little stronger than a hairline so it reads over the marks. */
-    --frame-line-width: 1.5px;
+    --bar-height: var(--grid);
+    --dot-size: 5px;
     /* Where the rows of marks sit, from the top of the line: sound, then video, then the diamonds of photos. */
     --audio-row-top: calc(4 * var(--grid));
     --video-row-top: calc(6 * var(--grid));
-    --moment-row-top: calc(8 * var(--grid));
+    --dot-row-top: calc(8 * var(--grid));
     /* The times in front of the strip take the room of this many characters. */
     --session-times-width: 8.25rem;
 
@@ -71,7 +68,7 @@
   }
 
   /* A recording as a thin bar in the colour of its kind. */
-  .recordingMark {
+  .bar {
     --axis-fraction: 0%;
     --length-axis-fraction: 0%;
     --kind-color: var(--kind-other);
@@ -81,7 +78,7 @@
     inset-inline-start: var(--axis-fraction);
     inline-size: var(--length-axis-fraction);
     min-inline-size: var(--hairline);
-    block-size: var(--recording-mark-height);
+    block-size: var(--bar-height);
     border-radius: var(--radius-round);
     background-color: var(--kind-color);
 
@@ -97,35 +94,16 @@
   }
 
   /* A photo (or any file at one moment) as a small diamond. */
-  .momentMark {
+  .dot {
     --axis-fraction: 0%;
 
     position: absolute;
-    inset-block-start: var(--moment-row-top);
+    inset-block-start: var(--dot-row-top);
     inset-inline-start: var(--axis-fraction);
-    inline-size: var(--moment-mark-size);
-    block-size: var(--moment-mark-size);
+    inline-size: var(--dot-size);
+    block-size: var(--dot-size);
     background-color: var(--kind-photo);
     rotate: 45deg;
     translate: -50% 0;
-  }
-
-  /* The frame around the part the tracks show; the controller writes `--viewport-start-axis-fraction` and `--viewport-length-axis-fraction`. */
-  .frame {
-    --viewport-start-axis-fraction: 0%;
-    --viewport-length-axis-fraction: 100%;
-
-    position: absolute;
-    inset-block: calc(-1 * var(--hairline));
-    inset-inline-start: var(--viewport-start-axis-fraction);
-    inline-size: var(--viewport-length-axis-fraction);
-    border: var(--frame-line-width) solid var(--ink-2);
-    border-radius: var(--radius-row);
-    background-color: color-mix(in oklch, var(--ink) 5%, transparent);
-    cursor: grab;
-
-    &:active {
-      cursor: grabbing;
-    }
   }
 }

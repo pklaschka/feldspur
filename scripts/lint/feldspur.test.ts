@@ -42,6 +42,10 @@ describe("Module boundaries", () => {
     ${"building block imports error message"}           | ${`${RENDERER}/ui/Button.tsx`}           | ${"../errors/index.ts"}         | ${/run in one direction only/}
     ${"room imports what rooms share about a file"}     | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../files/index.ts"}       | ${null}
     ${"shared file dialog imports a room"}              | ${`${RENDERER}/files/TimeEntry.tsx`}     | ${"../rooms/material/index.ts"} | ${/run in one direction only/}
+    ${"room imports what rooms show of a session"}      | ${`${RENDERER}/rooms/timeline/Room.tsx`} | ${"../../session/index.ts"}     | ${null}
+    ${"shared session part uses a file task"}           | ${`${RENDERER}/session/sounds.ts`}       | ${"../files/index.ts"}          | ${null}
+    ${"shared file dialog imports a session part"}      | ${`${RENDERER}/files/TimeEntry.tsx`}     | ${"../session/index.ts"}        | ${/run in one direction only/}
+    ${"shared session part imports a room"}             | ${`${RENDERER}/session/DayStrip.tsx`}    | ${"../rooms/timeline/index.ts"} | ${/run in one direction only/}
     ${"package from outside"}                           | ${`${RENDERER}/ui/Button.tsx`}           | ${"react"}                      | ${null}
     ${"shared types of the app"}                        | ${`${RENDERER}/platform/platform.ts`}    | ${"../../shared/api.ts"}        | ${null}
   `("$scenario", ({ file, imported, message }) => {

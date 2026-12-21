@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 import { applyVolume, playback, releaseVolume, useMediaAddress, usePlayback } from "../../platform/index.ts";
-import type { AxisRange } from "./axis.ts";
-import { stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
+import { stopSounds, syncSounds, type AxisRange, type PlayableRecording } from "../../session/index.ts";
 
 /**
  * Plays the time axis while the shared playback runs: moves the playhead with the clock from where it stands (from

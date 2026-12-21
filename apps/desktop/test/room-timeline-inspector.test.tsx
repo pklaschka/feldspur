@@ -19,8 +19,9 @@ import {
   getEvidenceTimes,
   createTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
-import { findMediaMsAtPlayhead, getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
+import { getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } from "./shell-app.tsx";
+import { findMediaMsAtPlayhead } from "../src/renderer/session/placement.ts";
 
 // happy-dom cannot run pdf.js: the first scan page of a PDF scan in the sidebar fails to draw and says so in its place.
 vi.mock("pdfjs-dist", () => ({

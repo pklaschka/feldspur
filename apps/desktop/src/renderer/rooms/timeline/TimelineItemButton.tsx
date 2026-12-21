@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { getTooltipProps, toCSSVars } from "../../ui/index.ts";
-import { formatPercent } from "./axis.ts";
+import { formatPercent } from "../../session/index.ts";
 import type { Envelope } from "./envelope.ts";
 import { EnvelopeCanvas } from "./EnvelopeCanvas.tsx";
 import { isPlacementUncertain } from "./placementPreview.ts";

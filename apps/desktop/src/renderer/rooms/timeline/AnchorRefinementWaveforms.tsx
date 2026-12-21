@@ -3,6 +3,7 @@ import type { WaveformScale } from "@feldspur/core/waveform";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { formatSecondsDigits } from "../../i18n/index.ts";
 import { Icon, toCSSVars } from "../../ui/index.ts";
+import { formatPercent, Playhead, type AxisRange } from "../../session/index.ts";
 import {
   getRefinedDeviceClockMediaMs,
   getRefinementOffsetLimits,
@@ -10,9 +11,7 @@ import {
   type AnchorRefinement,
 } from "./anchorRefinement.ts";
 import type { AnchorPoint } from "./anchorPoints.ts";
-import { formatPercent, type AxisRange } from "./axis.ts";
 import { observeDevicePixelSize, type DevicePixelSize } from "./devicePixelSize.ts";
-import { Playhead } from "./Playhead.tsx";
 import { WaveformPicture } from "./WaveformPicture.tsx";
 import styles from "./AnchorRefinementWaveforms.module.css";
 

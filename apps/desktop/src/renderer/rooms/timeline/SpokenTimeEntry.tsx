@@ -6,6 +6,7 @@ import { useErrorToast } from "../../errors/index.ts";
 import { formatDurationWithUnit, getPrecisionChoices, PRECISION_QUESTION } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
 import { Button, Field, FieldGroup, Icon, LinkButton, PlainTimeInput, Segmented } from "../../ui/index.ts";
+import { findMediaMsAtPlayhead } from "../../session/index.ts";
 import {
   isCompletePlainTimeString,
   isRecording,
@@ -13,7 +14,6 @@ import {
   type ObservedTimePrecision,
 } from "./anchorPoints.ts";
 import { createTimeEvidenceInput } from "./fileInspector.ts";
-import { findMediaMsAtPlayhead } from "./open.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./SpokenTimeEntry.module.css";
 

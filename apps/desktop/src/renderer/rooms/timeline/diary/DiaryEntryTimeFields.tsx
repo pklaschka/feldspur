@@ -5,9 +5,9 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { Trans } from "@lingui/react/macro";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, PlainTimeInput } from "../../../ui/index.ts";
+import { useDraft } from "../../../session/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import { LookbackInput } from "./LookbackInput.tsx";
-import { useDraft } from "./useDraft.ts";
 import { useLookbackDraft } from "./useLookbackDraft.ts";
 import styles from "./DiaryEntryTimeFields.module.css";
 

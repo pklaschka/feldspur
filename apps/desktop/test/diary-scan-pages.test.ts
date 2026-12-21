@@ -1,7 +1,7 @@
 /**
  * What the task “Tagebuch” shows, worked out from the session's view
  * (`apps/desktop/src/renderer/rooms/timeline/diary/scanPages.ts`, `diaryProgress.ts`): scans with their scan pages,
- * the place an address names, the frames of a scan page.
+ * the place an address names; and the frames of a scan page (`src/renderer/session/scan`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -20,12 +20,14 @@ import {
   findDiaryPlace,
   findNeighbourScanPage,
   getDiaryEntriesAtPlace,
-  getDiaryEntryFrameFlagText,
   getMarginNoteTargets,
-  getDiaryEntryFramesOnScanPage,
   getScanGroups,
   hasFollowingScansOfDevice,
 } from "../src/renderer/rooms/timeline/diary/scanPages.ts";
+import {
+  getDiaryEntryFrameFlagText,
+  getDiaryEntryFramesOnScanPage,
+} from "../src/renderer/session/scan/diaryEntryFramesOnScanPage.ts";
 
 /** The scan page a place shows, as “<scan>#<scan page index>”; “Ohne Scan” or nothing otherwise. */
 function getPlaceName(place: ReturnType<typeof findDiaryPlace>): string | null {

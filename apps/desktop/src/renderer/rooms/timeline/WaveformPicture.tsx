@@ -3,7 +3,7 @@ import type { WaveformScale } from "@feldspur/core/waveform";
 import { useEffect, useRef } from "react";
 import { getWaveformPeaksQuery, usePlatform } from "../../platform/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
-import { formatPercent } from "./axis.ts";
+import { formatPercent } from "../../session/index.ts";
 import {
   WAVEFORM_PICTURE_OVERSCAN_FACTOR,
   getPictureMediaRange,

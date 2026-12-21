@@ -8,7 +8,7 @@ import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { indexSession, search, searchSessions, toJumpTargetSearch } from "../src/renderer/shell/search.ts";
-import { getHighlightedParts } from "../src/renderer/shell/searchQuery.ts";
+import { getHighlightedParts } from "../src/renderer/platform/text.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";

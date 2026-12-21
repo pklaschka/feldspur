@@ -6,7 +6,7 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { EPISODE_EDGE_FIELDS, type EpisodeEdge, type EpisodeView } from "../../../shared/api.ts";
-import type { AxisRange } from "./axis.ts";
+import type { AxisRange } from "../../session/index.ts";
 
 /** An arrow key moves a boundary this far; with Shift, `EDGE_LARGE_STEP_DURATION_MS`. */
 export const EDGE_STEP_DURATION_MS = toMilliseconds({ seconds: 10 });

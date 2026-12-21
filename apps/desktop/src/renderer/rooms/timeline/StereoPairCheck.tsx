@@ -4,9 +4,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Button } from "../../ui/index.ts";
+import { UnplayableRecordingStatus } from "../../session/index.ts";
 import type { StereoPair, StereoPairSide } from "./stereoPair.ts";
 import { TaskPanelFlowHeader } from "./TaskPanelFlowHeader.tsx";
-import { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";
 import type { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import styles from "./StereoPairCheck.module.css";
 

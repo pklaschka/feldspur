@@ -1,14 +1,13 @@
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
-import { cx } from "../../ui/index.ts";
-import type { StereoPairSide } from "./stereoPair.ts";
+import { cx } from "../ui/index.ts";
 import styles from "./UnplayableRecordingStatus.module.css";
 
 /** Properties of `UnplayableRecordingStatus`. */
 export interface UnplayableRecordingStatusProps {
-  /** The recording whose file cannot be played (`useStereoPairPlayer`), `null` while both can. */
-  unplayableRecording: StereoPairSide | null;
-  /** A sentence that follows “… lässt sich nicht abspielen.”: what cannot be done without both recordings. */
+  /** The recording whose file cannot be played, by its short name such as “V-03”; `null` while all can. */
+  unplayableRecording: { label: string } | null;
+  /** A sentence that follows “… lässt sich nicht abspielen.”: what cannot be done without it. */
   consequenceSentence: ReactNode;
   className?: string;
 }

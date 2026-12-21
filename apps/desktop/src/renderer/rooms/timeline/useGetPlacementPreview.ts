@@ -1,5 +1,5 @@
 import type { SessionView } from "../../../shared/api.ts";
-import type { AxisRange } from "./axis.ts";
+import type { AxisRange } from "../../session/index.ts";
 import {
   getJustSyncedPlacementPreview,
   getPendingAnchorPlacementPreview,

@@ -13,8 +13,8 @@ import type {
 } from "../../../shared/api.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 import { getDeviceClockState } from "../../platform/index.ts";
+import { getAxisFraction, type AxisRange } from "../../session/index.ts";
 import type { AnchorEndName } from "./anchors.ts";
-import { getAxisFraction, type AxisRange } from "./axis.ts";
 
 /** Something on a track. `startAxisFraction` and `lengthAxisFraction` are fractions of the axis (`getAxisFraction`). */
 export type TimelineItem =

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { onPosition } from "../../platform/index.ts";
-import { getAxisFraction, type AxisRange } from "./axis.ts";
+import { getAxisFraction, type AxisRange } from "../../session/index.ts";
 import { TimelineViewport } from "./timelineViewport.ts";
 import { timeline } from "./store.ts";
 

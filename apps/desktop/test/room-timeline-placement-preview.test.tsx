@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { getAxisRange } from "../src/renderer/rooms/timeline/axis.ts";
 import {
   getJustSyncedPlacementPreview,
   getPendingAnchorPlacementPreview,
@@ -16,6 +15,7 @@ import {
 } from "../src/renderer/rooms/timeline/placementPreview.ts";
 import { getTracks, type TimelineItem } from "../src/renderer/rooms/timeline/tracks.ts";
 import { click, closeApps, openApp, type } from "./shell-app.tsx";
+import { getAxisRange } from "../src/renderer/session/axisRange.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 const RANGE = getAxisRange(VIEW)!;

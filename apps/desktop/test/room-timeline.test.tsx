@@ -15,21 +15,13 @@ import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   clampPxPerMinute,
   findFirstOccurrenceInAxisRange,
-  getAxisRange,
   getAxisWidthPx,
-  getContentRange,
   getFitPxPerMinute,
-  getOverviewTickStepDurationMs,
-  getPlainDateTimeMsAtAxisFraction,
   getPxPerMinuteAtSliderFraction,
   getScrollLeftPx,
-  getAxisFraction,
   getTickStepDurationMs,
-  getTickPlainDateTimeMsList,
   getWheelZoomFactor,
   MAX_PX_PER_MINUTE,
-  toHourMinutePlainTimeString,
-  formatPercent,
   toSliderFraction,
 } from "../src/renderer/rooms/timeline/axis.ts";
 import {
@@ -40,13 +32,6 @@ import {
 } from "../src/renderer/rooms/timeline/episodes.ts";
 import { getEnvelopeShape } from "../src/renderer/rooms/timeline/envelope.ts";
 import { getOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
-import {
-  findRecordingsAt,
-  getPlayableRecordings,
-  stopSounds,
-  syncSounds,
-  type Sound,
-} from "../src/renderer/rooms/timeline/sounds.ts";
 import { TIMELINE_COMMANDS } from "../src/renderer/rooms/timeline/commands.ts";
 import { step, type TimelineState } from "../src/renderer/rooms/timeline/store.ts";
 import {
@@ -56,6 +41,23 @@ import {
   type TimelineItem,
 } from "../src/renderer/rooms/timeline/tracks.ts";
 import { click, closeApps, fire, leave, openApp, settleAfter, type } from "./shell-app.tsx";
+import {
+  getAxisRange,
+  getContentRange,
+  getOverviewTickStepDurationMs,
+  getPlainDateTimeMsAtAxisFraction,
+  getAxisFraction,
+  getTickPlainDateTimeMsList,
+  toHourMinutePlainTimeString,
+  formatPercent,
+} from "../src/renderer/session/axisRange.ts";
+import {
+  findRecordingsAt,
+  getPlayableRecordings,
+  stopSounds,
+  syncSounds,
+  type Sound,
+} from "../src/renderer/session/sounds.ts";
 
 const sessionView = VIEW;
 const ROOM = `/session/${SESSION_ID}/timeline`;

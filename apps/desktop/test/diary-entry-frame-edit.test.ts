@@ -1,22 +1,25 @@
 /**
  * Moving and resizing the frame of a diary entry
- * (`apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryFrameEdit.ts`): pure calculation in fractions of the page.
+ * (`apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryFrameEdit.ts`) and turning it with its page
+ * (`apps/desktop/src/renderer/session/scan/diaryEntryFrameBox.ts`): pure calculation in fractions of the page.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
   editDiaryEntryFrameBox,
   getContinuationDiaryEntryFrameBox,
   getExtraDiaryEntryFrameBox,
-  getFileDiaryEntryFrameBox,
   getDiaryEntryFrameBoxBetween,
-  getShownDiaryEntryFrameBox,
   isDiaryEntryFrameBoxLargeEnough,
-  isDiaryEntryFrameNudgeKey,
   isSameDiaryEntryFrameBox,
   MIN_DIARY_ENTRY_FRAME_SIZE,
   nudgeDiaryEntryFrameBox,
-  type DiaryEntryFrameBox,
 } from "../src/renderer/rooms/timeline/diary/diaryEntryFrameEdit.ts";
+import {
+  getFileDiaryEntryFrameBox,
+  getShownDiaryEntryFrameBox,
+  type DiaryEntryFrameBox,
+} from "../src/renderer/session/scan/diaryEntryFrameBox.ts";
+import { isDiaryEntryFrameNudgeKey } from "../src/renderer/session/scan/diaryEntryFrameEditModes.ts";
 
 const BOX: DiaryEntryFrameBox = { x: 0.2, y: 0.3, width: 0.4, height: 0.2 };
 

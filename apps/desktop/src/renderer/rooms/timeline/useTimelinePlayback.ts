@@ -1,9 +1,8 @@
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { playback } from "../../platform/index.ts";
-import type { AxisRange } from "./axis.ts";
+import { getPlayableRecordings, type AxisRange } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { getPlayableRecordings } from "./sounds.ts";
 import { hasNoRecordingToPlay, timeline } from "./store.ts";
 import { usePlayer } from "./usePlayer.ts";
 

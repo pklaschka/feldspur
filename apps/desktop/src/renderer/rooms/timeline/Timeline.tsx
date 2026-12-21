@@ -5,13 +5,14 @@ import type { SessionView } from "../../../shared/api.ts";
 import { playback } from "../../platform/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
 import {
-  getPlainDateTimeMsAtAxisFraction,
-  getAxisFraction,
-  getTickPlainDateTimeMsList,
-  toHourMinutePlainTimeString,
   formatPercent,
+  getAxisFraction,
+  getPlainDateTimeMsAtAxisFraction,
+  getTickPlainDateTimeMsList,
+  Playhead,
+  toHourMinutePlainTimeString,
   type AxisRange,
-} from "./axis.ts";
+} from "../../session/index.ts";
 import { AnchorCard } from "./AnchorCard.tsx";
 import { CollapsedTimelineTrack } from "./CollapsedTimelineTrack.tsx";
 import { getScanPageCounts } from "./diary/diaryProgress.ts";
@@ -20,7 +21,6 @@ import type { Envelope } from "./envelope.ts";
 import { EpisodeTrack } from "./EpisodeTrack.tsx";
 import { TimelineItemHoverCard } from "./TimelineItemHoverCard.tsx";
 import { getOpenTarget, getOpenTargetAddress } from "./open.ts";
-import { Playhead } from "./Playhead.tsx";
 import { TimelineTrack } from "./TimelineTrack.tsx";
 import { useCurrentDeviceId } from "./useCurrentDeviceId.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
