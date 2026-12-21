@@ -1,0 +1,137 @@
+/**
+ * Pure rules for the lines of a recording in the room “Transkription”: the speaker label typed in front of a sentence,
+ * one paragraph per line, where a line is split and which time mark the second half gets, which line is heard at a
+ * point, and how a line's time reads. Tested in `apps/desktop/test/room-transcription-lines.test.ts`.
+ */
+import { toPlainTimeString } from "@feldspur/core/time";
+import type { SourceView, TranscriptLineSplit, TranscriptView } from "../../../../shared/api.ts";
+import { formatDurationDigits } from "../../../i18n/index.ts";
+
+/**
+ * A speaker label in front of a sentence (“B1: Und dann …”): a letter, then up to five letters or digits, a colon and
+ * white space. It starts with a letter so a time such as “10: ” stays text.
+ */
+const LEADING_SPEAKER_PATTERN = /^\s*(\p{L}[\p{L}\d]{0,5}):\s+(.*)$/su;
+
+/**
+ * Takes the speaker label typed in front of a text (“B1: Kommen Sie …” → “B1” and “Kommen Sie …”), as soon as white
+ * space follows the colon.
+ *
+ * @returns The label and the text without it; `null` when the text does not begin with a label.
+ */
+export function takeLeadingSpeaker(text: string): { speaker: string; text: string } | null {
+  const match = LEADING_SPEAKER_PATTERN.exec(text);
+  return match ? { speaker: match[1]!, text: match[2]! } : null;
+}
+
+/** Turns line breaks (from pasting, say) into single spaces: a transcript line is one paragraph. */
+export function toOneParagraph(text: string): string {
+  return text.replace(/\s*[\r\n]+\s*/g, " ");
+}
+
+/** How long a typed character takes to say, for guessing a time mark: about 15 characters a second. */
+const SPOKEN_CHARACTER_DURATION_MS = 65;
+
+/** What `splitLineText` needs to know besides the line. */
+export interface LineSplitSurroundings {
+  /**
+   * The point heard right now, in ms from the start of the file; `null` when there is none to go by (the original is
+   * missing), so the time mark is always guessed.
+   */
+  positionMediaMs: number | null;
+  /** The time mark of the next line of the recording, in ms from the start of the file; `null` after the last line. */
+  nextAtMediaMs: number | null;
+}
+
+/**
+ * Splits a line at the text cursor (“Hier teilen”); white space at the seam goes. The second half gets the point heard
+ * right now if that lies between this line and the next (one has just listened there); otherwise its time mark is
+ * guessed from the length of the first half, `SPOKEN_CHARACTER_DURATION_MS` per character, and stays at least 1 ms
+ * after this line and 1 ms before the next.
+ *
+ * @param caretIndex Where the text cursor stands, as an index into `line.text`.
+ * @returns What `splitTranscriptLine` takes; `null` when one half would be empty (cursor at the start or the end).
+ */
+export function splitLineText(
+  line: Pick<TranscriptView, "atMediaMs" | "text">,
+  caretIndex: number,
+  { positionMediaMs, nextAtMediaMs }: LineSplitSurroundings,
+): TranscriptLineSplit | null {
+  const firstText = line.text.slice(0, caretIndex).trim();
+  const secondText = line.text.slice(caretIndex).trim();
+  if (!firstText || !secondText) return null;
+  const isPositionInsideLine =
+    positionMediaMs !== null &&
+    positionMediaMs > line.atMediaMs &&
+    (nextAtMediaMs === null || positionMediaMs < nextAtMediaMs);
+  if (isPositionInsideLine) return { firstText, secondText, secondAtMediaMs: Math.round(positionMediaMs) };
+  const guessedAtMediaMs = line.atMediaMs + firstText.length * SPOKEN_CHARACTER_DURATION_MS;
+  const latestAtMediaMs = nextAtMediaMs === null ? guessedAtMediaMs : nextAtMediaMs - 1;
+  return {
+    firstText,
+    secondText,
+    secondAtMediaMs: Math.max(line.atMediaMs + 1, Math.min(guessedAtMediaMs, latestAtMediaMs)),
+  };
+}
+
+/**
+ * The line heard at a point: the last one whose time mark lies at or before it.
+ *
+ * @param lines The lines of one recording, sorted by their time mark.
+ * @param positionMediaMs The point, in ms from the start of the file.
+ * @returns `null` before the first line.
+ */
+export function findLineAtPosition<Line extends Pick<TranscriptView, "atMediaMs">>(
+  lines: readonly Line[],
+  positionMediaMs: number,
+): Line | null {
+  let lowIndex = 0;
+  let highIndex = lines.length - 1;
+  let foundLine: Line | null = null;
+  while (lowIndex <= highIndex) {
+    const middleIndex = (lowIndex + highIndex) >> 1;
+    const middleLine = lines[middleIndex]!;
+    if (middleLine.atMediaMs <= positionMediaMs) {
+      foundLine = middleLine;
+      lowIndex = middleIndex + 1;
+    } else highIndex = middleIndex - 1;
+  }
+  return foundLine;
+}
+
+/**
+ * How a point of a recording reads in the lines: the time of day with seconds (“10:40:25”) while the recording lies
+ * on the time axis, else the point in the file (“8:22”).
+ *
+ * @param atMediaMs The point, in ms from the start of the file.
+ */
+export function formatLineTime(source: Pick<SourceView, "startPlainDateTimeMs">, atMediaMs: number): string {
+  return source.startPlainDateTimeMs === null
+    ? formatDurationDigits(atMediaMs)
+    : toPlainTimeString(source.startPlainDateTimeMs + atMediaMs);
+}
+
+/** The lines of one recording out of all lines of the session, sorted by their time mark. */
+export function getLinesOfRecording(transcript: readonly TranscriptView[], sourceId: string): TranscriptView[] {
+  return transcript.filter((line) => line.sourceId === sourceId).toSorted((a, b) => a.atMediaMs - b.atMediaMs);
+}
+
+/**
+ * What leaving an edited line stores: exactly the fields that changed, the text as one paragraph without white space
+ * around it. An emptied text is not stored (a line without text cannot be; deleting has its own button), and the time
+ * mark never changes along.
+ *
+ * @param draft Speaker and text as they stand in the fields.
+ * @returns `null` when nothing is to be stored.
+ */
+export function getLinePatch(
+  line: Pick<TranscriptView, "speaker" | "text">,
+  draft: { speaker: string; text: string },
+): { speaker?: string; text?: string } | null {
+  const speaker = draft.speaker.trim();
+  const text = toOneParagraph(draft.text).trim();
+  const patch: { speaker?: string; text?: string } = {};
+  if (speaker !== line.speaker) patch.speaker = speaker;
+  if (text !== "" && text !== line.text) patch.text = text;
+  return Object.keys(patch).length > 0 ? patch : null;
+}
