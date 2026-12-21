@@ -14,7 +14,7 @@ import {
   getRowsCountingFromFirst,
   getRowsWithScanSpread,
   getRowsWithTypedLabel,
-  toScanPageNumberingInput,
+  toScanPageLabelInputs,
 } from "./pageNumbering.ts";
 import styles from "./PageNumberingSheet.module.css";
 
@@ -75,7 +75,7 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
     close();
     props.onChange(change);
   };
-  const numbering = toScanPageNumberingInput(rows);
+  const scanPageLabelInputs = toScanPageLabelInputs(rows);
   // “Fortlaufend ab S. 2 zählen” names the first page of the notebook, also when the first scan page is “2–3”.
   const firstDiaryPageLabel = countedRows[0]?.diaryPageLabel?.split(/\s*[-–—]\s*/)[0] ?? null;
   const fileName = scan.fileName;
@@ -92,7 +92,7 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          changeAndClose((platform) => platform.setScanPageNumbering(scan.id, numbering));
+          changeAndClose((platform) => platform.setScanPageNumbering(scan.id, scanPageLabelInputs));
         }}
       >
         <h2 id={headingId} className={styles.heading}>
@@ -180,7 +180,7 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
               size="sm"
               onClick={() =>
                 changeAndClose(async (platform) => {
-                  await platform.setScanPageNumbering(scan.id, numbering);
+                  await platform.setScanPageNumbering(scan.id, scanPageLabelInputs);
                   return platform.continueScanPageNumbering(scan.id);
                 })
               }

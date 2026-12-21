@@ -45,18 +45,11 @@ const TRANSCRIPT_IMPORT_MODES = {
 /** How an imported transcript joins the existing lines: a key of `TRANSCRIPT_IMPORT_MODES`. */
 export type TranscriptImportMode = keyof typeof TRANSCRIPT_IMPORT_MODES;
 
-/** What is entered for one scan page in the page numbering (`setScanPageNumbering`). */
-export interface ScanPageNumberingInput {
-  /** Image or PDF page of the scan, from 0. */
-  scanPageIndex: number;
-  /**
-   * How the page is called in the notebook (“4”, “6–7”, “A1”); null or empty = counted on from the scan page before.
-   * A range makes the page a double page, a single number a single page.
-   */
-  ownDiaryPageLabel: string | null;
-  /** The scan page shows a double page; null = like the scan page before. */
-  isScanSpread: boolean | null;
-}
+/**
+ * What is entered for one scan page in the page numbering (`setScanPageNumbering`): the same shape the core counts
+ * with, so the sheet, the main process and the core share one name for it.
+ */
+export type { ScanPageLabelInput } from "@feldspur/core/diary-page-labels";
 
 /** Whether a scan page still needs work in the task “Tagebuch” (= „noch offen“) or is done. */
 const SCAN_PAGE_STATES = {

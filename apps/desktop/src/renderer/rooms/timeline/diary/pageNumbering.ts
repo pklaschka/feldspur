@@ -4,7 +4,7 @@
  * core (`getLabelledScanPages`), tested in `apps/desktop/test/diary-page-numbering.test.ts`.
  */
 import { getLabelledScanPages, type LabelledScanPage } from "@feldspur/core/diary-page-labels";
-import type { ScanPageNumberingInput, ScanPageView } from "../../../../shared/api.ts";
+import type { ScanPageLabelInput, ScanPageView } from "../../../../shared/api.ts";
 
 /** One row of the sheet: a scan page as it is being entered. */
 export interface PageNumberingRow {
@@ -16,8 +16,11 @@ export interface PageNumberingRow {
   isScanSpread: boolean | null;
 }
 
-/** The rows as the core counts them: an empty field enters no label. */
-const toScanPageLabelInputs = (rows: readonly PageNumberingRow[]) =>
+/**
+ * The rows as the core counts them and the main process takes them (`setScanPageNumbering`): an empty field enters no
+ * label.
+ */
+export const toScanPageLabelInputs = (rows: readonly PageNumberingRow[]): ScanPageLabelInput[] =>
   rows.map(({ scanPageIndex, typedDiaryPageLabel, isScanSpread }) => ({
     scanPageIndex,
     ownDiaryPageLabel: typedDiaryPageLabel.trim() || null,
@@ -90,9 +93,4 @@ export function getRowsCountingFromFirst(rows: readonly PageNumberingRow[]): Pag
  */
 export function canCountFromFirst(rows: readonly PageNumberingRow[]): boolean {
   return rows.length > 1 && getCountedRows(getRowsCountingFromFirst(rows))[1]?.diaryPageLabel != null;
-}
-
-/** The rows as the main process takes them (`setScanPageNumbering`). */
-export function toScanPageNumberingInput(rows: readonly PageNumberingRow[]): ScanPageNumberingInput[] {
-  return toScanPageLabelInputs(rows);
 }

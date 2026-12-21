@@ -10,7 +10,7 @@ import {
   getRowsCountingFromFirst,
   getRowsWithScanSpread,
   getRowsWithTypedLabel,
-  toScanPageNumberingInput,
+  toScanPageLabelInputs,
 } from "../src/renderer/rooms/timeline/diary/pageNumbering.ts";
 import type { ScanPageView } from "../src/shared/api.ts";
 
@@ -84,7 +84,7 @@ describe("page numbering sheet", () => {
 
     // Then
     expect(getLabels(countingRows)).toEqual(["2", "3"]);
-    expect(toScanPageNumberingInput(countingRows)).toEqual([
+    expect(toScanPageLabelInputs(countingRows)).toEqual([
       { scanPageIndex: 0, ownDiaryPageLabel: "2", isScanSpread: null },
       { scanPageIndex: 1, ownDiaryPageLabel: null, isScanSpread: null },
     ]);

@@ -17,7 +17,7 @@ import {
   type Source,
 } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
-import type { ScanPageNumberingInput } from "../shared/api.ts";
+import type { ScanPageLabelInput } from "../shared/api.ts";
 
 const E = defineErrors("main/scan-pages", {
   notDiaryScan: state<{ label: string }>(),
@@ -75,18 +75,23 @@ function toOwnDiaryPageLabel(typedLabel: string | null): string | null {
  * Set the numbering of a scan's pages (= „Seitenzählung … Übernehmen“), all in one step. A range as label (“6–7”)
  * makes its page a double page, a single number (“4”) a single page, whatever `isScanSpread` says; other labels keep it.
  *
- * @param pages Per scan page what is entered; pages not named keep what they have.
+ * @param scanPageLabelInputs Per scan page what is entered; scan pages not named keep what they have.
  */
-export function setScanPageNumbering(store: ProjectStore, sourceId: Id, pages: readonly ScanPageNumberingInput[]): Id {
+export function setScanPageNumbering(
+  store: ProjectStore,
+  sourceId: Id,
+  scanPageLabelInputs: readonly ScanPageLabelInput[],
+): Id {
   const source = requireDiaryScan(store, sourceId);
   store.transaction(() => {
-    for (const page of pages) {
-      requireScanPageIndex(store, source, page.scanPageIndex);
-      const ownDiaryPageLabel = toOwnDiaryPageLabel(page.ownDiaryPageLabel);
-      // A label names the page: when it says one page or two, that decides.
-      const pageCountInLabel = ownDiaryPageLabel === null ? null : countDiaryPagesInLabel(ownDiaryPageLabel);
-      const isScanSpread = pageCountInLabel === null ? page.isScanSpread : pageCountInLabel === 2;
-      store.updateScanPage(sourceId, page.scanPageIndex, { ownDiaryPageLabel, isScanSpread });
+    for (const scanPageLabelInput of scanPageLabelInputs) {
+      requireScanPageIndex(store, source, scanPageLabelInput.scanPageIndex);
+      const ownDiaryPageLabel = toOwnDiaryPageLabel(scanPageLabelInput.ownDiaryPageLabel);
+      // A label names the diary page: when it says one diary page or two, that decides.
+      const diaryPageCountInLabel = ownDiaryPageLabel === null ? null : countDiaryPagesInLabel(ownDiaryPageLabel);
+      const isScanSpread =
+        diaryPageCountInLabel === null ? scanPageLabelInput.isScanSpread : diaryPageCountInLabel === 2;
+      store.updateScanPage(sourceId, scanPageLabelInput.scanPageIndex, { ownDiaryPageLabel, isScanSpread });
     }
   });
   return source.sessionId;

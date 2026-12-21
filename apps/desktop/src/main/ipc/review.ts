@@ -19,7 +19,7 @@ import {
   type EpisodeEdge,
   type FeldspurApi,
   type DiaryEntryFrame,
-  type ScanPageNumberingInput,
+  type ScanPageLabelInput,
   type TranscriptImportMode,
   type TranscriptPatch,
   type SourceNoteInput,
@@ -246,7 +246,8 @@ function registerScanPageIpc(): void {
   handleSessionChange(
     IPC.setScanPageNumbering,
     "Seitenzählung geändert",
-    (store, sourceId: string, pages: ScanPageNumberingInput[]) => setScanPageNumbering(store, sourceId, pages),
+    (store, sourceId: string, scanPageLabelInputs: ScanPageLabelInput[]) =>
+      setScanPageNumbering(store, sourceId, scanPageLabelInputs),
   );
   handleSessionChange(
     IPC.continueScanPageNumbering,

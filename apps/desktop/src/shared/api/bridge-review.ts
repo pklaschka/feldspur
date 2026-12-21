@@ -9,7 +9,7 @@ import type {
   DiaryEntryKind,
   DiaryPatch,
   DiaryEntryFrame,
-  ScanPageNumberingInput,
+  ScanPageLabelInput,
   SourceNoteInput,
   TranscriptImportMode,
   TranscriptPatch,
@@ -22,7 +22,7 @@ export interface TranscriptionApi {
    * Set the numbering of a diary scan's pages (= „Seitenzählung … Übernehmen“), all in one step; pages not named keep
    * theirs. A range as label (“6–7”) makes its page a double page, a single number a single page.
    */
-  setScanPageNumbering(sourceId: string, pages: ScanPageNumberingInput[]): Promise<SessionView>;
+  setScanPageNumbering(sourceId: string, scanPageLabelInputs: ScanPageLabelInput[]): Promise<SessionView>;
   /**
    * Count on in the following scans of the same device (= „In den folgenden Scans weiterzählen“): each one's first
    * page gets the label after the last page of the scan before it.
