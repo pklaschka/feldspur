@@ -22,24 +22,4 @@
 
     inline-size: var(--noted-at-width);
   }
-
-  /* “[15] Min. davor, ab 10:41”: the note goes below the field where the card is narrow. */
-  .lookback {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
-  }
-
-  .lookbackInput {
-    --lookback-width: 2.75rem;
-
-    inline-size: var(--lookback-width);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .lookbackNote {
-    color: var(--muted);
-    white-space: nowrap;
-  }
 }

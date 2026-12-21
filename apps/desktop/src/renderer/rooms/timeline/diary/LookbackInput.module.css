@@ -1,0 +1,24 @@
+/*
+ * “[15] Min. davor, ab 10:41” on the card of a diary entry (`LookbackInput.tsx`): the note goes below the field where
+ * the card is narrow.
+ */
+@layer app {
+  .lookbackInput {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .minutesInput {
+    --lookback-width: 2.75rem;
+
+    inline-size: var(--lookback-width);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lookbackNote {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+}
