@@ -114,18 +114,21 @@ function getClockOpenTasks(sessionView: SessionView, locale: string): OpenTask[]
 
 /** One open task per diary scan with open scan pages: “3 Scanseiten von T-02 nicht eingeordnet”, leading to the first. */
 function getScanPageOpenTasks(sessionView: SessionView): OpenTask[] {
-  const openPagesByScan = getGroupedBy(sessionView.scanPages.filter(isOpenScanPage), (scanPage) => scanPage.sourceId);
-  return [...openPagesByScan].map(([sourceId, openPages]) => {
+  const openScanPagesByScan = getGroupedBy(
+    sessionView.scanPages.filter(isOpenScanPage),
+    (scanPage) => scanPage.sourceId,
+  );
+  return [...openScanPagesByScan].map(([sourceId, openScanPages]) => {
     const scanLabel = sessionView.sources.find((source) => source.id === sourceId)?.label ?? "";
-    const openPageCount = openPages.length;
-    const firstOpenPage = openPages[0]!;
+    const openScanPageCount = openScanPages.length;
+    const firstOpenScanPage = openScanPages[0]!;
     return {
       id: `scan.${sourceId}`,
-      count: openPageCount,
+      count: openScanPageCount,
       text: msg({
         comment:
           "Open task in the list “Offen”: scan pages of a diary scan still to sort; {scanLabel}: the scan's short label like T-02; <0>…</0> is bold",
-        message: plural(openPageCount, {
+        message: plural(openScanPageCount, {
           one: `<0>#</0> Scanseite von ${scanLabel} nicht eingeordnet`,
           other: `<0>#</0> Scanseiten von ${scanLabel} nicht eingeordnet`,
         }),
@@ -138,7 +141,7 @@ function getScanPageOpenTasks(sessionView: SessionView): OpenTask[] {
         to: {
           to: TIMELINE_TASKS.diary.to,
           params: { sessionId: sessionView.session.id },
-          search: { scan: sourceId, page: firstOpenPage.scanPageIndex },
+          search: { scan: sourceId, page: firstOpenScanPage.scanPageIndex },
         },
       },
     };

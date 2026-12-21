@@ -243,12 +243,16 @@ export function findAdjacentOpenDecisionPoint(
   currentSourceId: string | null,
   step: DecisionPointStep,
 ): FileDecisionPoint | null {
-  const openPoints = points.filter(isOpenDecisionPoint);
-  if (openPoints.length === 0) return null;
-  const currentPoint = currentSourceId === null ? null : findDecisionPointOfFile(openPoints, currentSourceId);
-  const currentIndex = currentPoint ? openPoints.indexOf(currentPoint) : -1;
-  if (currentIndex < 0) return (step === "next" ? openPoints[0] : openPoints.at(-1)) ?? null;
-  return openPoints[(currentIndex + DECISION_POINT_STEPS[step] + openPoints.length) % openPoints.length] ?? null;
+  const openDecisionPoints = points.filter(isOpenDecisionPoint);
+  if (openDecisionPoints.length === 0) return null;
+  const currentPoint = currentSourceId === null ? null : findDecisionPointOfFile(openDecisionPoints, currentSourceId);
+  const currentIndex = currentPoint ? openDecisionPoints.indexOf(currentPoint) : -1;
+  if (currentIndex < 0) return (step === "next" ? openDecisionPoints[0] : openDecisionPoints.at(-1)) ?? null;
+  return (
+    openDecisionPoints[
+      (currentIndex + DECISION_POINT_STEPS[step] + openDecisionPoints.length) % openDecisionPoints.length
+    ] ?? null
+  );
 }
 
 /**
@@ -272,9 +276,9 @@ export function findFirstOpenDecisionPoint(
   orderedPointIds: readonly string[],
   points: readonly DecisionPoint[],
 ): FileDecisionPoint | null {
-  const openPoints = points.filter(isOpenDecisionPoint);
+  const openDecisionPoints = points.filter(isOpenDecisionPoint);
   for (const pointId of orderedPointIds) {
-    const point = findDecisionPointOfFile(openPoints, pointId);
+    const point = findDecisionPointOfFile(openDecisionPoints, pointId);
     if (point) return point;
   }
   return null;

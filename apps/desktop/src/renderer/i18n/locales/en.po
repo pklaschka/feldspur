@@ -651,15 +651,15 @@ msgstr "{openCount, plural, one {# open} other {# open}}"
 msgid "{openCount, plural, one {# Punkt offen} other {# Punkte offen}}"
 msgstr "{openCount, plural, one {# point open} other {# points open}}"
 
-#. Open task in the list “Offen”: scan pages of a diary scan still to sort; {scanLabel}: the scan's short label like T-02; <0>…</0> is bold
-#: apps/desktop/src/renderer/rooms/timeline/openTasks.ts
-msgid "{openPageCount, plural, one {<0>#</0> Scanseite von {scanLabel} nicht eingeordnet} other {<0>#</0> Scanseiten von {scanLabel} nicht eingeordnet}}"
-msgstr "{openPageCount, plural, one {<0>#</0> scan page of {scanLabel} not sorted} other {<0>#</0> scan pages of {scanLabel} not sorted}}"
-
 #. Badge in the head of the diary's track: how many scan pages (images or PDF pages of the diary) are not sorted yet
 #: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
 msgid "{openScanPageCount, plural, one {# Scanseite offen} other {# Scanseiten offen}}"
 msgstr "{openScanPageCount, plural, one {# scan page open} other {# scan pages open}}"
+
+#. Open task in the list “Offen”: scan pages of a diary scan still to sort; {scanLabel}: the scan's short label like T-02; <0>…</0> is bold
+#: apps/desktop/src/renderer/rooms/timeline/openTasks.ts
+msgid "{openScanPageCount, plural, one {<0>#</0> Scanseite von {scanLabel} nicht eingeordnet} other {<0>#</0> Scanseiten von {scanLabel} nicht eingeordnet}}"
+msgstr "{openScanPageCount, plural, one {<0>#</0> scan page of {scanLabel} not sorted} other {<0>#</0> scan pages of {scanLabel} not sorted}}"
 
 #. Name of the “+1” after the time evidence a file's position rests on; #: how many more it has
 #: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
