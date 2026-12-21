@@ -310,6 +310,15 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   `plainDateTimeAt()`); ohne `Ms` ist ein `Temporal.PlainDateTime` gemeint. (#363) „Einsatz“ (`session`)
   ist der Feldeinsatz; eine Sitzung der App o. Ä. bekommt ein anderes Wort. Im Zweifel das Fachwort ausschreiben
   (`acceptsTimeEvidence` statt `takesClock`). (#347)
+- **Ein Wort je Sache, in Modell und Oberfläche gleich, nie ein Oberbegriff allein.** `page` steht nie allein:
+  die Scanseite (Bild oder PDF-Seite eines Scans) ist `scanPage…` (`scanPageIndex`, `ScanPageWorkspace`), die Seite im
+  Heft `diaryPage…` (`diaryPageLabel`, `diaryPageNumber`). Ebenso `entry`: ein Tagebucheintrag ist `diaryEntry…`
+  (`createDiaryEntry`, `marginNoteOfDiaryEntryId`); Einträge anderer Art nennen ihre Sache (`MenuEntry`,
+  `SessionTranscriptEntry`). Eine Doppelseite auf einem Scan ist `scanSpread` (`isScanSpread`, `ScanSpreadSide`).
+  Was die Oberfläche „Rahmen“ nennt, heißt im Code überall `DiaryEntryFrame`, nicht daneben `Region` oder `Box`
+  für dasselbe; wo es zwei Fassungen gibt, sagt der Name welche (`fileDiaryEntryFrameBox`/`shownDiaryEntryFrameBox`).
+  Befehle sind Verben und ohne Punkt im Namen (`showDiaryTask`, `showNextScanPage`, `recordDecision`, nicht
+  `task.diary`, `nextScanPage` oder `decisions.confirm`). (#413)
 - **Millisekunden sagen, worauf sie sich beziehen.** Übersicht aller Skalen mit Diagramm: `packages/core/README.md`. `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
   Position gemeint ist. Zeitpunkt in Einsatzzeit: `…PlainDateTimeMs` (`startPlainDateTimeMs`, nicht
   `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `…MediaMs` (`atMediaMs`,
