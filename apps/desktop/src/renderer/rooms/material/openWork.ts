@@ -1,6 +1,6 @@
 /**
- * What the room “Material” reports to the list “Offen” of the session (`RoomEntry.getOpenWorkGroups`): originals Feldspur
- * does not get at, the same files the filter “Original fehlt” shows.
+ * What the room “Material” reports to the list “Offen” of the session (`RoomEntry.getOpenWorkGroups`): originals
+ * Feldspur does not get at, the same files the filter “Original fehlt” shows.
  */
 import { msg, plural } from "@lingui/core/macro";
 import type { SessionView } from "../../../shared/api.ts";
@@ -9,9 +9,9 @@ import type { OpenWorkContext, OpenWorkGroup } from "../../platform/index.ts";
 import { FILTERS } from "./filter.ts";
 
 /**
- * The group “Material” of the list “Offen”: one open work item for all missing or unreadable originals (“2 Originaldateien
- * fehlen, V-04 und V-05”), leading to the room, where “Originale suchen…” stands above the files. Empty while every
- * original is there.
+ * The group “Material” of the list “Offen”: one open work item for all missing or unreadable originals (“2
+ * Originaldateien fehlen, V-04 und V-05”), leading to the room, where “Originale suchen…” stands above the files. Empty
+ * while every original is there.
  */
 export function getMaterialOpenWorkGroups(sessionView: SessionView, context: OpenWorkContext): OpenWorkGroup[] {
   const missingSources = sessionView.sources.filter(FILTERS.originalMissing);

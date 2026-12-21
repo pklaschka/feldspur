@@ -42,12 +42,13 @@ export interface FileInspectorProps {
 
 /**
  * The sidebar of the file that is selected on the time axis: its short label and name, its device and length, its
- * picture (`FilePreview`: a video at the playhead, “Groß ansehen”) and actions (`FileActions`), then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege”
- * (`EvidenceList`: what names a time for it, each with its switch, and `SpokenTimeEntry` for a time said or shown) and,
- * folded, the volume in the montage video (`VolumeControl`) and the original file with its checksum. A region of its
- * own beside the time axis; its close button or Esc (when nothing lies on top) closes it, which unselects the file.
- * Opening it leaves the focus where it is (on the axis, where the arrow keys lead from item to item); `onClose` and
- * `onRemoved` decide where the focus goes after closing.
+ * picture (`FilePreview`: a video at the playhead, “Groß ansehen”) and actions (`FileActions`), then “Lage”
+ * (`FilePlacement`: where it lies and why), “Zeitbelege” (`EvidenceList`: what names a time for it, each with its
+ * switch, and `SpokenTimeEntry` for a time said or shown) and, folded, the volume in the montage video
+ * (`VolumeControl`) and the original file with its checksum. A region of its own beside the time axis; its close button
+ * or Esc (when nothing lies on top) closes it, which unselects the file. Opening it leaves the focus where it is (on
+ * the axis, where the arrow keys lead from item to item); `onClose` and `onRemoved` decide where the focus goes after
+ * closing.
  */
 export function FileInspector({ source, sessionView, onClose, onRemoved }: FileInspectorProps) {
   const { t } = useLingui();

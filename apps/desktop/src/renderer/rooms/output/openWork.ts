@@ -1,6 +1,6 @@
 /**
- * What the room “Ausgabe” reports to the list “Offen” of the session (`RoomEntry.getOpenWorkGroups`): a last export that no
- * longer matches the session.
+ * What the room “Ausgabe” reports to the list “Offen” of the session (`RoomEntry.getOpenWorkGroups`): a last export
+ * that no longer matches the session.
  */
 import { msg } from "@lingui/core/macro";
 import type { ExportStatus, SessionView } from "../../../shared/api.ts";

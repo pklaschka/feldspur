@@ -38,11 +38,11 @@ export interface ConflictInspectorProps {
 /**
  * The sidebar of the decision point that is open in the task “Zu entscheiden”, in the place of the sidebar of a file
  * (`FileInspector`) and wider: a mark for its state, the file, a sentence on what is the matter, the times the pieces
- * of evidence name on a band, their distance, the probable cause with the button that sets it right for the device,
- * and “Welche Uhrzeit gilt?” (`ConflictDecisionForm`). A decided decision point shows what applies with its reason and
- * “Entscheidung zurücknehmen”; one to be looked at anew says what changed. After a decision the selection moves on
- * to the next open decision point and the focus follows (`decisionPointFocus.ts`). Esc or its close button closes it. Give it the
- * decision point's id as `key`, so the form starts fresh for each decision point.
+ * of evidence name on a band, their distance, the probable cause with the button that sets it right for the device, and
+ * “Welche Uhrzeit gilt?” (`ConflictDecisionForm`). A decided decision point shows what applies with its reason and
+ * “Entscheidung zurücknehmen”; one to be looked at anew says what changed. After a decision the selection moves on to
+ * the next open decision point and the focus follows (`decisionPointFocus.ts`). Esc or its close button closes it. Give
+ * it the decision point's id as `key`, so the form starts fresh for each decision point.
  */
 export function ConflictInspector({ decisionPoint, sessionView, onClose }: ConflictInspectorProps) {
   const { t } = useLingui();
@@ -86,15 +86,16 @@ export function ConflictInspector({ decisionPoint, sessionView, onClose }: Confl
 }
 
 /**
- * Takes the focus onto the sidebar when the selection jumped to its decision point (a decision was stored, `N` was pressed).
+ * Takes the focus onto the sidebar when the selection jumped to its decision point (a decision was stored, `N` was
+ * pressed).
  *
  * @returns `ref` for the sidebar.
  */
 function useInspectorFocus(decisionPointId: string) {
   const ref = useRef<HTMLElement>(null);
   const focusSerial = useDecisionPointFocusSerial();
-  // Syncs the focus with a request to move it to this decision point (`requestDecisionPointFocus`): the sidebar takes it when the
-  // request is for its decision point.
+  // Syncs the focus with a request to move it to this decision point (`requestDecisionPointFocus`): the sidebar takes
+  // it when the request is for its decision point.
   useEffect(() => {
     if (focusSerial !== 0 && takeDecisionPointFocusRequest(decisionPointId)) ref.current?.focus();
   }, [focusSerial, decisionPointId]);
@@ -134,8 +135,8 @@ export interface DecisionPointBodyProps<Kind extends InspectedDecisionPoint["kin
 }
 
 /**
- * The mutation that takes a decision back (“Entscheidung zurücknehmen”): the decision point is open again, and its sidebar
- * takes the focus, since the button is gone.
+ * The mutation that takes a decision back (“Entscheidung zurücknehmen”): the decision point is open again, and its
+ * sidebar takes the focus, since the button is gone.
  *
  * @returns `takeBackDecision`, the function the button calls, and `takeBackMutation`, for its error and whether it
  *   runs.

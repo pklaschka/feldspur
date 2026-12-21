@@ -1,6 +1,6 @@
 /**
- * The place in the app as an address (TanStack Router). Back, forward and jumping to an exact jump target go through it; there
- * is no separate place store.
+ * The place in the app as an address (TanStack Router). Back, forward and jumping to an exact jump target go through
+ * it; there is no separate place store.
  *
  * - `/`: the start, as long as no project is open; with a project it leads on to where work stopped.
  * - `/overview`: overview of the project.

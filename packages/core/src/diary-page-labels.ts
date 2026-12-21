@@ -2,14 +2,14 @@
  * Page numbering of diary scans. A scan (`Source` of kind “diary”) is an image or a PDF; each image or PDF page is a
  * scan page (= „Scanseite“, `ScanPage`) and shows a single page or a double page of the notebook. A scan page is called
  * by its label (= „Seite im Tagebuch“: “4”, “6–7”, “A1”); entered on one page, it counts on over the following pages
- * until another label is entered (`getLabelledScanPages`). Frames on a double page belong to the left, the right or both
- * pages depending on their position.
+ * until another label is entered (`getLabelledScanPages`). Frames on a double page belong to the left, the right or
+ * both pages depending on their position.
  *
  * Part of the diary: the main process sorts and numbers the entries of the view with it
  * (`apps/desktop/src/main/view-diary.ts`), the export writes the labels into source citation and session transcript
  * (`packages/media/src/session-transcript.ts`, `packages/media/src/context.ts`). Only what is entered per scan page
- * (`ScanPage`) and the page number on the frame (`DiaryEntry.frames[].diaryPageNumber`) are stored; everything else is computed
- * here. Without Node.
+ * (`ScanPage`) and the page number on the frame (`DiaryEntry.frames[].diaryPageNumber`) are stored; everything else is
+ * computed here. Without Node.
  */
 import type { DiaryEntry, ScanPage } from "./model.ts";
 
@@ -91,7 +91,8 @@ function parseCountableLabel(diaryPageLabel: string): CountableLabel | null {
 /**
  * How many pages of the notebook a label names: a range (“6–7”) two, a single number (“4”) one.
  *
- * @returns 1 or 2; null for a label that names no count (“Umschlag”), where the caller decides, e.g. like the page before.
+ * @returns 1 or 2; null for a label that names no count (“Umschlag”), where the caller decides, e.g. like the page
+ *   before.
  */
 export function countDiaryPagesInLabel(diaryPageLabel: string): 1 | 2 | null {
   const countableLabel = parseCountableLabel(diaryPageLabel);

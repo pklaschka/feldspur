@@ -1,6 +1,7 @@
 /**
- * The page at `/session/<session>/<room>` (and at `/session/<session>/timeline/<task>`): the room the address names, inside the session's page. An unknown room and
- * an error inside a room leave bar and header standing; the message appears where the room would otherwise be.
+ * The page at `/session/<session>/<room>` (and at `/session/<session>/timeline/<task>`): the room the address names,
+ * inside the session's page. An unknown room and an error inside a room leave bar and header standing; the message
+ * appears where the room would otherwise be.
  */
 import { useParams } from "@tanstack/react-router";
 import { ErrorNote } from "../../errors/index.ts";
@@ -11,8 +12,8 @@ import { useSeekToJumpTarget } from "../useSeekToJumpTarget.ts";
 import { NotFound } from "./NotFound.tsx";
 
 /**
- * The room the address names, or the message that there is no such room. A jump target in the address (`?source=…&at=…`,
- * `?plainDateTimeMs=…`, `?episode=…`) moves the shared playback there.
+ * The room the address names, or the message that there is no such room. A jump target in the address
+ * (`?source=…&at=…`, `?plainDateTimeMs=…`, `?episode=…`) moves the shared playback there.
  */
 export function RoomPage() {
   const { sessionId = "" } = useParams({ strict: false });

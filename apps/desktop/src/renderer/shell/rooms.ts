@@ -55,8 +55,8 @@ export interface RoomEntry {
   isWorkDone?: (sessionView: SessionView) => boolean;
   /**
    * What is still to be done in the room for the session, as groups of the list “Offen” in the header
-   * (`OpenWorkSheet`): each room names its own open work items, `shell` puts them together and counts them. A room without it
-   * reports nothing.
+   * (`OpenWorkSheet`): each room names its own open work items, `shell` puts them together and counts them. A room
+   * without it reports nothing.
    */
   getOpenWorkGroups?: (sessionView: SessionView, context: OpenWorkContext) => OpenWorkGroup[];
   /** The room's page, below the session's header; it loads the session's view itself. */

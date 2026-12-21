@@ -1,6 +1,6 @@
 /**
- * The list “Offen” of a session (`OpenWorkSheet`), with its parts: a row per open work item (`OpenWorkItemRow`) and a row per
- * note of the researcher (`NoteRow`). The parts exist only within the list and stand here with it.
+ * The list “Offen” of a session (`OpenWorkSheet`), with its parts: a row per open work item (`OpenWorkItemRow`) and a
+ * row per note of the researcher (`NoteRow`). The parts exist only within the list and stand here with it.
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -18,11 +18,11 @@ import styles from "./OpenWorkSheet.module.css";
 
 /**
  * The list “Offen” below the button “10 offen” in a session's header (designs `zeitachse-offen`, `offen-leer`): how
- * many open work items there are and that exporting works anyway; the rooms' groups (“Material”, “Zeitachse · Uhren” …), each
- * open work item with its sentence and the link to its exact place; last the researcher's notes, which do not count, each with
- * a box that marks it done. With nothing open it says so and leads on to the output. A popover in the top layer, hung
- * at its button, which names it by `id`; Esc, a click elsewhere and following a link close it, and the focus moves
- * into it on opening.
+ * many open work items there are and that exporting works anyway; the rooms' groups (“Material”, “Zeitachse · Uhren”
+ * …), each open work item with its sentence and the link to its exact place; last the researcher's notes, which do not
+ * count, each with a box that marks it done. With nothing open it says so and leads on to the output. A popover in the
+ * top layer, hung at its button, which names it by `id`; Esc, a click elsewhere and following a link close it, and the
+ * focus moves into it on opening.
  *
  * @param props.onToggle Told whether the list is open, after it opened or closed.
  */

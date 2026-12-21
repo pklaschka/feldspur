@@ -1,6 +1,6 @@
 /**
- * States of the gallery for the task “Zu entscheiden” of the room “Zeitachse”: the list of decision points, the sidebar of a
- * contradiction in its three states, a group of similar contradictions, and the dialog “Uhrzeit eintragen” opened
+ * States of the gallery for the task “Zu entscheiden” of the room “Zeitachse”: the list of decision points, the sidebar
+ * of a contradiction in its three states, a group of similar contradictions, and the dialog “Uhrzeit eintragen” opened
  * from a row. Listed by `timeline.tsx` among the room's states; the sessions they show are in
  * `timeline-decisions-fixture.ts`.
  */

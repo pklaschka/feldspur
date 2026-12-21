@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * Room “Zeitachse”, the task “Zu entscheiden” (`apps/desktop/src/renderer/rooms/timeline/decisions`): the list of
- * decision points with its filters, the sidebar of a contradiction in its states, deciding with mouse and keys, and the hint
- * on the keys that shows once.
+ * decision points with its filters, the sidebar of a contradiction in its states, deciding with mouse and keys, and the
+ * hint on the keys that shows once.
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";

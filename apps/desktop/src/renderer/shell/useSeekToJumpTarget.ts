@@ -1,6 +1,6 @@
 /**
- * The jump target in the address moves the playback all rooms share (`playback` in `platform`): whoever comes from the search,
- * the field calendar or “Zeigen” finds the playhead at the jump target, in whichever room it opens.
+ * The jump target in the address moves the playback all rooms share (`playback` in `platform`): whoever comes from the
+ * search, the field calendar or “Zeigen” finds the playhead at the jump target, in whichever room it opens.
  */
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";

@@ -1,6 +1,6 @@
 /**
- * Page numbering of diary scans (`packages/core/src/diary-page-labels.ts`): labels like “T-01 · S. 7”, double pages, PDFs,
- * labels counted on over scan pages, numbering across several scans and suggestions for a frame's page number.
+ * Page numbering of diary scans (`packages/core/src/diary-page-labels.ts`): labels like “T-01 · S. 7”, double pages,
+ * PDFs, labels counted on over scan pages, numbering across several scans and suggestions for a frame's page number.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {

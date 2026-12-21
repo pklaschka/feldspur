@@ -1,7 +1,7 @@
 /*
- * The row “Aufnahmen, zum Vergleich” (`CollapsedTimelineTrack.tsx`): header and track lane in the two columns of the time axis
- * (`Timeline.module.css`), in the second row of its grid. Each recording is a thin line at its fraction of the axis:
- * `--start-axis-fraction`, `--length-axis-fraction`.
+ * The row “Aufnahmen, zum Vergleich” (`CollapsedTimelineTrack.tsx`): header and track lane in the two columns of the
+ * time axis (`Timeline.module.css`), in the second row of its grid. Each recording is a thin line at its fraction of
+ * the axis: `--start-axis-fraction`, `--length-axis-fraction`.
  */
 @layer app {
   .collapsedTimelineTrack {

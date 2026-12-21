@@ -42,8 +42,8 @@ export interface TranscriptionApi {
   /**
    * Change the kind of an entry (= „Art des Eintrags“) in one step. A margin note loses its noted-at time and belongs
    * to `marginNoteOfDiaryEntryId`, or without it to the nearest entry „Mit Uhrzeit“ (fails with
-   * `main/diary.marginNoteNeedsDiaryEntry` if there is none). An entry that becomes context or a margin note lets go of its
-   * own margin notes, which become entries „Mit Uhrzeit“ without a time.
+   * `main/diary.marginNoteNeedsDiaryEntry` if there is none). An entry that becomes context or a margin note lets go of
+   * its own margin notes, which become entries „Mit Uhrzeit“ without a time.
    */
   setDiaryEntryKind(
     diaryEntryId: string,

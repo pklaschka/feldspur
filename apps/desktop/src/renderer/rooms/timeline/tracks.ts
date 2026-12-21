@@ -109,8 +109,8 @@ function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem 
 }
 
 /**
- * The diary entries that start on one of these scans and have a time, as items; with `hasDiaryEntriesWithoutScan` also the
- * entries without a scan that have a time.
+ * The diary entries that start on one of these scans and have a time, as items; with `hasDiaryEntriesWithoutScan` also
+ * the entries without a scan that have a time.
  */
 function getDiaryItems(
   scans: readonly SourceView[],

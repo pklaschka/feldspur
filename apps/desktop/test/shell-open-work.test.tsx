@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * The list “Offen” in the header of a session (`shell/OpenWorkButton.tsx`, `OpenWorkSheet.tsx`): every room names
- * what is still to be done (`RoomEntry.getOpenWorkGroups`), the header counts it, and each open work item leads to its place. Also
- * the end of the time axis, “Die Zeitachse steht.”, which needs all three of its tasks done.
+ * The list “Offen” in the header of a session (`shell/OpenWorkButton.tsx`, `OpenWorkSheet.tsx`): every room names what
+ * is still to be done (`RoomEntry.getOpenWorkGroups`), the header counts it, and each open work item leads to its
+ * place. Also the end of the time axis, “Die Zeitachse steht.”, which needs all three of its tasks done.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";

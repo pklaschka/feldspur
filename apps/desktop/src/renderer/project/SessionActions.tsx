@@ -68,9 +68,9 @@ interface ShownSessionDialog {
 }
 
 /**
- * Opens another session at the same place: in the room that is open, with the task open in it (“Zeitachse”, “Tagebuch”),
- * but without what is marked there, which belongs to the other session. From outside a session, the router opens the
- * first room.
+ * Opens another session at the same place: in the room that is open, with the task open in it (“Zeitachse”,
+ * “Tagebuch”), but without what is marked there, which belongs to the other session. From outside a session, the router
+ * opens the first room.
  */
 function useOpenSessionInSameRoom(): (sessionId: string) => void {
   const navigate = useNavigate();

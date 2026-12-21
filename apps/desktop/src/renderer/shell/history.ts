@@ -32,9 +32,9 @@ export function getStepName(label: string): string {
 }
 
 /**
- * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the jump target
- * in it. A scan page is a jump target only the task “Tagebuch” knows (`?scan=&scanPageIndex=`), so it stands beside the jump target of every
- * room.
+ * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the jump
+ * target in it. A scan page is a jump target only the task “Tagebuch” knows (`?scan=&scanPageIndex=`), so it stands
+ * beside the jump target of every room.
  */
 export type ShownPlace = RoomPlace & { search: JumpTargetSearch & Pick<DiaryTaskSearch, "scan" | "scanPageIndex"> };
 
@@ -43,12 +43,13 @@ export type ShownPlace = RoomPlace & { search: JumpTargetSearch & Pick<DiaryTask
  *
  * @param target What the main process names as the changed jump target; `null` if the step has none.
  * @param sessionView The open session's view after the step; `null` when no session is open.
- * @returns The place, or `null` if the jump target is not in the open session (the history spans the whole project) or no
- *   longer there (an entry whose creation was undone).
+ * @returns The place, or `null` if the jump target is not in the open session (the history spans the whole project) or
+ *   no longer there (an entry whose creation was undone).
  */
 export function findShownPlace(target: HistoryTarget | null, sessionView: SessionView | null): ShownPlace | null {
   if (!target || !sessionView) return null;
-  // A scan page is no jump target the search finds (`JumpTargetKind`): its place is the task “Tagebuch”, where it is shown.
+  // A scan page is no jump target the search finds (`JumpTargetKind`): its place is the task “Tagebuch”, where it is
+  // shown.
   if (target.kind === "scanPage") {
     const isScanPageThere = sessionView.scanPages.some(
       (scanPage) => scanPage.sourceId === target.sourceId && scanPage.scanPageIndex === target.scanPageIndex,
@@ -64,8 +65,8 @@ export function findShownPlace(target: HistoryTarget | null, sessionView: Sessio
     return isSourceThere ? { room: "timeline", task: "decisions", search: { source: target.sourceId } } : null;
   }
   const place = getRoomPlace(target.kind);
-  // The diary entry itself, in the same form as the search names it (`toJumpTargetSearch` in `search.ts`); also one without a
-  // scan, and none that the step took away.
+  // The diary entry itself, in the same form as the search names it (`toJumpTargetSearch` in `search.ts`); also one
+  // without a scan, and none that the step took away.
   if (target.kind === "diaryEntry") {
     const isDiaryEntryThere = sessionView.diaryEntries.some((diaryEntry) => diaryEntry.id === target.diaryEntryId);
     return isDiaryEntryThere ? { ...place, search: { diaryEntry: target.diaryEntryId } } : null;

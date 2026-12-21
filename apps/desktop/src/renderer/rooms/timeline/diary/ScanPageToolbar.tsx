@@ -28,7 +28,8 @@ export interface ScanPageToolbarProps {
  * The bar above a scan page: ‹ and › page through the scan pages of the session (commands `showPreviousScanPage`,
  * `showNextScanPage`), between them “Scanseite 1 von 5 · S. 2–3” (the page's number in its scan and its label in the
  * notebook), then “Seitenzählung…”. At the end the switch “Beide Seiten | Links | Rechts” (only for a double page),
- * “Lupe” (command `toggleScanPageMagnifier`, key L) and “Scan um 90° drehen” (command `rotateScanPage`). What the commands do is attached by `ScanPageView`.
+ * “Lupe” (command `toggleScanPageMagnifier`, key L) and “Scan um 90° drehen” (command `rotateScanPage`). What the
+ * commands do is attached by `ScanPageView`.
  */
 // long-function: one row of controls in the order of the design, each a few lines of markup
 export function ScanPageToolbar(props: ScanPageToolbarProps) {

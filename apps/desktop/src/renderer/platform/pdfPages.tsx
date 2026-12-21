@@ -29,7 +29,10 @@ export type PaintPDFPage = (
   signal: AbortSignal,
 ) => Promise<void>;
 
-/** Upper limit for the pixels of one drawn page (about 4096 × 4096): larger canvases cost much memory and may stay white. */
+/**
+ * Upper limit for the pixels of one drawn page (about 4096 × 4096): larger canvases cost much memory and may stay
+ * white.
+ */
 const MAX_PICTURE_PIXELS = 16_777_216;
 
 type PDFJS = typeof import("pdfjs-dist");

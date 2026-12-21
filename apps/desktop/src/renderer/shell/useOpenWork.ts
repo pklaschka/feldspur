@@ -20,9 +20,9 @@ export interface OpenWorkOfSession {
 }
 
 /**
- * Puts the list “Offen” of a session together: asks every room for its open work items (`RoomEntry.getOpenWorkGroups`) with the
- * session's view and the state of its last export. Reads the view from the cache without waiting for it (the room
- * loads it); until it is there, `null`. The export's state follows when it arrives; until then the room “Ausgabe”
+ * Puts the list “Offen” of a session together: asks every room for its open work items (`RoomEntry.getOpenWorkGroups`)
+ * with the session's view and the state of its last export. Reads the view from the cache without waiting for it (the
+ * room loads it); until it is there, `null`. The export's state follows when it arrives; until then the room “Ausgabe”
  * reports nothing.
  */
 export function useOpenWork(sessionId: string): OpenWorkOfSession | null {

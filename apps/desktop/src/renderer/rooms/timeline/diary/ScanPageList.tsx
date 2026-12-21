@@ -113,9 +113,9 @@ interface ScanPageListItemProps {
 
 /**
  * One scan page in the list: a small sheet (two halves for a double page, dashed while the page is open), its label in
- * the notebook (“S. 2–3”) and below it where it stands: “2 Einträge” (entries with a time), “Forts., 1 Eintrag” where an entry of the page
- * before goes on here, “Fortsetzung” where that is all, “kein Eintrag” for a page marked so, “noch offen” with a dot
- * for one still to be sorted.
+ * the notebook (“S. 2–3”) and below it where it stands: “2 Einträge” (entries with a time), “Forts., 1 Eintrag” where
+ * an entry of the page before goes on here, “Fortsetzung” where that is all, “kein Eintrag” for a page marked so, “noch
+ * offen” with a dot for one still to be sorted.
  */
 function ScanPageListItem(props: ScanPageListItemProps) {
   const { scanPage, numberInScan } = props;

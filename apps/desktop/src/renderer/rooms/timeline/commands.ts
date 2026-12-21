@@ -46,7 +46,8 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: ["Escape"],
   },
-  // lingui-set comment="Command in the room “Zeitachse”: shows one of the room's tasks in the task panel below the tracks; the task's name is the name of its tab"
+  // lingui-set comment="Command in the room “Zeitachse”: shows one of the room's tasks in the task panel below the
+  // tracks; the task's name is the name of its tab"
   showClocksTask: { label: msg`Aufgabe „Uhren“`, keys: ["[Digit1]"] },
   showDiaryTask: { label: msg`Aufgabe „Tagebuch“`, keys: ["[Digit2]"] },
   showDecisionsTask: { label: msg`Aufgabe „Zu entscheiden“`, keys: ["[Digit3]"] },
@@ -140,7 +141,8 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     keys: ["Mod+Enter"],
     // The reason is typed in a text field right above the button; the key holds there too.
     inInputs: true,
-    // Held down, the key would store decision point after decision point (bestandsliste: “Gehaltenes Strg Enter bestätigt nur einmal”).
+    // Held down, the key would store decision point after decision point (bestandsliste: “Gehaltenes Strg Enter
+    // bestätigt nur einmal”).
     ignoresKeyRepeat: true,
   },
 });

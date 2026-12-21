@@ -75,8 +75,9 @@ function clearNoDiaryEntryMark(
 }
 
 /**
- * New entry with a frame on a page (which then no longer counts as having no entry). It takes its form (short form or full text) from the most recently created entry of
- * the session being typed up; “Nur Scan” (scan only) is not taken over.
+ * New entry with a frame on a page (which then no longer counts as having no entry). It takes its form (short form or
+ * full text) from the most recently created entry of the session being typed up; “Nur Scan” (scan only) is not taken
+ * over.
  */
 export function createDiaryEntry(
   store: ProjectStore,
@@ -247,8 +248,8 @@ export function confirmDiaryEntryEnd(store: ProjectStore, diaryEntryId: Id, isEn
 /**
  * The entry a margin note is to belong to: the one named, or the nearest timed entry (`findMarginNoteHost`).
  *
- * @throws `marginNoteNeedsDiaryEntry` if there is no timed entry; `marginNoteHostInvalid` if the named one is no timed entry
- *   of the same session.
+ * @throws `marginNoteNeedsDiaryEntry` if there is no timed entry; `marginNoteHostInvalid` if the named one is no timed
+ *   entry of the same session.
  */
 function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId: Id | undefined): Id {
   if (hostId !== undefined) {

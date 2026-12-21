@@ -1,15 +1,16 @@
 /**
  * The shape of what a room reports as still to be done in a session (the list “Offen” in the session's header). Each
- * room names its open work items itself (`RoomEntry.getOpenWorkGroups` in `shell/rooms.ts`), because the rooms do not know each
- * other; `shell` puts the groups together and counts them. The shape lives here, where every room and `shell` may
- * reach it.
+ * room names its open work items itself (`RoomEntry.getOpenWorkGroups` in `shell/rooms.ts`), because the rooms do not
+ * know each other; `shell` puts the groups together and counts them. The shape lives here, where every room and `shell`
+ * may reach it.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import type { ToOptions } from "@tanstack/react-router";
 import type { ExportStatus } from "../../shared/api.ts";
 
 /**
- * One open work item (= „offene Aufgabe“) of the list “Offen”: a sentence and the link that leads to the exact place where it is done.
+ * One open work item (= „offene Aufgabe“) of the list “Offen”: a sentence and the link that leads to the exact place
+ * where it is done.
  */
 export interface OpenWorkItem {
   /** Stays the same while the task is open, so the list keeps its rows; unique within the session. */
@@ -20,8 +21,8 @@ export interface OpenWorkItem {
    */
   text: MessageDescriptor;
   /**
-   * How many things the open work item stands for (two missing originals are two): the header's “10 offen” adds these up.
-   * At least 1.
+   * How many things the open work item stands for (two missing originals are two): the header's “10 offen” adds these
+   * up. At least 1.
    */
   count: number;
   /** The link at the end of the row (“Originale suchen…”, “Einordnen”) and the address it leads to. */

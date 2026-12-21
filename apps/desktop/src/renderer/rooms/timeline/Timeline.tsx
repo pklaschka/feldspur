@@ -45,8 +45,8 @@ export interface TimelineProps {
   /** The envelopes of the session's analysed sound tracks, by the id of their source. */
   envelopes: Readonly<Record<string, Envelope>>;
   /**
-   * `"diary"` while the task “Tagebuch” is open: the ruler's head names the stretch of time in sight instead of
-   * “Gerät und Uhr”, the row “Aufnahmen, zum Vergleich” (`CollapsedTimelineTrack`) takes the place of the episodes, and of the
+   * `"diary"` while the task “Tagebuch” is open: the ruler's head names the stretch of time in sight instead of “Gerät
+   * und Uhr”, the row “Aufnahmen, zum Vergleich” (`CollapsedTimelineTrack`) takes the place of the episodes, and of the
    * tracks only the diary's stay, set off, with the number of open scan pages. Without it, the whole axis.
    */
   focus?: "diary";

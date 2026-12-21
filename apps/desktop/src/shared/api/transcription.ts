@@ -150,9 +150,9 @@ export interface DiaryEntryView {
   shortText: string;
   fullText: string;
   /**
-   * The frames, each on its scan, in the order they were drawn. `diaryPageNumber` = notebook page number entered by hand on the
-   * frame, null = none; `diaryPageLabel` = the label of the page the frame lies on (by hand, or from the scan's numbering,
-   * on a double page the half), null = not counted.
+   * The frames, each on its scan, in the order they were drawn. `diaryPageNumber` = notebook page number entered by
+   * hand on the frame, null = none; `diaryPageLabel` = the label of the page the frame lies on (by hand, or from the
+   * scan's numbering, on a double page the half), null = not counted.
    */
   frames: (DiaryEntryFrame & { sourceId: string; diaryPageNumber: number | null; diaryPageLabel: string | null })[];
   /** Chronology or context (issue #108). */
@@ -172,8 +172,8 @@ export interface DiaryEntryView {
   label: string;
   /**
    * Set while it is asked whether the entry goes on (= „Geht der Eintrag auf S. 4 weiter?“): its last frame reaches the
-   * bottom edge (`CONTINUATION_EDGE` in `packages/core/src/diary-page-labels.ts`), there is a next scan page without a frame of the
-   * entry, and nobody confirmed that it ends here. null otherwise.
+   * bottom edge (`CONTINUATION_EDGE` in `packages/core/src/diary-page-labels.ts`), there is a next scan page without a
+   * frame of the entry, and nobody confirmed that it ends here. null otherwise.
    */
   continuation: DiaryEntryContinuation | null;
   /** Title as a context item; empty = location. */

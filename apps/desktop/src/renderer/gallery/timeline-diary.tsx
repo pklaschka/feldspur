@@ -1,7 +1,8 @@
 /**
  * States of the gallery for the task “Tagebuch” of the room “Zeitachse”: a scanned double page with the frames of its
  * entries and the card of the selected one, one half of it in full width, a further frame of an entry about to be
- * drawn, a scan page still open, the card of a context entry, and the entries without a scan. The session is `DIARY_VIEW` (`timeline-diary-fixture.ts`).
+ * drawn, a scan page still open, the card of a context entry, and the entries without a scan. The session is
+ * `DIARY_VIEW` (`timeline-diary-fixture.ts`).
  */
 import type { ReactNode } from "react";
 import type { SessionView } from "../../shared/api.ts";
@@ -31,7 +32,10 @@ const SCAN_SPREAD_PICTURE_ADDRESS = new URL("./diary-spread.svg", import.meta.ur
 /** The choice “Rechts” of the switch “Beide Seiten | Links | Rechts” above the scan: its third radio button. */
 const RIGHT_SIDE_SELECTOR = 'main section [role="radiogroup"] label:nth-of-type(3)';
 
-/** The link “Seitenzählung…” above the scan (the other link that opens a dialog, “Wie funktioniert das?”, is an invoker). */
+/**
+ * The link “Seitenzählung…” above the scan (the other link that opens a dialog, “Wie funktioniert das?”, is an
+ * invoker).
+ */
 const PAGE_NUMBERING_LINK_SELECTOR = 'main button[aria-haspopup="dialog"]:not([commandfor])';
 
 /** The button “Lupe” above the scan: the one toggle button with a key (the flags of the frames are toggles too). */

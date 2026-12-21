@@ -106,7 +106,9 @@ function getFileMediaKind(source: SourceView): FileMediaKind | null {
 /** How many device pixels wide the first page of a PDF scan is drawn: enough for the lightbox on a large screen. */
 const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
 
-/** The photo or scan as an image, a PDF scan's first page drawn into a canvas, or the video in step with the playhead. */
+/**
+ * The photo or scan as an image, a PDF scan's first page drawn into a canvas, or the video in step with the playhead.
+ */
 function FileMedia({ source, kind }: { source: SourceView; kind: FileMediaKind }) {
   const getMediaAddress = useMediaAddress();
   const mediaAddress = getMediaAddress(source.id);

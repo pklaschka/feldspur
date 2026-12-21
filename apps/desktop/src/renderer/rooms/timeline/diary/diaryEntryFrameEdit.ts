@@ -1,7 +1,8 @@
 /**
  * Moving the frame (“Rahmen”) of a diary entry, or resizing it at its edges and corners. Everything in relative
- * coordinates 0 … 1 of the page; the frame stays on the page and never gets smaller than `MIN_DIARY_ENTRY_FRAME_SIZE`. Pure
- * calculation for `ScanPageCanvas.tsx`, taken over from v0.5 and tested in `apps/desktop/test/diary-entry-frame-edit.test.ts`.
+ * coordinates 0 … 1 of the page; the frame stays on the page and never gets smaller than `MIN_DIARY_ENTRY_FRAME_SIZE`.
+ * Pure calculation for `ScanPageCanvas.tsx`, taken over from v0.5 and tested in
+ * `apps/desktop/test/diary-entry-frame-edit.test.ts`.
  */
 import type { RotationDegrees } from "@feldspur/core/model";
 import type { DiaryEntryFrame } from "../../../../shared/api.ts";
@@ -173,8 +174,8 @@ export function getShownDiaryEntryFrameBox(
 }
 
 /**
- * The reverse of `getShownDiaryEntryFrameBox`: a frame drawn or moved on the page as shown, in the coordinates of the file, as
- * it is stored.
+ * The reverse of `getShownDiaryEntryFrameBox`: a frame drawn or moved on the page as shown, in the coordinates of the
+ * file, as it is stored.
  *
  * @param rotationDegrees How far the page is shown turned clockwise: 0, 90, 180 or 270 degrees.
  */

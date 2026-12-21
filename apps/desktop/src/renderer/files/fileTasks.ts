@@ -41,7 +41,10 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
   return hasDatedDiaryEntries ? "dated" : "offer";
 }
 
-/** Whether a file takes a time of day typed by hand as evidence: not a diary page, whose time is the noted-at time of its entries. */
+/**
+ * Whether a file takes a time of day typed by hand as evidence: not a diary page, whose time is the noted-at time of
+ * its entries.
+ */
 export const acceptsTimeEvidence = (source: SourceView) => source.kind !== "diary" && !source.partOf;
 
 /** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */

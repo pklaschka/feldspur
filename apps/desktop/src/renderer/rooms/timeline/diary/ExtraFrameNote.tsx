@@ -9,7 +9,10 @@ import styles from "./ExtraFrameNote.module.css";
 export interface ExtraFrameNoteProps {
   /** The short label of the entry the next frame belongs to, such as “T-02 · 2”. */
   diaryEntryLabel: string;
-  /** “Rahmen einsetzen”: puts the further frame in with the keyboard, next to the entry's frame (`getExtraDiaryEntryFrameBox`). */
+  /**
+   * “Rahmen einsetzen”: puts the further frame in with the keyboard, next to the entry's frame
+   * (`getExtraDiaryEntryFrameBox`).
+   */
   onPutFrame: () => void;
   /** “Abbrechen” (also Esc): the next frame drawn is a new entry again. */
   onCancel: () => void;
@@ -18,8 +21,8 @@ export interface ExtraFrameNoteProps {
 /**
  * Above the scan page, in the look of the hint “Zieh auf dem Scan einen Rahmen um den nächsten Eintrag”: says that the
  * next frame drawn belongs to the entry named, with “Rahmen einsetzen” for the keyboard (the frame then lies next to
- * the entry's frame and is moved with the arrow keys at its flag) and “Abbrechen”. Screen readers hear the sentence once
- * as it is switched on (`useExtraFrame`).
+ * the entry's frame and is moved with the arrow keys at its flag) and “Abbrechen”. Screen readers hear the sentence
+ * once as it is switched on (`useExtraFrame`).
  */
 export function ExtraFrameNote(props: ExtraFrameNoteProps) {
   const { diaryEntryLabel } = props;

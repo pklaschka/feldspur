@@ -27,8 +27,8 @@ export interface DecisionKeyHintProps {
 }
 
 /**
- * “Schneller geht es mit der Tastatur …”: the keys that store a decision and step through the decision points, as a hint
- * that stays in the page as a live region and is empty until it is due (`OneTimeHint`).
+ * “Schneller geht es mit der Tastatur …”: the keys that store a decision and step through the decision points, as a
+ * hint that stays in the page as a live region and is empty until it is due (`OneTimeHint`).
  */
 export function DecisionKeyHint({ keyHint, className, onDismissed }: DecisionKeyHintProps) {
   const confirmKeys = useCommandInfo(TIMELINE_COMMANDS.recordDecision).keyParts;

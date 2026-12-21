@@ -70,7 +70,8 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* “Fortlaufend ab S. 2 zählen” and “In den folgenden Scans weiterzählen” at the left, “Abbrechen” and “Übernehmen” at the right. */
+  /* “Fortlaufend ab S. 2 zählen” and “In den folgenden Scans weiterzählen” at the left, “Abbrechen” and “Übernehmen” at
+   * the right. */
   .footer {
     display: flex;
     flex-wrap: wrap;

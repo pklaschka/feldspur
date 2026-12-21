@@ -434,17 +434,17 @@ export const MIGRATIONS: readonly string[] = [
   // 26: scan pages (= „Scanseiten“): what is entered per image or PDF page of a diary scan gets a row of its own, only
   // where something is entered: the page's label in the notebook (“4”, “6–7”, “A1”; null = counted on from the page
   // before), whether it shows a double page (null = like the page before), that no entry stands on it, and how far it
-  // is turned (in degrees clockwise: 0, 90, 180 or 270). The page numbering of a scan moves there: `first_page`
-  // becomes the label of its first page (a double page as the range “n–n+1”), `page_spread` its `is_scan_spread`, and both
+  // is turned (in degrees clockwise: 0, 90, 180 or 270). The page numbering of a scan moves there: `first_page` becomes
+  // the label of its first page (a double page as the range “n–n+1”), `page_spread` its `is_scan_spread`, and both
   // columns go, in the change log too (keys removed from rows of sources, as in stages 19 and 20). The labels counted
   // on from it are the same as the page numbers before, so the session transcript and the montage ID stay as they were.
   // Plus the PDF page counts as a cache, and per diary entry the entry a margin note (= „Randnotiz“, an entry without
   // its own time) belongs to and whether the researcher said that an entry ends on its page. In the frames of diary
   // entries the scan page is called `scanPageIndex` instead of `page`, in the change log too (as in stage 19); the
   // montage ID still hashes it as `page` (`FRAME_FIELD_IN_MONTAGE_ID` in `packages/media/src/session-transcript.ts`).
-  // The page number entered by hand on a frame is called `diaryPageNumber` instead of `pageNo` (the montage ID hashes it
-  // as `pageNo`), and the column of these frames is called `frames` instead of `regions` (`DiaryEntry.frames`), in the
-  // change log too.
+  // The page number entered by hand on a frame is called `diaryPageNumber` instead of `pageNo` (the montage ID hashes
+  // it as `pageNo`), and the column of these frames is called `frames` instead of `regions` (`DiaryEntry.frames`), in
+  // the change log too.
   `
   CREATE TABLE scan_pages (
     source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,

@@ -32,9 +32,9 @@ function leaveFocusedField(): void {
 
 /**
  * Where the task “Tagebuch” stands, read from the address, and the ways to move it: the scan page shown
- * (`?scan=&scanPageIndex=`; without them the first open one) and the selected entry (`?diaryEntry=`, shared with the time axis).
- * Every other value after the `?` stays as it is (`?returnTo=`). Moving replaces the address instead of adding a step
- * to the window's history, as selecting a file on the axis does.
+ * (`?scan=&scanPageIndex=`; without them the first open one) and the selected entry (`?diaryEntry=`, shared with the
+ * time axis). Every other value after the `?` stays as it is (`?returnTo=`). Moving replaces the address instead of
+ * adding a step to the window's history, as selecting a file on the axis does.
  */
 export function useDiaryPlace(sessionView: SessionView): DiaryPlaceInAddress {
   const navigate = useNavigate();

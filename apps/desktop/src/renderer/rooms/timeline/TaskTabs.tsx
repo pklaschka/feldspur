@@ -16,12 +16,12 @@ import styles from "./TaskTabs.module.css";
 const TaskLink = createLink(SegmentedLink);
 
 /**
- * The room's tasks as a row of links (“Uhren 2 | Tagebuch 3 | Zu entscheiden 2”): each with the number of what is
- * still open in it, a tooltip that says so before the task's key, and marked while its task is shown. Stands at the
- * start of the head of the task panel (`TaskPanelHeader`).
+ * The room's tasks as a row of links (“Uhren 2 | Tagebuch 3 | Zu entscheiden 2”): each with the number of what is still
+ * open in it, a tooltip that says so before the task's key, and marked while its task is shown. Stands at the start of
+ * the head of the task panel (`TaskPanelHeader`).
  *
- * @param props.onShowClocks While a flow of “Uhren” stands in the place of the table (listening to a suggestion): no tab
- *   is marked, and “Uhren” leads back to the table. `undefined` while the task itself is shown.
+ * @param props.onShowClocks While a flow of “Uhren” stands in the place of the table (listening to a suggestion): no
+ *   tab is marked, and “Uhren” leads back to the table. `undefined` while the task itself is shown.
  */
 export function TaskTabs(props: { sessionView: SessionView; onShowClocks?: () => void }) {
   const { t } = useLingui();

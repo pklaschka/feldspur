@@ -12,15 +12,15 @@ import {
 import { requestDecisionPointFocus } from "./decisionPointFocus.ts";
 
 /**
- * The decision points of the task “Zu entscheiden” with the one that is open, and the ways the selection moves among them.
- * The decision point shown is the one of the file the address names (`?source=`), which is also the file selected on the axis:
- * opening a decision point selects its file there.
+ * The decision points of the task “Zu entscheiden” with the one that is open, and the ways the selection moves among
+ * them. The decision point shown is the one of the file the address names (`?source=`), which is also the file selected
+ * on the axis: opening a decision point selects its file there.
  *
- * @returns `decision points` in the order of the list; `shownDecisionPoint` (or `null`); `showDecisionPoint`, which shows a decision point (`null`:
- *   none) and, with `takesFocus`, lets the focus follow; `stepToDecisionPoint` for “Nächster Punkt” (`"next"`) and back
- *   (`"previous"`), which answers whether there was a decision point to go to; and `planMoveOn`, called before a decision is
- *   stored: it answers a function that, given the session's new view, opens the next decision point still open in the order
- *   seen before.
+ * @returns `decisionPoints` in the order of the list; `shownDecisionPoint` (or `null`); `showDecisionPoint`, which
+ *   shows a decision point (`null`: none) and, with `takesFocus`, lets the focus follow; `stepToDecisionPoint` for
+ *   “Nächster Punkt” (`"next"`) and back (`"previous"`), which answers whether there was a decision point to go to; and
+ *   `planMoveOn`, called before a decision is stored: it answers a function that, given the session's new view, opens
+ *   the next decision point still open in the order seen before.
  */
 export function useDecisionPoints(sessionView: SessionView) {
   const navigate = useNavigate();

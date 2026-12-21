@@ -12,7 +12,9 @@ export interface PageNumberingRow {
   scanPageIndex: number;
   /** The label as typed; empty = counted on from the scan page before. */
   typedDiaryPageLabel: string;
-  /** Entered by the box “Doppelseite”; `null` = from the label (a range is a double page), else like the page before. */
+  /**
+   * Entered by the box “Doppelseite”; `null` = from the label (a range is a double page), else like the page before.
+   */
   isScanSpread: boolean | null;
 }
 

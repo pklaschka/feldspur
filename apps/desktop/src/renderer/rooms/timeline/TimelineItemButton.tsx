@@ -36,7 +36,8 @@ export interface TimelineItemButtonProps {
 
 /**
  * How much of a diary entry's length its label may take, counted from its noted-at line: all of it (1), or what lies
- * behind the noted-at line of the entry noted before it. So the labels of overlapping entries do not run into each other.
+ * behind the noted-at line of the entry noted before it. So the labels of overlapping entries do not run into each
+ * other.
  */
 function getLabelRoomItemFraction(item: Extract<TimelineItem, { kind: "diaryEntry" }>): number {
   if (item.lengthAxisFraction <= 0) return 1;

@@ -1,6 +1,7 @@
 /**
- * The decision points of the task “Zu entscheiden” (`apps/desktop/src/renderer/rooms/timeline/decisions/decisionPoints.ts`):
- * what counts as a decision point, in which order, what the tab counts and where “Nächster Punkt” leads.
+ * The decision points of the task “Zu entscheiden”
+ * (`apps/desktop/src/renderer/rooms/timeline/decisions/decisionPoints.ts`): what counts as a decision point, in which
+ * order, what the tab counts and where “Nächster Punkt” leads.
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { SessionView, SourceView } from "../src/shared/api.ts";

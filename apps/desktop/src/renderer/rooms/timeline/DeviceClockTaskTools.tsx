@@ -1,6 +1,7 @@
 /**
- * What the task “Uhren” puts into the head of the task panel between the tabs and the help: its tools, or the
- * summary once all three tasks of the room are done. `TaskPanelTools` is a part of `DeviceClockTaskTools` and stands here with it.
+ * What the task “Uhren” puts into the head of the task panel between the tabs and the help: its tools, or the summary
+ * once all three tasks of the room are done. `TaskPanelTools` is a part of `DeviceClockTaskTools` and stands here with
+ * it.
  */
 import { useRef, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
@@ -13,8 +14,9 @@ import styles from "./DeviceClockTaskTools.module.css";
 
 /**
  * What stands in the head of the task panel between the tabs and the help: the tools (`TaskPanelTools`), or, once all
- * three tasks of the room are done (`isTimelineWorkDone`), “Die Zeitachse steht.” (`TimelineDoneSummary`). The summary takes the focus of the search it
- * replaces, but not when the head showed it from the start (the room opened so, or a flow closed into it).
+ * three tasks of the room are done (`isTimelineWorkDone`), “Die Zeitachse steht.” (`TimelineDoneSummary`). The summary
+ * takes the focus of the search it replaces, but not when the head showed it from the start (the room opened so, or a
+ * flow closed into it).
  */
 export function DeviceClockTaskTools(props: {
   sessionView: SessionView;

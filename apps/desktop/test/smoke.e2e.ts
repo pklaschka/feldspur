@@ -1,14 +1,13 @@
 /**
  * Smoke test of the desktop app: starts Electron with a fresh project and walks through the shell of the new UI (#251):
  * overview, session, the five rooms, back; then files are collected into a second session (generated files: a diary
- * scan as picture and one as a PDF of twelve pages, a photo with a time in its name, one with only its file date) and the
- * three tasks of the time axis and the list “Offen” are opened with them. The PDF shows that pdf.js works in the built
- * app: the main process counts its pages, the window draws one. Grows with every room that is built.
+ * scan as picture and one as a PDF of twelve pages, a photo with a time in its name, one with only its file date) and
+ * the three tasks of the time axis and the list “Offen” are opened with them. The PDF shows that pdf.js works in the
+ * built app: the main process counts its pages, the window draws one. Grows with every room that is built.
  *
- *   vp run e2e                                     (Linux without a display: xvfb-run -a …)
- *   FELDSPUR_SCREENSHOT=shot.png …                 stores a screenshot
- *   FELDSPUR_E2E_MAIN_OUTPUT=1 …                   prints what the main process wrote
- *   FELDSPUR_E2E_APP=release/…/feldspur vpx test/smoke.e2e.ts   checks the finished package
+ *   vp run e2e (Linux without a display: xvfb-run -a …) FELDSPUR_SCREENSHOT=shot.png … stores a screenshot
+ *   FELDSPUR_E2E_MAIN_OUTPUT=1 … prints what the main process wrote FELDSPUR_E2E_APP=release/…/feldspur vpx
+ *   test/smoke.e2e.ts checks the finished package
  */
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -92,8 +91,9 @@ const PDF_SCAN_NAME = "Tagebuch_Heft.pdf";
 const PDF_SCAN_PAGE_COUNT = 12;
 
 /**
- * The files to collect: a diary scan by its name, a diary scan as a PDF of twelve pages, a photo with a time in its name,
- * one with nothing but its file date. All are dated to the photo's day, so collecting asks nothing about other days.
+ * The files to collect: a diary scan by its name, a diary scan as a PDF of twelve pages, a photo with a time in its
+ * name, one with nothing but its file date. All are dated to the photo's day, so collecting asks nothing about other
+ * days.
  */
 function createPicturesToCollect(): string[] {
   const materialDir = join(dir, "Material");

@@ -31,13 +31,13 @@ const setJustSyncedDevices = (deviceIds: readonly string[]) =>
  * The task “Uhren”, the content of the task panel at `/session/<session>/timeline/clocks` (a child route of the room):
  * the head with the tabs, “Vorschläge aus den Tonspuren suchen” (`AnalysisSearch`), “Wie funktioniert das?” and the
  * button that folds the panel; below it a sentence on what the task is about, what went wrong in the last search, if
- * anything, and the table of clocks. Once all three tasks are done, the head says “Die Zeitachse steht.” in the place of
- * the search, and the sentence goes. While a suggestion is listened to (“Anhören” in its row), the pane
- * `ProposalCheckFlow` takes the place of the table and the head says “Zur Kontrolle anhören”; “Uhren” leads back. A
- * set anchor is listened to in the same place (`AnchorCheckFlow`). While an anchor is set (“Anker setzen” in a row),
- * `AnchorFlow` takes the place of head and table, and so does `AnchorRefinementFlow` while an anchor is finely
- * aligned (“Fein abgleichen”). Leaving the task (another task, another room) ends any of these flows. Reads the
- * session's view itself; the room's route has loaded it.
+ * anything, and the table of clocks. Once all three tasks are done, the head says “Die Zeitachse steht.” in the place
+ * of the search, and the sentence goes. While a suggestion is listened to (“Anhören” in its row), the pane
+ * `ProposalCheckFlow` takes the place of the table and the head says “Zur Kontrolle anhören”; “Uhren” leads back. A set
+ * anchor is listened to in the same place (`AnchorCheckFlow`). While an anchor is set (“Anker setzen” in a row),
+ * `AnchorFlow` takes the place of head and table, and so does `AnchorRefinementFlow` while an anchor is finely aligned
+ * (“Fein abgleichen”). Leaving the task (another task, another room) ends any of these flows. Reads the session's view
+ * itself; the room's route has loaded it.
  */
 export function DeviceClockTask() {
   const sessionView = useTaskSessionView();
@@ -178,7 +178,10 @@ function useLastListenedDeviceId(listenedDeviceId: string | null): string | null
 function DeviceClockTaskBody(
   props: DeviceClockTableProps & {
     analysis: ReturnType<typeof useAnalysis>;
-    /** Whether all three tasks of the room are done; the table then stands without the sentence above it, as in the design. */
+    /**
+     * Whether all three tasks of the room are done; the table then stands without the sentence above it, as in the
+     * design.
+     */
     isDone: boolean;
   },
 ) {

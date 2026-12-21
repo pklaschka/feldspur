@@ -24,7 +24,10 @@ interface HitBase {
   text: string;
 }
 
-/** Per kind of jump target, what a hit of that kind points at. A new kind in `ROOM_PLACE_BY_JUMP_TARGET_KIND` (`jumpTarget.ts`) does not compile without its entry. */
+/**
+ * Per kind of jump target, what a hit of that kind points at. A new kind in `ROOM_PLACE_BY_JUMP_TARGET_KIND`
+ * (`jumpTarget.ts`) does not compile without its entry.
+ */
 interface PointsAt {
   /** The source of the line and the point in it, in ms from the start of the file. */
   line: { source: string; atMediaMs: number };

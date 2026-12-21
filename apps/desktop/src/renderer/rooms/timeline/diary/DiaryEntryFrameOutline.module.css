@@ -1,6 +1,6 @@
 /*
- * A frame around a diary entry on a scan page (`DiaryEntryFrameOutline.tsx`): a border in the diary's colour with the entry's
- * number as a flag; selected in the accent colour with handles; context dashed.
+ * A frame around a diary entry on a scan page (`DiaryEntryFrameOutline.tsx`): a border in the diary's colour with the
+ * entry's number as a flag; selected in the accent colour with handles; context dashed.
  */
 @layer app {
   .diaryEntryFrameOutline {

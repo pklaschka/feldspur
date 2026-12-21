@@ -42,10 +42,10 @@ export interface DiaryEntryCardProps {
 /**
  * The card of a diary entry: its label, “Gespeichert” after each save, and × (“Eintrag und Rahmen löschen”); for an
  * entry “Mit Uhrzeit” the fields “Notiert um” and “Bezieht sich auf”, for context “Titel”; “Art des Eintrags”; and,
- * while it is asked, whether the entry goes on (`ContinuationPrompt`); on a scan page the link “Weiteren Rahmen ziehen”,
- * after which the next frame drawn belongs to this entry. Fields save when they are left; Esc in a field
- * puts back what was saved and stays with the field (no command of the room hears it). Each save is a step of the
- * project's history. What fails is said on the card.
+ * while it is asked, whether the entry goes on (`ContinuationPrompt`); on a scan page the link “Weiteren Rahmen
+ * ziehen”, after which the next frame drawn belongs to this entry. Fields save when they are left; Esc in a field puts
+ * back what was saved and stays with the field (no command of the room hears it). Each save is a step of the project's
+ * history. What fails is said on the card.
  */
 // long-function: the card reads as one piece, head, fields by kind, kind, question; each part is a component of its own
 export function DiaryEntryCard(props: DiaryEntryCardProps) {

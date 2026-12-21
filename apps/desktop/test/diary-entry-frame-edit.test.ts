@@ -1,6 +1,6 @@
 /**
- * Moving and resizing the frame of a diary entry (`apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryFrameEdit.ts`):
- * pure calculation in fractions of the page.
+ * Moving and resizing the frame of a diary entry
+ * (`apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryFrameEdit.ts`): pure calculation in fractions of the page.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {

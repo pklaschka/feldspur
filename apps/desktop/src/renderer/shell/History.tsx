@@ -42,9 +42,10 @@ const STEP_DONE_TEXT = {
  *
  * - after a step that replaces asking beforehand (such as “Quelle entfernt”): the step's name with “Rückgängig”, or,
  *   where the room that made the step left sentences about it (`takePendingUndoMessageText`), those sentences;
- * - after a step that shows a message only when its room has something to say (`ROOM_ANNOUNCED_STEP`, such as the
- *   time read in a photo for “Anker setzen”): the room's sentences with “Rückgängig”, else nothing;
- * - after undo or redo: what was undone or redone, with the way back and, if the jump target is in the open session, “Zeigen”;
+ * - after a step that shows a message only when its room has something to say (`ROOM_ANNOUNCED_STEP`, such as the time
+ *   read in a photo for “Anker setzen”): the room's sentences with “Rückgängig”, else nothing;
+ * - after undo or redo: what was undone or redone, with the way back and, if the jump target is in the open session,
+ *   “Zeigen”;
  * - when a step cannot be taken back right now: the reason.
  *
  * Mount it exactly once, inside the frame (`Frame.tsx`): it needs the router, the query client and the platform from

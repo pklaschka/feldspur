@@ -1,6 +1,6 @@
 /**
- * The task “Tagebuch” in the task panel (`/session/<session>/timeline/diary`): putting the entries of the field diary in
- * their places, scan page by scan page (design `zeitachse-tagebuch`).
+ * The task “Tagebuch” in the task panel (`/session/<session>/timeline/diary`): putting the entries of the field diary
+ * in their places, scan page by scan page (design `zeitachse-tagebuch`).
  */
 import { Trans } from "@lingui/react/macro";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
@@ -37,11 +37,12 @@ import styles from "./DiaryTask.module.css";
 /**
  * The task “Tagebuch”, the content of the task panel at `/session/<session>/timeline/diary` (a child route of the
  * room): the head with the tabs, the sentence on what the task is about (“Dann das Tagebuch.”), “+ Eintrag ohne Scan”
- * and “Wie funktioniert das?” (coming from typing up, `?returnTo=transcription`: “Du kommst vom Abtippen.” and
- * “← Zurück zum Abtippen”); below it three columns, the scan pages of the session (`ScanPageList`), the scan page
- * shown with the frames of its entries (`ScanPageWorkspace`) and those entries with the card of the selected one
- * (`ScanPageDiaryEntryList`). Which scan page is shown and which entry is selected stands in the address (`useDiaryPlace`).
- * Not folded: the work is the panel itself. Reads the session's view itself; the room's route has loaded it.
+ * and “Wie funktioniert das?” (coming from typing up, `?returnTo=transcription`: “Du kommst vom Abtippen.” and “←
+ * Zurück zum Abtippen”); below it three columns, the scan pages of the session (`ScanPageList`), the scan page shown
+ * with the frames of its entries (`ScanPageWorkspace`) and those entries with the card of the selected one
+ * (`ScanPageDiaryEntryList`). Which scan page is shown and which entry is selected stands in the address
+ * (`useDiaryPlace`). Not folded: the work is the panel itself. Reads the session's view itself; the room's route has
+ * loaded it.
  */
 export function DiaryTask() {
   const sessionView = useTaskSessionView();

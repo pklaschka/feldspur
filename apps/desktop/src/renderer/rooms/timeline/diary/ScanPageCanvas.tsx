@@ -1,7 +1,7 @@
 /**
- * The scan page with the frames of its entries: the middle of the task “Tagebuch”. Frames (`DiaryEntryFrame`) are relative
- * coordinates 0 … 1 on the scan as the file holds it, independent of zoom, window size and how the page is turned; the
- * calculation is in `diaryEntryFrameEdit.ts`.
+ * The scan page with the frames of its entries: the middle of the task “Tagebuch”. Frames (`DiaryEntryFrame`) are
+ * relative coordinates 0 … 1 on the scan as the file holds it, independent of zoom, window size and how the page is
+ * turned; the calculation is in `diaryEntryFrameEdit.ts`.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState, type PointerEvent, type RefObject } from "react";
@@ -52,7 +52,9 @@ export interface ScanPageCanvasProps {
    * the focus, or on the selected entry's frame.
    */
   isMagnifierOn: boolean;
-  /** Goes on the scrolling element around the page, by which the zoom measures and scrolls (`ScanPageZoom.stageRef`). */
+  /**
+   * Goes on the scrolling element around the page, by which the zoom measures and scrolls (`ScanPageZoom.stageRef`).
+   */
   stageRef: RefObject<HTMLDivElement | null>;
   onSelectDiaryEntry: (diaryEntryId: string) => void;
   /** A frame was drawn where none was: in the coordinates of the file. */
@@ -62,7 +64,9 @@ export interface ScanPageCanvasProps {
    * ziehen”): the entry's number, as its other frames carry it; `null` while the frame drawn will be a new entry.
    */
   drawnFlagText: string | null;
-  /** A frame was moved or resized: in the coordinates of the file. The frame is drawn there until the promise settles. */
+  /**
+   * A frame was moved or resized: in the coordinates of the file. The frame is drawn there until the promise settles.
+   */
   onMoveDiaryEntryFrame: (
     diaryEntryId: string,
     frameIndex: number,
@@ -72,12 +76,12 @@ export interface ScanPageCanvasProps {
 }
 
 /**
- * A scan page (image or PDF page, turned clockwise by its `rotationDegrees`) with the frames of its entries.
- * Dragging on the
- * page draws a new frame; a click into a frame selects its entry (the innermost of nested ones). A frame is moved at
- * its flag and resized at the handles of the selected one, also with the keyboard (`DiaryEntryFrameOutline`). The whole page fits
- * the space at zoom 1; zoomed in, or with one half of a double page in full width (`shownSide`), the area scrolls.
- * Backspace removes the frame whose flag has the focus (command `removeDiaryEntryFrame`), as Delete does.
+ * A scan page (image or PDF page, turned clockwise by its `rotationDegrees`) with the frames of its entries. Dragging
+ * on the page draws a new frame; a click into a frame selects its entry (the innermost of nested ones). A frame is
+ * moved at its flag and resized at the handles of the selected one, also with the keyboard (`DiaryEntryFrameOutline`).
+ * The whole page fits the space at zoom 1; zoomed in, or with one half of a double page in full width (`shownSide`),
+ * the area scrolls. Backspace removes the frame whose flag has the focus (command `removeDiaryEntryFrame`), as Delete
+ * does.
  */
 // long-function: pointer handling of drawing and dragging reads as one piece with the page it acts on
 export function ScanPageCanvas(props: ScanPageCanvasProps) {
@@ -197,7 +201,8 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
         ref={stageRef}
         className={styles.stage}
         data-side={shownSide}
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a zoomed page scrolls and must be reachable by keyboard (axe: scrollable-region-focusable); it also takes the focus of a removed frame
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a zoomed page scrolls and must be reachable
+        // by keyboard (axe: scrollable-region-focusable); it also takes the focus of a removed frame
         tabIndex={0}
         style={toCSSVars({
           "shown-aspect-ratio": String(shownAspectRatio),

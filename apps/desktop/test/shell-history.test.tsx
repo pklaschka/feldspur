@@ -177,7 +177,9 @@ describe("message after a step that replaces asking beforehand", () => {
   beforeEach(() => setLocale("de"));
   afterEach(closeApps);
 
-  /** Opens the app and then makes a change (here: opening the same project again), after which the history is `after`. */
+  /**
+   * Opens the app and then makes a change (here: opening the same project again), after which the history is `after`.
+   */
   async function change(
     after: ReturnType<typeof createState>,
     undo = vi.fn(async () => createHistoryResult(after.undo)),

@@ -38,7 +38,8 @@ export interface ScanPageZoom {
 export function useScanPageZoom(): ScanPageZoom {
   const stageRef = useRef<HTMLDivElement>(null);
   const [zoomFactor, setZoomFactor] = useState(1);
-  // Where the spot that must stay in place lay before the zoom: as a fraction of the scrolled content, and in the stage.
+  // Where the spot that must stay in place lay before the zoom: as a fraction of the scrolled content, and in the
+  // stage.
   const anchoredSpotRef = useRef<{ contentFractionX: number; contentFractionY: number; point: PointInStage } | null>(
     null,
   );

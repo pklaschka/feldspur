@@ -1,7 +1,7 @@
 /**
  * One row of the list of the task “Zu entscheiden”: a mark that says what kind of decision point it is, the file with a
- * sentence on what is open, and at the end what can be done about it right in the row. The row of each kind of decision point
- * is a component of its own in this folder (`ConflictRow`, `UntimedRow`, `UncertainRow`, `WaitingRow`,
+ * sentence on what is open, and at the end what can be done about it right in the row. The row of each kind of decision
+ * point is a component of its own in this folder (`ConflictRow`, `UntimedRow`, `UncertainRow`, `WaitingRow`,
  * `DecidedRow`); what they share is `DecisionPointSubject` and `RowActions`.
  */
 import type { SessionView, SourceView } from "../../../../../shared/api.ts";
@@ -21,7 +21,9 @@ export interface DecisionPointActions {
   onEnterTime: (source: SourceView) => void;
   /** Keeps a file without a time as context, out of the chronology. */
   onKeepAsContext: (decisionPoint: FileDecisionPoint) => void;
-  /** “Lage passt”: confirms the place of the decision point's file as it lies; `isMouseClick` counts for the key hint. */
+  /**
+   * “Lage passt”: confirms the place of the decision point's file as it lies; `isMouseClick` counts for the key hint.
+   */
   onConfirmPlace: (decisionPoint: FileDecisionPoint, isMouseClick: boolean) => void;
   /** Takes a decision or confirmation back. */
   onTakeBack: (decisionPoint: FileDecisionPoint) => void;
@@ -41,9 +43,9 @@ export interface DecisionPointRowProps extends DecisionPointActions {
 
 /**
  * A row of the list of decision points: the mark of its kind (“≠ 7:28 Min.”, “ohne Uhrzeit”, “wartet auf die Uhr”,
- * “entschieden”), the file's short label with a sentence (a button that opens the decision point), and its actions as links at
- * the end, as in the design. The open row is set off and says “gerade geöffnet”. A group of similar contradictions
- * of one device is one row that is decided for all its files at once.
+ * “entschieden”), the file's short label with a sentence (a button that opens the decision point), and its actions as
+ * links at the end, as in the design. The open row is set off and says “gerade geöffnet”. A group of similar
+ * contradictions of one device is one row that is decided for all its files at once.
  */
 export function DecisionPointRow(props: DecisionPointRowProps) {
   const { decisionPoint, isOpen } = props;
@@ -64,7 +66,10 @@ export function DecisionPointRow(props: DecisionPointRowProps) {
   );
 }
 
-/** Properties of the row of one kind of decision point: those of `DecisionPointRow`, with the decision point narrowed to that kind. */
+/**
+ * Properties of the row of one kind of decision point: those of `DecisionPointRow`, with the decision point narrowed to
+ * that kind.
+ */
 export type RowProps<Kind extends DecisionPoint["kind"]> = DecisionPointRowProps & {
   decisionPoint: Extract<DecisionPoint, { kind: Kind }>;
 };

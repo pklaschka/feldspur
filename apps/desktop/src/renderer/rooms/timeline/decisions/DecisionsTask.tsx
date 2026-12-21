@@ -34,12 +34,12 @@ import { useDecisionPoints } from "./useDecisionPoints.ts";
 import styles from "./DecisionsTask.module.css";
 
 /**
- * The task “Zu entscheiden”, the content of the task panel at `/session/<session>/timeline/decisions` (a child route
- * of the room): the head with the tabs, “Nächster Punkt” (`N`; Shift `N` goes back), “Wie funktioniert das?”
+ * The task “Zu entscheiden”, the content of the task panel at `/session/<session>/timeline/decisions` (a child route of
+ * the room): the head with the tabs, “Nächster Punkt” (`N`; Shift `N` goes back), “Wie funktioniert das?”
  * (`DecisionsHelp`) and the button that folds the panel; below it the sentence on what the task is about, the filters
- * with their counts (`?filter=`), and the list of decision points (`DecisionPointRow`). A contradiction is decided in the
- * sidebar the room shows for the decision point shown (`ConflictInspector`); a file without a time and an uncertain place are
- * settled right in their rows. `Mod+Enter` on an open uncertain place is “Lage passt” and goes on. Reads the
+ * with their counts (`?filter=`), and the list of decision points (`DecisionPointRow`). A contradiction is decided in
+ * the sidebar the room shows for the decision point shown (`ConflictInspector`); a file without a time and an uncertain
+ * place are settled right in their rows. `Mod+Enter` on an open uncertain place is “Lage passt” and goes on. Reads the
  * session's view itself; the room's route has loaded it.
  */
 export function DecisionsTask() {
@@ -100,8 +100,8 @@ interface DecisionPointListProps {
 }
 
 /**
- * The filters, the list of decision points with what its rows do, the key hint and the dialog “Uhrzeit eintragen”. An error of
- * a change stands above the list until the next change.
+ * The filters, the list of decision points with what its rows do, the key hint and the dialog “Uhrzeit eintragen”. An
+ * error of a change stands above the list until the next change.
  */
 // long-function: the rows' actions are one table of short calls that share the mutation and the way on
 function DecisionPointList({ sessionView, decisionPointNavigation }: DecisionPointListProps) {
@@ -199,8 +199,8 @@ function DecisionPointList({ sessionView, decisionPointNavigation }: DecisionPoi
 }
 
 /**
- * Lets the focus follow the selection where the list is its place: onto the row of the decision point shown without a sidebar of
- * its own, or onto the list itself when no decision point is left (`decisionPointFocus.ts`).
+ * Lets the focus follow the selection where the list is its place: onto the row of the decision point shown without a
+ * sidebar of its own, or onto the list itself when no decision point is left (`decisionPointFocus.ts`).
  *
  * @returns The ref for the list's region.
  */
@@ -210,8 +210,8 @@ function useListFocus(shownDecisionPoint: FileDecisionPoint | null) {
   const rowDecisionPointId =
     shownDecisionPoint && !hasConflictInspector(shownDecisionPoint) ? shownDecisionPoint.id : null;
   const isListTarget = shownDecisionPoint === null;
-  // Syncs the focus with a request to move it (`requestDecisionPointFocus`): to the list when no decision point is open, else to the
-  // row of the decision point shown when it has no sidebar of its own.
+  // Syncs the focus with a request to move it (`requestDecisionPointFocus`): to the list when no decision point is
+  // open, else to the row of the decision point shown when it has no sidebar of its own.
   useEffect(() => {
     if (focusSerial === 0) return;
     if (isListTarget) {

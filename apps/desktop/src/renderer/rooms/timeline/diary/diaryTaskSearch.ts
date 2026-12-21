@@ -19,7 +19,9 @@ type DiaryReturnTarget = keyof typeof DIARY_RETURN_ROOMS;
 export interface DiaryTaskSearch {
   /** Id of the diary scan (the source) whose scan page is shown. */
   scan?: string;
-  /** Which scan page of that scan is shown, counted from 0 (`ScanPageView.scanPageIndex`); only together with `scan`. */
+  /**
+   * Which scan page of that scan is shown, counted from 0 (`ScanPageView.scanPageIndex`); only together with `scan`.
+   */
   scanPageIndex?: number;
   /** Whether the task was opened from elsewhere to come back there (“Du kommst vom Abtippen.”). */
   returnTo?: DiaryReturnTarget;

@@ -1,5 +1,6 @@
 /*
- * The middle column of the task “Tagebuch” (`ScanPageWorkspace.tsx`): the bar, and below it the scan page in what is left.
+ * The middle column of the task “Tagebuch” (`ScanPageWorkspace.tsx`): the bar, and below it the scan page in what is
+ * left.
  */
 @layer app {
   .scanPageWorkspace {

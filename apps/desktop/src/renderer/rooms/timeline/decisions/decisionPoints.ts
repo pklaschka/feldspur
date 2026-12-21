@@ -1,14 +1,14 @@
 /**
- * The decision points only the researcher can decide on the time axis (“Zu entscheiden”): contradictions between time evidence,
- * files without a time, uncertain positions. One source for the list, “Nächster Punkt”, the number on the tab and the
- * list “Offen” of the session. Pure functions over the session's view (after v0.5 `inspector/status.ts`).
+ * The decision points only the researcher can decide on the time axis (“Zu entscheiden”): contradictions between time
+ * evidence, files without a time, uncertain positions. One source for the list, “Nächster Punkt”, the number on the tab
+ * and the list “Offen” of the session. Pure functions over the session's view (after v0.5 `inspector/status.ts`).
  */
 import type { ConflictGroupView, DeviceView, SessionView, SourceView } from "../../../../shared/api.ts";
 import type { DecisionPointFilter } from "./decisionsTaskSearch.ts";
 
 /**
- * The kinds of decision points, each with whether it waits for the researcher (`isOpen`): those count on the tab and are what
- * “Nächster Punkt” steps through.
+ * The kinds of decision points, each with whether it waits for the researcher (`isOpen`): those count on the tab and
+ * are what “Nächster Punkt” steps through.
  */
 const DECISION_POINT_KINDS = {
   /** Time evidence of a file names different times, or did so anew since a decision; also several files as a group. */
@@ -17,7 +17,9 @@ const DECISION_POINT_KINDS = {
   untimed: { isOpen: true },
   /** A file whose place is uncertain for a reason no clock settles: the researcher looks and confirms it. */
   uncertain: { isOpen: true },
-  /** Files that lie uncertain until their device's clock is synced: the task “Uhren” settles them, so they do not count. */
+  /**
+   * Files that lie uncertain until their device's clock is synced: the task “Uhren” settles them, so they do not count.
+   */
   waitsForClock: { isOpen: false },
   /** A file whose place the researcher decided or confirmed; kept to look at and to take back. */
   decided: { isOpen: false },
@@ -27,8 +29,9 @@ const DECISION_POINT_KINDS = {
 export type DecisionPointKind = keyof typeof DECISION_POINT_KINDS;
 
 /**
- * A decision point of the task “Zu entscheiden”. `id` is what the address names as the decision point shown (`?source=`): the id of the
- * decision point's file, for a group that of its first file; for `waitsForClock`, which cannot be opened, the device's id.
+ * A decision point of the task “Zu entscheiden”. `id` is what the address names as the decision point shown
+ * (`?source=`): the id of the decision point's file, for a group that of its first file; for `waitsForClock`, which
+ * cannot be opened, the device's id.
  */
 export type DecisionPoint =
   | {
@@ -131,12 +134,12 @@ function getWaitingDecisionPoints(sources: readonly SourceView[], sessionView: S
 }
 
 /**
- * Every decision point of the task “Zu entscheiden” in the order of its list: contradictions with the largest distance first
- * (“Größter Abstand zuerst”), then files without a time, then uncertain positions by time, then what waits for a clock,
- * and last what is decided, the latest decision first.
+ * Every decision point of the task “Zu entscheiden” in the order of its list: contradictions with the largest distance
+ * first (“Größter Abstand zuerst”), then files without a time, then uncertain positions by time, then what waits for a
+ * clock, and last what is decided, the latest decision first.
  *
- * @returns All decision points, open and not; `filterDecisionPoints` picks what a filter shows, `isOpenDecisionPoint` what
- *   counts.
+ * @returns All decision points, open and not; `filterDecisionPoints` picks what a filter shows, `isOpenDecisionPoint`
+ *   what counts.
  */
 export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
   const sources = sessionView.sources.filter(isDecidable);
@@ -171,9 +174,9 @@ export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
 export type InspectedDecisionPoint = Extract<DecisionPoint, { kind: "conflict" | "decided" }>;
 
 /**
- * Whether the room shows the sidebar of a contradiction (`ConflictInspector`) for the decision point shown, in place of the
- * sidebar of the file: for a contradiction and for a decision, which it shows with its reason. A file without a time
- * and an uncertain place are settled in their rows; their file keeps its usual sidebar.
+ * Whether the room shows the sidebar of a contradiction (`ConflictInspector`) for the decision point shown, in place of
+ * the sidebar of the file: for a contradiction and for a decision, which it shows with its reason. A file without a
+ * time and an uncertain place are settled in their rows; their file keeps its usual sidebar.
  */
 export const hasConflictInspector = (decisionPoint: FileDecisionPoint): decisionPoint is InspectedDecisionPoint =>
   decisionPoint.kind === "conflict" || decisionPoint.kind === "decided";
@@ -209,7 +212,8 @@ export function countDecidedDecisionPoints(sessionView: SessionView): number {
 }
 
 /**
- * The decision point a file belongs to: its own, or the group it is part of. A decided file that is opened shows its decision.
+ * The decision point a file belongs to: its own, or the group it is part of. A decided file that is opened shows its
+ * decision.
  *
  * @returns `null` when the file is no decision point (its place is certain and nothing was decided).
  */
@@ -262,8 +266,8 @@ export function findAdjacentOpenDecisionPoint(
 }
 
 /**
- * The ids of the open decision points after a given one, all the way round, without itself: settled before a decision is
- * stored, so that afterwards the selection moves on in the order the researcher saw (`findFirstOpenDecisionPoint`).
+ * The ids of the open decision points after a given one, all the way round, without itself: settled before a decision
+ * is stored, so that afterwards the selection moves on in the order the researcher saw (`findFirstOpenDecisionPoint`).
  */
 export function getOpenDecisionPointIdsAfter(
   decisionPoints: readonly DecisionPoint[],
@@ -276,8 +280,8 @@ export function getOpenDecisionPointIdsAfter(
 }
 
 /**
- * The first of `orderedDecisionPointIds` that is still open in the decision points of the new view: where the selection goes after a
- * decision.
+ * The first of `orderedDecisionPointIds` that is still open in the decision points of the new view: where the selection
+ * goes after a decision.
  *
  * @returns `null` when none of them waits any more.
  */
@@ -294,8 +298,8 @@ export function findFirstOpenDecisionPoint(
 }
 
 /**
- * The decision points a filter of the list shows. Without a filter (“Alle”): everything not yet decided, also what waits for a
- * clock; “Entschieden” shows the decisions, every other filter the open decision points of its kind.
+ * The decision points a filter of the list shows. Without a filter (“Alle”): everything not yet decided, also what
+ * waits for a clock; “Entschieden” shows the decisions, every other filter the open decision points of its kind.
  *
  * @param filter The filter from the address (`?filter=`); `undefined` for “Alle”.
  */

@@ -1,6 +1,7 @@
 /*
  * The card of the selected diary entry (`DiaryEntryCard.tsx`): a sheet in the soft accent colour; its parts
- * (`DiaryEntryTimeFields`, `DiaryEntryTitleField`, `DiaryEntryKindChoice`, `ContinuationPrompt`) bring their own styles.
+ * (`DiaryEntryTimeFields`, `DiaryEntryTitleField`, `DiaryEntryKindChoice`, `ContinuationPrompt`) bring their own
+ * styles.
  */
 @layer app {
   .diaryEntryCard {

@@ -1,6 +1,6 @@
 /**
- * What the room “Zeitachse” reports to the list “Offen” of the session (`RoomEntry.getOpenWorkGroups`): one group per task,
- * read from the same functions as the numbers on the tasks' tabs, so list, tabs and “Die Zeitachse steht.” agree.
+ * What the room “Zeitachse” reports to the list “Offen” of the session (`RoomEntry.getOpenWorkGroups`): one group per
+ * task, read from the same functions as the numbers on the tasks' tabs, so list, tabs and “Die Zeitachse steht.” agree.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
@@ -52,7 +52,10 @@ export function getTimelineOpenWorkGroups(sessionView: SessionView, context: Ope
   return groups.filter((group) => group.workItems.length > 0);
 }
 
-/** One open work item per clock that waits: with a suggestion “… : Vorschlag 0:12 vor”, without “Uhr von … nicht abgeglichen”. */
+/**
+ * One open work item per clock that waits: with a suggestion “… : Vorschlag 0:12 vor”, without “Uhr von … nicht
+ * abgeglichen”.
+ */
 function getClockOpenWorkItems(sessionView: SessionView, locale: string): OpenWorkItem[] {
   const to = { to: TIMELINE_TASKS.clocks.to, params: { sessionId: sessionView.session.id } } as const;
   // Clocks without a suggestion first: they need the researcher's hand, a suggestion only a look (design).
@@ -112,7 +115,10 @@ function getClockOpenWorkItems(sessionView: SessionView, locale: string): OpenWo
   });
 }
 
-/** One open work item per diary scan with open scan pages: “3 Scanseiten von T-02 nicht eingeordnet”, leading to the first. */
+/**
+ * One open work item per diary scan with open scan pages: “3 Scanseiten von T-02 nicht eingeordnet”, leading to the
+ * first.
+ */
 function getScanPageOpenWorkItems(sessionView: SessionView): OpenWorkItem[] {
   const openScanPagesByScan = getGroupedBy(
     sessionView.scanPages.filter(isOpenScanPage),
@@ -206,9 +212,9 @@ type OpenDecisionKind = keyof typeof DECISION_POINT_TEXTS;
 const isOpenDecisionKind = (kind: string): kind is OpenDecisionKind => Object.hasOwn(DECISION_POINT_TEXTS, kind);
 
 /**
- * One open work item per kind of open decision: “2 Widersprüche, V-03 und V-05”, “1 Quelle ohne Uhrzeit, F-014”, leading to the
- * first. A group of similar contradictions is an open work item of its own and named like its row in “Zu entscheiden”: “1
- * Widerspruch, 40 Videos von Handy Testperson A”, leading to the group.
+ * One open work item per kind of open decision: “2 Widersprüche, V-03 und V-05”, “1 Quelle ohne Uhrzeit, F-014”,
+ * leading to the first. A group of similar contradictions is an open work item of its own and named like its row in “Zu
+ * entscheiden”: “1 Widerspruch, 40 Videos von Handy Testperson A”, leading to the group.
  */
 function getDecisionsOpenWorkItems(sessionView: SessionView, i18n: I18n): OpenWorkItem[] {
   const openDecisionPoints = getDecisionPoints(sessionView).filter(isOpenDecisionPoint);
@@ -235,7 +241,10 @@ function getDecisionsOpenWorkItems(sessionView: SessionView, i18n: I18n): OpenWo
   });
 }
 
-/** The open work item of a group of similar contradictions: one decision for all its files, counted once like on the tab. */
+/**
+ * The open work item of a group of similar contradictions: one decision for all its files, counted once like on the
+ * tab.
+ */
 function getConflictGroupOpenWorkItem(
   decisionPoint: Extract<DecisionPoint, { kind: "conflict" }>,
   i18n: I18n,

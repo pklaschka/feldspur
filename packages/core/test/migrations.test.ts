@@ -100,8 +100,8 @@ describe("migrations of the project file", () => {
   });
 
   it("carry every value over when columns and keys get the names of the code (stage 19)", () => {
-    // Given: a project file at stage 18 with a time evidence, a follow-up recording, a framed diary entry and entries in
-    // the change log that still use the old names
+    // Given: a project file at stage 18 with a time evidence, a follow-up recording, a framed diary entry and entries
+    // in the change log that still use the old names
     const db = new Database(file);
     for (let stage = 0; stage < 18; stage++) db.exec(MIGRATIONS[stage]!);
     db.pragma("user_version = 18");
@@ -335,7 +335,8 @@ describe("migrations of the project file", () => {
   });
 
   it("carry reference times over when their clock is named “reference” instead of “true” (stage 22)", () => {
-    // Given: a project file at stage 21 with a time entered by hand, one read off the device, and both in the change log
+    // Given: a project file at stage 21 with a time entered by hand, one read off the device, and both in the change
+    // log
     const db = new Database(file);
     for (let stage = 0; stage < 21; stage++) db.exec(MIGRATIONS[stage]!);
     db.pragma("user_version = 21");
@@ -458,8 +459,8 @@ describe("migrations of the project file", () => {
 
   it("move the page numbering of diary scans to their first scan page and drop it from the sources (stage 26)", () => {
     // Given: a project file at stage 25 with a counted scan, a counted double page, a double page without numbering and
-    // a scan without anything, an entry with frames on two scan pages, and changes of the numbering and of the frames in
-    // the change log
+    // a scan without anything, an entry with frames on two scan pages, and changes of the numbering and of the frames
+    // in the change log
     const db = new Database(file);
     for (let stage = 0; stage < 25; stage++) db.exec(MIGRATIONS[stage]!);
     db.pragma("user_version = 25");

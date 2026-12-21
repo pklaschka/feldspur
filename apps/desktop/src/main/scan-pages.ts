@@ -72,8 +72,8 @@ function toOwnDiaryPageLabel(typedLabel: string | null): string | null {
 }
 
 /**
- * Set the numbering of a scan's pages (= „Seitenzählung … Übernehmen“), all in one step. A range as label (“6–7”)
- * makes its page a double page, a single number (“4”) a single page, whatever `isScanSpread` says; other labels keep it.
+ * Set the numbering of a scan's pages (= „Seitenzählung … Übernehmen“), all in one step. A range as label (“6–7”) makes
+ * its page a double page, a single number (“4”) a single page, whatever `isScanSpread` says; other labels keep it.
  *
  * @param scanPageLabelInputs Per scan page what is entered; scan pages not named keep what they have.
  */

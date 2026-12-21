@@ -213,7 +213,9 @@ const SCAN_PAGES: ScanPageView[] = [
 /** The file names of the two scans as the design shows them. */
 const SCAN_FILE_NAMES: Record<string, string> = { [IMAGE_SCAN_ID]: "Tagebuch_S1.jpg", [PDF_SCAN_ID]: "Heft_Markt.pdf" };
 
-/** The session with its field diary: two scans, six scan pages (three of them open), four entries on them, one after. */
+/**
+ * The session with its field diary: two scans, six scan pages (three of them open), four entries on them, one after.
+ */
 export const DIARY_VIEW: SessionView = {
   ...VIEW,
   sources: VIEW.sources.map((source) =>

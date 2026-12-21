@@ -1,6 +1,6 @@
 /*
- * “Wie funktioniert das?” (`TaskHelp.tsx`, the sheet of every task's explanation): a `<dialog popover="auto">` in the top layer, hung at its link in
- * the head of the task panel (`TaskPanelHeader.module.css` names the anchor).
+ * “Wie funktioniert das?” (`TaskHelp.tsx`, the sheet of every task's explanation): a `<dialog popover="auto">` in the
+ * top layer, hung at its link in the head of the task panel (`TaskPanelHeader.module.css` names the anchor).
  */
 @layer app {
   .taskHelp {

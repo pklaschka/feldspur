@@ -162,7 +162,9 @@ export function getHistoryQuery(platform: Platform) {
   return queryOptions({ queryKey: HISTORY_KEY, queryFn: () => platform.getHistoryState() });
 }
 
-/** Key of the state of a session's last export (`getExportStatusQuery`), which `setSessionView` marks as out of date. */
+/**
+ * Key of the state of a session's last export (`getExportStatusQuery`), which `setSessionView` marks as out of date.
+ */
 const getExportStatusKey = (sessionId: string) => [SESSION_KEY, sessionId, "exportStatus"] as const;
 
 /**
