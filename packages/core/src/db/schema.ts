@@ -238,6 +238,7 @@ export const diaryEntries = sqliteTable(
       onDelete: "set null",
     }),
     isEndConfirmed: bool("is_end_confirmed").notNull().default(false),
+    isTypedUp: bool("is_typed_up").notNull().default(false),
   },
   (table) => [index("diary_session").on(table.sessionId)],
 );
@@ -287,6 +288,7 @@ export const transcriptLines = sqliteTable(
     atMediaMs: integer("at_media_ms").notNull(),
     speaker: text("speaker").notNull().default(""),
     text: text("text").notNull().default(""),
+    isUnreadImport: bool("is_unread_import").notNull().default(false),
   },
   (table) => [index("transcript_source").on(table.sourceId, table.atMediaMs)],
 );

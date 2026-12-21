@@ -6,11 +6,9 @@
  * “Transkription” (`rooms/transcription/`). The rules live in `../episodes.ts`,
  * `../transcript.ts`, `../notes.ts`, `../diary.ts` and `../context.ts`.
  */
-import { readFile } from "node:fs/promises";
-import { basename } from "node:path";
 import { dialog } from "electron";
 import { contextKey, type ProjectStore } from "@feldspur/core";
-import { FINE_MAX_PEAK_SAMPLE_RATE, parseTranscript, readPeaks, TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
+import { FINE_MAX_PEAK_SAMPLE_RATE, readPeaks, TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
 import {
   IPC,
   type ContextDetails,
@@ -20,7 +18,9 @@ import {
   type FeldspurApi,
   type DiaryEntryFrame,
   type ScanPageLabelInput,
+  type TranscriptImportInput,
   type TranscriptImportMode,
+  type TranscriptLineSplit,
   type TranscriptPatch,
   type SourceNoteInput,
 } from "../../shared/api.ts";
@@ -48,6 +48,7 @@ import {
   removeDiaryEntryFrame,
   setDiaryEntryKind,
   setDiaryEntryFrameDiaryPageNumber,
+  setDiaryEntryTypedUp,
 } from "../diary.ts";
 import {
   continueScanPageNumbering,
@@ -56,7 +57,16 @@ import {
   setScanPageRotation,
 } from "../scan-pages.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
-import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
+import {
+  addLine,
+  deleteLine,
+  importLines,
+  markLinesRead,
+  previewLines,
+  readTranscriptFile,
+  splitLine,
+  updateLine,
+} from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
 import { getSessionView } from "../view.ts";
 import { getParentWindow, requireStore, requireStillOpen } from "../state.ts";
@@ -103,33 +113,51 @@ function registerEpisodeIpc(): void {
   handle(IPC.getEnvelopes, (_event, sessionId: string) => getTimelineEnvelopes(requireStore(), sessionId));
 }
 
+/** Asks for a transcript file with the system's dialog; null if it was cancelled. */
+async function chooseTranscriptPath(): Promise<string | null> {
+  const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
+    title: getNativeText("importTranscript"),
+    properties: ["openFile"],
+    filters: [{ name: getNativeText("transcriptFiles"), extensions: TRANSCRIPT_EXTENSIONS }],
+  });
+  return dialogResult.canceled ? null : (dialogResult.filePaths[0] ?? null);
+}
+
+/** What a transcript file holds for a recording; without a path, the file is asked first. Imports nothing. */
+async function previewTranscriptImport(
+  sourceId: string,
+  path?: string,
+): ReturnType<FeldspurApi["previewTranscriptImport"]> {
+  const store = requireStore();
+  const chosenPath = path ?? (await chooseTranscriptPath());
+  if (chosenPath === null) return null;
+  const transcriptFile = await readTranscriptFile(chosenPath);
+  requireStillOpen(store);
+  return previewLines(store, sourceId, transcriptFile);
+}
+
 /**
- * Imports a transcript file into a recording; without a path, the file is asked with the system's dialog. Only the
- * writing part is an undo step; file dialog and parsing come before it.
- *
- * @returns null if the dialog was cancelled.
+ * Imports a transcript file into a recording. The file is read again, so what is imported is what it holds now; only
+ * the writing part is an undo step.
  */
 async function importTranscript(
   sourceId: string,
-  options: { mode: TranscriptImportMode; path?: string },
+  input: TranscriptImportInput,
 ): ReturnType<FeldspurApi["importTranscript"]> {
   const store = requireStore();
-  let path = options.path;
-  if (!path) {
-    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: getNativeText("importTranscript"),
-      properties: ["openFile"],
-      filters: [{ name: getNativeText("transcriptFiles"), extensions: TRANSCRIPT_EXTENSIONS }],
-    });
-    if (dialogResult.canceled || !dialogResult.filePaths[0]) return null;
-    path = dialogResult.filePaths[0];
-  }
-  const lines = parseTranscript(await readFile(path, "utf8"), basename(path));
+  const { lines } = await readTranscriptFile(input.path);
   requireStillOpen(store);
-  const label = options.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
-  const imported = store.history.record(label, () => importLines(store, sourceId, lines, options.mode));
+  const imported = store.history.record(TRANSCRIPT_IMPORT_STEP_LABEL[input.mode], () =>
+    importLines(store, sourceId, lines, input),
+  );
   return { sessionView: getSessionView(store, imported.sessionId), count: imported.count, dropped: imported.dropped };
 }
+
+/** The labels of the steps that import a transcript, by how it joins the existing lines. */
+const TRANSCRIPT_IMPORT_STEP_LABEL = {
+  append: "Transkript importiert",
+  replace: "Zeilen ersetzt",
+} as const satisfies Record<TranscriptImportMode, string>;
 
 /** Transcript lines, the waveform to transcribe along, and work notes on the files. */
 function registerTranscriptAndNoteIpc(): void {
@@ -146,6 +174,23 @@ function registerTranscriptAndNoteIpc(): void {
     updateLine(store, lineId, patch),
   );
   handleSessionChange(IPC.deleteTranscriptLine, "Zeile gelöscht", (store, lineId: string) => deleteLine(store, lineId));
+  handleUndoableChange(
+    IPC.splitTranscriptLine,
+    "Zeile geteilt",
+    (_event, lineId: string, split: TranscriptLineSplit) => {
+      const store = requireStore();
+      const { sessionId, secondLineId } = splitLine(store, lineId, split);
+      return { sessionView: getSessionView(store, sessionId), secondLineId };
+    },
+  );
+  // Work state, no undo step: earlier steps stay undoable and leave the marks alone (`History.saveWorkState`).
+  handle(IPC.markTranscriptLinesRead, (_event, lineIds: string[]) => {
+    const store = requireStore();
+    return getSessionView(
+      store,
+      store.history.saveWorkState("Zeilen als gelesen markiert", () => markLinesRead(store, lineIds)),
+    );
+  });
 
   handleSessionChange(IPC.addSourceNote, "Notiz angelegt", (store, sourceId: string, note: SourceNoteInput) =>
     addNote(store, sourceId, note),
@@ -166,8 +211,11 @@ function registerTranscriptAndNoteIpc(): void {
     });
   });
 
-  handle(IPC.importTranscript, (_event, sourceId: string, options: { mode: TranscriptImportMode; path?: string }) =>
-    importTranscript(sourceId, options),
+  handle(IPC.previewTranscriptImport, (_event, sourceId: string, path?: string) =>
+    previewTranscriptImport(sourceId, path),
+  );
+  handle(IPC.importTranscript, (_event, sourceId: string, input: TranscriptImportInput) =>
+    importTranscript(sourceId, input),
   );
 }
 
@@ -218,6 +266,12 @@ function registerDiaryIpc(): void {
     IPC.patchDiaryEntry,
     "Tagebucheintrag geändert",
     (store, diaryEntryId: string, patch: DiaryPatch) => patchDiaryEntry(store, diaryEntryId, patch),
+  );
+  handleSessionChange(
+    IPC.setDiaryEntryTypedUp,
+    (_store, _diaryEntryId: string, isTypedUp: boolean) =>
+      isTypedUp ? "Eintrag abgetippt" : "Eintrag wieder zum Abtippen",
+    (store, diaryEntryId: string, isTypedUp: boolean) => setDiaryEntryTypedUp(store, diaryEntryId, isTypedUp),
   );
   handleSessionChange(
     IPC.setDiaryEntryKind,

@@ -4,9 +4,9 @@
  */
 import { createMemoryHistory } from "@tanstack/react-router";
 import { useLayoutEffect, type ReactNode } from "react";
-import { createFakePlatform, type Platform } from "../platform/index.ts";
+import { createFakePlatform, createTranscriptionStandIns, type Platform } from "../platform/index.ts";
 import { App } from "../shell/index.ts";
-import { CITATION, ENVELOPES, PROJECT, RECENT, VIEW } from "./fixtures.ts";
+import { CITATION, ENVELOPES, PROJECT, RECENT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
 import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
@@ -33,9 +33,10 @@ const REPLIES: Partial<Platform> = {
 
 /** The whole app at one address, with the replies the main process would give in this state. */
 export function showApp(at: string, calls: Partial<Platform> = {}): () => ReactNode {
+  const getSession = () => (calls.getSession ?? (async () => VIEW))(SESSION_ID);
   return () => (
     <App
-      platform={createFakePlatform({ ...REPLIES, ...calls })}
+      platform={createFakePlatform({ ...REPLIES, ...createTranscriptionStandIns(getSession), ...calls })}
       history={createMemoryHistory({ initialEntries: [at] })}
     />
   );

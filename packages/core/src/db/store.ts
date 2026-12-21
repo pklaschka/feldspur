@@ -816,6 +816,17 @@ export class ProjectStore {
     return next;
   }
 
+  /** Marks lines as read (`TranscriptLine.isUnreadImport`); returns the recordings of the lines that exist. */
+  markTranscriptLinesRead(ids: readonly Id[]): Id[] {
+    return this.db
+      .update(schema.transcriptLines)
+      .set({ isUnreadImport: false })
+      .where(inArray(schema.transcriptLines.id, [...ids]))
+      .returning({ sourceId: schema.transcriptLines.sourceId })
+      .all()
+      .map((line) => line.sourceId);
+  }
+
   deleteTranscriptLine(id: Id): void {
     this.db.delete(schema.transcriptLines).where(eq(schema.transcriptLines.id, id)).run();
   }

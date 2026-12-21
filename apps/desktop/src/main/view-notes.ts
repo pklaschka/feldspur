@@ -16,6 +16,7 @@ export function getTranscriptViews(basis: SessionViewBasis): TranscriptView[] {
       plainDateTimeMs: placement ? placement.startPlainDateTimeMs + line.atMediaMs : null,
       speaker: line.speaker,
       text: line.text,
+      isUnreadImport: line.isUnreadImport,
     };
   });
 }

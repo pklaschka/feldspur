@@ -14,9 +14,17 @@ export const CONTEXT_DEFAULTS = {
   contextRefs: [],
   marginNoteOfDiaryEntryId: null,
   isEndConfirmed: false,
+  isTypedUp: false,
 } satisfies Pick<
   DiaryEntry,
-  "role" | "contextOrder" | "title" | "contextMade" | "contextRefs" | "marginNoteOfDiaryEntryId" | "isEndConfirmed"
+  | "role"
+  | "contextOrder"
+  | "title"
+  | "contextMade"
+  | "contextRefs"
+  | "marginNoteOfDiaryEntryId"
+  | "isEndConfirmed"
+  | "isTypedUp"
 >;
 
 export const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>

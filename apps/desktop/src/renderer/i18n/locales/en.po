@@ -1120,6 +1120,11 @@ msgstr "Cancel and close"
 msgid "Abgelesen"
 msgstr "Read off"
 
+#. Change log: name of a changed field, in front of its value before and after
+#: apps/desktop/src/renderer/project/changeLogTexts.ts
+msgid "Abgetippt"
+msgstr "Typed up"
+
 #. Column heading in the table of clocks in the room “Zeitachse”
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockTable.tsx
 msgid "Abgleich"
@@ -1900,6 +1905,11 @@ msgstr "Always read as the end for {deviceLabel}"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
 msgstr "Both recordings must belong to the same field session."
+
+#. Hint below “Hier lässt sich die Zeile nicht teilen.”: both halves are lines of the transcript
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Beide Hälften brauchen Text, und die zweite muss nach der ersten beginnen."
+msgstr "Both halves need text, and the second must start after the first."
 
 #. Choice of the switch above a scanned double page of the diary: show both pages of the notebook
 #: apps/desktop/src/renderer/rooms/timeline/diary/scanSpreadSides.ts
@@ -4061,6 +4071,11 @@ msgstr "Coming here: folder, video settings, history and citing. Field session {
 msgid "Hier lassen"
 msgstr "Leave here"
 
+#. Error when splitting a line of a transcript into two at the cursor
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Hier lässt sich die Zeile nicht teilen."
+msgstr "The line cannot be split here."
+
 #. Short explanation of the task “Zu entscheiden”, first paragraph
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsHelp.tsx
 msgid "Hier steht, was Feldspur nicht allein klären kann: Zeitbelege einer Datei, die verschiedene Uhrzeiten nennen, und Dateien ohne Uhrzeit. Öffne einen Punkt, sieh dir an, was jede Wahl für die Lage der Datei bedeutet, und halte fest, was gilt."
@@ -4167,6 +4182,11 @@ msgstr "Always the end of the recording"
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
 msgid "Immer den Anfang der Aufnahme"
 msgstr "Always the start of the recording"
+
+#. Change log: name of a changed field, in front of its value before and after
+#: apps/desktop/src/renderer/project/changeLogTexts.ts
+msgid "Importierte Zeile noch nicht gelesen"
+msgstr "Imported line not read yet"
 
 #. Tooltip of the resting button “Abspielen” above the time axis while an anchor is set
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
