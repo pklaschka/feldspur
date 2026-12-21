@@ -78,6 +78,7 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
  */
 function WithoutLinesSwitch(props: { withoutLinesCount: number; isOn: boolean }) {
   const { t } = useLingui();
+  const { withoutLinesCount } = props;
   return (
     <LinkButton
       aria-pressed={props.isOn}
@@ -96,7 +97,7 @@ function WithoutLinesSwitch(props: { withoutLinesCount: number; isOn: boolean })
       ) : (
         <Plural
           comment="Switch above the recordings in the room “Transkription”; #: how many recordings have no transcript line yet. Pressing it shows only those"
-          value={props.withoutLinesCount}
+          value={withoutLinesCount}
           one="# noch ohne Zeilen"
           other="# noch ohne Zeilen"
         />

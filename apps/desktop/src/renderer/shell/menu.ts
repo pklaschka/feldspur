@@ -10,6 +10,7 @@ import { HELP_COMMANDS, toAccelerator, getKeysOn, type Command, type KeyPlatform
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
+import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, NAV_COMMANDS, ROOM_COMMANDS } from "./commands.ts";
 
 /** Names of what the system does itself; it has no texts in our languages for them. */
@@ -151,6 +152,7 @@ function getFileEntries({ toCommandEntry }: MenuEntryMaker): MenuEntry[] {
     toCommandEntry(MATERIAL_COMMANDS.collectFolders),
     toCommandEntry(MATERIAL_COMMANDS.checkOriginals),
     toCommandEntry(MATERIAL_COMMANDS.searchOriginals),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.importTranscript),
     SEPARATOR,
     toCommandEntry(PROJECT_COMMANDS.openBackup),
   ];
@@ -170,7 +172,37 @@ function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.removeAnchor),
     toCommandEntry(TIMELINE_COMMANDS.removeDiaryEntryFrame),
     SEPARATOR,
+    ...getTranscriptionEditEntries(toCommandEntry),
+    SEPARATOR,
     toCommandEntry(NAV_COMMANDS.search),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.focusSearch),
+  ];
+}
+
+/** What changes something in the room “Transkription”: the line being edited, a note, the order of the context. */
+function getTranscriptionEditEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
+  return [
+    toCommandEntry(TRANSCRIPTION_COMMANDS.finishLineEdit),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.setLineTimeToPosition),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.splitLine),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.addNote),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.moveContextUp),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.moveContextDown),
+  ];
+}
+
+/** Playback and the ways through lines and diary entries in the room “Transkription”. */
+function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
+  return [
+    toCommandEntry(TRANSCRIPTION_COMMANDS.togglePlayback),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.skipBack),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.skipForward),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.slowDown),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.speedUp),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.showPreviousLine),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.showNextLine),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.showNextDiaryEntry),
   ];
 }
 
@@ -203,6 +235,8 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     SEPARATOR,
     toCommandEntry(TIMELINE_COMMANDS.togglePlayback),
     toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
+    SEPARATOR,
+    ...getTranscriptionViewEntries(toCommandEntry),
     SEPARATOR,
     toCommandEntry(NAV_COMMANDS.messages),
     SEPARATOR,

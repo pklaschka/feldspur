@@ -76,12 +76,6 @@ msgstr "“Find originals…” searches a folder and recognizes every file by i
 msgid "(noch nicht abgetippt)"
 msgstr "(not typed yet)"
 
-#. Switch above the recordings in the room “Transkription”; #: how many recordings have no transcript line yet. Pressing it shows only those
-#. placeholder {0}: props.withoutLinesCount
-#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
-msgid "{0, plural, one {# noch ohne Zeilen} other {# noch ohne Zeilen}}"
-msgstr "{0, plural, one {# without lines yet} other {# without lines yet}}"
-
 #. How many anchors tie a device's recordings to other recordings
 #: apps/desktop/src/renderer/ui/DeviceClockStatus.tsx
 msgid "{anchorCount, plural, one {# Anker} other {# Anker}}"
@@ -984,6 +978,11 @@ msgstr "{unsyncedCount, plural, one {# clock not synced} other {# clocks not syn
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "{warnedFileCount, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 msgstr "{warnedFileCount, plural, one {Something is still missing for # file.} other {Something is still missing for # files.}}"
+
+#. Switch above the recordings in the room “Transkription”; #: how many recordings have no transcript line yet. Pressing it shows only those
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "{withoutLinesCount, plural, one {# noch ohne Zeilen} other {# noch ohne Zeilen}}"
+msgstr "{withoutLinesCount, plural, one {# without lines yet} other {# without lines yet}}"
 
 #. Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {diaryPageLabel} is its label such as “4” or “A1”
 #: apps/desktop/src/renderer/session/scan/DiaryEntryFrameOutline.tsx
