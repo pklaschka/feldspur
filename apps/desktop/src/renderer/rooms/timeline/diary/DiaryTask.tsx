@@ -129,7 +129,7 @@ function DiaryTaskLead({ selectedDiaryEntryLabel }: { selectedDiaryEntryLabel: s
           void navigate({
             to: "/session/$sessionId/$room",
             params: { sessionId, room: returnRoom },
-            search: diaryEntry === undefined ? {} : { diaryEntry: diaryEntry },
+            search: diaryEntry === undefined ? {} : { diaryEntry },
           })
         }
       >

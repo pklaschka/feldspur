@@ -1462,7 +1462,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       for (const body of entry.bodies) {
         const matchCount = fillText(body.node, body.text);
         if (matchCount && isVisible(entry))
-          body.node.querySelectorAll("mark").forEach((mark) => state.hits.push({ entry, mark: mark }));
+          body.node.querySelectorAll("mark").forEach((mark) => state.hits.push({ entry, mark }));
       }
     let contextMatchCount = 0;
     for (const item of contextItems) if (item.body) contextMatchCount += fillText(item.body, item.text);

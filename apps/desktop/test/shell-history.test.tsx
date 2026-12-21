@@ -262,7 +262,7 @@ describe("history without React", () => {
     ).toEqual({
       room: "timeline",
       task: "diary",
-      search: { scan: sourceId, scanPageIndex: scanPageIndex },
+      search: { scan: sourceId, scanPageIndex },
     });
     expect(
       findShownPlace({ kind: "scanPage", sourceId, scanPageIndex: 99 }, DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN),

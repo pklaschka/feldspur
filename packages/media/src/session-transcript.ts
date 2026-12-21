@@ -430,7 +430,7 @@ export function createSessionTranscript(
         images: [diaryEntry, ...marginNotes].flatMap((imageDiaryEntry) =>
           imageDiaryEntry.frames.map((diaryEntryFrame) => ({
             sourceId: diaryEntryFrame.sourceId,
-            diaryEntryFrame: diaryEntryFrame,
+            diaryEntryFrame,
           })),
         ),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
