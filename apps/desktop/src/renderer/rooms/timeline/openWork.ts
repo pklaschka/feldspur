@@ -141,7 +141,7 @@ function getScanPageOpenWorkItems(sessionView: SessionView): OpenWorkItem[] {
         to: {
           to: TIMELINE_TASKS.diary.to,
           params: { sessionId: sessionView.session.id },
-          search: { scan: sourceId, page: firstOpenScanPage.scanPageIndex },
+          search: { scan: sourceId, scanPageIndex: firstOpenScanPage.scanPageIndex },
         },
       },
     };

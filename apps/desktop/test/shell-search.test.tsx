@@ -127,7 +127,7 @@ describe("what a search finds", () => {
     ]);
     expect(toJumpTargetSearch(hits[0]!)).toEqual({ source: "a1", at: 5_000 });
     // The entry itself, so typing opens on its page (also in the middle of a PDF)
-    expect(toJumpTargetSearch(hits[1]!)).toEqual({ entry: "e1" });
+    expect(toJumpTargetSearch(hits[1]!)).toEqual({ diaryEntry: "e1" });
   });
 
   it.each`

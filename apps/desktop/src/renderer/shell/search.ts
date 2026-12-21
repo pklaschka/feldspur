@@ -31,7 +31,7 @@ interface PointsAt {
   /** The source of the note and, for a note at a point, that point in ms from the start of the file. */
   note: { source: string; atMediaMs?: number };
   /** The diary entry itself, so that its page and its text can be found. */
-  diaryEntry: { entry: string };
+  diaryEntry: { diaryEntry: string };
   /** The source as a whole. */
   source: { source: string };
   /** The number of the episode. */
@@ -112,7 +112,7 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
   diaryEntry: (sessionView, { searchWords }) =>
     sessionView.diaryEntries.map((diaryEntry) => ({
       kind: "diaryEntry",
-      entry: diaryEntry.id,
+      diaryEntry: diaryEntry.id,
       plainDateTimeMs: diaryEntry.lookbackRange?.endPlainDateTimeMs ?? null,
       label: diaryEntry.label,
       text: [diaryEntry.shortText, diaryEntry.fullText].filter(Boolean).join(" · ") || searchWords.untyped,
@@ -219,7 +219,7 @@ function matches(searchEntry: SearchEntry, term: string): boolean {
 
 /** The jump target a hit points at, as the address of its room carries it. */
 export function toJumpTargetSearch(hit: Hit): JumpTargetSearch {
-  if (hit.kind === "diaryEntry") return { entry: hit.entry };
+  if (hit.kind === "diaryEntry") return { diaryEntry: hit.diaryEntry };
   if (hit.kind === "episode") return { episode: hit.episode };
   const atMediaMs = hit.kind === "source" ? undefined : hit.atMediaMs;
   return atMediaMs === undefined ? { source: hit.source } : { source: hit.source, at: atMediaMs };

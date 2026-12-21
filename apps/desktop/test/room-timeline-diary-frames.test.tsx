@@ -18,7 +18,7 @@ vi.mock("pdfjs-dist", () => ({
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
 }));
 
-const SCAN_SPREAD_WITH_FIRST_ENTRY = `/session/${SESSION_ID}/timeline/diary?scan=${PDF_SCAN_ID}&page=0&entry=${FIRST_ENTRY_ON_SCAN_SPREAD.id}`;
+const SCAN_SPREAD_WITH_FIRST_ENTRY = `/session/${SESSION_ID}/timeline/diary?scan=${PDF_SCAN_ID}&scanPageIndex=0&diaryEntry=${FIRST_ENTRY_ON_SCAN_SPREAD.id}`;
 
 const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
 const getEntryCard = () => getTaskPanel().querySelector("section[aria-labelledby] article");
@@ -132,7 +132,7 @@ describe("task “Tagebuch”, frames", () => {
       width: expect.closeTo(0.3),
       height: expect.closeTo(0.2),
     });
-    expect(history.location.search).toContain(`entry=${FIRST_ENTRY_ON_SCAN_SPREAD.id}`);
+    expect(history.location.search).toContain(`diaryEntry=${FIRST_ENTRY_ON_SCAN_SPREAD.id}`);
     expect(
       getTaskPanel().querySelector(`button[data-frame-key="${FIRST_ENTRY_ON_SCAN_SPREAD.id}#1"]`)!.textContent,
     ).toBe("1");

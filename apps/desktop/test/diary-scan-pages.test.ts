@@ -52,19 +52,19 @@ describe("scan pages of a session", () => {
   });
 
   it.each`
-    search                               | place
-    ${{}}                                | ${`${PDF_SCAN_ID}#2`}
-    ${{ scan: PDF_SCAN_ID, page: 4 }}    | ${`${PDF_SCAN_ID}#4`}
-    ${{ scan: IMAGE_SCAN_ID }}           | ${`${IMAGE_SCAN_ID}#0`}
-    ${{ entry: ENTRY_REACHING_EDGE.id }} | ${`${PDF_SCAN_ID}#0`}
-    ${{ scan: "gone", page: 1 }}         | ${`${PDF_SCAN_ID}#2`}
-    ${{ entry: ENTRY_WITHOUT_SCAN.id }}  | ${"withoutScan"}
+    search                                     | place
+    ${{}}                                      | ${`${PDF_SCAN_ID}#2`}
+    ${{ scan: PDF_SCAN_ID, scanPageIndex: 4 }} | ${`${PDF_SCAN_ID}#4`}
+    ${{ scan: IMAGE_SCAN_ID }}                 | ${`${IMAGE_SCAN_ID}#0`}
+    ${{ diaryEntry: ENTRY_REACHING_EDGE.id }}  | ${`${PDF_SCAN_ID}#0`}
+    ${{ scan: "gone", scanPageIndex: 1 }}      | ${`${PDF_SCAN_ID}#2`}
+    ${{ diaryEntry: ENTRY_WITHOUT_SCAN.id }}   | ${"withoutScan"}
   `("shows $place for the address $search", ({ search, place }) => {
     expect(getPlaceName(findDiaryPlace(DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN, search))).toBe(place);
   });
 
   it("names where a scan page stands in its scan", () => {
-    expect(findDiaryPlace(DIARY_VIEW, { scan: PDF_SCAN_ID, page: 1 })).toMatchObject({
+    expect(findDiaryPlace(DIARY_VIEW, { scan: PDF_SCAN_ID, scanPageIndex: 1 })).toMatchObject({
       numberInScan: 2,
       scanPageCount: 5,
     });
@@ -95,7 +95,7 @@ describe("scan pages of a session", () => {
 });
 
 describe("entries and frames of a place", () => {
-  const scanSpreadPlace = findDiaryPlace(DIARY_VIEW, { scan: PDF_SCAN_ID, page: 0 })!;
+  const scanSpreadPlace = findDiaryPlace(DIARY_VIEW, { scan: PDF_SCAN_ID, scanPageIndex: 0 })!;
 
   it("lists the entries of a scan page in reading order, and those without a scan in their own place", () => {
     expect(getEntriesAtPlace(DIARY_VIEW, scanSpreadPlace).map((diaryEntry) => diaryEntry.label)).toEqual([

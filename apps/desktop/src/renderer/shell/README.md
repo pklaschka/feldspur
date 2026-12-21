@@ -94,8 +94,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   eine frühere Nachfrage ersetzen (`history.ts`, `NOTIFY`), melden sich mit „Rückgängig“; nach Rückgängig sagt ein
   Hinweis, was zurückgenommen wurde, mit „Wiederholen“ und, wenn die Stelle im offenen Einsatz liegt, „Zeigen“.
   „Zeigen“ führt über die Adresse: `/session/<Einsatz>/<Raum>?source=<Quelle>&at=<ms>`, ein Tagebucheintrag
-  `/session/<Einsatz>/timeline/diary?entry=<Eintrag>`, eine Scanseite (Seitenzählung, „kein Eintrag“, Drehen; Art
-  `scanPage` des Ziels, kein Treffer der Suche) `/session/<Einsatz>/timeline/diary?scan=<Scan>&page=<Scanseite>`
+  `/session/<Einsatz>/timeline/diary?diaryEntry=<Eintrag>`, eine Scanseite (Seitenzählung, „kein Eintrag“, Drehen; Art
+  `scanPage` des Ziels, kein Treffer der Suche) `/session/<Einsatz>/timeline/diary?scan=<Scan>&scanPageIndex=<Scanseite>`
   (`getRoomPlaceAddress` in `jumpTarget.ts`; das Ziel bestimmt `main/history-target.ts`). In Textfeldern bleibt
   `Strg+Z` beim Feld.
 

@@ -93,7 +93,7 @@ export function DiaryTask() {
  */
 function DiaryTaskLead({ selectedEntryLabel }: { selectedEntryLabel: string | null }) {
   const navigate = useNavigate();
-  const search: DiaryTaskSearch & { entry?: string } = useSearch({ strict: false });
+  const search: DiaryTaskSearch & { diaryEntry?: string } = useSearch({ strict: false });
   const { sessionId = "" } = useParams({ strict: false });
   if (!search.returnTo) {
     return (
@@ -105,7 +105,7 @@ function DiaryTaskLead({ selectedEntryLabel }: { selectedEntryLabel: string | nu
     );
   }
   const returnRoom = getDiaryReturnRoom(search.returnTo);
-  const entry = search.entry;
+  const entry = search.diaryEntry;
   return (
     <>
       <TaskLead placement="inHeader">
@@ -128,7 +128,7 @@ function DiaryTaskLead({ selectedEntryLabel }: { selectedEntryLabel: string | nu
           void navigate({
             to: "/session/$sessionId/$room",
             params: { sessionId, room: returnRoom },
-            search: entry === undefined ? {} : { entry },
+            search: entry === undefined ? {} : { diaryEntry: entry },
           })
         }
       >

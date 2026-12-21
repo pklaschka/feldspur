@@ -37,7 +37,7 @@ export const TIMELINE_TASKS = {
   clocks: {
     to: "/session/$sessionId/timeline/clocks",
     label: msg({ comment: "Tab in the task panel of the room “Zeitachse”: one of its tasks", message: "Uhren" }),
-    command: TIMELINE_COMMANDS["task.clocks"],
+    command: TIMELINE_COMMANDS.showClocksTask,
     countOpen: countOpenDeviceClocks,
     getTooltip: (openCount) =>
       msg({
@@ -54,7 +54,7 @@ export const TIMELINE_TASKS = {
   diary: {
     to: "/session/$sessionId/timeline/diary",
     label: msg({ comment: "Tab in the task panel of the room “Zeitachse”: one of its tasks", message: "Tagebuch" }),
-    command: TIMELINE_COMMANDS["task.diary"],
+    command: TIMELINE_COMMANDS.showDiaryTask,
     countOpen: countOpenScanPages,
     getTooltip: (openCount) =>
       msg({
@@ -74,7 +74,7 @@ export const TIMELINE_TASKS = {
       comment: "Tab in the task panel of the room “Zeitachse”: one of its tasks",
       message: "Zu entscheiden",
     }),
-    command: TIMELINE_COMMANDS["task.decisions"],
+    command: TIMELINE_COMMANDS.showDecisionsTask,
     countOpen: countOpenDecisionPoints,
     getTooltip: (openCount) =>
       msg({

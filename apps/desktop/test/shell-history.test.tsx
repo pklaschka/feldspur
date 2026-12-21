@@ -119,7 +119,7 @@ describe("undo and redo in the header", () => {
     await click(getButton(host, "Rückgängig"));
     await click(getToastButton("Zeigen"));
     expect(history.location.pathname).toBe("/session/s1/timeline/diary");
-    expect(history.location.search).toBe("?entry=e1");
+    expect(history.location.search).toBe("?diaryEntry=e1");
   });
 
   it("leads with “Zeigen” after a change of a scan page to that scan page in the task “Tagebuch”", async () => {
@@ -135,7 +135,7 @@ describe("undo and redo in the header", () => {
     await click(getButton(host, "Rückgängig"));
     await click(getToastButton("Zeigen"));
     expect(history.location.pathname).toBe("/session/s1/timeline/diary");
-    expect(history.location.search).toBe(`?scan=${sourceId}&page=${scanPageIndex}`);
+    expect(history.location.search).toBe(`?scan=${sourceId}&scanPageIndex=${scanPageIndex}`);
   });
 
   it("offers no “Zeigen” when the jump target is in another session", async () => {
@@ -245,7 +245,7 @@ describe("history without React", () => {
       expect(findShownPlace({ kind: "diaryEntry", entryId, sourceId }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN)).toEqual({
         room: "timeline",
         task: "diary",
-        search: { entry: entryId },
+        search: { diaryEntry: entryId },
       });
     },
   );
@@ -256,7 +256,7 @@ describe("history without React", () => {
     expect(findShownPlace({ kind: "scanPage", sourceId, scanPageIndex }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN)).toEqual({
       room: "timeline",
       task: "diary",
-      search: { scan: sourceId, page: scanPageIndex },
+      search: { scan: sourceId, scanPageIndex: scanPageIndex },
     });
     expect(
       findShownPlace({ kind: "scanPage", sourceId, scanPageIndex: 99 }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),

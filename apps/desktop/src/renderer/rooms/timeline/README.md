@@ -108,7 +108,7 @@ sie gesetzt ist. Gemessen mit 708 Dateien (479 Videos, 200 Fotos, 29 Tonaufnahme
 6 ms Layout statt 38 ms, weil der Browser sonst den Stil jedes Dings neu ausrechnet. Wer eine weitere Variable
 braucht, die sich bei jedem Zoomschritt ändert, meldet sie genauso an.
 
-**Zustände:** Die Auswahl steht in der Adresse (`?source=…`, `?entry=…`). Zoom und Rollstand merkt sich `store.ts`
+**Zustände:** Die Auswahl steht in der Adresse (`?source=…`, `?diaryEntry=…`). Zoom und Rollstand merkt sich `store.ts`
 beim Verlassen des Raums, bis der Einsatz wechselt.
 
 **Tastatur:** Tab erreicht ein Ding auf den Spuren; ← → gehen die Spur entlang, ↑ ↓ wechseln zur nächsten Spur (zum
@@ -149,7 +149,7 @@ Die Achse wartet nicht auf die Kurven, und scheitert sie, bleiben die Balken ohn
 Über allen Dingen der Spuren liegt **eine** Karte (`TimelineItemHoverCard`), die auf Zeiger und Fokus an der Liste hört, statt
 je Ding ein eigener Tooltip (bei 708 Dateien wären das 708). Ein Doppelklick öffnet das Ding dort, wo man weiterarbeitet
 (`getOpenTarget`): eine Ton- oder Videoaufnahme zum Mitschreiben an der Stelle der Abspielmarke, einen
-Tagebucheintrag in der Aufgabe „Tagebuch“ (`?entry=`), jede andere Datei (Foto, GPS-Spur, Notiz) im Material. Das Ziel ist eine Adresse des
+Tagebucheintrag in der Aufgabe „Tagebuch“ (`?diaryEntry=`), jede andere Datei (Foto, GPS-Spur, Notiz) im Material. Das Ziel ist eine Adresse des
 Routers; was die Karte zum Doppelklick sagt, folgt derselben Unterscheidung (`getOpenAction`). Die Karte liegt außerhalb
 des rollenden Elements, damit ein Klick auf sie nicht spult.
 
@@ -211,7 +211,7 @@ Einsatz gemerkt von `TaskPanel`, anfangs `clocks`) und behält, was nach dem `?`
 `<nav>` mit `aria-current`, keine ARIA-Reiter (Modern Web Guidance, „tabs“: kein Reitermuster für Navigation), der
 Inhalt des Bereichs ist ein `<Outlet />`. Die Tasten 1, 2 und 3 wechseln die Aufgabe (`useTaskCommands`). Jede Aufgabe
 zeichnet ihren Kopf selbst (`TaskPanelHeader` mit `tools`, `help` und `bodyId`), liest die Ansicht des Einsatzes mit
-`useTaskSessionView` und ihre Werte nach dem `?` mit `useSearch({ strict: false })`: „Tagebuch“ `?scan=&page=`
+`useTaskSessionView` und ihre Werte nach dem `?` mit `useSearch({ strict: false })`: „Tagebuch“ `?scan=&scanPageIndex=`
 (Scanseite, ab 0) und `?returnTo=transcription` (vom Abtippen gekommen), „Zu entscheiden“ `?source=` (offener Punkt)
 und `?filter=` (`conflict`, `untimed`, `decided`). Was die Aufgabe offen hat, sagt `useOpenTask()`; die Spur des
 Geräts ist nur in „Uhren“ abgesetzt. Wer von anderswo einen Ablauf von „Uhren“ startet (Karte eines Ankers), geht mit
@@ -264,7 +264,7 @@ Reine Rechnung, einzeln getestet: `scanPages.ts` (Gruppen der Liste, der Ort aus
 und Rahmen eines Orts, Ziele einer Randnotiz), `diaryEntryFrameEdit.ts` (Rahmen verschieben, ändern, drehen, fortsetzen; aus
 v0.5 übernommen), `diaryProgress.ts` (Zahl am Reiter: `ScanPageView.state === "open"`, entschieden vom Hauptprozess).
 
-**Ort in der Adresse** (`useDiaryPlace`): `?scan=<sourceId>&page=<scanPageIndex>` nennt die Scanseite, `?entry=` den
+**Ort in der Adresse** (`useDiaryPlace`): `?scan=<sourceId>&scanPageIndex=<scanPageIndex>` nennt die Scanseite, `?diaryEntry=` den
 gewählten Eintrag (derselbe Wert wie auf der Achse). Ohne `scan` zeigt die Aufgabe die Scanseite des gewählten
 Eintrags, sonst die erste offene, sonst die erste; ein Eintrag ohne Rahmen führt zur Gruppe „Ohne Scan“. Blättern
 ersetzt die Adresse, statt den Verlauf des Fensters zu füllen.
@@ -293,10 +293,10 @@ Während ein Rahmen gezogen oder mit Pfeiltasten gerückt wird, zeichnet `useDia
 hält ihn, bis die gespeicherte Lage zurück ist (kein Zurückspringen). Gespeichert wird beim Loslassen (Zeiger oder
 Taste), jeder Schritt steht im Verlauf (Rückgängig).
 
-**Tasten:** Bild ↑ / Bild ↓ blättern (`previousScanPage`, `nextScanPage`, auch in Feldern); `+` `−` `0` zoomen (als
+**Tasten:** Bild ↑ / Bild ↓ blättern (`showPreviousScanPage`, `showNextScanPage`, auch in Feldern); `+` `−` `0` zoomen (als
 Lage gebunden: `[Equal]`, `[Minus]`, `[Digit0]`), Strg/⌘ + Mausrad zoomt am Zeiger. Auf dem Fähnchen eines Rahmens:
 Pfeile verschieben, Umschalt + Pfeile ändern die Größe (rechte und untere Kante), Entf und Rücktaste löschen
-(`removeDiaryFrame`; Entf gehört im Raum sonst dem Anker, darum nimmt das Fähnchen die Taste selbst). Der letzte
+(`removeDiaryEntryFrame`; Entf gehört im Raum sonst dem Anker, darum nimmt das Fähnchen die Taste selbst). Der letzte
 Rahmen nimmt seinen Eintrag mit (so der Hauptprozess).
 
 **Seitenzählung** (`PageNumberingSheet`, Bildschirm `seitenzaehlung`): ein Blatt (`<dialog popover="auto">`) unter dem
@@ -314,8 +314,8 @@ Eintrag. Sie bleibt beim Blättern an, bis sie ausgeschaltet wird.
 
 **Rückweg vom Abtippen** (Bildschirm `zeitachse-tagebuch-zurueck`): Mit `?returnTo=transcription` sagt der Kopf „Du
 kommst vom Abtippen. Rück den Rahmen von T-02 · 2 zurecht, dein Text bleibt.“, und „← Zurück zum Abtippen“ öffnet
-`/session/<session>/transcription?entry=<Eintrag>`. Der Weg hin ist die Adresse
-`/session/<session>/timeline/diary?entry=<Eintrag>&returnTo=transcription`; die Transkription (Stufe 6) hat dafür noch
+`/session/<session>/transcription?diaryEntry=<Eintrag>`. Der Weg hin ist die Adresse
+`/session/<session>/timeline/diary?diaryEntry=<Eintrag>&returnTo=transcription`; die Transkription (Stufe 6) hat dafür noch
 keine Stelle.
 
 **Achse im Tagebuch-Modus** (`Timeline` mit `focus="diary"`, gesetzt von `Room.tsx`, solange die Aufgabe offen ist):
@@ -324,7 +324,7 @@ Zeile „Aufnahmen, zum Vergleich“ (`ComparisonTrack`: dünne Striche je Aufna
 für Screenreader ein Satz mit der Zahl); von den Spuren nur die des Tagebuchs, hervorgehoben. Der Kopf einer
 Tagebuchspur sagt in jedem Modus „4 Einträge“ mit der Marke „3 Scanseiten offen“, sind alle eingeordnet „6 Scanseiten ·
 9 Einträge“ (`getScanPageCounts` je Spur aus den Scans des Geräts). Minimap und Abspielmarke bleiben. So hat der Arbeitsbereich bei 1440 × 900 die Höhe wie im Entwurf. Ein Klick auf einen
-Eintrag setzt `?entry=` und leert `scan`/`page` (sonst bliebe die genannte Scanseite stehen, `findDiaryPlace`), der
+Eintrag setzt `?diaryEntry=` und leert `scan`/`scanPageIndex` (sonst bliebe die genannte Scanseite stehen, `findDiaryPlace`), der
 Rückweg bleibt.
 
 **Liste links:** Der Stand zählt wie im Entwurf nur Einträge „Mit Uhrzeit“ („2 Einträge“ bei T-02 · 1, K 2, T-02 · 2);
@@ -354,7 +354,7 @@ Punkt für Punkt.
   Zustände: offen, entschieden (mit „Entscheidung zurücknehmen“), neu prüfen (sagt, was sich geändert hat, und
   beginnt mit der alten Wahl und Begründung). Datei ohne Uhrzeit und unsichere Lage werden in ihrer Zeile erledigt
   („Uhrzeit eintragen“ ist der Dialog `TimeEntry` aus `files`) und behalten die Seitenleiste der Datei.
-- **Tasten:** `decisions.nextPoint` (N), `decisions.previousPoint` (Umschalt N), `decisions.confirm` (Strg/⌘ Enter,
+- **Tasten:** `showNextDecisionPoint` (N), `showPreviousDecisionPoint` (Umschalt N), `recordDecision` (Strg/⌘ Enter,
   auch aus dem Feld „Begründung“): hält die Entscheidung fest bzw. bestätigt eine unsichere Lage („Lage passt“) und
   geht zum nächsten offenen Punkt. N ist als Lage gebunden (`[KeyN]`), weil `defineCommands` einen bloßen Buchstaben
   ablehnt.

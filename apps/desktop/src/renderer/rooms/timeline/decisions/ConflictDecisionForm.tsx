@@ -89,10 +89,10 @@ export function ConflictDecisionForm(props: ConflictDecisionFormProps) {
       },
     );
   };
-  useCommand(TIMELINE_COMMANDS["decisions.confirm"], () => decide(false));
-  const confirmInfo = useCommandInfo(TIMELINE_COMMANDS["decisions.confirm"]);
-  const nextKeys = useCommandInfo(TIMELINE_COMMANDS["decisions.nextPoint"]).keyParts;
-  const previousKeys = useCommandInfo(TIMELINE_COMMANDS["decisions.previousPoint"]).keyParts;
+  useCommand(TIMELINE_COMMANDS.recordDecision, () => decide(false));
+  const confirmInfo = useCommandInfo(TIMELINE_COMMANDS.recordDecision);
+  const nextKeys = useCommandInfo(TIMELINE_COMMANDS.showNextDecisionPoint).keyParts;
+  const previousKeys = useCommandInfo(TIMELINE_COMMANDS.showPreviousDecisionPoint).keyParts;
   const fileLabel = source.label;
   const deviceLabel = group?.deviceLabel ?? "";
   const fileCountText = formatFileCount(point.sources, i18n);

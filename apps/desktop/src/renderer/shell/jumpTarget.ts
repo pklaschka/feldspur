@@ -20,7 +20,7 @@ export interface JumpTargetSearch {
    */
   plainDateTimeMs?: PlainDateTimeMs;
   /** Id of the diary entry meant. */
-  entry?: string;
+  diaryEntry?: string;
   /** Number of the episode meant. */
   episode?: number;
   /** Id of the set anchor meant; the time axis shows its card. */
@@ -79,7 +79,7 @@ export function parseJumpTargetSearch(search: Record<string, unknown>): JumpTarg
     ...(typeof search.source === "string" ? { source: search.source } : undefined),
     ...(typeof search.at === "number" ? { at: search.at } : undefined),
     ...(typeof search.plainDateTimeMs === "number" ? { plainDateTimeMs: search.plainDateTimeMs } : undefined),
-    ...(typeof search.entry === "string" ? { entry: search.entry } : undefined),
+    ...(typeof search.diaryEntry === "string" ? { diaryEntry: search.diaryEntry } : undefined),
     ...(typeof search.episode === "number" ? { episode: search.episode } : undefined),
     ...(typeof search.anchor === "string" ? { anchor: search.anchor } : undefined),
   };

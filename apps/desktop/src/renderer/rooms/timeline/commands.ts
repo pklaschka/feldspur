@@ -47,11 +47,11 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     keys: ["Escape"],
   },
   // lingui-set comment="Command in the room “Zeitachse”: shows one of the room's tasks in the task panel below the tracks; the task's name is the name of its tab"
-  "task.clocks": { label: msg`Aufgabe „Uhren“`, keys: ["[Digit1]"] },
-  "task.diary": { label: msg`Aufgabe „Tagebuch“`, keys: ["[Digit2]"] },
-  "task.decisions": { label: msg`Aufgabe „Zu entscheiden“`, keys: ["[Digit3]"] },
+  showClocksTask: { label: msg`Aufgabe „Uhren“`, keys: ["[Digit1]"] },
+  showDiaryTask: { label: msg`Aufgabe „Tagebuch“`, keys: ["[Digit2]"] },
+  showDecisionsTask: { label: msg`Aufgabe „Zu entscheiden“`, keys: ["[Digit3]"] },
   // lingui-reset
-  previousScanPage: {
+  showPreviousScanPage: {
     label: msg({
       comment:
         "Command in the task “Tagebuch” and name of the button ‹ above the scan: shows the scan page before this one",
@@ -60,7 +60,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     keys: ["PageUp"],
     inInputs: true,
   },
-  nextScanPage: {
+  showNextScanPage: {
     label: msg({
       comment:
         "Command in the task “Tagebuch” and name of the button › above the scan: shows the scan page after this one",
@@ -107,7 +107,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     // As a position: a bare letter is refused by `defineCommands`; on QWERTZ and QWERTY it is the same key.
     keys: ["[KeyL]"],
   },
-  removeDiaryFrame: {
+  removeDiaryEntryFrame: {
     label: msg({
       comment:
         "Command in the task “Tagebuch”: removes the frame on the scan whose flag has the keyboard focus; the last frame of an entry takes the entry with it",
@@ -115,7 +115,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: ["Backspace"],
   },
-  "decisions.nextPoint": {
+  showNextDecisionPoint: {
     label: msg({
       comment:
         "Command and button in the task “Zu entscheiden” of the room “Zeitachse”: selects the next point that waits for a decision",
@@ -123,7 +123,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: ["[KeyN]"],
   },
-  "decisions.previousPoint": {
+  showPreviousDecisionPoint: {
     label: msg({
       comment:
         "Command in the task “Zu entscheiden” of the room “Zeitachse”: selects the previous point that waits for a decision",
@@ -131,7 +131,7 @@ export const TIMELINE_COMMANDS = defineCommands("rooms/timeline", {
     }),
     keys: ["Shift+[KeyN]"],
   },
-  "decisions.confirm": {
+  recordDecision: {
     label: msg({
       comment:
         "Command in the task “Zu entscheiden” of the room “Zeitachse”: stores the decision on the decision point shown (or confirms its uncertain place) and goes on to the next point",

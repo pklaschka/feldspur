@@ -58,8 +58,8 @@ export function ScanPageView(props: ScanPageViewProps) {
   const zoom = useScanPageZoom();
   const [shownSide, setShownSide] = useState<ScanSpreadSide>("both");
   const { previous, next } = props.onShowNeighbour;
-  useCommand(TIMELINE_COMMANDS.previousScanPage, () => previous?.(), previous !== undefined);
-  useCommand(TIMELINE_COMMANDS.nextScanPage, () => next?.(), next !== undefined);
+  useCommand(TIMELINE_COMMANDS.showPreviousScanPage, () => previous?.(), previous !== undefined);
+  useCommand(TIMELINE_COMMANDS.showNextScanPage, () => next?.(), next !== undefined);
   useCommand(TIMELINE_COMMANDS.zoomScanPageIn, zoom.zoomIn, zoom.canZoomIn);
   useCommand(TIMELINE_COMMANDS.zoomScanPageOut, zoom.zoomOut, zoom.canZoomOut);
   useCommand(TIMELINE_COMMANDS.resetScanPageZoom, zoom.resetZoom, zoom.canZoomOut);

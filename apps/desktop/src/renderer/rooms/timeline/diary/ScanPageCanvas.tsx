@@ -77,7 +77,7 @@ export interface ScanPageCanvasProps {
  * page draws a new frame; a click into a frame selects its entry (the innermost of nested ones). A frame is moved at
  * its flag and resized at the handles of the selected one, also with the keyboard (`DiaryEntryFrameOutline`). The whole page fits
  * the space at zoom 1; zoomed in, or with one half of a double page in full width (`shownSide`), the area scrolls.
- * Backspace removes the frame whose flag has the focus (command `removeDiaryFrame`), as Delete does.
+ * Backspace removes the frame whose flag has the focus (command `removeDiaryEntryFrame`), as Delete does.
  */
 // long-function: pointer handling of drawing and dragging reads as one piece with the page it acts on
 export function ScanPageCanvas(props: ScanPageCanvasProps) {
@@ -122,7 +122,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
     props.onRemoveDiaryEntryFrame(frame.diaryEntry.id, frame.frameIndex);
   };
   useCommand(
-    TIMELINE_COMMANDS.removeDiaryFrame,
+    TIMELINE_COMMANDS.removeDiaryEntryFrame,
     () => focusedFrame && removeDiaryEntryFrame(focusedFrame),
     focusedFrame !== undefined,
   );

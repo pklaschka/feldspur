@@ -114,7 +114,7 @@ describe("the list “Offen”", () => {
 
   it.each`
     openWorkItem                                 | address
-    ${"3 Scanseiten von T-02 nicht eingeordnet"} | ${`/session/${SESSION_ID}/timeline/diary?scan=t2&page=2`}
+    ${"3 Scanseiten von T-02 nicht eingeordnet"} | ${`/session/${SESSION_ID}/timeline/diary?scan=t2&scanPageIndex=2`}
     ${"1 Widerspruch, V-03"}                     | ${`/session/${SESSION_ID}/timeline/decisions?source=v3`}
     ${"2 Originaldateien fehlen, V-04 und V-05"} | ${`/session/${SESSION_ID}/material`}
   `("leads from “$openWorkItem” to its place", async ({ openWorkItem, address }) => {

@@ -33,10 +33,10 @@ export function getStepName(label: string): string {
 
 /**
  * Where a step changed something: a place in the open session (room, and task where the room has tasks) and the jump target
- * in it. A scan page is a jump target only the task “Tagebuch” knows (`?scan=&page=`), so it stands beside the jump target of every
+ * in it. A scan page is a jump target only the task “Tagebuch” knows (`?scan=&scanPageIndex=`), so it stands beside the jump target of every
  * room.
  */
-export type ShownPlace = RoomPlace & { search: JumpTargetSearch & Pick<DiaryTaskSearch, "scan" | "page"> };
+export type ShownPlace = RoomPlace & { search: JumpTargetSearch & Pick<DiaryTaskSearch, "scan" | "scanPageIndex"> };
 
 /**
  * Where “Zeigen” leads after undoing or redoing a step.
@@ -54,7 +54,7 @@ export function findShownPlace(target: HistoryTarget | null, sessionView: Sessio
       (scanPage) => scanPage.sourceId === target.sourceId && scanPage.scanPageIndex === target.scanPageIndex,
     );
     return isScanPageThere
-      ? { room: "timeline", task: "diary", search: { scan: target.sourceId, page: target.scanPageIndex } }
+      ? { room: "timeline", task: "diary", search: { scan: target.sourceId, scanPageIndex: target.scanPageIndex } }
       : null;
   }
   // A decision on a contradiction or an uncertain position: its point in the task “Zu entscheiden” (`?source=` is the
@@ -68,7 +68,7 @@ export function findShownPlace(target: HistoryTarget | null, sessionView: Sessio
   // scan, and none that the step took away.
   if (target.kind === "diaryEntry") {
     const isEntryThere = sessionView.diaryEntries.some((diaryEntry) => diaryEntry.id === target.entryId);
-    return isEntryThere ? { ...place, search: { entry: target.entryId } } : null;
+    return isEntryThere ? { ...place, search: { diaryEntry: target.entryId } } : null;
   }
   if (!sessionView.sources.some((source) => source.id === target.sourceId)) return null;
   const { sourceId: source, atMediaMs: at } = target;

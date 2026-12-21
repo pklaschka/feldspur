@@ -84,8 +84,8 @@ export function findScanPageOfDiaryEntryFrame(
 }
 
 /**
- * The place the task shows for an address: the scan page it names (`?scan=&page=`); else that of the selected entry
- * (`?entry=`: the page its first frame lies on, or “Ohne Scan” for an entry without one); else the first scan page
+ * The place the task shows for an address: the scan page it names (`?scan=&scanPageIndex=`); else that of the selected entry
+ * (`?diaryEntry=`: the page its first frame lies on, or “Ohne Scan” for an entry without one); else the first scan page
  * that is still open; else the first one; else the entries without a scan.
  *
  * @param search What stands after the `?`: the task's own values and the room's selected entry.
@@ -93,15 +93,15 @@ export function findScanPageOfDiaryEntryFrame(
  */
 export function findDiaryPlace(
   sessionView: SessionView,
-  search: Pick<DiaryTaskSearch, "scan" | "page"> & { entry?: string },
+  search: Pick<DiaryTaskSearch, "scan" | "scanPageIndex"> & { diaryEntry?: string },
 ): DiaryPlace | null {
   const { scanPages } = sessionView;
-  const selectedEntry = sessionView.diaryEntries.find((diaryEntry) => diaryEntry.id === search.entry);
+  const selectedEntry = sessionView.diaryEntries.find((diaryEntry) => diaryEntry.id === search.diaryEntry);
   const namedScanPage =
     search.scan === undefined
       ? undefined
       : scanPages.find(
-          (scanPage) => scanPage.sourceId === search.scan && scanPage.scanPageIndex === (search.page ?? 0),
+          (scanPage) => scanPage.sourceId === search.scan && scanPage.scanPageIndex === (search.scanPageIndex ?? 0),
         );
   const firstFrame = selectedEntry?.frames[0];
   const scanPage =

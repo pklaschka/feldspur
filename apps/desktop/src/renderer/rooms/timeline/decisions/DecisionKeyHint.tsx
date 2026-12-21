@@ -31,8 +31,8 @@ export interface DecisionKeyHintProps {
  * that stays in the page as a live region and is empty until it is due (`OneTimeHint`).
  */
 export function DecisionKeyHint({ keyHint, className, onDismissed }: DecisionKeyHintProps) {
-  const confirmKeys = useCommandInfo(TIMELINE_COMMANDS["decisions.confirm"]).keyParts;
-  const nextKeys = useCommandInfo(TIMELINE_COMMANDS["decisions.nextPoint"]).keyParts;
+  const confirmKeys = useCommandInfo(TIMELINE_COMMANDS.recordDecision).keyParts;
+  const nextKeys = useCommandInfo(TIMELINE_COMMANDS.showNextDecisionPoint).keyParts;
   return (
     <OneTimeHint
       shown={keyHint.isShown}

@@ -148,12 +148,12 @@ describe("tasks of the time axis", () => {
 
 describe("values after the ? of a task", () => {
   it.each`
-    search                                                | expected
-    ${{}}                                                 | ${{}}
-    ${{ scan: "s1", page: 2, returnTo: "transcription" }} | ${{ scan: "s1", page: 2, returnTo: "transcription" }}
-    ${{ page: 2 }}                                        | ${{}}
-    ${{ scan: "s1", page: -1 }}                           | ${{ scan: "s1" }}
-    ${{ scan: "s1", page: 1.5, returnTo: "material" }}    | ${{ scan: "s1" }}
+    search                                                         | expected
+    ${{}}                                                          | ${{}}
+    ${{ scan: "s1", scanPageIndex: 2, returnTo: "transcription" }} | ${{ scan: "s1", scanPageIndex: 2, returnTo: "transcription" }}
+    ${{ scanPageIndex: 2 }}                                        | ${{}}
+    ${{ scan: "s1", scanPageIndex: -1 }}                           | ${{ scan: "s1" }}
+    ${{ scan: "s1", scanPageIndex: 1.5, returnTo: "material" }}    | ${{ scan: "s1" }}
   `("reads $search for “Tagebuch” as $expected", ({ search, expected }) => {
     expect(parseDiaryTaskSearch(search)).toEqual(expected);
   });

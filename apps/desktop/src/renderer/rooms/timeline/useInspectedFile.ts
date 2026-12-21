@@ -25,7 +25,7 @@ function findFocusTargetWithoutFile(fileId: string): HTMLElement | null {
 
 /**
  * The file the sidebar is about: the one the address names as selected (`?source=`), if the session holds it. A
- * selected diary entry (`?entry=`) opens no sidebar.
+ * selected diary entry (`?diaryEntry=`) opens no sidebar.
  *
  * @returns The file, or `null`; `closeInspector`, which unselects it, keeps the address's other search
  *   parameters, and puts the focus back on the file's item on the axis (or, for a file without a time, on the item

@@ -26,7 +26,7 @@ vi.mock("pdfjs-dist", () => ({
 }));
 
 const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
-const SCAN_SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&page=0`;
+const SCAN_SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&scanPageIndex=0`;
 
 const getTimeline = () => document.querySelector('main section[aria-label="Zeitachse"]')!;
 const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
@@ -131,7 +131,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
     // Then
     const search = new URLSearchParams(history.location.search);
-    expect(search.get("entry")).toBe(ENTRY_ON_IMAGE.id);
+    expect(search.get("diaryEntry")).toBe(ENTRY_ON_IMAGE.id);
     expect(search.has("scan")).toBe(false);
     expect(search.has("page")).toBe(false);
     expect(search.get("returnTo")).toBe("transcription");
@@ -273,7 +273,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
   it("switches the magnifier on and off with its button and the key L", async () => {
     // Given
-    await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`);
+    await openDiaryTask(`${SCAN_SPREAD}&diaryEntry=${ENTRY_REACHING_EDGE.id}`);
     const getLens = () => getTaskPanel().querySelector('canvas[aria-hidden="true"]');
     expect(getLens()).toBeNull();
     // And: the button says what the magnifier does, as in the design's tooltip
@@ -298,7 +298,9 @@ describe("task “Tagebuch”: around the scan", () => {
 
   it("says where someone came from typing up, and leads back to the entry there", async () => {
     // Given
-    const { history } = await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}&returnTo=transcription`);
+    const { history } = await openDiaryTask(
+      `${SCAN_SPREAD}&diaryEntry=${ENTRY_REACHING_EDGE.id}&returnTo=transcription`,
+    );
 
     // Then
     expect(getTaskPanel().textContent).toContain(
@@ -311,7 +313,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
     // Then
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/transcription`);
-    expect(new URLSearchParams(history.location.search).get("entry")).toBe(ENTRY_REACHING_EDGE.id);
+    expect(new URLSearchParams(history.location.search).get("diaryEntry")).toBe(ENTRY_REACHING_EDGE.id);
   });
 
   it("keeps the task when another session is chosen in the bar", async () => {

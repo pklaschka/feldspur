@@ -61,9 +61,9 @@ const isDiaryTrack = (track: Track) =>
   track.device?.kind === "diary" ||
   (track.device === null && track.timelineItems.some((timelineItem) => timelineItem.kind === "diaryEntry"));
 
-/** The id of the selected item as the address names it: a file by `source`, a diary entry by `entry`. */
-function getSelectedItemId(search: { source?: string; entry?: string }): string | null {
-  if (search.entry) return `entry-${search.entry}`;
+/** The id of the selected item as the address names it: a file by `source`, a diary entry by `diaryEntry`. */
+function getSelectedItemId(search: { source?: string; diaryEntry?: string }): string | null {
+  if (search.diaryEntry) return `entry-${search.diaryEntry}`;
   return search.source ?? null;
 }
 
@@ -82,12 +82,18 @@ function useSelectedItem(sessionId: string, focus: TimelineProps["focus"]) {
       const entry = item.diaryEntry.id;
       void navigate({
         to: ".",
-        search: (previous) => ({ ...previous, entry, scan: undefined, page: undefined, source: undefined }),
+        search: (previous) => ({
+          ...previous,
+          diaryEntry: entry,
+          scan: undefined,
+          scanPageIndex: undefined,
+          source: undefined,
+        }),
         replace: true,
       });
       return;
     }
-    const search = item.kind === "diaryEntry" ? { entry: item.diaryEntry.id } : { source: item.id };
+    const search = item.kind === "diaryEntry" ? { diaryEntry: item.diaryEntry.id } : { source: item.id };
     void navigate({ to: ".", search, replace: true });
   };
   const openItem = (item: TimelineItem) => {

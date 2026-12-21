@@ -475,7 +475,7 @@ describe("double click on an item", () => {
     expect(getOpenTarget(findTimelineItem("entry-e2"), null)).toEqual({
       room: "timeline",
       task: "diary",
-      search: { entry: "e2" },
+      search: { diaryEntry: "e2" },
     });
     expect(getOpenTarget(photo, null)).toEqual({ room: "material", search: { source: photo.id } });
   });

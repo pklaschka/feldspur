@@ -49,12 +49,12 @@ export function DecisionsTask() {
   const decisionPoints = useDecisionPoints(sessionView);
   const hasOpenDecisionPoints = decisionPoints.points.some(isOpenDecisionPoint);
   useCommand(
-    TIMELINE_COMMANDS["decisions.nextPoint"],
+    TIMELINE_COMMANDS.showNextDecisionPoint,
     () => void decisionPoints.stepToDecisionPoint("next"),
     hasOpenDecisionPoints,
   );
   useCommand(
-    TIMELINE_COMMANDS["decisions.previousPoint"],
+    TIMELINE_COMMANDS.showPreviousDecisionPoint,
     () => void decisionPoints.stepToDecisionPoint("previous"),
     hasOpenDecisionPoints,
   );
@@ -75,10 +75,10 @@ export function DecisionsTask() {
 
 /** “Nächster Punkt” with its key in the head of the task panel; it pushes help and folding to the right end. */
 function NextPointButton() {
-  const { keyParts } = useCommandInfo(TIMELINE_COMMANDS["decisions.nextPoint"]);
+  const { keyParts } = useCommandInfo(TIMELINE_COMMANDS.showNextDecisionPoint);
   return (
     <span className={styles.tools}>
-      <CommandButton command={TIMELINE_COMMANDS["decisions.nextPoint"]} size="sm">
+      <CommandButton command={TIMELINE_COMMANDS.showNextDecisionPoint} size="sm">
         <Trans comment="Button in the head of the task “Zu entscheiden”: selects the next point that waits for a decision; its key stands beside it">
           Nächster Punkt
         </Trans>
@@ -147,7 +147,7 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
   };
   const isUncertainOpen = shownDecisionPoint?.kind === "uncertain";
   useCommand(
-    TIMELINE_COMMANDS["decisions.confirm"],
+    TIMELINE_COMMANDS.recordDecision,
     () => shownDecisionPoint && confirmPlace(shownDecisionPoint, false),
     isUncertainOpen,
   );

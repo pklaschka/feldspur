@@ -33,7 +33,7 @@ export type OpenAction = keyof typeof PLACE_BY_OPEN_ACTION;
 /** A place and the jump target in it, as the address carries them. */
 export type OpenTarget = (typeof PLACE_BY_OPEN_ACTION)[OpenAction] & {
   /** `at`: point in the recording in ms from the start of the file, as the address of “Transkription” takes it. */
-  search: { source?: string; at?: number; entry?: string };
+  search: { source?: string; at?: number; diaryEntry?: string };
 };
 
 /** What a double click does with an item; the card at the item says so. */
@@ -51,7 +51,7 @@ export function getOpenAction(item: TimelineItem): OpenAction {
 export function getOpenTarget(item: TimelineItem, positionPlainDateTimeMs: number | null): OpenTarget {
   const action = getOpenAction(item);
   const place = PLACE_BY_OPEN_ACTION[action];
-  if (item.kind === "diaryEntry") return { ...place, search: { entry: item.diaryEntry.id } };
+  if (item.kind === "diaryEntry") return { ...place, search: { diaryEntry: item.diaryEntry.id } };
   if (action === "showInMaterial") return { ...place, search: { source: item.id } };
   return getTranscriptionOpenTarget(item.source, positionPlainDateTimeMs);
 }
