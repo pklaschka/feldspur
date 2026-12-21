@@ -1,8 +1,10 @@
 /**
- * One frame (“Rahmen”) of a diary entry on a scan page, as `ScanPageCanvas` draws it over the picture.
+ * One frame (“Rahmen”) of a diary entry on a scan page, as `ShownScanPage` draws it over the picture. The flag at its
+ * bottom right (`ContinuationFlag`) stays in this file: it exists only on a frame and takes its look from the frame's
+ * variables.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId } from "react";
+import { useId, type KeyboardEvent } from "react";
 import { getTooltipProps, toCSSVars, Tooltip } from "../../../ui/index.ts";
 import { formatPercent } from "../axis.ts";
 import {
@@ -55,7 +57,6 @@ export interface DiaryEntryFrameOutlineProps {
  * drawn in it; dragging itself is handled by the canvas, which finds flag and handles by their attributes
  * (`DIARY_ENTRY_FRAME_KEY_ATTRIBUTE`, `DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE`).
  */
-// long-function: the flag with its keys and tooltip is the frame; the continuation flag is already a part of its own
 export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
   const { t } = useLingui();
   const { frameOnScanPage, shownDiaryEntryFrameBox, isSelected } = props;
@@ -88,22 +89,7 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
         aria-pressed={isSelected}
         {...getTooltipProps(tooltipId, true)}
         onClick={props.onSelect}
-        onKeyDown={(event) => {
-          if (isDiaryEntryFrameNudgeKey(event.key)) {
-            event.preventDefault();
-            event.stopPropagation();
-            props.onNudge(event.key, event.shiftKey);
-          } else if (event.key === "Delete") {
-            // Backspace does the same as the command “Rahmen löschen” (`ScanPageCanvas`); Delete is taken by another
-            // command of the room and is handled here.
-            event.preventDefault();
-            event.stopPropagation();
-            props.onRemove();
-          }
-        }}
-        onKeyUp={(event) => {
-          if (isDiaryEntryFrameNudgeKey(event.key)) props.onNudgeEnd();
-        }}
+        {...getFlagKeyHandlers(props)}
       >
         {getDiaryEntryFrameFlagText(diaryEntry)}
       </button>
@@ -113,16 +99,7 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
           verschieben, mit Umschalt ändern sie die Größe, Entf löscht.
         </Trans>
       </Tooltip>
-      {(continuedOnDiaryPageLabel !== undefined || isContinuationAsked) && (
-        <ContinuationFlag
-          diaryPageLabel={
-            isContinuationAsked
-              ? (diaryEntry.continuation?.nextDiaryPageLabel ?? null)
-              : (continuedOnDiaryPageLabel ?? null)
-          }
-          isAsked={isContinuationAsked}
-        />
-      )}
+      <ContinuationFlag frameOnScanPage={frameOnScanPage} />
       {isSelected &&
         DIARY_ENTRY_FRAME_HANDLES.map((handle) => (
           <span
@@ -138,8 +115,41 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
   );
 }
 
-/** The flag at the bottom right of a frame whose entry goes on, or may go on, on the next page. */
-function ContinuationFlag({ diaryPageLabel, isAsked }: { diaryPageLabel: string | null; isAsked: boolean }) {
+/**
+ * The keys on a frame's flag: the arrows move the frame, with Shift they resize it, and letting go saves it; Delete
+ * removes it. They stop there, so neither the page nor a command of the room scrolls or acts on them.
+ */
+function getFlagKeyHandlers(props: Pick<DiaryEntryFrameOutlineProps, "onNudge" | "onNudgeEnd" | "onRemove">) {
+  return {
+    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (isDiaryEntryFrameNudgeKey(event.key)) {
+        event.preventDefault();
+        event.stopPropagation();
+        props.onNudge(event.key, event.shiftKey);
+      } else if (event.key === "Delete") {
+        // Backspace does the same as the command “Rahmen löschen” (`useFocusedDiaryEntryFrame`); Delete is taken by
+        // another command of the room and is handled here.
+        event.preventDefault();
+        event.stopPropagation();
+        props.onRemove();
+      }
+    },
+    onKeyUp: (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (isDiaryEntryFrameNudgeKey(event.key)) props.onNudgeEnd();
+    },
+  };
+}
+
+/**
+ * The flag at the bottom right of a frame whose entry goes on, or may go on, on the next page; nothing for any other
+ * frame. A part of `DiaryEntryFrameOutline`, which sets its look.
+ */
+function ContinuationFlag({ frameOnScanPage }: { frameOnScanPage: DiaryEntryFrameOnScanPage }) {
+  const { diaryEntry, continuedOnDiaryPageLabel, isContinuationAsked: isAsked } = frameOnScanPage;
+  if (continuedOnDiaryPageLabel === undefined && !isAsked) return null;
+  const diaryPageLabel = isAsked
+    ? (diaryEntry.continuation?.nextDiaryPageLabel ?? null)
+    : (continuedOnDiaryPageLabel ?? null);
   return (
     <span className={styles.continuationFlag}>
       {diaryPageLabel === null ? (
