@@ -21,21 +21,21 @@ const isSpaceThatPlays = (event: KeyboardEvent<HTMLElement>) =>
   (event.target as HTMLElement).hasAttribute(SPACE_PLAYS_ATTRIBUTE);
 
 /**
- * For `onKeyDownCapture` of the room: Space on a control on which it plays starts or stops playing. The window's
- * key binding leaves Space to a focused button, so the room takes it up here.
+ * The keydown handler of the room (`onKeyDownCapture`): Space on a control on which it plays starts or stops
+ * playing. The window's key binding leaves Space to a focused button, so the room takes it up here.
  *
  * @param togglePlayback Runs the command.
  */
-export function playOnSpace(event: KeyboardEvent<HTMLElement>, togglePlayback: () => void): void {
+export function togglePlaybackOnSpaceKeyDown(event: KeyboardEvent<HTMLElement>, togglePlayback: () => void): void {
   if (!isSpaceThatPlays(event) || event.repeat) return;
   event.preventDefault();
   togglePlayback();
 }
 
 /**
- * For `onKeyUpCapture` of the room: keeps Space from pressing a control on which it plays. A browser presses a
- * button when Space is let go; without this the press would follow the playing.
+ * The keyup handler of the room (`onKeyUpCapture`): keeps Space from pressing a control on which it plays. A
+ * browser presses a button when Space is let go; without this the press would follow the playing.
  */
-export function keepSpaceFromPressing(event: KeyboardEvent<HTMLElement>): void {
+export function preventPressOnSpaceKeyUp(event: KeyboardEvent<HTMLElement>): void {
   if (isSpaceThatPlays(event)) event.preventDefault();
 }

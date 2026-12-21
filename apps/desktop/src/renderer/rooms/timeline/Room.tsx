@@ -13,7 +13,7 @@ import { TIMELINE_COMMANDS } from "./commands.ts";
 import { Minimap } from "./Minimap.tsx";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { getPlayableRecordings } from "./sounds.ts";
-import { keepSpaceFromPressing, playOnSpace } from "./spaceKey.ts";
+import { preventPressOnSpaceKeyUp, togglePlaybackOnSpaceKeyDown } from "./spaceKey.ts";
 import { TimelineToolbar } from "./TimelineToolbar.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { getTracks } from "./tracks.ts";
@@ -87,8 +87,10 @@ function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
   return (
     <div
       className={styles.room}
-      onKeyDownCapture={(event) => playOnSpace(event, () => void runCommand(TIMELINE_COMMANDS.togglePlayback))}
-      onKeyUpCapture={keepSpaceFromPressing}
+      onKeyDownCapture={(event) =>
+        togglePlaybackOnSpaceKeyDown(event, () => void runCommand(TIMELINE_COMMANDS.togglePlayback))
+      }
+      onKeyUpCapture={preventPressOnSpaceKeyUp}
     >
       {axis && (
         <Minimap

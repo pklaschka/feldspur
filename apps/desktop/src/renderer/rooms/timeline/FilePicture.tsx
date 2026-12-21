@@ -51,7 +51,7 @@ export function FilePicture({ source }: { source: SourceView }) {
             onClose={() => setIsLarge(false)}
             isMagnifiable={kind !== "video"}
             controls={kind === "video" ? <PlaybackButton /> : undefined}
-            onKeyDown={kind === "video" ? playOnSpaceInLightbox : undefined}
+            onKeyDown={kind === "video" ? togglePlaybackOnSpaceKeyDownInLightbox : undefined}
             title={
               <Trans comment="Heading of a file's picture shown large: its short label like V-02 and its file name">
                 {fileLabel} · {fileName}
@@ -70,11 +70,12 @@ export function FilePicture({ source }: { source: SourceView }) {
 const SPACE_PRESSED_CONTROL_SELECTOR = "button";
 
 /**
- * Space within the lightbox of a video plays and stops, as on the axis (Zuri, 21.12.2026). An open dialog holds the
- * commands' keys (`commands/binding.ts`), so the lightbox hands the key over. A focused button keeps Space: the cross
- * closes, and on “Abspielen” the room has played already (`playOnSpace`, which prevents the default).
+ * The keydown handler of the lightbox of a video: Space starts or stops playing, as on the axis (Zuri, 21.12.2026).
+ * An open dialog holds the commands' keys (`commands/binding.ts`), so the lightbox hands the key over. A focused
+ * button keeps Space: the cross closes, and on “Abspielen” the room has played already
+ * (`togglePlaybackOnSpaceKeyDown`, which prevents the default).
  */
-function playOnSpaceInLightbox(event: KeyboardEvent<HTMLDialogElement>): void {
+function togglePlaybackOnSpaceKeyDownInLightbox(event: KeyboardEvent<HTMLDialogElement>): void {
   const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
   if (event.key !== " " || hasModifier || event.repeat || event.defaultPrevented) return;
   if ((event.target as HTMLElement).closest(SPACE_PRESSED_CONTROL_SELECTOR)) return;
