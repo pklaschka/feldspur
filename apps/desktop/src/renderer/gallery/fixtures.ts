@@ -99,6 +99,7 @@ export const VIEW: SessionView = {
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 2),
       speaker: "B2",
       text: "Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
+      isUnreadImport: false,
     },
     {
       id: "line-a1-1",
@@ -107,6 +108,7 @@ export const VIEW: SessionView = {
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 11),
       speaker: "",
       text: "Im Rekorder schon mitgeschrieben: Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
+      isUnreadImport: false,
     },
   ],
   notes: [],
@@ -133,6 +135,7 @@ export const VIEW: SessionView = {
       marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,
+      isTypedUp: false,
       label: "T-02 · 2",
       continuation: null,
     },

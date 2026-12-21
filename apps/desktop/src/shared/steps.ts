@@ -28,6 +28,7 @@ export const NOTIFYING_STEP = {
   evidenceDeleted: "Zeitbeleg gelöscht",
   diaryEntryDeleted: "Tagebucheintrag gelöscht",
   noteDeleted: "Notiz gelöscht",
+  transcriptLineDeleted: "Zeile gelöscht",
   devicesMerged: "Geräte zusammengeführt",
   deviceRemoved: "Gerät aus dem Einsatz genommen",
   conflictDecided: "Widerspruch entschieden",
@@ -45,4 +46,8 @@ export const NOTIFYING_STEP = {
 export const ROOM_ANNOUNCED_STEP = {
   /** A time typed by hand: in the room “Material”, in the inspector, or as the observed time of “Anker setzen”. */
   timeEntered: "Uhrzeit eingetragen",
+  /** The lines of a transcript file joined those of a recording, or are its first. */
+  transcriptImported: "Transkript importiert",
+  /** The lines of a transcript file took the place of those a recording had. */
+  transcriptLinesReplaced: "Zeilen ersetzt",
 } as const;

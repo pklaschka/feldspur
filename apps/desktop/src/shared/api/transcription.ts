@@ -10,6 +10,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
+import type { TranscriptImportFormat } from "@feldspur/media";
 import type { DiaryEntryKind, DiaryMode, RotationDegrees, Role } from "@feldspur/core/model";
 
 /** Frame on a scanned page, relative 0 … 1. */
@@ -36,14 +37,52 @@ export type { DiaryEntryKind } from "@feldspur/core/model";
 
 /** How an imported transcript (`importTranscript`) joins the lines a recording already has. */
 const TRANSCRIPT_IMPORT_MODES = {
-  /** The imported lines are added to the existing ones. */
+  /** The imported lines join the existing ones in the order of their time (= „Dazwischen einordnen“). */
   append: true,
-  /** The imported lines take the place of the existing ones (“Mitschrift ersetzt”, transcript replaced). */
+  /** The imported lines take the place of the existing ones (= „Zeilen ersetzt“). */
   replace: true,
 } as const satisfies Record<string, true>;
 
 /** How an imported transcript joins the existing lines: a key of `TRANSCRIPT_IMPORT_MODES`. */
 export type TranscriptImportMode = keyof typeof TRANSCRIPT_IMPORT_MODES;
+
+/** Format of a transcript file that can be imported (“srt”, “vtt”, “json” or “tsv”); the list is in the import itself. */
+export type { TranscriptImportFormat } from "@feldspur/media";
+
+/** What a transcript file holds for one recording, before anything is imported (`previewTranscriptImport`). */
+export interface TranscriptImportPreview {
+  path: string;
+  /** Name of the file without its folder (“C0002_whisper.srt”). */
+  fileName: string;
+  format: TranscriptImportFormat;
+  /** Lines inside the recording: as many as `importTranscript` adds. */
+  lineCount: number;
+  /** Lines after the end of the recording; `importTranscript` leaves them out. */
+  droppedLineCount: number;
+  /** Point in the recording of the first line inside it; null without one. */
+  firstAtMediaMs: number | null;
+  /** Point in the recording of the last line inside it; null without one. */
+  lastAtMediaMs: number | null;
+  /** At least one of the lines inside the recording names its speaker. */
+  hasSpeakers: boolean;
+}
+
+/** How a transcript file is imported (`importTranscript`). */
+export interface TranscriptImportInput {
+  mode: TranscriptImportMode;
+  /** The file, as the preview named it. */
+  path: string;
+  /** Speaker abbreviation for the lines whose speaker the file does not name; empty = those stay without one. */
+  speaker: string;
+}
+
+/** Where a transcript line is split into two (`splitTranscriptLine`). */
+export interface TranscriptLineSplit {
+  firstText: string;
+  secondText: string;
+  /** Point in the recording of the second line; the first keeps its own. */
+  secondAtMediaMs: number;
+}
 
 /**
  * What is entered for one scan page in the page numbering (`setScanPageNumbering`): the same shape the core counts
@@ -108,6 +147,8 @@ export interface TranscriptView {
   plainDateTimeMs: PlainDateTimeMs | null;
   speaker: string;
   text: string;
+  /** Imported and not read yet (= marked at the edge of the line). */
+  isUnreadImport: boolean;
 }
 
 /** Work note on a file; `fromMediaMs`/`toMediaMs` = point in the recording, null = whole file. */
@@ -165,6 +206,8 @@ export interface DiaryEntryView {
   marginNoteIds: string[];
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“). */
   isEndConfirmed: boolean;
+  /** It is decided how much of the entry stands as text (= „abgetippt“): scan only, short form or full text. */
+  isTypedUp: boolean;
   /**
    * Short label as on the time axis: scan and number on it (“T-02 · 2”), for context “K” and its position (“K 2”),
    * without a scan “T” and the running number (“T · 3”).

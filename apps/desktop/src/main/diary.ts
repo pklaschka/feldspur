@@ -16,6 +16,7 @@ import {
   type ProjectStore,
 } from "@feldspur/core";
 import type { DiaryPatch, DiaryEntryFrame } from "../shared/api.ts";
+import { isTypedUpByPatch } from "./diary-typed-up.ts";
 import { dropRefsTo, setDiaryEntryContext } from "./context.ts";
 import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
 import { getLabelledScanPageOf, getSessionViewBasis } from "./view-basis.ts";
@@ -217,6 +218,7 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
   if (patch.mode !== undefined) next.mode = patch.mode;
   if (patch.shortText !== undefined) next.shortText = patch.shortText;
   if (patch.fullText !== undefined) next.fullText = patch.fullText;
+  if (isTypedUpByPatch(patch, { ...diaryEntry, ...next })) next.isTypedUp = true;
   store.updateDiaryEntry(diaryEntryId, next);
   return diaryEntry.sessionId;
 }

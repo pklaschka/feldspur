@@ -4,7 +4,7 @@
  * Each line keeps its position in the recording; the time of day follows from the alignment as for a transcription.
  *
  * Context: “Mitschreiben” (transcribe) step. The main process lets the user choose a file, reads it and calls
- * `parseTranscript` (`apps/desktop/src/main/ipc/review.ts`). Only text is split here: no file access, no
+ * `parseTranscript` (`apps/desktop/src/main/transcript.ts`). Only text is split here: no file access, no
  * access to the project.
  */
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
@@ -121,22 +121,50 @@ function parseTsv(text: string): ImportedLine[] {
     });
 }
 
-/**
- * Splits the content of a transcript file into lines, sorted by their position. The format follows from the extension
- * of `fileName`; with an unknown extension everything with “-->” counts as SRT/VTT. Throws with a message for the
- * UI if the format is unknown or no line has a time.
- */
-export function parseTranscript(text: string, fileName: string): ImportedLine[] {
-  const extension = fileName.toLowerCase().split(".").pop();
-  const body = text.replace(/^﻿/, "");
-  let lines: ImportedLine[];
-  if (extension === "json") lines = parseJson(body);
-  else if (extension === "tsv") lines = parseTsv(body);
-  else if (extension === "srt" || extension === "vtt" || body.includes("-->")) lines = parseCues(body);
-  else throw E.unknownFormat();
-  if (!lines.length) throw E.noTimedLines();
-  return lines.sort((a, b) => a.atMediaMs - b.atMediaMs);
-}
+/** Formats of a transcript file by their extension, each with what splits its content into lines. */
+const TRANSCRIPT_IMPORT_FORMATS = {
+  /** SubRip. */
+  srt: parseCues,
+  /** WebVTT. */
+  vtt: parseCues,
+  /** Whisper or WhisperX JSON. */
+  json: parseJson,
+  /** Table with start, end and text, as Whisper writes it. */
+  tsv: parseTsv,
+} as const satisfies Record<string, (text: string) => ImportedLine[]>;
+
+/** Format of a transcript file: a key of `TRANSCRIPT_IMPORT_FORMATS`, which is also its extension. */
+export type TranscriptImportFormat = keyof typeof TRANSCRIPT_IMPORT_FORMATS;
 
 /** Extensions for the file dialog. */
-export const TRANSCRIPT_EXTENSIONS = ["srt", "vtt", "json", "tsv"];
+export const TRANSCRIPT_EXTENSIONS = Object.keys(TRANSCRIPT_IMPORT_FORMATS);
+
+const isTranscriptImportFormat = (extension: string): extension is TranscriptImportFormat =>
+  Object.hasOwn(TRANSCRIPT_IMPORT_FORMATS, extension);
+
+/**
+ * The format of a transcript file, from the extension of `fileName`; with another extension, content with “-->” counts
+ * as WebVTT if it says so at its start, otherwise as SubRip.
+ */
+function getTranscriptImportFormat(body: string, fileName: string): TranscriptImportFormat {
+  const extension = fileName.toLowerCase().split(".").pop() ?? "";
+  if (isTranscriptImportFormat(extension)) return extension;
+  if (body.includes("-->")) return body.startsWith("WEBVTT") ? "vtt" : "srt";
+  throw E.unknownFormat();
+}
+
+/**
+ * Splits the content of a transcript file into lines, sorted by their position, and says which format it has
+ * (`getTranscriptImportFormat`). A line whose speaker the file does not name has an empty `speaker`. Throws with a
+ * message for the UI if the format is unknown or no line has a time.
+ */
+export function parseTranscript(
+  text: string,
+  fileName: string,
+): { format: TranscriptImportFormat; lines: ImportedLine[] } {
+  const body = text.replace(/^\uFEFF/, "");
+  const format = getTranscriptImportFormat(body, fileName);
+  const lines = TRANSCRIPT_IMPORT_FORMATS[format](body);
+  if (!lines.length) throw E.noTimedLines();
+  return { format, lines: lines.sort((a, b) => a.atMediaMs - b.atMediaMs) };
+}

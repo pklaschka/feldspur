@@ -142,6 +142,24 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     expect(getStatus().differences).toEqual([]);
   });
 
+  it("typing up and reading marks are work state and leave it current", () => {
+    // Given: an entry and an imported line are part of the stored export
+    const [photo] = store.listSources(sessionId);
+    const diaryEntry = store.addDiaryEntry({
+      sessionId,
+      notedAtPlainDateTimeMs: null,
+      fullText: "Karte",
+      mode: "full",
+    });
+    const line = store.addTranscriptLine({ sourceId: photo!.id, atMediaMs: 0, text: "Ja.", isUnreadImport: true });
+    saveLastExport();
+    // When: the entry counts as typed up and the line as read
+    store.updateDiaryEntry(diaryEntry.id, { isTypedUp: true });
+    store.markTranscriptLinesRead([line.id]);
+    // Then: the export still matches
+    expect(getStatus().differences).toEqual([]);
+  });
+
   it("different settings count as outdated", () => {
     // Given: an export with montage video
     saveLastExport();

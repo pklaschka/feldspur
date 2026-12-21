@@ -391,6 +391,12 @@ export const DiaryEntry = z.object({
   marginNoteOfDiaryEntryId: Id.nullable().default(null),
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“): no continuation is asked. */
   isEndConfirmed: z.boolean().default(false),
+  /**
+   * It is decided how much of the entry stands as text (= „abgetippt“): its form was chosen or its text typed. `mode`
+   * alone cannot say it, because “scan” is also the default of an entry nobody has looked at yet. Work state only: it
+   * is not part of the export.
+   */
+  isTypedUp: z.boolean().default(false),
 });
 export type DiaryEntry = z.infer<typeof DiaryEntry>;
 
@@ -475,6 +481,11 @@ export const TranscriptLine = z.object({
   /** Speaker abbreviation, e.g. “B1” or “H”; empty = not given. */
   speaker: z.string().default(""),
   text: z.string().default(""),
+  /**
+   * The line comes from an imported transcript and nobody has read it yet. Work state like a scroll position: not part
+   * of the export and never undone (`WORK_STATE_COLUMNS` in `packages/core/src/db/history.ts`).
+   */
+  isUnreadImport: z.boolean().default(false),
 });
 export type TranscriptLine = z.infer<typeof TranscriptLine>;
 

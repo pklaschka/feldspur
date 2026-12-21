@@ -585,6 +585,48 @@ describe("migrations of the project file", () => {
     }
   });
 
+  it("count diary entries with text as typed up and existing transcript lines as read (stage 27)", () => {
+    // Given: a project file at stage 26 with entries of every form, with and without text, and a transcript line
+    const db = new Database(file);
+    for (let stage = 0; stage < 26; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 26");
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Rekorder');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          duration_ms, imported_at)
+        VALUES ('q1', 's1', 'd1', 'A-01', 'audio', '/raw/1.WAV', '1.WAV', 1, '${"1".repeat(64)}', 600000,
+          '2026-09-14T12:00:00.000Z');
+      INSERT INTO transcript_lines (id, source_id, at_media_ms, text) VALUES ('l1', 'q1', 61000, 'Guten Morgen');
+      INSERT INTO diary_entries (id, session_id, mode, short_text, full_text) VALUES
+        ('short', 's1', 'short', 'Ankunft', ''),
+        ('shortEmpty', 's1', 'short', '  ', 'Ankunft am Stand'),
+        ('full', 's1', 'full', '', 'Ankunft am Stand'),
+        ('fullEmpty', 's1', 'full', 'Ankunft', ''),
+        ('scan', 's1', 'scan', 'Ankunft', '');
+    `);
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: only the entries whose chosen form has text count as typed up
+      expect(
+        store
+          .listDiaryEntries("s1")
+          .filter((diaryEntry) => diaryEntry.isTypedUp)
+          .map((diaryEntry) => diaryEntry.id)
+          .toSorted(),
+      ).toEqual(["full", "short"]);
+      // And: the line counts as read
+      expect(store.getTranscriptLine("l1").isUnreadImport).toBe(false);
+    } finally {
+      store.close();
+    }
+  });
+
   it("bring diary scans and diary entries of a v0.5 project over with the same diary page labels and noted-at times", () => {
     // Given: a project file as v0.5 wrote it (stage 16): a PDF scan of double pages counted from 6, an image scan
     // counted from 4, an entry with its noted-at time (in v0.5 called “Randnotiz”) on the right half of the second PDF

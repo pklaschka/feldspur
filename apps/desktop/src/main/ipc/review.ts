@@ -1,27 +1,22 @@
 /**
- * IPC calls for reviewing and transcribing: episodes, transcript, notes, diary and context.
+ * IPC calls for reviewing and transcribing: episodes, notes, diary and context, with the transcript lines from
+ * `transcript.ts` next to it.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): episodes and waveforms in the room “Zeitachse”
- * (`rooms/timeline/EpisodeTrack.tsx`, `WaveformStrip.tsx`); transcript, work notes, diary and context in the room
+ * (`rooms/timeline/EpisodeTrack.tsx`, `WaveformStrip.tsx`); work notes, diary and context in the room
  * “Transkription” (`rooms/transcription/`). The rules live in `../episodes.ts`,
- * `../transcript.ts`, `../notes.ts`, `../diary.ts` and `../context.ts`.
+ * `../notes.ts`, `../diary.ts` and `../context.ts`.
  */
-import { readFile } from "node:fs/promises";
-import { basename } from "node:path";
-import { dialog } from "electron";
 import { contextKey, type ProjectStore } from "@feldspur/core";
-import { FINE_MAX_PEAK_SAMPLE_RATE, parseTranscript, readPeaks, TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
+import { FINE_MAX_PEAK_SAMPLE_RATE, readPeaks } from "@feldspur/media";
 import {
   IPC,
   type ContextDetails,
   type DiaryEntryKind,
   type DiaryPatch,
   type EpisodeEdge,
-  type FeldspurApi,
   type DiaryEntryFrame,
   type ScanPageLabelInput,
-  type TranscriptImportMode,
-  type TranscriptPatch,
   type SourceNoteInput,
 } from "../../shared/api.ts";
 import {
@@ -35,7 +30,6 @@ import {
   setDiaryEntryRefs,
   sortContextByPage,
 } from "../context.ts";
-import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import {
   addDiaryEntryFrame,
@@ -56,11 +50,12 @@ import {
   setScanPageRotation,
 } from "../scan-pages.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
-import { addLine, deleteLine, importLines, updateLine } from "../transcript.ts";
 import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
+import { setDiaryEntryTypedUp } from "../diary-typed-up.ts";
 import { getSessionView } from "../view.ts";
-import { getParentWindow, requireStore, requireStillOpen } from "../state.ts";
+import { requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
+import { registerTranscriptIpc } from "./transcript.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
@@ -73,7 +68,8 @@ export type ReviewIpcErrors = ErrorsOf<typeof E>;
 /** Registers the calls for reviewing and transcribing, one group after the other. */
 export function registerReviewIpc(): void {
   registerEpisodeIpc();
-  registerTranscriptAndNoteIpc();
+  registerTranscriptIpc();
+  registerNoteAndWaveformIpc();
   registerDiaryIpc();
   registerContextIpc();
 }
@@ -103,50 +99,8 @@ function registerEpisodeIpc(): void {
   handle(IPC.getEnvelopes, (_event, sessionId: string) => getTimelineEnvelopes(requireStore(), sessionId));
 }
 
-/**
- * Imports a transcript file into a recording; without a path, the file is asked with the system's dialog. Only the
- * writing part is an undo step; file dialog and parsing come before it.
- *
- * @returns null if the dialog was cancelled.
- */
-async function importTranscript(
-  sourceId: string,
-  options: { mode: TranscriptImportMode; path?: string },
-): ReturnType<FeldspurApi["importTranscript"]> {
-  const store = requireStore();
-  let path = options.path;
-  if (!path) {
-    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: getNativeText("importTranscript"),
-      properties: ["openFile"],
-      filters: [{ name: getNativeText("transcriptFiles"), extensions: TRANSCRIPT_EXTENSIONS }],
-    });
-    if (dialogResult.canceled || !dialogResult.filePaths[0]) return null;
-    path = dialogResult.filePaths[0];
-  }
-  const lines = parseTranscript(await readFile(path, "utf8"), basename(path));
-  requireStillOpen(store);
-  const label = options.mode === "replace" ? "Mitschrift ersetzt" : "Transkript importiert";
-  const imported = store.history.record(label, () => importLines(store, sourceId, lines, options.mode));
-  return { sessionView: getSessionView(store, imported.sessionId), count: imported.count, dropped: imported.dropped };
-}
-
-/** Transcript lines, the waveform to transcribe along, and work notes on the files. */
-function registerTranscriptAndNoteIpc(): void {
-  handleUndoableChange(
-    IPC.addTranscriptLine,
-    "Zeile angelegt",
-    (_event, sourceId: string, line: { atMediaMs: number; speaker: string; text: string }) => {
-      const store = requireStore();
-      const addedLine = addLine(store, sourceId, line);
-      return { sessionView: getSessionView(store, store.getSource(sourceId).sessionId), lineId: addedLine.id };
-    },
-  );
-  handleSessionChange(IPC.updateTranscriptLine, "Zeile geändert", (store, lineId: string, patch: TranscriptPatch) =>
-    updateLine(store, lineId, patch),
-  );
-  handleSessionChange(IPC.deleteTranscriptLine, "Zeile gelöscht", (store, lineId: string) => deleteLine(store, lineId));
-
+/** Work notes on the files, and the waveform to transcribe along. */
+function registerNoteAndWaveformIpc(): void {
   handleSessionChange(IPC.addSourceNote, "Notiz angelegt", (store, sourceId: string, note: SourceNoteInput) =>
     addNote(store, sourceId, note),
   );
@@ -165,10 +119,6 @@ function registerTranscriptAndNoteIpc(): void {
       maxSampleRate: FINE_MAX_PEAK_SAMPLE_RATE,
     });
   });
-
-  handle(IPC.importTranscript, (_event, sourceId: string, options: { mode: TranscriptImportMode; path?: string }) =>
-    importTranscript(sourceId, options),
-  );
 }
 
 /** Diary: entries with frames or without a scan, their kind and end, scan pages and their numbering. */
@@ -218,6 +168,12 @@ function registerDiaryIpc(): void {
     IPC.patchDiaryEntry,
     "Tagebucheintrag geändert",
     (store, diaryEntryId: string, patch: DiaryPatch) => patchDiaryEntry(store, diaryEntryId, patch),
+  );
+  handleSessionChange(
+    IPC.setDiaryEntryTypedUp,
+    (_store, _diaryEntryId: string, isTypedUp: boolean) =>
+      isTypedUp ? "Eintrag abgetippt" : "Eintrag wieder zum Abtippen",
+    (store, diaryEntryId: string, isTypedUp: boolean) => setDiaryEntryTypedUp(store, diaryEntryId, isTypedUp),
   );
   handleSessionChange(
     IPC.setDiaryEntryKind,
