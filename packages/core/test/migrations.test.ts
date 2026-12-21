@@ -585,7 +585,7 @@ describe("migrations of the project file", () => {
     }
   });
 
-  it("bring diary scans and diary entries of a v0.5 project over with the same page labels and noted-at times", () => {
+  it("bring diary scans and diary entries of a v0.5 project over with the same diary page labels and noted-at times", () => {
     // Given: a project file as v0.5 wrote it (stage 16): a PDF scan of double pages counted from 6, an image scan
     // counted from 4, an entry with its noted-at time (in v0.5 called “Randnotiz”) on the right half of the second PDF
     // page, and a context entry

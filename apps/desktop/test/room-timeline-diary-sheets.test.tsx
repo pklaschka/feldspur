@@ -153,7 +153,7 @@ describe("sheet “Seitenzählung” on its own", () => {
     sheet.unmount();
   });
 
-  it("leaves the page without closing a popover that is no longer in it", async () => {
+  it("leaves the document without closing a popover that is no longer in it", async () => {
     // Given: a browser that refuses `togglePopover` on an element outside the page, as Chromium does
     vi.spyOn(HTMLElement.prototype, "showPopover").mockImplementation(() => {});
     const togglePopover = vi.spyOn(HTMLElement.prototype, "togglePopover").mockImplementation(function (

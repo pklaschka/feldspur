@@ -578,7 +578,7 @@ describe("follow-up recordings and pages from several images", () => {
     expect(part.basis.kind).toBe("part");
   });
 
-  it("a margin note neither places its page nor lies on the axis, and is no context item", () => {
+  it("a margin note neither places its scan page nor lies on the axis, and is no context item", () => {
     // Given: a margin note on page 1 that belongs to entry d1, with a time left over from before
     const input = createTestMarket();
     const before = resolveTimeline(input).placements.get("Tagebuch_S01.jpg")!;

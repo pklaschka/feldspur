@@ -95,7 +95,7 @@ describe("Tail after the last event", () => {
 });
 
 describe("Diary entries in the session transcript", () => {
-  it("lists margin notes below their entry, names the page by its label, and an entry without a scan by none", () => {
+  it("lists margin notes below their entry, names the diary page by its label, and an entry without a scan by none", () => {
     // Given: a diary scan labelled “A1” with an entry at 10:05 and its margin note, and an entry without a scan
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;

@@ -138,7 +138,7 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(getTaskPanel().querySelector('nav[aria-label="Scanseiten"] [aria-current]')!.textContent).toContain("S. 1");
   });
 
-  it("numbers the pages of a scan in the sheet below its link, counting on from what is typed", async () => {
+  it("numbers the scan pages of a scan in the sheet below its link, counting on from what is typed", async () => {
     // Given
     const setScanPageNumbering = createViewCall();
     await openDiaryTask(SCAN_SPREAD, { setScanPageNumbering });
@@ -178,7 +178,7 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(getPageNumberingSheet()).toBeNull();
   });
 
-  it("counts on from the first page with “Fortlaufend ab S. 2 zählen”, and changes nothing on “Abbrechen”", async () => {
+  it("counts on from the first diary page with “Fortlaufend ab S. 2 zählen”, and changes nothing on “Abbrechen”", async () => {
     // Given
     const setScanPageNumbering = createViewCall();
     await openDiaryTask(SCAN_SPREAD, { setScanPageNumbering });
@@ -245,7 +245,7 @@ describe("task “Tagebuch”: around the scan", () => {
     expect(Number(getZoomFactor())).toBeGreaterThan(1);
   });
 
-  it("counts every turn of the wheel, also several before the page is drawn anew (a touchpad pinching fast)", async () => {
+  it("counts every turn of the wheel, also several before the scan page is drawn anew (a touchpad pinching fast)", async () => {
     // Given
     await openDiaryTask(SCAN_SPREAD);
     const zoomedScanPage = getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!;

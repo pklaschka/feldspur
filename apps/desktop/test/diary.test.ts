@@ -49,7 +49,7 @@ function seed() {
 }
 
 describe("Typing up the diary", () => {
-  it("two diary entries on one page, each with its own time", () => {
+  it("two diary entries on one scan page, each with its own time", () => {
     const { session, p1 } = seed();
     // When: one entry each with its own time is created at the bottom and at the top of the page
     const lowerDiaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.5, width: 0.8, height: 0.3 }).diaryEntry;
@@ -86,7 +86,7 @@ describe("Typing up the diary", () => {
     expect(toPlainTimeString(page.endPlainDateTimeMs!)).toBe("14:23:00");
   });
 
-  it("diary entry runs across two pages", () => {
+  it("diary entry runs across two scan pages", () => {
     const { session, p1, p2 } = seed();
     // When: an entry starts at the bottom of page 1 and continues at the top of page 2
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).diaryEntry;
@@ -159,7 +159,7 @@ describe("Typing up the diary", () => {
     ]);
   });
 
-  it("page number by hand on the diary entry, also overriding the scan's numbering", () => {
+  it("diary page number by hand on the diary entry, also overriding the scan's numbering", () => {
     const { session, p1 } = seed();
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).diaryEntry;
     // Given: the scan is double page 11–12
@@ -177,7 +177,7 @@ describe("Typing up the diary", () => {
     expect(() => setDiaryEntryFrameDiaryPageNumber(store, diaryEntry.id, 3, 1)).toThrow();
   });
 
-  it("frames are clamped to the page, too small ones rejected", () => {
+  it("frames are clamped to the scan page, too small ones rejected", () => {
     const { p1 } = seed();
     // When: a frame extends beyond the page, it is clamped
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.9, y: -0.2, width: 0.5, height: 0.5 }).diaryEntry;
@@ -228,7 +228,7 @@ describe("Typing up the diary", () => {
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(3);
   });
 
-  it("move and resize frames, page and page number stay", () => {
+  it("move and resize frames, scan page and diary page number stay", () => {
     const { p1, p2 } = seed();
     const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).diaryEntry;
     // Given: an entry across two pages, the second frame has page 7

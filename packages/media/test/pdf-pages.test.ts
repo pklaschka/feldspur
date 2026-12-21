@@ -52,8 +52,8 @@ function addSessionWithScans(...paths: string[]): { sessionId: string; scans: So
   return { sessionId: session.id, scans };
 }
 
-describe("Counting the pages of a PDF scan", () => {
-  it("counts the pages of a PDF", async () => {
+describe("Counting the scan pages of a PDF scan", () => {
+  it("counts the scan pages of a PDF", async () => {
     expect(await countPDFPages(createPDFScan("Tagebuch.pdf", 3))).toBe(3);
   });
 

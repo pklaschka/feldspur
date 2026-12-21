@@ -82,7 +82,7 @@ describe("scan pages of a session", () => {
     expect(findDiaryPlace({ ...VIEW, diaryEntries: [] }, {})).toBeNull();
   });
 
-  it("pages across the scans and stops at both ends", () => {
+  it("moves from scan page to scan page across the scans and stops at both ends", () => {
     // Given
     const [firstScanPage, secondScanPage] = DIARY_VIEW.scanPages;
     const lastScanPage = DIARY_VIEW.scanPages.at(-1)!;
@@ -127,7 +127,7 @@ describe("diary entries and frames of a place", () => {
     expect(frames.every((frame) => frame.continuedOnDiaryPageLabel === undefined)).toBe(true);
   });
 
-  it("names the page a diary entry goes on on once it has a frame there", () => {
+  it("names the diary page a diary entry goes on on once it has a frame there", () => {
     // Given: the entry that reaches the edge got a second frame on the next scan page
     if (scanSpreadPlace.kind !== "scanPage") throw new TypeError("expected a scan page");
     const continuedDiaryEntry = {

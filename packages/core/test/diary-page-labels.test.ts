@@ -68,7 +68,7 @@ describe("labels of scan pages", () => {
     ${"A1–2"}     | ${2}
     ${"6"}        | ${1}
     ${"Umschlag"} | ${null}
-  `("a page entered as “$label” names $diaryPagesInLabel pages of the notebook", ({ label, diaryPagesInLabel }) => {
+  `("a scan page entered as “$label” names $diaryPagesInLabel diary pages", ({ label, diaryPagesInLabel }) => {
     expect(countDiaryPagesInLabel(label)).toBe(diaryPagesInLabel);
   });
 
@@ -90,7 +90,7 @@ describe("labels of scan pages", () => {
 });
 
 describe("page numbering in the diary", () => {
-  it("stays at the short label without details (PDF with page number)", () => {
+  it("stays at the short label without details (PDF with scan page number)", () => {
     expect(getScanAndDiaryPageLabel(scan(), { scanPageIndex: 0, x: 0, width: 1 })).toBe("T-01");
     expect(getScanAndDiaryPageLabel(scan([], "Scan.pdf"), { scanPageIndex: 1, x: 0, width: 1 })).toBe("T-01 S. 2");
   });
@@ -119,7 +119,7 @@ describe("page numbering in the diary", () => {
     expect(getScanAndDiaryPageLabel(scanFile)).toBe("T-01 · S. 7–8");
   });
 
-  it("counts on per page in PDFs, also with labels that are no plain number", () => {
+  it("counts on per scan page in PDFs, also with labels that are no plain number", () => {
     expect(
       getScanAndDiaryPageLabel(scan([enter(0, "1–2", true)], "Heft.pdf"), { scanPageIndex: 2, x: 0.6, width: 0.3 }),
     ).toBe("T-01 · S. 6");
@@ -137,7 +137,7 @@ describe("page numbering in the diary", () => {
     expect(getScanSpreadSideSortKey({ isScanSpread: false }, { x: 0.6, width: 0.3 })).toBe(0);
   });
 
-  it("takes a page number entered on the diary entry before the scan's numbering", () => {
+  it("takes a diary page number entered on the diary entry before the scan's numbering", () => {
     const scanPages = [enter(0, "1–2", true)];
     expect(
       getScanAndDiaryPageLabel(scan(scanPages, "Heft.pdf"), {

@@ -82,7 +82,7 @@ describe("context: deliberately without time of day", () => {
     expect(resolveTimeline(input).placements.get("IMG_0231.jpg")!.conflict.state).toBe("open");
   });
 
-  it("a context diary entry without noted-at time is missing from the chronology and does not make the page uncertain", () => {
+  it("a context diary entry without noted-at time is missing from the chronology and does not make the scan page uncertain", () => {
     // Given: a map without noted-at time next to a dated entry on the same page
     const timeline = resolveTimeline(createMarketWithMap());
     // Then: it stands as context, and the page still counts as certain
@@ -108,7 +108,7 @@ describe("context: deliberately without time of day", () => {
     expect(toOptionalPlainTimeString(timeline.placements.get("Tagebuch_S01.jpg")!.endPlainDateTimeMs)).toBe("10:12:00");
   });
 
-  it("a page with only context does not lie on the timeline", () => {
+  it("a scan page with only context does not lie on the timeline", () => {
     // Given: only the map is left on the page
     const input = createMarketWithMap();
     input.diaryEntries = input.diaryEntries.filter((diaryEntry) => diaryEntry.id !== "d1");
@@ -116,7 +116,7 @@ describe("context: deliberately without time of day", () => {
     expect(resolveTimeline(input).placements.has("Tagebuch_S01.jpg")).toBe(false);
   });
 
-  it("a page with context and an undated chronology diary entry stays “prüfen” as before", () => {
+  it("a scan page with context and an undated chronology diary entry stays “prüfen” as before", () => {
     // Given: map, dated and undated entry on the same page
     const input = createMarketWithMap();
     input.diaryEntries.push({

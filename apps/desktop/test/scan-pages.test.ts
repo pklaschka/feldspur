@@ -171,7 +171,7 @@ describe("Numbering of scan pages", () => {
     });
   });
 
-  it("rejects pages that do not exist, too long labels, files that are no diary scan and uncounted PDFs", () => {
+  it("rejects scan pages that do not exist, too long labels, files that are no diary scan and uncounted PDFs", () => {
     const { pdf, image, photo } = seed();
     expect(() =>
       setScanPageNumbering(store, image.id, [{ scanPageIndex: 1, ownDiaryPageLabel: "2", isScanSpread: null }]),

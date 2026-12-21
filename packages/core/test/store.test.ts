@@ -190,7 +190,7 @@ describe("Project file", () => {
     store.close();
   });
 
-  it("uses a PDF page count only for the file it was read from, and forgets pages with their session", () => {
+  it("uses a PDF page count only for the file it was read from, and forgets the scan pages with their session", () => {
     // Given: a diary scan with a counted page count and a label on a scan page
     const store = ProjectStore.open(":memory:");
     const { session, page } = seed(store);

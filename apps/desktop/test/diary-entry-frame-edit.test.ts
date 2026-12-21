@@ -36,7 +36,7 @@ describe("editing a frame", () => {
     ${"s"}    | ${0}    | ${0.1}  | ${{ x: 0.2, y: 0.3, width: 0.4, height: 0.3 }}
     ${"se"}   | ${0.1}  | ${0.1}  | ${{ x: 0.2, y: 0.3, width: 0.5, height: 0.3 }}
     ${"nw"}   | ${0.1}  | ${0.1}  | ${{ x: 0.3, y: 0.4, width: 0.3, height: 0.1 }}
-  `("$mode by $deltaX, $deltaY stays on the page", ({ mode, deltaX, deltaY, expected }) => {
+  `("$mode by $deltaX, $deltaY stays on the scan page", ({ mode, deltaX, deltaY, expected }) => {
     expect(getRoundedBox(editDiaryEntryFrameBox(BOX, mode, deltaX, deltaY))).toEqual(expected);
   });
 
@@ -70,7 +70,7 @@ describe("arrow keys on a frame", () => {
 });
 
 describe("drawing a frame", () => {
-  it("spans the frame between two corners, whichever way it was drawn, and cuts it at the page's edge", () => {
+  it("spans the frame between two corners, whichever way it was drawn, and cuts it at the scan page's edge", () => {
     expect(getRoundedBox(getDiaryEntryFrameBoxBetween({ x: 0.6, y: 0.5 }, { x: 0.2, y: 1.4 }))).toEqual({
       x: 0.2,
       y: 0.5,
@@ -90,7 +90,7 @@ describe("drawing a frame", () => {
   });
 });
 
-describe("a frame on a page shown turned", () => {
+describe("a frame on a scan page shown turned", () => {
   it.each`
     rotationDegrees | shown
     ${0}            | ${{ x: 0.2, y: 0.3, width: 0.4, height: 0.2 }}
@@ -108,22 +108,22 @@ describe("a frame on a page shown turned", () => {
 });
 
 describe("continuing a diary entry on the next scan page", () => {
-  const UPRIGHT_PAGE = { rotationDegrees: 0, isScanSpread: false } as const;
+  const UPRIGHT_SCAN_PAGE = { rotationDegrees: 0, isScanSpread: false } as const;
   const UPRIGHT_SCAN_SPREAD = { rotationDegrees: 0, isScanSpread: true } as const;
 
   it.each`
-    case                                  | lastBox                                         | lastScanPage           | nextScanPage           | expected
-    ${"page to page: same column"}        | ${{ x: 0.2, y: 0.5, width: 0.6, height: 0.5 }}  | ${UPRIGHT_PAGE}        | ${UPRIGHT_PAGE}        | ${{ x: 0.2, y: 0, width: 0.6, height: 0.25 }}
-    ${"right page of a spread to a page"} | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.5 }} | ${UPRIGHT_SCAN_SPREAD} | ${UPRIGHT_PAGE}        | ${{ x: 0.2, y: 0, width: 0.7, height: 0.25 }}
-    ${"spread to spread: the left page"}  | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.5 }} | ${UPRIGHT_SCAN_SPREAD} | ${UPRIGHT_SCAN_SPREAD} | ${{ x: 0.1, y: 0, width: 0.35, height: 0.25 }}
-    ${"page to spread: half as wide"}     | ${{ x: 0.2, y: 0.5, width: 0.6, height: 0.5 }}  | ${UPRIGHT_PAGE}        | ${UPRIGHT_SCAN_SPREAD} | ${{ x: 0.1, y: 0, width: 0.3, height: 0.25 }}
+    case                                                         | lastBox                                         | lastScanPage           | nextScanPage           | expected
+    ${"scan page to scan page: same column"}                     | ${{ x: 0.2, y: 0.5, width: 0.6, height: 0.5 }}  | ${UPRIGHT_SCAN_PAGE}   | ${UPRIGHT_SCAN_PAGE}   | ${{ x: 0.2, y: 0, width: 0.6, height: 0.25 }}
+    ${"right diary page of a scan spread to a single scan page"} | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.5 }} | ${UPRIGHT_SCAN_SPREAD} | ${UPRIGHT_SCAN_PAGE}   | ${{ x: 0.2, y: 0, width: 0.7, height: 0.25 }}
+    ${"scan spread to scan spread: the left diary page"}         | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.5 }} | ${UPRIGHT_SCAN_SPREAD} | ${UPRIGHT_SCAN_SPREAD} | ${{ x: 0.1, y: 0, width: 0.35, height: 0.25 }}
+    ${"scan page to scan spread: half as wide"}                  | ${{ x: 0.2, y: 0.5, width: 0.6, height: 0.5 }}  | ${UPRIGHT_SCAN_PAGE}   | ${UPRIGHT_SCAN_SPREAD} | ${{ x: 0.1, y: 0, width: 0.3, height: 0.25 }}
   `("$case", ({ lastBox, lastScanPage, nextScanPage, expected }) => {
     expect(getRoundedBox(getContinuationDiaryEntryFrameBox(lastBox, lastScanPage, nextScanPage))).toEqual(expected);
   });
 
-  it("lies at the top of the page as shown, whatever way the next page is turned", () => {
+  it("lies at the top of the scan page as shown, whatever way the next scan page is turned", () => {
     for (const rotationDegrees of [0, 90, 180, 270] as const) {
-      const fileDiaryEntryFrameBox = getContinuationDiaryEntryFrameBox(BOX, UPRIGHT_PAGE, {
+      const fileDiaryEntryFrameBox = getContinuationDiaryEntryFrameBox(BOX, UPRIGHT_SCAN_PAGE, {
         rotationDegrees,
         isScanSpread: false,
       });
@@ -139,14 +139,14 @@ describe("continuing a diary entry on the next scan page", () => {
 
 describe("a further frame put in with the keyboard", () => {
   it.each`
-    case                                        | lastBox                                         | page                                           | expected
-    ${"left page of a spread: the right page"}  | ${{ x: 0.1, y: 0.2, width: 0.3, height: 0.2 }}  | ${{ rotationDegrees: 0, isScanSpread: true }}  | ${{ x: 0.6, y: 0.2, width: 0.3, height: 0.2 }}
-    ${"right page of a spread: the left page"}  | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.3 }} | ${{ rotationDegrees: 0, isScanSpread: true }}  | ${{ x: 0.1, y: 0.5, width: 0.35, height: 0.3 }}
-    ${"single page: below the frame"}           | ${{ x: 0.2, y: 0.1, width: 0.6, height: 0.3 }}  | ${{ rotationDegrees: 0, isScanSpread: false }} | ${{ x: 0.2, y: 0.42, width: 0.6, height: 0.3 }}
-    ${"single page, no room below: at the top"} | ${{ x: 0.2, y: 0.6, width: 0.6, height: 0.39 }} | ${{ rotationDegrees: 0, isScanSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.39 }}
-    ${"frame as high as the page: fits"}        | ${{ x: 0.2, y: 0, width: 0.6, height: 1 }}      | ${{ rotationDegrees: 0, isScanSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.98 }}
-  `("$case", ({ lastBox, page, expected }) => {
-    expect(getRoundedBox(getExtraDiaryEntryFrameBox(lastBox, page))).toEqual(expected);
+    case                                                        | lastBox                                         | scanPage                                       | expected
+    ${"left diary page of a scan spread: the right diary page"} | ${{ x: 0.1, y: 0.2, width: 0.3, height: 0.2 }}  | ${{ rotationDegrees: 0, isScanSpread: true }}  | ${{ x: 0.6, y: 0.2, width: 0.3, height: 0.2 }}
+    ${"right diary page of a scan spread: the left diary page"} | ${{ x: 0.6, y: 0.5, width: 0.35, height: 0.3 }} | ${{ rotationDegrees: 0, isScanSpread: true }}  | ${{ x: 0.1, y: 0.5, width: 0.35, height: 0.3 }}
+    ${"single scan page: below the frame"}                      | ${{ x: 0.2, y: 0.1, width: 0.6, height: 0.3 }}  | ${{ rotationDegrees: 0, isScanSpread: false }} | ${{ x: 0.2, y: 0.42, width: 0.6, height: 0.3 }}
+    ${"single scan page, no room below: at the top"}            | ${{ x: 0.2, y: 0.6, width: 0.6, height: 0.39 }} | ${{ rotationDegrees: 0, isScanSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.39 }}
+    ${"frame as high as the scan page: fits"}                   | ${{ x: 0.2, y: 0, width: 0.6, height: 1 }}      | ${{ rotationDegrees: 0, isScanSpread: false }} | ${{ x: 0.2, y: 0.02, width: 0.6, height: 0.98 }}
+  `("$case", ({ lastBox, scanPage, expected }) => {
+    expect(getRoundedBox(getExtraDiaryEntryFrameBox(lastBox, scanPage))).toEqual(expected);
   });
 
   it("lies on the other page as shown on a double page turned by 90 degrees", () => {
