@@ -49,6 +49,20 @@ export function Checkbox(props: CheckboxProps) {
   );
 }
 
+/** How the choices of a `RadioGroup` look: `plain` lines, or `cards` for a weighty choice. */
+type RadioGroupAppearance = keyof typeof RADIO_GROUP_APPEARANCES;
+
+/** The looks of the choices of a `RadioGroup`, each with the class of one choice in `Checkbox.module.css`. */
+const RADIO_GROUP_APPEARANCES = {
+  /** Plain lines, the dot before the label. */
+  plain: styles.option,
+  /**
+   * Each choice a framed card, the chosen one tinted: for a weighty choice whose options each carry a sentence on what
+   * follows (“Welche Uhrzeit gilt?”).
+   */
+  cards: styles.card,
+} as const satisfies Record<string, string>;
+
 /** One choice of a `RadioGroup`. */
 interface RadioOption<T extends string> {
   value: T;
@@ -65,11 +79,8 @@ export interface RadioGroupProps<T extends string> {
   value: T | null;
   onChange: (value: T) => void;
   options: readonly RadioOption<T>[];
-  /**
-   * Draws each choice as a framed card, the chosen one tinted: for a weighty choice whose options each carry a
-   * sentence on what follows (“Welche Uhrzeit gilt?”). Without it the choices are plain lines.
-   */
-  cards?: boolean;
+  /** How the choices look (`RADIO_GROUP_APPEARANCES`); `"plain"` lines by default. */
+  appearance?: RadioGroupAppearance;
   className?: string;
 }
 
@@ -83,7 +94,7 @@ export function RadioGroup<T extends string>(props: RadioGroupProps<T>) {
     <fieldset className={cx(styles.radioGroup, props.className)}>
       <legend>{props.legend}</legend>
       {props.options.map((option) => (
-        <label key={option.value} className={props.cards ? styles.card : styles.option}>
+        <label key={option.value} className={RADIO_GROUP_APPEARANCES[props.appearance ?? "plain"]}>
           <input
             type="radio"
             className={styles.dot}

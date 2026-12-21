@@ -8,7 +8,7 @@ import { TIMELINE_COMMANDS } from "./commands.ts";
 import { ScanPagePicture } from "./diary/ScanPagePicture.tsx";
 import { PlaybackButton } from "./PlaybackButton.tsx";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
-import styles from "./FilePicture.module.css";
+import styles from "./FilePreview.module.css";
 
 /**
  * The picture of a file in its sidebar (`FileInspector`): a photo or scan itself, a video at the frame under the
@@ -19,13 +19,13 @@ import styles from "./FilePicture.module.css";
  * playing and stopping as on the axis. The picture itself is hidden from screen readers: the
  * heading names the file.
  */
-export function FilePicture({ source }: { source: SourceView }) {
+export function FilePreview({ source }: { source: SourceView }) {
   const { t } = useLingui();
   const [isLarge, setIsLarge] = useState(false);
   const { label: fileLabel, fileName } = source;
   const kind = getFileMediaKind(source);
   return (
-    <div className={styles.filePicture}>
+    <div className={styles.filePreview}>
       <div className={styles.picture} aria-hidden="true">
         {kind !== null ? (
           <FileMedia source={source} kind={kind} />

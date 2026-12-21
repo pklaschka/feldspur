@@ -134,7 +134,7 @@
     }
   }
 
-  /* A choice as a card (`cards`): framed, the chosen one tinted; its filled dot says the same without colour. */
+  /* A choice as a card (`appearance="cards"`): framed, the chosen one tinted; its filled dot says the same without colour. */
   .card {
     display: flex;
     align-items: flex-start;

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Room “Zeitachse”, the picture in the sidebar of a file (`rooms/timeline/FilePicture.tsx`, findings 12 and 13 of the
+ * Room “Zeitachse”, the picture in the sidebar of a file (`rooms/timeline/FilePreview.tsx`, findings 12 and 13 of the
  * test on 20.12.2026): a video shows the frame under the playhead, and “Groß ansehen” shows a picture or video large
  * (`ui/Lightbox`).
  */

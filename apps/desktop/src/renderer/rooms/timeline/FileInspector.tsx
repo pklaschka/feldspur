@@ -9,7 +9,7 @@ import { TIMELINE_COMMANDS } from "./commands.ts";
 import { EvidenceList } from "./EvidenceList.tsx";
 import { FileActions } from "./FileActions.tsx";
 import { acceptsTimeEvidence } from "./fileInspector.ts";
-import { FilePicture } from "./FilePicture.tsx";
+import { FilePreview } from "./FilePreview.tsx";
 import { FilePlacement } from "./FilePlacement.tsx";
 import { SpokenTimeEntry } from "./SpokenTimeEntry.tsx";
 import { VOLUME_MODE_TEXT, VolumeControl } from "./VolumeControl.tsx";
@@ -42,7 +42,7 @@ export interface FileInspectorProps {
 
 /**
  * The sidebar of the file that is selected on the time axis: its short label and name, its device and length, its
- * picture (`FilePicture`: a video at the playhead, “Groß ansehen”) and actions (`FileActions`), then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege”
+ * picture (`FilePreview`: a video at the playhead, “Groß ansehen”) and actions (`FileActions`), then “Lage” (`FilePlacement`: where it lies and why), “Zeitbelege”
  * (`EvidenceList`: what names a time for it, each with its switch, and `SpokenTimeEntry` for a time said or shown) and,
  * folded, the volume in the montage video (`VolumeControl`) and the original file with its checksum. A region of its
  * own beside the time axis; its close button or Esc (when nothing lies on top) closes it, which unselects the file.
@@ -71,7 +71,7 @@ export function FileInspector({ source, sessionView, onClose, onRemoved }: FileI
         <CommandIconButton command={TIMELINE_COMMANDS.closeFileInspector} icon="close" variant="ghost" size="sm" />
       </div>
       <FileSummary deviceLabel={deviceLabel} durationMs={source.durationMs} />
-      <FilePicture source={source} />
+      <FilePreview source={source} />
       <FileActions source={source} sessionId={sessionView.session.id} onRemoved={() => onRemoved(source.id)} />
       <Caption as="h3" className={styles.sectionHeading}>
         <Trans comment="Heading in the sidebar of a file: where the file lies on the time axis">Lage</Trans>

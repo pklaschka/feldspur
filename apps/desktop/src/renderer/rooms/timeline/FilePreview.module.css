@@ -1,8 +1,8 @@
 /*
- * The picture of a file in its sidebar (`FilePicture.tsx`), with “Groß ansehen” in its lower right corner.
+ * The picture of a file in its sidebar (`FilePreview.tsx`), with “Groß ansehen” in its lower right corner.
  */
 @layer app {
-  .filePicture {
+  .filePreview {
     position: relative;
     margin-block-start: var(--space-3);
   }

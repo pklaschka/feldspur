@@ -80,12 +80,12 @@ function Sliders() {
   );
 }
 
-/** `RadioGroup` with `cards`: each choice framed, the chosen one tinted. */
+/** `RadioGroup` with `appearance="cards"`: each choice framed, the chosen one tinted. */
 function CardChoices() {
   const [cut, setCut] = useState("realtime");
   return (
     <RadioGroup
-      cards
+      appearance="cards"
       legend="Welche Uhrzeit gilt? (as cards)"
       value={cut}
       onChange={setCut}

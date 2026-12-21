@@ -99,7 +99,7 @@ export function ConflictDecisionForm(props: ConflictDecisionFormProps) {
   return (
     <div className={styles.conflictDecisionForm}>
       <RadioGroup
-        cards
+        appearance="cards"
         legend={
           <Caption>
             <Trans comment="Heading above the choices in the sidebar of a contradiction">Welche Uhrzeit gilt?</Trans>
