@@ -40,7 +40,7 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
         }
         hint={
           <>
-            {getKindNote(diaryEntry.kind, marginNoteTarget?.label)}
+            {getNoteForDiaryEntryKind(diaryEntry.kind, marginNoteTarget?.label)}
             {!canBeMarginNote && (
               <>
                 {" "}
@@ -101,8 +101,8 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
   );
 }
 
-/** The line below the switch: what the chosen kind means. */
-function getKindNote(kind: DiaryEntryKind, marginNoteTargetLabel: string | undefined): ReactNode {
+/** The note below the switch “Art des Eintrags”: what the chosen kind of diary entry means. */
+function getNoteForDiaryEntryKind(kind: DiaryEntryKind, marginNoteTargetLabel: string | undefined): ReactNode {
   if (kind === "timed") {
     return (
       <Trans comment="Below the switch “Art des Eintrags” of a diary entry, for the kind “Mit Uhrzeit”">

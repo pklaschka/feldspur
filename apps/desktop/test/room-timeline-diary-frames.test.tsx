@@ -25,7 +25,7 @@ const getEntryCard = () => getTaskPanel().querySelector("section[aria-labelledby
 const getButtonIn = (container: Element | null, name: string) =>
   [...(container?.querySelectorAll("button") ?? [])].find((button) => button.textContent === name);
 const getExtraFrameLink = () => getButtonIn(getEntryCard(), "Weiteren Rahmen ziehen");
-const getExtraFrameNote = () =>
+const getExtraFrameInstruction = () =>
   [...getTaskPanel().querySelectorAll("p")].find((paragraph) =>
     paragraph.textContent.startsWith("Zieh auf dem Scan einen weiteren Rahmen"),
   );
@@ -111,7 +111,7 @@ describe("task “Tagebuch”, frames", () => {
     await click(getExtraFrameLink()!);
 
     // Then: the scan page says what the next frame does, and the link shows it is on
-    expect(getExtraFrameNote()!.textContent).toContain("für T-02 · 1. Esc bricht ab.");
+    expect(getExtraFrameInstruction()!.textContent).toContain("für T-02 · 1. Esc bricht ab.");
     expect(getExtraFrameLink()!.getAttribute("aria-pressed")).toBe("true");
 
     // When: a frame is drawn on the right page
@@ -137,7 +137,7 @@ describe("task “Tagebuch”, frames", () => {
       "1",
     );
     // And: one frame per click, the next one is a new entry again
-    expect(getExtraFrameNote()).toBeUndefined();
+    expect(getExtraFrameInstruction()).toBeUndefined();
   });
 
   it("breaks “Weiteren Rahmen ziehen” off with Esc and with “Abbrechen”", async () => {
@@ -149,15 +149,15 @@ describe("task “Tagebuch”, frames", () => {
     await press({ key: "Escape" });
 
     // Then
-    expect(getExtraFrameNote()).toBeUndefined();
+    expect(getExtraFrameInstruction()).toBeUndefined();
     expect(getExtraFrameLink()!.getAttribute("aria-pressed")).toBe("false");
 
     // When: on again, then “Abbrechen”
     await click(getExtraFrameLink()!);
-    await click(getButtonIn(getExtraFrameNote()!, "Abbrechen")!);
+    await click(getButtonIn(getExtraFrameInstruction()!, "Abbrechen")!);
 
     // Then
-    expect(getExtraFrameNote()).toBeUndefined();
+    expect(getExtraFrameInstruction()).toBeUndefined();
   });
 
   it("puts a further frame in with the keyboard: on the other page of a double page, as large as the entry's frame", async () => {
@@ -168,7 +168,7 @@ describe("task “Tagebuch”, frames", () => {
     await click(getExtraFrameLink()!);
 
     // When
-    await click(getButtonIn(getExtraFrameNote()!, "Rahmen einsetzen")!);
+    await click(getButtonIn(getExtraFrameInstruction()!, "Rahmen einsetzen")!);
 
     // Then
     expect(addDiaryRegion).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, PDF_SCAN_ID, {
