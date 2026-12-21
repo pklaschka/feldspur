@@ -207,3 +207,34 @@ export const DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN: SessionView = {
   ...DIARY_VIEW,
   diaryEntries: [...DIARY_VIEW.diaryEntries, ENTRY_WITHOUT_SCAN],
 };
+
+/** Entries noted a few minutes apart: each looks back a quarter of an hour, so their bars on the track overlap. */
+const ENTRIES_NOTED_CLOSE_TOGETHER = [26, 29, 33].map((notedAtMinute, index) =>
+  createTimedEntry(
+    {
+      id: `e-close-${index}`,
+      number: 7 + index,
+      label: `T-02 · ${4 + index}`,
+      regions: [
+        {
+          sourceId: PDF_SCAN_ID,
+          page: 2,
+          pageNo: null,
+          pageLabel: "6",
+          x: 0.1,
+          y: 0.1 + index * 0.2,
+          width: 0.4,
+          height: 0.15,
+        },
+      ],
+    },
+    10,
+    notedAtMinute,
+  ),
+);
+
+/** The same session with three more entries noted within minutes of T-02 · 1, overlapping on the track “Tagebuch”. */
+export const DIARY_VIEW_WITH_OVERLAPPING_ENTRIES: SessionView = {
+  ...DIARY_VIEW,
+  diaryEntries: [...DIARY_VIEW.diaryEntries, ...ENTRIES_NOTED_CLOSE_TOGETHER],
+};

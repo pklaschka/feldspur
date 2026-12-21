@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { SessionView } from "../src/shared/api.ts";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
+import { DIARY_VIEW_WITH_OVERLAPPING_ENTRIES } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { runCommand } from "../src/renderer/commands/index.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { playback, resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -225,6 +226,26 @@ describe("tracks of the axis", () => {
     const tracksWithoutDiary = getTracks(sessionViewWithoutDiary, axisRange);
     expect(tracksWithoutDiary.at(-1)).toMatchObject({ device: null });
     expect(tracksWithoutDiary.at(-1)!.timelineItems.map((item) => item.id)).toEqual(["entry-e9"]);
+  });
+
+  it("gives the label of a diary entry room only behind the noted-at line of the entry noted before it", () => {
+    // Given: the made-up diary with three more entries noted at 10:26, 10:29 and 10:33, each looking back 15 minutes
+    const diaryAxisRange = getAxisRange(DIARY_VIEW_WITH_OVERLAPPING_ENTRIES)!;
+    const getNotedAtAxisFraction = (minute: number) =>
+      getAxisFraction(diaryAxisRange, getSessionPlainDateTimeMs(10, minute));
+
+    // When
+    const diaryItems = getTracks(DIARY_VIEW_WITH_OVERLAPPING_ENTRIES, diaryAxisRange)
+      .flatMap((track) => track.timelineItems)
+      .filter((item) => item.kind === "diaryEntry");
+    const getLabelStartOf = (entryId: string) =>
+      diaryItems.find((item) => item.id === `entry-${entryId}`)!.labelStartAxisFraction;
+
+    // Then: the first entry has all its length, the others start behind the line before them
+    expect(getLabelStartOf("e1")).toBeCloseTo(getNotedAtAxisFraction(8 - 15));
+    expect(getLabelStartOf("e-close-0")).toBeCloseTo(getNotedAtAxisFraction(23));
+    expect(getLabelStartOf("e-close-1")).toBeCloseTo(getNotedAtAxisFraction(26));
+    expect(getLabelStartOf("e-close-2")).toBeCloseTo(getNotedAtAxisFraction(29));
   });
 
   it("leaves files without a time off the axis but keeps them with the track of their device", () => {

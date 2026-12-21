@@ -165,6 +165,40 @@ describe("the picture in a file's sidebar", () => {
     expect([...videoLightbox.querySelectorAll("button")].some((button) => button.textContent === "Lupe")).toBe(false);
   });
 
+  it("plays and stops with the space bar and with “Abspielen” while a video is shown large", async () => {
+    // Given: a video shown large; the focus starts on the heading, and the commands' keys wait behind the dialog
+    await openSidebarOf(VIDEO.id);
+    await click(getEnlargeButton());
+    const lightbox = [...document.querySelectorAll("dialog")].find((dialog) => dialog.open)!;
+    const pressSpaceOn = (target: Element) =>
+      settleAfter(() => target.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true })));
+
+    // When: Space on the heading, then again
+    await pressSpaceOn(lightbox.querySelector("h1")!);
+    // Then
+    expect(playback.get().playing).toBe(true);
+    await pressSpaceOn(lightbox.querySelector("h1")!);
+    expect(playback.get().playing).toBe(false);
+
+    // When: the button in the heading of the lightbox
+    const getPlaybackButton = () =>
+      [...lightbox.querySelectorAll("button")].find((button) => /Abspielen|Anhalten/.test(button.textContent))!;
+    await click(getPlaybackButton());
+    // Then
+    expect(playback.get().playing).toBe(true);
+    expect(getPlaybackButton().textContent).toContain("Anhalten");
+
+    // When: Space on that button stops once (the room plays there, the lightbox does not play again)
+    await pressSpaceOn(getPlaybackButton());
+    // Then
+    expect(playback.get().playing).toBe(false);
+
+    // When: Space on the cross
+    await pressSpaceOn(lightbox.querySelector('button[aria-label="Schließen"]')!);
+    // Then: it stays with the button
+    expect(playback.get().playing).toBe(false);
+  });
+
   it("shows the first scan page of a PDF scan, drawn by pdf.js, and large with “Lupe”", async () => {
     // Given
     await openApp(`${ROOM}?source=${PDF_SCAN_ID}`, PROJECT, { getSession: async () => DIARY_VIEW });

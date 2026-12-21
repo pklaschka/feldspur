@@ -35,6 +35,13 @@ export interface LightboxProps {
    * for a single `<img>` or `<canvas>` (a drawn PDF page) in `children`, which it magnifies.
    */
   isMagnifiable?: boolean;
+  /** Controls for what is shown, in the heading before “Lupe” and the cross: such as the button that plays a video. */
+  controls?: ReactNode;
+  /**
+   * Keys pressed anywhere within the lightbox. The commands' keys wait while it is open (`commands/binding.ts`), so a
+   * caller whose content has a key of its own, such as Space for a video, takes it up here.
+   */
+  onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void;
   /** The picture or video, which fills the room below the heading and keeps its proportions. */
   children: ReactNode;
 }
@@ -43,7 +50,8 @@ export interface LightboxProps {
  * A picture or video shown large above the page (“Groß ansehen”): a heading with the cross, below it the content as
  * large as the window allows. Esc, a click beside it and the cross close it; the focus then goes back to the control
  * that opened it. Opening moves the focus to the heading. With `isMagnifiable`, “Lupe” in the heading (or the key L)
- * lays a lens over the picture; without a pointer it stands in the middle.
+ * lays a lens over the picture; without a pointer it stands in the middle. What a video needs (a button that plays, a
+ * key for it) the caller gives as `controls` and `onKeyDown`.
  */
 export function Lightbox(props: LightboxProps) {
   const { open, onClose, isMagnifiable = false } = props;
@@ -71,13 +79,17 @@ export function Lightbox(props: LightboxProps) {
       className={styles.lightbox}
       // Also fires when the caller closes it; only a lightbox left by the person is reported.
       onClose={() => open && onClose()}
-      onKeyDown={toggleMagnifierByKey}
+      onKeyDown={(event) => {
+        toggleMagnifierByKey(event);
+        props.onKeyDown?.(event);
+      }}
     >
       <div className={styles.header}>
         {/* Where the focus starts: not the cross, whose tooltip would then stand open. */}
         <h1 id={titleId} tabIndex={-1} autoFocus className={styles.title}>
           {props.title}
         </h1>
+        {props.controls}
         {isMagnifiable && (
           <MagnifierButton isMagnifierOn={isMagnifierOn} onToggle={() => setMagnifierOn(!isMagnifierOn)} />
         )}

@@ -13,6 +13,7 @@ import {
   CONTEXT_ENTRY_ON_SPREAD,
   DIARY_VIEW,
   DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN,
+  DIARY_VIEW_WITH_OVERLAPPING_ENTRIES,
   ENTRY_REACHING_EDGE,
   ENTRY_WITHOUT_SCAN,
   FIRST_ENTRY_ON_SPREAD,
@@ -145,5 +146,12 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Task “Tagebuch”: an entry without a scan, its time still missing",
     render: showDiaryTask(`${DIARY_TASK}?entry=${ENTRY_WITHOUT_SCAN.id}`, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
+  },
+  {
+    id: "timeline-diary-overlapping-entries",
+    group: "rooms/timeline",
+    title:
+      "Track “Tagebuch” with entries noted minutes apart: their fades overlap, every label and noted-at line stays clear",
+    render: showDiaryTask(`/session/${SESSION_ID}/timeline/clocks`, DIARY_VIEW_WITH_OVERLAPPING_ENTRIES),
   },
 ];

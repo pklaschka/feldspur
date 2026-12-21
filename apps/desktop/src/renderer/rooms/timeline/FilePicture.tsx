@@ -1,9 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import type { SourceView } from "../../../shared/api.ts";
+import { runCommand } from "../../commands/index.ts";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Icon, IconButton, Lightbox } from "../../ui/index.ts";
+import { TIMELINE_COMMANDS } from "./commands.ts";
 import { ScanPagePicture } from "./diary/ScanPagePicture.tsx";
+import { PlaybackButton } from "./PlaybackButton.tsx";
 import { useVideoAtPlayhead } from "./useVideoAtPlayhead.ts";
 import styles from "./FilePicture.module.css";
 
@@ -12,7 +15,8 @@ import styles from "./FilePicture.module.css";
  * playhead, running along while the axis plays (silent; the sound comes from the axis), a sign for sound and anything
  * else. A PDF scan of the diary shows its first scan page, drawn by pdf.js as in the task “Tagebuch”. A photo, scan or
  * video has “Groß ansehen” in its corner, which shows it large in a `Lightbox`: a photo or a scan (image or PDF) there
- * with “Lupe” (key L), a video in step with the playhead too. The picture itself is hidden from screen readers: the
+ * with “Lupe” (key L), a video in step with the playhead too, with “Abspielen” in the heading and the space bar
+ * playing and stopping as on the axis. The picture itself is hidden from screen readers: the
  * heading names the file.
  */
 export function FilePicture({ source }: { source: SourceView }) {
@@ -46,6 +50,8 @@ export function FilePicture({ source }: { source: SourceView }) {
             open={isLarge}
             onClose={() => setIsLarge(false)}
             isMagnifiable={kind !== "video"}
+            controls={kind === "video" ? <PlaybackButton /> : undefined}
+            onKeyDown={kind === "video" ? playOnSpaceInLightbox : undefined}
             title={
               <Trans comment="Heading of a file's picture shown large: its short label like V-02 and its file name">
                 {fileLabel} · {fileName}
@@ -58,6 +64,22 @@ export function FilePicture({ source }: { source: SourceView }) {
       )}
     </div>
   );
+}
+
+/** A control that Space presses; within the lightbox these are its buttons. */
+const SPACE_PRESSED_CONTROL_SELECTOR = "button";
+
+/**
+ * Space within the lightbox of a video plays and stops, as on the axis (Zuri, 21.12.2026). An open dialog holds the
+ * commands' keys (`commands/binding.ts`), so the lightbox hands the key over. A focused button keeps Space: the cross
+ * closes, and on “Abspielen” the room has played already (`playOnSpace`, which prevents the default).
+ */
+function playOnSpaceInLightbox(event: KeyboardEvent<HTMLDialogElement>): void {
+  const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+  if (event.key !== " " || hasModifier || event.repeat || event.defaultPrevented) return;
+  if ((event.target as HTMLElement).closest(SPACE_PRESSED_CONTROL_SELECTOR)) return;
+  event.preventDefault();
+  runCommand(TIMELINE_COMMANDS.togglePlayback);
 }
 
 /** How a file's picture is shown in its sidebar; `null` for a file without one (sound, a document). */

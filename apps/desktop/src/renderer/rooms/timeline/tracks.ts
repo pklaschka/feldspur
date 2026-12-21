@@ -33,6 +33,11 @@ export type TimelineItem =
       diaryEntry: DiaryEntryView;
       startAxisFraction: number;
       lengthAxisFraction: number;
+      /**
+       * From where on the entry's label has room: the entry's start, or the noted-at line of the entry noted before it
+       * where that lies within this entry. Entries overlap wherever one looks back over the time another was noted.
+       */
+      labelStartAxisFraction: number;
     };
 
 /**
@@ -114,7 +119,7 @@ function getDiaryItems(
   hasEntriesWithoutScan: boolean,
 ): TimelineItem[] {
   const pageById = new Map(pages.map((page) => [page.id, page]));
-  return diary.flatMap((diaryEntry): TimelineItem[] => {
+  const diaryItems = diary.flatMap((diaryEntry): DiaryEntryItem[] => {
     const firstRegion = diaryEntry.regions[0];
     const page = firstRegion ? pageById.get(firstRegion.sourceId) : undefined;
     const isOnThisTrack = firstRegion ? !!page : hasEntriesWithoutScan;
@@ -128,10 +133,27 @@ function getDiaryItems(
         diaryEntry,
         startAxisFraction,
         lengthAxisFraction: getAxisFraction(axisRange, diaryEntry.lookbackRange.endPlainDateTimeMs) - startAxisFraction,
+        labelStartAxisFraction: startAxisFraction,
       },
     ];
   });
+  // A diary has a few dozen entries a day; comparing each with all others stays far below a millisecond.
+  return diaryItems.map((diaryItem) => ({
+    ...diaryItem,
+    labelStartAxisFraction: Math.max(
+      diaryItem.startAxisFraction,
+      ...diaryItems
+        .map(getEndAxisFraction)
+        .filter((endAxisFraction) => endAxisFraction < getEndAxisFraction(diaryItem)),
+    ),
+  }));
 }
+
+/** A diary entry as an item on a track. */
+type DiaryEntryItem = Extract<TimelineItem, { kind: "diaryEntry" }>;
+
+/** Where a diary entry's noted-at line stands: the end of the time it looks back on. */
+const getEndAxisFraction = (diaryItem: DiaryEntryItem) => diaryItem.startAxisFraction + diaryItem.lengthAxisFraction;
 
 /**
  * The tracks of a session: the reference clock first, then the devices by kind, files without a device last in a

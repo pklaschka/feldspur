@@ -34,6 +34,16 @@ export interface TimelineItemButtonProps {
   previousStartAxisFraction?: number;
 }
 
+/**
+ * How much of a diary entry's length its label may take, counted from its noted-at line: all of it (1), or what lies
+ * behind the noted-at line of the entry noted before it. So the labels of overlapping entries do not run into each other.
+ */
+function getLabelRoomItemFraction(item: Extract<TimelineItem, { kind: "diaryEntry" }>): number {
+  if (item.lengthAxisFraction <= 0) return 1;
+  const endAxisFraction = item.startAxisFraction + item.lengthAxisFraction;
+  return (endAxisFraction - item.labelStartAxisFraction) / item.lengthAxisFraction;
+}
+
 /** What is read out for an item and what is written on it: the file's label, or the diary entry's label. */
 function useTimelineItemNames(item: TimelineItem): { accessibleName: string; visibleLabel: string | null } {
   const { t } = useLingui();
@@ -100,6 +110,7 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
       style={toCSSVars({
         "start-axis-fraction": formatPercent(item.startAxisFraction),
         "length-axis-fraction": item.kind === "moment" ? undefined : formatPercent(item.lengthAxisFraction),
+        "label-room-width": item.kind === "diaryEntry" ? formatPercent(getLabelRoomItemFraction(item)) : undefined,
         "previous-start-axis-fraction":
           previousStartAxisFraction === undefined ? undefined : formatPercent(previousStartAxisFraction),
       })}
