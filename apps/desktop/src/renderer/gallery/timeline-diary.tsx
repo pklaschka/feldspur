@@ -142,7 +142,7 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
   {
     id: "timeline-diary-open-scan-page",
     group: "rooms/timeline",
-    title: "Task “Tagebuch”: a scan page still open, without a frame; it can be marked as holding no entry",
+    title: "Task “Tagebuch”: a scan page still open, without a frame; it can be marked as holding no diary entry",
     render: showDiaryTask(`${DIARY_TASK}?scan=${PDF_SCAN_ID}&scanPageIndex=3`),
   },
   {

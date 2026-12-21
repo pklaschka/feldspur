@@ -373,7 +373,7 @@ try {
   });
 
   await step(
-    "Every scan page is paged through and marked as holding no entry; the diary's tab counts down to 0",
+    "Every scan page is paged through and marked as holding no diary entry; the diary's tab counts down to 0",
     async () => {
       // Given: the diary at its first scan page; the tab counts the picture's scan page and the twelve of the PDF
       await page.keyboard.press("2");
