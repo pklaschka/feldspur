@@ -138,7 +138,7 @@ function getScanPagePoints(sessionView: SessionView): OpenPoint[] {
         to: {
           to: TIMELINE_TASKS.diary.to,
           params: { sessionId: sessionView.session.id },
-          search: { scan: sourceId, page: firstOpenPage.pageIndex },
+          search: { scan: sourceId, page: firstOpenPage.scanPageIndex },
         },
       },
     };

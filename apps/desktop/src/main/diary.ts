@@ -40,13 +40,14 @@ export type DiaryErrors = ErrorsOf<typeof E>;
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
-/** Clamp a frame to the page (0 … 1, not beyond the edge); without a valid PDF page, page 0 applies. */
+/** Clamp a frame to the page (0 … 1, not beyond the edge); without a valid PDF page, scan page 0 applies. */
 function cleanRegion(region: Region): Required<Region> {
   const left = clamp01(region.x);
   const top = clamp01(region.y);
-  const page = Number.isInteger(region.page) && region.page! >= 0 ? region.page! : 0;
+  const scanPageIndex =
+    Number.isInteger(region.scanPageIndex) && region.scanPageIndex! >= 0 ? region.scanPageIndex! : 0;
   return {
-    page,
+    scanPageIndex,
     x: left,
     y: top,
     width: clamp01(Math.min(region.width, 1 - left)),
@@ -64,9 +65,10 @@ function requirePage(store: ProjectStore, sourceId: Id) {
  * A frame drawn on a scan page marked as having no entry (= „Auf dieser Scanseite steht kein Eintrag“) takes the mark
  * away, in the same step as the frame: undoing it brings back both.
  */
-function clearNoEntryMark(store: ProjectStore, source: { id: Id; partOf: Id | null }, pageIndex: number): void {
+function clearNoEntryMark(store: ProjectStore, source: { id: Id; partOf: Id | null }, scanPageIndex: number): void {
   const scanId = source.partOf ?? source.id;
-  if (store.getScanPage(scanId, pageIndex).hasNoEntry) store.updateScanPage(scanId, pageIndex, { hasNoEntry: false });
+  if (store.getScanPage(scanId, scanPageIndex).hasNoEntry)
+    store.updateScanPage(scanId, scanPageIndex, { hasNoEntry: false });
 }
 
 /**
@@ -85,7 +87,7 @@ export function createEntry(store: ProjectStore, sourceId: Id, region: Region): 
     notedAtPlainDateTimeMs: null,
     mode: typed.at(-1)?.mode ?? "short",
   });
-  clearNoEntryMark(store, source, cleaned.page);
+  clearNoEntryMark(store, source, cleaned.scanPageIndex);
   return { sessionId: source.sessionId, entry };
 }
 
@@ -103,12 +105,12 @@ export function addRegion(store: ProjectStore, entryId: Id, sourceId: Id, region
   if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.regionTooSmall();
   const regions = [...diaryEntry.regions];
   const lastIndexOnSamePage = regions.findLastIndex(
-    (existing) => existing.sourceId === sourceId && (existing.page ?? 0) === cleaned.page,
+    (existing) => existing.sourceId === sourceId && (existing.scanPageIndex ?? 0) === cleaned.scanPageIndex,
   );
   const insertIndex = lastIndexOnSamePage === -1 ? regions.length : lastIndexOnSamePage + 1;
   regions.splice(insertIndex, 0, { sourceId, ...cleaned });
   store.updateDiaryEntry(entryId, { regions });
-  clearNoEntryMark(store, source, cleaned.page);
+  clearNoEntryMark(store, source, cleaned.scanPageIndex);
   return diaryEntry.sessionId;
 }
 
@@ -129,7 +131,7 @@ export function moveRegion(store: ProjectStore, entryId: Id, index: number, regi
   const diaryEntry = store.getDiaryEntry(entryId);
   const old = diaryEntry.regions[index];
   if (!old) throw E.regionNotFound();
-  const { page: _page, ...box } = cleanRegion({ ...region, page: old.page ?? 0 });
+  const { scanPageIndex: _scanPageIndex, ...box } = cleanRegion({ ...region, scanPageIndex: old.scanPageIndex ?? 0 });
   if (box.width < 0.01 || box.height < 0.01) throw E.regionTooSmall();
   store.updateDiaryEntry(entryId, {
     regions: diaryEntry.regions.map((otherRegion, regionIndex) =>
@@ -241,7 +243,7 @@ function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId
     isTimed: getDiaryEntryKind(candidate) === "timed",
     frames: candidate.regions.map((region) => {
       const scanPage = getCountedScanPageOf(basis, region);
-      return { ...region, scanId: scanPage.sourceId, pageIndex: scanPage.pageIndex };
+      return { ...region, scanId: scanPage.sourceId, scanPageIndex: scanPage.scanPageIndex };
     }),
   }));
   const host = findMarginNoteHost(entriesInReadingOrder, diaryEntry.id);

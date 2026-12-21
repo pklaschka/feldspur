@@ -187,9 +187,10 @@ describe("migrations of the project file", () => {
       expect(store.getSource("q2").continuesSourceId).toBe("q1");
       const entry = store.getDiaryEntry("t1");
       expect(entry.notedAtPlainDateTimeMs).toBe(notedAtPlainDateTimeMs);
+      // (the scan page is called `scanPageIndex` since stage 26)
       expect(entry.regions).toEqual([
-        { sourceId: "page", page: 0, x: 0.1, y: 0.2, width: 0.30000000000000004, height: 0.25, pageNo: 7 },
-        { sourceId: "page", page: 1, x: 0, y: 0, width: 1, height: 1 },
+        { sourceId: "page", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.30000000000000004, height: 0.25, pageNo: 7 },
+        { sourceId: "page", scanPageIndex: 1, x: 0, y: 0, width: 1, height: 1 },
       ]);
       expect(store.listTranscript("s1").map((line) => line.atMediaMs)).toEqual([61000]);
       expect(store.getSourceNote("n1")).toMatchObject({ fromMediaMs: 120000, toMediaMs: 180000 });
@@ -220,8 +221,16 @@ describe("migrations of the project file", () => {
           before: null,
           after: {
             regions: JSON.stringify([
-              { sourceId: "page", page: 0, x: 0.1, y: 0.2, pageNo: 7, width: 0.30000000000000004, height: 0.25 },
-              { sourceId: "page", page: 1, x: 0, y: 0 },
+              {
+                sourceId: "page",
+                x: 0.1,
+                y: 0.2,
+                pageNo: 7,
+                width: 0.30000000000000004,
+                height: 0.25,
+                scanPageIndex: 0,
+              },
+              { sourceId: "page", x: 0, y: 0, scanPageIndex: 1 },
             ]),
             noted_at_plain_date_time_ms: notedAtPlainDateTimeMs,
           },
@@ -441,7 +450,8 @@ describe("migrations of the project file", () => {
 
   it("move the page numbering of diary scans to their first scan page and drop it from the sources (stage 26)", () => {
     // Given: a project file at stage 25 with a counted scan, a counted double page, a double page without numbering and
-    // a scan without anything, and a change of the numbering in the change log
+    // a scan without anything, an entry with frames on two scan pages, and changes of the numbering and of the frames in
+    // the change log
     const db = new Database(file);
     for (let stage = 0; stage < 25; stage++) db.exec(MIGRATIONS[stage]!);
     db.pragma("user_version = 25");
@@ -459,15 +469,29 @@ describe("migrations of the project file", () => {
           ${insertScan("q4", "T-04", null, 0)};
       INSERT INTO diary_entries (id, session_id, short_text) VALUES ('t1', 's1', 'Ankunft am Stand');
     `);
-    db.prepare(
+    const oldRegions = JSON.stringify([
+      { sourceId: "q1", page: 0, x: 0.1, y: 0.2, width: 0.3, height: 0.25 },
+      { sourceId: "q1", page: 2, x: 0, y: 0, width: 1, height: 1, pageNo: 7 },
+    ]);
+    db.prepare("INSERT INTO diary_entries (id, session_id, regions) VALUES ('t2', 's1', ?)").run(oldRegions);
+    const insertLog = db.prepare(
       "INSERT INTO change_log (at, step, label, table_name, op, row_key, before, after) VALUES (?, 1, 'Test', ?, ?, ?, ?, ?)",
-    ).run(
+    );
+    insertLog.run(
       "2026-09-14T12:00:00.000Z",
       "sources",
       "update",
       "q2",
       '{"label":"T-02","first_page":null,"page_spread":0}',
       '{"label":"T-02","first_page":6,"page_spread":1}',
+    );
+    insertLog.run(
+      "2026-09-14T12:00:01.000Z",
+      "diary_entries",
+      "update",
+      "t2",
+      JSON.stringify({ regions: JSON.stringify([{ sourceId: "q1", page: 1, x: 0, y: 0, width: 1, height: 1 }]) }),
+      JSON.stringify({ regions: oldRegions }),
     );
     db.close();
 
@@ -478,7 +502,7 @@ describe("migrations of the project file", () => {
       expect(store.listScanPages("s1")).toEqual([
         {
           sourceId: "q1",
-          pageIndex: 0,
+          scanPageIndex: 0,
           ownPageLabel: "4",
           isSpread: false,
           hasNoEntry: false,
@@ -486,7 +510,7 @@ describe("migrations of the project file", () => {
         },
         {
           sourceId: "q2",
-          pageIndex: 0,
+          scanPageIndex: 0,
           ownPageLabel: "6–7",
           isSpread: true,
           hasNoEntry: false,
@@ -494,7 +518,7 @@ describe("migrations of the project file", () => {
         },
         {
           sourceId: "q3",
-          pageIndex: 0,
+          scanPageIndex: 0,
           ownPageLabel: null,
           isSpread: true,
           hasNoEntry: false,
@@ -517,6 +541,23 @@ describe("migrations of the project file", () => {
         .filter((change) => change.table !== "project_meta");
       expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
         { table: "sources", before: { label: "T-02" }, after: { label: "T-02" } },
+        {
+          table: "diary_entries",
+          before: {
+            regions: JSON.stringify([{ sourceId: "q1", x: 0, y: 0, width: 1, height: 1, scanPageIndex: 1 }]),
+          },
+          after: {
+            regions: JSON.stringify([
+              { sourceId: "q1", x: 0.1, y: 0.2, width: 0.3, height: 0.25, scanPageIndex: 0 },
+              { sourceId: "q1", x: 0, y: 0, width: 1, height: 1, pageNo: 7, scanPageIndex: 2 },
+            ]),
+          },
+        },
+      ]);
+      // And: the frames of the entry name their scan page `scanPageIndex`, with the same values
+      expect(store.getDiaryEntry("t2").regions).toEqual([
+        { sourceId: "q1", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.3, height: 0.25 },
+        { sourceId: "q1", scanPageIndex: 2, x: 0, y: 0, width: 1, height: 1, pageNo: 7 },
       ]);
       // And: diary entries are entries with a time of their own, not confirmed to end on their page
       expect(store.getDiaryEntry("t1")).toMatchObject({ marginNoteOfEntryId: null, isEndConfirmed: false });
@@ -560,7 +601,7 @@ describe("migrations of the project file", () => {
         notedAtPlainDateTimeMs: notedAtMs,
         marginNoteOfEntryId: null,
         role: "timeline",
-        regions: [{ sourceId: "q1", page: 1, x: 0.6, y: 0.1, width: 0.3, height: 0.2 }],
+        regions: [{ sourceId: "q1", scanPageIndex: 1, x: 0.6, y: 0.1, width: 0.3, height: 0.2 }],
       });
       expect(store.getDiaryEntry("k1")).toMatchObject({
         role: "context",
@@ -572,8 +613,8 @@ describe("migrations of the project file", () => {
       const pdfScan = getPagedScan({ id: "q1", label: "T-01", fileName: "Heft.pdf" }, scanPages);
       const imageScan = getPagedScan({ id: "q2", label: "T-02", fileName: "Blatt.jpg" }, scanPages);
       expect(getScanPageLabels(pdfScan.scanPages, 2).map((page) => page.pageLabel)).toEqual(["6–7", "8–9"]);
-      expect(getDiaryPageLabel(pdfScan, { page: 1, x: 0.6, width: 0.3 })).toBe("T-01 · S. 9");
-      expect(getDiaryPageLabel(imageScan, { page: 0, x: 0.1, width: 0.5 })).toBe("T-02 · S. 4");
+      expect(getDiaryPageLabel(pdfScan, { scanPageIndex: 1, x: 0.6, width: 0.3 })).toBe("T-01 · S. 9");
+      expect(getDiaryPageLabel(imageScan, { scanPageIndex: 0, x: 0.1, width: 0.5 })).toBe("T-02 · S. 4");
     } finally {
       store.close();
     }

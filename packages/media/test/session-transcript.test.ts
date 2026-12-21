@@ -44,7 +44,7 @@ describe("Session transcript by episodes", () => {
     // Noted before the photo: both fall on the interval card before the first recording.
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: page.id, page: 0, x: 0, y: 0, width: 1, height: 1 }],
+      regions: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 5),
       mode: "short",
       shortText: "Ankunft",
@@ -114,14 +114,14 @@ describe("Diary entries in the session transcript", () => {
     store.updateScanPage(page.id, 0, { ownPageLabel: "A1", isSpread: false });
     const entry = store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: page.id, page: 0, x: 0, y: 0, width: 0.7, height: 0.3 }],
+      regions: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: 0, width: 0.7, height: 0.3 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 5),
       mode: "short",
       shortText: "Ankunft",
     });
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: page.id, page: 0, x: 0.75, y: 0, width: 0.25, height: 0.2 }],
+      regions: [{ sourceId: page.id, scanPageIndex: 0, x: 0.75, y: 0, width: 0.25, height: 0.2 }],
       notedAtPlainDateTimeMs: null,
       mode: "short",
       shortText: "Regen",
@@ -166,7 +166,7 @@ describe("Diary entries in the session transcript", () => {
     const addEntry = (shortText: string, top: number, notedAt: number | null, marginNoteOfEntryId?: string) =>
       store.addDiaryEntry({
         sessionId,
-        regions: [{ sourceId: page.id, page: 0, x: 0, y: top, width: 0.6, height: 0.1 }],
+        regions: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: top, width: 0.6, height: 0.1 }],
         notedAtPlainDateTimeMs: notedAt,
         mode: "short",
         shortText,

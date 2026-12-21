@@ -107,17 +107,17 @@ export async function countMissingScanPages(
   sessionId: Id,
   skipSha256: Set<string> = new Set(),
 ): Promise<number> {
-  const pageCounts = store.getScanPageCounts(sessionId);
+  const scanPageCounts = store.getScanPageCounts(sessionId);
   const uncountedScans = store
     .listSources(sessionId)
     .filter((source) => source.kind === "diary" && isPDFName(source.fileName))
-    .filter((source) => !pageCounts.has(source.id) && !skipSha256.has(source.sha256));
+    .filter((source) => !scanPageCounts.has(source.id) && !skipSha256.has(source.sha256));
   let counted = 0;
   for (const scan of uncountedScans) {
     try {
-      const pageCount = await countPDFPages(scan.originalPath);
-      store.saveScanPageCount(scan.id, scan.sha256, pageCount);
-      log("collect", `counts ${pageCount} pages in ${scan.label} ${scan.fileName}`);
+      const scanPageCount = await countPDFPages(scan.originalPath);
+      store.saveScanPageCount(scan.id, scan.sha256, scanPageCount);
+      log("collect", `counts ${scanPageCount} pages in ${scan.label} ${scan.fileName}`);
       counted++;
     } catch (error) {
       skipSha256.add(scan.sha256);

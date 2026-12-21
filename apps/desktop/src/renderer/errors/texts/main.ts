@@ -139,14 +139,14 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       message: `${sourceLabel} ist kein Tagebuch-Scan.`,
     }),
   }),
-  "main/scan-pages.pageIndex": { title: msg`Diese Scanseite gibt es nicht.` },
+  "main/scan-pages.scanPageIndex": { title: msg`Diese Scanseite gibt es nicht.` },
   "main/scan-pages.pageLabelTooLong": ({ maxLength }) => ({
     title: msg`Die Seite im Tagebuch darf höchstens ${maxLength} Zeichen lang sein.`,
   }),
   "main/scan-pages.rotationDegrees": {
     title: msg`Eine Scanseite lässt sich nur in Vierteldrehungen drehen.`,
   },
-  "main/scan-pages.pageCountUnknown": ({ label: sourceLabel }) => ({
+  "main/scan-pages.scanPageCountUnknown": ({ label: sourceLabel }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a file as assigned by Feldspur",
       message: `Die Seiten von ${sourceLabel} sind noch nicht gezählt.`,

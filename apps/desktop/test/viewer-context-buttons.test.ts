@@ -30,7 +30,7 @@ function createDiaryTranscript() {
     sha256: fakeSha256(1),
     durationMs: null,
   });
-  const region = (top: number) => ({ sourceId: page.id, page: 0, x: 0, y: top, width: 0.6, height: 0.1 });
+  const region = (top: number) => ({ sourceId: page.id, scanPageIndex: 0, x: 0, y: top, width: 0.6, height: 0.1 });
   const sitePlan = store.addDiaryEntry({
     sessionId,
     regions: [region(0.6)],

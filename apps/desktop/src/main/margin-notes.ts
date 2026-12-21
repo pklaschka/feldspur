@@ -19,7 +19,7 @@ export function releaseMarginNotes(store: ProjectStore, entryId: Id): void {
 }
 
 /** A frame as far as its place on a scan page counts: the page it lies on and its box (relative, 0 … 1). */
-type PlacedFrame = { scanId: Id; pageIndex: number; x: number; y: number; width: number; height: number };
+type PlacedFrame = { scanId: Id; scanPageIndex: number; x: number; y: number; width: number; height: number };
 
 /** The gap between two frames on the same page; 0 if they touch or overlap. */
 function getFrameGap(frameA: PlacedFrame, frameB: PlacedFrame): number {
@@ -47,7 +47,7 @@ export function findMarginNoteHost<T extends { id: Id; isTimed: boolean; frames:
   const nearbyCandidates = noteFrame
     ? candidates.flatMap((candidate) =>
         candidate.frames
-          .filter((frame) => frame.scanId === noteFrame.scanId && frame.pageIndex === noteFrame.pageIndex)
+          .filter((frame) => frame.scanId === noteFrame.scanId && frame.scanPageIndex === noteFrame.scanPageIndex)
           .map((frame) => ({ candidate, gap: getFrameGap(frame, noteFrame) })),
       )
     : [];

@@ -264,7 +264,7 @@ Reine Rechnung, einzeln getestet: `scanPages.ts` (Gruppen der Liste, der Ort aus
 und Rahmen eines Orts, Ziele einer Randnotiz), `regionEdit.ts` (Rahmen verschieben, ändern, drehen, fortsetzen; aus
 v0.5 übernommen), `diaryProgress.ts` (Zahl am Reiter: `ScanPageView.state === "open"`, entschieden vom Hauptprozess).
 
-**Ort in der Adresse** (`useDiaryPlace`): `?scan=<sourceId>&page=<pageIndex>` nennt die Scanseite, `?entry=` den
+**Ort in der Adresse** (`useDiaryPlace`): `?scan=<sourceId>&page=<scanPageIndex>` nennt die Scanseite, `?entry=` den
 gewählten Eintrag (derselbe Wert wie auf der Achse). Ohne `scan` zeigt die Aufgabe die Scanseite des gewählten
 Eintrags, sonst die erste offene, sonst die erste; ein Eintrag ohne Rahmen führt zur Gruppe „Ohne Scan“. Blättern
 ersetzt die Adresse, statt den Verlauf des Fensters zu füllen.

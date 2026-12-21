@@ -200,6 +200,7 @@ export const anchors = sqliteTable(
 /** A frame of a diary entry, as stored as JSON in `diary_entries.regions` (`DiaryEntry.regions`). */
 export interface DiaryRegionRow {
   sourceId: string;
+  scanPageIndex?: number;
   x: number;
   y: number;
   width: number;
@@ -251,7 +252,7 @@ export const scanPages = sqliteTable(
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    pageIndex: integer("page_index").notNull(),
+    scanPageIndex: integer("scan_page_index").notNull(),
     ownPageLabel: text("own_page_label"),
     isSpread: bool("is_spread"),
     hasNoEntry: bool("has_no_entry").notNull().default(false),
@@ -259,7 +260,7 @@ export const scanPages = sqliteTable(
     rotationDegrees: integer("rotation_degrees").notNull().default(0),
   },
   (table) => [
-    primaryKey({ columns: [table.sourceId, table.pageIndex] }),
+    primaryKey({ columns: [table.sourceId, table.scanPageIndex] }),
     check("scan_pages_rotation_degrees", sql`${table.rotationDegrees} IN (0, 90, 180, 270)`),
   ],
 );
@@ -273,7 +274,7 @@ export const scanPageCounts = sqliteTable("scan_page_counts", {
     .primaryKey()
     .references(() => sources.id, { onDelete: "cascade" }),
   sha256: text("sha256").notNull(),
-  pageCount: integer("page_count").notNull(),
+  scanPageCount: integer("scan_page_count").notNull(),
 });
 
 export const transcriptLines = sqliteTable(

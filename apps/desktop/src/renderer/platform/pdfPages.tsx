@@ -12,7 +12,7 @@ interface PDFPage {
   /** The source (a diary scan) whose original is the PDF. */
   sourceId: string;
   /** Which page of the PDF, counted from 0. */
-  pageIndex: number;
+  scanPageIndex: number;
 }
 
 /**
@@ -62,7 +62,7 @@ function loadPDFDocument(sourceId: string): Promise<PDFDocument> {
 /** Draws a PDF page with pdf.js from the source's original: what `PDFPagePainterProvider` holds in the app. */
 const paintPDFPageWithPDFJS: PaintPDFPage = async (canvas, pdfPage, widthPx, signal) => {
   const pdfDocument = await loadPDFDocument(pdfPage.sourceId);
-  const page = await pdfDocument.getPage(pdfPage.pageIndex + 1);
+  const page = await pdfDocument.getPage(pdfPage.scanPageIndex + 1);
   signal.throwIfAborted();
   const pageSize = page.getViewport({ scale: 1 });
   const scale = Math.min(widthPx / pageSize.width, Math.sqrt(MAX_PICTURE_PIXELS / (pageSize.width * pageSize.height)));

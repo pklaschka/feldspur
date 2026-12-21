@@ -62,7 +62,7 @@ function seed() {
 const getPageLabels = (sessionId: string) =>
   getSessionView(store, sessionId).scanPages.map((scanPage) => [
     scanPage.sourceId,
-    scanPage.pageIndex,
+    scanPage.scanPageIndex,
     scanPage.pageLabel,
   ]);
 
@@ -72,7 +72,7 @@ describe("Numbering of scan pages", () => {
     const { session, pdf, image } = seed();
     store.saveScanPageCount(pdf.id, pdf.sha256, 3);
     // When: its first page is labelled “A1”
-    setScanPageNumbering(store, pdf.id, [{ pageIndex: 0, ownPageLabel: " A1 ", isSpread: false }]);
+    setScanPageNumbering(store, pdf.id, [{ scanPageIndex: 0, ownPageLabel: " A1 ", isSpread: false }]);
     // Then: the PDF counts on, the image after it does not yet
     expect(getPageLabels(session.id)).toEqual([
       [pdf.id, 0, "A1"],
@@ -103,7 +103,7 @@ describe("Numbering of scan pages", () => {
     const scan99 = addImageScan("T-99", "4");
     const entryOn100 = createEntry(store, scan100.id, { x: 0, y: 0, width: 1, height: 0.5 }).entry;
     const entryOn99 = createEntry(store, scan99.id, { x: 0, y: 0, width: 1, height: 0.5 }).entry;
-    setScanPageNumbering(store, scan99.id, [{ pageIndex: 0, ownPageLabel: "12", isSpread: null }]);
+    setScanPageNumbering(store, scan99.id, [{ scanPageIndex: 0, ownPageLabel: "12", isSpread: null }]);
 
     // When
     continueScanPageNumbering(store, scan99.id);
@@ -135,7 +135,7 @@ describe("Numbering of scan pages", () => {
       });
     const firstScan = addImageScan("T-01", "4");
     const secondScan = addImageScan("T-02", "5");
-    setScanPageNumbering(store, firstScan.id, [{ pageIndex: 0, ownPageLabel: "12", isSpread: null }]);
+    setScanPageNumbering(store, firstScan.id, [{ scanPageIndex: 0, ownPageLabel: "12", isSpread: null }]);
 
     // When
     continueScanPageNumbering(store, firstScan.id);
@@ -161,7 +161,7 @@ describe("Numbering of scan pages", () => {
   it("a range as label makes a double page, a single number a single page", () => {
     const { session, image } = seed();
     // When
-    setScanPageNumbering(store, image.id, [{ pageIndex: 0, ownPageLabel: "6–7", isSpread: false }]);
+    setScanPageNumbering(store, image.id, [{ scanPageIndex: 0, ownPageLabel: "6–7", isSpread: false }]);
     // Then
     expect(getSessionView(store, session.id).scanPages.at(-1)).toMatchObject({
       ownPageLabel: "6–7",
@@ -172,15 +172,15 @@ describe("Numbering of scan pages", () => {
 
   it("rejects pages that do not exist, too long labels, files that are no diary scan and uncounted PDFs", () => {
     const { pdf, image, photo } = seed();
-    expect(() => setScanPageNumbering(store, image.id, [{ pageIndex: 1, ownPageLabel: "2", isSpread: null }])).toThrow(
-      "main/scan-pages.pageIndex",
-    );
     expect(() =>
-      setScanPageNumbering(store, image.id, [{ pageIndex: 0, ownPageLabel: "1".repeat(41), isSpread: null }]),
+      setScanPageNumbering(store, image.id, [{ scanPageIndex: 1, ownPageLabel: "2", isSpread: null }]),
+    ).toThrow("main/scan-pages.scanPageIndex");
+    expect(() =>
+      setScanPageNumbering(store, image.id, [{ scanPageIndex: 0, ownPageLabel: "1".repeat(41), isSpread: null }]),
     ).toThrow("main/scan-pages.pageLabelTooLong");
     expect(() => setScanPageHasNoEntry(store, photo.id, 0, true)).toThrow("main/scan-pages.notDiaryScan");
     // A PDF whose pages are not counted yet cannot pass its end on.
-    expect(() => continueScanPageNumbering(store, pdf.id)).toThrow("main/scan-pages.pageCountUnknown");
+    expect(() => continueScanPageNumbering(store, pdf.id)).toThrow("main/scan-pages.scanPageCountUnknown");
   });
 });
 
@@ -215,8 +215,8 @@ describe("State of scan pages", () => {
 
   it.each`
     how                            | drawFrame
-    ${"as a new entry"}            | ${(pdfId: string) => createEntry(store, pdfId, { page: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
-    ${"as a further frame of one"} | ${(pdfId: string) => addRegion(store, createEntry(store, pdfId, { page: 0, x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry.id, pdfId, { page: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
+    ${"as a new entry"}            | ${(pdfId: string) => createEntry(store, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
+    ${"as a further frame of one"} | ${(pdfId: string) => addRegion(store, createEntry(store, pdfId, { scanPageIndex: 0, x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry.id, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
   `(
     "a frame drawn $how on a page marked as having no entry takes the mark away in the same step",
     ({ drawFrame }: { drawFrame: (pdfId: string) => void }) => {
@@ -224,7 +224,7 @@ describe("State of scan pages", () => {
       const { session, pdf } = seed();
       store.saveScanPageCount(pdf.id, pdf.sha256, 3);
       setScanPageHasNoEntry(store, pdf.id, 1, true);
-      const getSecondPage = () => getSessionView(store, session.id).scanPages.find((page) => page.pageIndex === 1)!;
+      const getSecondPage = () => getSessionView(store, session.id).scanPages.find((page) => page.scanPageIndex === 1)!;
 
       // When: a frame is drawn on it, as one step
       store.history.record("Rahmen", () => drawFrame(pdf.id));
@@ -241,7 +241,7 @@ describe("State of scan pages", () => {
     step                     | change
     ${"turning"}             | ${(pdfId: string) => setScanPageRotation(store, pdfId, 1, 90)}
     ${"marking as no entry"} | ${(pdfId: string) => setScanPageHasNoEntry(store, pdfId, 1, true)}
-    ${"numbering"}           | ${(pdfId: string) => setScanPageNumbering(store, pdfId, [{ pageIndex: 1, ownPageLabel: "7", isSpread: null }])}
+    ${"numbering"}           | ${(pdfId: string) => setScanPageNumbering(store, pdfId, [{ scanPageIndex: 1, ownPageLabel: "7", isSpread: null }])}
   `(
     "“Zeigen” after undoing $step leads to the scan page, not to the scan in the material",
     ({ change }: { change: (pdfId: string) => void }) => {
@@ -257,7 +257,7 @@ describe("State of scan pages", () => {
       expect(findHistoryTarget(store.history.getLastTouchedRows(), getSessionView(store, session.id))).toEqual({
         kind: "scanPage",
         sourceId: pdf.id,
-        pageIndex: 1,
+        scanPageIndex: 1,
       });
     },
   );

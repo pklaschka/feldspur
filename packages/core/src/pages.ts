@@ -14,11 +14,11 @@
 import type { ScanPage } from "./model.ts";
 
 /** What page numbering reads from what is entered for a scan page. */
-export type ScanPageNumbering = Pick<ScanPage, "pageIndex" | "ownPageLabel" | "isSpread">;
+export type ScanPageNumbering = Pick<ScanPage, "scanPageIndex" | "ownPageLabel" | "isSpread">;
 
 /** A scan page with the label it is called by, entered or counted on. */
 export interface CountedScanPage {
-  pageIndex: number;
+  scanPageIndex: number;
   /** “4”, “8–9”, “A2”; null = not counted (nothing entered before, or a label without a number ended the count). */
   pageLabel: string | null;
   /** The scan page shows a double page, entered or as the page before. */
@@ -51,8 +51,8 @@ export function getPagedScan(
 
 /** Frame of a diary entry on a scan, as far as it counts for the page (x and width relative, 0 … 1). */
 export interface PageRegion {
-  /** PDF page from 0; 0 or omitted for images. */
-  page?: number;
+  /** Scan page: the PDF page from 0; 0 or omitted for images. */
+  scanPageIndex?: number;
   x: number;
   width: number;
   /** Page number entered by hand on the entry; takes precedence over the scan's numbering. */
@@ -133,33 +133,33 @@ function getNextPageAfter(pageLabel: string): NextPage {
  * label names two pages (`countPagesInLabel`).
  *
  * @param scanPages What is entered for the scan's pages (any order; pages without a row count as entered nothing).
- * @param pageCount Number of scan pages (1 for an image, the page count for a PDF).
+ * @param scanPageCount Number of scan pages (1 for an image, the page count for a PDF).
  * @returns One entry per scan page, in page order.
  */
-export function getScanPageLabels(scanPages: readonly ScanPageNumbering[], pageCount: number): CountedScanPage[] {
-  const scanPageByIndex = new Map(scanPages.map((scanPage) => [scanPage.pageIndex, scanPage]));
+export function getScanPageLabels(scanPages: readonly ScanPageNumbering[], scanPageCount: number): CountedScanPage[] {
+  const scanPageByIndex = new Map(scanPages.map((scanPage) => [scanPage.scanPageIndex, scanPage]));
   const countedPages: CountedScanPage[] = [];
   let nextPage: NextPage = null;
   let isSpread = false;
-  for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
-    const scanPage = scanPageByIndex.get(pageIndex);
+  for (let scanPageIndex = 0; scanPageIndex < scanPageCount; scanPageIndex++) {
+    const scanPage = scanPageByIndex.get(scanPageIndex);
     const ownPageLabel = scanPage?.ownPageLabel ?? null;
     const pageCountInLabel = ownPageLabel === null ? null : countPagesInLabel(ownPageLabel);
     isSpread = scanPage?.isSpread ?? (pageCountInLabel === null ? isSpread : pageCountInLabel === 2);
     if (ownPageLabel !== null) {
-      countedPages.push({ pageIndex, pageLabel: ownPageLabel, isSpread });
+      countedPages.push({ scanPageIndex, pageLabel: ownPageLabel, isSpread });
       nextPage = getNextPageAfter(ownPageLabel);
       continue;
     }
-    countedPages.push({ pageIndex, pageLabel: nextPage && formatCountedLabel(nextPage, isSpread), isSpread });
+    countedPages.push({ scanPageIndex, pageLabel: nextPage && formatCountedLabel(nextPage, isSpread), isSpread });
     if (nextPage) nextPage = { prefix: nextPage.prefix, number: nextPage.number + (isSpread ? 2 : 1) };
   }
   return countedPages;
 }
 
 /** The label of one scan page, counted on from the pages before it (`getScanPageLabels`). */
-export function getScanPageLabel(scanPages: readonly ScanPageNumbering[], pageIndex: number): CountedScanPage {
-  return getScanPageLabels(scanPages, pageIndex + 1)[pageIndex]!;
+export function getScanPageLabel(scanPages: readonly ScanPageNumbering[], scanPageIndex: number): CountedScanPage {
+  return getScanPageLabels(scanPages, scanPageIndex + 1)[scanPageIndex]!;
 }
 
 /**
@@ -171,23 +171,23 @@ export function getScanPageLabel(scanPages: readonly ScanPageNumbering[], pageIn
  * @returns Per following scan the label and double page its first page gets; a null label where the count has stopped.
  */
 export function getContinuedPageLabels(
-  start: { scanPages: readonly ScanPageNumbering[]; pageCount: number },
-  following: readonly { id: string; scanPages: readonly ScanPageNumbering[]; pageCount: number }[],
+  start: { scanPages: readonly ScanPageNumbering[]; scanPageCount: number },
+  following: readonly { id: string; scanPages: readonly ScanPageNumbering[]; scanPageCount: number }[],
 ): { id: string; ownPageLabel: string | null; isSpread: boolean }[] {
   const joinedScanPages: ScanPageNumbering[] = [...start.scanPages];
   const firstPageIndexById = new Map<string, number>();
   // A scan has a page at least (a PDF that could not be counted counts as one), as for the following scans.
-  let pageOffset = Math.max(1, start.pageCount);
+  let pageOffset = Math.max(1, start.scanPageCount);
   for (const scan of following) {
     firstPageIndexById.set(scan.id, pageOffset);
     for (const scanPage of scan.scanPages)
       joinedScanPages.push({
-        pageIndex: pageOffset + scanPage.pageIndex,
+        scanPageIndex: pageOffset + scanPage.scanPageIndex,
         // The first page counts on; labels entered further in stay.
-        ownPageLabel: scanPage.pageIndex === 0 ? null : scanPage.ownPageLabel,
+        ownPageLabel: scanPage.scanPageIndex === 0 ? null : scanPage.ownPageLabel,
         isSpread: scanPage.isSpread,
       });
-    pageOffset += Math.max(1, scan.pageCount);
+    pageOffset += Math.max(1, scan.scanPageCount);
   }
   const countedPages = getScanPageLabels(joinedScanPages, pageOffset);
   return following.map((scan) => {
@@ -224,7 +224,7 @@ function getHalfPageLabel(pageLabel: string, side: Exclude<PageSide, "both">): s
  */
 export function getRegionPageLabel(scanPages: readonly ScanPageNumbering[], region: PageRegion): string | null {
   if (region.pageNo != null) return String(region.pageNo);
-  const countedPage = getScanPageLabel(scanPages, region.page ?? 0);
+  const countedPage = getScanPageLabel(scanPages, region.scanPageIndex ?? 0);
   if (countedPage.pageLabel === null) return null;
   const side = countedPage.isSpread ? getPageSide(region) : "both";
   return side === "both" ? countedPage.pageLabel : getHalfPageLabel(countedPage.pageLabel, side);
@@ -236,12 +236,12 @@ export function getRegionPageLabel(scanPages: readonly ScanPageNumbering[], regi
  */
 export function getDiaryPageLabel(scan: PagedScan, region?: PageRegion): string {
   if (region?.pageNo != null) return `${scan.label} · S. ${region.pageNo}`;
-  const pageIndex = region?.page ?? 0;
-  const countedPage = getScanPageLabel(scan.scanPages, pageIndex);
+  const scanPageIndex = region?.scanPageIndex ?? 0;
+  const countedPage = getScanPageLabel(scan.scanPages, scanPageIndex);
   const side = countedPage.isSpread && region ? getPageSide(region) : "both";
   if (countedPage.pageLabel !== null)
     return `${scan.label} · S. ${side === "both" ? countedPage.pageLabel : getHalfPageLabel(countedPage.pageLabel, side)}`;
-  const pdfPage = isPDFName(scan.fileName) ? ` S. ${pageIndex + 1}` : "";
+  const pdfPage = isPDFName(scan.fileName) ? ` S. ${scanPageIndex + 1}` : "";
   const half = side === "both" ? "" : side === "left" ? " links" : " rechts";
   return `${scan.label}${pdfPage}${half}`;
 }
@@ -254,7 +254,7 @@ export function getPageSideSortKey(scanPage: { isSpread: boolean }, region: { x:
 /** Frame with its scan, to compare two frames in reading order (`suggestPageNo`). */
 export interface PlacedRegion {
   sourceId: string;
-  page?: number;
+  scanPageIndex?: number;
   x: number;
   width: number;
 }
@@ -269,7 +269,8 @@ export function suggestPageNo(
 ): number | null {
   if (!previous) return null;
   const sameScan =
-    previous.region.sourceId === current.region.sourceId && (previous.region.page ?? 0) === (current.region.page ?? 0);
+    previous.region.sourceId === current.region.sourceId &&
+    (previous.region.scanPageIndex ?? 0) === (current.region.scanPageIndex ?? 0);
   const previousSide = previous.spread ? getPageSide(previous.region) : "both";
   const currentSide = current.spread ? getPageSide(current.region) : "both";
   if (sameScan && (previousSide === currentSide || currentSide === "both" || previousSide === "both"))

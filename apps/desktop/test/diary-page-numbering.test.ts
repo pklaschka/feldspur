@@ -15,9 +15,9 @@ import {
 import type { ScanPageView } from "../src/shared/api.ts";
 
 /** A scan page of one scan as the session's view has it. */
-const createScanPage = (pageIndex: number, ownPageLabel: string | null, isSpread: boolean): ScanPageView => ({
+const createScanPage = (scanPageIndex: number, ownPageLabel: string | null, isSpread: boolean): ScanPageView => ({
   sourceId: "t2",
-  pageIndex,
+  scanPageIndex,
   pageLabel: null,
   ownPageLabel,
   isSpread,
@@ -81,14 +81,14 @@ describe("page numbering sheet", () => {
     // Then
     expect(getLabels(countingRows)).toEqual(["2", "3"]);
     expect(toScanPageNumberingInput(countingRows)).toEqual([
-      { pageIndex: 0, ownPageLabel: "2", isSpread: null },
-      { pageIndex: 1, ownPageLabel: null, isSpread: null },
+      { scanPageIndex: 0, ownPageLabel: "2", isSpread: null },
+      { scanPageIndex: 1, ownPageLabel: null, isSpread: null },
     ]);
   });
 
   it("takes over the numbering of scenario T-04: 3, 4, 5, 6–7, A1, typed on three of five scan pages", () => {
     // Given: five scan pages that know no numbering yet
-    let rows = getInitialRows([0, 1, 2, 3, 4].map((pageIndex) => createScanPage(pageIndex, null, false)));
+    let rows = getInitialRows([0, 1, 2, 3, 4].map((scanPageIndex) => createScanPage(scanPageIndex, null, false)));
 
     // When: “3” is typed on the first, “6–7” on the fourth and “A1” on the fifth
     rows = getRowsWithTypedLabel(rows, 0, "3");
@@ -101,16 +101,16 @@ describe("page numbering sheet", () => {
   });
 
   it.each`
-    firstLabel    | pageCount | isOffered
-    ${"2"}        | ${2}      | ${true}
-    ${"A1"}       | ${2}      | ${true}
-    ${"Umschlag"} | ${2}      | ${false}
-    ${"2"}        | ${1}      | ${false}
+    firstLabel    | scanPageCount | isOffered
+    ${"2"}        | ${2}          | ${true}
+    ${"A1"}       | ${2}          | ${true}
+    ${"Umschlag"} | ${2}          | ${false}
+    ${"2"}        | ${1}          | ${false}
   `(
-    "offers “Fortlaufend ab S. … zählen” after “$firstLabel” on $pageCount scan pages: $isOffered",
-    ({ firstLabel, pageCount, isOffered }: { firstLabel: string; pageCount: number; isOffered: boolean }) => {
-      const scanPages = Array.from({ length: pageCount }, (_, pageIndex) =>
-        createScanPage(pageIndex, pageIndex === 0 ? firstLabel : null, false),
+    "offers “Fortlaufend ab S. … zählen” after “$firstLabel” on $scanPageCount scan pages: $isOffered",
+    ({ firstLabel, scanPageCount, isOffered }: { firstLabel: string; scanPageCount: number; isOffered: boolean }) => {
+      const scanPages = Array.from({ length: scanPageCount }, (_, scanPageIndex) =>
+        createScanPage(scanPageIndex, scanPageIndex === 0 ? firstLabel : null, false),
       );
       expect(canCountFromFirst(getInitialRows(scanPages))).toBe(isOffered);
     },

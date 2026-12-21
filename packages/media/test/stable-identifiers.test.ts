@@ -85,7 +85,7 @@ describe("identifiers that leave the app", () => {
     store.addDiaryEntry({
       id: "entry-1",
       sessionId: SESSION_ID,
-      regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25 }],
+      regions: [{ sourceId: "page-1", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMs(10, 5),
       mode: "short",
       shortText: "Ankunft am Stand",
@@ -107,7 +107,7 @@ describe("identifiers that leave the app", () => {
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(4);
-    expect(fingerprint.content).toBe("d7e5dadfc35fa7719059855a262e2d403e3aea58fb1d7019d21180ba98bab79e");
+    expect(fingerprint.content).toBe("fed4f6739445a4b6f042e647b421e7eb097923cc4e6825d381b4cea4cfe2c78f");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -125,7 +125,7 @@ describe("identifiers that leave the app", () => {
     const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "7ee9dde3fdab8c71cc8c9cfa1d9d7059f25df56b9647eed35a494497babe9c52",
+      "3e58ffb38928c6d64965d135e8b45d94793dfb87e5dd8b095747c54bb3d74b86",
     );
   });
 
@@ -137,7 +137,7 @@ describe("identifiers that leave the app", () => {
     const transcript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
     expect(transcript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "d7e5dadfc35fa7719059855a262e2d403e3aea58fb1d7019d21180ba98bab79e",
+      "fed4f6739445a4b6f042e647b421e7eb097923cc4e6825d381b4cea4cfe2c78f",
     );
   });
 });

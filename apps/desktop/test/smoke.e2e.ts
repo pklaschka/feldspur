@@ -59,20 +59,20 @@ function createGreyPng(width: number, height: number, grey: number): Buffer {
 }
 
 /**
- * A PDF of `pageCount` pages, each with a dark box on light paper, written by hand: the test needs no PDF library.
+ * A PDF of `scanPageCount` pages, each with a dark box on light paper, written by hand: the test needs no PDF library.
  * Collecting counts its pages with pdf.js in the main process; the task “Tagebuch” draws them with pdf.js.
  */
-function createBoxesPDF(pageCount: number): Buffer {
+function createBoxesPDF(scanPageCount: number): Buffer {
   const objects = ["<< /Type /Catalog /Pages 2 0 R >>", ""];
   const pageIds: number[] = [];
-  for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
-    const stream = `0.96 0.94 0.88 rg 0 0 420 595 re f\n0.15 0.15 0.2 rg ${40 + pageIndex * 20} 300 200 160 re f`;
+  for (let scanPageIndex = 0; scanPageIndex < scanPageCount; scanPageIndex++) {
+    const stream = `0.96 0.94 0.88 rg 0 0 420 595 re f\n0.15 0.15 0.2 rg ${40 + scanPageIndex * 20} 300 200 160 re f`;
     objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
     const contentId = objects.length;
     objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 595] /Contents ${contentId} 0 R >>`);
     pageIds.push(objects.length);
   }
-  objects[1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageCount} >>`;
+  objects[1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${scanPageCount} >>`;
   let pdf = "%PDF-1.4\n";
   const offsets = objects.map((body, objectIndex) => {
     const offset = pdf.length;

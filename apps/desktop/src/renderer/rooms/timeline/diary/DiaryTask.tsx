@@ -183,9 +183,9 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
   const drawRegion = (scanPlace: Extract<DiaryPlace, { kind: "scanPage" }>, fileBox: RegionBox) => {
     const { extraFrameEntry } = extraFrame;
     if (extraFrameEntry) {
-      const { sourceId, pageIndex } = scanPlace.scanPage;
+      const { sourceId, scanPageIndex } = scanPlace.scanPage;
       changeMutation.mutate(
-        (platform) => platform.addDiaryRegion(extraFrameEntry.id, sourceId, { ...fileBox, page: pageIndex }),
+        (platform) => platform.addDiaryRegion(extraFrameEntry.id, sourceId, { ...fileBox, scanPageIndex }),
         {
           onSuccess: () => diaryPlace.selectEntry(extraFrameEntry.id),
         },
@@ -194,7 +194,8 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
       return extraFrame.stopExtraFrame();
     }
     createMutation.mutate(
-      (platform) => platform.createDiaryEntry(scanPlace.scan.id, { ...fileBox, page: scanPlace.scanPage.pageIndex }),
+      (platform) =>
+        platform.createDiaryEntry(scanPlace.scan.id, { ...fileBox, scanPageIndex: scanPlace.scanPage.scanPageIndex }),
       {
         onSuccess: ({ entryId }) => {
           props.onFreshEntryChange(entryId);
@@ -209,12 +210,18 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
     const lastScanPage = lastRegion && findScanPageOfRegion(sessionView, lastRegion);
     const nextScanPage =
       continuation &&
-      findScanPageOfRegion(sessionView, { sourceId: continuation.nextSourceId, page: continuation.nextPageIndex });
+      findScanPageOfRegion(sessionView, {
+        sourceId: continuation.nextSourceId,
+        scanPageIndex: continuation.nextScanPageIndex,
+      });
     if (!lastRegion || !lastScanPage || !nextScanPage) return;
     const fileBox = getContinuationRegionBox(lastRegion, lastScanPage, nextScanPage);
     changeMutation.mutate(
       (platform) =>
-        platform.addDiaryRegion(diaryEntry.id, nextScanPage.sourceId, { ...fileBox, page: nextScanPage.pageIndex }),
+        platform.addDiaryRegion(diaryEntry.id, nextScanPage.sourceId, {
+          ...fileBox,
+          scanPageIndex: nextScanPage.scanPageIndex,
+        }),
       // The next scan page is shown with the entry still selected: its new frame carries the handles to adjust it.
       { onSuccess: () => diaryPlace.showScanPage(nextScanPage, diaryEntry.id) },
     );
@@ -238,7 +245,7 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
       {place.kind === "scanPage" ? (
         <ScanPageView
           // Zoom and the half of a double page shown belong to one scan page: each starts with the whole page.
-          key={`${place.scan.id}#${place.scanPage.pageIndex}`}
+          key={`${place.scan.id}#${place.scanPage.scanPageIndex}`}
           place={place}
           entries={entries}
           selectedEntryId={selectedEntryId}
@@ -293,8 +300,8 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
         }
         onMarkScanPageEmpty={(hasNoEntry) => {
           if (place.kind !== "scanPage") return;
-          const { sourceId, pageIndex } = place.scanPage;
-          changeMutation.mutate((platform) => platform.setScanPageHasNoEntry(sourceId, pageIndex, hasNoEntry));
+          const { sourceId, scanPageIndex } = place.scanPage;
+          changeMutation.mutate((platform) => platform.setScanPageHasNoEntry(sourceId, scanPageIndex, hasNoEntry));
         }}
         errorNote={failedMutation && <ErrorNote error={failedMutation.error} />}
       />

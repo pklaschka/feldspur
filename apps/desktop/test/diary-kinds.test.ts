@@ -181,7 +181,7 @@ describe("Whether an entry goes on", () => {
     // Then: it asks whether the entry goes on on the next scan
     expect(getEntryView(session.id, entry.id).continuation).toEqual({
       nextSourceId: p2.id,
-      nextPageIndex: 0,
+      nextScanPageIndex: 0,
       nextPageLabel: null,
     });
     // When: it is said to end here, then the question is gone; taken back, it is there again

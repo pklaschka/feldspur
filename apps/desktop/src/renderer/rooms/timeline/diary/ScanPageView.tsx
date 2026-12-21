@@ -70,7 +70,7 @@ export function ScanPageView(props: ScanPageViewProps) {
       void onChange((platform) =>
         platform.setScanPageRotation(
           scan.id,
-          scanPage.pageIndex,
+          scanPage.scanPageIndex,
           ROTATION_DEGREES[scanPage.rotationDegrees].nextRotationDegrees,
         ),
       ),
@@ -110,7 +110,7 @@ export function ScanPageView(props: ScanPageViewProps) {
         drawnFlagText={extraFrameEntry ? getFrameFlagText(extraFrameEntry) : null}
         onMoveRegion={(entryId, regionIndex, fileBox) =>
           onChange((platform) =>
-            platform.moveDiaryRegion(entryId, regionIndex, { ...fileBox, page: scanPage.pageIndex }),
+            platform.moveDiaryRegion(entryId, regionIndex, { ...fileBox, scanPageIndex: scanPage.scanPageIndex }),
           )
         }
         onRemoveRegion={(entryId, regionIndex) =>

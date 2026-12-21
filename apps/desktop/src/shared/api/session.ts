@@ -136,8 +136,8 @@ export type HistoryTarget =
       kind: "scanPage";
       /** The diary scan; “Zeigen” leads to its scan page in the task “Tagebuch” (page numbering, no entry, turning). */
       sourceId: string;
-      /** Which scan page of the scan, counted from 0 (`ScanPageView.pageIndex`). */
-      pageIndex: number;
+      /** Which scan page of the scan, counted from 0 (`ScanPageView.scanPageIndex`). */
+      scanPageIndex: number;
     }
   | {
       kind: "decision";

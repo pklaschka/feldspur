@@ -81,7 +81,7 @@ describe("task “Tagebuch”, frames", () => {
 
     // Then: the frame keeps its upper left corner and grows
     expect(moveDiaryRegion).toHaveBeenLastCalledWith(FIRST_ENTRY_ON_SPREAD.id, 0, {
-      page: 0,
+      scanPageIndex: 0,
       x: expect.closeTo(region!.x),
       y: expect.closeTo(region!.y),
       width: expect.closeTo(region!.width + 0.1),
@@ -93,7 +93,7 @@ describe("task “Tagebuch”, frames", () => {
 
     // Then: the frame moves, as far as the edge of the page lets it, and keeps its size
     expect(moveDiaryRegion).toHaveBeenLastCalledWith(FIRST_ENTRY_ON_SPREAD.id, 0, {
-      page: 0,
+      scanPageIndex: 0,
       x: expect.closeTo(region!.x - 0.04),
       y: expect.closeTo(region!.y),
       width: expect.closeTo(region!.width),
@@ -126,7 +126,7 @@ describe("task “Tagebuch”, frames", () => {
     // Then: it is a frame of that entry, not a new entry, and the entry stays selected
     expect(createDiaryEntry).not.toHaveBeenCalled();
     expect(addDiaryRegion).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, PDF_SCAN_ID, {
-      page: 0,
+      scanPageIndex: 0,
       x: expect.closeTo(0.6),
       y: expect.closeTo(0.1),
       width: expect.closeTo(0.3),
@@ -172,7 +172,7 @@ describe("task “Tagebuch”, frames", () => {
 
     // Then
     expect(addDiaryRegion).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, PDF_SCAN_ID, {
-      page: 0,
+      scanPageIndex: 0,
       x: expect.closeTo(region!.x + 0.5),
       y: expect.closeTo(region!.y),
       width: expect.closeTo(region!.width),

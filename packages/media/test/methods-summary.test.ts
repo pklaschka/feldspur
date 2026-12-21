@@ -58,7 +58,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
       store.confirmAnchor(anchor.id);
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, page: 0, x: 0, y: 0, width: 1, height: 0.5 }],
+      regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 12),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",

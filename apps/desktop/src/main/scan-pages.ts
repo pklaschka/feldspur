@@ -21,10 +21,10 @@ import type { ScanPageNumberingInput } from "../shared/api.ts";
 
 const E = defineErrors("main/scan-pages", {
   notDiaryScan: state<{ label: string }>(),
-  pageIndex: input<{ pageIndex: number }>(),
+  scanPageIndex: input<{ scanPageIndex: number }>(),
   pageLabelTooLong: input<{ maxLength: number }>(),
   rotationDegrees: input(),
-  pageCountUnknown: state<{ label: string }>(),
+  scanPageCountUnknown: state<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type ScanPagesErrors = ErrorsOf<typeof E>;
@@ -43,20 +43,24 @@ function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
  * How many scan pages a scan has: 1 for an image, the page count read from a PDF, at least 1 (a PDF read as having no
  * page still shows as one scan page, saying in its place that it cannot be shown; it would vanish from the list else).
  *
- * @param pageCounts The session's known PDF page counts (`ProjectStore.getScanPageCounts`).
+ * @param scanPageCounts The session's known PDF page counts (`ProjectStore.getScanPageCounts`).
  * @returns null for a PDF whose pages are not counted yet.
  */
-export function getScanPageCount(source: Source, pageCounts: ReadonlyMap<Id, number>): number | null {
+export function getScanPageCount(source: Source, scanPageCounts: ReadonlyMap<Id, number>): number | null {
   if (!isPDFName(source.fileName)) return 1;
-  const pageCount = pageCounts.get(source.id);
-  return pageCount === undefined ? null : Math.max(1, pageCount);
+  const scanPageCount = scanPageCounts.get(source.id);
+  return scanPageCount === undefined ? null : Math.max(1, scanPageCount);
 }
 
-/** A page index that lies on the scan; a PDF whose pages are not counted yet takes any. */
-function requirePageIndex(store: ProjectStore, source: Source, pageIndex: number): void {
-  const pageCount = getScanPageCount(source, store.getScanPageCounts(source.sessionId));
-  if (!Number.isInteger(pageIndex) || pageIndex < 0 || (pageCount !== null && pageIndex >= pageCount))
-    throw E.pageIndex({ pageIndex });
+/** A scan page index that lies on the scan; a PDF whose pages are not counted yet takes any. */
+function requireScanPageIndex(store: ProjectStore, source: Source, scanPageIndex: number): void {
+  const scanPageCount = getScanPageCount(source, store.getScanPageCounts(source.sessionId));
+  if (
+    !Number.isInteger(scanPageIndex) ||
+    scanPageIndex < 0 ||
+    (scanPageCount !== null && scanPageIndex >= scanPageCount)
+  )
+    throw E.scanPageIndex({ scanPageIndex });
 }
 
 /** A label as stored: trimmed, null if empty. */
@@ -77,12 +81,12 @@ export function setScanPageNumbering(store: ProjectStore, sourceId: Id, pages: r
   const source = requireDiaryScan(store, sourceId);
   store.transaction(() => {
     for (const page of pages) {
-      requirePageIndex(store, source, page.pageIndex);
+      requireScanPageIndex(store, source, page.scanPageIndex);
       const ownPageLabel = toOwnPageLabel(page.ownPageLabel);
       // A label names the page: when it says one page or two, that decides.
       const pageCountInLabel = ownPageLabel === null ? null : countPagesInLabel(ownPageLabel);
       const isSpread = pageCountInLabel === null ? page.isSpread : pageCountInLabel === 2;
-      store.updateScanPage(sourceId, page.pageIndex, { ownPageLabel, isSpread });
+      store.updateScanPage(sourceId, page.scanPageIndex, { ownPageLabel, isSpread });
     }
   });
   return source.sessionId;
@@ -95,12 +99,12 @@ export function setScanPageNumbering(store: ProjectStore, sourceId: Id, pages: r
  */
 export function continueScanPageNumbering(store: ProjectStore, sourceId: Id): Id {
   const source = requireDiaryScan(store, sourceId);
-  const pageCounts = store.getScanPageCounts(source.sessionId);
+  const scanPageCounts = store.getScanPageCounts(source.sessionId);
   const scanPages = store.listScanPages(source.sessionId);
   const toCountedScan = (scan: Source) => {
-    const pageCount = getScanPageCount(scan, pageCounts);
-    if (pageCount === null) throw E.pageCountUnknown({ label: scan.label });
-    return { id: scan.id, scanPages: scanPages.filter((scanPage) => scanPage.sourceId === scan.id), pageCount };
+    const scanPageCount = getScanPageCount(scan, scanPageCounts);
+    if (scanPageCount === null) throw E.scanPageCountUnknown({ label: scan.label });
+    return { id: scan.id, scanPages: scanPages.filter((scanPage) => scanPage.sourceId === scan.id), scanPageCount };
   };
   // The scans after this one of the same notebook (device), as the task “Tagebuch” lists them. Collecting always puts
   // a file under a device, and no step of the app takes it away again (a device is deleted only once it holds no
@@ -118,10 +122,15 @@ export function continueScanPageNumbering(store: ProjectStore, sourceId: Id): Id
 }
 
 /** Note that no entry stands on a scan page (= „Auf dieser Scanseite steht kein Eintrag“), or take it back. */
-export function setScanPageHasNoEntry(store: ProjectStore, sourceId: Id, pageIndex: number, hasNoEntry: boolean): Id {
+export function setScanPageHasNoEntry(
+  store: ProjectStore,
+  sourceId: Id,
+  scanPageIndex: number,
+  hasNoEntry: boolean,
+): Id {
   const source = requireDiaryScan(store, sourceId);
-  requirePageIndex(store, source, pageIndex);
-  store.updateScanPage(sourceId, pageIndex, { hasNoEntry });
+  requireScanPageIndex(store, source, scanPageIndex);
+  store.updateScanPage(sourceId, scanPageIndex, { hasNoEntry });
   return source.sessionId;
 }
 
@@ -130,10 +139,15 @@ export function setScanPageHasNoEntry(store: ProjectStore, sourceId: Id, pageInd
  *
  * @param rotationDegrees How far the page is turned clockwise, in degrees: 0, 90, 180 or 270.
  */
-export function setScanPageRotation(store: ProjectStore, sourceId: Id, pageIndex: number, rotationDegrees: number): Id {
+export function setScanPageRotation(
+  store: ProjectStore,
+  sourceId: Id,
+  scanPageIndex: number,
+  rotationDegrees: number,
+): Id {
   const source = requireDiaryScan(store, sourceId);
-  requirePageIndex(store, source, pageIndex);
+  requireScanPageIndex(store, source, scanPageIndex);
   if (!isRotationDegrees(rotationDegrees)) throw E.rotationDegrees();
-  store.updateScanPage(sourceId, pageIndex, { rotationDegrees });
+  store.updateScanPage(sourceId, scanPageIndex, { rotationDegrees });
   return source.sessionId;
 }

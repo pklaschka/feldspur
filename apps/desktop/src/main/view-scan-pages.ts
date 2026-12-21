@@ -6,7 +6,7 @@ import type { DiaryEntryView, ScanPageState, ScanPageView } from "../shared/api.
 import { getCountedScanPageOf, type SessionViewBasis } from "./view-basis.ts";
 
 /** Key of a scan page in lookups: scan and page. */
-const toScanPageKey = (sourceId: string, pageIndex: number) => `${sourceId}#${pageIndex}`;
+const toScanPageKey = (sourceId: string, scanPageIndex: number) => `${sourceId}#${scanPageIndex}`;
 
 /**
  * Open while the page has neither a frame nor is marked as empty, or while an entry “Mit Uhrzeit” begins on it without
@@ -35,24 +35,24 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
   for (const diaryEntry of diaryEntryViews)
     for (const [regionIndex, region] of diaryEntry.regions.entries()) {
       const scanPage = getCountedScanPageOf(basis, region);
-      const key = toScanPageKey(scanPage.sourceId, scanPage.pageIndex);
+      const key = toScanPageKey(scanPage.sourceId, scanPage.scanPageIndex);
       if (regionIndex === 0) firstScanPageKeyByEntryId.set(diaryEntry.id, key);
       const entriesHere = entriesByScanPage.get(key) ?? [];
       if (!entriesHere.includes(diaryEntry)) entriesByScanPage.set(key, [...entriesHere, diaryEntry]);
     }
   const scanPageByKey = new Map(
-    basis.scanPages.map((scanPage) => [toScanPageKey(scanPage.sourceId, scanPage.pageIndex), scanPage]),
+    basis.scanPages.map((scanPage) => [toScanPageKey(scanPage.sourceId, scanPage.scanPageIndex), scanPage]),
   );
   return [...basis.countedScanPagesBySourceId].flatMap(([sourceId, countedPages]) =>
     countedPages.map((countedPage): ScanPageView => {
-      const key = toScanPageKey(sourceId, countedPage.pageIndex);
+      const key = toScanPageKey(sourceId, countedPage.scanPageIndex);
       const scanPage = scanPageByKey.get(key);
       const entriesHere = entriesByScanPage.get(key) ?? [];
       const beginsHere = (diaryEntry: DiaryEntryView) => firstScanPageKeyByEntryId.get(diaryEntry.id) === key;
       const hasNoEntry = scanPage?.hasNoEntry ?? false;
       return {
         sourceId,
-        pageIndex: countedPage.pageIndex,
+        scanPageIndex: countedPage.scanPageIndex,
         pageLabel: countedPage.pageLabel,
         ownPageLabel: scanPage?.ownPageLabel ?? null,
         isSpread: countedPage.isSpread,

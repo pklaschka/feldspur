@@ -72,13 +72,13 @@ export function getEntriesWithoutScan(sessionView: SessionView): DiaryEntryView[
 }
 
 /** Whether a scan page is the one a frame lies on. */
-const isOnScanPage = (region: { sourceId: string; page?: number }, scanPage: ScanPageView) =>
-  region.sourceId === scanPage.sourceId && (region.page ?? 0) === scanPage.pageIndex;
+const isOnScanPage = (region: { sourceId: string; scanPageIndex?: number }, scanPage: ScanPageView) =>
+  region.sourceId === scanPage.sourceId && (region.scanPageIndex ?? 0) === scanPage.scanPageIndex;
 
 /** The scan page a frame lies on; `undefined` for a frame on a scan page the session's view does not list. */
 export function findScanPageOfRegion(
   sessionView: SessionView,
-  region: { sourceId: string; page?: number },
+  region: { sourceId: string; scanPageIndex?: number },
 ): ScanPageView | undefined {
   return sessionView.scanPages.find((scanPage) => isOnScanPage(region, scanPage));
 }
@@ -100,7 +100,9 @@ export function findDiaryPlace(
   const namedScanPage =
     search.scan === undefined
       ? undefined
-      : scanPages.find((scanPage) => scanPage.sourceId === search.scan && scanPage.pageIndex === (search.page ?? 0));
+      : scanPages.find(
+          (scanPage) => scanPage.sourceId === search.scan && scanPage.scanPageIndex === (search.page ?? 0),
+        );
   const firstRegion = selectedEntry?.regions[0];
   const scanPage =
     namedScanPage ??
@@ -140,8 +142,10 @@ export function findNeighbourScanPage(
   scanPage: ScanPageView,
   neighbour: ScanPageNeighbour,
 ): ScanPageView | null {
-  const scanPageIndex = sessionView.scanPages.indexOf(scanPage);
-  return scanPageIndex === -1 ? null : (sessionView.scanPages[scanPageIndex + SCAN_PAGE_NEIGHBOURS[neighbour]] ?? null);
+  const positionInSession = sessionView.scanPages.indexOf(scanPage);
+  return positionInSession === -1
+    ? null
+    : (sessionView.scanPages[positionInSession + SCAN_PAGE_NEIGHBOURS[neighbour]] ?? null);
 }
 
 /** The entries of a place, in reading order: those with a frame on the scan page, or those without a scan. */

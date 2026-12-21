@@ -167,11 +167,11 @@ describe("task “Tagebuch”: around the scan", () => {
 
     // Then: one call with every scan page; the sheet is gone
     expect(setScanPageNumbering).toHaveBeenCalledWith(PDF_SCAN_ID, [
-      { pageIndex: 0, ownPageLabel: "2–3", isSpread: null },
-      { pageIndex: 1, ownPageLabel: "10", isSpread: null },
-      { pageIndex: 2, ownPageLabel: null, isSpread: null },
-      { pageIndex: 3, ownPageLabel: "8", isSpread: null },
-      { pageIndex: 4, ownPageLabel: "A1", isSpread: null },
+      { scanPageIndex: 0, ownPageLabel: "2–3", isSpread: null },
+      { scanPageIndex: 1, ownPageLabel: "10", isSpread: null },
+      { scanPageIndex: 2, ownPageLabel: null, isSpread: null },
+      { scanPageIndex: 3, ownPageLabel: "8", isSpread: null },
+      { scanPageIndex: 4, ownPageLabel: "A1", isSpread: null },
     ]);
     expect(getPageNumberingSheet()).toBeNull();
   });

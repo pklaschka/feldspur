@@ -38,7 +38,7 @@ export interface ExtraFrame {
 export function useExtraFrame(place: DiaryPlace, entries: readonly DiaryEntryView[]): ExtraFrame {
   const { t } = useLingui();
   const [extraFrameRequest, setExtraFrameRequest] = useState<{ entryId: string; scanPageKey: string } | null>(null);
-  const scanPageKey = place.kind === "scanPage" ? `${place.scan.id}#${place.scanPage.pageIndex}` : null;
+  const scanPageKey = place.kind === "scanPage" ? `${place.scan.id}#${place.scanPage.scanPageIndex}` : null;
   const extraFrameEntry =
     extraFrameRequest && extraFrameRequest.scanPageKey === scanPageKey
       ? (entries.find((diaryEntry) => diaryEntry.id === extraFrameRequest.entryId) ?? null)

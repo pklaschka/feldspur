@@ -49,7 +49,7 @@ interface ReadingPlace {
   scanPosition: number;
   /** Short label of the further image of a page the frame lies on; empty on the main file. */
   partLabel: string;
-  pageIndex: number;
+  scanPageIndex: number;
   /** 0 for the left page or a single page, 1 for the right page of a double page. */
   pageSide: number;
   y: number;
@@ -73,15 +73,15 @@ function findReadingPlace(
   if (!firstRegion) return null;
   const source = lookup.sourceById.get(firstRegion.sourceId);
   const mainSourceId = source?.partOf ?? firstRegion.sourceId;
-  const pageIndex = firstRegion.page ?? 0;
+  const scanPageIndex = firstRegion.scanPageIndex ?? 0;
   const scanPage = getScanPageLabel(
     basis.scanPages.filter((candidate) => candidate.sourceId === mainSourceId),
-    pageIndex,
+    scanPageIndex,
   );
   return {
     scanPosition: lookup.scanPositionById.get(mainSourceId) ?? Infinity,
     partLabel: source?.partOf ? source.label : "",
-    pageIndex,
+    scanPageIndex,
     pageSide: getPageSideSortKey(scanPage, firstRegion),
     y: firstRegion.y,
     x: firstRegion.x,
@@ -96,7 +96,7 @@ function compareReadingPlaces(a: ReadingPlace, b: ReadingPlace): number {
   return (
     a.scanPosition - b.scanPosition ||
     compareShortLabels(a.partLabel, b.partLabel) ||
-    a.pageIndex - b.pageIndex ||
+    a.scanPageIndex - b.scanPageIndex ||
     a.pageSide - b.pageSide ||
     a.y - b.y ||
     a.x - b.x

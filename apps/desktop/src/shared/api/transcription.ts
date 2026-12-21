@@ -14,8 +14,8 @@ import type { DiaryEntryKind, DiaryMode, RotationDegrees, Role } from "@feldspur
 
 /** Frame on a scanned page, relative 0 … 1. */
 export interface Region {
-  /** Page in a multi-page PDF (from 0); for images 0 or omitted. */
-  page?: number;
+  /** Scan page in a multi-page PDF (from 0); for images 0 or omitted. */
+  scanPageIndex?: number;
   x: number;
   y: number;
   width: number;
@@ -48,7 +48,7 @@ export type TranscriptImportMode = keyof typeof TRANSCRIPT_IMPORT_MODES;
 /** What is entered for one scan page in the page numbering (`setScanPageNumbering`). */
 export interface ScanPageNumberingInput {
   /** Image or PDF page of the scan, from 0. */
-  pageIndex: number;
+  scanPageIndex: number;
   /**
    * How the page is called in the notebook (“4”, “6–7”, “A1”); null or empty = counted on from the scan page before.
    * A range makes the page a double page, a single number a single page.
@@ -76,7 +76,7 @@ export type ScanPageState = keyof typeof SCAN_PAGE_STATES;
 export interface ScanPageView {
   sourceId: string;
   /** Image or PDF page of the scan, from 0. */
-  pageIndex: number;
+  scanPageIndex: number;
   /** How the page is called in the notebook, entered or counted on (“4”, “8–9”); null = not counted. */
   pageLabel: string | null;
   /** The label entered on this page; null = counted on from the page before. */
@@ -98,7 +98,7 @@ export interface ScanPageView {
 export interface DiaryEntryContinuation {
   /** The scan of the next scan page (the same scan for the next PDF page). */
   nextSourceId: string;
-  nextPageIndex: number;
+  nextScanPageIndex: number;
   /** Label of the next scan page; null = not counted. */
   nextPageLabel: string | null;
 }

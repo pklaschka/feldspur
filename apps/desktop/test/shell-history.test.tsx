@@ -123,19 +123,19 @@ describe("undo and redo in the header", () => {
   });
 
   it("leads with “Zeigen” after a change of a scan page to that scan page in the task “Tagebuch”", async () => {
-    const { sourceId, pageIndex } = DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN.scanPages[1]!;
+    const { sourceId, scanPageIndex } = DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN.scanPages[1]!;
     const { host, history } = await openShell("/session/s1/material", {
       getHistoryState: async () => createState("Scanseite gedreht"),
       undo: async () =>
         createHistoryResult("Scanseite gedreht", {
           sessionView: { ...DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN, session: sessionView.session },
-          target: { kind: "scanPage", sourceId, pageIndex },
+          target: { kind: "scanPage", sourceId, scanPageIndex },
         }),
     });
     await click(getButton(host, "Rückgängig"));
     await click(getToastButton("Zeigen"));
     expect(history.location.pathname).toBe("/session/s1/timeline/diary");
-    expect(history.location.search).toBe(`?scan=${sourceId}&page=${pageIndex}`);
+    expect(history.location.search).toBe(`?scan=${sourceId}&page=${scanPageIndex}`);
   });
 
   it("offers no “Zeigen” when the spot is in another session", async () => {
@@ -252,14 +252,14 @@ describe("history without React", () => {
 
   it("shows a changed scan page in the task “Tagebuch” at that scan page, and none that is no longer there", () => {
     const scanPage = DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN.scanPages[1]!;
-    const { sourceId, pageIndex } = scanPage;
-    expect(findShownPlace({ kind: "scanPage", sourceId, pageIndex }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN)).toEqual({
+    const { sourceId, scanPageIndex } = scanPage;
+    expect(findShownPlace({ kind: "scanPage", sourceId, scanPageIndex }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN)).toEqual({
       room: "timeline",
       task: "diary",
-      search: { scan: sourceId, page: pageIndex },
+      search: { scan: sourceId, page: scanPageIndex },
     });
     expect(
-      findShownPlace({ kind: "scanPage", sourceId, pageIndex: 99 }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
+      findShownPlace({ kind: "scanPage", sourceId, scanPageIndex: 99 }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
     ).toBeNull();
   });
 

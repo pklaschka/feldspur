@@ -27,10 +27,10 @@ import {
   hasFollowingScansOfDevice,
 } from "../src/renderer/rooms/timeline/diary/scanPages.ts";
 
-/** The scan page a place shows, as “<scan>#<page index>”; “Ohne Scan” or nothing otherwise. */
+/** The scan page a place shows, as “<scan>#<scan page index>”; “Ohne Scan” or nothing otherwise. */
 function getPlaceName(place: ReturnType<typeof findDiaryPlace>): string | null {
   if (place === null) return null;
-  return place.kind === "scanPage" ? `${place.scanPage.sourceId}#${place.scanPage.pageIndex}` : "withoutScan";
+  return place.kind === "scanPage" ? `${place.scanPage.sourceId}#${place.scanPage.scanPageIndex}` : "withoutScan";
 }
 
 describe("scan pages of a session", () => {
@@ -132,7 +132,16 @@ describe("entries and frames of a place", () => {
       continuation: null,
       regions: [
         ...ENTRY_REACHING_EDGE.regions,
-        { sourceId: PDF_SCAN_ID, page: 1, pageNo: null, pageLabel: "4", x: 0.1, y: 0, width: 0.4, height: 0.2 },
+        {
+          sourceId: PDF_SCAN_ID,
+          scanPageIndex: 1,
+          pageNo: null,
+          pageLabel: "4",
+          x: 0.1,
+          y: 0,
+          width: 0.4,
+          height: 0.2,
+        },
       ],
     };
 

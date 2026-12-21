@@ -122,7 +122,7 @@ function FileMedia({ source, kind }: { source: SourceView; kind: FileMediaKind }
     return (
       <ScanPagePicture
         scan={source}
-        pageIndex={0}
+        scanPageIndex={0}
         resolutionWidthPx={PDF_SCAN_RESOLUTION_WIDTH_PX}
         // The canvas keeps its proportions by itself (`object-fit`); the lightbox reads them from it.
         onMeasured={() => undefined}

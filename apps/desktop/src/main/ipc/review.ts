@@ -243,16 +243,16 @@ function registerScanPageIpc(): void {
   );
   handleSessionChange(
     IPC.setScanPageHasNoEntry,
-    (_store, _sourceId: string, _pageIndex: number, hasNoEntry: boolean) =>
+    (_store, _sourceId: string, _scanPageIndex: number, hasNoEntry: boolean) =>
       hasNoEntry ? "Scanseite ohne Eintrag" : "Scanseite wieder offen",
-    (store, sourceId: string, pageIndex: number, hasNoEntry: boolean) =>
-      setScanPageHasNoEntry(store, sourceId, pageIndex, hasNoEntry),
+    (store, sourceId: string, scanPageIndex: number, hasNoEntry: boolean) =>
+      setScanPageHasNoEntry(store, sourceId, scanPageIndex, hasNoEntry),
   );
   handleSessionChange(
     IPC.setScanPageRotation,
     "Scanseite gedreht",
-    (store, sourceId: string, pageIndex: number, rotationDegrees: number) =>
-      setScanPageRotation(store, sourceId, pageIndex, rotationDegrees),
+    (store, sourceId: string, scanPageIndex: number, rotationDegrees: number) =>
+      setScanPageRotation(store, sourceId, scanPageIndex, rotationDegrees),
   );
 }
 

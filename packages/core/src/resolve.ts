@@ -1098,7 +1098,7 @@ interface ContextLocation {
   label: string | null;
   /** Short label of the further image of a page the frame lies on; empty on the main file. */
   partLabel: string;
-  page: number;
+  scanPageIndex: number;
   y: number;
   x: number;
 }
@@ -1106,7 +1106,7 @@ interface ContextLocation {
 /** The location of a context item: its file, or the first frame of its entry. */
 function findContextLocation(input: ResolveInput, item: { entryId?: Id; sourceId?: Id }): ContextLocation {
   const byId = new Map(input.sources.map((inputSource) => [inputSource.id, inputSource]));
-  const withoutPlace = { partLabel: "", page: 0, y: 0, x: 0 };
+  const withoutPlace = { partLabel: "", scanPageIndex: 0, y: 0, x: 0 };
   if (item.sourceId) return { group: "file", label: byId.get(item.sourceId)?.label ?? null, ...withoutPlace };
   const diaryEntry = input.diaryEntries.find((inputEntry) => inputEntry.id === item.entryId);
   const first = diaryEntry?.regions[0];
@@ -1117,7 +1117,7 @@ function findContextLocation(input: ResolveInput, item: { entryId?: Id; sourceId
     group: "framedDiaryEntry",
     label: main?.label ?? null,
     partLabel: source?.partOf ? source.label : "",
-    page: first.page ?? 0,
+    scanPageIndex: first.scanPageIndex ?? 0,
     y: first.y,
     x: first.x,
   };
@@ -1133,7 +1133,7 @@ function compareContextLocations(a: ContextLocation, b: ContextLocation): number
     CONTEXT_LOCATION_GROUPS[a.group] - CONTEXT_LOCATION_GROUPS[b.group] ||
     compareLabels(a.label, b.label) ||
     compareShortLabels(a.partLabel, b.partLabel) ||
-    a.page - b.page ||
+    a.scanPageIndex - b.scanPageIndex ||
     a.y - b.y ||
     a.x - b.x
   );

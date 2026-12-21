@@ -354,8 +354,8 @@ export const DiaryEntry = z.object({
     .array(
       z.object({
         sourceId: Id,
-        /** Page within a multi-page PDF scan (from 0); always 0 for images. */
-        page: z.number().int().nonnegative().default(0),
+        /** Scan page (= „Scanseite“) the frame lies on: the page of a PDF scan, from 0; always 0 for images. */
+        scanPageIndex: z.number().int().nonnegative().default(0),
         x: z.number().min(0).max(1).default(0),
         y: z.number().min(0).max(1).default(0),
         width: z.number().min(0).max(1).default(1),
@@ -450,7 +450,7 @@ export const RotationDegrees = z.custom<RotationDegrees>(
 export const ScanPage = z.object({
   sourceId: Id,
   /** Image or PDF page of the scan, from 0 (always 0 for images). */
-  pageIndex: z.number().int().nonnegative(),
+  scanPageIndex: z.number().int().nonnegative(),
   /** How the page is called in the notebook (“4”, “6–7”, “A1”); null = counted on from the scan page before. */
   ownPageLabel: z.string().min(1).nullable().default(null),
   /** The scan page shows a double page; null = like the scan page before (the first: no). */

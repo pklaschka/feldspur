@@ -718,29 +718,33 @@ export class ProjectStore {
       .from(schema.scanPages)
       .innerJoin(schema.sources, eq(schema.sources.id, schema.scanPages.sourceId))
       .where(eq(schema.sources.sessionId, sessionId))
-      .orderBy(asc(schema.sources.label), asc(schema.scanPages.pageIndex))
+      .orderBy(asc(schema.sources.label), asc(schema.scanPages.scanPageIndex))
       .all()
       .map(({ page }) => ScanPage.parse(page));
   }
 
   /** What is entered for one scan page; all defaults if nothing is. */
-  getScanPage(sourceId: Id, pageIndex: number): ScanPage {
+  getScanPage(sourceId: Id, scanPageIndex: number): ScanPage {
     const row = this.db
       .select()
       .from(schema.scanPages)
-      .where(and(eq(schema.scanPages.sourceId, sourceId), eq(schema.scanPages.pageIndex, pageIndex)))
+      .where(and(eq(schema.scanPages.sourceId, sourceId), eq(schema.scanPages.scanPageIndex, scanPageIndex)))
       .get();
-    return ScanPage.parse(row ?? { sourceId, pageIndex });
+    return ScanPage.parse(row ?? { sourceId, scanPageIndex });
   }
 
   /**
    * Change what is entered for a scan page; only the fields given. A page that ends up with all defaults loses its row,
    * so the table holds only pages where something is entered.
    */
-  updateScanPage(sourceId: Id, pageIndex: number, patch: Partial<Omit<ScanPage, "sourceId" | "pageIndex">>): ScanPage {
+  updateScanPage(
+    sourceId: Id,
+    scanPageIndex: number,
+    patch: Partial<Omit<ScanPage, "sourceId" | "scanPageIndex">>,
+  ): ScanPage {
     this.getSource(sourceId);
-    const next = ScanPage.parse({ ...this.getScanPage(sourceId, pageIndex), ...patch, sourceId, pageIndex });
-    const page = and(eq(schema.scanPages.sourceId, sourceId), eq(schema.scanPages.pageIndex, pageIndex));
+    const next = ScanPage.parse({ ...this.getScanPage(sourceId, scanPageIndex), ...patch, sourceId, scanPageIndex });
+    const page = and(eq(schema.scanPages.sourceId, sourceId), eq(schema.scanPages.scanPageIndex, scanPageIndex));
     const isDefault =
       next.ownPageLabel === null && next.isSpread === null && !next.hasNoEntry && next.rotationDegrees === 0;
     if (isDefault) this.db.delete(schema.scanPages).where(page).run();
@@ -748,7 +752,7 @@ export class ProjectStore {
       this.db
         .insert(schema.scanPages)
         .values(next)
-        .onConflictDoUpdate({ target: [schema.scanPages.sourceId, schema.scanPages.pageIndex], set: next })
+        .onConflictDoUpdate({ target: [schema.scanPages.sourceId, schema.scanPages.scanPageIndex], set: next })
         .run();
     return next;
   }
@@ -759,17 +763,17 @@ export class ProjectStore {
    */
   getScanPageCounts(sessionId: Id): Map<Id, number> {
     const rows = this.db
-      .select({ sourceId: schema.scanPageCounts.sourceId, pageCount: schema.scanPageCounts.pageCount })
+      .select({ sourceId: schema.scanPageCounts.sourceId, scanPageCount: schema.scanPageCounts.scanPageCount })
       .from(schema.scanPageCounts)
       .innerJoin(schema.sources, eq(schema.sources.id, schema.scanPageCounts.sourceId))
       .where(and(eq(schema.sources.sessionId, sessionId), eq(schema.sources.sha256, schema.scanPageCounts.sha256)))
       .all();
-    return new Map(rows.map((row) => [row.sourceId, row.pageCount]));
+    return new Map(rows.map((row) => [row.sourceId, row.scanPageCount]));
   }
 
   /** Store the page count read from a PDF scan with the given checksum. Cache: does not clear the history. */
-  saveScanPageCount(sourceId: Id, sha256: string, pageCount: number): void {
-    const row = { sourceId, sha256, pageCount };
+  saveScanPageCount(sourceId: Id, sha256: string, scanPageCount: number): void {
+    const row = { sourceId, sha256, scanPageCount };
     this.db
       .insert(schema.scanPageCounts)
       .values(row)

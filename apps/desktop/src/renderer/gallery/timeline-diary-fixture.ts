@@ -55,7 +55,16 @@ export const ENTRY_ON_IMAGE = createTimedEntry(
     number: 1,
     label: "T-01 · 1",
     regions: [
-      { sourceId: IMAGE_SCAN_ID, page: 0, pageNo: null, pageLabel: "1", x: 0.1, y: 0.11, width: 0.8, height: 0.32 },
+      {
+        sourceId: IMAGE_SCAN_ID,
+        scanPageIndex: 0,
+        pageNo: null,
+        pageLabel: "1",
+        x: 0.1,
+        y: 0.11,
+        width: 0.8,
+        height: 0.32,
+      },
     ],
   },
   10,
@@ -69,7 +78,16 @@ export const FIRST_ENTRY_ON_SPREAD = createTimedEntry(
     number: 2,
     label: "T-02 · 1",
     regions: [
-      { sourceId: PDF_SCAN_ID, page: 0, pageNo: null, pageLabel: "2", x: 0.066, y: 0.123, width: 0.4, height: 0.214 },
+      {
+        sourceId: PDF_SCAN_ID,
+        scanPageIndex: 0,
+        pageNo: null,
+        pageLabel: "2",
+        x: 0.066,
+        y: 0.123,
+        width: 0.4,
+        height: 0.214,
+      },
     ],
   },
   10,
@@ -89,7 +107,16 @@ export const CONTEXT_ENTRY_ON_SPREAD: DiaryEntryView = {
   title: "Lageplan",
   contextPosition: 2,
   regions: [
-    { sourceId: PDF_SCAN_ID, page: 0, pageNo: null, pageLabel: "2", x: 0.071, y: 0.383, width: 0.357, height: 0.247 },
+    {
+      sourceId: PDF_SCAN_ID,
+      scanPageIndex: 0,
+      pageNo: null,
+      pageLabel: "2",
+      x: 0.071,
+      y: 0.383,
+      width: 0.357,
+      height: 0.247,
+    },
   ],
 };
 
@@ -103,7 +130,7 @@ export const ENTRY_REACHING_EDGE: DiaryEntryView = {
       regions: [
         {
           sourceId: PDF_SCAN_ID,
-          page: 0,
+          scanPageIndex: 0,
           pageNo: null,
           pageLabel: "3",
           x: 0.577,
@@ -116,7 +143,7 @@ export const ENTRY_REACHING_EDGE: DiaryEntryView = {
     10,
     56,
   ),
-  continuation: { nextSourceId: PDF_SCAN_ID, nextPageIndex: 1, nextPageLabel: "4" },
+  continuation: { nextSourceId: PDF_SCAN_ID, nextScanPageIndex: 1, nextPageLabel: "4" },
 };
 
 /** The entry on S. 4–5, noted at 11:20. */
@@ -126,7 +153,16 @@ const ENTRY_ON_SECOND_SPREAD = createTimedEntry(
     number: 5,
     label: "T-02 · 3",
     regions: [
-      { sourceId: PDF_SCAN_ID, page: 1, pageNo: null, pageLabel: "5", x: 0.577, y: 0.119, width: 0.4, height: 0.3 },
+      {
+        sourceId: PDF_SCAN_ID,
+        scanPageIndex: 1,
+        pageNo: null,
+        pageLabel: "5",
+        x: 0.577,
+        y: 0.119,
+        width: 0.4,
+        height: 0.3,
+      },
     ],
   },
   11,
@@ -134,10 +170,10 @@ const ENTRY_ON_SECOND_SPREAD = createTimedEntry(
 );
 
 /** A scan page of the PDF on which nothing is entered or drawn yet. */
-function createOpenScanPage(pageIndex: number, pageLabel: string, isSpread: boolean): ScanPageView {
+function createOpenScanPage(scanPageIndex: number, pageLabel: string, isSpread: boolean): ScanPageView {
   return {
     sourceId: PDF_SCAN_ID,
-    pageIndex,
+    scanPageIndex,
     pageLabel,
     ownPageLabel: null,
     isSpread,
@@ -218,7 +254,7 @@ const ENTRIES_NOTED_CLOSE_TOGETHER = [26, 29, 33].map((notedAtMinute, index) =>
       regions: [
         {
           sourceId: PDF_SCAN_ID,
-          page: 2,
+          scanPageIndex: 2,
           pageNo: null,
           pageLabel: "6",
           x: 0.1,

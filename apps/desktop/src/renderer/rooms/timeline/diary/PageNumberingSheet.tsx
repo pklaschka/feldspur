@@ -133,7 +133,7 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
               const scanPageNumber = rowIndex + 1;
               const countedRow = countedRows[rowIndex]!;
               return (
-                <tr key={row.pageIndex}>
+                <tr key={row.scanPageIndex}>
                   <th scope="row" className={styles.scanPageNumber}>
                     {scanPageNumber}
                   </th>
@@ -148,14 +148,14 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
                         message: `Seite im Tagebuch für Scanseite ${scanPageNumber}`,
                       })}
                       onChange={(event) =>
-                        setRows(getRowsWithTypedLabel(rows, row.pageIndex, event.currentTarget.value))
+                        setRows(getRowsWithTypedLabel(rows, row.scanPageIndex, event.currentTarget.value))
                       }
                     />
                   </td>
                   <td>
                     <Checkbox
                       checked={countedRow.isSpread}
-                      onChange={(isSpread) => setRows(getRowsWithSpread(rows, row.pageIndex, isSpread))}
+                      onChange={(isSpread) => setRows(getRowsWithSpread(rows, row.scanPageIndex, isSpread))}
                     >
                       <Trans comment="Box in a row of the sheet “Seitenzählung”: the scan page shows two pages of the notebook side by side">
                         Doppelseite

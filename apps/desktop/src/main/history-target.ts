@@ -37,7 +37,7 @@ export function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView):
   for (const { table, row } of rows) {
     const sourceId = toStringOrNull(row.source_id);
     if (table === "scan_pages" && sourceId && known.has(sourceId))
-      return { kind: "scanPage", sourceId, pageIndex: Number(row.page_index) };
+      return { kind: "scanPage", sourceId, scanPageIndex: Number(row.scan_page_index) };
   }
   // A decision (confirmation evidence, kind “checked”): shown at its point in the task “Zu entscheiden”.
   for (const { table, row } of rows) {

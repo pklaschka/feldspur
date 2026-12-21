@@ -49,7 +49,7 @@ const FIRST_SINGLE_PAGE_INDEX = 3;
  */
 const paintPagePicture: PaintPDFPage = async (canvas, pdfPage, widthPx, signal) => {
   const picture = new Image();
-  picture.src = pdfPage.pageIndex < FIRST_SINGLE_PAGE_INDEX ? SPREAD_PICTURE_ADDRESS : PAGE_PICTURE_ADDRESS;
+  picture.src = pdfPage.scanPageIndex < FIRST_SINGLE_PAGE_INDEX ? SPREAD_PICTURE_ADDRESS : PAGE_PICTURE_ADDRESS;
   await picture.decode();
   signal.throwIfAborted();
   canvas.width = widthPx;

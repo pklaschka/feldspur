@@ -12,10 +12,14 @@ const createScan = (id: string, label: string, partOf: string | null = null) => 
   partOf,
 });
 
-const createEntry = (name: string, sourceId: string | null, place: { page?: number; x?: number; y?: number } = {}) => ({
+const createEntry = (
+  name: string,
+  sourceId: string | null,
+  place: { scanPageIndex?: number; x?: number; y?: number } = {},
+) => ({
   name,
   regions: sourceId
-    ? [{ sourceId, page: place.page ?? 0, x: place.x ?? 0, y: place.y ?? 0, width: 0.4, height: 0.1 }]
+    ? [{ sourceId, scanPageIndex: place.scanPageIndex ?? 0, x: place.x ?? 0, y: place.y ?? 0, width: 0.4, height: 0.1 }]
     : [],
 });
 
@@ -39,12 +43,12 @@ describe("Diary entries in reading order", () => {
   it("orders by scan, page, left before right page of a double page, then top to bottom; without a scan last", () => {
     // Given: two scans, the second one a double page, and entries made in a mixed order
     const sources = [createScan("scan100", "T-100"), createScan("scan99", "T-99")];
-    const scanPages = [{ sourceId: "scan100", pageIndex: 0, ownPageLabel: "6–7", isSpread: true }];
+    const scanPages = [{ sourceId: "scan100", scanPageIndex: 0, ownPageLabel: "6–7", isSpread: true }];
     const entries = [
       createEntry("without scan", null),
       createEntry("T-100 right page, top", "scan100", { x: 0.6, y: 0 }),
       createEntry("T-100 left page, bottom", "scan100", { x: 0, y: 0.8 }),
-      createEntry("T-99 page 2", "scan99", { page: 1 }),
+      createEntry("T-99 page 2", "scan99", { scanPageIndex: 1 }),
       createEntry("T-99 page 1, bottom", "scan99", { y: 0.7 }),
       createEntry("T-99 page 1, top", "scan99", { y: 0.1 }),
     ];

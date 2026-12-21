@@ -23,11 +23,11 @@ afterEach(() => {
 });
 
 /** A PDF with the given number of pages, one line of invented text on each. */
-function createPDFScan(fileName: string, pageCount: number): string {
+function createPDFScan(fileName: string, scanPageCount: number): string {
   const path = join(dir, fileName);
   makePDF(
     path,
-    Array.from({ length: pageCount }, (_, pageIndex) => [`Seite ${pageIndex + 1}`]),
+    Array.from({ length: scanPageCount }, (_, scanPageIndex) => [`Seite ${scanPageIndex + 1}`]),
   );
   return path;
 }

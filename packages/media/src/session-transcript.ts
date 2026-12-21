@@ -54,7 +54,7 @@ export type SessionTranscriptKind = "card" | "episode" | "start" | "photo" | "di
 export interface ImageRef {
   sourceId: Id;
   /** Frame in fractions of the page (0 to 1); missing for the whole image. */
-  region?: { page: number; x: number; y: number; width: number; height: number };
+  region?: { scanPageIndex: number; x: number; y: number; width: number; height: number };
 }
 
 /**
@@ -605,10 +605,11 @@ function toIdChars(json: unknown, length: number): string {
 
 /**
  * Field names of a frame as they go into the montage ID. Frames used to store `w` and `h`; since migration 19 of the
- * project file they are `width` and `height`. The montage ID hashes the frame with its field names, so the old names
- * are put back here: a montage that someone already cited keeps its ID. Order and values stay as they are.
+ * project file they are `width` and `height`, and since migration 26 the scan page is `scanPageIndex`, not `page`. The
+ * montage ID hashes the frame with its field names, so the old names are put back here: a montage that someone already
+ * cited keeps its ID. Order and values stay as they are.
  */
-const FRAME_FIELD_IN_MONTAGE_ID: Record<string, string> = { width: "w", height: "h" };
+const FRAME_FIELD_IN_MONTAGE_ID: Record<string, string> = { scanPageIndex: "page", width: "w", height: "h" };
 
 /** The frame with the field names the montage ID has always used (see `FRAME_FIELD_IN_MONTAGE_ID`). */
 function toFrameAsInMontageId(region: NonNullable<ImageRef["region"]>): Record<string, unknown> {

@@ -51,10 +51,10 @@ export function findShownPlace(target: HistoryTarget | null, sessionView: Sessio
   // A scan page is no spot the search finds (`SpotKind`): its place is the task “Tagebuch”, where it is shown.
   if (target.kind === "scanPage") {
     const isScanPageThere = sessionView.scanPages.some(
-      (scanPage) => scanPage.sourceId === target.sourceId && scanPage.pageIndex === target.pageIndex,
+      (scanPage) => scanPage.sourceId === target.sourceId && scanPage.scanPageIndex === target.scanPageIndex,
     );
     return isScanPageThere
-      ? { room: "timeline", task: "diary", search: { scan: target.sourceId, page: target.pageIndex } }
+      ? { room: "timeline", task: "diary", search: { scan: target.sourceId, page: target.scanPageIndex } }
       : null;
   }
   // A decision on a contradiction or an uncertain position: its point in the task “Zu entscheiden” (`?source=` is the

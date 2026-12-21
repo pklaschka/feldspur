@@ -206,7 +206,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
             <div ref={picture} className={styles.picture}>
               <ScanPagePicture
                 scan={scan}
-                pageIndex={scanPage.pageIndex}
+                scanPageIndex={scanPage.scanPageIndex}
                 resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX * (zoomFactor > FINE_RESOLUTION_ZOOM_FACTOR ? 2 : 1)}
                 onMeasured={setPictureAspectRatio}
               />

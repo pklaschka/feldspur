@@ -13,7 +13,7 @@ export interface ScanPagePictureProps {
   /** The scan: an image or a PDF. */
   scan: Pick<SourceView, "id" | "isPDF" | "fileName">;
   /** Which page of a PDF, from 0; 0 for an image. */
-  pageIndex: number;
+  scanPageIndex: number;
   /** How many device pixels wide a PDF page is drawn; changes when the page is zoomed far in. */
   resolutionWidthPx: number;
   /** Reports the picture's width divided by its height, as the file holds it (not turned), once it is known. */
@@ -27,12 +27,12 @@ export interface ScanPagePictureProps {
  */
 export function ScanPagePicture(props: ScanPagePictureProps) {
   const { t } = useLingui();
-  const { scan, pageIndex, resolutionWidthPx } = props;
+  const { scan, scanPageIndex, resolutionWidthPx } = props;
   const getMediaAddress = useMediaAddress();
   const paintPDFPage = usePDFPagePainter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failedPDFPageKey, setFailedPDFPageKey] = useState<string | null>(null);
-  const pdfPageKey = `${scan.id}#${pageIndex}`;
+  const pdfPageKey = `${scan.id}#${scanPageIndex}`;
   const reportMeasured = useEffectEvent(props.onMeasured);
   // Syncs the canvas with the PDF page and resolution asked for: draws the page into it, aborting a drawing that a
   // newer one replaces, and reports the page's proportions once it is drawn.
@@ -40,17 +40,17 @@ export function ScanPagePicture(props: ScanPagePictureProps) {
     const canvas = canvasRef.current;
     if (!scan.isPDF || !canvas) return;
     const abortController = new AbortController();
-    paintPDFPage(canvas, { sourceId: scan.id, pageIndex }, resolutionWidthPx, abortController.signal).then(
+    paintPDFPage(canvas, { sourceId: scan.id, scanPageIndex }, resolutionWidthPx, abortController.signal).then(
       () => {
         if (canvas.height > 0) reportMeasured(canvas.width / canvas.height);
       },
       () => {
         // A drawing that was aborted made way for the next one; any other failure is shown in the page's place.
-        if (!abortController.signal.aborted) setFailedPDFPageKey(`${scan.id}#${pageIndex}`);
+        if (!abortController.signal.aborted) setFailedPDFPageKey(`${scan.id}#${scanPageIndex}`);
       },
     );
     return () => abortController.abort();
-  }, [scan.id, scan.isPDF, pageIndex, resolutionWidthPx, paintPDFPage]);
+  }, [scan.id, scan.isPDF, scanPageIndex, resolutionWidthPx, paintPDFPage]);
   const fileName = scan.fileName;
   const pictureName = t({
     comment: "Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name",

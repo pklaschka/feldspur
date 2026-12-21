@@ -130,7 +130,7 @@ describe("Typing up the diary", () => {
     const left = createEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.3 }).entry;
     const next = createEntry(store, p2.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
     // When: the first scan is labelled as double page 11–12 and the numbering is counted on
-    setScanPageNumbering(store, p1.id, [{ pageIndex: 0, ownPageLabel: "11–12", isSpread: null }]);
+    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownPageLabel: "11–12", isSpread: null }]);
     continueScanPageNumbering(store, p1.id);
     // Then: left comes before right, each with the half of the double page it stands on
     const sessionView = getSessionView(store, session.id);
@@ -144,7 +144,7 @@ describe("Typing up the diary", () => {
       [p2.id, "13–14"],
     ]);
     // When: the label is removed, left still comes before right, without page labels
-    setScanPageNumbering(store, p1.id, [{ pageIndex: 0, ownPageLabel: null, isSpread: true }]);
+    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownPageLabel: null, isSpread: true }]);
     expect(
       getSessionView(store, session.id).diaryEntries.map((diaryEntry) => [
         diaryEntry.id,
@@ -161,7 +161,7 @@ describe("Typing up the diary", () => {
     const { session, p1 } = seed();
     const entry = createEntry(store, p1.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
     // Given: the scan is double page 11–12
-    setScanPageNumbering(store, p1.id, [{ pageIndex: 0, ownPageLabel: "11–12", isSpread: null }]);
+    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownPageLabel: "11–12", isSpread: null }]);
     // When: page 23 is entered on the entry, it applies
     setRegionPage(store, entry.id, 0, 23);
     let region = getSessionView(store, session.id).diaryEntries[0]!.regions[0]!;
@@ -237,7 +237,15 @@ describe("Typing up the diary", () => {
     // Then: page and page number stay, the first frame is unchanged
     const [first, second] = store.getDiaryEntry(entry.id).regions;
     expect(first).toMatchObject({ sourceId: p1.id, x: 0.1, y: 0.1, width: 0.5, height: 0.2 });
-    expect(second).toMatchObject({ sourceId: p2.id, page: 0, x: 0.2, y: 0.3, width: 0.6, height: 0.4, pageNo: 7 });
+    expect(second).toMatchObject({
+      sourceId: p2.id,
+      scanPageIndex: 0,
+      x: 0.2,
+      y: 0.3,
+      width: 0.6,
+      height: 0.4,
+      pageNo: 7,
+    });
     // When: moved beyond the edge, it is clamped; too small or wrong frame is rejected
     moveRegion(store, entry.id, 0, { x: 0.8, y: 0.9, width: 0.5, height: 0.5 });
     expect(store.getDiaryEntry(entry.id).regions[0]).toMatchObject({ x: 0.8, y: 0.9 });

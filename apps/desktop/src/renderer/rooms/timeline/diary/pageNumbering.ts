@@ -9,7 +9,7 @@ import type { ScanPageNumberingInput, ScanPageView } from "../../../../shared/ap
 /** One row of the sheet: a scan page as it is being entered. */
 export interface PageNumberingRow {
   /** Image or PDF page of the scan, from 0. */
-  pageIndex: number;
+  scanPageIndex: number;
   /** The label as typed; empty = counted on from the scan page before. */
   typedPageLabel: string;
   /** Entered by the box “Doppelseite”; `null` = from the label (a range is a double page), else like the page before. */
@@ -18,8 +18,8 @@ export interface PageNumberingRow {
 
 /** The rows as the core counts them: an empty field enters no label. */
 const toScanPageNumbering = (rows: readonly PageNumberingRow[]) =>
-  rows.map(({ pageIndex, typedPageLabel, isSpread }) => ({
-    pageIndex,
+  rows.map(({ scanPageIndex, typedPageLabel, isSpread }) => ({
+    scanPageIndex,
     ownPageLabel: typedPageLabel.trim() || null,
     isSpread,
   }));
@@ -43,7 +43,7 @@ export function getCountedRows(rows: readonly PageNumberingRow[]): CountedScanPa
  */
 export function getInitialRows(scanPages: readonly ScanPageView[]): PageNumberingRow[] {
   const rows: PageNumberingRow[] = scanPages.map((scanPage) => ({
-    pageIndex: scanPage.pageIndex,
+    scanPageIndex: scanPage.scanPageIndex,
     typedPageLabel: scanPage.ownPageLabel ?? "",
     isSpread: null,
   }));
@@ -58,19 +58,19 @@ export function getInitialRows(scanPages: readonly ScanPageView[]): PageNumberin
 /** The rows with a label typed for one scan page; whether it is a double page then follows from the label. */
 export function getRowsWithTypedLabel(
   rows: readonly PageNumberingRow[],
-  pageIndex: number,
+  scanPageIndex: number,
   typedPageLabel: string,
 ): PageNumberingRow[] {
-  return rows.map((row) => (row.pageIndex === pageIndex ? { ...row, typedPageLabel, isSpread: null } : row));
+  return rows.map((row) => (row.scanPageIndex === scanPageIndex ? { ...row, typedPageLabel, isSpread: null } : row));
 }
 
 /** The rows with the box “Doppelseite” of one scan page ticked or not. */
 export function getRowsWithSpread(
   rows: readonly PageNumberingRow[],
-  pageIndex: number,
+  scanPageIndex: number,
   isSpread: boolean,
 ): PageNumberingRow[] {
-  return rows.map((row) => (row.pageIndex === pageIndex ? { ...row, isSpread } : row));
+  return rows.map((row) => (row.scanPageIndex === scanPageIndex ? { ...row, isSpread } : row));
 }
 
 /**

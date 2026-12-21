@@ -33,12 +33,16 @@ function getDiaryEntryLabel(
 /** The scan page after the given one: the next page of the scan, or the first of the device's next scan. */
 function findNextScanPage(
   basis: SessionViewBasis,
-  scanPage: { sourceId: Id; pageIndex: number },
+  scanPage: { sourceId: Id; scanPageIndex: number },
 ): DiaryEntryContinuation | null {
   const countedPages = basis.countedScanPagesBySourceId.get(scanPage.sourceId) ?? [];
-  const nextPage = countedPages[scanPage.pageIndex + 1];
+  const nextPage = countedPages[scanPage.scanPageIndex + 1];
   if (nextPage)
-    return { nextSourceId: scanPage.sourceId, nextPageIndex: nextPage.pageIndex, nextPageLabel: nextPage.pageLabel };
+    return {
+      nextSourceId: scanPage.sourceId,
+      nextScanPageIndex: nextPage.scanPageIndex,
+      nextPageLabel: nextPage.pageLabel,
+    };
   const scan = basis.sourceById.get(scanPage.sourceId);
   // The next scan of the device as the list of scans has them (`getDiaryScansInListOrder`: by short label as a number,
   // “T-100” after “T-99”, the order they were collected in); a notebook belongs to one device.
@@ -48,7 +52,7 @@ function findNextScanPage(
     .find((sourceId) => basis.sourceById.get(sourceId)!.deviceId === scan?.deviceId);
   const nextScanFirstPage = nextScanId && basis.countedScanPagesBySourceId.get(nextScanId)?.[0];
   return nextScanFirstPage
-    ? { nextSourceId: nextScanId, nextPageIndex: 0, nextPageLabel: nextScanFirstPage.pageLabel }
+    ? { nextSourceId: nextScanId, nextScanPageIndex: 0, nextPageLabel: nextScanFirstPage.pageLabel }
     : null;
 }
 
@@ -63,7 +67,9 @@ function findContinuation(basis: SessionViewBasis, diaryEntry: DiaryEntry): Diar
   if (!continuation) return null;
   const isAlreadyContinued = diaryEntry.regions.some((region) => {
     const regionPage = getCountedScanPageOf(basis, region);
-    return regionPage.sourceId === continuation.nextSourceId && regionPage.pageIndex === continuation.nextPageIndex;
+    return (
+      regionPage.sourceId === continuation.nextSourceId && regionPage.scanPageIndex === continuation.nextScanPageIndex
+    );
   });
   return isAlreadyContinued ? null : continuation;
 }
@@ -154,7 +160,7 @@ function findContextThumbnail(basis: SessionViewBasis, labelledItem: LabelledCon
     sourceId: thumbnailSource.id,
     region: firstRegion
       ? {
-          page: firstRegion.page,
+          scanPageIndex: firstRegion.scanPageIndex,
           x: firstRegion.x,
           y: firstRegion.y,
           width: firstRegion.width,

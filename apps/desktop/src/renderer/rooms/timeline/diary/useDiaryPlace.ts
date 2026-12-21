@@ -14,7 +14,7 @@ export interface DiaryPlaceInAddress {
    *
    * @param entryId The entry selected there afterwards; `null` for none.
    */
-  showScanPage: (scanPage: Pick<ScanPageView, "sourceId" | "pageIndex">, entryId?: string | null) => void;
+  showScanPage: (scanPage: Pick<ScanPageView, "sourceId" | "scanPageIndex">, entryId?: string | null) => void;
   /** Selects an entry of the place shown (`?entry=`), or none with `null`; the scan page stays. */
   selectEntry: (entryId: string | null) => void;
   /** Shows the entries without a scan, with one of them selected. */
@@ -51,7 +51,7 @@ export function useDiaryPlace(sessionView: SessionView): DiaryPlaceInAddress {
     place,
     selectedEntryId,
     showScanPage: (scanPage, entryId = null) =>
-      setSearch({ scan: scanPage.sourceId, page: scanPage.pageIndex, entry: entryId ?? undefined }),
+      setSearch({ scan: scanPage.sourceId, page: scanPage.scanPageIndex, entry: entryId ?? undefined }),
     selectEntry: (entryId) => setSearch({ entry: entryId ?? undefined }),
     showEntryWithoutScan: (entryId) => setSearch({ scan: undefined, page: undefined, entry: entryId }),
   };

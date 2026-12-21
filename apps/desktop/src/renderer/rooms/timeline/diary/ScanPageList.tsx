@@ -48,11 +48,11 @@ export function ScanPageList(props: ScanPageListProps) {
             <b className={styles.scanLabel}>{scan.label}</b> {scan.fileName}
           </h3>
           <ul className={styles.items}>
-            {scanPages.map((scanPage, scanPageIndex) => (
-              <li key={scanPage.pageIndex}>
+            {scanPages.map((scanPage, positionInScan) => (
+              <li key={scanPage.scanPageIndex}>
                 <ScanPageListItem
                   scanPage={scanPage}
-                  numberInScan={scanPageIndex + 1}
+                  numberInScan={positionInScan + 1}
                   timedEntryIds={props.timedEntryIds}
                   isShown={place?.kind === "scanPage" && place.scanPage === scanPage}
                   onShow={() => props.onShowScanPage(scanPage)}

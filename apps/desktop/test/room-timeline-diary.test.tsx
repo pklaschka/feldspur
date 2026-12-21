@@ -358,7 +358,7 @@ describe("task “Tagebuch”", () => {
 
     // Then: a frame at the top of the left page of the next double page, as wide as the column it comes from
     expect(addDiaryRegion).toHaveBeenCalledExactlyOnceWith(ENTRY_REACHING_EDGE.id, PDF_SCAN_ID, {
-      page: 1,
+      scanPageIndex: 1,
       x: expect.closeTo(0.077, 3),
       y: 0,
       width: expect.closeTo(0.406, 3),
@@ -385,7 +385,7 @@ describe("task “Tagebuch”", () => {
     const markedView: SessionView = {
       ...DIARY_VIEW,
       scanPages: DIARY_VIEW.scanPages.map((scanPage) =>
-        scanPage.sourceId === PDF_SCAN_ID && scanPage.pageIndex === 3
+        scanPage.sourceId === PDF_SCAN_ID && scanPage.scanPageIndex === 3
           ? { ...scanPage, hasNoEntry: true, state: "done" }
           : scanPage,
       ),
@@ -425,7 +425,7 @@ describe("task “Tagebuch”", () => {
     const newEntry = { ...ENTRY_WITHOUT_SCAN, id: "e-new", label: "T-02 · 4" };
     const newRegion = {
       sourceId: PDF_SCAN_ID,
-      page: 3,
+      scanPageIndex: 3,
       pageNo: null,
       pageLabel: "8",
       x: 0.2,
@@ -437,7 +437,9 @@ describe("task “Tagebuch”", () => {
       ...DIARY_VIEW,
       diaryEntries: [...DIARY_VIEW.diaryEntries, { ...newEntry, regions: [newRegion] }],
       scanPages: DIARY_VIEW.scanPages.map((scanPage) =>
-        scanPage.sourceId === PDF_SCAN_ID && scanPage.pageIndex === 3 ? { ...scanPage, entryIds: ["e-new"] } : scanPage,
+        scanPage.sourceId === PDF_SCAN_ID && scanPage.scanPageIndex === 3
+          ? { ...scanPage, entryIds: ["e-new"] }
+          : scanPage,
       ),
     };
     const createDiaryEntry = vi.fn(async () => ({ sessionView: viewWithNewEntry, entryId: "e-new" }));
@@ -454,7 +456,7 @@ describe("task “Tagebuch”", () => {
 
     // Then
     expect(createDiaryEntry).toHaveBeenCalledExactlyOnceWith(PDF_SCAN_ID, {
-      page: 3,
+      scanPageIndex: 3,
       x: expect.closeTo(0.2),
       y: expect.closeTo(0.25),
       width: expect.closeTo(0.4),
@@ -498,7 +500,7 @@ describe("task “Tagebuch”", () => {
 
     // Then
     expect(moveDiaryRegion).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, 0, {
-      page: 0,
+      scanPageIndex: 0,
       x: expect.closeTo(region!.x + 0.01),
       y: expect.closeTo(region!.y),
       width: expect.closeTo(region!.width),
