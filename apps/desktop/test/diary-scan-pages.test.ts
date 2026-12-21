@@ -20,7 +20,7 @@ import {
   findDiaryPlace,
   findNeighbourScanPage,
   getEntriesAtPlace,
-  getFrameFlagText,
+  getDiaryEntryFrameFlagText,
   getMarginNoteTargets,
   getDiaryEntryFramesOnScanPage,
   getScanGroups,
@@ -168,8 +168,8 @@ describe("entries and frames of a place", () => {
   });
 
   it("writes the entry's number on its scan onto the flag of a frame, for context the whole label", () => {
-    expect(getFrameFlagText(FIRST_ENTRY_ON_SCAN_SPREAD)).toBe("1");
-    expect(getFrameFlagText(CONTEXT_ENTRY_ON_SCAN_SPREAD)).toBe("K 2");
+    expect(getDiaryEntryFrameFlagText(FIRST_ENTRY_ON_SCAN_SPREAD)).toBe("1");
+    expect(getDiaryEntryFrameFlagText(CONTEXT_ENTRY_ON_SCAN_SPREAD)).toBe("K 2");
   });
 
   it("counts a scan as following when the list shows it later, whatever its short label says as text", () => {

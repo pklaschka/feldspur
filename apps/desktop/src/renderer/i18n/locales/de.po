@@ -712,7 +712,7 @@ msgid "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuc
 msgstr "{readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal."
 
 #. For screen readers, in the row “Aufnahmen, zum Vergleich” above the diary's track: the lines of the recordings are not read out
-#: apps/desktop/src/renderer/rooms/timeline/ComparisonTrack.tsx
+#: apps/desktop/src/renderer/rooms/timeline/CollapsedTimelineTrack.tsx
 msgid "{recordingCount, plural, =0 {Keine Aufnahme auf der Achse.} one {# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
 msgstr "{recordingCount, plural, =0 {Keine Aufnahme auf der Achse.} one {# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
 
@@ -1734,7 +1734,7 @@ msgid "Aufnahmen abtippen"
 msgstr "Aufnahmen abtippen"
 
 #. Name of the row above the diary's track while the task “Tagebuch” is open: thin lines that show where recordings lie, only to compare with the diary entries
-#: apps/desktop/src/renderer/rooms/timeline/ComparisonTrack.tsx
+#: apps/desktop/src/renderer/rooms/timeline/CollapsedTimelineTrack.tsx
 msgid "Aufnahmen, zum Vergleich"
 msgstr "Aufnahmen, zum Vergleich"
 
@@ -4390,12 +4390,12 @@ msgid "Kontext allein ergibt kein Einsatztranskript."
 msgstr "Kontext allein ergibt kein Einsatztranskript."
 
 #. After the label of a diary entry of the kind “Kontext” in the list of a scan page
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
 msgid "Kontext, ohne Uhrzeit"
 msgstr "Kontext, ohne Uhrzeit"
 
 #. After the label of a diary entry of the kind “Kontext” in the list of a scan page; {title} is the title given to it
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
 msgid "Kontext, ohne Uhrzeit · {title}"
 msgstr "Kontext, ohne Uhrzeit · {title}"
 
@@ -5103,12 +5103,12 @@ msgid "Noch ohne Uhrzeit. Die Datei liegt deshalb nicht auf der Zeitachse."
 msgstr "Noch ohne Uhrzeit. Die Datei liegt deshalb nicht auf der Zeitachse."
 
 #. After the label of a diary entry in the list of a scan page; {notedAt} is the time of day at which it was noted
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
 msgid "notiert {notedAt}"
 msgstr "notiert {notedAt}"
 
 #. After the label of a diary entry in the list of a scan page; {notedAt} is the time of day at which it was noted, {lookbackStart} and {lookbackEnd} the stretch of time it is about
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
 msgid "notiert {notedAt} · bezieht sich auf {lookbackStart} – {lookbackEnd}"
 msgstr "notiert {notedAt} · bezieht sich auf {lookbackStart} – {lookbackEnd}"
 
@@ -5601,12 +5601,12 @@ msgstr "Rahmen von {entryLabel} geändert."
 #. After the label of a diary entry of the kind “Randnotiz” in the list of a scan page
 #. Choice of the switch “Art des Eintrags” on the card of a diary entry
 #: apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryKinds.ts
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
 msgid "Randnotiz"
 msgstr "Randnotiz"
 
 #. After the label of a diary entry of the kind “Randnotiz” in the list of a scan page; {marginNoteTargetLabel} is the short label of the entry it belongs to, such as “T-02 · 1”
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
 msgid "Randnotiz zu {marginNoteTargetLabel}"
 msgstr "Randnotiz zu {marginNoteTargetLabel}"
 
@@ -6383,7 +6383,7 @@ msgid "Uhrzeit eintragen…"
 msgstr "Uhrzeit eintragen…"
 
 #. After the label of a diary entry in the list of a scan page: the time at which it was noted is not entered yet
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryLine.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
 msgid "Uhrzeit fehlt"
 msgstr "Uhrzeit fehlt"
 

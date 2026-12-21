@@ -11,13 +11,13 @@ import { ExtraFrameNote } from "./ExtraFrameNote.tsx";
 import { getExtraDiaryEntryFrameBox, type DiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
 import { ScanPageCanvas } from "./ScanPageCanvas.tsx";
 import type { ScanSpreadSide } from "./scanSpreadSides.ts";
-import { getFrameFlagText, getDiaryEntryFramesOnScanPage, type DiaryPlace } from "./scanPages.ts";
+import { getDiaryEntryFrameFlagText, getDiaryEntryFramesOnScanPage, type DiaryPlace } from "./scanPages.ts";
 import { ScanPageToolbar } from "./ScanPageToolbar.tsx";
 import { useScanPageZoom } from "./useScanPageZoom.ts";
-import styles from "./ScanPageView.module.css";
+import styles from "./ScanPageWorkspace.module.css";
 
-/** Properties of `ScanPageView`. */
-export interface ScanPageViewProps {
+/** Properties of `ScanPageWorkspace`. */
+export interface ScanPageWorkspaceProps {
   /** The scan page shown. */
   place: Extract<DiaryPlace, { kind: "scanPage" }>;
   /** The entries with a frame on it, in reading order. */
@@ -52,7 +52,7 @@ export interface ScanPageViewProps {
  * the magnifier (L). While “Weiteren Rahmen ziehen” is on, a sentence above the page says so (`ExtraFrameNote`).
  */
 // long-function: the commands of the bar and the parts of the column are attached in one place, as the bar shows them
-export function ScanPageView(props: ScanPageViewProps) {
+export function ScanPageWorkspace(props: ScanPageWorkspaceProps) {
   const { place, onChange } = props;
   const { scan, scanPage } = place;
   const zoom = useScanPageZoom();
@@ -81,7 +81,7 @@ export function ScanPageView(props: ScanPageViewProps) {
     if (lastFrameHere) props.onDrawDiaryEntryFrame(getExtraDiaryEntryFrameBox(lastFrameHere.frame, scanPage));
   };
   return (
-    <div className={styles.scanPageView}>
+    <div className={styles.scanPageWorkspace}>
       <ScanPageToolbar
         place={place}
         shownSide={scanPage.isScanSpread ? shownSide : "both"}
@@ -107,7 +107,7 @@ export function ScanPageView(props: ScanPageViewProps) {
         stageRef={zoom.stageRef}
         onSelectEntry={props.onSelectEntry}
         onDrawDiaryEntryFrame={props.onDrawDiaryEntryFrame}
-        drawnFlagText={extraFrameEntry ? getFrameFlagText(extraFrameEntry) : null}
+        drawnFlagText={extraFrameEntry ? getDiaryEntryFrameFlagText(extraFrameEntry) : null}
         onMoveDiaryEntryFrame={(entryId, frameIndex, fileDiaryEntryFrameBox) =>
           onChange((platform) =>
             platform.moveDiaryEntryFrame(entryId, frameIndex, {

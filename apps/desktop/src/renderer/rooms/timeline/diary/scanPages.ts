@@ -219,7 +219,7 @@ export function getMarginNoteTargets(
  * The short text on the flag of a frame: the entry's number on its scan (“2” of “T-02 · 2”), for context the whole
  * label (“K 2”), as in the design.
  */
-export function getFrameFlagText(diaryEntry: DiaryEntryView): string {
+export function getDiaryEntryFrameFlagText(diaryEntry: DiaryEntryView): string {
   if (diaryEntry.kind === "context") return diaryEntry.label;
   return diaryEntry.label.split(" · ").at(-1) ?? diaryEntry.label;
 }

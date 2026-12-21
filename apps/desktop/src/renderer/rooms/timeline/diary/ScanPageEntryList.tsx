@@ -7,7 +7,7 @@ import { useId, type ReactNode } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { Caption, getTooltipProps, Icon, LinkButton, Tooltip } from "../../../ui/index.ts";
 import { DiaryEntryCard } from "./DiaryEntryCard.tsx";
-import { DiaryEntryLine } from "./DiaryEntryLine.tsx";
+import { DiaryEntryRow } from "./DiaryEntryRow.tsx";
 import { getMarginNoteTargets, type DiaryPlace } from "./scanPages.ts";
 import styles from "./ScanPageEntryList.module.css";
 
@@ -40,7 +40,7 @@ export interface ScanPageEntryListProps {
 
 /**
  * “Auf dieser Scanseite” (for the entries without a scan: “Ohne Scan”): every entry of the place as a line
- * (`DiaryEntryLine`), the selected one as its card (`DiaryEntryCard`) in the same place of the list. Below them, for a
+ * (`DiaryEntryRow`), the selected one as its card (`DiaryEntryCard`) in the same place of the list. Below them, for a
  * scan page, the hint to draw a frame around the next entry and, while the page has no frame, the link “Auf dieser
  * Scanseite steht kein Eintrag”; once marked so, “Als leer markiert” with the way back.
  */
@@ -71,7 +71,7 @@ export function ScanPageEntryList(props: ScanPageEntryListProps) {
                 isDrawingExtraFrame={diaryEntry.id === props.extraFrameEntryId}
               />
             ) : (
-              <DiaryEntryLine
+              <DiaryEntryRow
                 diaryEntry={diaryEntry}
                 marginNoteTargetLabel={entriesById.get(diaryEntry.marginNoteOfEntryId ?? "")?.label}
                 onSelect={() => props.onSelectEntry(diaryEntry.id)}

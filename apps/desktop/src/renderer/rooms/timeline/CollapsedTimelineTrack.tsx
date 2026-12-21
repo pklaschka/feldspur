@@ -6,7 +6,7 @@ import { toCSSVars } from "../../ui/index.ts";
 import { formatPercent } from "./axis.ts";
 import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
-import styles from "./ComparisonTrack.module.css";
+import styles from "./CollapsedTimelineTrack.module.css";
 
 /** A recording as the row draws it: a thin line in the colour of its kind. */
 type ComparedRecording = Extract<TimelineItem, { kind: "recording" }>;
@@ -26,11 +26,11 @@ function getComparedRecordings(tracks: readonly Track[]): ComparedRecording[] {
  * one sentence with the number of recordings instead of the lines (“Keine Aufnahme auf der Achse.” without any). Takes
  * the place of the episode track (second row of the grid).
  */
-export function ComparisonTrack({ tracks }: { tracks: readonly Track[] }) {
+export function CollapsedTimelineTrack({ tracks }: { tracks: readonly Track[] }) {
   const recordings = getComparedRecordings(tracks);
   const recordingCount = recordings.length;
   return (
-    <div className={styles.comparisonTrack}>
+    <div className={styles.collapsedTimelineTrack}>
       <h3 className={styles.header} {...{ [TRACK_HEADER_ATTRIBUTE]: true }}>
         <Trans comment="Name of the row above the diary's track while the task “Tagebuch” is open: thin lines that show where recordings lie, only to compare with the diary entries">
           Aufnahmen, zum Vergleich

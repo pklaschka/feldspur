@@ -58,7 +58,7 @@ sollen dasselbe Wort benutzen.
 | Kontext                  | context                    |                               | Material ohne Uhrzeit                                                                     |
 | Seitenzählung            | page numbering             | `PageNumberingSheet`          | Blatt, in dem die Scanseiten ihre Seite im Tagebuch bekommen                              |
 | Lupe                     | magnifier                  | `Magnifier`                   | Linse, die die Stelle unter dem Zeiger doppelt so groß zeigt                              |
-| Aufnahmen, zum Vergleich | recordings, for comparison | `ComparisonTrack`             | Zeile der Achse im Tagebuch-Modus: dünne Striche je Aufnahme                              |
+| Aufnahmen, zum Vergleich | recordings, for comparison | `CollapsedTimelineTrack`      | Zeile der Achse im Tagebuch-Modus: dünne Striche je Aufnahme                              |
 | Abtippen                 | typing up                  | `returnTo=transcription`      | Text eines Eintrags in der Transkription schreiben; „Zurück zum Abtippen“                 |
 | Chronologie              | chronology                 |                               |                                                                                           |
 | Montagevideo             | montage video              |                               |                                                                                           |

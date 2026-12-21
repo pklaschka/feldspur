@@ -1,8 +1,8 @@
 /*
- * The middle column of the task “Tagebuch” (`ScanPageView.tsx`): the bar, and below it the scan page in what is left.
+ * The middle column of the task “Tagebuch” (`ScanPageWorkspace.tsx`): the bar, and below it the scan page in what is left.
  */
 @layer app {
-  .scanPageView {
+  .scanPageWorkspace {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);

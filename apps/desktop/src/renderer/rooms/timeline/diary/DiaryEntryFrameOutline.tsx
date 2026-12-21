@@ -12,7 +12,7 @@ import {
   type DiaryEntryFrameBox,
   type DiaryEntryFrameNudgeKey,
 } from "./diaryEntryFrameEdit.ts";
-import { getFrameFlagText, type DiaryEntryFrameOnScanPage } from "./scanPages.ts";
+import { getDiaryEntryFrameFlagText, type DiaryEntryFrameOnScanPage } from "./scanPages.ts";
 import styles from "./DiaryEntryFrameOutline.module.css";
 
 /** Names the frame a handle or flag belongs to, for the pointer handling of the canvas: `<entry id>#<frame index>`. */
@@ -99,7 +99,7 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
           if (isDiaryEntryFrameNudgeKey(event.key)) props.onNudgeEnd();
         }}
       >
-        {getFrameFlagText(diaryEntry)}
+        {getDiaryEntryFrameFlagText(diaryEntry)}
       </button>
       <Tooltip id={tooltipId} describes>
         <Trans comment="Tooltip of the flag on a frame around a diary entry: how the frame is moved, resized and removed">

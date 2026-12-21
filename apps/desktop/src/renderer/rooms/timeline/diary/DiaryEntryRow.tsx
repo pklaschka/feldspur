@@ -6,10 +6,10 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
-import styles from "./DiaryEntryLine.module.css";
+import styles from "./DiaryEntryRow.module.css";
 
-/** Properties of `DiaryEntryLine`. */
-export interface DiaryEntryLineProps {
+/** Properties of `DiaryEntryRow`. */
+export interface DiaryEntryRowProps {
   diaryEntry: DiaryEntryView;
   /** For a margin note: the label of the entry it hangs on; `undefined` otherwise or when that entry is gone. */
   marginNoteTargetLabel: string | undefined;
@@ -22,12 +22,12 @@ export interface DiaryEntryLineProps {
  * bezieht sich auf 10:15 – 10:23”, “Kontext, ohne Uhrzeit · Lageplan”, “Randnotiz zu T-02 · 1”, or “Uhrzeit fehlt”
  * for an entry “Mit Uhrzeit” that has none yet.
  */
-export function DiaryEntryLine(props: DiaryEntryLineProps) {
+export function DiaryEntryRow(props: DiaryEntryRowProps) {
   const { diaryEntry } = props;
   return (
     <button
       type="button"
-      className={styles.diaryEntryLine}
+      className={styles.diaryEntryRow}
       data-time-missing={(diaryEntry.kind === "timed" && diaryEntry.notedAtPlainTimeString === null) || undefined}
       onClick={props.onSelect}
     >

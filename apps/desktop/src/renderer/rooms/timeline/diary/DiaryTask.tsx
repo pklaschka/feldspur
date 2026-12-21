@@ -28,7 +28,7 @@ import {
   hasFollowingScansOfDevice,
   type DiaryPlace,
 } from "./scanPages.ts";
-import { ScanPageView, type ScanPageViewProps } from "./ScanPageView.tsx";
+import { ScanPageWorkspace, type ScanPageWorkspaceProps } from "./ScanPageWorkspace.tsx";
 import { useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";
 import { useDiaryPlace } from "./useDiaryPlace.ts";
 import { useExtraFrame } from "./useExtraFrame.ts";
@@ -39,7 +39,7 @@ import styles from "./DiaryTask.module.css";
  * room): the head with the tabs, the sentence on what the task is about (“Dann das Tagebuch.”), “+ Eintrag ohne Scan”
  * and “Wie funktioniert das?” (coming from typing up, `?returnTo=transcription`: “Du kommst vom Abtippen.” and
  * “← Zurück zum Abtippen”); below it three columns, the scan pages of the session (`ScanPageList`), the scan page
- * shown with the frames of its entries (`ScanPageView`) and those entries with the card of the selected one
+ * shown with the frames of its entries (`ScanPageWorkspace`) and those entries with the card of the selected one
  * (`ScanPageEntryList`). Which scan page is shown and which entry is selected stands in the address (`useDiaryPlace`).
  * Not folded: the work is the panel itself. Reads the session's view itself; the room's route has loaded it.
  */
@@ -250,7 +250,7 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
         }}
       />
       {place.kind === "scanPage" ? (
-        <ScanPageView
+        <ScanPageWorkspace
           // Zoom and the half of a double page shown belong to one scan page: each starts with the whole page.
           key={`${place.scan.id}#${place.scanPage.scanPageIndex}`}
           place={place}
@@ -321,7 +321,7 @@ function getNeighbourHandlers(
   sessionView: SessionView,
   place: Extract<DiaryPlace, { kind: "scanPage" }>,
   showScanPage: ReturnType<typeof useDiaryPlace>["showScanPage"],
-): ScanPageViewProps["onShowNeighbour"] {
+): ScanPageWorkspaceProps["onShowNeighbour"] {
   const previousScanPage = findNeighbourScanPage(sessionView, place.scanPage, "previous");
   const nextScanPage = findNeighbourScanPage(sessionView, place.scanPage, "next");
   return {

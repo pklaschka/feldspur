@@ -1,8 +1,8 @@
 /*
- * A diary entry as a line (`DiaryEntryLine.tsx`): label and summary, wrapping, with a line below.
+ * A diary entry as a line (`DiaryEntryRow.tsx`): label and summary, wrapping, with a line below.
  */
 @layer app {
-  .diaryEntryLine {
+  .diaryEntryRow {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;

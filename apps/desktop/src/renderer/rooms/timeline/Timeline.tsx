@@ -13,7 +13,7 @@ import {
   type AxisRange,
 } from "./axis.ts";
 import { AnchorCard } from "./AnchorCard.tsx";
-import { ComparisonTrack } from "./ComparisonTrack.tsx";
+import { CollapsedTimelineTrack } from "./CollapsedTimelineTrack.tsx";
 import { getScanPageCounts } from "./diary/diaryProgress.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import type { Envelope } from "./envelope.ts";
@@ -46,7 +46,7 @@ export interface TimelineProps {
   envelopes: Readonly<Record<string, Envelope>>;
   /**
    * `"diary"` while the task “Tagebuch” is open: the ruler's head names the stretch of time in sight instead of
-   * “Gerät und Uhr”, the row “Aufnahmen, zum Vergleich” (`ComparisonTrack`) takes the place of the episodes, and of the
+   * “Gerät und Uhr”, the row “Aufnahmen, zum Vergleich” (`CollapsedTimelineTrack`) takes the place of the episodes, and of the
    * tracks only the diary's stay, set off, with the number of open scan pages. Without it, the whole axis.
    */
   focus?: "diary";
@@ -200,7 +200,7 @@ function RowsAboveTracks(props: TimelineProps) {
     <>
       <Ruler axisRange={axisRange} viewport={viewport} focus={focus} />
       {focus === "diary" ? (
-        <ComparisonTrack tracks={props.tracks} />
+        <CollapsedTimelineTrack tracks={props.tracks} />
       ) : (
         sessionView.session.episodes && (
           <EpisodeTrack sessionView={sessionView} axisRange={axisRange} viewport={viewport} />
