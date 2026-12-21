@@ -1,0 +1,9 @@
+/*
+ * The distance of the times in the sidebar of a contradiction (`DistanceLine.tsx`): a quiet line below the band.
+ */
+@layer app {
+  .distanceLine {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

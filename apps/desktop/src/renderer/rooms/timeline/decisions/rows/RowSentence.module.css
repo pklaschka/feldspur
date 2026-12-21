@@ -1,0 +1,10 @@
+/*
+ * The sentence of a row that cannot be opened (`RowSentence.tsx`): it takes the room of the subject of the other rows.
+ */
+@layer app {
+  .rowSentence {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    color: var(--ink-2);
+  }
+}

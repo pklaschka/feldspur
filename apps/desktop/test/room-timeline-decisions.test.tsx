@@ -14,7 +14,7 @@ import {
   VIEW_STALE,
   VIEW_TO_DECIDE,
   VIEW_WITH_GROUP,
-} from "../src/renderer/gallery/timeline-decisions.tsx";
+} from "../src/renderer/gallery/timeline-decisions-fixture.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
 import { getDecisionPoints } from "../src/renderer/rooms/timeline/decisions/decisionPoints.ts";
 import { playback, resetOneTimeHints, resetRoomStores } from "../src/renderer/platform/index.ts";

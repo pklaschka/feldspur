@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView } from "../../../../../shared/api.ts";
 import styles from "./DecisionPointSubject.module.css";
 
 /** Properties of `DecisionPointSubject`. */

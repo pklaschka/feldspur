@@ -1,0 +1,38 @@
+/*
+ * The actions at the end of a row of the list of points to decide (`RowActions.tsx`).
+ */
+@layer app {
+  .rowActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
+
+    /* “Uhrzeit eintragen · Als Kontext führen”: a dot between the actions, which is no part of either. */
+    & > * + *::before {
+      content: "·";
+      display: inline-block;
+      margin-inline-end: var(--space-1);
+      color: var(--accent);
+      text-decoration: none;
+    }
+  }
+
+  /* The actions read as links in the accent colour, underlined only under the pointer, as in the design. */
+  .actionLink {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .actionButton {
+    margin-inline-end: var(--space-2);
+  }
+
+  .openMark {
+    color: var(--accent);
+  }
+}

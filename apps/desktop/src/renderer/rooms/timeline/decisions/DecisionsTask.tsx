@@ -26,7 +26,7 @@ import {
 } from "./decisionPoints.ts";
 import { DecisionKeyHint, useDecisionKeyHint } from "./DecisionKeyHint.tsx";
 import { DecisionPointFilters } from "./DecisionPointFilters.tsx";
-import { DecisionPointRow, type DecisionPointActions } from "./DecisionPointRow.tsx";
+import { DecisionPointRow, type DecisionPointActions } from "./rows/DecisionPointRow.tsx";
 import { DecisionsHelp } from "./DecisionsHelp.tsx";
 import type { DecisionsTaskSearch } from "./decisionsTaskSearch.ts";
 import { takePointFocusRequest, usePointFocusSerial } from "./pointFocus.ts";

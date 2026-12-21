@@ -12,7 +12,7 @@ import {
   VIEW_WITH_OPEN_POINTS,
   VIEW_WITH_TIMELINE_DONE,
 } from "../src/renderer/gallery/timeline-open-points.tsx";
-import { VIEW_WITH_GROUP } from "../src/renderer/gallery/timeline-decisions.tsx";
+import { VIEW_WITH_GROUP } from "../src/renderer/gallery/timeline-decisions-fixture.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { isTimelineWorkDone } from "../src/renderer/rooms/timeline/index.ts";
 import { click, closeApps, getToasts, openApp, press, settle } from "./shell-app.tsx";
