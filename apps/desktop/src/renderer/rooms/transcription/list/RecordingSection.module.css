@@ -1,0 +1,64 @@
+/*
+ * The rows of the section “Aufnahmen” (`RecordingSection.tsx`): the short label in the colour of its kind, the file
+ * name cut where it does not fit, and the state at the right end.
+ */
+@layer app {
+  .recordingSection {
+    & .label {
+      --kind-color: var(--kind-other);
+
+      flex: none;
+      color: var(--kind-color);
+
+      &[data-kind="video"] {
+        --kind-color: var(--kind-video);
+      }
+
+      &[data-kind="audio"] {
+        --kind-color: var(--kind-audio);
+      }
+    }
+
+    & .name {
+      flex: 1;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & .state {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: var(--space-1);
+      margin-inline-start: auto;
+      color: var(--muted);
+      font-size: var(--text-label);
+      font-weight: var(--weight-normal);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    & .stateMark {
+      --state-dot-size: calc(1.5 * var(--grid));
+      --state-icon-size: calc(3 * var(--grid));
+
+      display: grid;
+      flex: none;
+      place-items: center;
+
+      &.unreadImport {
+        border-radius: var(--radius-round);
+        background-color: var(--accent);
+        inline-size: var(--state-dot-size);
+        block-size: var(--state-dot-size);
+      }
+
+      &.openNote svg {
+        inline-size: var(--state-icon-size);
+        block-size: var(--state-icon-size);
+      }
+    }
+  }
+}

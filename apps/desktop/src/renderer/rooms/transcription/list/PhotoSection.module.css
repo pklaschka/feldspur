@@ -1,0 +1,14 @@
+/* The line that counts the photos in the list (`PhotoSection.tsx`): laid out like a row, muted, not a link. */
+@layer app {
+  .photoSection {
+    & .photoTally {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-1) var(--space-2);
+      min-block-size: var(--control-height);
+      color: var(--muted);
+      font-size: var(--text-small);
+    }
+  }
+}

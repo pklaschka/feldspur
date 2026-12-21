@@ -1,0 +1,16 @@
+/*
+ * The list on the left of the room “Transkription” (`TranscriptionList.tsx`): a fixed column on the second paper tone
+ * that scrolls by itself.
+ */
+@layer app {
+  .transcriptionList {
+    --list-width: 262px;
+
+    flex: none;
+    border-inline-end: var(--hairline) solid var(--line);
+    background-color: var(--panel-2);
+    padding: var(--space-3) var(--space-2);
+    inline-size: var(--list-width);
+    overflow-y: auto;
+  }
+}

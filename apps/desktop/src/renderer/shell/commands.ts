@@ -8,6 +8,7 @@ import { defineCommands, HELP_COMMANDS, type Command } from "../commands/index.t
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
+import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
 import { ROOMS } from "./rooms.ts";
 
 /**
@@ -79,4 +80,5 @@ export const ALL_COMMANDS: readonly Command[] = [
   ...Object.values(SESSION_COMMANDS),
   ...Object.values(MATERIAL_COMMANDS),
   ...Object.values(TIMELINE_COMMANDS),
+  ...Object.values(TRANSCRIPTION_COMMANDS),
 ];

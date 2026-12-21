@@ -146,6 +146,11 @@ msgstr "{choiceCount, plural, =2 {Zwei Zeitbelege nennen verschiedene Uhrzeiten.
 msgid "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
 msgstr "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
 
+#. Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {position}: its new place, {contextCount}: how many context items there are
+#: apps/desktop/src/renderer/rooms/transcription/list/useContextOrder.ts
+msgid "{contextLabel} {contextName}, jetzt an Stelle {position} von {contextCount}"
+msgstr "{contextLabel} {contextName}, jetzt an Stelle {position} von {contextCount}"
+
 #. How many diary entries a scan page (or the group of entries without a scan) holds; {count} is that number
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
 msgid "{count, plural, one {# Eintrag} other {# Einträge}}"
@@ -237,6 +242,11 @@ msgstr "{deviceName} · liegt bisher bei {currentTime}"
 #: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
 msgid "{diaryEntryCount, plural, one {# Eintrag} other {# Einträge}}"
 msgstr "{diaryEntryCount, plural, one {# Eintrag} other {# Einträge}}"
+
+#. Heading of the right part of the room “Transkription”, read out only: a diary entry is open to be typed up; {diaryEntryLabel}: its short label like T-02 · 2
+#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
+msgid "{diaryEntryLabel} abtippen"
+msgstr "{diaryEntryLabel} abtippen"
 
 #. Read out for a diary entry on the time axis; {diaryEntryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm
 #: apps/desktop/src/renderer/rooms/timeline/TimelineItemButton.tsx
@@ -581,6 +591,11 @@ msgstr "{groupHitCount, plural, one {# Treffer} other {# Treffer}}"
 msgid "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
 msgstr "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
 
+#. Room “Transkription”, heading of the hits below the search field of the list; {hitCount}: how many
+#: apps/desktop/src/renderer/rooms/transcription/list/SearchHitList.tsx
+msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
+msgstr "{hitCount, plural, one {# Treffer} other {# Treffer}}"
+
 #. Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {kindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.
 #: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
 msgid "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
@@ -591,8 +606,15 @@ msgstr "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
 msgid "{kindName}: Beginn {timeText}"
 msgstr "{kindName}: Beginn {timeText}"
 
+#. Heading of the right part of the room “Transkription”, read out only: a recording is open to be transcribed; {label}: its short label like V-02, {fileName}: its file
+#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
+msgid "{label} {fileName} mitschreiben"
+msgstr "{label} {fileName} mitschreiben"
+
 #. Field calendar, facts of a session: how many lines its session transcript has
+#. State of a recording in the list of the room “Transkription”; {lineCount}: how many transcript lines it has
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
 msgid "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 
@@ -665,6 +687,11 @@ msgstr "{openCount, plural, one {# offen} other {# offen}}"
 #: apps/desktop/src/renderer/shell/OpenWorkSheet.tsx
 msgid "{openCount, plural, one {# Punkt offen} other {# Punkte offen}}"
 msgstr "{openCount, plural, one {# Punkt offen} other {# Punkte offen}}"
+
+#. Tooltip of the mark behind a recording's state in the list of the room “Transkription”; {openNoteCount}: how many work notes on the file are not ticked off
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "{openNoteCount, plural, one {# offene Notiz} other {# offene Notizen}}"
+msgstr "{openNoteCount, plural, one {# offene Notiz} other {# offene Notizen}}"
 
 #. Badge in the head of the diary's track: how many scan pages (images or PDF pages of the diary) are not sorted yet
 #: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
@@ -892,6 +919,16 @@ msgstr "{syncedClockCount, plural, one {# Uhr abgeglichen,} other {# Uhren abgeg
 msgid "{tagText} entfernen"
 msgstr "{tagText} entfernen"
 
+#. List of the room “Transkription”, section “Fotos”; {timedCount}: how many photos of the session have a time
+#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
+msgid "{timedCount, plural, one {# Foto mit Uhrzeit} other {# Fotos mit Uhrzeit}}"
+msgstr "{timedCount, plural, one {# Foto mit Uhrzeit} other {# Fotos mit Uhrzeit}}"
+
+#. List of the room “Transkription”, section “Fotos”; {timedText}: like “13 Fotos mit Uhrzeit”, {untimedCount}: how many photos have no time
+#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
+msgid "{timedText}, {untimedCount} ohne"
+msgstr "{timedText}, {untimedCount} ohne"
+
 #. {toolName}: ffmpeg or ffprobe
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "{toolName} konnte eine Datei nicht verarbeiten."
@@ -912,10 +949,20 @@ msgstr "{totalCount, plural, one {{missingCount} von # Originaldatei} other {{mi
 msgid "{typedTag} hinzugefügt"
 msgstr "{typedTag} hinzugefügt"
 
+#. State of a diary scan in the list of the room “Transkription”; {typedUpCount} of its {diaryEntryCount} entries are typed up
+#: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
+msgid "{typedUpCount} von {diaryEntryCount} abgetippt"
+msgstr "{typedUpCount} von {diaryEntryCount} abgetippt"
+
 #. A ± uncertainty below a minute with its unit; {uncertaintySeconds}: seconds like 0,1 or 30
 #: apps/desktop/src/renderer/i18n/uncertainty.ts
 msgid "{uncertaintySeconds} s"
 msgstr "{uncertaintySeconds} s"
+
+#. Tooltip of the dot behind a recording's state in the list of the room “Transkription”; {unreadImportLineCount}: how many of its imported transcript lines were not read yet
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "{unreadImportLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
+msgstr "{unreadImportLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
 
 #. Bold start of the band when changes could not be written into the project file; {stepLabel}: name of the only change as the history names it, in German
 #: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
@@ -931,6 +978,11 @@ msgstr "{unsyncedCount, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Ab
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "{warnedFileCount, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
 msgstr "{warnedFileCount, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
+
+#. Switch above the recordings in the room “Transkription”; #: how many recordings have no transcript line yet. Pressing it shows only those
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "{withoutLinesCount, plural, one {# noch ohne Zeilen} other {# noch ohne Zeilen}}"
+msgstr "{withoutLinesCount, plural, one {# noch ohne Zeilen} other {# noch ohne Zeilen}}"
 
 #. Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {diaryPageLabel} is its label such as “4” or “A1”
 #: apps/desktop/src/renderer/session/scan/DiaryEntryFrameOutline.tsx
@@ -1067,6 +1119,16 @@ msgstr "30 s"
 msgid "5 s"
 msgstr "5 s"
 
+#. Command in the room “Transkription”: moves the playback of the open recording five seconds on
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "5 s vor"
+msgstr "5 s vor"
+
+#. Command in the room “Transkription”: moves the playback of the open recording five seconds back
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "5 s zurück"
+msgstr "5 s zurück"
+
 #. Button in fine alignment that leaves without changing the anchor
 #. Button in the sheet “Seitenzählung”: closes it without changing anything
 #. Button in “Anker setzen” that leaves without setting an anchor
@@ -1120,6 +1182,11 @@ msgstr "Abbrechen und schließen"
 msgid "Abgelesen"
 msgstr "Abgelesen"
 
+#. State of a diary scan in the list of the room “Transkription”: all its entries are typed up
+#: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
+msgid "abgetippt"
+msgstr "abgetippt"
+
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Abgetippt"
@@ -1141,6 +1208,11 @@ msgstr "Abspielen"
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Abspielen oder anhalten"
 msgstr "Abspielen oder anhalten"
+
+#. Command in the room “Transkription” and line of the key bar below the transcript: starts playing the open recording, or pauses it
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Abspielen, Anhalten"
+msgstr "Abspielen, Anhalten"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -1300,6 +1372,11 @@ msgstr "Alle Tasten: {roomName}"
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Alle werden gemessen …"
 msgstr "Alle werden gemessen …"
+
+#. Switch above the recordings in the room “Transkription” while only recordings without lines are shown: shows all again
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "Alle zeigen"
+msgstr "Alle zeigen"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -1733,10 +1810,20 @@ msgstr "Aufnahme {fileNumber} von {totalCount} · <0>{fileName}</0>"
 msgid "Aufnahme davor"
 msgstr "Aufnahme davor"
 
+#. Heading in the list of the room “Transkription”
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "Aufnahmen"
+msgstr "Aufnahmen"
+
 #. Half a sentence after a room's name on what happens there
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Aufnahmen abtippen"
 msgstr "Aufnahmen abtippen"
+
+#. Name of the list on the left of the room “Transkription”, for screen readers
+#: apps/desktop/src/renderer/rooms/transcription/list/TranscriptionList.tsx
+msgid "Aufnahmen, Tagebuch und Kontext"
+msgstr "Aufnahmen, Tagebuch und Kontext"
 
 #. Name of the row above the diary's track while the task “Tagebuch” is open: thin lines that show where recordings lie, only to compare with the diary entries
 #: apps/desktop/src/renderer/rooms/timeline/CollapsedTimelineTrack.tsx
@@ -2134,6 +2221,11 @@ msgstr "Das Foto sagt"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Gerät gehört zu einem anderen Einsatz."
 msgstr "Das Gerät gehört zu einem anderen Einsatz."
+
+#. Heading in the room “Transkription” when the address names a recording, diary entry or context item that was deleted
+#: apps/desktop/src/renderer/rooms/transcription/MissingSubjectMessage.tsx
+msgid "Das gibt es nicht mehr."
+msgstr "Das gibt es nicht mehr."
 
 #: apps/desktop/src/renderer/errors/texts.ts
 msgid "Das hat nicht geklappt, und Feldspur hat nicht damit gerechnet."
@@ -3654,8 +3746,10 @@ msgstr "Foto"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
+#. Heading in the list of the room “Transkription”
 #: apps/desktop/src/renderer/project/FieldCalendarLegend.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
+#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
 msgid "Fotos"
 msgstr "Fotos"
 
@@ -4031,6 +4125,11 @@ msgstr "Hängt an {marginNoteTargetLabel} und steht im Einsatztranskript als Zus
 msgid "Hast du Material mit Feldspur aufbereitet, nenne das Programm mit der Version, die du verwendet hast."
 msgstr "Hast du Material mit Feldspur aufbereitet, nenne das Programm mit der Version, die du verwendet hast."
 
+#. Row of a diary scan with several pages in the list of the room “Transkription”: a notebook and the pages it shows; {firstDiaryPageLabel}, {lastDiaryPageLabel}: labels of its first and last page, like 2 and A1
+#: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
+msgid "Heft, S. {firstDiaryPageLabel}–{lastDiaryPageLabel}"
+msgstr "Heft, S. {firstDiaryPageLabel}–{lastDiaryPageLabel}"
+
 #. Recent projects: opened today at {openedText} (time of day, hh:mm)
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "heute, {openedText}"
@@ -4062,14 +4161,14 @@ msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Eins
 msgstr "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {sessionId}."
 
 #. Placeholder of a room not built yet; {sessionId}: internal id of the session
-#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
-msgid "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {sessionId}."
-msgstr "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {sessionId}."
-
-#. Placeholder of a room not built yet; {sessionId}: internal id of the session
 #: apps/desktop/src/renderer/rooms/output/Room.tsx
 msgid "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {sessionId}."
 msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {sessionId}."
+
+#. Heading in the room “Transkription” of a session without recordings, diary entries and context
+#: apps/desktop/src/renderer/rooms/transcription/EmptyRoomMessage.tsx
+msgid "Hier gibt es noch nichts zum Mitschreiben oder Abtippen."
+msgstr "Hier gibt es noch nichts zum Mitschreiben oder Abtippen."
 
 #. Button in the note about files of another day: they stay, the note goes
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
@@ -4091,6 +4190,11 @@ msgstr "Hier steht, was Feldspur nicht allein klären kann: Zeitbelege einer Dat
 msgid "Hier suchen"
 msgstr "Hier suchen"
 
+#. Command and button on the transcript line being edited: splits the line in two at the text cursor
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Hier teilen"
+msgstr "Hier teilen"
+
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Sicherungen."
 msgstr "Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Sicherungen."
@@ -4111,6 +4215,11 @@ msgstr "Hinweis schließen"
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 msgid "Hinzufügen"
 msgstr "Hinzufügen"
+
+#. Room “Transkription” of a session without recordings, diary entries and context, below the heading
+#: apps/desktop/src/renderer/rooms/transcription/EmptyRoomMessage.tsx
+msgid "Hol zuerst Aufnahmen oder Tagebuchseiten ins Material."
+msgstr "Hol zuerst Aufnahmen oder Tagebuchseiten ins Material."
 
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer es geführt hat."
@@ -4169,6 +4278,11 @@ msgstr "Im Protokoll suchen"
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "im rechten Ohr"
 msgstr "im rechten Ohr"
+
+#. Command in the room “Transkription”: moves the keyboard focus to the search field above the list on the left; also the field's placeholder and name
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Im Transkript suchen"
+msgstr "Im Transkript suchen"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
@@ -4411,14 +4525,41 @@ msgstr "Kennwerte für den Methodenteil"
 
 #. Badge on a file kept without a time of day on purpose, beside the chronology
 #. Choice of the switch “Art des Eintrags” on the card of a diary entry
+#. Heading in the list of the room “Transkription”
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/diary/diaryEntryKinds.ts
+#: apps/desktop/src/renderer/rooms/transcription/list/ContextSection.tsx
 msgid "Kontext"
 msgstr "Kontext"
+
+#. Heading of the right part of the room “Transkription”, read out only: a file kept as context is open; {contextLabel}: its short label like K 2
+#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
+msgid "Kontext {contextLabel}"
+msgstr "Kontext {contextLabel}"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Kontext allein ergibt kein Einsatztranskript."
 msgstr "Kontext allein ergibt kein Einsatztranskript."
+
+#. Command in the list on the left of the room “Transkription”: moves the context item that has the keyboard focus one place up in the order K 1, K 2 …
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Kontext nach oben"
+msgstr "Kontext nach oben"
+
+#. Read out after “Nach Seite ordnen” in the list of the room “Transkription”
+#: apps/desktop/src/renderer/rooms/transcription/list/useContextOrder.ts
+msgid "Kontext nach Seite geordnet"
+msgstr "Kontext nach Seite geordnet"
+
+#. Command in the list on the left of the room “Transkription”: moves the context item that has the keyboard focus one place down in the order K 1, K 2 …
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Kontext nach unten"
+msgstr "Kontext nach unten"
+
+#. Link below the context items in the list of the room “Transkription”: makes a new context item that is only a title and a text, without a scan, and opens it
+#: apps/desktop/src/renderer/rooms/transcription/list/ContextSection.tsx
+msgid "Kontext schreiben, ohne Scan"
+msgstr "Kontext schreiben, ohne Scan"
 
 #. After the label of a diary entry of the kind “Kontext” in the list of a scan page
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
@@ -4540,6 +4681,11 @@ msgstr "Lage vor dem Feinabgleich"
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 msgid "Länge"
 msgstr "Länge"
+
+#. Command in the room “Transkription”: plays the open recording one step slower (down to 0.5×)
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Langsamer"
+msgstr "Langsamer"
 
 #. Start page, followed by the links “Sicherung als Kopie öffnen…” and “Handbuch”
 #: apps/desktop/src/renderer/project/Start.tsx
@@ -4690,6 +4836,11 @@ msgstr "Material einsammeln"
 #: apps/desktop/src/renderer/shell/StrayDrop.tsx
 msgid "Material öffnen"
 msgstr "Material öffnen"
+
+#. Room “Transkription”, below the hits of the search in the list when more matched than are shown; {MAX_SEARCH_HIT_COUNT}: how many are shown
+#: apps/desktop/src/renderer/rooms/transcription/list/SearchHitList.tsx
+msgid "Mehr als {MAX_SEARCH_HIT_COUNT} Treffer. Tipp genauer."
+msgstr "Mehr als {MAX_SEARCH_HIT_COUNT} Treffer. Tipp genauer."
 
 #. Foot of the legend of the time axis; the part in tags is a link that opens the handbook at the section on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -4863,6 +5014,11 @@ msgstr "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
 msgid "Nach Ort gruppieren"
 msgstr "Nach Ort gruppieren"
 
+#. Link above the context items in the list of the room “Transkription”: sorts them once by the page of the diary they lie on
+#: apps/desktop/src/renderer/rooms/transcription/list/ContextSection.tsx
+msgid "Nach Seite ordnen"
+msgstr "Nach Seite ordnen"
+
 #. {checkedDayText}: a calendar day, already formatted
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
@@ -4872,6 +5028,16 @@ msgstr "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Ze
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Nächste Scanseite"
 msgstr "Nächste Scanseite"
+
+#. Command in the room “Transkription”: takes the transcript line after the one being edited up for editing; after the last one the focus goes back to the row for new lines
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Nächste Zeile"
+msgstr "Nächste Zeile"
+
+#. Command and main button of the typing-up sheet in the room “Transkription”: stores the text and goes on to the next diary entry
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Nächster Eintrag"
+msgstr "Nächster Eintrag"
 
 #. Button in the head of the task “Zu entscheiden”: selects the next decision point that waits for a decision; its key stands beside it
 #. Command and button in the task “Zu entscheiden” of the room “Zeitachse”: selects the next decision point that waits for a decision
@@ -5015,6 +5181,11 @@ msgstr "Nichts auszugeben: Keine Quelle hat eine Uhrzeit."
 msgid "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 msgstr "Nichts auszugeben: Keine Quelle liegt auf der Zeitachse."
 
+#. Room “Transkription”, below the search field of the list when nothing matched; {searchText}: what was typed
+#: apps/desktop/src/renderer/rooms/transcription/list/SearchHitList.tsx
+msgid "Nichts gefunden für „{searchText}“."
+msgstr "Nichts gefunden für „{searchText}“."
+
 #. Search found nothing; {shownQuery} is what was typed, cut off after 40 characters
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "Nichts gefunden für „{shownQuery}“."
@@ -5072,6 +5243,11 @@ msgstr "Noch kein Einsatz"
 msgid "Noch kein Einsatz."
 msgstr "Noch kein Einsatz."
 
+#. List of the room “Transkription”, section “Kontext”, while the session has no context item
+#: apps/desktop/src/renderer/rooms/transcription/list/ContextSection.tsx
+msgid "Noch kein Kontext."
+msgstr "Noch kein Kontext."
+
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Noch kein Material"
 msgstr "Noch kein Material"
@@ -5087,6 +5263,11 @@ msgstr "Noch keine Änderungen. Der erste Schritt im Projekt steht dann hier."
 #: apps/desktop/src/renderer/project/DatasetPreview.tsx
 msgid "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
 msgstr "Noch keine Angaben. Hier steht dann, wie sie im Kopf von Einsatztranskript und Viewer erscheinen."
+
+#. List of the room “Transkription”, section “Tagebuch”, while the session has no diary entry; the link leads to the task “Tagebuch” of the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
+msgid "Noch keine Einträge. Rahmen ziehst du <0>auf der Zeitachse</0>."
+msgstr "Noch keine Einträge. Rahmen ziehst du <0>auf der Zeitachse</0>."
 
 #. Menu of the project's researchers: entry when the project has no researchers yet
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
@@ -5109,6 +5290,13 @@ msgstr "Noch liegt nichts auf der Zeitachse."
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "noch nicht ausgegeben"
 msgstr "noch nicht ausgegeben"
+
+#. State of a diary scan in the list of the room “Transkription”: none of its entries is typed up yet
+#. State of a recording in the list of the room “Transkription” that has no transcript line yet
+#: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "noch nichts"
+msgstr "noch nichts"
 
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "Noch nichts auf der Zeitachse"
@@ -5160,9 +5348,19 @@ msgstr "Notierzeit im Tagebuch"
 msgid "Notiz"
 msgstr "Notiz"
 
+#. Command in the room “Transkription”: opens a new work note on the open recording and puts the focus into its text field
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Notiz zur Datei anlegen"
+msgstr "Notiz zur Datei anlegen"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
 msgstr "Nur Audio- und Videoaufnahmen können einander fortsetzen."
+
+#. Tooltip of the switch “2 noch ohne Zeilen” above the recordings in the room “Transkription”
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+msgid "Nur Aufnahmen ohne Zeilen zeigen"
+msgstr "Nur Aufnahmen ohne Zeilen zeigen"
 
 #. Tooltip of the list of recordings in “Anker setzen”
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
@@ -5268,10 +5466,17 @@ msgstr "Ohne Ort"
 
 #. Heading in the list of scan pages of the task “Tagebuch”: the diary entries that were typed without a scan
 #. Heading of the right column of the task “Tagebuch” while the entries without a scan are shown
+#. Row in the list of the room “Transkription”, section “Tagebuch”: the diary entries that have no scan
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
+#: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
 msgid "Ohne Scan"
 msgstr "Ohne Scan"
+
+#. Name of a context item without a title in the list of the room “Transkription”
+#: apps/desktop/src/renderer/rooms/transcription/list/ContextSection.tsx
+msgid "ohne Titel"
+msgstr "ohne Titel"
 
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
@@ -5340,10 +5545,12 @@ msgstr "Ordner zeigen"
 msgid "Original"
 msgstr "Original"
 
+#. Badge on a recording in the list of the room “Transkription”: its original file is not at its place
 #. Filter above the list of a session's files; a count follows the word
 #. Sidebar of a file on the time axis, line “Datei und Prüfsumme”: how the original file stands
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
 msgid "Original fehlt"
 msgstr "Original fehlt"
 
@@ -5709,6 +5916,11 @@ msgstr "rückt {placementChangeDuration} später"
 msgid "S. {diaryPageLabel}"
 msgstr "S. {diaryPageLabel}"
 
+#. Row of a diary scan in the list of the room “Transkription”: the page of the notebook it shows; {firstDiaryPageLabel}: the page's label, like 1 or 8–9
+#: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
+msgid "S. {firstDiaryPageLabel}"
+msgstr "S. {firstDiaryPageLabel}"
+
 #. Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name
 #: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
 msgid "Scan {fileName}"
@@ -5780,6 +5992,11 @@ msgstr "Schlagworte"
 #: apps/desktop/src/renderer/ui/Lightbox.tsx
 msgid "Schließen"
 msgstr "Schließen"
+
+#. Command in the room “Transkription”: plays the open recording one step faster (up to 1.5×)
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Schneller"
+msgstr "Schneller"
 
 #. Hint shown once in the task “Zu entscheiden” after three confirmations with the mouse; the two <0/>, <1/> are keys
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionKeyHint.tsx
@@ -6157,10 +6374,12 @@ msgstr "SVG-Grafik"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
+#. Heading in the list of the room “Transkription”
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/project/FieldCalendarLegend.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 #: apps/desktop/src/renderer/rooms/timeline/tasks.ts
+#: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
 msgid "Tagebuch"
 msgstr "Tagebuch"
 
@@ -6268,6 +6487,12 @@ msgstr "Transkript (Whisper u. a.)"
 msgid "Transkript importieren"
 msgstr "Transkript importieren"
 
+#. Command and button in the room “Transkription”: opens the dialog that takes a finished transcript file (SRT, VTT, JSON, TSV) over as lines of the open recording
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Transkript importieren…"
+msgstr "Transkript importieren…"
+
+#. Heading of the right part of the room “Transkription” while nothing is open
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -6447,6 +6672,11 @@ msgstr "Uhrzeit von Hand eintragen oder Ansage markieren"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Um {moveSeconds} s verschoben."
 msgstr "Um {moveSeconds} s verschoben."
+
+#. Room “Transkription”, shown for a moment at the strip with the whole session after a click on a time at which nothing was recorded; {plainTimeString}: the time, hh:mm
+#: apps/desktop/src/renderer/rooms/transcription/TranscriptionDayStrip.tsx
+msgid "Um {plainTimeString} läuft keine Aufnahme."
+msgstr "Um {plainTimeString} läuft keine Aufnahme."
 
 #. Search found nothing; {typedPlainTimeString} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
@@ -6668,6 +6898,16 @@ msgstr "vor neuer Version"
 msgid "Vorige Scanseite"
 msgstr "Vorige Scanseite"
 
+#. Command in the room “Transkription”: takes the transcript line before the one being edited up for editing
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Vorige Zeile"
+msgstr "Vorige Zeile"
+
+#. Command and button of the typing-up sheet in the room “Transkription”: stores the text and goes back to the diary entry before
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Voriger Eintrag"
+msgstr "Voriger Eintrag"
+
 #. Command in the task “Zu entscheiden” of the room “Zeitachse”: selects the previous decision point that waits for a decision
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Voriger Punkt"
@@ -6762,6 +7002,11 @@ msgstr "Wähl ein Foto, auf dem eine Uhrzeit zu sehen ist, etwa eine Uhr oder ei
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
 msgid "Wähl ein Foto, dessen Moment du in einer Aufnahme wiederfindest."
 msgstr "Wähl ein Foto, dessen Moment du in einer Aufnahme wiederfindest."
+
+#. Room “Transkription”, below “Das gibt es nicht mehr.”: the list on the left of the room offers everything that is there
+#: apps/desktop/src/renderer/rooms/transcription/MissingSubjectMessage.tsx
+msgid "Wähl links aus, womit du weitermachst."
+msgstr "Wähl links aus, womit du weitermachst."
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen anderen Ordner oder gib ohne Originale aus."
@@ -7054,6 +7299,11 @@ msgstr "Zeigt die Stelle unter dem Zeiger doppelt so groß"
 msgid "zeigt sie in der Vorschau"
 msgstr "zeigt sie in der Vorschau"
 
+#. Command in the room “Transkription”, shown in the key bar as “[Esc] fertig”: stores the transcript line being edited and puts the focus back into the row for new lines
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Zeile fertig"
+msgstr "Zeile fertig"
+
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Zeit (Geräteuhr)"
@@ -7063,6 +7313,11 @@ msgstr "Zeit (Geräteuhr)"
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Zeit (UTC)"
 msgstr "Zeit (UTC)"
+
+#. Command and button on the transcript line being edited: sets the line's time mark to the point of the recording heard right now
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Zeit hierher"
+msgstr "Zeit hierher"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #. Name of the region with the ruler and the tracks of all devices
@@ -7194,6 +7449,11 @@ msgstr "Zieh den Regler oder spiel ab, bis das Bild passt."
 msgid "Zieh die untere Welle, bis beide Wellen übereinanderliegen. Mit ← und → geht es in kleinen Schritten."
 msgstr "Zieh die untere Welle, bis beide Wellen übereinanderliegen. Mit ← und → geht es in kleinen Schritten."
 
+#. Tooltip of the handle at a context item in the list of the room “Transkription”, also read out for its row
+#: apps/desktop/src/renderer/rooms/transcription/list/ContextSection.tsx
+msgid "Ziehen oder Alt + Pfeil: Reihenfolge ändern"
+msgstr "Ziehen oder Alt + Pfeil: Reihenfolge ändern"
+
 #. Moving files into another session: name of the group of choices
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
 msgid "Zieleinsatz"
@@ -7312,8 +7572,10 @@ msgstr "zuletzt: Übersicht"
 msgid "Zum Inhalt springen"
 msgstr "Zum Inhalt springen"
 
+#. Link in the empty room “Transkription”: leads to the room “Material”
 #. Link in the empty room “Zeitachse”: leads to the room “Material”
 #: apps/desktop/src/renderer/rooms/timeline/EmptyTimelineMessage.tsx
+#: apps/desktop/src/renderer/rooms/transcription/EmptyRoomMessage.tsx
 msgid "Zum Material"
 msgstr "Zum Material"
 

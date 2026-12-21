@@ -1,0 +1,12 @@
+/* The heading of a section of the list, with its action at the right end (`ListSectionHeader.tsx`). */
+@layer app {
+  .listSectionHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-block: var(--space-4) var(--space-1);
+    padding-inline: var(--space-2);
+    font-size: var(--text-label);
+  }
+}
