@@ -4,10 +4,10 @@
  * calculation for `ScanPageCanvas.tsx`, taken over from v0.5 and tested in `apps/desktop/test/region-edit.test.ts`.
  */
 import type { RotationDegrees } from "@feldspur/core/model";
-import type { Region } from "../../../../shared/api.ts";
+import type { DiaryEntryFrame } from "../../../../shared/api.ts";
 
 /** Place and size of a frame on its page, without the page: each a fraction 0 … 1 of the page's width or height. */
-export type RegionBox = Pick<Region, "x" | "y" | "width" | "height">;
+export type RegionBox = Pick<DiaryEntryFrame, "x" | "y" | "width" | "height">;
 
 /**
  * The ways a frame is edited, each with the pointer's cursor over its handle: `move` shifts the whole frame, the

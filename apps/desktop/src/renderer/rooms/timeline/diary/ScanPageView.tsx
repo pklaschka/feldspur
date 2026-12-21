@@ -11,7 +11,7 @@ import { ExtraFrameNote } from "./ExtraFrameNote.tsx";
 import { getExtraRegionBox, type RegionBox } from "./regionEdit.ts";
 import { ScanPageCanvas } from "./ScanPageCanvas.tsx";
 import type { ScanPageSide } from "./scanPageSides.ts";
-import { getFrameFlagText, getRegionsOnScanPage, type DiaryPlace } from "./scanPages.ts";
+import { getFrameFlagText, getDiaryEntryFramesOnScanPage, type DiaryPlace } from "./scanPages.ts";
 import { ScanPageToolbar } from "./ScanPageToolbar.tsx";
 import { useScanPageZoom } from "./useScanPageZoom.ts";
 import styles from "./ScanPageView.module.css";
@@ -30,7 +30,7 @@ export interface ScanPageViewProps {
    * A frame was drawn where none was (coordinates of the file): a new entry, or, while `extraFrameEntry` is set, a
    * further frame of that entry.
    */
-  onDrawRegion: (fileBox: RegionBox) => void;
+  onDrawDiaryEntryFrame: (fileBox: RegionBox) => void;
   /** The entry the next frame drawn belongs to (“Weiteren Rahmen ziehen”, `useExtraFrame`); `null` while none does. */
   extraFrameEntry: DiaryEntryView | null;
   /** “Abbrechen” in the sentence about the further frame. */
@@ -77,8 +77,8 @@ export function ScanPageView(props: ScanPageViewProps) {
   );
   const { extraFrameEntry } = props;
   const putExtraFrame = () => {
-    const lastRegionHere = extraFrameEntry && getRegionsOnScanPage([extraFrameEntry], scanPage).at(-1);
-    if (lastRegionHere) props.onDrawRegion(getExtraRegionBox(lastRegionHere.region, scanPage));
+    const lastFrameHere = extraFrameEntry && getDiaryEntryFramesOnScanPage([extraFrameEntry], scanPage).at(-1);
+    if (lastFrameHere) props.onDrawDiaryEntryFrame(getExtraRegionBox(lastFrameHere.frame, scanPage));
   };
   return (
     <div className={styles.scanPageView}>
@@ -106,15 +106,15 @@ export function ScanPageView(props: ScanPageViewProps) {
         isMagnifierOn={props.isMagnifierOn}
         stageRef={zoom.stageRef}
         onSelectEntry={props.onSelectEntry}
-        onDrawRegion={props.onDrawRegion}
+        onDrawDiaryEntryFrame={props.onDrawDiaryEntryFrame}
         drawnFlagText={extraFrameEntry ? getFrameFlagText(extraFrameEntry) : null}
-        onMoveRegion={(entryId, regionIndex, fileBox) =>
+        onMoveDiaryEntryFrame={(entryId, frameIndex, fileBox) =>
           onChange((platform) =>
-            platform.moveDiaryRegion(entryId, regionIndex, { ...fileBox, scanPageIndex: scanPage.scanPageIndex }),
+            platform.moveDiaryEntryFrame(entryId, frameIndex, { ...fileBox, scanPageIndex: scanPage.scanPageIndex }),
           )
         }
-        onRemoveRegion={(entryId, regionIndex) =>
-          void onChange((platform) => platform.removeDiaryRegion(entryId, regionIndex))
+        onRemoveDiaryEntryFrame={(entryId, frameIndex) =>
+          void onChange((platform) => platform.removeDiaryEntryFrame(entryId, frameIndex))
         }
       />
     </div>

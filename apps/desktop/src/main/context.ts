@@ -91,16 +91,16 @@ export function getContextLocation(store: ProjectStore, key: string): string {
 
 /** Location of an entry: “T-01 · S. 3, Eintrag 2” or “Text ohne Scan”. */
 function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): string {
-  const firstRegion = diaryEntry.regions[0];
-  if (!firstRegion) return "Text ohne Scan";
-  const source = store.getSource(firstRegion.sourceId);
+  const firstFrame = diaryEntry.frames[0];
+  if (!firstFrame) return "Text ohne Scan";
+  const source = store.getSource(firstFrame.sourceId);
   const entriesOnPage = store
     .listDiaryEntries(diaryEntry.sessionId)
-    .filter((diaryEntryOnPage) => diaryEntryOnPage.regions.some((region) => region.sourceId === firstRegion.sourceId))
-    .sort((a, b) => (a.regions[0]?.y ?? 0) - (b.regions[0]?.y ?? 0) || (a.regions[0]?.x ?? 0) - (b.regions[0]?.x ?? 0));
+    .filter((diaryEntryOnPage) => diaryEntryOnPage.frames.some((frame) => frame.sourceId === firstFrame.sourceId))
+    .sort((a, b) => (a.frames[0]?.y ?? 0) - (b.frames[0]?.y ?? 0) || (a.frames[0]?.x ?? 0) - (b.frames[0]?.x ?? 0));
   const numberOnPage = entriesOnPage.findIndex((diaryEntryOnPage) => diaryEntryOnPage.id === diaryEntry.id) + 1;
   const scan = source.partOf ? store.getSource(source.partOf) : source;
-  const pageLabel = getDiaryPageLabel(getPagedScan(scan, store.listScanPages(diaryEntry.sessionId)), firstRegion);
+  const pageLabel = getDiaryPageLabel(getPagedScan(scan, store.listScanPages(diaryEntry.sessionId)), firstFrame);
   return entriesOnPage.length > 1 ? `${pageLabel}, Eintrag ${numberOnPage}` : pageLabel;
 }
 
@@ -121,7 +121,7 @@ export function setContext(store: ProjectStore, key: string, isContext: boolean)
     return sessionId;
   }
   if (target.kind === "entry") {
-    if (!isContext && !target.entry.regions.length && target.entry.role === "context") throw E.textStaysContext();
+    if (!isContext && !target.entry.frames.length && target.entry.role === "context") throw E.textStaysContext();
     setDiaryEntryContext(store, target.entry, isContext);
     return sessionId;
   }
@@ -186,7 +186,7 @@ function findEntriesOnPage(store: ProjectStore, page: Source): DiaryEntry[] {
   ]);
   return store
     .listDiaryEntries(page.sessionId)
-    .filter((diaryEntry) => diaryEntry.regions.some((region) => pageSourceIds.has(region.sourceId)));
+    .filter((diaryEntry) => diaryEntry.frames.some((frame) => pageSourceIds.has(frame.sourceId)));
 }
 
 /**
@@ -205,7 +205,7 @@ function makePageContext(store: ProjectStore, sourceId: Id): Id {
     if (!entries.length)
       store.addDiaryEntry({
         sessionId: page.sessionId,
-        regions: [{ sourceId: page.id }],
+        frames: [{ sourceId: page.id }],
         notedAtPlainDateTimeMs: null,
         mode: "scan",
         role: "context",
@@ -296,7 +296,7 @@ export function createContextText(store: ProjectStore, sessionId: Id, input: { t
   store.transaction(() => {
     entryId = store.addDiaryEntry({
       sessionId,
-      regions: [],
+      frames: [],
       notedAtPlainDateTimeMs: null,
       mode: "full",
       fullText: input.text,

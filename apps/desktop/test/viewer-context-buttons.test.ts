@@ -30,10 +30,10 @@ function createDiaryTranscript() {
     sha256: fakeSha256(1),
     durationMs: null,
   });
-  const region = (top: number) => ({ sourceId: page.id, scanPageIndex: 0, x: 0, y: top, width: 0.6, height: 0.1 });
+  const frame = (top: number) => ({ sourceId: page.id, scanPageIndex: 0, x: 0, y: top, width: 0.6, height: 0.1 });
   const sitePlan = store.addDiaryEntry({
     sessionId,
-    regions: [region(0.6)],
+    frames: [frame(0.6)],
     notedAtPlainDateTimeMs: null,
     role: "context",
     title: "Lageplan",
@@ -42,7 +42,7 @@ function createDiaryTranscript() {
   });
   const entry = store.addDiaryEntry({
     sessionId,
-    regions: [region(0)],
+    frames: [frame(0)],
     notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 5),
     mode: "short",
     shortText: "Ankunft am Markt",
@@ -50,7 +50,7 @@ function createDiaryTranscript() {
   });
   store.addDiaryEntry({
     sessionId,
-    regions: [region(0.3)],
+    frames: [frame(0.3)],
     notedAtPlainDateTimeMs: null,
     mode: "short",
     shortText: "Regen am Nachmittag",

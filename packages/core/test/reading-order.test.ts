@@ -18,7 +18,7 @@ const createEntry = (
   place: { scanPageIndex?: number; x?: number; y?: number } = {},
 ) => ({
   name,
-  regions: sourceId
+  frames: sourceId
     ? [{ sourceId, scanPageIndex: place.scanPageIndex ?? 0, x: place.x ?? 0, y: place.y ?? 0, width: 0.4, height: 0.1 }]
     : [],
 });

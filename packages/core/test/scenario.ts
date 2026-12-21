@@ -147,7 +147,7 @@ export function createTestMarket() {
     {
       id: "d1",
       sessionId: "s1",
-      regions: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
+      frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
       lookbackMs: 7 * 60_000,
       mode: "scan",
@@ -158,7 +158,7 @@ export function createTestMarket() {
     {
       id: "d2",
       sessionId: "s1",
-      regions: [{ sourceId: "Tagebuch_S02.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
+      frames: [{ sourceId: "Tagebuch_S02.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 25),
       lookbackMs: 8 * 60_000,
       mode: "short",

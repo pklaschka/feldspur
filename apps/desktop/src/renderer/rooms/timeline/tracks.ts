@@ -120,9 +120,9 @@ function getDiaryItems(
 ): TimelineItem[] {
   const pageById = new Map(pages.map((page) => [page.id, page]));
   const diaryItems = diary.flatMap((diaryEntry): DiaryEntryItem[] => {
-    const firstRegion = diaryEntry.regions[0];
-    const page = firstRegion ? pageById.get(firstRegion.sourceId) : undefined;
-    const isOnThisTrack = firstRegion ? !!page : hasEntriesWithoutScan;
+    const firstFrame = diaryEntry.frames[0];
+    const page = firstFrame ? pageById.get(firstFrame.sourceId) : undefined;
+    const isOnThisTrack = firstFrame ? !!page : hasEntriesWithoutScan;
     if (!isOnThisTrack || !diaryEntry.lookbackRange) return [];
     const startAxisFraction = getAxisFraction(axisRange, diaryEntry.lookbackRange.startPlainDateTimeMs);
     return [

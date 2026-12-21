@@ -20,7 +20,7 @@ import { ScanPageEntryList } from "./ScanPageEntryList.tsx";
 import { ScanPageList } from "./ScanPageList.tsx";
 import {
   findNeighbourScanPage,
-  findScanPageOfRegion,
+  findScanPageOfDiaryEntryFrame,
   getEntriesAtPlace,
   getEntriesWithoutScan,
   getScanGroups,
@@ -180,12 +180,12 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
       </div>
     );
   }
-  const drawRegion = (scanPlace: Extract<DiaryPlace, { kind: "scanPage" }>, fileBox: RegionBox) => {
+  const drawDiaryEntryFrame = (scanPlace: Extract<DiaryPlace, { kind: "scanPage" }>, fileBox: RegionBox) => {
     const { extraFrameEntry } = extraFrame;
     if (extraFrameEntry) {
       const { sourceId, scanPageIndex } = scanPlace.scanPage;
       changeMutation.mutate(
-        (platform) => platform.addDiaryRegion(extraFrameEntry.id, sourceId, { ...fileBox, scanPageIndex }),
+        (platform) => platform.addDiaryEntryFrame(extraFrameEntry.id, sourceId, { ...fileBox, scanPageIndex }),
         {
           onSuccess: () => diaryPlace.selectEntry(extraFrameEntry.id),
         },
@@ -206,19 +206,19 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
   };
   const continueEntry = (diaryEntry: DiaryEntryView) => {
     const { continuation } = diaryEntry;
-    const lastRegion = diaryEntry.regions.at(-1);
-    const lastScanPage = lastRegion && findScanPageOfRegion(sessionView, lastRegion);
+    const lastFrame = diaryEntry.frames.at(-1);
+    const lastScanPage = lastFrame && findScanPageOfDiaryEntryFrame(sessionView, lastFrame);
     const nextScanPage =
       continuation &&
-      findScanPageOfRegion(sessionView, {
+      findScanPageOfDiaryEntryFrame(sessionView, {
         sourceId: continuation.nextSourceId,
         scanPageIndex: continuation.nextScanPageIndex,
       });
-    if (!lastRegion || !lastScanPage || !nextScanPage) return;
-    const fileBox = getContinuationRegionBox(lastRegion, lastScanPage, nextScanPage);
+    if (!lastFrame || !lastScanPage || !nextScanPage) return;
+    const fileBox = getContinuationRegionBox(lastFrame, lastScanPage, nextScanPage);
     changeMutation.mutate(
       (platform) =>
-        platform.addDiaryRegion(diaryEntry.id, nextScanPage.sourceId, {
+        platform.addDiaryEntryFrame(diaryEntry.id, nextScanPage.sourceId, {
           ...fileBox,
           scanPageIndex: nextScanPage.scanPageIndex,
         }),
@@ -251,7 +251,7 @@ function DiaryTaskBody(props: DiaryTaskBodyProps) {
           selectedEntryId={selectedEntryId}
           onSelectEntry={diaryPlace.selectEntry}
           onShowNeighbour={getNeighbourHandlers(sessionView, place, diaryPlace.showScanPage)}
-          onDrawRegion={(fileBox) => drawRegion(place, fileBox)}
+          onDrawDiaryEntryFrame={(fileBox) => drawDiaryEntryFrame(place, fileBox)}
           extraFrameEntry={extraFrame.extraFrameEntry}
           onStopExtraFrame={extraFrame.stopExtraFrame}
           onChange={(change) => changeMutation.mutateAsync(change).catch(() => undefined)}

@@ -349,8 +349,8 @@ export type DiaryMode = z.infer<typeof DiaryMode>;
 export const DiaryEntry = z.object({
   id: Id,
   sessionId: Id,
-  /** Frames on scan pages, in reading order. Region in relative coordinates 0..1. */
-  regions: z
+  /** Frames on scan pages, in reading order. DiaryEntryFrame in relative coordinates 0..1. */
+  frames: z
     .array(
       z.object({
         sourceId: Id,

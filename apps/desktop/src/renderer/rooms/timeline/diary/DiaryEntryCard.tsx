@@ -83,7 +83,7 @@ export function DiaryEntryCard(props: DiaryEntryCardProps) {
           size="sm"
           className={styles.deleteButton}
           label={
-            diaryEntry.regions.length > 0
+            diaryEntry.frames.length > 0
               ? t({
                   comment: "Name of the button × on the card of a diary entry that has frames on a scan; can be undone",
                   message: "Eintrag und Rahmen löschen",

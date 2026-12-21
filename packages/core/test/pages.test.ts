@@ -92,7 +92,7 @@ describe("labels of scan pages", () => {
 
 describe("page numbering in the diary", () => {
   it("stays at the short label without details (PDF with page number)", () => {
-    expect(getDiaryPageLabel(scan(), { x: 0, width: 1 })).toBe("T-01");
+    expect(getDiaryPageLabel(scan(), { scanPageIndex: 0, x: 0, width: 1 })).toBe("T-01");
     expect(getDiaryPageLabel(scan([], "Scan.pdf"), { scanPageIndex: 1, x: 0, width: 1 })).toBe("T-01 S. 2");
   });
 
@@ -107,14 +107,16 @@ describe("page numbering in the diary", () => {
   });
 
   it("names the side of a double page in the short label", () => {
-    expect(getDiaryPageLabel(scan([enter(0, null, true)]), { x: 0.6, width: 0.3 })).toBe("T-01 rechts");
+    expect(getDiaryPageLabel(scan([enter(0, null, true)]), { scanPageIndex: 0, x: 0.6, width: 0.3 })).toBe(
+      "T-01 rechts",
+    );
   });
 
   it("names the half of a double page a frame lies on", () => {
     const scanFile = scan([enter(0, "7–8", true)]);
-    expect(getDiaryPageLabel(scanFile, { x: 0, width: 0.45 })).toBe("T-01 · S. 7");
-    expect(getDiaryPageLabel(scanFile, { x: 0.55, width: 0.45 })).toBe("T-01 · S. 8");
-    expect(getDiaryPageLabel(scanFile, { x: 0, width: 1 })).toBe("T-01 · S. 7–8");
+    expect(getDiaryPageLabel(scanFile, { scanPageIndex: 0, x: 0, width: 0.45 })).toBe("T-01 · S. 7");
+    expect(getDiaryPageLabel(scanFile, { scanPageIndex: 0, x: 0.55, width: 0.45 })).toBe("T-01 · S. 8");
+    expect(getDiaryPageLabel(scanFile, { scanPageIndex: 0, x: 0, width: 1 })).toBe("T-01 · S. 7–8");
     expect(getDiaryPageLabel(scanFile)).toBe("T-01 · S. 7–8");
   });
 
@@ -143,21 +145,21 @@ describe("page numbering in the diary", () => {
     );
     expect(getRegionPageLabel(scanPages, { scanPageIndex: 2, x: 0.6, width: 0.3 })).toBe("6");
     expect(getRegionPageLabel(scanPages, { scanPageIndex: 2, x: 0, width: 1 })).toBe("5–6");
-    expect(getRegionPageLabel([], { x: 0, width: 1 })).toBeNull();
+    expect(getRegionPageLabel([], { scanPageIndex: 0, x: 0, width: 1 })).toBeNull();
   });
 
-  const region = { sourceId: "a", scanPageIndex: 0, x: 0, width: 0.4 };
+  const frame = { sourceId: "a", scanPageIndex: 0, x: 0, width: 0.4 };
   it("suggests no page without a previous entry", () => {
-    expect(suggestPageNo(null, { region, spread: false })).toBeNull();
+    expect(suggestPageNo(null, { frame, spread: false })).toBeNull();
   });
 
   it.each`
-    scenario                          | next                               | spread   | proposal
-    ${"gleicher Scan, gleiche Seite"} | ${{ ...region, x: 0.1 }}           | ${false} | ${4}
-    ${"spread from left to right"}    | ${{ ...region, x: 0.6 }}           | ${true}  | ${5}
-    ${"next PDF page"}                | ${{ ...region, scanPageIndex: 1 }} | ${false} | ${5}
-    ${"next scan"}                    | ${{ ...region, sourceId: "b" }}    | ${false} | ${5}
+    scenario                          | next                              | spread   | proposal
+    ${"gleicher Scan, gleiche Seite"} | ${{ ...frame, x: 0.1 }}           | ${false} | ${4}
+    ${"spread from left to right"}    | ${{ ...frame, x: 0.6 }}           | ${true}  | ${5}
+    ${"next PDF page"}                | ${{ ...frame, scanPageIndex: 1 }} | ${false} | ${5}
+    ${"next scan"}                    | ${{ ...frame, sourceId: "b" }}    | ${false} | ${5}
   `("suggests after page 4: $scenario → p. $proposal", ({ next, spread, proposal }) => {
-    expect(suggestPageNo({ region, pageNo: 4, spread }, { region: next, spread })).toBe(proposal);
+    expect(suggestPageNo({ frame, pageNo: 4, spread }, { frame: next, spread })).toBe(proposal);
   });
 });

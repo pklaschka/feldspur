@@ -557,7 +557,7 @@ describe("follow-up recordings and pages from several images", () => {
     input.diaryEntries.push({
       id: "d9",
       sessionId: "s1",
-      regions: [{ sourceId: "S02b", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
+      frames: [{ sourceId: "S02b", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 35),
       lookbackMs: null,
       mode: "short",
@@ -585,7 +585,7 @@ describe("follow-up recordings and pages from several images", () => {
     input.diaryEntries.push({
       id: "note",
       sessionId: "s1",
-      regions: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0.7, y: 0, width: 0.3, height: 0.2 }],
+      frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0.7, y: 0, width: 0.3, height: 0.2 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(11, 59),
       lookbackMs: null,
       mode: "short",

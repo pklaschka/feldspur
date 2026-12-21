@@ -15,8 +15,8 @@ export interface PagePoint {
 }
 
 /** The frame that is being dragged: which one, how, from where, and where it is now (all on the page as shown). */
-interface DraggedRegion {
-  regionKey: string;
+interface DraggedDiaryEntryFrame {
+  frameKey: string;
   mode: RegionEditMode;
   startPoint: PagePoint;
   startBox: RegionBox;
@@ -26,18 +26,18 @@ interface DraggedRegion {
 /** What `useRegionEditing` gives the canvas of a scan page. */
 export interface RegionEditing {
   /** Where a frame is drawn right now: while it is dragged or nudged, and until its saved form is back. */
-  getShownBox: (regionKey: string, savedBox: RegionBox) => RegionBox;
+  getShownBox: (frameKey: string, savedBox: RegionBox) => RegionBox;
   /** Whether a frame is being dragged with the pointer. */
   isDragging: boolean;
-  startDrag: (regionKey: string, mode: RegionEditMode, startPoint: PagePoint, savedBox: RegionBox) => void;
+  startDrag: (frameKey: string, mode: RegionEditMode, startPoint: PagePoint, savedBox: RegionBox) => void;
   moveDrag: (point: PagePoint) => void;
   /** Ends the drag and saves the frame where it lies, unless it lies where it lay. */
   endDrag: () => void;
   cancelDrag: () => void;
   /** An arrow key on a frame: it moves or, with `isResizing`, changes its size; saved by `commitNudge`. */
-  nudge: (regionKey: string, savedBox: RegionBox, key: RegionNudgeKey, isResizing: boolean) => void;
+  nudge: (frameKey: string, savedBox: RegionBox, key: RegionNudgeKey, isResizing: boolean) => void;
   /** The arrow key was let go: saves the frame where the key presses left it. */
-  commitNudge: (regionKey: string, savedBox: RegionBox) => void;
+  commitNudge: (frameKey: string, savedBox: RegionBox) => void;
 }
 
 /**
@@ -47,53 +47,51 @@ export interface RegionEditing {
  *
  * @param onCommit Saves a frame at its new place; the frame is drawn there until the promise settles.
  */
-export function useRegionEditing(
-  onCommit: (regionKey: string, shownBox: RegionBox) => Promise<unknown>,
-): RegionEditing {
-  const [draggedRegion, setDraggedRegion] = useState<DraggedRegion | null>(null);
+export function useRegionEditing(onCommit: (frameKey: string, shownBox: RegionBox) => Promise<unknown>): RegionEditing {
+  const [draggedFrame, setDraggedFrame] = useState<DraggedDiaryEntryFrame | null>(null);
   // `serial` counts the changes: an older reply that comes back after a newer one does not clear the newer one.
-  const [heldRegion, setHeldRegion] = useState<{ regionKey: string; box: RegionBox; serial: number } | null>(null);
+  const [heldFrame, setHeldFrame] = useState<{ frameKey: string; box: RegionBox; serial: number } | null>(null);
   const serialRef = useRef(0);
-  const hold = (regionKey: string, box: RegionBox) => {
+  const hold = (frameKey: string, box: RegionBox) => {
     const serial = ++serialRef.current;
-    setHeldRegion({ regionKey, box, serial });
+    setHeldFrame({ frameKey, box, serial });
     return serial;
   };
-  const commit = (regionKey: string, savedBox: RegionBox, box: RegionBox) => {
-    if (isSameRegionBox(savedBox, box)) return setHeldRegion(null);
-    const serial = hold(regionKey, box);
-    const release = () => setHeldRegion((held) => (held?.serial === serial ? null : held));
-    void onCommit(regionKey, box).then(release, release);
+  const commit = (frameKey: string, savedBox: RegionBox, box: RegionBox) => {
+    if (isSameRegionBox(savedBox, box)) return setHeldFrame(null);
+    const serial = hold(frameKey, box);
+    const release = () => setHeldFrame((held) => (held?.serial === serial ? null : held));
+    void onCommit(frameKey, box).then(release, release);
   };
-  const getShownBox = (regionKey: string, savedBox: RegionBox) => {
-    if (draggedRegion?.regionKey === regionKey) return draggedRegion.box;
-    return heldRegion?.regionKey === regionKey ? heldRegion.box : savedBox;
+  const getShownBox = (frameKey: string, savedBox: RegionBox) => {
+    if (draggedFrame?.frameKey === frameKey) return draggedFrame.box;
+    return heldFrame?.frameKey === frameKey ? heldFrame.box : savedBox;
   };
   return {
     getShownBox,
-    isDragging: draggedRegion !== null,
-    startDrag: (regionKey, mode, startPoint, savedBox) => {
-      const startBox = getShownBox(regionKey, savedBox);
-      setDraggedRegion({ regionKey, mode, startPoint, startBox, box: startBox });
+    isDragging: draggedFrame !== null,
+    startDrag: (frameKey, mode, startPoint, savedBox) => {
+      const startBox = getShownBox(frameKey, savedBox);
+      setDraggedFrame({ frameKey, mode, startPoint, startBox, box: startBox });
     },
     moveDrag: (point) => {
-      if (!draggedRegion) return;
-      const { mode, startBox, startPoint } = draggedRegion;
-      setDraggedRegion({
-        ...draggedRegion,
+      if (!draggedFrame) return;
+      const { mode, startBox, startPoint } = draggedFrame;
+      setDraggedFrame({
+        ...draggedFrame,
         box: editRegionBox(startBox, mode, point.x - startPoint.x, point.y - startPoint.y),
       });
     },
     endDrag: () => {
-      if (!draggedRegion) return;
-      commit(draggedRegion.regionKey, draggedRegion.startBox, draggedRegion.box);
-      setDraggedRegion(null);
+      if (!draggedFrame) return;
+      commit(draggedFrame.frameKey, draggedFrame.startBox, draggedFrame.box);
+      setDraggedFrame(null);
     },
-    cancelDrag: () => setDraggedRegion(null),
-    nudge: (regionKey, savedBox, key, isResizing) =>
-      void hold(regionKey, nudgeRegionBox(getShownBox(regionKey, savedBox), key, isResizing)),
-    commitNudge: (regionKey, savedBox) => {
-      if (heldRegion?.regionKey === regionKey) commit(regionKey, savedBox, heldRegion.box);
+    cancelDrag: () => setDraggedFrame(null),
+    nudge: (frameKey, savedBox, key, isResizing) =>
+      void hold(frameKey, nudgeRegionBox(getShownBox(frameKey, savedBox), key, isResizing)),
+    commitNudge: (frameKey, savedBox) => {
+      if (heldFrame?.frameKey === frameKey) commit(frameKey, savedBox, heldFrame.box);
     },
   };
 }

@@ -81,7 +81,7 @@ function seed(store: ProjectStore) {
   });
   store.addDiaryEntry({
     sessionId: session.id,
-    regions: [{ sourceId: page.id }],
+    frames: [{ sourceId: page.id }],
     notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
     lookbackMs: 7 * 60_000,
     mode: "short",
@@ -106,7 +106,7 @@ describe("Project file", () => {
     const input = again.loadResolveInput(session.id);
     expect(input.sources.map((source) => source.label)).toEqual(["A-01", "T-01", "V-01"]);
     expect(input.session.extra).toEqual({ doi: "" });
-    expect(input.diaryEntries[0]!.regions[0]).toEqual({
+    expect(input.diaryEntries[0]!.frames[0]).toEqual({
       sourceId: page.id,
       scanPageIndex: 0,
       x: 0,

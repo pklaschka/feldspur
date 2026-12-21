@@ -22,7 +22,7 @@ import {
   getEntriesAtPlace,
   getFrameFlagText,
   getMarginNoteTargets,
-  getRegionsOnScanPage,
+  getDiaryEntryFramesOnScanPage,
   getScanGroups,
   hasFollowingScansOfDevice,
 } from "../src/renderer/rooms/timeline/diary/scanPages.ts";
@@ -113,15 +113,15 @@ describe("entries and frames of a place", () => {
     if (spreadPlace.kind !== "scanPage") throw new TypeError("expected a scan page");
 
     // When
-    const regions = getRegionsOnScanPage(getEntriesAtPlace(DIARY_VIEW, spreadPlace), spreadPlace.scanPage);
+    const frames = getDiaryEntryFramesOnScanPage(getEntriesAtPlace(DIARY_VIEW, spreadPlace), spreadPlace.scanPage);
 
     // Then
-    expect(regions.map((region) => [region.diaryEntry.label, region.isContinuationAsked])).toEqual([
+    expect(frames.map((frame) => [frame.diaryEntry.label, frame.isContinuationAsked])).toEqual([
       ["T-02 · 1", false],
       ["K 2", false],
       ["T-02 · 2", true],
     ]);
-    expect(regions.every((region) => region.continuedOnPageLabel === undefined)).toBe(true);
+    expect(frames.every((frame) => frame.continuedOnPageLabel === undefined)).toBe(true);
   });
 
   it("names the page an entry goes on on once it has a frame there", () => {
@@ -130,8 +130,8 @@ describe("entries and frames of a place", () => {
     const continuedEntry = {
       ...ENTRY_REACHING_EDGE,
       continuation: null,
-      regions: [
-        ...ENTRY_REACHING_EDGE.regions,
+      frames: [
+        ...ENTRY_REACHING_EDGE.frames,
         {
           sourceId: PDF_SCAN_ID,
           scanPageIndex: 1,
@@ -146,10 +146,10 @@ describe("entries and frames of a place", () => {
     };
 
     // When
-    const [region] = getRegionsOnScanPage([continuedEntry], spreadPlace.scanPage);
+    const [frame] = getDiaryEntryFramesOnScanPage([continuedEntry], spreadPlace.scanPage);
 
     // Then
-    expect(region).toMatchObject({ regionIndex: 0, continuedOnPageLabel: "4", isContinuationAsked: false });
+    expect(frame).toMatchObject({ frameIndex: 0, continuedOnPageLabel: "4", isContinuationAsked: false });
   });
 
   it("offers every other entry with a time as the entry a margin note hangs on, those of the place first", () => {

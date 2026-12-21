@@ -110,11 +110,11 @@ export function getLabelledContextItems(
     }
     // Otherwise a diary entry. Device and person come from the page its first cut-out lies on.
     const diaryEntry = entries.get(item.entryId!)!;
-    const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
+    const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
     const page = first?.partOf ? sourceById.get(first.partOf) : first;
     const find =
-      first && diaryEntry.regions[0]
-        ? `Tagebuch ${getDiaryPageLabel(getPagedScan(first, scanPages), diaryEntry.regions[0])}`
+      first && diaryEntry.frames[0]
+        ? `Tagebuch ${getDiaryPageLabel(getPagedScan(first, scanPages), diaryEntry.frames[0])}`
         : "Text ohne Scan";
     const text =
       diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
@@ -134,7 +134,10 @@ export function getLabelledContextItems(
       notedAtPlainTimeString:
         diaryEntry.notedAtPlainDateTimeMs === null ? null : formatHoursAndMinutes(diaryEntry.notedAtPlainDateTimeMs),
       mentionedAt,
-      images: diaryEntry.regions.map((region) => ({ sourceId: region.sourceId, region: region })),
+      images: diaryEntry.frames.map((diaryEntryFrame) => ({
+        sourceId: diaryEntryFrame.sourceId,
+        diaryEntryFrame: diaryEntryFrame,
+      })),
     };
   });
 }

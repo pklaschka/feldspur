@@ -188,7 +188,7 @@ describe("migrations of the project file", () => {
       const entry = store.getDiaryEntry("t1");
       expect(entry.notedAtPlainDateTimeMs).toBe(notedAtPlainDateTimeMs);
       // (the scan page is called `scanPageIndex` since stage 26)
-      expect(entry.regions).toEqual([
+      expect(entry.frames).toEqual([
         { sourceId: "page", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.30000000000000004, height: 0.25, pageNo: 7 },
         { sourceId: "page", scanPageIndex: 1, x: 0, y: 0, width: 1, height: 1 },
       ]);
@@ -220,7 +220,7 @@ describe("migrations of the project file", () => {
           table: "diary_entries",
           before: null,
           after: {
-            regions: JSON.stringify([
+            frames: JSON.stringify([
               {
                 sourceId: "page",
                 x: 0.1,
@@ -534,6 +534,13 @@ describe("migrations of the project file", () => {
       db2.close();
       expect(columnNames).not.toContain("first_page");
       expect(columnNames).not.toContain("page_spread");
+      const db3 = new Database(file, { readonly: true });
+      const diaryEntryColumnNames = (db3.prepare("PRAGMA table_info(diary_entries)").all() as { name: string }[]).map(
+        (column) => column.name,
+      );
+      db3.close();
+      expect(diaryEntryColumnNames).toContain("frames");
+      expect(diaryEntryColumnNames).not.toContain("regions");
       // And: the change log keeps the rest of the row without the numbering
       const changes = store.history
         .getChangeLog()
@@ -544,18 +551,19 @@ describe("migrations of the project file", () => {
         {
           table: "diary_entries",
           before: {
-            regions: JSON.stringify([{ sourceId: "q1", x: 0, y: 0, width: 1, height: 1, scanPageIndex: 1 }]),
+            frames: JSON.stringify([{ sourceId: "q1", x: 0, y: 0, width: 1, height: 1, scanPageIndex: 1 }]),
           },
           after: {
-            regions: JSON.stringify([
+            frames: JSON.stringify([
               { sourceId: "q1", x: 0.1, y: 0.2, width: 0.3, height: 0.25, scanPageIndex: 0 },
               { sourceId: "q1", x: 0, y: 0, width: 1, height: 1, pageNo: 7, scanPageIndex: 2 },
             ]),
           },
         },
       ]);
-      // And: the frames of the entry name their scan page `scanPageIndex`, with the same values
-      expect(store.getDiaryEntry("t2").regions).toEqual([
+      // And: the frames of the entry are in the column `frames` and name their scan page `scanPageIndex`, with the same
+      // values
+      expect(store.getDiaryEntry("t2").frames).toEqual([
         { sourceId: "q1", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.3, height: 0.25 },
         { sourceId: "q1", scanPageIndex: 2, x: 0, y: 0, width: 1, height: 1, pageNo: 7 },
       ]);
@@ -601,7 +609,7 @@ describe("migrations of the project file", () => {
         notedAtPlainDateTimeMs: notedAtMs,
         marginNoteOfEntryId: null,
         role: "timeline",
-        regions: [{ sourceId: "q1", scanPageIndex: 1, x: 0.6, y: 0.1, width: 0.3, height: 0.2 }],
+        frames: [{ sourceId: "q1", scanPageIndex: 1, x: 0.6, y: 0.1, width: 0.3, height: 0.2 }],
       });
       expect(store.getDiaryEntry("k1")).toMatchObject({
         role: "context",

@@ -352,7 +352,7 @@ function formatImagesHtml(
       formatImageButtonHtml(
         stills[index] ?? null,
         alt,
-        `[Scan ${imageRef.region ? `S. ${imageRef.region.scanPageIndex + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
+        `[Scan ${imageRef.diaryEntryFrame ? `S. ${imageRef.diaryEntryFrame.scanPageIndex + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
       ),
     )
     .join("")}</div>`;

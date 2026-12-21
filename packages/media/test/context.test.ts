@@ -86,7 +86,7 @@ describe("Context in the session transcript (issue #108)", () => {
     });
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: page, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.4 }],
+      frames: [{ sourceId: page, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.4 }],
       notedAtPlainDateTimeMs: null,
       mode: "short",
       shortText: "Standplan",
@@ -97,7 +97,7 @@ describe("Context in the session transcript (issue #108)", () => {
     });
     const d1 = store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: page, scanPageIndex: 0, x: 0, y: 0.5, width: 1, height: 0.5 }],
+      frames: [{ sourceId: page, scanPageIndex: 0, x: 0, y: 0.5, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 24),
       mode: "short",
       shortText: "Streit am Käsestand",
@@ -203,7 +203,7 @@ describe("Context in the session transcript (issue #108)", () => {
     // Given: an entry without time of day (so without position)
     const diaryEntry = store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: ids.page }],
+      frames: [{ sourceId: ids.page }],
       notedAtPlainDateTimeMs: null,
     });
     const before = createSessionTranscript(store, sessionId).header.montageVideoId;

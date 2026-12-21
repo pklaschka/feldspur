@@ -84,7 +84,7 @@ function toImageParagraphs(images: ImageRef[], stills: (Still | null)[], width: 
         new Paragraph({
           children: [
             new TextRun({
-              text: `[Scan ${ref.region ? `S. ${ref.region.scanPageIndex + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
+              text: `[Scan ${ref.diaryEntryFrame ? `S. ${ref.diaryEntryFrame.scanPageIndex + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
               italics: true,
               color: "6B7A80",
             }),

@@ -3,7 +3,7 @@
  * text. An entry can run across several pages.
  *
  * Called from `ipc/review.ts` (channels `diary:…`), for the room “Transkription” (`src/renderer/rooms/transcription/`)
- * and the task “Tagebuch” of the room “Zeitachse”. Frames (`Region`) are stored relative to the page,
+ * and the task “Tagebuch” of the room “Zeitachse”. Frames (`DiaryEntryFrame`) are stored relative to the page,
  * from 0 to 1, so they do not depend on the image size. An entry's noted-at time determines, via the lookback, where it
  * stands in the chronology (`packages/core/src/resolve.ts`).
  */
@@ -15,7 +15,7 @@ import {
   type Id,
   type ProjectStore,
 } from "@feldspur/core";
-import type { DiaryPatch, Region } from "../shared/api.ts";
+import type { DiaryPatch, DiaryEntryFrame } from "../shared/api.ts";
 import { dropRefsTo, setDiaryEntryContext } from "./context.ts";
 import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
 import { getCountedScanPageOf, getSessionViewBasis } from "./view-basis.ts";
@@ -25,10 +25,10 @@ import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/co
 import { getLookbackDurationMs } from "./lookback.ts";
 
 const E = defineErrors("main/diary", {
-  regionNeedsDiaryPage: state(),
-  regionTooSmall: input(),
+  diaryEntryFrameNeedsDiaryPage: state(),
+  diaryEntryFrameTooSmall: input(),
   pageOtherSession: state(),
-  regionNotFound: missing(),
+  diaryEntryFrameNotFound: missing(),
   pageNumber: input(),
   lookback: input(),
   marginNoteNeedsEntry: state(),
@@ -41,23 +41,22 @@ export type DiaryErrors = ErrorsOf<typeof E>;
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
 /** Clamp a frame to the page (0 … 1, not beyond the edge); without a valid PDF page, scan page 0 applies. */
-function cleanRegion(region: Region): Required<Region> {
-  const left = clamp01(region.x);
-  const top = clamp01(region.y);
-  const scanPageIndex =
-    Number.isInteger(region.scanPageIndex) && region.scanPageIndex! >= 0 ? region.scanPageIndex! : 0;
+function cleanDiaryEntryFrame(frame: DiaryEntryFrame): Required<DiaryEntryFrame> {
+  const left = clamp01(frame.x);
+  const top = clamp01(frame.y);
+  const scanPageIndex = Number.isInteger(frame.scanPageIndex) && frame.scanPageIndex! >= 0 ? frame.scanPageIndex! : 0;
   return {
     scanPageIndex,
     x: left,
     y: top,
-    width: clamp01(Math.min(region.width, 1 - left)),
-    height: clamp01(Math.min(region.height, 1 - top)),
+    width: clamp01(Math.min(frame.width, 1 - left)),
+    height: clamp01(Math.min(frame.height, 1 - top)),
   };
 }
 
 function requirePage(store: ProjectStore, sourceId: Id) {
   const source = store.getSource(sourceId);
-  if (source.kind !== "diary") throw E.regionNeedsDiaryPage();
+  if (source.kind !== "diary") throw E.diaryEntryFrameNeedsDiaryPage();
   return source;
 }
 
@@ -75,15 +74,19 @@ function clearNoEntryMark(store: ProjectStore, source: { id: Id; partOf: Id | nu
  * New entry with a frame on a page (which then no longer counts as having no entry). It takes its form (short form or full text) from the most recently created entry of
  * the session being typed up; “Nur Scan” (scan only) is not taken over.
  */
-export function createEntry(store: ProjectStore, sourceId: Id, region: Region): { sessionId: Id; entry: DiaryEntry } {
+export function createEntry(
+  store: ProjectStore,
+  sourceId: Id,
+  frame: DiaryEntryFrame,
+): { sessionId: Id; entry: DiaryEntry } {
   const source = requirePage(store, sourceId);
-  const cleaned = cleanRegion(region);
-  if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.regionTooSmall();
+  const cleaned = cleanDiaryEntryFrame(frame);
+  if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.diaryEntryFrameTooSmall();
   // listDiaryEntries returns entries in creation order.
   const typed = store.listDiaryEntries(source.sessionId).filter((diaryEntry) => diaryEntry.mode !== "scan");
   const entry = store.addDiaryEntry({
     sessionId: source.sessionId,
-    regions: [{ sourceId, ...cleaned }],
+    frames: [{ sourceId, ...cleaned }],
     notedAtPlainDateTimeMs: null,
     mode: typed.at(-1)?.mode ?? "short",
   });
@@ -97,28 +100,28 @@ export function createEntry(store: ProjectStore, sourceId: Id, region: Region): 
  * scan page the entry already lies on comes right after the entry's last frame there, before any continuation on a
  * later page; any other frame comes last.
  */
-export function addRegion(store: ProjectStore, entryId: Id, sourceId: Id, region: Region): Id {
+export function addDiaryEntryFrame(store: ProjectStore, entryId: Id, sourceId: Id, frame: DiaryEntryFrame): Id {
   const source = requirePage(store, sourceId);
   const diaryEntry = store.getDiaryEntry(entryId);
   if (diaryEntry.sessionId !== source.sessionId) throw E.pageOtherSession();
-  const cleaned = cleanRegion(region);
-  if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.regionTooSmall();
-  const regions = [...diaryEntry.regions];
-  const lastIndexOnSamePage = regions.findLastIndex(
+  const cleaned = cleanDiaryEntryFrame(frame);
+  if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.diaryEntryFrameTooSmall();
+  const frames = [...diaryEntry.frames];
+  const lastIndexOnSamePage = frames.findLastIndex(
     (existing) => existing.sourceId === sourceId && (existing.scanPageIndex ?? 0) === cleaned.scanPageIndex,
   );
-  const insertIndex = lastIndexOnSamePage === -1 ? regions.length : lastIndexOnSamePage + 1;
-  regions.splice(insertIndex, 0, { sourceId, ...cleaned });
-  store.updateDiaryEntry(entryId, { regions });
+  const insertIndex = lastIndexOnSamePage === -1 ? frames.length : lastIndexOnSamePage + 1;
+  frames.splice(insertIndex, 0, { sourceId, ...cleaned });
+  store.updateDiaryEntry(entryId, { frames });
   clearNoEntryMark(store, source, cleaned.scanPageIndex);
   return diaryEntry.sessionId;
 }
 
 /** Remove a frame; without frames the entry disappears. */
-export function removeRegion(store: ProjectStore, entryId: Id, index: number): Id {
+export function removeDiaryEntryFrame(store: ProjectStore, entryId: Id, index: number): Id {
   const diaryEntry = store.getDiaryEntry(entryId);
-  const regions = diaryEntry.regions.filter((_, regionIndex) => regionIndex !== index);
-  if (regions.length) store.updateDiaryEntry(entryId, { regions });
+  const frames = diaryEntry.frames.filter((_, frameIndex) => frameIndex !== index);
+  if (frames.length) store.updateDiaryEntry(entryId, { frames });
   else deleteEntry(store, entryId);
   return diaryEntry.sessionId;
 }
@@ -127,31 +130,34 @@ export function removeRegion(store: ProjectStore, entryId: Id, index: number): I
  * Move or resize a frame. Page, source and page number stay, only the position on the scan changes; so a small
  * correction does not need a new entry.
  */
-export function moveRegion(store: ProjectStore, entryId: Id, index: number, region: Region): Id {
+export function moveDiaryEntryFrame(store: ProjectStore, entryId: Id, index: number, frame: DiaryEntryFrame): Id {
   const diaryEntry = store.getDiaryEntry(entryId);
-  const old = diaryEntry.regions[index];
-  if (!old) throw E.regionNotFound();
-  const { scanPageIndex: _scanPageIndex, ...box } = cleanRegion({ ...region, scanPageIndex: old.scanPageIndex ?? 0 });
-  if (box.width < 0.01 || box.height < 0.01) throw E.regionTooSmall();
+  const old = diaryEntry.frames[index];
+  if (!old) throw E.diaryEntryFrameNotFound();
+  const { scanPageIndex: _scanPageIndex, ...box } = cleanDiaryEntryFrame({
+    ...frame,
+    scanPageIndex: old.scanPageIndex ?? 0,
+  });
+  if (box.width < 0.01 || box.height < 0.01) throw E.diaryEntryFrameTooSmall();
   store.updateDiaryEntry(entryId, {
-    regions: diaryEntry.regions.map((otherRegion, regionIndex) =>
-      regionIndex === index ? { ...otherRegion, ...box } : otherRegion,
+    frames: diaryEntry.frames.map((otherFrame, frameIndex) =>
+      frameIndex === index ? { ...otherFrame, ...box } : otherFrame,
     ),
   });
   return diaryEntry.sessionId;
 }
 
 /** Set the notebook page number on a frame; null = back to the scan's numbering. */
-export function setRegionPage(store: ProjectStore, entryId: Id, index: number, pageNo: number | null): Id {
+export function setDiaryEntryFramePage(store: ProjectStore, entryId: Id, index: number, pageNo: number | null): Id {
   const diaryEntry = store.getDiaryEntry(entryId);
-  if (!diaryEntry.regions[index]) throw E.regionNotFound();
+  if (!diaryEntry.frames[index]) throw E.diaryEntryFrameNotFound();
   if (pageNo !== null && (!Number.isInteger(pageNo) || pageNo < 0 || pageNo > 99_999)) throw E.pageNumber();
-  const regions = diaryEntry.regions.map((otherRegion, regionIndex) => {
-    if (regionIndex !== index) return otherRegion;
-    const { pageNo: _old, ...rest } = otherRegion;
+  const frames = diaryEntry.frames.map((otherFrame, frameIndex) => {
+    if (frameIndex !== index) return otherFrame;
+    const { pageNo: _old, ...rest } = otherFrame;
     return pageNo === null ? rest : { ...rest, pageNo };
   });
-  store.updateDiaryEntry(entryId, { regions });
+  store.updateDiaryEntry(entryId, { frames });
   return diaryEntry.sessionId;
 }
 
@@ -209,7 +215,7 @@ export function createEntryWithoutScan(store: ProjectStore, sessionId: Id): Diar
   const typed = store.listDiaryEntries(sessionId).filter((diaryEntry) => diaryEntry.mode !== "scan");
   return store.addDiaryEntry({
     sessionId,
-    regions: [],
+    frames: [],
     notedAtPlainDateTimeMs: null,
     mode: typed.at(-1)?.mode ?? "short",
   });
@@ -241,9 +247,9 @@ function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId
   const entriesInReadingOrder = getSessionDiaryEntriesInReadingOrder(basis).map((candidate) => ({
     id: candidate.id,
     isTimed: getDiaryEntryKind(candidate) === "timed",
-    frames: candidate.regions.map((region) => {
-      const scanPage = getCountedScanPageOf(basis, region);
-      return { ...region, scanId: scanPage.sourceId, scanPageIndex: scanPage.scanPageIndex };
+    frames: candidate.frames.map((frame) => {
+      const scanPage = getCountedScanPageOf(basis, frame);
+      return { ...frame, scanId: scanPage.sourceId, scanPageIndex: scanPage.scanPageIndex };
     }),
   }));
   const host = findMarginNoteHost(entriesInReadingOrder, diaryEntry.id);

@@ -78,7 +78,7 @@ const sessionView = createSessionView("s2", {
       },
       lookbackMinutes: null,
       mode: "short",
-      regions: [{ sourceId: "t1", pageNo: 1, pageLabel: "1", x: 0, y: 0, width: 1, height: 1 }],
+      frames: [{ sourceId: "t1", pageNo: 1, pageLabel: "1", x: 0, y: 0, width: 1, height: 1 }],
       role: "timeline",
       title: "",
       contextMade: "",

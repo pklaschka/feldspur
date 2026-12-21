@@ -207,7 +207,7 @@ describe("tracks of the axis", () => {
       id: "e9",
       number: 3,
       label: "T · 3",
-      regions: [],
+      frames: [],
     };
     const sessionViewWithEntry: SessionView = {
       ...sessionView,

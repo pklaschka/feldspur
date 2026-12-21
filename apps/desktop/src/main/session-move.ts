@@ -96,10 +96,10 @@ function cutTiesToStayingFiles(
 function moveDiaryEntries(store: ProjectStore, fromId: string, toId: string, movedIds: ReadonlySet<string>): string[] {
   const movedEntryKeys: string[] = [];
   for (const entry of store.listDiaryEntries(fromId)) {
-    const staying = entry.regions.filter((region) => !movedIds.has(region.sourceId));
-    if (staying.length === entry.regions.length) continue;
+    const staying = entry.frames.filter((frame) => !movedIds.has(frame.sourceId));
+    if (staying.length === entry.frames.length) continue;
     if (staying.length > 0) {
-      store.updateDiaryEntry(entry.id, { regions: staying });
+      store.updateDiaryEntry(entry.id, { frames: staying });
       continue;
     }
     store.rehomeDiaryEntry(entry.id, toId);

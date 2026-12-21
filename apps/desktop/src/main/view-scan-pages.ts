@@ -33,10 +33,10 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
   const entriesByScanPage = new Map<string, DiaryEntryView[]>();
   const firstScanPageKeyByEntryId = new Map<string, string>();
   for (const diaryEntry of diaryEntryViews)
-    for (const [regionIndex, region] of diaryEntry.regions.entries()) {
-      const scanPage = getCountedScanPageOf(basis, region);
+    for (const [frameIndex, frame] of diaryEntry.frames.entries()) {
+      const scanPage = getCountedScanPageOf(basis, frame);
       const key = toScanPageKey(scanPage.sourceId, scanPage.scanPageIndex);
-      if (regionIndex === 0) firstScanPageKeyByEntryId.set(diaryEntry.id, key);
+      if (frameIndex === 0) firstScanPageKeyByEntryId.set(diaryEntry.id, key);
       const entriesHere = entriesByScanPage.get(key) ?? [];
       if (!entriesHere.includes(diaryEntry)) entriesByScanPage.set(key, [...entriesHere, diaryEntry]);
     }

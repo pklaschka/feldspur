@@ -18,18 +18,18 @@ export function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView):
     if (table === "source_notes" && sourceId && known.has(sourceId))
       return { kind: "note", sourceId, atMediaMs: row.from_media_ms == null ? undefined : Number(row.from_media_ms) };
     if (table === "diary_entries") {
-      let regions: { sourceId?: string }[] = [];
+      let frames: { sourceId?: string }[] = [];
       try {
-        regions = JSON.parse(String(row.regions)) as { sourceId?: string }[];
+        frames = JSON.parse(String(row.frames)) as { sourceId?: string }[];
       } catch {
         // Without readable areas there is nothing to show.
       }
-      const regionSourceId = regions[0]?.sourceId;
+      const frameSourceId = frames[0]?.sourceId;
       const entryId = toStringOrNull(row.id);
-      if (regionSourceId && entryId && known.has(regionSourceId))
-        return { kind: "diaryEntry", entryId, sourceId: regionSourceId };
+      if (frameSourceId && entryId && known.has(frameSourceId))
+        return { kind: "diaryEntry", entryId, sourceId: frameSourceId };
       // An entry without a scan (= „Eintrag ohne Scan“) belongs to the open session by its own session id.
-      if (!regionSourceId && entryId && row.session_id === sessionView.session.id)
+      if (!frameSourceId && entryId && row.session_id === sessionView.session.id)
         return { kind: "diaryEntry", entryId, sourceId: null };
     }
   }

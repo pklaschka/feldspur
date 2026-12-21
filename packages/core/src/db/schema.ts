@@ -197,8 +197,8 @@ export const anchors = sqliteTable(
   (table) => [index("anchors_session").on(table.sessionId)],
 );
 
-/** A frame of a diary entry, as stored as JSON in `diary_entries.regions` (`DiaryEntry.regions`). */
-export interface DiaryRegionRow {
+/** A frame of a diary entry, as stored as JSON in `diary_entries.frames` (`DiaryEntry.frames`). */
+export interface DiaryEntryFrameRow {
   sourceId: string;
   scanPageIndex?: number;
   x: number;
@@ -215,7 +215,7 @@ export const diaryEntries = sqliteTable(
     sessionId: text("session_id")
       .notNull()
       .references(() => sessions.id, { onDelete: "cascade" }),
-    regions: json<DiaryRegionRow[]>("regions")
+    frames: json<DiaryEntryFrameRow[]>("frames")
       .notNull()
       .default(sql`'[]'`),
     notedAtPlainDateTimeMs: integer("noted_at_plain_date_time_ms"),

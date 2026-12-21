@@ -68,19 +68,19 @@ export function hasFollowingScansOfDevice(sessionView: SessionView, scan: Source
 
 /** The entries that have no frame on any scan (“Eintrag ohne Scan”), in the order of the session's view. */
 export function getEntriesWithoutScan(sessionView: SessionView): DiaryEntryView[] {
-  return sessionView.diaryEntries.filter((diaryEntry) => diaryEntry.regions.length === 0);
+  return sessionView.diaryEntries.filter((diaryEntry) => diaryEntry.frames.length === 0);
 }
 
 /** Whether a scan page is the one a frame lies on. */
-const isOnScanPage = (region: { sourceId: string; scanPageIndex?: number }, scanPage: ScanPageView) =>
-  region.sourceId === scanPage.sourceId && (region.scanPageIndex ?? 0) === scanPage.scanPageIndex;
+const isOnScanPage = (frame: { sourceId: string; scanPageIndex?: number }, scanPage: ScanPageView) =>
+  frame.sourceId === scanPage.sourceId && (frame.scanPageIndex ?? 0) === scanPage.scanPageIndex;
 
 /** The scan page a frame lies on; `undefined` for a frame on a scan page the session's view does not list. */
-export function findScanPageOfRegion(
+export function findScanPageOfDiaryEntryFrame(
   sessionView: SessionView,
-  region: { sourceId: string; scanPageIndex?: number },
+  frame: { sourceId: string; scanPageIndex?: number },
 ): ScanPageView | undefined {
-  return sessionView.scanPages.find((scanPage) => isOnScanPage(region, scanPage));
+  return sessionView.scanPages.find((scanPage) => isOnScanPage(frame, scanPage));
 }
 
 /**
@@ -103,11 +103,11 @@ export function findDiaryPlace(
       : scanPages.find(
           (scanPage) => scanPage.sourceId === search.scan && scanPage.scanPageIndex === (search.page ?? 0),
         );
-  const firstRegion = selectedEntry?.regions[0];
+  const firstFrame = selectedEntry?.frames[0];
   const scanPage =
     namedScanPage ??
-    (firstRegion && scanPages.find((candidate) => isOnScanPage(firstRegion, candidate))) ??
-    (selectedEntry && !firstRegion ? undefined : (scanPages.find(isOpenScanPage) ?? scanPages[0]));
+    (firstFrame && scanPages.find((candidate) => isOnScanPage(firstFrame, candidate))) ??
+    (selectedEntry && !firstFrame ? undefined : (scanPages.find(isOpenScanPage) ?? scanPages[0]));
   if (!scanPage) {
     return selectedEntry || getEntriesWithoutScan(sessionView).length > 0 ? { kind: "withoutScan" } : null;
   }
@@ -156,12 +156,12 @@ export function getEntriesAtPlace(sessionView: SessionView, place: DiaryPlace): 
 }
 
 /** A frame of an entry as the canvas of a scan page draws it. */
-export interface RegionOnScanPage {
+export interface DiaryEntryFrameOnScanPage {
   diaryEntry: DiaryEntryView;
-  /** Which of the entry's frames this is (`DiaryEntryView.regions`), as the calls that change a frame name it. */
-  regionIndex: number;
+  /** Which of the entry's frames this is (`DiaryEntryView.frames`), as the calls that change a frame name it. */
+  frameIndex: number;
   /** The frame itself. */
-  region: DiaryEntryView["regions"][number];
+  frame: DiaryEntryView["frames"][number];
   /**
    * Where the entry goes on after this frame, if it does: the label of the page its next frame lies on (“↪ weiter auf
    * S. 4”); `null` when the next frame has no page label; `undefined` when this is its last frame or the next one lies
@@ -173,19 +173,22 @@ export interface RegionOnScanPage {
 }
 
 /** The frames on a scan page, entry by entry in reading order. */
-export function getRegionsOnScanPage(entries: readonly DiaryEntryView[], scanPage: ScanPageView): RegionOnScanPage[] {
+export function getDiaryEntryFramesOnScanPage(
+  entries: readonly DiaryEntryView[],
+  scanPage: ScanPageView,
+): DiaryEntryFrameOnScanPage[] {
   return entries.flatMap((diaryEntry) =>
-    diaryEntry.regions.flatMap((region, regionIndex) => {
-      if (!isOnScanPage(region, scanPage)) return [];
-      const nextRegion = diaryEntry.regions[regionIndex + 1];
-      const isLastRegion = nextRegion === undefined;
+    diaryEntry.frames.flatMap((frame, frameIndex) => {
+      if (!isOnScanPage(frame, scanPage)) return [];
+      const nextFrame = diaryEntry.frames[frameIndex + 1];
+      const isLastFrame = nextFrame === undefined;
       return [
         {
           diaryEntry,
-          regionIndex,
-          region,
-          continuedOnPageLabel: nextRegion && !isOnScanPage(nextRegion, scanPage) ? nextRegion.pageLabel : undefined,
-          isContinuationAsked: isLastRegion && diaryEntry.continuation !== null,
+          frameIndex,
+          frame,
+          continuedOnPageLabel: nextFrame && !isOnScanPage(nextFrame, scanPage) ? nextFrame.pageLabel : undefined,
+          isContinuationAsked: isLastFrame && diaryEntry.continuation !== null,
         },
       ];
     }),

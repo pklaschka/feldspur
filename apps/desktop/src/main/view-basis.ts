@@ -96,10 +96,10 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
  */
 export function getCountedScanPageOf(
   basis: SessionViewBasis,
-  region: { sourceId: Id; scanPageIndex?: number },
+  frame: { sourceId: Id; scanPageIndex?: number },
 ): CountedScanPage & { sourceId: Id } {
-  const sourceId = getPageId(basis, region.sourceId);
-  const scanPageIndex = region.scanPageIndex ?? 0;
+  const sourceId = getPageId(basis, frame.sourceId);
+  const scanPageIndex = frame.scanPageIndex ?? 0;
   const countedPage =
     basis.countedScanPagesBySourceId.get(sourceId)?.[scanPageIndex] ??
     getScanPageLabel(

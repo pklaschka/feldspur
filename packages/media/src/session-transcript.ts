@@ -54,7 +54,7 @@ export type SessionTranscriptKind = "card" | "episode" | "start" | "photo" | "di
 export interface ImageRef {
   sourceId: Id;
   /** Frame in fractions of the page (0 to 1); missing for the whole image. */
-  region?: { scanPageIndex: number; x: number; y: number; width: number; height: number };
+  diaryEntryFrame?: { scanPageIndex: number; x: number; y: number; width: number; height: number };
 }
 
 /**
@@ -407,7 +407,7 @@ export function createSessionTranscript(
     const at = plan.toMontageMs(diaryPlacement.notedAtPlainDateTimeMs, diaryEntry.id);
     if (at === null) continue;
     // The first frame determines under which page the entry is listed; parts of a page count toward the page.
-    const first = diaryEntry.regions[0] ? sourceById.get(diaryEntry.regions[0].sourceId) : undefined;
+    const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
     const page = first?.partOf ? sourceById.get(first.partOf) : first;
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
     const refKeys = [...new Set(diaryEntry.contextRefs)].filter((contextRef) => labelledItemByKey.has(contextRef));
@@ -421,14 +421,17 @@ export function createSessionTranscript(
         plainTimeString: `${formatHoursAndMinutes(diaryPlacement.notedAtPlainDateTimeMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(diaryPlacement.startPlainDateTimeMs)}–${formatHoursAndMinutes(diaryPlacement.endPlainDateTimeMs)})`,
         plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
         // An entry without a scan (= „Eintrag ohne Scan“) names no page.
-        head: `Tagebuch${first && diaryEntry.regions[0] ? ` ${getDiaryPageLabel(getPagedScan(first, scanPages), diaryEntry.regions[0])}` : ""}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
+        head: `Tagebuch${first && diaryEntry.frames[0] ? ` ${getDiaryPageLabel(getPagedScan(first, scanPages), diaryEntry.frames[0])}` : ""}${page && getPersonName(page) ? ` (${getPersonName(page)})` : ""}`,
         // Margin notes as additions below the entry, each on a line of its own, with their frames after the entry's.
         body:
           formatDiaryEntryText(diaryEntry) +
           refText +
           marginNotes.map((marginNote) => `\nRandnotiz: ${formatDiaryEntryText(marginNote)}`).join(""),
         images: [diaryEntry, ...marginNotes].flatMap((imageEntry) =>
-          imageEntry.regions.map((region) => ({ sourceId: region.sourceId, region: region })),
+          imageEntry.frames.map((diaryEntryFrame) => ({
+            sourceId: diaryEntryFrame.sourceId,
+            diaryEntryFrame: diaryEntryFrame,
+          })),
         ),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
         ...(page
@@ -512,8 +515,8 @@ export function createSessionTranscript(
   const contextSources = new Set<Id>();
   for (const contextItem of labelledItems) {
     if (contextItem.source) contextSources.add(contextItem.source.id);
-    for (const region of contextItem.entry?.regions ?? [])
-      contextSources.add(sourceById.get(region.sourceId)?.partOf ?? region.sourceId);
+    for (const diaryEntryFrame of contextItem.entry?.frames ?? [])
+      contextSources.add(sourceById.get(diaryEntryFrame.sourceId)?.partOf ?? diaryEntryFrame.sourceId);
   }
   const isContextSource = (id: Id) => contextSources.has(id);
 
@@ -543,7 +546,7 @@ export function createSessionTranscript(
   // Images via the file's checksum, not via the source's internal identifier.
   const toImageKey = (imageRef: ImageRef) => [
     sourceById.get(imageRef.sourceId)?.sha256 ?? imageRef.sourceId,
-    imageRef.region ? toFrameAsInMontageId(imageRef.region) : null,
+    imageRef.diaryEntryFrame ? toFrameAsInMontageId(imageRef.diaryEntryFrame) : null,
   ];
   const text = getTextBlock({
     ...stated,
@@ -612,9 +615,9 @@ function toIdChars(json: unknown, length: number): string {
 const FRAME_FIELD_IN_MONTAGE_ID: Record<string, string> = { scanPageIndex: "page", width: "w", height: "h" };
 
 /** The frame with the field names the montage ID has always used (see `FRAME_FIELD_IN_MONTAGE_ID`). */
-function toFrameAsInMontageId(region: NonNullable<ImageRef["region"]>): Record<string, unknown> {
+function toFrameAsInMontageId(diaryEntryFrame: NonNullable<ImageRef["diaryEntryFrame"]>): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(region).map(([field, value]) => [FRAME_FIELD_IN_MONTAGE_ID[field] ?? field, value]),
+    Object.entries(diaryEntryFrame).map(([field, value]) => [FRAME_FIELD_IN_MONTAGE_ID[field] ?? field, value]),
   );
 }
 

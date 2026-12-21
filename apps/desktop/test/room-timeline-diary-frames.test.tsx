@@ -46,9 +46,9 @@ const VIEW_WITH_EXTRA_FRAME: SessionView = {
     diaryEntry.id === FIRST_ENTRY_ON_SPREAD.id
       ? {
           ...diaryEntry,
-          regions: [
-            ...diaryEntry.regions,
-            { ...diaryEntry.regions[0]!, x: 0.6, y: 0.1, width: 0.3, height: 0.2, pageLabel: "3" },
+          frames: [
+            ...diaryEntry.frames,
+            { ...diaryEntry.frames[0]!, x: 0.6, y: 0.1, width: 0.3, height: 0.2, pageLabel: "3" },
           ],
         }
       : diaryEntry,
@@ -69,43 +69,43 @@ describe("task “Tagebuch”, frames", () => {
 
   it("resizes a frame by dragging the handle at its corner, and moves it by dragging its flag", async () => {
     // Given
-    const moveDiaryRegion = vi.fn(async (..._args: unknown[]) => DIARY_VIEW);
-    await openDiaryTask({ moveDiaryRegion });
-    const regionKey = `${FIRST_ENTRY_ON_SPREAD.id}#0`;
-    const [region] = FIRST_ENTRY_ON_SPREAD.regions;
+    const moveDiaryEntryFrame = vi.fn(async (..._args: unknown[]) => DIARY_VIEW);
+    await openDiaryTask({ moveDiaryEntryFrame });
+    const frameKey = `${FIRST_ENTRY_ON_SPREAD.id}#0`;
+    const [frame] = FIRST_ENTRY_ON_SPREAD.frames;
     const getGrip = (editMode: string) =>
-      getTaskPanel().querySelector(`[data-region-key="${regionKey}"][data-region-edit="${editMode}"]`)!;
+      getTaskPanel().querySelector(`[data-frame-key="${frameKey}"][data-frame-edit="${editMode}"]`)!;
 
     // When: the lower right corner is dragged a tenth to the right and down
     await dragOnPage(getGrip("se"), [0.466, 0.337], [0.566, 0.437]);
 
     // Then: the frame keeps its upper left corner and grows
-    expect(moveDiaryRegion).toHaveBeenLastCalledWith(FIRST_ENTRY_ON_SPREAD.id, 0, {
+    expect(moveDiaryEntryFrame).toHaveBeenLastCalledWith(FIRST_ENTRY_ON_SPREAD.id, 0, {
       scanPageIndex: 0,
-      x: expect.closeTo(region!.x),
-      y: expect.closeTo(region!.y),
-      width: expect.closeTo(region!.width + 0.1),
-      height: expect.closeTo(region!.height + 0.1),
+      x: expect.closeTo(frame!.x),
+      y: expect.closeTo(frame!.y),
+      width: expect.closeTo(frame!.width + 0.1),
+      height: expect.closeTo(frame!.height + 0.1),
     });
 
     // When: the flag is dragged a tenth to the left
     await dragOnPage(getGrip("move"), [0.07, 0.13], [0.03, 0.13]);
 
     // Then: the frame moves, as far as the edge of the page lets it, and keeps its size
-    expect(moveDiaryRegion).toHaveBeenLastCalledWith(FIRST_ENTRY_ON_SPREAD.id, 0, {
+    expect(moveDiaryEntryFrame).toHaveBeenLastCalledWith(FIRST_ENTRY_ON_SPREAD.id, 0, {
       scanPageIndex: 0,
-      x: expect.closeTo(region!.x - 0.04),
-      y: expect.closeTo(region!.y),
-      width: expect.closeTo(region!.width),
-      height: expect.closeTo(region!.height),
+      x: expect.closeTo(frame!.x - 0.04),
+      y: expect.closeTo(frame!.y),
+      width: expect.closeTo(frame!.width),
+      height: expect.closeTo(frame!.height),
     });
   });
 
   it("gives the selected entry a further frame on the same scan page after “Weiteren Rahmen ziehen”", async () => {
     // Given
-    const addDiaryRegion = vi.fn(async (..._args: unknown[]) => VIEW_WITH_EXTRA_FRAME);
+    const addDiaryEntryFrame = vi.fn(async (..._args: unknown[]) => VIEW_WITH_EXTRA_FRAME);
     const createDiaryEntry = vi.fn();
-    const { history } = await openDiaryTask({ addDiaryRegion, createDiaryEntry });
+    const { history } = await openDiaryTask({ addDiaryEntryFrame, createDiaryEntry });
 
     // When
     await click(getExtraFrameLink()!);
@@ -125,7 +125,7 @@ describe("task “Tagebuch”, frames", () => {
 
     // Then: it is a frame of that entry, not a new entry, and the entry stays selected
     expect(createDiaryEntry).not.toHaveBeenCalled();
-    expect(addDiaryRegion).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, PDF_SCAN_ID, {
+    expect(addDiaryEntryFrame).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, PDF_SCAN_ID, {
       scanPageIndex: 0,
       x: expect.closeTo(0.6),
       y: expect.closeTo(0.1),
@@ -133,7 +133,7 @@ describe("task “Tagebuch”, frames", () => {
       height: expect.closeTo(0.2),
     });
     expect(history.location.search).toContain(`entry=${FIRST_ENTRY_ON_SPREAD.id}`);
-    expect(getTaskPanel().querySelector(`button[data-region-key="${FIRST_ENTRY_ON_SPREAD.id}#1"]`)!.textContent).toBe(
+    expect(getTaskPanel().querySelector(`button[data-frame-key="${FIRST_ENTRY_ON_SPREAD.id}#1"]`)!.textContent).toBe(
       "1",
     );
     // And: one frame per click, the next one is a new entry again
@@ -162,21 +162,21 @@ describe("task “Tagebuch”, frames", () => {
 
   it("puts a further frame in with the keyboard: on the other page of a double page, as large as the entry's frame", async () => {
     // Given
-    const addDiaryRegion = vi.fn(async (..._args: unknown[]) => VIEW_WITH_EXTRA_FRAME);
-    await openDiaryTask({ addDiaryRegion });
-    const [region] = FIRST_ENTRY_ON_SPREAD.regions;
+    const addDiaryEntryFrame = vi.fn(async (..._args: unknown[]) => VIEW_WITH_EXTRA_FRAME);
+    await openDiaryTask({ addDiaryEntryFrame });
+    const [frame] = FIRST_ENTRY_ON_SPREAD.frames;
     await click(getExtraFrameLink()!);
 
     // When
     await click(getButtonIn(getExtraFrameInstruction()!, "Rahmen einsetzen")!);
 
     // Then
-    expect(addDiaryRegion).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, PDF_SCAN_ID, {
+    expect(addDiaryEntryFrame).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, PDF_SCAN_ID, {
       scanPageIndex: 0,
-      x: expect.closeTo(region!.x + 0.5),
-      y: expect.closeTo(region!.y),
-      width: expect.closeTo(region!.width),
-      height: expect.closeTo(region!.height),
+      x: expect.closeTo(frame!.x + 0.5),
+      y: expect.closeTo(frame!.y),
+      width: expect.closeTo(frame!.width),
+      height: expect.closeTo(frame!.height),
     });
   });
 });

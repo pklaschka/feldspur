@@ -58,14 +58,14 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
       store.confirmAnchor(anchor.id);
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
+      frames: [{ sourceId: findSource("Tagebuch_S01.jpg").id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 12),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",
     });
     store.addDiaryEntry({
       sessionId,
-      regions: [],
+      frames: [],
       notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 20),
       mode: "short",
       shortText: "Erster Kunde",
@@ -132,7 +132,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
 
   it("lists a diary page whose entries are all context as context without time of day", () => {
     // When: the entry on the page becomes context, then the page no longer counts as “noted time”
-    const entry = store.listDiaryEntries(sessionId).find((diaryEntry) => diaryEntry.regions.length)!;
+    const entry = store.listDiaryEntries(sessionId).find((diaryEntry) => diaryEntry.frames.length)!;
     store.history.record("Kontext", () => store.updateDiaryEntry(entry.id, { role: "context" }));
     expect(getRows("diary")[0]!.basis).toEqual({ context: 1 });
     // When: undone, then everything is as before

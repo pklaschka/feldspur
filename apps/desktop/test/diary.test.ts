@@ -8,13 +8,13 @@ import { join } from "node:path";
 import { toPlainTimeString, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
-  addRegion,
+  addDiaryEntryFrame,
   createEntry,
   deleteEntry,
-  moveRegion,
+  moveDiaryEntryFrame,
   patchEntry,
-  removeRegion,
-  setRegionPage,
+  removeDiaryEntryFrame,
+  setDiaryEntryFramePage,
 } from "../src/main/diary.ts";
 import { continueScanPageNumbering, setScanPageNumbering } from "../src/main/scan-pages.ts";
 import { getSessionView } from "../src/main/view.ts";
@@ -90,16 +90,16 @@ describe("Typing up the diary", () => {
     const { session, p1, p2 } = seed();
     // When: an entry starts at the bottom of page 1 and continues at the top of page 2
     const entry = createEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).entry;
-    addRegion(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
+    addDiaryEntryFrame(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
     patchEntry(store, entry.id, { notedAtPlainTimeString: "15:00" });
     // Then: it names both pages, and page 2 also lies on the axis
     const sessionView = getSessionView(store, session.id);
-    expect(sessionView.diaryEntries[0]!.regions.map((region) => region.sourceId)).toEqual([p1.id, p2.id]);
+    expect(sessionView.diaryEntries[0]!.frames.map((frame) => frame.sourceId)).toEqual([p1.id, p2.id]);
     expect(sessionView.sources.find((source) => source.id === p2.id)!.startPlainDateTimeMs).not.toBeNull();
     // When: a frame is removed, one remains; if that is gone too, then the whole entry
-    removeRegion(store, entry.id, 1);
-    expect(getSessionView(store, session.id).diaryEntries[0]!.regions).toHaveLength(1);
-    removeRegion(store, entry.id, 0);
+    removeDiaryEntryFrame(store, entry.id, 1);
+    expect(getSessionView(store, session.id).diaryEntries[0]!.frames).toHaveLength(1);
+    removeDiaryEntryFrame(store, entry.id, 0);
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
@@ -107,19 +107,19 @@ describe("Typing up the diary", () => {
     const { session, p1, p2 } = seed();
     // Given: an entry on the left half of page 1 that goes on at the top of page 2
     const entry = createEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.4 }).entry;
-    addRegion(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
+    addDiaryEntryFrame(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
     // When: a further frame is drawn for it on the right half of page 1
-    addRegion(store, entry.id, p1.id, { x: 0.55, y: 0.05, width: 0.4, height: 0.3 });
+    addDiaryEntryFrame(store, entry.id, p1.id, { x: 0.55, y: 0.05, width: 0.4, height: 0.3 });
     // Then: it stands between the two, in reading order
-    const regions = getSessionView(store, session.id).diaryEntries[0]!.regions;
-    expect(regions.map((region) => [region.sourceId, region.x])).toEqual([
+    const frames = getSessionView(store, session.id).diaryEntries[0]!.frames;
+    expect(frames.map((frame) => [frame.sourceId, frame.x])).toEqual([
       [p1.id, 0.05],
       [p1.id, 0.55],
       [p2.id, 0],
     ]);
     // And: a further frame that is too small is refused
-    expect(() => addRegion(store, entry.id, p1.id, { x: 0.1, y: 0.1, width: 0.001, height: 0.3 })).toThrow(
-      "main/diary.regionTooSmall",
+    expect(() => addDiaryEntryFrame(store, entry.id, p1.id, { x: 0.1, y: 0.1, width: 0.001, height: 0.3 })).toThrow(
+      "main/diary.diaryEntryFrameTooSmall",
     );
   });
 
@@ -134,7 +134,7 @@ describe("Typing up the diary", () => {
     continueScanPageNumbering(store, p1.id);
     // Then: left comes before right, each with the half of the double page it stands on
     const sessionView = getSessionView(store, session.id);
-    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry.regions[0]!.pageLabel])).toEqual([
+    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry.frames[0]!.pageLabel])).toEqual([
       [left.id, "11"],
       [right.id, "12"],
       [next.id, "13"],
@@ -148,7 +148,7 @@ describe("Typing up the diary", () => {
     expect(
       getSessionView(store, session.id).diaryEntries.map((diaryEntry) => [
         diaryEntry.id,
-        diaryEntry.regions[0]!.pageLabel,
+        diaryEntry.frames[0]!.pageLabel,
       ]),
     ).toEqual([
       [left.id, null],
@@ -163,27 +163,27 @@ describe("Typing up the diary", () => {
     // Given: the scan is double page 11–12
     setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownPageLabel: "11–12", isSpread: null }]);
     // When: page 23 is entered on the entry, it applies
-    setRegionPage(store, entry.id, 0, 23);
-    let region = getSessionView(store, session.id).diaryEntries[0]!.regions[0]!;
-    expect(region).toMatchObject({ pageNo: 23, pageLabel: "23" });
+    setDiaryEntryFramePage(store, entry.id, 0, 23);
+    let frame = getSessionView(store, session.id).diaryEntries[0]!.frames[0]!;
+    expect(frame).toMatchObject({ pageNo: 23, pageLabel: "23" });
     // When: it is deleted, the scan's numbering applies again
-    setRegionPage(store, entry.id, 0, null);
-    region = getSessionView(store, session.id).diaryEntries[0]!.regions[0]!;
-    expect(region).toMatchObject({ pageNo: null, pageLabel: "11" });
-    expect(store.getDiaryEntry(entry.id).regions[0]).not.toHaveProperty("pageNo");
+    setDiaryEntryFramePage(store, entry.id, 0, null);
+    frame = getSessionView(store, session.id).diaryEntries[0]!.frames[0]!;
+    expect(frame).toMatchObject({ pageNo: null, pageLabel: "11" });
+    expect(store.getDiaryEntry(entry.id).frames[0]).not.toHaveProperty("pageNo");
     // When: the frame does not exist, the app rejects it
-    expect(() => setRegionPage(store, entry.id, 3, 1)).toThrow();
+    expect(() => setDiaryEntryFramePage(store, entry.id, 3, 1)).toThrow();
   });
 
   it("frames are clamped to the page, too small ones rejected", () => {
     const { p1 } = seed();
     // When: a frame extends beyond the page, it is clamped
     const entry = createEntry(store, p1.id, { x: 0.9, y: -0.2, width: 0.5, height: 0.5 }).entry;
-    expect(entry.regions[0]).toMatchObject({ x: 0.9, y: 0, height: 0.5 });
-    expect(entry.regions[0]!.width).toBeCloseTo(0.1);
+    expect(entry.frames[0]).toMatchObject({ x: 0.9, y: 0, height: 0.5 });
+    expect(entry.frames[0]!.width).toBeCloseTo(0.1);
     // When: it is too narrow, the app rejects it
     expect(() => createEntry(store, p1.id, { x: 0.5, y: 0.5, width: 0.001, height: 0.2 })).toThrow(
-      "main/diary.regionTooSmall",
+      "main/diary.diaryEntryFrameTooSmall",
     );
   });
 
@@ -230,12 +230,12 @@ describe("Typing up the diary", () => {
     const { p1, p2 } = seed();
     const entry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry;
     // Given: an entry across two pages, the second frame has page 7
-    addRegion(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.5 });
-    setRegionPage(store, entry.id, 1, 7);
+    addDiaryEntryFrame(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.5 });
+    setDiaryEntryFramePage(store, entry.id, 1, 7);
     // When: the second frame is moved and enlarged
-    moveRegion(store, entry.id, 1, { x: 0.2, y: 0.3, width: 0.6, height: 0.4 });
+    moveDiaryEntryFrame(store, entry.id, 1, { x: 0.2, y: 0.3, width: 0.6, height: 0.4 });
     // Then: page and page number stay, the first frame is unchanged
-    const [first, second] = store.getDiaryEntry(entry.id).regions;
+    const [first, second] = store.getDiaryEntry(entry.id).frames;
     expect(first).toMatchObject({ sourceId: p1.id, x: 0.1, y: 0.1, width: 0.5, height: 0.2 });
     expect(second).toMatchObject({
       sourceId: p2.id,
@@ -247,15 +247,15 @@ describe("Typing up the diary", () => {
       pageNo: 7,
     });
     // When: moved beyond the edge, it is clamped; too small or wrong frame is rejected
-    moveRegion(store, entry.id, 0, { x: 0.8, y: 0.9, width: 0.5, height: 0.5 });
-    expect(store.getDiaryEntry(entry.id).regions[0]).toMatchObject({ x: 0.8, y: 0.9 });
-    expect(store.getDiaryEntry(entry.id).regions[0]!.width).toBeCloseTo(0.2);
-    expect(store.getDiaryEntry(entry.id).regions[0]!.height).toBeCloseTo(0.1);
-    expect(() => moveRegion(store, entry.id, 0, { x: 0, y: 0, width: 0.001, height: 0.5 })).toThrow(
-      "main/diary.regionTooSmall",
+    moveDiaryEntryFrame(store, entry.id, 0, { x: 0.8, y: 0.9, width: 0.5, height: 0.5 });
+    expect(store.getDiaryEntry(entry.id).frames[0]).toMatchObject({ x: 0.8, y: 0.9 });
+    expect(store.getDiaryEntry(entry.id).frames[0]!.width).toBeCloseTo(0.2);
+    expect(store.getDiaryEntry(entry.id).frames[0]!.height).toBeCloseTo(0.1);
+    expect(() => moveDiaryEntryFrame(store, entry.id, 0, { x: 0, y: 0, width: 0.001, height: 0.5 })).toThrow(
+      "main/diary.diaryEntryFrameTooSmall",
     );
-    expect(() => moveRegion(store, entry.id, 5, { x: 0, y: 0, width: 0.5, height: 0.5 })).toThrow(
-      "main/diary.regionNotFound",
+    expect(() => moveDiaryEntryFrame(store, entry.id, 5, { x: 0, y: 0, width: 0.5, height: 0.5 })).toThrow(
+      "main/diary.diaryEntryFrameNotFound",
     );
   });
 });

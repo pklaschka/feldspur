@@ -654,7 +654,7 @@ function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, pl
     const entries = input.diaryEntries.filter(
       (diaryEntry) =>
         getDiaryEntryKind(diaryEntry) === "timed" &&
-        diaryEntry.regions.some((region) => pageOf.get(region.sourceId) === source.id),
+        diaryEntry.frames.some((frame) => pageOf.get(frame.sourceId) === source.id),
     );
     const placed = entries
       .map((diaryEntry) => diary.get(diaryEntry.id))
@@ -1109,7 +1109,7 @@ function findContextLocation(input: ResolveInput, item: { entryId?: Id; sourceId
   const withoutPlace = { partLabel: "", scanPageIndex: 0, y: 0, x: 0 };
   if (item.sourceId) return { group: "file", label: byId.get(item.sourceId)?.label ?? null, ...withoutPlace };
   const diaryEntry = input.diaryEntries.find((inputEntry) => inputEntry.id === item.entryId);
-  const first = diaryEntry?.regions[0];
+  const first = diaryEntry?.frames[0];
   if (!first) return { group: "unframedDiaryEntry", label: null, ...withoutPlace };
   const source = byId.get(first.sourceId);
   const main = source?.partOf ? byId.get(source.partOf) : source;

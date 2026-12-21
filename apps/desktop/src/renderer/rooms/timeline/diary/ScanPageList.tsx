@@ -29,7 +29,7 @@ export interface ScanPageListProps {
 /**
  * The list of scan pages: one group per scan, headed by its short label and file name (“T-02 Heft_Markt.pdf”), with
  * one `ScanPageListItem` per scan page; after them the group “Ohne Scan” while there are such entries. The one shown
- * is marked (`aria-current`). A navigation region, so it is found by its name.
+ * is marked (`aria-current`). A navigation frame, so it is found by its name.
  */
 export function ScanPageList(props: ScanPageListProps) {
   const { t } = useLingui();

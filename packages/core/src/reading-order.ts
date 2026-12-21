@@ -34,7 +34,7 @@ export function getDiaryScansInListOrder<T extends Pick<Source, "kind" | "partOf
 }
 
 /** What the reading order needs to know about an entry: its frames, the first one deciding its place. */
-type ReadingOrderEntry = Pick<DiaryEntry, "regions">;
+type ReadingOrderEntry = Pick<DiaryEntry, "frames">;
 
 /** What the reading order needs to know about the session: its sources and what is entered for its scan pages. */
 interface ReadingOrderBasis {
@@ -69,11 +69,11 @@ function findReadingPlace(
   lookup: ReadingOrderLookup,
   diaryEntry: ReadingOrderEntry,
 ): ReadingPlace | null {
-  const firstRegion = diaryEntry.regions[0];
-  if (!firstRegion) return null;
-  const source = lookup.sourceById.get(firstRegion.sourceId);
-  const mainSourceId = source?.partOf ?? firstRegion.sourceId;
-  const scanPageIndex = firstRegion.scanPageIndex ?? 0;
+  const firstFrame = diaryEntry.frames[0];
+  if (!firstFrame) return null;
+  const source = lookup.sourceById.get(firstFrame.sourceId);
+  const mainSourceId = source?.partOf ?? firstFrame.sourceId;
+  const scanPageIndex = firstFrame.scanPageIndex ?? 0;
   const scanPage = getScanPageLabel(
     basis.scanPages.filter((candidate) => candidate.sourceId === mainSourceId),
     scanPageIndex,
@@ -82,9 +82,9 @@ function findReadingPlace(
     scanPosition: lookup.scanPositionById.get(mainSourceId) ?? Infinity,
     partLabel: source?.partOf ? source.label : "",
     scanPageIndex,
-    pageSide: getPageSideSortKey(scanPage, firstRegion),
-    y: firstRegion.y,
-    x: firstRegion.x,
+    pageSide: getPageSideSortKey(scanPage, firstFrame),
+    y: firstFrame.y,
+    x: firstFrame.x,
   };
 }
 

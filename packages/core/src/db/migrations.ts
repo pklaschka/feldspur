@@ -442,6 +442,7 @@ export const MIGRATIONS: readonly string[] = [
   // its own time) belongs to and whether the researcher said that an entry ends on its page. In the frames of diary
   // entries the scan page is called `scanPageIndex` instead of `page`, in the change log too (as in stage 19); the
   // montage ID still hashes it as `page` (`FRAME_FIELD_IN_MONTAGE_ID` in `packages/media/src/session-transcript.ts`).
+  // The column of these frames is called `frames` instead of `regions` (`DiaryEntry.frames`), in the change log too.
   `
   CREATE TABLE scan_pages (
     source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
@@ -510,5 +511,10 @@ export const MIGRATIONS: readonly string[] = [
     FROM temp.new_frames AS frames WHERE frames.place = 'after' AND frames.row_id = CAST(change_log.id AS TEXT);
   DROP TABLE temp.old_frames;
   DROP TABLE temp.new_frames;
+  ALTER TABLE diary_entries RENAME COLUMN regions TO frames;
+  UPDATE change_log SET before = json_set(json_remove(before, '$.regions'), '$.frames', json_extract(before, '$.regions'))
+    WHERE table_name = 'diary_entries' AND json_valid(before) AND json_type(before, '$.regions') IS NOT NULL;
+  UPDATE change_log SET after = json_set(json_remove(after, '$.regions'), '$.frames', json_extract(after, '$.regions'))
+    WHERE table_name = 'diary_entries' AND json_valid(after) AND json_type(after, '$.regions') IS NOT NULL;
   `,
 ];

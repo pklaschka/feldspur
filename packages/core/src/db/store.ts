@@ -470,9 +470,9 @@ export class ProjectStore {
     const source = this.getSource(id);
     this.transaction(() => {
       for (const diaryEntry of this.listDiaryEntries(source.sessionId)) {
-        if (!diaryEntry.regions.some((region) => region.sourceId === id)) continue;
-        const regions = diaryEntry.regions.filter((region) => region.sourceId !== id);
-        if (regions.length) this.updateDiaryEntry(diaryEntry.id, { regions });
+        if (!diaryEntry.frames.some((frame) => frame.sourceId === id)) continue;
+        const frames = diaryEntry.frames.filter((frame) => frame.sourceId !== id);
+        if (frames.length) this.updateDiaryEntry(diaryEntry.id, { frames });
         else this.deleteDiaryEntry(diaryEntry.id);
       }
       this.db.delete(schema.sources).where(eq(schema.sources.id, id)).run();

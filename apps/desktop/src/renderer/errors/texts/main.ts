@@ -67,10 +67,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/context.notContextNow": { title: msg`Das Stück ist gerade kein Kontext.` },
   "main/context.otherSession": { title: msg`Das Kontextstück gehört zu einem anderen Einsatz.` },
 
-  "main/diary.regionNeedsDiaryPage": { title: msg`Rahmen gehen nur auf Tagebuchseiten.` },
-  "main/diary.regionTooSmall": { title: msg`Der Rahmen ist zu klein.` },
+  "main/diary.diaryEntryFrameNeedsDiaryPage": { title: msg`Rahmen gehen nur auf Tagebuchseiten.` },
+  "main/diary.diaryEntryFrameTooSmall": { title: msg`Der Rahmen ist zu klein.` },
   "main/diary.pageOtherSession": { title: msg`Die Seite gehört zu einem anderen Einsatz.` },
-  "main/diary.regionNotFound": { title: msg`Diesen Rahmen gibt es nicht mehr.` },
+  "main/diary.diaryEntryFrameNotFound": { title: msg`Diesen Rahmen gibt es nicht mehr.` },
   "main/diary.pageNumber": PAGE_NUMBER,
   "main/diary.lookback": LOOKBACK,
   "main/diary.marginNoteNeedsEntry": {

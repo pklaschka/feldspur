@@ -103,7 +103,7 @@ function getPlacedAnalysis(
 function getEntriesByPageId(basis: SessionViewBasis): Map<Id, DiaryEntry[]> {
   const entriesByPageId = new Map<Id, DiaryEntry[]>();
   for (const entry of basis.input.diaryEntries)
-    for (const pageId of new Set(entry.regions.map((region) => getPageId(basis, region.sourceId))))
+    for (const pageId of new Set(entry.frames.map((frame) => getPageId(basis, frame.sourceId))))
       entriesByPageId.set(pageId, [...(entriesByPageId.get(pageId) ?? []), entry]);
   return entriesByPageId;
 }

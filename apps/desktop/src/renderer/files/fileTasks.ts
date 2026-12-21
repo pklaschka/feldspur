@@ -36,7 +36,7 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
       (entry) =>
         entry.role === "timeline" &&
         entry.notedAtPlainTimeString &&
-        entry.regions.some((region) => region.sourceId === source.id),
+        entry.frames.some((frame) => frame.sourceId === source.id),
     );
   return hasDatedEntries ? "dated" : "offer";
 }

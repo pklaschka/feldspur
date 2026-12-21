@@ -25,8 +25,8 @@ function getDiaryEntryLabel(
   contextPosition: number | null,
 ): string {
   if (contextPosition !== null) return `K ${contextPosition}`;
-  const firstRegion = diaryEntry.regions[0];
-  const scan = firstRegion && basis.sourceById.get(getPageId(basis, firstRegion.sourceId));
+  const firstFrame = diaryEntry.frames[0];
+  const scan = firstFrame && basis.sourceById.get(getPageId(basis, firstFrame.sourceId));
   return `${scan?.label ?? "T"} · ${number}`;
 }
 
@@ -61,14 +61,14 @@ function findNextScanPage(
  * the entry lies there yet, and nobody said it ends here.
  */
 function findContinuation(basis: SessionViewBasis, diaryEntry: DiaryEntry): DiaryEntryContinuation | null {
-  const lastRegion = diaryEntry.regions.at(-1);
-  if (!lastRegion || diaryEntry.isEndConfirmed || lastRegion.y + lastRegion.height < CONTINUATION_EDGE) return null;
-  const continuation = findNextScanPage(basis, getCountedScanPageOf(basis, lastRegion));
+  const lastFrame = diaryEntry.frames.at(-1);
+  if (!lastFrame || diaryEntry.isEndConfirmed || lastFrame.y + lastFrame.height < CONTINUATION_EDGE) return null;
+  const continuation = findNextScanPage(basis, getCountedScanPageOf(basis, lastFrame));
   if (!continuation) return null;
-  const isAlreadyContinued = diaryEntry.regions.some((region) => {
-    const regionPage = getCountedScanPageOf(basis, region);
+  const isAlreadyContinued = diaryEntry.frames.some((frame) => {
+    const framePage = getCountedScanPageOf(basis, frame);
     return (
-      regionPage.sourceId === continuation.nextSourceId && regionPage.scanPageIndex === continuation.nextScanPageIndex
+      framePage.sourceId === continuation.nextSourceId && framePage.scanPageIndex === continuation.nextScanPageIndex
     );
   });
   return isAlreadyContinued ? null : continuation;
@@ -117,10 +117,10 @@ function getDiaryEntryView(
     mode: diaryEntry.mode,
     shortText: diaryEntry.shortText,
     fullText: diaryEntry.fullText,
-    regions: diaryEntry.regions.map((region) => {
-      const scanId = getPageId(basis, region.sourceId);
+    frames: diaryEntry.frames.map((frame) => {
+      const scanId = getPageId(basis, frame.sourceId);
       const scanPages = basis.scanPages.filter((scanPage) => scanPage.sourceId === scanId);
-      return { ...region, pageNo: region.pageNo ?? null, pageLabel: getRegionPageLabel(scanPages, region) };
+      return { ...frame, pageNo: frame.pageNo ?? null, pageLabel: getRegionPageLabel(scanPages, frame) };
     }),
   };
 }
@@ -153,18 +153,18 @@ export function getDiaryEntryViews(basis: SessionViewBasis): DiaryEntryView[] {
 
 /** The picture of a context item: its photo or diary scan, with the frame of its entry if it has one. */
 function findContextThumbnail(basis: SessionViewBasis, labelledItem: LabelledContextItem): ContextView["thumbnail"] {
-  const firstRegion = labelledItem.entry?.regions[0];
-  const thumbnailSource = labelledItem.source ?? (firstRegion ? basis.sourceById.get(firstRegion.sourceId) : undefined);
+  const firstFrame = labelledItem.entry?.frames[0];
+  const thumbnailSource = labelledItem.source ?? (firstFrame ? basis.sourceById.get(firstFrame.sourceId) : undefined);
   if (!thumbnailSource || (thumbnailSource.kind !== "photo" && thumbnailSource.kind !== "diary")) return null;
   return {
     sourceId: thumbnailSource.id,
-    region: firstRegion
+    frame: firstFrame
       ? {
-          scanPageIndex: firstRegion.scanPageIndex,
-          x: firstRegion.x,
-          y: firstRegion.y,
-          width: firstRegion.width,
-          height: firstRegion.height,
+          scanPageIndex: firstFrame.scanPageIndex,
+          x: firstFrame.x,
+          y: firstFrame.y,
+          width: firstFrame.width,
+          height: firstFrame.height,
         }
       : null,
     previewable: isPreviewableImage(thumbnailSource.fileName),
@@ -197,15 +197,15 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
     made: labelledItem.made,
     notedAtPlainTimeString: labelledItem.notedAtPlainTimeString,
     wouldStartPlainDateTimeMs: labelledItem.item.wouldStartPlainDateTimeMs,
-    canReturn: !labelledItem.entry || labelledItem.entry.regions.length > 0,
+    canReturn: !labelledItem.entry || labelledItem.entry.frames.length > 0,
     mentionedBy: labelledItem.item.mentionedBy.map((mentioningEntry) => {
       const diaryEntry = input.diaryEntries.find((candidate) => candidate.id === mentioningEntry.entryId);
-      const firstRegion = diaryEntry?.regions[0];
+      const firstFrame = diaryEntry?.frames[0];
       return {
         entryId: mentioningEntry.entryId,
         number: numberByEntryId.get(mentioningEntry.entryId) ?? 0,
         notedAtPlainTimeString: toPlainTimeString(mentioningEntry.notedAtPlainDateTimeMs, { smallestUnit: "minute" }),
-        pageId: firstRegion ? getPageId(basis, firstRegion.sourceId) : null,
+        pageId: firstFrame ? getPageId(basis, firstFrame.sourceId) : null,
       };
     }),
     thumbnail: findContextThumbnail(basis, labelledItem),

@@ -55,7 +55,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     // Diary: entry noted at 10:12 (before the first recording), lookback 15 min before.
     store.addDiaryEntry({
       sessionId,
-      regions: [{ sourceId: findSource("Tagebuch_S01.jpg").id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
+      frames: [{ sourceId: findSource("Tagebuch_S01.jpg").id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.5 }],
       notedAtPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 12),
       mode: "short",
       shortText: "Ankunft, Stände bauen auf",

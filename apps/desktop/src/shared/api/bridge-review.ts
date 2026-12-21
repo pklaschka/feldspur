@@ -8,7 +8,7 @@ import type {
   ContextDetails,
   DiaryEntryKind,
   DiaryPatch,
-  Region,
+  DiaryEntryFrame,
   ScanPageNumberingInput,
   SourceNoteInput,
   TranscriptImportMode,
@@ -33,7 +33,7 @@ export interface TranscriptionApi {
   /** Turn a scan page (= „Scan um 90° drehen“): 0, 90, 180 or 270 degrees clockwise; frames stay as stored. */
   setScanPageRotation(sourceId: string, scanPageIndex: number, rotationDegrees: number): Promise<SessionView>;
   /** New diary entry with a frame; also returns the entry's id. */
-  createDiaryEntry(sourceId: string, region: Region): Promise<{ sessionView: SessionView; entryId: string }>;
+  createDiaryEntry(sourceId: string, frame: DiaryEntryFrame): Promise<{ sessionView: SessionView; entryId: string }>;
   /** New entry „Mit Uhrzeit“ without a frame (= „Eintrag ohne Scan“); also returns the entry's id. */
   createDiaryEntryWithoutScan(sessionId: string): Promise<{ sessionView: SessionView; entryId: string }>;
   /**
@@ -46,13 +46,13 @@ export interface TranscriptionApi {
   /** Answer the continuation question: true = „Nein, der Eintrag endet hier“, false = ask again. */
   confirmDiaryEntryEnd(entryId: string, isEndConfirmed: boolean): Promise<SessionView>;
   /** Extend an entry by a frame, also on another page. */
-  addDiaryRegion(entryId: string, sourceId: string, region: Region): Promise<SessionView>;
+  addDiaryEntryFrame(entryId: string, sourceId: string, frame: DiaryEntryFrame): Promise<SessionView>;
   /** Remove a frame; the last frame takes the entry with it. */
-  removeDiaryRegion(entryId: string, index: number): Promise<SessionView>;
+  removeDiaryEntryFrame(entryId: string, index: number): Promise<SessionView>;
   /** Move or resize a frame (page and page number stay). */
-  moveDiaryRegion(entryId: string, index: number, region: Region): Promise<SessionView>;
+  moveDiaryEntryFrame(entryId: string, index: number, frame: DiaryEntryFrame): Promise<SessionView>;
   /** Notebook page number on a frame; null = from the scan's numbering. */
-  setDiaryRegionPage(entryId: string, index: number, pageNo: number | null): Promise<SessionView>;
+  setDiaryEntryFramePage(entryId: string, index: number, pageNo: number | null): Promise<SessionView>;
   deleteDiaryEntry(entryId: string): Promise<SessionView>;
   patchDiaryEntry(entryId: string, patch: DiaryPatch): Promise<SessionView>;
   /** Treat as context (on) or back into the chronology; key = “source:…” or “entry:…”. */

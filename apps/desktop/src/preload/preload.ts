@@ -156,15 +156,15 @@ const api: FeldspurApi = {
     ipcRenderer.on(IPC.volumeLevelsMeasurement, listener);
     return () => ipcRenderer.removeListener(IPC.volumeLevelsMeasurement, listener);
   },
-  createDiaryEntry: (sourceId, region) => call(IPC.createDiaryEntry, sourceId, region),
+  createDiaryEntry: (sourceId, frame) => call(IPC.createDiaryEntry, sourceId, frame),
   createDiaryEntryWithoutScan: (sessionId) => call(IPC.createDiaryEntryWithoutScan, sessionId),
   setDiaryEntryKind: (entryId, kind, marginNoteOfEntryId) =>
     call(IPC.setDiaryEntryKind, entryId, kind, marginNoteOfEntryId),
   confirmDiaryEntryEnd: (entryId, isEndConfirmed) => call(IPC.confirmDiaryEntryEnd, entryId, isEndConfirmed),
-  addDiaryRegion: (entryId, sourceId, region) => call(IPC.addDiaryRegion, entryId, sourceId, region),
-  removeDiaryRegion: (entryId, index) => call(IPC.removeDiaryRegion, entryId, index),
-  moveDiaryRegion: (entryId, index, region) => call(IPC.moveDiaryRegion, entryId, index, region),
-  setDiaryRegionPage: (entryId, index, pageNo) => call(IPC.setDiaryRegionPage, entryId, index, pageNo),
+  addDiaryEntryFrame: (entryId, sourceId, frame) => call(IPC.addDiaryEntryFrame, entryId, sourceId, frame),
+  removeDiaryEntryFrame: (entryId, index) => call(IPC.removeDiaryEntryFrame, entryId, index),
+  moveDiaryEntryFrame: (entryId, index, frame) => call(IPC.moveDiaryEntryFrame, entryId, index, frame),
+  setDiaryEntryFramePage: (entryId, index, pageNo) => call(IPC.setDiaryEntryFramePage, entryId, index, pageNo),
   deleteDiaryEntry: (entryId) => call(IPC.deleteDiaryEntry, entryId),
   patchDiaryEntry: (entryId, patch) => call(IPC.patchDiaryEntry, entryId, patch),
   setContext: (key, on) => call(IPC.setContext, key, on),

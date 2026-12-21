@@ -439,7 +439,7 @@ describe("deleting a session", () => {
     });
     store.addDiaryEntry({
       sessionId: session.id,
-      regions: [{ sourceId: page.id }],
+      frames: [{ sourceId: page.id }],
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 12),
       lookbackMs: 60_000,
       mode: "short",

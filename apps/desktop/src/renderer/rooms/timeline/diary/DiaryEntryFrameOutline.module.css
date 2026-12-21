@@ -1,9 +1,9 @@
 /*
- * A frame around a diary entry on a scan page (`RegionFrame.tsx`): a border in the diary's colour with the entry's
+ * A frame around a diary entry on a scan page (`DiaryEntryFrameOutline.tsx`): a border in the diary's colour with the entry's
  * number as a flag; selected in the accent colour with handles; context dashed.
  */
 @layer app {
-  .regionFrame {
+  .diaryEntryFrameOutline {
     /* Where the frame lies on the page as shown; set by the component. */
     --frame-left: 0%;
     --frame-top: 0%;

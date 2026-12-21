@@ -283,7 +283,9 @@ export function formatProtocolCsv(
       source.id,
       ...input.sources.filter((inputSource) => inputSource.partOf === source.id).map((inputSource) => inputSource.id),
     ]);
-    return input.diaryEntries.filter((diaryEntry) => diaryEntry.regions.some((region) => parts.has(region.sourceId)));
+    return input.diaryEntries.filter((diaryEntry) =>
+      diaryEntry.frames.some((diaryEntryFrame) => parts.has(diaryEntryFrame.sourceId)),
+    );
   };
   const getRole = (source: Source): string => {
     const main = source.partOf ? input.sources.find((inputSource) => inputSource.id === source.partOf) : source;

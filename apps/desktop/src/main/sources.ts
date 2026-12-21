@@ -27,7 +27,7 @@ export function removeSource(store: ProjectStore, sourceId: string): string {
     const gone = store
       .listDiaryEntries(source.sessionId)
       .filter(
-        (diaryEntry) => diaryEntry.regions.length && diaryEntry.regions.every((region) => region.sourceId === sourceId),
+        (diaryEntry) => diaryEntry.frames.length && diaryEntry.frames.every((frame) => frame.sourceId === sourceId),
       )
       .map((diaryEntry) => contextKey.entry(diaryEntry.id));
     store.deleteSource(sourceId);

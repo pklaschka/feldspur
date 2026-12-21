@@ -13,7 +13,7 @@ import type { SourceKind } from "@feldspur/core";
 import type { DiaryEntryKind, DiaryMode, RotationDegrees, Role } from "@feldspur/core/model";
 
 /** Frame on a scanned page, relative 0 … 1. */
-export interface Region {
+export interface DiaryEntryFrame {
   /** Scan page in a multi-page PDF (from 0); for images 0 or omitted. */
   scanPageIndex?: number;
   x: number;
@@ -161,7 +161,7 @@ export interface DiaryEntryView {
    * frame, null = none; `pageLabel` = the label of the page the frame lies on (by hand, or from the scan's numbering,
    * on a double page the half), null = not counted.
    */
-  regions: (Region & { sourceId: string; pageNo: number | null; pageLabel: string | null })[];
+  frames: (DiaryEntryFrame & { sourceId: string; pageNo: number | null; pageLabel: string | null })[];
   /** Chronology or context (issue #108). */
   role: Role;
   /** „Mit Uhrzeit“, „Kontext“ or „Randnotiz“ (derived from `role` and `marginNoteOfEntryId`). */
@@ -223,7 +223,7 @@ export interface ContextView {
   /** Dated entries that refer here. */
   mentionedBy: { entryId: string; number: number; notedAtPlainTimeString: string; pageId: string | null }[];
   /** Preview: whole image or frame on a page; null = nothing to show. */
-  thumbnail: { sourceId: string; region: Region | null; previewable: boolean; isPDF: boolean } | null;
+  thumbnail: { sourceId: string; frame: DiaryEntryFrame | null; previewable: boolean; isPDF: boolean } | null;
 }
 
 /** Title and “Entstanden” (created) of a context item; only fields that are set are taken over. */

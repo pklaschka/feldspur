@@ -236,7 +236,7 @@ describe("history without React", () => {
 
   it.each`
     scenario            | diaryEntry            | sourceId
-    ${"on a scan"}      | ${ENTRY_ON_IMAGE}     | ${ENTRY_ON_IMAGE.regions[0]!.sourceId}
+    ${"on a scan"}      | ${ENTRY_ON_IMAGE}     | ${ENTRY_ON_IMAGE.frames[0]!.sourceId}
     ${"without a scan"} | ${ENTRY_WITHOUT_SCAN} | ${null}
   `(
     "shows a changed diary entry $scenario in the task “Tagebuch” of the time axis, named as the search names it",

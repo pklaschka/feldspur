@@ -16,7 +16,7 @@ function createMarketWithMap() {
   input.diaryEntries.push({
     id: "karte",
     sessionId: "s1",
-    regions: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.4 }],
+    frames: [{ sourceId: "Tagebuch_S01.jpg", scanPageIndex: 0, x: 0, y: 0, width: 1, height: 0.4 }],
     notedAtPlainDateTimeMs: null,
     lookbackMs: null,
     mode: "short",
@@ -141,7 +141,7 @@ describe("context: deliberately without time of day", () => {
     input.diaryEntries.push({
       id: "text",
       sessionId: "s1",
-      regions: [],
+      frames: [],
       notedAtPlainDateTimeMs: null,
       lookbackMs: null,
       mode: "full",

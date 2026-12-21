@@ -72,7 +72,7 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: Image
     const ids = new Set([sourceId, ...parts.map((part) => part.id)]);
     const diaryEntryCountOnPage = store
       .listDiaryEntries(source.sessionId)
-      .filter((diaryEntry) => diaryEntry.regions.some((region) => ids.has(region.sourceId))).length;
+      .filter((diaryEntry) => diaryEntry.frames.some((frame) => ids.has(frame.sourceId))).length;
     if (diaryEntryCountOnPage) {
       throw E.hasDiaryEntries({ label: source.label, count: diaryEntryCountOnPage });
     }

@@ -40,8 +40,8 @@ const getButton = (name: string) =>
 const getEntryColumn = () => getTaskPanel().querySelector("section[aria-labelledby]")!;
 const getEntryLines = () => [...getEntryColumn().querySelectorAll("li")].map((line) => line.textContent);
 const getEntryCard = () => getEntryColumn().querySelector("article");
-const getFrameFlag = (entryId: string, regionIndex = 0) =>
-  getTaskPanel().querySelector<HTMLButtonElement>(`button[data-region-key="${entryId}#${regionIndex}"]`);
+const getFrameFlag = (entryId: string, frameIndex = 0) =>
+  getTaskPanel().querySelector<HTMLButtonElement>(`button[data-frame-key="${entryId}#${frameIndex}"]`);
 const getFieldOfCard = (label: string) => {
   const fieldLabel = [...getEntryCard()!.querySelectorAll("label")].find((candidate) =>
     candidate.textContent.startsWith(label),
@@ -348,8 +348,8 @@ describe("task “Tagebuch”", () => {
 
   it("asks whether an entry that reaches the edge goes on, and continues it on the next scan page", async () => {
     // Given
-    const addDiaryRegion = createViewCall();
-    const { history } = await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { addDiaryRegion });
+    const addDiaryEntryFrame = createViewCall();
+    const { history } = await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { addDiaryEntryFrame });
     expect(getEntryCard()!.textContent).toContain("Der Rahmen reicht bis zum Rand. Geht der Eintrag auf S. 4 weiter?");
     expect(getTaskPanel().textContent).toContain("↪ S. 4?");
 
@@ -357,7 +357,7 @@ describe("task “Tagebuch”", () => {
     await click(getButton("Ja, Rahmen auf S. 4 fortsetzen"));
 
     // Then: a frame at the top of the left page of the next double page, as wide as the column it comes from
-    expect(addDiaryRegion).toHaveBeenCalledExactlyOnceWith(ENTRY_REACHING_EDGE.id, PDF_SCAN_ID, {
+    expect(addDiaryEntryFrame).toHaveBeenCalledExactlyOnceWith(ENTRY_REACHING_EDGE.id, PDF_SCAN_ID, {
       scanPageIndex: 1,
       x: expect.closeTo(0.077, 3),
       y: 0,
@@ -423,7 +423,7 @@ describe("task “Tagebuch”", () => {
   it("draws a frame with the pointer: a new entry, selected, with the focus in “Notiert um”", async () => {
     // Given
     const newEntry = { ...ENTRY_WITHOUT_SCAN, id: "e-new", label: "T-02 · 4" };
-    const newRegion = {
+    const newFrame = {
       sourceId: PDF_SCAN_ID,
       scanPageIndex: 3,
       pageNo: null,
@@ -435,7 +435,7 @@ describe("task “Tagebuch”", () => {
     };
     const viewWithNewEntry: SessionView = {
       ...DIARY_VIEW,
-      diaryEntries: [...DIARY_VIEW.diaryEntries, { ...newEntry, regions: [newRegion] }],
+      diaryEntries: [...DIARY_VIEW.diaryEntries, { ...newEntry, frames: [newFrame] }],
       scanPages: DIARY_VIEW.scanPages.map((scanPage) =>
         scanPage.sourceId === PDF_SCAN_ID && scanPage.scanPageIndex === 3
           ? { ...scanPage, entryIds: ["e-new"] }
@@ -487,24 +487,24 @@ describe("task “Tagebuch”", () => {
 
   it("moves and resizes a frame with the arrow keys on its flag and saves when the key is let go", async () => {
     // Given
-    const moveDiaryRegion = createViewCall();
-    await openDiaryTask(SPREAD, { moveDiaryRegion });
+    const moveDiaryEntryFrame = createViewCall();
+    await openDiaryTask(SPREAD, { moveDiaryEntryFrame });
     const flag = getFrameFlag(FIRST_ENTRY_ON_SPREAD.id)!;
-    const [region] = FIRST_ENTRY_ON_SPREAD.regions;
+    const [frame] = FIRST_ENTRY_ON_SPREAD.frames;
 
     // When: two steps to the right, then let go
     await fire(flag, new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     await fire(flag, new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(moveDiaryRegion).not.toHaveBeenCalled();
+    expect(moveDiaryEntryFrame).not.toHaveBeenCalled();
     await fire(flag, new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
 
     // Then
-    expect(moveDiaryRegion).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, 0, {
+    expect(moveDiaryEntryFrame).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, 0, {
       scanPageIndex: 0,
-      x: expect.closeTo(region!.x + 0.01),
-      y: expect.closeTo(region!.y),
-      width: expect.closeTo(region!.width),
-      height: expect.closeTo(region!.height),
+      x: expect.closeTo(frame!.x + 0.01),
+      y: expect.closeTo(frame!.y),
+      width: expect.closeTo(frame!.width),
+      height: expect.closeTo(frame!.height),
     });
 
     // When: with Shift the bottom edge moves
@@ -512,23 +512,23 @@ describe("task “Tagebuch”", () => {
     await fire(flag, new KeyboardEvent("keyup", { key: "ArrowDown", shiftKey: true, bubbles: true }));
 
     // Then
-    expect(moveDiaryRegion).toHaveBeenLastCalledWith(
+    expect(moveDiaryEntryFrame).toHaveBeenLastCalledWith(
       FIRST_ENTRY_ON_SPREAD.id,
       0,
-      expect.objectContaining({ y: expect.closeTo(region!.y), height: expect.closeTo(region!.height + 0.005) }),
+      expect.objectContaining({ y: expect.closeTo(frame!.y), height: expect.closeTo(frame!.height + 0.005) }),
     );
   });
 
   it("removes a frame with Delete on its flag", async () => {
     // Given
-    const removeDiaryRegion = createViewCall();
-    await openDiaryTask(SPREAD, { removeDiaryRegion });
+    const removeDiaryEntryFrame = createViewCall();
+    await openDiaryTask(SPREAD, { removeDiaryEntryFrame });
 
     // When
     await fire(getFrameFlag(FIRST_ENTRY_ON_SPREAD.id)!, new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
 
     // Then
-    expect(removeDiaryRegion).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, 0);
+    expect(removeDiaryEntryFrame).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, 0);
   });
 
   it("deletes an entry with its frames from its card and keeps the scan page", async () => {

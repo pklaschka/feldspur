@@ -100,7 +100,7 @@ export function getMethodsNumbers(
       ...input.sources.filter((source) => source.partOf === main.id).map((source) => source.id),
     ]);
     const entries = input.diaryEntries.filter((diaryEntry) =>
-      diaryEntry.regions.some((region) => parts.has(region.sourceId)),
+      diaryEntry.frames.some((diaryEntryFrame) => parts.has(diaryEntryFrame.sourceId)),
     );
     return entries.length > 0 && entries.every((diaryEntry) => diaryEntry.role === "context");
   };

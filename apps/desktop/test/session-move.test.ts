@@ -155,10 +155,10 @@ describe("moveSourcesToSession", () => {
       durationMs: null,
     });
     store.updateSource(part.id, { partOf: page.id });
-    const region = { sourceId: page.id, x: 0, y: 0, width: 1, height: 1 };
+    const frame = { sourceId: page.id, x: 0, y: 0, width: 1, height: 1 };
     const entry = store.addDiaryEntry({
       sessionId: session.id,
-      regions: [region],
+      frames: [frame],
       notedAtPlainDateTimeMs: null,
       lookbackMs: null,
     });

@@ -10,7 +10,7 @@ import { contextKey, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setContext } from "../src/main/context.ts";
 import {
-  addRegion,
+  addDiaryEntryFrame,
   confirmEntryEnd,
   createEntry,
   createEntryWithoutScan,
@@ -165,7 +165,7 @@ describe("Entries without a scan", () => {
     // Then
     expect(getEntryView(session.id, entry.id)).toMatchObject({
       kind: "timed",
-      regions: [],
+      frames: [],
       label: "T · 1",
       notedAtPlainTimeString: "11:00",
       lookbackRange: expect.objectContaining({ endPlainDateTimeMs: expect.any(Number) }),
@@ -190,7 +190,7 @@ describe("Whether an entry goes on", () => {
     confirmEntryEnd(store, entry.id, false);
     expect(getEntryView(session.id, entry.id).continuation).not.toBeNull();
     // When: a frame on the next scan continues the entry, then the question is gone
-    addRegion(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
+    addDiaryEntryFrame(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
     expect(getEntryView(session.id, entry.id).continuation).toBeNull();
   });
 

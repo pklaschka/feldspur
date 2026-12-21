@@ -33,7 +33,7 @@ const ENTRY_BASE = {
 
 /** An entry „Mit Uhrzeit“ noted at the given time, looking back a quarter of an hour. */
 function createTimedEntry(
-  entry: Pick<DiaryEntryView, "id" | "number" | "label" | "regions">,
+  entry: Pick<DiaryEntryView, "id" | "number" | "label" | "frames">,
   notedAtHour: number,
   notedAtMinute: number,
 ): DiaryEntryView {
@@ -54,7 +54,7 @@ export const ENTRY_ON_IMAGE = createTimedEntry(
     id: "e1",
     number: 1,
     label: "T-01 · 1",
-    regions: [
+    frames: [
       {
         sourceId: IMAGE_SCAN_ID,
         scanPageIndex: 0,
@@ -77,7 +77,7 @@ export const FIRST_ENTRY_ON_SPREAD = createTimedEntry(
     id: "e-spread-1",
     number: 2,
     label: "T-02 · 1",
-    regions: [
+    frames: [
       {
         sourceId: PDF_SCAN_ID,
         scanPageIndex: 0,
@@ -106,7 +106,7 @@ export const CONTEXT_ENTRY_ON_SPREAD: DiaryEntryView = {
   kind: "context",
   title: "Lageplan",
   contextPosition: 2,
-  regions: [
+  frames: [
     {
       sourceId: PDF_SCAN_ID,
       scanPageIndex: 0,
@@ -127,7 +127,7 @@ export const ENTRY_REACHING_EDGE: DiaryEntryView = {
       id: "e2",
       number: 4,
       label: "T-02 · 2",
-      regions: [
+      frames: [
         {
           sourceId: PDF_SCAN_ID,
           scanPageIndex: 0,
@@ -152,7 +152,7 @@ const ENTRY_ON_SECOND_SPREAD = createTimedEntry(
     id: "e-spread-3",
     number: 5,
     label: "T-02 · 3",
-    regions: [
+    frames: [
       {
         sourceId: PDF_SCAN_ID,
         scanPageIndex: 1,
@@ -235,7 +235,7 @@ export const ENTRY_WITHOUT_SCAN: DiaryEntryView = {
   label: "T · 6",
   notedAtPlainTimeString: null,
   lookbackRange: null,
-  regions: [],
+  frames: [],
 };
 
 /** The same session with one entry without a scan. */
@@ -251,7 +251,7 @@ const ENTRIES_NOTED_CLOSE_TOGETHER = [26, 29, 33].map((notedAtMinute, index) =>
       id: `e-close-${index}`,
       number: 7 + index,
       label: `T-02 · ${4 + index}`,
-      regions: [
+      frames: [
         {
           sourceId: PDF_SCAN_ID,
           scanPageIndex: 2,

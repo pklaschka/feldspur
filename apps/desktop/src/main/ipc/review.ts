@@ -18,7 +18,7 @@ import {
   type DiaryPatch,
   type EpisodeEdge,
   type FeldspurApi,
-  type Region,
+  type DiaryEntryFrame,
   type ScanPageNumberingInput,
   type TranscriptImportMode,
   type TranscriptPatch,
@@ -38,16 +38,16 @@ import {
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import {
-  addRegion,
+  addDiaryEntryFrame,
   confirmEntryEnd,
   createEntry,
   createEntryWithoutScan,
   deleteEntry,
-  moveRegion,
+  moveDiaryEntryFrame,
   patchEntry,
-  removeRegion,
+  removeDiaryEntryFrame,
   setEntryKind,
-  setRegionPage,
+  setDiaryEntryFramePage,
 } from "../diary.ts";
 import {
   continueScanPageNumbering,
@@ -173,33 +173,40 @@ function registerTranscriptAndNoteIpc(): void {
 
 /** Diary: entries with frames or without a scan, their kind and end, scan pages and their numbering. */
 function registerDiaryIpc(): void {
-  handleUndoableChange(IPC.createDiaryEntry, "Tagebucheintrag angelegt", (_event, sourceId: string, region: Region) => {
-    const store = requireStore();
-    const createdEntry = createEntry(store, sourceId, region);
-    return { sessionView: getSessionView(store, createdEntry.sessionId), entryId: createdEntry.entry.id };
-  });
+  handleUndoableChange(
+    IPC.createDiaryEntry,
+    "Tagebucheintrag angelegt",
+    (_event, sourceId: string, frame: DiaryEntryFrame) => {
+      const store = requireStore();
+      const createdEntry = createEntry(store, sourceId, frame);
+      return { sessionView: getSessionView(store, createdEntry.sessionId), entryId: createdEntry.entry.id };
+    },
+  );
   handleUndoableChange(IPC.createDiaryEntryWithoutScan, "Eintrag ohne Scan angelegt", (_event, sessionId: string) => {
     const store = requireStore();
     const createdEntry = createEntryWithoutScan(store, sessionId);
     return { sessionView: getSessionView(store, sessionId), entryId: createdEntry.id };
   });
   handleSessionChange(
-    IPC.addDiaryRegion,
+    IPC.addDiaryEntryFrame,
     "Rahmen ergänzt",
-    (store, entryId: string, sourceId: string, region: Region) => addRegion(store, entryId, sourceId, region),
+    (store, entryId: string, sourceId: string, frame: DiaryEntryFrame) =>
+      addDiaryEntryFrame(store, entryId, sourceId, frame),
   );
-  handleSessionChange(IPC.removeDiaryRegion, "Rahmen entfernt", (store, entryId: string, index: number) =>
-    removeRegion(store, entryId, index),
+  handleSessionChange(IPC.removeDiaryEntryFrame, "Rahmen entfernt", (store, entryId: string, index: number) =>
+    removeDiaryEntryFrame(store, entryId, index),
   );
   handleSessionChange(
-    IPC.moveDiaryRegion,
+    IPC.moveDiaryEntryFrame,
     "Rahmen verschoben",
-    (store, entryId: string, index: number, region: Region) => moveRegion(store, entryId, index, region),
+    (store, entryId: string, index: number, frame: DiaryEntryFrame) =>
+      moveDiaryEntryFrame(store, entryId, index, frame),
   );
   handleSessionChange(
-    IPC.setDiaryRegionPage,
+    IPC.setDiaryEntryFramePage,
     "Seitenzahl geändert",
-    (store, entryId: string, index: number, pageNo: number | null) => setRegionPage(store, entryId, index, pageNo),
+    (store, entryId: string, index: number, pageNo: number | null) =>
+      setDiaryEntryFramePage(store, entryId, index, pageNo),
   );
   handleSessionChange(IPC.deleteDiaryEntry, NOTIFYING_STEP.diaryEntryDeleted, (store, entryId: string) =>
     deleteEntry(store, entryId),

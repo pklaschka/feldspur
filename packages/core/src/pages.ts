@@ -8,10 +8,10 @@
  * Part of the diary: the main process sorts and numbers the entries of the view with it
  * (`apps/desktop/src/main/view-diary.ts`), the export writes the labels into source citation and session transcript
  * (`packages/media/src/session-transcript.ts`, `packages/media/src/context.ts`). Only what is entered per scan page
- * (`ScanPage`) and the page number on the frame (`DiaryEntry.regions[].pageNo`) are stored; everything else is computed
+ * (`ScanPage`) and the page number on the frame (`DiaryEntry.frames[].pageNo`) are stored; everything else is computed
  * here. Without Node.
  */
-import type { ScanPage } from "./model.ts";
+import type { DiaryEntry, ScanPage } from "./model.ts";
 
 /** What page numbering reads from what is entered for a scan page. */
 export type ScanPageNumbering = Pick<ScanPage, "scanPageIndex" | "ownPageLabel" | "isSpread">;
@@ -47,16 +47,6 @@ export function getPagedScan(
     fileName: source.fileName,
     scanPages: scanPages.filter((scanPage) => scanPage.sourceId === source.id),
   };
-}
-
-/** Frame of a diary entry on a scan, as far as it counts for the page (x and width relative, 0 … 1). */
-export interface PageRegion {
-  /** Scan page: the PDF page from 0; 0 or omitted for images. */
-  scanPageIndex?: number;
-  x: number;
-  width: number;
-  /** Page number entered by hand on the entry; takes precedence over the scan's numbering. */
-  pageNo?: number | null;
 }
 
 /**
@@ -202,9 +192,9 @@ export function isPDFName(fileName: string): boolean {
 }
 
 /** On which half of a double page does the frame lie? */
-export function getPageSide(region: { x: number; width: number }): PageSide {
-  if (region.x + region.width <= 0.5 + FOLD_SLACK) return "left";
-  if (region.x >= 0.5 - FOLD_SLACK) return "right";
+export function getPageSide(frame: { x: number; width: number }): PageSide {
+  if (frame.x + frame.width <= 0.5 + FOLD_SLACK) return "left";
+  if (frame.x >= 0.5 - FOLD_SLACK) return "right";
   return "both";
 }
 
@@ -222,11 +212,14 @@ function getHalfPageLabel(pageLabel: string, side: Exclude<PageSide, "both">): s
  *
  * @returns null if the scan page is not counted and the frame has no page number of its own.
  */
-export function getRegionPageLabel(scanPages: readonly ScanPageNumbering[], region: PageRegion): string | null {
-  if (region.pageNo != null) return String(region.pageNo);
-  const countedPage = getScanPageLabel(scanPages, region.scanPageIndex ?? 0);
+export function getRegionPageLabel(
+  scanPages: readonly ScanPageNumbering[],
+  frame: Pick<DiaryEntry["frames"][number], "scanPageIndex" | "x" | "width" | "pageNo">,
+): string | null {
+  if (frame.pageNo != null) return String(frame.pageNo);
+  const countedPage = getScanPageLabel(scanPages, frame.scanPageIndex ?? 0);
   if (countedPage.pageLabel === null) return null;
-  const side = countedPage.isSpread ? getPageSide(region) : "both";
+  const side = countedPage.isSpread ? getPageSide(frame) : "both";
   return side === "both" ? countedPage.pageLabel : getHalfPageLabel(countedPage.pageLabel, side);
 }
 
@@ -234,11 +227,14 @@ export function getRegionPageLabel(scanPages: readonly ScanPageNumbering[], regi
  * Label of a place in the diary for source citation and display:
  * “T-01”, “T-03 S. 2” (PDF page without numbering), “T-01 links”, “T-01 · S. 7”, “T-01 · S. 7–8”, “T-01 · S. A2”.
  */
-export function getDiaryPageLabel(scan: PagedScan, region?: PageRegion): string {
-  if (region?.pageNo != null) return `${scan.label} · S. ${region.pageNo}`;
-  const scanPageIndex = region?.scanPageIndex ?? 0;
+export function getDiaryPageLabel(
+  scan: PagedScan,
+  frame?: Pick<DiaryEntry["frames"][number], "scanPageIndex" | "x" | "width" | "pageNo">,
+): string {
+  if (frame?.pageNo != null) return `${scan.label} · S. ${frame.pageNo}`;
+  const scanPageIndex = frame?.scanPageIndex ?? 0;
   const countedPage = getScanPageLabel(scan.scanPages, scanPageIndex);
-  const side = countedPage.isSpread && region ? getPageSide(region) : "both";
+  const side = countedPage.isSpread && frame ? getPageSide(frame) : "both";
   if (countedPage.pageLabel !== null)
     return `${scan.label} · S. ${side === "both" ? countedPage.pageLabel : getHalfPageLabel(countedPage.pageLabel, side)}`;
   const pdfPage = isPDFName(scan.fileName) ? ` S. ${scanPageIndex + 1}` : "";
@@ -247,8 +243,8 @@ export function getDiaryPageLabel(scan: PagedScan, region?: PageRegion): string 
 }
 
 /** Order on one scan page: on double pages first the left page, then the right. */
-export function getPageSideSortKey(scanPage: { isSpread: boolean }, region: { x: number; width: number }): number {
-  return scanPage.isSpread && getPageSide(region) === "right" ? 1 : 0;
+export function getPageSideSortKey(scanPage: { isSpread: boolean }, frame: { x: number; width: number }): number {
+  return scanPage.isSpread && getPageSide(frame) === "right" ? 1 : 0;
 }
 
 /** Frame with its scan, to compare two frames in reading order (`suggestPageNo`). */
@@ -264,15 +260,15 @@ export interface PlacedRegion {
  * same page → same number, otherwise the next. On double pages the half counts too.
  */
 export function suggestPageNo(
-  previous: { region: PlacedRegion; pageNo: number; spread: boolean } | null,
-  current: { region: PlacedRegion; spread: boolean },
+  previous: { frame: PlacedRegion; pageNo: number; spread: boolean } | null,
+  current: { frame: PlacedRegion; spread: boolean },
 ): number | null {
   if (!previous) return null;
   const sameScan =
-    previous.region.sourceId === current.region.sourceId &&
-    (previous.region.scanPageIndex ?? 0) === (current.region.scanPageIndex ?? 0);
-  const previousSide = previous.spread ? getPageSide(previous.region) : "both";
-  const currentSide = current.spread ? getPageSide(current.region) : "both";
+    previous.frame.sourceId === current.frame.sourceId &&
+    (previous.frame.scanPageIndex ?? 0) === (current.frame.scanPageIndex ?? 0);
+  const previousSide = previous.spread ? getPageSide(previous.frame) : "both";
+  const currentSide = current.spread ? getPageSide(current.frame) : "both";
   if (sameScan && (previousSide === currentSide || currentSide === "both" || previousSide === "both"))
     return previous.pageNo;
   return previous.pageNo + 1;

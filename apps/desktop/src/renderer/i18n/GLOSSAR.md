@@ -47,11 +47,11 @@ sollen dasselbe Wort benutzen.
 | Scanseite                | scan page                  | `ScanPage`                    | ein Bild bzw. eine PDF-Seite eines Scans                                                  |
 | Seite im Tagebuch        | page                       | `pageLabel`                   | wie die Seite im Heft heißt: „4“, „6–7“, „A1“                                             |
 | Doppelseite              | spread                     | `isSpread`                    |                                                                                           |
-| Rahmen                   | frame                      | `Region`                      | Ausschnitt eines Eintrags auf einer Scanseite; nicht „region“ in der Oberfläche           |
+| Rahmen                   | frame                      | `DiaryEntryFrame`             | Ausschnitt eines Eintrags auf einer Scanseite; im Code bis Stufe 5 `Region`               |
 | Eintrag                  | entry                      | `DiaryEntry`                  | ein oder mehrere Rahmen, eine Notierzeit                                                  |
 | Notiert um               | time noted                 | `notedAtPlainTimeString`      | Feld für die Notierzeit auf der Karte eines Eintrags                                      |
 | Eintrag ohne Scan        | entry without scan         | `createDiaryEntryWithoutScan` | Eintrag ohne Rahmen; Gruppe „Ohne Scan“                                                   |
-| Fähnchen                 | flag                       | `RegionFrame`                 | Nummer des Eintrags am Rahmen; Knopf und Griff des Rahmens                                |
+| Fähnchen                 | flag                       | `DiaryEntryFrameOutline`      | Nummer des Eintrags am Rahmen; Knopf und Griff des Rahmens                                |
 | Art des Eintrags         | entry kind                 | `DiaryEntryKind`              | Mit Uhrzeit, Kontext, Randnotiz                                                           |
 | Randnotiz                | margin note                | `marginNoteOfEntryId`         | Eintrag ohne eigene Uhrzeit an einem Eintrag mit Uhrzeit; bis v0.5 hieß so die Notierzeit |
 | Fortsetzung              | continued entry            | `continuation`                | weiterer Rahmen eines Eintrags auf der nächsten Scanseite; nicht „Folgeaufnahme“          |

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { addRegion, createEntry, patchEntry } from "../src/main/diary.ts";
+import { addDiaryEntryFrame, createEntry, patchEntry } from "../src/main/diary.ts";
 import {
   continueScanPageNumbering,
   setScanPageHasNoEntry,
@@ -216,7 +216,7 @@ describe("State of scan pages", () => {
   it.each`
     how                            | drawFrame
     ${"as a new entry"}            | ${(pdfId: string) => createEntry(store, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
-    ${"as a further frame of one"} | ${(pdfId: string) => addRegion(store, createEntry(store, pdfId, { scanPageIndex: 0, x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry.id, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
+    ${"as a further frame of one"} | ${(pdfId: string) => addDiaryEntryFrame(store, createEntry(store, pdfId, { scanPageIndex: 0, x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry.id, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
   `(
     "a frame drawn $how on a page marked as having no entry takes the mark away in the same step",
     ({ drawFrame }: { drawFrame: (pdfId: string) => void }) => {
