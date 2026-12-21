@@ -1,20 +1,20 @@
 /**
- * One frame (“Rahmen”) of a diary entry on a scan page, as `ShownScanPage` draws it over the picture. The flag at its
+ * One frame (“Rahmen”) of a diary entry on a scan page, as it is drawn over the picture. The flag at its
  * bottom right (`ContinuationFlag`) stays in this file: it exists only on a frame and takes its look from the frame's
  * variables.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, type KeyboardEvent } from "react";
-import { getTooltipProps, toCSSVars, Tooltip } from "../../../ui/index.ts";
-import { formatPercent } from "../axis.ts";
+import { getTooltipProps, toCSSVars, Tooltip } from "../../ui/index.ts";
+import { formatPercent } from "../axisRange.ts";
+import type { DiaryEntryFrameBox } from "./diaryEntryFrameBox.ts";
 import {
-  isDiaryEntryFrameNudgeKey,
   DIARY_ENTRY_FRAME_EDIT_MODES,
   DIARY_ENTRY_FRAME_HANDLES,
-  type DiaryEntryFrameBox,
+  isDiaryEntryFrameNudgeKey,
   type DiaryEntryFrameNudgeKey,
-} from "./diaryEntryFrameEdit.ts";
-import { getDiaryEntryFrameFlagText, type DiaryEntryFrameOnScanPage } from "./scanPages.ts";
+} from "./diaryEntryFrameEditModes.ts";
+import { getDiaryEntryFrameFlagText, type DiaryEntryFrameOnScanPage } from "./diaryEntryFramesOnScanPage.ts";
 import styles from "./DiaryEntryFrameOutline.module.css";
 
 /** Names the frame a handle or flag belongs to, for the pointer handling of the canvas: `<entry id>#<frame index>`. */
@@ -32,14 +32,8 @@ export const findDiaryEntryFrameByKey = (
   frameKey: string | null | undefined,
 ): DiaryEntryFrameOnScanPage | undefined => frames.find((frame) => getDiaryEntryFrameKey(frame) === frameKey);
 
-/** Properties of `DiaryEntryFrameOutline`. */
-export interface DiaryEntryFrameOutlineProps {
-  frameOnScanPage: DiaryEntryFrameOnScanPage;
-  /** Where the frame is drawn, on the page as shown (turned, and while it is dragged). */
-  shownDiaryEntryFrameBox: DiaryEntryFrameBox;
-  /** Whether its entry is the selected one: then it carries handles at corners and edges. */
-  isSelected: boolean;
-  onSelect: () => void;
+/** What the keys on a frame's flag do, where the frame can be edited. */
+export interface DiaryEntryFrameKeyEditing {
   /** An arrow key on the frame's flag: move it, or with Shift change its size. */
   onNudge: (key: DiaryEntryFrameNudgeKey, isResizing: boolean) => void;
   /** The arrow key was let go. */
@@ -48,18 +42,30 @@ export interface DiaryEntryFrameOutlineProps {
   onRemove: () => void;
 }
 
+/** Properties of `DiaryEntryFrameOutline`. */
+export interface DiaryEntryFrameOutlineProps {
+  frameOnScanPage: DiaryEntryFrameOnScanPage;
+  /** Where the frame is drawn, on the page as shown (turned, and while it is dragged). */
+  shownDiaryEntryFrameBox: DiaryEntryFrameBox;
+  /** Whether its entry is the selected one: then it stands out and, where it can be edited, carries handles. */
+  isSelected: boolean;
+  onSelect: () => void;
+  /** Left out where frames are only shown: then the flag selects the entry and nothing else. */
+  editing?: DiaryEntryFrameKeyEditing;
+}
+
 /**
  * A frame around a diary entry on a scan page: a border at its place, with the entry's number as a flag at the top
  * left (“2”, for context “K 2” and a dashed border) and, where the entry goes on, a flag at the bottom right (“↪ S. 4?”
- * while that is asked, “↪ weiter auf S. 4” once it does). The flag is the frame's button: it selects the entry, is
- * the grip that moves the frame, and takes the keys (arrows move, with Shift they resize, Delete removes). The frame
- * of the selected entry has handles at corners and edges. The area inside catches no pointer, so further frames can be
+ * while that is asked, “↪ weiter auf S. 4” once it does). The flag is the frame's button: it selects the entry. With `editing` it is
+ * also the grip that moves the frame and takes the keys (arrows move, with Shift they resize, Delete removes), and the
+ * frame of the selected entry has handles at corners and edges. The area inside catches no pointer, so further frames can be
  * drawn in it; dragging itself is handled by the canvas, which finds flag and handles by their attributes
  * (`DIARY_ENTRY_FRAME_KEY_ATTRIBUTE`, `DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE`).
  */
 export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
   const { t } = useLingui();
-  const { frameOnScanPage, shownDiaryEntryFrameBox, isSelected } = props;
+  const { frameOnScanPage, shownDiaryEntryFrameBox, isSelected, editing } = props;
   const { diaryEntry, continuedOnDiaryPageLabel, isContinuationAsked } = frameOnScanPage;
   const frameKey = getDiaryEntryFrameKey(frameOnScanPage);
   const tooltipId = useId();
@@ -80,27 +86,30 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
       <button
         type="button"
         className={styles.flag}
-        {...{ [DIARY_ENTRY_FRAME_KEY_ATTRIBUTE]: frameKey, [DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE]: "move" }}
+        {...{ [DIARY_ENTRY_FRAME_KEY_ATTRIBUTE]: frameKey, [DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE]: editing && "move" }}
         aria-label={t({
           comment:
             "Name of the button on a frame drawn around a diary entry on a scan; {diaryEntryLabel} is the entry's short label such as “T-02 · 2” or “K 2”",
           message: `Rahmen von ${diaryEntryLabel}`,
         })}
         aria-pressed={isSelected}
-        {...getTooltipProps(tooltipId, true)}
+        {...(editing && getTooltipProps(tooltipId, true))}
         onClick={props.onSelect}
-        {...getFlagKeyHandlers(props)}
+        {...(editing && getFlagKeyHandlers(editing))}
       >
         {getDiaryEntryFrameFlagText(diaryEntry)}
       </button>
-      <Tooltip id={tooltipId} describes>
-        <Trans comment="Tooltip of the flag on a frame around a diary entry: how the frame is moved, resized and removed">
-          Am Fähnchen ziehen verschiebt den Rahmen, die Griffe ändern die Größe. Mit der Tastatur: Pfeiltasten
-          verschieben, mit Umschalt ändern sie die Größe, Entf löscht.
-        </Trans>
-      </Tooltip>
+      {editing && (
+        <Tooltip id={tooltipId} describes>
+          <Trans comment="Tooltip of the flag on a frame around a diary entry: how the frame is moved, resized and removed">
+            Am Fähnchen ziehen verschiebt den Rahmen, die Griffe ändern die Größe. Mit der Tastatur: Pfeiltasten
+            verschieben, mit Umschalt ändern sie die Größe, Entf löscht.
+          </Trans>
+        </Tooltip>
+      )}
       <ContinuationFlag frameOnScanPage={frameOnScanPage} />
-      {isSelected &&
+      {editing &&
+        isSelected &&
         DIARY_ENTRY_FRAME_HANDLES.map((handle) => (
           <span
             key={handle}
@@ -119,23 +128,23 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
  * The keys on a frame's flag: the arrows move the frame, with Shift they resize it, and letting go saves it; Delete
  * removes it. They stop there, so neither the page nor a command of the room scrolls or acts on them.
  */
-function getFlagKeyHandlers(props: Pick<DiaryEntryFrameOutlineProps, "onNudge" | "onNudgeEnd" | "onRemove">) {
+function getFlagKeyHandlers(editing: DiaryEntryFrameKeyEditing) {
   return {
     onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
       if (isDiaryEntryFrameNudgeKey(event.key)) {
         event.preventDefault();
         event.stopPropagation();
-        props.onNudge(event.key, event.shiftKey);
+        editing.onNudge(event.key, event.shiftKey);
       } else if (event.key === "Delete") {
         // Backspace does the same as the command “Rahmen löschen” (`useFocusedDiaryEntryFrame`); Delete is taken by
         // another command of the room and is handled here.
         event.preventDefault();
         event.stopPropagation();
-        props.onRemove();
+        editing.onRemove();
       }
     },
     onKeyUp: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (isDiaryEntryFrameNudgeKey(event.key)) props.onNudgeEnd();
+      if (isDiaryEntryFrameNudgeKey(event.key)) editing.onNudgeEnd();
     },
   };
 }

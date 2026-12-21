@@ -14,10 +14,10 @@ import {
 } from "../src/renderer/rooms/timeline/anchors.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AnchorLink } from "../src/renderer/rooms/timeline/AnchorLink.tsx";
-import { getAxisFraction, getAxisRange } from "../src/renderer/rooms/timeline/axis.ts";
 import { getTracks } from "../src/renderer/rooms/timeline/tracks.ts";
 import { showsUndoMessage } from "../src/renderer/shell/history.ts";
 import { click, closeApps, getToasts, openApp, press, settleAfter } from "./shell-app.tsx";
+import { getAxisFraction, getAxisRange } from "../src/renderer/session/axisRange.ts";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
 /** Ties the recorder's A-01 (6:10 in) to the start of the tripod camera's V-01. */

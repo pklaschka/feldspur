@@ -7,7 +7,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useState, type RefObject } from "react";
 import type { DiaryEntryView, ScanPageView, SourceView } from "../../../../shared/api.ts";
 import { toCSSVars } from "../../../ui/index.ts";
-import { isTurnedSideways, type DiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
+import { isTurnedSideways, type DiaryEntryFrameBox } from "../../../session/index.ts";
 import { SCAN_SPREAD_SIDES, type ScanSpreadSide } from "./scanSpreadSides.ts";
 import { ShownScanPage } from "./ShownScanPage.tsx";
 import styles from "./ScanPageCanvas.module.css";

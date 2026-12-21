@@ -5,7 +5,8 @@
  */
 import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../shared/api.ts";
-import { normalizeForComparing, parsePlainTimeStringRange, splitNormalizedWords } from "./searchQuery.ts";
+import { normalizeForComparing, splitNormalizedWords } from "../platform/index.ts";
+import { parsePlainTimeStringRange } from "./searchQuery.ts";
 import type { JumpTargetKind, JumpTargetSearch } from "./jumpTarget.ts";
 
 /** What every hit has, whatever it points at. */

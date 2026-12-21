@@ -717,7 +717,7 @@ msgid "{recordingCount, plural, =0 {Keine Aufnahme auf der Achse.} one {# Aufnah
 msgstr "{recordingCount, plural, =0 {No recording on the axis.} one {# recording lies on the axis, shown only for comparison.} other {# recordings lie on the axis, shown only for comparison.}}"
 
 #. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
-#: apps/desktop/src/renderer/rooms/timeline/UnplayableRecordingStatus.tsx
+#: apps/desktop/src/renderer/session/UnplayableRecordingStatus.tsx
 msgid "{recordingLabel} lässt sich nicht abspielen."
 msgstr "{recordingLabel} cannot be played."
 
@@ -933,22 +933,22 @@ msgid "{warnedFileCount, plural, one {Bei # Datei fehlt noch etwas.} other {Bei 
 msgstr "{warnedFileCount, plural, one {Something is still missing for # file.} other {Something is still missing for # files.}}"
 
 #. Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {diaryPageLabel} is its label such as “4” or “A1”
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryFrameOutline.tsx
+#: apps/desktop/src/renderer/session/scan/DiaryEntryFrameOutline.tsx
 msgid "↪ S. {diaryPageLabel}?"
 msgstr "↪ p. {diaryPageLabel}?"
 
 #. Flag at the bottom right of a frame on a scan: the entry goes on on the next scan page, which has no page label
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryFrameOutline.tsx
+#: apps/desktop/src/renderer/session/scan/DiaryEntryFrameOutline.tsx
 msgid "↪ weiter"
 msgstr "↪ continued"
 
 #. Flag at the bottom right of a frame on a scan: the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {diaryPageLabel} is its label such as “4” or “A1”
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryFrameOutline.tsx
+#: apps/desktop/src/renderer/session/scan/DiaryEntryFrameOutline.tsx
 msgid "↪ weiter auf S. {diaryPageLabel}"
 msgstr "↪ continued on p. {diaryPageLabel}"
 
 #. Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on the next scan page, which has no page label
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryFrameOutline.tsx
+#: apps/desktop/src/renderer/session/scan/DiaryEntryFrameOutline.tsx
 msgid "↪ weiter?"
 msgstr "↪ continued?"
 
@@ -1407,7 +1407,7 @@ msgid "am {sessionDateText}"
 msgstr "on {sessionDateText}"
 
 #. Tooltip of the flag on a frame around a diary entry: how the frame is moved, resized and removed
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryFrameOutline.tsx
+#: apps/desktop/src/renderer/session/scan/DiaryEntryFrameOutline.tsx
 msgid "Am Fähnchen ziehen verschiebt den Rahmen, die Griffe ändern die Größe. Mit der Tastatur: Pfeiltasten verschieben, mit Umschalt ändern sie die Größe, Entf löscht."
 msgstr "Dragging the flag moves the frame, the handles change its size. With the keyboard: arrow keys move it, with Shift they change its size, Del removes it."
 
@@ -2338,14 +2338,19 @@ msgstr "The anchor at {anchorPlainTimeString} will then be exact to two hundredt
 msgid "Der Datenträger ist voll."
 msgstr "The drive is full."
 
-#. Read out for the times in front of the minimap; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm
-#: apps/desktop/src/renderer/rooms/timeline/Minimap.tsx
+#. Read out for the times in front of the strip with the whole session; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm
+#: apps/desktop/src/renderer/session/DayStrip.tsx
 msgid "Der Einsatz reicht von {startPlainTimeString} bis {endPlainTimeString}"
 msgstr "The session runs from {startPlainTimeString} to {endPlainTimeString}"
 
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
 msgstr "The field session disappears from the project, with its sources, time evidence, anchors, diary entries, transcription and notes. The original files and earlier outputs stay where they are. You can undo this until you collect or analyse new material."
+
+#. Tooltip of the times in front of the strip that shows the whole session in one line
+#: apps/desktop/src/renderer/session/DayStrip.tsx
+msgid "Der ganze Einsatz. Ein Klick springt an die Uhrzeit."
+msgstr "The whole session. A click jumps to that time."
 
 #. In “Anker setzen” above the time of the point in the recording with the known clock
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
@@ -2737,7 +2742,7 @@ msgstr "This file has no time from the device clock to read the offset from."
 msgid "Diese Einträge haben keinen Rahmen auf einem Scan. Trag rechts ein, wann sie notiert wurden; den Text tippst du später in der Transkription."
 msgstr "These entries have no frame on a scan. Enter at the right when they were noted; you type up the text later in the transcription."
 
-#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPagePicture.tsx
+#: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
 msgid "Diese PDF-Seite lässt sich nicht anzeigen."
 msgstr "This PDF page cannot be shown."
 
@@ -4365,6 +4370,11 @@ msgstr "No sources chosen."
 msgid "Keine Schreibrechte im Ordner „{folderPath}“."
 msgstr "No permission to write in the folder “{folderPath}”."
 
+#. Read out for the slider on the strip with the whole session while it stands at no time
+#: apps/desktop/src/renderer/session/SeekableDayStripLine.tsx
+msgid "keine Uhrzeit"
+msgstr "no time"
+
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
 msgid "Keine Uhrzeit gefunden. Trag sie auf der Zeitachse ein oder führ die Datei als Kontext."
 msgstr "No time of day found. Enter it on the timeline or keep the file as context."
@@ -5590,7 +5600,7 @@ msgid "Rahmen löschen"
 msgstr "Remove frame"
 
 #. Name of the button on a frame drawn around a diary entry on a scan; {diaryEntryLabel} is the entry's short label such as “T-02 · 2” or “K 2”
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryFrameOutline.tsx
+#: apps/desktop/src/renderer/session/scan/DiaryEntryFrameOutline.tsx
 msgid "Rahmen von {diaryEntryLabel}"
 msgstr "Frame of {diaryEntryLabel}"
 
@@ -5680,7 +5690,7 @@ msgid "S. {diaryPageLabel}"
 msgstr "p. {diaryPageLabel}"
 
 #. Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name
-#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPagePicture.tsx
+#: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
 msgid "Scan {fileName}"
 msgstr "Scan {fileName}"
 
@@ -6392,6 +6402,11 @@ msgstr "Time missing"
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Uhrzeit für {fileLabel} eintragen"
 msgstr "Enter time of day for {fileLabel}"
+
+#. Name of the slider on the strip with the whole session: the time of day one is at
+#: apps/desktop/src/renderer/session/SeekableDayStripLine.tsx
+msgid "Uhrzeit im Einsatz"
+msgstr "Time in the session"
 
 #. Choice in “Anker setzen”: where the time of the moment is known from
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx

@@ -1,0 +1,118 @@
+// @vitest-environment happy-dom
+/**
+ * The strip with the whole session (`apps/desktop/src/renderer/session`): its marks, and the strip as a slider that
+ * asks for a time (without `onSeek` it is the minimap, tested in `room-timeline.test.tsx`). Also the way from a point of
+ * a file to the time axis.
+ */
+import { MINUTE_DURATION_MS } from "@feldspur/core/time";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { playback } from "../src/renderer/platform/index.ts";
+import { DayStrip } from "../src/renderer/session/DayStrip.tsx";
+import { getDayStripMarks } from "../src/renderer/session/dayStripMarks.ts";
+import { getPlainDateTimeMsAtMediaMs } from "../src/renderer/session/placement.ts";
+import { interact, mount } from "./ui-render.tsx";
+
+const TEN_O_CLOCK = Date.UTC(2026, 8, 14, 10);
+const at = (minutes: number) => TEN_O_CLOCK + minutes * MINUTE_DURATION_MS;
+
+let unmount = () => {};
+afterEach(() => {
+  unmount();
+  playback.reset();
+});
+
+/** The strip of a session from 10:00 to 11:00 as a slider; the axis spans 9:55 to 11:05. */
+async function mountSeekableDayStrip(positionPlainDateTimeMs?: number | null) {
+  const onSeek = vi.fn();
+  const mounted = await mount(
+    <DayStrip
+      fromPlainDateTimeMs={at(0)}
+      toPlainDateTimeMs={at(60)}
+      bars={[]}
+      dots={[]}
+      positionPlainDateTimeMs={positionPlainDateTimeMs}
+      onSeek={onSeek}
+    />,
+  );
+  unmount = mounted.unmount;
+  const slider = mounted.host.querySelector<HTMLElement>('[role="slider"]')!;
+  const pressKey = (key: string, modifiers: KeyboardEventInit = {}) =>
+    interact(() => slider.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...modifiers })));
+  return { slider, onSeek, pressKey, playhead: mounted.host.querySelector<HTMLElement>("[data-playhead]")! };
+}
+
+describe("marks of the strip with the whole session", () => {
+  it("draws a bar for a file with a length and a dot for one at a moment, and leaves out the rest", () => {
+    const { bars, dots } = getDayStripMarks([
+      { id: "sound", kind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) },
+      { id: "photo", kind: "photo", startPlainDateTimeMs: at(1), endPlainDateTimeMs: null },
+      { id: "empty", kind: "video", startPlainDateTimeMs: at(2), endPlainDateTimeMs: at(2) },
+      { id: "scan", kind: "diary", startPlainDateTimeMs: at(3), endPlainDateTimeMs: null },
+      { id: "untimed", kind: "photo", startPlainDateTimeMs: null, endPlainDateTimeMs: null },
+    ]);
+    expect(bars).toEqual([{ id: "sound", kind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) }]);
+    expect(dots.map((dot) => dot.id)).toEqual(["photo", "empty"]);
+  });
+});
+
+describe("strip with the whole session as a slider", () => {
+  it.each`
+    key             | minutes
+    ${"ArrowLeft"}  | ${29}
+    ${"ArrowRight"} | ${31}
+    ${"PageDown"}   | ${20}
+    ${"PageUp"}     | ${40}
+    ${"Home"}       | ${0}
+    ${"End"}        | ${60}
+  `("asks with $key for the time at minute $minutes", async ({ key, minutes }) => {
+    const { onSeek, pressKey } = await mountSeekableDayStrip(at(30));
+    await pressKey(key);
+    expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(minutes));
+  });
+
+  it("leaves keys with Alt to the commands and stays inside the session", async () => {
+    const { onSeek, pressKey } = await mountSeekableDayStrip(at(60));
+    await pressKey("ArrowLeft", { altKey: true });
+    expect(onSeek).not.toHaveBeenCalled();
+    await pressKey("ArrowRight");
+    expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(60));
+  });
+
+  it.each`
+    clientX | minutes | place
+    ${350}  | ${30}   | ${"in the middle"}
+    ${0}    | ${0}    | ${"before the session"}
+    ${700}  | ${60}   | ${"after the session"}
+  `("asks with a click $place for the time there", async ({ clientX, minutes }) => {
+    const { slider, onSeek } = await mountSeekableDayStrip(null);
+    // 70 minutes on 700 pixels.
+    slider.getBoundingClientRect = () => new DOMRect(0, 0, 700, 40);
+    await interact(() => slider.dispatchEvent(new MouseEvent("click", { clientX, bubbles: true })));
+    expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(minutes));
+  });
+
+  it("follows the shared playback without a position of its own", async () => {
+    const { slider, playhead } = await mountSeekableDayStrip();
+    expect(playhead.hidden).toBe(true);
+    expect(slider.getAttribute("aria-valuetext")).toBe("keine Uhrzeit");
+    act(() => playback.seek(at(30)));
+    expect(playhead.hidden).toBe(false);
+    expect(slider.getAttribute("aria-valuetext")).toBe("10:30");
+    expect(slider.getAttribute("aria-valuenow")).toBe("1800");
+  });
+
+  it("stands at the position given, whatever the playback does", async () => {
+    const { slider, playhead } = await mountSeekableDayStrip(at(15));
+    act(() => playback.seek(at(30)));
+    expect(slider.getAttribute("aria-valuetext")).toBe("10:15");
+    expect(playhead.style.getPropertyValue("--axis-fraction")).toBe("28.5714%");
+  });
+});
+
+describe("from a point of a file to the time axis", () => {
+  it("counts from the start of the file, and knows no moment for a file without a position", () => {
+    expect(getPlainDateTimeMsAtMediaMs({ startPlainDateTimeMs: at(0) }, 1500)).toBe(at(0) + 1500);
+    expect(getPlainDateTimeMsAtMediaMs({ startPlainDateTimeMs: null }, 1500)).toBeNull();
+  });
+});

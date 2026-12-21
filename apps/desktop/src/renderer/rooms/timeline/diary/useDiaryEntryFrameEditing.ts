@@ -1,12 +1,6 @@
 import { useRef, useState } from "react";
-import {
-  editDiaryEntryFrameBox,
-  isSameDiaryEntryFrameBox,
-  nudgeDiaryEntryFrameBox,
-  type DiaryEntryFrameBox,
-  type DiaryEntryFrameEditMode,
-  type DiaryEntryFrameNudgeKey,
-} from "./diaryEntryFrameEdit.ts";
+import type { DiaryEntryFrameBox, DiaryEntryFrameEditMode, DiaryEntryFrameNudgeKey } from "../../../session/index.ts";
+import { editDiaryEntryFrameBox, isSameDiaryEntryFrameBox, nudgeDiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
 
 /** A point on the page as shown: fractions 0 … 1 of its width and height. */
 export interface ScanPagePoint {
@@ -24,9 +18,7 @@ interface DraggedDiaryEntryFrame {
 }
 
 /** What `useDiaryEntryFrameEditing` gives the canvas of a scan page. */
-export interface DiaryEntryFrameEditing {
-  /** Where a frame is drawn right now: while it is dragged or nudged, and until its saved form is back. */
-  getCurrentShownDiaryEntryFrameBox: (frameKey: string, savedBox: DiaryEntryFrameBox) => DiaryEntryFrameBox;
+export interface DiaryEntryFrameEditing extends Omit<DiaryEntryFrameOutlinesEditing, "removeDiaryEntryFrame"> {
   /** Whether a frame is being dragged with the pointer. */
   isDragging: boolean;
   startDrag: (
@@ -39,10 +31,6 @@ export interface DiaryEntryFrameEditing {
   /** Ends the drag and saves the frame where it lies, unless it lies where it lay. */
   endDrag: () => void;
   cancelDrag: () => void;
-  /** An arrow key on a frame: it moves or, with `isResizing`, changes its size; saved by `commitNudge`. */
-  nudge: (frameKey: string, savedBox: DiaryEntryFrameBox, key: DiaryEntryFrameNudgeKey, isResizing: boolean) => void;
-  /** The arrow key was let go: saves the frame where the key presses left it. */
-  commitNudge: (frameKey: string, savedBox: DiaryEntryFrameBox) => void;
 }
 
 /**

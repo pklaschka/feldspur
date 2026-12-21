@@ -41,6 +41,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
   gelten die Vorgaben.
+- `normalizeForComparing()`, `splitNormalizedWords()`, `getHighlightedParts()`: Texte vergleichen wie die Suche (ohne
+  Akzente und Groß- und Kleinschreibung) und Treffer markieren.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
   Zustandsgalerie setzt dort ein Ersatzbild ein.

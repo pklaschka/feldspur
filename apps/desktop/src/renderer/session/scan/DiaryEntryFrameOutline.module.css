@@ -62,6 +62,11 @@
     pointer-events: auto;
     touch-action: none;
     user-select: none;
+
+    /* Where frames are only shown, the flag is a button like any other. */
+    &:not([data-frame-edit]) {
+      cursor: pointer;
+    }
   }
 
   /* Where the entry goes on, at the bottom right. */

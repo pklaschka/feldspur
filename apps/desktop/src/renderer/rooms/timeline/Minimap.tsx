@@ -1,17 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
-import { memo, useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { Icon, toCSSVars } from "../../ui/index.ts";
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import {
-  getOverviewTickStepDurationMs,
-  getPlainDateTimeMsAtAxisFraction,
-  getAxisFraction,
-  getTickPlainDateTimeMsList,
-  toHourMinutePlainTimeString,
+  DayStrip,
   formatPercent,
+  getDayStripMarks,
+  getPlainDateTimeMsAtAxisFraction,
+  toHourMinutePlainTimeString,
   type AxisRange,
-} from "./axis.ts";
+} from "../../session/index.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
-import { Playhead } from "./Playhead.tsx";
 import type { Track } from "./tracks.ts";
 import styles from "./Minimap.module.css";
 
@@ -46,51 +43,47 @@ export interface MinimapProps {
 }
 
 /**
- * The minimap above the time axis: the whole session in one narrow line, with a thin bar per recording and a
- * diamond per photo, the hours as ticks and, in front, from when to when the session reaches. A frame marks the part
+ * The minimap above the time axis: the strip with the whole session (`DayStrip`), a thin bar per recording and a diamond
+ * per photo, the hours as ticks and, in front, from when to when the session reaches. A frame marks the part
  * the tracks below show; dragging it, clicking beside it or the arrow keys on it scroll the tracks (it is their
  * scrollbar).
  */
 export function Minimap(props: MinimapProps) {
-  const { t } = useLingui();
-  const { axisRange, viewport } = props;
-  const startPlainTimeString = toHourMinutePlainTimeString(props.contentRange.startPlainDateTimeMs);
-  const endPlainTimeString = toHourMinutePlainTimeString(props.contentRange.endPlainDateTimeMs);
+  const { viewport } = props;
+  const { bars, dots } = getDayStripMarksOfTracks(props.tracks);
+  const onLinePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button === 0) startFrameDrag(event, viewport);
+  };
   return (
-    <div className={styles.minimap}>
-      <p className={styles.sessionTimes}>
-        <Icon name="clock" />
-        <span data-visually-hidden>
-          {t({
-            comment:
-              "Read out for the times in front of the minimap; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm",
-            message: `Der Einsatz reicht von ${startPlainTimeString} bis ${endPlainTimeString}`,
-          })}
-        </span>
-        <span aria-hidden="true">
-          {startPlainTimeString} – {endPlainTimeString}
-        </span>
-      </p>
-      <MinimapLine axisRange={axisRange} viewport={viewport} timelineId={props.timelineId}>
-        <MinimapMarks tracks={props.tracks} axisRange={axisRange} />
-        <Playhead axisRange={axisRange} />
-      </MinimapLine>
-    </div>
+    <DayStrip
+      fromPlainDateTimeMs={props.contentRange.startPlainDateTimeMs}
+      toPlainDateTimeMs={props.contentRange.endPlainDateTimeMs}
+      bars={bars}
+      dots={dots}
+      onLinePointerDown={onLinePointerDown}
+    >
+      <MinimapFrame axisRange={props.axisRange} viewport={viewport} timelineId={props.timelineId} />
+    </DayStrip>
   );
 }
 
+/** The marks of everything on the tracks but the diary entries, track by track from the top. */
+const getDayStripMarksOfTracks = (tracks: readonly Track[]) =>
+  getDayStripMarks(
+    tracks.flatMap((track) =>
+      track.timelineItems.flatMap((timelineItem) => (timelineItem.kind === "diaryEntry" ? [] : [timelineItem.source])),
+    ),
+  );
+
 /**
- * The line of the minimap with the frame around the part the tracks show. The frame is the tracks' scrollbar:
- * dragging it, clicking beside it, and ← → Home End on it scroll them. It follows zoom and scrolling without React
+ * The frame around the part the tracks show. It is the tracks' scrollbar: ← → Home End on it scroll them (dragging it
+ * and clicking beside it are heard on the whole line, `startFrameDrag`). It follows zoom and scrolling without React
  * drawing anew: the controller says so, the element is written to.
  */
-function MinimapLine(props: Pick<MinimapProps, "axisRange" | "viewport" | "timelineId"> & { children: ReactNode }) {
+function MinimapFrame(props: Pick<MinimapProps, "axisRange" | "viewport" | "timelineId">) {
   const { t } = useLingui();
   const { viewport } = props;
   const frameRef = useFrameFollowingViewport(viewport, props.axisRange);
-  const onMinimapLinePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button === 0) startFrameDrag(event, viewport);
-  };
   const onFrameKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!Object.hasOwn(FRAME_KEY_TARGETS, event.key)) return;
     event.preventDefault();
@@ -99,25 +92,22 @@ function MinimapLine(props: Pick<MinimapProps, "axisRange" | "viewport" | "timel
     viewport.scrollToAxisFraction(getTargetAxisFraction(viewportStartAxisFraction, viewportLengthAxisFraction));
   };
   return (
-    <div className={styles.line} onPointerDown={onMinimapLinePointerDown}>
-      {props.children}
-      <div
-        ref={frameRef}
-        className={styles.frame}
-        role="scrollbar"
-        tabIndex={0}
-        aria-controls={props.timelineId}
-        aria-orientation="horizontal"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={0}
-        aria-label={t({
-          comment: "Name of the frame on the minimap that marks and moves the visible part of the time axis",
-          message: "Sichtbarer Ausschnitt der Zeitachse",
-        })}
-        onKeyDown={onFrameKeyDown}
-      />
-    </div>
+    <div
+      ref={frameRef}
+      className={styles.frame}
+      role="scrollbar"
+      tabIndex={0}
+      aria-controls={props.timelineId}
+      aria-orientation="horizontal"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={0}
+      aria-label={t({
+        comment: "Name of the frame on the minimap that marks and moves the visible part of the time axis",
+        message: "Sichtbarer Ausschnitt der Zeitachse",
+      })}
+      onKeyDown={onFrameKeyDown}
+    />
   );
 }
 
@@ -130,6 +120,7 @@ function MinimapLine(props: Pick<MinimapProps, "axisRange" | "viewport" | "timel
 function useFrameFollowingViewport(viewport: MinimapProps["viewport"], axisRange: AxisRange) {
   const { t } = useLingui();
   const frameRef = useRef<HTMLDivElement>(null);
+  // Syncs the frame's place, width and value with the zoom and scroll position, which live outside React.
   useEffect(() => {
     const writeFrame = () => {
       const { viewportStartAxisFraction, viewportLengthAxisFraction } = viewport.getSnapshot();
@@ -193,45 +184,3 @@ function startFrameDrag(event: PointerEvent<HTMLDivElement>, viewport: MinimapPr
     signal: dragAbortController.signal,
   });
 }
-
-/**
- * What the minimap draws of the session: the hours and one mark per file. Kept apart and in `memo`, so that
- * nothing of it is drawn anew while the frame moves.
- */
-const MinimapMarks = memo(function MinimapMarks({
-  tracks,
-  axisRange,
-}: {
-  tracks: readonly Track[];
-  axisRange: AxisRange;
-}) {
-  return (
-    <div className={styles.marks} aria-hidden="true">
-      {getTickPlainDateTimeMsList(axisRange, getOverviewTickStepDurationMs(axisRange)).map((tickPlainDateTimeMs) => (
-        <span
-          key={tickPlainDateTimeMs}
-          className={styles.tick}
-          style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
-        >
-          {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
-        </span>
-      ))}
-      {tracks.flatMap((track) =>
-        track.timelineItems.map((timelineItem) =>
-          timelineItem.kind === "diaryEntry" ? null : (
-            <span
-              key={timelineItem.id}
-              className={timelineItem.kind === "recording" ? styles.recordingMark : styles.momentMark}
-              data-kind={timelineItem.source.kind}
-              style={toCSSVars({
-                "axis-fraction": formatPercent(timelineItem.startAxisFraction),
-                "length-axis-fraction":
-                  timelineItem.kind === "recording" ? formatPercent(timelineItem.lengthAxisFraction) : undefined,
-              })}
-            />
-          ),
-        ),
-      )}
-    </div>
-  );
-});

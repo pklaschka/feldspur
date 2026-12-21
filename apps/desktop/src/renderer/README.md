@@ -3,18 +3,19 @@
 Die Oberfläche von Feldspur, neu aufgebaut für v0.6.0 (#251). Dieser Ordner ist in Module geteilt; jedes zeigt
 nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 
-| Modul      | Aufgabe                                                                                      | Darf einbinden                                          |
-| ---------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                               | alles                                                   |
-| `project`  | Start, Übersicht, Projekt und Datensatz                                                      | `errors`, `ui`, `commands`, `i18n`, `platform`          |
-| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output` | `files`, `errors`, `ui`, `commands`, `i18n`, `platform` |
-| `files`    | Was mehr als ein Raum mit einer Datei des Einsatzes tut („Uhrzeit eintragen“)                | `errors`, `ui`, `commands`, `i18n`, `platform`          |
-| `errors`   | Fehler zeigen: Text für Menschen je Kennung, Meldung mit Einzelheiten                        | `ui`, `i18n`, `platform`                                |
-| `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                    | `commands`, `i18n`                                      |
-| `commands` | Befehlsregister, Tastenbindung, Layouts                                                      | `i18n`                                                  |
-| `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                | nichts                                                  |
-| `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                    | `i18n`                                                  |
-| `gallery`  | Zustandsgalerie: Entwicklerseite mit jedem Baustein und Raum in seinen Zuständen             | alles; niemand bindet sie ein                           |
+| Modul      | Aufgabe                                                                                         | Darf einbinden                                                     |
+| ---------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                                  | alles                                                              |
+| `project`  | Start, Übersicht, Projekt und Datensatz                                                         | `errors`, `ui`, `commands`, `i18n`, `platform`                     |
+| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output`    | `session`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform` |
+| `session`  | Was mehr als ein Raum vom ganzen Einsatz zeigt (Tagesleiste, Scanseite mit Rahmen, Tonabgleich) | `files`, `errors`, `ui`, `commands`, `i18n`, `platform`            |
+| `files`    | Was mehr als ein Raum mit einer Datei des Einsatzes tut („Uhrzeit eintragen“)                   | `errors`, `ui`, `commands`, `i18n`, `platform`                     |
+| `errors`   | Fehler zeigen: Text für Menschen je Kennung, Meldung mit Einzelheiten                           | `ui`, `i18n`, `platform`                                           |
+| `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                       | `commands`, `i18n`                                                 |
+| `commands` | Befehlsregister, Tastenbindung, Layouts                                                         | `i18n`                                                             |
+| `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                   | nichts                                                             |
+| `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                       | `i18n`                                                             |
+| `gallery`  | Zustandsgalerie: Entwicklerseite mit jedem Baustein und Raum in seinen Zuständen                | alles; niemand bindet sie ein                                      |
 
 ## Regeln, die Lint prüft
 

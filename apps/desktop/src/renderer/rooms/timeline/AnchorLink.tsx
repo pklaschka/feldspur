@@ -1,5 +1,5 @@
 import { toCSSVars } from "../../ui/index.ts";
-import { formatPercent } from "./axis.ts";
+import { formatPercent } from "../../session/index.ts";
 import styles from "./AnchorLink.module.css";
 
 /** Properties of `AnchorLink`. */

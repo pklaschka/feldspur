@@ -20,12 +20,14 @@ import {
   findDiaryPlace,
   findNeighbourScanPage,
   getDiaryEntriesAtPlace,
-  getDiaryEntryFrameFlagText,
   getMarginNoteTargets,
-  getDiaryEntryFramesOnScanPage,
   getScanGroups,
   hasFollowingScansOfDevice,
 } from "../src/renderer/rooms/timeline/diary/scanPages.ts";
+import {
+  getDiaryEntryFrameFlagText,
+  getDiaryEntryFramesOnScanPage,
+} from "../src/renderer/session/scan/diaryEntryFramesOnScanPage.ts";
 
 /** The scan page a place shows, as “<scan>#<scan page index>”; “Ohne Scan” or nothing otherwise. */
 function getPlaceName(place: ReturnType<typeof findDiaryPlace>): string | null {

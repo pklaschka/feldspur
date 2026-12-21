@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { EpisodeView } from "../../../shared/api.ts";
-import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "./axis.ts";
+import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "../../session/index.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
 import { clampEdgePlainDateTimeMs, findEdgeStepDurationMs, getEdgePlainDateTimeMs } from "./episodes.ts";
 import type { EpisodeEdge } from "../../../shared/api.ts";

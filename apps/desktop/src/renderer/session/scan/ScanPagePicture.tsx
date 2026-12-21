@@ -4,8 +4,8 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
-import { useMediaAddress, usePDFPagePainter } from "../../../platform/index.ts";
+import type { SourceView } from "../../../shared/api.ts";
+import { useMediaAddress, usePDFPagePainter } from "../../platform/index.ts";
 import styles from "./ScanPagePicture.module.css";
 
 /** Properties of `ScanPagePicture`. */

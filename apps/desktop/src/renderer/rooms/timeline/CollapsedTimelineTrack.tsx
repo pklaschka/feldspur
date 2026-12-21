@@ -3,7 +3,7 @@
  */
 import { Plural, Trans } from "@lingui/react/macro";
 import { toCSSVars } from "../../ui/index.ts";
-import { formatPercent } from "./axis.ts";
+import { formatPercent } from "../../session/index.ts";
 import { TRACK_HEADER_ATTRIBUTE } from "./timelineViewport.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
 import styles from "./CollapsedTimelineTrack.module.css";

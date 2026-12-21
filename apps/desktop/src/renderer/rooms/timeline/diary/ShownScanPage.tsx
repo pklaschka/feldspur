@@ -4,12 +4,16 @@
  */
 import { useRef } from "react";
 import { Magnifier, toCSSVars } from "../../../ui/index.ts";
-import { getShownDiaryEntryFrameBox, isTurnedSideways, type DiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
-import { DiaryEntryFrameOutlines } from "./DiaryEntryFrameOutlines.tsx";
+import {
+  DiaryEntryFrameOutlines,
+  getDiaryEntryFramesOnScanPage,
+  getShownDiaryEntryFrameBox,
+  isTurnedSideways,
+  ScanPagePicture,
+  type DiaryEntryFrameBox,
+} from "../../../session/index.ts";
 import { DrawnDiaryEntryFrame } from "./DrawnDiaryEntryFrame.tsx";
 import type { ScanPageCanvasProps } from "./ScanPageCanvas.tsx";
-import { getDiaryEntryFramesOnScanPage } from "./scanPages.ts";
-import { ScanPagePicture } from "./ScanPagePicture.tsx";
 import { useDiaryEntryFrameEditing } from "./useDiaryEntryFrameEditing.ts";
 import { useFocusedDiaryEntryFrame } from "./useFocusedDiaryEntryFrame.ts";
 import { useSaveMovedDiaryEntryFrameFunction } from "./useSaveMovedDiaryEntryFrameFunction.ts";
@@ -85,10 +89,9 @@ export function ShownScanPage(props: ShownScanPageProps) {
       <DiaryEntryFrameOutlines
         frames={frames}
         rotationDegrees={rotationDegrees}
-        editing={editing}
+        editing={{ ...editing, removeDiaryEntryFrame }}
         selectedDiaryEntryId={props.selectedDiaryEntryId}
         onSelectDiaryEntry={props.onSelectDiaryEntry}
-        onRemoveDiaryEntryFrame={removeDiaryEntryFrame}
       />
       {props.isMagnifierOn && (
         <Magnifier

@@ -5,50 +5,14 @@
  * v0.5 and tested in `apps/desktop/test/diary-entry-frame-edit.test.ts`.
  */
 import type { RotationDegrees } from "@feldspur/core/model";
-import type { DiaryEntryFrame } from "../../../../shared/api.ts";
-
-/** Place and size of a frame on its page, without the page: each a fraction 0 … 1 of the page's width or height. */
-export type DiaryEntryFrameBox = Pick<DiaryEntryFrame, "x" | "y" | "width" | "height">;
-
-/**
- * The ways a frame is edited, each with the pointer's cursor over its handle: `move` shifts the whole frame, the
- * compass points drag an edge or a corner (north is the top of the page as shown).
- */
-export const DIARY_ENTRY_FRAME_EDIT_MODES = {
-  /** Shifts the whole frame; size stays. */
-  move: "move",
-  /** Top edge. */
-  n: "ns-resize",
-  /** Bottom edge. */
-  s: "ns-resize",
-  /** Right edge. */
-  e: "ew-resize",
-  /** Left edge. */
-  w: "ew-resize",
-  /** Top right corner. */
-  ne: "nesw-resize",
-  /** Top left corner. */
-  nw: "nwse-resize",
-  /** Bottom right corner. */
-  se: "nwse-resize",
-  /** Bottom left corner. */
-  sw: "nesw-resize",
-} as const satisfies Record<string, string>;
-
-/** A way to edit a frame: a key of `DIARY_ENTRY_FRAME_EDIT_MODES`. */
-export type DiaryEntryFrameEditMode = keyof typeof DIARY_ENTRY_FRAME_EDIT_MODES;
-
-/** The eight handles of a selected frame, clockwise from the top left. */
-export const DIARY_ENTRY_FRAME_HANDLES = [
-  "nw",
-  "n",
-  "ne",
-  "e",
-  "se",
-  "s",
-  "sw",
-  "w",
-] as const satisfies readonly DiaryEntryFrameEditMode[];
+import {
+  DIARY_ENTRY_FRAME_NUDGE_DIRECTIONS,
+  getFileDiaryEntryFrameBox,
+  getShownDiaryEntryFrameBox,
+  type DiaryEntryFrameBox,
+  type DiaryEntryFrameEditMode,
+  type DiaryEntryFrameNudgeKey,
+} from "../../../session/index.ts";
 
 /** The smallest frame, also when one is drawn: 1 % of the page. */
 export const MIN_DIARY_ENTRY_FRAME_SIZE = 0.01;
@@ -87,22 +51,6 @@ export function editDiaryEntryFrameBox(
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** The arrow keys, each with the direction it points in: to the right and down count up. */
-const NUDGE_DIRECTIONS = {
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-} as const satisfies Record<string, { x: number; y: number }>;
-
-/** A key that moves or resizes a focused frame: an arrow key. */
-export type DiaryEntryFrameNudgeKey = keyof typeof NUDGE_DIRECTIONS;
-
-/** Whether a pressed key (`KeyboardEvent.key`) moves or resizes a focused frame. */
-export function isDiaryEntryFrameNudgeKey(key: string): key is DiaryEntryFrameNudgeKey {
-  return Object.hasOwn(NUDGE_DIRECTIONS, key);
-}
-
 /**
  * The frame after an arrow key on it: without Shift it moves by half a percent of the page, with Shift its right or
  * bottom edge does (the frame changes its size).
@@ -112,7 +60,7 @@ export function nudgeDiaryEntryFrameBox(
   key: DiaryEntryFrameNudgeKey,
   isResizing: boolean,
 ): DiaryEntryFrameBox {
-  const direction = NUDGE_DIRECTIONS[key];
+  const direction = DIARY_ENTRY_FRAME_NUDGE_DIRECTIONS[key];
   const [deltaX, deltaY] = [direction.x * NUDGE_STEP, direction.y * NUDGE_STEP];
   if (!isResizing) return editDiaryEntryFrameBox(box, "move", deltaX, deltaY);
   return editDiaryEntryFrameBox(box, direction.x !== 0 ? "e" : "s", deltaX, deltaY);
@@ -143,50 +91,6 @@ export function isSameDiaryEntryFrameBox(firstBox: DiaryEntryFrameBox, secondBox
     Math.abs(firstBox.width - secondBox.width) < SAME_BOX_TOLERANCE &&
     Math.abs(firstBox.height - secondBox.height) < SAME_BOX_TOLERANCE
   );
-}
-
-/** Per turn of a scan page: where a frame stored in the coordinates of the file lies on the page as shown. */
-const SHOWN_DIARY_ENTRY_FRAME_BOX_BY_ROTATION_DEGREES = {
-  0: ({ x, y, width, height }) => ({ x, y, width, height }),
-  90: ({ x, y, width, height }) => ({ x: 1 - (y + height), y: x, width: height, height: width }),
-  180: ({ x, y, width, height }) => ({ x: 1 - (x + width), y: 1 - (y + height), width, height }),
-  270: ({ x, y, width, height }) => ({ x: y, y: 1 - (x + width), width: height, height: width }),
-} as const satisfies Record<RotationDegrees, (fileDiaryEntryFrameBox: DiaryEntryFrameBox) => DiaryEntryFrameBox>;
-
-/** Per turn: the turn that brings a page shown so back to the file (the same angle counterclockwise). */
-const REVERSE_ROTATION_DEGREES = { 0: 0, 90: 270, 180: 180, 270: 90 } as const satisfies Record<
-  RotationDegrees,
-  RotationDegrees
->;
-
-/**
- * The same frame on a page shown turned: frames are stored in the coordinates of the file, the canvas shows the page
- * turned clockwise by `rotationDegrees` (`ScanPageView.rotationDegrees`).
- *
- * @param rotationDegrees How far the page is shown turned clockwise: 0, 90, 180 or 270 degrees.
- * @returns The frame in the coordinates of the page as shown.
- */
-export function getShownDiaryEntryFrameBox(
-  fileDiaryEntryFrameBox: DiaryEntryFrameBox,
-  rotationDegrees: RotationDegrees,
-): DiaryEntryFrameBox {
-  return SHOWN_DIARY_ENTRY_FRAME_BOX_BY_ROTATION_DEGREES[rotationDegrees](fileDiaryEntryFrameBox);
-}
-
-/** Whether a page turned by `rotationDegrees` lies sideways: its width and height swap places. */
-export const isTurnedSideways = (rotationDegrees: RotationDegrees) => rotationDegrees % 180 === 90;
-
-/**
- * The reverse of `getShownDiaryEntryFrameBox`: a frame drawn or moved on the page as shown, in the coordinates of the
- * file, as it is stored.
- *
- * @param rotationDegrees How far the page is shown turned clockwise: 0, 90, 180 or 270 degrees.
- */
-export function getFileDiaryEntryFrameBox(
-  shownDiaryEntryFrameBox: DiaryEntryFrameBox,
-  rotationDegrees: RotationDegrees,
-): DiaryEntryFrameBox {
-  return getShownDiaryEntryFrameBox(shownDiaryEntryFrameBox, REVERSE_ROTATION_DEGREES[rotationDegrees]);
 }
 
 /** How high the frame is that continues an entry at the top of the next scan page: a quarter of the page as shown. */
