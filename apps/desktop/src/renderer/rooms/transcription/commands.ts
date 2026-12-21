@@ -1,0 +1,183 @@
+/**
+ * Commands of the room “Transkription”. They are registered here and listed in `shell/commands.ts`; the room's parts
+ * attach what they do while they are open (`useCommand`, for Esc `useEscapeCommand`).
+ *
+ * Three scopes, because two pairs of commands share a key and one scope allows a key once: Esc is “Abspielen,
+ * Anhalten” and, while a line is being edited, “fertig”; Alt + arrow steps through the lines and, on a context item
+ * of the list, moves it. Who attaches them makes sure only one of a pair acts: `togglePlayback` is attached with
+ * `enabled` false while a line is edited, and the two handlers on Alt + arrow each look where the focus is and do
+ * nothing when it is not in their part.
+ *
+ * All commands of transcribing also apply in text fields (`inInputs`): while transcribing, the focus is in the text
+ * field nearly all the time. None sits on a bare letter. “Einfach lostippen” (a printable character without the focus
+ * in a field goes to the row at the bottom) is a listener of the room, not a command.
+ */
+import { msg } from "@lingui/core/macro";
+import { defineCommands } from "../../commands/index.ts";
+
+/** How far `skipBack` and `skipForward` move the playback, in ms. */
+export const SKIP_DURATION_MS = 5000;
+
+const ROOM_COMMANDS = defineCommands("rooms/transcription", {
+  togglePlayback: {
+    label: msg({
+      comment:
+        "Command in the room “Transkription” and line of the key bar below the transcript: starts playing the open recording, or pauses it",
+      message: "Abspielen, Anhalten",
+    }),
+    keys: ["Escape"],
+    inInputs: true,
+  },
+  skipBack: {
+    label: msg({
+      comment: "Command in the room “Transkription”: moves the playback of the open recording five seconds back",
+      message: "5 s zurück",
+    }),
+    keys: ["F8"],
+    inInputs: true,
+  },
+  skipForward: {
+    label: msg({
+      comment: "Command in the room “Transkription”: moves the playback of the open recording five seconds on",
+      message: "5 s vor",
+    }),
+    keys: ["F9"],
+    inInputs: true,
+  },
+  slowDown: {
+    label: msg({
+      comment: "Command in the room “Transkription”: plays the open recording one step slower (down to 0.5×)",
+      message: "Langsamer",
+    }),
+    keys: ["F7"],
+    inInputs: true,
+  },
+  speedUp: {
+    label: msg({
+      comment: "Command in the room “Transkription”: plays the open recording one step faster (up to 1.5×)",
+      message: "Schneller",
+    }),
+    keys: ["Shift+F7"],
+    inInputs: true,
+  },
+  showPreviousLine: {
+    label: msg({
+      comment:
+        "Command in the room “Transkription”: takes the transcript line before the one being edited up for editing",
+      message: "Vorige Zeile",
+    }),
+    keys: ["Alt+ArrowUp"],
+    inInputs: true,
+  },
+  showNextLine: {
+    label: msg({
+      comment:
+        "Command in the room “Transkription”: takes the transcript line after the one being edited up for editing; after the last one the focus goes back to the row for new lines",
+      message: "Nächste Zeile",
+    }),
+    keys: ["Alt+ArrowDown"],
+    inInputs: true,
+  },
+  showNextDiaryEntry: {
+    label: msg({
+      comment:
+        "Command and main button of the typing-up sheet in the room “Transkription”: stores the text and goes on to the next diary entry",
+      message: "Nächster Eintrag",
+    }),
+    keys: ["Mod+Enter"],
+    inInputs: true,
+    // Held down, the key would run through entry after entry.
+    ignoresKeyRepeat: true,
+  },
+  showPreviousDiaryEntry: {
+    label: msg({
+      comment:
+        "Command and button of the typing-up sheet in the room “Transkription”: stores the text and goes back to the diary entry before",
+      message: "Voriger Eintrag",
+    }),
+    keys: ["Mod+Shift+Enter"],
+    inInputs: true,
+    ignoresKeyRepeat: true,
+  },
+  focusSearch: {
+    label: msg({
+      comment:
+        "Command in the room “Transkription”: moves the keyboard focus to the search field above the list on the left; also the field's placeholder and name",
+      message: "Im Transkript suchen",
+    }),
+    keys: ["Mod+F"],
+    inInputs: true,
+  },
+  importTranscript: {
+    label: msg({
+      comment:
+        "Command and button in the room “Transkription”: opens the dialog that takes a finished transcript file (SRT, VTT, JSON, TSV) over as lines of the open recording",
+      message: "Transkript importieren…",
+    }),
+    keys: [],
+  },
+  addNote: {
+    label: msg({
+      comment:
+        "Command in the room “Transkription”: opens a new work note on the open recording and puts the focus into its text field",
+      message: "Notiz zur Datei anlegen",
+    }),
+    keys: [],
+  },
+});
+
+const LINE_EDIT_COMMANDS = defineCommands("rooms/transcription/lineEdit", {
+  finishLineEdit: {
+    label: msg({
+      comment:
+        "Command in the room “Transkription”, shown in the key bar as “[Esc] fertig”: stores the transcript line being edited and puts the focus back into the row for new lines",
+      message: "Zeile fertig",
+    }),
+    keys: ["Escape"],
+    inInputs: true,
+  },
+  setLineTimeToPosition: {
+    label: msg({
+      comment:
+        "Command and button on the transcript line being edited: sets the line's time mark to the point of the recording heard right now",
+      message: "Zeit hierher",
+    }),
+    keys: ["Mod+T"],
+    inInputs: true,
+  },
+  splitLine: {
+    label: msg({
+      comment: "Command and button on the transcript line being edited: splits the line in two at the text cursor",
+      message: "Hier teilen",
+    }),
+    keys: ["Shift+Enter"],
+    inInputs: true,
+  },
+});
+
+const LIST_COMMANDS = defineCommands("rooms/transcription/list", {
+  moveContextUp: {
+    label: msg({
+      comment:
+        "Command in the list on the left of the room “Transkription”: moves the context item that has the keyboard focus one place up in the order K 1, K 2 …",
+      message: "Kontext nach oben",
+    }),
+    keys: ["Alt+ArrowUp"],
+  },
+  moveContextDown: {
+    label: msg({
+      comment:
+        "Command in the list on the left of the room “Transkription”: moves the context item that has the keyboard focus one place down in the order K 1, K 2 …",
+      message: "Kontext nach unten",
+    }),
+    keys: ["Alt+ArrowDown"],
+  },
+});
+
+/**
+ * All commands of the room: playing and skipping (Esc, F8, F9, F7), stepping through lines (Alt + arrow), the typing-up
+ * sheet (Mod + Enter), the search (Mod + F), import and note; for the line being edited “fertig” (Esc), “Zeit hierher”
+ * (Mod + T) and “Hier teilen” (Shift + Enter); for a context item of the list moving it (Alt + arrow). Why they are
+ * registered in three scopes: see the head of the file.
+ */
+export const TRANSCRIPTION_COMMANDS = { ...ROOM_COMMANDS, ...LINE_EDIT_COMMANDS, ...LIST_COMMANDS };

@@ -1,0 +1,93 @@
+/**
+ * What the room “Transkription” shows on the right, decided from the address alone: a recording to transcribe, a diary
+ * entry (or a context item with an entry) to type up, or a file kept as context. The address carries it in the values
+ * every room shares (`?source=`, `?at=`, `?diaryEntry=`); without any of them the room opens what was open last, or
+ * the first thing there is to do (`findDefaultSubjectSearch`). Pure functions, tested in `subject.test.ts`.
+ */
+import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../shared/api.ts";
+import { isRecording } from "../../files/index.ts";
+
+/**
+ * The part of the room's address after the `?` that names the subject: the same names as the jump target of every
+ * room (`shell/jumpTarget.ts`), of which the room reads these three.
+ */
+export interface TranscriptionSubjectSearch {
+  /** Id of a recording to transcribe, or of a file kept as context. */
+  source?: string;
+  /** Point in the recording in ms from the start of the file, at which the playback stands on arrival. */
+  at?: number;
+  /** Id of a diary entry to type up; a context item with an entry (a frame, or a text without a scan) is one too. */
+  diaryEntry?: string;
+}
+
+/**
+ * What the room shows on the right (no word of the UI).
+ * `recording`: a sound or video recording, to transcribe. `diaryEntry`: a diary entry or a context item with an entry,
+ * in the typing-up sheet. `contextFile`: a file kept as context (a photo, a PDF, a scan). `missing`: the address
+ * names something the session does not hold (any more). `none`: the address names nothing.
+ */
+export type TranscriptionSubject =
+  | { kind: "recording"; source: SourceView }
+  | { kind: "diaryEntry"; diaryEntry: DiaryEntryView }
+  | { kind: "contextFile"; context: ContextView }
+  | { kind: "missing" }
+  | { kind: "none" };
+
+/** The session's recordings (sound and video) in the order of “Material” and the time axis; further images of a page are none. */
+export function getRecordings(sessionView: Pick<SessionView, "sources">): SourceView[] {
+  return sessionView.sources.filter(isRecording);
+}
+
+/**
+ * What the address names.
+ *
+ * @param search The values after the `?`. `diaryEntry` goes before `source` when both are given.
+ * @returns `none` for an address without `source` and `diaryEntry`; `missing` when the id is not in the session, or is
+ *   a file that is neither a recording nor context (a photo on the time axis is shown in “Material”).
+ */
+export function getTranscriptionSubject(
+  sessionView: Pick<SessionView, "sources" | "diaryEntries" | "context">,
+  search: TranscriptionSubjectSearch,
+): TranscriptionSubject {
+  if (search.diaryEntry !== undefined) {
+    const diaryEntry = sessionView.diaryEntries.find((candidate) => candidate.id === search.diaryEntry);
+    return diaryEntry ? { kind: "diaryEntry", diaryEntry } : { kind: "missing" };
+  }
+  if (search.source === undefined) return { kind: "none" };
+  const source = sessionView.sources.find((candidate) => candidate.id === search.source);
+  if (!source) return { kind: "missing" };
+  if (isRecording(source)) return { kind: "recording", source };
+  const context = sessionView.context.find((candidate) => candidate.sourceId === source.id);
+  return context ? { kind: "contextFile", context } : { kind: "missing" };
+}
+
+/**
+ * Where the room opens when its address names nothing: what was open last in this session if it is still there,
+ * otherwise the first recording without lines, otherwise the first recording, otherwise the first diary entry.
+ *
+ * @param lastSubjectSearch What the room showed last (from its store); `null` before anything was open.
+ * @returns The values for the address, or `null` in a session that holds nothing to transcribe or type up.
+ */
+export function findDefaultSubjectSearch(
+  sessionView: Pick<SessionView, "sources" | "diaryEntries" | "context" | "transcript">,
+  lastSubjectSearch: TranscriptionSubjectSearch | null,
+): TranscriptionSubjectSearch | null {
+  if (lastSubjectSearch) {
+    const lastSubjectKind = getTranscriptionSubject(sessionView, lastSubjectSearch).kind;
+    if (lastSubjectKind !== "missing" && lastSubjectKind !== "none") return lastSubjectSearch;
+  }
+  const recordings = getRecordings(sessionView);
+  const sourceIdsWithLines = new Set(sessionView.transcript.map((line) => line.sourceId));
+  const firstRecording = recordings.find((recording) => !sourceIdsWithLines.has(recording.id)) ?? recordings[0];
+  if (firstRecording) return { source: firstRecording.id };
+  const firstDiaryEntry = sessionView.diaryEntries[0];
+  return firstDiaryEntry ? { diaryEntry: firstDiaryEntry.id } : null;
+}
+
+/** The values of the address that name a subject, without what else the address carries. */
+export function getSubjectSearch(subject: TranscriptionSubject): TranscriptionSubjectSearch | null {
+  if (subject.kind === "recording") return { source: subject.source.id };
+  if (subject.kind === "diaryEntry") return { diaryEntry: subject.diaryEntry.id };
+  if (subject.kind === "contextFile" && subject.context.sourceId) return { source: subject.context.sourceId };
+  return null;
+}

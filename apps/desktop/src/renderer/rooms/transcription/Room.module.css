@@ -1,0 +1,26 @@
+/*
+ * The room “Transkription” (`Room.tsx`): the day strip from edge to edge, below it the list on the left and the
+ * subject on the right, each scrolling by itself.
+ */
+@layer app {
+  .room {
+    display: flex;
+    flex-direction: column;
+    /* As high as the window leaves: list and subject scroll by themselves. */
+    block-size: 100%;
+  }
+
+  /* The list and, beside it, what the address names. */
+  .body {
+    display: flex;
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  /* A recording: the playback column and the lines side by side. */
+  .recording {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+  }
+}

@@ -1067,6 +1067,16 @@ msgstr "30 s"
 msgid "5 s"
 msgstr "5 s"
 
+#. Command in the room “Transkription”: moves the playback of the open recording five seconds on
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "5 s vor"
+msgstr "5 s vor"
+
+#. Command in the room “Transkription”: moves the playback of the open recording five seconds back
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "5 s zurück"
+msgstr "5 s zurück"
+
 #. Button in fine alignment that leaves without changing the anchor
 #. Button in the sheet “Seitenzählung”: closes it without changing anything
 #. Button in “Anker setzen” that leaves without setting an anchor
@@ -1136,6 +1146,11 @@ msgstr "Abspielen"
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Abspielen oder anhalten"
 msgstr "Abspielen oder anhalten"
+
+#. Command in the room “Transkription” and line of the key bar below the transcript: starts playing the open recording, or pauses it
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Abspielen, Anhalten"
+msgstr "Abspielen, Anhalten"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -4047,11 +4062,6 @@ msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Eins
 msgstr "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {sessionId}."
 
 #. Placeholder of a room not built yet; {sessionId}: internal id of the session
-#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
-msgid "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {sessionId}."
-msgstr "Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {sessionId}."
-
-#. Placeholder of a room not built yet; {sessionId}: internal id of the session
 #: apps/desktop/src/renderer/rooms/output/Room.tsx
 msgid "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {sessionId}."
 msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {sessionId}."
@@ -4070,6 +4080,11 @@ msgstr "Hier steht, was Feldspur nicht allein klären kann: Zeitbelege einer Dat
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Hier suchen"
 msgstr "Hier suchen"
+
+#. Command and button on the transcript line being edited: splits the line in two at the text cursor
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Hier teilen"
+msgstr "Hier teilen"
 
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Hier wird nichts zurückgenommen. Dafür gibt es Rückgängig und die Sicherungen."
@@ -4149,6 +4164,11 @@ msgstr "Im Protokoll suchen"
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "im rechten Ohr"
 msgstr "im rechten Ohr"
+
+#. Command in the room “Transkription”: moves the keyboard focus to the search field above the list on the left; also the field's placeholder and name
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Im Transkript suchen"
+msgstr "Im Transkript suchen"
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
@@ -4390,6 +4410,16 @@ msgstr "Kontext"
 msgid "Kontext allein ergibt kein Einsatztranskript."
 msgstr "Kontext allein ergibt kein Einsatztranskript."
 
+#. Command in the list on the left of the room “Transkription”: moves the context item that has the keyboard focus one place up in the order K 1, K 2 …
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Kontext nach oben"
+msgstr "Kontext nach oben"
+
+#. Command in the list on the left of the room “Transkription”: moves the context item that has the keyboard focus one place down in the order K 1, K 2 …
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Kontext nach unten"
+msgstr "Kontext nach unten"
+
 #. After the label of a diary entry of the kind “Kontext” in the list of a scan page
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryRow.tsx
 msgid "Kontext, ohne Uhrzeit"
@@ -4510,6 +4540,11 @@ msgstr "Lage vor dem Feinabgleich"
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 msgid "Länge"
 msgstr "Länge"
+
+#. Command in the room “Transkription”: plays the open recording one step slower (down to 0.5×)
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Langsamer"
+msgstr "Langsamer"
 
 #. Start page, followed by the links “Sicherung als Kopie öffnen…” and “Handbuch”
 #: apps/desktop/src/renderer/project/Start.tsx
@@ -4843,6 +4878,16 @@ msgstr "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Ze
 msgid "Nächste Scanseite"
 msgstr "Nächste Scanseite"
 
+#. Command in the room “Transkription”: takes the transcript line after the one being edited up for editing; after the last one the focus goes back to the row for new lines
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Nächste Zeile"
+msgstr "Nächste Zeile"
+
+#. Command and main button of the typing-up sheet in the room “Transkription”: stores the text and goes on to the next diary entry
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Nächster Eintrag"
+msgstr "Nächster Eintrag"
+
 #. Button in the head of the task “Zu entscheiden”: selects the next decision point that waits for a decision; its key stands beside it
 #. Command and button in the task “Zu entscheiden” of the room “Zeitachse”: selects the next decision point that waits for a decision
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
@@ -5129,6 +5174,11 @@ msgstr "Notierzeit im Tagebuch"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
 msgid "Notiz"
 msgstr "Notiz"
+
+#. Command in the room “Transkription”: opens a new work note on the open recording and puts the focus into its text field
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Notiz zur Datei anlegen"
+msgstr "Notiz zur Datei anlegen"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
@@ -5751,6 +5801,11 @@ msgstr "Schlagworte"
 msgid "Schließen"
 msgstr "Schließen"
 
+#. Command in the room “Transkription”: plays the open recording one step faster (up to 1.5×)
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Schneller"
+msgstr "Schneller"
+
 #. Hint shown once in the task “Zu entscheiden” after three confirmations with the mouse; the two <0/>, <1/> are keys
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionKeyHint.tsx
 msgid "Schneller geht es mit der Tastatur: <0/> hält fest und geht zum nächsten Punkt. <1/> springt weiter, ohne festzuhalten."
@@ -6238,8 +6293,12 @@ msgstr "Transkript (Whisper u. a.)"
 msgid "Transkript importieren"
 msgstr "Transkript importieren"
 
+#. Command and button in the room “Transkription”: opens the dialog that takes a finished transcript file (SRT, VTT, JSON, TSV) over as lines of the open recording
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Transkript importieren…"
+msgstr "Transkript importieren…"
+
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
-#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Transkription"
 msgstr "Transkription"
@@ -6633,6 +6692,16 @@ msgstr "vor neuer Version"
 msgid "Vorige Scanseite"
 msgstr "Vorige Scanseite"
 
+#. Command in the room “Transkription”: takes the transcript line before the one being edited up for editing
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Vorige Zeile"
+msgstr "Vorige Zeile"
+
+#. Command and button of the typing-up sheet in the room “Transkription”: stores the text and goes back to the diary entry before
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Voriger Eintrag"
+msgstr "Voriger Eintrag"
+
 #. Command in the task “Zu entscheiden” of the room “Zeitachse”: selects the previous decision point that waits for a decision
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Voriger Punkt"
@@ -7019,6 +7088,11 @@ msgstr "Zeigt die Stelle unter dem Zeiger doppelt so groß"
 msgid "zeigt sie in der Vorschau"
 msgstr "zeigt sie in der Vorschau"
 
+#. Command in the room “Transkription”, shown in the key bar as “[Esc] fertig”: stores the transcript line being edited and puts the focus back into the row for new lines
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Zeile fertig"
+msgstr "Zeile fertig"
+
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Zeit (Geräteuhr)"
@@ -7028,6 +7102,11 @@ msgstr "Zeit (Geräteuhr)"
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Zeit (UTC)"
 msgstr "Zeit (UTC)"
+
+#. Command and button on the transcript line being edited: sets the line's time mark to the point of the recording heard right now
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Zeit hierher"
+msgstr "Zeit hierher"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #. Name of the region with the ruler and the tracks of all devices

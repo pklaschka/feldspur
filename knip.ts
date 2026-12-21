@@ -29,7 +29,13 @@ const config: KnipConfig = {
       project: ["src/**/*.{ts,tsx,css}", "test/**/*.{ts,tsx}"],
       // Umbau der Oberfläche (#251): Texte und Typen in `src/shared`, die nur die alte Oberfläche nutzte, bleiben
       // für die neue liegen. Mit Stufe 10 wieder streichen; was dann noch ungenutzt ist, fliegt raus.
-      ignoreIssues: { "src/shared/**": ["exports", "types"] },
+      ignoreIssues: {
+        "src/shared/**": ["exports", "types"],
+        // Stufe 6 (Transkription): Verträge, gegen die die Pakete B bis F parallel bauen. Paket G streicht diese
+        // drei Zeilen wieder, sobald alle zusammengeführt sind; was dann ungenutzt ist, fliegt raus.
+        "src/renderer/rooms/transcription/{store,commands,subject}.ts": ["exports", "types"],
+        "src/renderer/rooms/transcription/recording/recordingPlayer.ts": ["exports", "types"],
+      },
       ignoreDependencies: [
         // Wird über @feldspur/core gebündelt; die App braucht es selbst für die native Bibliothek im Paket.
         "better-sqlite3",
