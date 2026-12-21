@@ -4003,7 +4003,7 @@ msgid "Hängt am Eintrag daneben und steht im Einsatztranskript als Zusatz darun
 msgstr "Belongs to the entry next to it and stands below it in the session transcript as an addition."
 
 #. Label of the choice on the card of a margin note in the diary: the entry the note belongs to
-#: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryKindChoice.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/MarginNoteTargetField.tsx
 msgid "Hängt an"
 msgstr "Belongs to"
 

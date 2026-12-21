@@ -5,9 +5,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import type { DiaryEntryKind, DiaryEntryView } from "../../../../shared/api.ts";
-import { Field, FieldGroup, Segmented, Select } from "../../../ui/index.ts";
+import { FieldGroup, Segmented } from "../../../ui/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import { DIARY_ENTRY_KIND_LABELS } from "./diaryEntryKinds.ts";
+import { MarginNoteTargetField } from "./MarginNoteTargetField.tsx";
 import styles from "./DiaryEntryKindChoice.module.css";
 
 /** Properties of `DiaryEntryKindChoice`. */
@@ -21,9 +22,8 @@ export interface DiaryEntryKindChoiceProps {
 /**
  * The switch “Art des Eintrags” of a diary entry. Below it one line says what the chosen kind means; while no entry
  * with a time exists that a margin note could hang on, “Randnotiz” rests and the line says why. A margin note that
- * could hang on several entries gets the choice “Hängt an”. Each change is saved at once.
+ * could hang on several entries gets the choice “Hängt an” (`MarginNoteTargetField`). Each change is saved at once.
  */
-// long-function: the switch and the choice “Hängt an” with their labels and translator comments, no logic beyond them
 export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
   const { t } = useLingui();
   const { diaryEntry, marginNoteTargets, onChange } = props;
@@ -71,31 +71,7 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
         />
       </FieldGroup>
       {diaryEntry.kind === "marginNote" && marginNoteTargets.length > 1 && (
-        <Field
-          layout="row"
-          className={styles.targetField}
-          label={
-            <Trans comment="Label of the choice on the card of a margin note in the diary: the entry the note belongs to">
-              Hängt an
-            </Trans>
-          }
-        >
-          <Select
-            value={diaryEntry.marginNoteOfDiaryEntryId ?? ""}
-            onChange={(event) => {
-              const targetId = event.target.value;
-              onChange((platform) => platform.setDiaryEntryKind(diaryEntry.id, "marginNote", targetId));
-            }}
-          >
-            {marginNoteTargets.map((target) => (
-              <option key={target.id} value={target.id}>
-                {target.notedAtPlainTimeString === null
-                  ? target.label
-                  : `${target.label} · ${target.notedAtPlainTimeString}`}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <MarginNoteTargetField diaryEntry={diaryEntry} marginNoteTargets={marginNoteTargets} onChange={onChange} />
       )}
     </>
   );

@@ -1,17 +1,9 @@
 /*
  * “Art des Eintrags” on the card of a diary entry (`DiaryEntryKindChoice.tsx`): the label above the switch, which
- * takes the full width; for a margin note the choice “Hängt an” below it.
+ * takes the full width; for a margin note the choice “Hängt an” below it (`MarginNoteTargetField`).
  */
 @layer app {
   .diaryEntryKindChoice {
     gap: var(--space-1);
-  }
-
-  /* “Hängt an”: the label in the same narrow column as the fields above. */
-  .targetField {
-    --label-width: 6.25rem;
-
-    align-items: center;
-    gap: 0 var(--space-2);
   }
 }

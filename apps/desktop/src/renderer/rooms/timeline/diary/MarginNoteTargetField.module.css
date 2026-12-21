@@ -1,0 +1,12 @@
+/*
+ * “Hängt an” on the card of a margin note (`MarginNoteTargetField.tsx`): the label in the same narrow column as the
+ * fields above.
+ */
+@layer app {
+  .marginNoteTargetField {
+    --label-width: 6.25rem;
+
+    align-items: center;
+    gap: 0 var(--space-2);
+  }
+}
