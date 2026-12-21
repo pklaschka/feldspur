@@ -1104,7 +1104,7 @@ msgstr "5 s"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 #: apps/desktop/src/renderer/rooms/timeline/diary/ExtraFrameNote.tsx
-#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheetFooter.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Abbrechen"
@@ -2819,7 +2819,8 @@ msgstr "Double click: transcribe"
 #. Change log: name of a changed field, in front of its value before and after
 #. Column heading in the sheet “Seitenzählung”, read out only: the column holds the box “Doppelseite”
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
-#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingTable.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingTableHead.tsx
 msgid "Doppelseite"
 msgstr "Spread"
 
@@ -3612,7 +3613,7 @@ msgid "Forschende eintragen und bearbeiten"
 msgstr "Enter and edit researchers"
 
 #. Button in the sheet “Seitenzählung”: empties every label but the first, so all pages count on from it; {firstDiaryPageLabel}: the first page's label, such as 2
-#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheetFooter.tsx
 msgid "Fortlaufend ab S. {firstDiaryPageLabel} zählen"
 msgstr "Count on from p. {firstDiaryPageLabel}"
 
@@ -4197,7 +4198,7 @@ msgid "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben, 
 msgstr "In the dataset details, everyone who carried a device counts as a creator as long as you enter nobody there."
 
 #. Button in the sheet “Seitenzählung”: takes the numbering over and counts on into the following diary scans of the same device
-#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheetFooter.tsx
 msgid "In den folgenden Scans weiterzählen"
 msgstr "Count on into the following scans"
 
@@ -5594,7 +5595,7 @@ msgid "Rahmen von {diaryEntryLabel}"
 msgstr "Frame of {diaryEntryLabel}"
 
 #. Announced to screen readers after a frame on a scan was moved or resized; {diaryEntryLabel} is the entry's short label such as “T-02 · 2”
-#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageCanvas.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/useSaveMovedDiaryEntryFrameFunction.ts
 msgid "Rahmen von {diaryEntryLabel} geändert."
 msgstr "Frame of {diaryEntryLabel} changed."
 
@@ -5701,7 +5702,7 @@ msgstr "Zoom scan out"
 #. Change log: name of the area of the project a change was made in
 #. Column heading in the sheet “Seitenzählung”: the number of the image or PDF page in the scan file
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
-#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingTableHead.tsx
 msgid "Scanseite"
 msgstr "Scan page"
 
@@ -5797,12 +5798,12 @@ msgstr "Keep page as context"
 #. Change log: name of a changed field, in front of its value before and after
 #. Column heading in the sheet “Seitenzählung”: how the page is called in the notebook, such as 4, 6–7 or A1
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
-#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingTableHead.tsx
 msgid "Seite im Tagebuch"
 msgstr "Page in the diary"
 
 #. Name of a field in the sheet “Seitenzählung”: how the scan page is called in the notebook; empty counts on from the page before
-#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingTable.tsx
 msgid "Seite im Tagebuch für Scanseite {scanPageNumber}"
 msgstr "Page for scan page {scanPageNumber}"
 
@@ -6266,7 +6267,7 @@ msgstr "Everywhere"
 #. Button in the sheet “Seitenzählung”: saves the page labels and closes the sheet
 #. Button that saves the settings of a device's clock
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
-#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheetFooter.tsx
 msgid "Übernehmen"
 msgstr "Apply"
 
