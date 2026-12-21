@@ -407,7 +407,7 @@ try {
     },
   );
 
-  await step("F6 opens the list “Offen” with the session's points, and closes it again", async () => {
+  await step("F6 opens the list “Offen” with the session's open tasks, and closes it again", async () => {
     await page.keyboard.press("F6");
     const sheet = page.getByRole("dialog", { name: /Punkte? offen$/ });
     await sheet.waitFor();

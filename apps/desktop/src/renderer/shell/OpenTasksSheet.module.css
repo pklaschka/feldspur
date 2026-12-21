@@ -101,7 +101,7 @@
     min-inline-size: 0;
   }
 
-  /* The way to the point's place, in the colour of links but without underline, as in the design. */
+  /* The way to the open task's place, in the colour of links but without underline, as in the design. */
   .rowLink {
     flex: none;
     color: var(--accent);
