@@ -182,7 +182,7 @@ describe("Whether an entry goes on", () => {
     expect(getEntryView(session.id, entry.id).continuation).toEqual({
       nextSourceId: p2.id,
       nextScanPageIndex: 0,
-      nextPageLabel: null,
+      nextDiaryPageLabel: null,
     });
     // When: it is said to end here, then the question is gone; taken back, it is there again
     confirmEntryEnd(store, entry.id, true);

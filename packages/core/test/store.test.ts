@@ -164,7 +164,7 @@ describe("Project file", () => {
     const { session, page } = seed(store);
     // When: its second page gets a label and is turned
     store.history.record("Seitenzählung geändert", () => {
-      store.updateScanPage(page.id, 1, { ownPageLabel: "A1" });
+      store.updateScanPage(page.id, 1, { ownDiaryPageLabel: "A1" });
       store.updateScanPage(page.id, 1, { rotationDegrees: 90 });
     });
     // Then: that page has a row with both, the first page none
@@ -172,21 +172,21 @@ describe("Project file", () => {
       {
         sourceId: page.id,
         scanPageIndex: 1,
-        ownPageLabel: "A1",
+        ownDiaryPageLabel: "A1",
         isSpread: null,
         hasNoEntry: false,
         rotationDegrees: 90,
       },
     ]);
-    expect(store.getScanPage(page.id, 0)).toMatchObject({ ownPageLabel: null, rotationDegrees: 0 });
+    expect(store.getScanPage(page.id, 0)).toMatchObject({ ownDiaryPageLabel: null, rotationDegrees: 0 });
     // When: everything is taken back on the page, its row goes
     store.history.record("Seitenzählung geändert", () =>
-      store.updateScanPage(page.id, 1, { ownPageLabel: null, rotationDegrees: 0 }),
+      store.updateScanPage(page.id, 1, { ownDiaryPageLabel: null, rotationDegrees: 0 }),
     );
     expect(store.listScanPages(session.id)).toEqual([]);
     // When: that is undone, the row is back as it was
     store.history.undo();
-    expect(store.getScanPage(page.id, 1)).toMatchObject({ ownPageLabel: "A1", rotationDegrees: 90 });
+    expect(store.getScanPage(page.id, 1)).toMatchObject({ ownDiaryPageLabel: "A1", rotationDegrees: 90 });
     store.close();
   });
 

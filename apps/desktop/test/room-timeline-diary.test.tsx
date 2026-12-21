@@ -426,8 +426,8 @@ describe("task “Tagebuch”", () => {
     const newFrame = {
       sourceId: PDF_SCAN_ID,
       scanPageIndex: 3,
-      pageNo: null,
-      pageLabel: "8",
+      diaryPageNumber: null,
+      diaryPageLabel: "8",
       x: 0.2,
       y: 0.25,
       width: 0.4,

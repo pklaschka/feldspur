@@ -41,7 +41,7 @@ function findNextScanPage(
     return {
       nextSourceId: scanPage.sourceId,
       nextScanPageIndex: nextPage.scanPageIndex,
-      nextPageLabel: nextPage.pageLabel,
+      nextDiaryPageLabel: nextPage.diaryPageLabel,
     };
   const scan = basis.sourceById.get(scanPage.sourceId);
   // The next scan of the device as the list of scans has them (`getDiaryScansInListOrder`: by short label as a number,
@@ -52,7 +52,7 @@ function findNextScanPage(
     .find((sourceId) => basis.sourceById.get(sourceId)!.deviceId === scan?.deviceId);
   const nextScanFirstPage = nextScanId && basis.countedScanPagesBySourceId.get(nextScanId)?.[0];
   return nextScanFirstPage
-    ? { nextSourceId: nextScanId, nextScanPageIndex: 0, nextPageLabel: nextScanFirstPage.pageLabel }
+    ? { nextSourceId: nextScanId, nextScanPageIndex: 0, nextDiaryPageLabel: nextScanFirstPage.diaryPageLabel }
     : null;
 }
 
@@ -120,7 +120,11 @@ function getDiaryEntryView(
     frames: diaryEntry.frames.map((frame) => {
       const scanId = getPageId(basis, frame.sourceId);
       const scanPages = basis.scanPages.filter((scanPage) => scanPage.sourceId === scanId);
-      return { ...frame, pageNo: frame.pageNo ?? null, pageLabel: getRegionPageLabel(scanPages, frame) };
+      return {
+        ...frame,
+        diaryPageNumber: frame.diaryPageNumber ?? null,
+        diaryPageLabel: getRegionPageLabel(scanPages, frame),
+      };
     }),
   };
 }

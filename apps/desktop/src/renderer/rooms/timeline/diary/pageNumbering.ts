@@ -11,16 +11,16 @@ export interface PageNumberingRow {
   /** Image or PDF page of the scan, from 0. */
   scanPageIndex: number;
   /** The label as typed; empty = counted on from the scan page before. */
-  typedPageLabel: string;
+  typedDiaryPageLabel: string;
   /** Entered by the box “Doppelseite”; `null` = from the label (a range is a double page), else like the page before. */
   isSpread: boolean | null;
 }
 
 /** The rows as the core counts them: an empty field enters no label. */
 const toScanPageNumbering = (rows: readonly PageNumberingRow[]) =>
-  rows.map(({ scanPageIndex, typedPageLabel, isSpread }) => ({
+  rows.map(({ scanPageIndex, typedDiaryPageLabel, isSpread }) => ({
     scanPageIndex,
-    ownPageLabel: typedPageLabel.trim() || null,
+    ownDiaryPageLabel: typedDiaryPageLabel.trim() || null,
     isSpread,
   }));
 
@@ -44,7 +44,7 @@ export function getCountedRows(rows: readonly PageNumberingRow[]): CountedScanPa
 export function getInitialRows(scanPages: readonly ScanPageView[]): PageNumberingRow[] {
   const rows: PageNumberingRow[] = scanPages.map((scanPage) => ({
     scanPageIndex: scanPage.scanPageIndex,
-    typedPageLabel: scanPage.ownPageLabel ?? "",
+    typedDiaryPageLabel: scanPage.ownDiaryPageLabel ?? "",
     isSpread: null,
   }));
   for (const [rowIndex, scanPage] of scanPages.entries()) {
@@ -59,9 +59,11 @@ export function getInitialRows(scanPages: readonly ScanPageView[]): PageNumberin
 export function getRowsWithTypedLabel(
   rows: readonly PageNumberingRow[],
   scanPageIndex: number,
-  typedPageLabel: string,
+  typedDiaryPageLabel: string,
 ): PageNumberingRow[] {
-  return rows.map((row) => (row.scanPageIndex === scanPageIndex ? { ...row, typedPageLabel, isSpread: null } : row));
+  return rows.map((row) =>
+    row.scanPageIndex === scanPageIndex ? { ...row, typedDiaryPageLabel, isSpread: null } : row,
+  );
 }
 
 /** The rows with the box “Doppelseite” of one scan page ticked or not. */
@@ -78,7 +80,7 @@ export function getRowsWithSpread(
  * first. What is entered about double pages stays.
  */
 export function getRowsCountingFromFirst(rows: readonly PageNumberingRow[]): PageNumberingRow[] {
-  return rows.map((row, rowIndex) => (rowIndex === 0 ? row : { ...row, typedPageLabel: "" }));
+  return rows.map((row, rowIndex) => (rowIndex === 0 ? row : { ...row, typedDiaryPageLabel: "" }));
 }
 
 /**
@@ -86,7 +88,7 @@ export function getRowsCountingFromFirst(rows: readonly PageNumberingRow[]): Pag
  * on (“4”, “A1”, “2–3”; not “Umschlag”, after which the other pages would lose their labels).
  */
 export function canCountFromFirst(rows: readonly PageNumberingRow[]): boolean {
-  return rows.length > 1 && getCountedRows(getRowsCountingFromFirst(rows))[1]?.pageLabel != null;
+  return rows.length > 1 && getCountedRows(getRowsCountingFromFirst(rows))[1]?.diaryPageLabel != null;
 }
 
 /** The rows as the main process takes them (`setScanPageNumbering`). */

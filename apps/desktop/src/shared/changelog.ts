@@ -75,7 +75,7 @@ export const FIELD_LABEL = {
   /** How many claps matched for an anchor suggested from claps. */
   matching_clap_count: "Passende Klatscher",
   /** How a scan page is called in the notebook. */
-  own_page_label: "Seite im Tagebuch",
+  own_diary_page_label: "Seite im Tagebuch",
   /** Whether a scan page shows a double page. */
   is_spread: "Doppelseite",
   /** No entry stands on a scan page. */

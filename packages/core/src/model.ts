@@ -361,7 +361,7 @@ export const DiaryEntry = z.object({
         width: z.number().min(0).max(1).default(1),
         height: z.number().min(0).max(1).default(1),
         /** Page number in the notebook, entered by hand on the entry; missing = from the scan's numbering. */
-        pageNo: z.number().int().nonnegative().nullable().optional(),
+        diaryPageNumber: z.number().int().nonnegative().nullable().optional(),
       }),
     )
     .default([]),
@@ -445,14 +445,14 @@ export const RotationDegrees = z.custom<RotationDegrees>(
 /**
  * What is entered for a scan page (= „Scanseite“): one image or one PDF page of a diary scan (`Source` of kind
  * “diary”). Stored only where something is entered; a page without a row has all defaults. The labels counted on from
- * `ownPageLabel` are computed in `packages/core/src/pages.ts`.
+ * `ownDiaryPageLabel` are computed in `packages/core/src/pages.ts`.
  */
 export const ScanPage = z.object({
   sourceId: Id,
   /** Image or PDF page of the scan, from 0 (always 0 for images). */
   scanPageIndex: z.number().int().nonnegative(),
   /** How the page is called in the notebook (“4”, “6–7”, “A1”); null = counted on from the scan page before. */
-  ownPageLabel: z.string().min(1).nullable().default(null),
+  ownDiaryPageLabel: z.string().min(1).nullable().default(null),
   /** The scan page shows a double page; null = like the scan page before (the first: no). */
   isSpread: z.boolean().nullable().default(null),
   /** „Auf dieser Scanseite steht kein Eintrag“: the page is sorted without a frame. */

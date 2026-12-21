@@ -164,7 +164,8 @@ const api: FeldspurApi = {
   addDiaryEntryFrame: (entryId, sourceId, frame) => call(IPC.addDiaryEntryFrame, entryId, sourceId, frame),
   removeDiaryEntryFrame: (entryId, index) => call(IPC.removeDiaryEntryFrame, entryId, index),
   moveDiaryEntryFrame: (entryId, index, frame) => call(IPC.moveDiaryEntryFrame, entryId, index, frame),
-  setDiaryEntryFramePage: (entryId, index, pageNo) => call(IPC.setDiaryEntryFramePage, entryId, index, pageNo),
+  setDiaryEntryFrameDiaryPageNumber: (entryId, index, diaryPageNumber) =>
+    call(IPC.setDiaryEntryFrameDiaryPageNumber, entryId, index, diaryPageNumber),
   deleteDiaryEntry: (entryId) => call(IPC.deleteDiaryEntry, entryId),
   patchDiaryEntry: (entryId, patch) => call(IPC.patchDiaryEntry, entryId, patch),
   setContext: (key, on) => call(IPC.setContext, key, on),

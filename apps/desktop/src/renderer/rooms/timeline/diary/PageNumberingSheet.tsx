@@ -77,7 +77,7 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
   };
   const numbering = toScanPageNumberingInput(rows);
   // “Fortlaufend ab S. 2 zählen” names the first page of the notebook, also when the first scan page is “2–3”.
-  const firstPageLabel = countedRows[0]?.pageLabel?.split(/\s*[-–—]\s*/)[0] ?? null;
+  const firstDiaryPageLabel = countedRows[0]?.diaryPageLabel?.split(/\s*[-–—]\s*/)[0] ?? null;
   const fileName = scan.fileName;
   return (
     <dialog
@@ -139,9 +139,9 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
                   </th>
                   <td>
                     <TextInput
-                      className={styles.pageLabelInput}
-                      value={row.typedPageLabel}
-                      placeholder={countedRow.pageLabel ?? ""}
+                      className={styles.diaryPageLabelInput}
+                      value={row.typedDiaryPageLabel}
+                      placeholder={countedRow.diaryPageLabel ?? ""}
                       aria-label={t({
                         comment:
                           "Name of a field in the sheet “Seitenzählung”: how the scan page is called in the notebook; empty counts on from the page before",
@@ -170,8 +170,8 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
         <footer className={styles.footer}>
           {canCountFromFirst(rows) && (
             <Button size="sm" onClick={() => setRows(getRowsCountingFromFirst(rows))}>
-              <Trans comment="Button in the sheet “Seitenzählung”: empties every label but the first, so all pages count on from it; {firstPageLabel}: the first page's label, such as 2">
-                Fortlaufend ab S. {firstPageLabel} zählen
+              <Trans comment="Button in the sheet “Seitenzählung”: empties every label but the first, so all pages count on from it; {firstDiaryPageLabel}: the first page's label, such as 2">
+                Fortlaufend ab S. {firstDiaryPageLabel} zählen
               </Trans>
             </Button>
           )}

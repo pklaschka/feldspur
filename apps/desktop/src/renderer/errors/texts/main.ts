@@ -71,7 +71,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/diary.diaryEntryFrameTooSmall": { title: msg`Der Rahmen ist zu klein.` },
   "main/diary.pageOtherSession": { title: msg`Die Seite gehört zu einem anderen Einsatz.` },
   "main/diary.diaryEntryFrameNotFound": { title: msg`Diesen Rahmen gibt es nicht mehr.` },
-  "main/diary.pageNumber": PAGE_NUMBER,
+  "main/diary.diaryPageNumber": PAGE_NUMBER,
   "main/diary.lookback": LOOKBACK,
   "main/diary.marginNoteNeedsEntry": {
     title: msg`Eine Randnotiz braucht einen Eintrag mit Uhrzeit, an dem sie hängt.`,
@@ -140,7 +140,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     }),
   }),
   "main/scan-pages.scanPageIndex": { title: msg`Diese Scanseite gibt es nicht.` },
-  "main/scan-pages.pageLabelTooLong": ({ maxLength }) => ({
+  "main/scan-pages.diaryPageLabelTooLong": ({ maxLength }) => ({
     title: msg`Die Seite im Tagebuch darf höchstens ${maxLength} Zeichen lang sein.`,
   }),
   "main/scan-pages.rotationDegrees": {

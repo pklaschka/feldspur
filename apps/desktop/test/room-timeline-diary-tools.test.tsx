@@ -38,7 +38,9 @@ const getButton = (name: string) =>
 const getPlayButton = () =>
   [...document.querySelectorAll("main button")].find((button) => button.textContent.startsWith("Abspielen"));
 const getPageNumberingSheet = () => document.querySelector<HTMLDialogElement>("dialog[popover]:has(table)");
-const getPageLabelInputs = () => [...getPageNumberingSheet()!.querySelectorAll<HTMLInputElement>('input[type="text"]')];
+const getDiaryPageLabelInputs = () => [
+  ...getPageNumberingSheet()!.querySelectorAll<HTMLInputElement>('input[type="text"]'),
+];
 
 /** A call of the main process that answers with a session's view, and remembers how it was called. */
 const createViewCall = (sessionView: SessionView = DIARY_VIEW) => vi.fn(async (..._args: unknown[]) => sessionView);
@@ -146,7 +148,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
     // Then: a row per scan page, entered labels as values, counted ones as placeholders
     expect(getPageNumberingSheet()!.querySelector("h2")!.textContent).toBe("Seitenzählung von Heft_Markt.pdf");
-    expect(getPageLabelInputs().map((input) => input.value || `(${input.placeholder})`)).toEqual([
+    expect(getDiaryPageLabelInputs().map((input) => input.value || `(${input.placeholder})`)).toEqual([
       "2–3",
       "(4–5)",
       "(6–7)",
@@ -155,10 +157,10 @@ describe("task “Tagebuch”: around the scan", () => {
     ]);
 
     // When: page 2 is called “10”, a single page
-    await type(getPageLabelInputs()[1]!, "10");
+    await type(getDiaryPageLabelInputs()[1]!, "10");
 
     // Then: the page after it counts on as a single page too
-    expect(getPageLabelInputs()[2]!.placeholder).toBe("11");
+    expect(getDiaryPageLabelInputs()[2]!.placeholder).toBe("11");
     const spreadBoxes = [...getPageNumberingSheet()!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
     expect(spreadBoxes.map((box) => box.checked)).toEqual([true, false, false, false, false]);
 
@@ -167,11 +169,11 @@ describe("task “Tagebuch”: around the scan", () => {
 
     // Then: one call with every scan page; the sheet is gone
     expect(setScanPageNumbering).toHaveBeenCalledWith(PDF_SCAN_ID, [
-      { scanPageIndex: 0, ownPageLabel: "2–3", isSpread: null },
-      { scanPageIndex: 1, ownPageLabel: "10", isSpread: null },
-      { scanPageIndex: 2, ownPageLabel: null, isSpread: null },
-      { scanPageIndex: 3, ownPageLabel: "8", isSpread: null },
-      { scanPageIndex: 4, ownPageLabel: "A1", isSpread: null },
+      { scanPageIndex: 0, ownDiaryPageLabel: "2–3", isSpread: null },
+      { scanPageIndex: 1, ownDiaryPageLabel: "10", isSpread: null },
+      { scanPageIndex: 2, ownDiaryPageLabel: null, isSpread: null },
+      { scanPageIndex: 3, ownDiaryPageLabel: "8", isSpread: null },
+      { scanPageIndex: 4, ownDiaryPageLabel: "A1", isSpread: null },
     ]);
     expect(getPageNumberingSheet()).toBeNull();
   });
@@ -186,7 +188,7 @@ describe("task “Tagebuch”: around the scan", () => {
     await click(getButton("Fortlaufend ab S. 2 zählen"));
 
     // Then
-    expect(getPageLabelInputs().map((input) => input.value || `(${input.placeholder})`)).toEqual([
+    expect(getDiaryPageLabelInputs().map((input) => input.value || `(${input.placeholder})`)).toEqual([
       "2–3",
       "(4–5)",
       "(6–7)",

@@ -48,7 +48,7 @@ const VIEW_WITH_EXTRA_FRAME: SessionView = {
           ...diaryEntry,
           frames: [
             ...diaryEntry.frames,
-            { ...diaryEntry.frames[0]!, x: 0.6, y: 0.1, width: 0.3, height: 0.2, pageLabel: "3" },
+            { ...diaryEntry.frames[0]!, x: 0.6, y: 0.1, width: 0.3, height: 0.2, diaryPageLabel: "3" },
           ],
         }
       : diaryEntry,

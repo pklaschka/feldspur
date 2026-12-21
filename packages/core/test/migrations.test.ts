@@ -189,7 +189,15 @@ describe("migrations of the project file", () => {
       expect(entry.notedAtPlainDateTimeMs).toBe(notedAtPlainDateTimeMs);
       // (the scan page is called `scanPageIndex` since stage 26)
       expect(entry.frames).toEqual([
-        { sourceId: "page", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.30000000000000004, height: 0.25, pageNo: 7 },
+        {
+          sourceId: "page",
+          scanPageIndex: 0,
+          x: 0.1,
+          y: 0.2,
+          width: 0.30000000000000004,
+          height: 0.25,
+          diaryPageNumber: 7,
+        },
         { sourceId: "page", scanPageIndex: 1, x: 0, y: 0, width: 1, height: 1 },
       ]);
       expect(store.listTranscript("s1").map((line) => line.atMediaMs)).toEqual([61000]);
@@ -225,10 +233,10 @@ describe("migrations of the project file", () => {
                 sourceId: "page",
                 x: 0.1,
                 y: 0.2,
-                pageNo: 7,
                 width: 0.30000000000000004,
                 height: 0.25,
                 scanPageIndex: 0,
+                diaryPageNumber: 7,
               },
               { sourceId: "page", x: 0, y: 0, scanPageIndex: 1 },
             ]),
@@ -503,7 +511,7 @@ describe("migrations of the project file", () => {
         {
           sourceId: "q1",
           scanPageIndex: 0,
-          ownPageLabel: "4",
+          ownDiaryPageLabel: "4",
           isSpread: false,
           hasNoEntry: false,
           rotationDegrees: 0,
@@ -511,7 +519,7 @@ describe("migrations of the project file", () => {
         {
           sourceId: "q2",
           scanPageIndex: 0,
-          ownPageLabel: "6–7",
+          ownDiaryPageLabel: "6–7",
           isSpread: true,
           hasNoEntry: false,
           rotationDegrees: 0,
@@ -519,7 +527,7 @@ describe("migrations of the project file", () => {
         {
           sourceId: "q3",
           scanPageIndex: 0,
-          ownPageLabel: null,
+          ownDiaryPageLabel: null,
           isSpread: true,
           hasNoEntry: false,
           rotationDegrees: 0,
@@ -556,16 +564,16 @@ describe("migrations of the project file", () => {
           after: {
             frames: JSON.stringify([
               { sourceId: "q1", x: 0.1, y: 0.2, width: 0.3, height: 0.25, scanPageIndex: 0 },
-              { sourceId: "q1", x: 0, y: 0, width: 1, height: 1, pageNo: 7, scanPageIndex: 2 },
+              { sourceId: "q1", x: 0, y: 0, width: 1, height: 1, scanPageIndex: 2, diaryPageNumber: 7 },
             ]),
           },
         },
       ]);
-      // And: the frames of the entry are in the column `frames` and name their scan page `scanPageIndex`, with the same
-      // values
+      // And: the frames of the entry are in the column `frames` and name their scan page `scanPageIndex` and their page
+      // number `diaryPageNumber`, with the same values
       expect(store.getDiaryEntry("t2").frames).toEqual([
         { sourceId: "q1", scanPageIndex: 0, x: 0.1, y: 0.2, width: 0.3, height: 0.25 },
-        { sourceId: "q1", scanPageIndex: 2, x: 0, y: 0, width: 1, height: 1, pageNo: 7 },
+        { sourceId: "q1", scanPageIndex: 2, x: 0, y: 0, width: 1, height: 1, diaryPageNumber: 7 },
       ]);
       // And: diary entries are entries with a time of their own, not confirmed to end on their page
       expect(store.getDiaryEntry("t1")).toMatchObject({ marginNoteOfEntryId: null, isEndConfirmed: false });
@@ -620,7 +628,7 @@ describe("migrations of the project file", () => {
       const scanPages = store.listScanPages("s1");
       const pdfScan = getPagedScan({ id: "q1", label: "T-01", fileName: "Heft.pdf" }, scanPages);
       const imageScan = getPagedScan({ id: "q2", label: "T-02", fileName: "Blatt.jpg" }, scanPages);
-      expect(getScanPageLabels(pdfScan.scanPages, 2).map((page) => page.pageLabel)).toEqual(["6–7", "8–9"]);
+      expect(getScanPageLabels(pdfScan.scanPages, 2).map((page) => page.diaryPageLabel)).toEqual(["6–7", "8–9"]);
       expect(getDiaryPageLabel(pdfScan, { scanPageIndex: 1, x: 0.6, width: 0.3 })).toBe("T-01 · S. 9");
       expect(getDiaryPageLabel(imageScan, { scanPageIndex: 0, x: 0.1, width: 0.5 })).toBe("T-02 · S. 4");
     } finally {

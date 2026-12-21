@@ -52,7 +52,11 @@ export interface TranscriptionApi {
   /** Move or resize a frame (page and page number stay). */
   moveDiaryEntryFrame(entryId: string, index: number, frame: DiaryEntryFrame): Promise<SessionView>;
   /** Notebook page number on a frame; null = from the scan's numbering. */
-  setDiaryEntryFramePage(entryId: string, index: number, pageNo: number | null): Promise<SessionView>;
+  setDiaryEntryFrameDiaryPageNumber(
+    entryId: string,
+    index: number,
+    diaryPageNumber: number | null,
+  ): Promise<SessionView>;
   deleteDiaryEntry(entryId: string): Promise<SessionView>;
   patchDiaryEntry(entryId: string, patch: DiaryPatch): Promise<SessionView>;
   /** Treat as context (on) or back into the chronology; key = “source:…” or “entry:…”. */

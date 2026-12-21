@@ -45,7 +45,7 @@ sollen dasselbe Wort benutzen.
 | Bezugszeitraum           | lookback                   | `diaryLookbackMs`             |                                                                                           |
 | Scan                     | diary scan                 | `Source` (`kind: "diary"`)    | eine Datei: Bild oder PDF                                                                 |
 | Scanseite                | scan page                  | `ScanPage`                    | ein Bild bzw. eine PDF-Seite eines Scans                                                  |
-| Seite im Tagebuch        | page                       | `pageLabel`                   | wie die Seite im Heft heißt: „4“, „6–7“, „A1“                                             |
+| Seite im Tagebuch        | page                       | `diaryPageLabel`              | wie die Seite im Heft heißt: „4“, „6–7“, „A1“                                             |
 | Doppelseite              | spread                     | `isSpread`                    |                                                                                           |
 | Rahmen                   | frame                      | `DiaryEntryFrame`             | Ausschnitt eines Eintrags auf einer Scanseite; im Code bis Stufe 5 `Region`               |
 | Eintrag                  | entry                      | `DiaryEntry`                  | ein oder mehrere Rahmen, eine Notierzeit                                                  |

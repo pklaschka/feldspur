@@ -47,7 +47,7 @@ import {
   patchEntry,
   removeDiaryEntryFrame,
   setEntryKind,
-  setDiaryEntryFramePage,
+  setDiaryEntryFrameDiaryPageNumber,
 } from "../diary.ts";
 import {
   continueScanPageNumbering,
@@ -203,10 +203,10 @@ function registerDiaryIpc(): void {
       moveDiaryEntryFrame(store, entryId, index, frame),
   );
   handleSessionChange(
-    IPC.setDiaryEntryFramePage,
+    IPC.setDiaryEntryFrameDiaryPageNumber,
     "Seitenzahl geändert",
-    (store, entryId: string, index: number, pageNo: number | null) =>
-      setDiaryEntryFramePage(store, entryId, index, pageNo),
+    (store, entryId: string, index: number, diaryPageNumber: number | null) =>
+      setDiaryEntryFrameDiaryPageNumber(store, entryId, index, diaryPageNumber),
   );
   handleSessionChange(IPC.deleteDiaryEntry, NOTIFYING_STEP.diaryEntryDeleted, (store, entryId: string) =>
     deleteEntry(store, entryId),

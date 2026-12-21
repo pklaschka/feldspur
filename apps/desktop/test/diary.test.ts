@@ -14,7 +14,7 @@ import {
   moveDiaryEntryFrame,
   patchEntry,
   removeDiaryEntryFrame,
-  setDiaryEntryFramePage,
+  setDiaryEntryFrameDiaryPageNumber,
 } from "../src/main/diary.ts";
 import { continueScanPageNumbering, setScanPageNumbering } from "../src/main/scan-pages.ts";
 import { getSessionView } from "../src/main/view.ts";
@@ -130,25 +130,27 @@ describe("Typing up the diary", () => {
     const left = createEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.3 }).entry;
     const next = createEntry(store, p2.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
     // When: the first scan is labelled as double page 11–12 and the numbering is counted on
-    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownPageLabel: "11–12", isSpread: null }]);
+    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "11–12", isSpread: null }]);
     continueScanPageNumbering(store, p1.id);
     // Then: left comes before right, each with the half of the double page it stands on
     const sessionView = getSessionView(store, session.id);
-    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry.frames[0]!.pageLabel])).toEqual([
-      [left.id, "11"],
-      [right.id, "12"],
-      [next.id, "13"],
-    ]);
-    expect(sessionView.scanPages.map((scanPage) => [scanPage.sourceId, scanPage.pageLabel])).toEqual([
+    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry.frames[0]!.diaryPageLabel])).toEqual(
+      [
+        [left.id, "11"],
+        [right.id, "12"],
+        [next.id, "13"],
+      ],
+    );
+    expect(sessionView.scanPages.map((scanPage) => [scanPage.sourceId, scanPage.diaryPageLabel])).toEqual([
       [p1.id, "11–12"],
       [p2.id, "13–14"],
     ]);
     // When: the label is removed, left still comes before right, without page labels
-    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownPageLabel: null, isSpread: true }]);
+    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: null, isSpread: true }]);
     expect(
       getSessionView(store, session.id).diaryEntries.map((diaryEntry) => [
         diaryEntry.id,
-        diaryEntry.frames[0]!.pageLabel,
+        diaryEntry.frames[0]!.diaryPageLabel,
       ]),
     ).toEqual([
       [left.id, null],
@@ -161,18 +163,18 @@ describe("Typing up the diary", () => {
     const { session, p1 } = seed();
     const entry = createEntry(store, p1.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
     // Given: the scan is double page 11–12
-    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownPageLabel: "11–12", isSpread: null }]);
+    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "11–12", isSpread: null }]);
     // When: page 23 is entered on the entry, it applies
-    setDiaryEntryFramePage(store, entry.id, 0, 23);
+    setDiaryEntryFrameDiaryPageNumber(store, entry.id, 0, 23);
     let frame = getSessionView(store, session.id).diaryEntries[0]!.frames[0]!;
-    expect(frame).toMatchObject({ pageNo: 23, pageLabel: "23" });
+    expect(frame).toMatchObject({ diaryPageNumber: 23, diaryPageLabel: "23" });
     // When: it is deleted, the scan's numbering applies again
-    setDiaryEntryFramePage(store, entry.id, 0, null);
+    setDiaryEntryFrameDiaryPageNumber(store, entry.id, 0, null);
     frame = getSessionView(store, session.id).diaryEntries[0]!.frames[0]!;
-    expect(frame).toMatchObject({ pageNo: null, pageLabel: "11" });
-    expect(store.getDiaryEntry(entry.id).frames[0]).not.toHaveProperty("pageNo");
+    expect(frame).toMatchObject({ diaryPageNumber: null, diaryPageLabel: "11" });
+    expect(store.getDiaryEntry(entry.id).frames[0]).not.toHaveProperty("diaryPageNumber");
     // When: the frame does not exist, the app rejects it
-    expect(() => setDiaryEntryFramePage(store, entry.id, 3, 1)).toThrow();
+    expect(() => setDiaryEntryFrameDiaryPageNumber(store, entry.id, 3, 1)).toThrow();
   });
 
   it("frames are clamped to the page, too small ones rejected", () => {
@@ -231,7 +233,7 @@ describe("Typing up the diary", () => {
     const entry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry;
     // Given: an entry across two pages, the second frame has page 7
     addDiaryEntryFrame(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.5 });
-    setDiaryEntryFramePage(store, entry.id, 1, 7);
+    setDiaryEntryFrameDiaryPageNumber(store, entry.id, 1, 7);
     // When: the second frame is moved and enlarged
     moveDiaryEntryFrame(store, entry.id, 1, { x: 0.2, y: 0.3, width: 0.6, height: 0.4 });
     // Then: page and page number stay, the first frame is unchanged
@@ -244,7 +246,7 @@ describe("Typing up the diary", () => {
       y: 0.3,
       width: 0.6,
       height: 0.4,
-      pageNo: 7,
+      diaryPageNumber: 7,
     });
     // When: moved beyond the edge, it is clamped; too small or wrong frame is rejected
     moveDiaryEntryFrame(store, entry.id, 0, { x: 0.8, y: 0.9, width: 0.5, height: 0.5 });

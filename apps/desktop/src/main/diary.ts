@@ -29,7 +29,7 @@ const E = defineErrors("main/diary", {
   diaryEntryFrameTooSmall: input(),
   pageOtherSession: state(),
   diaryEntryFrameNotFound: missing(),
-  pageNumber: input(),
+  diaryPageNumber: input(),
   lookback: input(),
   marginNoteNeedsEntry: state(),
   marginNoteHostInvalid: state(),
@@ -148,14 +148,23 @@ export function moveDiaryEntryFrame(store: ProjectStore, entryId: Id, index: num
 }
 
 /** Set the notebook page number on a frame; null = back to the scan's numbering. */
-export function setDiaryEntryFramePage(store: ProjectStore, entryId: Id, index: number, pageNo: number | null): Id {
+export function setDiaryEntryFrameDiaryPageNumber(
+  store: ProjectStore,
+  entryId: Id,
+  index: number,
+  diaryPageNumber: number | null,
+): Id {
   const diaryEntry = store.getDiaryEntry(entryId);
   if (!diaryEntry.frames[index]) throw E.diaryEntryFrameNotFound();
-  if (pageNo !== null && (!Number.isInteger(pageNo) || pageNo < 0 || pageNo > 99_999)) throw E.pageNumber();
+  if (
+    diaryPageNumber !== null &&
+    (!Number.isInteger(diaryPageNumber) || diaryPageNumber < 0 || diaryPageNumber > 99_999)
+  )
+    throw E.diaryPageNumber();
   const frames = diaryEntry.frames.map((otherFrame, frameIndex) => {
     if (frameIndex !== index) return otherFrame;
-    const { pageNo: _old, ...rest } = otherFrame;
-    return pageNo === null ? rest : { ...rest, pageNo };
+    const { diaryPageNumber: _old, ...rest } = otherFrame;
+    return diaryPageNumber === null ? rest : { ...rest, diaryPageNumber };
   });
   store.updateDiaryEntry(entryId, { frames });
   return diaryEntry.sessionId;

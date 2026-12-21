@@ -53,7 +53,7 @@ export interface DiaryEntryFrameOutlineProps {
 export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
   const { t } = useLingui();
   const { frameOnScanPage, shownDiaryEntryFrameBox, isSelected } = props;
-  const { diaryEntry, continuedOnPageLabel, isContinuationAsked } = frameOnScanPage;
+  const { diaryEntry, continuedOnDiaryPageLabel, isContinuationAsked } = frameOnScanPage;
   const frameKey = getDiaryEntryFrameKey(frameOnScanPage);
   const tooltipId = useId();
   const entryLabel = diaryEntry.label;
@@ -62,7 +62,7 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
       className={styles.diaryEntryFrameOutline}
       data-selected={isSelected || undefined}
       data-entry-kind={diaryEntry.kind}
-      data-continued={continuedOnPageLabel !== undefined || isContinuationAsked || undefined}
+      data-continued={continuedOnDiaryPageLabel !== undefined || isContinuationAsked || undefined}
       style={toCSSVars({
         "frame-left": formatPercent(shownDiaryEntryFrameBox.x),
         "frame-top": formatPercent(shownDiaryEntryFrameBox.y),
@@ -107,10 +107,12 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
           verschieben, mit Umschalt ändern sie die Größe, Entf löscht.
         </Trans>
       </Tooltip>
-      {(continuedOnPageLabel !== undefined || isContinuationAsked) && (
+      {(continuedOnDiaryPageLabel !== undefined || isContinuationAsked) && (
         <ContinuationFlag
-          pageLabel={
-            isContinuationAsked ? (diaryEntry.continuation?.nextPageLabel ?? null) : (continuedOnPageLabel ?? null)
+          diaryPageLabel={
+            isContinuationAsked
+              ? (diaryEntry.continuation?.nextDiaryPageLabel ?? null)
+              : (continuedOnDiaryPageLabel ?? null)
           }
           isAsked={isContinuationAsked}
         />
@@ -131,10 +133,10 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
 }
 
 /** The flag at the bottom right of a frame whose entry goes on, or may go on, on the next page. */
-function ContinuationFlag({ pageLabel, isAsked }: { pageLabel: string | null; isAsked: boolean }) {
+function ContinuationFlag({ diaryPageLabel, isAsked }: { diaryPageLabel: string | null; isAsked: boolean }) {
   return (
     <span className={styles.continuationFlag}>
-      {pageLabel === null ? (
+      {diaryPageLabel === null ? (
         isAsked ? (
           <Trans comment="Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on the next scan page, which has no page label">
             ↪ weiter?
@@ -145,12 +147,12 @@ function ContinuationFlag({ pageLabel, isAsked }: { pageLabel: string | null; is
           </Trans>
         )
       ) : isAsked ? (
-        <Trans comment="Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {pageLabel} is its label such as “4” or “A1”">
-          ↪ S. {pageLabel}?
+        <Trans comment="Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {diaryPageLabel} is its label such as “4” or “A1”">
+          ↪ S. {diaryPageLabel}?
         </Trans>
       ) : (
-        <Trans comment="Flag at the bottom right of a frame on a scan: the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {pageLabel} is its label such as “4” or “A1”">
-          ↪ weiter auf S. {pageLabel}
+        <Trans comment="Flag at the bottom right of a frame on a scan: the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {diaryPageLabel} is its label such as “4” or “A1”">
+          ↪ weiter auf S. {diaryPageLabel}
         </Trans>
       )}
     </span>

@@ -53,7 +53,7 @@ export interface ScanPageNumberingInput {
    * How the page is called in the notebook (“4”, “6–7”, “A1”); null or empty = counted on from the scan page before.
    * A range makes the page a double page, a single number a single page.
    */
-  ownPageLabel: string | null;
+  ownDiaryPageLabel: string | null;
   /** The scan page shows a double page; null = like the scan page before. */
   isSpread: boolean | null;
 }
@@ -78,9 +78,9 @@ export interface ScanPageView {
   /** Image or PDF page of the scan, from 0. */
   scanPageIndex: number;
   /** How the page is called in the notebook, entered or counted on (“4”, “8–9”); null = not counted. */
-  pageLabel: string | null;
+  diaryPageLabel: string | null;
   /** The label entered on this page; null = counted on from the page before. */
-  ownPageLabel: string | null;
+  ownDiaryPageLabel: string | null;
   /** The page shows a double page (entered or like the page before). */
   isSpread: boolean;
   /** How far the page is shown turned, in degrees clockwise: 0, 90, 180 or 270. */
@@ -100,7 +100,7 @@ export interface DiaryEntryContinuation {
   nextSourceId: string;
   nextScanPageIndex: number;
   /** Label of the next scan page; null = not counted. */
-  nextPageLabel: string | null;
+  nextDiaryPageLabel: string | null;
 }
 
 /**
@@ -157,11 +157,11 @@ export interface DiaryEntryView {
   shortText: string;
   fullText: string;
   /**
-   * The frames, each on its scan, in the order they were drawn. `pageNo` = notebook page number entered by hand on the
-   * frame, null = none; `pageLabel` = the label of the page the frame lies on (by hand, or from the scan's numbering,
+   * The frames, each on its scan, in the order they were drawn. `diaryPageNumber` = notebook page number entered by hand on the
+   * frame, null = none; `diaryPageLabel` = the label of the page the frame lies on (by hand, or from the scan's numbering,
    * on a double page the half), null = not counted.
    */
-  frames: (DiaryEntryFrame & { sourceId: string; pageNo: number | null; pageLabel: string | null })[];
+  frames: (DiaryEntryFrame & { sourceId: string; diaryPageNumber: number | null; diaryPageLabel: string | null })[];
   /** Chronology or context (issue #108). */
   role: Role;
   /** „Mit Uhrzeit“, „Kontext“ or „Randnotiz“ (derived from `role` and `marginNoteOfEntryId`). */

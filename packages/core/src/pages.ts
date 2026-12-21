@@ -8,19 +8,19 @@
  * Part of the diary: the main process sorts and numbers the entries of the view with it
  * (`apps/desktop/src/main/view-diary.ts`), the export writes the labels into source citation and session transcript
  * (`packages/media/src/session-transcript.ts`, `packages/media/src/context.ts`). Only what is entered per scan page
- * (`ScanPage`) and the page number on the frame (`DiaryEntry.frames[].pageNo`) are stored; everything else is computed
+ * (`ScanPage`) and the page number on the frame (`DiaryEntry.frames[].diaryPageNumber`) are stored; everything else is computed
  * here. Without Node.
  */
 import type { DiaryEntry, ScanPage } from "./model.ts";
 
 /** What page numbering reads from what is entered for a scan page. */
-export type ScanPageNumbering = Pick<ScanPage, "scanPageIndex" | "ownPageLabel" | "isSpread">;
+export type ScanPageNumbering = Pick<ScanPage, "scanPageIndex" | "ownDiaryPageLabel" | "isSpread">;
 
 /** A scan page with the label it is called by, entered or counted on. */
 export interface CountedScanPage {
   scanPageIndex: number;
   /** “4”, “8–9”, “A2”; null = not counted (nothing entered before, or a label without a number ended the count). */
-  pageLabel: string | null;
+  diaryPageLabel: string | null;
   /** The scan page shows a double page, entered or as the page before. */
   isSpread: boolean;
 }
@@ -77,8 +77,8 @@ interface CountableLabel {
   lastPrefix: string;
 }
 
-function parseCountableLabel(pageLabel: string): CountableLabel | null {
-  const match = COUNTABLE_LABEL_PATTERN.exec(pageLabel.trim());
+function parseCountableLabel(diaryPageLabel: string): CountableLabel | null {
+  const match = COUNTABLE_LABEL_PATTERN.exec(diaryPageLabel.trim());
   if (!match) return null;
   return {
     prefix: match[1]!,
@@ -93,8 +93,8 @@ function parseCountableLabel(pageLabel: string): CountableLabel | null {
  *
  * @returns 1 or 2; null for a label that names no count (“Umschlag”), where the caller decides, e.g. like the page before.
  */
-export function countPagesInLabel(pageLabel: string): 1 | 2 | null {
-  const countableLabel = parseCountableLabel(pageLabel);
+export function countPagesInLabel(diaryPageLabel: string): 1 | 2 | null {
+  const countableLabel = parseCountableLabel(diaryPageLabel);
   if (!countableLabel) return null;
   return countableLabel.lastNumber === null ? 1 : 2;
 }
@@ -109,8 +109,8 @@ function formatCountedLabel(nextPage: NonNullable<NextPage>, isSpread: boolean):
 }
 
 /** Where counting goes on after an entered label. */
-function getNextPageAfter(pageLabel: string): NextPage {
-  const countableLabel = parseCountableLabel(pageLabel);
+function getNextPageAfter(diaryPageLabel: string): NextPage {
+  const countableLabel = parseCountableLabel(diaryPageLabel);
   if (!countableLabel) return null;
   return { prefix: countableLabel.prefix, number: (countableLabel.lastNumber ?? countableLabel.firstNumber) + 1 };
 }
@@ -133,15 +133,15 @@ export function getScanPageLabels(scanPages: readonly ScanPageNumbering[], scanP
   let isSpread = false;
   for (let scanPageIndex = 0; scanPageIndex < scanPageCount; scanPageIndex++) {
     const scanPage = scanPageByIndex.get(scanPageIndex);
-    const ownPageLabel = scanPage?.ownPageLabel ?? null;
-    const pageCountInLabel = ownPageLabel === null ? null : countPagesInLabel(ownPageLabel);
+    const ownDiaryPageLabel = scanPage?.ownDiaryPageLabel ?? null;
+    const pageCountInLabel = ownDiaryPageLabel === null ? null : countPagesInLabel(ownDiaryPageLabel);
     isSpread = scanPage?.isSpread ?? (pageCountInLabel === null ? isSpread : pageCountInLabel === 2);
-    if (ownPageLabel !== null) {
-      countedPages.push({ scanPageIndex, pageLabel: ownPageLabel, isSpread });
-      nextPage = getNextPageAfter(ownPageLabel);
+    if (ownDiaryPageLabel !== null) {
+      countedPages.push({ scanPageIndex, diaryPageLabel: ownDiaryPageLabel, isSpread });
+      nextPage = getNextPageAfter(ownDiaryPageLabel);
       continue;
     }
-    countedPages.push({ scanPageIndex, pageLabel: nextPage && formatCountedLabel(nextPage, isSpread), isSpread });
+    countedPages.push({ scanPageIndex, diaryPageLabel: nextPage && formatCountedLabel(nextPage, isSpread), isSpread });
     if (nextPage) nextPage = { prefix: nextPage.prefix, number: nextPage.number + (isSpread ? 2 : 1) };
   }
   return countedPages;
@@ -163,7 +163,7 @@ export function getScanPageLabel(scanPages: readonly ScanPageNumbering[], scanPa
 export function getContinuedPageLabels(
   start: { scanPages: readonly ScanPageNumbering[]; scanPageCount: number },
   following: readonly { id: string; scanPages: readonly ScanPageNumbering[]; scanPageCount: number }[],
-): { id: string; ownPageLabel: string | null; isSpread: boolean }[] {
+): { id: string; ownDiaryPageLabel: string | null; isSpread: boolean }[] {
   const joinedScanPages: ScanPageNumbering[] = [...start.scanPages];
   const firstPageIndexById = new Map<string, number>();
   // A scan has a page at least (a PDF that could not be counted counts as one), as for the following scans.
@@ -174,7 +174,7 @@ export function getContinuedPageLabels(
       joinedScanPages.push({
         scanPageIndex: pageOffset + scanPage.scanPageIndex,
         // The first page counts on; labels entered further in stay.
-        ownPageLabel: scanPage.scanPageIndex === 0 ? null : scanPage.ownPageLabel,
+        ownDiaryPageLabel: scanPage.scanPageIndex === 0 ? null : scanPage.ownDiaryPageLabel,
         isSpread: scanPage.isSpread,
       });
     pageOffset += Math.max(1, scan.scanPageCount);
@@ -182,7 +182,7 @@ export function getContinuedPageLabels(
   const countedPages = getScanPageLabels(joinedScanPages, pageOffset);
   return following.map((scan) => {
     const firstPage = countedPages[firstPageIndexById.get(scan.id)!]!;
-    return { id: scan.id, ownPageLabel: firstPage.pageLabel, isSpread: firstPage.isSpread };
+    return { id: scan.id, ownDiaryPageLabel: firstPage.diaryPageLabel, isSpread: firstPage.isSpread };
   });
 }
 
@@ -199,9 +199,9 @@ export function getPageSide(frame: { x: number; width: number }): PageSide {
 }
 
 /** The label of one half of a double page: “6” and “7” of “6–7”; a label that names no range stays whole. */
-function getHalfPageLabel(pageLabel: string, side: Exclude<PageSide, "both">): string {
-  const countableLabel = parseCountableLabel(pageLabel);
-  if (countableLabel?.lastNumber == null) return pageLabel;
+function getHalfPageLabel(diaryPageLabel: string, side: Exclude<PageSide, "both">): string {
+  const countableLabel = parseCountableLabel(diaryPageLabel);
+  if (countableLabel?.lastNumber == null) return diaryPageLabel;
   if (side === "left") return `${countableLabel.prefix}${countableLabel.firstNumber}`;
   return `${countableLabel.lastPrefix || countableLabel.prefix}${countableLabel.lastNumber}`;
 }
@@ -214,13 +214,13 @@ function getHalfPageLabel(pageLabel: string, side: Exclude<PageSide, "both">): s
  */
 export function getRegionPageLabel(
   scanPages: readonly ScanPageNumbering[],
-  frame: Pick<DiaryEntry["frames"][number], "scanPageIndex" | "x" | "width" | "pageNo">,
+  frame: Pick<DiaryEntry["frames"][number], "scanPageIndex" | "x" | "width" | "diaryPageNumber">,
 ): string | null {
-  if (frame.pageNo != null) return String(frame.pageNo);
+  if (frame.diaryPageNumber != null) return String(frame.diaryPageNumber);
   const countedPage = getScanPageLabel(scanPages, frame.scanPageIndex ?? 0);
-  if (countedPage.pageLabel === null) return null;
+  if (countedPage.diaryPageLabel === null) return null;
   const side = countedPage.isSpread ? getPageSide(frame) : "both";
-  return side === "both" ? countedPage.pageLabel : getHalfPageLabel(countedPage.pageLabel, side);
+  return side === "both" ? countedPage.diaryPageLabel : getHalfPageLabel(countedPage.diaryPageLabel, side);
 }
 
 /**
@@ -229,14 +229,14 @@ export function getRegionPageLabel(
  */
 export function getDiaryPageLabel(
   scan: PagedScan,
-  frame?: Pick<DiaryEntry["frames"][number], "scanPageIndex" | "x" | "width" | "pageNo">,
+  frame?: Pick<DiaryEntry["frames"][number], "scanPageIndex" | "x" | "width" | "diaryPageNumber">,
 ): string {
-  if (frame?.pageNo != null) return `${scan.label} · S. ${frame.pageNo}`;
+  if (frame?.diaryPageNumber != null) return `${scan.label} · S. ${frame.diaryPageNumber}`;
   const scanPageIndex = frame?.scanPageIndex ?? 0;
   const countedPage = getScanPageLabel(scan.scanPages, scanPageIndex);
   const side = countedPage.isSpread && frame ? getPageSide(frame) : "both";
-  if (countedPage.pageLabel !== null)
-    return `${scan.label} · S. ${side === "both" ? countedPage.pageLabel : getHalfPageLabel(countedPage.pageLabel, side)}`;
+  if (countedPage.diaryPageLabel !== null)
+    return `${scan.label} · S. ${side === "both" ? countedPage.diaryPageLabel : getHalfPageLabel(countedPage.diaryPageLabel, side)}`;
   const pdfPage = isPDFName(scan.fileName) ? ` S. ${scanPageIndex + 1}` : "";
   const half = side === "both" ? "" : side === "left" ? " links" : " rechts";
   return `${scan.label}${pdfPage}${half}`;
@@ -245,31 +245,4 @@ export function getDiaryPageLabel(
 /** Order on one scan page: on double pages first the left page, then the right. */
 export function getPageSideSortKey(scanPage: { isSpread: boolean }, frame: { x: number; width: number }): number {
   return scanPage.isSpread && getPageSide(frame) === "right" ? 1 : 0;
-}
-
-/** Frame with its scan, to compare two frames in reading order (`suggestPageNo`). */
-export interface PlacedRegion {
-  sourceId: string;
-  scanPageIndex?: number;
-  x: number;
-  width: number;
-}
-
-/**
- * Suggestion for a frame's page number from the previous entry (reading order):
- * same page → same number, otherwise the next. On double pages the half counts too.
- */
-export function suggestPageNo(
-  previous: { frame: PlacedRegion; pageNo: number; spread: boolean } | null,
-  current: { frame: PlacedRegion; spread: boolean },
-): number | null {
-  if (!previous) return null;
-  const sameScan =
-    previous.frame.sourceId === current.frame.sourceId &&
-    (previous.frame.scanPageIndex ?? 0) === (current.frame.scanPageIndex ?? 0);
-  const previousSide = previous.spread ? getPageSide(previous.frame) : "both";
-  const currentSide = current.spread ? getPageSide(current.frame) : "both";
-  if (sameScan && (previousSide === currentSide || currentSide === "both" || previousSide === "both"))
-    return previous.pageNo;
-  return previous.pageNo + 1;
 }

@@ -442,18 +442,20 @@ export const MIGRATIONS: readonly string[] = [
   // its own time) belongs to and whether the researcher said that an entry ends on its page. In the frames of diary
   // entries the scan page is called `scanPageIndex` instead of `page`, in the change log too (as in stage 19); the
   // montage ID still hashes it as `page` (`FRAME_FIELD_IN_MONTAGE_ID` in `packages/media/src/session-transcript.ts`).
-  // The column of these frames is called `frames` instead of `regions` (`DiaryEntry.frames`), in the change log too.
+  // The page number entered by hand on a frame is called `diaryPageNumber` instead of `pageNo` (the montage ID hashes it
+  // as `pageNo`), and the column of these frames is called `frames` instead of `regions` (`DiaryEntry.frames`), in the
+  // change log too.
   `
   CREATE TABLE scan_pages (
     source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
     scan_page_index INTEGER NOT NULL,
-    own_page_label TEXT,
+    own_diary_page_label TEXT,
     is_spread INTEGER,
     has_no_entry INTEGER NOT NULL DEFAULT 0,
     rotation_degrees INTEGER NOT NULL DEFAULT 0 CHECK (rotation_degrees IN (0, 90, 180, 270)),
     PRIMARY KEY (source_id, scan_page_index)
   );
-  INSERT INTO scan_pages (source_id, scan_page_index, own_page_label, is_spread)
+  INSERT INTO scan_pages (source_id, scan_page_index, own_diary_page_label, is_spread)
     SELECT id, 0,
       CASE
         WHEN first_page IS NULL THEN NULL
@@ -480,7 +482,8 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE diary_entries ADD COLUMN margin_note_of_entry_id TEXT REFERENCES diary_entries(id) ON DELETE SET NULL;
   ALTER TABLE diary_entries ADD COLUMN is_end_confirmed INTEGER NOT NULL DEFAULT 0;
 
-  -- Frames of diary entries (a JSON array as text): in every frame “page” becomes “scanPageIndex”. The same text sits
+  -- Frames of diary entries (a JSON array as text): in every frame “page” becomes “scanPageIndex” and “pageNo” (the page
+  -- number entered by hand) “diaryPageNumber”. The same text sits
   -- in the table and, as a string, in the columns before and after of the change log; all of them are collected,
   -- renamed once, and written back.
   CREATE TEMP TABLE old_frames (place TEXT NOT NULL, row_id TEXT NOT NULL, regions TEXT NOT NULL);
@@ -497,10 +500,14 @@ export const MIGRATIONS: readonly string[] = [
   CREATE TEMP TABLE new_frames AS
     SELECT place, row_id, (
       SELECT '' || json_group_array(json(
-        CASE WHEN json_type(value, '$.page') IS NULL THEN value
-          ELSE json_set(json_remove(value, '$.page'), '$.scanPageIndex', json_extract(value, '$.page')) END
+        CASE WHEN json_type(frame, '$.pageNo') IS NULL THEN frame
+          ELSE json_set(json_remove(frame, '$.pageNo'), '$.diaryPageNumber', json_extract(frame, '$.pageNo')) END
       ) ORDER BY key)
-      FROM json_each(old_frames.regions)
+      FROM (
+        SELECT key, CASE WHEN json_type(value, '$.page') IS NULL THEN value
+          ELSE json_set(json_remove(value, '$.page'), '$.scanPageIndex', json_extract(value, '$.page')) END AS frame
+        FROM json_each(old_frames.regions)
+      )
     ) AS regions
     FROM temp.old_frames;
   UPDATE diary_entries SET regions = frames.regions

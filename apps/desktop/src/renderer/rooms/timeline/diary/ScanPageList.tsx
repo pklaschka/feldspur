@@ -119,7 +119,7 @@ interface ScanPageListItemProps {
  */
 function ScanPageListItem(props: ScanPageListItemProps) {
   const { scanPage, numberInScan } = props;
-  const pageLabel = scanPage.pageLabel;
+  const diaryPageLabel = scanPage.diaryPageLabel;
   const isOpen = isOpenScanPage(scanPage);
   return (
     <button
@@ -132,13 +132,13 @@ function ScanPageListItem(props: ScanPageListItemProps) {
       <span className={styles.sheet} data-spread={scanPage.isSpread || undefined} aria-hidden />
       <span className={styles.texts}>
         <b>
-          {pageLabel === null ? (
+          {diaryPageLabel === null ? (
             <Trans comment="Name of a scan page in the list of the task “Tagebuch” while it has no page number of the notebook: its position in the scan">
               Scanseite {numberInScan}
             </Trans>
           ) : (
-            <Trans comment="Name of a scan page in the list of the task “Tagebuch”: “S.” = “Seite”, {pageLabel} is its page number in the notebook such as “2–3” or “A1”">
-              S. {pageLabel}
+            <Trans comment="Name of a scan page in the list of the task “Tagebuch”: “S.” = “Seite”, {diaryPageLabel} is its page number in the notebook such as “2–3” or “A1”">
+              S. {diaryPageLabel}
             </Trans>
           )}
         </b>

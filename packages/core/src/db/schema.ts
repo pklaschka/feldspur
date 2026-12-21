@@ -205,7 +205,7 @@ export interface DiaryEntryFrameRow {
   y: number;
   width: number;
   height: number;
-  pageNo?: number | null;
+  diaryPageNumber?: number | null;
 }
 
 export const diaryEntries = sqliteTable(
@@ -253,7 +253,7 @@ export const scanPages = sqliteTable(
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
     scanPageIndex: integer("scan_page_index").notNull(),
-    ownPageLabel: text("own_page_label"),
+    ownDiaryPageLabel: text("own_diary_page_label"),
     isSpread: bool("is_spread"),
     hasNoEntry: bool("has_no_entry").notNull().default(false),
     /** How far the page is shown turned, in degrees clockwise: 0, 90, 180 or 270 (`ROTATION_DEGREES`). */

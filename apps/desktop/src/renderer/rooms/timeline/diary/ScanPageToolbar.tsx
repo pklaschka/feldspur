@@ -35,7 +35,7 @@ export function ScanPageToolbar(props: ScanPageToolbarProps) {
   const { t } = useLingui();
   const { place, onOpenPageNumbering } = props;
   const { numberInScan, scanPageCount } = place;
-  const pageLabel = place.scanPage.pageLabel;
+  const diaryPageLabel = place.scanPage.diaryPageLabel;
   return (
     <div className={styles.scanPageToolbar}>
       <CommandIconButton
@@ -46,13 +46,13 @@ export function ScanPageToolbar(props: ScanPageToolbarProps) {
         className={styles.previous}
       />
       <b className={styles.position}>
-        {pageLabel === null ? (
+        {diaryPageLabel === null ? (
           <Trans comment="Above a diary scan: which scan page (image or PDF page) of the scan is shown; the page has no label in the notebook yet">
             Scanseite {numberInScan} von {scanPageCount}
           </Trans>
         ) : (
           <Trans comment="Above a diary scan: which scan page (image or PDF page) of the scan is shown, and after the dot how the page is called in the notebook (“S.” = “Seite”, e.g. “S. 2–3”)">
-            Scanseite {numberInScan} von {scanPageCount} · S. {pageLabel}
+            Scanseite {numberInScan} von {scanPageCount} · S. {diaryPageLabel}
           </Trans>
         )}
       </b>

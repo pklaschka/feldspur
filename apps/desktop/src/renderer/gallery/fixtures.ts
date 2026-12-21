@@ -123,7 +123,7 @@ export const VIEW: SessionView = {
       },
       lookbackMinutes: null,
       mode: "short",
-      frames: [{ sourceId: "t2", pageNo: 2, pageLabel: "2", x: 0.1, y: 0.2, width: 0.8, height: 0.3 }],
+      frames: [{ sourceId: "t2", diaryPageNumber: 2, diaryPageLabel: "2", x: 0.1, y: 0.2, width: 0.8, height: 0.3 }],
       role: "timeline",
       title: "",
       contextMade: "",

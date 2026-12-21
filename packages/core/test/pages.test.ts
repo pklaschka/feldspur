@@ -11,18 +11,17 @@ import {
   getPageSideSortKey,
   getRegionPageLabel,
   getScanPageLabels,
-  suggestPageNo,
   type ScanPageNumbering,
 } from "../src/pages.ts";
 
 /** What is entered for one scan page: a label, a double page, or both. */
 const enter = (
   scanPageIndex: number,
-  ownPageLabel: string | null,
+  ownDiaryPageLabel: string | null,
   isSpread: boolean | null = null,
 ): ScanPageNumbering => ({
   scanPageIndex,
-  ownPageLabel,
+  ownDiaryPageLabel,
   isSpread,
 });
 
@@ -34,7 +33,7 @@ const scan = (scanPages: ScanPageNumbering[] = [], fileName = "Tagebuch_S01.jpg"
 
 /** The labels of the scan pages, in page order. */
 const getLabels = (scanPages: ScanPageNumbering[], scanPageCount: number) =>
-  getScanPageLabels(scanPages, scanPageCount).map((countedPage) => countedPage.pageLabel);
+  getScanPageLabels(scanPages, scanPageCount).map((countedPage) => countedPage.diaryPageLabel);
 
 describe("labels of scan pages", () => {
   it.each`
@@ -52,9 +51,9 @@ describe("labels of scan pages", () => {
 
   it("counts double pages in twos, from the page where they are entered on", () => {
     expect(getScanPageLabels([enter(0, "1"), enter(1, null, true)], 3)).toEqual([
-      { scanPageIndex: 0, pageLabel: "1", isSpread: false },
-      { scanPageIndex: 1, pageLabel: "2–3", isSpread: true },
-      { scanPageIndex: 2, pageLabel: "4–5", isSpread: true },
+      { scanPageIndex: 0, diaryPageLabel: "1", isSpread: false },
+      { scanPageIndex: 1, diaryPageLabel: "2–3", isSpread: true },
+      { scanPageIndex: 2, diaryPageLabel: "4–5", isSpread: true },
     ]);
   });
 
@@ -83,9 +82,9 @@ describe("labels of scan pages", () => {
     ];
     // Then: each following scan begins where the one before ends; a label entered before is replaced
     expect(getContinuedPageLabels(start, following)).toEqual([
-      { id: "b", ownPageLabel: "3–4", isSpread: true },
-      { id: "c", ownPageLabel: "5–6", isSpread: true },
-      { id: "d", ownPageLabel: "11–12", isSpread: true },
+      { id: "b", ownDiaryPageLabel: "3–4", isSpread: true },
+      { id: "c", ownDiaryPageLabel: "5–6", isSpread: true },
+      { id: "d", ownDiaryPageLabel: "11–12", isSpread: true },
     ]);
   });
 });
@@ -140,26 +139,11 @@ describe("page numbering in the diary", () => {
 
   it("takes a page number entered on the entry before the scan's numbering", () => {
     const scanPages = [enter(0, "1–2", true)];
-    expect(getDiaryPageLabel(scan(scanPages, "Heft.pdf"), { scanPageIndex: 2, x: 0.6, width: 0.3, pageNo: 9 })).toBe(
-      "T-01 · S. 9",
-    );
+    expect(
+      getDiaryPageLabel(scan(scanPages, "Heft.pdf"), { scanPageIndex: 2, x: 0.6, width: 0.3, diaryPageNumber: 9 }),
+    ).toBe("T-01 · S. 9");
     expect(getRegionPageLabel(scanPages, { scanPageIndex: 2, x: 0.6, width: 0.3 })).toBe("6");
     expect(getRegionPageLabel(scanPages, { scanPageIndex: 2, x: 0, width: 1 })).toBe("5–6");
     expect(getRegionPageLabel([], { scanPageIndex: 0, x: 0, width: 1 })).toBeNull();
-  });
-
-  const frame = { sourceId: "a", scanPageIndex: 0, x: 0, width: 0.4 };
-  it("suggests no page without a previous entry", () => {
-    expect(suggestPageNo(null, { frame, spread: false })).toBeNull();
-  });
-
-  it.each`
-    scenario                          | next                              | spread   | proposal
-    ${"gleicher Scan, gleiche Seite"} | ${{ ...frame, x: 0.1 }}           | ${false} | ${4}
-    ${"spread from left to right"}    | ${{ ...frame, x: 0.6 }}           | ${true}  | ${5}
-    ${"next PDF page"}                | ${{ ...frame, scanPageIndex: 1 }} | ${false} | ${5}
-    ${"next scan"}                    | ${{ ...frame, sourceId: "b" }}    | ${false} | ${5}
-  `("suggests after page 4: $scenario → p. $proposal", ({ next, spread, proposal }) => {
-    expect(suggestPageNo({ frame, pageNo: 4, spread }, { frame: next, spread })).toBe(proposal);
   });
 });

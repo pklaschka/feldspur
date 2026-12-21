@@ -58,8 +58,8 @@ export const ENTRY_ON_IMAGE = createTimedEntry(
       {
         sourceId: IMAGE_SCAN_ID,
         scanPageIndex: 0,
-        pageNo: null,
-        pageLabel: "1",
+        diaryPageNumber: null,
+        diaryPageLabel: "1",
         x: 0.1,
         y: 0.11,
         width: 0.8,
@@ -81,8 +81,8 @@ export const FIRST_ENTRY_ON_SPREAD = createTimedEntry(
       {
         sourceId: PDF_SCAN_ID,
         scanPageIndex: 0,
-        pageNo: null,
-        pageLabel: "2",
+        diaryPageNumber: null,
+        diaryPageLabel: "2",
         x: 0.066,
         y: 0.123,
         width: 0.4,
@@ -110,8 +110,8 @@ export const CONTEXT_ENTRY_ON_SPREAD: DiaryEntryView = {
     {
       sourceId: PDF_SCAN_ID,
       scanPageIndex: 0,
-      pageNo: null,
-      pageLabel: "2",
+      diaryPageNumber: null,
+      diaryPageLabel: "2",
       x: 0.071,
       y: 0.383,
       width: 0.357,
@@ -131,8 +131,8 @@ export const ENTRY_REACHING_EDGE: DiaryEntryView = {
         {
           sourceId: PDF_SCAN_ID,
           scanPageIndex: 0,
-          pageNo: null,
-          pageLabel: "3",
+          diaryPageNumber: null,
+          diaryPageLabel: "3",
           x: 0.577,
           y: 0.119,
           width: 0.406,
@@ -143,7 +143,7 @@ export const ENTRY_REACHING_EDGE: DiaryEntryView = {
     10,
     56,
   ),
-  continuation: { nextSourceId: PDF_SCAN_ID, nextScanPageIndex: 1, nextPageLabel: "4" },
+  continuation: { nextSourceId: PDF_SCAN_ID, nextScanPageIndex: 1, nextDiaryPageLabel: "4" },
 };
 
 /** The entry on S. 4–5, noted at 11:20. */
@@ -156,8 +156,8 @@ const ENTRY_ON_SECOND_SPREAD = createTimedEntry(
       {
         sourceId: PDF_SCAN_ID,
         scanPageIndex: 1,
-        pageNo: null,
-        pageLabel: "5",
+        diaryPageNumber: null,
+        diaryPageLabel: "5",
         x: 0.577,
         y: 0.119,
         width: 0.4,
@@ -170,12 +170,12 @@ const ENTRY_ON_SECOND_SPREAD = createTimedEntry(
 );
 
 /** A scan page of the PDF on which nothing is entered or drawn yet. */
-function createOpenScanPage(scanPageIndex: number, pageLabel: string, isSpread: boolean): ScanPageView {
+function createOpenScanPage(scanPageIndex: number, diaryPageLabel: string, isSpread: boolean): ScanPageView {
   return {
     sourceId: PDF_SCAN_ID,
     scanPageIndex,
-    pageLabel,
-    ownPageLabel: null,
+    diaryPageLabel,
+    ownDiaryPageLabel: null,
     isSpread,
     rotationDegrees: 0,
     hasNoEntry: false,
@@ -190,20 +190,20 @@ const SCAN_PAGES: ScanPageView[] = [
   {
     ...createOpenScanPage(0, "1", false),
     sourceId: IMAGE_SCAN_ID,
-    ownPageLabel: "1",
+    ownDiaryPageLabel: "1",
     entryIds: [ENTRY_ON_IMAGE.id],
     state: "done",
   },
   {
     ...createOpenScanPage(0, "2–3", true),
-    ownPageLabel: "2–3",
+    ownDiaryPageLabel: "2–3",
     entryIds: [FIRST_ENTRY_ON_SPREAD.id, CONTEXT_ENTRY_ON_SPREAD.id, ENTRY_REACHING_EDGE.id],
     state: "done",
   },
   { ...createOpenScanPage(1, "4–5", true), entryIds: [ENTRY_ON_SECOND_SPREAD.id], state: "done" },
   createOpenScanPage(2, "6–7", true),
-  { ...createOpenScanPage(3, "8", false), ownPageLabel: "8" },
-  { ...createOpenScanPage(4, "A1", false), ownPageLabel: "A1" },
+  { ...createOpenScanPage(3, "8", false), ownDiaryPageLabel: "8" },
+  { ...createOpenScanPage(4, "A1", false), ownDiaryPageLabel: "A1" },
 ];
 
 /** The file names of the two scans as the design shows them. */
@@ -255,8 +255,8 @@ const ENTRIES_NOTED_CLOSE_TOGETHER = [26, 29, 33].map((notedAtMinute, index) =>
         {
           sourceId: PDF_SCAN_ID,
           scanPageIndex: 2,
-          pageNo: null,
-          pageLabel: "6",
+          diaryPageNumber: null,
+          diaryPageLabel: "6",
           x: 0.1,
           y: 0.1 + index * 0.2,
           width: 0.4,

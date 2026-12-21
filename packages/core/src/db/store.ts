@@ -746,7 +746,7 @@ export class ProjectStore {
     const next = ScanPage.parse({ ...this.getScanPage(sourceId, scanPageIndex), ...patch, sourceId, scanPageIndex });
     const page = and(eq(schema.scanPages.sourceId, sourceId), eq(schema.scanPages.scanPageIndex, scanPageIndex));
     const isDefault =
-      next.ownPageLabel === null && next.isSpread === null && !next.hasNoEntry && next.rotationDegrees === 0;
+      next.ownDiaryPageLabel === null && next.isSpread === null && !next.hasNoEntry && next.rotationDegrees === 0;
     if (isDefault) this.db.delete(schema.scanPages).where(page).run();
     else
       this.db

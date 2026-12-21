@@ -43,7 +43,7 @@ describe("scan pages of a session", () => {
     expect(
       getScanGroups(DIARY_VIEW).map((scanGroup) => [
         scanGroup.scan.label,
-        scanGroup.scanPages.map((scanPage) => scanPage.pageLabel),
+        scanGroup.scanPages.map((scanPage) => scanPage.diaryPageLabel),
       ]),
     ).toEqual([
       ["T-01", ["1"]],
@@ -121,7 +121,7 @@ describe("entries and frames of a place", () => {
       ["K 2", false],
       ["T-02 · 2", true],
     ]);
-    expect(frames.every((frame) => frame.continuedOnPageLabel === undefined)).toBe(true);
+    expect(frames.every((frame) => frame.continuedOnDiaryPageLabel === undefined)).toBe(true);
   });
 
   it("names the page an entry goes on on once it has a frame there", () => {
@@ -135,8 +135,8 @@ describe("entries and frames of a place", () => {
         {
           sourceId: PDF_SCAN_ID,
           scanPageIndex: 1,
-          pageNo: null,
-          pageLabel: "4",
+          diaryPageNumber: null,
+          diaryPageLabel: "4",
           x: 0.1,
           y: 0,
           width: 0.4,
@@ -149,7 +149,7 @@ describe("entries and frames of a place", () => {
     const [frame] = getDiaryEntryFramesOnScanPage([continuedEntry], spreadPlace.scanPage);
 
     // Then
-    expect(frame).toMatchObject({ frameIndex: 0, continuedOnPageLabel: "4", isContinuationAsked: false });
+    expect(frame).toMatchObject({ frameIndex: 0, continuedOnDiaryPageLabel: "4", isContinuationAsked: false });
   });
 
   it("offers every other entry with a time as the entry a margin note hangs on, those of the place first", () => {

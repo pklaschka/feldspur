@@ -138,7 +138,7 @@ export const IPC = {
   addDiaryEntryFrame: "diary:add-frame",
   removeDiaryEntryFrame: "diary:remove-frame",
   moveDiaryEntryFrame: "diary:move-frame",
-  setDiaryEntryFramePage: "diary:frame-page",
+  setDiaryEntryFrameDiaryPageNumber: "diary:frame-diary-page-number",
   deleteDiaryEntry: "diary:delete",
   patchDiaryEntry: "diary:patch",
   setContext: "context:set",

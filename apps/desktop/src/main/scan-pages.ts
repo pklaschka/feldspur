@@ -22,7 +22,7 @@ import type { ScanPageNumberingInput } from "../shared/api.ts";
 const E = defineErrors("main/scan-pages", {
   notDiaryScan: state<{ label: string }>(),
   scanPageIndex: input<{ scanPageIndex: number }>(),
-  pageLabelTooLong: input<{ maxLength: number }>(),
+  diaryPageLabelTooLong: input<{ maxLength: number }>(),
   rotationDegrees: input(),
   scanPageCountUnknown: state<{ label: string }>(),
 });
@@ -30,7 +30,7 @@ const E = defineErrors("main/scan-pages", {
 export type ScanPagesErrors = ErrorsOf<typeof E>;
 
 /** The longest label a scan page takes; a label is a page's name (“A12–A13”), not a sentence. */
-const MAX_PAGE_LABEL_LENGTH = 40;
+const MAX_DIARY_PAGE_LABEL_LENGTH = 40;
 
 /** A diary scan (main file, not a further image of a page), or the error that it is none. */
 function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
@@ -64,11 +64,11 @@ function requireScanPageIndex(store: ProjectStore, source: Source, scanPageIndex
 }
 
 /** A label as stored: trimmed, null if empty. */
-function toOwnPageLabel(typedLabel: string | null): string | null {
-  const ownPageLabel = typedLabel?.trim() || null;
-  if (ownPageLabel && ownPageLabel.length > MAX_PAGE_LABEL_LENGTH)
-    throw E.pageLabelTooLong({ maxLength: MAX_PAGE_LABEL_LENGTH });
-  return ownPageLabel;
+function toOwnDiaryPageLabel(typedLabel: string | null): string | null {
+  const ownDiaryPageLabel = typedLabel?.trim() || null;
+  if (ownDiaryPageLabel && ownDiaryPageLabel.length > MAX_DIARY_PAGE_LABEL_LENGTH)
+    throw E.diaryPageLabelTooLong({ maxLength: MAX_DIARY_PAGE_LABEL_LENGTH });
+  return ownDiaryPageLabel;
 }
 
 /**
@@ -82,11 +82,11 @@ export function setScanPageNumbering(store: ProjectStore, sourceId: Id, pages: r
   store.transaction(() => {
     for (const page of pages) {
       requireScanPageIndex(store, source, page.scanPageIndex);
-      const ownPageLabel = toOwnPageLabel(page.ownPageLabel);
+      const ownDiaryPageLabel = toOwnDiaryPageLabel(page.ownDiaryPageLabel);
       // A label names the page: when it says one page or two, that decides.
-      const pageCountInLabel = ownPageLabel === null ? null : countPagesInLabel(ownPageLabel);
+      const pageCountInLabel = ownDiaryPageLabel === null ? null : countPagesInLabel(ownDiaryPageLabel);
       const isSpread = pageCountInLabel === null ? page.isSpread : pageCountInLabel === 2;
-      store.updateScanPage(sourceId, page.scanPageIndex, { ownPageLabel, isSpread });
+      store.updateScanPage(sourceId, page.scanPageIndex, { ownDiaryPageLabel, isSpread });
     }
   });
   return source.sessionId;
@@ -116,7 +116,8 @@ export function continueScanPageNumbering(store: ProjectStore, sourceId: Id): Id
     .filter((scan) => source.deviceId !== null && scan.deviceId === source.deviceId);
   const continued = getContinuedPageLabels(toCountedScan(source), following.map(toCountedScan));
   store.transaction(() => {
-    for (const { id, ownPageLabel, isSpread } of continued) store.updateScanPage(id, 0, { ownPageLabel, isSpread });
+    for (const { id, ownDiaryPageLabel, isSpread } of continued)
+      store.updateScanPage(id, 0, { ownDiaryPageLabel, isSpread });
   });
   return source.sessionId;
 }

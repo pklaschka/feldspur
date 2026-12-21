@@ -167,7 +167,7 @@ export interface DiaryEntryFrameOnScanPage {
    * S. 4”); `null` when the next frame has no page label; `undefined` when this is its last frame or the next one lies
    * on this same scan page.
    */
-  continuedOnPageLabel: string | null | undefined;
+  continuedOnDiaryPageLabel: string | null | undefined;
   /** Whether it is asked if the entry goes on after this frame (“↪ S. 4?”): its last frame, and a question is open. */
   isContinuationAsked: boolean;
 }
@@ -187,7 +187,8 @@ export function getDiaryEntryFramesOnScanPage(
           diaryEntry,
           frameIndex,
           frame,
-          continuedOnPageLabel: nextFrame && !isOnScanPage(nextFrame, scanPage) ? nextFrame.pageLabel : undefined,
+          continuedOnDiaryPageLabel:
+            nextFrame && !isOnScanPage(nextFrame, scanPage) ? nextFrame.diaryPageLabel : undefined,
           isContinuationAsked: isLastFrame && diaryEntry.continuation !== null,
         },
       ];

@@ -64,7 +64,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .pageLabelInput {
+  .diaryPageLabelInput {
     inline-size: var(--page-label-input-width);
     font-weight: var(--weight-strong);
     font-variant-numeric: tabular-nums;

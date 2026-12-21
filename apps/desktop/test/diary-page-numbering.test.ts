@@ -15,11 +15,11 @@ import {
 import type { ScanPageView } from "../src/shared/api.ts";
 
 /** A scan page of one scan as the session's view has it. */
-const createScanPage = (scanPageIndex: number, ownPageLabel: string | null, isSpread: boolean): ScanPageView => ({
+const createScanPage = (scanPageIndex: number, ownDiaryPageLabel: string | null, isSpread: boolean): ScanPageView => ({
   sourceId: "t2",
   scanPageIndex,
-  pageLabel: null,
-  ownPageLabel,
+  diaryPageLabel: null,
+  ownDiaryPageLabel,
   isSpread,
   rotationDegrees: 0,
   hasNoEntry: false,
@@ -29,7 +29,7 @@ const createScanPage = (scanPageIndex: number, ownPageLabel: string | null, isSp
 });
 
 const getLabels = (rows: Parameters<typeof getCountedRows>[0]) =>
-  getCountedRows(rows).map((countedRow) => countedRow.pageLabel);
+  getCountedRows(rows).map((countedRow) => countedRow.diaryPageLabel);
 
 describe("page numbering sheet", () => {
   it("opens with the labels entered and enters a double page only where counting alone would say otherwise", () => {
@@ -43,7 +43,7 @@ describe("page numbering sheet", () => {
     ]);
 
     // Then
-    expect(rows.map((row) => [row.typedPageLabel, row.isSpread])).toEqual([
+    expect(rows.map((row) => [row.typedDiaryPageLabel, row.isSpread])).toEqual([
       ["2–3", null],
       ["", null],
       ["", false],
@@ -81,8 +81,8 @@ describe("page numbering sheet", () => {
     // Then
     expect(getLabels(countingRows)).toEqual(["2", "3"]);
     expect(toScanPageNumberingInput(countingRows)).toEqual([
-      { scanPageIndex: 0, ownPageLabel: "2", isSpread: null },
-      { scanPageIndex: 1, ownPageLabel: null, isSpread: null },
+      { scanPageIndex: 0, ownDiaryPageLabel: "2", isSpread: null },
+      { scanPageIndex: 1, ownDiaryPageLabel: null, isSpread: null },
     ]);
   });
 
