@@ -17,10 +17,22 @@
     min-block-size: 0;
   }
 
+  /* The right part: whatever the address names, over the rest of the width. */
+  .subject {
+    display: flex;
+    /* The heading that is only read out must not make the part scroll. */
+    position: relative;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
   /* A recording: the playback column and the lines side by side. */
   .recording {
     display: flex;
     flex: 1;
     min-inline-size: 0;
+    min-block-size: 0;
   }
 }

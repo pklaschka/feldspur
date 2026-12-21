@@ -1,0 +1,43 @@
+/* The round mark of a kind of file in front of a row of the list (`KindMark.tsx`). */
+@layer app {
+  .kindMark {
+    --mark-size: var(--target);
+    --mark-icon-size: calc(3.5 * var(--grid));
+    --kind-color: var(--kind-other);
+    --kind-ground-color: var(--sunken);
+
+    display: grid;
+    flex: none;
+    place-items: center;
+    border-radius: var(--radius-round);
+    background-color: var(--kind-ground-color);
+    inline-size: var(--mark-size);
+    block-size: var(--mark-size);
+    color: var(--kind-color);
+
+    & svg {
+      inline-size: var(--mark-icon-size);
+      block-size: var(--mark-icon-size);
+    }
+
+    &[data-kind="video"] {
+      --kind-color: var(--kind-video);
+      --kind-ground-color: var(--kind-video-soft);
+    }
+
+    &[data-kind="audio"] {
+      --kind-color: var(--kind-audio);
+      --kind-ground-color: var(--kind-audio-soft);
+    }
+
+    &[data-kind="photo"] {
+      --kind-color: var(--kind-photo);
+      --kind-ground-color: var(--kind-photo-soft);
+    }
+
+    &[data-kind="diary"] {
+      --kind-color: var(--kind-diary);
+      --kind-ground-color: var(--kind-diary-soft);
+    }
+  }
+}

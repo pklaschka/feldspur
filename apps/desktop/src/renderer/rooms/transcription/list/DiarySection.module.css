@@ -1,0 +1,35 @@
+/*
+ * The rows of the section “Tagebuch” (`DiarySection.tsx`): short label in the colour of the diary, the pages, and how
+ * much is typed up at the right end.
+ */
+@layer app {
+  .diarySection {
+    & .label {
+      flex: none;
+      color: var(--kind-diary);
+    }
+
+    & .name {
+      flex: 1;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & .state {
+      flex: none;
+      margin-inline-start: auto;
+      color: var(--muted);
+      font-size: var(--text-label);
+      font-weight: var(--weight-normal);
+      white-space: nowrap;
+    }
+
+    & .emptyNote {
+      padding-inline: var(--space-2);
+      color: var(--muted);
+      font-size: var(--text-small);
+    }
+  }
+}

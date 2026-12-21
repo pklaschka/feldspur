@@ -4,57 +4,120 @@
  * whatever the address names (`subject.ts`). What the old UI did well here in the small is listed in
  * `docs/redesign/bestandsliste.md`.
  */
+import { useLingui } from "@lingui/react/macro";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useSearch } from "@tanstack/react-router";
+import { useId } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { ContextFileSheet } from "./context/ContextFileSheet.tsx";
 import { DiaryTypingUpSheet } from "./diary/DiaryTypingUpSheet.tsx";
+import { EmptyRoomMessage } from "./EmptyRoomMessage.tsx";
 import { TranscriptImportDialog } from "./import/TranscriptImportDialog.tsx";
+import { getContextLabel } from "./list/items.ts";
+import { TranscriptionList } from "./list/TranscriptionList.tsx";
+import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
+import { focusNewLineOnTyping } from "./newLineTyping.ts";
 import { RecordingPane } from "./recording/RecordingPane.tsx";
+import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import { useRecordingPlayer } from "./recording/useRecordingPlayer.ts";
 import { transcription } from "./store.ts";
-import { getTranscriptionSubject, type TranscriptionSubject, type TranscriptionSubjectSearch } from "./subject.ts";
+import type { TranscriptionSubject } from "./subject.ts";
 import { RecordingTranscript } from "./transcript/RecordingTranscript.tsx";
+import { TranscriptionDayStrip } from "./TranscriptionDayStrip.tsx";
+import { useArrival, useHighlightEnd } from "./useArrival.ts";
+import { useTranscriptionSubject } from "./useTranscriptionSubject.ts";
 import styles from "./Room.module.css";
 
 /**
  * The room “Transkription” of a session: at the top the day strip with the whole session, below it the list of
  * recordings, diary, context and photos on the left, and on the right the subject the address names: a recording with
- * its playback column and its lines, a diary entry in the typing-up sheet, or a file kept as context. Reads the
- * session's view itself; the route has loaded it.
+ * its playback column and its lines, a diary entry in the typing-up sheet, or a file kept as context. An address
+ * without a subject opens what was open last. Reads the session's view itself; the route has loaded it.
  */
 export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
   const { data: sessionView } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
-  const search: TranscriptionSubjectSearch = useSearch({ strict: false });
-  const subject = getTranscriptionSubject(sessionView, search);
+  const { subject, atMediaMs } = useTranscriptionSubject(sessionView);
+  const player = useRecordingPlayer(sessionView, subject.kind === "recording" ? subject.source : null);
+  useArrival(player, atMediaMs);
+  useHighlightEnd();
+  const headingId = useId();
   return (
-    <div className={styles.room}>
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hears keys that bubble up from anywhere in the room (“Einfach lostippen”), it is no control itself
+    <div className={styles.room} onKeyDown={subject.kind === "recording" ? focusNewLineOnTyping : undefined}>
+      <TranscriptionDayStrip sessionView={sessionView} subject={subject} player={player} />
       <div className={styles.body}>
-        <SubjectArea sessionView={sessionView} subject={subject} />
+        <TranscriptionList sessionView={sessionView} subject={subject} />
+        <section className={styles.subject} aria-labelledby={headingId}>
+          <h2 id={headingId} data-visually-hidden>
+            <SubjectHeading subject={subject} />
+          </h2>
+          <SubjectContent sessionView={sessionView} subject={subject} player={player} />
+        </section>
       </div>
       <ImportDialog sessionView={sessionView} />
     </div>
   );
 }
 
-/** The right part of the room: what the address names, in the building block made for it. */
-function SubjectArea(props: { sessionView: SessionView; subject: TranscriptionSubject }) {
-  const { sessionView, subject } = props;
-  const player = useRecordingPlayer(sessionView, subject.kind === "recording" ? subject.source : null);
-  if (subject.kind === "recording" && player)
+/**
+ * The heading of the right part, for screen readers (the design shows none): what is open and what one does with it,
+ * such as “V-02 C0002.MP4 mitschreiben” or “T-02 · 2 abtippen”.
+ */
+function SubjectHeading({ subject }: { subject: TranscriptionSubject }) {
+  const { t } = useLingui();
+  if (subject.kind === "recording") {
+    const { label, fileName } = subject.source;
+    return t({
+      comment:
+        "Heading of the right part of the room “Transkription”, read out only: a recording is open to be transcribed; {label}: its short label like V-02, {fileName}: its file",
+      message: `${label} ${fileName} mitschreiben`,
+    });
+  }
+  if (subject.kind === "diaryEntry") {
+    const diaryEntryLabel = subject.diaryEntry.label;
+    return t({
+      comment:
+        "Heading of the right part of the room “Transkription”, read out only: a diary entry is open to be typed up; {diaryEntryLabel}: its short label like T-02 · 2",
+      message: `${diaryEntryLabel} abtippen`,
+    });
+  }
+  if (subject.kind === "contextFile") {
+    const contextLabel = getContextLabel(subject.context);
+    return t({
+      comment:
+        "Heading of the right part of the room “Transkription”, read out only: a file kept as context is open; {contextLabel}: its short label like K 2",
+      message: `Kontext ${contextLabel}`,
+    });
+  }
+  return t({
+    comment: "Heading of the right part of the room “Transkription” while nothing is open",
+    message: "Transkription",
+  });
+}
+
+/** The right part of the room: what the address names, in the building block made for it, or the message why not. */
+function SubjectContent(props: {
+  sessionView: SessionView;
+  subject: TranscriptionSubject;
+  player: RecordingPlayer | null;
+}) {
+  const { sessionView, subject, player } = props;
+  if (subject.kind === "recording")
     return (
-      <div className={styles.recording}>
-        <RecordingPane sessionView={sessionView} source={subject.source} player={player} />
-        <RecordingTranscript sessionView={sessionView} source={subject.source} player={player} />
-      </div>
+      player && (
+        <div className={styles.recording}>
+          <RecordingPane sessionView={sessionView} source={subject.source} player={player} />
+          <RecordingTranscript sessionView={sessionView} source={subject.source} player={player} />
+        </div>
+      )
     );
   if (subject.kind === "diaryEntry")
     return <DiaryTypingUpSheet key={subject.diaryEntry.id} sessionView={sessionView} diaryEntry={subject.diaryEntry} />;
   if (subject.kind === "contextFile")
     return <ContextFileSheet key={subject.context.key} sessionView={sessionView} context={subject.context} />;
-  return null;
+  if (subject.kind === "missing") return <MissingSubjectMessage />;
+  return <EmptyRoomMessage sessionId={sessionView.session.id} />;
 }
 
 /** The dialog “Transkript importieren”, while the room's store names the recording it is for. */

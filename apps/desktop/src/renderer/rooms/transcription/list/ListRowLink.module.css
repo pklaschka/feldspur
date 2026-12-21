@@ -1,0 +1,30 @@
+/*
+ * A row of the list on the left of the room “Transkription” (`ListRowLink.tsx`): mark, short label, name and state in
+ * one line; the open one lies raised on paper.
+ */
+@layer app {
+  .listRowLink {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    border-radius: var(--radius-control);
+    padding: var(--space-1) var(--space-2);
+    min-inline-size: 0;
+    min-block-size: var(--control-height);
+    color: var(--ink);
+    font-size: var(--text-small);
+    text-decoration: none;
+
+    &:hover {
+      background-color: var(--sunken);
+    }
+
+    &[aria-current="true"] {
+      box-shadow:
+        0 0 0 var(--hairline) var(--line),
+        var(--shadow-hint);
+      background-color: var(--panel);
+      font-weight: var(--weight-strong);
+    }
+  }
+}

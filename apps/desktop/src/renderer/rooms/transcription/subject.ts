@@ -33,7 +33,7 @@ export type TranscriptionSubject =
   | { kind: "missing" }
   | { kind: "none" };
 
-/** The session's recordings (sound and video) in the order of “Material” and the time axis; further images of a page are none. */
+/** The session's sound and video recordings, in the order of “Material” and the time axis. */
 export function getRecordings(sessionView: Pick<SessionView, "sources">): SourceView[] {
   return sessionView.sources.filter(isRecording);
 }
@@ -63,7 +63,8 @@ export function getTranscriptionSubject(
 
 /**
  * Where the room opens when its address names nothing: what was open last in this session if it is still there,
- * otherwise the first recording without lines, otherwise the first recording, otherwise the first diary entry.
+ * otherwise the first recording without lines, otherwise the first recording, otherwise the first diary entry (a
+ * context item with an entry is one), otherwise the first file kept as context.
  *
  * @param lastSubjectSearch What the room showed last (from its store); `null` before anything was open.
  * @returns The values for the address, or `null` in a session that holds nothing to transcribe or type up.
@@ -81,7 +82,9 @@ export function findDefaultSubjectSearch(
   const firstRecording = recordings.find((recording) => !sourceIdsWithLines.has(recording.id)) ?? recordings[0];
   if (firstRecording) return { source: firstRecording.id };
   const firstDiaryEntry = sessionView.diaryEntries[0];
-  return firstDiaryEntry ? { diaryEntry: firstDiaryEntry.id } : null;
+  if (firstDiaryEntry) return { diaryEntry: firstDiaryEntry.id };
+  const firstContextFile = sessionView.context.find((context) => context.sourceId !== null);
+  return firstContextFile?.sourceId ? { source: firstContextFile.sourceId } : null;
 }
 
 /** The values of the address that name a subject, without what else the address carries. */

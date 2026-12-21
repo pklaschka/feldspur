@@ -1,0 +1,48 @@
+/*
+ * The hits of the search in the list (`SearchHitList.tsx`): the count, then per hit where and when above the sentence,
+ * which is cut after two lines.
+ */
+@layer app {
+  .searchHitList {
+    --hit-text-line-count: 2;
+
+    & .status,
+    & .more {
+      margin-block: var(--space-3) var(--space-1);
+      padding-inline: var(--space-2);
+      color: var(--muted);
+      font-size: var(--text-label);
+    }
+
+    & .hit {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding-block: var(--space-2);
+    }
+
+    & .place {
+      display: flex;
+      gap: var(--space-2);
+      align-items: baseline;
+      font-size: var(--text-label);
+    }
+
+    & .time {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .text {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: var(--hit-text-line-count);
+      line-clamp: var(--hit-text-line-count);
+    }
+
+    & .speaker {
+      margin-inline-end: var(--space-1);
+    }
+  }
+}

@@ -1,0 +1,99 @@
+/*
+ * The section “Kontext” of the list (`ContextSection.tsx`): rows with a handle at the right end, the line that shows
+ * where a dragged row would land, and the link that writes a new context item.
+ */
+@layer app {
+  .contextSection {
+    & .rows {
+      --handle-size: var(--target);
+      --drop-marker-height: 2px;
+
+      /* The insertion line is placed from the top of the rows. */
+      position: relative;
+
+      /* While a row is dragged, the pointer shows it everywhere over the rows. */
+      &[data-dragging] {
+        cursor: grabbing;
+      }
+    }
+
+    & .row {
+      position: relative;
+
+      &[data-dragged] {
+        opacity: 0.6;
+      }
+
+      & .link {
+        /* Room for the handle, which lies over the row's right end. */
+        padding-inline-end: calc(var(--handle-size) + var(--space-2));
+      }
+    }
+
+    & .label {
+      flex: none;
+      color: var(--ink-2);
+    }
+
+    & .name {
+      flex: 1;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & .handle {
+      display: grid;
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: var(--space-1);
+      place-items: center;
+      margin-block: auto;
+      inline-size: var(--handle-size);
+      block-size: var(--handle-size);
+      color: var(--muted);
+      cursor: grab;
+      /* The press starts a drag, not a scroll or a selection. */
+      touch-action: none;
+      user-select: none;
+
+      &:hover {
+        color: var(--ink);
+      }
+    }
+
+    /* `--drop-marker-top`: where the line lies, from the top of the rows; set by the drag. */
+    & .dropMarker {
+      --drop-marker-top: 0px;
+
+      position: absolute;
+      inset-block-start: calc(var(--drop-marker-top) - var(--drop-marker-height) / 2);
+      inset-inline: var(--space-2);
+      border-radius: var(--radius-round);
+      background-color: var(--accent);
+      block-size: var(--drop-marker-height);
+      pointer-events: none;
+
+      @media (forced-colors: active) {
+        background-color: Highlight;
+      }
+    }
+
+    & .newContextText {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-1) var(--space-2);
+      min-block-size: var(--control-height);
+      font-size: var(--text-small);
+      text-decoration: none;
+    }
+
+    & .emptyNote {
+      padding-inline: var(--space-2);
+      color: var(--muted);
+      font-size: var(--text-small);
+    }
+  }
+}
