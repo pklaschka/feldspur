@@ -4,13 +4,16 @@
  */
 @layer app {
   .listRowLink {
+    /* As tall as in the design: one step of the grid more than a control. */
+    --row-height: calc(var(--control-height) + var(--space-1));
+
     display: flex;
     align-items: center;
     gap: var(--space-2);
     border-radius: var(--radius-control);
     padding: var(--space-1) var(--space-2);
     min-inline-size: 0;
-    min-block-size: var(--control-height);
+    min-block-size: var(--row-height);
     color: var(--ink);
     font-size: var(--text-small);
     text-decoration: none;

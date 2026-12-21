@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { useDeferredValue, type KeyboardEvent } from "react";
+import { useDeferredValue, useId, type KeyboardEvent } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
 import { transcription } from "../store.ts";
 import type { TranscriptionSubject } from "../subject.ts";
@@ -44,16 +44,17 @@ export function TranscriptionList(props: { sessionView: SessionView; subject: Tr
   const listSearchText = transcription.useValue((state) => state.listSearchText);
   // The search walks every line of the session; deferred, a key press in the field never waits for it.
   const deferredSearchText = useDeferredValue(listSearchText);
+  const headingId = useId();
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hears ↑ and ↓ that bubble up from its rows (links); the navigation itself is no control
-    <nav
-      className={styles.transcriptionList}
-      aria-label={t({
-        comment: "Name of the list on the left of the room “Transkription”, for screen readers",
-        message: "Aufnahmen, Tagebuch und Kontext",
-      })}
-      onKeyDown={moveFocusWithArrowKeys}
-    >
+    <nav className={styles.transcriptionList} aria-labelledby={headingId} onKeyDown={moveFocusWithArrowKeys}>
+      {/* The sections' headings are third-level; this one, only for screen readers, is the level above them. */}
+      <h2 id={headingId} data-visually-hidden>
+        {t({
+          comment: "Name of the list on the left of the room “Transkription”, for screen readers",
+          message: "Aufnahmen, Tagebuch und Kontext",
+        })}
+      </h2>
       <ListSearchField />
       {isSearching(deferredSearchText) ? (
         <SearchHitList sessionView={sessionView} searchText={deferredSearchText} />

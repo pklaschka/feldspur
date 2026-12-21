@@ -55,9 +55,16 @@ export function getRecordingListItems(
   });
 }
 
+/**
+ * Whether a recording still waits for its first line: it has none and its original is there. A recording whose
+ * original is missing says “Original fehlt” instead and is not counted, as in the design.
+ */
+const isWithoutLines = (recordingListItem: RecordingListItem) =>
+  recordingListItem.lineCount === 0 && !recordingListItem.isOriginalMissing;
+
 /** How many recordings have no line yet (“2 noch ohne Zeilen”). */
 export const countRecordingsWithoutLines = (recordingListItems: readonly RecordingListItem[]) =>
-  recordingListItems.filter((recordingListItem) => recordingListItem.lineCount === 0).length;
+  recordingListItems.filter(isWithoutLines).length;
 
 /**
  * The rows under “Aufnahmen”: all, or only those without lines while the filter is on. The open recording stays in
@@ -72,7 +79,7 @@ export function filterRecordingListItems(
 ): readonly RecordingListItem[] {
   if (!isShowingRecordingsWithoutLinesOnly) return recordingListItems;
   return recordingListItems.filter(
-    (recordingListItem) => recordingListItem.lineCount === 0 || recordingListItem.source.id === openSourceId,
+    (recordingListItem) => isWithoutLines(recordingListItem) || recordingListItem.source.id === openSourceId,
   );
 }
 
@@ -106,7 +113,8 @@ export function getDiaryListItems(
       (diaryEntry) => (diaryEntry.frames[0]?.sourceId ?? null) === (scan?.id ?? null),
     );
     const scanPages = sessionView.scanPages.filter((scanPage) => scanPage.sourceId === scan?.id);
-    const diaryPageLabels = scanPages.flatMap((scanPage) => scanPage.diaryPageLabel ?? []);
+    // A double page is labelled “2–3”: the row names the first and the last single page.
+    const diaryPageLabels = scanPages.flatMap((scanPage) => scanPage.diaryPageLabel?.split(/\s*[-–—]\s*/) ?? []);
     return {
       scan,
       firstDiaryPageLabel: diaryPageLabels[0] ?? null,

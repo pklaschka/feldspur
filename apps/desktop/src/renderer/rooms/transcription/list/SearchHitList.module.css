@@ -41,6 +41,13 @@
       line-clamp: var(--hit-text-line-count);
     }
 
+    /* The found words, marked as in the search of the header. */
+    & mark {
+      border-radius: var(--radius-row);
+      background-color: var(--warn-soft);
+      color: var(--ink);
+    }
+
     & .speaker {
       margin-inline-end: var(--space-1);
     }
