@@ -3,33 +3,32 @@
  * decide, decision point by decision point (design `zeitachse-pruefen`).
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useSearch } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
-import { contextKey } from "@feldspur/core/resolve";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { useCommand, useCommandInfo } from "../../../commands/index.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { TimeEntry } from "../../../files/index.ts";
-import { announce, CommandButton, Kbd } from "../../../ui/index.ts";
+import { CommandButton, Kbd } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
 import { timeline } from "../store.ts";
 import { TaskLead } from "../TaskLead.tsx";
 import { TaskPanelHeader } from "../TaskPanelHeader.tsx";
-import { TIMELINE_TASKS } from "../tasks.ts";
-import { useSessionChangeMutation, type SessionChange } from "../useSessionChangeMutation.ts";
 import { useTaskSessionView } from "../useTaskSessionView.ts";
 import {
   filterDecisionPoints,
   hasConflictInspector,
   isOpenDecisionPoint,
+  type DecisionPoint,
   type FileDecisionPoint,
 } from "./decisionPoints.ts";
 import { DecisionKeyHint, useDecisionKeyHint } from "./DecisionKeyHint.tsx";
 import { DecisionPointFilters } from "./DecisionPointFilters.tsx";
-import { DecisionPointRow, type DecisionPointActions } from "./rows/DecisionPointRow.tsx";
+import { DecisionPointRow } from "./rows/DecisionPointRow.tsx";
 import { DecisionsHelp } from "./DecisionsHelp.tsx";
 import type { DecisionsTaskSearch } from "./decisionsTaskSearch.ts";
 import { takeDecisionPointFocusRequest, useDecisionPointFocusSerial } from "./decisionPointFocus.ts";
+import { useDecisionPointActionsMutation } from "./useDecisionPointActionsMutation.ts";
 import { useDecisionPoints } from "./useDecisionPoints.ts";
 import styles from "./DecisionsTask.module.css";
 
@@ -100,56 +99,23 @@ interface DecisionPointListProps {
 }
 
 /**
- * The filters, the list of decision points with what its rows do, the key hint and the dialog “Uhrzeit eintragen”. An
- * error of a change stands above the list until the next change.
+ * The filters, the list of decision points with what its rows do (`useDecisionPointActionsMutation`), the key hint and
+ * the dialog “Uhrzeit eintragen”. An error of a change stands above the list until the next change.
  */
-// long-function: the rows' actions are one table of short calls that share the mutation and the way on
 function DecisionPointList({ sessionView, decisionPointNavigation }: DecisionPointListProps) {
   const { t } = useLingui();
-  const navigate = useNavigate();
   const { filter }: DecisionsTaskSearch = useSearch({ strict: false });
-  const { decisionPoints, shownDecisionPoint, showDecisionPoint, planMoveOn } = decisionPointNavigation;
-  const sessionId = sessionView.session.id;
-  const sessionChangeMutation = useSessionChangeMutation(sessionId);
+  const { decisionPoints, shownDecisionPoint } = decisionPointNavigation;
   const keyHint = useDecisionKeyHint();
   const [timeEntrySource, setTimeEntrySource] = useState<SourceView>();
   const listRef = useListFocus(shownDecisionPoint);
-  /** Makes a change and, once it is stored, moves on from the decision point it settled. */
-  const settle = (decisionPoint: FileDecisionPoint, change: SessionChange) => {
-    const moveOn = planMoveOn(decisionPoint.id);
-    sessionChangeMutation.mutate(change, { onSuccess: moveOn });
-  };
-  const confirmPlace = (decisionPoint: FileDecisionPoint, isMouseClick: boolean) => {
-    const { id, startPlainDateTimeMs } = decisionPoint.source;
-    if (startPlainDateTimeMs === null) return;
-    if (isMouseClick) keyHint.countMouseConfirmation();
-    settle(decisionPoint, (platform) => platform.confirmPlacement(id, startPlainDateTimeMs));
-  };
-  const actions: DecisionPointActions = {
-    onOpen: (decisionPoint) => showDecisionPoint(decisionPoint),
+  const { decisionPointActions, confirmPlace, sessionChangeMutation } = useDecisionPointActionsMutation({
+    sessionId: sessionView.session.id,
+    decisionPointNavigation,
+    keyHint,
+    listRef,
     onEnterTime: setTimeEntrySource,
-    onKeepAsContext: (decisionPoint) =>
-      settle(decisionPoint, (platform) => platform.setContext(contextKey.source(decisionPoint.source.id), true)),
-    onConfirmPlace: confirmPlace,
-    onTakeBack: (decisionPoint) => {
-      const evidenceId = decisionPoint.source.decision?.evidenceId;
-      if (evidenceId === undefined) return;
-      sessionChangeMutation.mutate((platform) => platform.removeEvidence(evidenceId), {
-        onSuccess: () => {
-          announce(
-            t({
-              comment: "Read out after a decision on a file's place was taken back",
-              message: "Entscheidung zurückgenommen.",
-            }),
-          );
-          // The row and its link leave the list (or the filter “Entschieden”): the focus stays in the list.
-          listRef.current?.focus();
-        },
-      });
-    },
-    onClockIsRight: (deviceId) => sessionChangeMutation.mutate((platform) => platform.setDeviceOffset(deviceId, 0)),
-    onShowClocks: () => void navigate({ to: TIMELINE_TASKS.clocks.to, params: { sessionId } }),
-  };
+  });
   const isUncertainOpen = shownDecisionPoint?.kind === "uncertain";
   useCommand(
     TIMELINE_COMMANDS.recordDecision,
@@ -182,19 +148,22 @@ function DecisionPointList({ sessionView, decisionPointNavigation }: DecisionPoi
             <DecisionPointRow
               key={`${decisionPoint.kind}:${decisionPoint.id}`}
               decisionPoint={decisionPoint}
-              isOpen={
-                shownDecisionPoint !== null &&
-                decisionPoint.kind !== "waitsForClock" &&
-                decisionPoint.id === shownDecisionPoint.id
-              }
+              isOpen={isShownDecisionPoint(decisionPoint, shownDecisionPoint)}
               sessionView={sessionView}
-              {...actions}
+              {...decisionPointActions}
             />
           ))}
         </ul>
       )}
       <TimeEntry source={timeEntrySource} sessionView={sessionView} onClose={() => setTimeEntrySource(undefined)} />
     </section>
+  );
+}
+
+/** Whether a row is that of the decision point shown; one that waits for a clock is never shown by itself. */
+function isShownDecisionPoint(decisionPoint: DecisionPoint, shownDecisionPoint: FileDecisionPoint | null): boolean {
+  return (
+    shownDecisionPoint !== null && decisionPoint.kind !== "waitsForClock" && decisionPoint.id === shownDecisionPoint.id
   );
 }
 
