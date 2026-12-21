@@ -54,9 +54,10 @@ export function registerDeviceClockIpc(): void {
   );
   handleSessionChange(
     IPC.setDeviceUTC,
-    (store, deviceId: string, utc: boolean) =>
-      `Zeitstempel von ${store.getDevice(deviceId).label} als ${utc ? "UTC" : "Ortszeit"} gelesen`,
-    (store, deviceId: string, utc: boolean) => store.updateDevice(deviceId, { timestampsAreUTC: utc }).sessionId,
+    (store, deviceId: string, timestampsAreUTC: boolean) =>
+      `Zeitstempel von ${store.getDevice(deviceId).label} als ${timestampsAreUTC ? "UTC" : "Ortszeit"} gelesen`,
+    (store, deviceId: string, timestampsAreUTC: boolean) =>
+      store.updateDevice(deviceId, { timestampsAreUTC }).sessionId,
   );
   handle(IPC.rereadDevice, (_event, deviceId: string) => rereadDevice(deviceId));
   handleSessionChange(
