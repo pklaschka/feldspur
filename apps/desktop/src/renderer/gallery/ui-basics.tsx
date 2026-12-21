@@ -31,10 +31,8 @@ const COMMANDS = defineCommands("gallery", {
   next: { label: { id: "gallery.next", message: "Weiter zur Zeitachse" }, keys: [] },
 });
 
-// long-function: example markup only, one row per kind of button, read best as one picture of all buttons
+/** Buttons of every kind, one row per kind. */
 function Buttons() {
-  useCommand(COMMANDS.undo, () => {});
-  useCommand(COMMANDS.next, () => {});
   return (
     <Stage title="Knopf">
       <Row label="Variants">
@@ -79,18 +77,27 @@ function Buttons() {
         <IconButton icon="close" label="Schließen" size="sm" />
         <IconButton icon="play" label="Abspielen" keys={["Leertaste"]} variant="default" />
       </Row>
-      <Row label="From a command (name, key, active or not)">
-        <CommandIconButton command={COMMANDS.undo} icon="undo" />
-        <CommandIconButton command={COMMANDS.redo} icon="redo" />
-        <CommandButton command={COMMANDS.undo} icon="undo" />
-        <CommandButton command={COMMANDS.next} variant="primary" iconEnd="arrow" />
-      </Row>
+      <CommandButtonRow />
       <Row label="With a tooltip that adds something">
         <Button icon="undo" tooltip="Nimmt „Quelle entfernt“ zurück">
           Rückgängig
         </Button>
       </Row>
     </Stage>
+  );
+}
+
+/** Buttons that take name, key and whether they are active from a command; “Wiederholen” rests, having no handler. */
+function CommandButtonRow() {
+  useCommand(COMMANDS.undo, () => {});
+  useCommand(COMMANDS.next, () => {});
+  return (
+    <Row label="From a command (name, key, active or not)">
+      <CommandIconButton command={COMMANDS.undo} icon="undo" />
+      <CommandIconButton command={COMMANDS.redo} icon="redo" />
+      <CommandButton command={COMMANDS.undo} icon="undo" />
+      <CommandButton command={COMMANDS.next} variant="primary" iconEnd="arrow" />
+    </Row>
   );
 }
 
