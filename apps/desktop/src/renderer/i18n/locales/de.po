@@ -13,7 +13,7 @@ msgid ", Uhr korrigiert"
 msgstr ", Uhr korrigiert"
 
 #. After the label “Begründung” in the sidebar of a contradiction: the field may stay empty, its text goes into the accompanying log
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionReasonLabel.tsx
 msgid "· freiwillig, steht im Begleitprotokoll"
 msgstr "· freiwillig, steht im Begleitprotokoll"
 
@@ -132,7 +132,7 @@ msgid "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Best
 msgstr "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
 
 #. The last choice in the sidebar of a contradiction: none of the pieces of evidence applies
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceRadioGroup.tsx
 msgid "{choiceCount, plural, =2 {Keine der beiden} other {Keine davon}}"
 msgstr "{choiceCount, plural, =2 {Keine der beiden} other {Keine davon}}"
 
@@ -587,7 +587,7 @@ msgid "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
 msgstr "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
 
 #. A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceLabel.tsx
 msgid "{kindName}: Beginn {timeText}"
 msgstr "{kindName}: Beginn {timeText}"
 
@@ -1524,7 +1524,7 @@ msgstr "Anhalten"
 #. Button in the table of clocks: lets the suggestion's two recordings sound together, to check it by ear
 #. Button on the card of an anchor between two recordings: lets the two sound together in the task panel, as the anchor lays them
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionButtons.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockActions.tsx
 msgid "Anhören"
 msgstr "Anhören"
@@ -1871,7 +1871,7 @@ msgid "Bearbeiten…"
 msgstr "Bearbeiten…"
 
 #. Label of the field for the reason of a decision in the sidebar of a contradiction
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionReasonLabel.tsx
 msgid "Begründung"
 msgstr "Begründung"
 
@@ -2060,17 +2060,17 @@ msgid "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät.
 msgstr "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
 
 #. Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceConsequence.tsx
 msgid "dann bleibt {fileLabel}, wo es jetzt liegt"
 msgstr "dann bleibt {fileLabel}, wo es jetzt liegt"
 
 #. Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03; {distanceText}: like 7:28 Min.
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceConsequence.tsx
 msgid "dann rückt {fileLabel} um {distanceText} nach hinten"
 msgstr "dann rückt {fileLabel} um {distanceText} nach hinten"
 
 #. Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03; {distanceText}: like 7:28 Min.
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceConsequence.tsx
 msgid "dann rückt {fileLabel} um {distanceText} nach vorn"
 msgstr "dann rückt {fileLabel} um {distanceText} nach vorn"
 
@@ -3220,12 +3220,12 @@ msgid "Entscheidung"
 msgstr "Entscheidung"
 
 #. Read out after a decision on a contradiction was stored
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/useRecordConflictDecisionMutation.ts
 msgid "Entscheidung festgehalten."
 msgstr "Entscheidung festgehalten."
 
 #. Main button in the sidebar of a contradiction: stores the decision
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionButtons.tsx
 msgid "Entscheidung festhalten"
 msgstr "Entscheidung festhalten"
 
@@ -4517,7 +4517,7 @@ msgid "Lässt sich ein Projekt nicht öffnen?"
 msgstr "Lässt sich ein Projekt nicht öffnen?"
 
 #. Foot of the sidebar of a contradiction; <0/>, <1/>, <2/>: keys
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionKeysNote.tsx
 msgid "Lässt sich jederzeit zurücknehmen. Festhalten mit <0/>, nächster Punkt mit <1/>, zurück mit <2/>"
 msgstr "Lässt sich jederzeit zurücknehmen. Festhalten mit <0/>, nächster Punkt mit <1/>, zurück mit <2/>"
 
@@ -6366,7 +6366,7 @@ msgstr "Uhrzeit an dieser Stelle"
 #. Link under “Zeitbelege” in the sidebar of a photo or scan: opens a form for a time of day
 #. Main button in the sidebar of a contradiction while “Keine der beiden” is chosen: opens the dialog that enters a time by hand
 #: apps/desktop/src/renderer/rooms/material/UntimedLinks.tsx
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionButtons.tsx
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/RowActions.tsx
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
@@ -6399,12 +6399,12 @@ msgid "Uhrzeit ist zu sehen oder zu hören"
 msgstr "Uhrzeit ist zu sehen oder zu hören"
 
 #. Below the choice “Keine der beiden” in the sidebar of a contradiction of a photo
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceRadioGroup.tsx
 msgid "Uhrzeit von Hand eintragen"
 msgstr "Uhrzeit von Hand eintragen"
 
 #. Below the choice “Keine der beiden” in the sidebar of a contradiction of a recording
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceRadioGroup.tsx
 msgid "Uhrzeit von Hand eintragen oder Ansage markieren"
 msgstr "Uhrzeit von Hand eintragen oder Ansage markieren"
 
@@ -6448,7 +6448,7 @@ msgid "Unbekannte Zeitzone „{typedTimeZone}“."
 msgstr "Unbekannte Zeitzone „{typedTimeZone}“."
 
 #. After what follows from a choice in the sidebar of a contradiction: how precise the place would be; {precision}: like ±5 Min.
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceConsequence.tsx
 msgid "und liegt auf {precision} genau"
 msgstr "und liegt auf {precision} genau"
 
@@ -6831,7 +6831,7 @@ msgid "Welche Formate gehen?"
 msgstr "Welche Formate gehen?"
 
 #. Heading above the choices in the sidebar of a contradiction
-#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
+#: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceRadioGroup.tsx
 msgid "Welche Uhrzeit gilt?"
 msgstr "Welche Uhrzeit gilt?"
 

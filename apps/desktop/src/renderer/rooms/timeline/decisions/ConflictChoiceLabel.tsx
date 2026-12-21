@@ -1,0 +1,24 @@
+/**
+ * The label of a choice in the sidebar of a contradiction (`ConflictChoiceRadioGroup`).
+ */
+import { Trans, useLingui } from "@lingui/react/macro";
+import { getEvidenceKindName } from "../evidenceKindText.ts";
+import type { ConflictChoice } from "./conflictChoices.ts";
+import { toPlainTimeStringWithSeconds } from "./decisionPointText.ts";
+
+/**
+ * The label of a choice under “Welche Uhrzeit gilt?”, in bold: “Dateiname: Beginn 10:24:12”, the kind of a piece of
+ * evidence and where the file would begin if it applied.
+ */
+export function ConflictChoiceLabel({ choice }: { choice: ConflictChoice }) {
+  const { i18n } = useLingui();
+  const kindName = getEvidenceKindName(choice.kind, i18n);
+  const timeText = toPlainTimeStringWithSeconds(choice.startPlainDateTimeMs);
+  return (
+    <strong>
+      <Trans comment="A choice in the sidebar of a contradiction; {kindName}: kind of time evidence like “Dateiname”; {timeText}: a time like 10:24:12">
+        {kindName}: Beginn {timeText}
+      </Trans>
+    </strong>
+  );
+}

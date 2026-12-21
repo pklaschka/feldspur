@@ -1,0 +1,11 @@
+/*
+ * “Entscheidung festhalten” and “Anhören” in the sidebar of a contradiction (`ConflictDecisionButtons.tsx`).
+ */
+@layer app {
+  .conflictDecisionButtons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block: var(--space-3);
+  }
+}

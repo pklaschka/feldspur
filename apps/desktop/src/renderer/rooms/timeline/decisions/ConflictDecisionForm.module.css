@@ -1,6 +1,6 @@
 /*
- * “Welche Uhrzeit gilt?” in the sidebar of a contradiction (`ConflictDecisionForm.tsx`): reason,
- * buttons, key line.
+ * “Welche Uhrzeit gilt?” in the sidebar of a contradiction (`ConflictDecisionForm.tsx`): its parts one below the
+ * other, the box “Für alle … gleich entscheiden” with room above it.
  */
 @layer app {
   .conflictDecisionForm {
@@ -10,23 +10,5 @@
 
   .forAll {
     margin-block-start: var(--space-3);
-  }
-
-  .reasonLabel {
-    margin-block: var(--space-3) var(--space-1);
-    color: var(--muted);
-    font-size: var(--text-small);
-  }
-
-  .buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-block: var(--space-3);
-  }
-
-  .keys {
-    color: var(--muted);
-    font-size: var(--text-small);
   }
 }
