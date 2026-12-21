@@ -1,7 +1,7 @@
 /**
  * What the task “Tagebuch” shows, worked out from the session's view: the scans with their scan pages for the list at
  * the left, the place the address names (a scan page, or the entries without a scan), and the entries of that place.
- * Pure calculation, tested in `apps/desktop/test/diary-scan-pages.test.ts`.
+ * Pure calculation, tested in `apps/desktop/test/diary-scan-diary-page-labels.test.ts`.
  */
 import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../../shared/api.ts";
 import { isOpenScanPage } from "./diaryProgress.ts";

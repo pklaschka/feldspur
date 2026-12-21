@@ -6,7 +6,7 @@
  * and the context items without an order of their own follow it (`getContextItems` in `resolve.ts`). Without Node.
  */
 import type { DiaryEntry, Source } from "./model.ts";
-import { getScanSpreadSideSortKey, getScanPageLabel, type ScanPageNumbering } from "./pages.ts";
+import { getScanSpreadSideSortKey, getLabelledScanPage, type ScanPageLabelInput } from "./diary-page-labels.ts";
 
 /**
  * Compares short labels (“T-01”, “F-12”) by their number where they have one: “T-99” before “T-100”, not after it as
@@ -40,7 +40,7 @@ type ReadingOrderEntry = Pick<DiaryEntry, "frames">;
 interface ReadingOrderBasis {
   sources: readonly Pick<Source, "id" | "kind" | "partOf" | "label">[];
   /** What is entered for scan pages (`ScanPage`), of the whole session; decides which pages are double pages. */
-  scanPages: readonly (ScanPageNumbering & { sourceId: string })[];
+  scanPages: readonly (ScanPageLabelInput & { sourceId: string })[];
 }
 
 /** Where an entry's first frame lies, as the values compared one after the other. */
@@ -74,7 +74,7 @@ function findReadingPlace(
   const source = lookup.sourceById.get(firstFrame.sourceId);
   const mainSourceId = source?.partOf ?? firstFrame.sourceId;
   const scanPageIndex = firstFrame.scanPageIndex ?? 0;
-  const scanPage = getScanPageLabel(
+  const scanPage = getLabelledScanPage(
     basis.scanPages.filter((candidate) => candidate.sourceId === mainSourceId),
     scanPageIndex,
   );

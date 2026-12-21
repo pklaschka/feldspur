@@ -445,7 +445,7 @@ export const RotationDegrees = z.custom<RotationDegrees>(
 /**
  * What is entered for a scan page (= „Scanseite“): one image or one PDF page of a diary scan (`Source` of kind
  * “diary”). Stored only where something is entered; a page without a row has all defaults. The labels counted on from
- * `ownDiaryPageLabel` are computed in `packages/core/src/pages.ts`.
+ * `ownDiaryPageLabel` are computed in `packages/core/src/diary-page-labels.ts`.
  */
 export const ScanPage = z.object({
   sourceId: Id,

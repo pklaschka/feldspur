@@ -179,7 +179,7 @@ export interface DiaryEntryView {
   label: string;
   /**
    * Set while it is asked whether the entry goes on (= „Geht der Eintrag auf S. 4 weiter?“): its last frame reaches the
-   * bottom edge (`CONTINUATION_EDGE` in `packages/core/src/pages.ts`), there is a next scan page without a frame of the
+   * bottom edge (`CONTINUATION_EDGE` in `packages/core/src/diary-page-labels.ts`), there is a next scan page without a frame of the
    * entry, and nobody confirmed that it ends here. null otherwise.
    */
   continuation: DiaryEntryContinuation | null;

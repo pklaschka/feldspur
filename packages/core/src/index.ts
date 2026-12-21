@@ -17,5 +17,5 @@ export * from "./episodes.ts";
 export * from "./montage.ts";
 export * from "./waveform.ts";
 export * from "./volume.ts";
-export * from "./pages.ts";
+export * from "./diary-page-labels.ts";
 export * from "./reading-order.ts";

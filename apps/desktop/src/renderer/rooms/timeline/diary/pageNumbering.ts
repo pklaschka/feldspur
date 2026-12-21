@@ -1,9 +1,9 @@
 /**
  * What the sheet “Seitenzählung von …” (`PageNumberingSheet`) holds while it is open: per scan page of one scan the
  * label typed and whether it shows a double page, and what that counts to. Pure calculation over the counting of the
- * core (`getScanPageLabels`), tested in `apps/desktop/test/diary-page-numbering.test.ts`.
+ * core (`getLabelledScanPages`), tested in `apps/desktop/test/diary-page-numbering.test.ts`.
  */
-import { getScanPageLabels, type CountedScanPage } from "@feldspur/core/pages";
+import { getLabelledScanPages, type LabelledScanPage } from "@feldspur/core/diary-page-labels";
 import type { ScanPageNumberingInput, ScanPageView } from "../../../../shared/api.ts";
 
 /** One row of the sheet: a scan page as it is being entered. */
@@ -17,7 +17,7 @@ export interface PageNumberingRow {
 }
 
 /** The rows as the core counts them: an empty field enters no label. */
-const toScanPageNumbering = (rows: readonly PageNumberingRow[]) =>
+const toScanPageLabelInputs = (rows: readonly PageNumberingRow[]) =>
   rows.map(({ scanPageIndex, typedDiaryPageLabel, isScanSpread }) => ({
     scanPageIndex,
     ownDiaryPageLabel: typedDiaryPageLabel.trim() || null,
@@ -30,8 +30,8 @@ const toScanPageNumbering = (rows: readonly PageNumberingRow[]) =>
  *
  * @returns One entry per row, in the order of the rows.
  */
-export function getCountedRows(rows: readonly PageNumberingRow[]): CountedScanPage[] {
-  return getScanPageLabels(toScanPageNumbering(rows), rows.length);
+export function getCountedRows(rows: readonly PageNumberingRow[]): LabelledScanPage[] {
+  return getLabelledScanPages(toScanPageLabelInputs(rows), rows.length);
 }
 
 /**
@@ -49,7 +49,7 @@ export function getInitialRows(scanPages: readonly ScanPageView[]): PageNumberin
   }));
   for (const [rowIndex, scanPage] of scanPages.entries()) {
     // Counting runs from the front: each page sees the entries made for the pages before it.
-    const countedRow = getScanPageLabels(toScanPageNumbering(rows), rowIndex + 1)[rowIndex]!;
+    const countedRow = getLabelledScanPages(toScanPageLabelInputs(rows), rowIndex + 1)[rowIndex]!;
     if (countedRow.isScanSpread !== scanPage.isScanSpread)
       rows[rowIndex] = { ...rows[rowIndex]!, isScanSpread: scanPage.isScanSpread };
   }
@@ -94,5 +94,5 @@ export function canCountFromFirst(rows: readonly PageNumberingRow[]): boolean {
 
 /** The rows as the main process takes them (`setScanPageNumbering`). */
 export function toScanPageNumberingInput(rows: readonly PageNumberingRow[]): ScanPageNumberingInput[] {
-  return toScanPageNumbering(rows);
+  return toScanPageLabelInputs(rows);
 }

@@ -11,7 +11,7 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ProjectStore, SCHEMA_VERSION } from "../src/index.ts";
 import { MIGRATIONS } from "../src/db/migrations.ts";
-import { getDiaryPageLabel, getPagedScan, getScanPageLabels } from "../src/pages.ts";
+import { getScanAndDiaryPageLabel, getLabelledScan, getLabelledScanPages } from "../src/diary-page-labels.ts";
 import { createPlainDateTimeMs } from "../src/time.ts";
 
 /**
@@ -626,11 +626,11 @@ describe("migrations of the project file", () => {
       });
       // And: the pages are called as in v0.5 (second double page of the PDF “8–9”, its right half “9”; the image “4”)
       const scanPages = store.listScanPages("s1");
-      const pdfScan = getPagedScan({ id: "q1", label: "T-01", fileName: "Heft.pdf" }, scanPages);
-      const imageScan = getPagedScan({ id: "q2", label: "T-02", fileName: "Blatt.jpg" }, scanPages);
-      expect(getScanPageLabels(pdfScan.scanPages, 2).map((page) => page.diaryPageLabel)).toEqual(["6–7", "8–9"]);
-      expect(getDiaryPageLabel(pdfScan, { scanPageIndex: 1, x: 0.6, width: 0.3 })).toBe("T-01 · S. 9");
-      expect(getDiaryPageLabel(imageScan, { scanPageIndex: 0, x: 0.1, width: 0.5 })).toBe("T-02 · S. 4");
+      const pdfScan = getLabelledScan({ id: "q1", label: "T-01", fileName: "Heft.pdf" }, scanPages);
+      const imageScan = getLabelledScan({ id: "q2", label: "T-02", fileName: "Blatt.jpg" }, scanPages);
+      expect(getLabelledScanPages(pdfScan.scanPages, 2).map((page) => page.diaryPageLabel)).toEqual(["6–7", "8–9"]);
+      expect(getScanAndDiaryPageLabel(pdfScan, { scanPageIndex: 1, x: 0.6, width: 0.3 })).toBe("T-01 · S. 9");
+      expect(getScanAndDiaryPageLabel(imageScan, { scanPageIndex: 0, x: 0.1, width: 0.5 })).toBe("T-02 · S. 4");
     } finally {
       store.close();
     }

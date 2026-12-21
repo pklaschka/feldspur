@@ -1,14 +1,14 @@
 /**
  * Scan pages (= „Scanseiten“) of diary scans: their numbering (= „Seitenzählung“), whether no entry stands on one,
  * and how far one is turned. What is entered is stored per page (`ScanPage`, `ProjectStore.updateScanPage`); the
- * labels counted on from it are computed in `packages/core/src/pages.ts`.
+ * labels counted on from it are computed in `packages/core/src/diary-page-labels.ts`.
  *
  * Called from `ipc/review.ts` (channels `diary:…`) for the task “Tagebuch” in the room “Zeitachse”. Without Electron,
  * so it can be tested directly. All functions return the session id, so the caller can build the new view.
  */
 import {
-  getContinuedPageLabels,
-  countPagesInLabel,
+  getFirstDiaryPageLabelsOfFollowingScans,
+  countDiaryPagesInLabel,
   getDiaryScansInListOrder,
   isPDFName,
   isRotationDegrees,
@@ -84,7 +84,7 @@ export function setScanPageNumbering(store: ProjectStore, sourceId: Id, pages: r
       requireScanPageIndex(store, source, page.scanPageIndex);
       const ownDiaryPageLabel = toOwnDiaryPageLabel(page.ownDiaryPageLabel);
       // A label names the page: when it says one page or two, that decides.
-      const pageCountInLabel = ownDiaryPageLabel === null ? null : countPagesInLabel(ownDiaryPageLabel);
+      const pageCountInLabel = ownDiaryPageLabel === null ? null : countDiaryPagesInLabel(ownDiaryPageLabel);
       const isScanSpread = pageCountInLabel === null ? page.isScanSpread : pageCountInLabel === 2;
       store.updateScanPage(sourceId, page.scanPageIndex, { ownDiaryPageLabel, isScanSpread });
     }
@@ -101,7 +101,7 @@ export function continueScanPageNumbering(store: ProjectStore, sourceId: Id): Id
   const source = requireDiaryScan(store, sourceId);
   const scanPageCounts = store.getScanPageCounts(source.sessionId);
   const scanPages = store.listScanPages(source.sessionId);
-  const toCountedScan = (scan: Source) => {
+  const toLabelledScanInput = (scan: Source) => {
     const scanPageCount = getScanPageCount(scan, scanPageCounts);
     if (scanPageCount === null) throw E.scanPageCountUnknown({ label: scan.label });
     return { id: scan.id, scanPages: scanPages.filter((scanPage) => scanPage.sourceId === scan.id), scanPageCount };
@@ -114,7 +114,10 @@ export function continueScanPageNumbering(store: ProjectStore, sourceId: Id): Id
   const following = diaryScans
     .slice(diaryScans.findIndex((scan) => scan.id === source.id) + 1)
     .filter((scan) => source.deviceId !== null && scan.deviceId === source.deviceId);
-  const continued = getContinuedPageLabels(toCountedScan(source), following.map(toCountedScan));
+  const continued = getFirstDiaryPageLabelsOfFollowingScans(
+    toLabelledScanInput(source),
+    following.map(toLabelledScanInput),
+  );
   store.transaction(() => {
     for (const { id, ownDiaryPageLabel, isScanSpread } of continued)
       store.updateScanPage(id, 0, { ownDiaryPageLabel, isScanSpread });

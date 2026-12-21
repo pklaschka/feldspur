@@ -303,7 +303,7 @@ Rahmen nimmt seinen Eintrag mit (so der Hauptprozess).
 Link „Seitenzählung…“, kein modaler Dialog; `showPopover({ source })` hängt es an den Link und gibt ihm beim Schließen
 den Fokus zurück. Je Scanseite ein Feld „Seite im Tagebuch“ (leer zählt von der Scanseite davor weiter, der Platzhalter
 zeigt, wohin) und das Kästchen „Doppelseite“ (eine Spanne im Feld setzt es von selbst). Gezählt wird mit derselben
-Rechnung wie im Hauptprozess (`getScanPageLabels` aus `@feldspur/core/pages`, über `pageNumbering.ts`). „Übernehmen“
+Rechnung wie im Hauptprozess (`getLabelledScanPages` aus `@feldspur/core/diary-page-labels`, über `pageNumbering.ts`). „Übernehmen“
 schickt alle Scanseiten in einem Schritt (`setScanPageNumbering`); „In den folgenden Scans weiterzählen“ übernimmt erst
 und zählt dann weiter (`continueScanPageNumbering`, zwei Schritte im Verlauf), nur wenn Scans desselben Geräts folgen.
 

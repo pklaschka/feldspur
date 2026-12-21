@@ -7,8 +7,8 @@ import { getScanPageCount } from "./scan-pages.ts";
 import {
   findDeviceClockEvidence,
   getDiaryScansInListOrder,
-  getScanPageLabel,
-  getScanPageLabels,
+  getLabelledScanPage,
+  getLabelledScanPages,
   getDeviceClockStartPlainDateTimeMs,
   resolveTimeline,
   type AudioAnalysis,
@@ -19,7 +19,7 @@ import {
   type ProjectStore,
   type ResolveInput,
   type ResolveResult,
-  type CountedScanPage,
+  type LabelledScanPage,
   type ScanPage,
   type Source,
   type TimeEvidence,
@@ -46,7 +46,7 @@ export interface SessionViewBasis {
    * The scan pages of each diary scan (main files only) with their labels, by source id; a PDF whose pages are not
    * counted yet has its first page only.
    */
-  countedScanPagesBySourceId: Map<Id, CountedScanPage[]>;
+  labelledScanPagesBySourceId: Map<Id, LabelledScanPage[]>;
 }
 
 /** Loads a session and resolves its timeline once, for all parts of its view. */
@@ -57,10 +57,10 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
   const analyses = store.listAudioAnalyses(sessionId);
   const scanPages = store.listScanPages(sessionId);
   const scanPageCounts = store.getScanPageCounts(sessionId);
-  const countedScanPagesBySourceId = new Map(
+  const labelledScanPagesBySourceId = new Map(
     getDiaryScansInListOrder(input.sources).map((scan) => [
       scan.id,
-      getScanPageLabels(
+      getLabelledScanPages(
         scanPages.filter((scanPage) => scanPage.sourceId === scan.id),
         getScanPageCount(scan, scanPageCounts) ?? 1,
       ),
@@ -86,7 +86,7 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
     deviceById: new Map(input.devices.map((device) => [device.id, device])),
     evidenceBySourceId,
     scanPages,
-    countedScanPagesBySourceId,
+    labelledScanPagesBySourceId,
   };
 }
 
@@ -94,19 +94,19 @@ export function getSessionViewBasis(store: ProjectStore, sessionId: Id): Session
  * The scan page a frame lies on: the main file of a further image, and the page of the frame. Beyond the counted
  * pages of a PDF (pages not counted yet) the label is counted on from what is entered.
  */
-export function getCountedScanPageOf(
+export function getLabelledScanPageOf(
   basis: SessionViewBasis,
   frame: { sourceId: Id; scanPageIndex?: number },
-): CountedScanPage & { sourceId: Id } {
+): LabelledScanPage & { sourceId: Id } {
   const sourceId = getPageId(basis, frame.sourceId);
   const scanPageIndex = frame.scanPageIndex ?? 0;
-  const countedPage =
-    basis.countedScanPagesBySourceId.get(sourceId)?.[scanPageIndex] ??
-    getScanPageLabel(
+  const labelledScanPage =
+    basis.labelledScanPagesBySourceId.get(sourceId)?.[scanPageIndex] ??
+    getLabelledScanPage(
       basis.scanPages.filter((scanPage) => scanPage.sourceId === sourceId),
       scanPageIndex,
     );
-  return { ...countedPage, sourceId };
+  return { ...labelledScanPage, sourceId };
 }
 
 /** The id of the page a file belongs to: the main file of a further image or PDF page, otherwise the file itself. */

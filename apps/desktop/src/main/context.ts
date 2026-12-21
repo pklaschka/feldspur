@@ -14,8 +14,8 @@
 import {
   getContextItems,
   contextKey,
-  getDiaryPageLabel,
-  getPagedScan,
+  getScanAndDiaryPageLabel,
+  getLabelledScan,
   type ContextItem,
   type DiaryEntry,
   type Id,
@@ -100,7 +100,10 @@ function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): str
     .sort((a, b) => (a.frames[0]?.y ?? 0) - (b.frames[0]?.y ?? 0) || (a.frames[0]?.x ?? 0) - (b.frames[0]?.x ?? 0));
   const numberOnPage = entriesOnPage.findIndex((diaryEntryOnPage) => diaryEntryOnPage.id === diaryEntry.id) + 1;
   const scan = source.partOf ? store.getSource(source.partOf) : source;
-  const diaryPageLabel = getDiaryPageLabel(getPagedScan(scan, store.listScanPages(diaryEntry.sessionId)), firstFrame);
+  const diaryPageLabel = getScanAndDiaryPageLabel(
+    getLabelledScan(scan, store.listScanPages(diaryEntry.sessionId)),
+    firstFrame,
+  );
   return entriesOnPage.length > 1 ? `${diaryPageLabel}, Eintrag ${numberOnPage}` : diaryPageLabel;
 }
 

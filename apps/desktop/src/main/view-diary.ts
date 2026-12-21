@@ -7,14 +7,14 @@ import {
   CONTINUATION_EDGE,
   getDiaryEntriesInReadingOrder,
   getDiaryEntryKind,
-  getRegionPageLabel,
+  getDiaryPageLabelOfFrame,
   toPlainTimeString,
   type DiaryEntry,
   type Id,
 } from "@feldspur/core";
 import { getLabelledContextItems, type LabelledContextItem } from "@feldspur/media";
 import type { ContextView, DiaryEntryContinuation, DiaryEntryView } from "../shared/api.ts";
-import { getCountedScanPageOf, getPageId, isPDF, isPreviewableImage, type SessionViewBasis } from "./view-basis.ts";
+import { getLabelledScanPageOf, getPageId, isPDF, isPreviewableImage, type SessionViewBasis } from "./view-basis.ts";
 import { getLookbackMinutes } from "./lookback.ts";
 
 /** The label of an entry as the time axis writes it: “T-02 · 2”, “K 2”, “T · 3”. */
@@ -35,8 +35,8 @@ function findNextScanPage(
   basis: SessionViewBasis,
   scanPage: { sourceId: Id; scanPageIndex: number },
 ): DiaryEntryContinuation | null {
-  const countedPages = basis.countedScanPagesBySourceId.get(scanPage.sourceId) ?? [];
-  const nextPage = countedPages[scanPage.scanPageIndex + 1];
+  const labelledScanPages = basis.labelledScanPagesBySourceId.get(scanPage.sourceId) ?? [];
+  const nextPage = labelledScanPages[scanPage.scanPageIndex + 1];
   if (nextPage)
     return {
       nextSourceId: scanPage.sourceId,
@@ -46,11 +46,11 @@ function findNextScanPage(
   const scan = basis.sourceById.get(scanPage.sourceId);
   // The next scan of the device as the list of scans has them (`getDiaryScansInListOrder`: by short label as a number,
   // “T-100” after “T-99”, the order they were collected in); a notebook belongs to one device.
-  const scanIdsInListOrder = [...basis.countedScanPagesBySourceId.keys()];
+  const scanIdsInListOrder = [...basis.labelledScanPagesBySourceId.keys()];
   const nextScanId = scanIdsInListOrder
     .slice(scanIdsInListOrder.indexOf(scanPage.sourceId) + 1)
     .find((sourceId) => basis.sourceById.get(sourceId)!.deviceId === scan?.deviceId);
-  const nextScanFirstPage = nextScanId && basis.countedScanPagesBySourceId.get(nextScanId)?.[0];
+  const nextScanFirstPage = nextScanId && basis.labelledScanPagesBySourceId.get(nextScanId)?.[0];
   return nextScanFirstPage
     ? { nextSourceId: nextScanId, nextScanPageIndex: 0, nextDiaryPageLabel: nextScanFirstPage.diaryPageLabel }
     : null;
@@ -63,10 +63,10 @@ function findNextScanPage(
 function findContinuation(basis: SessionViewBasis, diaryEntry: DiaryEntry): DiaryEntryContinuation | null {
   const lastFrame = diaryEntry.frames.at(-1);
   if (!lastFrame || diaryEntry.isEndConfirmed || lastFrame.y + lastFrame.height < CONTINUATION_EDGE) return null;
-  const continuation = findNextScanPage(basis, getCountedScanPageOf(basis, lastFrame));
+  const continuation = findNextScanPage(basis, getLabelledScanPageOf(basis, lastFrame));
   if (!continuation) return null;
   const isAlreadyContinued = diaryEntry.frames.some((frame) => {
-    const framePage = getCountedScanPageOf(basis, frame);
+    const framePage = getLabelledScanPageOf(basis, frame);
     return (
       framePage.sourceId === continuation.nextSourceId && framePage.scanPageIndex === continuation.nextScanPageIndex
     );
@@ -123,7 +123,7 @@ function getDiaryEntryView(
       return {
         ...frame,
         diaryPageNumber: frame.diaryPageNumber ?? null,
-        diaryPageLabel: getRegionPageLabel(scanPages, frame),
+        diaryPageLabel: getDiaryPageLabelOfFrame(scanPages, frame),
       };
     }),
   };

@@ -18,7 +18,7 @@ import {
 import type { DiaryPatch, DiaryEntryFrame } from "../shared/api.ts";
 import { dropRefsTo, setDiaryEntryContext } from "./context.ts";
 import { findMarginNoteHost, releaseMarginNotes } from "./margin-notes.ts";
-import { getCountedScanPageOf, getSessionViewBasis } from "./view-basis.ts";
+import { getLabelledScanPageOf, getSessionViewBasis } from "./view-basis.ts";
 import { getSessionDiaryEntriesInReadingOrder } from "./view-diary.ts";
 import { parsePlainTimeStringNear, getSessionPlainDateTimeRange } from "./typed-times.ts";
 import { defineErrors, type ErrorsOf, input, missing, state } from "@feldspur/core/errors";
@@ -257,7 +257,7 @@ function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId
     id: candidate.id,
     isTimed: getDiaryEntryKind(candidate) === "timed",
     frames: candidate.frames.map((frame) => {
-      const scanPage = getCountedScanPageOf(basis, frame);
+      const scanPage = getLabelledScanPageOf(basis, frame);
       return { ...frame, scanId: scanPage.sourceId, scanPageIndex: scanPage.scanPageIndex };
     }),
   }));

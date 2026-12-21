@@ -3,7 +3,7 @@
  * its label, what is entered for it, the entries framed on it and whether it is still open in the task “Tagebuch”.
  */
 import type { DiaryEntryView, ScanPageState, ScanPageView } from "../shared/api.ts";
-import { getCountedScanPageOf, type SessionViewBasis } from "./view-basis.ts";
+import { getLabelledScanPageOf, type SessionViewBasis } from "./view-basis.ts";
 
 /** Key of a scan page in lookups: scan and page. */
 const toScanPageKey = (sourceId: string, scanPageIndex: number) => `${sourceId}#${scanPageIndex}`;
@@ -34,7 +34,7 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
   const firstScanPageKeyByEntryId = new Map<string, string>();
   for (const diaryEntry of diaryEntryViews)
     for (const [frameIndex, frame] of diaryEntry.frames.entries()) {
-      const scanPage = getCountedScanPageOf(basis, frame);
+      const scanPage = getLabelledScanPageOf(basis, frame);
       const key = toScanPageKey(scanPage.sourceId, scanPage.scanPageIndex);
       if (frameIndex === 0) firstScanPageKeyByEntryId.set(diaryEntry.id, key);
       const entriesHere = entriesByScanPage.get(key) ?? [];
@@ -43,19 +43,19 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
   const scanPageByKey = new Map(
     basis.scanPages.map((scanPage) => [toScanPageKey(scanPage.sourceId, scanPage.scanPageIndex), scanPage]),
   );
-  return [...basis.countedScanPagesBySourceId].flatMap(([sourceId, countedPages]) =>
-    countedPages.map((countedPage): ScanPageView => {
-      const key = toScanPageKey(sourceId, countedPage.scanPageIndex);
+  return [...basis.labelledScanPagesBySourceId].flatMap(([sourceId, labelledScanPages]) =>
+    labelledScanPages.map((labelledScanPage): ScanPageView => {
+      const key = toScanPageKey(sourceId, labelledScanPage.scanPageIndex);
       const scanPage = scanPageByKey.get(key);
       const entriesHere = entriesByScanPage.get(key) ?? [];
       const beginsHere = (diaryEntry: DiaryEntryView) => firstScanPageKeyByEntryId.get(diaryEntry.id) === key;
       const hasNoEntry = scanPage?.hasNoEntry ?? false;
       return {
         sourceId,
-        scanPageIndex: countedPage.scanPageIndex,
-        diaryPageLabel: countedPage.diaryPageLabel,
+        scanPageIndex: labelledScanPage.scanPageIndex,
+        diaryPageLabel: labelledScanPage.diaryPageLabel,
         ownDiaryPageLabel: scanPage?.ownDiaryPageLabel ?? null,
-        isScanSpread: countedPage.isScanSpread,
+        isScanSpread: labelledScanPage.isScanSpread,
         rotationDegrees: scanPage?.rotationDegrees ?? 0,
         hasNoEntry,
         entryIds: entriesHere.map((diaryEntry) => diaryEntry.id),
