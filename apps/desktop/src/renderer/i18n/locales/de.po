@@ -964,6 +964,10 @@ msgstr "{uncertaintySeconds} s"
 msgid "{unreadImportLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
 msgstr "{unreadImportLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
 
+#: apps/desktop/src/renderer/rooms/transcription/import/UnreadImportBar.tsx
+msgid "{unreadLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
+msgstr "{unreadLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
+
 #. Bold start of the band when changes could not be written into the project file; {stepLabel}: name of the only change as the history names it, in German
 #: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
 msgid "{unsavedCount, plural, =1 {Die Änderung „{stepLabel}“ wurde nicht gespeichert.} other {# Änderungen wurden nicht gespeichert.}}"
@@ -1282,6 +1286,11 @@ msgstr "Alle"
 msgid "Alle {openCount}"
 msgstr "Alle {openCount}"
 
+#. Link above the lines of a recording: takes the mark “not read yet” off all imported lines
+#: apps/desktop/src/renderer/rooms/transcription/import/UnreadImportBar.tsx
+msgid "Alle als gelesen markieren"
+msgstr "Alle als gelesen markieren"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgstr "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
@@ -1332,6 +1341,11 @@ msgstr "Alle Einsätze"
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
 msgid "Alle Forschenden stehen schon da"
 msgstr "Alle Forschenden stehen schon da"
+
+#. Read out after “Alle als gelesen markieren” above the lines of a recording
+#: apps/desktop/src/renderer/rooms/transcription/import/UnreadImportBar.tsx
+msgid "Alle importierten Zeilen als gelesen markiert."
+msgstr "Alle importierten Zeilen als gelesen markiert."
 
 #. Below “Nichts offen.” in the list “Offen”
 #: apps/desktop/src/renderer/shell/OpenWorkSheet.tsx
@@ -7601,6 +7615,11 @@ msgstr "Zur Ausgabe"
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "Zur Kontrolle anhören"
 msgstr "Zur Kontrolle anhören"
+
+#. Link above the lines of a recording: leads to the next imported line that is not read yet and takes it up for editing
+#: apps/desktop/src/renderer/rooms/transcription/import/UnreadImportBar.tsx
+msgid "Zur nächsten"
+msgstr "Zur nächsten"
 
 #. Link on the “not found” message inside an open project
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx
