@@ -29,7 +29,7 @@ import { DecisionPointFilters } from "./DecisionPointFilters.tsx";
 import { DecisionPointRow, type DecisionPointActions } from "./rows/DecisionPointRow.tsx";
 import { DecisionsHelp } from "./DecisionsHelp.tsx";
 import type { DecisionsTaskSearch } from "./decisionsTaskSearch.ts";
-import { takePointFocusRequest, usePointFocusSerial } from "./pointFocus.ts";
+import { takeDecisionPointFocusRequest, useDecisionPointFocusSerial } from "./decisionPointFocus.ts";
 import { useDecisionPoints } from "./useDecisionPoints.ts";
 import styles from "./DecisionsTask.module.css";
 
@@ -187,22 +187,22 @@ function DecisionPointList({ sessionView, decisionPoints }: DecisionPointListPro
 
 /**
  * Lets the focus follow the selection where the list is its place: onto the row of an open point without a sidebar of
- * its own, or onto the list itself when no point is left (`pointFocus.ts`).
+ * its own, or onto the list itself when no point is left (`decisionPointFocus.ts`).
  *
  * @returns The ref for the list's region.
  */
 function useListFocus(openPoint: FileDecisionPoint | null) {
   const ref = useRef<HTMLElement>(null);
-  const focusSerial = usePointFocusSerial();
+  const focusSerial = useDecisionPointFocusSerial();
   const rowPointId = openPoint && !hasConflictInspector(openPoint) ? openPoint.id : null;
   const isListTarget = openPoint === null;
-  // Syncs the focus with a request to move it (`requestPointFocus`): to the list when no point is open, else to the
+  // Syncs the focus with a request to move it (`requestDecisionPointFocus`): to the list when no point is open, else to the
   // row of the open point when it has no sidebar of its own.
   useEffect(() => {
     if (focusSerial === 0) return;
     if (isListTarget) {
-      if (takePointFocusRequest(null)) ref.current?.focus();
-    } else if (rowPointId !== null && takePointFocusRequest(rowPointId)) {
+      if (takeDecisionPointFocusRequest(null)) ref.current?.focus();
+    } else if (rowPointId !== null && takeDecisionPointFocusRequest(rowPointId)) {
       ref.current?.querySelector<HTMLElement>(`[data-point-id="${CSS.escape(rowPointId)}"] button`)?.focus();
     }
   }, [focusSerial, rowPointId, isListTarget]);

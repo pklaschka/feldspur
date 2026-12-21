@@ -10,11 +10,11 @@ import {
   countDecidedPoints,
   countOpenDecisionPoints,
   filterDecisionPoints,
-  findAdjacentOpenPoint,
+  findAdjacentOpenDecisionPoint,
   findDecisionPointOfFile,
-  findFirstOpenPoint,
+  findFirstOpenDecisionPoint,
   getDecisionPoints,
-  getOpenPointIdsAfter,
+  getOpenDecisionPointIdsAfter,
 } from "../src/renderer/rooms/timeline/decisions/decisionPoints.ts";
 
 const PHONE = { deviceId: "phone", deviceLabel: "Handy Testperson A" };
@@ -196,23 +196,23 @@ describe("“Nächster Punkt”", () => {
     ${"c1"} | ${"previous"} | ${"u"}
     ${"a1"} | ${"next"}     | ${"c1"}
   `("from $current with step $step leads to $expected", ({ current, step, expected }) => {
-    expect(findAdjacentOpenPoint(points, current, step)?.id).toBe(expected);
+    expect(findAdjacentOpenDecisionPoint(points, current, step)?.id).toBe(expected);
   });
 
   it("leads nowhere when nothing is open", () => {
-    expect(findAdjacentOpenPoint([], null, "next")).toBeNull();
+    expect(findAdjacentOpenDecisionPoint([], null, "next")).toBeNull();
   });
 
   it("moves on after a decision in the order seen before, skipping what is settled meanwhile", () => {
     // Given: the order after c1 as the researcher saw it
-    const orderedIds = getOpenPointIdsAfter(points, "c1");
+    const orderedIds = getOpenDecisionPointIdsAfter(points, "c1");
     expect(orderedIds).toEqual(["c2", "u"]);
 
     // When: the decision settled c1 and, as it was for the whole device, c2 as well
     const pointsAfterwards = getDecisionPoints(createView(sessionView.sources.filter((source) => source.id === "u")));
 
     // Then
-    expect(findFirstOpenPoint(orderedIds, pointsAfterwards)?.id).toBe("u");
-    expect(findFirstOpenPoint(orderedIds, [])).toBeNull();
+    expect(findFirstOpenDecisionPoint(orderedIds, pointsAfterwards)?.id).toBe("u");
+    expect(findFirstOpenDecisionPoint(orderedIds, [])).toBeNull();
   });
 });

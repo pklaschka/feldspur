@@ -18,7 +18,11 @@ import { getConflictChoices, type ConflictChoice } from "./conflictChoices.ts";
 import type { InspectedDecisionPoint } from "./decisionPoints.ts";
 import { EvidenceBand } from "./EvidenceBand.tsx";
 import { OpenConflict } from "./OpenConflict.tsx";
-import { requestPointFocus, takePointFocusRequest, usePointFocusSerial } from "./pointFocus.ts";
+import {
+  requestDecisionPointFocus,
+  takeDecisionPointFocusRequest,
+  useDecisionPointFocusSerial,
+} from "./decisionPointFocus.ts";
 import { formatPointTime } from "./pointText.ts";
 import styles from "./ConflictInspector.module.css";
 
@@ -37,7 +41,7 @@ export interface ConflictInspectorProps {
  * of evidence name on a band, their distance, the probable cause with the button that sets it right for the device,
  * and “Welche Uhrzeit gilt?” (`ConflictDecisionForm`). A decided point shows what applies with its reason and
  * “Entscheidung zurücknehmen”; one to be looked at anew says what changed. After a decision the selection moves on
- * to the next open point and the focus follows (`pointFocus.ts`). Esc or its close button closes it. Give it the
+ * to the next open point and the focus follows (`decisionPointFocus.ts`). Esc or its close button closes it. Give it the
  * point's id as `key`, so the form starts fresh for each point.
  */
 export function ConflictInspector({ point, sessionView, onClose }: ConflictInspectorProps) {
@@ -83,11 +87,11 @@ export function ConflictInspector({ point, sessionView, onClose }: ConflictInspe
  */
 function useInspectorFocus(pointId: string) {
   const ref = useRef<HTMLElement>(null);
-  const focusSerial = usePointFocusSerial();
-  // Syncs the focus with a request to move it to this point (`requestPointFocus`): the sidebar takes it when the
+  const focusSerial = useDecisionPointFocusSerial();
+  // Syncs the focus with a request to move it to this point (`requestDecisionPointFocus`): the sidebar takes it when the
   // request is for its point.
   useEffect(() => {
-    if (focusSerial !== 0 && takePointFocusRequest(pointId)) ref.current?.focus();
+    if (focusSerial !== 0 && takeDecisionPointFocusRequest(pointId)) ref.current?.focus();
   }, [focusSerial, pointId]);
   return ref;
 }
@@ -145,7 +149,7 @@ function useTakeBackDecisionMutation(point: PointBodyProps<"decided">["point"], 
             message: "Entscheidung zurückgenommen.",
           }),
         );
-        requestPointFocus(point.id);
+        requestDecisionPointFocus(point.id);
       },
     });
   };

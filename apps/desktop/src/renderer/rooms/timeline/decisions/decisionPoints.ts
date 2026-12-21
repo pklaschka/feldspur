@@ -238,7 +238,7 @@ export type DecisionPointStep = keyof typeof DECISION_POINT_STEPS;
  * @param currentSourceId The file the address names (`?source=`); `null` when none is selected.
  * @returns `null` when no point is open.
  */
-export function findAdjacentOpenPoint(
+export function findAdjacentOpenDecisionPoint(
   points: readonly DecisionPoint[],
   currentSourceId: string | null,
   step: DecisionPointStep,
@@ -253,9 +253,9 @@ export function findAdjacentOpenPoint(
 
 /**
  * The ids of the open points after a given one, all the way round, without itself: settled before a decision is
- * stored, so that afterwards the selection moves on in the order the researcher saw (`findFirstOpenPoint`).
+ * stored, so that afterwards the selection moves on in the order the researcher saw (`findFirstOpenDecisionPoint`).
  */
-export function getOpenPointIdsAfter(points: readonly DecisionPoint[], pointId: string): string[] {
+export function getOpenDecisionPointIdsAfter(points: readonly DecisionPoint[], pointId: string): string[] {
   const ids = points.filter(isOpenDecisionPoint).map((point) => point.id);
   const ownIndex = ids.indexOf(pointId);
   const ordered = ownIndex < 0 ? ids : [...ids.slice(ownIndex + 1), ...ids.slice(0, ownIndex)];
@@ -268,7 +268,7 @@ export function getOpenPointIdsAfter(points: readonly DecisionPoint[], pointId: 
  *
  * @returns `null` when none of them waits any more.
  */
-export function findFirstOpenPoint(
+export function findFirstOpenDecisionPoint(
   orderedPointIds: readonly string[],
   points: readonly DecisionPoint[],
 ): FileDecisionPoint | null {

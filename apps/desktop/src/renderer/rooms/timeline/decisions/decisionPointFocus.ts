@@ -6,12 +6,12 @@
 import { useSyncExternalStore } from "react";
 
 /** A wish for the focus: the point to focus (`null`: no point is left, the list itself), numbered so each one counts. */
-interface PointFocusRequest {
+interface DecisionPointFocusRequest {
   pointId: string | null;
   serial: number;
 }
 
-let currentRequest: PointFocusRequest | null = null;
+let currentRequest: DecisionPointFocusRequest | null = null;
 const listeners = new Set<() => void>();
 
 /**
@@ -19,7 +19,7 @@ const listeners = new Set<() => void>();
  *
  * @param pointId The point the selection moved to; `null` when none is left and the list should take the focus.
  */
-export function requestPointFocus(pointId: string | null): void {
+export function requestDecisionPointFocus(pointId: string | null): void {
   currentRequest = { pointId, serial: (currentRequest?.serial ?? 0) + 1 };
   for (const listener of listeners) listener();
 }
@@ -29,7 +29,7 @@ export function requestPointFocus(pointId: string | null): void {
  *
  * @returns Whether there was a wish for exactly this point (`null`: for the list) that nobody has answered yet.
  */
-export function takePointFocusRequest(pointId: string | null): boolean {
+export function takeDecisionPointFocusRequest(pointId: string | null): boolean {
   if (currentRequest?.pointId !== pointId) return false;
   currentRequest = null;
   return true;
@@ -41,10 +41,10 @@ const subscribe = (listener: () => void) => {
 };
 
 /**
- * The number of the current wish, for an effect to depend on: it changes with every `requestPointFocus`.
+ * The number of the current wish, for an effect to depend on: it changes with every `requestDecisionPointFocus`.
  *
  * @returns 0 while nobody wishes anything.
  */
-export function usePointFocusSerial(): number {
+export function useDecisionPointFocusSerial(): number {
   return useSyncExternalStore(subscribe, () => currentRequest?.serial ?? 0);
 }

@@ -1,15 +1,15 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { SessionView } from "../../../../shared/api.ts";
 import {
-  findAdjacentOpenPoint,
+  findAdjacentOpenDecisionPoint,
   type DecisionPointStep,
   findDecisionPointOfFile,
-  findFirstOpenPoint,
+  findFirstOpenDecisionPoint,
   getDecisionPoints,
-  getOpenPointIdsAfter,
+  getOpenDecisionPointIdsAfter,
   type FileDecisionPoint,
 } from "./decisionPoints.ts";
-import { requestPointFocus } from "./pointFocus.ts";
+import { requestDecisionPointFocus } from "./decisionPointFocus.ts";
 
 /**
  * The points of the task “Zu entscheiden” with the one that is open, and the ways the selection moves among them.
@@ -29,17 +29,17 @@ export function useDecisionPoints(sessionView: SessionView) {
   const openPoint = search.source === undefined ? null : findDecisionPointOfFile(points, search.source);
   const showPoint = (point: FileDecisionPoint | null, takesFocus = false) => {
     void navigate({ to: ".", search: (previous) => ({ ...previous, source: point?.id }), replace: true });
-    if (takesFocus) requestPointFocus(point?.id ?? null);
+    if (takesFocus) requestDecisionPointFocus(point?.id ?? null);
   };
   const stepToPoint = (step: DecisionPointStep): boolean => {
-    const point = findAdjacentOpenPoint(points, search.source ?? null, step);
+    const point = findAdjacentOpenDecisionPoint(points, search.source ?? null, step);
     if (point) showPoint(point, true);
     return point !== null;
   };
   const planMoveOn = (pointId: string) => {
-    const orderedPointIds = getOpenPointIdsAfter(points, pointId);
+    const orderedPointIds = getOpenDecisionPointIdsAfter(points, pointId);
     return (newSessionView: SessionView) =>
-      showPoint(findFirstOpenPoint(orderedPointIds, getDecisionPoints(newSessionView)), true);
+      showPoint(findFirstOpenDecisionPoint(orderedPointIds, getDecisionPoints(newSessionView)), true);
   };
   return { points, openPoint, showPoint, stepToPoint, planMoveOn };
 }
