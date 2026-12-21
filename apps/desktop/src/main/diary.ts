@@ -31,7 +31,7 @@ const E = defineErrors("main/diary", {
   diaryEntryFrameNotFound: missing(),
   diaryPageNumber: input(),
   lookback: input(),
-  marginNoteNeedsEntry: state(),
+  marginNoteNeedsDiaryEntry: state(),
   marginNoteHostInvalid: state(),
   marginNoteHasNoTime: state(),
 });
@@ -64,34 +64,38 @@ function requirePage(store: ProjectStore, sourceId: Id) {
  * A frame drawn on a scan page marked as having no entry (= „Auf dieser Scanseite steht kein Eintrag“) takes the mark
  * away, in the same step as the frame: undoing it brings back both.
  */
-function clearNoEntryMark(store: ProjectStore, source: { id: Id; partOf: Id | null }, scanPageIndex: number): void {
+function clearNoDiaryEntryMark(
+  store: ProjectStore,
+  source: { id: Id; partOf: Id | null },
+  scanPageIndex: number,
+): void {
   const scanId = source.partOf ?? source.id;
-  if (store.getScanPage(scanId, scanPageIndex).hasNoEntry)
-    store.updateScanPage(scanId, scanPageIndex, { hasNoEntry: false });
+  if (store.getScanPage(scanId, scanPageIndex).hasNoDiaryEntry)
+    store.updateScanPage(scanId, scanPageIndex, { hasNoDiaryEntry: false });
 }
 
 /**
  * New entry with a frame on a page (which then no longer counts as having no entry). It takes its form (short form or full text) from the most recently created entry of
  * the session being typed up; “Nur Scan” (scan only) is not taken over.
  */
-export function createEntry(
+export function createDiaryEntry(
   store: ProjectStore,
   sourceId: Id,
   frame: DiaryEntryFrame,
-): { sessionId: Id; entry: DiaryEntry } {
+): { sessionId: Id; diaryEntry: DiaryEntry } {
   const source = requirePage(store, sourceId);
   const cleaned = cleanDiaryEntryFrame(frame);
   if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.diaryEntryFrameTooSmall();
   // listDiaryEntries returns entries in creation order.
-  const typed = store.listDiaryEntries(source.sessionId).filter((diaryEntry) => diaryEntry.mode !== "scan");
-  const entry = store.addDiaryEntry({
+  const typed = store.listDiaryEntries(source.sessionId).filter((earlier) => earlier.mode !== "scan");
+  const diaryEntry = store.addDiaryEntry({
     sessionId: source.sessionId,
     frames: [{ sourceId, ...cleaned }],
     notedAtPlainDateTimeMs: null,
     mode: typed.at(-1)?.mode ?? "short",
   });
-  clearNoEntryMark(store, source, cleaned.scanPageIndex);
-  return { sessionId: source.sessionId, entry };
+  clearNoDiaryEntryMark(store, source, cleaned.scanPageIndex);
+  return { sessionId: source.sessionId, diaryEntry };
 }
 
 /**
@@ -100,9 +104,9 @@ export function createEntry(
  * scan page the entry already lies on comes right after the entry's last frame there, before any continuation on a
  * later page; any other frame comes last.
  */
-export function addDiaryEntryFrame(store: ProjectStore, entryId: Id, sourceId: Id, frame: DiaryEntryFrame): Id {
+export function addDiaryEntryFrame(store: ProjectStore, diaryEntryId: Id, sourceId: Id, frame: DiaryEntryFrame): Id {
   const source = requirePage(store, sourceId);
-  const diaryEntry = store.getDiaryEntry(entryId);
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
   if (diaryEntry.sessionId !== source.sessionId) throw E.pageOtherSession();
   const cleaned = cleanDiaryEntryFrame(frame);
   if (cleaned.width < 0.01 || cleaned.height < 0.01) throw E.diaryEntryFrameTooSmall();
@@ -112,17 +116,17 @@ export function addDiaryEntryFrame(store: ProjectStore, entryId: Id, sourceId: I
   );
   const insertIndex = lastIndexOnSamePage === -1 ? frames.length : lastIndexOnSamePage + 1;
   frames.splice(insertIndex, 0, { sourceId, ...cleaned });
-  store.updateDiaryEntry(entryId, { frames });
-  clearNoEntryMark(store, source, cleaned.scanPageIndex);
+  store.updateDiaryEntry(diaryEntryId, { frames });
+  clearNoDiaryEntryMark(store, source, cleaned.scanPageIndex);
   return diaryEntry.sessionId;
 }
 
 /** Remove a frame; without frames the entry disappears. */
-export function removeDiaryEntryFrame(store: ProjectStore, entryId: Id, index: number): Id {
-  const diaryEntry = store.getDiaryEntry(entryId);
+export function removeDiaryEntryFrame(store: ProjectStore, diaryEntryId: Id, index: number): Id {
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
   const frames = diaryEntry.frames.filter((_, frameIndex) => frameIndex !== index);
-  if (frames.length) store.updateDiaryEntry(entryId, { frames });
-  else deleteEntry(store, entryId);
+  if (frames.length) store.updateDiaryEntry(diaryEntryId, { frames });
+  else deleteDiaryEntry(store, diaryEntryId);
   return diaryEntry.sessionId;
 }
 
@@ -130,8 +134,8 @@ export function removeDiaryEntryFrame(store: ProjectStore, entryId: Id, index: n
  * Move or resize a frame. Page, source and page number stay, only the position on the scan changes; so a small
  * correction does not need a new entry.
  */
-export function moveDiaryEntryFrame(store: ProjectStore, entryId: Id, index: number, frame: DiaryEntryFrame): Id {
-  const diaryEntry = store.getDiaryEntry(entryId);
+export function moveDiaryEntryFrame(store: ProjectStore, diaryEntryId: Id, index: number, frame: DiaryEntryFrame): Id {
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
   const old = diaryEntry.frames[index];
   if (!old) throw E.diaryEntryFrameNotFound();
   const { scanPageIndex: _scanPageIndex, ...box } = cleanDiaryEntryFrame({
@@ -139,7 +143,7 @@ export function moveDiaryEntryFrame(store: ProjectStore, entryId: Id, index: num
     scanPageIndex: old.scanPageIndex ?? 0,
   });
   if (box.width < 0.01 || box.height < 0.01) throw E.diaryEntryFrameTooSmall();
-  store.updateDiaryEntry(entryId, {
+  store.updateDiaryEntry(diaryEntryId, {
     frames: diaryEntry.frames.map((otherFrame, frameIndex) =>
       frameIndex === index ? { ...otherFrame, ...box } : otherFrame,
     ),
@@ -150,11 +154,11 @@ export function moveDiaryEntryFrame(store: ProjectStore, entryId: Id, index: num
 /** Set the notebook page number on a frame; null = back to the scan's numbering. */
 export function setDiaryEntryFrameDiaryPageNumber(
   store: ProjectStore,
-  entryId: Id,
+  diaryEntryId: Id,
   index: number,
   diaryPageNumber: number | null,
 ): Id {
-  const diaryEntry = store.getDiaryEntry(entryId);
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
   if (!diaryEntry.frames[index]) throw E.diaryEntryFrameNotFound();
   if (
     diaryPageNumber !== null &&
@@ -166,7 +170,7 @@ export function setDiaryEntryFrameDiaryPageNumber(
     const { diaryPageNumber: _old, ...rest } = otherFrame;
     return diaryPageNumber === null ? rest : { ...rest, diaryPageNumber };
   });
-  store.updateDiaryEntry(entryId, { frames });
+  store.updateDiaryEntry(diaryEntryId, { frames });
   return diaryEntry.sessionId;
 }
 
@@ -174,12 +178,12 @@ export function setDiaryEntryFrameDiaryPageNumber(
  * Delete an entry, including other entries' references to it as a context item. Its margin notes become entries of
  * their own again, without a time (`releaseMarginNotes`). Returns the session id.
  */
-export function deleteEntry(store: ProjectStore, entryId: Id): Id {
-  const diaryEntry = store.getDiaryEntry(entryId);
+export function deleteDiaryEntry(store: ProjectStore, diaryEntryId: Id): Id {
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
   store.transaction(() => {
-    releaseMarginNotes(store, entryId);
-    store.deleteDiaryEntry(entryId);
-    dropRefsTo(store, diaryEntry.sessionId, [contextKey.entry(entryId)]);
+    releaseMarginNotes(store, diaryEntryId);
+    store.deleteDiaryEntry(diaryEntryId);
+    dropRefsTo(store, diaryEntry.sessionId, [contextKey.diaryEntry(diaryEntryId)]);
   });
   return diaryEntry.sessionId;
 }
@@ -188,11 +192,12 @@ export function deleteEntry(store: ProjectStore, entryId: Id): Id {
  * Change noted-at time, lookback, title, form and text of an entry; only the fields given. The noted-at time arrives as
  * a time of day without a date and is assigned to the matching day (`parsePlainTimeNear`). Returns the session id.
  */
-export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch): Id {
-  const diaryEntry = store.getDiaryEntry(entryId);
+export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: DiaryPatch): Id {
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
   const session = store.getSession(diaryEntry.sessionId);
   const next: Partial<DiaryEntry> = {};
-  if (patch.notedAtPlainTimeString?.trim() && diaryEntry.marginNoteOfEntryId !== null) throw E.marginNoteHasNoTime();
+  if (patch.notedAtPlainTimeString?.trim() && diaryEntry.marginNoteOfDiaryEntryId !== null)
+    throw E.marginNoteHasNoTime();
   if (patch.notedAtPlainTimeString !== undefined) {
     next.notedAtPlainDateTimeMs = patch.notedAtPlainTimeString.trim()
       ? parsePlainTimeStringNear(
@@ -211,15 +216,15 @@ export function patchEntry(store: ProjectStore, entryId: Id, patch: DiaryPatch):
   if (patch.mode !== undefined) next.mode = patch.mode;
   if (patch.shortText !== undefined) next.shortText = patch.shortText;
   if (patch.fullText !== undefined) next.fullText = patch.fullText;
-  store.updateDiaryEntry(entryId, next);
+  store.updateDiaryEntry(diaryEntryId, next);
   return diaryEntry.sessionId;
 }
 
 /**
  * New entry „Mit Uhrzeit“ without a frame (= „Eintrag ohne Scan“), e.g. for a note that was never scanned. It takes
- * its form from the most recently created typed-up entry, as `createEntry` does.
+ * its form from the most recently created typed-up entry, as `createDiaryEntry` does.
  */
-export function createEntryWithoutScan(store: ProjectStore, sessionId: Id): DiaryEntry {
+export function createDiaryEntryWithoutScan(store: ProjectStore, sessionId: Id): DiaryEntry {
   store.getSession(sessionId);
   const typed = store.listDiaryEntries(sessionId).filter((diaryEntry) => diaryEntry.mode !== "scan");
   return store.addDiaryEntry({
@@ -233,16 +238,16 @@ export function createEntryWithoutScan(store: ProjectStore, sessionId: Id): Diar
 /**
  * Answer whether an entry goes on (= „Nein, der Eintrag endet hier“, or taking that back). Returns the session id.
  */
-export function confirmEntryEnd(store: ProjectStore, entryId: Id, isEndConfirmed: boolean): Id {
-  const diaryEntry = store.getDiaryEntry(entryId);
-  store.updateDiaryEntry(entryId, { isEndConfirmed });
+export function confirmDiaryEntryEnd(store: ProjectStore, diaryEntryId: Id, isEndConfirmed: boolean): Id {
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
+  store.updateDiaryEntry(diaryEntryId, { isEndConfirmed });
   return diaryEntry.sessionId;
 }
 
 /**
  * The entry a margin note is to belong to: the one named, or the nearest timed entry (`findMarginNoteHost`).
  *
- * @throws `marginNoteNeedsEntry` if there is no timed entry; `marginNoteHostInvalid` if the named one is no timed entry
+ * @throws `marginNoteNeedsDiaryEntry` if there is no timed entry; `marginNoteHostInvalid` if the named one is no timed entry
  *   of the same session.
  */
 function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId: Id | undefined): Id {
@@ -253,7 +258,7 @@ function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId
     return host.id;
   }
   const basis = getSessionViewBasis(store, diaryEntry.sessionId);
-  const entriesInReadingOrder = getSessionDiaryEntriesInReadingOrder(basis).map((candidate) => ({
+  const diaryEntriesInReadingOrder = getSessionDiaryEntriesInReadingOrder(basis).map((candidate) => ({
     id: candidate.id,
     isTimed: getDiaryEntryKind(candidate) === "timed",
     frames: candidate.frames.map((frame) => {
@@ -261,8 +266,8 @@ function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId
       return { ...frame, scanId: scanPage.sourceId, scanPageIndex: scanPage.scanPageIndex };
     }),
   }));
-  const host = findMarginNoteHost(entriesInReadingOrder, diaryEntry.id);
-  if (!host) throw E.marginNoteNeedsEntry();
+  const host = findMarginNoteHost(diaryEntriesInReadingOrder, diaryEntry.id);
+  if (!host) throw E.marginNoteNeedsDiaryEntry();
   return host.id;
 }
 
@@ -271,11 +276,16 @@ function getMarginNoteHostId(store: ProjectStore, diaryEntry: DiaryEntry, hostId
  * note loses its noted-at time and belongs to the entry named, or to the nearest timed entry (`findMarginNoteHost`).
  * An entry that becomes context or a margin note lets go of its own margin notes (`releaseMarginNotes`).
  *
- * @param marginNoteOfEntryId Only for “marginNote”: the entry it belongs to; omitted = the nearest timed entry.
+ * @param marginNoteOfDiaryEntryId Only for “marginNote”: the entry it belongs to; omitted = the nearest timed entry.
  * @returns The session id.
  */
-export function setEntryKind(store: ProjectStore, entryId: Id, kind: DiaryEntryKind, marginNoteOfEntryId?: Id): Id {
-  const diaryEntry = store.getDiaryEntry(entryId);
+export function setDiaryEntryKind(
+  store: ProjectStore,
+  diaryEntryId: Id,
+  kind: DiaryEntryKind,
+  marginNoteOfDiaryEntryId?: Id,
+): Id {
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
   store.transaction(() => {
     if (kind === "context") {
       setDiaryEntryContext(store, diaryEntry, true);
@@ -283,12 +293,12 @@ export function setEntryKind(store: ProjectStore, entryId: Id, kind: DiaryEntryK
     }
     setDiaryEntryContext(store, diaryEntry, false);
     if (kind === "timed") {
-      store.updateDiaryEntry(entryId, { marginNoteOfEntryId: null });
+      store.updateDiaryEntry(diaryEntryId, { marginNoteOfDiaryEntryId: null });
       return;
     }
-    const hostId = getMarginNoteHostId(store, store.getDiaryEntry(entryId), marginNoteOfEntryId);
-    releaseMarginNotes(store, entryId);
-    store.updateDiaryEntry(entryId, { marginNoteOfEntryId: hostId, notedAtPlainDateTimeMs: null });
+    const hostId = getMarginNoteHostId(store, store.getDiaryEntry(diaryEntryId), marginNoteOfDiaryEntryId);
+    releaseMarginNotes(store, diaryEntryId);
+    store.updateDiaryEntry(diaryEntryId, { marginNoteOfDiaryEntryId: hostId, notedAtPlainDateTimeMs: null });
   });
   return diaryEntry.sessionId;
 }

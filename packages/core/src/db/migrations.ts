@@ -451,7 +451,7 @@ export const MIGRATIONS: readonly string[] = [
     scan_page_index INTEGER NOT NULL,
     own_diary_page_label TEXT,
     is_scan_spread INTEGER,
-    has_no_entry INTEGER NOT NULL DEFAULT 0,
+    has_no_diary_entry INTEGER NOT NULL DEFAULT 0,
     rotation_degrees INTEGER NOT NULL DEFAULT 0 CHECK (rotation_degrees IN (0, 90, 180, 270)),
     PRIMARY KEY (source_id, scan_page_index)
   );
@@ -479,7 +479,7 @@ export const MIGRATIONS: readonly string[] = [
     scan_page_count INTEGER NOT NULL
   );
 
-  ALTER TABLE diary_entries ADD COLUMN margin_note_of_entry_id TEXT REFERENCES diary_entries(id) ON DELETE SET NULL;
+  ALTER TABLE diary_entries ADD COLUMN margin_note_of_diary_entry_id TEXT REFERENCES diary_entries(id) ON DELETE SET NULL;
   ALTER TABLE diary_entries ADD COLUMN is_end_confirmed INTEGER NOT NULL DEFAULT 0;
 
   -- Frames of diary entries (a JSON array as text): in every frame “page” becomes “scanPageIndex” and “pageNo” (the page

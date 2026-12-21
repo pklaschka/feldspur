@@ -73,13 +73,13 @@ function useTimelineItemNames(item: TimelineItem): { accessibleName: string; vis
   } else {
     // An entry lies on the axis only with a noted-at time, so it is there.
     const notedAtPlainTimeString = item.diaryEntry.notedAtPlainTimeString ?? "";
-    const entryLabel = item.diaryEntry.label;
-    visibleLabel = entryLabel;
+    const diaryEntryLabel = item.diaryEntry.label;
+    visibleLabel = diaryEntryLabel;
     // The name starts with what is written on the item, so that speech control finds it by what one reads.
     accessibleName = t({
       comment:
-        "Read out for a diary entry on the time axis; {entryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm",
-      message: `${entryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString}`,
+        "Read out for a diary entry on the time axis; {diaryEntryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm",
+      message: `${diaryEntryLabel}, Tagebucheintrag, notiert um ${notedAtPlainTimeString}`,
     });
   }
   return { accessibleName, visibleLabel };

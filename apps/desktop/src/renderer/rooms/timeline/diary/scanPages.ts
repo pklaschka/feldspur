@@ -67,7 +67,7 @@ export function hasFollowingScansOfDevice(sessionView: SessionView, scan: Source
 }
 
 /** The entries that have no frame on any scan (“Eintrag ohne Scan”), in the order of the session's view. */
-export function getEntriesWithoutScan(sessionView: SessionView): DiaryEntryView[] {
+export function getDiaryEntriesWithoutScan(sessionView: SessionView): DiaryEntryView[] {
   return sessionView.diaryEntries.filter((diaryEntry) => diaryEntry.frames.length === 0);
 }
 
@@ -96,20 +96,20 @@ export function findDiaryPlace(
   search: Pick<DiaryTaskSearch, "scan" | "scanPageIndex"> & { diaryEntry?: string },
 ): DiaryPlace | null {
   const { scanPages } = sessionView;
-  const selectedEntry = sessionView.diaryEntries.find((diaryEntry) => diaryEntry.id === search.diaryEntry);
+  const selectedDiaryEntry = sessionView.diaryEntries.find((diaryEntry) => diaryEntry.id === search.diaryEntry);
   const namedScanPage =
     search.scan === undefined
       ? undefined
       : scanPages.find(
           (scanPage) => scanPage.sourceId === search.scan && scanPage.scanPageIndex === (search.scanPageIndex ?? 0),
         );
-  const firstFrame = selectedEntry?.frames[0];
+  const firstFrame = selectedDiaryEntry?.frames[0];
   const scanPage =
     namedScanPage ??
     (firstFrame && scanPages.find((candidate) => isOnScanPage(firstFrame, candidate))) ??
-    (selectedEntry && !firstFrame ? undefined : (scanPages.find(isOpenScanPage) ?? scanPages[0]));
+    (selectedDiaryEntry && !firstFrame ? undefined : (scanPages.find(isOpenScanPage) ?? scanPages[0]));
   if (!scanPage) {
-    return selectedEntry || getEntriesWithoutScan(sessionView).length > 0 ? { kind: "withoutScan" } : null;
+    return selectedDiaryEntry || getDiaryEntriesWithoutScan(sessionView).length > 0 ? { kind: "withoutScan" } : null;
   }
   const scanGroup = getScanGroups(sessionView).find((group) => group.scan.id === scanPage.sourceId);
   if (!scanGroup) return null;
@@ -149,10 +149,10 @@ export function findNeighbourScanPage(
 }
 
 /** The entries of a place, in reading order: those with a frame on the scan page, or those without a scan. */
-export function getEntriesAtPlace(sessionView: SessionView, place: DiaryPlace): DiaryEntryView[] {
-  if (place.kind === "withoutScan") return getEntriesWithoutScan(sessionView);
-  const entriesById = new Map(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
-  return place.scanPage.entryIds.flatMap((entryId) => entriesById.get(entryId) ?? []);
+export function getDiaryEntriesAtPlace(sessionView: SessionView, place: DiaryPlace): DiaryEntryView[] {
+  if (place.kind === "withoutScan") return getDiaryEntriesWithoutScan(sessionView);
+  const diaryEntriesById = new Map(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
+  return place.scanPage.diaryEntryIds.flatMap((diaryEntryId) => diaryEntriesById.get(diaryEntryId) ?? []);
 }
 
 /** A frame of an entry as the canvas of a scan page draws it. */
@@ -174,10 +174,10 @@ export interface DiaryEntryFrameOnScanPage {
 
 /** The frames on a scan page, entry by entry in reading order. */
 export function getDiaryEntryFramesOnScanPage(
-  entries: readonly DiaryEntryView[],
+  diaryEntries: readonly DiaryEntryView[],
   scanPage: ScanPageView,
 ): DiaryEntryFrameOnScanPage[] {
-  return entries.flatMap((diaryEntry) =>
+  return diaryEntries.flatMap((diaryEntry) =>
     diaryEntry.frames.flatMap((frame, frameIndex) => {
       if (!isOnScanPage(frame, scanPage)) return [];
       const nextFrame = diaryEntry.frames[frameIndex + 1];
@@ -200,15 +200,15 @@ export function getDiaryEntryFramesOnScanPage(
  * The entries a margin note may hang on (“Hängt an”): every entry „Mit Uhrzeit“ of the session but the note itself,
  * those of the same place first, each group in reading order.
  *
- * @param entriesAtPlace The entries of the place shown (`getEntriesAtPlace`).
+ * @param diaryEntriesAtPlace The entries of the place shown (`getDiaryEntriesAtPlace`).
  */
 export function getMarginNoteTargets(
   sessionView: SessionView,
   diaryEntry: DiaryEntryView,
-  entriesAtPlace: readonly DiaryEntryView[],
+  diaryEntriesAtPlace: readonly DiaryEntryView[],
 ): DiaryEntryView[] {
   const isTarget = (candidate: DiaryEntryView) => candidate.kind === "timed" && candidate.id !== diaryEntry.id;
-  const targetsAtPlace = entriesAtPlace.filter(isTarget);
+  const targetsAtPlace = diaryEntriesAtPlace.filter(isTarget);
   const otherTargets = sessionView.diaryEntries.filter(
     (candidate) => isTarget(candidate) && !targetsAtPlace.includes(candidate),
   );

@@ -97,7 +97,7 @@ export function combineMaterial(sessions: MethodsNumbers[], options: { byKind?: 
       }
       sum.files += row.files;
       sum.durationMs += row.durationMs;
-      if (row.entries !== undefined) sum.entries = (sum.entries ?? 0) + row.entries;
+      if (row.diaryEntries !== undefined) sum.diaryEntries = (sum.diaryEntries ?? 0) + row.diaryEntries;
       for (const [basis, basisCount] of Object.entries(row.basis) as [MethodsBasis, number][])
         sum.basis[basis] = (sum.basis[basis] ?? 0) + basisCount;
       for (const correctionMs of row.correctionsMs)
@@ -128,9 +128,9 @@ export function formatBasisText(row: MethodsMaterialRow): string {
 }
 
 function countText(row: MethodsMaterialRow): string {
-  if (row.kind !== "diary" || row.entries === undefined) return String(row.files);
-  const entries = count(row.entries, "Eintrag", "Einträge");
-  return row.files ? `${entries}, ${count(row.files, "Datei", "Dateien")}` : entries;
+  if (row.kind !== "diary" || row.diaryEntries === undefined) return String(row.files);
+  const diaryEntries = count(row.diaryEntries, "Eintrag", "Einträge");
+  return row.files ? `${diaryEntries}, ${count(row.files, "Datei", "Dateien")}` : diaryEntries;
 }
 
 /** “einem Einsatz (14.09.2026)” or “4 Einsätzen (14.09.2026 bis 17.09.2026)”. */

@@ -185,10 +185,10 @@ describe("migrations of the project file", () => {
         epochMs: evidenceEpochMs,
       });
       expect(store.getSource("q2").continuesSourceId).toBe("q1");
-      const entry = store.getDiaryEntry("t1");
-      expect(entry.notedAtPlainDateTimeMs).toBe(notedAtPlainDateTimeMs);
+      const diaryEntry = store.getDiaryEntry("t1");
+      expect(diaryEntry.notedAtPlainDateTimeMs).toBe(notedAtPlainDateTimeMs);
       // (the scan page is called `scanPageIndex` since stage 26)
-      expect(entry.frames).toEqual([
+      expect(diaryEntry.frames).toEqual([
         {
           sourceId: "page",
           scanPageIndex: 0,
@@ -513,7 +513,7 @@ describe("migrations of the project file", () => {
           scanPageIndex: 0,
           ownDiaryPageLabel: "4",
           isScanSpread: false,
-          hasNoEntry: false,
+          hasNoDiaryEntry: false,
           rotationDegrees: 0,
         },
         {
@@ -521,7 +521,7 @@ describe("migrations of the project file", () => {
           scanPageIndex: 0,
           ownDiaryPageLabel: "6–7",
           isScanSpread: true,
-          hasNoEntry: false,
+          hasNoDiaryEntry: false,
           rotationDegrees: 0,
         },
         {
@@ -529,7 +529,7 @@ describe("migrations of the project file", () => {
           scanPageIndex: 0,
           ownDiaryPageLabel: null,
           isScanSpread: true,
-          hasNoEntry: false,
+          hasNoDiaryEntry: false,
           rotationDegrees: 0,
         },
       ]);
@@ -576,7 +576,7 @@ describe("migrations of the project file", () => {
         { sourceId: "q1", scanPageIndex: 2, x: 0, y: 0, width: 1, height: 1, diaryPageNumber: 7 },
       ]);
       // And: diary entries are entries with a time of their own, not confirmed to end on their page
-      expect(store.getDiaryEntry("t1")).toMatchObject({ marginNoteOfEntryId: null, isEndConfirmed: false });
+      expect(store.getDiaryEntry("t1")).toMatchObject({ marginNoteOfDiaryEntryId: null, isEndConfirmed: false });
       // And: no PDF page count is known yet
       expect(store.getScanPageCounts("s1")).toEqual(new Map());
     } finally {
@@ -615,14 +615,14 @@ describe("migrations of the project file", () => {
       // Then: the noted-at time stays the entry's time; no entry turns into a margin note of today's sense
       expect(store.getDiaryEntry("t1")).toMatchObject({
         notedAtPlainDateTimeMs: notedAtMs,
-        marginNoteOfEntryId: null,
+        marginNoteOfDiaryEntryId: null,
         role: "timeline",
         frames: [{ sourceId: "q1", scanPageIndex: 1, x: 0.6, y: 0.1, width: 0.3, height: 0.2 }],
       });
       expect(store.getDiaryEntry("k1")).toMatchObject({
         role: "context",
         title: "Lageplan",
-        marginNoteOfEntryId: null,
+        marginNoteOfDiaryEntryId: null,
       });
       // And: the pages are called as in v0.5 (second double page of the PDF “8–9”, its right half “9”; the image “4”)
       const scanPages = store.listScanPages("s1");

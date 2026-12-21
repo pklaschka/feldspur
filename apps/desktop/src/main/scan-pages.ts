@@ -126,15 +126,15 @@ export function continueScanPageNumbering(store: ProjectStore, sourceId: Id): Id
 }
 
 /** Note that no entry stands on a scan page (= „Auf dieser Scanseite steht kein Eintrag“), or take it back. */
-export function setScanPageHasNoEntry(
+export function setScanPageHasNoDiaryEntry(
   store: ProjectStore,
   sourceId: Id,
   scanPageIndex: number,
-  hasNoEntry: boolean,
+  hasNoDiaryEntry: boolean,
 ): Id {
   const source = requireDiaryScan(store, sourceId);
   requireScanPageIndex(store, source, scanPageIndex);
-  store.updateScanPage(sourceId, scanPageIndex, { hasNoEntry });
+  store.updateScanPage(sourceId, scanPageIndex, { hasNoDiaryEntry });
   return source.sessionId;
 }
 

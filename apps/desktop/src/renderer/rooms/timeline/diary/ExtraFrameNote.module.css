@@ -1,6 +1,6 @@
 /*
  * The sentence above the scan page while “Weiteren Rahmen ziehen” is on (`ExtraFrameNote.tsx`): in the look of the
- * hint to draw a frame below the entries (`ScanPageEntryList.module.css`, `.drawHint`), set off in the accent tone.
+ * hint to draw a frame below the entries (`ScanPageDiaryEntryList.module.css`, `.drawHint`), set off in the accent tone.
  */
 @layer app {
   .extraFrameNote {

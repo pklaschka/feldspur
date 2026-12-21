@@ -278,7 +278,7 @@ export function formatProtocolCsv(
   // Context (issue #108): columns of its own only if there is context.
   const withContext = transcript.context.length > 0;
   const shots = new Map(transcript.context.map((contextItem) => [contextItem.key, contextItem]));
-  const getEntries = (source: Source) => {
+  const getDiaryEntries = (source: Source) => {
     const parts = new Set([
       source.id,
       ...input.sources.filter((inputSource) => inputSource.partOf === source.id).map((inputSource) => inputSource.id),
@@ -291,7 +291,7 @@ export function formatProtocolCsv(
     const main = source.partOf ? input.sources.find((inputSource) => inputSource.id === source.partOf) : source;
     if (!main) return "";
     if (main.kind !== "diary") return main.role === "context" ? "Kontext" : "Chronologie";
-    const roles = new Set(getEntries(main).map((diaryEntry) => diaryEntry.role));
+    const roles = new Set(getDiaryEntries(main).map((diaryEntry) => diaryEntry.role));
     if (roles.has("context") && roles.has("timeline")) return "Chronologie und Kontext";
     return roles.has("context") ? "Kontext" : "Chronologie";
   };
@@ -299,7 +299,7 @@ export function formatProtocolCsv(
     if (source.partOf) return { names: "", made: "" };
     const keys =
       source.kind === "diary"
-        ? getEntries(source).map((diaryEntry) => `entry:${diaryEntry.id}`)
+        ? getDiaryEntries(source).map((diaryEntry) => `entry:${diaryEntry.id}`)
         : [`source:${source.id}`];
     const found = keys.flatMap((contextKey) => (shots.has(contextKey) ? [shots.get(contextKey)!] : []));
     const made = [

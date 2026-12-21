@@ -29,36 +29,43 @@ export interface TranscriptionApi {
    */
   continueScanPageNumbering(sourceId: string): Promise<SessionView>;
   /** Mark a scan page as without entry (= „Auf dieser Scanseite steht kein Eintrag“), or take that back. */
-  setScanPageHasNoEntry(sourceId: string, scanPageIndex: number, hasNoEntry: boolean): Promise<SessionView>;
+  setScanPageHasNoDiaryEntry(sourceId: string, scanPageIndex: number, hasNoDiaryEntry: boolean): Promise<SessionView>;
   /** Turn a scan page (= „Scan um 90° drehen“): 0, 90, 180 or 270 degrees clockwise; frames stay as stored. */
   setScanPageRotation(sourceId: string, scanPageIndex: number, rotationDegrees: number): Promise<SessionView>;
   /** New diary entry with a frame; also returns the entry's id. */
-  createDiaryEntry(sourceId: string, frame: DiaryEntryFrame): Promise<{ sessionView: SessionView; entryId: string }>;
+  createDiaryEntry(
+    sourceId: string,
+    frame: DiaryEntryFrame,
+  ): Promise<{ sessionView: SessionView; diaryEntryId: string }>;
   /** New entry „Mit Uhrzeit“ without a frame (= „Eintrag ohne Scan“); also returns the entry's id. */
-  createDiaryEntryWithoutScan(sessionId: string): Promise<{ sessionView: SessionView; entryId: string }>;
+  createDiaryEntryWithoutScan(sessionId: string): Promise<{ sessionView: SessionView; diaryEntryId: string }>;
   /**
    * Change the kind of an entry (= „Art des Eintrags“) in one step. A margin note loses its noted-at time and belongs
-   * to `marginNoteOfEntryId`, or without it to the nearest entry „Mit Uhrzeit“ (fails with
-   * `main/diary.marginNoteNeedsEntry` if there is none). An entry that becomes context or a margin note lets go of its
+   * to `marginNoteOfDiaryEntryId`, or without it to the nearest entry „Mit Uhrzeit“ (fails with
+   * `main/diary.marginNoteNeedsDiaryEntry` if there is none). An entry that becomes context or a margin note lets go of its
    * own margin notes, which become entries „Mit Uhrzeit“ without a time.
    */
-  setDiaryEntryKind(entryId: string, kind: DiaryEntryKind, marginNoteOfEntryId?: string): Promise<SessionView>;
+  setDiaryEntryKind(
+    diaryEntryId: string,
+    kind: DiaryEntryKind,
+    marginNoteOfDiaryEntryId?: string,
+  ): Promise<SessionView>;
   /** Answer the continuation question: true = „Nein, der Eintrag endet hier“, false = ask again. */
-  confirmDiaryEntryEnd(entryId: string, isEndConfirmed: boolean): Promise<SessionView>;
+  confirmDiaryEntryEnd(diaryEntryId: string, isEndConfirmed: boolean): Promise<SessionView>;
   /** Extend an entry by a frame, also on another page. */
-  addDiaryEntryFrame(entryId: string, sourceId: string, frame: DiaryEntryFrame): Promise<SessionView>;
+  addDiaryEntryFrame(diaryEntryId: string, sourceId: string, frame: DiaryEntryFrame): Promise<SessionView>;
   /** Remove a frame; the last frame takes the entry with it. */
-  removeDiaryEntryFrame(entryId: string, index: number): Promise<SessionView>;
+  removeDiaryEntryFrame(diaryEntryId: string, index: number): Promise<SessionView>;
   /** Move or resize a frame (page and page number stay). */
-  moveDiaryEntryFrame(entryId: string, index: number, frame: DiaryEntryFrame): Promise<SessionView>;
+  moveDiaryEntryFrame(diaryEntryId: string, index: number, frame: DiaryEntryFrame): Promise<SessionView>;
   /** Notebook page number on a frame; null = from the scan's numbering. */
   setDiaryEntryFrameDiaryPageNumber(
-    entryId: string,
+    diaryEntryId: string,
     index: number,
     diaryPageNumber: number | null,
   ): Promise<SessionView>;
-  deleteDiaryEntry(entryId: string): Promise<SessionView>;
-  patchDiaryEntry(entryId: string, patch: DiaryPatch): Promise<SessionView>;
+  deleteDiaryEntry(diaryEntryId: string): Promise<SessionView>;
+  patchDiaryEntry(diaryEntryId: string, patch: DiaryPatch): Promise<SessionView>;
   /** Treat as context (on) or back into the chronology; key = “source:…” or “entry:…”. */
   setContext(key: string, on: boolean): Promise<SessionView>;
   /** Title and “Entstanden” (created) of a context item. */
@@ -68,7 +75,7 @@ export interface TranscriptionApi {
   /** Sort context once by location. */
   sortContextByPage(sessionId: string): Promise<SessionView>;
   /** A diary entry's references to context items (replaces all). */
-  setEntryRefs(entryId: string, refs: string[]): Promise<SessionView>;
+  setDiaryEntryRefs(diaryEntryId: string, refs: string[]): Promise<SessionView>;
   /** New context item as text without a scan; also returns its key. */
   createContextText(
     sessionId: string,

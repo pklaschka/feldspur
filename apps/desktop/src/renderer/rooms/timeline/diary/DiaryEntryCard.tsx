@@ -64,19 +64,19 @@ export function DiaryEntryCard(props: DiaryEntryCardProps) {
     cardRef.current?.querySelector("input")?.focus({ preventScroll: true });
     reportFocusTaken();
   }, [isFreshAtFirst]);
-  const entryLabel = diaryEntry.label;
+  const diaryEntryLabel = diaryEntry.label;
   return (
     <article
       ref={cardRef}
       className={styles.diaryEntryCard}
       aria-label={t({
         comment:
-          "Name of the card of the selected diary entry for screen readers; {entryLabel} is the entry's short label such as “T-02 · 2”",
-        message: `Eintrag ${entryLabel}`,
+          "Name of the card of the selected diary entry for screen readers; {diaryEntryLabel} is the entry's short label such as “T-02 · 2”",
+        message: `Eintrag ${diaryEntryLabel}`,
       })}
     >
       <header className={styles.head}>
-        <b className={styles.label}>{entryLabel}</b>
+        <b className={styles.label}>{diaryEntryLabel}</b>
         <SavedMark savedAt={changeMutation.submittedAt} isShown={changeMutation.isSuccess} />
         <IconButton
           icon="close"

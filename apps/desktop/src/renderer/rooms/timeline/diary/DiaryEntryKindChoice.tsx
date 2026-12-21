@@ -28,7 +28,7 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
   const { t } = useLingui();
   const { diaryEntry, marginNoteTargets, onChange } = props;
   const canBeMarginNote = diaryEntry.kind === "marginNote" || marginNoteTargets.length > 0;
-  const marginNoteTarget = marginNoteTargets.find((target) => target.id === diaryEntry.marginNoteOfEntryId);
+  const marginNoteTarget = marginNoteTargets.find((target) => target.id === diaryEntry.marginNoteOfDiaryEntryId);
   return (
     <>
       <FieldGroup
@@ -81,7 +81,7 @@ export function DiaryEntryKindChoice(props: DiaryEntryKindChoiceProps) {
           }
         >
           <Select
-            value={diaryEntry.marginNoteOfEntryId ?? ""}
+            value={diaryEntry.marginNoteOfDiaryEntryId ?? ""}
             onChange={(event) => {
               const targetId = event.target.value;
               onChange((platform) => platform.setDiaryEntryKind(diaryEntry.id, "marginNote", targetId));

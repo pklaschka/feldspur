@@ -41,8 +41,8 @@ export interface ScanPageCanvasProps {
   scan: SourceView;
   scanPage: ScanPageView;
   /** The entries with a frame on this scan page, in reading order. */
-  entries: readonly DiaryEntryView[];
-  selectedEntryId: string | null;
+  diaryEntries: readonly DiaryEntryView[];
+  selectedDiaryEntryId: string | null;
   /** Which part of a double page is shown; `both` for a single page. */
   shownSide: ScanSpreadSide;
   /** How far the page is zoomed in: 1 = the whole page fits (`ScanPageZoom.zoomFactor`). */
@@ -54,7 +54,7 @@ export interface ScanPageCanvasProps {
   isMagnifierOn: boolean;
   /** Goes on the scrolling element around the page, by which the zoom measures and scrolls (`ScanPageZoom.stageRef`). */
   stageRef: RefObject<HTMLDivElement | null>;
-  onSelectEntry: (entryId: string) => void;
+  onSelectDiaryEntry: (diaryEntryId: string) => void;
   /** A frame was drawn where none was: in the coordinates of the file. */
   onDrawDiaryEntryFrame: (fileDiaryEntryFrameBox: DiaryEntryFrameBox) => void;
   /**
@@ -64,11 +64,11 @@ export interface ScanPageCanvasProps {
   drawnFlagText: string | null;
   /** A frame was moved or resized: in the coordinates of the file. The frame is drawn there until the promise settles. */
   onMoveDiaryEntryFrame: (
-    entryId: string,
+    diaryEntryId: string,
     frameIndex: number,
     fileDiaryEntryFrameBox: DiaryEntryFrameBox,
   ) => Promise<unknown>;
-  onRemoveDiaryEntryFrame: (entryId: string, frameIndex: number) => void;
+  onRemoveDiaryEntryFrame: (diaryEntryId: string, frameIndex: number) => void;
 }
 
 /**
@@ -88,7 +88,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const fileAspectRatio = pictureAspectRatio ?? UNMEASURED_ASPECT_RATIO;
   const isTurnedSideways = rotationDegrees % 180 === 90;
   const shownAspectRatio = isTurnedSideways ? 1 / fileAspectRatio : fileAspectRatio;
-  const frames = getDiaryEntryFramesOnScanPage(props.entries, scanPage);
+  const frames = getDiaryEntryFramesOnScanPage(props.diaryEntries, scanPage);
   const findDiaryEntryFrame = (frameKey: string | null | undefined) =>
     frames.find((frame) => getDiaryEntryFrameKey(frame) === frameKey);
   const getSavedShownDiaryEntryFrameBox = (frame: DiaryEntryFrameOnScanPage) =>
@@ -102,12 +102,12 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
       frame.frameIndex,
       getFileDiaryEntryFrameBox(shownDiaryEntryFrameBox, rotationDegrees),
     );
-    const entryLabel = frame.diaryEntry.label;
+    const diaryEntryLabel = frame.diaryEntry.label;
     announce(
       t({
         comment:
-          "Announced to screen readers after a frame on a scan was moved or resized; {entryLabel} is the entry's short label such as “T-02 · 2”",
-        message: `Rahmen von ${entryLabel} geändert.`,
+          "Announced to screen readers after a frame on a scan was moved or resized; {diaryEntryLabel} is the entry's short label such as “T-02 · 2”",
+        message: `Rahmen von ${diaryEntryLabel} geändert.`,
       }),
     );
   });
@@ -143,7 +143,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
           point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height,
       )
       .toSorted((a, b) => a.box.width * a.box.height - b.box.width * b.box.height)[0];
-    if (hitFrame) props.onSelectEntry(hitFrame.frame.diaryEntry.id);
+    if (hitFrame) props.onSelectDiaryEntry(hitFrame.frame.diaryEntry.id);
   };
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -153,7 +153,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
     event.currentTarget.setPointerCapture?.(event.pointerId);
     if (editElement && editedFrame) {
       // Grabbed at its flag or a handle: its entry is selected with that (the click itself goes to the page).
-      props.onSelectEntry(editedFrame.diaryEntry.id);
+      props.onSelectDiaryEntry(editedFrame.diaryEntry.id);
       const editMode = editElement.getAttribute(DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE) as DiaryEntryFrameEditMode;
       editing.startDrag(
         getDiaryEntryFrameKey(editedFrame),
@@ -177,7 +177,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const picture = useRef<HTMLDivElement>(null);
   const getMagnifiedElement = () =>
     picture.current?.querySelector<HTMLImageElement | HTMLCanvasElement>("img, canvas") ?? null;
-  const magnifiedFrame = focusedFrame ?? frames.find((frame) => frame.diaryEntry.id === props.selectedEntryId);
+  const magnifiedFrame = focusedFrame ?? frames.find((frame) => frame.diaryEntry.id === props.selectedDiaryEntryId);
   const magnifiedBox = magnifiedFrame && getSavedShownDiaryEntryFrameBox(magnifiedFrame);
 
   if (!scan.previewable && !scan.isPDF) {
@@ -242,8 +242,8 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
                     frameKey,
                     savedShownDiaryEntryFrameBox,
                   )}
-                  isSelected={frame.diaryEntry.id === props.selectedEntryId}
-                  onSelect={() => props.onSelectEntry(frame.diaryEntry.id)}
+                  isSelected={frame.diaryEntry.id === props.selectedDiaryEntryId}
+                  onSelect={() => props.onSelectDiaryEntry(frame.diaryEntry.id)}
                   onNudge={(key, isResizing) => editing.nudge(frameKey, savedShownDiaryEntryFrameBox, key, isResizing)}
                   onNudgeEnd={() => editing.commitNudge(frameKey, savedShownDiaryEntryFrameBox)}
                   onRemove={() => removeDiaryEntryFrame(frame)}

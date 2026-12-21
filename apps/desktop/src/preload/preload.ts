@@ -145,8 +145,8 @@ const api: FeldspurApi = {
   setVolumeSetting: (id, volumeSetting) => call(IPC.setVolumeSetting, id, volumeSetting),
   setScanPageNumbering: (sourceId, pages) => call(IPC.setScanPageNumbering, sourceId, pages),
   continueScanPageNumbering: (sourceId) => call(IPC.continueScanPageNumbering, sourceId),
-  setScanPageHasNoEntry: (sourceId, scanPageIndex, hasNoEntry) =>
-    call(IPC.setScanPageHasNoEntry, sourceId, scanPageIndex, hasNoEntry),
+  setScanPageHasNoDiaryEntry: (sourceId, scanPageIndex, hasNoDiaryEntry) =>
+    call(IPC.setScanPageHasNoDiaryEntry, sourceId, scanPageIndex, hasNoDiaryEntry),
   setScanPageRotation: (sourceId, scanPageIndex, rotationDegrees) =>
     call(IPC.setScanPageRotation, sourceId, scanPageIndex, rotationDegrees),
   measureVolumeLevel: (id) => call(IPC.measureVolumeLevel, id),
@@ -158,21 +158,21 @@ const api: FeldspurApi = {
   },
   createDiaryEntry: (sourceId, frame) => call(IPC.createDiaryEntry, sourceId, frame),
   createDiaryEntryWithoutScan: (sessionId) => call(IPC.createDiaryEntryWithoutScan, sessionId),
-  setDiaryEntryKind: (entryId, kind, marginNoteOfEntryId) =>
-    call(IPC.setDiaryEntryKind, entryId, kind, marginNoteOfEntryId),
-  confirmDiaryEntryEnd: (entryId, isEndConfirmed) => call(IPC.confirmDiaryEntryEnd, entryId, isEndConfirmed),
-  addDiaryEntryFrame: (entryId, sourceId, frame) => call(IPC.addDiaryEntryFrame, entryId, sourceId, frame),
-  removeDiaryEntryFrame: (entryId, index) => call(IPC.removeDiaryEntryFrame, entryId, index),
-  moveDiaryEntryFrame: (entryId, index, frame) => call(IPC.moveDiaryEntryFrame, entryId, index, frame),
-  setDiaryEntryFrameDiaryPageNumber: (entryId, index, diaryPageNumber) =>
-    call(IPC.setDiaryEntryFrameDiaryPageNumber, entryId, index, diaryPageNumber),
-  deleteDiaryEntry: (entryId) => call(IPC.deleteDiaryEntry, entryId),
-  patchDiaryEntry: (entryId, patch) => call(IPC.patchDiaryEntry, entryId, patch),
+  setDiaryEntryKind: (diaryEntryId, kind, marginNoteOfDiaryEntryId) =>
+    call(IPC.setDiaryEntryKind, diaryEntryId, kind, marginNoteOfDiaryEntryId),
+  confirmDiaryEntryEnd: (diaryEntryId, isEndConfirmed) => call(IPC.confirmDiaryEntryEnd, diaryEntryId, isEndConfirmed),
+  addDiaryEntryFrame: (diaryEntryId, sourceId, frame) => call(IPC.addDiaryEntryFrame, diaryEntryId, sourceId, frame),
+  removeDiaryEntryFrame: (diaryEntryId, index) => call(IPC.removeDiaryEntryFrame, diaryEntryId, index),
+  moveDiaryEntryFrame: (diaryEntryId, index, frame) => call(IPC.moveDiaryEntryFrame, diaryEntryId, index, frame),
+  setDiaryEntryFrameDiaryPageNumber: (diaryEntryId, index, diaryPageNumber) =>
+    call(IPC.setDiaryEntryFrameDiaryPageNumber, diaryEntryId, index, diaryPageNumber),
+  deleteDiaryEntry: (diaryEntryId) => call(IPC.deleteDiaryEntry, diaryEntryId),
+  patchDiaryEntry: (diaryEntryId, patch) => call(IPC.patchDiaryEntry, diaryEntryId, patch),
   setContext: (key, on) => call(IPC.setContext, key, on),
   setContextDetails: (key, details) => call(IPC.setContextDetails, key, details),
   moveContext: (key, position) => call(IPC.moveContext, key, position),
   sortContextByPage: (sessionId) => call(IPC.sortContextByPage, sessionId),
-  setEntryRefs: (entryId, refs) => call(IPC.setEntryRefs, entryId, refs),
+  setDiaryEntryRefs: (diaryEntryId, refs) => call(IPC.setDiaryEntryRefs, diaryEntryId, refs),
   createContextText: (sessionId, input) => call(IPC.createContextText, sessionId, input),
   undo: (id) => call(IPC.undo, id),
   moveEpisodeEdge: (id, edge, from, to) => call(IPC.moveEpisodeEdge, id, edge, from, to),

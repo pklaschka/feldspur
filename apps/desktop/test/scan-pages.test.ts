@@ -8,10 +8,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { addDiaryEntryFrame, createEntry, patchEntry } from "../src/main/diary.ts";
+import { addDiaryEntryFrame, createDiaryEntry, patchDiaryEntry } from "../src/main/diary.ts";
 import {
   continueScanPageNumbering,
-  setScanPageHasNoEntry,
+  setScanPageHasNoDiaryEntry,
   setScanPageNumbering,
   setScanPageRotation,
 } from "../src/main/scan-pages.ts";
@@ -101,8 +101,8 @@ describe("Numbering of scan pages", () => {
       });
     const scan100 = addImageScan("T-100", "5");
     const scan99 = addImageScan("T-99", "4");
-    const entryOn100 = createEntry(store, scan100.id, { x: 0, y: 0, width: 1, height: 0.5 }).entry;
-    const entryOn99 = createEntry(store, scan99.id, { x: 0, y: 0, width: 1, height: 0.5 }).entry;
+    const diaryEntryOn100 = createDiaryEntry(store, scan100.id, { x: 0, y: 0, width: 1, height: 0.5 }).diaryEntry;
+    const diaryEntryOn99 = createDiaryEntry(store, scan99.id, { x: 0, y: 0, width: 1, height: 0.5 }).diaryEntry;
     setScanPageNumbering(store, scan99.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "12", isScanSpread: null }]);
 
     // When
@@ -115,8 +115,8 @@ describe("Numbering of scan pages", () => {
     ]);
     // And: its entries are read in that order too
     expect(getSessionView(store, session.id).diaryEntries.map((diaryEntry) => diaryEntry.id)).toEqual([
-      entryOn99.id,
-      entryOn100.id,
+      diaryEntryOn99.id,
+      diaryEntryOn100.id,
     ]);
   });
 
@@ -180,7 +180,7 @@ describe("Numbering of scan pages", () => {
         { scanPageIndex: 0, ownDiaryPageLabel: "1".repeat(41), isScanSpread: null },
       ]),
     ).toThrow("main/scan-pages.diaryPageLabelTooLong");
-    expect(() => setScanPageHasNoEntry(store, photo.id, 0, true)).toThrow("main/scan-pages.notDiaryScan");
+    expect(() => setScanPageHasNoDiaryEntry(store, photo.id, 0, true)).toThrow("main/scan-pages.notDiaryScan");
     // A PDF whose pages are not counted yet cannot pass its end on.
     expect(() => continueScanPageNumbering(store, pdf.id)).toThrow("main/scan-pages.scanPageCountUnknown");
   });
@@ -191,18 +191,18 @@ describe("State of scan pages", () => {
     // Given: the PDF's three pages are counted, with an entry on the first
     const { session, pdf } = seed();
     store.saveScanPageCount(pdf.id, pdf.sha256, 3);
-    const entry = createEntry(store, pdf.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).entry;
+    const diaryEntry = createDiaryEntry(store, pdf.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).diaryEntry;
     const getStates = () => getSessionView(store, session.id).scanPages.map((scanPage) => scanPage.state);
     // Then: all pages are open, the first one because its entry has no time yet
     expect(getStates()).toEqual(["open", "open", "open", "open"]);
     // When: the entry gets a time and the second page is marked as having no entry
-    patchEntry(store, entry.id, { notedAtPlainTimeString: "10:30" });
-    setScanPageHasNoEntry(store, pdf.id, 1, true);
+    patchDiaryEntry(store, diaryEntry.id, { notedAtPlainTimeString: "10:30" });
+    setScanPageHasNoDiaryEntry(store, pdf.id, 1, true);
     // Then
     expect(getStates()).toEqual(["done", "done", "open", "open"]);
     expect(getSessionView(store, session.id).scanPages[0]).toMatchObject({
-      entryIds: [entry.id],
-      continuedEntryIds: [],
+      diaryEntryIds: [diaryEntry.id],
+      continuedDiaryEntryIds: [],
     });
   });
 
@@ -217,32 +217,32 @@ describe("State of scan pages", () => {
 
   it.each`
     how                            | drawFrame
-    ${"as a new entry"}            | ${(pdfId: string) => createEntry(store, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
-    ${"as a further frame of one"} | ${(pdfId: string) => addDiaryEntryFrame(store, createEntry(store, pdfId, { scanPageIndex: 0, x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry.id, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
+    ${"as a new entry"}            | ${(pdfId: string) => createDiaryEntry(store, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
+    ${"as a further frame of one"} | ${(pdfId: string) => addDiaryEntryFrame(store, createDiaryEntry(store, pdfId, { scanPageIndex: 0, x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).diaryEntry.id, pdfId, { scanPageIndex: 1, x: 0.1, y: 0.1, width: 0.5, height: 0.2 })}
   `(
     "a frame drawn $how on a page marked as having no entry takes the mark away in the same step",
     ({ drawFrame }: { drawFrame: (pdfId: string) => void }) => {
       // Given: the second page is marked as having no entry
       const { session, pdf } = seed();
       store.saveScanPageCount(pdf.id, pdf.sha256, 3);
-      setScanPageHasNoEntry(store, pdf.id, 1, true);
+      setScanPageHasNoDiaryEntry(store, pdf.id, 1, true);
       const getSecondPage = () => getSessionView(store, session.id).scanPages.find((page) => page.scanPageIndex === 1)!;
 
       // When: a frame is drawn on it, as one step
       store.history.record("Rahmen", () => drawFrame(pdf.id));
 
       // Then: the mark is gone, the page holds the frame's entry
-      expect(getSecondPage()).toMatchObject({ hasNoEntry: false, entryIds: [expect.any(String)] });
+      expect(getSecondPage()).toMatchObject({ hasNoDiaryEntry: false, diaryEntryIds: [expect.any(String)] });
       // When: undone, then the page is marked again and has no frame
       store.history.undo();
-      expect(getSecondPage()).toMatchObject({ hasNoEntry: true, entryIds: [] });
+      expect(getSecondPage()).toMatchObject({ hasNoDiaryEntry: true, diaryEntryIds: [] });
     },
   );
 
   it.each`
     step                     | change
     ${"turning"}             | ${(pdfId: string) => setScanPageRotation(store, pdfId, 1, 90)}
-    ${"marking as no entry"} | ${(pdfId: string) => setScanPageHasNoEntry(store, pdfId, 1, true)}
+    ${"marking as no entry"} | ${(pdfId: string) => setScanPageHasNoDiaryEntry(store, pdfId, 1, true)}
     ${"numbering"}           | ${(pdfId: string) => setScanPageNumbering(store, pdfId, [{ scanPageIndex: 1, ownDiaryPageLabel: "7", isScanSpread: null }])}
   `(
     "“Zeigen” after undoing $step leads to the scan page, not to the scan in the material",

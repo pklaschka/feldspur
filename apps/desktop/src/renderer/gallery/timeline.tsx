@@ -15,7 +15,7 @@ import type { GalleryState } from "./states.tsx";
 import { TIMELINE_CLOCK_STATES } from "./timeline-clocks.tsx";
 import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
 import { TIMELINE_DIARY_STATES } from "./timeline-diary.tsx";
-import { ENTRY_WITHOUT_SCAN } from "./timeline-diary-fixture.ts";
+import { DIARY_ENTRY_WITHOUT_SCAN } from "./timeline-diary-fixture.ts";
 import { TIMELINE_DECISION_STATES } from "./timeline-decisions.tsx";
 import { TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
 import { TIMELINE_OPEN_WORK_STATES } from "./timeline-open-work.tsx";
@@ -50,8 +50,8 @@ const VIEW_WITHOUT_FILES: SessionView = {
 };
 
 /** The diary entry of the empty session, made with “+ Eintrag ohne Scan” and noted at 10:40. */
-const ENTRY_WITHOUT_SCAN_WITH_TIME: DiaryEntryView = {
-  ...ENTRY_WITHOUT_SCAN,
+const DIARY_ENTRY_WITHOUT_SCAN_WITH_TIME: DiaryEntryView = {
+  ...DIARY_ENTRY_WITHOUT_SCAN,
   notedAtPlainTimeString: "10:40",
   lookbackRange: {
     startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 25),
@@ -60,9 +60,9 @@ const ENTRY_WITHOUT_SCAN_WITH_TIME: DiaryEntryView = {
 };
 
 /** The session without files once its first entry without a scan has a time: the only thing on the axis. */
-const VIEW_WITH_ONLY_ENTRY_WITHOUT_SCAN: SessionView = {
+const VIEW_WITH_ONLY_DIARY_ENTRY_WITHOUT_SCAN: SessionView = {
   ...VIEW_WITHOUT_FILES,
-  diaryEntries: [ENTRY_WITHOUT_SCAN_WITH_TIME],
+  diaryEntries: [DIARY_ENTRY_WITHOUT_SCAN_WITH_TIME],
 };
 
 /** “Zeichenerklärung” above the axis. */
@@ -231,8 +231,8 @@ export const TIMELINE_STATES: GalleryState[] = [
     id: "timeline-only-entry-without-scan",
     group: "rooms/timeline",
     title: "Session without any file whose one entry without a scan has a time: it alone lies on the axis",
-    render: showApp(`${ROOM}/diary?diaryEntry=${ENTRY_WITHOUT_SCAN.id}`, {
-      getSession: async () => VIEW_WITH_ONLY_ENTRY_WITHOUT_SCAN,
+    render: showApp(`${ROOM}/diary?diaryEntry=${DIARY_ENTRY_WITHOUT_SCAN.id}`, {
+      getSession: async () => VIEW_WITH_ONLY_DIARY_ENTRY_WITHOUT_SCAN,
     }),
   },
   {

@@ -87,7 +87,15 @@ export const OVERVIEW: ProjectOverview = {
           correctionsMs: [],
         },
         { kind: "photo", device: "Telefon", files: 4, durationMs: 0, basis: { metadata: 4 }, correctionsMs: [] },
-        { kind: "diary", device: "", files: 1, entries: 3, durationMs: 0, basis: { manual: 1 }, correctionsMs: [] },
+        {
+          kind: "diary",
+          device: "",
+          files: 1,
+          diaryEntries: 3,
+          durationMs: 0,
+          basis: { manual: 1 },
+          correctionsMs: [],
+        },
       ],
       output: {
         ...OUTPUT,

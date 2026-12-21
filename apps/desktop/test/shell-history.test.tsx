@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
 import {
-  DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN,
-  ENTRY_ON_IMAGE,
-  ENTRY_WITHOUT_SCAN,
+  DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
+  DIARY_ENTRY_ON_IMAGE,
+  DIARY_ENTRY_WITHOUT_SCAN,
 } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { showsUndoMessage, findShownPlace } from "../src/renderer/shell/history.ts";
 import type { DiaryEntryView, HistoryResult, ProjectInfo } from "../src/shared/api.ts";
@@ -112,8 +112,8 @@ describe("undo and redo in the header", () => {
       getHistoryState: async () => createState("Tagebucheintrag geändert"),
       undo: async () =>
         createHistoryResult("Tagebucheintrag geändert", {
-          sessionView: { ...sessionView, diaryEntries: [{ ...ENTRY_ON_IMAGE, id: "e1" }] },
-          target: { kind: "diaryEntry", entryId: "e1", sourceId: "a1" },
+          sessionView: { ...sessionView, diaryEntries: [{ ...DIARY_ENTRY_ON_IMAGE, id: "e1" }] },
+          target: { kind: "diaryEntry", diaryEntryId: "e1", sourceId: "a1" },
         }),
     });
     await click(getButton(host, "Rückgängig"));
@@ -123,12 +123,12 @@ describe("undo and redo in the header", () => {
   });
 
   it("leads with “Zeigen” after a change of a scan page to that scan page in the task “Tagebuch”", async () => {
-    const { sourceId, scanPageIndex } = DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN.scanPages[1]!;
+    const { sourceId, scanPageIndex } = DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN.scanPages[1]!;
     const { host, history } = await openShell("/session/s1/material", {
       getHistoryState: async () => createState("Scanseite gedreht"),
       undo: async () =>
         createHistoryResult("Scanseite gedreht", {
-          sessionView: { ...DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN, session: sessionView.session },
+          sessionView: { ...DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN, session: sessionView.session },
           target: { kind: "scanPage", sourceId, scanPageIndex },
         }),
     });
@@ -235,31 +235,35 @@ describe("history without React", () => {
   });
 
   it.each`
-    scenario            | diaryEntry            | sourceId
-    ${"on a scan"}      | ${ENTRY_ON_IMAGE}     | ${ENTRY_ON_IMAGE.frames[0]!.sourceId}
-    ${"without a scan"} | ${ENTRY_WITHOUT_SCAN} | ${null}
+    scenario            | diaryEntry                  | sourceId
+    ${"on a scan"}      | ${DIARY_ENTRY_ON_IMAGE}     | ${DIARY_ENTRY_ON_IMAGE.frames[0]!.sourceId}
+    ${"without a scan"} | ${DIARY_ENTRY_WITHOUT_SCAN} | ${null}
   `(
     "shows a changed diary entry $scenario in the task “Tagebuch” of the time axis, named as the search names it",
     ({ diaryEntry, sourceId }: { diaryEntry: DiaryEntryView; sourceId: string | null }) => {
-      const entryId = diaryEntry.id;
-      expect(findShownPlace({ kind: "diaryEntry", entryId, sourceId }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN)).toEqual({
+      const diaryEntryId = diaryEntry.id;
+      expect(
+        findShownPlace({ kind: "diaryEntry", diaryEntryId, sourceId }, DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN),
+      ).toEqual({
         room: "timeline",
         task: "diary",
-        search: { diaryEntry: entryId },
+        search: { diaryEntry: diaryEntryId },
       });
     },
   );
 
   it("shows a changed scan page in the task “Tagebuch” at that scan page, and none that is no longer there", () => {
-    const scanPage = DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN.scanPages[1]!;
+    const scanPage = DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN.scanPages[1]!;
     const { sourceId, scanPageIndex } = scanPage;
-    expect(findShownPlace({ kind: "scanPage", sourceId, scanPageIndex }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN)).toEqual({
+    expect(
+      findShownPlace({ kind: "scanPage", sourceId, scanPageIndex }, DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN),
+    ).toEqual({
       room: "timeline",
       task: "diary",
       search: { scan: sourceId, scanPageIndex: scanPageIndex },
     });
     expect(
-      findShownPlace({ kind: "scanPage", sourceId, scanPageIndex: 99 }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
+      findShownPlace({ kind: "scanPage", sourceId, scanPageIndex: 99 }, DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN),
     ).toBeNull();
   });
 
@@ -274,7 +278,10 @@ describe("history without React", () => {
 
   it("shows no diary entry that the step took away", () => {
     expect(
-      findShownPlace({ kind: "diaryEntry", entryId: "gone", sourceId: null }, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
+      findShownPlace(
+        { kind: "diaryEntry", diaryEntryId: "gone", sourceId: null },
+        DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
+      ),
     ).toBeNull();
   });
 

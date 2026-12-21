@@ -882,8 +882,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       noting = false;
       const scrollerTop = scroller.getBoundingClientRect().top;
       const entry = entries.find(
-        (shownEntry) =>
-          shownEntry.item.offsetParent !== null && shownEntry.item.getBoundingClientRect().bottom > scrollerTop,
+        (shownDiaryEntry) =>
+          shownDiaryEntry.item.offsetParent !== null &&
+          shownDiaryEntry.item.getBoundingClientRect().bottom > scrollerTop,
       );
       anchor = entry ? { li: entry.item, dy: getOffsetInScroller(entry.item) } : null;
     });

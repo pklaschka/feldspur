@@ -8,7 +8,7 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
-import { ENTRY_WITHOUT_SCAN } from "../src/renderer/gallery/timeline-diary-fixture.ts";
+import { DIARY_ENTRY_WITHOUT_SCAN } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import type { DiaryEntryView, SessionView } from "../src/shared/api.ts";
 import { click, closeApps, createSessionView, leave, openApp, press, type } from "./shell-app.tsx";
@@ -19,10 +19,10 @@ const ROOM = `/session/${SESSION_ID}/timeline`;
 /** A session in which nothing has been collected: no file, no device, no diary. */
 const EMPTY_VIEW: SessionView = createSessionView(SESSION_ID);
 /** The entry without a scan as it is made: no time yet. */
-const NEW_ENTRY: DiaryEntryView = ENTRY_WITHOUT_SCAN;
+const NEW_DIARY_ENTRY: DiaryEntryView = DIARY_ENTRY_WITHOUT_SCAN;
 /** The same entry once “Notiert um” says 10:40: it looks back the session's quarter of an hour. */
-const NEW_ENTRY_WITH_TIME: DiaryEntryView = {
-  ...NEW_ENTRY,
+const NEW_DIARY_ENTRY_WITH_TIME: DiaryEntryView = {
+  ...NEW_DIARY_ENTRY,
   notedAtPlainTimeString: "10:40",
   lookbackRange: {
     startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 40) - toMilliseconds({ minutes: 15 }),
@@ -38,9 +38,9 @@ const getCurrentTabName = () =>
   getTaskPanel()!.querySelector('nav[aria-label="Aufgabe"] a[aria-current="page"]')?.textContent;
 const getButton = (name: string) =>
   [...getTaskPanel()!.querySelectorAll("button")].find((button) => button.textContent === name);
-const getEntryCard = () => getTaskPanel()!.querySelector("article");
+const getDiaryEntryCard = () => getTaskPanel()!.querySelector("article");
 const getFieldOfCard = (label: string) => {
-  const fieldLabel = [...getEntryCard()!.querySelectorAll("label")].find((candidate) =>
+  const fieldLabel = [...getDiaryEntryCard()!.querySelectorAll("label")].find((candidate) =>
     candidate.textContent.startsWith(label),
   )!;
   return document.getElementById(fieldLabel.htmlFor) as HTMLInputElement;
@@ -95,10 +95,10 @@ describe("room “Zeitachse” of a session without files", () => {
   it("makes an entry without a scan, which lies on the axis once it has its time, the task panel staying as it was", async () => {
     // Given
     const createDiaryEntryWithoutScan = vi.fn(async () => ({
-      sessionView: { ...EMPTY_VIEW, diaryEntries: [NEW_ENTRY] },
-      entryId: NEW_ENTRY.id,
+      sessionView: { ...EMPTY_VIEW, diaryEntries: [NEW_DIARY_ENTRY] },
+      diaryEntryId: NEW_DIARY_ENTRY.id,
     }));
-    const patchDiaryEntry = vi.fn(async () => ({ ...EMPTY_VIEW, diaryEntries: [NEW_ENTRY_WITH_TIME] }));
+    const patchDiaryEntry = vi.fn(async () => ({ ...EMPTY_VIEW, diaryEntries: [NEW_DIARY_ENTRY_WITH_TIME] }));
     await openEmptyRoom(`${ROOM}/diary`, { createDiaryEntryWithoutScan, patchDiaryEntry });
     const taskPanel = getTaskPanel();
 
@@ -108,7 +108,7 @@ describe("room “Zeitachse” of a session without files", () => {
     // Then: the entry stands in the group “Ohne Scan”, the focus in its “Notiert um”; the axis is still empty
     expect(createDiaryEntryWithoutScan).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
     expect(getTaskPanel()!.querySelector("h3")!.textContent).toBe("Ohne Scan");
-    expect(getEntryCard()!.getAttribute("aria-label")).toBe("Eintrag T · 6");
+    expect(getDiaryEntryCard()!.getAttribute("aria-label")).toBe("Eintrag T · 6");
     expect(document.activeElement).toBe(getFieldOfCard("Notiert um"));
     expect(getMain().textContent).toContain("Noch liegt nichts auf der Zeitachse.");
 
@@ -117,9 +117,9 @@ describe("room “Zeitachse” of a session without files", () => {
     await leave(getFieldOfCard("Notiert um"));
 
     // Then: the axis shows the entry, and the task panel is the same element, not made anew
-    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(NEW_ENTRY.id, { notedAtPlainTimeString: "10:40" });
+    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(NEW_DIARY_ENTRY.id, { notedAtPlainTimeString: "10:40" });
     expect(getMain().textContent).not.toContain("Noch liegt nichts auf der Zeitachse.");
-    expect(getMain().querySelector(`[data-item-id="entry-${NEW_ENTRY.id}"]`)).not.toBeNull();
+    expect(getMain().querySelector(`[data-item-id="entry-${NEW_DIARY_ENTRY.id}"]`)).not.toBeNull();
     expect(getTaskPanel()).toBe(taskPanel);
     expect(document.activeElement).toBe(getFieldOfCard("Notiert um"));
   });

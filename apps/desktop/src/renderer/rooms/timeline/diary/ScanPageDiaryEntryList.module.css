@@ -1,9 +1,9 @@
 /*
- * The right column of the task “Tagebuch” (`ScanPageEntryList.tsx`): the entries of the scan page one below the
+ * The right column of the task “Tagebuch” (`ScanPageDiaryEntryList.tsx`): the entries of the scan page one below the
  * other, the hint on drawing the next frame and the link for a page without an entry.
  */
 @layer app {
-  .scanPageEntryList {
+  .scanPageDiaryEntryList {
     display: flex;
     flex-direction: column;
     min-block-size: 0;
@@ -16,7 +16,7 @@
     margin-block-end: var(--space-1);
   }
 
-  .entries {
+  .diaryEntries {
     display: flex;
     flex-direction: column;
   }

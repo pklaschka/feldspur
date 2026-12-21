@@ -236,10 +236,10 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
         parts.origins[transcript.entries.findIndex((transcriptEntry) => transcriptEntry.body.includes(text))];
       expect(getOriginOf("Wie lange schon?")).toMatchObject({ id: findSource("ZOOM0001.m4a").id, atMediaMs: 10_000 });
       // The entry, not the source: only it says which page (e.g. of a PDF) should open
-      const entry = store
+      const diaryEntry = store
         .listDiaryEntries(sessionId)
-        .find((diaryEntry) => diaryEntry.shortText?.startsWith("Ankunft"))!;
-      expect(getOriginOf("Ankunft, Stände bauen")).toMatchObject({ id: entry.id });
+        .find((candidate) => candidate.shortText?.startsWith("Ankunft"))!;
+      expect(getOriginOf("Ankunft, Stände bauen")).toMatchObject({ id: diaryEntry.id });
       // Then: cards and the end have nothing to edit
       expect(
         parts.origins[transcript.entries.findIndex((transcriptEntry) => transcriptEntry.kind === "end")],

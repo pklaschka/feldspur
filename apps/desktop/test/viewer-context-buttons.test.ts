@@ -40,13 +40,13 @@ function createDiaryTranscript() {
     mode: "short",
     shortText: "Plan des Markts",
   });
-  const entry = store.addDiaryEntry({
+  const diaryEntry = store.addDiaryEntry({
     sessionId,
     frames: [frame(0)],
     notedAtPlainDateTimeMs: getPlainDateTimeMsAt(10, 5),
     mode: "short",
     shortText: "Ankunft am Markt",
-    contextRefs: [contextKey.entry(sitePlan.id)],
+    contextRefs: [contextKey.diaryEntry(sitePlan.id)],
   });
   store.addDiaryEntry({
     sessionId,
@@ -54,7 +54,7 @@ function createDiaryTranscript() {
     notedAtPlainDateTimeMs: null,
     mode: "short",
     shortText: "Regen am Nachmittag",
-    marginNoteOfEntryId: entry.id,
+    marginNoteOfDiaryEntryId: diaryEntry.id,
   });
   const transcript = createSessionTranscript(store, sessionId, { mode: "realtime" });
   store.close();

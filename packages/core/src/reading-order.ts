@@ -34,7 +34,7 @@ export function getDiaryScansInListOrder<T extends Pick<Source, "kind" | "partOf
 }
 
 /** What the reading order needs to know about an entry: its frames, the first one deciding its place. */
-type ReadingOrderEntry = Pick<DiaryEntry, "frames">;
+type ReadingOrderDiaryEntry = Pick<DiaryEntry, "frames">;
 
 /** What the reading order needs to know about the session: its sources and what is entered for its scan pages. */
 interface ReadingOrderBasis {
@@ -67,7 +67,7 @@ interface ReadingOrderLookup {
 function findReadingPlace(
   basis: ReadingOrderBasis,
   lookup: ReadingOrderLookup,
-  diaryEntry: ReadingOrderEntry,
+  diaryEntry: ReadingOrderDiaryEntry,
 ): ReadingPlace | null {
   const firstFrame = diaryEntry.frames[0];
   if (!firstFrame) return null;
@@ -113,7 +113,7 @@ function compareReadingPlaces(a: ReadingPlace, b: ReadingPlace): number {
  *
  * @param diaryEntries The entries to order, in the order they were made (decides among entries without a scan).
  */
-export function getDiaryEntriesInReadingOrder<T extends ReadingOrderEntry>(
+export function getDiaryEntriesInReadingOrder<T extends ReadingOrderDiaryEntry>(
   diaryEntries: readonly T[],
   basis: ReadingOrderBasis,
 ): T[] {

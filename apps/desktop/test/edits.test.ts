@@ -13,7 +13,7 @@ import { addTimeEvidence, removeEvidence, setVolumeSetting, toggleEvidence } fro
 import { clearDeviceChecks, confirmPlacement, decideMany, decidePlacement } from "../src/main/decisions.ts";
 import { parseMediaPosition, parsePlainTimeString, parsePlainTimeStringNear } from "../src/main/typed-times.ts";
 import { addManualAnchor, confirmAnchors, pickBestPerDevice, replaceAnchor } from "../src/main/anchors.ts";
-import { createEntry, patchEntry } from "../src/main/diary.ts";
+import { createDiaryEntry, patchDiaryEntry } from "../src/main/diary.ts";
 import { updateSessionDetails } from "../src/main/session.ts";
 import { getSessionView } from "../src/main/view.ts";
 import { findHistoryTarget } from "../src/main/history-target.ts";
@@ -970,9 +970,9 @@ describe("session past midnight (issue #152)", () => {
     store.addEvidence({ ...evidence, sourceId: video.id, plainDateTimeMs: getPlainDateTimeMsAt(15, 0, 3) });
 
     // When: an entry is noted at 00:02, then on the next day
-    const entry = createEntry(store, page.id, { x: 0, y: 0, width: 1, height: 1 }).entry.id;
-    patchEntry(store, entry, { notedAtPlainTimeString: "00:02" });
-    expect(store.getDiaryEntry(entry).notedAtPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 2));
+    const diaryEntry = createDiaryEntry(store, page.id, { x: 0, y: 0, width: 1, height: 1 }).diaryEntry.id;
+    patchDiaryEntry(store, diaryEntry, { notedAtPlainTimeString: "00:02" });
+    expect(store.getDiaryEntry(diaryEntry).notedAtPlainDateTimeMs).toBe(getPlainDateTimeMsAt(15, 0, 2));
 
     // When: 00:03:10 is announced in the video, the same, without a conflict
     addTimeEvidence(store, {

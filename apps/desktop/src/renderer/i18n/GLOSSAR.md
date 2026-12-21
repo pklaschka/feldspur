@@ -53,7 +53,7 @@ sollen dasselbe Wort benutzen.
 | Eintrag ohne Scan        | entry without scan         | `createDiaryEntryWithoutScan` | Eintrag ohne Rahmen; Gruppe „Ohne Scan“                                                   |
 | Fähnchen                 | flag                       | `DiaryEntryFrameOutline`      | Nummer des Eintrags am Rahmen; Knopf und Griff des Rahmens                                |
 | Art des Eintrags         | entry kind                 | `DiaryEntryKind`              | Mit Uhrzeit, Kontext, Randnotiz                                                           |
-| Randnotiz                | margin note                | `marginNoteOfEntryId`         | Eintrag ohne eigene Uhrzeit an einem Eintrag mit Uhrzeit; bis v0.5 hieß so die Notierzeit |
+| Randnotiz                | margin note                | `marginNoteOfDiaryEntryId`    | Eintrag ohne eigene Uhrzeit an einem Eintrag mit Uhrzeit; bis v0.5 hieß so die Notierzeit |
 | Fortsetzung              | continued entry            | `continuation`                | weiterer Rahmen eines Eintrags auf der nächsten Scanseite; nicht „Folgeaufnahme“          |
 | Kontext                  | context                    |                               | Material ohne Uhrzeit                                                                     |
 | Seitenzählung            | page numbering             | `PageNumberingSheet`          | Blatt, in dem die Scanseiten ihre Seite im Tagebuch bekommen                              |

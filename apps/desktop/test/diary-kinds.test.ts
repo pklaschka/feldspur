@@ -11,12 +11,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setContext } from "../src/main/context.ts";
 import {
   addDiaryEntryFrame,
-  confirmEntryEnd,
-  createEntry,
-  createEntryWithoutScan,
-  deleteEntry,
-  patchEntry,
-  setEntryKind,
+  confirmDiaryEntryEnd,
+  createDiaryEntry,
+  createDiaryEntryWithoutScan,
+  deleteDiaryEntry,
+  patchDiaryEntry,
+  setDiaryEntryKind,
 } from "../src/main/diary.ts";
 import { getSessionView } from "../src/main/view.ts";
 
@@ -50,45 +50,45 @@ function seed() {
 }
 
 /** The entry's view, by id. */
-const getEntryView = (sessionId: string, entryId: string) =>
-  getSessionView(store, sessionId).diaryEntries.find((diaryEntry) => diaryEntry.id === entryId)!;
+const getDiaryEntryView = (sessionId: string, diaryEntryId: string) =>
+  getSessionView(store, sessionId).diaryEntries.find((diaryEntry) => diaryEntry.id === diaryEntryId)!;
 
 describe("Margin notes", () => {
   /** An entry with a time at the top of page 1 and, below it, one without, which becomes its margin note. */
-  function seedEntryWithMarginNote() {
+  function seedDiaryEntryWithMarginNote() {
     const { session, p1, p2 } = seed();
-    const timedEntry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).entry;
-    patchEntry(store, timedEntry.id, { notedAtPlainTimeString: "10:30" });
-    const marginNote = createEntry(store, p1.id, { x: 0.75, y: 0.12, width: 0.2, height: 0.1 }).entry;
-    setEntryKind(store, marginNote.id, "marginNote");
-    return { session, p1, p2, timedEntry, marginNote };
+    const timedDiaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).diaryEntry;
+    patchDiaryEntry(store, timedDiaryEntry.id, { notedAtPlainTimeString: "10:30" });
+    const marginNote = createDiaryEntry(store, p1.id, { x: 0.75, y: 0.12, width: 0.2, height: 0.1 }).diaryEntry;
+    setDiaryEntryKind(store, marginNote.id, "marginNote");
+    return { session, p1, p2, timedDiaryEntry, marginNote };
   }
 
   it("a margin note belongs to the nearest entry with a time and has no time of its own", () => {
-    const { session, timedEntry, marginNote } = seedEntryWithMarginNote();
+    const { session, timedDiaryEntry, marginNote } = seedDiaryEntryWithMarginNote();
     // Then: the note hangs on the entry, has no place on the axis and is no context item
-    expect(getEntryView(session.id, marginNote.id)).toMatchObject({
+    expect(getDiaryEntryView(session.id, marginNote.id)).toMatchObject({
       kind: "marginNote",
-      marginNoteOfEntryId: timedEntry.id,
+      marginNoteOfDiaryEntryId: timedDiaryEntry.id,
       notedAtPlainTimeString: null,
       lookbackRange: null,
       contextPosition: null,
     });
-    expect(getEntryView(session.id, timedEntry.id).marginNoteIds).toEqual([marginNote.id]);
+    expect(getDiaryEntryView(session.id, timedDiaryEntry.id).marginNoteIds).toEqual([marginNote.id]);
     // When: a time is typed for the margin note, the app rejects it
-    expect(() => patchEntry(store, marginNote.id, { notedAtPlainTimeString: "10:31" })).toThrow(
+    expect(() => patchDiaryEntry(store, marginNote.id, { notedAtPlainTimeString: "10:31" })).toThrow(
       "main/diary.marginNoteHasNoTime",
     );
   });
 
   it("deleting the entry makes its margin notes entries with a time again, still without one", () => {
-    const { session, timedEntry, marginNote } = seedEntryWithMarginNote();
+    const { session, timedDiaryEntry, marginNote } = seedDiaryEntryWithMarginNote();
     // When
-    deleteEntry(store, timedEntry.id);
+    deleteDiaryEntry(store, timedDiaryEntry.id);
     // Then
-    expect(getEntryView(session.id, marginNote.id)).toMatchObject({
+    expect(getDiaryEntryView(session.id, marginNote.id)).toMatchObject({
       kind: "timed",
-      marginNoteOfEntryId: null,
+      marginNoteOfDiaryEntryId: null,
       notedAtPlainTimeString: null,
     });
   });
@@ -99,58 +99,66 @@ describe("Margin notes", () => {
     ${"marginNote"}
   `("an entry that becomes $newKind lets go of its margin notes", ({ newKind }) => {
     // Given: a second entry with a time, on the next page, for the first one to belong to as a margin note
-    const { session, p2, timedEntry, marginNote } = seedEntryWithMarginNote();
-    const nextEntry = createEntry(store, p2.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).entry;
-    patchEntry(store, nextEntry.id, { notedAtPlainTimeString: "10:50" });
+    const { session, p2, timedDiaryEntry, marginNote } = seedDiaryEntryWithMarginNote();
+    const nextDiaryEntry = createDiaryEntry(store, p2.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).diaryEntry;
+    patchDiaryEntry(store, nextDiaryEntry.id, { notedAtPlainTimeString: "10:50" });
     // When
-    setEntryKind(store, timedEntry.id, newKind, newKind === "marginNote" ? nextEntry.id : undefined);
+    setDiaryEntryKind(store, timedDiaryEntry.id, newKind, newKind === "marginNote" ? nextDiaryEntry.id : undefined);
     // Then
-    expect(getEntryView(session.id, timedEntry.id).kind).toBe(newKind);
-    expect(getEntryView(session.id, marginNote.id)).toMatchObject({ kind: "timed", marginNoteOfEntryId: null });
+    expect(getDiaryEntryView(session.id, timedDiaryEntry.id).kind).toBe(newKind);
+    expect(getDiaryEntryView(session.id, marginNote.id)).toMatchObject({
+      kind: "timed",
+      marginNoteOfDiaryEntryId: null,
+    });
   });
 
   it("an entry made context in the context list lets go of its margin notes, too", () => {
-    const { session, timedEntry, marginNote } = seedEntryWithMarginNote();
+    const { session, timedDiaryEntry, marginNote } = seedDiaryEntryWithMarginNote();
     // When
-    setContext(store, contextKey.entry(timedEntry.id), true);
+    setContext(store, contextKey.diaryEntry(timedDiaryEntry.id), true);
     // Then
-    expect(getEntryView(session.id, timedEntry.id).kind).toBe("context");
-    expect(getEntryView(session.id, marginNote.id).kind).toBe("timed");
+    expect(getDiaryEntryView(session.id, timedDiaryEntry.id).kind).toBe("context");
+    expect(getDiaryEntryView(session.id, marginNote.id).kind).toBe("timed");
   });
 
   it("a margin note becomes an entry with a time again", () => {
-    const { session, marginNote } = seedEntryWithMarginNote();
+    const { session, marginNote } = seedDiaryEntryWithMarginNote();
     // When
-    setEntryKind(store, marginNote.id, "timed");
+    setDiaryEntryKind(store, marginNote.id, "timed");
     // Then
-    expect(getEntryView(session.id, marginNote.id)).toMatchObject({ kind: "timed", marginNoteOfEntryId: null });
+    expect(getDiaryEntryView(session.id, marginNote.id)).toMatchObject({
+      kind: "timed",
+      marginNoteOfDiaryEntryId: null,
+    });
   });
 
   it("a margin note before every entry with a time belongs to the next one", () => {
     // Given: an entry on page 1 without a time, and the only entry with a time on page 2
     const { session, p1, p2 } = seed();
-    const firstEntry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).entry;
-    const timedEntry = createEntry(store, p2.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).entry;
-    patchEntry(store, timedEntry.id, { notedAtPlainTimeString: "10:50" });
+    const firstDiaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).diaryEntry;
+    const timedDiaryEntry = createDiaryEntry(store, p2.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).diaryEntry;
+    patchDiaryEntry(store, timedDiaryEntry.id, { notedAtPlainTimeString: "10:50" });
     // When
-    setEntryKind(store, firstEntry.id, "marginNote");
+    setDiaryEntryKind(store, firstDiaryEntry.id, "marginNote");
     // Then
-    expect(getEntryView(session.id, firstEntry.id)).toMatchObject({
+    expect(getDiaryEntryView(session.id, firstDiaryEntry.id)).toMatchObject({
       kind: "marginNote",
-      marginNoteOfEntryId: timedEntry.id,
+      marginNoteOfDiaryEntryId: timedDiaryEntry.id,
     });
   });
 
   it("without an entry with a time, or with a wrong one named, there is nothing to belong to", () => {
     // Given: a single entry and a context entry
     const { p1 } = seed();
-    const entry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).entry;
-    const contextEntry = createEntry(store, p1.id, { x: 0.1, y: 0.5, width: 0.6, height: 0.2 }).entry;
-    setEntryKind(store, contextEntry.id, "context");
+    const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.6, height: 0.2 }).diaryEntry;
+    const contextDiaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.5, width: 0.6, height: 0.2 }).diaryEntry;
+    setDiaryEntryKind(store, contextDiaryEntry.id, "context");
     // Then
-    expect(() => setEntryKind(store, entry.id, "marginNote")).toThrow("main/diary.marginNoteNeedsEntry");
-    expect(() => setEntryKind(store, entry.id, "marginNote", entry.id)).toThrow("main/diary.marginNoteHostInvalid");
-    expect(() => setEntryKind(store, entry.id, "marginNote", contextEntry.id)).toThrow(
+    expect(() => setDiaryEntryKind(store, diaryEntry.id, "marginNote")).toThrow("main/diary.marginNoteNeedsDiaryEntry");
+    expect(() => setDiaryEntryKind(store, diaryEntry.id, "marginNote", diaryEntry.id)).toThrow(
+      "main/diary.marginNoteHostInvalid",
+    );
+    expect(() => setDiaryEntryKind(store, diaryEntry.id, "marginNote", contextDiaryEntry.id)).toThrow(
       "main/diary.marginNoteHostInvalid",
     );
   });
@@ -160,10 +168,10 @@ describe("Entries without a scan", () => {
   it("an entry without a scan has no frame, is labelled by its number and lies on the axis by its time", () => {
     const { session } = seed();
     // When
-    const entry = createEntryWithoutScan(store, session.id);
-    patchEntry(store, entry.id, { notedAtPlainTimeString: "11:00", shortText: "Nachgetragen" });
+    const diaryEntry = createDiaryEntryWithoutScan(store, session.id);
+    patchDiaryEntry(store, diaryEntry.id, { notedAtPlainTimeString: "11:00", shortText: "Nachgetragen" });
     // Then
-    expect(getEntryView(session.id, entry.id)).toMatchObject({
+    expect(getDiaryEntryView(session.id, diaryEntry.id)).toMatchObject({
       kind: "timed",
       frames: [],
       label: "T · 1",
@@ -177,21 +185,21 @@ describe("Whether an entry goes on", () => {
   it("asks for a frame that reaches the bottom edge, until the entry goes on or is said to end", () => {
     // Given: an entry whose frame reaches the bottom of the first scan
     const { session, p1, p2 } = seed();
-    const entry = createEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).entry;
+    const diaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).diaryEntry;
     // Then: it asks whether the entry goes on on the next scan
-    expect(getEntryView(session.id, entry.id).continuation).toEqual({
+    expect(getDiaryEntryView(session.id, diaryEntry.id).continuation).toEqual({
       nextSourceId: p2.id,
       nextScanPageIndex: 0,
       nextDiaryPageLabel: null,
     });
     // When: it is said to end here, then the question is gone; taken back, it is there again
-    confirmEntryEnd(store, entry.id, true);
-    expect(getEntryView(session.id, entry.id)).toMatchObject({ isEndConfirmed: true, continuation: null });
-    confirmEntryEnd(store, entry.id, false);
-    expect(getEntryView(session.id, entry.id).continuation).not.toBeNull();
+    confirmDiaryEntryEnd(store, diaryEntry.id, true);
+    expect(getDiaryEntryView(session.id, diaryEntry.id)).toMatchObject({ isEndConfirmed: true, continuation: null });
+    confirmDiaryEntryEnd(store, diaryEntry.id, false);
+    expect(getDiaryEntryView(session.id, diaryEntry.id).continuation).not.toBeNull();
     // When: a frame on the next scan continues the entry, then the question is gone
-    addDiaryEntryFrame(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
-    expect(getEntryView(session.id, entry.id).continuation).toBeNull();
+    addDiaryEntryFrame(store, diaryEntry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
+    expect(getDiaryEntryView(session.id, diaryEntry.id).continuation).toBeNull();
   });
 
   it("asks to go on on the scan that follows in the list, T-100 after T-99", () => {
@@ -199,16 +207,16 @@ describe("Whether an entry goes on", () => {
     const { session, p1, p2 } = seed();
     store.updateSource(p1.id, { label: "T-99" });
     store.updateSource(p2.id, { label: "T-100" });
-    const entry = createEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).entry;
+    const diaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).diaryEntry;
     // Then: it goes on on T-100
-    expect(getEntryView(session.id, entry.id).continuation).toMatchObject({ nextSourceId: p2.id });
+    expect(getDiaryEntryView(session.id, diaryEntry.id).continuation).toMatchObject({ nextSourceId: p2.id });
   });
 
   it("does not ask for a frame above the bottom edge or on the last scan", () => {
     const { session, p1, p2 } = seed();
-    const upperEntry = createEntry(store, p1.id, { x: 0, y: 0.1, width: 1, height: 0.3 }).entry;
-    const lastEntry = createEntry(store, p2.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).entry;
-    expect(getEntryView(session.id, upperEntry.id).continuation).toBeNull();
-    expect(getEntryView(session.id, lastEntry.id).continuation).toBeNull();
+    const upperDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.1, width: 1, height: 0.3 }).diaryEntry;
+    const lastDiaryEntry = createDiaryEntry(store, p2.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).diaryEntry;
+    expect(getDiaryEntryView(session.id, upperDiaryEntry.id).continuation).toBeNull();
+    expect(getDiaryEntryView(session.id, lastDiaryEntry.id).continuation).toBeNull();
   });
 });

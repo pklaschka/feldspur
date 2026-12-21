@@ -218,6 +218,16 @@ msgstr "{deviceName} · no readable time of day in the file"
 msgid "{deviceName} · liegt bisher bei {currentTime}"
 msgstr "{deviceName} · at {currentTime} so far"
 
+#. In the head of the diary's track: how many of its entries lie on the time axis
+#: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
+msgid "{diaryEntryCount, plural, one {# Eintrag} other {# Einträge}}"
+msgstr "{diaryEntryCount, plural, one {# entry} other {# entries}}"
+
+#. Read out for a diary entry on the time axis; {diaryEntryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm
+#: apps/desktop/src/renderer/rooms/timeline/TimelineItemButton.tsx
+msgid "{diaryEntryLabel}, Tagebucheintrag, notiert um {notedAtPlainTimeString}"
+msgstr "{diaryEntryLabel}, diary entry, noted at {notedAtPlainTimeString}"
+
 #. While searching a folder for originals, first step; the count of files looked at grows
 #: apps/desktop/src/renderer/ui/FileCheckRunHeadline.tsx
 msgid "{doneCount, plural, one {Feldspur durchsucht den Ordner: # Datei angesehen.} other {Feldspur durchsucht den Ordner: # Dateien angesehen.}}"
@@ -252,16 +262,6 @@ msgstr "{durationDigits} min"
 #: apps/desktop/src/renderer/i18n/format.ts
 msgid "{durationDigits} Std."
 msgstr "{durationDigits} h"
-
-#. In the head of the diary's track: how many of its entries lie on the time axis
-#: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
-msgid "{entryCount, plural, one {# Eintrag} other {# Einträge}}"
-msgstr "{entryCount, plural, one {# entry} other {# entries}}"
-
-#. Read out for a diary entry on the time axis; {entryLabel}: page label and entry number as written on it, like “T-02 · 2”; {notedAtPlainTimeString}: time, hh:mm
-#: apps/desktop/src/renderer/rooms/timeline/TimelineItemButton.tsx
-msgid "{entryLabel}, Tagebucheintrag, notiert um {notedAtPlainTimeString}"
-msgstr "{entryLabel}, diary entry, noted at {notedAtPlainTimeString}"
 
 #. Next to “Anpassungen zurücksetzen” in the episodes' menu: how many adjustments were made by hand; {episodeEditCount}: the number
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeMenu.tsx
@@ -837,8 +837,8 @@ msgstr "{sourceLabel} from {fromMediaTimeText} {noteText}"
 
 #. {sourceLabel}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "{sourceLabel} hat {entryCount, plural, one {einen Tagebucheintrag} other {# Tagebucheinträge}}."
-msgstr "{sourceLabel} has {entryCount, plural, one {a diary entry} other {# diary entries}}."
+msgid "{sourceLabel} hat {diaryEntryCount, plural, one {einen Tagebucheintrag} other {# Tagebucheinträge}}."
+msgstr "{sourceLabel} has {diaryEntryCount, plural, one {a diary entry} other {# diary entries}}."
 
 #. {sourceLabel}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -987,10 +987,10 @@ msgstr "<0>1 conflict</0>, {fileCountText} from {deviceLabel}"
 msgid "<0>Dann das Tagebuch.</0> Rahmen und Uhrzeit je Eintrag. Abgetippt wird später."
 msgstr "<0>Then the diary.</0> A frame and a time for each entry. Typing up comes later."
 
-#. In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”; {selectedEntryLabel}: the entry's short label, such as T-02 · 2. The first sentence is set bold.
+#. In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”; {selectedDiaryEntryLabel}: the entry's short label, such as T-02 · 2. The first sentence is set bold.
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
-msgid "<0>Du kommst vom Abtippen.</0> Rück den Rahmen von {selectedEntryLabel} zurecht, dein Text bleibt."
-msgstr "<0>You come from typing up.</0> Adjust the frame of {selectedEntryLabel}; your text stays."
+msgid "<0>Du kommst vom Abtippen.</0> Rück den Rahmen von {selectedDiaryEntryLabel} zurecht, dein Text bleibt."
+msgstr "<0>You come from typing up.</0> Adjust the frame of {selectedDiaryEntryLabel}; your text stays."
 
 #. In the head of the task “Tagebuch” after coming from typing up a diary entry in the room “Transkription”. The first sentence is set bold.
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryTask.tsx
@@ -1346,7 +1346,7 @@ msgid "Als Kopie öffnen"
 msgstr "Open as copy"
 
 #. Below the entries of a scan page that was marked as holding no diary entry; the link after the dot takes the mark back
-#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
 msgid "Als leer markiert · <0>zurücknehmen</0>"
 msgstr "Marked as empty · <0>take back</0>"
 
@@ -1677,12 +1677,12 @@ msgid "Auf der Seite stehen datierte Einträge."
 msgstr "The page has dated entries."
 
 #. Heading of the right column of the task “Tagebuch”: the diary entries on the scan page shown
-#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
 msgid "Auf dieser Scanseite"
 msgstr "On this scan page"
 
 #. Link below the entries of a scan page without any frame: marks the page as holding no diary entry, so it no longer counts as open
-#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
 msgid "Auf dieser Scanseite steht kein Eintrag"
 msgstr "There is no entry on this scan page"
 
@@ -2352,10 +2352,10 @@ msgstr "The field session disappears from the project, with its sources, time ev
 msgid "Der Moment war um"
 msgstr "The moment was at"
 
-#. Announced to screen readers after “Weiteren Rahmen ziehen” on the card of a diary entry; {entryLabel} is the entry's short label such as “T-02 · 2”
+#. Announced to screen readers after “Weiteren Rahmen ziehen” on the card of a diary entry; {diaryEntryLabel} is the entry's short label such as “T-02 · 2”
 #: apps/desktop/src/renderer/rooms/timeline/diary/useExtraFrame.ts
-msgid "Der nächste Rahmen auf dieser Scanseite gehört zu {entryLabel}. Esc bricht ab."
-msgstr "The next frame on this scan page belongs to {entryLabel}. Esc cancels."
+msgid "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
+msgstr "The next frame on this scan page belongs to {diaryEntryLabel}. Esc cancels."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Ordner der Sicherungen lässt sich nicht öffnen."
@@ -2623,7 +2623,7 @@ msgid "Die Referenzuhr hat keine Abweichung."
 msgstr "The reference clock has no offset."
 
 #. Tooltip of the link “Auf dieser Scanseite steht kein Eintrag”
-#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
 msgid "Die Scanseite gilt dann als eingeordnet und zählt nicht mehr als offen"
 msgstr "The scan page then counts as sorted and no longer as open"
 
@@ -3129,10 +3129,10 @@ msgstr "Session transcript"
 msgid "Einsatztranskript und Montagevideo erstellen"
 msgstr "create the session transcript and the montage video"
 
-#. Name of the card of the selected diary entry for screen readers; {entryLabel} is the entry's short label such as “T-02 · 2”
+#. Name of the card of the selected diary entry for screen readers; {diaryEntryLabel} is the entry's short label such as “T-02 · 2”
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryCard.tsx
-msgid "Eintrag {entryLabel}"
-msgstr "Entry {entryLabel}"
+msgid "Eintrag {diaryEntryLabel}"
+msgstr "Entry {diaryEntryLabel}"
 
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
@@ -5237,7 +5237,7 @@ msgstr "No place"
 
 #. Heading in the list of scan pages of the task “Tagebuch”: the diary entries that were typed without a scan
 #. Heading of the right column of the task “Tagebuch” while the entries without a scan are shown
-#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
 msgid "Ohne Scan"
 msgstr "Without scan"
@@ -5588,15 +5588,15 @@ msgstr "Frames only work on diary pages."
 msgid "Rahmen löschen"
 msgstr "Remove frame"
 
-#. Name of the button on a frame drawn around a diary entry on a scan; {entryLabel} is the entry's short label such as “T-02 · 2” or “K 2”
+#. Name of the button on a frame drawn around a diary entry on a scan; {diaryEntryLabel} is the entry's short label such as “T-02 · 2” or “K 2”
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryFrameOutline.tsx
-msgid "Rahmen von {entryLabel}"
-msgstr "Frame of {entryLabel}"
+msgid "Rahmen von {diaryEntryLabel}"
+msgstr "Frame of {diaryEntryLabel}"
 
-#. Announced to screen readers after a frame on a scan was moved or resized; {entryLabel} is the entry's short label such as “T-02 · 2”
+#. Announced to screen readers after a frame on a scan was moved or resized; {diaryEntryLabel} is the entry's short label such as “T-02 · 2”
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageCanvas.tsx
-msgid "Rahmen von {entryLabel} geändert."
-msgstr "Frame of {entryLabel} changed."
+msgid "Rahmen von {diaryEntryLabel} geändert."
+msgstr "Frame of {diaryEntryLabel} changed."
 
 #. After the label of a diary entry of the kind “Randnotiz” in the list of a scan page
 #. Choice of the switch “Art des Eintrags” on the card of a diary entry
@@ -7139,14 +7139,14 @@ msgid "Zieh alles hierher, was bei diesem Einsatz entstanden ist."
 msgstr "Drag everything here that this field session produced."
 
 #. Hint below the diary entries of a scan page: how the next entry is created
-#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageEntryList.tsx
+#: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
 msgid "Zieh auf dem Scan einen Rahmen um den nächsten Eintrag."
 msgstr "Draw a frame around the next entry on the scan."
 
-#. Above the scan in the task “Tagebuch” after “Weiteren Rahmen ziehen” on the card of an entry; {entryLabel} is the entry's short label such as “T-02 · 2”. The two links after it put the frame in with the keyboard and cancel
+#. Above the scan in the task “Tagebuch” after “Weiteren Rahmen ziehen” on the card of an entry; {diaryEntryLabel} is the entry's short label such as “T-02 · 2”. The two links after it put the frame in with the keyboard and cancel
 #: apps/desktop/src/renderer/rooms/timeline/diary/ExtraFrameNote.tsx
-msgid "Zieh auf dem Scan einen weiteren Rahmen für {entryLabel}. Esc bricht ab."
-msgstr "Draw another frame for {entryLabel} on the scan. Esc cancels."
+msgid "Zieh auf dem Scan einen weiteren Rahmen für {diaryEntryLabel}. Esc bricht ab."
+msgstr "Draw another frame for {diaryEntryLabel} on the scan. Esc cancels."
 
 #. Hint in the second pane of “Anker setzen”
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx

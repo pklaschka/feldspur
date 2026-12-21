@@ -17,13 +17,13 @@ export interface ScanPageListProps {
    * The entries “Mit Uhrzeit”, the only ones a scan page counts in its status (“2 Einträge”), as in the design:
    * context and margin notes are named on the right, but not counted.
    */
-  timedEntryIds: ReadonlySet<string>;
+  timedDiaryEntryIds: ReadonlySet<string>;
   /** How many entries have no scan; with none the group “Ohne Scan” is left out. */
-  entryWithoutScanCount: number;
+  diaryEntryWithoutScanCount: number;
   /** What the task shows, marked in the list; `null` while it shows nothing. */
   place: DiaryPlace | null;
   onShowScanPage: (scanPage: ScanPageView) => void;
-  onShowEntriesWithoutScan: () => void;
+  onShowDiaryEntriesWithoutScan: () => void;
 }
 
 /**
@@ -33,7 +33,7 @@ export interface ScanPageListProps {
  */
 export function ScanPageList(props: ScanPageListProps) {
   const { t } = useLingui();
-  const { place, entryWithoutScanCount } = props;
+  const { place, diaryEntryWithoutScanCount } = props;
   return (
     <nav
       className={styles.scanPageList}
@@ -53,7 +53,7 @@ export function ScanPageList(props: ScanPageListProps) {
                 <ScanPageListItem
                   scanPage={scanPage}
                   numberInScan={positionInScan + 1}
-                  timedEntryIds={props.timedEntryIds}
+                  timedDiaryEntryIds={props.timedDiaryEntryIds}
                   isShown={place?.kind === "scanPage" && place.scanPage === scanPage}
                   onShow={() => props.onShowScanPage(scanPage)}
                 />
@@ -62,7 +62,7 @@ export function ScanPageList(props: ScanPageListProps) {
           </ul>
         </section>
       ))}
-      {entryWithoutScanCount > 0 && (
+      {diaryEntryWithoutScanCount > 0 && (
         <section className={styles.group}>
           <h3 className={styles.groupHeading}>
             <Trans comment="Heading in the list of scan pages of the task “Tagebuch”: the diary entries that were typed without a scan">
@@ -73,11 +73,11 @@ export function ScanPageList(props: ScanPageListProps) {
             type="button"
             className={styles.item}
             aria-current={place?.kind === "withoutScan" ? "true" : undefined}
-            onClick={props.onShowEntriesWithoutScan}
+            onClick={props.onShowDiaryEntriesWithoutScan}
           >
             <span className={styles.texts}>
               <b>
-                <EntryCount count={entryWithoutScanCount} />
+                <DiaryEntryCount count={diaryEntryWithoutScanCount} />
               </b>
             </span>
           </button>
@@ -88,7 +88,7 @@ export function ScanPageList(props: ScanPageListProps) {
 }
 
 /** “1 Eintrag”, “2 Einträge”. */
-function EntryCount({ count }: { count: number }) {
+function DiaryEntryCount({ count }: { count: number }) {
   return (
     <Plural
       comment="How many diary entries a scan page (or the group of entries without a scan) holds; {count} is that number"
@@ -107,7 +107,7 @@ interface ScanPageListItemProps {
   /** Whether the task shows this scan page. */
   isShown: boolean;
   /** The entries “Mit Uhrzeit” of the session, which the status counts. */
-  timedEntryIds: ReadonlySet<string>;
+  timedDiaryEntryIds: ReadonlySet<string>;
   onShow: () => void;
 }
 
@@ -142,7 +142,7 @@ function ScanPageListItem(props: ScanPageListItemProps) {
             </Trans>
           )}
         </b>
-        <span className={styles.status}>{getStatus(scanPage, props.timedEntryIds)}</span>
+        <span className={styles.status}>{getStatus(scanPage, props.timedDiaryEntryIds)}</span>
       </span>
       {isOpen && <span className={styles.openDot} aria-hidden />}
     </button>
@@ -153,15 +153,15 @@ function ScanPageListItem(props: ScanPageListItemProps) {
  * The second line of a scan page in the list: where it stands. Counted are the entries “Mit Uhrzeit” that begin here;
  * a page with context or margin notes only says so instead of “0 Einträge”.
  */
-function getStatus(scanPage: ScanPageView, timedEntryIds: ReadonlySet<string>): ReactNode {
-  const continuedCount = scanPage.continuedEntryIds.length;
-  const ownCount = scanPage.entryIds.length - continuedCount;
-  const continuedEntryIds = new Set(scanPage.continuedEntryIds);
-  const ownTimedCount = scanPage.entryIds.filter(
-    (entryId) => timedEntryIds.has(entryId) && !continuedEntryIds.has(entryId),
+function getStatus(scanPage: ScanPageView, timedDiaryEntryIds: ReadonlySet<string>): ReactNode {
+  const continuedCount = scanPage.continuedDiaryEntryIds.length;
+  const ownCount = scanPage.diaryEntryIds.length - continuedCount;
+  const continuedDiaryEntryIds = new Set(scanPage.continuedDiaryEntryIds);
+  const ownTimedCount = scanPage.diaryEntryIds.filter(
+    (diaryEntryId) => timedDiaryEntryIds.has(diaryEntryId) && !continuedDiaryEntryIds.has(diaryEntryId),
   ).length;
   // Marked as holding no entry, but a frame was drawn on it after all: the frames count, as they do for its state.
-  if (scanPage.hasNoEntry && scanPage.entryIds.length === 0) {
+  if (scanPage.hasNoDiaryEntry && scanPage.diaryEntryIds.length === 0) {
     return (
       <Trans comment="Status of a scan page in the list of the task “Tagebuch”: it was marked as holding no diary entry">
         kein Eintrag
@@ -175,7 +175,7 @@ function getStatus(scanPage: ScanPageView, timedEntryIds: ReadonlySet<string>): 
       </Trans>
     );
   }
-  if (scanPage.entryIds.length === 0) {
+  if (scanPage.diaryEntryIds.length === 0) {
     return (
       <Trans comment="Status of a scan page in the list of the task “Tagebuch”: no frame drawn on it yet">
         noch offen
@@ -192,9 +192,9 @@ function getStatus(scanPage: ScanPageView, timedEntryIds: ReadonlySet<string>): 
   if (continuedCount > 0) {
     return (
       <Trans comment="Status of a scan page in the list of the task “Tagebuch”: an entry of the page before goes on here (“Forts.” = “Fortsetzung”), and after the comma how many entries begin here">
-        Forts., <EntryCount count={ownTimedCount} />
+        Forts., <DiaryEntryCount count={ownTimedCount} />
       </Trans>
     );
   }
-  return <EntryCount count={ownTimedCount} />;
+  return <DiaryEntryCount count={ownTimedCount} />;
 }

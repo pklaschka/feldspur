@@ -13,15 +13,15 @@ const toScanPageKey = (sourceId: string, scanPageIndex: number) => `${sourceId}#
  * a time.
  */
 function getScanPageState(
-  hasNoEntry: boolean,
-  entriesHere: readonly DiaryEntryView[],
+  hasNoDiaryEntry: boolean,
+  diaryEntriesHere: readonly DiaryEntryView[],
   beginsHere: (diaryEntry: DiaryEntryView) => boolean,
 ): ScanPageState {
-  if (!entriesHere.length) return hasNoEntry ? "done" : "open";
-  const hasUntimedEntry = entriesHere.some(
+  if (!diaryEntriesHere.length) return hasNoDiaryEntry ? "done" : "open";
+  const hasUntimedDiaryEntry = diaryEntriesHere.some(
     (diaryEntry) => beginsHere(diaryEntry) && diaryEntry.kind === "timed" && diaryEntry.notedAtPlainTimeString === null,
   );
-  return hasUntimedEntry ? "open" : "done";
+  return hasUntimedDiaryEntry ? "open" : "done";
 }
 
 /**
@@ -30,15 +30,15 @@ function getScanPageState(
  * @param diaryEntryViews The entries in reading order (`getDiaryEntryViews`), for the entries on each page.
  */
 export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: readonly DiaryEntryView[]): ScanPageView[] {
-  const entriesByScanPage = new Map<string, DiaryEntryView[]>();
-  const firstScanPageKeyByEntryId = new Map<string, string>();
+  const diaryEntriesByScanPage = new Map<string, DiaryEntryView[]>();
+  const firstScanPageKeyByDiaryEntryId = new Map<string, string>();
   for (const diaryEntry of diaryEntryViews)
     for (const [frameIndex, frame] of diaryEntry.frames.entries()) {
       const scanPage = getLabelledScanPageOf(basis, frame);
       const key = toScanPageKey(scanPage.sourceId, scanPage.scanPageIndex);
-      if (frameIndex === 0) firstScanPageKeyByEntryId.set(diaryEntry.id, key);
-      const entriesHere = entriesByScanPage.get(key) ?? [];
-      if (!entriesHere.includes(diaryEntry)) entriesByScanPage.set(key, [...entriesHere, diaryEntry]);
+      if (frameIndex === 0) firstScanPageKeyByDiaryEntryId.set(diaryEntry.id, key);
+      const diaryEntriesHere = diaryEntriesByScanPage.get(key) ?? [];
+      if (!diaryEntriesHere.includes(diaryEntry)) diaryEntriesByScanPage.set(key, [...diaryEntriesHere, diaryEntry]);
     }
   const scanPageByKey = new Map(
     basis.scanPages.map((scanPage) => [toScanPageKey(scanPage.sourceId, scanPage.scanPageIndex), scanPage]),
@@ -47,9 +47,9 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
     labelledScanPages.map((labelledScanPage): ScanPageView => {
       const key = toScanPageKey(sourceId, labelledScanPage.scanPageIndex);
       const scanPage = scanPageByKey.get(key);
-      const entriesHere = entriesByScanPage.get(key) ?? [];
-      const beginsHere = (diaryEntry: DiaryEntryView) => firstScanPageKeyByEntryId.get(diaryEntry.id) === key;
-      const hasNoEntry = scanPage?.hasNoEntry ?? false;
+      const diaryEntriesHere = diaryEntriesByScanPage.get(key) ?? [];
+      const beginsHere = (diaryEntry: DiaryEntryView) => firstScanPageKeyByDiaryEntryId.get(diaryEntry.id) === key;
+      const hasNoDiaryEntry = scanPage?.hasNoDiaryEntry ?? false;
       return {
         sourceId,
         scanPageIndex: labelledScanPage.scanPageIndex,
@@ -57,12 +57,12 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
         ownDiaryPageLabel: scanPage?.ownDiaryPageLabel ?? null,
         isScanSpread: labelledScanPage.isScanSpread,
         rotationDegrees: scanPage?.rotationDegrees ?? 0,
-        hasNoEntry,
-        entryIds: entriesHere.map((diaryEntry) => diaryEntry.id),
-        continuedEntryIds: entriesHere
+        hasNoDiaryEntry,
+        diaryEntryIds: diaryEntriesHere.map((diaryEntry) => diaryEntry.id),
+        continuedDiaryEntryIds: diaryEntriesHere
           .filter((diaryEntry) => !beginsHere(diaryEntry))
           .map((diaryEntry) => diaryEntry.id),
-        state: getScanPageState(hasNoEntry, entriesHere, beginsHere),
+        state: getScanPageState(hasNoDiaryEntry, diaryEntriesHere, beginsHere),
       };
     }),
   );

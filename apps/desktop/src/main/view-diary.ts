@@ -88,11 +88,11 @@ function getDiaryEntryView(
   const { resolvedTimeline } = basis;
   const diaryPlacement = resolvedTimeline.diary.get(diaryEntry.id);
   const contextPosition =
-    resolvedTimeline.context.find((contextItem) => contextItem.entryId === diaryEntry.id)?.position ?? null;
+    resolvedTimeline.context.find((contextItem) => contextItem.diaryEntryId === diaryEntry.id)?.position ?? null;
   return {
     role: diaryEntry.role,
     kind: getDiaryEntryKind(diaryEntry),
-    marginNoteOfEntryId: diaryEntry.marginNoteOfEntryId,
+    marginNoteOfDiaryEntryId: diaryEntry.marginNoteOfDiaryEntryId,
     marginNoteIds,
     isEndConfirmed: diaryEntry.isEndConfirmed,
     label: getDiaryEntryLabel(basis, diaryEntry, number, contextPosition),
@@ -142,22 +142,22 @@ export function getSessionDiaryEntriesInReadingOrder(basis: SessionViewBasis): D
 
 /** The session's diary entries in reading order, numbered in that order. */
 export function getDiaryEntryViews(basis: SessionViewBasis): DiaryEntryView[] {
-  const sortedEntries = getSessionDiaryEntriesInReadingOrder(basis);
-  const marginNoteIdsByEntryId = new Map<Id, string[]>();
-  for (const marginNote of sortedEntries)
-    if (marginNote.marginNoteOfEntryId !== null)
-      marginNoteIdsByEntryId.set(marginNote.marginNoteOfEntryId, [
-        ...(marginNoteIdsByEntryId.get(marginNote.marginNoteOfEntryId) ?? []),
+  const sortedDiaryEntries = getSessionDiaryEntriesInReadingOrder(basis);
+  const marginNoteIdsByDiaryEntryId = new Map<Id, string[]>();
+  for (const marginNote of sortedDiaryEntries)
+    if (marginNote.marginNoteOfDiaryEntryId !== null)
+      marginNoteIdsByDiaryEntryId.set(marginNote.marginNoteOfDiaryEntryId, [
+        ...(marginNoteIdsByDiaryEntryId.get(marginNote.marginNoteOfDiaryEntryId) ?? []),
         marginNote.id,
       ]);
-  return sortedEntries.map((diaryEntry, entryIndex) =>
-    getDiaryEntryView(basis, diaryEntry, entryIndex + 1, marginNoteIdsByEntryId.get(diaryEntry.id) ?? []),
+  return sortedDiaryEntries.map((diaryEntry, diaryEntryIndex) =>
+    getDiaryEntryView(basis, diaryEntry, diaryEntryIndex + 1, marginNoteIdsByDiaryEntryId.get(diaryEntry.id) ?? []),
   );
 }
 
 /** The picture of a context item: its photo or diary scan, with the frame of its entry if it has one. */
 function findContextThumbnail(basis: SessionViewBasis, labelledItem: LabelledContextItem): ContextView["thumbnail"] {
-  const firstFrame = labelledItem.entry?.frames[0];
+  const firstFrame = labelledItem.diaryEntry?.frames[0];
   const thumbnailSource = labelledItem.source ?? (firstFrame ? basis.sourceById.get(firstFrame.sourceId) : undefined);
   if (!thumbnailSource || (thumbnailSource.kind !== "photo" && thumbnailSource.kind !== "diary")) return null;
   return {
@@ -183,32 +183,34 @@ function findContextThumbnail(basis: SessionViewBasis, labelledItem: LabelledCon
  */
 export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readonly DiaryEntryView[]): ContextView[] {
   const { input } = basis;
-  const numberByEntryId = new Map<Id, number>(
+  const numberByDiaryEntryId = new Map<Id, number>(
     diaryEntryViews.map((diaryEntryView) => [diaryEntryView.id, diaryEntryView.number]),
   );
   const contextItems = getLabelledContextItems(input, basis.resolvedTimeline, basis.personNameById, basis.scanPages);
   return contextItems.map((labelledItem) => ({
     key: labelledItem.item.key,
     position: labelledItem.item.position,
-    entryId: labelledItem.entry?.id ?? null,
+    diaryEntryId: labelledItem.diaryEntry?.id ?? null,
     sourceId: labelledItem.source?.id ?? null,
     kind: labelledItem.kind,
     title: labelledItem.title,
     personName: labelledItem.person,
     mode: labelledItem.mode,
     text: labelledItem.text,
-    textEditable: !!labelledItem.entry,
+    textEditable: !!labelledItem.diaryEntry,
     made: labelledItem.made,
     notedAtPlainTimeString: labelledItem.notedAtPlainTimeString,
     wouldStartPlainDateTimeMs: labelledItem.item.wouldStartPlainDateTimeMs,
-    canReturn: !labelledItem.entry || labelledItem.entry.frames.length > 0,
-    mentionedBy: labelledItem.item.mentionedBy.map((mentioningEntry) => {
-      const diaryEntry = input.diaryEntries.find((candidate) => candidate.id === mentioningEntry.entryId);
+    canReturn: !labelledItem.diaryEntry || labelledItem.diaryEntry.frames.length > 0,
+    mentionedBy: labelledItem.item.mentionedBy.map((mentioningDiaryEntry) => {
+      const diaryEntry = input.diaryEntries.find((candidate) => candidate.id === mentioningDiaryEntry.diaryEntryId);
       const firstFrame = diaryEntry?.frames[0];
       return {
-        entryId: mentioningEntry.entryId,
-        number: numberByEntryId.get(mentioningEntry.entryId) ?? 0,
-        notedAtPlainTimeString: toPlainTimeString(mentioningEntry.notedAtPlainDateTimeMs, { smallestUnit: "minute" }),
+        diaryEntryId: mentioningDiaryEntry.diaryEntryId,
+        number: numberByDiaryEntryId.get(mentioningDiaryEntry.diaryEntryId) ?? 0,
+        notedAtPlainTimeString: toPlainTimeString(mentioningDiaryEntry.notedAtPlainDateTimeMs, {
+          smallestUnit: "minute",
+        }),
         pageId: firstFrame ? getPageId(basis, firstFrame.sourceId) : null,
       };
     }),

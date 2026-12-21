@@ -57,9 +57,9 @@ export function getContentRange(sessionView: Pick<SessionView, "sources" | "diar
       includeStretch(source.startPlainDateTimeMs, source.endPlainDateTimeMs ?? source.startPlainDateTimeMs);
     }
   }
-  for (const entry of sessionView.diaryEntries) {
-    if (entry.lookbackRange)
-      includeStretch(entry.lookbackRange.startPlainDateTimeMs, entry.lookbackRange.endPlainDateTimeMs);
+  for (const diaryEntry of sessionView.diaryEntries) {
+    if (diaryEntry.lookbackRange)
+      includeStretch(diaryEntry.lookbackRange.startPlainDateTimeMs, diaryEntry.lookbackRange.endPlainDateTimeMs);
   }
   return Number.isFinite(startPlainDateTimeMs) ? { startPlainDateTimeMs, endPlainDateTimeMs } : null;
 }

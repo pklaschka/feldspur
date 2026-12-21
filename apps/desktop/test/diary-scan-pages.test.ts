@@ -5,12 +5,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
-  CONTEXT_ENTRY_ON_SCAN_SPREAD,
+  CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
   DIARY_VIEW,
-  DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN,
-  ENTRY_REACHING_EDGE,
-  ENTRY_WITHOUT_SCAN,
-  FIRST_ENTRY_ON_SCAN_SPREAD,
+  DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
+  DIARY_ENTRY_REACHING_EDGE,
+  DIARY_ENTRY_WITHOUT_SCAN,
+  FIRST_DIARY_ENTRY_ON_SCAN_SPREAD,
   IMAGE_SCAN_ID,
   PDF_SCAN_ID,
 } from "../src/renderer/gallery/timeline-diary-fixture.ts";
@@ -19,7 +19,7 @@ import { countOpenScanPages } from "../src/renderer/rooms/timeline/diary/diaryPr
 import {
   findDiaryPlace,
   findNeighbourScanPage,
-  getEntriesAtPlace,
+  getDiaryEntriesAtPlace,
   getDiaryEntryFrameFlagText,
   getMarginNoteTargets,
   getDiaryEntryFramesOnScanPage,
@@ -52,15 +52,15 @@ describe("scan pages of a session", () => {
   });
 
   it.each`
-    search                                     | place
-    ${{}}                                      | ${`${PDF_SCAN_ID}#2`}
-    ${{ scan: PDF_SCAN_ID, scanPageIndex: 4 }} | ${`${PDF_SCAN_ID}#4`}
-    ${{ scan: IMAGE_SCAN_ID }}                 | ${`${IMAGE_SCAN_ID}#0`}
-    ${{ diaryEntry: ENTRY_REACHING_EDGE.id }}  | ${`${PDF_SCAN_ID}#0`}
-    ${{ scan: "gone", scanPageIndex: 1 }}      | ${`${PDF_SCAN_ID}#2`}
-    ${{ diaryEntry: ENTRY_WITHOUT_SCAN.id }}   | ${"withoutScan"}
+    search                                          | place
+    ${{}}                                           | ${`${PDF_SCAN_ID}#2`}
+    ${{ scan: PDF_SCAN_ID, scanPageIndex: 4 }}      | ${`${PDF_SCAN_ID}#4`}
+    ${{ scan: IMAGE_SCAN_ID }}                      | ${`${IMAGE_SCAN_ID}#0`}
+    ${{ diaryEntry: DIARY_ENTRY_REACHING_EDGE.id }} | ${`${PDF_SCAN_ID}#0`}
+    ${{ scan: "gone", scanPageIndex: 1 }}           | ${`${PDF_SCAN_ID}#2`}
+    ${{ diaryEntry: DIARY_ENTRY_WITHOUT_SCAN.id }}  | ${"withoutScan"}
   `("shows $place for the address $search", ({ search, place }) => {
-    expect(getPlaceName(findDiaryPlace(DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN, search))).toBe(place);
+    expect(getPlaceName(findDiaryPlace(DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN, search))).toBe(place);
   });
 
   it("names where a scan page stands in its scan", () => {
@@ -98,13 +98,13 @@ describe("entries and frames of a place", () => {
   const scanSpreadPlace = findDiaryPlace(DIARY_VIEW, { scan: PDF_SCAN_ID, scanPageIndex: 0 })!;
 
   it("lists the entries of a scan page in reading order, and those without a scan in their own place", () => {
-    expect(getEntriesAtPlace(DIARY_VIEW, scanSpreadPlace).map((diaryEntry) => diaryEntry.label)).toEqual([
+    expect(getDiaryEntriesAtPlace(DIARY_VIEW, scanSpreadPlace).map((diaryEntry) => diaryEntry.label)).toEqual([
       "T-02 · 1",
       "K 2",
       "T-02 · 2",
     ]);
-    expect(getEntriesAtPlace(DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN, { kind: "withoutScan" })).toEqual([
-      ENTRY_WITHOUT_SCAN,
+    expect(getDiaryEntriesAtPlace(DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN, { kind: "withoutScan" })).toEqual([
+      DIARY_ENTRY_WITHOUT_SCAN,
     ]);
   });
 
@@ -114,7 +114,7 @@ describe("entries and frames of a place", () => {
 
     // When
     const frames = getDiaryEntryFramesOnScanPage(
-      getEntriesAtPlace(DIARY_VIEW, scanSpreadPlace),
+      getDiaryEntriesAtPlace(DIARY_VIEW, scanSpreadPlace),
       scanSpreadPlace.scanPage,
     );
 
@@ -130,11 +130,11 @@ describe("entries and frames of a place", () => {
   it("names the page an entry goes on on once it has a frame there", () => {
     // Given: the entry that reaches the edge got a second frame on the next scan page
     if (scanSpreadPlace.kind !== "scanPage") throw new TypeError("expected a scan page");
-    const continuedEntry = {
-      ...ENTRY_REACHING_EDGE,
+    const continuedDiaryEntry = {
+      ...DIARY_ENTRY_REACHING_EDGE,
       continuation: null,
       frames: [
-        ...ENTRY_REACHING_EDGE.frames,
+        ...DIARY_ENTRY_REACHING_EDGE.frames,
         {
           sourceId: PDF_SCAN_ID,
           scanPageIndex: 1,
@@ -149,7 +149,7 @@ describe("entries and frames of a place", () => {
     };
 
     // When
-    const [frame] = getDiaryEntryFramesOnScanPage([continuedEntry], scanSpreadPlace.scanPage);
+    const [frame] = getDiaryEntryFramesOnScanPage([continuedDiaryEntry], scanSpreadPlace.scanPage);
 
     // Then
     expect(frame).toMatchObject({ frameIndex: 0, continuedOnDiaryPageLabel: "4", isContinuationAsked: false });
@@ -159,8 +159,8 @@ describe("entries and frames of a place", () => {
     // When
     const targets = getMarginNoteTargets(
       DIARY_VIEW,
-      ENTRY_REACHING_EDGE,
-      getEntriesAtPlace(DIARY_VIEW, scanSpreadPlace),
+      DIARY_ENTRY_REACHING_EDGE,
+      getDiaryEntriesAtPlace(DIARY_VIEW, scanSpreadPlace),
     );
 
     // Then
@@ -168,8 +168,8 @@ describe("entries and frames of a place", () => {
   });
 
   it("writes the entry's number on its scan onto the flag of a frame, for context the whole label", () => {
-    expect(getDiaryEntryFrameFlagText(FIRST_ENTRY_ON_SCAN_SPREAD)).toBe("1");
-    expect(getDiaryEntryFrameFlagText(CONTEXT_ENTRY_ON_SCAN_SPREAD)).toBe("K 2");
+    expect(getDiaryEntryFrameFlagText(FIRST_DIARY_ENTRY_ON_SCAN_SPREAD)).toBe("1");
+    expect(getDiaryEntryFrameFlagText(CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD)).toBe("K 2");
   });
 
   it("counts a scan as following when the list shows it later, whatever its short label says as text", () => {

@@ -55,7 +55,7 @@ export function createSourceView(
     isPDF: false,
     status: timed ? "ok" : "unplaced",
     role: "timeline",
-    entryCount: 0,
+    diaryEntryCount: 0,
     conflict: NO_CONFLICT,
     decision: null,
     volume: null,

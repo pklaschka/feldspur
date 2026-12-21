@@ -384,21 +384,21 @@ export function createSessionTranscript(
 
   // Diary: at the start of the lookback. In reading order (= „Lesereihenfolge“, as the task “Tagebuch” lists them),
   // so that entries with the same noted-at time and the margin notes of one entry stand as they do there.
-  const entriesInReadingOrder = getDiaryEntriesInReadingOrder(input.diaryEntries, {
+  const diaryEntriesInReadingOrder = getDiaryEntriesInReadingOrder(input.diaryEntries, {
     sources: input.sources,
     scanPages,
   });
-  const numbered = entriesInReadingOrder.toSorted((entryA, entryB) => {
+  const numbered = diaryEntriesInReadingOrder.toSorted((entryA, entryB) => {
     const notedAtA = resolvedTimeline.diary.get(entryA.id)?.notedAtPlainDateTimeMs ?? Infinity;
     const notedAtB = resolvedTimeline.diary.get(entryB.id)?.notedAtPlainDateTimeMs ?? Infinity;
     return notedAtA === notedAtB ? 0 : notedAtA - notedAtB;
   });
   // Margin notes (= „Randnotizen“) have no position of their own; they go with the entry they belong to.
-  const marginNotesByEntryId = new Map<Id, DiaryEntry[]>();
-  for (const marginNote of entriesInReadingOrder)
-    if (marginNote.marginNoteOfEntryId !== null)
-      marginNotesByEntryId.set(marginNote.marginNoteOfEntryId, [
-        ...(marginNotesByEntryId.get(marginNote.marginNoteOfEntryId) ?? []),
+  const marginNotesByDiaryEntryId = new Map<Id, DiaryEntry[]>();
+  for (const marginNote of diaryEntriesInReadingOrder)
+    if (marginNote.marginNoteOfDiaryEntryId !== null)
+      marginNotesByDiaryEntryId.set(marginNote.marginNoteOfDiaryEntryId, [
+        ...(marginNotesByDiaryEntryId.get(marginNote.marginNoteOfDiaryEntryId) ?? []),
         marginNote,
       ]);
   for (const diaryEntry of numbered) {
@@ -413,7 +413,7 @@ export function createSessionTranscript(
     const refKeys = [...new Set(diaryEntry.contextRefs)].filter((contextRef) => labelledItemByKey.has(contextRef));
     const refs = refKeys.map((refKey) => labelledItemByKey.get(refKey)!.name);
     const refText = refs.length ? ` → Kontext: ${refs.join("; ")}` : "";
-    const marginNotes = marginNotesByEntryId.get(diaryEntry.id) ?? [];
+    const marginNotes = marginNotesByDiaryEntryId.get(diaryEntry.id) ?? [];
     push(
       {
         montageMs: at,
@@ -427,8 +427,8 @@ export function createSessionTranscript(
           formatDiaryEntryText(diaryEntry) +
           refText +
           marginNotes.map((marginNote) => `\nRandnotiz: ${formatDiaryEntryText(marginNote)}`).join(""),
-        images: [diaryEntry, ...marginNotes].flatMap((imageEntry) =>
-          imageEntry.frames.map((diaryEntryFrame) => ({
+        images: [diaryEntry, ...marginNotes].flatMap((imageDiaryEntry) =>
+          imageDiaryEntry.frames.map((diaryEntryFrame) => ({
             sourceId: diaryEntryFrame.sourceId,
             diaryEntryFrame: diaryEntryFrame,
           })),
@@ -515,7 +515,7 @@ export function createSessionTranscript(
   const contextSources = new Set<Id>();
   for (const contextItem of labelledItems) {
     if (contextItem.source) contextSources.add(contextItem.source.id);
-    for (const diaryEntryFrame of contextItem.entry?.frames ?? [])
+    for (const diaryEntryFrame of contextItem.diaryEntry?.frames ?? [])
       contextSources.add(sourceById.get(diaryEntryFrame.sourceId)?.partOf ?? diaryEntryFrame.sourceId);
   }
   const isContextSource = (id: Id) => contextSources.has(id);

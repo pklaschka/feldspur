@@ -8,17 +8,17 @@ export interface DiaryPlaceInAddress {
   /** What the task shows; `null` in a session with neither a diary scan nor an entry without one. */
   place: DiaryPlace | null;
   /** The entry the address names as selected (`?diaryEntry=`), if the session holds it; `null` otherwise. */
-  selectedEntryId: string | null;
+  selectedDiaryEntryId: string | null;
   /**
    * Shows a scan page (`?scan=&scanPageIndex=`).
    *
-   * @param entryId The entry selected there afterwards; `null` for none.
+   * @param diaryEntryId The entry selected there afterwards; `null` for none.
    */
-  showScanPage: (scanPage: Pick<ScanPageView, "sourceId" | "scanPageIndex">, entryId?: string | null) => void;
+  showScanPage: (scanPage: Pick<ScanPageView, "sourceId" | "scanPageIndex">, diaryEntryId?: string | null) => void;
   /** Selects an entry of the place shown (`?diaryEntry=`), or none with `null`; the scan page stays. */
-  selectEntry: (entryId: string | null) => void;
+  selectDiaryEntry: (diaryEntryId: string | null) => void;
   /** Shows the entries without a scan, with one of them selected. */
-  showEntryWithoutScan: (entryId: string) => void;
+  showDiaryEntryWithoutScan: (diaryEntryId: string) => void;
 }
 
 /**
@@ -40,7 +40,7 @@ export function useDiaryPlace(sessionView: SessionView): DiaryPlaceInAddress {
   const navigate = useNavigate();
   const search: DiaryTaskSearch & { diaryEntry?: string } = useSearch({ strict: false });
   const place = findDiaryPlace(sessionView, search);
-  const selectedEntryId = sessionView.diaryEntries.some((diaryEntry) => diaryEntry.id === search.diaryEntry)
+  const selectedDiaryEntryId = sessionView.diaryEntries.some((diaryEntry) => diaryEntry.id === search.diaryEntry)
     ? (search.diaryEntry ?? null)
     : null;
   const setSearch = (changed: DiaryTaskSearch & { diaryEntry?: string }) => {
@@ -49,10 +49,15 @@ export function useDiaryPlace(sessionView: SessionView): DiaryPlaceInAddress {
   };
   return {
     place,
-    selectedEntryId,
-    showScanPage: (scanPage, entryId = null) =>
-      setSearch({ scan: scanPage.sourceId, scanPageIndex: scanPage.scanPageIndex, diaryEntry: entryId ?? undefined }),
-    selectEntry: (entryId) => setSearch({ diaryEntry: entryId ?? undefined }),
-    showEntryWithoutScan: (entryId) => setSearch({ scan: undefined, scanPageIndex: undefined, diaryEntry: entryId }),
+    selectedDiaryEntryId,
+    showScanPage: (scanPage, diaryEntryId = null) =>
+      setSearch({
+        scan: scanPage.sourceId,
+        scanPageIndex: scanPage.scanPageIndex,
+        diaryEntry: diaryEntryId ?? undefined,
+      }),
+    selectDiaryEntry: (diaryEntryId) => setSearch({ diaryEntry: diaryEntryId ?? undefined }),
+    showDiaryEntryWithoutScan: (diaryEntryId) =>
+      setSearch({ scan: undefined, scanPageIndex: undefined, diaryEntry: diaryEntryId }),
   };
 }

@@ -32,26 +32,26 @@ import {
   moveContext,
   setContext,
   setContextDetails,
-  setEntryRefs,
+  setDiaryEntryRefs,
   sortContextByPage,
 } from "../context.ts";
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 import {
   addDiaryEntryFrame,
-  confirmEntryEnd,
-  createEntry,
-  createEntryWithoutScan,
-  deleteEntry,
+  confirmDiaryEntryEnd,
+  createDiaryEntry,
+  createDiaryEntryWithoutScan,
+  deleteDiaryEntry,
   moveDiaryEntryFrame,
-  patchEntry,
+  patchDiaryEntry,
   removeDiaryEntryFrame,
-  setEntryKind,
+  setDiaryEntryKind,
   setDiaryEntryFrameDiaryPageNumber,
 } from "../diary.ts";
 import {
   continueScanPageNumbering,
-  setScanPageHasNoEntry,
+  setScanPageHasNoDiaryEntry,
   setScanPageNumbering,
   setScanPageRotation,
 } from "../scan-pages.ts";
@@ -178,53 +178,58 @@ function registerDiaryIpc(): void {
     "Tagebucheintrag angelegt",
     (_event, sourceId: string, frame: DiaryEntryFrame) => {
       const store = requireStore();
-      const createdEntry = createEntry(store, sourceId, frame);
-      return { sessionView: getSessionView(store, createdEntry.sessionId), entryId: createdEntry.entry.id };
+      const createdDiaryEntry = createDiaryEntry(store, sourceId, frame);
+      return {
+        sessionView: getSessionView(store, createdDiaryEntry.sessionId),
+        diaryEntryId: createdDiaryEntry.diaryEntry.id,
+      };
     },
   );
   handleUndoableChange(IPC.createDiaryEntryWithoutScan, "Eintrag ohne Scan angelegt", (_event, sessionId: string) => {
     const store = requireStore();
-    const createdEntry = createEntryWithoutScan(store, sessionId);
-    return { sessionView: getSessionView(store, sessionId), entryId: createdEntry.id };
+    const createdDiaryEntry = createDiaryEntryWithoutScan(store, sessionId);
+    return { sessionView: getSessionView(store, sessionId), diaryEntryId: createdDiaryEntry.id };
   });
   handleSessionChange(
     IPC.addDiaryEntryFrame,
     "Rahmen ergänzt",
-    (store, entryId: string, sourceId: string, frame: DiaryEntryFrame) =>
-      addDiaryEntryFrame(store, entryId, sourceId, frame),
+    (store, diaryEntryId: string, sourceId: string, frame: DiaryEntryFrame) =>
+      addDiaryEntryFrame(store, diaryEntryId, sourceId, frame),
   );
-  handleSessionChange(IPC.removeDiaryEntryFrame, "Rahmen entfernt", (store, entryId: string, index: number) =>
-    removeDiaryEntryFrame(store, entryId, index),
+  handleSessionChange(IPC.removeDiaryEntryFrame, "Rahmen entfernt", (store, diaryEntryId: string, index: number) =>
+    removeDiaryEntryFrame(store, diaryEntryId, index),
   );
   handleSessionChange(
     IPC.moveDiaryEntryFrame,
     "Rahmen verschoben",
-    (store, entryId: string, index: number, frame: DiaryEntryFrame) =>
-      moveDiaryEntryFrame(store, entryId, index, frame),
+    (store, diaryEntryId: string, index: number, frame: DiaryEntryFrame) =>
+      moveDiaryEntryFrame(store, diaryEntryId, index, frame),
   );
   handleSessionChange(
     IPC.setDiaryEntryFrameDiaryPageNumber,
     "Seitenzahl geändert",
-    (store, entryId: string, index: number, diaryPageNumber: number | null) =>
-      setDiaryEntryFrameDiaryPageNumber(store, entryId, index, diaryPageNumber),
+    (store, diaryEntryId: string, index: number, diaryPageNumber: number | null) =>
+      setDiaryEntryFrameDiaryPageNumber(store, diaryEntryId, index, diaryPageNumber),
   );
-  handleSessionChange(IPC.deleteDiaryEntry, NOTIFYING_STEP.diaryEntryDeleted, (store, entryId: string) =>
-    deleteEntry(store, entryId),
+  handleSessionChange(IPC.deleteDiaryEntry, NOTIFYING_STEP.diaryEntryDeleted, (store, diaryEntryId: string) =>
+    deleteDiaryEntry(store, diaryEntryId),
   );
-  handleSessionChange(IPC.patchDiaryEntry, "Tagebucheintrag geändert", (store, entryId: string, patch: DiaryPatch) =>
-    patchEntry(store, entryId, patch),
+  handleSessionChange(
+    IPC.patchDiaryEntry,
+    "Tagebucheintrag geändert",
+    (store, diaryEntryId: string, patch: DiaryPatch) => patchDiaryEntry(store, diaryEntryId, patch),
   );
   handleSessionChange(
     IPC.setDiaryEntryKind,
-    (_store, _entryId: string, kind: DiaryEntryKind) => DIARY_ENTRY_KIND_STEP_LABEL[kind],
-    (store, entryId: string, kind: DiaryEntryKind, marginNoteOfEntryId?: string) =>
-      setEntryKind(store, entryId, kind, marginNoteOfEntryId),
+    (_store, _diaryEntryId: string, kind: DiaryEntryKind) => DIARY_ENTRY_KIND_STEP_LABEL[kind],
+    (store, diaryEntryId: string, kind: DiaryEntryKind, marginNoteOfDiaryEntryId?: string) =>
+      setDiaryEntryKind(store, diaryEntryId, kind, marginNoteOfDiaryEntryId),
   );
   handleSessionChange(
     IPC.confirmDiaryEntryEnd,
-    (_store, _entryId: string, isEndConfirmed: boolean) =>
+    (_store, _diaryEntryId: string, isEndConfirmed: boolean) =>
       isEndConfirmed ? "Eintrag endet hier" : "Fortsetzung wieder gefragt",
-    (store, entryId: string, isEndConfirmed: boolean) => confirmEntryEnd(store, entryId, isEndConfirmed),
+    (store, diaryEntryId: string, isEndConfirmed: boolean) => confirmDiaryEntryEnd(store, diaryEntryId, isEndConfirmed),
   );
   registerScanPageIpc();
 }
@@ -249,11 +254,11 @@ function registerScanPageIpc(): void {
     (store, sourceId: string) => continueScanPageNumbering(store, sourceId),
   );
   handleSessionChange(
-    IPC.setScanPageHasNoEntry,
-    (_store, _sourceId: string, _scanPageIndex: number, hasNoEntry: boolean) =>
-      hasNoEntry ? "Scanseite ohne Eintrag" : "Scanseite wieder offen",
-    (store, sourceId: string, scanPageIndex: number, hasNoEntry: boolean) =>
-      setScanPageHasNoEntry(store, sourceId, scanPageIndex, hasNoEntry),
+    IPC.setScanPageHasNoDiaryEntry,
+    (_store, _sourceId: string, _scanPageIndex: number, hasNoDiaryEntry: boolean) =>
+      hasNoDiaryEntry ? "Scanseite ohne Eintrag" : "Scanseite wieder offen",
+    (store, sourceId: string, scanPageIndex: number, hasNoDiaryEntry: boolean) =>
+      setScanPageHasNoDiaryEntry(store, sourceId, scanPageIndex, hasNoDiaryEntry),
   );
   handleSessionChange(
     IPC.setScanPageRotation,
@@ -269,10 +274,10 @@ function registerScanPageIpc(): void {
  */
 function getDiaryEntryContextRefsStepLabel(
   store: ProjectStore,
-  entryId: string,
+  diaryEntryId: string,
   contextRefs: readonly string[],
 ): string {
-  const refsBefore = store.getDiaryEntry(entryId).contextRefs;
+  const refsBefore = store.getDiaryEntry(diaryEntryId).contextRefs;
   const addedRefs = contextRefs.filter((contextRef) => !refsBefore.includes(contextRef));
   const removedRefs = refsBefore.filter((contextRef) => !contextRefs.includes(contextRef));
   const getName = (contextRef: string) => {
@@ -310,17 +315,17 @@ function registerContextIpc(): void {
     sortContextByPage(store, sessionId),
   );
   handleSessionChange(
-    IPC.setEntryRefs,
+    IPC.setDiaryEntryRefs,
     getDiaryEntryContextRefsStepLabel,
-    (store, entryId: string, contextRefs: string[]) => setEntryRefs(store, entryId, contextRefs),
+    (store, diaryEntryId: string, contextRefs: string[]) => setDiaryEntryRefs(store, diaryEntryId, contextRefs),
   );
   handleUndoableChange(
     IPC.createContextText,
     "Kontext als Text angelegt",
     (_event, sessionId: string, contextText: { title: string; text: string }) => {
       const store = requireStore();
-      const entryId = createContextText(store, sessionId, contextText);
-      return { sessionView: getSessionView(store, sessionId), key: contextKey.entry(entryId) };
+      const diaryEntryId = createContextText(store, sessionId, contextText);
+      return { sessionView: getSessionView(store, sessionId), key: contextKey.diaryEntry(diaryEntryId) };
     },
   );
 }

@@ -136,11 +136,11 @@ function TimelineTrackHeader(props: { track: Track; scanPageCount: number; openS
  */
 function DiaryTrackSummary(props: { track: Track; scanPageCount: number; openScanPageCount: number }) {
   const { scanPageCount, openScanPageCount } = props;
-  const entryCount = props.track.timelineItems.filter((timelineItem) => timelineItem.kind === "diaryEntry").length;
-  const entries = (
+  const diaryEntryCount = props.track.timelineItems.filter((timelineItem) => timelineItem.kind === "diaryEntry").length;
+  const diaryEntryCountText = (
     <Plural
       comment="In the head of the diary's track: how many of its entries lie on the time axis"
-      value={entryCount}
+      value={diaryEntryCount}
       one="# Eintrag"
       other="# Einträge"
     />
@@ -148,7 +148,7 @@ function DiaryTrackSummary(props: { track: Track; scanPageCount: number; openSca
   if (openScanPageCount > 0) {
     return (
       <>
-        {entries}
+        {diaryEntryCountText}
         <Badge tone="warn">
           <Plural
             comment="Badge in the head of the diary's track: how many scan pages (images or PDF pages of the diary) are not sorted yet"
@@ -160,7 +160,7 @@ function DiaryTrackSummary(props: { track: Track; scanPageCount: number; openSca
       </>
     );
   }
-  if (scanPageCount === 0) return entries;
+  if (scanPageCount === 0) return diaryEntryCountText;
   return (
     <>
       <Plural
@@ -170,7 +170,7 @@ function DiaryTrackSummary(props: { track: Track; scanPageCount: number; openSca
         other="# Scanseiten"
       />
       {" · "}
-      {entries}
+      {diaryEntryCountText}
     </>
   );
 }

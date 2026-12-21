@@ -78,13 +78,13 @@ function useSelectedItem(sessionId: string, focus: TimelineProps["focus"]) {
   const selectItem = (item: TimelineItem) => {
     if (item.kind === "diaryEntry" && focus === "diary") {
       // The task “Tagebuch” shows the scan page of the entry: the scan page the address named before must go, or it
-      // would stay in sight (`findDiaryPlace` takes `scan` before `entry`). What else the task holds stays.
-      const entry = item.diaryEntry.id;
+      // would stay in sight (`findDiaryPlace` takes `scan` before `diaryEntry`). What else the task holds stays.
+      const diaryEntryId = item.diaryEntry.id;
       void navigate({
         to: ".",
         search: (previous) => ({
           ...previous,
-          diaryEntry: entry,
+          diaryEntry: diaryEntryId,
           scan: undefined,
           scanPageIndex: undefined,
           source: undefined,

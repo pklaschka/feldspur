@@ -109,20 +109,20 @@ function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem 
 }
 
 /**
- * The diary entries that start on one of these pages and have a time, as items; with `hasEntriesWithoutScan` also the
+ * The diary entries that start on one of these pages and have a time, as items; with `hasDiaryEntriesWithoutScan` also the
  * entries without a scan that have a time.
  */
 function getDiaryItems(
   pages: readonly SourceView[],
   diary: readonly DiaryEntryView[],
   axisRange: AxisRange,
-  hasEntriesWithoutScan: boolean,
+  hasDiaryEntriesWithoutScan: boolean,
 ): TimelineItem[] {
   const pageById = new Map(pages.map((page) => [page.id, page]));
   const diaryItems = diary.flatMap((diaryEntry): DiaryEntryItem[] => {
     const firstFrame = diaryEntry.frames[0];
     const page = firstFrame ? pageById.get(firstFrame.sourceId) : undefined;
-    const isOnThisTrack = firstFrame ? !!page : hasEntriesWithoutScan;
+    const isOnThisTrack = firstFrame ? !!page : hasDiaryEntriesWithoutScan;
     if (!isOnThisTrack || !diaryEntry.lookbackRange) return [];
     const startAxisFraction = getAxisFraction(axisRange, diaryEntry.lookbackRange.startPlainDateTimeMs);
     return [

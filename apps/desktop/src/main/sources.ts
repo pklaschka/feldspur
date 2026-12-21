@@ -29,7 +29,7 @@ export function removeSource(store: ProjectStore, sourceId: string): string {
       .filter(
         (diaryEntry) => diaryEntry.frames.length && diaryEntry.frames.every((frame) => frame.sourceId === sourceId),
       )
-      .map((diaryEntry) => contextKey.entry(diaryEntry.id));
+      .map((diaryEntry) => contextKey.diaryEntry(diaryEntry.id));
     store.deleteSource(sourceId);
     dropRefsTo(store, source.sessionId, [contextKey.source(sourceId), ...gone]);
   });

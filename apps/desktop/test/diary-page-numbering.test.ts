@@ -26,9 +26,9 @@ const createScanPage = (
   ownDiaryPageLabel,
   isScanSpread,
   rotationDegrees: 0,
-  hasNoEntry: false,
-  entryIds: [],
-  continuedEntryIds: [],
+  hasNoDiaryEntry: false,
+  diaryEntryIds: [],
+  continuedDiaryEntryIds: [],
   state: "open",
 });
 

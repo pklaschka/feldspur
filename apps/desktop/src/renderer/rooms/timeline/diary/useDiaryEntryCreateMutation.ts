@@ -3,7 +3,7 @@ import type { SessionView } from "../../../../shared/api.ts";
 import { setSessionView, usePlatform, type Platform } from "../../../platform/index.ts";
 
 /** A call that creates a diary entry: it answers with the session's new view and the id of the new entry. */
-export type DiaryEntryCreation = (platform: Platform) => Promise<{ sessionView: SessionView; entryId: string }>;
+export type DiaryEntryCreation = (platform: Platform) => Promise<{ sessionView: SessionView; diaryEntryId: string }>;
 
 /**
  * The mutation for creating a diary entry, by a frame drawn on a scan page (`platform.createDiaryEntry`) or without a
@@ -18,7 +18,7 @@ export function useDiaryEntryCreateMutation(sessionId: string) {
   const platform = usePlatform();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (createEntry: DiaryEntryCreation) => createEntry(platform),
+    mutationFn: (createDiaryEntry: DiaryEntryCreation) => createDiaryEntry(platform),
     onSuccess: ({ sessionView }) => setSessionView(client, sessionId, sessionView),
   });
 }

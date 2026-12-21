@@ -365,15 +365,15 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       text: "Seit sieben.",
     });
     getChanged();
-    const entry = store.listDiaryEntries(sessionId)[0]!;
-    store.updateDiaryEntry(entry.id, { shortText: "Ankunft, die Stände bauen auf" });
+    const diaryEntry = store.listDiaryEntries(sessionId)[0]!;
+    store.updateDiaryEntry(diaryEntry.id, { shortText: "Ankunft, die Stände bauen auf" });
     getChanged();
     const session = store.getSession(sessionId);
     store.updateSession(sessionId, { extra: { DOI: "10.0000/anders" } });
     getChanged();
     // When: everything is reset, then exactly the old ID applies again
     store.deleteTranscriptLine(line.id);
-    store.updateDiaryEntry(entry.id, { shortText: entry.shortText });
+    store.updateDiaryEntry(diaryEntry.id, { shortText: diaryEntry.shortText });
     store.updateSession(sessionId, { extra: session.extra });
     expect(getHeader().montageId).toBe(before.montageId);
 

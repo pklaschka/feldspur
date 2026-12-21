@@ -79,7 +79,7 @@ export const FIELD_LABEL = {
   /** Whether a scan page shows a double page. */
   is_scan_spread: "Doppelseite",
   /** No entry stands on a scan page. */
-  has_no_entry: "Kein Eintrag",
+  has_no_diary_entry: "Kein Eintrag",
   /** How far a scan page is shown turned, in degrees clockwise: 0, 90, 180 or 270. */
   rotation_degrees: "Gedreht",
   /** A diary entry ends on its page. */

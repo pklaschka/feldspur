@@ -592,14 +592,14 @@ describe("follow-up recordings and pages from several images", () => {
       shortText: "",
       fullText: "",
       ...CONTEXT_DEFAULTS,
-      marginNoteOfEntryId: "d1",
+      marginNoteOfDiaryEntryId: "d1",
     });
     // When: Feldspur computes the timeline
     const timeline = resolveTimeline(input);
     // Then: the page lies as before, and the note has neither a place on the axis nor in the context
     expect(timeline.placements.get("Tagebuch_S01.jpg")).toEqual(before);
     expect(timeline.diary.has("note")).toBe(false);
-    expect(timeline.context.some((contextItem) => contextItem.entryId === "note")).toBe(false);
+    expect(timeline.context.some((contextItem) => contextItem.diaryEntryId === "note")).toBe(false);
   });
 });
 

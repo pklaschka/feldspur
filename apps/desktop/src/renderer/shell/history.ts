@@ -67,8 +67,8 @@ export function findShownPlace(target: HistoryTarget | null, sessionView: Sessio
   // The diary entry itself, in the same form as the search names it (`toJumpTargetSearch` in `search.ts`); also one without a
   // scan, and none that the step took away.
   if (target.kind === "diaryEntry") {
-    const isEntryThere = sessionView.diaryEntries.some((diaryEntry) => diaryEntry.id === target.entryId);
-    return isEntryThere ? { ...place, search: { diaryEntry: target.entryId } } : null;
+    const isDiaryEntryThere = sessionView.diaryEntries.some((diaryEntry) => diaryEntry.id === target.diaryEntryId);
+    return isDiaryEntryThere ? { ...place, search: { diaryEntry: target.diaryEntryId } } : null;
   }
   if (!sessionView.sources.some((source) => source.id === target.sourceId)) return null;
   const { sourceId: source, atMediaMs: at } = target;

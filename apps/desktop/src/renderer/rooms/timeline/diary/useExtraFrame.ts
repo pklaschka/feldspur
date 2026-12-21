@@ -16,7 +16,7 @@ const TEXT_FIELD_SELECTOR = "input, textarea, select, [contenteditable]";
 /** What `useExtraFrame` gives the task “Tagebuch”. */
 export interface ExtraFrame {
   /** The entry the next frame drawn on the scan page shown belongs to; `null` while “Weiteren Rahmen ziehen” is off. */
-  extraFrameEntry: DiaryEntryView | null;
+  extraFrameDiaryEntry: DiaryEntryView | null;
   /** “Weiteren Rahmen ziehen” on the card of an entry of the scan page shown. */
   startExtraFrame: (diaryEntry: DiaryEntryView) => void;
   /** Esc, “Abbrechen”, or the frame was drawn: the next frame is a new entry again. */
@@ -33,15 +33,17 @@ export interface ExtraFrame {
  * pointer that Esc breaks off; the note at the scan page offers “Abbrechen” as a button as well.
  *
  * @param place The place the task shows.
- * @param entries The entries with a frame on that place (`getEntriesAtPlace`).
+ * @param diaryEntries The entries with a frame on that place (`getDiaryEntriesAtPlace`).
  */
-export function useExtraFrame(place: DiaryPlace, entries: readonly DiaryEntryView[]): ExtraFrame {
+export function useExtraFrame(place: DiaryPlace, diaryEntries: readonly DiaryEntryView[]): ExtraFrame {
   const { t } = useLingui();
-  const [extraFrameRequest, setExtraFrameRequest] = useState<{ entryId: string; scanPageKey: string } | null>(null);
+  const [extraFrameRequest, setExtraFrameRequest] = useState<{ diaryEntryId: string; scanPageKey: string } | null>(
+    null,
+  );
   const scanPageKey = place.kind === "scanPage" ? `${place.scan.id}#${place.scanPage.scanPageIndex}` : null;
-  const extraFrameEntry =
+  const extraFrameDiaryEntry =
     extraFrameRequest && extraFrameRequest.scanPageKey === scanPageKey
-      ? (entries.find((diaryEntry) => diaryEntry.id === extraFrameRequest.entryId) ?? null)
+      ? (diaryEntries.find((diaryEntry) => diaryEntry.id === extraFrameRequest.diaryEntryId) ?? null)
       : null;
   const stopExtraFrame = () => setExtraFrameRequest(null);
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
@@ -52,7 +54,7 @@ export function useExtraFrame(place: DiaryPlace, entries: readonly DiaryEntryVie
     event.preventDefault();
     stopExtraFrame();
   });
-  const isOn = extraFrameEntry !== null;
+  const isOn = extraFrameDiaryEntry !== null;
   // Syncs a window listener for Esc with drawing a further frame: Esc stops it while it is on.
   useEffect(() => {
     if (!isOn) return;
@@ -61,16 +63,16 @@ export function useExtraFrame(place: DiaryPlace, entries: readonly DiaryEntryVie
     return () => window.removeEventListener("keydown", onEscape, { capture: true });
   }, [isOn]);
   return {
-    extraFrameEntry,
+    extraFrameDiaryEntry,
     startExtraFrame: (diaryEntry) => {
       if (scanPageKey === null) return;
-      setExtraFrameRequest({ entryId: diaryEntry.id, scanPageKey });
-      const entryLabel = diaryEntry.label;
+      setExtraFrameRequest({ diaryEntryId: diaryEntry.id, scanPageKey });
+      const diaryEntryLabel = diaryEntry.label;
       announce(
         t({
           comment:
-            "Announced to screen readers after “Weiteren Rahmen ziehen” on the card of a diary entry; {entryLabel} is the entry's short label such as “T-02 · 2”",
-          message: `Der nächste Rahmen auf dieser Scanseite gehört zu ${entryLabel}. Esc bricht ab.`,
+            "Announced to screen readers after “Weiteren Rahmen ziehen” on the card of a diary entry; {diaryEntryLabel} is the entry's short label such as “T-02 · 2”",
+          message: `Der nächste Rahmen auf dieser Scanseite gehört zu ${diaryEntryLabel}. Esc bricht ab.`,
         }),
       );
     },

@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import {
   DIARY_VIEW,
-  ENTRY_ON_IMAGE,
-  ENTRY_REACHING_EDGE,
+  DIARY_ENTRY_ON_IMAGE,
+  DIARY_ENTRY_REACHING_EDGE,
   PDF_SCAN_ID,
 } from "../src/renderer/gallery/timeline-diary-fixture.ts";
 import { getViewWithEveryScanPageDone } from "../src/renderer/gallery/timeline-views.ts";
@@ -127,11 +127,11 @@ describe("task “Tagebuch”: around the scan", () => {
     const { history } = await openDiaryTask(`${SCAN_SPREAD}&returnTo=transcription`);
 
     // When
-    await click(getTimeline().querySelector(`[data-item-id="entry-${ENTRY_ON_IMAGE.id}"]`));
+    await click(getTimeline().querySelector(`[data-item-id="entry-${DIARY_ENTRY_ON_IMAGE.id}"]`));
 
     // Then
     const search = new URLSearchParams(history.location.search);
-    expect(search.get("diaryEntry")).toBe(ENTRY_ON_IMAGE.id);
+    expect(search.get("diaryEntry")).toBe(DIARY_ENTRY_ON_IMAGE.id);
     expect(search.has("scan")).toBe(false);
     expect(search.has("page")).toBe(false);
     expect(search.get("returnTo")).toBe("transcription");
@@ -273,7 +273,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
   it("switches the magnifier on and off with its button and the key L", async () => {
     // Given
-    await openDiaryTask(`${SCAN_SPREAD}&diaryEntry=${ENTRY_REACHING_EDGE.id}`);
+    await openDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`);
     const getLens = () => getTaskPanel().querySelector('canvas[aria-hidden="true"]');
     expect(getLens()).toBeNull();
     // And: the button says what the magnifier does, as in the design's tooltip
@@ -299,7 +299,7 @@ describe("task “Tagebuch”: around the scan", () => {
   it("says where someone came from typing up, and leads back to the entry there", async () => {
     // Given
     const { history } = await openDiaryTask(
-      `${SCAN_SPREAD}&diaryEntry=${ENTRY_REACHING_EDGE.id}&returnTo=transcription`,
+      `${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}&returnTo=transcription`,
     );
 
     // Then
@@ -313,7 +313,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
     // Then
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/transcription`);
-    expect(new URLSearchParams(history.location.search).get("diaryEntry")).toBe(ENTRY_REACHING_EDGE.id);
+    expect(new URLSearchParams(history.location.search).get("diaryEntry")).toBe(DIARY_ENTRY_REACHING_EDGE.id);
   });
 
   it("keeps the task when another session is chosen in the bar", async () => {

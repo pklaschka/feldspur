@@ -128,7 +128,7 @@ export type HistoryTarget =
   | {
       kind: "diaryEntry";
       /** The diary entry; “Zeigen” leads to it like the search does. */
-      entryId: string;
+      diaryEntryId: string;
       /** The scan its first frame is on; `null` for an entry without a scan (= „Eintrag ohne Scan“). */
       sourceId: string | null;
     }

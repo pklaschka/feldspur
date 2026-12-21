@@ -25,12 +25,12 @@ export function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView):
         // Without readable areas there is nothing to show.
       }
       const frameSourceId = frames[0]?.sourceId;
-      const entryId = toStringOrNull(row.id);
-      if (frameSourceId && entryId && known.has(frameSourceId))
-        return { kind: "diaryEntry", entryId, sourceId: frameSourceId };
+      const diaryEntryId = toStringOrNull(row.id);
+      if (frameSourceId && diaryEntryId && known.has(frameSourceId))
+        return { kind: "diaryEntry", diaryEntryId, sourceId: frameSourceId };
       // An entry without a scan (= „Eintrag ohne Scan“) belongs to the open session by its own session id.
-      if (!frameSourceId && entryId && row.session_id === sessionView.session.id)
-        return { kind: "diaryEntry", entryId, sourceId: null };
+      if (!frameSourceId && diaryEntryId && row.session_id === sessionView.session.id)
+        return { kind: "diaryEntry", diaryEntryId, sourceId: null };
     }
   }
   // A scan page (page numbering, “kein Eintrag”, turning): shown in the task “Tagebuch”, not in the material.

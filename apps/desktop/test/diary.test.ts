@@ -9,10 +9,10 @@ import { toPlainTimeString, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   addDiaryEntryFrame,
-  createEntry,
-  deleteEntry,
+  createDiaryEntry,
+  deleteDiaryEntry,
   moveDiaryEntryFrame,
-  patchEntry,
+  patchDiaryEntry,
   removeDiaryEntryFrame,
   setDiaryEntryFrameDiaryPageNumber,
 } from "../src/main/diary.ts";
@@ -52,14 +52,14 @@ describe("Typing up the diary", () => {
   it("two entries on one page, each with its own time", () => {
     const { session, p1 } = seed();
     // When: one entry each with its own time is created at the bottom and at the top of the page
-    const lowerEntry = createEntry(store, p1.id, { x: 0.1, y: 0.5, width: 0.8, height: 0.3 }).entry;
-    const upperEntry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.8, height: 0.3 }).entry;
-    patchEntry(store, lowerEntry.id, {
+    const lowerDiaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.5, width: 0.8, height: 0.3 }).diaryEntry;
+    const upperDiaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.8, height: 0.3 }).diaryEntry;
+    patchDiaryEntry(store, lowerDiaryEntry.id, {
       notedAtPlainTimeString: "14:23",
       shortText: "Streit am Käsestand",
       mode: "short",
     });
-    patchEntry(store, upperEntry.id, {
+    patchDiaryEntry(store, upperDiaryEntry.id, {
       notedAtPlainTimeString: "14:05",
       lookbackMinutes: 5,
       fullText: "Ankunft, viel los.",
@@ -68,8 +68,8 @@ describe("Typing up the diary", () => {
     const sessionView = getSessionView(store, session.id);
     // Then: they are numbered by position on the page, top first
     expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.number, diaryEntry.id])).toEqual([
-      [1, upperEntry.id],
-      [2, lowerEntry.id],
+      [1, upperDiaryEntry.id],
+      [2, lowerDiaryEntry.id],
     ]);
     // Then: each lookback reaches back before its noted-at time, 15 minutes if not given
     const [first, second] = sessionView.diaryEntries;
@@ -89,27 +89,27 @@ describe("Typing up the diary", () => {
   it("entry runs across two pages", () => {
     const { session, p1, p2 } = seed();
     // When: an entry starts at the bottom of page 1 and continues at the top of page 2
-    const entry = createEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).entry;
-    addDiaryEntryFrame(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
-    patchEntry(store, entry.id, { notedAtPlainTimeString: "15:00" });
+    const diaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.7, width: 1, height: 0.3 }).diaryEntry;
+    addDiaryEntryFrame(store, diaryEntry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
+    patchDiaryEntry(store, diaryEntry.id, { notedAtPlainTimeString: "15:00" });
     // Then: it names both pages, and page 2 also lies on the axis
     const sessionView = getSessionView(store, session.id);
     expect(sessionView.diaryEntries[0]!.frames.map((frame) => frame.sourceId)).toEqual([p1.id, p2.id]);
     expect(sessionView.sources.find((source) => source.id === p2.id)!.startPlainDateTimeMs).not.toBeNull();
     // When: a frame is removed, one remains; if that is gone too, then the whole entry
-    removeDiaryEntryFrame(store, entry.id, 1);
+    removeDiaryEntryFrame(store, diaryEntry.id, 1);
     expect(getSessionView(store, session.id).diaryEntries[0]!.frames).toHaveLength(1);
-    removeDiaryEntryFrame(store, entry.id, 0);
+    removeDiaryEntryFrame(store, diaryEntry.id, 0);
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
   it("a further frame on a scan page the entry lies on comes before its continuation on the next one", () => {
     const { session, p1, p2 } = seed();
     // Given: an entry on the left half of page 1 that goes on at the top of page 2
-    const entry = createEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.4 }).entry;
-    addDiaryEntryFrame(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
+    const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.4 }).diaryEntry;
+    addDiaryEntryFrame(store, diaryEntry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.2 });
     // When: a further frame is drawn for it on the right half of page 1
-    addDiaryEntryFrame(store, entry.id, p1.id, { x: 0.55, y: 0.05, width: 0.4, height: 0.3 });
+    addDiaryEntryFrame(store, diaryEntry.id, p1.id, { x: 0.55, y: 0.05, width: 0.4, height: 0.3 });
     // Then: it stands between the two, in reading order
     const frames = getSessionView(store, session.id).diaryEntries[0]!.frames;
     expect(frames.map((frame) => [frame.sourceId, frame.x])).toEqual([
@@ -118,17 +118,17 @@ describe("Typing up the diary", () => {
       [p2.id, 0],
     ]);
     // And: a further frame that is too small is refused
-    expect(() => addDiaryEntryFrame(store, entry.id, p1.id, { x: 0.1, y: 0.1, width: 0.001, height: 0.3 })).toThrow(
-      "main/diary.diaryEntryFrameTooSmall",
-    );
+    expect(() =>
+      addDiaryEntryFrame(store, diaryEntry.id, p1.id, { x: 0.1, y: 0.1, width: 0.001, height: 0.3 }),
+    ).toThrow("main/diary.diaryEntryFrameTooSmall");
   });
 
   it("double pages: first left, then right, with page labels from the notebook", () => {
     const { session, p1, p2 } = seed();
     // Given: top right was created before bottom left, plus an entry on the next double page
-    const right = createEntry(store, p1.id, { x: 0.55, y: 0.05, width: 0.4, height: 0.3 }).entry;
-    const left = createEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.3 }).entry;
-    const next = createEntry(store, p2.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
+    const right = createDiaryEntry(store, p1.id, { x: 0.55, y: 0.05, width: 0.4, height: 0.3 }).diaryEntry;
+    const left = createDiaryEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.3 }).diaryEntry;
+    const next = createDiaryEntry(store, p2.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).diaryEntry;
     // When: the first scan is labelled as double page 11–12 and the numbering is counted on
     setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "11–12", isScanSpread: null }]);
     continueScanPageNumbering(store, p1.id);
@@ -161,59 +161,59 @@ describe("Typing up the diary", () => {
 
   it("page number by hand on the entry, also overriding the scan's numbering", () => {
     const { session, p1 } = seed();
-    const entry = createEntry(store, p1.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
+    const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).diaryEntry;
     // Given: the scan is double page 11–12
     setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "11–12", isScanSpread: null }]);
     // When: page 23 is entered on the entry, it applies
-    setDiaryEntryFrameDiaryPageNumber(store, entry.id, 0, 23);
+    setDiaryEntryFrameDiaryPageNumber(store, diaryEntry.id, 0, 23);
     let frame = getSessionView(store, session.id).diaryEntries[0]!.frames[0]!;
     expect(frame).toMatchObject({ diaryPageNumber: 23, diaryPageLabel: "23" });
     // When: it is deleted, the scan's numbering applies again
-    setDiaryEntryFrameDiaryPageNumber(store, entry.id, 0, null);
+    setDiaryEntryFrameDiaryPageNumber(store, diaryEntry.id, 0, null);
     frame = getSessionView(store, session.id).diaryEntries[0]!.frames[0]!;
     expect(frame).toMatchObject({ diaryPageNumber: null, diaryPageLabel: "11" });
-    expect(store.getDiaryEntry(entry.id).frames[0]).not.toHaveProperty("diaryPageNumber");
+    expect(store.getDiaryEntry(diaryEntry.id).frames[0]).not.toHaveProperty("diaryPageNumber");
     // When: the frame does not exist, the app rejects it
-    expect(() => setDiaryEntryFrameDiaryPageNumber(store, entry.id, 3, 1)).toThrow();
+    expect(() => setDiaryEntryFrameDiaryPageNumber(store, diaryEntry.id, 3, 1)).toThrow();
   });
 
   it("frames are clamped to the page, too small ones rejected", () => {
     const { p1 } = seed();
     // When: a frame extends beyond the page, it is clamped
-    const entry = createEntry(store, p1.id, { x: 0.9, y: -0.2, width: 0.5, height: 0.5 }).entry;
-    expect(entry.frames[0]).toMatchObject({ x: 0.9, y: 0, height: 0.5 });
-    expect(entry.frames[0]!.width).toBeCloseTo(0.1);
+    const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.9, y: -0.2, width: 0.5, height: 0.5 }).diaryEntry;
+    expect(diaryEntry.frames[0]).toMatchObject({ x: 0.9, y: 0, height: 0.5 });
+    expect(diaryEntry.frames[0]!.width).toBeCloseTo(0.1);
     // When: it is too narrow, the app rejects it
-    expect(() => createEntry(store, p1.id, { x: 0.5, y: 0.5, width: 0.001, height: 0.2 })).toThrow(
+    expect(() => createDiaryEntry(store, p1.id, { x: 0.5, y: 0.5, width: 0.001, height: 0.2 })).toThrow(
       "main/diary.diaryEntryFrameTooSmall",
     );
   });
 
   it("input is validated, deleting removes the entry", () => {
     const { session, p1 } = seed();
-    const entry = createEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 1 }).entry;
+    const diaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 1 }).diaryEntry;
     // When: noted-at time or lookback are unreadable, the app rejects them
-    expect(() => patchEntry(store, entry.id, { notedAtPlainTimeString: "später" })).toThrow();
-    expect(() => patchEntry(store, entry.id, { lookbackMinutes: -3 })).toThrow();
+    expect(() => patchDiaryEntry(store, diaryEntry.id, { notedAtPlainTimeString: "später" })).toThrow();
+    expect(() => patchDiaryEntry(store, diaryEntry.id, { lookbackMinutes: -3 })).toThrow();
     // When: the noted-at time is cleared and the entry deleted, it is gone
-    patchEntry(store, entry.id, { notedAtPlainTimeString: "" });
-    deleteEntry(store, entry.id);
+    patchDiaryEntry(store, diaryEntry.id, { notedAtPlainTimeString: "" });
+    deleteDiaryEntry(store, diaryEntry.id);
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(0);
   });
 
   it("a new entry takes the form of the most recently created one, except “Nur Scan”", () => {
     const { session, p1, p2 } = seed();
     // When: the first entry is created, then in short form
-    const firstEntry = createEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry;
-    expect(firstEntry.mode).toBe("short");
+    const firstDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry;
+    expect(firstDiaryEntry.mode).toBe("short");
     // When: it is switched to full text, the next one comes as full text
-    patchEntry(store, firstEntry.id, { mode: "full" });
-    const secondEntry = createEntry(store, p1.id, { x: 0, y: 0.4, width: 1, height: 0.3 }).entry;
-    expect(secondEntry.mode).toBe("full");
+    patchDiaryEntry(store, firstDiaryEntry.id, { mode: "full" });
+    const secondDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.4, width: 1, height: 0.3 }).diaryEntry;
+    expect(secondDiaryEntry.mode).toBe("full");
     // When: the second one is switched to “Nur Scan” (scan only)
-    patchEntry(store, secondEntry.id, { mode: "scan" });
+    patchDiaryEntry(store, secondDiaryEntry.id, { mode: "scan" });
     // When: one is created on the next page, the last typed-up one counts, not the scan
-    expect(createEntry(store, p2.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry.mode).toBe("full");
+    expect(createDiaryEntry(store, p2.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.mode).toBe("full");
     // When: one is created in another session, then short form again
     const other = store.addSession({ title: "Zweiter Tag", date: "2026-09-15", place: "", extra: {} });
     const dev = store.addDevice({ sessionId: other.id, label: "Tagebuch" });
@@ -224,20 +224,20 @@ describe("Typing up the diary", () => {
       deviceId: dev.id,
       sha256: "3".padStart(64, "0"),
     });
-    expect(createEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).entry.mode).toBe("short");
+    expect(createDiaryEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.mode).toBe("short");
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(3);
   });
 
   it("move and resize frames, page and page number stay", () => {
     const { p1, p2 } = seed();
-    const entry = createEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).entry;
+    const diaryEntry = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.5, height: 0.2 }).diaryEntry;
     // Given: an entry across two pages, the second frame has page 7
-    addDiaryEntryFrame(store, entry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.5 });
-    setDiaryEntryFrameDiaryPageNumber(store, entry.id, 1, 7);
+    addDiaryEntryFrame(store, diaryEntry.id, p2.id, { x: 0, y: 0, width: 1, height: 0.5 });
+    setDiaryEntryFrameDiaryPageNumber(store, diaryEntry.id, 1, 7);
     // When: the second frame is moved and enlarged
-    moveDiaryEntryFrame(store, entry.id, 1, { x: 0.2, y: 0.3, width: 0.6, height: 0.4 });
+    moveDiaryEntryFrame(store, diaryEntry.id, 1, { x: 0.2, y: 0.3, width: 0.6, height: 0.4 });
     // Then: page and page number stay, the first frame is unchanged
-    const [first, second] = store.getDiaryEntry(entry.id).frames;
+    const [first, second] = store.getDiaryEntry(diaryEntry.id).frames;
     expect(first).toMatchObject({ sourceId: p1.id, x: 0.1, y: 0.1, width: 0.5, height: 0.2 });
     expect(second).toMatchObject({
       sourceId: p2.id,
@@ -249,14 +249,14 @@ describe("Typing up the diary", () => {
       diaryPageNumber: 7,
     });
     // When: moved beyond the edge, it is clamped; too small or wrong frame is rejected
-    moveDiaryEntryFrame(store, entry.id, 0, { x: 0.8, y: 0.9, width: 0.5, height: 0.5 });
-    expect(store.getDiaryEntry(entry.id).frames[0]).toMatchObject({ x: 0.8, y: 0.9 });
-    expect(store.getDiaryEntry(entry.id).frames[0]!.width).toBeCloseTo(0.2);
-    expect(store.getDiaryEntry(entry.id).frames[0]!.height).toBeCloseTo(0.1);
-    expect(() => moveDiaryEntryFrame(store, entry.id, 0, { x: 0, y: 0, width: 0.001, height: 0.5 })).toThrow(
+    moveDiaryEntryFrame(store, diaryEntry.id, 0, { x: 0.8, y: 0.9, width: 0.5, height: 0.5 });
+    expect(store.getDiaryEntry(diaryEntry.id).frames[0]).toMatchObject({ x: 0.8, y: 0.9 });
+    expect(store.getDiaryEntry(diaryEntry.id).frames[0]!.width).toBeCloseTo(0.2);
+    expect(store.getDiaryEntry(diaryEntry.id).frames[0]!.height).toBeCloseTo(0.1);
+    expect(() => moveDiaryEntryFrame(store, diaryEntry.id, 0, { x: 0, y: 0, width: 0.001, height: 0.5 })).toThrow(
       "main/diary.diaryEntryFrameTooSmall",
     );
-    expect(() => moveDiaryEntryFrame(store, entry.id, 5, { x: 0, y: 0, width: 0.5, height: 0.5 })).toThrow(
+    expect(() => moveDiaryEntryFrame(store, diaryEntry.id, 5, { x: 0, y: 0, width: 0.5, height: 0.5 })).toThrow(
       "main/diary.diaryEntryFrameNotFound",
     );
   });

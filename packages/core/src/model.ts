@@ -13,7 +13,7 @@
  *
  * German ↔ code: Einsatz = `FieldSession`, Quelle = `Source`, Gerät = `Device`, Zeitbeleg = `TimeEvidence`, Anker =
  * `SyncAnchor`, Tagebucheintrag = `DiaryEntry`, Art des Eintrags = `DiaryEntryKind`, Randnotiz = a `DiaryEntry` with
- * `marginNoteOfEntryId`, Scanseite = `ScanPage`, Mitschrift-Zeile = `TranscriptLine`, Kontext/Chronologie = `Role`,
+ * `marginNoteOfDiaryEntryId`, Scanseite = `ScanPage`, Mitschrift-Zeile = `TranscriptLine`, Kontext/Chronologie = `Role`,
  * Abweichung = `clockOffsetMs`, Bezugszeitraum = `lookbackMs`.
  */
 import { z } from "zod";
@@ -390,7 +390,7 @@ export const DiaryEntry = z.object({
    * its own, does not lie on the timeline and is no context item; the session transcript shows it below its entry.
    * null = an entry of its own (see `getDiaryEntryKind`).
    */
-  marginNoteOfEntryId: Id.nullable().default(null),
+  marginNoteOfDiaryEntryId: Id.nullable().default(null),
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“): no continuation is asked. */
   isEndConfirmed: z.boolean().default(false),
 });
@@ -410,9 +410,9 @@ export const DiaryEntryKind = z.enum([
 export type DiaryEntryKind = z.infer<typeof DiaryEntryKind>;
 
 /** The kind of a diary entry: a margin note if it belongs to another entry, otherwise by its role. */
-export function getDiaryEntryKind(entry: Pick<DiaryEntry, "marginNoteOfEntryId" | "role">): DiaryEntryKind {
-  if (entry.marginNoteOfEntryId !== null) return "marginNote";
-  return entry.role === "context" ? "context" : "timed";
+export function getDiaryEntryKind(diaryEntry: Pick<DiaryEntry, "marginNoteOfDiaryEntryId" | "role">): DiaryEntryKind {
+  if (diaryEntry.marginNoteOfDiaryEntryId !== null) return "marginNote";
+  return diaryEntry.role === "context" ? "context" : "timed";
 }
 
 /**
@@ -456,7 +456,7 @@ export const ScanPage = z.object({
   /** The scan page shows a double page; null = like the scan page before (the first: no). */
   isScanSpread: z.boolean().nullable().default(null),
   /** „Auf dieser Scanseite steht kein Eintrag“: the page is sorted without a frame. */
-  hasNoEntry: z.boolean().default(false),
+  hasNoDiaryEntry: z.boolean().default(false),
   /**
    * „Scan um 90° drehen“: how far the page is shown turned, in degrees clockwise (0, 90, 180 or 270).
    * Frames stay stored in the coordinates of the file, unturned; the UI converts.

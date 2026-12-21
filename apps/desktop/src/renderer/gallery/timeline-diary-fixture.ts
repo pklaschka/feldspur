@@ -14,14 +14,14 @@ export const IMAGE_SCAN_ID = "t1";
 export const PDF_SCAN_ID = "t2";
 
 /** What every entry of the fixture has in common: nothing typed up, no context details, nothing confirmed. */
-const ENTRY_BASE = {
+const DIARY_ENTRY_BASE = {
   lookbackMinutes: null,
   mode: "scan",
   shortText: "",
   fullText: "",
   role: "timeline",
   kind: "timed",
-  marginNoteOfEntryId: null,
+  marginNoteOfDiaryEntryId: null,
   marginNoteIds: [],
   isEndConfirmed: false,
   continuation: null,
@@ -32,14 +32,14 @@ const ENTRY_BASE = {
 } as const satisfies Partial<DiaryEntryView>;
 
 /** An entry „Mit Uhrzeit“ noted at the given time, looking back a quarter of an hour. */
-function createTimedEntry(
-  entry: Pick<DiaryEntryView, "id" | "number" | "label" | "frames">,
+function createTimedDiaryEntry(
+  diaryEntry: Pick<DiaryEntryView, "id" | "number" | "label" | "frames">,
   notedAtHour: number,
   notedAtMinute: number,
 ): DiaryEntryView {
   return {
-    ...ENTRY_BASE,
-    ...entry,
+    ...DIARY_ENTRY_BASE,
+    ...diaryEntry,
     notedAtPlainTimeString: `${notedAtHour}:${String(notedAtMinute).padStart(2, "0")}`,
     lookbackRange: {
       startPlainDateTimeMs: getSessionPlainDateTimeMs(notedAtHour, notedAtMinute - 15),
@@ -49,7 +49,7 @@ function createTimedEntry(
 }
 
 /** The entry on the image scan. */
-export const ENTRY_ON_IMAGE = createTimedEntry(
+export const DIARY_ENTRY_ON_IMAGE = createTimedDiaryEntry(
   {
     id: "e1",
     number: 1,
@@ -72,7 +72,7 @@ export const ENTRY_ON_IMAGE = createTimedEntry(
 );
 
 /** The first entry on the double page S. 2–3: upper left, noted at 10:23. */
-export const FIRST_ENTRY_ON_SCAN_SPREAD = createTimedEntry(
+export const FIRST_DIARY_ENTRY_ON_SCAN_SPREAD = createTimedDiaryEntry(
   {
     id: "e-spread-1",
     number: 2,
@@ -95,8 +95,8 @@ export const FIRST_ENTRY_ON_SCAN_SPREAD = createTimedEntry(
 );
 
 /** The context entry on S. 2: the site plan, without a time. */
-export const CONTEXT_ENTRY_ON_SCAN_SPREAD: DiaryEntryView = {
-  ...ENTRY_BASE,
+export const CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD: DiaryEntryView = {
+  ...DIARY_ENTRY_BASE,
   id: "e-spread-context",
   number: 3,
   label: "K 2",
@@ -121,8 +121,8 @@ export const CONTEXT_ENTRY_ON_SCAN_SPREAD: DiaryEntryView = {
 };
 
 /** The entry that fills S. 3 down to its edge, noted at 10:56: it is asked whether it goes on on S. 4. */
-export const ENTRY_REACHING_EDGE: DiaryEntryView = {
-  ...createTimedEntry(
+export const DIARY_ENTRY_REACHING_EDGE: DiaryEntryView = {
+  ...createTimedDiaryEntry(
     {
       id: "e2",
       number: 4,
@@ -147,7 +147,7 @@ export const ENTRY_REACHING_EDGE: DiaryEntryView = {
 };
 
 /** The entry on S. 4–5, noted at 11:20. */
-const ENTRY_ON_SECOND_SCAN_SPREAD = createTimedEntry(
+const DIARY_ENTRY_ON_SECOND_SCAN_SPREAD = createTimedDiaryEntry(
   {
     id: "e-spread-3",
     number: 5,
@@ -178,9 +178,9 @@ function createOpenScanPage(scanPageIndex: number, diaryPageLabel: string, isSca
     ownDiaryPageLabel: null,
     isScanSpread,
     rotationDegrees: 0,
-    hasNoEntry: false,
-    entryIds: [],
-    continuedEntryIds: [],
+    hasNoDiaryEntry: false,
+    diaryEntryIds: [],
+    continuedDiaryEntryIds: [],
     state: "open",
   };
 }
@@ -191,16 +191,20 @@ const SCAN_PAGES: ScanPageView[] = [
     ...createOpenScanPage(0, "1", false),
     sourceId: IMAGE_SCAN_ID,
     ownDiaryPageLabel: "1",
-    entryIds: [ENTRY_ON_IMAGE.id],
+    diaryEntryIds: [DIARY_ENTRY_ON_IMAGE.id],
     state: "done",
   },
   {
     ...createOpenScanPage(0, "2–3", true),
     ownDiaryPageLabel: "2–3",
-    entryIds: [FIRST_ENTRY_ON_SCAN_SPREAD.id, CONTEXT_ENTRY_ON_SCAN_SPREAD.id, ENTRY_REACHING_EDGE.id],
+    diaryEntryIds: [
+      FIRST_DIARY_ENTRY_ON_SCAN_SPREAD.id,
+      CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD.id,
+      DIARY_ENTRY_REACHING_EDGE.id,
+    ],
     state: "done",
   },
-  { ...createOpenScanPage(1, "4–5", true), entryIds: [ENTRY_ON_SECOND_SCAN_SPREAD.id], state: "done" },
+  { ...createOpenScanPage(1, "4–5", true), diaryEntryIds: [DIARY_ENTRY_ON_SECOND_SCAN_SPREAD.id], state: "done" },
   createOpenScanPage(2, "6–7", true),
   { ...createOpenScanPage(3, "8", false), ownDiaryPageLabel: "8" },
   { ...createOpenScanPage(4, "A1", false), ownDiaryPageLabel: "A1" },
@@ -218,18 +222,18 @@ export const DIARY_VIEW: SessionView = {
       : source,
   ),
   diaryEntries: [
-    ENTRY_ON_IMAGE,
-    FIRST_ENTRY_ON_SCAN_SPREAD,
-    CONTEXT_ENTRY_ON_SCAN_SPREAD,
-    ENTRY_REACHING_EDGE,
-    ENTRY_ON_SECOND_SCAN_SPREAD,
+    DIARY_ENTRY_ON_IMAGE,
+    FIRST_DIARY_ENTRY_ON_SCAN_SPREAD,
+    CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
+    DIARY_ENTRY_REACHING_EDGE,
+    DIARY_ENTRY_ON_SECOND_SCAN_SPREAD,
   ],
   scanPages: SCAN_PAGES,
 };
 
 /** An entry „Mit Uhrzeit“ without a scan and still without a time, as “+ Eintrag ohne Scan” creates it. */
-export const ENTRY_WITHOUT_SCAN: DiaryEntryView = {
-  ...ENTRY_BASE,
+export const DIARY_ENTRY_WITHOUT_SCAN: DiaryEntryView = {
+  ...DIARY_ENTRY_BASE,
   id: "e-without-scan",
   number: 6,
   label: "T · 6",
@@ -239,14 +243,14 @@ export const ENTRY_WITHOUT_SCAN: DiaryEntryView = {
 };
 
 /** The same session with one entry without a scan. */
-export const DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN: SessionView = {
+export const DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN: SessionView = {
   ...DIARY_VIEW,
-  diaryEntries: [...DIARY_VIEW.diaryEntries, ENTRY_WITHOUT_SCAN],
+  diaryEntries: [...DIARY_VIEW.diaryEntries, DIARY_ENTRY_WITHOUT_SCAN],
 };
 
 /** Entries noted a few minutes apart: each looks back a quarter of an hour, so their bars on the track overlap. */
-const ENTRIES_NOTED_CLOSE_TOGETHER = [26, 29, 33].map((notedAtMinute, index) =>
-  createTimedEntry(
+const DIARY_ENTRIES_NOTED_CLOSE_TOGETHER = [26, 29, 33].map((notedAtMinute, index) =>
+  createTimedDiaryEntry(
     {
       id: `e-close-${index}`,
       number: 7 + index,
@@ -270,7 +274,7 @@ const ENTRIES_NOTED_CLOSE_TOGETHER = [26, 29, 33].map((notedAtMinute, index) =>
 );
 
 /** The same session with three more entries noted within minutes of T-02 · 1, overlapping on the track “Tagebuch”. */
-export const DIARY_VIEW_WITH_OVERLAPPING_ENTRIES: SessionView = {
+export const DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES: SessionView = {
   ...DIARY_VIEW,
-  diaryEntries: [...DIARY_VIEW.diaryEntries, ...ENTRIES_NOTED_CLOSE_TOGETHER],
+  diaryEntries: [...DIARY_VIEW.diaryEntries, ...DIARY_ENTRIES_NOTED_CLOSE_TOGETHER],
 };

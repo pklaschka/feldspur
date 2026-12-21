@@ -10,13 +10,13 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import {
-  CONTEXT_ENTRY_ON_SCAN_SPREAD,
+  CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
   DIARY_VIEW,
-  DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN,
-  DIARY_VIEW_WITH_OVERLAPPING_ENTRIES,
-  ENTRY_REACHING_EDGE,
-  ENTRY_WITHOUT_SCAN,
-  FIRST_ENTRY_ON_SCAN_SPREAD,
+  DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
+  DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES,
+  DIARY_ENTRY_REACHING_EDGE,
+  DIARY_ENTRY_WITHOUT_SCAN,
+  FIRST_DIARY_ENTRY_ON_SCAN_SPREAD,
   PDF_SCAN_ID,
 } from "./timeline-diary-fixture.ts";
 
@@ -80,7 +80,7 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     design: "zeitachse-tagebuch",
     group: "rooms/timeline",
     title: "Task “Tagebuch”: a double page with three frames, the entry that reaches the edge selected and asked on",
-    render: showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${ENTRY_REACHING_EDGE.id}`),
+    render: showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`),
   },
   {
     id: "timeline-diary-right-side",
@@ -89,7 +89,7 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     title: "Task “Tagebuch”: the right page of a double page in full width, the rest scrolls",
     render: showAfterSteps(
       [{ click: RIGHT_SIDE_SELECTOR }],
-      showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${ENTRY_REACHING_EDGE.id}`),
+      showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`),
     ),
   },
   {
@@ -99,7 +99,7 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     title: "Task “Tagebuch”: the sheet “Seitenzählung” of the PDF scan, open below its link",
     render: showAfterSteps(
       [{ click: PAGE_NUMBERING_LINK_SELECTOR }],
-      showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${ENTRY_REACHING_EDGE.id}`),
+      showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`),
     ),
   },
   {
@@ -109,7 +109,7 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     title: "Task “Tagebuch”: the magnifier switched on, resting on the selected entry's frame until the pointer comes",
     render: showAfterSteps(
       [{ click: MAGNIFIER_BUTTON_SELECTOR }],
-      showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${ENTRY_REACHING_EDGE.id}`),
+      showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}`),
     ),
   },
   {
@@ -117,7 +117,7 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     design: "zeitachse-tagebuch-zurueck",
     group: "rooms/timeline",
     title: "Task “Tagebuch” opened from typing up: “Du kommst vom Abtippen.” and the way back",
-    render: showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${ENTRY_REACHING_EDGE.id}&returnTo=transcription`),
+    render: showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${DIARY_ENTRY_REACHING_EDGE.id}&returnTo=transcription`),
   },
   {
     id: "timeline-diary-extra-frame",
@@ -126,14 +126,14 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
       "Task “Tagebuch”: “Weiteren Rahmen ziehen” on, the next frame drawn belongs to T-02 · 1 (no design; Zuri, 20.12.2026)",
     render: showAfterSteps(
       [{ click: EXTRA_FRAME_LINK_SELECTOR }],
-      showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${FIRST_ENTRY_ON_SCAN_SPREAD.id}`),
+      showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${FIRST_DIARY_ENTRY_ON_SCAN_SPREAD.id}`),
     ),
   },
   {
     id: "timeline-diary-context-entry",
     group: "rooms/timeline",
     title: "Task “Tagebuch”: the card of a context entry with its title in place of the time fields",
-    render: showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${CONTEXT_ENTRY_ON_SCAN_SPREAD.id}`),
+    render: showDiaryTask(`${SCAN_SPREAD}&diaryEntry=${CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD.id}`),
   },
   {
     id: "timeline-diary-open-scan-page",
@@ -145,13 +145,16 @@ export const TIMELINE_DIARY_STATES: GalleryState[] = [
     id: "timeline-diary-without-scan",
     group: "rooms/timeline",
     title: "Task “Tagebuch”: an entry without a scan, its time still missing",
-    render: showDiaryTask(`${DIARY_TASK}?diaryEntry=${ENTRY_WITHOUT_SCAN.id}`, DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN),
+    render: showDiaryTask(
+      `${DIARY_TASK}?diaryEntry=${DIARY_ENTRY_WITHOUT_SCAN.id}`,
+      DIARY_VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN,
+    ),
   },
   {
     id: "timeline-diary-overlapping-entries",
     group: "rooms/timeline",
     title:
       "Track “Tagebuch” with entries noted minutes apart: their fades overlap, every label and noted-at line stays clear",
-    render: showDiaryTask(`/session/${SESSION_ID}/timeline/clocks`, DIARY_VIEW_WITH_OVERLAPPING_ENTRIES),
+    render: showDiaryTask(`/session/${SESSION_ID}/timeline/clocks`, DIARY_VIEW_WITH_OVERLAPPING_DIARY_ENTRIES),
   },
 ];

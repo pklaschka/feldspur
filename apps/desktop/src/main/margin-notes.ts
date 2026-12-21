@@ -1,6 +1,6 @@
 /**
  * Margin notes (= „Randnotizen“): diary entries without a time of their own that belong to an entry with a time
- * (`DiaryEntry.marginNoteOfEntryId`). The rules that end what a margin note belongs to (deleting its entry in
+ * (`DiaryEntry.marginNoteOfDiaryEntryId`). The rules that end what a margin note belongs to (deleting its entry in
  * `diary.ts`, making it context in `context.ts`, changing its kind in `diary.ts`) share `releaseMarginNotes`; changing
  * an entry into a margin note finds the entry it belongs to with `findMarginNoteHost`.
  */
@@ -11,11 +11,11 @@ import type { Id, ProjectStore } from "@feldspur/core";
  * count as open. Called before the entry is deleted or stops being an entry with a time. Does nothing for an entry
  * without margin notes.
  */
-export function releaseMarginNotes(store: ProjectStore, entryId: Id): void {
-  const { sessionId } = store.getDiaryEntry(entryId);
+export function releaseMarginNotes(store: ProjectStore, diaryEntryId: Id): void {
+  const { sessionId } = store.getDiaryEntry(diaryEntryId);
   for (const marginNote of store.listDiaryEntries(sessionId))
-    if (marginNote.marginNoteOfEntryId === entryId)
-      store.updateDiaryEntry(marginNote.id, { marginNoteOfEntryId: null, notedAtPlainDateTimeMs: null });
+    if (marginNote.marginNoteOfDiaryEntryId === diaryEntryId)
+      store.updateDiaryEntry(marginNote.id, { marginNoteOfDiaryEntryId: null, notedAtPlainDateTimeMs: null });
 }
 
 /** A frame as far as its place on a scan page counts: the page it lies on and its box (relative, 0 … 1). */
@@ -34,16 +34,18 @@ function getFrameGap(frameA: PlacedFrame, frameB: PlacedFrame): number {
  * (a note before every timed entry, such as on the first scan page) the timed entry after it. The card offers
  * “Randnotiz” as soon as the session has any timed entry, so there is one whenever it can be chosen.
  *
- * @param entriesInReadingOrder The session's entries in reading order, each with its frames placed on scan pages.
+ * @param diaryEntriesInReadingOrder The session's entries in reading order, each with its frames placed on scan pages.
  * @returns null if there is no timed entry to belong to.
  */
 export function findMarginNoteHost<T extends { id: Id; isTimed: boolean; frames: readonly PlacedFrame[] }>(
-  entriesInReadingOrder: readonly T[],
+  diaryEntriesInReadingOrder: readonly T[],
   marginNoteId: Id,
 ): T | null {
-  const marginNoteIndex = entriesInReadingOrder.findIndex((candidate) => candidate.id === marginNoteId);
-  const noteFrame = entriesInReadingOrder[marginNoteIndex]?.frames[0];
-  const candidates = entriesInReadingOrder.filter((candidate) => candidate.isTimed && candidate.id !== marginNoteId);
+  const marginNoteIndex = diaryEntriesInReadingOrder.findIndex((candidate) => candidate.id === marginNoteId);
+  const noteFrame = diaryEntriesInReadingOrder[marginNoteIndex]?.frames[0];
+  const candidates = diaryEntriesInReadingOrder.filter(
+    (candidate) => candidate.isTimed && candidate.id !== marginNoteId,
+  );
   const nearbyCandidates = noteFrame
     ? candidates.flatMap((candidate) =>
         candidate.frames
@@ -54,8 +56,8 @@ export function findMarginNoteHost<T extends { id: Id; isTimed: boolean; frames:
   const nearest = nearbyCandidates.toSorted((a, b) => a.gap - b.gap)[0];
   if (nearest) return nearest.candidate;
   return (
-    entriesInReadingOrder.slice(0, marginNoteIndex).findLast((candidate) => candidates.includes(candidate)) ??
-    entriesInReadingOrder.slice(marginNoteIndex + 1).find((candidate) => candidates.includes(candidate)) ??
+    diaryEntriesInReadingOrder.slice(0, marginNoteIndex).findLast((candidate) => candidates.includes(candidate)) ??
+    diaryEntriesInReadingOrder.slice(marginNoteIndex + 1).find((candidate) => candidates.includes(candidate)) ??
     null
   );
 }

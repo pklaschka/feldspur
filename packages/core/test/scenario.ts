@@ -12,11 +12,11 @@ export const CONTEXT_DEFAULTS = {
   title: "",
   contextMade: "",
   contextRefs: [],
-  marginNoteOfEntryId: null,
+  marginNoteOfDiaryEntryId: null,
   isEndConfirmed: false,
 } satisfies Pick<
   DiaryEntry,
-  "role" | "contextOrder" | "title" | "contextMade" | "contextRefs" | "marginNoteOfEntryId" | "isEndConfirmed"
+  "role" | "contextOrder" | "title" | "contextMade" | "contextRefs" | "marginNoteOfDiaryEntryId" | "isEndConfirmed"
 >;
 
 export const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>

@@ -9,31 +9,31 @@ import { Caption, getTooltipProps, Icon, LinkButton, Tooltip } from "../../../ui
 import { DiaryEntryCard } from "./DiaryEntryCard.tsx";
 import { DiaryEntryRow } from "./DiaryEntryRow.tsx";
 import { getMarginNoteTargets, type DiaryPlace } from "./scanPages.ts";
-import styles from "./ScanPageEntryList.module.css";
+import styles from "./ScanPageDiaryEntryList.module.css";
 
-/** Properties of `ScanPageEntryList`. */
-export interface ScanPageEntryListProps {
+/** Properties of `ScanPageDiaryEntryList`. */
+export interface ScanPageDiaryEntryListProps {
   sessionView: SessionView;
   /** What the task shows: a scan page, or the entries without a scan. */
   place: DiaryPlace;
-  /** The entries of that place in reading order (`getEntriesAtPlace`). */
-  entries: readonly DiaryEntryView[];
-  selectedEntryId: string | null;
+  /** The entries of that place in reading order (`getDiaryEntriesAtPlace`). */
+  diaryEntries: readonly DiaryEntryView[];
+  selectedDiaryEntryId: string | null;
   /** The entry that was just created: its card takes the focus. `null` when none was. */
-  freshEntryId: string | null;
+  freshDiaryEntryId: string | null;
   /** The card of the fresh entry has taken the focus. */
-  onFreshEntryFocused: () => void;
-  onSelectEntry: (entryId: string) => void;
+  onFreshDiaryEntryFocused: () => void;
+  onSelectDiaryEntry: (diaryEntryId: string) => void;
   /** “Ja, Rahmen auf S. 4 fortsetzen” on the card of an entry. */
-  onContinueEntry: (diaryEntry: DiaryEntryView) => void;
+  onContinueDiaryEntry: (diaryEntry: DiaryEntryView) => void;
   /** × on the card of an entry. */
-  onDeleteEntry: (diaryEntry: DiaryEntryView) => void;
+  onDeleteDiaryEntry: (diaryEntry: DiaryEntryView) => void;
   /** “Weiteren Rahmen ziehen” on the card of an entry on a scan page; again on the same entry: off. */
   onDrawExtraFrame: (diaryEntry: DiaryEntryView) => void;
   /** The entry the next frame drawn belongs to (`useExtraFrame`); `null` while none does. */
-  extraFrameEntryId: string | null;
+  extraFrameDiaryEntryId: string | null;
   /** “Auf dieser Scanseite steht kein Eintrag” (`true`) and “zurücknehmen” (`false`). */
-  onMarkScanPageEmpty: (hasNoEntry: boolean) => void;
+  onMarkScanPageEmpty: (hasNoDiaryEntry: boolean) => void;
   /** What went wrong in a change made from this column or on the scan, shown below the entries. */
   errorNote?: ReactNode;
 }
@@ -44,37 +44,37 @@ export interface ScanPageEntryListProps {
  * scan page, the hint to draw a frame around the next entry and, while the page has no frame, the link “Auf dieser
  * Scanseite steht kein Eintrag”; once marked so, “Als leer markiert” with the way back.
  */
-export function ScanPageEntryList(props: ScanPageEntryListProps) {
-  const { sessionView, place, entries } = props;
+export function ScanPageDiaryEntryList(props: ScanPageDiaryEntryListProps) {
+  const { sessionView, place, diaryEntries } = props;
   const headingId = useId();
-  const entriesById = new Map(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
+  const diaryEntriesById = new Map(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
   return (
-    <section className={styles.scanPageEntryList} aria-labelledby={headingId}>
+    <section className={styles.scanPageDiaryEntryList} aria-labelledby={headingId}>
       <Caption as="h3" id={headingId} className={styles.heading}>
         <PlaceHeading place={place} />
       </Caption>
-      <ul className={styles.entries}>
-        {entries.map((diaryEntry) => (
+      <ul className={styles.diaryEntries}>
+        {diaryEntries.map((diaryEntry) => (
           <li key={diaryEntry.id}>
-            {diaryEntry.id === props.selectedEntryId ? (
+            {diaryEntry.id === props.selectedDiaryEntryId ? (
               <DiaryEntryCard
                 key={diaryEntry.id}
                 sessionId={sessionView.session.id}
                 diaryEntry={diaryEntry}
                 defaultLookbackMinutes={sessionView.diaryLookbackMinutes}
-                marginNoteTargets={getMarginNoteTargets(sessionView, diaryEntry, entries)}
-                isFresh={diaryEntry.id === props.freshEntryId}
-                onFocusTaken={props.onFreshEntryFocused}
-                onContinue={() => props.onContinueEntry(diaryEntry)}
-                onDelete={() => props.onDeleteEntry(diaryEntry)}
+                marginNoteTargets={getMarginNoteTargets(sessionView, diaryEntry, diaryEntries)}
+                isFresh={diaryEntry.id === props.freshDiaryEntryId}
+                onFocusTaken={props.onFreshDiaryEntryFocused}
+                onContinue={() => props.onContinueDiaryEntry(diaryEntry)}
+                onDelete={() => props.onDeleteDiaryEntry(diaryEntry)}
                 onDrawExtraFrame={place.kind === "scanPage" ? () => props.onDrawExtraFrame(diaryEntry) : undefined}
-                isDrawingExtraFrame={diaryEntry.id === props.extraFrameEntryId}
+                isDrawingExtraFrame={diaryEntry.id === props.extraFrameDiaryEntryId}
               />
             ) : (
               <DiaryEntryRow
                 diaryEntry={diaryEntry}
-                marginNoteTargetLabel={entriesById.get(diaryEntry.marginNoteOfEntryId ?? "")?.label}
-                onSelect={() => props.onSelectEntry(diaryEntry.id)}
+                marginNoteTargetLabel={diaryEntriesById.get(diaryEntry.marginNoteOfDiaryEntryId ?? "")?.label}
+                onSelect={() => props.onSelectDiaryEntry(diaryEntry.id)}
               />
             )}
           </li>
@@ -90,8 +90,8 @@ export function ScanPageEntryList(props: ScanPageEntryListProps) {
             </Trans>
           </p>
           <EmptyPageMark
-            hasNoEntry={place.scanPage.hasNoEntry}
-            hasFrames={place.scanPage.entryIds.length > 0}
+            hasNoDiaryEntry={place.scanPage.hasNoDiaryEntry}
+            hasFrames={place.scanPage.diaryEntryIds.length > 0}
             onMark={props.onMarkScanPageEmpty}
           />
         </>
@@ -117,9 +117,13 @@ function PlaceHeading({ place }: { place: DiaryPlace }) {
  * “Auf dieser Scanseite steht kein Eintrag” for a scan page without a frame, and “Als leer markiert · zurücknehmen”
  * once it is marked so. Nothing for a page with frames that is not marked.
  */
-function EmptyPageMark(props: { hasNoEntry: boolean; hasFrames: boolean; onMark: (hasNoEntry: boolean) => void }) {
+function EmptyPageMark(props: {
+  hasNoDiaryEntry: boolean;
+  hasFrames: boolean;
+  onMark: (hasNoDiaryEntry: boolean) => void;
+}) {
   const tooltipId = useId();
-  if (props.hasNoEntry) {
+  if (props.hasNoDiaryEntry) {
     return (
       <p className={styles.emptyPage}>
         <Trans comment="Below the entries of a scan page that was marked as holding no diary entry; the link after the dot takes the mark back">

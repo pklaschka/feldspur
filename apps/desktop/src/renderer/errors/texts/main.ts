@@ -60,7 +60,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     }),
   },
   "main/context.notDiaryPage": NOT_DIARY_PAGE,
-  "main/context.pageHasEntries": {
+  "main/context.pageHasDiaryEntries": {
     title: msg`Auf der Seite stehen datierte Einträge.`,
     hint: msg`Rahme in „Tagebuch abtippen“ nur das ein, was Kontext ist.`,
   },
@@ -73,7 +73,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/diary.diaryEntryFrameNotFound": { title: msg`Diesen Rahmen gibt es nicht mehr.` },
   "main/diary.diaryPageNumber": PAGE_NUMBER,
   "main/diary.lookback": LOOKBACK,
-  "main/diary.marginNoteNeedsEntry": {
+  "main/diary.marginNoteNeedsDiaryEntry": {
     title: msg`Eine Randnotiz braucht einen Eintrag mit Uhrzeit, an dem sie hängt.`,
   },
   "main/diary.marginNoteHostInvalid": { title: msg`An diesem Eintrag kann keine Randnotiz hängen.` },
@@ -335,10 +335,10 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   },
   "main/page-images.onlyImagesSwitch": { title: msg`Nur Fotos und Tagebuchseiten lassen sich umstellen.` },
   "main/page-images.kindFromMainPage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
-  "main/page-images.hasDiaryEntries": ({ label: sourceLabel, count: entryCount }) => ({
+  "main/page-images.hasDiaryEntries": ({ label: sourceLabel, count: diaryEntryCount }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
-      message: `${sourceLabel} hat ${plural(entryCount, { one: "einen Tagebucheintrag", other: "# Tagebucheinträge" })}.`,
+      message: `${sourceLabel} hat ${plural(diaryEntryCount, { one: "einen Tagebucheintrag", other: "# Tagebucheinträge" })}.`,
     }),
     hint: msg`Bitte erst die Einträge löschen, dann als Foto behandeln.`,
   }),

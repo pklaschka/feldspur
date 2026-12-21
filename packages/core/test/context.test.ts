@@ -184,7 +184,7 @@ describe("context: deliberately without time of day", () => {
     input.diaryEntries.find((diaryEntry) => diaryEntry.id === "d1")!.contextRefs = ["entry:karte", "entry:karte"];
     const timeline = resolveTimeline(input);
     // Then: the map names both once, by noted-at time
-    expect(timeline.context[0]!.mentionedBy.map((mention) => mention.entryId)).toEqual(["d1", "d2"]);
+    expect(timeline.context[0]!.mentionedBy.map((mention) => mention.diaryEntryId)).toEqual(["d1", "d2"]);
   });
 
   it("an additional image of a context source does not appear on its own", () => {

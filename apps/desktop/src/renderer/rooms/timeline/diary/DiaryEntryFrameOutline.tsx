@@ -56,7 +56,7 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
   const { diaryEntry, continuedOnDiaryPageLabel, isContinuationAsked } = frameOnScanPage;
   const frameKey = getDiaryEntryFrameKey(frameOnScanPage);
   const tooltipId = useId();
-  const entryLabel = diaryEntry.label;
+  const diaryEntryLabel = diaryEntry.label;
   return (
     <div
       className={styles.diaryEntryFrameOutline}
@@ -76,8 +76,8 @@ export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
         {...{ [DIARY_ENTRY_FRAME_KEY_ATTRIBUTE]: frameKey, [DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE]: "move" }}
         aria-label={t({
           comment:
-            "Name of the button on a frame drawn around a diary entry on a scan; {entryLabel} is the entry's short label such as “T-02 · 2” or “K 2”",
-          message: `Rahmen von ${entryLabel}`,
+            "Name of the button on a frame drawn around a diary entry on a scan; {diaryEntryLabel} is the entry's short label such as “T-02 · 2” or “K 2”",
+          message: `Rahmen von ${diaryEntryLabel}`,
         })}
         aria-pressed={isSelected}
         {...getTooltipProps(tooltipId, true)}

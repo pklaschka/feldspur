@@ -86,11 +86,11 @@ export interface ScanPageView {
   /** How far the page is shown turned, in degrees clockwise: 0, 90, 180 or 270. */
   rotationDegrees: RotationDegrees;
   /** Marked „Auf dieser Scanseite steht kein Eintrag“. */
-  hasNoEntry: boolean;
+  hasNoDiaryEntry: boolean;
   /** Entries with a frame on this page, in reading order. */
-  entryIds: string[];
-  /** Of `entryIds`, those only continued here (their first frame lies on an earlier page). */
-  continuedEntryIds: string[];
+  diaryEntryIds: string[];
+  /** Of `diaryEntryIds`, those only continued here (their first frame lies on an earlier page). */
+  continuedDiaryEntryIds: string[];
   state: ScanPageState;
 }
 
@@ -164,10 +164,10 @@ export interface DiaryEntryView {
   frames: (DiaryEntryFrame & { sourceId: string; diaryPageNumber: number | null; diaryPageLabel: string | null })[];
   /** Chronology or context (issue #108). */
   role: Role;
-  /** „Mit Uhrzeit“, „Kontext“ or „Randnotiz“ (derived from `role` and `marginNoteOfEntryId`). */
+  /** „Mit Uhrzeit“, „Kontext“ or „Randnotiz“ (derived from `role` and `marginNoteOfDiaryEntryId`). */
   kind: DiaryEntryKind;
   /** For a margin note: the entry with a time it belongs to; null otherwise. */
-  marginNoteOfEntryId: string | null;
+  marginNoteOfDiaryEntryId: string | null;
   /** The margin notes belonging to this entry, in reading order. */
   marginNoteIds: string[];
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“). */
@@ -199,7 +199,7 @@ export interface ContextView {
   key: string;
   /** 1 … n in the order of the session transcript. */
   position: number;
-  entryId: string | null;
+  diaryEntryId: string | null;
   sourceId: string | null;
   /** Kind of the source (photo, note …) or “diary” for diary entries and texts without a scan. */
   kind: SourceKind;
@@ -221,7 +221,7 @@ export interface ContextView {
   /** Can be brought back into the chronology (not for text without a scan). */
   canReturn: boolean;
   /** Dated entries that refer here. */
-  mentionedBy: { entryId: string; number: number; notedAtPlainTimeString: string; pageId: string | null }[];
+  mentionedBy: { diaryEntryId: string; number: number; notedAtPlainTimeString: string; pageId: string | null }[];
   /** Preview: whole image or frame on a page; null = nothing to show. */
   thumbnail: { sourceId: string; frame: DiaryEntryFrame | null; previewable: boolean; isPDF: boolean } | null;
 }

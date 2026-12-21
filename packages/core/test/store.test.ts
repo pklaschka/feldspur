@@ -174,7 +174,7 @@ describe("Project file", () => {
         scanPageIndex: 1,
         ownDiaryPageLabel: "A1",
         isScanSpread: null,
-        hasNoEntry: false,
+        hasNoDiaryEntry: false,
         rotationDegrees: 90,
       },
     ]);
@@ -195,7 +195,7 @@ describe("Project file", () => {
     const store = ProjectStore.open(":memory:");
     const { session, page } = seed(store);
     store.saveScanPageCount(page.id, page.sha256, 5);
-    store.updateScanPage(page.id, 0, { hasNoEntry: true });
+    store.updateScanPage(page.id, 0, { hasNoDiaryEntry: true });
     // Then: the count is known
     expect(store.getScanPageCounts(session.id)).toEqual(new Map([[page.id, 5]]));
     // When: the original is replaced by another file, the count no longer applies

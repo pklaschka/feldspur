@@ -30,7 +30,7 @@ const E = defineErrors("main/context", {
   avNotContext: state(),
   textStaysContext: state(),
   notDiaryPage: state(),
-  pageHasEntries: state(),
+  pageHasDiaryEntries: state(),
   notContextNow: state(),
   otherSession: state(),
 });
@@ -41,7 +41,7 @@ export type ContextErrors = ErrorsOf<typeof E>;
 const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
 
 /** What a context key names: a source or a diary entry. */
-type ContextTarget = { kind: "source"; source: Source } | { kind: "entry"; entry: DiaryEntry };
+type ContextTarget = { kind: "source"; source: Source } | { kind: "entry"; diaryEntry: DiaryEntry };
 
 /** Resolve “source:<id>” or “entry:<id>”. Further images of a page stand for their main source. */
 function parseContextKey(store: ProjectStore, key: string): ContextTarget {
@@ -51,13 +51,13 @@ function parseContextKey(store: ProjectStore, key: string): ContextTarget {
     if (source.partOf) source = store.getSource(source.partOf);
     return { kind: "source", source };
   }
-  if (kind === "entry") return { kind: "entry", entry: store.getDiaryEntry(id) };
+  if (kind === "entry") return { kind: "entry", diaryEntry: store.getDiaryEntry(id) };
   throw createBugError("main/context", `Unknown context item: ${key}`);
 }
 
 /** Session id the item belongs to. */
 function getTargetSessionId(target: ContextTarget): Id {
-  return target.kind === "source" ? target.source.sessionId : target.entry.sessionId;
+  return target.kind === "source" ? target.source.sessionId : target.diaryEntry.sessionId;
 }
 
 /** Context items of a session in their current order (without time resolution of the sources). */
@@ -72,7 +72,8 @@ function saveContextOrder(store: ProjectStore, keys: string[]): void {
     const contextOrder = keyIndex + 1;
     if (target.kind === "source") {
       if (target.source.contextOrder !== contextOrder) store.updateSource(target.source.id, { contextOrder });
-    } else if (target.entry.contextOrder !== contextOrder) store.updateDiaryEntry(target.entry.id, { contextOrder });
+    } else if (target.diaryEntry.contextOrder !== contextOrder)
+      store.updateDiaryEntry(target.diaryEntry.id, { contextOrder });
   });
 }
 
@@ -80,13 +81,13 @@ function saveContextOrder(store: ProjectStore, keys: string[]): void {
 export function getContextName(store: ProjectStore, key: string): string {
   const target = parseContextKey(store, key);
   if (target.kind === "source") return target.source.title.trim() || target.source.label;
-  return target.entry.title.trim() || getDiaryEntryLocation(store, target.entry);
+  return target.diaryEntry.title.trim() || getDiaryEntryLocation(store, target.diaryEntry);
 }
 
 /** Short label or location for the label when reordering (“F-005”, “T-01 · S. 3, Eintrag 2”). */
 export function getContextLocation(store: ProjectStore, key: string): string {
   const target = parseContextKey(store, key);
-  return target.kind === "source" ? target.source.label : getDiaryEntryLocation(store, target.entry);
+  return target.kind === "source" ? target.source.label : getDiaryEntryLocation(store, target.diaryEntry);
 }
 
 /** Location of an entry: “T-01 · S. 3, Eintrag 2” or “Text ohne Scan”. */
@@ -94,17 +95,17 @@ function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): str
   const firstFrame = diaryEntry.frames[0];
   if (!firstFrame) return "Text ohne Scan";
   const source = store.getSource(firstFrame.sourceId);
-  const entriesOnPage = store
+  const diaryEntriesOnPage = store
     .listDiaryEntries(diaryEntry.sessionId)
     .filter((diaryEntryOnPage) => diaryEntryOnPage.frames.some((frame) => frame.sourceId === firstFrame.sourceId))
     .sort((a, b) => (a.frames[0]?.y ?? 0) - (b.frames[0]?.y ?? 0) || (a.frames[0]?.x ?? 0) - (b.frames[0]?.x ?? 0));
-  const numberOnPage = entriesOnPage.findIndex((diaryEntryOnPage) => diaryEntryOnPage.id === diaryEntry.id) + 1;
+  const numberOnPage = diaryEntriesOnPage.findIndex((diaryEntryOnPage) => diaryEntryOnPage.id === diaryEntry.id) + 1;
   const scan = source.partOf ? store.getSource(source.partOf) : source;
   const diaryPageLabel = getScanAndDiaryPageLabel(
     getLabelledScan(scan, store.listScanPages(diaryEntry.sessionId)),
     firstFrame,
   );
-  return entriesOnPage.length > 1 ? `${diaryPageLabel}, Eintrag ${numberOnPage}` : diaryPageLabel;
+  return diaryEntriesOnPage.length > 1 ? `${diaryPageLabel}, Eintrag ${numberOnPage}` : diaryPageLabel;
 }
 
 /**
@@ -117,15 +118,16 @@ export function setContext(store: ProjectStore, key: string, isContext: boolean)
   if (target.kind === "source" && target.source.kind === "diary") {
     if (isContext) return makePageContext(store, target.source.id);
     store.transaction(() => {
-      for (const diaryEntry of findEntriesOnPage(store, target.source))
+      for (const diaryEntry of findDiaryEntriesOnPage(store, target.source))
         if (diaryEntry.role === "context") store.updateDiaryEntry(diaryEntry.id, { role: "timeline" });
       renumberContext(store, sessionId, null, null);
     });
     return sessionId;
   }
   if (target.kind === "entry") {
-    if (!isContext && !target.entry.frames.length && target.entry.role === "context") throw E.textStaysContext();
-    setDiaryEntryContext(store, target.entry, isContext);
+    if (!isContext && !target.diaryEntry.frames.length && target.diaryEntry.role === "context")
+      throw E.textStaysContext();
+    setDiaryEntryContext(store, target.diaryEntry, isContext);
     return sessionId;
   }
   store.transaction(() => {
@@ -148,12 +150,12 @@ export function setDiaryEntryContext(store: ProjectStore, diaryEntry: DiaryEntry
     if (isContext) releaseMarginNotes(store, diaryEntry.id);
     store.updateDiaryEntry(diaryEntry.id, {
       role: isContext ? "context" : "timeline",
-      ...(isContext ? { marginNoteOfEntryId: null } : {}),
+      ...(isContext ? { marginNoteOfDiaryEntryId: null } : {}),
     });
     renumberContext(
       store,
       diaryEntry.sessionId,
-      isContext ? contextKey.entry(diaryEntry.id) : null,
+      isContext ? contextKey.diaryEntry(diaryEntry.id) : null,
       diaryEntry.contextOrder,
     );
   });
@@ -179,7 +181,7 @@ function renumberContext(
 }
 
 /** All entries with a frame on this diary page or one of its further images. */
-function findEntriesOnPage(store: ProjectStore, page: Source): DiaryEntry[] {
+function findDiaryEntriesOnPage(store: ProjectStore, page: Source): DiaryEntry[] {
   const pageSourceIds = new Set([
     page.id,
     ...store
@@ -200,12 +202,12 @@ function makePageContext(store: ProjectStore, sourceId: Id): Id {
   let page = store.getSource(sourceId);
   if (page.partOf) page = store.getSource(page.partOf);
   if (page.kind !== "diary") throw E.notDiaryPage();
-  const entries = findEntriesOnPage(store, page);
-  if (entries.some((diaryEntry) => diaryEntry.role === "timeline" && diaryEntry.notedAtPlainDateTimeMs !== null))
-    throw E.pageHasEntries();
+  const diaryEntries = findDiaryEntriesOnPage(store, page);
+  if (diaryEntries.some((diaryEntry) => diaryEntry.role === "timeline" && diaryEntry.notedAtPlainDateTimeMs !== null))
+    throw E.pageHasDiaryEntries();
   store.transaction(() => {
     const orderedCount = getContextItemsInOrder(store, page.sessionId).length;
-    if (!entries.length)
+    if (!diaryEntries.length)
       store.addDiaryEntry({
         sessionId: page.sessionId,
         frames: [{ sourceId: page.id }],
@@ -214,14 +216,14 @@ function makePageContext(store: ProjectStore, sourceId: Id): Id {
         role: "context",
         contextOrder: orderedCount + 1,
       });
-    entries
+    diaryEntries
       .filter((diaryEntry) => diaryEntry.role !== "context")
-      .forEach((diaryEntry, entryIndex) => {
+      .forEach((diaryEntry, diaryEntryIndex) => {
         releaseMarginNotes(store, diaryEntry.id);
         store.updateDiaryEntry(diaryEntry.id, {
           role: "context",
-          marginNoteOfEntryId: null,
-          contextOrder: orderedCount + 1 + entryIndex,
+          marginNoteOfDiaryEntryId: null,
+          contextOrder: orderedCount + 1 + diaryEntryIndex,
         });
       });
     renumberContext(store, page.sessionId, null, null);
@@ -236,7 +238,7 @@ export function setContextDetails(store: ProjectStore, key: string, details: Con
   if (details.title !== undefined) patch.title = details.title.trim();
   if (details.made !== undefined) patch.contextMade = details.made.trim();
   if (target.kind === "source") store.updateSource(target.source.id, patch);
-  else store.updateDiaryEntry(target.entry.id, patch);
+  else store.updateDiaryEntry(target.diaryEntry.id, patch);
   return getTargetSessionId(target);
 }
 
@@ -265,7 +267,7 @@ export function getContextPosition(store: ProjectStore, key: string): number {
 
 /** Key in the notation of @feldspur/core (for further images of a page, that of the main source). */
 function toCanonicalKey(target: ContextTarget): string {
-  return target.kind === "source" ? contextKey.source(target.source.id) : contextKey.entry(target.entry.id);
+  return target.kind === "source" ? contextKey.source(target.source.id) : contextKey.diaryEntry(target.diaryEntry.id);
 }
 
 /** Sort once by location: diary by page and position, photos by short label, texts without scan last. */
@@ -281,23 +283,23 @@ export function sortContextByPage(store: ProjectStore, sessionId: Id): Id {
 }
 
 /** Set a diary entry's references to context items (replaces all previous ones). */
-export function setEntryRefs(store: ProjectStore, entryId: Id, refs: string[]): Id {
-  const diaryEntry = store.getDiaryEntry(entryId);
-  const refsToOthers = [...new Set(refs)].filter((contextRef) => contextRef !== contextKey.entry(entryId));
+export function setDiaryEntryRefs(store: ProjectStore, diaryEntryId: Id, refs: string[]): Id {
+  const diaryEntry = store.getDiaryEntry(diaryEntryId);
+  const refsToOthers = [...new Set(refs)].filter((contextRef) => contextRef !== contextKey.diaryEntry(diaryEntryId));
   for (const contextRef of refsToOthers) {
     const target = parseContextKey(store, contextRef);
     if (getTargetSessionId(target) !== diaryEntry.sessionId) throw E.otherSession();
   }
-  store.updateDiaryEntry(entryId, { contextRefs: refsToOthers });
+  store.updateDiaryEntry(diaryEntryId, { contextRefs: refsToOthers });
   return diaryEntry.sessionId;
 }
 
 /** New context item as plain text, without a scan (e.g. a summary typed in the evening). */
 export function createContextText(store: ProjectStore, sessionId: Id, input: { title: string; text: string }): Id {
   store.getSession(sessionId);
-  let entryId = "";
+  let diaryEntryId = "";
   store.transaction(() => {
-    entryId = store.addDiaryEntry({
+    diaryEntryId = store.addDiaryEntry({
       sessionId,
       frames: [],
       notedAtPlainDateTimeMs: null,
@@ -309,7 +311,7 @@ export function createContextText(store: ProjectStore, sessionId: Id, input: { t
     }).id;
     renumberContext(store, sessionId, null, null);
   });
-  return entryId;
+  return diaryEntryId;
 }
 
 /**

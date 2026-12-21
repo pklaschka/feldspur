@@ -100,7 +100,7 @@ export interface SourceView {
   /** Role of the source itself (diary pages: always “timeline”; they become context through their entries). */
   role: Role;
   /** Diary pages: this many entries the page has in total. */
-  entryCount: number;
+  diaryEntryCount: number;
   /** Conflicts between the time evidence and whether they are resolved. */
   conflict: ConflictSummary;
   /** Decision (“geprüft”, checked, evidence) if the position rests on it. */

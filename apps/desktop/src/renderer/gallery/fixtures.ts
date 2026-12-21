@@ -130,7 +130,7 @@ export const VIEW: SessionView = {
       refs: [],
       contextPosition: null,
       kind: "timed",
-      marginNoteOfEntryId: null,
+      marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,
       label: "T-02 · 2",

@@ -12,7 +12,7 @@ const createScan = (id: string, label: string, partOf: string | null = null) => 
   partOf,
 });
 
-const createEntry = (
+const createDiaryEntry = (
   name: string,
   sourceId: string | null,
   place: { scanPageIndex?: number; x?: number; y?: number } = {},
@@ -44,18 +44,18 @@ describe("Diary entries in reading order", () => {
     // Given: two scans, the second one a double page, and entries made in a mixed order
     const sources = [createScan("scan100", "T-100"), createScan("scan99", "T-99")];
     const scanPages = [{ sourceId: "scan100", scanPageIndex: 0, ownDiaryPageLabel: "6–7", isScanSpread: true }];
-    const entries = [
-      createEntry("without scan", null),
-      createEntry("T-100 right page, top", "scan100", { x: 0.6, y: 0 }),
-      createEntry("T-100 left page, bottom", "scan100", { x: 0, y: 0.8 }),
-      createEntry("T-99 page 2", "scan99", { scanPageIndex: 1 }),
-      createEntry("T-99 page 1, bottom", "scan99", { y: 0.7 }),
-      createEntry("T-99 page 1, top", "scan99", { y: 0.1 }),
+    const diaryEntries = [
+      createDiaryEntry("without scan", null),
+      createDiaryEntry("T-100 right page, top", "scan100", { x: 0.6, y: 0 }),
+      createDiaryEntry("T-100 left page, bottom", "scan100", { x: 0, y: 0.8 }),
+      createDiaryEntry("T-99 page 2", "scan99", { scanPageIndex: 1 }),
+      createDiaryEntry("T-99 page 1, bottom", "scan99", { y: 0.7 }),
+      createDiaryEntry("T-99 page 1, top", "scan99", { y: 0.1 }),
     ];
     // When: they are put in reading order
-    const ordered = getDiaryEntriesInReadingOrder(entries, { sources, scanPages });
+    const ordered = getDiaryEntriesInReadingOrder(diaryEntries, { sources, scanPages });
     // Then: T-99 before T-100, the left page before the right, the entry without a scan at the end
-    expect(ordered.map((entry) => entry.name)).toEqual([
+    expect(ordered.map((diaryEntry) => diaryEntry.name)).toEqual([
       "T-99 page 1, top",
       "T-99 page 1, bottom",
       "T-99 page 2",
@@ -66,8 +66,8 @@ describe("Diary entries in reading order", () => {
   });
 
   it("keeps entries without a scan in the order they were made", () => {
-    const entries = [createEntry("first", null), createEntry("second", null)];
-    const ordered = getDiaryEntriesInReadingOrder(entries, { sources: [], scanPages: [] });
-    expect(ordered.map((entry) => entry.name)).toEqual(["first", "second"]);
+    const diaryEntries = [createDiaryEntry("first", null), createDiaryEntry("second", null)];
+    const ordered = getDiaryEntriesInReadingOrder(diaryEntries, { sources: [], scanPages: [] });
+    expect(ordered.map((diaryEntry) => diaryEntry.name)).toEqual(["first", "second"]);
   });
 });

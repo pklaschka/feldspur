@@ -30,15 +30,15 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
   if (source.partOf) return "none";
   if (source.status === "context") return "back";
   if (isRecording(source)) return "recording";
-  const hasDatedEntries =
+  const hasDatedDiaryEntries =
     source.kind === "diary" &&
     sessionView.diaryEntries.some(
-      (entry) =>
-        entry.role === "timeline" &&
-        entry.notedAtPlainTimeString &&
-        entry.frames.some((frame) => frame.sourceId === source.id),
+      (diaryEntry) =>
+        diaryEntry.role === "timeline" &&
+        diaryEntry.notedAtPlainTimeString &&
+        diaryEntry.frames.some((frame) => frame.sourceId === source.id),
     );
-  return hasDatedEntries ? "dated" : "offer";
+  return hasDatedDiaryEntries ? "dated" : "offer";
 }
 
 /** Whether a file takes a time of day typed by hand as evidence: not a diary page, whose time is the noted-at time of its entries. */

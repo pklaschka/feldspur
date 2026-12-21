@@ -160,7 +160,7 @@ export function getViewWithEveryScanPageDone(sessionView: SessionView): SessionV
     scanPages: sessionView.scanPages.map((scanPage) => ({
       ...scanPage,
       state: "done",
-      hasNoEntry: scanPage.entryIds.length === 0,
+      hasNoDiaryEntry: scanPage.diaryEntryIds.length === 0,
     })),
   };
 }

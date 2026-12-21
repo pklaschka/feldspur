@@ -125,7 +125,7 @@ describe("Diary entries in the session transcript", () => {
       notedAtPlainDateTimeMs: null,
       mode: "short",
       shortText: "Regen",
-      marginNoteOfEntryId: entry.id,
+      marginNoteOfDiaryEntryId: entry.id,
     });
     store.addDiaryEntry({
       sessionId,
@@ -163,20 +163,20 @@ describe("Diary entries in the session transcript", () => {
       sha256: fakeSha256(1),
       durationMs: null,
     });
-    const addEntry = (shortText: string, top: number, notedAt: number | null, marginNoteOfEntryId?: string) =>
+    const addDiaryEntry = (shortText: string, top: number, notedAt: number | null, marginNoteOfDiaryEntryId?: string) =>
       store.addDiaryEntry({
         sessionId,
         frames: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: top, width: 0.6, height: 0.1 }],
         notedAtPlainDateTimeMs: notedAt,
         mode: "short",
         shortText,
-        ...(marginNoteOfEntryId ? { marginNoteOfEntryId } : {}),
+        ...(marginNoteOfDiaryEntryId ? { marginNoteOfDiaryEntryId } : {}),
       });
-    const top = addEntry("Oben", 0, getPlainDateTimeMsAt(10, 5));
-    addEntry("Unten", 0.8, getPlainDateTimeMsAt(10, 20));
-    addEntry("Mitte", 0.5, getPlainDateTimeMsAt(10, 20));
-    addEntry("Zweite Randnotiz", 0.3, null, top.id);
-    addEntry("Erste Randnotiz", 0.15, null, top.id);
+    const top = addDiaryEntry("Oben", 0, getPlainDateTimeMsAt(10, 5));
+    addDiaryEntry("Unten", 0.8, getPlainDateTimeMsAt(10, 20));
+    addDiaryEntry("Mitte", 0.5, getPlainDateTimeMsAt(10, 20));
+    addDiaryEntry("Zweite Randnotiz", 0.3, null, top.id);
+    addDiaryEntry("Erste Randnotiz", 0.15, null, top.id);
     // When: the session transcript is built
     const transcript = createSessionTranscript(store, sessionId, { mode: "realtime" });
     // Then: the margin notes and the entries noted at the same time stand from top to bottom, as the task lists them

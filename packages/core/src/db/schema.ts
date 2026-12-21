@@ -234,7 +234,7 @@ export const diaryEntries = sqliteTable(
     contextRefs: json<string[]>("context_refs")
       .notNull()
       .default(sql`'[]'`),
-    marginNoteOfEntryId: text("margin_note_of_entry_id").references((): AnySQLiteColumn => diaryEntries.id, {
+    marginNoteOfDiaryEntryId: text("margin_note_of_diary_entry_id").references((): AnySQLiteColumn => diaryEntries.id, {
       onDelete: "set null",
     }),
     isEndConfirmed: bool("is_end_confirmed").notNull().default(false),
@@ -255,7 +255,7 @@ export const scanPages = sqliteTable(
     scanPageIndex: integer("scan_page_index").notNull(),
     ownDiaryPageLabel: text("own_diary_page_label"),
     isScanSpread: bool("is_scan_spread"),
-    hasNoEntry: bool("has_no_entry").notNull().default(false),
+    hasNoDiaryEntry: bool("has_no_diary_entry").notNull().default(false),
     /** How far the page is shown turned, in degrees clockwise: 0, 90, 180 or 270 (`ROTATION_DEGREES`). */
     rotationDegrees: integer("rotation_degrees").notNull().default(0),
   },

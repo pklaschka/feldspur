@@ -21,18 +21,18 @@ export interface ScanPageWorkspaceProps {
   /** The scan page shown. */
   place: Extract<DiaryPlace, { kind: "scanPage" }>;
   /** The entries with a frame on it, in reading order. */
-  entries: readonly DiaryEntryView[];
-  selectedEntryId: string | null;
-  onSelectEntry: (entryId: string) => void;
+  diaryEntries: readonly DiaryEntryView[];
+  selectedDiaryEntryId: string | null;
+  onSelectDiaryEntry: (diaryEntryId: string) => void;
   /** Shows the scan page before (-1) or after (1) this one; `undefined` where there is none. */
   onShowNeighbour: { previous?: () => void; next?: () => void };
   /**
-   * A frame was drawn where none was (coordinates of the file): a new entry, or, while `extraFrameEntry` is set, a
+   * A frame was drawn where none was (coordinates of the file): a new entry, or, while `extraFrameDiaryEntry` is set, a
    * further frame of that entry.
    */
   onDrawDiaryEntryFrame: (fileDiaryEntryFrameBox: DiaryEntryFrameBox) => void;
   /** The entry the next frame drawn belongs to (“Weiteren Rahmen ziehen”, `useExtraFrame`); `null` while none does. */
-  extraFrameEntry: DiaryEntryView | null;
+  extraFrameDiaryEntry: DiaryEntryView | null;
   /** “Abbrechen” in the sentence about the further frame. */
   onStopExtraFrame: () => void;
   /** Makes a change to the session (move or remove a frame, turn the scan); resolves once it is saved. */
@@ -75,9 +75,10 @@ export function ScanPageWorkspace(props: ScanPageWorkspaceProps) {
         ),
       ),
   );
-  const { extraFrameEntry } = props;
+  const { extraFrameDiaryEntry } = props;
   const putExtraFrame = () => {
-    const lastFrameHere = extraFrameEntry && getDiaryEntryFramesOnScanPage([extraFrameEntry], scanPage).at(-1);
+    const lastFrameHere =
+      extraFrameDiaryEntry && getDiaryEntryFramesOnScanPage([extraFrameDiaryEntry], scanPage).at(-1);
     if (lastFrameHere) props.onDrawDiaryEntryFrame(getExtraDiaryEntryFrameBox(lastFrameHere.frame, scanPage));
   };
   return (
@@ -89,9 +90,9 @@ export function ScanPageWorkspace(props: ScanPageWorkspaceProps) {
         onOpenPageNumbering={props.onOpenPageNumbering}
         isMagnifierOn={props.isMagnifierOn}
       />
-      {extraFrameEntry && (
+      {extraFrameDiaryEntry && (
         <ExtraFrameNote
-          entryLabel={extraFrameEntry.label}
+          diaryEntryLabel={extraFrameDiaryEntry.label}
           onPutFrame={putExtraFrame}
           onCancel={props.onStopExtraFrame}
         />
@@ -99,25 +100,25 @@ export function ScanPageWorkspace(props: ScanPageWorkspaceProps) {
       <ScanPageCanvas
         scan={scan}
         scanPage={scanPage}
-        entries={props.entries}
-        selectedEntryId={props.selectedEntryId}
+        diaryEntries={props.diaryEntries}
+        selectedDiaryEntryId={props.selectedDiaryEntryId}
         shownSide={scanPage.isScanSpread ? shownSide : "both"}
         zoomFactor={zoom.zoomFactor}
         isMagnifierOn={props.isMagnifierOn}
         stageRef={zoom.stageRef}
-        onSelectEntry={props.onSelectEntry}
+        onSelectDiaryEntry={props.onSelectDiaryEntry}
         onDrawDiaryEntryFrame={props.onDrawDiaryEntryFrame}
-        drawnFlagText={extraFrameEntry ? getDiaryEntryFrameFlagText(extraFrameEntry) : null}
-        onMoveDiaryEntryFrame={(entryId, frameIndex, fileDiaryEntryFrameBox) =>
+        drawnFlagText={extraFrameDiaryEntry ? getDiaryEntryFrameFlagText(extraFrameDiaryEntry) : null}
+        onMoveDiaryEntryFrame={(diaryEntryId, frameIndex, fileDiaryEntryFrameBox) =>
           onChange((platform) =>
-            platform.moveDiaryEntryFrame(entryId, frameIndex, {
+            platform.moveDiaryEntryFrame(diaryEntryId, frameIndex, {
               ...fileDiaryEntryFrameBox,
               scanPageIndex: scanPage.scanPageIndex,
             }),
           )
         }
-        onRemoveDiaryEntryFrame={(entryId, frameIndex) =>
-          void onChange((platform) => platform.removeDiaryEntryFrame(entryId, frameIndex))
+        onRemoveDiaryEntryFrame={(diaryEntryId, frameIndex) =>
+          void onChange((platform) => platform.removeDiaryEntryFrame(diaryEntryId, frameIndex))
         }
       />
     </div>

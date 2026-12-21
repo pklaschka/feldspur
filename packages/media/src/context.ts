@@ -25,12 +25,12 @@ import {
 import { getNoteText } from "./note-text.ts";
 import type { ImageRef } from "./session-transcript.ts";
 
-/** A context item, fully labelled. It is either a diary entry (`entry`) or a whole source. */
+/** A context item, fully labelled. It is either a diary entry (`diaryEntry`) or a whole source. */
 export interface LabelledContextItem {
   /** Position and references from time resolution. */
   item: ContextItem;
   /** The diary entry; null if the item is a source. */
-  entry: DiaryEntry | null;
+  diaryEntry: DiaryEntry | null;
   /** The source (photo, note, …); null if the item is a diary entry. */
   source: Source | null;
   /** Kind of source; always “diary” for diary entries. */
@@ -73,7 +73,7 @@ export function getLabelledContextItems(
 ): LabelledContextItem[] {
   const sourceById = new Map(input.sources.map((source) => [source.id, source]));
   const devices = new Map(input.devices.map((device) => [device.id, device]));
-  const entries = new Map(input.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
+  const diaryEntries = new Map(input.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
   const getEntryPerson = (source: Source | undefined) => {
     const device = source?.deviceId ? devices.get(source.deviceId) : undefined;
     return device?.personId ? (persons.get(device.personId) ?? "") : "";
@@ -92,7 +92,7 @@ export function getLabelledContextItems(
       const parts = input.sources.filter((inputSource) => inputSource.partOf === source.id);
       return {
         item,
-        entry: null,
+        diaryEntry: null,
         source,
         kind: source.kind,
         title: source.title.trim(),
@@ -109,7 +109,7 @@ export function getLabelledContextItems(
       };
     }
     // Otherwise a diary entry. Device and person come from the page its first cut-out lies on.
-    const diaryEntry = entries.get(item.entryId!)!;
+    const diaryEntry = diaryEntries.get(item.diaryEntryId!)!;
     const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
     const page = first?.partOf ? sourceById.get(first.partOf) : first;
     const find =
@@ -120,7 +120,7 @@ export function getLabelledContextItems(
       diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
     return {
       item,
-      entry: diaryEntry,
+      diaryEntry: diaryEntry,
       source: null,
       kind: "diary",
       title: diaryEntry.title.trim(),

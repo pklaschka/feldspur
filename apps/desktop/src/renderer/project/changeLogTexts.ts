@@ -61,7 +61,7 @@ const FIELD_TEXT = {
   matching_clap_count: msg`Passende Klatscher`,
   own_diary_page_label: msg`Seite im Tagebuch`,
   is_scan_spread: msg`Doppelseite`,
-  has_no_entry: msg`Kein Eintrag`,
+  has_no_diary_entry: msg`Kein Eintrag`,
   rotation_degrees: msg`Gedreht`,
   is_end_confirmed: msg`Eintrag endet hier`,
   // lingui-reset
