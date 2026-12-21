@@ -1,7 +1,8 @@
 /**
- * The actions at the end of a row of the list of points to decide, and their parts: the links in the accent colour,
- * a small button for an action that is no link (“Uhr von … stimmt”), the link “Uhrzeit eintragen” that several kinds
- * of rows offer, and “gerade geöffnet” in place of the actions of the open row. Together because they exist only inside `RowActions` and share its stylesheet.
+ * The actions at the end of a row of the list of points to decide, and their parts: the links in the accent colour, a
+ * small button for an action that is no link (“Uhr von … stimmt”), the link “Uhrzeit eintragen” that several kinds of
+ * rows offer, and “gerade geöffnet” in place of the actions of the open row. Together because they exist only inside
+ * `RowActions` and share its stylesheet.
  */
 import { Trans } from "@lingui/react/macro";
 import type { ComponentProps, ReactNode } from "react";

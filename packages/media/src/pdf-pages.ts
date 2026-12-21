@@ -7,8 +7,8 @@
  * only they are sure to have, the `legacy/` build is the same code with polyfills (core-js) for older runtimes
  * (`pdfjs-dist/README.md`: “For usage with older browsers/environments … please see the `legacy/` folder”). Node lags
  * behind Chromium here: pdf.js 6.5 calls `Math.sumPrecise` 15 times in its worker (fonts, XFA), and Node 26, on which
- * the tests run, does not have it (Electron 45's main process, Node 24.22 with V8 15.6, does). That is why pdf.js itself
- * warns “Please use the `legacy` build in Node.js environments” when the default build loads in Node
+ * the tests run, does not have it (Electron 45's main process, Node 24.22 with V8 15.6, does). That is why pdf.js
+ * itself warns “Please use the `legacy` build in Node.js environments” when the default build loads in Node
  * (`src/display/node_utils.js`); which runtimes each build supports, the README leaves to the FAQ
  * (https://github.com/mozilla/pdf.js/wiki/Frequently-Asked-Questions#faq-support). The UI draws pages with the default
  * build (`renderer/platform/pdfPages.tsx`), since Electron's Chromium is such a newest browser.

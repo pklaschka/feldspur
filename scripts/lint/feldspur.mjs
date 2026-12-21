@@ -608,7 +608,8 @@ const rules = {
     meta: { type: "suggestion", schema: [] },
     create(context) {
       // Abbreviations of several words: UI (user interface), PDF (portable document format), UTC (coordinated
-      // universal time), JS (JavaScript). Lowercase at the start of a name (`uiLocale`, `pdfPages`), capitals elsewhere.
+      // universal time), JS (JavaScript). Lowercase at the start of a name (`uiLocale`, `pdfPages`), capitals
+      // elsewhere.
       // “Pdfjs” is pdf.js (`pdfjs-dist`) inside a name: `loadPDFJS`.
       const ABBREVIATION_IN_CAMEL_CASE = /(^|[a-z0-9])(Ui|Pdfjs|Pdf|Utc|Js)(?![a-z])/;
       return {

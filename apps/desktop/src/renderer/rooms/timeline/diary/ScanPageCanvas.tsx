@@ -63,7 +63,8 @@ export interface ScanPageCanvasProps {
 }
 
 /**
- * A scan page (image or PDF page, turned as its `pageRotationQuarterTurnsCW` say) with the frames of its entries. Dragging on the
+ * A scan page (image or PDF page, turned as its `pageRotationQuarterTurnsCW` say) with the frames of its entries.
+ * Dragging on the
  * page draws a new frame; a click into a frame selects its entry (the innermost of nested ones). A frame is moved at
  * its flag and resized at the handles of the selected one, also with the keyboard (`RegionFrame`). The whole page fits
  * the space at zoom 1; zoomed in, or with one half of a double page in full width (`shownSide`), the area scrolls.

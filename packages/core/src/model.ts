@@ -416,8 +416,8 @@ export function getDiaryEntryKind(entry: Pick<DiaryEntry, "marginNoteOfEntryId" 
 }
 
 /**
- * How far a scan page is shown turned, in quarter turns clockwise (“CW”): a quarter turn is 90°, so the values are 0 (as
- * in the file), 1 (90°), 2 (180°) and 3 (270°).
+ * How far a scan page is shown turned, in quarter turns clockwise (“CW”): a quarter turn is 90°, so the values are
+ * 0 (as in the file), 1 (90°), 2 (180°) and 3 (270°).
  */
 export const PageRotationQuarterTurnsCW = z.number().int().min(0).max(3);
 export type PageRotationQuarterTurnsCW = z.infer<typeof PageRotationQuarterTurnsCW>;

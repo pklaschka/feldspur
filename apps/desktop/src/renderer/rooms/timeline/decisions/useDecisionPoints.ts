@@ -17,9 +17,10 @@ import { requestPointFocus } from "./pointFocus.ts";
  * opening a point selects its file there.
  *
  * @returns `points` in the order of the list; `openPoint` (or `null`); `showPoint`, which opens a point (`null`:
- *   none) and, with `takesFocus`, lets the focus follow; `stepToPoint` for “Nächster Punkt” (`"next"`) and back (`"previous"`), which
- *   answers whether there was a point to go to; and `planMoveOn`, called before a decision is stored: it answers a
- *   function that, given the session's new view, opens the next point still open in the order seen before.
+ *   none) and, with `takesFocus`, lets the focus follow; `stepToPoint` for “Nächster Punkt” (`"next"`) and back
+ *   (`"previous"`), which answers whether there was a point to go to; and `planMoveOn`, called before a decision is
+ *   stored: it answers a function that, given the session's new view, opens the next point still open in the order
+ *   seen before.
  */
 export function useDecisionPoints(sessionView: SessionView) {
   const navigate = useNavigate();
