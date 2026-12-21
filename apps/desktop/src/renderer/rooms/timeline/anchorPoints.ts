@@ -26,6 +26,20 @@ export interface AnchorPoint {
 }
 
 /**
+ * The two points of an anchor that is being set, in the order of the flow, each with the number of its step
+ * (“Schritt 1”, “Stelle 1”).
+ */
+export const ANCHOR_POINT_KINDS = {
+  /** The first point, in a file of the device whose clock is set. */
+  deviceClock: { stepNumber: 1 },
+  /** The second point, in the recording with the known time. */
+  reference: { stepNumber: 2 },
+} as const satisfies Record<string, { stepNumber: number }>;
+
+/** Which point of an anchor that is being set: a key of `ANCHOR_POINT_KINDS`. */
+export type AnchorPointKind = keyof typeof ANCHOR_POINT_KINDS;
+
+/**
  * A point in a file where only the file's id is at hand: as the room's store keeps the points of an anchor that is
  * being set, and as listening takes the two points of a suggestion or a set anchor (`getStereoPair`).
  */

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
+import { ANCHOR_POINT_KINDS, type AnchorPointKind } from "./anchorPoints.ts";
 import styles from "./AnchorPointPane.module.css";
 
 /** Properties of `AnchorPointPane`. */
 export interface AnchorPointPaneProps {
-  /** The number of the pane's step in the flow (“Schritt 2”), shown in front of its heading. */
-  stepNumber: 1 | 2;
+  /** The point the pane picks; the number of its step in the flow (“Schritt 2”) stands in front of the heading. */
+  anchorPointKind: AnchorPointKind;
   heading: ReactNode;
   /** Choices above the file, such as which recording to search. */
   controls?: ReactNode;
@@ -19,11 +20,11 @@ export interface AnchorPointPaneProps {
  * below it the file on the left and what it says about the time at the point on the right. Without a file, the time
  * at the point stands alone.
  */
-export function AnchorPointPane({ stepNumber, heading, controls, file, timeAtPoint }: AnchorPointPaneProps) {
+export function AnchorPointPane({ anchorPointKind, heading, controls, file, timeAtPoint }: AnchorPointPaneProps) {
   return (
     <section className={styles.anchorPointPane}>
       <h3 className={styles.heading}>
-        <span className={styles.stepNumber}>{stepNumber}</span>
+        <span className={styles.stepNumber}>{ANCHOR_POINT_KINDS[anchorPointKind].stepNumber}</span>
         {heading}
       </h3>
       {controls && <div className={styles.controls}>{controls}</div>}

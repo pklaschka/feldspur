@@ -263,14 +263,34 @@ interface ItemPlace {
   itemIndex: number;
 }
 
-/** The item a number of steps along the same track; `null` past either end. */
-const findItemAlongTrack = ({ timelineItems, itemIndex }: ItemPlace, itemStep: 1 | -1) =>
-  timelineItems[itemIndex + itemStep]?.id ?? null;
+/** The ways along a track, each with the step it takes among the track's items. */
+const ITEM_STEPS = {
+  /** The next item along the track (ArrowRight). */
+  next: 1,
+  /** The previous item along the track (ArrowLeft). */
+  previous: -1,
+} as const satisfies Record<string, number>;
+
+/** The ways across the tracks, each with the step it takes among the tracks. */
+const TRACK_STEPS = {
+  /** The tracks below (ArrowDown). */
+  below: 1,
+  /** The tracks above (ArrowUp). */
+  above: -1,
+} as const satisfies Record<string, number>;
+
+/** The next or previous item along the same track; `null` past either end. */
+const findItemAlongTrack = ({ timelineItems, itemIndex }: ItemPlace, itemDirection: keyof typeof ITEM_STEPS) =>
+  timelineItems[itemIndex + ITEM_STEPS[itemDirection]]?.id ?? null;
 
 /**
- * The item nearest in time on the next track in a direction that holds anything; `null` when no track there does.
+ * The item nearest in time on the next track below or above that holds anything; `null` when no track there does.
  */
-function findItemOnNextTrack({ tracks, trackIndex, timelineItems, itemIndex }: ItemPlace, trackStep: 1 | -1) {
+function findItemOnNextTrack(
+  { tracks, trackIndex, timelineItems, itemIndex }: ItemPlace,
+  trackDirection: keyof typeof TRACK_STEPS,
+) {
+  const trackStep = TRACK_STEPS[trackDirection];
   const fromAxisFraction = timelineItems[itemIndex]!.startAxisFraction;
   for (
     let otherTrackIndex = trackIndex + trackStep;
@@ -291,13 +311,13 @@ function findItemOnNextTrack({ tracks, trackIndex, timelineItems, itemIndex }: I
  */
 const ITEM_MOVES = {
   /** The next item along the track. */
-  ArrowRight: (itemPlace) => findItemAlongTrack(itemPlace, 1),
+  ArrowRight: (itemPlace) => findItemAlongTrack(itemPlace, "next"),
   /** The previous item along the track. */
-  ArrowLeft: (itemPlace) => findItemAlongTrack(itemPlace, -1),
+  ArrowLeft: (itemPlace) => findItemAlongTrack(itemPlace, "previous"),
   /** The item nearest in time on the next track below that holds anything. */
-  ArrowDown: (itemPlace) => findItemOnNextTrack(itemPlace, 1),
+  ArrowDown: (itemPlace) => findItemOnNextTrack(itemPlace, "below"),
   /** The item nearest in time on the next track above that holds anything. */
-  ArrowUp: (itemPlace) => findItemOnNextTrack(itemPlace, -1),
+  ArrowUp: (itemPlace) => findItemOnNextTrack(itemPlace, "above"),
   /** The first item of the track. */
   Home: ({ timelineItems }) => timelineItems[0]!.id,
   /** The last item of the track. */

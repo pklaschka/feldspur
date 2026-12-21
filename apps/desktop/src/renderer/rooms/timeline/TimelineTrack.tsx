@@ -65,7 +65,9 @@ export const TimelineTrack = memo(function TimelineTrack(props: TimelineTrackPro
       className={styles.timelineTrack}
       // The track of the device that is being worked on stands out: the one whose row the table of clocks sets off,
       // and during “Anker setzen” the one whose anchor is being set.
-      data-current={props.isCurrent || placementPreview?.pendingAnchorPoint?.pointNumber === 1 || undefined}
+      data-current={
+        props.isCurrent || placementPreview?.pendingAnchorPoint?.anchorPointKind === "deviceClock" || undefined
+      }
     >
       <TimelineTrackHeader
         track={track}

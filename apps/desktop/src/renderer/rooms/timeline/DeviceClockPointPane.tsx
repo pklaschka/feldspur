@@ -85,7 +85,7 @@ export function DeviceClockPointPane(props: DeviceClockPointPaneProps) {
   const fileKind: DeviceClockFileKind = isRecording(source) ? "recording" : "photo";
   return (
     <AnchorPointPane
-      stepNumber={1}
+      anchorPointKind="deviceClock"
       heading={
         <Trans comment="Heading of the first pane of “Anker setzen”; {deviceLabel}: name of the device whose clock is synced">
           Eine Stelle in {deviceLabel}
