@@ -524,4 +524,13 @@ export const MIGRATIONS: readonly string[] = [
   UPDATE change_log SET after = json_set(json_remove(after, '$.regions'), '$.frames', json_extract(after, '$.regions'))
     WHERE table_name = 'diary_entries' AND json_valid(after) AND json_type(after, '$.regions') IS NOT NULL;
   `,
+  // 27: Transcription. A transcript line says whether it was imported and not read yet, a diary entry whether it counts
+  // as typed up (= „abgetippt“). Entries whose chosen form has text count as typed up; for “scan” nobody can tell a
+  // choice from the default, so those stay open.
+  `
+  ALTER TABLE transcript_lines ADD COLUMN is_unread_import INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE diary_entries ADD COLUMN is_typed_up INTEGER NOT NULL DEFAULT 0;
+  UPDATE diary_entries SET is_typed_up = 1
+    WHERE (mode = 'short' AND trim(short_text) <> '') OR (mode = 'full' AND trim(full_text) <> '');
+  `,
 ];

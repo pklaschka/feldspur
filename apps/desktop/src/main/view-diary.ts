@@ -102,6 +102,7 @@ function getDiaryEntryView(
     marginNoteOfDiaryEntryId: diaryEntry.marginNoteOfDiaryEntryId,
     marginNoteIds,
     isEndConfirmed: diaryEntry.isEndConfirmed,
+    isTypedUp: diaryEntry.isTypedUp,
     label: getDiaryEntryLabel(basis, diaryEntry, number, contextPosition),
     continuation: findContinuation(basis, diaryEntry),
     title: diaryEntry.title,

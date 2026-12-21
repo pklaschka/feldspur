@@ -11,7 +11,9 @@ import type {
   DiaryEntryFrame,
   ScanPageLabelInput,
   SourceNoteInput,
-  TranscriptImportMode,
+  TranscriptImportInput,
+  TranscriptImportPreview,
+  TranscriptLineSplit,
   TranscriptPatch,
 } from "./transcription.ts";
 import type { EpisodeEdge } from "./timeline.ts";
@@ -82,13 +84,23 @@ export interface TranscriptionApi {
     input: { title: string; text: string },
   ): Promise<{ sessionView: SessionView; key: string }>;
   /**
-   * Attach an automatic transcript (.srt, .vtt, .json, .tsv, e.g. Whisper) to a recording. Without path, the app asks
-   * for the file. null = cancelled.
+   * Say whether an entry counts as typed up (= „abgetippt“). `patchDiaryEntry` already sets it when the form is chosen
+   * or text is saved; this is for confirming an entry as it is, or taking that back.
+   */
+  setDiaryEntryTypedUp(diaryEntryId: string, isTypedUp: boolean): Promise<SessionView>;
+  /**
+   * Read a finished transcript (.srt, .vtt, .json, .tsv, e.g. Whisper) for a recording without importing anything.
+   * Without `path`, the app asks for the file with the system's dialog. null = that dialog was cancelled.
+   */
+  previewTranscriptImport(sourceId: string, path?: string): Promise<TranscriptImportPreview | null>;
+  /**
+   * Attach a finished transcript to a recording, as one undo step. Every imported line is marked as not read yet.
+   * `count`: lines imported; `dropped`: lines left out because they lie after the end of the recording.
    */
   importTranscript(
     sourceId: string,
-    options: { mode: TranscriptImportMode; path?: string },
-  ): Promise<{ sessionView: SessionView; count: number; dropped: number } | null>;
+    input: TranscriptImportInput,
+  ): Promise<{ sessionView: SessionView; count: number; dropped: number }>;
   /** New transcript line; also returns the id. */
   addTranscriptLine(
     sourceId: string,
@@ -96,6 +108,16 @@ export interface TranscriptionApi {
   ): Promise<{ sessionView: SessionView; lineId: string }>;
   updateTranscriptLine(lineId: string, patch: TranscriptPatch): Promise<SessionView>;
   deleteTranscriptLine(lineId: string): Promise<SessionView>;
+  /**
+   * Split a line into two (= „Hier teilen“) in one undo step; both keep the speaker. Also returns the id of the second.
+   * Fails with `main/transcript.splitOutsideLine` if the second does not begin after the first or a half has no text.
+   */
+  splitTranscriptLine(
+    lineId: string,
+    split: TranscriptLineSplit,
+  ): Promise<{ sessionView: SessionView; secondLineId: string }>;
+  /** Mark imported lines as read. Work state: no undo step, and undoing earlier steps leaves the marks alone. */
+  markTranscriptLinesRead(lineIds: string[]): Promise<SessionView>;
   /** Create, change, delete a work note on a file or a point in it. */
   addSourceNote(sourceId: string, note: SourceNoteInput): Promise<SessionView>;
   updateSourceNote(noteId: string, patch: SourceNoteInput): Promise<SessionView>;

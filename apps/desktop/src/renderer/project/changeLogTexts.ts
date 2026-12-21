@@ -64,6 +64,8 @@ const FIELD_TEXT = {
   has_no_diary_entry: msg`Kein Eintrag`,
   rotation_degrees: msg`Gedreht`,
   is_end_confirmed: msg`Eintrag endet hier`,
+  is_typed_up: msg`Abgetippt`,
+  is_unread_import: msg`Importierte Zeile noch nicht gelesen`,
   // lingui-reset
 } as const satisfies Record<LabelledField, MessageDescriptor>;
 

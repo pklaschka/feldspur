@@ -54,6 +54,7 @@ const sessionView = createSessionView("s2", {
       plainDateTimeMs: getPlainDateTimeMsAt(10, 0, 5),
       speaker: "S1",
       text: "Wir treffen uns am Brunnen.",
+      isUnreadImport: false,
     },
     {
       id: "l2",
@@ -62,6 +63,7 @@ const sessionView = createSessionView("s2", {
       plainDateTimeMs: getPlainDateTimeMsAt(10, 1, 5),
       speaker: "S2",
       text: "Die Straße ist gesperrt.",
+      isUnreadImport: false,
     },
   ],
   notes: [{ id: "n1", sourceId: "a1", fromMediaMs: 120_000, toMediaMs: null, text: "Hier noch abtippen", done: false }],
@@ -88,6 +90,7 @@ const sessionView = createSessionView("s2", {
       marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,
+      isTypedUp: false,
       label: "T-01 · 2",
       continuation: null,
     },

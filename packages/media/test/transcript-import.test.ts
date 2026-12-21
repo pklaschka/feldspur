@@ -16,7 +16,7 @@ describe("reading automatic transcripts", () => {
 00:01:02,040 --> 00:01:05,000
 [SPEAKER_01]: Ja, gleich neben dem Käsestand.
 `;
-    expect(parseTranscript(srt, "a.srt")).toEqual([
+    expect(parseTranscript(srt, "a.srt").lines).toEqual([
       { atMediaMs: 1500, speaker: "S1", text: "Guten Morgen, ist hier noch frei?" },
       { atMediaMs: 62_040, speaker: "S2", text: "Ja, gleich neben dem Käsestand." },
     ]);
@@ -31,7 +31,7 @@ describe("reading automatic transcripts", () => {
 01:02:03.500 --> 01:02:05.000
 Seit sieben.
 `;
-    expect(parseTranscript(vtt, "a.vtt")).toEqual([
+    expect(parseTranscript(vtt, "a.vtt").lines).toEqual([
       { atMediaMs: 250, speaker: "Interviewer", text: "Wie lange stehen Sie schon hier?" },
       { atMediaMs: 3_723_500, speaker: "", text: "Seit sieben." },
     ]);
@@ -45,7 +45,7 @@ Seit sieben.
         { id: 1, start: 2.1, end: 4, text: " Zweites.", speaker: "SPEAKER_02" },
       ],
     });
-    expect(parseTranscript(json, "a.json")).toEqual([
+    expect(parseTranscript(json, "a.json").lines).toEqual([
       { atMediaMs: 0, speaker: "", text: "Erstes Segment." },
       { atMediaMs: 2100, speaker: "S3", text: "Zweites." },
     ]);
@@ -53,7 +53,7 @@ Seit sieben.
 
   it("reads Whisper TSV with times in milliseconds", () => {
     const tsv = "start\tend\ttext\n0\t1800\tHallo.\n1800\t4000\tNoch was.\n";
-    expect(parseTranscript(tsv, "a.tsv").map((line) => line.atMediaMs)).toEqual([0, 1800]);
+    expect(parseTranscript(tsv, "a.tsv").lines.map((line) => line.atMediaMs)).toEqual([0, 1800]);
   });
 
   it("reports an unknown format and an empty file", () => {

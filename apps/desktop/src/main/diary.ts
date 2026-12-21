@@ -190,6 +190,23 @@ export function deleteDiaryEntry(store: ProjectStore, diaryEntryId: Id): Id {
 }
 
 /**
+ * Whether a patch decides how much of the entry stands as text (= „abgetippt“): it chooses “scan”, or it touches form
+ * or text and the form chosen then has text. Emptying the text decides nothing, and takes nothing back either.
+ *
+ * @param patchedDiaryEntry The entry with the patch applied.
+ */
+function isTypedUpByPatch(patch: DiaryPatch, patchedDiaryEntry: DiaryEntry): boolean {
+  if (patch.mode === undefined && patch.shortText === undefined && patch.fullText === undefined) return false;
+  if (patchedDiaryEntry.mode === "scan") return patch.mode === "scan";
+  return (patchedDiaryEntry.mode === "short" ? patchedDiaryEntry.shortText : patchedDiaryEntry.fullText).trim() !== "";
+}
+
+/** Say whether an entry counts as typed up (= „abgetippt“), whatever its form and text. Returns the session id. */
+export function setDiaryEntryTypedUp(store: ProjectStore, diaryEntryId: Id, isTypedUp: boolean): Id {
+  return store.updateDiaryEntry(diaryEntryId, { isTypedUp }).sessionId;
+}
+
+/**
  * Change noted-at time, lookback, title, form and text of an entry; only the fields given. The noted-at time arrives as
  * a time of day without a date and is assigned to the matching day (`parsePlainTimeNear`). Returns the session id.
  */
@@ -217,6 +234,7 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
   if (patch.mode !== undefined) next.mode = patch.mode;
   if (patch.shortText !== undefined) next.shortText = patch.shortText;
   if (patch.fullText !== undefined) next.fullText = patch.fullText;
+  if (isTypedUpByPatch(patch, { ...diaryEntry, ...next })) next.isTypedUp = true;
   store.updateDiaryEntry(diaryEntryId, next);
   return diaryEntry.sessionId;
 }
