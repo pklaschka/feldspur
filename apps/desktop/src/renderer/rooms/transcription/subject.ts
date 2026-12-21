@@ -63,7 +63,7 @@ export function getTranscriptionSubject(
 
 /**
  * Where the room opens when its address names nothing: what was open last in this session if it is still there,
- * otherwise the first recording without lines, otherwise the first recording, otherwise the first diary entry (a
+ * otherwise the first recording without lines whose original is there, otherwise the first recording, otherwise the first diary entry (a
  * context item with an entry is one), otherwise the first file kept as context.
  *
  * @param lastSubjectSearch What the room showed last (from its store); `null` before anything was open.
@@ -79,7 +79,10 @@ export function findDefaultSubjectSearch(
   }
   const recordings = getRecordings(sessionView);
   const sourceIdsWithLines = new Set(sessionView.transcript.map((line) => line.sourceId));
-  const firstRecording = recordings.find((recording) => !sourceIdsWithLines.has(recording.id)) ?? recordings[0];
+  // As the list counts “noch ohne Zeilen”: a recording whose original is missing does not wait for lines.
+  const firstRecording =
+    recordings.find((recording) => !sourceIdsWithLines.has(recording.id) && recording.file !== "missing") ??
+    recordings[0];
   if (firstRecording) return { source: firstRecording.id };
   const firstDiaryEntry = sessionView.diaryEntries[0];
   if (firstDiaryEntry) return { diaryEntry: firstDiaryEntry.id };
