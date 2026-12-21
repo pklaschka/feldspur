@@ -308,8 +308,8 @@ function getNeighbourHandlers(
   place: Extract<DiaryPlace, { kind: "scanPage" }>,
   showScanPage: ReturnType<typeof useDiaryPlace>["showScanPage"],
 ): ScanPageViewProps["onShowNeighbour"] {
-  const previousScanPage = findNeighbourScanPage(sessionView, place.scanPage, -1);
-  const nextScanPage = findNeighbourScanPage(sessionView, place.scanPage, 1);
+  const previousScanPage = findNeighbourScanPage(sessionView, place.scanPage, "previous");
+  const nextScanPage = findNeighbourScanPage(sessionView, place.scanPage, "next");
   return {
     previous: previousScanPage ? () => showScanPage(previousScanPage) : undefined,
     next: nextScanPage ? () => showScanPage(nextScanPage) : undefined,

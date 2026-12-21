@@ -2,6 +2,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { SessionView } from "../../../../shared/api.ts";
 import {
   findAdjacentOpenPoint,
+  type DecisionPointStep,
   findDecisionPointOfFile,
   findFirstOpenPoint,
   getDecisionPoints,
@@ -16,7 +17,7 @@ import { requestPointFocus } from "./pointFocus.ts";
  * opening a point selects its file there.
  *
  * @returns `points` in the order of the list; `openPoint` (or `null`); `showPoint`, which opens a point (`null`:
- *   none) and, with `takesFocus`, lets the focus follow; `stepToPoint` for “Nächster Punkt” (1) and back (-1), which
+ *   none) and, with `takesFocus`, lets the focus follow; `stepToPoint` for “Nächster Punkt” (`"next"`) and back (`"previous"`), which
  *   answers whether there was a point to go to; and `planMoveOn`, called before a decision is stored: it answers a
  *   function that, given the session's new view, opens the next point still open in the order seen before.
  */
@@ -29,7 +30,7 @@ export function useDecisionPoints(sessionView: SessionView) {
     void navigate({ to: ".", search: (previous) => ({ ...previous, source: point?.id }), replace: true });
     if (takesFocus) requestPointFocus(point?.id ?? null);
   };
-  const stepToPoint = (step: 1 | -1): boolean => {
+  const stepToPoint = (step: DecisionPointStep): boolean => {
     const point = findAdjacentOpenPoint(points, search.source ?? null, step);
     if (point) showPoint(point, true);
     return point !== null;

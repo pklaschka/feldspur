@@ -188,19 +188,19 @@ describe("“Nächster Punkt”", () => {
   const points = getDecisionPoints(sessionView);
 
   it.each`
-    current | step  | expected
-    ${null} | ${1}  | ${"c1"}
-    ${null} | ${-1} | ${"u"}
-    ${"c1"} | ${1}  | ${"c2"}
-    ${"u"}  | ${1}  | ${"c1"}
-    ${"c1"} | ${-1} | ${"u"}
-    ${"a1"} | ${1}  | ${"c1"}
+    current | step          | expected
+    ${null} | ${"next"}     | ${"c1"}
+    ${null} | ${"previous"} | ${"u"}
+    ${"c1"} | ${"next"}     | ${"c2"}
+    ${"u"}  | ${"next"}     | ${"c1"}
+    ${"c1"} | ${"previous"} | ${"u"}
+    ${"a1"} | ${"next"}     | ${"c1"}
   `("from $current with step $step leads to $expected", ({ current, step, expected }) => {
     expect(findAdjacentOpenPoint(points, current, step)?.id).toBe(expected);
   });
 
   it("leads nowhere when nothing is open", () => {
-    expect(findAdjacentOpenPoint([], null, 1)).toBeNull();
+    expect(findAdjacentOpenPoint([], null, "next")).toBeNull();
   });
 
   it("moves on after a decision in the order seen before, skipping what is settled meanwhile", () => {

@@ -88,9 +88,9 @@ describe("scan pages of a session", () => {
     const lastScanPage = DIARY_VIEW.scanPages.at(-1)!;
 
     // Then
-    expect(findNeighbourScanPage(DIARY_VIEW, firstScanPage!, 1)).toBe(secondScanPage);
-    expect(findNeighbourScanPage(DIARY_VIEW, firstScanPage!, -1)).toBeNull();
-    expect(findNeighbourScanPage(DIARY_VIEW, lastScanPage, 1)).toBeNull();
+    expect(findNeighbourScanPage(DIARY_VIEW, firstScanPage!, "next")).toBe(secondScanPage);
+    expect(findNeighbourScanPage(DIARY_VIEW, firstScanPage!, "previous")).toBeNull();
+    expect(findNeighbourScanPage(DIARY_VIEW, lastScanPage, "next")).toBeNull();
   });
 });
 

@@ -120,19 +120,28 @@ export function findDiaryPlace(
   };
 }
 
+/** The neighbours of a scan page across the scans of the session; the value is the step in that order. */
+const SCAN_PAGE_NEIGHBOURS = {
+  /** The scan page before (‹, Page Up). */
+  previous: -1,
+  /** The scan page after (›, Page Down). */
+  next: 1,
+} as const satisfies Record<string, number>;
+/** A neighbour of a scan page: `"previous"` or `"next"`. */
+export type ScanPageNeighbour = keyof typeof SCAN_PAGE_NEIGHBOURS;
+
 /**
  * The scan page before or after one, across the scans of the session (‹ and ›, Page Up and Page Down).
  *
- * @param step -1 for the one before, 1 for the one after.
  * @returns `null` at the first or last scan page.
  */
 export function findNeighbourScanPage(
   sessionView: SessionView,
   scanPage: ScanPageView,
-  step: -1 | 1,
+  neighbour: ScanPageNeighbour,
 ): ScanPageView | null {
   const scanPageIndex = sessionView.scanPages.indexOf(scanPage);
-  return scanPageIndex === -1 ? null : (sessionView.scanPages[scanPageIndex + step] ?? null);
+  return scanPageIndex === -1 ? null : (sessionView.scanPages[scanPageIndex + SCAN_PAGE_NEIGHBOURS[neighbour]] ?? null);
 }
 
 /** The entries of a place, in reading order: those with a frame on the scan page, or those without a scan. */

@@ -221,9 +221,19 @@ export function findDecisionPointOfFile(points: readonly DecisionPoint[], source
   return null;
 }
 
+/** The directions “Nächster Punkt” walks in; the value is the step in the list of open points. */
+const DECISION_POINT_STEPS = {
+  /** The open point after the current one (“Nächster Punkt”, N). */
+  next: 1,
+  /** The open point before the current one (Shift N). */
+  previous: -1,
+} as const satisfies Record<string, number>;
+/** A direction of “Nächster Punkt”: `"next"` or `"previous"`. */
+export type DecisionPointStep = keyof typeof DECISION_POINT_STEPS;
+
 /**
- * The next (`step` 1) or previous (-1) open point from the one that is open, all the way round, as “Nächster Punkt”
- * (N, Shift N) walks. Without an open point among them it starts at the first, or for -1 at the last.
+ * The next or previous open point from the one that is open, all the way round, as “Nächster Punkt” (N, Shift N)
+ * walks. Without an open point among them it starts at the first, or for `"previous"` at the last.
  *
  * @param currentSourceId The file the address names (`?source=`); `null` when none is selected.
  * @returns `null` when no point is open.
@@ -231,14 +241,14 @@ export function findDecisionPointOfFile(points: readonly DecisionPoint[], source
 export function findAdjacentOpenPoint(
   points: readonly DecisionPoint[],
   currentSourceId: string | null,
-  step: 1 | -1,
+  step: DecisionPointStep,
 ): FileDecisionPoint | null {
   const openPoints = points.filter(isOpenDecisionPoint);
   if (openPoints.length === 0) return null;
   const currentPoint = currentSourceId === null ? null : findDecisionPointOfFile(openPoints, currentSourceId);
   const currentIndex = currentPoint ? openPoints.indexOf(currentPoint) : -1;
-  if (currentIndex < 0) return (step === 1 ? openPoints[0] : openPoints.at(-1)) ?? null;
-  return openPoints[(currentIndex + step + openPoints.length) % openPoints.length] ?? null;
+  if (currentIndex < 0) return (step === "next" ? openPoints[0] : openPoints.at(-1)) ?? null;
+  return openPoints[(currentIndex + DECISION_POINT_STEPS[step] + openPoints.length) % openPoints.length] ?? null;
 }
 
 /**

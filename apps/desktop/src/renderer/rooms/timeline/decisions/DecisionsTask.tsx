@@ -48,8 +48,12 @@ export function DecisionsTask() {
   const isCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
   const decisionPoints = useDecisionPoints(sessionView);
   const hasOpenPoints = decisionPoints.points.some(isOpenDecisionPoint);
-  useCommand(TIMELINE_COMMANDS["decisions.nextPoint"], () => void decisionPoints.stepToPoint(1), hasOpenPoints);
-  useCommand(TIMELINE_COMMANDS["decisions.previousPoint"], () => void decisionPoints.stepToPoint(-1), hasOpenPoints);
+  useCommand(TIMELINE_COMMANDS["decisions.nextPoint"], () => void decisionPoints.stepToPoint("next"), hasOpenPoints);
+  useCommand(
+    TIMELINE_COMMANDS["decisions.previousPoint"],
+    () => void decisionPoints.stepToPoint("previous"),
+    hasOpenPoints,
+  );
   return (
     <>
       <TaskPanelHeader sessionView={sessionView} bodyId={bodyId} help={DecisionsHelp} tools={<NextPointButton />} />

@@ -1076,13 +1076,24 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   };
 }
 
+/** The groups of context items, in the order they follow each other; the value is the group's place in that order. */
+const CONTEXT_LOCATION_GROUPS = {
+  /** A diary entry with a frame on a scan: sorted by scan, further image, page and position. */
+  framedDiaryEntry: 0,
+  /** A file (photo, note), sorted by its short label. */
+  file: 1,
+  /** A diary entry without a scan: after everything with a location. */
+  unframedDiaryEntry: 2,
+} as const satisfies Record<string, number>;
+type ContextLocationGroup = keyof typeof CONTEXT_LOCATION_GROUPS;
+
 /**
  * Where a context item lies, for its order among those without a desired position: first the diary by scan, further
  * image, page and position, then photos and notes by short label, as in the notebook.
  */
 interface ContextLocation {
-  /** 0 for a diary entry with a frame, 1 for a file, 2 for an entry without a scan (after everything with a location). */
-  group: 0 | 1 | 2;
+  /** Which kind of context item it is; the groups follow each other as `CONTEXT_LOCATION_GROUPS` lists them. */
+  group: ContextLocationGroup;
   /** Short label of the scan or file; null if it is unknown (sorts last in its group). */
   label: string | null;
   /** Short label of the further image of a page the frame lies on; empty on the main file. */
@@ -1096,14 +1107,14 @@ interface ContextLocation {
 function findContextLocation(input: ResolveInput, item: { entryId?: Id; sourceId?: Id }): ContextLocation {
   const byId = new Map(input.sources.map((inputSource) => [inputSource.id, inputSource]));
   const withoutPlace = { partLabel: "", page: 0, y: 0, x: 0 };
-  if (item.sourceId) return { group: 1, label: byId.get(item.sourceId)?.label ?? null, ...withoutPlace };
+  if (item.sourceId) return { group: "file", label: byId.get(item.sourceId)?.label ?? null, ...withoutPlace };
   const diaryEntry = input.diaryEntries.find((inputEntry) => inputEntry.id === item.entryId);
   const first = diaryEntry?.regions[0];
-  if (!first) return { group: 2, label: null, ...withoutPlace };
+  if (!first) return { group: "unframedDiaryEntry", label: null, ...withoutPlace };
   const source = byId.get(first.sourceId);
   const main = source?.partOf ? byId.get(source.partOf) : source;
   return {
-    group: 0,
+    group: "framedDiaryEntry",
     label: main?.label ?? null,
     partLabel: source?.partOf ? source.label : "",
     page: first.page ?? 0,
@@ -1119,7 +1130,7 @@ function compareContextLocations(a: ContextLocation, b: ContextLocation): number
       ? (labelA === null ? 1 : 0) - (labelB === null ? 1 : 0)
       : compareShortLabels(labelA, labelB);
   return (
-    a.group - b.group ||
+    CONTEXT_LOCATION_GROUPS[a.group] - CONTEXT_LOCATION_GROUPS[b.group] ||
     compareLabels(a.label, b.label) ||
     compareShortLabels(a.partLabel, b.partLabel) ||
     a.page - b.page ||
