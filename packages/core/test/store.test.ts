@@ -173,7 +173,7 @@ describe("Project file", () => {
         sourceId: page.id,
         scanPageIndex: 1,
         ownDiaryPageLabel: "A1",
-        isSpread: null,
+        isScanSpread: null,
         hasNoEntry: false,
         rotationDegrees: 90,
       },

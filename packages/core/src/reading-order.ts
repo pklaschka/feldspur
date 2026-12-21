@@ -6,7 +6,7 @@
  * and the context items without an order of their own follow it (`getContextItems` in `resolve.ts`). Without Node.
  */
 import type { DiaryEntry, Source } from "./model.ts";
-import { getPageSideSortKey, getScanPageLabel, type ScanPageNumbering } from "./pages.ts";
+import { getScanSpreadSideSortKey, getScanPageLabel, type ScanPageNumbering } from "./pages.ts";
 
 /**
  * Compares short labels (“T-01”, “F-12”) by their number where they have one: “T-99” before “T-100”, not after it as
@@ -82,7 +82,7 @@ function findReadingPlace(
     scanPosition: lookup.scanPositionById.get(mainSourceId) ?? Infinity,
     partLabel: source?.partOf ? source.label : "",
     scanPageIndex,
-    pageSide: getPageSideSortKey(scanPage, firstFrame),
+    pageSide: getScanSpreadSideSortKey(scanPage, firstFrame),
     y: firstFrame.y,
     x: firstFrame.x,
   };

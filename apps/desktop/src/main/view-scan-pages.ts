@@ -55,7 +55,7 @@ export function getScanPageViews(basis: SessionViewBasis, diaryEntryViews: reado
         scanPageIndex: countedPage.scanPageIndex,
         diaryPageLabel: countedPage.diaryPageLabel,
         ownDiaryPageLabel: scanPage?.ownDiaryPageLabel ?? null,
-        isSpread: countedPage.isSpread,
+        isScanSpread: countedPage.isScanSpread,
         rotationDegrees: scanPage?.rotationDegrees ?? 0,
         hasNoEntry,
         entryIds: entriesHere.map((diaryEntry) => diaryEntry.id),

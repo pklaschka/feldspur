@@ -1902,7 +1902,7 @@ msgid "Beide Aufnahmen müssen zum selben Einsatz gehören."
 msgstr "Beide Aufnahmen müssen zum selben Einsatz gehören."
 
 #. Choice of the switch above a scanned double page of the diary: show both pages of the notebook
-#: apps/desktop/src/renderer/rooms/timeline/diary/scanPageSides.ts
+#: apps/desktop/src/renderer/rooms/timeline/diary/scanSpreadSides.ts
 msgid "Beide Seiten"
 msgstr "Beide Seiten"
 
@@ -4589,12 +4589,12 @@ msgstr "Liegen sie richtig, verschmelzen beide zu einem Klang."
 msgid "linear"
 msgstr "linear"
 
-#: apps/desktop/src/renderer/rooms/timeline/diary/scanPageSides.ts
+#: apps/desktop/src/renderer/rooms/timeline/diary/scanSpreadSides.ts
 msgid "Linke Seite in voller Breite. Nach unten rollen für den Rest."
 msgstr "Linke Seite in voller Breite. Nach unten rollen für den Rest."
 
 #. Choice of the switch above a scanned double page of the diary: show only the left page, larger
-#: apps/desktop/src/renderer/rooms/timeline/diary/scanPageSides.ts
+#: apps/desktop/src/renderer/rooms/timeline/diary/scanSpreadSides.ts
 msgid "Links"
 msgstr "Links"
 
@@ -5620,12 +5620,12 @@ msgstr "Räume"
 msgid "rechnet alle neu"
 msgstr "rechnet alle neu"
 
-#: apps/desktop/src/renderer/rooms/timeline/diary/scanPageSides.ts
+#: apps/desktop/src/renderer/rooms/timeline/diary/scanSpreadSides.ts
 msgid "Rechte Seite in voller Breite. Nach unten rollen für den Rest."
 msgstr "Rechte Seite in voller Breite. Nach unten rollen für den Rest."
 
 #. Choice of the switch above a scanned double page of the diary: show only the right page, larger
-#: apps/desktop/src/renderer/rooms/timeline/diary/scanPageSides.ts
+#: apps/desktop/src/renderer/rooms/timeline/diary/scanSpreadSides.ts
 msgid "Rechts"
 msgstr "Rechts"
 

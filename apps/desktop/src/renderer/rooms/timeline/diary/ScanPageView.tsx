@@ -10,7 +10,7 @@ import type { SessionChange } from "../useSessionChangeMutation.ts";
 import { ExtraFrameNote } from "./ExtraFrameNote.tsx";
 import { getExtraDiaryEntryFrameBox, type DiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
 import { ScanPageCanvas } from "./ScanPageCanvas.tsx";
-import type { ScanPageSide } from "./scanPageSides.ts";
+import type { ScanSpreadSide } from "./scanSpreadSides.ts";
 import { getFrameFlagText, getDiaryEntryFramesOnScanPage, type DiaryPlace } from "./scanPages.ts";
 import { ScanPageToolbar } from "./ScanPageToolbar.tsx";
 import { useScanPageZoom } from "./useScanPageZoom.ts";
@@ -56,7 +56,7 @@ export function ScanPageView(props: ScanPageViewProps) {
   const { place, onChange } = props;
   const { scan, scanPage } = place;
   const zoom = useScanPageZoom();
-  const [shownSide, setShownSide] = useState<ScanPageSide>("both");
+  const [shownSide, setShownSide] = useState<ScanSpreadSide>("both");
   const { previous, next } = props.onShowNeighbour;
   useCommand(TIMELINE_COMMANDS.previousScanPage, () => previous?.(), previous !== undefined);
   useCommand(TIMELINE_COMMANDS.nextScanPage, () => next?.(), next !== undefined);
@@ -84,7 +84,7 @@ export function ScanPageView(props: ScanPageViewProps) {
     <div className={styles.scanPageView}>
       <ScanPageToolbar
         place={place}
-        shownSide={scanPage.isSpread ? shownSide : "both"}
+        shownSide={scanPage.isScanSpread ? shownSide : "both"}
         onShownSideChange={setShownSide}
         onOpenPageNumbering={props.onOpenPageNumbering}
         isMagnifierOn={props.isMagnifierOn}
@@ -101,7 +101,7 @@ export function ScanPageView(props: ScanPageViewProps) {
         scanPage={scanPage}
         entries={props.entries}
         selectedEntryId={props.selectedEntryId}
-        shownSide={scanPage.isSpread ? shownSide : "both"}
+        shownSide={scanPage.isScanSpread ? shownSide : "both"}
         zoomFactor={zoom.zoomFactor}
         isMagnifierOn={props.isMagnifierOn}
         stageRef={zoom.stageRef}

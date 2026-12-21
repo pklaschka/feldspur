@@ -191,7 +191,7 @@ const CONTINUATION_HEIGHT = 0.25;
 /** A scan page as far as the frames on it need it: how it is turned and whether it shows a double page. */
 interface ScanPageLayout {
   rotationDegrees: RotationDegrees;
-  isSpread: boolean;
+  isScanSpread: boolean;
 }
 
 /**
@@ -211,17 +211,17 @@ export function getContinuationDiaryEntryFrameBox(
 ): DiaryEntryFrameBox {
   const lastShownDiaryEntryFrameBox = getShownDiaryEntryFrameBox(lastFileDiaryEntryFrameBox, lastPage.rotationDegrees);
   // Column and width within one page of the notebook, 0 … 1: half of a double page counts as a whole page.
-  const isOnRightPage = lastPage.isSpread && lastShownDiaryEntryFrameBox.x >= 0.5;
-  const columnLeft = lastPage.isSpread
+  const isOnRightPage = lastPage.isScanSpread && lastShownDiaryEntryFrameBox.x >= 0.5;
+  const columnLeft = lastPage.isScanSpread
     ? (lastShownDiaryEntryFrameBox.x - (isOnRightPage ? 0.5 : 0)) * 2
     : lastShownDiaryEntryFrameBox.x;
   const columnWidth = clamp(
-    lastPage.isSpread ? lastShownDiaryEntryFrameBox.width * 2 : lastShownDiaryEntryFrameBox.width,
+    lastPage.isScanSpread ? lastShownDiaryEntryFrameBox.width * 2 : lastShownDiaryEntryFrameBox.width,
     MIN_DIARY_ENTRY_FRAME_SIZE,
     1,
   );
   const left = clamp(columnLeft, 0, 1 - columnWidth);
-  const pageScale = nextPage.isSpread ? 0.5 : 1;
+  const pageScale = nextPage.isScanSpread ? 0.5 : 1;
   return getFileDiaryEntryFrameBox(
     { x: left * pageScale, y: 0, width: columnWidth * pageScale, height: CONTINUATION_HEIGHT },
     nextPage.rotationDegrees,
@@ -247,7 +247,7 @@ export function getExtraDiaryEntryFrameBox(
 ): DiaryEntryFrameBox {
   const lastShownDiaryEntryFrameBox = getShownDiaryEntryFrameBox(lastFileDiaryEntryFrameBox, page.rotationDegrees);
   const { width, height } = lastShownDiaryEntryFrameBox;
-  if (page.isSpread) {
+  if (page.isScanSpread) {
     const isOnRightPage = lastShownDiaryEntryFrameBox.x + width / 2 >= 0.5;
     const otherHalfLeft = clamp(lastShownDiaryEntryFrameBox.x + (isOnRightPage ? -0.5 : 0.5), 0, 1 - width);
     return getFileDiaryEntryFrameBox({ ...lastShownDiaryEntryFrameBox, x: otherHalfLeft }, page.rotationDegrees);

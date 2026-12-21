@@ -454,7 +454,7 @@ export const ScanPage = z.object({
   /** How the page is called in the notebook (“4”, “6–7”, “A1”); null = counted on from the scan page before. */
   ownDiaryPageLabel: z.string().min(1).nullable().default(null),
   /** The scan page shows a double page; null = like the scan page before (the first: no). */
-  isSpread: z.boolean().nullable().default(null),
+  isScanSpread: z.boolean().nullable().default(null),
   /** „Auf dieser Scanseite steht kein Eintrag“: the page is sorted without a frame. */
   hasNoEntry: z.boolean().default(false),
   /**

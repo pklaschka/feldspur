@@ -83,7 +83,7 @@
     border-radius: var(--radius-row);
     background-color: var(--kind-diary-soft);
 
-    &[data-spread] {
+    &[data-scan-spread] {
       inline-size: calc(2 * var(--sheet-width));
       margin-inline: 0;
       background-image: linear-gradient(

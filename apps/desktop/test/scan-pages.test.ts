@@ -72,7 +72,7 @@ describe("Numbering of scan pages", () => {
     const { session, pdf, image } = seed();
     store.saveScanPageCount(pdf.id, pdf.sha256, 3);
     // When: its first page is labelled “A1”
-    setScanPageNumbering(store, pdf.id, [{ scanPageIndex: 0, ownDiaryPageLabel: " A1 ", isSpread: false }]);
+    setScanPageNumbering(store, pdf.id, [{ scanPageIndex: 0, ownDiaryPageLabel: " A1 ", isScanSpread: false }]);
     // Then: the PDF counts on, the image after it does not yet
     expect(getDiaryPageLabels(session.id)).toEqual([
       [pdf.id, 0, "A1"],
@@ -103,7 +103,7 @@ describe("Numbering of scan pages", () => {
     const scan99 = addImageScan("T-99", "4");
     const entryOn100 = createEntry(store, scan100.id, { x: 0, y: 0, width: 1, height: 0.5 }).entry;
     const entryOn99 = createEntry(store, scan99.id, { x: 0, y: 0, width: 1, height: 0.5 }).entry;
-    setScanPageNumbering(store, scan99.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "12", isSpread: null }]);
+    setScanPageNumbering(store, scan99.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "12", isScanSpread: null }]);
 
     // When
     continueScanPageNumbering(store, scan99.id);
@@ -135,7 +135,7 @@ describe("Numbering of scan pages", () => {
       });
     const firstScan = addImageScan("T-01", "4");
     const secondScan = addImageScan("T-02", "5");
-    setScanPageNumbering(store, firstScan.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "12", isSpread: null }]);
+    setScanPageNumbering(store, firstScan.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "12", isScanSpread: null }]);
 
     // When
     continueScanPageNumbering(store, firstScan.id);
@@ -161,22 +161,24 @@ describe("Numbering of scan pages", () => {
   it("a range as label makes a double page, a single number a single page", () => {
     const { session, image } = seed();
     // When
-    setScanPageNumbering(store, image.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "6–7", isSpread: false }]);
+    setScanPageNumbering(store, image.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "6–7", isScanSpread: false }]);
     // Then
     expect(getSessionView(store, session.id).scanPages.at(-1)).toMatchObject({
       ownDiaryPageLabel: "6–7",
       diaryPageLabel: "6–7",
-      isSpread: true,
+      isScanSpread: true,
     });
   });
 
   it("rejects pages that do not exist, too long labels, files that are no diary scan and uncounted PDFs", () => {
     const { pdf, image, photo } = seed();
     expect(() =>
-      setScanPageNumbering(store, image.id, [{ scanPageIndex: 1, ownDiaryPageLabel: "2", isSpread: null }]),
+      setScanPageNumbering(store, image.id, [{ scanPageIndex: 1, ownDiaryPageLabel: "2", isScanSpread: null }]),
     ).toThrow("main/scan-pages.scanPageIndex");
     expect(() =>
-      setScanPageNumbering(store, image.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "1".repeat(41), isSpread: null }]),
+      setScanPageNumbering(store, image.id, [
+        { scanPageIndex: 0, ownDiaryPageLabel: "1".repeat(41), isScanSpread: null },
+      ]),
     ).toThrow("main/scan-pages.diaryPageLabelTooLong");
     expect(() => setScanPageHasNoEntry(store, photo.id, 0, true)).toThrow("main/scan-pages.notDiaryScan");
     // A PDF whose pages are not counted yet cannot pass its end on.
@@ -241,7 +243,7 @@ describe("State of scan pages", () => {
     step                     | change
     ${"turning"}             | ${(pdfId: string) => setScanPageRotation(store, pdfId, 1, 90)}
     ${"marking as no entry"} | ${(pdfId: string) => setScanPageHasNoEntry(store, pdfId, 1, true)}
-    ${"numbering"}           | ${(pdfId: string) => setScanPageNumbering(store, pdfId, [{ scanPageIndex: 1, ownDiaryPageLabel: "7", isSpread: null }])}
+    ${"numbering"}           | ${(pdfId: string) => setScanPageNumbering(store, pdfId, [{ scanPageIndex: 1, ownDiaryPageLabel: "7", isScanSpread: null }])}
   `(
     "“Zeigen” after undoing $step leads to the scan page, not to the scan in the material",
     ({ change }: { change: (pdfId: string) => void }) => {

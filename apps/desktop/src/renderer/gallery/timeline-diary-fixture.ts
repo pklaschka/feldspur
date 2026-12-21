@@ -72,7 +72,7 @@ export const ENTRY_ON_IMAGE = createTimedEntry(
 );
 
 /** The first entry on the double page S. 2–3: upper left, noted at 10:23. */
-export const FIRST_ENTRY_ON_SPREAD = createTimedEntry(
+export const FIRST_ENTRY_ON_SCAN_SPREAD = createTimedEntry(
   {
     id: "e-spread-1",
     number: 2,
@@ -95,7 +95,7 @@ export const FIRST_ENTRY_ON_SPREAD = createTimedEntry(
 );
 
 /** The context entry on S. 2: the site plan, without a time. */
-export const CONTEXT_ENTRY_ON_SPREAD: DiaryEntryView = {
+export const CONTEXT_ENTRY_ON_SCAN_SPREAD: DiaryEntryView = {
   ...ENTRY_BASE,
   id: "e-spread-context",
   number: 3,
@@ -147,7 +147,7 @@ export const ENTRY_REACHING_EDGE: DiaryEntryView = {
 };
 
 /** The entry on S. 4–5, noted at 11:20. */
-const ENTRY_ON_SECOND_SPREAD = createTimedEntry(
+const ENTRY_ON_SECOND_SCAN_SPREAD = createTimedEntry(
   {
     id: "e-spread-3",
     number: 5,
@@ -170,13 +170,13 @@ const ENTRY_ON_SECOND_SPREAD = createTimedEntry(
 );
 
 /** A scan page of the PDF on which nothing is entered or drawn yet. */
-function createOpenScanPage(scanPageIndex: number, diaryPageLabel: string, isSpread: boolean): ScanPageView {
+function createOpenScanPage(scanPageIndex: number, diaryPageLabel: string, isScanSpread: boolean): ScanPageView {
   return {
     sourceId: PDF_SCAN_ID,
     scanPageIndex,
     diaryPageLabel,
     ownDiaryPageLabel: null,
-    isSpread,
+    isScanSpread,
     rotationDegrees: 0,
     hasNoEntry: false,
     entryIds: [],
@@ -197,10 +197,10 @@ const SCAN_PAGES: ScanPageView[] = [
   {
     ...createOpenScanPage(0, "2–3", true),
     ownDiaryPageLabel: "2–3",
-    entryIds: [FIRST_ENTRY_ON_SPREAD.id, CONTEXT_ENTRY_ON_SPREAD.id, ENTRY_REACHING_EDGE.id],
+    entryIds: [FIRST_ENTRY_ON_SCAN_SPREAD.id, CONTEXT_ENTRY_ON_SCAN_SPREAD.id, ENTRY_REACHING_EDGE.id],
     state: "done",
   },
-  { ...createOpenScanPage(1, "4–5", true), entryIds: [ENTRY_ON_SECOND_SPREAD.id], state: "done" },
+  { ...createOpenScanPage(1, "4–5", true), entryIds: [ENTRY_ON_SECOND_SCAN_SPREAD.id], state: "done" },
   createOpenScanPage(2, "6–7", true),
   { ...createOpenScanPage(3, "8", false), ownDiaryPageLabel: "8" },
   { ...createOpenScanPage(4, "A1", false), ownDiaryPageLabel: "A1" },
@@ -219,10 +219,10 @@ export const DIARY_VIEW: SessionView = {
   ),
   diaryEntries: [
     ENTRY_ON_IMAGE,
-    FIRST_ENTRY_ON_SPREAD,
-    CONTEXT_ENTRY_ON_SPREAD,
+    FIRST_ENTRY_ON_SCAN_SPREAD,
+    CONTEXT_ENTRY_ON_SCAN_SPREAD,
     ENTRY_REACHING_EDGE,
-    ENTRY_ON_SECOND_SPREAD,
+    ENTRY_ON_SECOND_SCAN_SPREAD,
   ],
   scanPages: SCAN_PAGES,
 };

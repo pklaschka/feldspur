@@ -7,12 +7,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import {
-  CONTEXT_ENTRY_ON_SPREAD,
+  CONTEXT_ENTRY_ON_SCAN_SPREAD,
   DIARY_VIEW,
   DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN,
   ENTRY_REACHING_EDGE,
   ENTRY_WITHOUT_SCAN,
-  FIRST_ENTRY_ON_SPREAD,
+  FIRST_ENTRY_ON_SCAN_SPREAD,
   IMAGE_SCAN_ID,
   PDF_SCAN_ID,
 } from "../src/renderer/gallery/timeline-diary-fixture.ts";
@@ -28,7 +28,7 @@ vi.mock("pdfjs-dist", () => ({
 }));
 
 const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
-const SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&page=0`;
+const SCAN_SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&page=0`;
 
 const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
 const getScanPageButtons = () => [...getTaskPanel().querySelectorAll('nav[aria-label="Scanseiten"] button')];
@@ -99,7 +99,7 @@ describe("task “Tagebuch”", () => {
 
     // When
     closeApps();
-    await openDiaryTask(SPREAD);
+    await openDiaryTask(SCAN_SPREAD);
 
     // Then
     expect(getTaskPanel().textContent).toContain("Scanseite 1 von 5 · S. 2–3");
@@ -112,7 +112,7 @@ describe("task “Tagebuch”", () => {
 
   it("shows a scan page by its line in the list and pages with ›, ‹ and Page Down", async () => {
     // Given
-    const { history } = await openDiaryTask(SPREAD);
+    const { history } = await openDiaryTask(SCAN_SPREAD);
 
     // When
     await click(getScanPageButtons()[0]);
@@ -138,7 +138,7 @@ describe("task “Tagebuch”", () => {
 
   it("offers the halves of a double page only where the scan page is one", async () => {
     // When
-    await openDiaryTask(SPREAD);
+    await openDiaryTask(SCAN_SPREAD);
 
     // Then
     const sideSwitch = getTaskPanel().querySelector('[role="radiogroup"][aria-label="Gezeigte Seite"]')!;
@@ -164,7 +164,7 @@ describe("task “Tagebuch”", () => {
   it("turns the scan page by 90 degrees clockwise", async () => {
     // Given
     const setScanPageRotation = createViewCall();
-    await openDiaryTask(SPREAD, { setScanPageRotation });
+    await openDiaryTask(SCAN_SPREAD, { setScanPageRotation });
 
     // When
     await click(getButton("Scan um 90° drehen"));
@@ -175,21 +175,21 @@ describe("task “Tagebuch”", () => {
 
   it("selects an entry by its line or by the flag of its frame and shows it as a card", async () => {
     // Given
-    const { history } = await openDiaryTask(SPREAD);
+    const { history } = await openDiaryTask(SCAN_SPREAD);
     expect(getEntryCard()).toBeNull();
 
     // When
     await click(getEntryColumn().querySelector("li button"));
 
     // Then
-    expect(history.location.search).toBe(`?scan=${PDF_SCAN_ID}&page=0&entry=${FIRST_ENTRY_ON_SPREAD.id}`);
+    expect(history.location.search).toBe(`?scan=${PDF_SCAN_ID}&page=0&entry=${FIRST_ENTRY_ON_SCAN_SPREAD.id}`);
     expect(getEntryCard()!.getAttribute("aria-label")).toBe("Eintrag T-02 · 1");
-    expect(getFrameFlag(FIRST_ENTRY_ON_SPREAD.id)!.getAttribute("aria-pressed")).toBe("true");
+    expect(getFrameFlag(FIRST_ENTRY_ON_SCAN_SPREAD.id)!.getAttribute("aria-pressed")).toBe("true");
     expect(getFieldOfCard("Notiert um").value).toBe("10:23");
     expect(getFieldOfCard("Bezieht sich auf").value).toBe("15");
 
     // When
-    await click(getFrameFlag(CONTEXT_ENTRY_ON_SPREAD.id));
+    await click(getFrameFlag(CONTEXT_ENTRY_ON_SCAN_SPREAD.id));
 
     // Then
     expect(getEntryCard()!.getAttribute("aria-label")).toBe("Eintrag K 2");
@@ -200,7 +200,7 @@ describe("task “Tagebuch”", () => {
   it("saves the noted time when the field is left, typed without a colon, and says “Gespeichert”", async () => {
     // Given
     const patchDiaryEntry = createViewCall();
-    await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { patchDiaryEntry });
+    await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { patchDiaryEntry });
     expect(getEntryCard()!.textContent).not.toContain("Gespeichert");
 
     // When
@@ -217,7 +217,7 @@ describe("task “Tagebuch”", () => {
   it("discards what was typed with Esc and saves nothing", async () => {
     // Given
     const patchDiaryEntry = createViewCall();
-    await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { patchDiaryEntry });
+    await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { patchDiaryEntry });
     const lookbackField = getFieldOfCard("Bezieht sich auf");
 
     // When
@@ -233,7 +233,7 @@ describe("task “Tagebuch”", () => {
   it("saves a lookback of its own, and none when it is the session's", async () => {
     // Given
     const patchDiaryEntry = createViewCall();
-    await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { patchDiaryEntry });
+    await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { patchDiaryEntry });
 
     // When
     await type(getFieldOfCard("Bezieht sich auf"), "30");
@@ -244,16 +244,16 @@ describe("task “Tagebuch”", () => {
   });
 
   it.each`
-    field                 | entry                      | typed       | patch
-    ${"Notiert um"}       | ${ENTRY_REACHING_EDGE}     | ${"1101"}   | ${{ notedAtPlainTimeString: "11:01" }}
-    ${"Bezieht sich auf"} | ${ENTRY_REACHING_EDGE}     | ${"30"}     | ${{ lookbackMinutes: 30 }}
-    ${"Titel"}            | ${CONTEXT_ENTRY_ON_SPREAD} | ${"Skizze"} | ${{ title: "Skizze" }}
+    field                 | entry                           | typed       | patch
+    ${"Notiert um"}       | ${ENTRY_REACHING_EDGE}          | ${"1101"}   | ${{ notedAtPlainTimeString: "11:01" }}
+    ${"Bezieht sich auf"} | ${ENTRY_REACHING_EDGE}          | ${"30"}     | ${{ lookbackMinutes: 30 }}
+    ${"Titel"}            | ${CONTEXT_ENTRY_ON_SCAN_SPREAD} | ${"Skizze"} | ${{ title: "Skizze" }}
   `(
     "saves “$field” once on Enter and then leaving it (one step in the history)",
     async ({ field, entry, typed, patch }) => {
       // Given: the saved value does not come back before the field is left
       const patchDiaryEntry = createViewCall();
-      await openDiaryTask(`${SPREAD}&entry=${entry.id}`, { patchDiaryEntry });
+      await openDiaryTask(`${SCAN_SPREAD}&entry=${entry.id}`, { patchDiaryEntry });
       const input = getFieldOfCard(field);
 
       // When
@@ -269,7 +269,7 @@ describe("task “Tagebuch”", () => {
   it("changes the kind of an entry in one step", async () => {
     // Given
     const setDiaryEntryKind = createViewCall();
-    await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { setDiaryEntryKind });
+    await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { setDiaryEntryKind });
     expect(getEntryCard()!.textContent).toContain("Steht zur Notierzeit auf der Zeitachse.");
 
     // When
@@ -288,7 +288,7 @@ describe("task “Tagebuch”", () => {
     const marginNote = {
       ...ENTRY_REACHING_EDGE,
       kind: "marginNote" as const,
-      marginNoteOfEntryId: FIRST_ENTRY_ON_SPREAD.id,
+      marginNoteOfEntryId: FIRST_ENTRY_ON_SCAN_SPREAD.id,
       notedAtPlainTimeString: null,
       lookbackRange: null,
       continuation: null,
@@ -300,7 +300,7 @@ describe("task “Tagebuch”", () => {
       ),
     };
     const setDiaryEntryKind = createViewCall(sessionView);
-    await openDiaryTask(SPREAD, { setDiaryEntryKind }, sessionView);
+    await openDiaryTask(SCAN_SPREAD, { setDiaryEntryKind }, sessionView);
 
     // Then
     expect(getEntryLines()[2]).toBe("T-02 · 2Randnotiz zu T-02 · 1");
@@ -337,7 +337,7 @@ describe("task “Tagebuch”", () => {
     };
 
     // When
-    await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, {}, sessionView);
+    await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, {}, sessionView);
 
     // Then
     expect(getKindChoice("Randnotiz").disabled).toBe(true);
@@ -349,7 +349,7 @@ describe("task “Tagebuch”", () => {
   it("asks whether an entry that reaches the edge goes on, and continues it on the next scan page", async () => {
     // Given
     const addDiaryEntryFrame = createViewCall();
-    const { history } = await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { addDiaryEntryFrame });
+    const { history } = await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { addDiaryEntryFrame });
     expect(getEntryCard()!.textContent).toContain("Der Rahmen reicht bis zum Rand. Geht der Eintrag auf S. 4 weiter?");
     expect(getTaskPanel().textContent).toContain("↪ S. 4?");
 
@@ -370,7 +370,7 @@ describe("task “Tagebuch”", () => {
   it("notes that an entry ends where its frame ends", async () => {
     // Given
     const confirmDiaryEntryEnd = createViewCall();
-    await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { confirmDiaryEntryEnd });
+    await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { confirmDiaryEntryEnd });
 
     // When
     await click(getButton("Nein, der Eintrag endet hier"));
@@ -414,7 +414,7 @@ describe("task “Tagebuch”", () => {
 
   it("does not offer “kein Eintrag” on a scan page that has frames", async () => {
     // When
-    await openDiaryTask(SPREAD);
+    await openDiaryTask(SCAN_SPREAD);
 
     // Then
     expect(getButton("Auf dieser Scanseite steht kein Eintrag")).toBeUndefined();
@@ -470,7 +470,7 @@ describe("task “Tagebuch”", () => {
   it("takes a click without dragging as selecting the frame under the pointer, not as a new frame", async () => {
     // Given
     const createDiaryEntry = vi.fn();
-    const { history } = await openDiaryTask(SPREAD, { createDiaryEntry });
+    const { history } = await openDiaryTask(SCAN_SPREAD, { createDiaryEntry });
     const page = getTaskPanel().querySelector<HTMLElement>("[data-side] > div > div")!;
 
     // When: a click into the frame of the context entry
@@ -482,15 +482,15 @@ describe("task “Tagebuch”", () => {
 
     // Then
     expect(createDiaryEntry).not.toHaveBeenCalled();
-    expect(history.location.search).toContain(`entry=${CONTEXT_ENTRY_ON_SPREAD.id}`);
+    expect(history.location.search).toContain(`entry=${CONTEXT_ENTRY_ON_SCAN_SPREAD.id}`);
   });
 
   it("moves and resizes a frame with the arrow keys on its flag and saves when the key is let go", async () => {
     // Given
     const moveDiaryEntryFrame = createViewCall();
-    await openDiaryTask(SPREAD, { moveDiaryEntryFrame });
-    const flag = getFrameFlag(FIRST_ENTRY_ON_SPREAD.id)!;
-    const [frame] = FIRST_ENTRY_ON_SPREAD.frames;
+    await openDiaryTask(SCAN_SPREAD, { moveDiaryEntryFrame });
+    const flag = getFrameFlag(FIRST_ENTRY_ON_SCAN_SPREAD.id)!;
+    const [frame] = FIRST_ENTRY_ON_SCAN_SPREAD.frames;
 
     // When: two steps to the right, then let go
     await fire(flag, new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
@@ -499,7 +499,7 @@ describe("task “Tagebuch”", () => {
     await fire(flag, new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
 
     // Then
-    expect(moveDiaryEntryFrame).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, 0, {
+    expect(moveDiaryEntryFrame).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SCAN_SPREAD.id, 0, {
       scanPageIndex: 0,
       x: expect.closeTo(frame!.x + 0.01),
       y: expect.closeTo(frame!.y),
@@ -513,7 +513,7 @@ describe("task “Tagebuch”", () => {
 
     // Then
     expect(moveDiaryEntryFrame).toHaveBeenLastCalledWith(
-      FIRST_ENTRY_ON_SPREAD.id,
+      FIRST_ENTRY_ON_SCAN_SPREAD.id,
       0,
       expect.objectContaining({ y: expect.closeTo(frame!.y), height: expect.closeTo(frame!.height + 0.005) }),
     );
@@ -522,19 +522,22 @@ describe("task “Tagebuch”", () => {
   it("removes a frame with Delete on its flag", async () => {
     // Given
     const removeDiaryEntryFrame = createViewCall();
-    await openDiaryTask(SPREAD, { removeDiaryEntryFrame });
+    await openDiaryTask(SCAN_SPREAD, { removeDiaryEntryFrame });
 
     // When
-    await fire(getFrameFlag(FIRST_ENTRY_ON_SPREAD.id)!, new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
+    await fire(
+      getFrameFlag(FIRST_ENTRY_ON_SCAN_SPREAD.id)!,
+      new KeyboardEvent("keydown", { key: "Delete", bubbles: true }),
+    );
 
     // Then
-    expect(removeDiaryEntryFrame).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SPREAD.id, 0);
+    expect(removeDiaryEntryFrame).toHaveBeenCalledExactlyOnceWith(FIRST_ENTRY_ON_SCAN_SPREAD.id, 0);
   });
 
   it("deletes an entry with its frames from its card and keeps the scan page", async () => {
     // Given
     const deleteDiaryEntry = createViewCall();
-    const { history } = await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { deleteDiaryEntry });
+    const { history } = await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { deleteDiaryEntry });
 
     // When
     await click(getButton("Eintrag und Rahmen löschen"));
@@ -550,7 +553,7 @@ describe("task “Tagebuch”", () => {
       sessionView: DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN,
       entryId: ENTRY_WITHOUT_SCAN.id,
     }));
-    const { history } = await openDiaryTask(SPREAD, { createDiaryEntryWithoutScan });
+    const { history } = await openDiaryTask(SCAN_SPREAD, { createDiaryEntryWithoutScan });
 
     // When
     await click(getButton("Eintrag ohne Scan"));
@@ -570,7 +573,7 @@ describe("task “Tagebuch”", () => {
     const patchDiaryEntry = vi.fn(async () => {
       throw Object.assign(new TypeError("refused"), { code: "main/diary.marginNoteHasNoTime" });
     });
-    await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { patchDiaryEntry });
+    await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`, { patchDiaryEntry });
 
     // When
     await type(getFieldOfCard("Notiert um"), "1101");

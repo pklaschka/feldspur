@@ -5,12 +5,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
-  CONTEXT_ENTRY_ON_SPREAD,
+  CONTEXT_ENTRY_ON_SCAN_SPREAD,
   DIARY_VIEW,
   DIARY_VIEW_WITH_ENTRY_WITHOUT_SCAN,
   ENTRY_REACHING_EDGE,
   ENTRY_WITHOUT_SCAN,
-  FIRST_ENTRY_ON_SPREAD,
+  FIRST_ENTRY_ON_SCAN_SPREAD,
   IMAGE_SCAN_ID,
   PDF_SCAN_ID,
 } from "../src/renderer/gallery/timeline-diary-fixture.ts";
@@ -95,10 +95,10 @@ describe("scan pages of a session", () => {
 });
 
 describe("entries and frames of a place", () => {
-  const spreadPlace = findDiaryPlace(DIARY_VIEW, { scan: PDF_SCAN_ID, page: 0 })!;
+  const scanSpreadPlace = findDiaryPlace(DIARY_VIEW, { scan: PDF_SCAN_ID, page: 0 })!;
 
   it("lists the entries of a scan page in reading order, and those without a scan in their own place", () => {
-    expect(getEntriesAtPlace(DIARY_VIEW, spreadPlace).map((diaryEntry) => diaryEntry.label)).toEqual([
+    expect(getEntriesAtPlace(DIARY_VIEW, scanSpreadPlace).map((diaryEntry) => diaryEntry.label)).toEqual([
       "T-02 · 1",
       "K 2",
       "T-02 · 2",
@@ -110,10 +110,13 @@ describe("entries and frames of a place", () => {
 
   it("marks the frame after which it is asked whether the entry goes on", () => {
     // Given
-    if (spreadPlace.kind !== "scanPage") throw new TypeError("expected a scan page");
+    if (scanSpreadPlace.kind !== "scanPage") throw new TypeError("expected a scan page");
 
     // When
-    const frames = getDiaryEntryFramesOnScanPage(getEntriesAtPlace(DIARY_VIEW, spreadPlace), spreadPlace.scanPage);
+    const frames = getDiaryEntryFramesOnScanPage(
+      getEntriesAtPlace(DIARY_VIEW, scanSpreadPlace),
+      scanSpreadPlace.scanPage,
+    );
 
     // Then
     expect(frames.map((frame) => [frame.diaryEntry.label, frame.isContinuationAsked])).toEqual([
@@ -126,7 +129,7 @@ describe("entries and frames of a place", () => {
 
   it("names the page an entry goes on on once it has a frame there", () => {
     // Given: the entry that reaches the edge got a second frame on the next scan page
-    if (spreadPlace.kind !== "scanPage") throw new TypeError("expected a scan page");
+    if (scanSpreadPlace.kind !== "scanPage") throw new TypeError("expected a scan page");
     const continuedEntry = {
       ...ENTRY_REACHING_EDGE,
       continuation: null,
@@ -146,7 +149,7 @@ describe("entries and frames of a place", () => {
     };
 
     // When
-    const [frame] = getDiaryEntryFramesOnScanPage([continuedEntry], spreadPlace.scanPage);
+    const [frame] = getDiaryEntryFramesOnScanPage([continuedEntry], scanSpreadPlace.scanPage);
 
     // Then
     expect(frame).toMatchObject({ frameIndex: 0, continuedOnDiaryPageLabel: "4", isContinuationAsked: false });
@@ -154,15 +157,19 @@ describe("entries and frames of a place", () => {
 
   it("offers every other entry with a time as the entry a margin note hangs on, those of the place first", () => {
     // When
-    const targets = getMarginNoteTargets(DIARY_VIEW, ENTRY_REACHING_EDGE, getEntriesAtPlace(DIARY_VIEW, spreadPlace));
+    const targets = getMarginNoteTargets(
+      DIARY_VIEW,
+      ENTRY_REACHING_EDGE,
+      getEntriesAtPlace(DIARY_VIEW, scanSpreadPlace),
+    );
 
     // Then
     expect(targets.map((target) => target.label)).toEqual(["T-02 · 1", "T-01 · 1", "T-02 · 3"]);
   });
 
   it("writes the entry's number on its scan onto the flag of a frame, for context the whole label", () => {
-    expect(getFrameFlagText(FIRST_ENTRY_ON_SPREAD)).toBe("1");
-    expect(getFrameFlagText(CONTEXT_ENTRY_ON_SPREAD)).toBe("K 2");
+    expect(getFrameFlagText(FIRST_ENTRY_ON_SCAN_SPREAD)).toBe("1");
+    expect(getFrameFlagText(CONTEXT_ENTRY_ON_SCAN_SPREAD)).toBe("K 2");
   });
 
   it("counts a scan as following when the list shows it later, whatever its short label says as text", () => {

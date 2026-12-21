@@ -254,7 +254,7 @@ export const scanPages = sqliteTable(
       .references(() => sources.id, { onDelete: "cascade" }),
     scanPageIndex: integer("scan_page_index").notNull(),
     ownDiaryPageLabel: text("own_diary_page_label"),
-    isSpread: bool("is_spread"),
+    isScanSpread: bool("is_scan_spread"),
     hasNoEntry: bool("has_no_entry").notNull().default(false),
     /** How far the page is shown turned, in degrees clockwise: 0, 90, 180 or 270 (`ROTATION_DEGREES`). */
     rotationDegrees: integer("rotation_degrees").notNull().default(0),

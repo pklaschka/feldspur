@@ -5,7 +5,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CommandButton, CommandIconButton, LinkButton, Segmented } from "../../../ui/index.ts";
 import { TIMELINE_COMMANDS } from "../commands.ts";
-import { SCAN_PAGE_SIDES, type ScanPageSide } from "./scanPageSides.ts";
+import { SCAN_SPREAD_SIDES, type ScanSpreadSide } from "./scanSpreadSides.ts";
 import type { DiaryPlace } from "./scanPages.ts";
 import styles from "./ScanPageToolbar.module.css";
 
@@ -13,8 +13,8 @@ import styles from "./ScanPageToolbar.module.css";
 export interface ScanPageToolbarProps {
   /** The scan page shown. */
   place: Extract<DiaryPlace, { kind: "scanPage" }>;
-  shownSide: ScanPageSide;
-  onShownSideChange: (shownSide: ScanPageSide) => void;
+  shownSide: ScanSpreadSide;
+  onShownSideChange: (shownSide: ScanSpreadSide) => void;
   /**
    * Opens the sheet “Seitenzählung von …” for the scan shown, below the link it is given. While nothing is given, the
    * link rests (`aria-disabled`).
@@ -74,7 +74,7 @@ export function ScanPageToolbar(props: ScanPageToolbarProps) {
         </Trans>
       </LinkButton>
       <span className={styles.end}>
-        {place.scanPage.isSpread && (
+        {place.scanPage.isScanSpread && (
           <Segmented
             size="sm"
             label={t({
@@ -83,9 +83,9 @@ export function ScanPageToolbar(props: ScanPageToolbarProps) {
             })}
             value={props.shownSide}
             onChange={props.onShownSideChange}
-            options={(Object.keys(SCAN_PAGE_SIDES) as ScanPageSide[]).map((side) => ({
+            options={(Object.keys(SCAN_SPREAD_SIDES) as ScanSpreadSide[]).map((side) => ({
               value: side,
-              label: t(SCAN_PAGE_SIDES[side].label),
+              label: t(SCAN_SPREAD_SIDES[side].label),
             }))}
           />
         )}

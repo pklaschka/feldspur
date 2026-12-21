@@ -55,7 +55,7 @@ export interface ScanPageNumberingInput {
    */
   ownDiaryPageLabel: string | null;
   /** The scan page shows a double page; null = like the scan page before. */
-  isSpread: boolean | null;
+  isScanSpread: boolean | null;
 }
 
 /** Whether a scan page still needs work in the task “Tagebuch” (= „noch offen“) or is done. */
@@ -82,7 +82,7 @@ export interface ScanPageView {
   /** The label entered on this page; null = counted on from the page before. */
   ownDiaryPageLabel: string | null;
   /** The page shows a double page (entered or like the page before). */
-  isSpread: boolean;
+  isScanSpread: boolean;
   /** How far the page is shown turned, in degrees clockwise: 0, 90, 180 or 270. */
   rotationDegrees: RotationDegrees;
   /** Marked „Auf dieser Scanseite steht kein Eintrag“. */

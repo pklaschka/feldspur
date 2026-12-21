@@ -77,7 +77,7 @@ export const FIELD_LABEL = {
   /** How a scan page is called in the notebook. */
   own_diary_page_label: "Seite im Tagebuch",
   /** Whether a scan page shows a double page. */
-  is_spread: "Doppelseite",
+  is_scan_spread: "Doppelseite",
   /** No entry stands on a scan page. */
   has_no_entry: "Kein Eintrag",
   /** How far a scan page is shown turned, in degrees clockwise: 0, 90, 180 or 270. */

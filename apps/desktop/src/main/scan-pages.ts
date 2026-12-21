@@ -73,7 +73,7 @@ function toOwnDiaryPageLabel(typedLabel: string | null): string | null {
 
 /**
  * Set the numbering of a scan's pages (= „Seitenzählung … Übernehmen“), all in one step. A range as label (“6–7”)
- * makes its page a double page, a single number (“4”) a single page, whatever `isSpread` says; other labels keep it.
+ * makes its page a double page, a single number (“4”) a single page, whatever `isScanSpread` says; other labels keep it.
  *
  * @param pages Per scan page what is entered; pages not named keep what they have.
  */
@@ -85,8 +85,8 @@ export function setScanPageNumbering(store: ProjectStore, sourceId: Id, pages: r
       const ownDiaryPageLabel = toOwnDiaryPageLabel(page.ownDiaryPageLabel);
       // A label names the page: when it says one page or two, that decides.
       const pageCountInLabel = ownDiaryPageLabel === null ? null : countPagesInLabel(ownDiaryPageLabel);
-      const isSpread = pageCountInLabel === null ? page.isSpread : pageCountInLabel === 2;
-      store.updateScanPage(sourceId, page.scanPageIndex, { ownDiaryPageLabel, isSpread });
+      const isScanSpread = pageCountInLabel === null ? page.isScanSpread : pageCountInLabel === 2;
+      store.updateScanPage(sourceId, page.scanPageIndex, { ownDiaryPageLabel, isScanSpread });
     }
   });
   return source.sessionId;
@@ -116,8 +116,8 @@ export function continueScanPageNumbering(store: ProjectStore, sourceId: Id): Id
     .filter((scan) => source.deviceId !== null && scan.deviceId === source.deviceId);
   const continued = getContinuedPageLabels(toCountedScan(source), following.map(toCountedScan));
   store.transaction(() => {
-    for (const { id, ownDiaryPageLabel, isSpread } of continued)
-      store.updateScanPage(id, 0, { ownDiaryPageLabel, isSpread });
+    for (const { id, ownDiaryPageLabel, isScanSpread } of continued)
+      store.updateScanPage(id, 0, { ownDiaryPageLabel, isScanSpread });
   });
   return source.sessionId;
 }

@@ -26,7 +26,7 @@ vi.mock("pdfjs-dist", () => ({
 }));
 
 const DIARY_TASK = `/session/${SESSION_ID}/timeline/diary`;
-const SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&page=0`;
+const SCAN_SPREAD = `${DIARY_TASK}?scan=${PDF_SCAN_ID}&page=0`;
 
 const getTimeline = () => document.querySelector('main section[aria-label="Zeitachse"]')!;
 const getTaskPanel = () => document.querySelector('main section[aria-label="Arbeitsbereich"]')!;
@@ -78,7 +78,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
   it("narrows the time axis to the diary and the recordings to compare while the task is open", async () => {
     // When
-    await openDiaryTask(SPREAD);
+    await openDiaryTask(SCAN_SPREAD);
 
     // Then: no bar above the tracks, the ruler names the stretch in sight, one row of recordings, only the diary
     expect(getPlayButton()).toBeUndefined();
@@ -102,7 +102,7 @@ describe("task “Tagebuch”: around the scan", () => {
     };
 
     // When
-    await openApp(SPREAD, PROJECT, { getSession: async () => viewWithoutRecordings });
+    await openApp(SCAN_SPREAD, PROJECT, { getSession: async () => viewWithoutRecordings });
 
     // Then: the row stands, empty, and tells screen readers that no recording lies on the axis
     const comparisonRow = [...getTimeline().querySelectorAll("h3")].find(
@@ -124,7 +124,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
   it("shows an entry clicked on the axis on its scan page, leaving the scan page named before", async () => {
     // Given
-    const { history } = await openDiaryTask(`${SPREAD}&returnTo=transcription`);
+    const { history } = await openDiaryTask(`${SCAN_SPREAD}&returnTo=transcription`);
 
     // When
     await click(getTimeline().querySelector(`[data-item-id="entry-${ENTRY_ON_IMAGE.id}"]`));
@@ -141,7 +141,7 @@ describe("task “Tagebuch”: around the scan", () => {
   it("numbers the pages of a scan in the sheet below its link, counting on from what is typed", async () => {
     // Given
     const setScanPageNumbering = createViewCall();
-    await openDiaryTask(SPREAD, { setScanPageNumbering });
+    await openDiaryTask(SCAN_SPREAD, { setScanPageNumbering });
 
     // When
     await click(getButton("Seitenzählung…"));
@@ -161,19 +161,19 @@ describe("task “Tagebuch”: around the scan", () => {
 
     // Then: the page after it counts on as a single page too
     expect(getDiaryPageLabelInputs()[2]!.placeholder).toBe("11");
-    const spreadBoxes = [...getPageNumberingSheet()!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
-    expect(spreadBoxes.map((box) => box.checked)).toEqual([true, false, false, false, false]);
+    const scanSpreadBoxes = [...getPageNumberingSheet()!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    expect(scanSpreadBoxes.map((box) => box.checked)).toEqual([true, false, false, false, false]);
 
     // When
     await click(getButton("Übernehmen"));
 
     // Then: one call with every scan page; the sheet is gone
     expect(setScanPageNumbering).toHaveBeenCalledWith(PDF_SCAN_ID, [
-      { scanPageIndex: 0, ownDiaryPageLabel: "2–3", isSpread: null },
-      { scanPageIndex: 1, ownDiaryPageLabel: "10", isSpread: null },
-      { scanPageIndex: 2, ownDiaryPageLabel: null, isSpread: null },
-      { scanPageIndex: 3, ownDiaryPageLabel: "8", isSpread: null },
-      { scanPageIndex: 4, ownDiaryPageLabel: "A1", isSpread: null },
+      { scanPageIndex: 0, ownDiaryPageLabel: "2–3", isScanSpread: null },
+      { scanPageIndex: 1, ownDiaryPageLabel: "10", isScanSpread: null },
+      { scanPageIndex: 2, ownDiaryPageLabel: null, isScanSpread: null },
+      { scanPageIndex: 3, ownDiaryPageLabel: "8", isScanSpread: null },
+      { scanPageIndex: 4, ownDiaryPageLabel: "A1", isScanSpread: null },
     ]);
     expect(getPageNumberingSheet()).toBeNull();
   });
@@ -181,7 +181,7 @@ describe("task “Tagebuch”: around the scan", () => {
   it("counts on from the first page with “Fortlaufend ab S. 2 zählen”, and changes nothing on “Abbrechen”", async () => {
     // Given
     const setScanPageNumbering = createViewCall();
-    await openDiaryTask(SPREAD, { setScanPageNumbering });
+    await openDiaryTask(SCAN_SPREAD, { setScanPageNumbering });
     await click(getButton("Seitenzählung…"));
 
     // When
@@ -206,7 +206,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
   it("zooms the scan page with +, out with − and back with 0, and with Ctrl and the wheel", async () => {
     // Given
-    await openDiaryTask(SPREAD);
+    await openDiaryTask(SCAN_SPREAD);
     const getZoomFactor = () =>
       getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!.style.getPropertyValue("--zoom-factor");
     expect(getZoomFactor()).toBe("1");
@@ -247,7 +247,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
   it("counts every turn of the wheel, also several before the page is drawn anew (a touchpad pinching fast)", async () => {
     // Given
-    await openDiaryTask(SPREAD);
+    await openDiaryTask(SCAN_SPREAD);
     const zoomedPage = getTaskPanel().querySelector<HTMLElement>('[style*="--zoom-factor"]')!;
     const createCtrlWheelEvent = () => {
       const wheelEvent = new WheelEvent("wheel", { deltaY: -50, bubbles: true, cancelable: true });
@@ -273,7 +273,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
   it("switches the magnifier on and off with its button and the key L", async () => {
     // Given
-    await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`);
+    await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}`);
     const getLens = () => getTaskPanel().querySelector('canvas[aria-hidden="true"]');
     expect(getLens()).toBeNull();
     // And: the button says what the magnifier does, as in the design's tooltip
@@ -298,7 +298,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
   it("says where someone came from typing up, and leads back to the entry there", async () => {
     // Given
-    const { history } = await openDiaryTask(`${SPREAD}&entry=${ENTRY_REACHING_EDGE.id}&returnTo=transcription`);
+    const { history } = await openDiaryTask(`${SCAN_SPREAD}&entry=${ENTRY_REACHING_EDGE.id}&returnTo=transcription`);
 
     // Then
     expect(getTaskPanel().textContent).toContain(
@@ -316,7 +316,7 @@ describe("task “Tagebuch”: around the scan", () => {
 
   it("keeps the task when another session is chosen in the bar", async () => {
     // Given
-    const { history } = await openDiaryTask(SPREAD);
+    const { history } = await openDiaryTask(SCAN_SPREAD);
     const otherSession = PROJECT.sessions[1]!;
 
     // When

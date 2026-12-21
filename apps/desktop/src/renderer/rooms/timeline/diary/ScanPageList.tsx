@@ -129,7 +129,7 @@ function ScanPageListItem(props: ScanPageListItemProps) {
       aria-current={props.isShown ? "true" : undefined}
       onClick={props.onShow}
     >
-      <span className={styles.sheet} data-spread={scanPage.isSpread || undefined} aria-hidden />
+      <span className={styles.sheet} data-scan-spread={scanPage.isScanSpread || undefined} aria-hidden />
       <span className={styles.texts}>
         <b>
           {diaryPageLabel === null ? (

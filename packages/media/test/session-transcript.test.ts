@@ -111,7 +111,7 @@ describe("Diary entries in the session transcript", () => {
       sha256: fakeSha256(1),
       durationMs: null,
     });
-    store.updateScanPage(page.id, 0, { ownDiaryPageLabel: "A1", isSpread: false });
+    store.updateScanPage(page.id, 0, { ownDiaryPageLabel: "A1", isScanSpread: false });
     const entry = store.addDiaryEntry({
       sessionId,
       frames: [{ sourceId: page.id, scanPageIndex: 0, x: 0, y: 0, width: 0.7, height: 0.3 }],

@@ -12,7 +12,7 @@ import {
   getCountedRows,
   getInitialRows,
   getRowsCountingFromFirst,
-  getRowsWithSpread,
+  getRowsWithScanSpread,
   getRowsWithTypedLabel,
   toScanPageNumberingInput,
 } from "./pageNumbering.ts";
@@ -154,8 +154,8 @@ export function PageNumberingSheet(props: PageNumberingSheetProps) {
                   </td>
                   <td>
                     <Checkbox
-                      checked={countedRow.isSpread}
-                      onChange={(isSpread) => setRows(getRowsWithSpread(rows, row.scanPageIndex, isSpread))}
+                      checked={countedRow.isScanSpread}
+                      onChange={(isScanSpread) => setRows(getRowsWithScanSpread(rows, row.scanPageIndex, isScanSpread))}
                     >
                       <Trans comment="Box in a row of the sheet “Seitenzählung”: the scan page shows two pages of the notebook side by side">
                         Doppelseite

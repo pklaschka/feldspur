@@ -26,7 +26,7 @@ import {
 } from "./DiaryEntryFrameOutline.tsx";
 import { getDiaryEntryFramesOnScanPage, type DiaryEntryFrameOnScanPage } from "./scanPages.ts";
 import { ScanPagePicture } from "./ScanPagePicture.tsx";
-import { SCAN_PAGE_SIDES, type ScanPageSide } from "./scanPageSides.ts";
+import { SCAN_SPREAD_SIDES, type ScanSpreadSide } from "./scanSpreadSides.ts";
 import { useDiaryEntryFrameEditing, type ScanPagePoint } from "./useDiaryEntryFrameEditing.ts";
 import styles from "./ScanPageCanvas.module.css";
 
@@ -44,7 +44,7 @@ export interface ScanPageCanvasProps {
   entries: readonly DiaryEntryView[];
   selectedEntryId: string | null;
   /** Which part of a double page is shown; `both` for a single page. */
-  shownSide: ScanPageSide;
+  shownSide: ScanSpreadSide;
   /** How far the page is zoomed in: 1 = the whole page fits (`ScanPageZoom.zoomFactor`). */
   zoomFactor: number;
   /**
@@ -173,7 +173,7 @@ export function ScanPageCanvas(props: ScanPageCanvasProps) {
     else selectDiaryEntryFrameAt(drawnCorners.start);
     setDrawnCorners(null);
   };
-  const sideNote = SCAN_PAGE_SIDES[shownSide].note;
+  const sideNote = SCAN_SPREAD_SIDES[shownSide].note;
   const picture = useRef<HTMLDivElement>(null);
   const getMagnifiedElement = () =>
     picture.current?.querySelector<HTMLImageElement | HTMLCanvasElement>("img, canvas") ?? null;

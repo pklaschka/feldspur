@@ -43,7 +43,7 @@ describe("Diary entries in reading order", () => {
   it("orders by scan, page, left before right page of a double page, then top to bottom; without a scan last", () => {
     // Given: two scans, the second one a double page, and entries made in a mixed order
     const sources = [createScan("scan100", "T-100"), createScan("scan99", "T-99")];
-    const scanPages = [{ sourceId: "scan100", scanPageIndex: 0, ownDiaryPageLabel: "6–7", isSpread: true }];
+    const scanPages = [{ sourceId: "scan100", scanPageIndex: 0, ownDiaryPageLabel: "6–7", isScanSpread: true }];
     const entries = [
       createEntry("without scan", null),
       createEntry("T-100 right page, top", "scan100", { x: 0.6, y: 0 }),

@@ -8,19 +8,23 @@ import {
   getCountedRows,
   getInitialRows,
   getRowsCountingFromFirst,
-  getRowsWithSpread,
+  getRowsWithScanSpread,
   getRowsWithTypedLabel,
   toScanPageNumberingInput,
 } from "../src/renderer/rooms/timeline/diary/pageNumbering.ts";
 import type { ScanPageView } from "../src/shared/api.ts";
 
 /** A scan page of one scan as the session's view has it. */
-const createScanPage = (scanPageIndex: number, ownDiaryPageLabel: string | null, isSpread: boolean): ScanPageView => ({
+const createScanPage = (
+  scanPageIndex: number,
+  ownDiaryPageLabel: string | null,
+  isScanSpread: boolean,
+): ScanPageView => ({
   sourceId: "t2",
   scanPageIndex,
   diaryPageLabel: null,
   ownDiaryPageLabel,
-  isSpread,
+  isScanSpread,
   rotationDegrees: 0,
   hasNoEntry: false,
   entryIds: [],
@@ -43,7 +47,7 @@ describe("page numbering sheet", () => {
     ]);
 
     // Then
-    expect(rows.map((row) => [row.typedDiaryPageLabel, row.isSpread])).toEqual([
+    expect(rows.map((row) => [row.typedDiaryPageLabel, row.isScanSpread])).toEqual([
       ["2–3", null],
       ["", null],
       ["", false],
@@ -61,11 +65,11 @@ describe("page numbering sheet", () => {
     const withRange = getRowsWithTypedLabel(rows, 0, "4–5");
 
     // Then: both pages are double pages
-    expect(getCountedRows(withRange).map((countedRow) => countedRow.isSpread)).toEqual([true, true]);
+    expect(getCountedRows(withRange).map((countedRow) => countedRow.isScanSpread)).toEqual([true, true]);
     expect(getLabels(withRange)).toEqual(["4–5", "6–7"]);
 
     // When: the second page is ticked off as a double page
-    const withSinglePage = getRowsWithSpread(withRange, 1, false);
+    const withSinglePage = getRowsWithScanSpread(withRange, 1, false);
 
     // Then
     expect(getLabels(withSinglePage)).toEqual(["4–5", "6"]);
@@ -81,8 +85,8 @@ describe("page numbering sheet", () => {
     // Then
     expect(getLabels(countingRows)).toEqual(["2", "3"]);
     expect(toScanPageNumberingInput(countingRows)).toEqual([
-      { scanPageIndex: 0, ownDiaryPageLabel: "2", isSpread: null },
-      { scanPageIndex: 1, ownDiaryPageLabel: null, isSpread: null },
+      { scanPageIndex: 0, ownDiaryPageLabel: "2", isScanSpread: null },
+      { scanPageIndex: 1, ownDiaryPageLabel: null, isScanSpread: null },
     ]);
   });
 
@@ -97,7 +101,13 @@ describe("page numbering sheet", () => {
 
     // Then: the pages in between count on, the fourth is a double page
     expect(getLabels(rows)).toEqual(["3", "4", "5", "6–7", "A1"]);
-    expect(getCountedRows(rows).map((countedRow) => countedRow.isSpread)).toEqual([false, false, false, true, false]);
+    expect(getCountedRows(rows).map((countedRow) => countedRow.isScanSpread)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
   });
 
   it.each`

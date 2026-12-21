@@ -7,8 +7,8 @@ import {
   countPagesInLabel,
   getContinuedPageLabels,
   getDiaryPageLabel,
-  getPageSide,
-  getPageSideSortKey,
+  getScanSpreadSide,
+  getScanSpreadSideSortKey,
   getRegionPageLabel,
   getScanPageLabels,
   type ScanPageNumbering,
@@ -18,11 +18,11 @@ import {
 const enter = (
   scanPageIndex: number,
   ownDiaryPageLabel: string | null,
-  isSpread: boolean | null = null,
+  isScanSpread: boolean | null = null,
 ): ScanPageNumbering => ({
   scanPageIndex,
   ownDiaryPageLabel,
-  isSpread,
+  isScanSpread,
 });
 
 const scan = (scanPages: ScanPageNumbering[] = [], fileName = "Tagebuch_S01.jpg") => ({
@@ -51,9 +51,9 @@ describe("labels of scan pages", () => {
 
   it("counts double pages in twos, from the page where they are entered on", () => {
     expect(getScanPageLabels([enter(0, "1"), enter(1, null, true)], 3)).toEqual([
-      { scanPageIndex: 0, diaryPageLabel: "1", isSpread: false },
-      { scanPageIndex: 1, diaryPageLabel: "2–3", isSpread: true },
-      { scanPageIndex: 2, diaryPageLabel: "4–5", isSpread: true },
+      { scanPageIndex: 0, diaryPageLabel: "1", isScanSpread: false },
+      { scanPageIndex: 1, diaryPageLabel: "2–3", isScanSpread: true },
+      { scanPageIndex: 2, diaryPageLabel: "4–5", isScanSpread: true },
     ]);
   });
 
@@ -82,9 +82,9 @@ describe("labels of scan pages", () => {
     ];
     // Then: each following scan begins where the one before ends; a label entered before is replaced
     expect(getContinuedPageLabels(start, following)).toEqual([
-      { id: "b", ownDiaryPageLabel: "3–4", isSpread: true },
-      { id: "c", ownDiaryPageLabel: "5–6", isSpread: true },
-      { id: "d", ownDiaryPageLabel: "11–12", isSpread: true },
+      { id: "b", ownDiaryPageLabel: "3–4", isScanSpread: true },
+      { id: "c", ownDiaryPageLabel: "5–6", isScanSpread: true },
+      { id: "d", ownDiaryPageLabel: "11–12", isScanSpread: true },
     ]);
   });
 });
@@ -102,7 +102,7 @@ describe("page numbering in the diary", () => {
     ${0.52} | ${0.4}  | ${"right"} | ${"on the right"}
     ${0.2}  | ${0.6}  | ${"both"}  | ${"across both halves"}
   `("a frame $position belongs to $page on the double page", ({ x, width, page }) => {
-    expect(getPageSide({ x, width })).toBe(page);
+    expect(getScanSpreadSide({ x, width })).toBe(page);
   });
 
   it("names the side of a double page in the short label", () => {
@@ -132,9 +132,9 @@ describe("page numbering in the diary", () => {
   });
 
   it("takes the left page first on double pages, then the right one", () => {
-    expect(getPageSideSortKey({ isSpread: true }, { x: 0.6, width: 0.3 })).toBe(1);
-    expect(getPageSideSortKey({ isSpread: true }, { x: 0.1, width: 0.3 })).toBe(0);
-    expect(getPageSideSortKey({ isSpread: false }, { x: 0.6, width: 0.3 })).toBe(0);
+    expect(getScanSpreadSideSortKey({ isScanSpread: true }, { x: 0.6, width: 0.3 })).toBe(1);
+    expect(getScanSpreadSideSortKey({ isScanSpread: true }, { x: 0.1, width: 0.3 })).toBe(0);
+    expect(getScanSpreadSideSortKey({ isScanSpread: false }, { x: 0.6, width: 0.3 })).toBe(0);
   });
 
   it("takes a page number entered on the entry before the scan's numbering", () => {

@@ -130,7 +130,7 @@ describe("Typing up the diary", () => {
     const left = createEntry(store, p1.id, { x: 0.05, y: 0.6, width: 0.4, height: 0.3 }).entry;
     const next = createEntry(store, p2.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
     // When: the first scan is labelled as double page 11–12 and the numbering is counted on
-    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "11–12", isSpread: null }]);
+    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "11–12", isScanSpread: null }]);
     continueScanPageNumbering(store, p1.id);
     // Then: left comes before right, each with the half of the double page it stands on
     const sessionView = getSessionView(store, session.id);
@@ -146,7 +146,7 @@ describe("Typing up the diary", () => {
       [p2.id, "13–14"],
     ]);
     // When: the label is removed, left still comes before right, without page labels
-    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: null, isSpread: true }]);
+    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: null, isScanSpread: true }]);
     expect(
       getSessionView(store, session.id).diaryEntries.map((diaryEntry) => [
         diaryEntry.id,
@@ -163,7 +163,7 @@ describe("Typing up the diary", () => {
     const { session, p1 } = seed();
     const entry = createEntry(store, p1.id, { x: 0.05, y: 0.1, width: 0.4, height: 0.3 }).entry;
     // Given: the scan is double page 11–12
-    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "11–12", isSpread: null }]);
+    setScanPageNumbering(store, p1.id, [{ scanPageIndex: 0, ownDiaryPageLabel: "11–12", isScanSpread: null }]);
     // When: page 23 is entered on the entry, it applies
     setDiaryEntryFrameDiaryPageNumber(store, entry.id, 0, 23);
     let frame = getSessionView(store, session.id).diaryEntries[0]!.frames[0]!;
