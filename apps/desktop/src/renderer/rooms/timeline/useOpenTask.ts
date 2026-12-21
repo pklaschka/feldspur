@@ -22,7 +22,7 @@ export function useOpenTask(): TimelineTaskId | null {
  *
  * @returns The function; it gives `true` if it led to “Uhren”, `false` if “Uhren” was open already.
  */
-export function useShowClocksTask(): () => boolean {
+export function useShowClocksTaskFunction(): () => boolean {
   const navigate = useNavigate();
   const { sessionId = "" } = useParams({ strict: false });
   const isClocksTaskOpen = useOpenTask() === "clocks";

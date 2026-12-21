@@ -3,7 +3,7 @@
  * (`ConflictInspector`): sentence, band, distance, probable cause, and the form that decides it.
  */
 import { ErrorNote } from "../../../errors/index.ts";
-import { useShowClocksTask } from "../useOpenTask.ts";
+import { useShowClocksTaskFunction } from "../useOpenTask.ts";
 import { useSessionChangeMutation, type SessionChange } from "../useSessionChangeMutation.ts";
 import { getLikelyCause } from "./conflictChoices.ts";
 import { ConflictDecisionForm } from "./ConflictDecisionForm.tsx";
@@ -21,7 +21,7 @@ export function OpenConflict({ point, choices, sessionView }: PointBodyProps<"co
   const { source } = point;
   const { planMoveOn } = useDecisionPoints(sessionView);
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
-  const showClocksTask = useShowClocksTask();
+  const showClocksTask = useShowClocksTaskFunction();
   const device = sessionView.devices.find((candidate) => candidate.id === source.deviceId) ?? null;
   const cause = getLikelyCause(source, choices, device);
   const isStale = source.conflict.state === "stale";

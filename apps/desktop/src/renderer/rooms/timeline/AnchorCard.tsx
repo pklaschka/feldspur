@@ -13,7 +13,7 @@ import { timeline, type TaskPanelFlow } from "./store.ts";
 import { findAnchorPlainDateTimeMs, hasOtherAnchorForSameDevice } from "./anchors.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
 import { useOpenAnchor } from "./useOpenAnchor.ts";
-import { useShowClocksTask } from "./useOpenTask.ts";
+import { useShowClocksTaskFunction } from "./useOpenTask.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./AnchorCard.module.css";
 
@@ -130,7 +130,7 @@ function AnchorCardBody(props: {
  * belong.
  */
 function AnchorFlowButtons({ anchorId, onClose }: { anchorId: string; onClose: () => void }) {
-  const showClocksTask = useShowClocksTask();
+  const showClocksTask = useShowClocksTaskFunction();
   const startFlow = (flow: TaskPanelFlow) => {
     // The flows belong to “Uhren”: from another task, the way there closes the card as well.
     if (!showClocksTask()) onClose();

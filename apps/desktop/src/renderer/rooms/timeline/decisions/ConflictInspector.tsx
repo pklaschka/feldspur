@@ -125,17 +125,19 @@ export interface PointBodyProps<Kind extends InspectedDecisionPoint["kind"]> {
 }
 
 /**
- * Taking a decision back: the point is open again, and its sidebar takes the focus, since the button is gone.
+ * The mutation that takes a decision back (“Entscheidung zurücknehmen”): the point is open again, and its sidebar
+ * takes the focus, since the button is gone.
  *
- * @returns `takeBack` and the mutation, for its error and whether it runs.
+ * @returns `takeBackDecision`, the function the button calls, and `takeBackMutation`, for its error and whether it
+ *   runs.
  */
-function useTakeBack(point: PointBodyProps<"decided">["point"], sessionId: string) {
+function useTakeBackDecisionMutation(point: PointBodyProps<"decided">["point"], sessionId: string) {
   const { t } = useLingui();
-  const sessionChangeMutation = useSessionChangeMutation(sessionId);
+  const takeBackMutation = useSessionChangeMutation(sessionId);
   const evidenceId = point.source.decision?.evidenceId;
-  const takeBack = () => {
+  const takeBackDecision = () => {
     if (evidenceId === undefined) return;
-    sessionChangeMutation.mutate((platform) => platform.removeEvidence(evidenceId), {
+    takeBackMutation.mutate((platform) => platform.removeEvidence(evidenceId), {
       onSuccess: () => {
         announce(
           t({
@@ -147,7 +149,7 @@ function useTakeBack(point: PointBodyProps<"decided">["point"], sessionId: strin
       },
     });
   };
-  return { takeBack, sessionChangeMutation };
+  return { takeBackDecision, takeBackMutation };
 }
 
 /** A decided point: what applies, the reason, the times that still disagree, and the way back. */
@@ -155,7 +157,7 @@ function DecidedPoint({ point, choices, sessionView }: PointBodyProps<"decided">
   const { i18n } = useLingui();
   const { source } = point;
   const decision = source.decision;
-  const { takeBack, sessionChangeMutation } = useTakeBack(point, sessionView.session.id);
+  const { takeBackDecision, takeBackMutation } = useTakeBackDecisionMutation(point, sessionView.session.id);
   const basisKindName = decision?.basisId != null ? getEvidenceKindName(decision.basisKind, i18n) : null;
   const startText = source.startPlainDateTimeMs === null ? "" : formatPointTime(source.startPlainDateTimeMs);
   const decidedAtText = decision?.at == null ? null : formatDateTime(decision.at, i18n.locale);
@@ -189,13 +191,13 @@ function DecidedPoint({ point, choices, sessionView }: PointBodyProps<"decided">
         </p>
       )}
       <div className={styles.buttons}>
-        <Button disabled={sessionChangeMutation.isPending} onClick={takeBack}>
+        <Button disabled={takeBackMutation.isPending} onClick={takeBackDecision}>
           <Trans comment="Button in the sidebar of a decided point: takes the decision back, the point is open again">
             Entscheidung zurücknehmen
           </Trans>
         </Button>
       </div>
-      {sessionChangeMutation.error != null && <ErrorNote error={sessionChangeMutation.error} />}
+      {takeBackMutation.error != null && <ErrorNote error={takeBackMutation.error} />}
     </>
   );
 }
