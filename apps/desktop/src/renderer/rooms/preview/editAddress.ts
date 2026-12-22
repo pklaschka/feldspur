@@ -19,12 +19,16 @@ const getDeviceClocksTaskAddress = (sessionId: string, search: { source?: string
  * of a recording, a sync signal and the head of an episode are shown on the time axis, in its task “Uhren”.
  */
 export function getEditAddress(sessionId: string, origin: SessionTranscriptEntryOrigin) {
-  if (origin.kind === "line") return getTranscriptionAddress(sessionId, { source: origin.id, at: origin.atMediaMs });
   if (origin.kind === "diary") return getTranscriptionAddress(sessionId, { diaryEntry: origin.id });
-  if (origin.kind === "sync") return getDeviceClocksTaskAddress(sessionId, { source: origin.id, at: origin.atMediaMs });
   if (origin.kind === "episode") return getDeviceClocksTaskAddress(sessionId, { episode: origin.episodeNumber });
-  if (origin.isPhoto) return getTranscriptionAddress(sessionId, { source: origin.id });
-  return getDeviceClocksTaskAddress(sessionId, { source: origin.id });
+  if (origin.kind === "source")
+    return origin.isPhoto
+      ? getTranscriptionAddress(sessionId, { source: origin.id })
+      : getDeviceClocksTaskAddress(sessionId, { source: origin.id });
+  const placeInRecording = { source: origin.id, at: origin.atMediaMs };
+  return origin.kind === "line"
+    ? getTranscriptionAddress(sessionId, placeInRecording)
+    : getDeviceClocksTaskAddress(sessionId, placeInRecording);
 }
 
 /**

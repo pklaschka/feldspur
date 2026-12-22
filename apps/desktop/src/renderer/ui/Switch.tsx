@@ -33,6 +33,7 @@ export function Switch(props: SwitchProps) {
         className={styles.track}
         checked={props.checked}
         disabled={props.disabled}
+        // eslint-disable-next-line jsx-a11y/role-supports-aria-props -- `aria-description` is a global attribute (ARIA 1.3), allowed on every role; the rule's table does not know it yet
         aria-description={props.explanation}
         onChange={(event) => props.onChange(event.target.checked)}
       />

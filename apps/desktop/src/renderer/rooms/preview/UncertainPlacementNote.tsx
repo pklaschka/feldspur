@@ -3,7 +3,7 @@
  * noch unsicher”), with the way to where that is settled. Calm on purpose: a badge in the warning colour and a link,
  * no band, no icon, nothing read out when the room opens.
  */
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { useId, type MouseEvent } from "react";
 import type { SessionView } from "../../../shared/api.ts";
