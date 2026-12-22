@@ -19,7 +19,7 @@ Bericht: `/mnt/project-files/stufe-7/aufgaben/stand-runde2-d.md`.
 - `MontageStage.show` (vorher `draw`), `formatRecordingTag`; Klassen `stage-tags`, `stage-shot`, `stage-tag`,
   `stage-plain-time-tag`, `stage-montage-id-tag`, `stage-cell`, `stage-recording-tag`, `stage-recordings`, `stage-notice`,
   `stage-message`, `stage-message-title`, `stage-message-text`; Maße `--stage-tag-*`.
-- `getShortLine`, `ShortLine`, `SHORT_LABEL_KINDS`, `ShortLabelKind`; `ViewerOptions.diaryEntryLabelById`; Klassen
+- `getShortLine`, `ShortLine`, `SHORT_LABEL_KINDS`, `ShortLabelKind` (beide nur im Modul); `ViewerOptions.diaryEntryLabelById`; Klassen
   `source-video`, `source-audio`, `source-photo`, `source-diary`.
 - `Command.isOneOfKeySeries` (vorher `isLeftOffKeySheet`).
 - Galerie: Zustand `preview-picture-unreadable`, `recording-still.webm`, `getAddressWithUnreadablePictures`,

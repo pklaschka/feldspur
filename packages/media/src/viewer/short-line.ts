@@ -13,7 +13,7 @@ import { toPlainTimeString } from "@feldspur/core";
 import type { SessionTranscript, SessionTranscriptEntry } from "../session-transcript.ts";
 
 /** The kinds of things a short label names; the app colours the label by it (`.source-<kind>`). */
-export const SHORT_LABEL_KINDS = {
+const SHORT_LABEL_KINDS = {
   /** An audio recording, “A-01”. */
   audio: "audio",
   /** A video recording, “V-02”. */
@@ -24,7 +24,7 @@ export const SHORT_LABEL_KINDS = {
   diary: "diary",
 } as const satisfies Record<string, string>;
 /** What a short label names (`SHORT_LABEL_KINDS`). */
-export type ShortLabelKind = keyof typeof SHORT_LABEL_KINDS;
+type ShortLabelKind = keyof typeof SHORT_LABEL_KINDS;
 
 /** A line of the session transcript in its short form. */
 export interface ShortLine {
