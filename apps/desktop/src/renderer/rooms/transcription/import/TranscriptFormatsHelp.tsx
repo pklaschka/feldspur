@@ -14,7 +14,7 @@ export function TranscriptFormatsHelp() {
   return (
     <>
       <LinkButton
-        className={styles.question}
+        className={styles.transcriptFormatsHelp}
         aria-expanded={isUnfolded}
         aria-controls={answerId}
         onClick={() => setIsUnfolded(!isUnfolded)}

@@ -3,7 +3,7 @@
  * items of the foot itself, a wrapping row: the question pushes the buttons to the end, the answer fills a line below.
  */
 @layer app {
-  .question {
+  .transcriptFormatsHelp {
     margin-inline-end: auto;
   }
 

@@ -138,7 +138,7 @@ Abschnitt „Arbeitsbereich und Uhren“.
 | [ ] | Übersichtsleiste über die ganze Aufnahme, per Tastatur erreichbar                                          | `transcriber/Scrubber.tsx`                  | `rooms/transcription`                                                      |
 | [ ] | Fremde Zeilen gleichzeitig laufender Aufnahmen stehen dazwischen                                           | `transcriber/OtherLineItem.tsx`, `items.ts` | `rooms/transcription`; `items.ts` wird übernommen                          |
 | [ ] | Notizen als Band in der Wellenform                                                                         | `Notes.tsx`, `Waveform.tsx`                 | `rooms/transcription`                                                      |
-| [ ] | Import fertiger Transkripte, mit Stand in der Detailleiste                                                 | `inspector/Transcript.tsx`                  | `rooms/transcription`                                                      |
+| [x] | Import fertiger Transkripte, mit Stand in der Detailleiste                                                 | `inspector/Transcript.tsx`                  | `rooms/transcription` (Stand in der Liste links)                           |
 
 ## Vorschau (`rooms/preview`, Stufe 7)
 

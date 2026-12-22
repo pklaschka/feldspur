@@ -39,6 +39,10 @@
       --width: 26rem;
     }
 
+    &.wide {
+      --width: 34rem;
+    }
+
     &.large {
       --width: 46rem;
     }

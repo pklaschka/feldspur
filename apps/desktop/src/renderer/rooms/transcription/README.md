@@ -41,10 +41,28 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 | `ListRowLink.tsx`, `ListSectionHeader.tsx`, `KindMark.tsx`      | eine Zeile als Link (`aria-current` für die offene), Überschrift eines Abschnitts, Symbol der Art                        |
 | `ListSearchField.tsx`, `search.ts`, `SearchHitList.tsx`         | „Im Transkript suchen“: Zeilen, Einträge, Kontext und Notizen; ein Treffer öffnet seine Stelle und hebt sie hervor       |
 
+### Import (`import/`)
+
+`openTranscriptImport` im Store (Befehl `importTranscript`, Knopf „Transkript importieren…“) zeichnet den Dialog. Er
+fragt sofort mit dem Systemdialog nach der Datei und bleibt unsichtbar, bis eine gewählt ist; wird der Systemdialog
+abgebrochen, ist er wieder weg. Gelesen wird die Datei zweimal: für die Vorschau und beim Import.
+
+| Datei                                                  | Was sie tut                                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `TranscriptImportDialog.tsx`, `useImportDialog.ts`     | der Dialog; sein Zustand: Datei, Wahl, Rückfrage, Import. Er schließt erst sein Element, damit der Fokus zurückgeht |
+| `useTranscriptFile.ts`                                 | Datei erfragen und ihre Vorschau lesen, auch „Andere Datei…“                                                        |
+| `TranscriptImportForm.tsx`, `UnusableFileMessage.tsx`  | Inhalt mit einer brauchbaren Datei; warum eine Datei nichts zu importieren hat                                      |
+| `ImportDialogActions.tsx`, `TranscriptFormatsHelp.tsx` | Fuß mit Hauptknopf und „Welche Formate gehen?“                                                                      |
+| `ReplaceLinesDialog.tsx`                               | Rückfrage vor dem Ersetzen, über dem Dialog                                                                         |
+| `useTranscriptImportMutation.ts`, `importTexts.ts`     | der Import als ein Schritt; Texte aus Zahlen, auch die Meldung mit „Rückgängig“; hebt die erste neue Zeile hervor   |
+| `UnreadImportBar.tsx`, `unreadImport.ts`               | Leiste über den Zeilen, solange importierte ungelesen sind: „Zur nächsten“, „Alle als gelesen markieren“            |
+
 ## Zustände
 
 In der Galerie unter `rooms/transcription`: `transcription-room-loading`, `-error`, `-empty`, `-missing`;
-`transcription-list-default` (Entwurf `text-mitschreiben`), `-filtered`, `-search`, `-search-empty`, `-no-context`.
+`transcription-list-default` (Entwurf `text-mitschreiben`), `-filtered`, `-search`, `-search-empty`, `-no-context`;
+`transcription-import-default` (Entwurf `text-import`), `-first-lines`, `-with-speakers`, `-dropped`, `-formats`,
+`-error`, `-no-line-inside`, `-running`, `-confirm-replace`.
 Laden und Fehler des Einsatzes zeigt die Route in `shell`, wie in jedem Raum.
 
 ## Tests

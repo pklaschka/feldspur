@@ -84,7 +84,10 @@ function TargetRecording({ source }: { source: SourceView }) {
         <Trans comment="Import dialog, label in front of the recording the transcript file is for">Für</Trans>
       </dt>
       <dd>
-        <b data-kind={source.kind}>{source.label}</b> {source.fileName}{" "}
+        <b className={styles.recordingLabel} data-kind={source.kind}>
+          {source.label}
+        </b>{" "}
+        {source.fileName}{" "}
         {source.durationMs !== null && (
           <span className={styles.recordingLength}>{formatDurationWithUnit(source.durationMs, i18n)}</span>
         )}
@@ -106,6 +109,7 @@ function ModeChoice(props: TranscriptImportFormProps) {
   return (
     <FieldGroup
       layout="row"
+      className={styles.fieldRow}
       label={question}
       hint={
         <Trans>
@@ -150,6 +154,7 @@ function SpeakerField(props: TranscriptImportFormProps) {
   return (
     <Field
       layout="row"
+      className={styles.fieldRow}
       label={t({
         comment: "Import dialog, label of the field for the short label of the speaker (B1, I)",
         message: "Sprecherkürzel",

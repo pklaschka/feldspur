@@ -1,8 +1,8 @@
 /* The content of the dialog “Transkript importieren” (`TranscriptImportForm.tsx`): the file, below it the form. */
 @layer app {
   .transcriptImportForm {
-    /* The column of the labels, as wide as in the fields below the recording (`ui/Field.module.css`). */
-    --label-width: 10.25rem;
+    /* The column of the labels: a little narrower than usual, so the choice beside it fits on one line. */
+    --import-label-width: 9.5rem;
 
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -30,7 +30,7 @@
 
   .targetRecording {
     display: grid;
-    grid-template-columns: var(--label-width) minmax(0, 1fr);
+    grid-template-columns: var(--import-label-width) minmax(0, 1fr);
     column-gap: var(--space-4);
 
     & > dt {
@@ -40,6 +40,22 @@
     & > dd {
       overflow-wrap: anywhere;
     }
+  }
+
+  .recordingLabel {
+    --kind-color: var(--kind-video);
+
+    margin-inline-end: var(--space-1);
+    color: var(--kind-color);
+    font-size: var(--text-small);
+
+    &[data-kind="audio"] {
+      --kind-color: var(--kind-audio);
+    }
+  }
+
+  .fieldRow {
+    --label-width: var(--import-label-width);
   }
 
   .recordingLength {

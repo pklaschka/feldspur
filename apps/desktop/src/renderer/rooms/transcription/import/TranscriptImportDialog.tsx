@@ -36,6 +36,7 @@ export function TranscriptImportDialog({ sessionView, source, onClose }: Transcr
       <Dialog
         open={importDialog.isOpen}
         onClose={importDialog.closeDialog}
+        size="wide"
         dismiss={importDialog.isImporting ? "none" : "esc"}
         // With every control disabled, the scrolling part takes the focus itself.
         isTextOnly={importDialog.isImporting}
