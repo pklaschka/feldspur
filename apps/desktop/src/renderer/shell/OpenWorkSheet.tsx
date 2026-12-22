@@ -257,7 +257,12 @@ function NoteRow(props: {
           </Trans>
         )}
       </Checkbox>
-      <Link {...address} className={styles.rowLink} onClick={props.onFollow}>
+      <Link
+        {...address}
+        state={{ highlightedSourceNoteId: note.id }}
+        className={styles.rowLink}
+        onClick={props.onFollow}
+      >
         <Trans comment="Link at a work note in the list “Offen”: opens the note where it was written">Öffnen</Trans>
       </Link>
     </li>

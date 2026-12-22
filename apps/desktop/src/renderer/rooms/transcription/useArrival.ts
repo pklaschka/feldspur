@@ -3,15 +3,17 @@ import { useEffect } from "react";
 import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import { HIGHLIGHT_DURATION_MS, transcription } from "./store.ts";
 
-/**
- * What a navigation into the room can carry besides the address, in the router's `state` (so no value is added to the
- * address): `opensNewNote` asks for a new note on the recording, starting at the point the address names (“Notiz” in
- * the sidebar of the time axis); `highlightedSourceNoteId` names the note to point out (“Öffnen” in the list “Offen”).
- * Whoever navigates writes `state: { opensNewNote: true }`.
- */
-interface TranscriptionArrivalState {
-  opensNewNote?: boolean;
-  highlightedSourceNoteId?: string;
+declare module "@tanstack/react-router" {
+  /**
+   * What a navigation into the room “Transkription” can carry besides the address, in the router's `state` (so no value
+   * is added to the address). Whoever navigates writes `state: { opensNewNote: true }`.
+   */
+  interface HistoryState {
+    /** Asks for a new note on the recording, starting at the point the address names (“Notiz” on the time axis). */
+    opensNewNote?: boolean;
+    /** The note to point out (“Öffnen” in the list “Offen”). */
+    highlightedSourceNoteId?: string;
+  }
 }
 
 /** The navigations whose `state` was already acted on, by the router's key, so “Zurück” onto one does not repeat it. */
@@ -27,13 +29,8 @@ const handledArrivalKeys = new Set<string>();
  */
 export function useArrival(player: RecordingPlayer | null, atMediaMs: number | undefined): void {
   const arrivalKey = useLocation({ select: (location) => location.state.__TSR_key ?? location.state.key ?? "" });
-  // The router's type of `state` knows only its own keys; what a navigation adds is read as what this room expects.
-  const opensNewNote = useLocation({
-    select: (location) => (location.state as TranscriptionArrivalState).opensNewNote === true,
-  });
-  const highlightedSourceNoteId = useLocation({
-    select: (location) => (location.state as TranscriptionArrivalState).highlightedSourceNoteId,
-  });
+  const opensNewNote = useLocation({ select: (location) => location.state.opensNewNote === true });
+  const highlightedSourceNoteId = useLocation({ select: (location) => location.state.highlightedSourceNoteId });
   // Syncs the player (outside React) with the point the address names; `arrivalKey` runs it again for a navigation to
   // the same address (the same search hit clicked twice).
   useEffect(() => {

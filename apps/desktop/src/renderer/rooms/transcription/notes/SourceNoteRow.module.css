@@ -1,0 +1,78 @@
+/*
+ * A note to be read (`SourceNoteRow.tsx`): the box, then span and text as one running paragraph. A button cannot flow
+ * into the lines of another, so the text keeps the width of the span free on its first line (`.spanSpace`, invisible)
+ * and the button with the span lies on top of that place.
+ */
+@layer app {
+  .sourceNoteRow {
+    --word-space: 0.5ch; /* between the span and the text */
+
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-1);
+
+    &[data-highlighted] {
+      background-color: var(--warn-soft);
+    }
+
+    & .content {
+      position: relative;
+      flex: 1;
+      min-inline-size: 0;
+      line-height: var(--leading-body);
+    }
+
+    & .span,
+    & .text {
+      border-radius: var(--radius-row);
+      padding-block: calc((var(--target) - 1lh) / 2);
+      text-align: start;
+    }
+
+    & .span,
+    & .spanSpace {
+      font-weight: var(--weight-strong);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    & .span {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+
+      &:hover {
+        color: var(--accent);
+        text-decoration: underline;
+        text-underline-offset: var(--underline-offset);
+      }
+    }
+
+    & .spanSpace {
+      visibility: hidden;
+      margin-inline-end: var(--word-space);
+    }
+
+    & .text {
+      inline-size: 100%;
+      min-block-size: var(--target);
+      overflow-wrap: anywhere;
+      cursor: text;
+    }
+
+    &[data-done] {
+      color: var(--muted);
+
+      & .span,
+      & .text {
+        text-decoration: line-through;
+      }
+
+      & .spanSpace {
+        /* Without this the line through the text would run under the span as well. */
+        display: inline-block;
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+/* “Notizen zur Datei” (`SourceNotes.tsx`): heading, the notes between hairlines, the link for a new one, the hint. */
+@layer app {
+  .sourceNotes {
+    min-inline-size: 0;
+    font-size: var(--text-small);
+
+    & .list {
+      margin: var(--space-2) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    & .item {
+      border-block-start: var(--hairline) solid var(--line);
+    }
+
+    & .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: var(--text-small);
+    }
+  }
+}
