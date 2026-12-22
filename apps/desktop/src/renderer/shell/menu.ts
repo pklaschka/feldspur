@@ -9,6 +9,7 @@ import type { AppMenu, MenuEntry, MenuRole, TextEdit } from "../../shared/api.ts
 import { HELP_COMMANDS, toAccelerator, getKeysOn, type Command, type KeyPlatform } from "../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
+import { PREVIEW_COMMANDS } from "../rooms/preview/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, NAV_COMMANDS, ROOM_COMMANDS } from "./commands.ts";
@@ -210,10 +211,17 @@ function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEn
 }
 
 /**
+ * The room “Vorschau”: all its commands in the order of its key sheet. They act on the embedded viewer, which has the
+ * controls for them; the menu lists them so each is found by name and greyed out outside the room.
+ */
+function getPreviewViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
+  return Object.values(PREVIEW_COMMANDS).map(toCommandEntry);
+}
+
+/**
  * The menu “Ansicht”: the overview and the rooms, the list “Offen”, the tasks of the time axis with the steps through
  * the points to decide, the scan page of the task “Tagebuch” (paging, zoom, turning, magnifier), playback, the
- * messages, and the size of
- * the window's content.
+ * commands of the room “Vorschau”, the messages, and the size of the window's content.
  */
 function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   return [
@@ -240,6 +248,8 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.closeFileInspector),
     SEPARATOR,
     ...getTranscriptionViewEntries(toCommandEntry),
+    SEPARATOR,
+    ...getPreviewViewEntries(toCommandEntry),
     SEPARATOR,
     toCommandEntry(NAV_COMMANDS.messages),
     SEPARATOR,
