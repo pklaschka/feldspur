@@ -198,9 +198,10 @@ beim Abtippen der Scan über dem Text.
 ## Große Fenster
 
 Was breiter ist als im Entwurf, kommt vor allem dem Bild zugute. Die Wiedergabespalte bekommt drei Viertel der
-zusätzlichen Breite, höchstens so viel, dass Wellenform und Knöpfe unter dem Video sichtbar bleiben
-(`RecordingPane.module.css`); bei einer Tonaufnahme endet sie bei 900 px. Die Wellenform wird in hohen Fenstern etwas
-höher (72 bis 112 px). Bei 2560 × 1340 ist das Video so 1185 px breit (im Entwurf 345).
+zusätzlichen Breite, höchstens so viel, dass alles unter dem Video samt zwei kurzen Notizen ohne Scrollen
+zu sehen ist (`RecordingPane.module.css`). Dafür stehen in einer breiten Spalte „Ton hören von“ neben den Knöpfen und
+„Fertiges Transkript?“ neben den Notizen; bei einer Tonaufnahme endet sie bei 900 px. Die Wellenform wird in hohen Fenstern etwas
+höher (72 bis 112 px). Bei 2560 × 1340 ist das Video so 1170 px breit (im Entwurf 345).
 
 Das Blatt beim Abtippen ist so breit wie sein Platz, höchstens 1560 px, und teilt sich immer 11 : 9 in Scan und Text. Es
 hängt nie vom Bild ab, damit es von Eintrag zu Eintrag ruhig steht. Der Ausschnitt passt ganz in seine Hälfte, solange die Heftseite

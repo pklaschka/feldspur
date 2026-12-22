@@ -37,8 +37,9 @@ export interface RecordingPaneProps {
  * picture with time and point, “Ausschnitt” and “Leises anheben”, the waveform, “Abspielen”, “− 5 s”,
  * “+ 5 s”, “Tempo”, “Ton hören von”, then the notes on the file (`SourceNotes`) and “Transkript importieren…”. While
  * the original is missing, a note stands in place of picture and waveform and nothing plays. It attaches the room's
- * playback commands, so it must be shown wherever a recording is open. The column scrolls as a whole when the window
- * is low.
+ * playback commands, so it must be shown wherever a recording is open. In a wide column “Ton hören von” stands beside
+ * the buttons and the import beside the notes, which leaves the video more height. The column scrolls as a whole when
+ * the window is low.
  */
 export function RecordingPane({ sessionView, source, player }: RecordingPaneProps): ReactNode {
   const { t } = useLingui();
@@ -83,18 +84,31 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
           />
         </>
       )}
-      <PlaybackControls player={player} />
-      <AudioSourceChoice sessionView={sessionView} source={source} player={player} />
-      <SourceNotes sessionView={sessionView} source={source} player={player} />
+      <div className={styles.playback}>
+        <PlaybackControls player={player} />
+        <AudioSourceChoice sessionView={sessionView} source={source} player={player} />
+      </div>
+      <div className={styles.notesAndImport}>
+        <div className={styles.notes}>
+          <SourceNotes sessionView={sessionView} source={source} player={player} />
+        </div>
+        <TranscriptImportOffer />
+      </div>
+    </section>
+  );
+}
+
+/** “Fertiges Transkript?” with the button “Transkript importieren…”. */
+function TranscriptImportOffer() {
+  return (
+    <div>
       <h3 className={styles.sectionHeading}>
         <Trans comment="Heading in the playback column of the room “Transkription”, above the button “Transkript importieren…”">
           Fertiges Transkript?
         </Trans>
       </h3>
-      <div>
-        <CommandButton size="sm" command={TRANSCRIPTION_COMMANDS.importTranscript} />
-      </div>
-    </section>
+      <CommandButton size="sm" command={TRANSCRIPTION_COMMANDS.importTranscript} />
+    </div>
   );
 }
 
