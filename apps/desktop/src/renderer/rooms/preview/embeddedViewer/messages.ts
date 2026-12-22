@@ -72,7 +72,7 @@ export interface LoadEmbeddedViewerMessage {
 }
 
 /** Room → embedded viewer. */
-export type ToEmbeddedViewerMessage =
+export type RoomToEmbeddedViewerMessage =
   | LoadEmbeddedViewerMessage
   /** Stop playing (the room is left). */
   | { type: "pause" }
@@ -91,7 +91,7 @@ export type ToEmbeddedViewerMessage =
   | { type: "picture"; pictureIndex: number; jpegBytes: ArrayBuffer | null };
 
 /** Embedded viewer → room. */
-export type FromEmbeddedViewerMessage =
+export type EmbeddedViewerToRoomMessage =
   /** The page's script is loaded and waits for `load`. */
   | { type: "ready" }
   /**

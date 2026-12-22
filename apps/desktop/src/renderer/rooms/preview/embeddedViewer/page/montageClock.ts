@@ -1,7 +1,7 @@
 /**
  * The clock of the montage player: where in the montage the playback stands, in ms from its start. It runs by the
  * time it is told (`performance.now()` of the page), never by a media element: the originals are led after it. Pure,
- * without a timer of its own; `MontagePlayer` advances it at every frame.
+ * without a timer of its own; `MontagePreviewPlayer` advances it at every frame.
  */
 
 /** The clock of a montage of a given length. It stands at the start and is paused until it is started. */

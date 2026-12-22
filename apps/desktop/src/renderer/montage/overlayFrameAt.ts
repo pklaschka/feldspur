@@ -5,35 +5,35 @@
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { OverlayFrame } from "@feldspur/media";
-import type { PreviewMedia, PreviewShot } from "../../shared/api.ts";
+import type { MontagePreviewMedia, MontagePreviewShot } from "../../shared/api.ts";
 
 /**
  * The overlay at a position of the montage, as in the montage video: by whole seconds from the start of the shot. The
  * time of day runs along except in a card; each file has its position in the original.
  *
- * @param previewShot The shot that runs at `montageMs` (`findShotIndexAt`); before its start, its first second counts.
+ * @param montagePreviewShot The shot that runs at `montageMs` (`findShotIndexAt`); before its start, its first second counts.
  * @param montageMs Position in the montage, in ms from its start.
  */
-export function getOverlayFrameAt(previewShot: PreviewShot, montageMs: number): OverlayFrame {
-  const secondsIntoShot = Math.floor((montageMs - previewShot.fromMontageMs) / SECOND_DURATION_MS);
+export function getOverlayFrameAt(montagePreviewShot: MontagePreviewShot, montageMs: number): OverlayFrame {
+  const secondsIntoShot = Math.floor((montageMs - montagePreviewShot.fromMontageMs) / SECOND_DURATION_MS);
   const shotOffsetDurationMs = Math.max(0, secondsIntoShot) * SECOND_DURATION_MS;
-  const toOverlayMedia = (previewMedia: PreviewMedia) => ({
-    label: previewMedia.label,
-    fileName: previewMedia.fileName,
-    atMediaMs: previewMedia.fromMediaMs + shotOffsetDurationMs,
+  const toOverlayMedia = (montagePreviewMedia: MontagePreviewMedia) => ({
+    label: montagePreviewMedia.label,
+    fileName: montagePreviewMedia.fileName,
+    atMediaMs: montagePreviewMedia.fromMediaMs + shotOffsetDurationMs,
   });
-  const shownSourceIds = new Set(previewShot.videos.map((video) => video.sourceId));
+  const shownSourceIds = new Set(montagePreviewShot.videos.map((video) => video.sourceId));
   return {
-    montageMs: previewShot.fromMontageMs + shotOffsetDurationMs,
+    montageMs: montagePreviewShot.fromMontageMs + shotOffsetDurationMs,
     plainDateTimeMs:
-      previewShot.kind === "card"
-        ? previewShot.startPlainDateTimeMs
-        : previewShot.startPlainDateTimeMs + shotOffsetDurationMs,
-    kind: previewShot.kind,
-    title: previewShot.title,
-    body: previewShot.body,
-    tiles: previewShot.videos.map(toOverlayMedia),
-    sounds: previewShot.audios.filter((audio) => !shownSourceIds.has(audio.sourceId)).map(toOverlayMedia),
+      montagePreviewShot.kind === "card"
+        ? montagePreviewShot.startPlainDateTimeMs
+        : montagePreviewShot.startPlainDateTimeMs + shotOffsetDurationMs,
+    kind: montagePreviewShot.kind,
+    title: montagePreviewShot.title,
+    body: montagePreviewShot.body,
+    tiles: montagePreviewShot.videos.map(toOverlayMedia),
+    sounds: montagePreviewShot.audios.filter((audio) => !shownSourceIds.has(audio.sourceId)).map(toOverlayMedia),
   };
 }
 
@@ -44,7 +44,7 @@ export function getOverlayFrameAt(previewShot: PreviewShot, montageMs: number): 
  * @param montageMs Position in the montage, in ms from its start.
  * @returns The index in `shots`: the first before the start, the last after the end; -1 without shots.
  */
-export const findShotIndexAt = (shots: readonly PreviewShot[], montageMs: number): number =>
+export const findShotIndexAt = (shots: readonly MontagePreviewShot[], montageMs: number): number =>
   shots.length === 0
     ? -1
     : Math.max(

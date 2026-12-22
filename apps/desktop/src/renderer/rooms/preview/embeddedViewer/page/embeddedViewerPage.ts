@@ -3,7 +3,7 @@
  * the skeleton and script of the exported HTML file, and plays the originals with it.
  *
  * Flow: the page reports `ready`, gets the session's preview with `load`, puts the skeleton into its document, builds
- * the playback from the originals (`montagePlayer.ts`) and then starts the same `runViewer` as the exported HTML
+ * the playback from the originals (`montagePreviewPlayer.ts`) and then starts the same `runViewer` as the exported HTML
  * file. For new content the room reloads the frame, because `runViewer` attaches to its document once. The page has
  * no bridge to the main process; everything goes through the room as a message (`../messages.ts`).
  *
@@ -14,13 +14,14 @@ import "./embeddedViewer.css";
 import {
   getMessageTargetOrigin,
   isMessageFromOwnOrigin,
-  type FromEmbeddedViewerMessage,
-  type ToEmbeddedViewerMessage,
+  type EmbeddedViewerToRoomMessage,
+  type RoomToEmbeddedViewerMessage,
 } from "../messages.ts";
 import { forwardKeysToApp, leaveFullscreenOnEscape } from "./keyForwarding.ts";
 import { loadEmbeddedViewer, type LoadedEmbeddedViewer } from "./loadEmbeddedViewer.ts";
 
-const sendToRoom = (message: FromEmbeddedViewerMessage) => window.parent.postMessage(message, getMessageTargetOrigin());
+const sendToRoom = (message: EmbeddedViewerToRoomMessage) =>
+  window.parent.postMessage(message, getMessageTargetOrigin());
 
 /** The viewer once `load` arrived; `null` before. A document takes one `load`. */
 let loadedEmbeddedViewer: LoadedEmbeddedViewer | null = null;
@@ -28,7 +29,7 @@ let loadedEmbeddedViewer: LoadedEmbeddedViewer | null = null;
 let isContextWanted: boolean | null = null;
 
 /** Does what a message of the room asks for. */
-function handleRoomMessage(message: ToEmbeddedViewerMessage): void {
+function handleRoomMessage(message: RoomToEmbeddedViewerMessage): void {
   if (message.type === "load") {
     if (loadedEmbeddedViewer) return;
     loadedEmbeddedViewer = loadEmbeddedViewer(window, message, sendToRoom);
@@ -45,7 +46,7 @@ function handleRoomMessage(message: ToEmbeddedViewerMessage): void {
 // Before the viewer's script attaches its own listeners: the app is asked first about every key.
 forwardKeysToApp(window, window.parent as Window & typeof globalThis);
 leaveFullscreenOnEscape(window);
-window.addEventListener("message", (event: MessageEvent<ToEmbeddedViewerMessage>) => {
+window.addEventListener("message", (event: MessageEvent<RoomToEmbeddedViewerMessage>) => {
   if (event.source !== window.parent || !isMessageFromOwnOrigin(event)) return;
   handleRoomMessage(event.data);
 });

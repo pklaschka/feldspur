@@ -12,7 +12,7 @@ import {
   type LoadEmbeddedViewerMessage,
 } from "../messages.ts";
 import { attachLineRequests } from "./lineRequests.ts";
-import { createMontagePlayer } from "./montagePlayer.ts";
+import { createMontagePreviewPlayer } from "./montagePreviewPlayer.ts";
 import { showOriginalNotes } from "./originalNotes.ts";
 import { requestPicturesInSight, type Pictures } from "./pictures.ts";
 import { startViewReporting } from "./viewReporting.ts";
@@ -40,9 +40,9 @@ export interface LoadedEmbeddedViewer extends Pictures {
  */
 function getFileNameBySourceId(message: LoadEmbeddedViewerMessage): Map<string, string> {
   const fileNameBySourceId = new Map<string, string>();
-  for (const previewShot of message.sessionPreview.montagePreview.shots)
-    for (const previewMedia of [...previewShot.videos, ...previewShot.audios])
-      fileNameBySourceId.set(previewMedia.sourceId, previewMedia.fileName);
+  for (const montagePreviewShot of message.sessionPreview.montagePreview.shots)
+    for (const montagePreviewMedia of [...montagePreviewShot.videos, ...montagePreviewShot.audios])
+      fileNameBySourceId.set(montagePreviewMedia.sourceId, montagePreviewMedia.fileName);
   return fileNameBySourceId;
 }
 
@@ -95,7 +95,7 @@ export function loadEmbeddedViewer(
 
   const fileNameBySourceId = getFileNameBySourceId(message);
   const originalNotes = showOriginalNotes(frameDocument, message.missingSourceIds.length, sendToRoom);
-  const montagePlayer = createMontagePlayer({
+  const montagePreviewPlayer = createMontagePreviewPlayer({
     stageElement: frameDocument.getElementById("video-element")!,
     montagePreview: sessionPreview.montagePreview,
     montageOriginals: {
@@ -112,7 +112,7 @@ export function loadEmbeddedViewer(
   // There is no video file to grant in the app: the player plays the device tracks itself.
   runViewer(
     () => Promise.reject(createBugError("rooms/preview", "the embedded viewer has no video file to read")),
-    montagePlayer,
+    montagePreviewPlayer,
   );
   const viewerHandle = getViewerHandle(frameWindow);
   if (message.viewerViewState)
@@ -127,13 +127,13 @@ export function loadEmbeddedViewer(
 
   setTooltips(frameDocument, message.tooltipByViewerAction);
   reportContext(frameDocument, sendToRoom);
-  const viewReporting = startViewReporting(frameWindow, viewerHandle, montagePlayer.video, sendToRoom);
+  const viewReporting = startViewReporting(frameWindow, viewerHandle, montagePreviewPlayer.video, sendToRoom);
   const lineRequests = attachLineRequests({
     frameDocument,
     viewerHandle,
     viewReporting,
     sendToRoom,
-    pause: montagePlayer.pause,
+    pause: montagePreviewPlayer.pause,
   });
   const pictures = requestPicturesInSight(frameDocument, sendToRoom);
   if (message.takesFocusAtCurrentLine) focusCurrentLine(frameWindow);
@@ -142,7 +142,7 @@ export function loadEmbeddedViewer(
 
   return {
     ...pictures,
-    pause: montagePlayer.pause,
+    pause: montagePreviewPlayer.pause,
     runAction: (actionName, deviceTrackIndex) => {
       if (actionName === EMBEDDED_VIEWER_PAGE_ACTION_NAMES.editCurrentLine) lineRequests.editCurrentLine();
       else viewerHandle.run(actionName, deviceTrackIndex);

@@ -14,7 +14,7 @@ import {
   toRememberedPreviewView,
   toViewerViewState,
 } from "../src/renderer/rooms/preview/rememberedPreviewView.ts";
-import type { MontagePreview, PreviewShot } from "../src/shared/api.ts";
+import type { MontagePreview, MontagePreviewShot } from "../src/shared/api.ts";
 
 const getSessionTime = (plainTimeString: string): PlainDateTimeMs =>
   toPlainDateTimeMs(Temporal.PlainDateTime.from(`2026-09-14T${plainTimeString}`));
@@ -24,12 +24,12 @@ const TWO_SECONDS_DURATION_MS = toMilliseconds({ seconds: 2 });
 const FIVE_SECONDS_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 /** A shot of the montage that starts at `startPlainTimeString` of the session and lasts `durationMs` in the montage. */
-function createPreviewShot(
-  kind: PreviewShot["kind"],
+function createMontagePreviewShot(
+  kind: MontagePreviewShot["kind"],
   fromMontageMs: number,
   durationMs: number,
   startPlainTimeString: string,
-): PreviewShot {
+): MontagePreviewShot {
   return {
     kind,
     fromMontageMs,
@@ -42,7 +42,7 @@ function createPreviewShot(
   };
 }
 
-const createMontagePreview = (shots: PreviewShot[]): MontagePreview => ({
+const createMontagePreview = (shots: MontagePreviewShot[]): MontagePreview => ({
   durationMs: shots.at(-1)?.toMontageMs ?? 0,
   format: { height: 720, fps: 25 },
   header: {} as MontagePreview["header"],
@@ -51,16 +51,16 @@ const createMontagePreview = (shots: PreviewShot[]): MontagePreview => ({
 
 /** Episode 1 from 10:00 to 10:10, a gap until 10:30, episode 2 until 10:40: everything runs as long as it lasted. */
 const REAL_TIME_MONTAGE = createMontagePreview([
-  createPreviewShot("episode", 0, 10 * MINUTE_DURATION_MS, "10:00:00"),
-  createPreviewShot("gap", 10 * MINUTE_DURATION_MS, 20 * MINUTE_DURATION_MS, "10:10:00"),
-  createPreviewShot("episode", 30 * MINUTE_DURATION_MS, 10 * MINUTE_DURATION_MS, "10:30:00"),
+  createMontagePreviewShot("episode", 0, 10 * MINUTE_DURATION_MS, "10:00:00"),
+  createMontagePreviewShot("gap", 10 * MINUTE_DURATION_MS, 20 * MINUTE_DURATION_MS, "10:10:00"),
+  createMontagePreviewShot("episode", 30 * MINUTE_DURATION_MS, 10 * MINUTE_DURATION_MS, "10:30:00"),
 ]);
 
 /** The same session with the gap skipped: a card of three seconds stands for the twenty minutes. */
 const MONTAGE_SKIPPING_GAPS = createMontagePreview([
-  createPreviewShot("episode", 0, 10 * MINUTE_DURATION_MS, "10:00:00"),
-  createPreviewShot("card", 10 * MINUTE_DURATION_MS, CARD_DURATION_MS, "10:10:00"),
-  createPreviewShot("episode", 10 * MINUTE_DURATION_MS + CARD_DURATION_MS, 10 * MINUTE_DURATION_MS, "10:30:00"),
+  createMontagePreviewShot("episode", 0, 10 * MINUTE_DURATION_MS, "10:00:00"),
+  createMontagePreviewShot("card", 10 * MINUTE_DURATION_MS, CARD_DURATION_MS, "10:10:00"),
+  createMontagePreviewShot("episode", 10 * MINUTE_DURATION_MS + CARD_DURATION_MS, 10 * MINUTE_DURATION_MS, "10:30:00"),
 ]);
 
 const EMPTY_MONTAGE = createMontagePreview([]);

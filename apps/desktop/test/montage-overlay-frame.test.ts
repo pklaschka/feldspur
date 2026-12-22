@@ -3,10 +3,12 @@
  * which shot runs, and the time and origins its overlay names.
  */
 import { describe, expect, it } from "vite-plus/test";
-import type { PreviewShot } from "../src/shared/api.ts";
+import type { MontagePreviewShot } from "../src/shared/api.ts";
 import { findShotIndexAt, getOverlayFrameAt } from "../src/renderer/montage/index.ts";
 
-const createShot = (shot: Partial<PreviewShot> & Pick<PreviewShot, "fromMontageMs" | "toMontageMs">): PreviewShot => ({
+const createShot = (
+  shot: Partial<MontagePreviewShot> & Pick<MontagePreviewShot, "fromMontageMs" | "toMontageMs">,
+): MontagePreviewShot => ({
   kind: "episode",
   startPlainDateTimeMs: 2_000_000,
   title: "",

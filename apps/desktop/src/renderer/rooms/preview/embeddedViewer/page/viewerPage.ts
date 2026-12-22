@@ -3,10 +3,10 @@
  * the session transcript in its skeleton (`packages/media/src/viewer/html.ts`).
  */
 import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
-import type { FromEmbeddedViewerMessage } from "../messages.ts";
+import type { EmbeddedViewerToRoomMessage } from "../messages.ts";
 
 /** Sends a message to the room. */
-export type SendToRoom = (message: FromEmbeddedViewerMessage) => void;
+export type SendToRoom = (message: EmbeddedViewerToRoomMessage) => void;
 
 /**
  * The handle the viewer's script hangs on its window (`runViewer`). Read by name: `window.feldspur` of the app is the

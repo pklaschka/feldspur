@@ -27,9 +27,9 @@ import { playback, resetRoomStores, type Platform } from "../src/renderer/platfo
 import { VIEWER_ACTION_BY_COMMAND } from "../src/renderer/rooms/preview/commands.ts";
 import { EMBEDDED_VIEWER_PAGE_ACTION_NAMES } from "../src/renderer/rooms/preview/embeddedViewer/messages.ts";
 import type {
-  FromEmbeddedViewerMessage,
+  EmbeddedViewerToRoomMessage,
   LoadEmbeddedViewerMessage,
-  ToEmbeddedViewerMessage,
+  RoomToEmbeddedViewerMessage,
   ViewerViewState,
 } from "../src/renderer/rooms/preview/embeddedViewer/messages.ts";
 import { getPlainDateTimeMsAtMontageMs } from "../src/renderer/rooms/preview/montagePosition.ts";
@@ -41,7 +41,7 @@ const ROOM = `/session/${SESSION_ID}/preview`;
 
 /** What the room finds where the frame's window would be: it notes the messages and how often it was reloaded. */
 interface FrameStandIn {
-  postMessage: ReturnType<typeof vi.fn<(message: ToEmbeddedViewerMessage) => void>>;
+  postMessage: ReturnType<typeof vi.fn<(message: RoomToEmbeddedViewerMessage) => void>>;
   location: { reload: ReturnType<typeof vi.fn<() => void>> };
 }
 
@@ -55,7 +55,7 @@ function putFrameStandIn(): FrameStandIn {
 }
 
 /** Lets the frame say something to the room, as its page would with `postMessage`. */
-async function sayFromFrame(frameStandIn: FrameStandIn, message: FromEmbeddedViewerMessage): Promise<void> {
+async function sayFromFrame(frameStandIn: FrameStandIn, message: EmbeddedViewerToRoomMessage): Promise<void> {
   await act(async () => {
     window.dispatchEvent(
       new MessageEvent("message", {

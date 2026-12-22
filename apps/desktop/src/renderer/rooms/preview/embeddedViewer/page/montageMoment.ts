@@ -1,9 +1,9 @@
 /**
  * What the montage plays at one of its positions: which originals run as picture, which only as sound, and where in
- * each file. Pure; `MontagePlayer` leads its media elements after it.
+ * each file. Pure; `MontagePreviewPlayer` leads its media elements after it.
  */
 import { MAX_TILES } from "@feldspur/media/layout";
-import type { MontagePreview, PreviewMedia } from "../../../../../shared/api.ts";
+import type { MontagePreview, MontagePreviewMedia } from "../../../../../shared/api.ts";
 import { findShotIndexAt } from "../../../../montage/index.ts";
 
 /** An original running at a moment of the montage. */
@@ -35,19 +35,19 @@ export interface MontageMoment {
  */
 export function getMontageMomentAt(montagePreview: MontagePreview, montageMs: number): MontageMoment {
   const shotIndex = findShotIndexAt(montagePreview.shots, montageMs);
-  const previewShot = montagePreview.shots[shotIndex];
-  if (!previewShot) return { shotIndex: -1, videos: [], sounds: [] };
-  const shotOffsetDurationMs = Math.max(0, montageMs - previewShot.fromMontageMs);
-  const toRunningOriginal = (previewMedia: PreviewMedia): RunningOriginal => ({
-    sourceId: previewMedia.sourceId,
-    fileName: previewMedia.fileName,
-    atMediaMs: previewMedia.fromMediaMs + shotOffsetDurationMs,
+  const montagePreviewShot = montagePreview.shots[shotIndex];
+  if (!montagePreviewShot) return { shotIndex: -1, videos: [], sounds: [] };
+  const shotOffsetDurationMs = Math.max(0, montageMs - montagePreviewShot.fromMontageMs);
+  const toRunningOriginal = (montagePreviewMedia: MontagePreviewMedia): RunningOriginal => ({
+    sourceId: montagePreviewMedia.sourceId,
+    fileName: montagePreviewMedia.fileName,
+    atMediaMs: montagePreviewMedia.fromMediaMs + shotOffsetDurationMs,
   });
-  const videos = previewShot.videos.slice(0, MAX_TILES);
+  const videos = montagePreviewShot.videos.slice(0, MAX_TILES);
   const videoSourceIds = new Set(videos.map((video) => video.sourceId));
   return {
     shotIndex,
     videos: videos.map(toRunningOriginal),
-    sounds: previewShot.audios.filter((audio) => !videoSourceIds.has(audio.sourceId)).map(toRunningOriginal),
+    sounds: montagePreviewShot.audios.filter((audio) => !videoSourceIds.has(audio.sourceId)).map(toRunningOriginal),
   };
 }

@@ -22,7 +22,7 @@ const LEAD_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 const READY_STATE_ENOUGH_DATA = 4;
 
 /** What the montage player needs beside the montage. */
-export interface MontagePlayerInput {
+export interface MontagePreviewPlayerInput {
   /** The stage (`#video-element` of the skeleton): the player puts its videos and the tags over them there. */
   stageElement: HTMLElement;
   montagePreview: MontagePreview;
@@ -32,7 +32,7 @@ export interface MontagePlayerInput {
 }
 
 /** The playback as the viewer needs it, and `pause` for the page (room left, pencil). */
-export interface MontagePlayer extends ViewerHost {
+export interface MontagePreviewPlayer extends ViewerHost {
   /** Stops playing; nothing happens while paused. */
   pause: () => void;
 }
@@ -42,7 +42,7 @@ export interface MontagePlayer extends ViewerHost {
  * start of the montage and never starts playing by itself.
  */
 // long-function: one closure holds the clock and what follows it; the `video` object is a list of short accessors
-export function createMontagePlayer(input: MontagePlayerInput): MontagePlayer {
+export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): MontagePreviewPlayer {
   const { stageElement, montagePreview } = input;
   const frameWindow = stageElement.ownerDocument.defaultView ?? window;
   const montageClock = new MontageClock(montagePreview.durationMs);

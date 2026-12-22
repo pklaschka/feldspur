@@ -5,7 +5,7 @@
 import { useEffect, useEffectEvent } from "react";
 import { attachHandler, useEscapeCommand } from "../../commands/index.ts";
 import { PREVIEW_COMMANDS, SOLO_TRACK_COMMANDS, VIEWER_ACTION_BY_COMMAND } from "./commands.ts";
-import type { ToEmbeddedViewerMessage } from "./embeddedViewer/messages.ts";
+import type { RoomToEmbeddedViewerMessage } from "./embeddedViewer/messages.ts";
 import { preview } from "./store.ts";
 
 /**
@@ -16,7 +16,7 @@ import { preview } from "./store.ts";
  *   with whatever has the focus.
  */
 export function usePreviewViewerCommands(
-  sendToEmbeddedViewer: (message: ToEmbeddedViewerMessage) => void,
+  sendToEmbeddedViewer: (message: RoomToEmbeddedViewerMessage) => void,
   isShowingPreview: boolean,
 ): void {
   /** Sends the frame the newest way: `sendToEmbeddedViewer` is a new function with every render. */

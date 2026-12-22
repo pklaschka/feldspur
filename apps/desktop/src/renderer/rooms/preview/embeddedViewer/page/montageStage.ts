@@ -9,7 +9,7 @@
  */
 import { toPlainTimeString } from "@feldspur/core/time";
 import { getMontageLayout, getVideoTiles, type Box, type MontageLayout } from "@feldspur/media/layout";
-import type { MontagePreview, PreviewMedia, PreviewShot } from "../../../../../shared/api.ts";
+import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../../../../../shared/api.ts";
 import { getOverlayFrameAt } from "../../../../montage/index.ts";
 import { ORIGINAL_PROBLEMS, type OriginalProblem, type StageCell } from "./montageMediaElements.ts";
 import type { MontageMoment } from "./montageMoment.ts";
@@ -25,11 +25,11 @@ const formatOriginalProblem = (originalProblem: OriginalProblem, fileName: strin
     : `${fileName} lässt sich nicht abspielen`;
 
 /**
- * “V-02 · Kamera Stativ”: short label and device of a recording, as the design writes them. `PreviewMedia.label`
+ * “V-02 · Kamera Stativ”: short label and device of a recording, as the design writes them. `MontagePreviewMedia.label`
  * carries both with a space between (“V-02 Kamera Stativ”); a short label has no space of its own.
  */
-export function formatRecordingTag(previewMediaLabel: string): string {
-  const [shortLabel = "", ...deviceWords] = previewMediaLabel.split(" ");
+export function formatRecordingTag(montagePreviewMediaLabel: string): string {
+  const [shortLabel = "", ...deviceWords] = montagePreviewMediaLabel.split(" ");
   return deviceWords.length > 0 ? `${shortLabel} · ${deviceWords.join(" ")}` : shortLabel;
 }
 
@@ -109,9 +109,9 @@ export class MontageStage {
     montageMs: number,
     getOriginalProblem: (sourceId: string) => OriginalProblem | null,
   ): void {
-    const previewShot = this.#montagePreview.shots[montageMoment.shotIndex];
-    if (!previewShot) return;
-    const overlayFrame = getOverlayFrameAt(previewShot, montageMs);
+    const montagePreviewShot = this.#montagePreview.shots[montageMoment.shotIndex];
+    if (!montagePreviewShot) return;
+    const overlayFrame = getOverlayFrameAt(montagePreviewShot, montageMs);
     // A card stands for a whole gap: only about when it begins.
     const plainTimeText =
       overlayFrame.kind === "card"
@@ -126,16 +126,16 @@ export class MontageStage {
     const shotKey = JSON.stringify([montageMoment.shotIndex, noticeByCell]);
     if (shotKey === this.#shownShotKey) return;
     this.#shownShotKey = shotKey;
-    const videos = previewShot.videos.slice(0, montageMoment.videos.length);
+    const videos = montagePreviewShot.videos.slice(0, montageMoment.videos.length);
     this.#shotElement.replaceChildren(
       ...(videos.length > 0
         ? this.#createCellElements(videos, noticeByCell)
-        : this.#createElementsWithoutPicture(previewShot, overlayFrame.sounds)),
+        : this.#createElementsWithoutPicture(montagePreviewShot, overlayFrame.sounds)),
     );
   }
 
   /** One element per cell: the recording at its bottom left, and in its middle why it shows no picture, if so. */
-  #createCellElements(videos: readonly PreviewMedia[], noticeByCell: readonly (string | null)[]): HTMLElement[] {
+  #createCellElements(videos: readonly MontagePreviewMedia[], noticeByCell: readonly (string | null)[]): HTMLElement[] {
     const frameDocument = this.#shotElement.ownerDocument;
     return this.getVideoCells(videos.length).flatMap((stageCell, cellIndex) => {
       const video = videos[cellIndex];
@@ -160,13 +160,16 @@ export class MontageStage {
    * What stands on the stage while no video runs: the card of a skipped gap with its text, or that there is only
    * sound (with the recordings that sound at the bottom left) or no recording at all.
    */
-  #createElementsWithoutPicture(previewShot: PreviewShot, sounds: readonly { label: string }[]): HTMLElement[] {
+  #createElementsWithoutPicture(
+    montagePreviewShot: MontagePreviewShot,
+    sounds: readonly { label: string }[],
+  ): HTMLElement[] {
     const frameDocument = this.#shotElement.ownerDocument;
     const messageElement = this.#createElement(frameDocument, "div", "stage-message");
-    if (previewShot.kind === "card") {
+    if (montagePreviewShot.kind === "card") {
       messageElement.append(
-        this.#createElement(frameDocument, "b", "stage-message-title", previewShot.title),
-        this.#createElement(frameDocument, "span", "stage-message-text", previewShot.body),
+        this.#createElement(frameDocument, "b", "stage-message-title", montagePreviewShot.title),
+        this.#createElement(frameDocument, "span", "stage-message-text", montagePreviewShot.body),
       );
       return [messageElement];
     }

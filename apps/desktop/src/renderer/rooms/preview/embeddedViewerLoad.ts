@@ -10,8 +10,9 @@ import { getAppliedVolumeOfSource } from "../../platform/index.ts";
 /** The ids of the recordings a montage plays, each once, in the order they first appear. */
 function getMontageSourceIds(montagePreview: MontagePreview): string[] {
   const sourceIds = new Set<string>();
-  for (const previewShot of montagePreview.shots)
-    for (const previewMedia of [...previewShot.videos, ...previewShot.audios]) sourceIds.add(previewMedia.sourceId);
+  for (const montagePreviewShot of montagePreview.shots)
+    for (const montagePreviewMedia of [...montagePreviewShot.videos, ...montagePreviewShot.audios])
+      sourceIds.add(montagePreviewMedia.sourceId);
   return [...sourceIds];
 }
 

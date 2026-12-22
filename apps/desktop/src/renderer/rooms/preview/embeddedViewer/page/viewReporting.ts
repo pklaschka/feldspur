@@ -51,7 +51,7 @@ export interface ViewReporting {
  * Starts reporting the view of the viewer in `frameWindow` to the room: every 400 ms if it changed, and right after a
  * jump, so a room left with a key directly after typing a time of day still knows it.
  *
- * @param video What the viewer plays (`MontagePlayer.video`): its event `seeked` says that the position jumped.
+ * @param video What the viewer plays (`MontagePreviewPlayer.video`): its event `seeked` says that the position jumped.
  */
 export function startViewReporting(
   frameWindow: Window,

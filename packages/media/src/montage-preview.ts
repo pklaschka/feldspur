@@ -21,7 +21,7 @@ import {
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** A running recording in one shot of the preview. */
-export interface PreviewMedia {
+export interface MontagePreviewMedia {
   sourceId: string;
   /** Position in the original file at the start of the shot, in ms. */
   fromMediaMs: number;
@@ -32,7 +32,7 @@ export interface PreviewMedia {
 }
 
 /** A shot of the montage (`MontageShot`) for the preview: period in which the same recordings run, or a card. */
-export interface PreviewShot {
+export interface MontagePreviewShot {
   /** Boundaries in ms from the start of the montage. */
   fromMontageMs: number;
   toMontageMs: number;
@@ -41,9 +41,9 @@ export interface PreviewShot {
   startPlainDateTimeMs: PlainDateTimeMs;
   title: string;
   body: string;
-  videos: PreviewMedia[];
+  videos: MontagePreviewMedia[];
   /** Hauptquelle zuerst. */
-  audios: PreviewMedia[];
+  audios: MontagePreviewMedia[];
 }
 
 /** The whole preview: header as in the video and the shots in their order. */
@@ -52,10 +52,10 @@ export interface MontagePreview {
   /** Resolution and frame rate of the montage video: the preview shows the same layout. */
   format: MontageFormat;
   header: OverlayHeader;
-  shots: PreviewShot[];
+  shots: MontagePreviewShot[];
 }
 
-const toPreviewMedia = (mediaRef: MediaRef): PreviewMedia => ({
+const toMontagePreviewMedia = (mediaRef: MediaRef): MontagePreviewMedia => ({
   sourceId: mediaRef.source.id,
   fromMediaMs: mediaRef.fromMediaMs,
   label: mediaRef.label,
@@ -63,15 +63,15 @@ const toPreviewMedia = (mediaRef: MediaRef): PreviewMedia => ({
   kind: mediaRef.source.kind === "video" ? "video" : "audio",
 });
 
-const toPreview = (shot: MontageShot, fps: number): PreviewShot => ({
+const toMontagePreviewShot = (shot: MontageShot, fps: number): MontagePreviewShot => ({
   fromMontageMs: (shot.startFrame * 1000) / fps,
   toMontageMs: (shot.endFrame * 1000) / fps,
   kind: shot.kind,
   startPlainDateTimeMs: shot.startPlainDateTimeMs,
   title: shot.title,
   body: shot.body,
-  videos: shot.videos.map(toPreviewMedia),
-  audios: shot.audios.map(toPreviewMedia),
+  videos: shot.videos.map(toMontagePreviewMedia),
+  audios: shot.audios.map(toMontagePreviewMedia),
 });
 
 /** Preview from a finished session transcript; reads no file and starts no ffmpeg. */
@@ -79,7 +79,7 @@ export function getMontagePreview(
   sessionTranscript: SessionTranscript,
   format: MontageFormat = DEFAULT_FORMAT,
 ): MontagePreview {
-  const shots = planShots(sessionTranscript, format.fps).map((shot) => toPreview(shot, format.fps));
+  const shots = planShots(sessionTranscript, format.fps).map((shot) => toMontagePreviewShot(shot, format.fps));
   return {
     durationMs: shots.at(-1)?.toMontageMs ?? 0,
     format,

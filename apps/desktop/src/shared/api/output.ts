@@ -199,7 +199,12 @@ export interface ExportProgress {
 export type { ExportFileProgress } from "@feldspur/media";
 
 /** The montage for playing from the originals, and where a line of the session transcript comes from. */
-export type { SessionTranscriptEntryOrigin, MontagePreview, PreviewMedia, PreviewShot } from "@feldspur/media";
+export type {
+  SessionTranscriptEntryOrigin,
+  MontagePreview,
+  MontagePreviewMedia,
+  MontagePreviewShot,
+} from "@feldspur/media";
 
 /**
  * What the room “Vorschau” (preview) shows of a session (issue #131): the viewer in its app version and the montage for

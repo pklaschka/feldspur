@@ -6,12 +6,16 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT } from "@feldspur/media/layout";
-import type { MontagePreview, PreviewMedia, PreviewShot } from "../src/shared/api.ts";
+import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../src/shared/api.ts";
 import { ORIGINAL_PROBLEMS } from "../src/renderer/rooms/preview/embeddedViewer/page/montageMediaElements.ts";
 import { getMontageMomentAt } from "../src/renderer/rooms/preview/embeddedViewer/page/montageMoment.ts";
 import { formatRecordingTag, MontageStage } from "../src/renderer/rooms/preview/embeddedViewer/page/montageStage.ts";
 
-const createPreviewMedia = (sourceId: string, label: string, kind: PreviewMedia["kind"]): PreviewMedia => ({
+const createMontagePreviewMedia = (
+  sourceId: string,
+  label: string,
+  kind: MontagePreviewMedia["kind"],
+): MontagePreviewMedia => ({
   sourceId,
   label,
   kind,
@@ -19,11 +23,13 @@ const createPreviewMedia = (sourceId: string, label: string, kind: PreviewMedia[
   fromMediaMs: 0,
 });
 
-const STAND_CAMERA = createPreviewMedia("C0002", "V-02 Kamera Stativ", "video");
-const PHONE = createPreviewMedia("PXL_1", "V-03 Handy Testperson A", "video");
-const RECORDER = createPreviewMedia("ZOOM0001", "A-01 Audiorekorder ZOOM", "audio");
+const STAND_CAMERA = createMontagePreviewMedia("C0002", "V-02 Kamera Stativ", "video");
+const PHONE = createMontagePreviewMedia("PXL_1", "V-03 Handy Testperson A", "video");
+const RECORDER = createMontagePreviewMedia("ZOOM0001", "A-01 Audiorekorder ZOOM", "audio");
 
-const createShot = (shot: Partial<PreviewShot> & Pick<PreviewShot, "fromMontageMs" | "toMontageMs">): PreviewShot => ({
+const createShot = (
+  shot: Partial<MontagePreviewShot> & Pick<MontagePreviewShot, "fromMontageMs" | "toMontageMs">,
+): MontagePreviewShot => ({
   kind: "episode",
   startPlainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T10:41:00")) + shot.fromMontageMs,
   title: "Episode 1",

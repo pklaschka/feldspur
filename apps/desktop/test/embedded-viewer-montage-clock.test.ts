@@ -3,7 +3,7 @@
  * (`rooms/preview/embeddedViewer/page/montageClock.ts`, `montageMoment.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
-import type { MontagePreview, PreviewMedia, PreviewShot } from "../src/shared/api.ts";
+import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../src/shared/api.ts";
 import { MontageClock } from "../src/renderer/rooms/preview/embeddedViewer/page/montageClock.ts";
 import { getMontageMomentAt } from "../src/renderer/rooms/preview/embeddedViewer/page/montageMoment.ts";
 
@@ -82,14 +82,22 @@ describe("clock of the montage player", () => {
   });
 });
 
-const createPreviewMedia = (sourceId: string, kind: PreviewMedia["kind"], fromMediaMs: number): PreviewMedia => ({
+const createMontagePreviewMedia = (
+  sourceId: string,
+  kind: MontagePreviewMedia["kind"],
+  fromMediaMs: number,
+): MontagePreviewMedia => ({
   sourceId,
   fromMediaMs,
   label: sourceId.toUpperCase(),
   fileName: `${sourceId}.${kind === "video" ? "mp4" : "wav"}`,
   kind,
 });
-const createShot = (fromMontageMs: number, toMontageMs: number, shot: Partial<PreviewShot>): PreviewShot => ({
+const createShot = (
+  fromMontageMs: number,
+  toMontageMs: number,
+  shot: Partial<MontagePreviewShot>,
+): MontagePreviewShot => ({
   fromMontageMs,
   toMontageMs,
   kind: "gap",
@@ -101,7 +109,7 @@ const createShot = (fromMontageMs: number, toMontageMs: number, shot: Partial<Pr
   ...shot,
 });
 
-const RECORDER = createPreviewMedia("a1", "audio", 0);
+const RECORDER = createMontagePreviewMedia("a1", "audio", 0);
 /**
  * Ten seconds of the recorder alone, then twenty with the tripod camera (which sounds too), a card of three seconds,
  * then five videos at once with five more audio sources.
@@ -114,13 +122,15 @@ const MONTAGE_PREVIEW: MontagePreview = {
     createShot(0, 10_000, { audios: [RECORDER] }),
     createShot(10_000, 30_000, {
       kind: "episode",
-      videos: [createPreviewMedia("v1", "video", 500)],
-      audios: [{ ...RECORDER, fromMediaMs: 10_000 }, createPreviewMedia("v1", "video", 500)],
+      videos: [createMontagePreviewMedia("v1", "video", 500)],
+      audios: [{ ...RECORDER, fromMediaMs: 10_000 }, createMontagePreviewMedia("v1", "video", 500)],
     }),
     createShot(30_000, 33_000, { kind: "card" }),
     createShot(33_000, 43_000, {
-      videos: ["v1", "v2", "v3", "v4", "v5"].map((sourceId) => createPreviewMedia(sourceId, "video", 0)),
-      audios: ["a1", "a2", "a3", "a4", "a5", "v1"].map((sourceId) => createPreviewMedia(sourceId, "audio", 1000)),
+      videos: ["v1", "v2", "v3", "v4", "v5"].map((sourceId) => createMontagePreviewMedia(sourceId, "video", 0)),
+      audios: ["a1", "a2", "a3", "a4", "a5", "v1"].map((sourceId) =>
+        createMontagePreviewMedia(sourceId, "audio", 1000),
+      ),
     }),
   ],
 };

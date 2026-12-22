@@ -10,7 +10,7 @@ import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
 import { createManyLinesSessionPreview } from "../src/renderer/gallery/preview-many-lines.ts";
 import { SESSION_PREVIEW } from "../src/renderer/gallery/previewFixture.ts";
 import type {
-  FromEmbeddedViewerMessage,
+  EmbeddedViewerToRoomMessage,
   LoadEmbeddedViewerMessage,
 } from "../src/renderer/rooms/preview/embeddedViewer/messages.ts";
 import { loadEmbeddedViewer } from "../src/renderer/rooms/preview/embeddedViewer/page/loadEmbeddedViewer.ts";
@@ -33,7 +33,7 @@ const createLoadMessage = (given: Partial<LoadEmbeddedViewerMessage> = {}): Load
 
 /** Loads the page and collects what it tells the room. */
 function loadPage(given: Partial<LoadEmbeddedViewerMessage> = {}) {
-  const messages: FromEmbeddedViewerMessage[] = [];
+  const messages: EmbeddedViewerToRoomMessage[] = [];
   const loadedEmbeddedViewer = loadEmbeddedViewer(window, createLoadMessage(given), (message) =>
     messages.push(message),
   );

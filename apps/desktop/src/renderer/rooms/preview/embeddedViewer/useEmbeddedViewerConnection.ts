@@ -18,8 +18,8 @@ import {
   getMessageTargetOrigin,
   isMessageFromOwnOrigin,
   type EmbeddedViewerActionName,
-  type FromEmbeddedViewerMessage,
-  type ToEmbeddedViewerMessage,
+  type EmbeddedViewerToRoomMessage,
+  type RoomToEmbeddedViewerMessage,
 } from "./messages.ts";
 
 /**
@@ -49,7 +49,7 @@ export interface EmbeddedViewerConnection {
   /** Whether the frame has taken in the preview and shows it (it reported its view at least once since `load`). */
   isLoaded: boolean;
   /** Sends a message to the frame; lost while the frame is not there. */
-  sendToEmbeddedViewer: (message: ToEmbeddedViewerMessage, transfer?: Transferable[]) => void;
+  sendToEmbeddedViewer: (message: RoomToEmbeddedViewerMessage, transfer?: Transferable[]) => void;
 }
 
 /**
@@ -81,7 +81,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   /** The frame is being reloaded and held the focus (or was about to take it): the new document takes it again. */
   const isFocusKeptOverReload = useRef(false);
 
-  const sendToEmbeddedViewer = (message: ToEmbeddedViewerMessage, transfer: Transferable[] = []) =>
+  const sendToEmbeddedViewer = (message: RoomToEmbeddedViewerMessage, transfer: Transferable[] = []) =>
     frameRef.current?.contentWindow?.postMessage(message, getMessageTargetOrigin(), transfer);
 
   /** Hands the waiting frame the preview the room has (if any), at the view remembered for the session. */
@@ -156,7 +156,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   };
 
   /** Takes in what the frame reports as seen: remembers it and moves the playback all rooms share. */
-  const rememberView = (message: Extract<FromEmbeddedViewerMessage, { type: "viewChanged" }>) => {
+  const rememberView = (message: Extract<EmbeddedViewerToRoomMessage, { type: "viewChanged" }>) => {
     const shownSessionPreview = frameState.current.shownSessionPreview;
     if (!shownSessionPreview) return;
     setIsLoaded(true);
@@ -168,7 +168,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   };
 
   /** Does what a message from the frame asks for. */
-  const handleMessage = useEffectEvent((message: FromEmbeddedViewerMessage) => {
+  const handleMessage = useEffectEvent((message: EmbeddedViewerToRoomMessage) => {
     const shownSessionPreview = frameState.current.shownSessionPreview;
     if (message.type === "ready") {
       frameState.current = { shownSessionPreview: null, shownLoadKey: null, isWaitingForLoad: true };
@@ -190,7 +190,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   // Syncs a listener on the app's window with the frame being there: messages of the frame arrive at the window of
   // the app. Only what the frame's own window sends from the app's origin counts.
   useEffect(() => {
-    const handleWindowMessage = (event: MessageEvent<FromEmbeddedViewerMessage>) => {
+    const handleWindowMessage = (event: MessageEvent<EmbeddedViewerToRoomMessage>) => {
       if (event.source !== frameRef.current?.contentWindow || !isMessageFromOwnOrigin(event)) return;
       handleMessage(event.data);
     };
