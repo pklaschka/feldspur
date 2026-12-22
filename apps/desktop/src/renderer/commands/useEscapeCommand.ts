@@ -2,7 +2,7 @@
  * Commands on Esc: Esc belongs to whatever lies on top (an open dialog, menu or popover) before a command of the page
  * hears it. One press closes one thing.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { Command } from "./define.ts";
 import { isOverlayOpen } from "./overlays.ts";
 import { useCommand } from "./useCommand.ts";
@@ -16,15 +16,23 @@ import { useCommand } from "./useCommand.ts";
  * @param command The registered command whose key is `Escape`.
  * @param handler What happens when the command is triggered.
  * @param enabled False while the command should not apply here.
+ * @param isKeyTaken Asked as Esc goes down: whether the key means something else right now, though a button may still
+ *   run the command (Esc finishes the transcript line in work, “Abspielen” plays all the same).
  */
-export function useEscapeCommand(command: Command, handler: () => void, enabled = true): void {
+export function useEscapeCommand(
+  command: Command,
+  handler: () => void,
+  enabled = true,
+  isKeyTaken: () => boolean = () => false,
+): void {
+  const isEscapeTaken = useEffectEvent(isKeyTaken);
   // Set while an Esc press is being handed out, `null` otherwise (also while a button runs the command).
-  const escapePress = useRef<{ wasOverlayOpen: boolean } | null>(null);
+  const escapePress = useRef<{ isHeldBack: boolean } | null>(null);
   useEffect(() => {
     if (!enabled) return;
     const noteOverlayAtEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      escapePress.current = { wasOverlayOpen: isOverlayOpen() };
+      escapePress.current = { isHeldBack: isOverlayOpen() || isEscapeTaken() };
       // The key binding runs the command while the press is handed out; the note is for that press only.
       setTimeout(() => {
         escapePress.current = null;
@@ -37,7 +45,7 @@ export function useEscapeCommand(command: Command, handler: () => void, enabled 
   useCommand(
     command,
     () => {
-      if (escapePress.current?.wasOverlayOpen) return;
+      if (escapePress.current?.isHeldBack) return;
       handler();
     },
     enabled,

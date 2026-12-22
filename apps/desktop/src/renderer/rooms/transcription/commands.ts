@@ -4,8 +4,8 @@
  *
  * Three scopes, because two pairs of commands share a key and one scope allows a key once: Esc is “Abspielen,
  * Anhalten” and, while a line is being edited, “fertig”; Alt + arrow steps through the lines and, on a context item
- * of the list, moves it. Who attaches them makes sure only one of a pair acts: `togglePlayback` is attached with
- * `enabled` false while a line is edited, and the two handlers on Alt + arrow each look where the focus is and do
+ * of the list, moves it. Who attaches them makes sure only one of a pair acts: `togglePlayback` leaves Esc alone while
+ * a line is edited (its button still plays), and the two handlers on Alt + arrow each look where the focus is and do
  * nothing when it is not in their part.
  *
  * All commands of transcribing also apply in text fields (`inInputs`): while transcribing, the focus is in the text

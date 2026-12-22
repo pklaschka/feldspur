@@ -6,6 +6,7 @@ import { ErrorNote } from "../../../errors/index.ts";
 import { getWaveformPeaksQuery, usePlatform } from "../../../platform/index.ts";
 import { toCSSVars } from "../../../ui/index.ts";
 import { transcriptionSettings } from "../store.ts";
+import { keepTranscriptLineInWorkOnPress } from "../transcript/transcriptLineEdit.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import { useWaveformSeeking, WAVEFORM_NOTE_BAND_ATTRIBUTE } from "./useWaveformSeeking.ts";
@@ -56,6 +57,7 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
         {...sliderValue}
         aria-valuenow={sliderValue["aria-valuenow"]}
         aria-busy={peaksQueries.some((peaksQuery) => peaksQuery.isPending)}
+        onMouseDown={keepTranscriptLineInWorkOnPress}
         {...seeking}
       >
         <div className={styles.window}>

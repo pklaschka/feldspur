@@ -386,7 +386,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     listRow.focus();
     // When: keys that are no character, or belong to a command
     await pressKey({ key: "ArrowDown" });
-    await pressKey({ key: "k", ctrlKey: true });
+    await pressKey({ key: "j", ctrlKey: true });
     // Then: the focus has not gone to the field
     expect(document.activeElement).not.toBe(newTranscriptLineField);
     // When: a letter
@@ -394,6 +394,45 @@ describe("room “Transkription”: the lines of a recording", () => {
     await pressKey({ key: "d" });
     // Then: the field has the focus, so the browser types the letter there
     expect(document.activeElement).toBe(newTranscriptLineField);
+  });
+
+  it("plays with the button while a line is edited, and leaves the line in work", async () => {
+    const getPlaybackButton = (name: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>("main button")].find((button) => button.textContent === name)!;
+    // Given a line in work, and a recording that can play
+    await openRecording();
+    await act(async () => document.querySelector("video")!.dispatchEvent(new Event("loadedmetadata")));
+    await click(getTranscriptLineText("second"));
+    const playButton = getPlaybackButton("Abspielen");
+    expect(playButton.disabled).toBe(false);
+    // When: pressed, Then: the press takes no focus, the recording plays and the line is still edited
+    const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    playButton.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+    await click(playButton);
+    expect(getPlaybackButton("Anhalten")).toBeTruthy();
+    expect(transcription.get().editedTranscriptLineId).toBe("second");
+    // When: Esc, Then: it finishes the line and the recording plays on
+    await pressKey({ key: "Escape" });
+    expect(transcription.get().editedTranscriptLineId).toBeNull();
+    expect(getPlaybackButton("Anhalten")).toBeTruthy();
+    // When: Esc again, Then
+    await pressKey({ key: "Escape" });
+    expect(getPlaybackButton("Abspielen")).toBeTruthy();
+  });
+
+  it("takes typed text also after a click on an empty area, but not from a button of the bar or below a dialog", async () => {
+    await openRecording();
+    // Given the focus on the page around the room
+    document.querySelector<HTMLElement>("main")!.focus();
+    // When, Then
+    await pressKey({ key: "d" });
+    expect(document.activeElement).toBe(getNewTranscriptLineField());
+    // Given the focus on a button outside the room, When, Then
+    const barButton = [...document.querySelectorAll<HTMLElement>("button")].find((button) => !button.closest("main"))!;
+    barButton.focus();
+    await pressKey({ key: "d" });
+    expect(document.activeElement).toBe(barButton);
   });
 
   it("takes typed text also after a click on the waveform or a switch", async () => {

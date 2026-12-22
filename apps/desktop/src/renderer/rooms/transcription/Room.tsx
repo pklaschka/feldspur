@@ -6,7 +6,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useId, useRef } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
@@ -18,7 +18,7 @@ import { TranscriptImportDialog } from "./import/TranscriptImportDialog.tsx";
 import { getContextLabel } from "./list/items.ts";
 import { TranscriptionList } from "./list/TranscriptionList.tsx";
 import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
-import { focusNewTranscriptLineOnTyping } from "./newTranscriptLineTyping.ts";
+import { useTypingIntoNewTranscriptLine } from "./newTranscriptLineTyping.ts";
 import { RecordingPane } from "./recording/RecordingPane.tsx";
 import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import { useRecordingPlayer } from "./recording/useRecordingPlayer.ts";
@@ -51,10 +51,11 @@ export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
     },
     subject.kind === "recording",
   );
+  const roomRef = useRef<HTMLDivElement>(null);
+  useTypingIntoNewTranscriptLine(roomRef, subject.kind === "recording");
   const headingId = useId();
   return (
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hears keys that bubble up from anywhere in the room (“Einfach lostippen”), it is no control itself
-    <div className={styles.room} onKeyDown={subject.kind === "recording" ? focusNewTranscriptLineOnTyping : undefined}>
+    <div ref={roomRef} className={styles.room}>
       <TranscriptionMinimap sessionView={sessionView} subject={subject} player={player} />
       <div className={styles.body}>
         <TranscriptionList sessionView={sessionView} subject={subject} />

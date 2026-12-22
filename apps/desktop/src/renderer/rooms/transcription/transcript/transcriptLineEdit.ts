@@ -5,6 +5,7 @@
  * open editor and is no state to draw from: its draft, and where the text cursor is to stand. Texts that are not
  * stored yet are in `unsavedTranscriptLineEdits.ts`.
  */
+import type { MouseEvent } from "react";
 import { focusByAttribute, NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../focusTargets.ts";
 import { transcription } from "../store.ts";
 
@@ -65,6 +66,14 @@ export function reopenTranscriptLineEditor(sourceId: string, transcriptLineId: s
   if (editedTranscriptLineDraft?.hasChanges()) return false;
   editTranscriptLine(transcriptLineId);
   return true;
+}
+
+/**
+ * Keeps the text cursor in the line in work while the pointer presses something that only acts on the playback: one
+ * hears the place again and then sets “Zeit hierher”. For `onMouseDown`; does nothing while no line is in work.
+ */
+export function keepTranscriptLineInWorkOnPress(event: MouseEvent): void {
+  if (transcription.get().editedTranscriptLineId !== null) event.preventDefault();
 }
 
 /** “fertig” (Esc): stores the edited line and puts the focus back into the row for new lines. */

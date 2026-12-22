@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api.ts";
 import { KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
 import { Icon, Progress } from "../../../ui/index.ts";
+import { keepTranscriptLineInWorkOnPress } from "../transcript/transcriptLineEdit.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import styles from "./RecordingPicture.module.css";
@@ -38,7 +39,14 @@ export function RecordingPicture({ source, player }: RecordingPictureProps) {
     <figure className={styles.recordingPicture} data-kind={source.kind}>
       {source.kind === "video" ? (
         // eslint-disable-next-line jsx-a11y/media-has-caption, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- field recordings have no captions (the lines beside it are being written); the click is a shortcut for the pointer, the keyboard has “Abspielen” below and Esc
-        <video key={source.id} {...mediaProps} className={styles.video} playsInline onClick={player.togglePlayback} />
+        <video
+          key={source.id}
+          {...mediaProps}
+          className={styles.video}
+          playsInline
+          onMouseDown={keepTranscriptLineInWorkOnPress}
+          onClick={player.togglePlayback}
+        />
       ) : (
         <>
           {/* eslint-disable-next-line jsx-a11y/media-has-caption -- field recordings have no captions; the lines beside it are being written */}
