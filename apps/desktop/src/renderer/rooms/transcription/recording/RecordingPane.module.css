@@ -1,10 +1,12 @@
 /*
- * The playback column of the open recording (`RecordingPane.tsx`): a column of fixed width left of the lines, its
- * parts one below the other, scrolling as a whole where the window is low.
+ * The playback column of the open recording (`RecordingPane.tsx`): a column left of the lines, its parts one below
+ * the other, scrolling as a whole where the window is low. As wide as the design draws it where the room has that
+ * much room, narrower in a small window, so the lines keep theirs (`cqi` is a hundredth of the room's width below the
+ * minimap, see `Room.module.css`).
  */
 @layer app {
   .recordingPane {
-    --recording-pane-width: calc(95 * var(--grid));
+    --recording-pane-width: clamp(calc(80 * var(--grid)), 60cqi - 354px, calc(95 * var(--grid)));
 
     display: flex;
     flex: none;

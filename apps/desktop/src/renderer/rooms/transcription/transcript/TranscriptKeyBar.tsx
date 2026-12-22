@@ -17,7 +17,8 @@ function CommandKey(props: { command: Command }) {
  * The bar of keys below the row for new lines: the keys one needs while transcribing (Esc plays and pauses, F8 and F9
  * skip, a speaker label typed in front sets who speaks), or, while a line is edited, which line that is and its keys
  * (“Zeit hierher”, “hier teilen”, “fertig”). At the right end “Alle Tasten” opens the sheet with every key. The keys
- * come from the command register, not from fixed texts.
+ * come from the command register, not from fixed texts. Where the bar is too narrow for all hints, the last ones are
+ * left out whole; “Alle Tasten” always stays.
  *
  * @param props.lines The lines of the open recording; the bar names the time of the edited one.
  */
@@ -30,35 +31,37 @@ export function TranscriptKeyBar(props: { source: SourceView; transcriptLines: r
   const allKeys = useCommandInfo(HELP_COMMANDS.keys);
   return (
     <div className={styles.transcriptKeyBar}>
-      {editedTranscriptLine ? (
-        <EditedTranscriptLineKeys
-          transcriptLineTime={formatTranscriptLineTime(props.source, editedTranscriptLine.atMediaMs)}
-        />
-      ) : (
-        <>
-          <span>
-            <CommandKey command={TRANSCRIPTION_COMMANDS.togglePlayback} />{" "}
-            {t({
-              comment: "Key bar below the transcript, behind the key Esc: what it does while transcribing",
-              message: "Abspielen, Anhalten",
-            })}
-          </span>
-          <span>
-            <CommandKey command={TRANSCRIPTION_COMMANDS.skipBack} />{" "}
-            <CommandKey command={TRANSCRIPTION_COMMANDS.skipForward} />{" "}
-            {t({
-              comment:
-                "Key bar below the transcript, behind the keys F8 and F9: they move the playback 5 seconds back and on",
-              message: "5 s zurück, vor",
-            })}
-          </span>
-          <span>
-            <Trans comment="Key bar below the transcript; “B1:” stands for any speaker label typed in front of a sentence, shown like a key">
-              <Kbd>B1:</Kbd> vorweg tippen setzt, wer spricht
-            </Trans>
-          </span>
-        </>
-      )}
+      <div className={styles.keys}>
+        {editedTranscriptLine ? (
+          <EditedTranscriptLineKeys
+            transcriptLineTime={formatTranscriptLineTime(props.source, editedTranscriptLine.atMediaMs)}
+          />
+        ) : (
+          <>
+            <span>
+              <CommandKey command={TRANSCRIPTION_COMMANDS.togglePlayback} />{" "}
+              {t({
+                comment: "Key bar below the transcript, behind the key Esc: what it does while transcribing",
+                message: "Abspielen, Anhalten",
+              })}
+            </span>
+            <span>
+              <CommandKey command={TRANSCRIPTION_COMMANDS.skipBack} />{" "}
+              <CommandKey command={TRANSCRIPTION_COMMANDS.skipForward} />{" "}
+              {t({
+                comment:
+                  "Key bar below the transcript, behind the keys F8 and F9: they move the playback 5 seconds back and on",
+                message: "5 s zurück, vor",
+              })}
+            </span>
+            <span>
+              <Trans comment="Key bar below the transcript; “B1:” stands for any speaker label typed in front of a sentence, shown like a key">
+                <Kbd>B1:</Kbd> vorweg tippen setzt, wer spricht
+              </Trans>
+            </span>
+          </>
+        )}
+      </div>
       <LinkButton className={styles.allKeys} onClick={allKeys.run} aria-keyshortcuts={allKeys.ariaKeys}>
         {allKeys.label} {allKeys.keyParts && <Kbd keys={allKeys.keyParts} />}
       </LinkButton>

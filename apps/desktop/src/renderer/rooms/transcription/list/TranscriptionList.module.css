@@ -1,10 +1,11 @@
 /*
- * The list on the left of the room “Transkription” (`TranscriptionList.tsx`): a fixed column on the second paper tone
- * that scrolls by itself.
+ * The list on the left of the room “Transkription” (`TranscriptionList.tsx`): a column on the second paper tone that
+ * scrolls by itself. As wide as the design draws it where the room has that much room, narrower in a small window
+ * (`cqi` is a hundredth of the room's width below the minimap, see `Room.module.css`).
  */
 @layer app {
   .transcriptionList {
-    --list-width: 262px;
+    --list-width: clamp(232px, 50cqi - 350px, 262px);
 
     flex: none;
     border-inline-end: var(--hairline) solid var(--line);
@@ -12,5 +13,6 @@
     padding: var(--space-3) var(--space-2);
     inline-size: var(--list-width);
     overflow-y: auto;
+    scrollbar-width: thin;
   }
 }

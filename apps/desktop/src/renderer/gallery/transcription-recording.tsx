@@ -4,15 +4,15 @@
  * cannot be played, and while the medium loads. The session is `TRANSCRIPTION_VIEW` (`transcription-fixture.ts`);
  * listed in `states.tsx`.
  */
-import type { Peaks } from "@feldspur/core/waveform";
 import { useLayoutEffect, type ReactNode } from "react";
-import type { SessionView, SourceNoteView, VolumeView } from "../../shared/api.ts";
+import type { SessionView, SourceNoteView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
+import { DESIGN_VOLUME, getSpeechLikePeaks, showRoomWithPlayableRecordings } from "./transcription-playback.tsx";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 
@@ -22,31 +22,6 @@ const RECORDING_PANE_SELECTOR = "main section section";
 const PLAYBACK_BUTTON_SELECTOR = `${RECORDING_PANE_SELECTOR} button[aria-keyshortcuts]:not(:disabled, [aria-disabled="true"])`;
 /** The choice “Ton hören von”. */
 const AUDIO_SOURCE_SELECT_SELECTOR = `${RECORDING_PANE_SELECTOR} select`;
-
-/**
- * Waveform peaks in place of a real sound track: stretches of speech of uneven loudness with pauses between them,
- * the same for every file and every run.
- */
-function createSpeechLikePeaks(fromMediaMs: number, toMediaMs: number, bucketCount: number): Peaks {
-  const bucketMs = (toMediaMs - fromMediaMs) / bucketCount;
-  const max = Float32Array.from({ length: bucketCount }, (_, bucketIndex) => {
-    const mediaMs = fromMediaMs + bucketIndex * bucketMs;
-    // Sentences of about four seconds with a breath between them, syllables within them.
-    const sentenceLevel = Math.max(0, Math.sin((mediaMs / 4200) * Math.PI * 2) + 0.55);
-    const syllableLevel = 0.55 + 0.45 * Math.sin((mediaMs / 260) * Math.PI * 2);
-    const grain = ((Math.round(mediaMs / 40) * 53) % 23) / 23;
-    return 0.09 * sentenceLevel * syllableLevel * (0.4 + 0.6 * grain);
-  });
-  return { fromMediaMs, toMediaMs, bucketMs, max, min: max.map((level) => -level), rms: max.map((level) => level / 2) };
-}
-
-/** A volume setting as the design shows it: matched automatically, “Leises anheben” on. */
-const VOLUME: VolumeView = {
-  setting: { mode: "auto", manualGainDb: 0, isCompressed: true },
-  volumeLevelDb: -26,
-  isVolumeLevelMeasured: true,
-  appliedGainDb: 6,
-};
 
 /** The two notes of the design on V-02: one with a span of time around the point shown, one ticked off on a point. */
 const NOTES: SourceNoteView[] = [
@@ -65,7 +40,7 @@ const NOTES: SourceNoteView[] = [
 const RECORDING_VIEW: SessionView = {
   ...TRANSCRIPTION_VIEW,
   sources: TRANSCRIPTION_VIEW.sources.map((source) =>
-    source.kind === "video" || source.kind === "audio" ? { ...source, volume: VOLUME } : source,
+    source.kind === "video" || source.kind === "audio" ? { ...source, volume: DESIGN_VOLUME } : source,
   ),
   notes: NOTES,
 };
@@ -86,18 +61,9 @@ const LONG_NAMES_VIEW: SessionView = {
   ),
 };
 
-const getSpeechLikePeaks: NonNullable<Parameters<typeof showApp>[1]>["getWaveformPeaks"] = async (
-  _sourceId,
-  fromMediaMs,
-  toMediaMs,
-  bucketCount,
-) => createSpeechLikePeaks(fromMediaMs, toMediaMs, bucketCount);
-
 /** The room with a recording open, its players able to play and its waveform drawn from made-up peaks. */
 const showRecording = (search: string, sessionView: SessionView = RECORDING_VIEW) =>
-  withPlayableRecordings(
-    showApp(`${ROOM}?${search}`, { getSession: async () => sessionView, getWaveformPeaks: getSpeechLikePeaks }),
-  );
+  showRoomWithPlayableRecordings(`${ROOM}?${search}`, { getSession: async () => sessionView });
 
 /** What a medium reports when it has loaded: held back, the column stays as while a large file is being opened. */
 const REPORTS_OF_LOADING = ["loadedmetadata"] as const;

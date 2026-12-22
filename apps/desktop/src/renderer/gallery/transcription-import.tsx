@@ -6,11 +6,12 @@
 import type { TranscriptImportPreview } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
-import { showAfterSteps, showApp, type Step } from "./acting.tsx";
+import { showAfterSteps, type Step } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
+import { showRoomWithPlayableRecordings } from "./transcription-playback.tsx";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 
@@ -34,7 +35,7 @@ const WAIT_FOR_DIALOG: Step = { click: "dialog[open] h1" };
 const showImportDialog = (sourceId: string, calls: Partial<Platform> = {}, steps: readonly Step[] = []) =>
   showAfterSteps(
     [WAIT_FOR_DIALOG, ...steps],
-    showApp(`${ROOM}?source=${sourceId}`, {
+    showRoomWithPlayableRecordings(`${ROOM}?source=${sourceId}`, {
       getSession: async () => TRANSCRIPTION_VIEW,
       onMenuCommand: runImportCommand,
       ...calls,

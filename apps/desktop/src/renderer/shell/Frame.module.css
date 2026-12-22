@@ -5,7 +5,8 @@
 @layer app {
   .frame {
     display: flex;
-    block-size: 100vh;
+    /* As high as the window: `html`, `body` and `#root` fill it (base.css). */
+    block-size: 100%;
     background-color: var(--background);
     color: var(--ink);
   }

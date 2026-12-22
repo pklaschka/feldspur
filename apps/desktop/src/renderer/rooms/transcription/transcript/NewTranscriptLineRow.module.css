@@ -53,5 +53,18 @@
       flex: none;
       block-size: var(--field-height);
     }
+
+    /*
+     * Where the lines are narrow (a small window), the text field keeps its room: less space at the sides, and the
+     * button goes without naming its key.
+     */
+    @container recording-transcript (inline-size < 560px) {
+      gap: var(--space-2);
+      padding-inline: var(--space-3);
+
+      & .create kbd {
+        display: none;
+      }
+    }
   }
 }

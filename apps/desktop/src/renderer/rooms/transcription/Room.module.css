@@ -15,6 +15,11 @@
     display: flex;
     flex: 1;
     min-block-size: 0;
+    /*
+     * The list and the playback column measure themselves against this width (`cqi`): in a window narrower than the
+     * design's they give way, so the lines keep room for the text field.
+     */
+    container: transcription-body / inline-size;
   }
 
   /* The right part: whatever the address names, over the rest of the width. */

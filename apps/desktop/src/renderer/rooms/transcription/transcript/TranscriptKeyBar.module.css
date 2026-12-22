@@ -1,7 +1,11 @@
-/* The bar of keys below the row for new lines (`TranscriptKeyBar.tsx`): one quiet line, “Alle Tasten” at its end. */
+/*
+ * The bar of keys below the row for new lines (`TranscriptKeyBar.tsx`): one quiet line, “Alle Tasten” at its end.
+ * Hints that do not fit wrap onto a second line that is cut off, so a hint shows whole or not at all.
+ */
 @layer app {
   .transcriptKeyBar {
     --bar-height: calc(8.5 * var(--grid));
+    --keys-height: calc(var(--bar-height) - 2 * var(--space-1));
 
     display: flex;
     flex: none;
@@ -10,15 +14,40 @@
     border-block-start: var(--hairline) solid var(--line);
     padding: var(--space-1) var(--space-5);
     min-block-size: var(--bar-height);
-    overflow: hidden;
     background-color: var(--panel-2);
     color: var(--muted);
     font-size: var(--text-label);
     white-space: nowrap;
 
+    & .keys {
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      column-gap: var(--space-4);
+      min-inline-size: 0;
+      block-size: var(--keys-height);
+      overflow: hidden;
+      line-height: var(--keys-height);
+    }
+
     & .allKeys {
-      margin-inline-start: auto;
+      flex: none;
       text-decoration: none;
+    }
+
+    /* Where the lines are narrow (a small window): less room at the sides and between the hints. */
+    @container recording-transcript (inline-size < 560px) {
+      gap: var(--space-3);
+      padding-inline: var(--space-3);
+
+      & .keys {
+        column-gap: var(--space-3);
+      }
+
+      /* The edited line is marked in the list itself; its keys matter more than naming it again. */
+      & .keys > b {
+        display: none;
+      }
     }
   }
 }

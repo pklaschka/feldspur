@@ -5,10 +5,11 @@
  * (`transcription-fixture.ts`).
  */
 import type { SessionView } from "../../shared/api.ts";
-import { showAfterSteps, showApp } from "./acting.tsx";
+import { showAfterSteps } from "./acting.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { TRANSCRIPTION_VIEW, TRANSCRIPTION_VIEW_WITHOUT_CONTEXT } from "./transcription-fixture.ts";
+import { showRoomWithPlayableRecordings } from "./transcription-playback.tsx";
 
 /** The room with the video V-02 open, as the design shows it. */
 const ROOM_WITH_RECORDING = `/session/${SESSION_ID}/transcription?source=v2`;
@@ -20,7 +21,7 @@ const WITHOUT_TRANSCRIPT_LINES_SWITCH_SELECTOR = "main nav button[aria-pressed]"
 const SEARCH_FIELD_SELECTOR = 'main nav input[type="search"]';
 
 const showRoom = (sessionView: SessionView = TRANSCRIPTION_VIEW) =>
-  showApp(ROOM_WITH_RECORDING, { getSession: async () => sessionView });
+  showRoomWithPlayableRecordings(ROOM_WITH_RECORDING, { getSession: async () => sessionView });
 
 /** The states of the list, in the order of the overview. */
 export const TRANSCRIPTION_LIST_STATES: readonly GalleryState[] = [
