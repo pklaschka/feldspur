@@ -89,13 +89,17 @@ describe("short lines of the app's preview", () => {
     });
   });
 
-  it.each`
-    kind      | head
-    ${"sync"} | ${"Sync-Signal"}
-    ${"end"}  | ${"Ende"}
-  `("the line “$head” stays in its full wording", ({ kind, head }) => {
-    const line = { ...createGapLine(0, head as string), kind } as SessionTranscriptEntry;
-    expect(getShortLine(SESSION_TRANSCRIPT, line, new Map())).toBeNull();
+  it("the end of the montage says so once", () => {
+    const endLine = { ...createGapLine(0, "Ende"), kind: "end", body: "Ende der Montage" } as SessionTranscriptEntry;
+    expect(getShortLine(SESSION_TRANSCRIPT, endLine, new Map())).toMatchObject({
+      shortLabel: null,
+      title: "Ende der Montage",
+    });
+  });
+
+  it("a sync signal stays in its full wording", () => {
+    const syncLine = { ...createGapLine(0, "Sync-Signal"), kind: "sync" } as SessionTranscriptEntry;
+    expect(getShortLine(SESSION_TRANSCRIPT, syncLine, new Map())).toBeNull();
   });
 
   it("a diary entry the app has no label for stays in its full wording", () => {

@@ -516,15 +516,15 @@ const formatShortLineDetailsHtml = (shortLine: ShortLine) =>
  * entry the times stand small behind the label, as the design shows them.
  */
 function formatShortLineHeadHtml(shortLine: ShortLine, kind: SessionTranscriptEntry["kind"]): string {
-  const details = escapeHtml(shortLine.details);
+  const titleAttribute = shortLine.details ? ` title="${escapeHtml(shortLine.details)}"` : "";
   const label = shortLine.shortLabel
     ? `<span class="source source-${shortLine.shortLabel.kind}">${escapeHtml(shortLine.shortLabel.text)}</span>`
     : "";
   if (kind === "line")
-    return `<span class="source source-${shortLine.shortLabel?.kind ?? ""}" title="${details}">${escapeHtml(shortLine.shortLabel?.text ?? "")}</span> `;
+    return `<span class="source source-${shortLine.shortLabel?.kind ?? ""}"${titleAttribute}>${escapeHtml(shortLine.shortLabel?.text ?? "")}</span> `;
   if (kind === "diary")
-    return `<span class="line-title" title="${details}">${label}</span> <span class="inline-plain-time tabular-digits">${escapeHtml(shortLine.title)}</span>${formatShortLineDetailsHtml(shortLine)}`;
-  return `<span class="line-title" title="${details}">${label}${label ? " " : ""}${escapeHtml(shortLine.title)}</span>${formatShortLineDetailsHtml(shortLine)} `;
+    return `<span class="line-title"${titleAttribute}>${label}</span> <span class="inline-plain-time tabular-digits">${escapeHtml(shortLine.title)}</span>${formatShortLineDetailsHtml(shortLine)}`;
+  return `<span class="line-title"${titleAttribute}>${label}${label ? " " : ""}${escapeHtml(shortLine.title)}</span>${formatShortLineDetailsHtml(shortLine)} `;
 }
 
 /**
