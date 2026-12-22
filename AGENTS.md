@@ -330,14 +330,16 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`createDiaryEntry`, `marginNoteOfDiaryEntryId`); Einträge anderer Art nennen ihre Sache (`MenuEntry`,
   `SessionTranscriptEntry`). Eine Doppelseite auf einem Scan ist `scanSpread` (`isScanSpread`, `ScanSpreadSide`).
   Was die Oberfläche „Rahmen“ nennt, heißt im Code überall `DiaryEntryFrame`, nicht daneben `Region` oder `Box`
-  für dasselbe; die Seite, die das Fenster gerade zeigt (die Oberfläche selbst), ist `windowPage`. „links“ und
-  „verlassen“ sind im Englischen beide `left`: verlassen heißt `outdated…` oder `…WhenLeaving`. (#415) Wo es zwei Fassungen gibt, sagt der Name welche (`fileDiaryEntryFrameBox`/`shownDiaryEntryFrameBox`).
+  für dasselbe; wo es zwei Fassungen gibt, sagt der Name welche (`fileDiaryEntryFrameBox`/`shownDiaryEntryFrameBox`).
   Befehle sind Verben und ohne Punkt im Namen (`showDiaryTask`, `showNextScanPage`, `recordDecision`, nicht
   `task.diary`, `nextScanPage` oder `decisions.confirm`). Auch `point` steht nie allein: ein Entscheidungspunkt ist
   `decisionPoint` (Glossar „offene Entscheidung“), ein Eintrag der Liste „Offen“ `OpenWorkItem`; geometrische Punkte
   sagen, worauf (`ScanPagePoint`, `AnchorPoint`). Das gilt auch für lokale Namen, Props, Testhilfen, Testnamen,
   Kennungen der Galerie und Kommentare. Was gespeichert ist, behält seinen alten Namen und sagt am Code, warum
   (Kontextschlüssel `entry:<id>` in `contextKey`). (#413)
+- **`left` allein ist zweideutig.** „Links“ und „verlassen“ heißen im Englischen beide `left`: verlassen heißt
+  `outdated…` oder `…WhenLeaving`. Die Webseite, die das Fenster zeigt (die Oberfläche selbst), ist `windowPage`, nicht
+  `page` (`isCalledByOutdatedWindowPage`). (#415)
 - **Ein Transkript sagt, wovon.** Das Ganze einer Aufnahme ist `RecordingTranscript…` (`importRecordingTranscript`,
   `RecordingTranscriptPane`), das eines Einsatzes `SessionTranscript`, das Abtippen `DiaryTranscription…`; das gilt auch
   für Variablen (`sessionTranscript`, nicht `transcript`). Die Teile bleiben kurz, denn Zeilen hat nur das einer
