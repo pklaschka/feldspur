@@ -47,6 +47,11 @@ export interface CommandInput {
    * something and move on (“Festhalten und weiter”), where a held key would settle point after point.
    */
   ignoresKeyRepeat?: boolean;
+  /**
+   * Has no row of its own on the “Alle Tasten” (all keys) sheet: one of a series of like keys (the digits 1 to 9 for
+   * the device tracks of the preview) that the room tells of in one row (`RoomEntry.keySheetHint`).
+   */
+  isLeftOffKeySheet?: boolean;
 }
 
 /** A registered command with id and scope. */

@@ -1,0 +1,17 @@
+/* The embedded viewer (`EmbeddedViewer.tsx`): the frame fills what the room leaves below its lead. */
+@layer app {
+  .embeddedViewer {
+    display: block;
+    flex: 1;
+    inline-size: 100%;
+    min-block-size: 0;
+    border: 0;
+
+    /* The sheets inside stand free on the window's ground, which shows through the frame. */
+    background: transparent;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}

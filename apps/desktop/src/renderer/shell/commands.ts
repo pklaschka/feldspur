@@ -7,6 +7,7 @@ import { msg } from "@lingui/core/macro";
 import { defineCommands, HELP_COMMANDS, type Command } from "../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
+import { PREVIEW_COMMANDS } from "../rooms/preview/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
 import { ROOMS } from "./rooms.ts";
@@ -81,4 +82,5 @@ export const ALL_COMMANDS: readonly Command[] = [
   ...Object.values(MATERIAL_COMMANDS),
   ...Object.values(TIMELINE_COMMANDS),
   ...Object.values(TRANSCRIPTION_COMMANDS),
+  ...Object.values(PREVIEW_COMMANDS),
 ];

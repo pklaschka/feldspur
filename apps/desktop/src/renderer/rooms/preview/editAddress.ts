@@ -43,8 +43,12 @@ export function getDecisionsTaskAddress(sessionId: string) {
   return { to: "/session/$sessionId/timeline/decisions", params: { sessionId } } as const;
 }
 
-/** The address of another room of the session that needs nothing named in it (“Zum Material”, “Zur Zeitachse”). */
-export function getRoomAddress(sessionId: string, room: "material" | "timeline") {
-  if (room === "timeline") return { to: "/session/$sessionId/timeline", params: { sessionId } } as const;
-  return { to: "/session/$sessionId/$room", params: { sessionId, room } } as const;
+/** The address of the room “Material” of the session (“Zum Material”, “Im Material zeigen”). */
+export function getMaterialRoomAddress(sessionId: string) {
+  return { to: "/session/$sessionId/$room", params: { sessionId, room: "material" } } as const;
+}
+
+/** The address of the room “Zeitachse” of the session, at the task open there last (“Zur Zeitachse”). */
+export function getTimelineRoomAddress(sessionId: string) {
+  return { to: "/session/$sessionId/timeline", params: { sessionId } } as const;
 }

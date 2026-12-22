@@ -1,0 +1,8 @@
+/* The note on uncertain files (`UncertainPlacementNote.tsx`): only the link beside the badge needs a look of its own. */
+@layer app {
+  /* “Uhr abgleichen”: a link in the small size of the lead's sentence, never broken in two. */
+  .wayToSettle {
+    font-size: var(--text-small);
+    white-space: nowrap;
+  }
+}

@@ -102,6 +102,11 @@ export interface LoadEmbeddedViewerMessage {
   sessionPreview: SessionPreview;
   /** Where to open; `null`: at the start. Positions in seconds of the montage, as the viewer counts. */
   viewerViewState: ViewerViewState | null;
+  /**
+   * The focus goes to the current line of the session transcript once the view stands: the room was left through the
+   * pencil or “Uhr abgleichen” and is open again. Otherwise the frame leaves the focus where it is.
+   */
+  takesFocusAtCurrentLine: boolean;
   /** Address of each original (`useMediaAddress`) by source id, so the gallery can put stand-ins there. */
   mediaAddressBySourceId: Record<string, string>;
   /** Volume as set on the time axis (`getAppliedVolumeOfSource`), by source id; missing: unchanged. */

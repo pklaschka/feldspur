@@ -56,13 +56,14 @@ export interface KeySection {
 
 /**
  * Sorts the registered commands for the “Alle Tasten” sheet: first those of the open room, then those that apply
- * everywhere. Commands without a key and those of other rooms are left out, and so is a group that would be empty.
+ * everywhere. Commands without a key, those of other rooms and those their room tells of in a row of its own
+ * (`isLeftOffKeySheet`) are left out, and so is a group that would be empty.
  *
  * @param commands All registered commands (`ALL_COMMANDS`).
  * @param roomId Id of the open room; its commands are registered under the scope `rooms/<id>`.
  */
 export function getKeySections(commands: readonly Command[], roomId: string | undefined): KeySection[] {
-  const commandsWithKey = commands.filter((command) => command.keys.length > 0);
+  const commandsWithKey = commands.filter((command) => command.keys.length > 0 && !command.isLeftOffKeySheet);
   const keySections = (Object.keys(KEY_SECTION_SCOPES) as KeySectionId[]).map((sectionId): KeySection => {
     const scope = KEY_SECTION_SCOPES[sectionId](roomId);
     return {
