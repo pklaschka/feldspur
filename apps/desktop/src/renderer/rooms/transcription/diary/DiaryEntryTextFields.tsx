@@ -54,10 +54,7 @@ export function DiaryEntryTextFields({ diaryEntry, draftHandle }: DiaryEntryText
   return (
     <div className={styles.diaryEntryTextFields}>
       {isContext && (
-        <Field
-          layout="row"
-          label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}
-        >
+        <Field label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}>
           <TextInput
             ref={titleRef}
             value={draft.title}

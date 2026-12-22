@@ -1,0 +1,289 @@
+// @vitest-environment happy-dom
+/**
+ * Room “Transkription”, the typing-up sheet of a diary entry: what is typed saves itself, the form of the text, the
+ * steps to the next and the previous entry by button and by key, the tally after “Fertig”, the references to context
+ * items, the whole scan page, and the way to the timeline's diary task and back.
+ */
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
+import {
+  createDiaryStandIns,
+  FRAMED_CONTEXT_DIARY_ENTRY_ID,
+  getViewWithChangedDiaryEntries,
+  OPEN_DIARY_ENTRY_FULL_TEXT,
+  OPEN_DIARY_ENTRY_ID,
+  TYPED_UP_VIEW,
+  TYPING_UP_VIEW,
+  WAITING_DIARY_ENTRY_ID,
+} from "../src/renderer/gallery/transcription-diary-fixture.ts";
+import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
+import { TYPING_PAUSE_DURATION_MS } from "../src/renderer/rooms/transcription/diary/useDiaryEntryDraft.ts";
+import { transcription } from "../src/renderer/rooms/transcription/store.ts";
+import type { SessionView } from "../src/shared/api.ts";
+import { click, closeApps, closeToasts, getToasts, leave, openApp, press, settle, type } from "./shell-app.tsx";
+
+// happy-dom cannot run pdf.js: every PDF page fails to draw, and the sheet says so in the picture's place.
+vi.mock("pdfjs-dist", () => ({
+  GlobalWorkerOptions: {},
+  getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
+}));
+
+const ROOM = `/session/${SESSION_ID}/transcription`;
+
+const getSheet = () => document.querySelector("main nav ~ section")!;
+const getTextField = () => getSheet().querySelector<HTMLTextAreaElement>("textarea");
+const findButton = (text: string, within: Element = getSheet()) =>
+  [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.startsWith(text));
+const findModeButton = (text: string) =>
+  [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
+    (choice) => (choice.closest("label") ?? choice).textContent === text,
+  )!;
+const findMenuItem = (text: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((menuItem) =>
+    menuItem.textContent.startsWith(text),
+  );
+const getMainText = () => document.querySelector("main")!.textContent;
+
+/** Opens the room at a diary entry, with the stand-ins of the sheet's calls watched. */
+async function openSheet(
+  diaryEntryId: string = OPEN_DIARY_ENTRY_ID,
+  sessionView: SessionView = TYPING_UP_VIEW,
+  calls: Partial<Platform> = {},
+) {
+  const standIns = createDiaryStandIns(sessionView);
+  const watched = {
+    patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
+    setDiaryEntryTypedUp: vi.fn(standIns.setDiaryEntryTypedUp),
+    setDiaryEntryRefs: vi.fn(standIns.setDiaryEntryRefs),
+    createContextText: vi.fn(standIns.createContextText),
+    deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
+  };
+  const app = await openApp(`${ROOM}?diaryEntry=${diaryEntryId}`, PROJECT, {
+    getSession: async () => sessionView,
+    ...standIns,
+    ...watched,
+    ...calls,
+  });
+  return { ...app, ...watched };
+}
+
+/** Waits until the pause after typing has passed and the save has answered. */
+const waitForTypingPause = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, TYPING_PAUSE_DURATION_MS + 150)));
+
+describe("room “Transkription”: typing up a diary entry", () => {
+  afterEach(() => {
+    closeToasts();
+    closeApps();
+    resetRoomStores();
+    vi.restoreAllMocks();
+  });
+
+  it("shows the entry with its place, its form and its text", async () => {
+    await openSheet();
+    expect(getSheet().textContent).toContain("T-02");
+    expect(getSheet().textContent).toContain("Eintrag 2 von 3");
+    expect(getSheet().textContent).toContain("notiert 10:56");
+    expect(getTextField()!.value).toBe(OPEN_DIARY_ENTRY_FULL_TEXT);
+    expect(getSheet().textContent).toContain("Der ganze Text steht im Einsatztranskript.");
+    expect(getSheet().textContent).toContain("Danach:");
+  });
+
+  it("saves what is typed after a pause, together with the form", async () => {
+    const { patchDiaryEntry } = await openSheet();
+    await type(getTextField()!, "Neuer Text");
+    expect(patchDiaryEntry).not.toHaveBeenCalled();
+    await waitForTypingPause();
+    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
+      mode: "full",
+      fullText: "Neuer Text",
+    });
+    expect(getSheet().textContent).toContain("Gespeichert");
+    expect(getTextField()!.value).toBe("Neuer Text");
+  });
+
+  it("saves at once when the field is left", async () => {
+    const { patchDiaryEntry } = await openSheet();
+    await type(getTextField()!, "Neuer Text");
+    await leave(getTextField()!);
+    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
+      mode: "full",
+      fullText: "Neuer Text",
+    });
+  });
+
+  it("keeps both texts when the form is switched, and saves the form at once", async () => {
+    const { patchDiaryEntry } = await openSheet();
+    // When “Kurzform” is chosen and a short text typed
+    await click(findModeButton("Kurzform"));
+    expect(patchDiaryEntry).toHaveBeenLastCalledWith(OPEN_DIARY_ENTRY_ID, expect.objectContaining({ mode: "short" }));
+    expect(getTextField()!.value).toBe("");
+    expect(getSheet().textContent).toContain("Die Kurzform steht im Einsatztranskript, der Scan dazu.");
+    await type(getTextField()!, "Kurz gesagt");
+    await leave(getTextField()!);
+    // Then switching back shows the full text again, and the short one is still there
+    await click(findModeButton("Volltext"));
+    expect(getTextField()!.value).toBe(OPEN_DIARY_ENTRY_FULL_TEXT);
+    await click(findModeButton("Kurzform"));
+    expect(getTextField()!.value).toBe("Kurz gesagt");
+    // And “Nur Scan” has no field
+    await click(findModeButton("Nur Scan"));
+    expect(getTextField()).toBeNull();
+    expect(getSheet().textContent).toContain("Kein Text. Der Scan steht für sich.");
+  });
+
+  it("opens an entry nobody touched with “Volltext” and leaves it open when it is passed", async () => {
+    const { patchDiaryEntry, setDiaryEntryTypedUp, history } = await openSheet(WAITING_DIARY_ENTRY_ID);
+    expect(getTextField()!.value).toBe("");
+    expect(getSheet().textContent).toContain("Der ganze Text steht im Einsatztranskript.");
+    // When one goes back without typing or choosing
+    await click(findButton("Voriger Eintrag"));
+    // Then nothing is saved and the entry does not count as typed up
+    expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    expect(patchDiaryEntry).not.toHaveBeenCalled();
+    expect(setDiaryEntryTypedUp).not.toHaveBeenCalled();
+  });
+
+  it("counts “Nur Scan” as typed up once it is chosen on purpose", async () => {
+    const { patchDiaryEntry } = await openSheet(WAITING_DIARY_ENTRY_ID);
+    await click(findModeButton("Nur Scan"));
+    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(WAITING_DIARY_ENTRY_ID, { mode: "scan" });
+    expect(await patchDiaryEntry.mock.results[0]!.value).toMatchObject({
+      diaryEntries: expect.arrayContaining([expect.objectContaining({ id: WAITING_DIARY_ENTRY_ID, isTypedUp: true })]),
+    });
+  });
+
+  it.each`
+    how         | goOn
+    ${"button"} | ${() => click(findButton("Nächster Eintrag"))}
+    ${"key"}    | ${() => press({ key: "Enter", code: "Enter", ctrlKey: true })}
+  `("saves and shows the next entry by $how", async ({ goOn }: { goOn: () => Promise<void> }) => {
+    const { patchDiaryEntry, history } = await openSheet();
+    await type(getTextField()!, "Neuer Text");
+    await goOn();
+    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
+      mode: "full",
+      fullText: "Neuer Text",
+    });
+    expect(history.location.search).toBe(`?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
+    expect(getSheet().textContent).toContain("Eintrag 3 von 3");
+  });
+
+  it("shows the previous entry with Mod + Shift + Enter", async () => {
+    const { history } = await openSheet(WAITING_DIARY_ENTRY_ID);
+    await press({ key: "Enter", code: "Enter", ctrlKey: true, shiftKey: true });
+    expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+  });
+
+  it("stays on the entry and offers to try again when saving fails", async () => {
+    const patchDiaryEntry = vi.fn(async () => {
+      throw new Error("Die Platte ist voll.");
+    });
+    const { history } = await openSheet(OPEN_DIARY_ENTRY_ID, TYPING_UP_VIEW, { patchDiaryEntry });
+    await type(getTextField()!, "Neuer Text");
+    await click(findButton("Nächster Eintrag"));
+    // Then the entry stays open with what was typed, the buttons wait, and “Noch einmal” is offered
+    expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    expect(getTextField()!.value).toBe("Neuer Text");
+    expect(findButton("Nächster Eintrag")!.disabled).toBe(true);
+    expect(findButton("Noch einmal")).toBeDefined();
+    // When trying again fails too, the call was made once more
+    await click(findButton("Noch einmal"));
+    expect(patchDiaryEntry).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the tally after “Fertig” and leads on to the preview with the second press", async () => {
+    const { history } = await openSheet(OPEN_DIARY_ENTRY_ID, TYPED_UP_VIEW);
+    expect(findButton("Nächster Eintrag")).toBeUndefined();
+    expect(getMainText()).not.toContain("Das Tagebuch ist abgetippt.");
+    // When “Fertig” is pressed
+    await click(findButton("Fertig"));
+    // Then the tally replaces “Danach:” and the entry stays open
+    expect(getMainText()).toContain("Das Tagebuch ist abgetippt.");
+    expect(getMainText()).toMatch(/\d+ Einträge stehen im Einsatztranskript/);
+    expect(getMainText()).not.toContain("Danach:");
+    expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    // When Mod + Enter is pressed again
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+    // Then the room “Vorschau” opens
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/preview`);
+  });
+
+  it("removes a reference with the cross on its chip", async () => {
+    const { setDiaryEntryRefs } = await openSheet();
+    await click(getSheet().querySelector('button[aria-label="Verweis auf K 2 entfernen"]'));
+    expect(setDiaryEntryRefs).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, []);
+    expect(getSheet().querySelector('button[aria-label="Verweis auf K 2 entfernen"]')).toBeNull();
+  });
+
+  it("adds a reference to a context item from the menu", async () => {
+    const { setDiaryEntryRefs } = await openSheet();
+    await click(findButton("Verweis auf Kontext"));
+    await click(findMenuItem("K 1"));
+    expect(setDiaryEntryRefs).toHaveBeenCalledOnce();
+    const [diaryEntryId, refs] = setDiaryEntryRefs.mock.calls[0]!;
+    expect(diaryEntryId).toBe(OPEN_DIARY_ENTRY_ID);
+    expect(refs).toEqual([`entry:${FRAMED_CONTEXT_DIARY_ENTRY_ID}`, "entry:e-context-text"]);
+    expect(getSheet().querySelector('button[aria-label="Verweis auf K 1 entfernen"]')).not.toBeNull();
+  });
+
+  it("writes a new context item from the menu, refers to it and stays on the entry", async () => {
+    const { createContextText, setDiaryEntryRefs, history } = await openSheet();
+    await click(findButton("Verweis auf Kontext"));
+    await click(findMenuItem("Neuen Kontext schreiben"));
+    expect(createContextText).toHaveBeenCalledExactlyOnceWith(SESSION_ID, { title: "", text: "" });
+    expect(setDiaryEntryRefs).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, [
+      `entry:${FRAMED_CONTEXT_DIARY_ENTRY_ID}`,
+      "entry:e-new-context-1",
+    ]);
+    expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    expect(getToasts().join()).toContain("K 3 ist angelegt und verwiesen.");
+  });
+
+  it("shows the whole scan page with the switch and remembers it for the next entry", async () => {
+    await openSheet();
+    expect(getSheet().textContent).toContain("so hast du die Stelle umrahmt");
+    await click(getSheet().querySelector('input[role="switch"]'));
+    expect(transcription.get().isShowingWholeScanPage).toBe(true);
+    expect(getSheet().textContent).toContain("der Eintrag ist umrahmt");
+    await click(findButton("Nächster Eintrag"));
+    expect(getSheet().textContent).toContain("der Eintrag ist umrahmt");
+  });
+
+  it("leads to the timeline's diary task and back with the text unchanged", async () => {
+    const { history, patchDiaryEntry } = await openSheet();
+    // Given a text typed and not saved yet
+    await type(getTextField()!, "Noch nicht gespeichert");
+    // When “Auf der Zeitachse ändern” is followed
+    await click(
+      [...document.querySelectorAll<HTMLElement>("main a, main button")].find(
+        (control) => control.textContent === "Auf der Zeitachse ändern",
+      ),
+    );
+    await act(settle);
+    // Then the text is saved, and the diary task opens at the entry and knows where to return
+    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
+      mode: "full",
+      fullText: "Noch nicht gespeichert",
+    });
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/diary`);
+    expect(history.location.search).toContain(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    expect(history.location.search).toContain("returnTo=transcription");
+    // When “Zurück zum Abtippen” is pressed there
+    await click(findButton("Zurück zum Abtippen", document.querySelector("main")!));
+    await act(settle);
+    // Then the sheet shows the same entry with the text as it was left
+    expect(history.location.pathname).toBe(ROOM);
+    expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    expect(getTextField()!.value).toBe("Noch nicht gespeichert");
+  });
+
+  it("offers no way to the timeline for an entry without a scan", async () => {
+    const withoutScan = getViewWithChangedDiaryEntries(TYPING_UP_VIEW, { [OPEN_DIARY_ENTRY_ID]: { frames: [] } });
+    await openSheet(OPEN_DIARY_ENTRY_ID, withoutScan);
+    expect(getSheet().textContent).toContain("Zu diesem Eintrag gibt es keinen Scan.");
+    expect(getMainText()).not.toContain("Auf der Zeitachse ändern");
+    expect(getSheet().querySelector<HTMLInputElement>('input[role="switch"]')!.disabled).toBe(true);
+  });
+});

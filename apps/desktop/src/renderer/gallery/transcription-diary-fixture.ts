@@ -142,6 +142,33 @@ function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, 
   return { diaryEntry, context };
 }
 
+/** The photo kept as context in these states: F-001. */
+export const CONTEXT_PHOTO_ID = "f1";
+
+/** K 3: the photo, with a title, “Entstanden” and a mention. */
+const PHOTO_CONTEXT: ContextView = {
+  ...TYPING_UP_VIEW.context[0]!,
+  key: `source:${CONTEXT_PHOTO_ID}`,
+  position: 3,
+  diaryEntryId: null,
+  sourceId: CONTEXT_PHOTO_ID,
+  kind: "photo",
+  title: "Aushang am Eingang",
+  mode: "scan",
+  text: "",
+  textEditable: false,
+  made: "hängt seit dem Frühjahr, fotografiert beim ersten Besuch",
+  canReturn: true,
+  mentionedBy: [{ diaryEntryId: OPEN_DIARY_ENTRY_ID, number: 4, notedAtPlainTimeString: "10:56", scanId: null }],
+  thumbnail: { sourceId: CONTEXT_PHOTO_ID, frame: null, previewable: true, isPDF: false },
+};
+
+/** The session with the photo F-001 kept as context. */
+export const VIEW_WITH_CONTEXT_FILE: SessionView = {
+  ...TYPING_UP_VIEW,
+  context: [...TYPING_UP_VIEW.context, PHOTO_CONTEXT],
+};
+
 /**
  * Stand-ins for the calls of the typing-up sheet and the context sheets, to be spread into `createFakePlatform` or
  * handed to `showApp`. Each call works on what the one before it answered and answers the session after the change;
@@ -162,11 +189,21 @@ export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIn
       ),
     }));
   return {
-    patchDiaryEntry: async (diaryEntryId, patch) =>
+    patchDiaryEntry: async (diaryEntryId, patch) => {
       changeDiaryEntry(diaryEntryId, (diaryEntry) => ({
         ...(patch as Partial<DiaryEntryView>),
         isTypedUp: isTypedUpAfterPatch(diaryEntry, patch),
-      })),
+      }));
+      // The context item of the entry shows the same title.
+      const { title } = patch;
+      if (title === undefined) return currentSessionView;
+      return change((sessionView) => ({
+        ...sessionView,
+        context: sessionView.context.map((context) =>
+          context.diaryEntryId === diaryEntryId ? { ...context, title } : context,
+        ),
+      }));
+    },
     setDiaryEntryTypedUp: async (diaryEntryId, isTypedUp) => changeDiaryEntry(diaryEntryId, () => ({ isTypedUp })),
     setDiaryEntryRefs: async (diaryEntryId, refs) => changeDiaryEntry(diaryEntryId, () => ({ refs })),
     createContextText: async (_sessionId, { title, text }) => {

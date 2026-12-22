@@ -33,6 +33,8 @@
     flex: none;
     flex-direction: column;
     inline-size: var(--scan-width);
+    /* In a narrow window the text keeps at least half of the sheet. */
+    max-inline-size: 60%;
     min-inline-size: 0;
   }
 

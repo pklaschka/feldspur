@@ -1,18 +1,23 @@
-/* The text of the typing-up sheet (`DiaryEntryTextFields.tsx`): it takes the height the scan beside it leaves. */
+/*
+ * The text of the typing-up sheet (`DiaryEntryTextFields.tsx`): it takes the height the scan beside it leaves, up to a
+ * height that keeps the buttons below it in sight beside a tall scan.
+ */
 @layer app {
   .diaryEntryTextFields {
     display: flex;
-    flex: 1;
+    /* Not growing: what follows the text (references, buttons) stays right below it, as in the design. */
+    flex: 0 1 auto;
     flex-direction: column;
     gap: var(--space-3);
+    min-block-size: 0;
     min-inline-size: 0;
   }
 
   /* A field of fixed size that fills the half, instead of one that grows with its text up to a third of the window. */
   .text {
-    --text-area-max: none;
+    --text-area-max: calc(75 * var(--grid));
 
-    flex: 1;
+    flex: 0 1 var(--text-area-max);
     min-block-size: calc(40 * var(--grid));
     field-sizing: fixed;
     resize: none;
@@ -22,7 +27,7 @@
 
   /* In the field's place with “Nur Scan”, as high as the field would at least be. */
   .noText {
-    flex: 1;
+    flex: 0 1 calc(75 * var(--grid));
     min-block-size: calc(40 * var(--grid));
     margin: 0;
     color: var(--muted);
