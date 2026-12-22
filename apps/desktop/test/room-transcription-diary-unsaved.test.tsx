@@ -99,7 +99,7 @@ describe("a diary entry's text that could not be saved as its sheet was left", (
 
   it("is saved before the window closes, also within the pause in typing", async () => {
     // Given
-    let saveTyped = async () => {};
+    let saveTyped = async () => true;
     const { patchDiaryEntry } = await openRoom(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`, DIARY_TRANSCRIPTION_VIEW, {
       onWindowClosing: (save) => {
         saveTyped = save;
@@ -109,10 +109,36 @@ describe("a diary entry's text that could not be saved as its sheet was left", (
     await type(getTextField(), "Kurz vor dem Schließen");
     expect(patchDiaryEntry).not.toHaveBeenCalled();
     // When
-    await act(async () => saveTyped());
+    let isEverythingSaved = false;
+    await act(async () => void (isEverythingSaved = await saveTyped()));
     // Then
+    expect(isEverythingSaved).toBe(true);
     expect(patchDiaryEntry).toHaveBeenCalledTimes(1);
     expect(Object.values(patchDiaryEntry.mock.calls[0]![1])).toContain("Kurz vor dem Schließen");
+  });
+
+  it("holds the closing window up while a text that failed on the way out is only here", async () => {
+    // Given an entry left with a text that was refused
+    let saveTyped = async () => true;
+    const { patchDiaryEntry, goTo } = await openRoom(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`, DIARY_TRANSCRIPTION_VIEW, {
+      onWindowClosing: (save) => {
+        saveTyped = save;
+        return () => {};
+      },
+    });
+    const closeWindow = async () => {
+      let isEverythingSaved = false;
+      await act(async () => void (isEverythingSaved = await saveTyped()));
+      return isEverythingSaved;
+    };
+    patchDiaryEntry.mockRejectedValueOnce(FAILURE);
+    await type(getTextField(), "Fast verloren");
+    await goTo(`${ROOM}?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
+    // When, Then
+    expect(await closeWindow()).toBe(false);
+    // When the entry is opened again and its text arrives; Then
+    await goTo(`${ROOM}?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    expect(await closeWindow()).toBe(true);
   });
 
   it("says nothing when the save on the way out arrives", async () => {

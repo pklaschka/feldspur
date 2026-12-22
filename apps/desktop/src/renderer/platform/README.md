@@ -31,7 +31,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   für Tests.
 - `useSaveBeforeWindowCloses(sichern)`: sichert, was getippt ist, bevor das Fenster schließt. Nur nötig für Felder, die
   nicht (nur) beim Verlassen sichern; das Feld mit dem Fokus verlässt `followWindowClosing()` selbst (`PlatformProvider`),
-  sobald der Hauptprozess das Schließen ansagt (`main/window-closing.ts`).
+  sobald der Hauptprozess das Schließen ansagt (`main/window-closing.ts`). Vorher läuft noch einmal, was das Band „Nicht
+  gespeichert“ hält. Schlägt etwas davon fehl, dauert es länger als fünf Sekunden oder steht noch Text nur in der
+  Oberfläche (`askBeforeLosingText(prüfen)`), fragt der Hauptprozess: „Zurück“ oder „Trotzdem schließen“.
 - `getProjectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
   Projekts stehen (Seite „Originaldateien“).
 - `getEnvelopesQuery()`, `invalidateEnvelopes()`: die Hüllkurven der ausgewerteten Tonspuren eines Einsatzes; nach
@@ -43,7 +45,7 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Aufgaben für die Liste „Offen“ meldet (`shell`, `RoomEntry.getOpenWorkGroups`).
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
-  gelten die Vorgaben.
+  gelten die Vorgaben und Gemerktes hält bis zum Neustart.
 - `normalizeForComparing()`, `splitNormalizedWords()`, `getHighlightedParts()`: Texte vergleichen wie die Suche (ohne
   Akzente und Groß- und Kleinschreibung) und Treffer markieren.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.

@@ -74,6 +74,18 @@ function expectEqual(found: unknown, expected: unknown, what: string): void {
     throw new Error(`${what}: ${JSON.stringify(found)} instead of ${JSON.stringify(expected)}`);
 }
 
+/** The project file held by another program: every change fails until it is let go. */
+function lockProjectFile(): { release: () => void } {
+  const otherProgram = new DatabaseSync(join(dir, "Test.feldspur"), { timeout: 5000 });
+  otherProgram.exec("BEGIN IMMEDIATE");
+  return {
+    release: () => {
+      otherProgram.exec("ROLLBACK");
+      otherProgram.close();
+    },
+  };
+}
+
 let { app, page } = await launch();
 let failed = false;
 try {
@@ -155,8 +167,7 @@ try {
     "A line the locked project file does not take comes back, and is stored with “Erneut versuchen”",
     async () => {
       // Given: another program holds the project file
-      const otherProgram = new DatabaseSync(join(dir, "Test.feldspur"), { timeout: 5000 });
-      otherProgram.exec("BEGIN IMMEDIATE");
+      const lock = lockProjectFile();
       await getNewLineField(page).fill("Nicht verloren");
       await getNewLineField(page).press("Enter");
       const retryButton = page.getByRole("button", { name: "Erneut versuchen" });
@@ -164,8 +175,7 @@ try {
       // When: typed on right away
       await page.keyboard.type("und weiter");
       expectEqual(await getNewLineField(page).inputValue(), "Nicht verloren und weiter", "Text given back");
-      otherProgram.exec("ROLLBACK");
-      otherProgram.close();
+      lock.release();
       await retryButton.click();
       // Then: only the first part is a line
       await getLine(page, "Nicht verloren").waitFor();
@@ -176,13 +186,64 @@ try {
     },
   );
 
-  await step("A line in work is stored when the window closes", async () => {
+  await step("A line in work is stored when the window closes, and a begun new line is there again", async () => {
+    await getNewLineField(page).fill("Halber Satz");
     await getLine(page, "Vier").click();
     await page.keyboard.press("End");
     await page.keyboard.type(" mitten im");
     await app.close();
     ({ app, page } = await launch());
     await getLine(page, "Vier mitten im").waitFor();
+    expectEqual(await getNewLineField(page).inputValue(), "Halber Satz", "New line after the restart");
+    await getNewLineField(page).fill("");
+  });
+
+  await step("An open note is stored when the window closes, also a hidden one, without delay", async () => {
+    const notes = page.locator("[data-source-notes]");
+    await notes.getByRole("button", { name: /^Notiz, auf Wunsch/ }).click();
+    await page.keyboard.type("Namen prüfen");
+    await page.keyboard.press("Enter");
+    await notes.getByRole("button", { name: "Namen prüfen" }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" und Funktion");
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
+    const closedAt = performance.now();
+    await app.close();
+    const closingDurationMs = Math.round(performance.now() - closedAt);
+    console.log(`  Schließen des verborgenen Fensters: ${closingDurationMs} ms`);
+    if (closingDurationMs > 3000) throw new Error("A hidden window takes long to close");
+    ({ app, page } = await launch());
+    await page.getByRole("button", { name: "Namen prüfen und Funktion" }).waitFor();
+  });
+
+  await step("Closing asks while the project file is locked; “Zurück” keeps window and text", async () => {
+    // Given: the answer “Zurück” to the system's message box, which nobody can click here
+    await app.evaluate(({ dialog }) => {
+      const questions: string[] = [];
+      Object.assign(globalThis, { questions });
+      dialog.showMessageBoxSync = (...args: unknown[]) => {
+        questions.push((args.at(-1) as { message: string }).message);
+        return 0;
+      };
+    });
+    const getQuestions = () => app.evaluate(() => (globalThis as unknown as { questions: string[] }).questions);
+    await getLine(page, "Eins").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" gesperrt");
+    const lock = lockProjectFile();
+    // When
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+    await page.waitForTimeout(1000);
+    while (!(await getQuestions()).length) await page.waitForTimeout(200);
+    // Then: the window is still there, and what was typed is stored as soon as the file is free
+    expectEqual(await getQuestions(), ["Nicht alles Getippte ist gespeichert."], "Questions");
+    const retryButton = page.getByRole("button", { name: "Erneut versuchen" });
+    await retryButton.waitFor({ timeout: 20_000 });
+    lock.release();
+    logs.length = 0;
+    await app.close();
+    ({ app, page } = await launch());
+    await getLine(page, "Eins gesperrt").waitFor();
   });
 
   await step("A framed entry opens with “Volltext”, and its text is stored when the window closes", async () => {

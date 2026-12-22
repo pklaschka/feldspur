@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { app, BrowserWindow, dialog, protocol } from "electron";
 import { pruneMontageCache, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
+import type { NativeTextKey } from "../shared/native-texts.ts";
 import { abortExport, isExportRunning } from "./export.ts";
 import { getMontageCacheRoot } from "./export-folder.ts";
 import { createFileResponse } from "./media-response.ts";
@@ -52,6 +53,27 @@ function getDevServerUrl(): string | undefined {
   return app.isPackaged ? undefined : process.env.FELDSPUR_DEV_URL;
 }
 
+/** The texts of a question before the window closes. */
+type ClosingQuestionTexts = Record<"stayButton" | "closeButton" | "message" | "detail", NativeTextKey>;
+
+/** Asks in a system message box whether `window` closes; staying is what Enter and Escape do. */
+function isClosingConfirmed(
+  window: BrowserWindow,
+  { stayButton, closeButton, message, detail }: ClosingQuestionTexts,
+): boolean {
+  // The question belongs to the window and would wait unseen with a minimized one.
+  if (window.isMinimized()) window.restore();
+  const buttonIndex = dialog.showMessageBoxSync(window, {
+    type: "warning",
+    buttons: [getNativeText(stayButton), getNativeText(closeButton)],
+    defaultId: 0,
+    cancelId: 0,
+    message: getNativeText(message),
+    detail: getNativeText(detail),
+  });
+  return buttonIndex === 1;
+}
+
 /**
  * The app's single window. The UI runs in the sandbox without Node; during development it comes from the Vite server
  * (`getDevServerUrl`), otherwise from `out/renderer`.
@@ -74,20 +96,26 @@ function createWindow(): void {
   });
   setWindow(window);
   window.maximize();
-  saveBeforeClosing(window, () => {
+  saveBeforeClosing(window, {
     // Closing during an export: ask first, because closing cancels it.
-    if (!isExportRunning()) return true;
-    const choice = dialog.showMessageBoxSync(window, {
-      type: "warning",
-      buttons: [getNativeText("keepExporting"), getNativeText("cancelAndClose")],
-      defaultId: 0,
-      cancelId: 0,
-      message: getNativeText("exportRunningMessage"),
-      detail: getNativeText("exportRunningDetail"),
-    });
-    if (choice === 0) return false;
-    abortExport();
-    return true;
+    mayClose: () =>
+      !isExportRunning() ||
+      isClosingConfirmed(window, {
+        stayButton: "keepExporting",
+        closeButton: "cancelAndClose",
+        message: "exportRunningMessage",
+        detail: "exportRunningDetail",
+      }),
+    mayCloseUnsaved: () =>
+      isClosingConfirmed(window, {
+        stayButton: "backToWindow",
+        closeButton: "closeAnyway",
+        message: "closingUnsavedMessage",
+        detail: "closingUnsavedDetail",
+      }),
+    beforeClosing: () => {
+      if (isExportRunning()) abortExport();
+    },
   });
   // No navigation away from the app, no new windows.
   window.webContents.on("will-navigate", (event) => event.preventDefault());

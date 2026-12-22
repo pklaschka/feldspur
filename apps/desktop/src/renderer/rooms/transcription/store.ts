@@ -3,7 +3,8 @@
  *
  * - `transcription`: what the room remembers while a session is open (what was open last, where each recording stands,
  *   drafts of new lines, what the list on the left shows, which line is being edited). Cleared when the session
- *   switches (`resetRoomStores`), except for the drafts: they are typed text no one else holds.
+ *   switches (`resetRoomStores`), except for the drafts: they are typed text no one else holds, and stay across
+ *   restarts too (`storedNewTranscriptLineDrafts.ts`).
  * - `transcriptionSettings`: how one likes to listen and read (`transcriptionSettings.ts`). It holds across sessions
  *   and restarts on this machine (`readStored`/`writeStored`), so it cannot live in the store above, which goes back to
  *   its start with every session.
@@ -14,6 +15,7 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import { createRoomStore, readStored, writeStored } from "../../platform/index.ts";
+import { readNewTranscriptLineDrafts, writeNewTranscriptLineDrafts } from "./storedNewTranscriptLineDrafts.ts";
 import type { TranscriptionSubjectSearch } from "./subject.ts";
 import {
   parseStoredSettings,
@@ -73,7 +75,7 @@ export interface TranscriptionState {
   listSearchText: string;
   /**
    * The draft in the row at the bottom, by the recording's id; no entry: speaker and text empty. Survives a session
-   * switch.
+   * switch and, once it has a text, the restart.
    */
   newTranscriptLineDraftBySourceId: Record<string, NewTranscriptLineDraft>;
   /** The recording the dialog “Transkript importieren” is open for; `null`: closed. */
@@ -127,7 +129,7 @@ export type TranscriptionEvent =
   /** The scan of a diary entry was scrolled. */
   | { type: "rememberScanScroll"; diaryEntryId: string; scrollTop: number };
 
-/** The state before anything was opened in a session. */
+/** The state before anything was opened in a session: empty but for the drafts of the last run. */
 const START_STATE: TranscriptionState = {
   lastSubjectSearch: null,
   positionMediaMsBySourceId: {},
@@ -135,7 +137,7 @@ const START_STATE: TranscriptionState = {
   isShowingRecordingsWithoutTranscriptLinesOnly: false,
   isShowingWholeScanPage: false,
   listSearchText: "",
-  newTranscriptLineDraftBySourceId: {},
+  newTranscriptLineDraftBySourceId: readNewTranscriptLineDrafts(),
   transcriptImportSourceId: null,
   editedTranscriptLineId: null,
   highlight: null,
@@ -211,6 +213,11 @@ export const transcription = createRoomStore<TranscriptionState, TranscriptionEv
   step,
   ({ newTranscriptLineDraftBySourceId }) => ({ newTranscriptLineDraftBySourceId }),
 );
+// For as long as the window is open.
+transcription.subscribe(({ newTranscriptLineDraftBySourceId }, previousState) => {
+  if (newTranscriptLineDraftBySourceId !== previousState.newTranscriptLineDraftBySourceId)
+    writeNewTranscriptLineDrafts(newTranscriptLineDraftBySourceId);
+});
 
 /** Under which name the settings lie in `localStorage`. */
 const SETTINGS_STORAGE_KEY = "feldspur.transcription.settings";

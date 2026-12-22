@@ -4,6 +4,7 @@
  * must not be lost, and a line taken up again must show it rather than its old text.
  */
 import type { TranscriptLineView } from "../../../../shared/api.ts";
+import { askBeforeLosingText } from "../../../platform/index.ts";
 import { getTranscriptLinePatch } from "./transcriptLines.ts";
 
 /** What was typed into the fields of a line that was left. */
@@ -15,6 +16,7 @@ export interface UnsavedTranscriptLineEdit {
 }
 
 const unsavedEditByTranscriptLineId = new Map<string, UnsavedTranscriptLineEdit>();
+askBeforeLosingText(() => unsavedEditByTranscriptLineId.size > 0);
 
 /** Keeps what was typed into a line until it is stored; takes the place of an earlier edit of the line. */
 export function keepUnsavedTranscriptLineEdit(

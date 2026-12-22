@@ -1,7 +1,8 @@
 /**
- * Small settings of the UI in `localStorage` (width of the bar, the place last open per project). All of it is
- * convenience only: without storage (blocked, full, damaged) the defaults apply and a choice lasts until restart.
- * Nothing of this belongs in the project file: the settings are for this machine, not for the project.
+ * What the UI remembers in `localStorage`: small settings (width of the bar, the place last open per project) and the
+ * drafts of new transcript lines. Nothing may depend on it: without storage (blocked, full, damaged) the defaults apply
+ * and what is remembered lasts until restart. Nothing of this belongs in the project file: it is for this machine, not
+ * for the project.
  */
 
 /** Reads a remembered setting; `null` when there is none or storage is out of reach. */

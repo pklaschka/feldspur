@@ -31,6 +31,8 @@ export interface RoomStore<State, Event> {
   useValue: <T>(select: (state: State) => T) => T;
   /** Reads outside React, for instance in a command's handler. */
   get: () => State;
+  /** Calls `listener` after every change; gives back the function that stops it. */
+  subscribe: (listener: (state: State, previousState: State) => void) => () => void;
 }
 
 const resets: (() => void)[] = [];
@@ -59,6 +61,7 @@ export function createRoomStore<State extends object, Event extends { type: stri
     send: (event) => store.setState((state) => getNextState(state, event), true, event),
     useValue: (select) => useStore(store, select),
     get: () => store.getState(),
+    subscribe: (listener) => store.subscribe(listener),
   };
 }
 

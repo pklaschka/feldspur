@@ -3,7 +3,7 @@
  * save that fails loses nothing, even if another note or another recording was opened meanwhile. A note has its fields
  * open exactly as long as it has an entry here.
  */
-import { createRoomStore } from "../../../platform/index.ts";
+import { askBeforeLosingText, createRoomStore } from "../../../platform/index.ts";
 import { isSameSourceNoteDraft, type SourceNoteDraft } from "./newSourceNoteDrafts.ts";
 
 /** A note being changed. */
@@ -98,4 +98,11 @@ export const sourceNoteEdits = createRoomStore<SourceNoteEditsState, SourceNoteE
         state.refocusedSourceNoteId = null;
     }
   },
+);
+
+// A change that failed after its recording was left; a text emptied altogether is none (`SourceNoteEditor`).
+askBeforeLosingText(() =>
+  Object.values(sourceNoteEdits.get().editBySourceNoteId).some(
+    ({ draft, savedDraft }) => draft.text.trim() !== "" && !isSameSourceNoteDraft(draft, savedDraft),
+  ),
 );

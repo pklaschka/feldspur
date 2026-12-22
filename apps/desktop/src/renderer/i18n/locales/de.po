@@ -358,6 +358,7 @@ msgstr "{existingFilePath} bleibt, wie es ist. Wähl mit „Speicherort ändern�
 msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
 msgstr "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
 
+#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
 msgstr "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
@@ -690,6 +691,7 @@ msgstr "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
 msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 
+#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
 msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
@@ -704,6 +706,7 @@ msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ei
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
 msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
 
+#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
 msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
@@ -3042,6 +3045,11 @@ msgstr "Die Länge ließ sich nicht lesen."
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Die letzten {keptCount} automatischen Sicherungen bleiben, von Hand angelegte immer."
 msgstr "Die letzten {keptCount} automatischen Sicherungen bleiben, von Hand angelegte immer."
+
+#. System message box when the window closes with unsaved changes: what closing does
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Die letzten Änderungen stehen noch nicht in der Projektdatei. Schließt du trotzdem, gehen sie verloren."
+msgstr "Die letzten Änderungen stehen noch nicht in der Projektdatei. Schließt du trotzdem, gehen sie verloren."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Notiz ist leer."
@@ -5715,6 +5723,11 @@ msgstr "Neues Projekt…"
 msgid "nicht abgeglichen"
 msgstr "nicht abgeglichen"
 
+#. System message box when the window closes but not everything typed could be saved: what is wrong
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Nicht alles Getippte ist gespeichert."
+msgstr "Nicht alles Getippte ist gespeichert."
+
 #. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Nicht eindeutig. Hör zur Kontrolle hinein."
@@ -7321,6 +7334,11 @@ msgstr "Transkription von {fileLabel}"
 msgid "Treffer"
 msgstr "Treffer"
 
+#. Button of the system message box when the window closes with unsaved changes: close and lose them
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Trotzdem schließen"
+msgstr "Trotzdem schließen"
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Über Feldspur"
@@ -8596,6 +8614,11 @@ msgstr "Zur Zeile"
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Zur Zeitachse"
 msgstr "Zur Zeitachse"
+
+#. Button of the system message box when the window closes with unsaved changes: go back, keep it open
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Zurück"
+msgstr "Zurück"
 
 #. Entry in a file's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx

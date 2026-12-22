@@ -359,6 +359,7 @@ msgstr "{existingFilePath} stays as it is. Choose another name with “Change lo
 msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
 msgstr "Replace {existingTranscriptLineCount, plural, one {# line} other {# lines}}…"
 
+#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
 msgstr "{existingTranscriptLineCount, plural, one {# line} other {# lines}} replaced."
@@ -691,6 +692,7 @@ msgstr "{hitCount, plural, one {# hit.} other {# hits.}}"
 msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{hitCount, plural, one {# hit} other {# hits}}"
 
+#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
 msgstr "{importedTranscriptLineCount, plural, one {# line} other {# lines}} put in between."
@@ -705,6 +707,7 @@ msgstr "Put {importedTranscriptLineCount, plural, one {# line} other {# lines}} 
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
 msgstr "Import {importedTranscriptLineCount, plural, one {# line} other {# lines}}"
 
+#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
 msgstr "{importedTranscriptLineCount, plural, one {# line} other {# lines}} imported."
@@ -3043,6 +3046,11 @@ msgstr "The length could not be read."
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Die letzten {keptCount} automatischen Sicherungen bleiben, von Hand angelegte immer."
 msgstr "The last {keptCount} automatic backups are kept, those made by hand always."
+
+#. System message box when the window closes with unsaved changes: what closing does
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Die letzten Änderungen stehen noch nicht in der Projektdatei. Schließt du trotzdem, gehen sie verloren."
+msgstr "The latest changes are not in the project file yet. If you close anyway, they are lost."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Notiz ist leer."
@@ -5716,6 +5724,11 @@ msgstr "New project…"
 msgid "nicht abgeglichen"
 msgstr "not synced"
 
+#. System message box when the window closes but not everything typed could be saved: what is wrong
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Nicht alles Getippte ist gespeichert."
+msgstr "Not everything you typed is saved."
+
 #. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Nicht eindeutig. Hör zur Kontrolle hinein."
@@ -7322,6 +7335,11 @@ msgstr "Transcription of {fileLabel}"
 msgid "Treffer"
 msgstr "Hits"
 
+#. Button of the system message box when the window closes with unsaved changes: close and lose them
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Trotzdem schließen"
+msgstr "Close anyway"
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Über Feldspur"
@@ -8597,6 +8615,11 @@ msgstr "Go to line"
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Zur Zeitachse"
 msgstr "Go to Timeline"
+
+#. Button of the system message box when the window closes with unsaved changes: go back, keep it open
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Zurück"
+msgstr "Back"
 
 #. Entry in a file's menu in the room “Material”
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx

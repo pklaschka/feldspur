@@ -3,7 +3,7 @@
  * while the session is open, so a save that fails on the way out loses nothing. The sheet opens with it again.
  */
 import type { DiaryEntryView } from "../../../../shared/api.ts";
-import { createRoomStore } from "../../../platform/index.ts";
+import { askBeforeLosingText, createRoomStore } from "../../../platform/index.ts";
 import { getSavedDiaryEntryDraft, isSameDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 
 /** A draft on its way to the project, or one that did not get there. */
@@ -30,6 +30,9 @@ export const unsavedDiaryEntryDrafts = createRoomStore<
   if (event.type === "keepDraft") state.unsavedDraftByDiaryEntryId[event.diaryEntryId] = event.unsavedDraft;
   else delete state.unsavedDraftByDiaryEntryId[event.diaryEntryId];
 });
+
+// The sheet was left and the save failed: the text is nowhere but here.
+askBeforeLosingText(() => Object.keys(unsavedDiaryEntryDrafts.get().unsavedDraftByDiaryEntryId).length > 0);
 
 /** The draft kept for an entry; `null` for none, and for one the project has moved on from since. */
 export function findUnsavedDiaryEntryDraft(diaryEntry: DiaryEntryView): UnsavedDiaryEntryDraft | null {

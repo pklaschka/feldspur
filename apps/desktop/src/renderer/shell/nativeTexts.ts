@@ -100,6 +100,22 @@ const NATIVE_TEXT = {
     comment: "Button of the system message box when the window closes during an export: cancel it and close",
     message: "Abbrechen und schließen",
   }),
+  closingUnsavedMessage: msg({
+    comment: "System message box when the window closes but not everything typed could be saved: what is wrong",
+    message: "Nicht alles Getippte ist gespeichert.",
+  }),
+  closingUnsavedDetail: msg({
+    comment: "System message box when the window closes with unsaved changes: what closing does",
+    message: "Die letzten Änderungen stehen noch nicht in der Projektdatei. Schließt du trotzdem, gehen sie verloren.",
+  }),
+  backToWindow: msg({
+    comment: "Button of the system message box when the window closes with unsaved changes: go back, keep it open",
+    message: "Zurück",
+  }),
+  closeAnyway: msg({
+    comment: "Button of the system message box when the window closes with unsaved changes: close and lose them",
+    message: "Trotzdem schließen",
+  }),
   aboutLicense: msg({ comment: "Line in the system's about panel", message: "Lizenziert unter der EUPL-1.2" }),
 } as const satisfies Record<NativeTextKey, MessageDescriptor>;
 

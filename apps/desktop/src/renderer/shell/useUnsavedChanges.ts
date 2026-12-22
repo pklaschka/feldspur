@@ -8,6 +8,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { getShownError } from "../errors/index.ts";
+import { useSaveBeforeWindowCloses } from "../platform/index.ts";
 import { announce } from "../ui/index.ts";
 import { createUnsavedChangesStore, type UnsavedChangesBand } from "./unsavedChanges.ts";
 
@@ -97,6 +98,11 @@ export function useUnsavedChanges(projectPath: string): UnsavedChanges {
     announce(`${lead} ${text} ${actionHint}`, "high");
   });
   useEffect(() => store.followMutations(queryClient, () => announceUnsavedChanges()), [store, queryClient]);
+  // What the band holds would go with the window: it is tried once more, and the person asked when that fails.
+  useSaveBeforeWindowCloses(
+    async () => (await store.retryUnsavedChanges(projectPath))?.kind !== "unsaved",
+    "failedChanges",
+  );
   return {
     band: band?.projectPath === projectPath ? band : null,
     retryUnsavedChanges: () =>

@@ -3,7 +3,7 @@
  * on one recording is still there after a look at another. A recording with a draft shows the fields for a new note
  * instead of the link “Notiz, auf Wunsch mit Zeitspanne”.
  */
-import { createRoomStore } from "../../../platform/index.ts";
+import { askBeforeLosingText, createRoomStore } from "../../../platform/index.ts";
 import { WHOLE_FILE_SPAN, type SourceNoteSpan } from "./sourceNoteSpan.ts";
 
 /** What is typed and set for a note but not stored yet. */
@@ -76,4 +76,9 @@ export const newSourceNoteDrafts = createRoomStore<NewSourceNoteDraftsState, New
         state.takesFocus = false;
     }
   },
+);
+
+// A note begun is stored only when the person says so.
+askBeforeLosingText(() =>
+  Object.values(newSourceNoteDrafts.get().draftBySourceId).some((draft) => draft.text.trim() !== ""),
 );

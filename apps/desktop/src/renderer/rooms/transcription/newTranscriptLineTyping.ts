@@ -10,8 +10,9 @@ const TYPING_TARGET_SELECTOR =
  * “Einfach lostippen”: a printable character typed while the focus is in no text field moves the focus into the row for
  * new lines, where the character then lands (the browser types it into whatever has the focus once the key's
  * handlers are through). Controls that take no letters (a switch, the waveform one has just clicked) do not hold it
- * up; neither does the empty area around the room, where a click beside everything leaves the focus. No command of the register: bare letters are not allowed there. The space bar stays with
- * buttons and links, keys with Ctrl, ⌘ or Alt with their commands.
+ * up; neither does the empty area around the room, where a click beside everything leaves the focus. No command of the
+ * register: bare letters are not allowed there. The space bar stays with buttons and links, keys with Ctrl, ⌘ or Alt
+ * with their commands.
  */
 function focusNewTranscriptLineOnTyping(event: KeyboardEvent, room: HTMLElement): void {
   if (event.defaultPrevented || event.isComposing || isOverlayOpen()) return;

@@ -136,20 +136,25 @@ export function useSavingOnLeaving(
 ): void {
   const showNotSavedToast = useShowNotSavedToastFunction(sessionId, diaryEntry);
   const diaryEntryId = diaryEntry.id;
+  const forgetKeptDraft = () => unsavedDiaryEntryDrafts.send({ type: "forgetDraft", diaryEntryId });
   const saveOnLeaving = useEffectEvent(async () => {
     const memory = memoryRef.current;
-    if (memory.isSavingStopped || getOpenPatch(memory) === null) return;
+    // All of it arrived, or the entry is gone: a draft kept from an earlier failure is out of date.
+    if (memory.isSavingStopped || getOpenPatch(memory) === null) return forgetKeptDraft();
     const { draft, isModeChosen } = memory;
     const unsavedDraft = { draft, isModeChosen, savedDraft: getSavedDiaryEntryDraft(diaryEntry) };
     unsavedDiaryEntryDrafts.send({ type: "keepDraft", diaryEntryId, unsavedDraft });
-    if (await saveNow()) return unsavedDiaryEntryDrafts.send({ type: "forgetDraft", diaryEntryId });
+    if (await saveNow()) return forgetKeptDraft();
     showNotSavedToast(memory.lastError);
   });
   const saveKeptDraft = useEffectEvent(async () => {
-    if (findUnsavedDiaryEntryDraft(diaryEntry) === null) return;
-    if (await saveNow()) unsavedDiaryEntryDrafts.send({ type: "forgetDraft", diaryEntryId });
+    if (findUnsavedDiaryEntryDraft(diaryEntry) !== null && (await saveNow())) forgetKeptDraft();
   });
-  useSaveBeforeWindowCloses(() => saveNow());
+  useSaveBeforeWindowCloses(async () => {
+    const isSaved = await saveNow();
+    if (isSaved) forgetKeptDraft();
+    return isSaved;
+  });
   // Syncs the project with the draft as the sheet opens (what a save on the way out did not bring there is sent once
   // more) and as it is left (another entry, another room): what was typed within the last pause is saved.
   useEffect(() => {

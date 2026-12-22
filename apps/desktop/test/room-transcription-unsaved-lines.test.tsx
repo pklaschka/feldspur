@@ -251,7 +251,7 @@ describe("room “Transkription”: typed text the project did not take", () => 
   it("saves the line in work before the window closes, also while another window is in front", async () => {
     // Given a changed line, and the main process about to close the window
     const backend = createTranscriptLineBackend();
-    let saveTyped = async () => {};
+    let saveTyped = async () => true;
     await openRecording("v2", backend, "", {
       onWindowClosing: (save) => {
         saveTyped = save;
@@ -262,9 +262,40 @@ describe("room “Transkription”: typed text the project did not take", () => 
     await type(getEditedTextField(), "Kurz vor dem Schließen.");
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
     // When
-    await act(async () => saveTyped());
+    let isEverythingSaved = false;
+    await act(async () => void (isEverythingSaved = await saveTyped()));
     // Then the text was stored, once, before the answer went out
+    expect(isEverythingSaved).toBe(true);
     expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", { text: "Kurz vor dem Schließen." });
+  });
+
+  it("stores what the band holds before the window closes, and says so while that fails", async () => {
+    // Given a changed line the storage has refused, so the band holds it
+    const backend = createTranscriptLineBackend();
+    let saveTyped = async () => true;
+    await openRecording("v2", backend, "", {
+      onWindowClosing: (save) => {
+        saveTyped = save;
+        return () => {};
+      },
+    });
+    const closeWindow = async () => {
+      let isEverythingSaved = false;
+      await act(async () => void (isEverythingSaved = await saveTyped()));
+      return isEverythingSaved;
+    };
+    backend.updateTranscriptLine.mockRejectedValueOnce(createChangeNotSavedError());
+    await click(getTranscriptLineText("second"));
+    await type(getEditedTextField(), "Von der Platte abgewiesen.");
+    await click(getRecordingLink("v1"));
+    expect(getButtonOfPage("Erneut versuchen")).toBeDefined();
+    // When the storage still refuses it, then closing says that not everything is saved
+    backend.updateTranscriptLine.mockRejectedValueOnce(createChangeNotSavedError());
+    expect(await closeWindow()).toBe(false);
+    // When it takes it again, then nothing stands in the way
+    expect(await closeWindow()).toBe(true);
+    expect(backend.updateTranscriptLine).toHaveBeenCalledTimes(3);
+    expect(backend.updateTranscriptLine).toHaveBeenLastCalledWith("second", { text: "Von der Platte abgewiesen." });
   });
 
   it("keeps the text begun in the row for new lines when the session is left", async () => {

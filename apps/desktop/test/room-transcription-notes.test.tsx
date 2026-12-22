@@ -390,6 +390,56 @@ describe("a note whose change does not arrive at once", () => {
   });
 });
 
+describe("closing the window with a note", () => {
+  /** A platform whose window closing can be run by the test. */
+  const createClosing = () => {
+    let saveTyped = async () => true;
+    const onWindowClosing: Platform["onWindowClosing"] = (save) => {
+      saveTyped = save;
+      return () => {};
+    };
+    const closeWindow = async () => {
+      let isEverythingSaved = false;
+      await act(async () => void (isEverythingSaved = await saveTyped()));
+      return isEverythingSaved;
+    };
+    return { onWindowClosing, closeWindow };
+  };
+
+  it("stores the note whose fields are open, also while another window is in front", async () => {
+    // Given
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    const { onWindowClosing, closeWindow } = createClosing();
+    const { updateSourceNote } = await openNotes([createNote()], { onWindowClosing });
+    await click(getTextButton(getItems()[0]!));
+    await type(getTextField(), "kurz vor dem Schließen");
+    // When, Then
+    expect(await closeWindow()).toBe(true);
+    expect(updateSourceNote.mock.calls.map(([, patch]) => patch.text)).toEqual(["kurz vor dem Schließen"]);
+  });
+
+  it("says so when the open note cannot be stored, and keeps its fields", async () => {
+    const { onWindowClosing, closeWindow } = createClosing();
+    const updateSourceNote = vi.fn(() => Promise.reject<SessionView>(createFailure("main/notes.noteEmpty", "input")));
+    await openNotes([createNote()], { onWindowClosing, updateSourceNote });
+    await click(getTextButton(getItems()[0]!));
+    await type(getTextField(), "geht nicht verloren");
+    expect(await closeWindow()).toBe(false);
+    expect(getTextField().value).toBe("geht nicht verloren");
+  });
+
+  it("says so when a new note is begun: only the person decides whether it is one", async () => {
+    const { onWindowClosing, closeWindow } = createClosing();
+    const { addSourceNote } = await openNotes([], { onWindowClosing });
+    await click(getNewNoteLink());
+    // An empty field holds nothing up
+    expect(await closeWindow()).toBe(true);
+    await type(getTextField(), "halb");
+    expect(await closeWindow()).toBe(false);
+    expect(addSourceNote).not.toHaveBeenCalled();
+  });
+});
+
 describe("ways to the notes", () => {
   it("opens a new note from the command and puts the focus back into one that is open", async () => {
     const { runCommand } = await openNotes([]);
