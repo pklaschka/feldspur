@@ -134,7 +134,7 @@ neu (`key`), damit Entwürfe, Zeilen auf dem Weg ins Projekt und die Rollpositio
 | `unsavedTranscriptLineEdits.ts`, `useUnsavedTranscriptLineToast.ts`                                                        | getippter Text, den das Projekt (noch) nicht hat: überlebt das Verlassen der Aufnahme; scheitert das Speichern woanders, führt eine Meldung mit „Zur Zeile“ zurück                                               |
 | `NewTranscriptLineRow.tsx`, `TranscriptLineSpeakerInput.tsx`, `useNewTranscriptLineTyping.ts`, `newTranscriptLineDraft.ts` | Eingabezeile: Zeit friert beim ersten Zeichen ein, „B1: “ wandert ins Sprecherfeld (Rücktaste holt es zurück), Entwurf liegt im Store und bleibt mit Text über den Neustart (`storedNewTranscriptLineDrafts.ts`) |
 | `useNewTranscriptLineCreation.ts`                                                                                          | Enter zeigt die Zeile sofort und legt sie der Reihe nach an; schlägt es fehl, steht der Text wieder im Feld und der Grund über der Zeile                                                                         |
-| `ExternalTranscriptItemRow.tsx`, `externalTranscriptItems.ts`                                                              | was zur selben Zeit woanders steht (Zeilen anderer Aufnahmen, Fotos, Tagebuch), als Link dorthin; ein Foto öffnet die Großansicht                                                                                |
+| `ExternalTranscriptItemRow.tsx`, `externalTranscriptItems.ts`                                                              | was zur selben Zeit woanders steht (Beginn und Zeilen anderer Aufnahmen, Fotos, Tagebuch), als Link dorthin; ein Foto öffnet die Großansicht                                                                     |
 | `TranscriptKeyBar.tsx`, `EmptyTranscriptMessage.tsx`                                                                       | Tastenleiste (Tasten aus dem Befehlsregister, wechselt bei einer Zeile in Arbeit); Aufnahme ohne Zeilen                                                                                                          |
 | `transcriptLines.ts`, `useTranscriptLineChangeFunction.ts`                                                                 | reine Rechnung (Sprecher vorweg, Teilen mit geschätzter Zeitmarke, Zeile an einer Stelle); Änderung mit Antwort als Promise                                                                                      |
 
@@ -183,7 +183,7 @@ In der Galerie unter `rooms/transcription`: `transcription-room-loading`, `-erro
 `-error`, `-no-line-inside`, `-running`, `-confirm-replace`.
 
 `transcription-transcript-default` (Entwurf `text-mitschreiben`), `-line-editing` (`text-zeile`), `-empty` (`text-leer`),
-`-external-transcript-items-off`, `-unread-import`, `-many-lines` (3000 Zeilen), `-missing-original`, `-error`.
+`-recording-starts`, `-external-transcript-items-off`, `-unread-import`, `-many-lines` (3000 Zeilen), `-missing-original`, `-error`.
 Laden und Fehler des Einsatzes zeigt die Route in `shell`, wie in jedem Raum.
 Wiedergabespalte: `transcription-recording-video` (Entwurf `text-mitschreiben`), `-audio`, `-playing`, `-other-sound`,
 `-missing-original`, `-unplayable`, `-loading`, `-waveform-error`, `-long-names`.

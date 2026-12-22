@@ -101,6 +101,12 @@ export const TRANSCRIPTION_TRANSCRIPT_STATES: readonly GalleryState[] = [
     render: showRoomWithPlayableRecordings(`${ROOM}?source=v3`, { getSession: async () => DESIGN_VIEW }),
   },
   {
+    id: "transcription-transcript-recording-starts",
+    group: "rooms/transcription",
+    title: "The recorder A-01 with rows where the videos begin that run beside it",
+    render: showRoomWithPlayableRecordings(`${ROOM}?source=a1`, { getSession: async () => DESIGN_VIEW }),
+  },
+  {
     id: "transcription-transcript-external-transcript-items-off",
     group: "rooms/transcription",
     title: "“Andere Spuren zeigen” switched off: only the recording's own lines",

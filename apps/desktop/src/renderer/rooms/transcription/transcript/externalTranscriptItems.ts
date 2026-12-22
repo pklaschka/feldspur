@@ -1,7 +1,7 @@
 /**
- * What stands at the same time elsewhere while a recording runs (“Andere Spuren”): lines of other recordings, photos
- * and diary entries, each at its point in the open recording, and the list that sets them between the recording's own
- * lines. Pure, tested in `apps/desktop/test/room-transcription-external-transcript-items.test.ts`.
+ * What stands at the same time elsewhere while a recording runs (“Andere Spuren”): other recordings that begin, their
+ * lines, photos and diary entries, each at its point in the open recording, and the list that sets them between the
+ * recording's own lines. Pure, tested in `apps/desktop/test/room-transcription-external-transcript-items.test.ts`.
  */
 import type { DiaryEntryView, SessionView, SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { isRecording } from "../../../files/index.ts";
@@ -17,9 +17,20 @@ interface ExternalTranscriptLine {
   transcriptLine: TranscriptLineView;
 }
 
+/** Another recording begins while the open one runs, whether it has lines or not. */
+interface RecordingStart {
+  kind: "recordingStart";
+  key: string;
+  /** The point in the open recording, in ms from the start of its file. */
+  atMediaMs: number;
+  /** The recording that begins. */
+  source: SourceView;
+}
+
 /** Something of another track, at its point in the open recording. Read only; each leads to where it comes from. */
 export type ExternalTranscriptItem =
   | ExternalTranscriptLine
+  | RecordingStart
   /** A photo taken while the recording runs. */
   | { kind: "photo"; key: string; atMediaMs: number; source: SourceView }
   /** A diary entry noted while the recording runs. */
@@ -40,8 +51,8 @@ export type TranscriptListItem =
   | { kind: "externalTranscriptItem"; key: string; atMediaMs: number; externalTranscriptItem: ExternalTranscriptItem };
 
 /**
- * What stands in other tracks during a recording: lines of other recordings, photos and diary entries with a time of
- * day inside the recording's time on the time axis, by time.
+ * What stands in other tracks during a recording: the starts of other recordings, their lines, photos and diary entries
+ * with a time of day inside the recording's time on the time axis, by time.
  *
  * @param source The open recording.
  * @returns Empty while the recording has no place on the time axis: nothing can be said to be at the same time.
@@ -55,12 +66,10 @@ export function getExternalTranscriptItems(
   const endPlainDateTimeMs = source.endPlainDateTimeMs ?? startPlainDateTimeMs + (source.durationMs ?? 0);
   const isDuringRecording = (plainDateTimeMs: number | null): plainDateTimeMs is number =>
     plainDateTimeMs !== null && plainDateTimeMs >= startPlainDateTimeMs && plainDateTimeMs <= endPlainDateTimeMs;
-  const externalTranscriptItems: ExternalTranscriptItem[] = getExternalTranscriptLines(
-    sessionView,
-    source,
-    startPlainDateTimeMs,
-    isDuringRecording,
-  );
+  const externalTranscriptItems: ExternalTranscriptItem[] = [
+    ...getRecordingStarts(sessionView.sources, source, startPlainDateTimeMs, endPlainDateTimeMs),
+    ...getExternalTranscriptLines(sessionView, source, startPlainDateTimeMs, isDuringRecording),
+  ];
   for (const photo of sessionView.sources) {
     if (photo.kind !== "photo" || photo.partOf !== null || !isDuringRecording(photo.startPlainDateTimeMs)) continue;
     const atMediaMs = photo.startPlainDateTimeMs - startPlainDateTimeMs;
@@ -74,6 +83,25 @@ export function getExternalTranscriptItems(
     externalTranscriptItems.push({ kind: "diaryEntry", key: `diaryEntry:${diaryEntry.id}`, atMediaMs, diaryEntry });
   }
   return externalTranscriptItems.toSorted((a, b) => a.atMediaMs - b.atMediaMs);
+}
+
+/**
+ * Where other recordings begin while the open one runs. One that begins right where the open one ends continues it and
+ * does not run beside it.
+ */
+function getRecordingStarts(
+  sources: readonly SourceView[],
+  source: SourceView,
+  startPlainDateTimeMs: number,
+  endPlainDateTimeMs: number,
+): RecordingStart[] {
+  return sources.flatMap((otherSource) => {
+    const otherStartPlainDateTimeMs = otherSource.startPlainDateTimeMs;
+    if (otherSource.id === source.id || !isRecording(otherSource) || otherStartPlainDateTimeMs === null) return [];
+    if (otherStartPlainDateTimeMs < startPlainDateTimeMs || otherStartPlainDateTimeMs >= endPlainDateTimeMs) return [];
+    const atMediaMs = otherStartPlainDateTimeMs - startPlainDateTimeMs;
+    return [{ kind: "recordingStart", key: `recordingStart:${otherSource.id}`, atMediaMs, source: otherSource }];
+  });
 }
 
 /** The lines written to other recordings whose moment lies inside the open recording. */
@@ -100,13 +128,15 @@ function getExternalTranscriptLines(
 }
 
 /**
- * Which of two rows at the very same point stands first: diary and photos, then lines of other tracks, own lines last.
+ * Which of two rows at the very same point stands first: a recording that begins, diary and photos, then lines of
+ * other tracks, own lines last.
  */
 const SAME_TIME_RANKS = {
-  diaryEntry: 0,
-  photo: 0,
-  externalTranscriptLine: 1,
-  ownTranscriptLine: 2,
+  recordingStart: 0,
+  diaryEntry: 1,
+  photo: 1,
+  externalTranscriptLine: 2,
+  ownTranscriptLine: 3,
 } as const satisfies Record<string, number>;
 
 const getSameTimeRank = (transcriptListItem: TranscriptListItem) =>

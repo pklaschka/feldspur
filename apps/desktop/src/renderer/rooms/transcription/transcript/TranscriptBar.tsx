@@ -109,7 +109,7 @@ function ExternalTranscriptItemsSwitch({
       >
         {t({
           comment:
-            "Switch above the transcript lines: shows lines of other recordings, photos and diary entries of the same time between the own lines",
+            "Switch above the transcript lines: shows the starts and lines of other recordings, photos and diary entries of the same time between the own lines",
           message: "Andere Spuren zeigen",
         })}
       </Switch>

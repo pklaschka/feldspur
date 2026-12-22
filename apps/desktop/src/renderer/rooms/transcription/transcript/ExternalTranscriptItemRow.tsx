@@ -39,9 +39,9 @@ function isSameExternalTranscriptItemRow(
 
 /**
  * A row of the list of lines for something of another track (“Andere Spuren”), set between the recording's own lines
- * and drawn muted: a line of a recording running at the same time, a photo, or a diary entry, with its time, the short
+ * and drawn muted: another recording that begins, a line of it, a photo, or a diary entry, with its time, the short
  * label of where it comes from in the place of the speaker, and its text. It cannot be changed here; it leads to where
- * it comes from: the other recording at that line, the diary entry in the diary transcription sheet, the photo shown
+ * it comes from: the other recording at its start or at that line, the diary entry in the diary transcription sheet, the photo shown
  * large.
  */
 export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow(
@@ -54,6 +54,15 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
     );
   if (externalTranscriptItem.kind === "diaryEntry")
     return <DiaryEntryRow sessionId={sessionId} externalTranscriptItem={externalTranscriptItem} />;
+  if (externalTranscriptItem.kind === "recordingStart")
+    return (
+      <RecordingStartRow
+        sessionId={sessionId}
+        source={source}
+        startingSource={externalTranscriptItem.source}
+        atMediaMs={externalTranscriptItem.atMediaMs}
+      />
+    );
   const { transcriptLine } = externalTranscriptItem;
   return (
     <li className={styles.externalTranscriptItemRow}>
@@ -84,6 +93,38 @@ function ExternalTranscriptItemCells(props: { time: string; label: string; kind:
       </b>
       <span className={styles.text}>{props.text}</span>
     </>
+  );
+}
+
+/** Another recording that begins while the open one runs: its time and label; a click opens it at its start. */
+function RecordingStartRow(props: {
+  sessionId: string;
+  source: SourceView;
+  startingSource: SourceView;
+  atMediaMs: number;
+}) {
+  const { t } = useLingui();
+  const { startingSource } = props;
+  return (
+    <li className={styles.externalTranscriptItemRow}>
+      <Link
+        className={styles.link}
+        to="/session/$sessionId/$room"
+        params={{ sessionId: props.sessionId, room: "transcription" }}
+        search={{ source: startingSource.id, at: 0 }}
+      >
+        <ExternalTranscriptItemCells
+          time={formatTranscriptLineTime(props.source, props.atMediaMs)}
+          label={startingSource.label}
+          kind={startingSource.kind}
+          text={t({
+            comment:
+              "Row between the transcript lines at the time another recording (sound or video) begins, behind its short label like V-01, room “Transkription”",
+            message: "Aufnahme beginnt",
+          })}
+        />
+      </Link>
+    </li>
   );
 }
 

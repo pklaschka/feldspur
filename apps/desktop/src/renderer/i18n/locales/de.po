@@ -1757,7 +1757,7 @@ msgstr "Andere Datei…"
 msgid "Andere Person eintragen"
 msgstr "Andere Person eintragen"
 
-#. Switch above the transcript lines: shows lines of other recordings, photos and diary entries of the same time between the own lines
+#. Switch above the transcript lines: shows the starts and lines of other recordings, photos and diary entries of the same time between the own lines
 #: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
 msgid "Andere Spuren zeigen"
 msgstr "Andere Spuren zeigen"
@@ -2092,6 +2092,11 @@ msgstr "Aufnahme"
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Aufnahme {fileNumber} von {totalCount} · <0>{fileName}</0>"
 msgstr "Aufnahme {fileNumber} von {totalCount} · <0>{fileName}</0>"
+
+#. Row between the transcript lines at the time another recording (sound or video) begins, behind its short label like V-01, room “Transkription”
+#: apps/desktop/src/renderer/rooms/transcription/transcript/ExternalTranscriptItemRow.tsx
+msgid "Aufnahme beginnt"
+msgstr "Aufnahme beginnt"
 
 #. Continuing a recording: name of the group of choices
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx

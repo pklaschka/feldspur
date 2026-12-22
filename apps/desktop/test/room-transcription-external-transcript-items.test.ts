@@ -83,6 +83,34 @@ describe("other tracks during a recording", () => {
     expect(diaryItem.atMediaMs).toBe(notedAtPlainDateTimeMs - VIDEO.startPlainDateTimeMs!);
   });
 
+  it("shows where another recording begins, with or without lines, but not one that follows on", () => {
+    // Given the recorder A-01, and a recording that begins right where it ends
+    const recorder = getSource("a1");
+    const following = {
+      ...recorder,
+      id: "following",
+      label: "A-99",
+      startPlainDateTimeMs: recorder.endPlainDateTimeMs,
+      endPlainDateTimeMs: recorder.endPlainDateTimeMs! + 60_000,
+    };
+    const sources = [...TRANSCRIPTION_VIEW.sources, following];
+    // When the other tracks of the recorder are asked for
+    const starts = getExternalTranscriptItems({ sources, transcriptLines: [], diaryEntries: [] }, recorder).filter(
+      (externalTranscriptItem) => externalTranscriptItem.kind === "recordingStart",
+    );
+    // Then V-02 stands where it begins, though it has no line; neither A-01 itself nor what follows on is there
+    expect(starts.find((start) => start.source.id === VIDEO.id)?.atMediaMs).toBe(
+      VIDEO.startPlainDateTimeMs! - recorder.startPlainDateTimeMs!,
+    );
+    expect(starts.map((start) => start.source.label)).not.toContain("A-01");
+    expect(starts.map((start) => start.source.label)).not.toContain("A-99");
+    // And V-02 does not show the recorder, which ran before it began
+    const labelsDuringVideo = getExternalTranscriptItems(VIEW, VIDEO).flatMap((externalTranscriptItem) =>
+      externalTranscriptItem.kind === "recordingStart" ? [externalTranscriptItem.source.label] : [],
+    );
+    expect(labelsDuringVideo).not.toContain("A-01");
+  });
+
   it("finds nothing for a recording without a place on the time axis", () => {
     expect(
       getExternalTranscriptItems(VIEW, { ...VIDEO, startPlainDateTimeMs: null, endPlainDateTimeMs: null }),
