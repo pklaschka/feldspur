@@ -11,7 +11,6 @@ import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import {
   getJustSyncedPlacementPreview,
   getPendingAnchorPlacementPreview,
-  isPlacementUncertain,
 } from "../src/renderer/rooms/timeline/placementPreview.ts";
 import { getTracks, type TimelineItem } from "../src/renderer/rooms/timeline/tracks.ts";
 import { click, closeApps, openApp, type } from "./shell-app.tsx";
@@ -223,13 +222,6 @@ describe("what a track shows right after its clock was synced", () => {
     expect(
       getJustSyncedPlacementPreview(phoneTrackAfterAccepting, RANGE, ["phone"], startAfterAcceptingBySourceId),
     ).toBeNull();
-  });
-});
-
-describe("the placement of a file", () => {
-  it("is uncertain while the file still needs a look", () => {
-    expect(isPlacementUncertain({ ...FIRST_PHOTO, source: { ...FIRST_PHOTO.source, status: "check" } })).toBe(true);
-    expect(isPlacementUncertain({ ...FIRST_PHOTO, source: { ...FIRST_PHOTO.source, status: "ok" } })).toBe(false);
   });
 });
 

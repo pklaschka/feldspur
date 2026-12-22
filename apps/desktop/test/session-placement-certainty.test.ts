@@ -1,0 +1,51 @@
+/**
+ * How certain the place of a file is (`apps/desktop/src/renderer/session/placementCertainty.ts`): which files lie
+ * where Feldspur only assumes, and which device's clock would settle it.
+ */
+import { describe, expect, it } from "vite-plus/test";
+import type { SessionView, SourceView } from "../src/shared/api.ts";
+import { VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
+import { findUnsyncedDeviceOf, isPlacementUncertain } from "../src/renderer/session/index.ts";
+
+const PHOTO = { id: "photo", label: "F-01", kind: "photo", fileName: "IMG_0230.jpg" } as const;
+
+describe("the placement of a file", () => {
+  it.each`
+    status        | isUncertain
+    ${"check"}    | ${true}
+    ${"ok"}       | ${false}
+    ${"unplaced"} | ${false}
+  `("with the status “$status” is uncertain: $isUncertain", ({ status, isUncertain }) => {
+    expect(isPlacementUncertain(createSourceView({ ...PHOTO, status }))).toBe(isUncertain);
+  });
+});
+
+describe("the device whose clock keeps a file uncertain", () => {
+  const cameraPhoto: SourceView = createSourceView({
+    ...PHOTO,
+    deviceId: "camera",
+    placementClock: "device",
+    status: "check",
+  });
+  const getViewWithCamera = (change: Partial<SessionView["devices"][number]>): SessionView => ({
+    ...VIEW,
+    devices: VIEW.devices.map((device) =>
+      device.id === "camera" ? { ...device, isReference: false, offsetMs: null, ...change } : device,
+    ),
+  });
+
+  it("is its own device as long as that clock is not synced", () => {
+    expect(findUnsyncedDeviceOf(cameraPhoto, getViewWithCamera({}))?.id).toBe("camera");
+  });
+
+  it.each`
+    reason                                    | sourceChange                          | deviceChange
+    ${"the clock is synced"}                  | ${{}}                                 | ${{ offsetMs: 0 }}
+    ${"the device is the reference"}          | ${{}}                                 | ${{ isReference: true }}
+    ${"the place follows a true time"}        | ${{ placementClock: "reference" }}    | ${{}}
+    ${"the session does not know the device"} | ${{ deviceId: "not-in-the-session" }} | ${{}}
+  `("is none when $reason", ({ sourceChange, deviceChange }) => {
+    expect(findUnsyncedDeviceOf({ ...cameraPhoto, ...sourceChange }, getViewWithCamera(deviceChange))).toBeNull();
+  });
+});

@@ -17,6 +17,7 @@ Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `se
 | `Playhead.tsx`                                                        | die Abspielmarke; folgt der geteilten Wiedergabe oder steht an einem festen Zeitpunkt                    |
 | `moment.ts`                                                           | Uhrzeit in der Tagesleiste, mit Tag davor, wenn der Einsatz über Mitternacht reicht (`formatMoment`)     |
 | `placement.ts`                                                        | Stelle in der Datei ↔ Uhrzeit (`findMediaMsAtPlayhead`, `getPlainDateTimeMsAtMediaMs`)                   |
+| `placementCertainty.ts`                                               | ob Feldspur die Lage einer Datei nur annimmt, und welche nicht abgeglichene Uhr daran hängt              |
 | `sounds.ts`                                                           | welche Aufnahmen an einem Zeitpunkt klingen, und ihr Gleichlauf mit der Abspielmarke (`syncSounds`)      |
 | `UnplayableRecordingStatus.tsx`                                       | der Satz „V-03 lässt sich nicht abspielen.“ mit der Folge                                                |
 | `useDraft.ts`                                                         | Entwurf eines Felds, das beim Verlassen speichert                                                        |

@@ -4,6 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useEffect, useState, type RefObject } from "react";
 import { formatDurationDigits } from "../../i18n/index.ts";
+import { isPlacementUncertain } from "../../session/index.ts";
 import { Tooltip } from "../../ui/index.ts";
 import { ITEM_ID_ATTRIBUTE } from "./TimelineItemButton.tsx";
 import { getOpenAction, type OpenAction } from "./open.ts";
@@ -96,7 +97,7 @@ function ItemSummary({ item }: { item: TimelineItem }) {
         )}
       </span>
       {item.kind === "diaryEntry" && item.diaryEntry.shortText && <span>{item.diaryEntry.shortText}</span>}
-      {item.source?.status === "check" && (
+      {item.source && isPlacementUncertain(item.source) && (
         <span>
           <Trans comment="On the card of an item of the time axis whose position is uncertain or contradicted">
             Lage ist zu prüfen

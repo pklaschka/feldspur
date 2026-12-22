@@ -172,6 +172,3 @@ export function getPreviousStartAxisFractionByItemId(
   if (placementPreview?.ghostPlacement !== "before") return new Map();
   return new Map(placementPreview.ghosts.map((ghost) => [ghost.itemId, ghost.startAxisFraction]));
 }
-
-/** Whether Feldspur only assumes where a file lies: drawn dashed (hollow for a photo) until its clock is synced. */
-export const isPlacementUncertain = (item: TimelineItem): boolean => item.source?.status === "check";
