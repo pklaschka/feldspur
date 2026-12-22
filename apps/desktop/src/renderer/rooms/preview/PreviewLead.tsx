@@ -3,6 +3,7 @@
  * still lie uncertain, and holds the switch “Zwischenzeiten überspringen”.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useRef } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { Switch } from "../../ui/index.ts";
@@ -16,7 +17,7 @@ import styles from "./PreviewLead.module.css";
  * others get this same view as the viewer, the note on files whose place is uncertain, and at the end the switch
  * “Zwischenzeiten überspringen”, which shows the montage cut by episodes (only here, not in the export). A session
  * that forms no episodes has nothing to skip: the switch is then locked and says so. The line wraps in a narrow window
- * instead of cutting anything off.
+ * instead of cutting anything off. The heading is where the focus lands when the room opens.
  *
  * @param props.headingId The id the heading gets, so the room can name itself by it.
  */
@@ -27,9 +28,17 @@ export function PreviewLead(props: { sessionView: SessionView; headingId: string
   const switchGapSkipping = (isSkipping: boolean) =>
     preview.send({ type: "switchGapSkipping", isSkippingGaps: isSkipping });
   useCommand(PREVIEW_COMMANDS.switchGapSkipping, () => switchGapSkipping(!isSkippingGaps), hasEpisodes);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // Opening the room has one fixed landing spot, its heading: when the focus went away with the place that was left
+  // (a room left with its key), it lands here. Coming back from the pencil, the embedded viewer takes the focus at the
+  // current line instead; and a focus that still stands somewhere (the room's tab was clicked) stays there.
+  useEffect(() => {
+    const isFocusLost = !document.activeElement || document.activeElement === document.body;
+    if (isFocusLost && !preview.get().isAwayEditing) headingRef.current?.focus();
+  }, []);
   return (
     <header className={styles.previewLead}>
-      <h2 id={props.headingId} className={styles.heading}>
+      <h2 ref={headingRef} id={props.headingId} tabIndex={-1} className={styles.heading}>
         <Trans comment="Heading of the room “Vorschau” (preview): montage, session transcript and context are shown together here">
           Hier kommt alles zusammen.
         </Trans>

@@ -117,6 +117,11 @@ describe("room “Vorschau”: the lead", () => {
     expect(getFrame().title).toBe("Montage und Einsatztranskript");
   });
 
+  it("puts the focus on the heading when the room opens", async () => {
+    await openRoomWithFrame();
+    expect(document.activeElement?.textContent).toBe("Hier kommt alles zusammen.");
+  });
+
   it.each<{ files: string; sources: Parameters<typeof createSourceView>[0][]; badge: string }>([
     {
       files: "one photo",
