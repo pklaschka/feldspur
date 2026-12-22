@@ -29,7 +29,7 @@ export function SourceNotes(props: SourceNotesProps): ReactNode {
   const headingId = useId();
   return (
     <section className={styles.sourceNotes} aria-labelledby={headingId} {...{ [SOURCE_NOTES_ATTRIBUTE]: "" }}>
-      <Caption as="h3" id={headingId}>
+      <Caption as="h3" id={headingId} className={styles.heading}>
         <Trans comment="Heading in the playback column of the room “Transkription”, above the researcher's work notes on the open recording">
           Notizen zur Datei
         </Trans>

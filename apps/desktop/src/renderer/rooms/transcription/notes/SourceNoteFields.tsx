@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { KeyboardEvent, ReactNode, Ref } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { TextArea } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
@@ -31,7 +31,12 @@ interface SourceNoteFieldsProps {
  */
 export function SourceNoteFields({ textFieldRef, ...props }: SourceNoteFieldsProps) {
   const { t } = useLingui();
-  const { draft } = props;
+  const { draft, takesFocus } = props;
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  // Syncs the scroll position with fields that just opened: the focus alone shows only the text, not the buttons below.
+  useEffect(() => {
+    if (takesFocus) fieldsRef.current?.scrollIntoView({ block: "nearest" });
+  }, [takesFocus]);
   const handleKeys = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter and Esc that end a composed character (Japanese, Chinese) belong to the composition.
     if (event.nativeEvent.isComposing) return;
@@ -42,11 +47,11 @@ export function SourceNoteFields({ textFieldRef, ...props }: SourceNoteFieldsPro
     else props.onCancel();
   };
   return (
-    <div className={styles.sourceNoteFields}>
+    <div ref={fieldsRef} className={styles.sourceNoteFields}>
       <TextArea
         ref={textFieldRef}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- the field appears because the user asked for it
-        autoFocus={props.takesFocus}
+        autoFocus={takesFocus}
         className={styles.text}
         aria-label={t({
           comment: "Name of the text field of a work note on a recording, read out only",

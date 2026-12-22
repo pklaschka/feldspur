@@ -1,8 +1,7 @@
 /**
  * States of the gallery for the notes on a file in the playback column of the room “Transkription”: as the design shows
  * them (`text-mitschreiben`), the fields of a new note and of one being changed, and what is there without notes, without
- * the original, with many and long notes, for a recording off the time axis, and when storing fails. Without the
- * playback column around them, as long as that is a placeholder, the notes run over the whole width.
+ * the original, with many and long notes, for a recording off the time axis, and when storing fails.
  */
 import type { SessionView, SourceNoteView } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
@@ -10,6 +9,7 @@ import { showAfterSteps, showApp, type Step } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
+import { createPeaksWithLoudMoment, withPlayableRecordings } from "./timeline-media.tsx";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
 
 const MINUTE_MS = 60_000;
@@ -27,8 +27,8 @@ const NOTES: SourceNoteView[] = [
   {
     id: "note-move",
     sourceId: "v2",
-    fromMediaMs: 8 * MINUTE_MS,
-    toMediaMs: 13 * MINUTE_MS,
+    fromMediaMs: 14 * MINUTE_MS,
+    toMediaMs: 18.9 * MINUTE_MS,
     text: "noch mitschreiben, Händlerin erzählt vom Umzug",
     done: false,
   },
@@ -66,14 +66,21 @@ const withNotes = (notes: SourceNoteView[], changed: Partial<SessionView> = {}):
   ...changed,
 });
 
+/** Where the made-up waveform above the notes has its loud moment, in ms from the start of the file. */
+const LOUD_MOMENT_MEDIA_MS = 500_000;
+
 /** The room at V-02 with these notes, after some steps. */
 const showNotes = (sessionView: SessionView, steps: readonly Step[] = [], calls: Partial<Platform> = {}) =>
   showAfterSteps(
     steps,
-    showApp(`/session/${SESSION_ID}/transcription?source=v2&at=502000`, {
-      getSession: async () => sessionView,
-      ...calls,
-    }),
+    withPlayableRecordings(
+      showApp(`/session/${SESSION_ID}/transcription?source=v2&at=502000`, {
+        getSession: async () => sessionView,
+        getWaveformPeaks: async (_sourceId, fromMediaMs, toMediaMs, bucketCount) =>
+          createPeaksWithLoudMoment(fromMediaMs, toMediaMs, bucketCount, LOUD_MOMENT_MEDIA_MS),
+        ...calls,
+      }),
+    ),
   );
 
 /** V-02 with other facts about the file. */

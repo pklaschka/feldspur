@@ -153,6 +153,9 @@ Tagebucheintrag in der Aufgabe „Tagebuch“ (`?diaryEntry=`), jede andere Date
 Routers; was die Karte zum Doppelklick sagt, folgt derselben Unterscheidung (`getOpenAction`). Die Karte liegt außerhalb
 des rollenden Elements, damit ein Klick auf sie nicht spult.
 
+In der Seitenleiste einer Aufnahme (`FileActions`) führt „Mitschreiben“ an dieselbe Stelle, und „Notiz“ öffnet dort
+zugleich eine neue Notiz: Die Navigation trägt `opensNewNote` im `state` des Routers, die Adresse bleibt gleich.
+
 ## Episoden
 
 „Episoden zeigen“ schaltet die Episoden des Einsatzes ein (`session.episodes`, derselbe Schalter wie bisher „Episoden
