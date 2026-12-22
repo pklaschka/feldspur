@@ -1,0 +1,20 @@
+/*
+ * “Welche Formate gehen?” in the foot of the import dialog (`TranscriptFormatsHelp.tsx`). Question and answer are
+ * items of the foot itself, a wrapping row: the question pushes the buttons to the end, the answer fills a line below.
+ */
+@layer app {
+  .question {
+    margin-inline-end: auto;
+  }
+
+  .answer {
+    order: 1;
+    inline-size: 100%;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}

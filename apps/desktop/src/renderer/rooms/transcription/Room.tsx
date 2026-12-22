@@ -8,7 +8,9 @@ import { useLingui } from "@lingui/react/macro";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import type { SessionView } from "../../../shared/api.ts";
+import { useCommand } from "../../commands/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
+import { TRANSCRIPTION_COMMANDS } from "./commands.ts";
 import { ContextFileSheet } from "./context/ContextFileSheet.tsx";
 import { DiaryTypingUpSheet } from "./diary/DiaryTypingUpSheet.tsx";
 import { EmptyRoomMessage } from "./EmptyRoomMessage.tsx";
@@ -41,6 +43,14 @@ export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
   const player = useRecordingPlayer(sessionView, subject.kind === "recording" ? subject.source : null);
   useArrival(player, atMediaMs);
   useHighlightEnd();
+  useCommand(
+    TRANSCRIPTION_COMMANDS.importTranscript,
+    () => {
+      if (subject.kind === "recording")
+        transcription.send({ type: "openTranscriptImport", sourceId: subject.source.id });
+    },
+    subject.kind === "recording",
+  );
   const headingId = useId();
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hears keys that bubble up from anywhere in the room (“Einfach lostippen”), it is no control itself

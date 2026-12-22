@@ -1,8 +1,135 @@
 /**
- * States of the gallery for the room “Transkription”: the dialog “Transkript importieren”. Filled by package D of Stufe 6; listed in
- * `states.tsx`.
+ * States of the gallery for the dialog “Transkript importieren” of the room “Transkription”: over the open recording,
+ * as the design shows it (`text-import`), and what changes with the file: a recording without lines, a file that names
+ * its speakers, lines behind the end of the recording, a file that cannot be used, and the question before replacing.
  */
+import type { TranscriptImportPreview } from "../../shared/api.ts";
+import type { Platform } from "../platform/index.ts";
+import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
+import { showAfterSteps, showApp, type Step } from "./acting.tsx";
+import { createFailure } from "./errors.tsx";
+import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
+import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
+
+const ROOM = `/session/${SESSION_ID}/transcription`;
+
+/** How often the gallery looks whether the room is there, in ms. */
+const LOOK_DURATION_MS = 20;
+
+/** Runs “Transkript importieren…” like the application menu does, as soon as the room shows an open recording. */
+const runImportCommand: Platform["onMenuCommand"] = (runCommand) => {
+  const timer = setInterval(() => {
+    if (!document.querySelector('nav a[aria-current="true"]')) return;
+    clearInterval(timer);
+    runCommand(TRANSCRIPTION_COMMANDS.importTranscript.id);
+  }, LOOK_DURATION_MS);
+  return () => clearInterval(timer);
+};
+
+/** The dialog is there: a click on its heading changes nothing, but the state is only checked once it was found. */
+const WAIT_FOR_DIALOG: Step = { click: "dialog[open] h1" };
+
+/** The room with the dialog open for a recording. */
+const showImportDialog = (sourceId: string, calls: Partial<Platform> = {}, steps: readonly Step[] = []) =>
+  showAfterSteps(
+    [WAIT_FOR_DIALOG, ...steps],
+    showApp(`${ROOM}?source=${sourceId}`, {
+      getSession: async () => TRANSCRIPTION_VIEW,
+      onMenuCommand: runImportCommand,
+      ...calls,
+    }),
+  );
+
+/** The file of the design with other contents. */
+const readFile = (changed: Partial<TranscriptImportPreview>): Partial<Platform> => ({
+  previewTranscriptImport: async () => ({
+    path: "/Aufnahmen/C0002_whisper.srt",
+    fileName: "C0002_whisper.srt",
+    format: "srt",
+    lineCount: 212,
+    droppedLineCount: 0,
+    firstAtMediaMs: 4_000,
+    lastAtMediaMs: 1_131_000,
+    hasSpeakers: false,
+    ...changed,
+  }),
+});
 
 /** The states of this part of the room “Transkription”, in the order of the overview. */
-export const TRANSCRIPTION_IMPORT_STATES: readonly GalleryState[] = [];
+export const TRANSCRIPTION_IMPORT_STATES: readonly GalleryState[] = [
+  {
+    id: "transcription-import-default",
+    group: "rooms/transcription",
+    title: "Import dialog for a recording that already has lines",
+    design: "text-import",
+    render: showImportDialog("v2"),
+  },
+  {
+    id: "transcription-import-first-lines",
+    group: "rooms/transcription",
+    title: "Import dialog for a recording without lines: nothing to put them between",
+    render: showImportDialog("a2"),
+  },
+  {
+    id: "transcription-import-with-speakers",
+    group: "rooms/transcription",
+    title: "Import dialog, the file names speakers and has a long name",
+    render: showImportDialog(
+      "v2",
+      readFile({
+        fileName: "2026-09-14_Wochenmarkt_zweiter_Besuch_Kamera_Stativ_C0002_final_korrigiert_v3.vtt",
+        format: "vtt",
+        hasSpeakers: true,
+      }),
+    ),
+  },
+  {
+    id: "transcription-import-dropped",
+    group: "rooms/transcription",
+    title: "Import dialog, some lines lie behind the end of the recording",
+    render: showImportDialog("v2", readFile({ lineCount: 209, droppedLineCount: 3 })),
+  },
+  {
+    id: "transcription-import-formats",
+    group: "rooms/transcription",
+    title: "Import dialog with “Welche Formate gehen?” unfolded",
+    render: showImportDialog("v2", {}, [{ click: "dialog[open] [aria-expanded=false]" }]),
+  },
+  {
+    id: "transcription-import-error",
+    group: "rooms/transcription",
+    title: "Import dialog, the chosen file cannot be read as a transcript",
+    render: showImportDialog("v2", {
+      previewTranscriptImport: () => Promise.reject(createFailure("media/transcript-import.unknownFormat", "input")),
+    }),
+  },
+  {
+    id: "transcription-import-no-line-inside",
+    group: "rooms/transcription",
+    title: "Import dialog, all lines of the file lie behind the end of the recording",
+    render: showImportDialog(
+      "v2",
+      readFile({ lineCount: 0, droppedLineCount: 212, firstAtMediaMs: null, lastAtMediaMs: null }),
+    ),
+  },
+  {
+    id: "transcription-import-running",
+    group: "rooms/transcription",
+    title: "Import dialog while the import runs",
+    render: showImportDialog("v2", { importTranscript: () => new Promise(() => {}) }, [
+      { click: "dialog[open] button[type=submit]" },
+      { click: "dialog[open] progress" },
+    ]),
+  },
+  {
+    id: "transcription-import-confirm-replace",
+    group: "rooms/transcription",
+    title: "Question before an import replaces the lines of a recording",
+    render: showImportDialog("v2", {}, [
+      { click: "dialog[open] label:nth-of-type(2) input[type=radio]" },
+      { click: "dialog[open] button[type=submit]" },
+      { click: "dialog[open] ~ dialog[open] h1" },
+    ]),
+  },
+];
