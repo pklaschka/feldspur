@@ -240,6 +240,51 @@ describe("Maintaining sources", () => {
     expect(store.getSource(p1b.id).partOf).toBeNull();
   });
 
+  it("keeps an image with a framed diary entry from becoming a further image, but lets others join it", () => {
+    // Given: an entry framed on the page p1b
+    const { p1, p1b, session } = seed();
+    const rect = { x: 0, y: 0, width: 1, height: 0.2 };
+    store.addDiaryEntry({
+      sessionId: session.id,
+      notedAtPlainDateTimeMs: null,
+      frames: [{ sourceId: p1b.id, scanPageIndex: 0, rect }],
+    });
+    // When: it is attached to another page, the app rejects it and changes nothing
+    expect(() => setPartOf(store, p1b.id, p1.id)).toThrow("main/page-images.framedImageAsFurtherImage");
+    expect(store.getSource(p1b.id).partOf).toBeNull();
+    // When: an image without frames joins the framed page, that works
+    setPartOf(store, p1.id, p1b.id);
+    expect(store.getSource(p1.id).partOf).toBe(p1b.id);
+  });
+
+  it("keeps a page from becoming a further image when an entry is framed on one of its further images", () => {
+    // Given: p1b shows the page p1 as well, and an entry framed on it before the app rejected that
+    const { p1, p1b, diaryA, session } = seed();
+    setPartOf(store, p1b.id, p1.id);
+    const rect = { x: 0, y: 0, width: 1, height: 0.2 };
+    store.addDiaryEntry({
+      sessionId: session.id,
+      notedAtPlainDateTimeMs: null,
+      frames: [{ sourceId: p1b.id, scanPageIndex: 0, rect }],
+    });
+    const otherPage = store.addSource({
+      sessionId: session.id,
+      deviceId: diaryA.id,
+      kind: "diary",
+      fileName: "S02.jpg",
+      originalPath: "/x",
+      sizeBytes: 1,
+      sha256: createNextSha256(),
+      durationMs: null,
+      metadata: {},
+    });
+    // When, Then
+    expect(() => setPartOf(store, p1.id, otherPage.id)).toThrow("main/page-images.framedImageAsFurtherImage");
+    // Then: detaching the framed image is still possible
+    setPartOf(store, p1b.id, null);
+    expect(store.getSource(p1b.id).partOf).toBeNull();
+  });
+
   it("an attached photo becomes a diary page with a T short label", () => {
     const { p1, session } = seed();
     // Given: a photo F-001 alone on the device Fotos

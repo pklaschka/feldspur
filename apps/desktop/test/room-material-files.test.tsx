@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { createFailure } from "../src/renderer/gallery/errors.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { getContextChoice } from "../src/renderer/files/index.ts";
@@ -181,6 +182,19 @@ describe("the dialogs of a file", () => {
     await submit();
     await settle();
     expect(setPartOf).toHaveBeenCalledWith("f14", "t1");
+  });
+
+  it("says in the dialog why an image with framed diary entries cannot join a page", async () => {
+    // Given: the main process rejects the image
+    const failure = createFailure("main/page-images.framedImageAsFurtherImage", "state", { label: "F-014", count: 2 });
+    await openRoom({ setPartOf: () => Promise.reject(failure) });
+    await choose("f14", "Als weiteres Bild");
+    await click(getRadioButtons()[0]);
+    // When
+    await submit();
+    await settle();
+    // Then: the dialog stays open and names the reason
+    expect(getOpenDialog().textContent).toContain("Auf F-014 sind 2 Tagebucheinträge umrahmt.");
   });
 
   it("lets a recording continue the chosen one, and starts afresh the next time it opens", async () => {
