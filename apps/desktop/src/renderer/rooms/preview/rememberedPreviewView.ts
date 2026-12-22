@@ -4,9 +4,15 @@
  * shots of the montage (`montagePosition.ts`), so the remembered view also holds when the montage is cut differently.
  */
 import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
-import type { MontagePreview } from "../../../shared/api.ts";
+import type { SessionPreview } from "../../../shared/api.ts";
 import type { ViewerViewState } from "./embeddedViewer/messages.ts";
 import { getMontageMsAtPlainDateTimeMs, getPlainDateTimeMsAtMontageMs } from "./montagePosition.ts";
+
+/** The parts of a preview the conversions need. */
+type MontageAndOrigins = Pick<SessionPreview, "montagePreview" | "sessionTranscriptEntryOrigins">;
+
+/** Where a line of the session transcript comes from; `null`: a card or the end, which come from nothing. */
+type EntryOrigin = SessionPreview["sessionTranscriptEntryOrigins"][number];
 
 /** What was last seen in the room “Vorschau”, as session times. */
 export interface RememberedPreviewView {
@@ -19,6 +25,19 @@ export interface RememberedPreviewView {
    * particular, the current line counts.
    */
   topLine: { plainDateTimeMs: PlainDateTimeMs; offsetFromTopPx: number } | null;
+  /**
+   * Where the current line comes from: its index differs from one build of the preview to the next, its origin stays.
+   * `null`: the position alone says which line is the current one.
+   */
+  currentSessionTranscriptEntryOrigin: EntryOrigin;
+}
+
+/** Whether two lines, perhaps of two builds of the preview, come from the same thing; their times may differ. */
+function isSameOrigin(origin: NonNullable<EntryOrigin>, otherOrigin: EntryOrigin): boolean {
+  if (origin.kind === "episode")
+    return otherOrigin?.kind === "episode" && otherOrigin.episodeNumber === origin.episodeNumber;
+  if (otherOrigin?.kind !== origin.kind || otherOrigin.id !== origin.id) return false;
+  return !("atMediaMs" in origin && "atMediaMs" in otherOrigin) || origin.atMediaMs === otherOrigin.atMediaMs;
 }
 
 /**
@@ -27,7 +46,7 @@ export interface RememberedPreviewView {
  * @returns `null` for a montage without shots: there is no session time to remember.
  */
 export function toRememberedPreviewView(
-  montagePreview: MontagePreview,
+  { montagePreview, sessionTranscriptEntryOrigins }: MontageAndOrigins,
   viewerViewState: ViewerViewState,
 ): RememberedPreviewView | null {
   const positionPlainDateTimeMs = getPlainDateTimeMsAtMontageMs(
@@ -45,14 +64,21 @@ export function toRememberedPreviewView(
       viewerViewState.topLine && topLinePlainDateTimeMs !== null
         ? { plainDateTimeMs: topLinePlainDateTimeMs, offsetFromTopPx: viewerViewState.topLine.offsetFromTopPx }
         : null,
+    currentSessionTranscriptEntryOrigin:
+      sessionTranscriptEntryOrigins[viewerViewState.currentSessionTranscriptEntryIndex ?? -1] ?? null,
   };
 }
 
 /** A remembered view in the scale of the viewer, for the montage it is about to show. */
 export function toViewerViewState(
-  montagePreview: MontagePreview,
+  { montagePreview, sessionTranscriptEntryOrigins }: MontageAndOrigins,
   rememberedPreviewView: RememberedPreviewView,
 ): ViewerViewState {
+  const { currentSessionTranscriptEntryOrigin } = rememberedPreviewView;
+  const currentSessionTranscriptEntryIndex =
+    currentSessionTranscriptEntryOrigin === null
+      ? -1
+      : sessionTranscriptEntryOrigins.findIndex((origin) => isSameOrigin(currentSessionTranscriptEntryOrigin, origin));
   const toSeconds = (plainDateTimeMs: PlainDateTimeMs) =>
     getMontageMsAtPlainDateTimeMs(montagePreview, plainDateTimeMs) / SECOND_DURATION_MS;
   return {
@@ -62,13 +88,29 @@ export function toViewerViewState(
       positionSeconds: toSeconds(rememberedPreviewView.topLine.plainDateTimeMs),
       offsetFromTopPx: rememberedPreviewView.topLine.offsetFromTopPx,
     },
+    currentSessionTranscriptEntryIndex:
+      currentSessionTranscriptEntryIndex < 0 ? null : currentSessionTranscriptEntryIndex,
   };
 }
 
 /**
  * The view that shows a session time someone was led to (search, field calendar, “Zeigen”, the way back from the
  * pencil): the position there, “läuft mit” on, so the line at that time stands in sight.
+ *
+ * @param rememberedPreviewView What was last seen: if it is this very moment (the way back from the pencil), its
+ *   current line stays the current one.
  */
-export function getViewAtPlainDateTimeMs(plainDateTimeMs: PlainDateTimeMs): RememberedPreviewView {
-  return { positionPlainDateTimeMs: plainDateTimeMs, isFollowing: true, topLine: null };
+export function getViewAtPlainDateTimeMs(
+  plainDateTimeMs: PlainDateTimeMs,
+  rememberedPreviewView: RememberedPreviewView | null,
+): RememberedPreviewView {
+  return {
+    positionPlainDateTimeMs: plainDateTimeMs,
+    isFollowing: true,
+    topLine: null,
+    currentSessionTranscriptEntryOrigin:
+      rememberedPreviewView?.positionPlainDateTimeMs === plainDateTimeMs
+        ? rememberedPreviewView.currentSessionTranscriptEntryOrigin
+        : null,
+  };
 }

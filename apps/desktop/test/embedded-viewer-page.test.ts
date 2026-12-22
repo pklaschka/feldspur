@@ -76,7 +76,12 @@ describe("page of the embedded viewer: after load", () => {
 
   it("opens at the view the room names", () => {
     const { messages, viewerHandle } = loadPage({
-      viewerViewState: { positionSeconds: DESIGN_POSITION_SECONDS, isFollowing: false, topLine: null },
+      viewerViewState: {
+        positionSeconds: DESIGN_POSITION_SECONDS,
+        isFollowing: false,
+        topLine: null,
+        currentSessionTranscriptEntryIndex: null,
+      },
     });
     expect(viewerHandle.state.time).toBe(DESIGN_POSITION_SECONDS);
     expect(messages[0]).toMatchObject({
@@ -88,7 +93,12 @@ describe("page of the embedded viewer: after load", () => {
 
   it("puts the focus on the current line when the room was left through it", async () => {
     loadPage({
-      viewerViewState: { positionSeconds: DESIGN_POSITION_SECONDS, isFollowing: true, topLine: null },
+      viewerViewState: {
+        positionSeconds: DESIGN_POSITION_SECONDS,
+        isFollowing: true,
+        topLine: null,
+        currentSessionTranscriptEntryIndex: null,
+      },
       takesFocusAtCurrentLine: true,
     });
     const currentLine = document.querySelector('#scroll li[aria-current="true"]');
@@ -146,7 +156,12 @@ describe("page of the embedded viewer: what a line asks of the room", () => {
     expect(messages).toEqual([
       {
         type: "viewChanged",
-        viewerViewState: { positionSeconds, isFollowing: true, topLine: null },
+        viewerViewState: {
+          positionSeconds,
+          isFollowing: true,
+          topLine: null,
+          currentSessionTranscriptEntryIndex: sessionTranscriptEntryIndex,
+        },
         isPlaying: false,
       },
       { type: "editRequested", sessionTranscriptEntryIndex },
@@ -221,7 +236,12 @@ describe("page of the embedded viewer: what the room asks of it", () => {
 
   it("goes to a session time with “läuft mit” on", () => {
     const { loadedEmbeddedViewer, viewerHandle } = loadPage({
-      viewerViewState: { positionSeconds: 0, isFollowing: false, topLine: null },
+      viewerViewState: {
+        positionSeconds: 0,
+        isFollowing: false,
+        topLine: null,
+        currentSessionTranscriptEntryIndex: null,
+      },
     });
     loadedEmbeddedViewer.seekToPlainDateTimeMs(Date.UTC(2026, 8, 14, 10, 41, 7));
     expect(viewerHandle.state).toMatchObject({ time: DESIGN_POSITION_SECONDS, follow: true });
@@ -243,7 +263,12 @@ describe("page of the embedded viewer: what the room asks of it", () => {
   it("leaves the focus where it is when the room brings the column “Kontext” back", async () => {
     // Given: the room was left through the current line and is open again, the focus on that line
     const { loadedEmbeddedViewer } = loadPage({
-      viewerViewState: { positionSeconds: DESIGN_POSITION_SECONDS, isFollowing: true, topLine: null },
+      viewerViewState: {
+        positionSeconds: DESIGN_POSITION_SECONDS,
+        isFollowing: true,
+        topLine: null,
+        currentSessionTranscriptEntryIndex: null,
+      },
       takesFocusAtCurrentLine: true,
     });
     const currentLine = document.querySelector('#scroll li[aria-current="true"]');

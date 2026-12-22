@@ -45,7 +45,7 @@ export function attachLineRequests(input: LineRequestsInput): LineRequests {
     input.pause();
     // Back in the room this line shall stand there as the current one, also when another one was playing.
     if (transcriptLine.getAttribute("aria-current") !== "true")
-      viewerHandle.seek(getLinePositionSeconds(transcriptLine), true);
+      viewerHandle.seek(getLinePositionSeconds(transcriptLine), true, sessionTranscriptEntryIndex);
     viewReporting.reportNow(true);
     return sessionTranscriptEntryIndex;
   };

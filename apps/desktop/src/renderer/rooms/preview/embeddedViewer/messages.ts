@@ -44,6 +44,12 @@ export interface ViewerViewState {
    * upper edge of the list in px. `null`: none in particular, the current line counts.
    */
   topLine: { positionSeconds: number; offsetFromTopPx: number } | null;
+  /**
+   * The current line, as index in `SessionPreview.sessionTranscriptEntryOrigins`; `null`: none, or the position alone
+   * decides. Several lines can begin at the same time (a recording and a photo), and the position would always mean the
+   * last of them.
+   */
+  currentSessionTranscriptEntryIndex: number | null;
 }
 
 /** What the room gives the frame once after `ready`: everything to show, and where to open. */

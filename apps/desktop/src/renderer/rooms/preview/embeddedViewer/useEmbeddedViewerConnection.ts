@@ -95,7 +95,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     sendToEmbeddedViewer({
       type: "load",
       sessionPreview,
-      viewerViewState: rememberedPreviewView && toViewerViewState(sessionPreview.montagePreview, rememberedPreviewView),
+      viewerViewState: rememberedPreviewView && toViewerViewState(sessionPreview, rememberedPreviewView),
       takesFocusAtCurrentLine,
       ...embeddedViewerSources,
       tooltipByViewerAction,
@@ -128,8 +128,16 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
 
   /** Makes the session time the address names the place to show: remembered for `load`, and sought in a frame that already shows the preview. */
   const showArrival = useEffectEvent((plainDateTimeMs: PlainDateTimeMs) => {
-    preview.send({ type: "rememberView", rememberedPreviewView: getViewAtPlainDateTimeMs(plainDateTimeMs) });
-    if (frameState.current.shownSessionPreview) sendToEmbeddedViewer({ type: "seek", plainDateTimeMs });
+    const seenPreviewView = preview.get().rememberedPreviewView;
+    preview.send({
+      type: "rememberView",
+      rememberedPreviewView: getViewAtPlainDateTimeMs(plainDateTimeMs, seenPreviewView),
+    });
+    // Leaving through the pencil writes the place that is seen into the address: the frame stands there already, and
+    // going there by the time alone would make another line that begins at the same time the current one.
+    const isSeenAlready = seenPreviewView?.positionPlainDateTimeMs === plainDateTimeMs && seenPreviewView.isFollowing;
+    if (frameState.current.shownSessionPreview && !isSeenAlready)
+      sendToEmbeddedViewer({ type: "seek", plainDateTimeMs });
   });
   // Syncs the place shown in the frame with the jump target in the address: the frame is outside React, and the
   // address is the source of the place only at the moment it names a new one, so an effect follows it.
@@ -160,7 +168,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     const shownSessionPreview = frameState.current.shownSessionPreview;
     if (!shownSessionPreview) return;
     setIsLoaded(true);
-    const rememberedPreviewView = toRememberedPreviewView(shownSessionPreview.montagePreview, message.viewerViewState);
+    const rememberedPreviewView = toRememberedPreviewView(shownSessionPreview, message.viewerViewState);
     if (!rememberedPreviewView) return;
     preview.send({ type: "rememberView", rememberedPreviewView });
     // Only the position: the time axis must not start playing after a change of room.

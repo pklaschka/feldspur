@@ -125,32 +125,59 @@ describe("what was last seen in the room “Vorschau”", () => {
       positionSeconds: 34 * 60,
       isFollowing: false,
       topLine: { positionSeconds: 32 * 60, offsetFromTopPx: 12 },
+      currentSessionTranscriptEntryIndex: 1,
     };
+    const lineOrigin = {
+      kind: "line",
+      id: "a1",
+      atMediaMs: 5000,
+      plainDateTimeMs: getSessionTime("10:33:00"),
+    } as const;
+    const otherLineOrigin = { ...lineOrigin, atMediaMs: 9000 };
     // When: the room remembers it
-    const rememberedPreviewView = toRememberedPreviewView(MONTAGE_IN_REAL_TIME, viewerViewState);
+    const rememberedPreviewView = toRememberedPreviewView(
+      { montagePreview: MONTAGE_IN_REAL_TIME, sessionTranscriptEntryOrigins: [otherLineOrigin, lineOrigin] },
+      viewerViewState,
+    );
     // Then: it holds session times
     expect(rememberedPreviewView).toEqual({
       positionPlainDateTimeMs: getSessionTime("10:34:00"),
       isFollowing: false,
       topLine: { plainDateTimeMs: getSessionTime("10:32:00"), offsetFromTopPx: 12 },
+      currentSessionTranscriptEntryOrigin: lineOrigin,
     });
-    // And: in the montage that skips the gap the same moments lie twenty minutes less three seconds earlier
-    expect(toViewerViewState(MONTAGE_BY_EPISODES, rememberedPreviewView!)).toEqual({
+    // And: in the montage that skips the gap, whose transcript has cards without an origin, the same line is found; the same moments lie twenty minutes less three seconds earlier
+    expect(
+      toViewerViewState(
+        {
+          montagePreview: MONTAGE_BY_EPISODES,
+          sessionTranscriptEntryOrigins: [null, otherLineOrigin, null, { ...lineOrigin, plainDateTimeMs: 0 }],
+        },
+        rememberedPreviewView!,
+      ),
+    ).toEqual({
       positionSeconds: 14 * 60 + 3,
       isFollowing: false,
       topLine: { positionSeconds: 12 * 60 + 3, offsetFromTopPx: 12 },
+      currentSessionTranscriptEntryIndex: 3,
     });
   });
 
   it("is nothing to remember for a montage without shots", () => {
-    expect(toRememberedPreviewView(EMPTY_MONTAGE, { positionSeconds: 0, isFollowing: true, topLine: null })).toBeNull();
+    expect(
+      toRememberedPreviewView(
+        { montagePreview: EMPTY_MONTAGE, sessionTranscriptEntryOrigins: [] },
+        { positionSeconds: 0, isFollowing: true, topLine: null, currentSessionTranscriptEntryIndex: null },
+      ),
+    ).toBeNull();
   });
 
   it("at a session time someone was led to follows along and names no line at the top", () => {
-    expect(getViewAtPlainDateTimeMs(getSessionTime("10:41:07"))).toEqual({
+    expect(getViewAtPlainDateTimeMs(getSessionTime("10:41:07"), null)).toEqual({
       positionPlainDateTimeMs: getSessionTime("10:41:07"),
       isFollowing: true,
       topLine: null,
+      currentSessionTranscriptEntryOrigin: null,
     });
   });
 });

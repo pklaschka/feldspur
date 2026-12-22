@@ -1,6 +1,6 @@
 /**
- * Tells the room what is seen in the embedded viewer: position, “läuft mit” and the line at the top of the session
- * transcript. The room remembers it, so the view is the same after a change of room or a reload of the frame.
+ * Tells the room what is seen in the embedded viewer: position, “läuft mit”, the current line and the line at the top of
+ * the session transcript. The room remembers it, so the view is the same after a change of room or a reload of the frame.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
@@ -68,6 +68,7 @@ export function startViewReporting(
       Math.round(viewerViewState.positionSeconds * POSITION_STEPS_PER_SECOND),
       viewerViewState.isFollowing,
       viewerViewState.topLine,
+      viewerViewState.currentSessionTranscriptEntryIndex,
       isPlaying,
     ]);
     if (key === reportedKey && !isForced) return;
@@ -76,6 +77,7 @@ export function startViewReporting(
     sendToRoom({ type: "viewChanged", viewerViewState, isPlaying });
   };
   const getPositionSeconds = () => viewerHandle.state.time;
+  const getCurrentEntryIndex = () => (viewerHandle.state.currentIndex < 0 ? null : viewerHandle.state.currentIndex);
   const reportChange = () => {
     // While the viewer still restores a view unseen, there is nothing new to remember.
     if (frameDocument.getElementById("scroll")?.style.visibility === "hidden") return;
@@ -84,6 +86,7 @@ export function startViewReporting(
         positionSeconds: getPositionSeconds(),
         isFollowing: viewerHandle.state.follow,
         topLine: findTopLine(frameDocument),
+        currentSessionTranscriptEntryIndex: getCurrentEntryIndex(),
       },
       false,
     );
@@ -103,6 +106,7 @@ export function startViewReporting(
           positionSeconds: getPositionSeconds(),
           isFollowing: isAtCurrentLine || viewerHandle.state.follow,
           topLine: isAtCurrentLine ? null : findTopLine(frameDocument),
+          currentSessionTranscriptEntryIndex: getCurrentEntryIndex(),
         },
         true,
       ),

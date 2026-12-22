@@ -123,6 +123,7 @@ export function loadEmbeddedViewer(
         t: message.viewerViewState.topLine.positionSeconds,
         dy: message.viewerViewState.topLine.offsetFromTopPx,
       },
+      line: message.viewerViewState.currentSessionTranscriptEntryIndex ?? undefined,
     });
 
   setTooltips(frameDocument, message.tooltipByViewerAction);

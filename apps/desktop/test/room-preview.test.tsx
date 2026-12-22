@@ -78,6 +78,7 @@ const createViewerViewState = (positionSeconds: number): ViewerViewState => ({
   positionSeconds,
   isFollowing: true,
   topLine: null,
+  currentSessionTranscriptEntryIndex: null,
 });
 
 const getSessionTimeAt = (sessionPreview: SessionPreview, positionSeconds: number) =>
@@ -317,7 +318,12 @@ describe("room “Vorschau”: the embedded viewer", () => {
     });
     // Then: the room remembers it as session time, and the shared playback stands there without playing
     const positionPlainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 600);
-    expect(preview.get().rememberedPreviewView).toEqual({ positionPlainDateTimeMs, isFollowing: true, topLine: null });
+    expect(preview.get().rememberedPreviewView).toEqual({
+      positionPlainDateTimeMs,
+      isFollowing: true,
+      topLine: null,
+      currentSessionTranscriptEntryOrigin: null,
+    });
     expect(playback.get()).toEqual({ positionPlainDateTimeMs, playing: false });
     expect(getFrame().hasAttribute("data-loaded")).toBe(true);
   });
@@ -577,6 +583,28 @@ describe("room “Vorschau”: the pencil and the way back", () => {
     const loadMessage = getLoadMessages(frameStandInAfterReturn)[0]!;
     expect(loadMessage.viewerViewState).toEqual(createViewerViewState(600));
     expect(loadMessage.takesFocusAtCurrentLine).toBe(true);
+  });
+
+  it("comes back to the very line that was left, by where the line comes from", async () => {
+    const { frameStandIn, history } = await openRoomWithFrame();
+    // Given: the frame stands at a photo's line, which is the current one
+    const sessionTranscriptEntryIndex = findLineIndex("source", true);
+    const viewerViewState = {
+      ...createViewerViewState(600),
+      currentSessionTranscriptEntryIndex: sessionTranscriptEntryIndex,
+    };
+    await sayFromFrame(frameStandIn, { type: "viewChanged", viewerViewState, isPlaying: false });
+    // When: its pencil is pressed, and one goes back
+    await sayFromFrame(frameStandIn, { type: "editRequested", sessionTranscriptEntryIndex });
+    expect(getSentMessageTypes(frameStandIn)).not.toContain("seek");
+    await act(async () => {
+      history.back();
+      await settle();
+    });
+    const frameStandInAfterReturn = putFrameStandIn();
+    await sayFromFrame(frameStandInAfterReturn, { type: "ready" });
+    // Then: the new frame gets the same line
+    expect(getLoadMessages(frameStandInAfterReturn)[0]!.viewerViewState).toEqual(viewerViewState);
   });
 
   it("leads from “Uhr abgleichen” at a line to the file in the task “Uhren”", async () => {
