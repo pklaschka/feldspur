@@ -1,7 +1,7 @@
 /**
  * Pure rules for the line being written in the row at the bottom (“Eingabezeile”): when its time mark freezes, how a
  * speaker label typed in front moves into the speaker field and back, which line Enter creates, and how the text of a
- * line that could not be created comes back. Tested in `apps/desktop/test/room-transcription-new-line-draft.test.ts`.
+ * line that could not be created comes back.
  */
 import type { NewTranscriptLineDraft } from "../store.ts";
 import { takeLeadingSpeaker, toOneParagraph } from "./transcriptLines.ts";
@@ -108,4 +108,25 @@ export function getNewTranscriptLineDraftWithFailedTranscriptLine(
       newTranscriptLineDraft.atMediaMs ?? failedTranscriptLine.atMediaMs,
     ),
   };
+}
+
+/** Whether the text of a line that could not be created still stands in the draft as it came back. */
+export function hasTextOfFailedTranscriptLine(
+  newTranscriptLineDraft: NewTranscriptLineDraft,
+  failedTranscriptLine: NewTranscriptLine,
+): boolean {
+  const { text } = newTranscriptLineDraft;
+  return text === failedTranscriptLine.text || text.startsWith(`${failedTranscriptLine.text} `);
+}
+
+/**
+ * The draft after a line that could not be created was created after all (“Erneut versuchen”): its text, which had come
+ * back into the field, goes again; what was typed behind it stays, with the time mark the draft has.
+ */
+export function getNewTranscriptLineDraftWithoutFailedTranscriptLine(
+  newTranscriptLineDraft: NewTranscriptLineDraft,
+  failedTranscriptLine: NewTranscriptLine,
+): NewTranscriptLineDraft {
+  const text = newTranscriptLineDraft.text.slice(failedTranscriptLine.text.length).trimStart();
+  return { ...newTranscriptLineDraft, text, atMediaMs: text ? newTranscriptLineDraft.atMediaMs : null };
 }

@@ -6,175 +6,27 @@
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
-import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
-import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
-import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
-import { showTranscriptLineEditor } from "../src/renderer/rooms/transcription/transcript/transcriptLineEdit.ts";
+import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { transcription, transcriptionSettings } from "../src/renderer/rooms/transcription/store.ts";
-import type { SessionView, TranscriptLineView } from "../src/shared/api.ts";
-import { click, closeApps, openApp, settle, settleAfter, type } from "./shell-app.tsx";
+import { click, closeApps, getToasts, settle, settleAfter, type } from "./shell-app.tsx";
 import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
-
-const ROOM = `/session/${SESSION_ID}/transcription`;
-const getSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
-
-function createTranscriptLine(
-  sourceId: string,
-  transcriptLineId: string,
-  plainDateTimeMs: number,
-  speaker: string,
-  text: string,
-) {
-  const atMediaMs = plainDateTimeMs - getSource(sourceId).startPlainDateTimeMs!;
-  return { id: transcriptLineId, sourceId, atMediaMs, plainDateTimeMs, speaker, text, isUnreadImport: false };
-}
-
-/** V-02 with three lines, a line of the recorder A-01 between them, and V-04 (original missing) with one. */
-const TRANSCRIPT_LINES: TranscriptLineView[] = [
-  createTranscriptLine(
-    "v2",
-    "first",
-    getSessionPlainDateTimeMs(10, 39, 48),
-    "B1",
-    "Der Stand muss drei Meter nach links.",
-  ),
-  createTranscriptLine(
-    "a1",
-    "recorder",
-    getSessionPlainDateTimeMs(10, 40, 11),
-    "",
-    "Im Rekorder schon mitgeschrieben.",
-  ),
-  createTranscriptLine(
-    "v2",
-    "second",
-    getSessionPlainDateTimeMs(10, 40, 25),
-    "B1",
-    "Das war kein Thema. Da standen wir.",
-  ),
-  createTranscriptLine("v2", "third", getSessionPlainDateTimeMs(10, 40, 51), "I", "Wer entscheidet das denn?"),
-  createTranscriptLine("v4", "missing-original", getSessionPlainDateTimeMs(11, 45), "B2", "Ohne Original geschrieben."),
-];
-/** Without photos and diary entries: the rows of those are the business of the test of the list items. */
-const VIEW: SessionView = {
-  ...TRANSCRIPTION_VIEW,
-  sources: TRANSCRIPTION_VIEW.sources.filter((source) => source.kind !== "photo"),
-  diaryEntries: [],
-  transcriptLines: TRANSCRIPT_LINES,
-};
-
-/** A main process for lines: keeps the session and answers each call with it, as the real one does. */
-function createTranscriptLineBackend(startView: SessionView = VIEW) {
-  let sessionView = startView;
-  let createdTranscriptLineCount = 0;
-  const changeTranscriptLines = (change: (transcriptLines: TranscriptLineView[]) => TranscriptLineView[]) => {
-    sessionView = { ...sessionView, transcriptLines: change(sessionView.transcriptLines) };
-    return sessionView;
-  };
-  const calls = {
-    getSession: vi.fn<Platform["getSession"]>(async () => sessionView),
-    addTranscriptLine: vi.fn<Platform["addTranscriptLine"]>(async (sourceId, transcriptLine) => {
-      const transcriptLineId = `created-${++createdTranscriptLineCount}`;
-      const startPlainDateTimeMs = getSource(sourceId).startPlainDateTimeMs!;
-      const createdTranscriptLine = {
-        ...transcriptLine,
-        id: transcriptLineId,
-        sourceId,
-        plainDateTimeMs: startPlainDateTimeMs + transcriptLine.atMediaMs,
-      };
-      return {
-        sessionView: changeTranscriptLines((transcriptLines) => [
-          ...transcriptLines,
-          { ...createdTranscriptLine, isUnreadImport: false },
-        ]),
-        transcriptLineId,
-      };
-    }),
-    updateTranscriptLine: vi.fn<Platform["updateTranscriptLine"]>(async (transcriptLineId, patch) =>
-      changeTranscriptLines((transcriptLines) =>
-        transcriptLines.map((transcriptLine) =>
-          transcriptLine.id === transcriptLineId ? { ...transcriptLine, ...patch } : transcriptLine,
-        ),
-      ),
-    ),
-    deleteTranscriptLine: vi.fn<Platform["deleteTranscriptLine"]>(async (transcriptLineId) =>
-      changeTranscriptLines((transcriptLines) =>
-        transcriptLines.filter((transcriptLine) => transcriptLine.id !== transcriptLineId),
-      ),
-    ),
-    splitTranscriptLine: vi.fn<Platform["splitTranscriptLine"]>(async (transcriptLineId, split) => ({
-      secondTranscriptLineId: "second-half",
-      sessionView: changeTranscriptLines((transcriptLines) =>
-        transcriptLines.flatMap((transcriptLine) =>
-          transcriptLine.id === transcriptLineId
-            ? [
-                { ...transcriptLine, text: split.firstText },
-                { ...transcriptLine, id: "second-half", text: split.secondText, atMediaMs: split.secondAtMediaMs },
-              ]
-            : [transcriptLine],
-        ),
-      ),
-    })),
-    markTranscriptLinesRead: vi.fn<Platform["markTranscriptLinesRead"]>(async (transcriptLineIds) =>
-      changeTranscriptLines((transcriptLines) =>
-        transcriptLines.map((transcriptLine) =>
-          transcriptLineIds.includes(transcriptLine.id) ? { ...transcriptLine, isUnreadImport: false } : transcriptLine,
-        ),
-      ),
-    ),
-  };
-  return calls;
-}
-
-const getTranscript = () => document.querySelector('main section[aria-label="Mitschrift"]')!;
-const getRows = () => [...getTranscript().querySelectorAll("ul > li")];
-const getRowTexts = () => getRows().map((row) => row.textContent);
-const getTranscriptLineText = (transcriptLineId: string) =>
-  getTranscript().querySelector<HTMLButtonElement>(`[data-transcript-line-text="${transcriptLineId}"]`)!;
-const getNewTranscriptLineField = () =>
-  getTranscript().querySelector<HTMLTextAreaElement>("[data-new-transcript-line-text-field]")!;
-const getNewTranscriptLineSpeakerField = () =>
-  getNewTranscriptLineField().parentElement!.querySelector<HTMLInputElement>("input")!;
-const getEditedRow = () => getTranscript().querySelector("li[data-edited]");
-const getEditedTextField = () => getEditedRow()!.querySelector("textarea")!;
-const getButton = (name: string) =>
-  [...getTranscript().querySelectorAll("button")].find(
-    (button) => button.textContent === name || button.getAttribute("aria-label") === name,
-  )!;
-
-/**
- * Presses a key in the element that has the focus. happy-dom answers `getModifierState("AltGraph")` with yes whenever
- * Alt is held, and the key binding then takes the press for a typed character; the event says what a browser would.
- */
-async function pressKey(init: KeyboardEventInit): Promise<void> {
-  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, code: init.key, ...init });
-  Object.defineProperty(event, "getModifierState", {
-    value: (modifier: string) =>
-      (modifier === "Alt" && init.altKey === true) ||
-      (modifier === "Shift" && init.shiftKey === true) ||
-      (modifier === "Control" && init.ctrlKey === true),
-  });
-  await act(async () => {
-    (document.activeElement ?? document.body).dispatchEvent(event);
-    await settle();
-  });
-}
-
-/** Silence for the waveform of the playback column beside the lines. */
-const getWaveformPeaks: Platform["getWaveformPeaks"] = async (_sourceId, fromMediaMs, toMediaMs, bucketCount) => ({
-  fromMediaMs,
-  toMediaMs,
-  bucketMs: (toMediaMs - fromMediaMs) / bucketCount,
-  min: new Float32Array(bucketCount),
-  max: new Float32Array(bucketCount),
-  rms: new Float32Array(bucketCount),
-});
-
-async function openRecording(sourceId = "v2", backend = createTranscriptLineBackend(), at = "") {
-  await openApp(`${ROOM}?source=${sourceId}${at}`, PROJECT, { getWaveformPeaks, ...backend });
-  return backend;
-}
+import {
+  TRANSCRIPT_LINES,
+  VIEW,
+  createTranscriptLineBackend,
+  forgetTypedTranscriptText,
+  getButton,
+  getEditedRow,
+  getEditedTextField,
+  getNewTranscriptLineField,
+  getNewTranscriptLineSpeakerField,
+  getRowTexts,
+  getRows,
+  getTranscript,
+  getTranscriptLineText,
+  openRecording,
+  pressKey,
+} from "./transcript-lines-app.tsx";
 
 describe("room “Transkription”: the lines of a recording", () => {
   // The room plays the open recording with a real player and routes its sound.
@@ -184,7 +36,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     // Leaving stores the line in work; a refused change opens it again, which is waited for before all is forgotten.
     await settle();
     resetRoomStores();
-    showTranscriptLineEditor(null);
+    forgetTypedTranscriptText();
     if (!transcriptionSettings.get().isShowingExternalTranscriptItems)
       transcriptionSettings.send({ type: "toggleExternalTranscriptItems" });
     vi.unstubAllGlobals();
@@ -391,6 +243,35 @@ describe("room “Transkription”: the lines of a recording", () => {
     expect(document.activeElement).toBe(getNewTranscriptLineField());
   });
 
+  it("steps on from the line that has the focus, also while it is not edited", async () => {
+    // Given the focus on the text of the second line, as after an import or after deleting the line before
+    await openRecording();
+    getTranscriptLineText("second").focus();
+    // When Alt + ↓ is pressed, then the line after it is edited
+    await pressKey({ key: "ArrowDown", altKey: true });
+    expect(transcription.get().editedTranscriptLineId).toBe("third");
+    // And Alt + ↑ leads from a focused line to the one before
+    await pressKey({ key: "Escape" });
+    getTranscriptLineText("second").focus();
+    await pressKey({ key: "ArrowUp", altKey: true });
+    expect(transcription.get().editedTranscriptLineId).toBe("first");
+  });
+
+  it("says why “Zeit hierher” failed also once the line was left", async () => {
+    // Given a line whose new time mark is on its way as it is left
+    const backend = createTranscriptLineBackend();
+    let refuse = (_error: Error) => {};
+    backend.updateTranscriptLine.mockImplementationOnce(() => new Promise((_resolve, reject) => (refuse = reject)));
+    await openRecording("v2", backend);
+    await click(getTranscriptLineText("second"));
+    await click(getButton("Zeit hierher"));
+    await pressKey({ key: "Escape" });
+    // When it is refused
+    await settleAfter(() => refuse(Object.assign(new Error("refused"), { code: "main/state.projectSwitched" })));
+    // Then a message says so
+    expect(getToasts()).toHaveLength(1);
+  });
+
   it("sets the time mark to the point heard with “Zeit hierher” and keeps the line in work", async () => {
     // Given V-02 standing at 7:30 and its second line (at 7:13) being edited
     const backend = await openRecording("v2", createTranscriptLineBackend(), "&at=450000");
@@ -513,6 +394,18 @@ describe("room “Transkription”: the lines of a recording", () => {
     await pressKey({ key: "d" });
     // Then: the field has the focus, so the browser types the letter there
     expect(document.activeElement).toBe(newTranscriptLineField);
+  });
+
+  it("takes typed text also after a click on the waveform or a switch", async () => {
+    await openRecording();
+    for (const selector of ['main [role="slider"]', 'main section header input[role="switch"]']) {
+      // Given the focus where the click left it
+      document.querySelector<HTMLElement>(selector)!.focus();
+      expect(document.activeElement).toBe(document.querySelector(selector));
+      // When a letter is typed, then the field has the focus
+      await pressKey({ key: "d" });
+      expect(document.activeElement).toBe(getNewTranscriptLineField());
+    }
   });
 
   it("names “Einfach lostippen” on the sheet with all keys, below the room's commands", async () => {

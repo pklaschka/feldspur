@@ -3481,6 +3481,11 @@ msgstr "Eine Tagebuchseite liegt nach den Uhrzeiten ihrer Einträge."
 msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 msgstr "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 
+#. Start of a message that stays until closed; the reason follows, then the button “Zur Zeile”. {recordingLabel}: short label of the recording like V-02
+#: apps/desktop/src/renderer/rooms/transcription/transcript/useUnsavedTranscriptLineToast.ts
+msgid "Eine Zeile von {recordingLabel} ist nicht gespeichert."
+msgstr "Eine Zeile von {recordingLabel} ist nicht gespeichert."
+
 #. Sheet “Alle Tasten”, room “Transkription”, in the column of the keys: no key but simply starting to type
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Einfach lostippen"
@@ -8537,6 +8542,11 @@ msgstr "Zur Stelle"
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx
 msgid "Zur Übersicht"
 msgstr "Zur Übersicht"
+
+#. Button in the message “Eine Zeile von V-02 ist nicht gespeichert.”: leads to the transcript line, where the typed text still stands
+#: apps/desktop/src/renderer/rooms/transcription/transcript/useUnsavedTranscriptLineToast.ts
+msgid "Zur Zeile"
+msgstr "Zur Zeile"
 
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Zur Zeitachse"

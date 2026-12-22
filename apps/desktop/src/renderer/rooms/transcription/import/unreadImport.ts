@@ -8,7 +8,7 @@ import type { TranscriptLineView } from "../../../../shared/api.ts";
  * The unread imported line “Zur nächsten” leads to: the first one after the line being edited, and from the last one
  * round to the first.
  *
- * @param lines All lines of the recording in the order shown, read ones too.
+ * @param transcriptLines All lines of the recording in the order shown, read ones too.
  * @param editedTranscriptLineId The line being edited; `null` for none, then the first unread line comes next.
  * @returns `null` when no other line than the edited one is unread.
  */

@@ -3,7 +3,7 @@
  *
  * - `transcription`: what the room remembers while a session is open (what was open last, where each recording
  *   stands, drafts of new lines, what the list on the left shows, which line is being edited). Cleared when the
- *   session switches (`resetRoomStores`).
+ *   session switches (`resetRoomStores`), except for the drafts: they are typed text no one else holds.
  * - `transcriptionSettings`: how one likes to listen and read (span of the waveform, tempo, “Andere Spuren zeigen”).
  *   They hold across sessions and restarts on this machine (`readStored`/`writeStored`), so they cannot live in the
  *   store above, which goes back to its start with every session.
@@ -68,7 +68,7 @@ export interface TranscriptionState {
   isShowingWholeScanPage: boolean;
   /** What stands in the field “Im Transkript suchen”; from two characters on the list shows hits. */
   listSearchText: string;
-  /** The draft in the row at the bottom, by the recording's id; no entry: speaker and text empty. */
+  /** The draft in the row at the bottom, by the recording's id; no entry: speaker and text empty. Survives a session switch. */
   newTranscriptLineDraftBySourceId: Record<string, NewTranscriptLineDraft>;
   /** The recording the dialog “Transkript importieren” is open for; `null`: closed. */
   transcriptImportSourceId: string | null;
@@ -195,7 +195,12 @@ export function step(state: TranscriptionState, event: TranscriptionEvent): void
 }
 
 /** The store of the room “Transkription” for one open session. */
-export const transcription = createRoomStore<TranscriptionState, TranscriptionEvent>("transcription", START, step);
+export const transcription = createRoomStore<TranscriptionState, TranscriptionEvent>(
+  "transcription",
+  START,
+  step,
+  ({ newTranscriptLineDraftBySourceId }) => ({ newTranscriptLineDraftBySourceId }),
+);
 
 /** How one likes to listen and read in the room, on this machine. */
 export interface TranscriptionSettings {

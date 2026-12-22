@@ -1,7 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { useCommandInfo } from "../../../commands/index.ts";
 import { LinkButton } from "../../../ui/index.ts";
-import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { transcription } from "../store.ts";
 import styles from "./EmptyTranscriptMessage.module.css";
 
@@ -13,12 +11,7 @@ import styles from "./EmptyTranscriptMessage.module.css";
  * @param props.sourceId The open recording, for which “Transkript importieren…” opens.
  */
 export function EmptyTranscriptMessage(props: { sourceId: string }) {
-  const importTranscript = useCommandInfo(TRANSCRIPTION_COMMANDS.importTranscript);
-  // The command is attached by the import; where it is not, the room's store opens the dialog all the same.
-  const openImport = () =>
-    importTranscript.active
-      ? importTranscript.run()
-      : transcription.send({ type: "openTranscriptImport", sourceId: props.sourceId });
+  const openImport = () => transcription.send({ type: "openTranscriptImport", sourceId: props.sourceId });
   return (
     <div className={styles.emptyTranscriptMessage}>
       <h3 className={styles.heading}>

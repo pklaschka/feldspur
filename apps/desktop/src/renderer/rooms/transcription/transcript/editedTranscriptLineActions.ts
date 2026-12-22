@@ -9,7 +9,9 @@ import {
   TRANSCRIPT_LINE_TEXT_ATTRIBUTE,
   NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE,
 } from "../focusTargets.ts";
-import { showTranscriptLineEditor } from "./transcriptLineEdit.ts";
+import { transcription } from "../store.ts";
+import { runWithTranscriptLineDraftHeld, showTranscriptLineEditor } from "./transcriptLineEdit.ts";
+import { forgetUnsavedTranscriptLineEdit } from "./unsavedTranscriptLineEdits.ts";
 
 /** Makes a call that answers with the session's new view and puts it into the cache (`useTranscriptLineChangeFunction`). */
 export type ChangeTranscriptLines = (call: (platform: Platform) => Promise<SessionView>) => Promise<SessionView>;
@@ -22,22 +24,27 @@ export type ChangeTranscriptLines = (call: (platform: Platform) => Promise<Sessi
  * @param speaker The speaker label as it stands in the field.
  * @param split The two texts and the second half's time mark (`splitTranscriptLineText`).
  */
-export function splitEditedTranscriptLine(
+export async function splitEditedTranscriptLine(
   changeTranscriptLines: ChangeTranscriptLines,
   transcriptLine: Pick<TranscriptLineView, "id" | "speaker">,
   speaker: string,
   split: TranscriptLineSplit,
-): Promise<unknown> {
+): Promise<void> {
   let secondTranscriptLineId: string | null = null;
-  return changeTranscriptLines(async (platform) => {
-    if (speaker.trim() !== transcriptLine.speaker)
-      await platform.updateTranscriptLine(transcriptLine.id, { speaker: speaker.trim() });
-    const transcriptLineSplit = await platform.splitTranscriptLine(transcriptLine.id, split);
-    secondTranscriptLineId = transcriptLineSplit.secondTranscriptLineId;
-    return transcriptLineSplit.sessionView;
-    // Only once the list knows the second half: a line it does not have is never the edited one. The draft is dealt
-    // with by the split, so it is not stored once more.
-  }).then(() => showTranscriptLineEditor(secondTranscriptLineId, 0));
+  await runWithTranscriptLineDraftHeld(transcriptLine.id, () =>
+    changeTranscriptLines(async (platform) => {
+      if (speaker.trim() !== transcriptLine.speaker)
+        await platform.updateTranscriptLine(transcriptLine.id, { speaker: speaker.trim() });
+      const transcriptLineSplit = await platform.splitTranscriptLine(transcriptLine.id, split);
+      secondTranscriptLineId = transcriptLineSplit.secondTranscriptLineId;
+      return transcriptLineSplit.sessionView;
+    }),
+  );
+  forgetUnsavedTranscriptLineEdit(transcriptLine.id);
+  // Only once the list knows the second half: a line it does not have is never the edited one. Whoever has gone on to
+  // another line meanwhile stays there.
+  if (transcription.get().editedTranscriptLineId === transcriptLine.id)
+    showTranscriptLineEditor(secondTranscriptLineId, 0);
 }
 
 /**
@@ -46,14 +53,19 @@ export function splitEditedTranscriptLine(
  *
  * @param nextTranscriptLineId Id of the recording's next line; `null` after the last.
  */
-export function deleteEditedTranscriptLine(
+export async function deleteEditedTranscriptLine(
   changeTranscriptLines: ChangeTranscriptLines,
   transcriptLineId: string,
   nextTranscriptLineId: string | null,
-): Promise<unknown> {
-  return changeTranscriptLines((platform) => platform.deleteTranscriptLine(transcriptLineId)).then(() => {
-    showTranscriptLineEditor(null);
-    if (nextTranscriptLineId) focusByAttribute(TRANSCRIPT_LINE_TEXT_ATTRIBUTE, nextTranscriptLineId);
-    else focusByAttribute(NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE);
-  });
+): Promise<void> {
+  await runWithTranscriptLineDraftHeld(transcriptLineId, () =>
+    changeTranscriptLines((platform) => platform.deleteTranscriptLine(transcriptLineId)),
+  );
+  forgetUnsavedTranscriptLineEdit(transcriptLineId);
+  // Whoever has gone on to another line meanwhile stays there.
+  const { editedTranscriptLineId } = transcription.get();
+  if (editedTranscriptLineId !== null && editedTranscriptLineId !== transcriptLineId) return;
+  showTranscriptLineEditor(null);
+  if (nextTranscriptLineId) focusByAttribute(TRANSCRIPT_LINE_TEXT_ATTRIBUTE, nextTranscriptLineId);
+  else focusByAttribute(NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE);
 }
