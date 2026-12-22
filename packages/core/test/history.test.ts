@@ -38,6 +38,93 @@ function setup() {
   return { store, session, device, source };
 }
 
+describe("a step over many rows", () => {
+  it("is undone and redone row for row, whatever stands in the texts", () => {
+    // Given: more lines than one statement brings back, one with a text that looks like a logged statement
+    const { store, source } = setup();
+    const createLines = (firstText: string) =>
+      [firstText, ...Array.from({ length: 1200 }, (_unused, index) => `Zeile ${index}`)].map((text, index) => ({
+        sourceId: source.id,
+        atMediaMs: index * 10,
+        speaker: "",
+        text,
+      }));
+    const getTexts = () => store.listTranscriptLines(source.sessionId).map((line) => line.text);
+    store.addTranscriptLines(createLines("Ein ' und VALUES(1, 2), VALUES(3,'x'); rowid=7"));
+    const textsBefore = getTexts();
+    // When: they are replaced in one step
+    store.history.record("Zeilen ersetzt", () => {
+      store.deleteTranscriptLinesOfSource(source.id);
+      store.addTranscriptLines(createLines("Neu: rowid=1").slice(0, 700));
+    });
+    const textsAfter = getTexts();
+    // Then: undo brings back every line, redo the new ones
+    store.history.undo();
+    expect(getTexts()).toEqual(textsBefore);
+    expect(store.history.getLastTouchedRows()).toHaveLength(1201 + 700);
+    store.history.redo();
+    expect(getTexts()).toEqual(textsAfter);
+    store.history.undo();
+    expect(getTexts()).toEqual(textsBefore);
+  });
+
+  it("reports the row an undone change was about, also when its text looks like another row", () => {
+    const { store, source } = setup();
+    const line = store.addTranscriptLine({ sourceId: source.id, atMediaMs: 0, text: "VALUES(99, rowid=99" });
+    store.history.record("Zeile geändert", () => store.updateTranscriptLine(line.id, { text: "Neu" }));
+    store.history.undo();
+    expect(store.history.getLastTouchedRows()).toMatchObject([{ table: "transcript_lines", row: { id: line.id } }]);
+  });
+});
+
+describe("work state (whether an imported line was read)", () => {
+  /** A project with an imported line whose text was corrected in one step, the line still marked as unread. */
+  function setupWithCorrectedLine() {
+    const { store, source, device } = setup();
+    const line = store.addTranscriptLine({ sourceId: source.id, atMediaMs: 0, text: "Apfel", isUnreadImport: true });
+    store.history.record("Zeile geändert", () => store.updateTranscriptLine(line.id, { text: "Äpfel" }));
+    return { store, line, device };
+  }
+
+  it("is saved without a step and without a row in the change log, and keeps the history", () => {
+    const { store, line } = setupWithCorrectedLine();
+    const changeLogBefore = store.history.getChangeLog();
+    store.history.saveWorkState("Gelesen", () => store.markTranscriptLinesRead([line.id]));
+    expect(store.getTranscriptLine(line.id).isUnreadImport).toBe(false);
+    expect(store.history.getState()).toMatchObject({ undo: "Zeile geändert", redo: null });
+    expect(store.history.getChangeLog()).toEqual(changeLogBefore);
+  });
+
+  it("stays as it is when another change to the row is undone and redone", () => {
+    const { store, line } = setupWithCorrectedLine();
+    // When: the line is read after the correction, and the correction undone
+    store.history.saveWorkState("Gelesen", () => store.markTranscriptLinesRead([line.id]));
+    store.history.undo();
+    // Then: the text is the old one, the line still counts as read
+    expect(store.getTranscriptLine(line.id)).toMatchObject({ text: "Apfel", isUnreadImport: false });
+    // When: redone, the same holds
+    store.history.redo();
+    expect(store.getTranscriptLine(line.id)).toMatchObject({ text: "Äpfel", isUnreadImport: false });
+  });
+
+  it("can be saved between undo and redo", () => {
+    const { store, line } = setupWithCorrectedLine();
+    store.history.undo();
+    store.history.saveWorkState("Gelesen", () => store.markTranscriptLinesRead([line.id]));
+    expect(store.history.redo()).toBe("Zeile geändert");
+    expect(store.getTranscriptLine(line.id)).toMatchObject({ text: "Äpfel", isUnreadImport: false });
+  });
+
+  it("refuses a change to anything else and takes it back", () => {
+    const { store, device } = setupWithCorrectedLine();
+    expect(() =>
+      store.history.saveWorkState("Gelesen", () => store.updateDevice(device.id, { label: "Diktiergerät" })),
+    ).toThrow("changes more than work state");
+    expect(store.getDevice(device.id).label).toBe("Rekorder");
+    expect(store.history.getState().undo).toBe("Zeile geändert");
+  });
+});
+
 describe("undo and redo", () => {
   it("undoes a change and redoes it", () => {
     // Given: a project with the device “Rekorder”, no history yet
@@ -396,7 +483,7 @@ describe("deleting a session", () => {
       evidence: store.listEvidence(sessionId),
       anchors: store.listAnchors(sessionId),
       diary: store.listDiaryEntries(sessionId),
-      transcript: store.listTranscript(sessionId),
+      transcript: store.listTranscriptLines(sessionId),
       notes: store.listSourceNotes(sessionId),
       edits: store.listEpisodeEdits(sessionId),
       analyses: store.listAudioAnalyses(sessionId),

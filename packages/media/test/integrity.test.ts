@@ -42,7 +42,7 @@ function createSource(name: string, content: string, kind: Source["kind"] = "aud
     durationMs: null,
     metadata: {},
     importedAt: new Date().toISOString(),
-    partOf: null,
+    mainImageId: null,
     continuesSourceId: null,
     volumeMode: "auto",
     volumeManualGainDb: 0,
@@ -50,6 +50,7 @@ function createSource(name: string, content: string, kind: Source["kind"] = "aud
     role: "timeline",
     contextOrder: null,
     contextMade: "",
+    imageDescription: "",
   };
 }
 

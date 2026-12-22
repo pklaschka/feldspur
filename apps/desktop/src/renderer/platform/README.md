@@ -29,6 +29,18 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `useOneTimeHint(kennung, anzahl)`: ein Hinweis, der nach `anzahl` Anlässen einmal erscheint und nach „Verstanden“ nie
   wieder, gemerkt auf diesem Rechner (`stored.ts`); gezeichnet wird er mit `OneTimeHint` aus `ui`. `resetOneTimeHints()`
   für Tests.
+- `useSaveBeforeWindowCloses(sichern)`: sichert, was getippt ist, bevor das Fenster schließt oder ein anderes Projekt
+  öffnet (auch per Doppelklick auf die Datei, `main/project-switch.ts`). Nur nötig für Felder, die
+  nicht (nur) beim Verlassen sichern; das Feld mit dem Fokus verlässt `followWindowClosing()` selbst (`PlatformProvider`),
+  sobald der Hauptprozess das Schließen ansagt (`main/window-closing.ts`). Vorher läuft noch einmal, was das Band „Nicht
+  gespeichert“ hält. Schlägt etwas davon fehl, dauert es länger als fünf Sekunden oder steht noch Text nur in der
+  Oberfläche (`askBeforeLosingText(prüfen)`), fragt der Hauptprozess: „Zurück“ oder „Trotzdem schließen“ (bzw. „Trotzdem öffnen“).
+  Beim Abmelden oder Herunterfahren schließt das Fenster ebenso: unter Windows über `query-session-end`, unter Linux über
+  `powerMonitor` („shutdown“) und SIGTERM, unter macOS über das gewöhnliche Beenden. Das System wartet dabei nur eine
+  Weile. Verloren gehen kann Getipptes, wenn jemand das Herunterfahren trotzdem erzwingt, die Frist des Systems abläuft,
+  bevor gespeichert ist oder jemand auf die Frage geantwortet hat, oder der Strom ausfällt. Windows und macOS sind
+  darauf nicht getestet, unter Linux nur SIGTERM.
+- `PROJECT_SWITCH_META`: `meta` jeder Mutation, die ein anderes Projekt öffnet; sonst wartete das Sichern auf sie.
 - `getProjectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
   Projekts stehen (Seite „Originaldateien“).
 - `getEnvelopesQuery()`, `invalidateEnvelopes()`: die Hüllkurven der ausgewerteten Tonspuren eines Einsatzes; nach
@@ -40,7 +52,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Aufgaben für die Liste „Offen“ meldet (`shell`, `RoomEntry.getOpenWorkGroups`).
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
 - `readStored()`, `writeStored()`: was sich die Oberfläche auf diesem Rechner merkt (`localStorage`); ohne Speicher
-  gelten die Vorgaben.
+  gelten die Vorgaben und Gemerktes hält bis zum Neustart.
+- `normalizeForComparing()`, `splitNormalizedWords()`, `getHighlightedParts()`: Texte vergleichen wie die Suche (ohne
+  Akzente und Groß- und Kleinschreibung) und Treffer markieren.
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
   Zustandsgalerie setzt dort ein Ersatzbild ein.

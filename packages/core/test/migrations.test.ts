@@ -200,7 +200,7 @@ describe("migrations of the project file", () => {
         },
         { sourceId: "page", scanPageIndex: 1, x: 0, y: 0, width: 1, height: 1 },
       ]);
-      expect(store.listTranscript("s1").map((line) => line.atMediaMs)).toEqual([61000]);
+      expect(store.listTranscriptLines("s1").map((line) => line.atMediaMs)).toEqual([61000]);
       expect(store.getSourceNote("n1")).toMatchObject({ fromMediaMs: 120000, toMediaMs: 180000 });
       expect(store.listEpisodeEdits("s1")).toMatchObject([{ fromMediaMs: 300000, toMediaMs: 360000 }]);
       expect(store.listAudioAnalyses("s1")).toMatchObject([
@@ -580,6 +580,98 @@ describe("migrations of the project file", () => {
       expect(store.getDiaryEntry("t1")).toMatchObject({ marginNoteOfDiaryEntryId: null, isEndConfirmed: false });
       // And: no PDF page count is known yet
       expect(store.getScanPageCounts("s1")).toEqual(new Map());
+    } finally {
+      store.close();
+    }
+  });
+
+  it("count diary entries with text as typed up and existing transcript lines as read (stage 27)", () => {
+    // Given: a project file at stage 26 with entries of every form, with and without text, and a transcript line
+    const db = new Database(file);
+    for (let stage = 0; stage < 26; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 26");
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Rekorder');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          duration_ms, imported_at)
+        VALUES ('q1', 's1', 'd1', 'A-01', 'audio', '/raw/1.WAV', '1.WAV', 1, '${"1".repeat(64)}', 600000,
+          '2026-09-14T12:00:00.000Z');
+      INSERT INTO transcript_lines (id, source_id, at_media_ms, text) VALUES ('l1', 'q1', 61000, 'Guten Morgen');
+      INSERT INTO diary_entries (id, session_id, mode, short_text, full_text) VALUES
+        ('short', 's1', 'short', 'Ankunft', ''),
+        ('shortEmpty', 's1', 'short', ' ' || char(10), 'Ankunft am Stand'),
+        ('full', 's1', 'full', '', 'Ankunft am Stand'),
+        ('fullEmpty', 's1', 'full', 'Ankunft', ''),
+        ('scan', 's1', 'scan', 'Ankunft', '');
+    `);
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: only the entries whose chosen form has text count as typed up
+      expect(
+        store
+          .listDiaryEntries("s1")
+          .filter((diaryEntry) => diaryEntry.isTranscribed)
+          .map((diaryEntry) => diaryEntry.id)
+          .toSorted(),
+      ).toEqual(["full", "short"]);
+      // And: the line counts as read
+      expect(store.getTranscriptLine("l1").isUnreadImport).toBe(false);
+    } finally {
+      store.close();
+    }
+  });
+
+  it("keep the further images of a page with their main image when the column is named after it (stage 29)", () => {
+    // Given: a project file at stage 28 with a page of two images, and the joining of the two in the log
+    const db = new Database(file);
+    for (let stage = 0; stage < 28; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 28");
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Tagebuch');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          imported_at, part_of)
+        VALUES ('q1', 's1', 'd1', 'T-01', 'diary', '/raw/1.jpg', '1.jpg', 1, '${"1".repeat(64)}',
+          '2026-09-14T12:00:00.000Z', NULL),
+          ('q2', 's1', 'd1', 'T-02', 'diary', '/raw/2.jpg', '2.jpg', 1, '${"2".repeat(64)}',
+          '2026-09-14T12:00:00.000Z', 'q1');
+    `);
+    const insertLog = db.prepare(
+      "INSERT INTO change_log (at, step, label, table_name, op, row_key, before, after) VALUES (?, 1, 'Test', ?, ?, ?, ?, ?)",
+    );
+    insertLog.run("2026-09-14T12:00:00.000Z", "sources", "update", "q2", '{"part_of":null}', '{"part_of":"q1"}');
+    // A key of the same name in another table stays as it is.
+    insertLog.run("2026-09-14T12:00:01.000Z", "devices", "update", "d1", '{"part_of":"x"}', '{"part_of":"y"}');
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: the further image still belongs to its main image
+      expect(store.listSources("s1").map(({ id, mainImageId }) => [id, mainImageId])).toEqual([
+        ["q1", null],
+        ["q2", "q1"],
+      ]);
+      // And: the change log uses the new name with the same values, also where nothing was set before
+      const changes = store.history
+        .getChangeLog()
+        .flatMap((step) => step.changes)
+        .filter((change) => change.table !== "project_meta");
+      expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
+        { table: "sources", before: { main_image_id: null }, after: { main_image_id: "q1" } },
+        { table: "devices", before: { part_of: "x" }, after: { part_of: "y" } },
+      ]);
+      // And: removing the main image still leaves the further image standing for itself
+      store.deleteSource("q1");
+      expect(store.getSource("q2").mainImageId).toBeNull();
     } finally {
       store.close();
     }

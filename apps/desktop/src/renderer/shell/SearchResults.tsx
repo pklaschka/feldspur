@@ -7,9 +7,10 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { useEffect } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { formatDate } from "../i18n/index.ts";
+import { getHighlightedParts } from "../platform/index.ts";
 import { useOverflows } from "../ui/index.ts";
 import type { Hit, HitGroup } from "./search.ts";
-import { getHighlightedParts, isPlainTimeStringQuery } from "./searchQuery.ts";
+import { isPlainTimeStringQuery } from "./searchQuery.ts";
 import styles from "./SearchResults.module.css";
 
 /** Longest query, in characters, that “Nichts gefunden für …” repeats whole; a longer one ends in “…”. */
@@ -55,6 +56,7 @@ export function HitList(props: {
   onPick: (listedHit: ListedHit) => void;
 }) {
   const [listboxRef, overflows] = useOverflows<HTMLDivElement>();
+  // Syncs the scroll position of the list with the active hit.
   useEffect(() => {
     document.getElementById(getOptionId(props.id, props.activeHitIndex))?.scrollIntoView?.({ block: "nearest" });
   }, [props.id, props.activeHitIndex]);

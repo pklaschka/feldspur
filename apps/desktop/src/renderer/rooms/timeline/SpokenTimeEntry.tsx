@@ -6,6 +6,7 @@ import { useErrorToast } from "../../errors/index.ts";
 import { formatDurationWithUnit, getPrecisionChoices, PRECISION_QUESTION } from "../../i18n/index.ts";
 import { playback, usePlayback } from "../../platform/index.ts";
 import { Button, Field, FieldGroup, Icon, LinkButton, PlainTimeInput, Segmented } from "../../ui/index.ts";
+import { findMediaMsAtPlayhead } from "../../session/index.ts";
 import {
   isCompletePlainTimeString,
   isRecording,
@@ -13,7 +14,6 @@ import {
   type ObservedTimePrecision,
 } from "./anchorPoints.ts";
 import { createTimeEvidenceInput } from "./fileInspector.ts";
-import { findMediaMsAtPlayhead } from "./open.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import styles from "./SpokenTimeEntry.module.css";
 
@@ -35,6 +35,7 @@ export function SpokenTimeEntry({ source, sessionId }: { source: SourceView; ses
   const opener = useRef<HTMLButtonElement>(null);
   // Set when the form closes: its field or button held the focus, which then falls to the start of the page.
   const wasClosed = useRef(false);
+  // Syncs the focus with the form closing: the link that opened it takes the focus back.
   useEffect(() => {
     if (isOpen || !wasClosed.current) return;
     wasClosed.current = false;
@@ -83,6 +84,7 @@ function SpokenTimeEntryForm({ source, sessionChangeMutation, onClose }: SpokenT
   const [observedTimePrecision, setObservedTimePrecision] = useState<ObservedTimePrecision>("exact");
   const observedTimePrecisionOptions = getPrecisionChoices(OBSERVED_TIME_PRECISION_UNCERTAINTY_MS, i18n);
   const form = useRef<HTMLFormElement>(null);
+  // Syncs the focus with the form appearing: its first field takes it.
   useEffect(() => form.current?.querySelector("input")?.focus(), []);
   const isReady = isCompletePlainTimeString(plainTimeString) && !sessionChangeMutation.isPending;
   const addTimeEvidence = () => {

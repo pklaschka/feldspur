@@ -23,8 +23,11 @@ import { FIELD_FRAME } from "./Input.tsx";
 export interface PlainTimeInputProps {
   value: string;
   onChange: (value: string) => void;
-  /** On leaving or Enter with a valid time, completed to “hh:mm” or “hh:mm:ss”; an emptied field reports "". */
-  onCommit?: (value: string) => void;
+  /**
+   * On leaving or Enter with a valid time, completed to “hh:mm” or “hh:mm:ss”; an emptied field reports "". Where it
+   * returns the promise of a save, a failed one lets the same time be committed again; the caller shows the error.
+   */
+  onCommit?: (value: string) => void | Promise<unknown>;
   /** Seconds allowed (“hh:mm:ss”). */
   seconds?: boolean;
   disabled?: boolean;
@@ -44,6 +47,7 @@ export interface PlainTimeInputProps {
 function useCaretAfterMask(value: string) {
   const inputRef = useRef<HTMLInputElement>(null);
   const caretRef = useRef<number | null>(null);
+  // Syncs the caret of the field with the masked value before the page is painted, so it does not jump to the end.
   useLayoutEffect(() => {
     if (caretRef.current === null || document.activeElement !== inputRef.current) return;
     inputRef.current!.setSelectionRange(caretRef.current, caretRef.current);
@@ -68,7 +72,9 @@ export function PlainTimeInput(props: PlainTimeInputProps) {
     if (normalized === value && normalized === reportedTimeRef.current) return;
     reportedTimeRef.current = normalized;
     onChange(normalized);
-    onCommit?.(normalized);
+    Promise.resolve(onCommit?.(normalized)).catch(() => {
+      if (reportedTimeRef.current === normalized) reportedTimeRef.current = null;
+    });
   };
 
   return (

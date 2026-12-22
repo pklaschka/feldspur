@@ -44,7 +44,7 @@ export function removeDevice(store: ProjectStore, deviceId: string): string {
   store.transaction(() => {
     const own = store.listSources(device.sessionId).filter((source) => source.deviceId === deviceId);
     // Parts go with their page; removing the page first would leave them without one for a moment.
-    for (const source of own.toSorted((a, b) => Number(Boolean(b.partOf)) - Number(Boolean(a.partOf)))) {
+    for (const source of own.toSorted((a, b) => Number(Boolean(b.mainImageId)) - Number(Boolean(a.mainImageId)))) {
       removeSource(store, source.id);
     }
     // A device without files is not removed by its last file.

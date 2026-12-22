@@ -1,0 +1,15 @@
+/* The row of buttons below the waveform (`PlaybackControls.tsx`): side by side, wrapping where the column is narrow. */
+@layer app {
+  .playbackControls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+
+    /* Four buttons share the width of the column: a little less room beside their words than a button has alone. */
+    & .control {
+      padding-inline: var(--space-2);
+    }
+  }
+}

@@ -61,10 +61,14 @@ seine Tasten losgelassen sind.
 
 ## Esc
 
-Esc gehört zuerst dem, was oben liegt (Dialog, Menü, Popover, Tooltip): Ein Druck schließt eine Sache. Ein Befehl
+Esc gehört zuerst dem, was oben liegt (Dialog, Menü, Popover): Ein Druck schließt eine Sache. Ein Befehl
 auf Esc („Auswahl aufheben“ im Material, „Seitenleiste schließen“ in der Zeitachse) hängt seine Handlung deshalb
 mit `useEscapeCommand` statt `useCommand` an: Er läuft nur, wenn beim Herunterdrücken der Taste nichts offen war.
-Ein `popover="manual"` zählt nicht, denn Esc schließt ihn nicht (der Platz der Meldungen, `ToastRegion`).
+Bedeutet Esc zeitweise etwas anderes, während der Knopf des Befehls weiter gilt (Zeile in Arbeit: Esc ist „fertig“,
+„Abspielen“ spielt), sagt das der letzte Parameter `isKeyTaken`.
+Ein `popover="manual"` zählt nicht, denn Esc schließt ihn nicht (der Platz der Meldungen, `ToastRegion`). Auch ein
+Tooltip zählt nicht: Ihn hat niemand geöffnet, er steht nach jedem Klick auf „Abspielen“ da. Derselbe Druck schließt
+ihn und löst den Befehl aus.
 Ein Feld, das Esc selbst als „Abbrechen“ versteht (Abweichung in der Uhrentabelle, „Uhrzeit eintragen“), fängt die
 Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
 
@@ -72,6 +76,7 @@ Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
 
 - `define.ts`: Anmeldung, Regeln für Tasten, Überschneidungen
 - `help.ts`: die Befehle der Hilfe, die jedes Modul auslösen darf
+- `overlays.ts`: was offen liegt und Esc für sich nimmt; der Tooltip weicht
 - `active.ts`: welche Befehle gerade gelten, ausführen
 - `binding.ts`: Bindung ans Fenster und Beschriftung; die einzige Datei mit TanStack Hotkeys (feste Fassung,
   Vorabversion, hier austauschbar)

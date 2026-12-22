@@ -1,0 +1,71 @@
+/*
+ * The diary transcription sheet (`DiaryTranscriptionSheet.tsx`): bar, sheet and the line below it in one column on the
+ * room's ground; the sheet holds the scan on the left and the text on the right.
+ */
+@layer app {
+  /* The part right of the list; what lies in it measures itself against its size (`cqi`, `cqb`). */
+  .diaryTranscriptionSheet {
+    flex: 1;
+    container: diary-transcription / size;
+    min-block-size: 0;
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    overflow-y: auto;
+  }
+
+  /*
+   * Bar, tiles, sheet and footer, as wide as the room gives, up to where text and scan gain nothing more. The width
+   * never depends on the picture: the sheet stays where it is from entry to entry.
+   */
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    block-size: 100%;
+    max-inline-size: calc(390 * var(--grid));
+  }
+
+  /*
+   * Takes the height between the bar and the line “Danach”, whatever it holds; a high scan scrolls in its half. Where
+   * the text half needs more than there is, the whole column scrolls instead.
+   */
+  .sheet {
+    display: grid;
+    flex: 1 0 auto;
+    grid-template-rows: minmax(min-content, 1fr);
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    gap: var(--space-5);
+    min-block-size: calc(100 * var(--grid));
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  /*
+   * In a window under some 1000 px two halves side by side are too narrow to write in: the scan goes above the text, a
+   * part of it in sight at a time, and the whole column scrolls.
+   */
+  @container transcription-body (inline-size < 800px) {
+    .sheet {
+      --scan-height-above-text: calc(60 * var(--grid));
+
+      flex: none;
+      grid-template-rows: var(--scan-height-above-text) auto;
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* “Verweist auf” with its chips on the left, the state of saving on the right. */
+  .belowText {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    /* Where the chips need a second line, the state of saving stays on the first. */
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}

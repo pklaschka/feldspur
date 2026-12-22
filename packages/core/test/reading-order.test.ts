@@ -5,11 +5,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { compareShortLabels, getDiaryEntriesInReadingOrder, getDiaryScansInListOrder } from "../src/reading-order.ts";
 
-const createScan = (id: string, label: string, partOf: string | null = null) => ({
+const createScan = (id: string, label: string, mainImageId: string | null = null) => ({
   id,
   label,
   kind: "diary" as const,
-  partOf,
+  mainImageId,
 });
 
 const createDiaryEntry = (

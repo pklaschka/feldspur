@@ -1,0 +1,20 @@
+/*
+ * The fields of a work note (`SourceNoteFields.tsx`): the text over the whole width, then the span, then the buttons.
+ */
+@layer app {
+  .sourceNoteFields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+
+    & .text {
+      inline-size: 100%;
+    }
+
+    & .actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+  }
+}

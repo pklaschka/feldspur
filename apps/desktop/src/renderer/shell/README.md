@@ -27,7 +27,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `Search.tsx`             | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                                                                                    |
 | `SearchResults.tsx`      | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                                                                               |
 | `search.ts`              | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                                                                               |
-| `searchQuery.ts`         | Die Anfrage selbst: Wörter in der Form zum Vergleichen, Uhrzeiten, markierte Stellen eines Treffers                                                        |
+| `searchQuery.ts`         | Uhrzeiten in der Anfrage; Wörter vergleichen und Treffer markieren steht in `platform` (`text.ts`)                                                         |
 | `jumpTarget.ts`          | Eine Stelle in einem Einsatz als Teil der Adresse: Ort (Raum, bei der Zeitachse mit Aufgabe) und `?source=…&at=…`                                          |
 | `useOpenRoomId.ts`       | Welcher Raum offen ist, aus `$room` oder der eigenen Route der Zeitachse                                                                                   |
 | `useSeekToJumpTarget.ts` | Die Stelle in der Adresse setzt den gemeinsamen Abspielstand dorthin, in jedem Raum (Suche, Feldkalender, „Zeigen“)                                        |
@@ -69,7 +69,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   ankommt, verwirft der Hauptprozess), wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen; der Hauptprozess
   behält ihn mit Name und Tag des Einsatzes am Eintrag in „Zuletzt geöffnet“. Zum Ort gehört nur, was in der Adresse
   steht: Ein Raum, der an einer Datei arbeitet (`labelWithFile` in `rooms.ts`, heute die Transkription), behält sie
-  (`?source=`), der Hauptprozess legt ihr Kürzel dazu („Transkription von V-02“). Die Aufgabe der Zeitachse steht in der Adresse
+  (`?source=`), ebenso den Tagebucheintrag, der dort abgetippt wird (`?diaryEntry=`); der Hauptprozess legt das Kürzel
+  der Datei dazu, beim Eintrag das seines Scans („Transkription von V-02“, „Transkription von T-02“). Die Aufgabe der Zeitachse steht in der Adresse
   und darum auch im Ort und im Satz („Zeitachse · Tagebuch“, `taskPlaceLabels` in `rooms.ts`). `/` führt mit offenem Projekt dorthin
   zurück (`getStartPlace`), sonst zur Übersicht; die Startseite schreibt daraus „zuletzt: …“.
 - **Projektwechsel:** `setProject` leert den Zwischenspeicher des alten Projekts, der Rahmen geht über `/` zum Ort des

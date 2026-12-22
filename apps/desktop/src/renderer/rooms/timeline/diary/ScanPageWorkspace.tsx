@@ -3,12 +3,17 @@
  */
 import { useState } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
+import {
+  getDiaryEntryFrameFlagText,
+  getDiaryEntryFramesOnScanPage,
+  type DiaryEntryFrameBox,
+} from "../../../session/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import { ExtraFrameNote } from "./ExtraFrameNote.tsx";
-import { getExtraDiaryEntryFrameBox, type DiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
+import { getExtraDiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
 import { ScanPageCanvas } from "./ScanPageCanvas.tsx";
 import type { ScanSpreadSide } from "./scanSpreadSides.ts";
-import { getDiaryEntryFrameFlagText, getDiaryEntryFramesOnScanPage, type DiaryPlace } from "./scanPages.ts";
+import { type DiaryPlace } from "./scanPages.ts";
 import { ScanPageToolbar } from "./ScanPageToolbar.tsx";
 import { useScanPageCommands } from "./useScanPageCommands.ts";
 import { useScanPageZoom } from "./useScanPageZoom.ts";

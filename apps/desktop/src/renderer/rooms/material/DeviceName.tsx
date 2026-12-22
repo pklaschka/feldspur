@@ -17,6 +17,7 @@ export function DeviceName(props: { name: string; renaming: boolean; onDone: (na
   const text = useRef<HTMLSpanElement>(null);
   // Set when a key ended the renaming: the field is gone then, and focus needs a place.
   const byKey = useRef(false);
+  // Syncs the focus with the end of renaming: the name takes it over from the field that is gone.
   useEffect(() => {
     if (renaming || !byKey.current) return;
     byKey.current = false;

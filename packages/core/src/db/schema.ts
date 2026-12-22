@@ -128,7 +128,7 @@ export const sources = sqliteTable(
       .notNull()
       .default(sql`'{}'`),
     importedAt: text("imported_at").notNull(),
-    partOf: text("part_of").references((): AnySQLiteColumn => sources.id, { onDelete: "set null" }),
+    mainImageId: text("main_image_id").references((): AnySQLiteColumn => sources.id, { onDelete: "set null" }),
     continuesSourceId: text("continues_source_id").references((): AnySQLiteColumn => sources.id, {
       onDelete: "set null",
     }),
@@ -142,6 +142,7 @@ export const sources = sqliteTable(
       .default("timeline"),
     contextOrder: integer("context_order"),
     contextMade: text("context_made").notNull().default(""),
+    imageDescription: text("image_description").notNull().default(""),
   },
   (source) => [
     index("sources_session").on(source.sessionId),
@@ -238,6 +239,7 @@ export const diaryEntries = sqliteTable(
       onDelete: "set null",
     }),
     isEndConfirmed: bool("is_end_confirmed").notNull().default(false),
+    isTranscribed: bool("is_transcribed").notNull().default(false),
   },
   (table) => [index("diary_session").on(table.sessionId)],
 );
@@ -287,6 +289,7 @@ export const transcriptLines = sqliteTable(
     atMediaMs: integer("at_media_ms").notNull(),
     speaker: text("speaker").notNull().default(""),
     text: text("text").notNull().default(""),
+    isUnreadImport: bool("is_unread_import").notNull().default(false),
   },
   (table) => [index("transcript_source").on(table.sourceId, table.atMediaMs)],
 );

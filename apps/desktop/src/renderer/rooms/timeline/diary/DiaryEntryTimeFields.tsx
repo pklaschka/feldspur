@@ -5,9 +5,9 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import { Trans } from "@lingui/react/macro";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, PlainTimeInput } from "../../../ui/index.ts";
+import { useDraft } from "../../../session/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
 import { LookbackInput } from "./LookbackInput.tsx";
-import { useDraft } from "./useDraft.ts";
 import { useLookbackDraft } from "./useLookbackDraft.ts";
 import styles from "./DiaryEntryTimeFields.module.css";
 
@@ -16,7 +16,8 @@ export interface DiaryEntryTimeFieldsProps {
   diaryEntry: DiaryEntryView;
   /** The session's lookback in minutes, which holds while the entry has none of its own. */
   defaultLookbackMinutes: number;
-  onChange: (change: SessionChange) => void;
+  /** Saves a change; the promise is rejected when that fails. */
+  onChange: (change: SessionChange) => Promise<unknown>;
 }
 
 /**
@@ -59,7 +60,7 @@ export function DiaryEntryTimeFields(props: DiaryEntryTimeFieldsProps) {
           onChange={setNotedAtDraft}
           onCommit={(notedAtPlainTimeString) => {
             if (notedAtPlainTimeString === savedNotedAt) return;
-            onChange((platform) => platform.patchDiaryEntry(diaryEntry.id, { notedAtPlainTimeString }));
+            return onChange((platform) => platform.patchDiaryEntry(diaryEntry.id, { notedAtPlainTimeString }));
           }}
         />
       </Field>

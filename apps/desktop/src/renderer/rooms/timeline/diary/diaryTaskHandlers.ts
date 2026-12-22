@@ -4,9 +4,10 @@
  * an entry, marking a scan page empty, paging in the list of scan pages.
  */
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
+import { findScanPageOfDiaryEntryFrame, type DiaryEntryFrameBox } from "../../../session/index.ts";
 import type { useSessionChangeMutation } from "../useSessionChangeMutation.ts";
-import { getContinuationDiaryEntryFrameBox, type DiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
-import { findScanPageOfDiaryEntryFrame, getDiaryEntriesWithoutScan, type DiaryPlace } from "./scanPages.ts";
+import { getContinuationDiaryEntryFrameBox } from "./diaryEntryFrameEdit.ts";
+import { getDiaryEntriesWithoutScan, type DiaryPlace } from "./scanPages.ts";
 import type { ScanPageDiaryEntryListProps } from "./ScanPageDiaryEntryList.tsx";
 import type { ScanPageListProps } from "./ScanPageList.tsx";
 import type { useDiaryEntryCreateMutation } from "./useDiaryEntryCreateMutation.ts";

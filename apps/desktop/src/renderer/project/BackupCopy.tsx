@@ -8,7 +8,7 @@ import { useId, useRef, useState } from "react";
 import type { BackupCopyRequest, ListedBackup } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
-import { getRecentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
+import { getRecentProjectsQuery, PROJECT_SWITCH_META, setProject, usePlatform } from "../platform/index.ts";
 import { Button, Field, TextInput } from "../ui/index.ts";
 import styles from "./BackupCopy.module.css";
 import { getInvokerProps } from "../ui/index.ts";
@@ -23,6 +23,7 @@ function useOpenBackupCopyMutation() {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: PROJECT_SWITCH_META,
     mutationFn: (request: BackupCopyRequest | undefined) => platform.openBackupCopy(request),
     onSuccess: (project) => {
       if (!project) return;

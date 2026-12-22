@@ -8,6 +8,7 @@
  * that appears is also announced: by then focus is usually in the next field, and nothing else would read it
  * (“accessible-error-announcement”).
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { createContext, use, useEffect, useId, useRef, type ReactNode } from "react";
 import { announce } from "./announce.ts";
 import { cx } from "./cx.ts";
@@ -66,12 +67,13 @@ export interface FieldProps {
 }
 
 /** A moment, so the announcement does not talk over the name of the field focus just moved to. */
-const ANNOUNCE_DELAY_DURATION_MS = 400;
+const ANNOUNCE_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 400 });
 
 /** Announces the text of an error when it appears or changes, but not one that was there from the start. */
 function useAnnouncedError(present: boolean) {
   const element = useRef<HTMLParagraphElement>(null);
   const last = useRef<string | null>(null);
+  // Syncs the live region with the error text as it stands in the page after each drawing.
   useEffect(() => {
     const text = present ? (element.current?.textContent ?? "") : "";
     // First run: remember what is there without reading it out.

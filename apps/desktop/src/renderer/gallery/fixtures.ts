@@ -91,7 +91,7 @@ export const VIEW: SessionView = {
   proposals: PROPOSALS,
   conflictGroups: [],
   context: [],
-  transcript: [
+  transcriptLines: [
     {
       id: "line-v2-1",
       sourceId: "v2",
@@ -99,6 +99,7 @@ export const VIEW: SessionView = {
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 2),
       speaker: "B2",
       text: "Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
+      isUnreadImport: false,
     },
     {
       id: "line-a1-1",
@@ -107,13 +108,14 @@ export const VIEW: SessionView = {
       plainDateTimeMs: getSessionPlainDateTimeMs(10, 40, 11),
       speaker: "",
       text: "Im Rekorder schon mitgeschrieben: Drei Meter. Wegen der Feuerwehrzufahrt, ja.",
+      isUnreadImport: false,
     },
   ],
-  notes: [],
+  sourceNotes: [],
   diaryEntries: [
     {
       id: "e2",
-      number: 2,
+      diaryEntryNumberInSession: 2,
       shortText: "… „Seit die Zufahrt frei bleiben muss, ist alles enger.“ (Feuerwehr)",
       fullText: "",
       notedAtPlainTimeString: "10:56",
@@ -133,6 +135,7 @@ export const VIEW: SessionView = {
       marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,
+      isTranscribed: false,
       label: "T-02 · 2",
       continuation: null,
     },
@@ -143,6 +146,16 @@ export const VIEW: SessionView = {
   episodeEditCount: 0,
   montageFormat: { height: 720, fps: 25 },
   projectDataset: {},
+};
+
+/** The same session where photo F-003 lies in the stack of F-002: both show the same. */
+export const VIEW_WITH_PHOTO_STACK: SessionView = {
+  ...VIEW,
+  sources: VIEW.sources.map((source) => {
+    if (source.id === "f2") return { ...source, furtherImageIds: ["f3"] };
+    if (source.id === "f3") return { ...source, mainImageId: "f2", basisKind: "mainImage" };
+    return source;
+  }),
 };
 
 /** Values per second of a made-up envelope, as the main process gives them. */

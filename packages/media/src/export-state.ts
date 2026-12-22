@@ -30,8 +30,9 @@ import { createSessionTranscript, formatEntryText, type SessionTranscript } from
  * 3 while it was unreleased: no published version wrote a 3 without them. 4: the sources lost `firstPage`/`pageSpread`
  * (migration 26); a diary scan's numbering now lives in its scan pages and reaches an export only through the page
  * labels in the entries' text, so the hashed sources differ from 3 even where nothing exported changed. The devices'
- * `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before `page`, migration 26) and
- * the images' `diaryEntryFrame` (before `region`, #413) joined 4 while it was unreleased.
+ * `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before `page`, migration 26), the
+ * images' `diaryEntryFrame` (before `region`, #413) and the sources' `mainImageId` (before `partOf`, migration 29) joined
+ * 4 while it was unreleased.
  */
 export const FINGERPRINT_VERSION = 4;
 
@@ -62,7 +63,7 @@ export function getFileStampText(path: string): string {
  * The part of the fingerprint about the content: computed from the finished session transcript, not from individual
  * tables. If a new table of the project file determines what is exported, it must go in here (checklist in AGENTS.md).
  */
-function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionTranscript): string {
+function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: SessionTranscript): string {
   const levels = store
     .listAudioAnalyses(sessionId)
     .map((analysis) => [analysis.sourceId, analysis.volumeLevelDb, analysis.version]);
@@ -70,29 +71,37 @@ function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionT
   const dataset = getSessionDataset(store, sessionId);
   return getSha256(
     toStableJson({
-      base: getBaseName(transcript),
-      header: transcript.header,
-      entries: transcript.entries.map((entry) => [entry.montageMs, entry.kind, formatEntryText(entry), entry.images]),
+      base: getBaseName(sessionTranscript),
+      header: sessionTranscript.header,
+      entries: sessionTranscript.entries.map((entry) => [
+        entry.montageMs,
+        entry.kind,
+        formatEntryText(entry),
+        entry.images,
+      ]),
       // Context only if there is some: that way the fingerprint of sessions without context stays as before issue #108.
-      ...(transcript.context.length ? { context: transcript.context } : {}),
-      segments: transcript.plan.segments,
-      durationMs: transcript.plan.durationMs,
+      ...(sessionTranscript.context.length ? { context: sessionTranscript.context } : {}),
+      segments: sessionTranscript.plan.segments,
+      durationMs: sessionTranscript.plan.durationMs,
       // Without the clock a position follows (`Placement.clock`): it says nothing about what is exported, and leaving
       // it out keeps the fingerprint of exports from before the field.
       placements: new Map(
-        [...transcript.resolvedTimeline.placements].map(([sourceId, { clock: _clock, ...placement }]) => [
+        [...sessionTranscript.resolvedTimeline.placements].map(([sourceId, { clock: _clock, ...placement }]) => [
           sourceId,
           placement,
         ]),
       ),
-      // Without the sources' context fields (issue #108): they change the fingerprint only via `context`.
-      sources: transcript.input.sources.map(({ role: _r, contextOrder: _o, contextMade: _m, ...rest }) => rest),
-      devices: transcript.input.devices,
+      // Without the sources' context fields (issue #108) and image description: they change the fingerprint only via
+      // `context` and `entries`.
+      sources: sessionTranscript.input.sources.map(
+        ({ role: _r, contextOrder: _o, contextMade: _m, imageDescription: _d, ...rest }) => rest,
+      ),
+      devices: sessionTranscript.input.devices,
       persons: store.listPersons(),
       levels,
       // Companion log computed here without the applied volume; the measured volume levels go in via `levels`.
-      protocol: formatProtocolCsv(store, transcript),
-      variables: getDocumentVariables(transcript, getBaseName(transcript)),
+      protocol: formatProtocolCsv(store, sessionTranscript),
+      variables: getDocumentVariables(sessionTranscript, getBaseName(sessionTranscript)),
       ...(Object.keys(dataset).length ? { dataset } : {}),
     }),
   );
@@ -101,13 +110,13 @@ function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionT
 /** Fingerprint of the current state for the settings `settings`. */
 export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: ExportSettings): ExportFingerprint {
   const episodes = store.getSession(sessionId).episodes;
-  const transcript = createSessionTranscript(store, sessionId, {
+  const sessionTranscript = createSessionTranscript(store, sessionId, {
     mode: episodes && !settings.realtime ? "episodes" : "realtime",
     episodes,
   });
   const originals: Record<string, string> = {};
-  for (const source of transcript.input.sources) originals[source.id] = getFileStampText(source.originalPath);
-  return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, transcript), originals };
+  for (const source of sessionTranscript.input.sources) originals[source.id] = getFileStampText(source.originalPath);
+  return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, sessionTranscript), originals };
 }
 
 /** Why an export no longer matches the project; empty = current. */

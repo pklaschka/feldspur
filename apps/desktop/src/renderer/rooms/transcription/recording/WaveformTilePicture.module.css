@@ -1,0 +1,17 @@
+/*
+ * One tile of the waveform (`WaveformTilePicture.tsx`): a picture one span wide, `--tile-index` spans from the start
+ * of the film it lies in. Its text colour is the colour the sound is painted in.
+ */
+@layer app {
+  .waveformTilePicture {
+    --tile-index: 0;
+
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--tile-index) * 100%);
+    opacity: 0.55;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+}

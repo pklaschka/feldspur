@@ -19,8 +19,10 @@ import {
   getEvidenceTimes,
   createTimeEvidenceInput,
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
-import { findMediaMsAtPlayhead, getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
+import { getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
+import { findMediaMsAtPlayhead } from "../src/renderer/session/placement.ts";
 
 // happy-dom cannot run pdf.js: the first scan page of a PDF scan in the sidebar fails to draw and says so in its place.
 vi.mock("pdfjs-dist", () => ({
@@ -70,6 +72,8 @@ describe("lengths in the sidebar", () => {
   afterEach(() => {
     closeApps();
     resetRoomStores();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it.each`
@@ -121,8 +125,8 @@ describe("what the sidebar hands on", () => {
 
   it("takes no time for a diary page or a further image of a page", () => {
     expect(acceptsTimeEvidence(VIDEO)).toBe(true);
-    expect(acceptsTimeEvidence({ kind: "diary", partOf: null })).toBe(false);
-    expect(acceptsTimeEvidence({ kind: "photo", partOf: "t1" })).toBe(false);
+    expect(acceptsTimeEvidence({ kind: "diary", mainImageId: null })).toBe(false);
+    expect(acceptsTimeEvidence({ kind: "photo", mainImageId: "t1" })).toBe(false);
   });
 
   it("changes one part of the volume setting and writes a gain with its sign", () => {
@@ -144,6 +148,8 @@ describe("the sidebar of the selected file", () => {
   afterEach(() => {
     closeApps();
     resetRoomStores();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   const getInspector = () => document.querySelector('aside[aria-label="Ausgewählte Datei"]');
@@ -289,7 +295,9 @@ describe("the sidebar of the selected file", () => {
   });
 
   it("opens a recording in “Transkription” with “Mitschreiben” and leads to the file in “Material”", async () => {
-    // Given: the sidebar of the second video, the playhead 12 s into it
+    // Given: the sidebar of the second video, the playhead 12 s into it; “Transkription” will play it and route its
+    // sound
+    standInForPlayersAndWebAudio();
     const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
     await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
 
@@ -300,6 +308,24 @@ describe("the sidebar of the selected file", () => {
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/transcription`);
     expect(history.location.search).toContain("source=v2");
     expect(history.location.search).toContain("at=12000");
+  });
+
+  it("opens a new work note in “Transkription” at the playhead with “Notiz”", async () => {
+    // Given: the sidebar of the second video, the playhead 12 s into it; “Transkription” will load it and route its
+    // sound
+    standInForPlayersAndWebAudio();
+    const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
+    await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
+
+    // When: “Notiz” is pressed
+    await click(getButton("Notiz"));
+
+    // Then: the recording opens in “Transkription” at that point, with the fields of a new note that starts there
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/transcription`);
+    expect(history.location.search).toContain("source=v2");
+    expect(history.location.search).toContain("at=12000");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Text der Notiz");
+    expect(document.querySelector('button[aria-label="Zeitspanne entfernen"]')).not.toBeNull();
   });
 
   it("takes the file out of the session from “⋯”, after which the sidebar is gone", async () => {

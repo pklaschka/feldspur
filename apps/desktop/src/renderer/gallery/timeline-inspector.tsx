@@ -152,6 +152,12 @@ export const TIMELINE_INSPECTOR_STATES: GalleryState[] = [
     ),
   },
   {
+    id: "timeline-file-inspector-upright-photo",
+    group: "rooms/timeline",
+    title: "Sidebar of a photo taken upright: the whole picture shows, with room left and right of it",
+    render: withScanPictures(showApp(`${ROOM}?source=f9`, { getSession: async () => VIEW })),
+  },
+  {
     id: "timeline-file-inspector-long-recording",
     group: "rooms/timeline",
     title: "Sidebar of a video longer than an hour: its length in hours (“1:19:04 Std.”)",

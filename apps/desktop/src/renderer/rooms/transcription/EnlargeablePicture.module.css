@@ -1,0 +1,24 @@
+/*
+ * A picture that can be seen large (`EnlargeablePicture.tsx`): a click on it, or the button in its corner.
+ */
+@layer app {
+  .enlargeablePicture {
+    position: relative;
+    cursor: zoom-in;
+  }
+
+  .enlargeButton {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    background: var(--panel);
+    /* Appears with the pointer over the picture or with the focus: the picture itself stays free to read. */
+    opacity: 0;
+    transition: opacity var(--motion-fast);
+
+    .enlargeablePicture:hover > &,
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+}

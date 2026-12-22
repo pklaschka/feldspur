@@ -252,7 +252,7 @@ function FileTable(props: FileTableProps) {
             source={source}
             isNested={isNested}
             isCurrent={source.id === props.currentSourceId}
-            linkedFileLabel={getSourceLabel(source.continuesSourceId ?? source.partOf)}
+            linkedFileLabel={getSourceLabel(source.continuesSourceId ?? source.mainImageId)}
             sessionView={props.sessionView}
             isChosen={props.chosenIds.has(source.id)}
             onToggleChosen={props.onToggleChosen}

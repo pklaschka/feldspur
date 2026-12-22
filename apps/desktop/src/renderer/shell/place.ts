@@ -11,7 +11,8 @@ import { findRoom } from "./rooms.ts";
 
 /**
  * A place inside an open project, in the shape the router's `navigate` and `Link` take. A room that works on one file
- * at a time (`RoomEntry.labelWithFile`) keeps that file as part of the place (`search.source`); the room “Zeitachse”
+ * at a time (`RoomEntry.labelWithFile`) keeps that file as part of the place (`search.source`), or
+ * the diary entry typed up there (`search.diaryEntry`); the room “Zeitachse”
  * keeps the task open in it, which is part of its address.
  */
 export type Place =
@@ -20,7 +21,7 @@ export type Place =
   | {
       to: "/session/$sessionId/$room";
       params: { sessionId: string; room: string };
-      search: { source?: string };
+      search: { source?: string; diaryEntry?: string };
     }
   | {
       to: (typeof TIMELINE_TASKS)[TimelineTaskId]["to"];
@@ -62,12 +63,18 @@ export function findPlace(address: AddressInFrame, project: ProjectInfo): Place 
     return isTimelineTaskId(taskId) ? { to: TIMELINE_TASKS[taskId].to, params: { sessionId }, search: {} } : null;
   }
   if (task !== undefined) return null;
-  // Only a room that works on one file keeps it; elsewhere `?source=` marks something inside the place.
-  const keptSource = roomEntry.labelWithFile && typeof search.source === "string" ? search.source : undefined;
+  // Only a room that works on one file (or on an entry of the diary) keeps it; elsewhere `?source=` marks something
+  // inside the place.
+  const keptSearch = roomEntry.labelWithFile
+    ? {
+        ...(typeof search.source === "string" && { source: search.source }),
+        ...(typeof search.diaryEntry === "string" && { diaryEntry: search.diaryEntry }),
+      }
+    : {};
   return {
     to: "/session/$sessionId/$room",
     params: { sessionId, room },
-    search: keptSource === undefined ? {} : { source: keptSource },
+    search: keptSearch,
   };
 }
 
@@ -75,7 +82,9 @@ export function findPlace(address: AddressInFrame, project: ProjectInfo): Place 
 export function toPlaceInProject(place: Place): PlaceInProject {
   if (place.to === "/overview") return { kind: "overview" };
   if (place.to === "/session/$sessionId/$room") {
-    const { source } = place.search;
+    const { source, diaryEntry } = place.search;
+    // An address with both shows the entry (`getTranscriptionSubject`), so that is the place.
+    if (diaryEntry !== undefined) return { kind: "session", ...place.params, diaryEntryId: diaryEntry };
     return { kind: "session", ...place.params, ...(source !== undefined && { sourceId: source }) };
   }
   if ("params" in place) {
@@ -102,7 +111,10 @@ function getLastPlaceAddress(lastPlace: LastPlace): AddressInFrame {
   const taskPath = lastPlace.task === undefined ? "" : `/${lastPlace.task}`;
   return {
     pathname: `/session/${lastPlace.sessionId}/${lastPlace.room}${taskPath}`,
-    search: lastPlace.sourceId === undefined ? {} : { source: lastPlace.sourceId },
+    search: {
+      ...(lastPlace.sourceId !== undefined && { source: lastPlace.sourceId }),
+      ...(lastPlace.diaryEntryId !== undefined && { diaryEntry: lastPlace.diaryEntryId }),
+    },
   };
 }
 

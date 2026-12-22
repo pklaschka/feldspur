@@ -52,6 +52,10 @@ release. Add a tool name to select part of the graph. For example, run
 - IPC-Aufrufe, die Daten ändern, mit `handleUndoableChange(…, "Beschriftung", …)` anmelden (Rückgängig, `packages/core/src/db/history.ts`);
   liefert die Änderung nur den Einsatz für die neue Ansicht, mit `handleSessionChange`.
   Schreibt etwas außerhalb davon in die Projektdatei, leert das den Verlauf.
+  Einzige Ausnahme ist Arbeitsstand: Spalten, die nur sagen, wie weit jemand ist (wie eine Rollposition; bisher
+  `transcript_lines.is_unread_import`). Sie stehen in `WORK_STATE_COLUMNS` (`history.ts`) und werden mit
+  `History.saveWorkState` gespeichert: kein Schritt, kein Eintrag im Änderungsprotokoll, der Verlauf bleibt, und
+  Rückgängig lässt sie, wie sie sind. Was jemand festgehalten hat oder was die Ausgabe ändert, gehört nicht dazu.
 - ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das `signal` immer durchreichen; eine
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
   (bewusst entschieden am 20.11.2026, Issue #134).
@@ -127,7 +131,7 @@ schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, R
 Die Oberfläche (`apps/desktop/src/renderer`) wird für v0.6.0 neu aufgebaut (Issue #251). Aufbau, Muster und Regeln
 stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigene `README.md`. Das Wichtigste:
 
-- Module `shell`, `project`, `rooms/*`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
+- Module `shell`, `project`, `rooms/*`, `session`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
   `index.ts`. Räume kennen einander nicht.
 - `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `createFakePlatform()`.
 - Projektstand im Zwischenspeicher von TanStack Query, der Ort als Adresse im Router, Zustand der Oberfläche in
@@ -256,7 +260,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Jeder Effekt sagt in einem Kommentar, was er womit abgleicht.** Über jedem `useEffect`/`useLayoutEffect` steht,
   welchen Zustand außerhalb von React (Fokus, Scrollposition, ein Listener, ein Element wie `<dialog>`, Wiedergabe) er
   mit welchem Wert oder Ereignis in React in Einklang bringt, und wenn nötig, warum es ein Effekt sein muss
-  („Syncs the dialog element with the prop `open`: …“). (#413)
+  („Syncs the dialog element with the prop `open`: …“). Ein `useEffectEvent` mit eigenem Rumpf sagt ebenso, was er
+  tut, wenn der Effekt ihn ruft. Prüft `feldspur/effect-comment`. (#413, #415)
 - **Kommentare erklären Parameter und Rückgaben, die man nicht errät** (`@param`, `@returns`): Einheiten, Sonderwerte
   wie `null`, Grenzen. (#304)
 - **Aufzählungen kommen aus einer Werteliste, nicht aus einem von Hand geschriebenen Union-Typ.** Die Liste ist ein
@@ -321,7 +326,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`acceptsTimeEvidence` statt `takesClock`). (#347)
 - **Ein Wort je Sache, in Modell und Oberfläche gleich, nie ein Oberbegriff allein.** `page` steht nie allein:
   die Scanseite (Bild oder PDF-Seite eines Scans) ist `scanPage…` (`scanPageIndex`, `ScanPageWorkspace`), die Seite im
-  Heft `diaryPage…` (`diaryPageLabel`, `diaryPageNumber`). Ebenso `entry`: ein Tagebucheintrag ist `diaryEntry…`
+  Tagebuch `diaryPage…` (`diaryPageLabel`, `diaryPageNumber`). Ebenso `entry`: ein Tagebucheintrag ist `diaryEntry…`
   (`createDiaryEntry`, `marginNoteOfDiaryEntryId`); Einträge anderer Art nennen ihre Sache (`MenuEntry`,
   `SessionTranscriptEntry`). Eine Doppelseite auf einem Scan ist `scanSpread` (`isScanSpread`, `ScanSpreadSide`).
   Was die Oberfläche „Rahmen“ nennt, heißt im Code überall `DiaryEntryFrame`, nicht daneben `Region` oder `Box`
@@ -332,6 +337,15 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   sagen, worauf (`ScanPagePoint`, `AnchorPoint`). Das gilt auch für lokale Namen, Props, Testhilfen, Testnamen,
   Kennungen der Galerie und Kommentare. Was gespeichert ist, behält seinen alten Namen und sagt am Code, warum
   (Kontextschlüssel `entry:<id>` in `contextKey`). (#413)
+- **`left` allein ist zweideutig.** „Links“ und „verlassen“ heißen im Englischen beide `left`: verlassen heißt
+  `outdated…` oder `…WhenLeaving`. Die Webseite, die das Fenster zeigt (die Oberfläche selbst), ist `windowPage`, nicht
+  `page` (`isCalledByOutdatedWindowPage`). (#415)
+- **Ein Transkript sagt, wovon.** Das Ganze einer Aufnahme ist `RecordingTranscript…` (`importRecordingTranscript`,
+  `RecordingTranscriptPane`), das eines Einsatzes `SessionTranscript`, das Abtippen `DiaryTranscription…`; das gilt auch
+  für Variablen (`sessionTranscript`, nicht `transcript`). Die Teile bleiben kurz, denn Zeilen hat nur das einer
+  Aufnahme: `TranscriptLine`, `ExternalTranscriptItem`. (Zuri, #415)
+- **Eine Nummer sagt, was sie zählt und worin.** `number` allein sagt nichts: `diaryEntryNumberOnScan`,
+  `diaryEntryNumberInSession`, `photoNumber`. Das gilt auch für Parameter und lokale Namen. (#415)
 - **Millisekunden sagen, worauf sie sich beziehen.** Übersicht aller Skalen mit Diagramm: `packages/core/README.md`. `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
   Position gemeint ist. Zeitpunkt in Einsatzzeit: `…PlainDateTimeMs` (`startPlainDateTimeMs`, nicht
   `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `…MediaMs` (`atMediaMs`,
@@ -478,7 +492,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Mit der Zeit rechnet Temporal, nicht die Hand.** Kalendertage, Tagesabstände und Uhrzeiten an einem Tag gehen über
   `Temporal.PlainDate`/`PlainDateTime` (`add`, `until`) und die Helfer in `packages/core/src/time.ts` (`addDays`,
   `countDaysBetween`, `toPlainDateString`, `toPlainDateTimeMs`), nicht über `86_400_000`, `* 60_000` oder `formatPlainDateTimeMs(…).slice(0, 10)`.
-  Grenzen und Toleranzen sind benannte Konstanten aus `toMilliseconds({ minutes: 5 })`. Gespeichert und über IPC
+  Grenzen, Schritte, Wartezeiten und Toleranzen sind benannte Konstanten aus `toMilliseconds({ minutes: 5 })`, auch die
+  kurzen; prüft `feldspur/duration-with-unit`. `SECOND_DURATION_MS` ist zum Umrechnen da, nicht als Schrittweite. Gespeichert und über IPC
   gereicht wird weiter `PlainDateTimeMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
 
 ## Tests lesbar schreiben

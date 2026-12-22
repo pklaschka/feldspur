@@ -1,0 +1,121 @@
+/*
+ * The waveform of the open recording (`RecordingWaveform.tsx`): a window one span wide onto a film that holds the
+ * tiles and marks at their points of the file. The slider carries two variables the player's point writes:
+ * `--window-start-spans` shifts the film, `--playback-mark-fraction` places the mark. Each mark says where it lies
+ * (`--mark-start-spans`, `--mark-length-spans`), counted in spans from the start of the file.
+ */
+@layer app {
+  .recordingWaveform {
+    --window-start-spans: 0;
+    --playback-mark-fraction: 0;
+    --mark-start-spans: 0;
+    --mark-length-spans: 0;
+    /* As in the design up to its window; in a higher one a little higher (`cqb`: height of the room's body). */
+    --waveform-height-in-design: calc(18 * var(--grid));
+    --room-height-in-design: 738px;
+    --waveform-height: clamp(
+      var(--waveform-height-in-design),
+      var(--waveform-height-in-design) + (100cqb - var(--room-height-in-design)) * 0.07,
+      calc(28 * var(--grid))
+    );
+    --playback-mark-width: 2px;
+    --transcript-line-mark-width: 2px;
+    --transcript-line-mark-height: calc(2 * var(--grid));
+    --note-band-height: calc(1.5 * var(--grid));
+
+    flex: none;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
+    background-color: var(--panel);
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: var(--focus-offset);
+    }
+
+    & .window {
+      position: relative;
+      block-size: var(--waveform-height);
+      overflow: hidden;
+      color: var(--kind-video);
+
+      /* The middle line: all there is while the peaks load, and where the recording is silent. */
+      &::before {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-start: 50%;
+        border-block-start: var(--hairline) solid currentcolor;
+        content: "";
+        opacity: 0.55;
+      }
+    }
+
+    /* One span wide like the window; shifted so the stretch shown starts at the window's left edge. */
+    & .film {
+      position: absolute;
+      inset: 0;
+      translate: calc(var(--window-start-spans) * -100%) 0;
+    }
+
+    /* Where the file is over: a stroke, then an empty area, so the middle line does not read as silence there. */
+    & .afterFileEnd {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--mark-start-spans) * 100%);
+      border-inline-start: var(--hairline) solid var(--line-2);
+      background-color: var(--panel-2);
+      inline-size: 100%;
+    }
+
+    & .playbackMark {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--playback-mark-fraction) * 100%);
+      border-inline-start: var(--playback-mark-width) solid var(--accent);
+      pointer-events: none;
+    }
+
+    & .transcriptLineMark {
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-start: calc(var(--mark-start-spans) * 100%);
+      background-color: var(--ink-2);
+      inline-size: var(--transcript-line-mark-width);
+      block-size: var(--transcript-line-mark-height);
+    }
+
+    & .noteBand {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: calc(var(--mark-start-spans) * 100%);
+      background-color: var(--warn);
+      inline-size: max(var(--note-band-height), calc(var(--mark-length-spans) * 100%));
+      block-size: var(--note-band-height);
+
+      /* A note on one point: a diamond instead of a band. */
+      &[data-point] {
+        rotate: 45deg;
+        translate: -50% 0;
+      }
+
+      &[data-done] {
+        opacity: 0.4;
+      }
+    }
+  }
+
+  .peaksError {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+
+    & p {
+      margin: 0;
+    }
+  }
+}

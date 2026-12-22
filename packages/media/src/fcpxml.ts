@@ -40,7 +40,7 @@ export interface FcpxmlOptions {
  * gap (`gap`). Further videos lie on tracks above (lane 1, 2, …), audio on tracks below (lane −1, …).
  */
 export function createMontageFcpxml(
-  transcript: SessionTranscript,
+  sessionTranscript: SessionTranscript,
   shots: MontageShot[],
   options: FcpxmlOptions,
 ): string {
@@ -80,7 +80,7 @@ export function createMontageFcpxml(
 
   // Marker per line of the session transcript, at the matching position in the matching shot.
   const formatMarkersIn = (shot: MontageShot, localStart: number) =>
-    transcript.entries
+    sessionTranscript.entries
       .filter(
         (entry) =>
           entry.kind !== "end" &&

@@ -71,19 +71,24 @@ export interface RecentProject {
  * A place inside the open project as the UI reports it (`rememberPlace`): the overview, a part of “Projekt und
  * Datensatz” (`part`, such as `log`) or a room of a session (`room`, such as `timeline`), in a room with tasks in its
  * address also the task (`task`, such as `diary` in `timeline`), in a room that works on one file at a time also that
- * file (`sourceId`, the `?source=` of the transcription room). Part, room and task are the UI's ids; the main process
- * keeps them as they come.
+ * file (`sourceId`, the `?source=` of the transcription room) or the diary entry typed up there (`diaryEntryId`, its
+ * `?diaryEntry=`). Part, room and task are the UI's ids; the main process keeps them as they come.
  */
 export type PlaceInProject =
   | { kind: "overview" }
   | { kind: "project"; part: string }
-  | { kind: "session"; sessionId: string; room: string; task?: string; sourceId?: string };
+  | ({ kind: "session"; sessionId: string; room: string; task?: string } & FileOrDiaryEntryInPlace);
+
+/** What a room that works on one thing at a time has open: a file or a diary entry, never both, or nothing. */
+export type FileOrDiaryEntryInPlace =
+  | { sourceId?: string; diaryEntryId?: never }
+  | { sourceId?: never; diaryEntryId: string };
 
 /**
  * The place last open in a project, as the start page names it without opening the project: a session's place also
- * carries the session's name and day, and the short label of its file (“V-02”) if it names one, all taken from the
- * project by the main process. `sourceLabel` is missing without a file and in entries kept by older versions; `task` is
- * missing in a room without tasks and in entries kept by older versions.
+ * carries the session's name and day, and the short label of its file (“V-02”; for a diary entry that of its scan) if
+ * it names one, all taken from the project by the main process. `sourceLabel` is missing without a file and in entries
+ * kept by older versions; `task` is missing in a room without tasks and in entries kept by older versions.
  */
 export type LastPlace =
   | Exclude<PlaceInProject, { kind: "session" }>

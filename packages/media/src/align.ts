@@ -9,10 +9,11 @@
  * (`apps/desktop/src/main/ipc/sync.ts`), which calls `refineAlignment`. Reading happens directly from the original
  * files (`readPeaks`, `packages/media/src/waveform.ts`), not from the stored envelope.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { readPeaks } from "./waveform.ts";
 
 /** Bin width for snapping. */
-export const ALIGN_FRAME_MS = 2;
+export const ALIGN_FRAME_MS = toMilliseconds({ milliseconds: 2 });
 
 /** Result of `findBestLag`. */
 export interface LagEstimate {

@@ -200,10 +200,11 @@ export const Source = z.object({
   metadata: z.record(z.string(), z.unknown()).default({}),
   importedAt: z.iso.datetime(),
   /**
-   * Additional image of the same page (e.g. page in two photos, back side): id of the main source.
-   * Parts take over position and short label of the main source.
+   * Additional image of the same page (e.g. page in two photos, back side), or a photo in the stack of another one that
+   * shows the same: id of its main image. Further images take over the position of the main image; a stack has one
+   * description, on the main image.
    */
-  partOf: Id.nullable().default(null),
+  mainImageId: Id.nullable().default(null),
   /**
    * Follow-up recording: this file seamlessly continues the named recording (a recorder splits a
    * continuous recording into several files). Start = end of the previous file.
@@ -223,6 +224,11 @@ export const Source = z.object({
   contextOrder: z.number().int().nullable().default(null),
   /** Free text on when a context item was made (“am Vorabend”, the evening before). Only evidence, no position. */
   contextMade: z.string().default(""),
+  /**
+   * What an image file shows, in words (“Bildbeschreibung”); empty = none. Stands with the image in the session
+   * transcript, so it can be searched for, and serves as its alternative text.
+   */
+  imageDescription: z.string().default(""),
 });
 export type Source = z.infer<typeof Source>;
 
@@ -391,6 +397,12 @@ export const DiaryEntry = z.object({
   marginNoteOfDiaryEntryId: Id.nullable().default(null),
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“): no continuation is asked. */
   isEndConfirmed: z.boolean().default(false),
+  /**
+   * It is decided how much of the entry stands as text (= „abgetippt“): its form was chosen or its text typed. `mode`
+   * alone cannot say it, because “scan” is also the default of an entry nobody has looked at yet. Work state only: it
+   * is not part of the export.
+   */
+  isTranscribed: z.boolean().default(false),
 });
 export type DiaryEntry = z.infer<typeof DiaryEntry>;
 
@@ -475,6 +487,11 @@ export const TranscriptLine = z.object({
   /** Speaker abbreviation, e.g. “B1” or “H”; empty = not given. */
   speaker: z.string().default(""),
   text: z.string().default(""),
+  /**
+   * The line comes from an imported transcript and nobody has read it yet. Work state like a scroll position: not part
+   * of the export and never undone (`WORK_STATE_COLUMNS` in `packages/core/src/db/history.ts`).
+   */
+  isUnreadImport: z.boolean().default(false),
 });
 export type TranscriptLine = z.infer<typeof TranscriptLine>;
 

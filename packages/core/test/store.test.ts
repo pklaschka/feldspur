@@ -241,7 +241,7 @@ describe("Project file", () => {
     // Then: they come back sorted by time
     expect(
       store
-        .listTranscript(session.id)
+        .listTranscriptLines(session.id)
         .filter((line) => line.sourceId === audio.id)
         .map((line) => line.speaker),
     ).toEqual(["B1", "H"]);
@@ -250,10 +250,10 @@ describe("Project file", () => {
     expect(store.getTranscriptLine(laterLine.id).text).toBe("Zwölf Jahre, seit mein Vater…");
     // When: the video is removed, so is its line
     store.deleteSource(video.id);
-    expect(store.listTranscript(session.id)).toHaveLength(2);
+    expect(store.listTranscriptLines(session.id)).toHaveLength(2);
     // When: a line is deleted, only the other one remains
     store.deleteTranscriptLine(laterLine.id);
-    expect(store.listTranscript(session.id).map((line) => line.text)).toEqual(["Wie lange schon?"]);
+    expect(store.listTranscriptLines(session.id).map((line) => line.text)).toEqual(["Wie lange schon?"]);
     store.close();
   });
 

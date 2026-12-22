@@ -1,0 +1,16 @@
+/* A frame of the size of a window (`--width`, `--height`) around the whole app; what lies outside is cut off. */
+@layer app {
+  .windowFrame {
+    /* Set by the component: the size of the window. */
+    --width: 100%;
+    --height: 100%;
+
+    inline-size: var(--width);
+    block-size: var(--height);
+    /* What the app places against the window is placed against the frame. */
+    contain: layout;
+    overflow: hidden;
+    /* The edge of the window, where the gallery's own window is larger. */
+    outline: var(--hairline) solid var(--line);
+  }
+}

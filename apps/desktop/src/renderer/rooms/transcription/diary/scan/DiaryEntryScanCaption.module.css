@@ -1,0 +1,15 @@
+/* The caption below the scan in the diary transcription sheet (`DiaryEntryScanCaption.tsx`). */
+@layer app {
+  .diaryEntryScanCaption {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    align-items: center;
+    font-size: var(--text-small);
+  }
+
+  .place {
+    color: var(--muted);
+  }
+}

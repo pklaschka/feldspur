@@ -1,0 +1,407 @@
+// @vitest-environment happy-dom
+/**
+ * Room “Transkription”, the playback column of an open recording: arrival at the point the address names in the real
+ * player, the buttons and their keys (also from inside a text field), the waveform as a slider with keys and pointer,
+ * “Ausschnitt”, “Ton hören von”, “Leises anheben”, the states without a playable medium, and the minimap that
+ * follows the player and steps across a stretch without recordings.
+ */
+import type { VolumeSetting } from "@feldspur/core/volume";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
+import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
+import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
+import { playback, resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
+import { transcription } from "../src/renderer/rooms/transcription/store.ts";
+import type { SessionView, VolumeView } from "../src/shared/api.ts";
+import { click, closeApps, fire, openApp, press, settle, settleAfter, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
+
+const ROOM = `/session/${SESSION_ID}/transcription`;
+/** V-02 starts at 10:33:12 and is 19:04 long; 8:22 into it is 10:41:34. */
+const V2_START_PLAIN_DATE_TIME_MS = getSessionPlainDateTimeMs(10, 33) + 12_000;
+const V2_DURATION_MS = 1_144_000;
+
+const VOLUME: VolumeView = {
+  setting: { mode: "auto", manualGainDb: 0, isCompressed: false },
+  volumeLevelDb: -26,
+  isVolumeLevelMeasured: true,
+  appliedGainDb: 6,
+};
+/** The session with a volume setting on V-02, so “Leises anheben” has something to switch. */
+const VIEW_WITH_VOLUME: SessionView = {
+  ...TRANSCRIPTION_VIEW,
+  sources: TRANSCRIPTION_VIEW.sources.map((source) => (source.id === "v2" ? { ...source, volume: VOLUME } : source)),
+};
+
+const getPane = () => document.querySelector<HTMLElement>("main section section")!;
+const getMedium = () => getPane().querySelector<HTMLMediaElement>("video, audio")!;
+const getButton = (text: string) =>
+  [...getPane().querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.includes(text))!;
+const getWaveform = () => getPane().querySelector<HTMLElement>('[role="slider"]')!;
+const getAudioSourceSelect = () => getPane().querySelector<HTMLSelectElement>("select")!;
+const getQuietPartsSwitch = () => getPane().querySelector<HTMLInputElement>('input[role="switch"]')!;
+const getMinimap = () => document.querySelector<HTMLElement>('main [role="slider"]')!;
+const getPositionMediaMs = () => Math.round(getMedium().currentTime * 1000);
+
+const getWaveformPeaks = vi.fn<Platform["getWaveformPeaks"]>(
+  async (_sourceId, fromMediaMs, toMediaMs, bucketCount) => ({
+    fromMediaMs,
+    toMediaMs,
+    bucketMs: (toMediaMs - fromMediaMs) / bucketCount,
+    min: new Float32Array(bucketCount),
+    max: new Float32Array(bucketCount),
+    rms: new Float32Array(bucketCount),
+  }),
+);
+
+const openRoom = (search: string, calls: Partial<Platform> = {}, sessionView: SessionView = TRANSCRIPTION_VIEW) =>
+  openApp(`${ROOM}?${search}`, PROJECT, { getSession: async () => sessionView, getWaveformPeaks, ...calls });
+
+const pressKey = (key: string, more: KeyboardEventInit = {}) => press({ key, code: key, ...more });
+
+/** Presses the pointer on the waveform at a fraction of its width (it is 300 px wide in these tests). */
+async function pressPointerOnWaveform(eventType: string, waveformFraction: number, target: Element = getWaveform()) {
+  const waveform = getWaveform();
+  waveform.getBoundingClientRect = () => new DOMRect(0, 0, 300, 72);
+  waveform.setPointerCapture = () => {};
+  for (const part of waveform.querySelectorAll<HTMLElement>("*"))
+    part.getBoundingClientRect = () => new DOMRect(0, 72, 300, 4);
+  await fire(
+    target,
+    new PointerEvent(eventType, { clientX: waveformFraction * 300, button: 0, pointerId: 1, bubbles: true }),
+  );
+}
+
+describe("room “Transkription”: playback column", () => {
+  let players: ReturnType<typeof standInForPlayersAndWebAudio>;
+  beforeEach(() => {
+    players = standInForPlayersAndWebAudio();
+    getWaveformPeaks.mockClear();
+  });
+  afterEach(() => {
+    closeApps();
+    resetRoomStores();
+    playback.reset();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  describe("arrival", () => {
+    it("puts the real player at the point the address names, paused, and shows time and point", async () => {
+      // Given an address with V-02 at 8:22
+      // When the room opens there
+      await openRoom("source=v2&at=502000");
+      // Then the medium stands at that point and does not play
+      expect(getPositionMediaMs()).toBe(502_000);
+      expect(players.play).not.toHaveBeenCalled();
+      // And the head and the time below the picture say what is open and where it stands
+      expect(getPane().querySelector("header")!.textContent).toBe("V-02C0002.MP4Kamera Stativ");
+      expect(getPane().querySelector("figcaption")!.textContent).toBe("10:41:34 Stelle 8:22");
+      // And the playhead of the minimap stands at that time
+      expect(playback.get().positionPlainDateTimeMs).toBe(V2_START_PLAIN_DATE_TIME_MS + 502_000);
+      expect(getMinimap().getAttribute("aria-valuetext")).toBe("10:41");
+    });
+
+    it("opens a recording again where it was left", async () => {
+      // Given V-02 was left at 1:40
+      const { history } = await openRoom("source=v2&at=100000");
+      await settleAfter(() => history.push(`${ROOM}?source=v1`));
+      expect(getPane().querySelector("header")!.textContent).toContain("V-01");
+      expect(getPositionMediaMs()).toBe(0);
+      // When it is opened again without a point in the address
+      await settleAfter(() => history.push(`${ROOM}?source=v2`));
+      // Then it stands there again
+      expect(getPositionMediaMs()).toBe(100_000);
+    });
+  });
+
+  describe("buttons and keys", () => {
+    it("plays and pauses with the main button, going a second back on resuming", async () => {
+      await openRoom("source=v2&at=502000");
+      // When “Abspielen” is clicked
+      await click(getButton("Abspielen"));
+      // Then the medium plays from a second before, and the button offers to pause
+      expect(players.isPlaying(getMedium())).toBe(true);
+      expect(getPositionMediaMs()).toBe(501_000);
+      // When “Anhalten” is clicked
+      await click(getButton("Anhalten"));
+      // Then it stands, and the point is kept for the next visit
+      expect(players.isPlaying(getMedium())).toBe(false);
+      expect(getButton("Abspielen")).toBeDefined();
+      expect(transcription.get().positionMediaMsBySourceId.v2).toBe(501_000);
+    });
+
+    it("plays and pauses with Esc, also while the focus is in a text field", async () => {
+      await openRoom("source=v2&at=502000");
+      document.querySelector<HTMLInputElement>('main nav input[type="search"]')!.focus();
+      await pressKey("Escape");
+      expect(players.isPlaying(getMedium())).toBe(true);
+      await pressKey("Escape");
+      expect(players.isPlaying(getMedium())).toBe(false);
+    });
+
+    it("leaves Esc to the line while one is being edited", async () => {
+      await openRoom("source=v2&at=502000");
+      await settleAfter(() => transcription.send({ type: "editTranscriptLine", transcriptLineId: "line-v2-0" }));
+      await pressKey("Escape");
+      expect(players.isPlaying(getMedium())).toBe(false);
+    });
+
+    it.each`
+      control                 | act                                | positionMediaMs
+      ${"the button “− 5 s”"} | ${() => click(getButton("− 5 s"))} | ${497_000}
+      ${"the button “+ 5 s”"} | ${() => click(getButton("+ 5 s"))} | ${507_000}
+      ${"F8"}                 | ${() => pressKey("F8")}            | ${497_000}
+      ${"F9"}                 | ${() => pressKey("F9")}            | ${507_000}
+    `("skips five seconds with $control", async ({ act, positionMediaMs }) => {
+      await openRoom("source=v2&at=502000");
+      document.querySelector<HTMLInputElement>('main nav input[type="search"]')!.focus();
+      await act();
+      expect(getPositionMediaMs()).toBe(positionMediaMs);
+    });
+
+    it("steps the tempo with F7 and Shift + F7, stays at the ends, and keeps it for the next recording", async () => {
+      await openRoom("source=v2");
+      expect(getButton("Tempo").textContent).toContain("Tempo 1,0×");
+      await pressKey("F7");
+      expect(getMedium().playbackRate).toBe(0.75);
+      expect(getButton("Tempo").textContent).toContain("Tempo 0,75×");
+      await pressKey("F7");
+      await pressKey("F7");
+      expect(getMedium().playbackRate).toBe(0.5);
+      await pressKey("F7", { shiftKey: true });
+      expect(getMedium().playbackRate).toBe(0.75);
+      // And the tempo is said to screen readers
+      expect(document.querySelector("[aria-live]")?.textContent ?? "").toContain("Tempo 0,75×");
+    });
+
+    it("chooses a tempo from the menu", async () => {
+      await openRoom("source=v2");
+      await click(getButton("Tempo"));
+      const tempoItems = [...getPane().querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')];
+      expect(tempoItems.map((item) => item.textContent)).toEqual(["0,5×", "0,75×", "1,0×", "1,25×", "1,5×", "2,0×"]);
+      await click(tempoItems[4]);
+      expect(getMedium().playbackRate).toBe(1.5);
+    });
+
+    it("opens the import dialog for the open recording", async () => {
+      await openRoom("source=v2");
+      await click(getButton("Transkript importieren…"));
+      expect(transcription.get().recordingTranscriptImportSourceId).toBe("v2");
+    });
+  });
+
+  describe("waveform", () => {
+    it("is a slider that says where the playback stands", async () => {
+      await openRoom("source=v2&at=502000");
+      const waveform = getWaveform();
+      expect(waveform.getAttribute("aria-label")).toBe("Stelle in der Aufnahme");
+      expect(waveform.getAttribute("aria-valuetext")).toBe("8:22 von 19:04");
+      expect(waveform.getAttribute("aria-valuenow")).toBe("502");
+      expect(waveform.getAttribute("aria-valuemax")).toBe("1144");
+    });
+
+    it.each`
+      key             | shiftKey | positionMediaMs
+      ${"ArrowRight"} | ${false} | ${503_000}
+      ${"ArrowLeft"}  | ${false} | ${501_000}
+      ${"ArrowRight"} | ${true}  | ${507_000}
+      ${"ArrowLeft"}  | ${true}  | ${497_000}
+      ${"Home"}       | ${false} | ${0}
+      ${"End"}        | ${false} | ${V2_DURATION_MS}
+    `("goes to $positionMediaMs with $key (Shift: $shiftKey)", async ({ key, shiftKey, positionMediaMs }) => {
+      await openRoom("source=v2&at=502000");
+      await fire(getWaveform(), new KeyboardEvent("keydown", { key, shiftKey, bubbles: true }));
+      expect(getPositionMediaMs()).toBe(positionMediaMs);
+    });
+
+    it("leaves arrow keys with Alt to the commands", async () => {
+      await openRoom("source=v2&at=502000");
+      await fire(getWaveform(), new KeyboardEvent("keydown", { key: "ArrowRight", altKey: true, bubbles: true }));
+      expect(getPositionMediaMs()).toBe(502_000);
+    });
+
+    it("seeks to the point under the pointer and on while it is dragged, within the stretch shown at the press", async () => {
+      // Given V-02 at 8:22 with 30 s shown: the stretch runs from 8:14.5 to 8:44.5
+      await openRoom("source=v2&at=502000");
+      // When the pointer goes down in the middle of the waveform
+      await pressPointerOnWaveform("pointerdown", 0.5);
+      // Then the playback stands 15 s after the left edge
+      expect(getPositionMediaMs()).toBe(509_500);
+      // When it is dragged to the right edge and on beyond it
+      await pressPointerOnWaveform("pointermove", 1);
+      expect(getPositionMediaMs()).toBe(524_500);
+      await pressPointerOnWaveform("pointermove", 1.5);
+      expect(getPositionMediaMs()).toBe(524_500);
+      // And after the pointer lifted, moving it seeks no more
+      await pressPointerOnWaveform("pointerup", 1);
+      await pressPointerOnWaveform("pointermove", 0);
+      expect(getPositionMediaMs()).toBe(524_500);
+    });
+
+    it("takes a press on the strip below as a point of the whole file", async () => {
+      await openRoom("source=v2&at=502000");
+      const overview = getWaveform().querySelector("[data-waveform-overview]")!;
+      await pressPointerOnWaveform("pointerdown", 0.25, overview);
+      expect(getPositionMediaMs()).toBe(V2_DURATION_MS / 4);
+    });
+
+    it("fetches the peaks in tiles of the chosen span, and anew for another span", async () => {
+      await openRoom("source=v2&at=502000");
+      // 8:22 with 30 s shown lies in the tile from 8:00 to 8:30; the neighbours are fetched too
+      const getRequestedTiles = () =>
+        getWaveformPeaks.mock.calls.map(([, fromMediaMs, toMediaMs]) => [fromMediaMs, toMediaMs]);
+      expect(getRequestedTiles().slice(-4)).toEqual([
+        [450_000, 480_000],
+        [480_000, 510_000],
+        [510_000, 540_000],
+        [540_000, 570_000],
+      ]);
+      // When “10 s” is chosen
+      getWaveformPeaks.mockClear();
+      await click([...getPane().querySelectorAll("label")].find((label) => label.textContent === "10 s"));
+      // Then the tiles are ten seconds long
+      expect(getRequestedTiles()[0]).toEqual([480_000, 490_000]);
+    });
+
+    it("marks the lines and notes of the stretch it holds", async () => {
+      const note = {
+        id: "n1",
+        sourceId: "v2",
+        fromMediaMs: 500_000,
+        toMediaMs: 520_000,
+        text: "noch mitschreiben",
+        done: false,
+      };
+      await openRoom("source=v2&at=502000", {}, { ...TRANSCRIPTION_VIEW, sourceNotes: [note] });
+      const noteBand = getWaveform().querySelector<HTMLElement>("[data-source-note-id]")!;
+      expect(noteBand.title).toBe("noch mitschreiben");
+      expect(getWaveform().querySelectorAll('[title="Zeile"]').length).toBeGreaterThan(0);
+      // When the band is pressed
+      await pressPointerOnWaveform("pointerdown", 0.5, noteBand);
+      // Then the note is pointed out in the list
+      expect(transcription.get().highlight).toEqual({ kind: "sourceNote", sourceNoteId: "n1" });
+    });
+
+    it("says so when the waveform cannot be computed, and still plays", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      await openRoom("source=v2", { getWaveformPeaks: async () => Promise.reject(new Error("no sound track")) });
+      expect(getPane().textContent).toContain("Die Wellenform lässt sich nicht berechnen.");
+      await click(getButton("Abspielen"));
+      expect(players.isPlaying(getMedium())).toBe(true);
+      error.mockRestore();
+    });
+  });
+
+  describe("“Ton hören von”", () => {
+    it("offers the recordings that run at the same time and lets the chosen one sound in place of the own", async () => {
+      await openRoom("source=v2&at=502000");
+      const select = getAudioSourceSelect();
+      expect([...select.options].map((option) => option.textContent)).toEqual(["dieser Aufnahme", "A-01 ZOOM0001"]);
+      // When the recorder is chosen and the video plays
+      await type(select, "a1");
+      expect(transcription.get().audioSourceIdBySourceId).toEqual({ v2: "a1" });
+      await click(getButton("Abspielen"));
+      // Then the video is silent and a second player sounds
+      expect(getMedium().muted).toBe(true);
+      expect(players.play).toHaveBeenCalledTimes(2);
+      // When the own sound is chosen again
+      await type(select, "v2");
+      expect(getMedium().muted).toBe(false);
+      expect(transcription.get().audioSourceIdBySourceId).toEqual({});
+    });
+
+    it("is greyed out for a recording that runs alone", async () => {
+      await openRoom("source=a2");
+      expect(getAudioSourceSelect().disabled).toBe(true);
+      expect(getPane().textContent).toContain("Keine andere Aufnahme läuft zur selben Zeit.");
+    });
+
+    it("says whose sound plays where the chosen recording does not run", async () => {
+      // Given A-01 open (10:02 to 12:31) with the sound of V-02 chosen, which starts at 10:33
+      await openRoom("source=a1&at=60000");
+      await type(getAudioSourceSelect(), "v2");
+      const statusTexts = [...getPane().querySelectorAll('p[role="status"]')].map((status) => status.textContent);
+      expect(statusTexts).toContain("V-02 läuft hier nicht. Du hörst A-01.");
+    });
+  });
+
+  describe("“Leises anheben”", () => {
+    it("switches the stored setting of the recording that is heard", async () => {
+      const setVolumeSetting = vi.fn(async (_sourceId: string, _volumeSetting: VolumeSetting) => VIEW_WITH_VOLUME);
+      await openRoom("source=v2", { setVolumeSetting }, VIEW_WITH_VOLUME);
+      expect(getQuietPartsSwitch().checked).toBe(false);
+      await click(getQuietPartsSwitch());
+      expect(setVolumeSetting).toHaveBeenCalledExactlyOnceWith("v2", { ...VOLUME.setting, isCompressed: true });
+    });
+
+    it("is greyed out for a recording without a volume setting", async () => {
+      await openRoom("source=v2");
+      expect(getQuietPartsSwitch().disabled).toBe(true);
+    });
+  });
+
+  describe("without a playable medium", () => {
+    it("shows a note in place of picture and waveform while the original is missing", async () => {
+      await openRoom("source=v4");
+      expect(getPane().textContent).toContain(
+        "Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da ist.",
+      );
+      expect(getPane().querySelector("video, audio, [role='slider']")).toBeNull();
+      expect(getPane().querySelector("a")!.getAttribute("href")).toBe(`/session/${SESSION_ID}/material?source=v4`);
+      expect(getButton("Abspielen").disabled).toBe(true);
+      expect(getButton("+ 5 s").disabled).toBe(true);
+      expect(getButton("Tempo").disabled).toBe(true);
+      // And Esc starts nothing
+      await pressKey("Escape");
+      expect(players.play).not.toHaveBeenCalled();
+    });
+
+    it("says that a file cannot be played and greys the buttons out", async () => {
+      await openRoom("source=v2");
+      await fire(getMedium(), new Event("error"));
+      expect(getPane().textContent).toContain(
+        "V-02 lässt sich nicht abspielen. Die Zeilen kannst du trotzdem lesen und ändern.",
+      );
+      expect(getButton("Abspielen").disabled).toBe(true);
+    });
+
+    it("shows progress and greys the buttons out until the medium is ready", async () => {
+      vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(0);
+      await openRoom("source=v2&at=502000");
+      expect(getPane().querySelector("progress")).not.toBeNull();
+      expect(getButton("Abspielen").disabled).toBe(true);
+      // When the medium has read its header
+      await fire(getMedium(), new Event("loadedmetadata"));
+      // Then it stands at the point of the address and can play
+      expect(getPane().querySelector("progress")).toBeNull();
+      expect(getPositionMediaMs()).toBe(502_000);
+      expect(getButton("Abspielen").disabled).toBe(false);
+    });
+  });
+
+  describe("minimap", () => {
+    it("moves the open recording to a time it runs at", async () => {
+      await openRoom("source=v2&at=502000");
+      await fire(getMinimap(), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      expect(getPositionMediaMs()).toBe(562_000);
+      expect(playback.get().positionPlainDateTimeMs).toBe(V2_START_PLAIN_DATE_TIME_MS + 562_000);
+    });
+
+    it("steps across a stretch without recordings to the next recording", async () => {
+      // Given A-01 open half a minute before its end at 12:31; nothing runs until A-02 starts at 13:05
+      const { history } = await openRoom("source=a1&at=8910000");
+      // When → asks for a minute later
+      await fire(getMinimap(), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      await settle();
+      // Then A-02 is open at its start
+      expect(history.location.search).toBe("?source=a2&at=0");
+      // When ← steps back from there
+      await fire(getMinimap(), new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+      await settle();
+      // Then A-01 is open a minute before its end
+      expect(history.location.search).toBe("?source=a1&at=8880000");
+    });
+  });
+});

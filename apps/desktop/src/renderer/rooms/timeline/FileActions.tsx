@@ -19,9 +19,9 @@ export interface FileActionsProps {
 
 /**
  * What can be done with the file in the sidebar, under its picture: “Mitschreiben” opens a recording in
- * “Transkription” at the point under the playhead (as a double click on the axis does), and “⋯” leads to the file
- * in “Material” or takes it out of the session. Taking out does not ask first; it can be undone. Should it fail,
- * the sidebar stays and a message says why.
+ * “Transkription” at the point under the playhead (as a double click on the axis does), “Notiz” does the same and opens
+ * a new work note there, and “⋯” leads to the file in “Material” or takes it out of the session. Taking out does not
+ * ask first; it can be undone. Should it fail, the sidebar stays and a message says why.
  */
 export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) {
   const { t } = useLingui();
@@ -29,10 +29,10 @@ export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) 
   const navigate = useNavigate();
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   const fileLabel = source.label;
-  const transcribe = () => {
-    const openTarget = getTranscriptionOpenTarget(source, playback.get().positionPlainDateTimeMs);
-    void navigate(getOpenTargetAddress(sessionId, openTarget));
-  };
+  const getTranscriptionAddress = () =>
+    getOpenTargetAddress(sessionId, getTranscriptionOpenTarget(source, playback.get().positionPlainDateTimeMs));
+  const transcribe = () => void navigate(getTranscriptionAddress());
+  const addNote = () => void navigate({ ...getTranscriptionAddress(), state: { opensNewNote: true } });
   const showInMaterial = () =>
     void navigate({
       to: "/session/$sessionId/$room",
@@ -50,11 +50,18 @@ export function FileActions({ source, sessionId, onRemoved }: FileActionsProps) 
   return (
     <div className={styles.fileActions}>
       {isRecording(source) && (
-        <Button variant="primary" size="sm" icon="pen" onClick={transcribe}>
-          <Trans comment="Button in the sidebar of a recording on the time axis: opens it in the room “Transkription”">
-            Mitschreiben
-          </Trans>
-        </Button>
+        <>
+          <Button variant="primary" size="sm" icon="pen" onClick={transcribe}>
+            <Trans comment="Button in the sidebar of a recording on the time axis: opens it in the room “Transkription”">
+              Mitschreiben
+            </Trans>
+          </Button>
+          <Button size="sm" onClick={addNote}>
+            <Trans comment="Button in the sidebar of a recording on the time axis: opens it in the room “Transkription” with the fields for a new work note at the point under the playhead">
+              Notiz
+            </Trans>
+          </Button>
+        </>
       )}
       <MenuButton
         iconOnly

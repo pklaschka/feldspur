@@ -1,0 +1,27 @@
+/* The offers below a description (`PreviousPhotoSubjectOffers.tsx`): one below the other, a button and one line of text each. */
+@layer app {
+  .previousPhotoSubjectOffers {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .offer {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .button {
+    flex: none;
+  }
+
+  .explanation {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

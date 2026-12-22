@@ -1,0 +1,27 @@
+/*
+ * The buttons at the bottom of the photo subject sheet (`PhotoSubjectStepButtons.tsx`); they wrap when the
+ * text half is narrow.
+ */
+@layer app {
+  .photoSubjectStepButtons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  /* The main button stands at the right end. */
+  .next {
+    margin-inline-start: auto;
+  }
+
+  /* The key on the main button: outlined in the button's own ink. */
+  .key {
+    &,
+    & kbd {
+      border-color: currentcolor;
+      background: none;
+      color: inherit;
+    }
+  }
+}

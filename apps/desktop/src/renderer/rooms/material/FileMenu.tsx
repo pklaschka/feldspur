@@ -8,7 +8,7 @@ import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { FILTERS } from "./filter.ts";
-import { isImage, getPages, getPredecessors } from "./fileTasks.ts";
+import { isImage, getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
 import { material, type FileDialogRequest } from "./store.ts";
 import { needsRelink, useRelink } from "./relink.ts";
 import { acceptsTimeEvidence, getContextChoice, isRecording, useSessionChangeMutation } from "../../files/index.ts";
@@ -49,7 +49,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       {acceptsTimeEvidence(source) && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("timeEntryDialog")}>{t`Uhrzeit eintragen…`}</MenuItem>
       )}
-      {!source.partOf && (
+      {!source.mainImageId && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("deviceMoveDialog")}>{t`Anderes Gerät…`}</MenuItem>
       )}
       {/* lingui-reset */}
@@ -69,7 +69,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       )}
       <MenuSeparator />
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-      {!source.partOf && (
+      {!source.mainImageId && (
         <MenuItem
           onSelect={() => itemsProps.onOpenDialog("sessionMoveDialog")}
         >{t`In anderen Einsatz legen…`}</MenuItem>
@@ -94,17 +94,26 @@ interface FileMenuItemsProps {
   onOpenDialog: (kind: FileDialogRequest["kind"]) => void;
 }
 
-/** The entries for an image: detach it from its page, or join it to one and switch between diary page and photo. */
+/**
+ * The entries for an image: detach it from its page or stack, or stack a photo onto another, join it to a page and
+ * switch between diary page and photo.
+ */
 function ImageMenuItems({ source, sessionView, linkedFileLabel, onChange, onOpenDialog }: FileMenuItemsProps) {
   const { t } = useLingui();
-  if (source.partOf) {
+  if (source.mainImageId) {
     return (
-      <MenuItem onSelect={() => onChange((platform) => platform.setPartOf(source.id, null))}>
-        {t({
-          comment:
-            "Entry in a file's menu: the image stops being a further image of a page; {linkedFileLabel}: the page",
-          message: `Von Seite ${linkedFileLabel} lösen`,
-        })}
+      <MenuItem onSelect={() => onChange((platform) => platform.setMainImage(source.id, null))}>
+        {source.kind === "photo"
+          ? t({
+              comment:
+                "Entry in a photo's menu: it leaves the stack of photos that show the same; {linkedFileLabel}: the photo on top",
+              message: `Aus dem Stapel von ${linkedFileLabel} lösen`,
+            })
+          : t({
+              comment:
+                "Entry in a file's menu: the image stops being a further image of a page; {linkedFileLabel}: the page",
+              message: `Von Seite ${linkedFileLabel} lösen`,
+            })}
       </MenuItem>
     );
   }
@@ -112,6 +121,14 @@ function ImageMenuItems({ source, sessionView, linkedFileLabel, onChange, onOpen
   return (
     <>
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
+      {source.kind === "photo" && (
+        <MenuItem
+          disabled={getPhotosToStackOnto(source, sessionView).length === 0}
+          onSelect={() => onOpenDialog("photoStackDialog")}
+        >
+          {t`Auf ein anderes Foto stapeln…`}
+        </MenuItem>
+      )}
       <MenuItem disabled={getPages(source, sessionView).length === 0} onSelect={() => onOpenDialog("pageImageDialog")}>
         {t`Als weiteres Bild zu einer Seite…`}
       </MenuItem>

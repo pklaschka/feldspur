@@ -3,5 +3,6 @@
  * the questions it asks of a file, and the mutation that changes what a session holds). See `README.md`.
  */
 export { acceptsTimeEvidence, getContextChoice, getTimedNeighbours, isRecording } from "./fileTasks.ts";
+export { getFileNameWithoutExtension } from "./fileName.ts";
 export { TimeEntry } from "./TimeEntry.tsx";
 export { useSessionChangeMutation } from "./useSessionChangeMutation.ts";

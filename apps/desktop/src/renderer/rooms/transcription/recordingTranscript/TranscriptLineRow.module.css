@@ -1,0 +1,130 @@
+/*
+ * One own line of the recording (`TranscriptLineRow.tsx`): time, speaker, text in three columns. The columns are
+ * shared with the rows of other tracks (`ExternalTranscriptItemRow.module.css` repeats the measures).
+ */
+@layer app {
+  .transcriptLineRow {
+    --time-column-width: calc(18 * var(--grid));
+    --speaker-column-width: calc(11 * var(--grid));
+    --row-height-guess: calc(9 * var(--grid));
+    --text-measure: 72ch;
+    --unread-stripe-width: 3px;
+
+    display: grid;
+    position: relative;
+    grid-template-columns: var(--time-column-width) var(--speaker-column-width) minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-5) var(--space-2) var(--space-6);
+    line-height: var(--leading-body);
+
+    /* Thousands of lines: rows out of sight are not laid out; the guess keeps the scroll bar steady until a row was
+       seen once (then its real height is remembered). */
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--row-height-guess);
+
+    &[data-active],
+    &[data-edited] {
+      background-color: var(--accent-soft);
+    }
+
+    /* The edited line has fields and buttons that reach past its box (focus rings, tooltips). */
+    &[data-edited] {
+      content-visibility: visible;
+    }
+
+    &[data-highlighted] {
+      background-color: var(--warn-soft);
+    }
+
+    &[data-being-created] {
+      color: var(--ink-2);
+    }
+
+    & .time {
+      grid-area: 1 / 1;
+      justify-self: start;
+      border-radius: var(--radius-row);
+      color: var(--muted);
+      font-size: var(--text-small);
+      font-variant-numeric: tabular-nums;
+      text-align: start;
+
+      &:hover {
+        color: var(--accent);
+        text-decoration: underline;
+        text-underline-offset: var(--underline-offset);
+      }
+    }
+
+    /*
+     * At the end of the time's column, seen only while the pointer or the focus is in the row. Taller than a line of
+     * text, but the row does not grow with it.
+     */
+    & .setTranscriptLineTimeToPosition {
+      --button-size: calc(6 * var(--grid));
+
+      display: grid;
+      grid-area: 1 / 1;
+      place-content: center;
+      align-self: start;
+      justify-self: end;
+      opacity: 0;
+      margin-block: calc((1lh - var(--button-size)) / 2);
+      margin-inline-end: calc(-1 * var(--space-1));
+      border-radius: var(--radius-control);
+      block-size: var(--button-size);
+      inline-size: var(--button-size);
+      color: var(--muted);
+
+      &:hover,
+      &:focus {
+        background-color: var(--accent-soft);
+        color: var(--accent);
+      }
+    }
+
+    &:is(:hover, :focus-within) .setTranscriptLineTimeToPosition {
+      opacity: 1;
+    }
+
+    & .speaker {
+      overflow-wrap: anywhere;
+      color: var(--ink);
+      font-weight: var(--weight-strong);
+    }
+
+    & .text {
+      justify-self: start;
+      border-radius: var(--radius-row);
+      max-inline-size: var(--text-measure);
+      overflow-wrap: anywhere;
+      text-align: start;
+      cursor: text;
+    }
+
+    /* The stripe of an imported line not read yet: a button as wide as the row's left padding, its stripe at the
+       edge. */
+    & .unreadImportMark {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      border-inline-start: var(--unread-stripe-width) solid var(--accent);
+      inline-size: var(--space-6);
+
+      &:hover {
+        background-color: var(--accent-soft);
+      }
+    }
+
+    /* Where the lines are narrow (a window under some 1100 px), the text goes below time and speaker. */
+    @container recording-transcript (inline-size < 420px) {
+      grid-template-columns: var(--time-column-width) minmax(0, 1fr);
+      padding-inline-end: var(--space-3);
+
+      & .text {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}

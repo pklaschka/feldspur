@@ -83,7 +83,7 @@ export function getDeviceViews(basis: SessionViewBasis): DeviceView[] {
  */
 export function getDevicesWithClock(basis: SessionViewBasis, deviceViews: readonly DeviceView[]): DeviceView[] {
   const holdsOnlyContext = (deviceId: Id) => {
-    const ownSources = basis.input.sources.filter((source) => source.deviceId === deviceId && !source.partOf);
+    const ownSources = basis.input.sources.filter((source) => source.deviceId === deviceId && !source.mainImageId);
     return ownSources.length > 0 && ownSources.every((source) => source.role === "context");
   };
   return deviceViews.filter(
@@ -165,7 +165,7 @@ export function getConflictGroupViews(basis: SessionViewBasis): ConflictGroupVie
     else groups.push([conflictCase]);
   }
   const countFilesOfDevice = (deviceId: Id) =>
-    sources.filter((source) => source.deviceId === deviceId && !source.partOf).length;
+    sources.filter((source) => source.deviceId === deviceId && !source.mainImageId).length;
   return groups
     .filter((cases) => cases.length >= Math.min(3, Math.max(2, countFilesOfDevice(cases[0]!.deviceId))))
     .map((cases) => getConflictGroupView(basis, cases));

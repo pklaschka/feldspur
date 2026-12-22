@@ -34,6 +34,7 @@ export function NativeMenu() {
       .setMenu(getAppMenus(i18n, getCurrentPlatform(), new Set(activeCommandIds.split("|"))))
       .catch(showErrorToast);
   }, [platform, i18n, locale, activeCommandIds, showErrorToast]);
+  // Syncs the texts of the system's dialogs with the language.
   useEffect(() => {
     platform.setNativeTexts(getNativeTexts(i18n)).catch(showErrorToast);
   }, [platform, i18n, locale, showErrorToast]);
@@ -41,6 +42,7 @@ export function NativeMenu() {
   useEffect(() => {
     platform.rememberUILocale(locale).catch(showErrorToast);
   }, [platform, locale, showErrorToast]);
+  // Syncs the commands with the system's menu: an item chosen there runs here.
   useEffect(
     () =>
       platform.onMenuCommand((commandId) => {

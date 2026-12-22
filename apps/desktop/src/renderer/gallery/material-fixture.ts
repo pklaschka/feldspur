@@ -27,8 +27,8 @@ export function createSourceView(
   const timed = given.startPlainDateTimeMs !== undefined && given.startPlainDateTimeMs !== null;
   const correctionMs = given.correctionMs ?? 0;
   return {
-    partOf: null,
-    parts: [],
+    mainImageId: null,
+    furtherImageIds: [],
     continuesSourceId: null,
     deviceId: null,
     deviceLabel: "",
@@ -51,6 +51,7 @@ export function createSourceView(
     hasAudioAnalysis: false,
     idle: [],
     loudAtPlainDateTimeMs: [],
+    imageDescription: "",
     previewable: given.kind === "photo",
     isPDF: false,
     status: timed ? "ok" : "unplaced",
@@ -193,7 +194,7 @@ export const SOURCES: SourceView[] = [
     placementClock: "reference",
     deviceClockStartPlainDateTimeMs: null,
     hasAudioAnalysis: false,
-    parts: ["t1b"],
+    furtherImageIds: ["t1b"],
     ...DIARY,
   }),
   createSourceView({
@@ -203,11 +204,11 @@ export const SOURCES: SourceView[] = [
     fileName: "Heft_Seite_1_Ausschnitt.jpg",
     startPlainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
     endPlainDateTimeMs: getSessionPlainDateTimeMs(10, 56),
-    basisKind: "part",
+    basisKind: "mainImage",
     placementClock: "reference",
     deviceClockStartPlainDateTimeMs: null,
     hasAudioAnalysis: false,
-    partOf: "t1",
+    mainImageId: "t1",
     ...DIARY,
   }),
   createPhoto(14, null, CAMERA, "IMG_0234.jpg"),

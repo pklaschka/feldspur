@@ -1,19 +1,166 @@
 /**
- * Room “Transkription” (transcription): a placeholder for the room that is not built, where recordings are
- * transcribed, the diary is typed up, transcripts are imported and notes are taken. What the old UI did well here in
- * the small is listed in `docs/redesign/bestandsliste.md`.
+ * Room “Transkription” (transcription): recordings are transcribed, the diary is typed up, transcripts are imported
+ * and notes are taken. The frame of the room: the minimap from edge to edge, the list on the left, and on the right
+ * whatever the address names (`subject.ts`). What the old UI did well here in the small is listed in
+ * `docs/redesign/bestandsliste.md`.
  */
-import { Trans, useLingui } from "@lingui/react/macro";
-import { Placeholder } from "../../ui/index.ts";
+import { useLingui } from "@lingui/react/macro";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useId, useRef } from "react";
+import type { SessionView } from "../../../shared/api.ts";
+import { useCommand } from "../../commands/index.ts";
+import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
+import { TRANSCRIPTION_COMMANDS } from "./commands.ts";
+import { ContextFileSheet } from "./context/ContextFileSheet.tsx";
+import { DiaryTranscriptionSheet } from "./diary/DiaryTranscriptionSheet.tsx";
+import { EmptyRoomMessage } from "./EmptyRoomMessage.tsx";
+import { RecordingTranscriptImportDialog } from "./import/RecordingTranscriptImportDialog.tsx";
+import { getContextLabel } from "./subject.ts";
+import { TranscriptionList } from "./list/TranscriptionList.tsx";
+import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
+import { useTypingIntoNewTranscriptLine } from "./newTranscriptLineTyping.ts";
+import { PhotoSubjectSheet } from "./photo/PhotoSubjectSheet.tsx";
+import { RecordingPane } from "./recording/RecordingPane.tsx";
+import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
+import { useRecordingPlayer } from "./recording/useRecordingPlayer.ts";
+import { transcription } from "./store.ts";
+import type { TranscriptionSubject } from "./subject.ts";
+import { RecordingTranscriptPane } from "./recordingTranscript/RecordingTranscriptPane.tsx";
+import { TranscriptionMinimap } from "./TranscriptionMinimap.tsx";
+import { useArrival, useHighlightEnd } from "./useArrival.ts";
+import { useTranscriptionSubject } from "./useTranscriptionSubject.ts";
+import styles from "./Room.module.css";
 
-/** Room “Transkription” (transcription) of a session: a placeholder, since the room is not built. */
+/**
+ * The room “Transkription” of a session: at the top the minimap with the whole session, below it the list of
+ * recordings, diary, context and photos on the left, and on the right the subject the address names: a recording with
+ * its playback column and its lines, a diary entry in the diary transcription sheet, a photo to describe, or a file
+ * kept as context. An address without a subject opens what was open last. Reads the session's view itself; the route
+ * has loaded it.
+ */
 export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
-  const { t } = useLingui();
+  const platform = usePlatform();
+  const { data: sessionView } = useSuspenseQuery(getSessionViewQuery(platform, sessionId));
+  const { subject, atMediaMs } = useTranscriptionSubject(sessionView);
+  const player = useRecordingPlayer(sessionView, subject.kind === "recording" ? subject.source : null);
+  useArrival(player, atMediaMs);
+  useHighlightEnd();
+  useCommand(
+    TRANSCRIPTION_COMMANDS.importRecordingTranscript,
+    () => {
+      if (subject.kind === "recording")
+        transcription.send({ type: "openRecordingTranscriptImport", sourceId: subject.source.id });
+    },
+    subject.kind === "recording",
+  );
+  const roomRef = useRef<HTMLDivElement>(null);
+  useTypingIntoNewTranscriptLine(roomRef, subject.kind === "recording");
+  const headingId = useId();
   return (
-    <Placeholder heading="h2" title={t`Transkription`}>
-      <Trans comment="Placeholder of a room not built yet; {sessionId}: internal id of the session">
-        Hier entsteht: Mitschreiben, Tagebuch abtippen, Import und Notizen. Einsatz {sessionId}.
-      </Trans>
-    </Placeholder>
+    <div ref={roomRef} className={styles.room}>
+      <TranscriptionMinimap sessionView={sessionView} subject={subject} player={player} />
+      <div className={styles.body}>
+        <TranscriptionList sessionView={sessionView} subject={subject} />
+        <section className={styles.subject} aria-labelledby={headingId}>
+          <h2 id={headingId} data-visually-hidden>
+            <SubjectHeading subject={subject} />
+          </h2>
+          <SubjectContent sessionView={sessionView} subject={subject} player={player} />
+        </section>
+      </div>
+      <ImportDialog sessionView={sessionView} />
+    </div>
+  );
+}
+
+/**
+ * The heading of the right part, for screen readers (the design shows none): what is open and what one does with it,
+ * such as “V-02 C0002.MP4 mitschreiben” or “T-02 · 2 abtippen”.
+ */
+function SubjectHeading({ subject }: { subject: TranscriptionSubject }) {
+  const { t } = useLingui();
+  if (subject.kind === "recording") {
+    const { label, fileName } = subject.source;
+    return t({
+      comment:
+        "Heading of the right part of the room “Transkription”, read out only: a recording is open to be transcribed; {label}: its short label like V-02, {fileName}: its file",
+      message: `${label} ${fileName} mitschreiben`,
+    });
+  }
+  if (subject.kind === "diaryEntry") {
+    const diaryEntryLabel = subject.diaryEntry.label;
+    return t({
+      comment:
+        "Heading of the right part of the room “Transkription”, read out only: a diary entry is open to be typed up; {diaryEntryLabel}: its short label like T-02 · 2",
+      message: `${diaryEntryLabel} abtippen`,
+    });
+  }
+  if (subject.kind === "contextFile") {
+    const contextLabel = getContextLabel(subject.context);
+    return t({
+      comment:
+        "Heading of the right part of the room “Transkription”, read out only: a file kept as context is open; {contextLabel}: its short label like K 2",
+      message: `Kontext ${contextLabel}`,
+    });
+  }
+  if (subject.kind === "photoSubject") {
+    const photoLabel = subject.shownPhotoSource.label;
+    return t({
+      comment:
+        "Heading of the right part of the room “Transkription”, read out only: a photo is open to be described in words; {photoLabel}: its short label like F-003",
+      message: `${photoLabel} beschreiben`,
+    });
+  }
+  return t({
+    comment: "Heading of the right part of the room “Transkription” while nothing is open",
+    message: "Transkription",
+  });
+}
+
+/** The right part of the room: what the address names, in the building block made for it, or the message why not. */
+function SubjectContent(props: {
+  sessionView: SessionView;
+  subject: TranscriptionSubject;
+  player: RecordingPlayer | null;
+}) {
+  const { sessionView, subject, player } = props;
+  if (subject.kind === "recording")
+    return (
+      player && (
+        <div className={styles.recording}>
+          <RecordingPane sessionView={sessionView} source={subject.source} player={player} />
+          <RecordingTranscriptPane sessionView={sessionView} source={subject.source} player={player} />
+        </div>
+      )
+    );
+  if (subject.kind === "diaryEntry")
+    return (
+      <DiaryTranscriptionSheet key={subject.diaryEntry.id} sessionView={sessionView} diaryEntry={subject.diaryEntry} />
+    );
+  if (subject.kind === "contextFile")
+    return <ContextFileSheet key={subject.context.key} sessionView={sessionView} context={subject.context} />;
+  if (subject.kind === "photoSubject")
+    return (
+      <PhotoSubjectSheet
+        key={subject.source.id}
+        sessionView={sessionView}
+        shownPhotoSource={subject.shownPhotoSource}
+      />
+    );
+  if (subject.kind === "missing") return <MissingSubjectMessage />;
+  return <EmptyRoomMessage sessionId={sessionView.session.id} />;
+}
+
+/** The dialog “Transkript importieren”, while the room's store names the recording it is for. */
+function ImportDialog(props: { sessionView: SessionView }) {
+  const importSourceId = transcription.useValue((state) => state.recordingTranscriptImportSourceId);
+  const importSource = props.sessionView.sources.find((source) => source.id === importSourceId);
+  if (!importSource) return null;
+  return (
+    <RecordingTranscriptImportDialog
+      sessionView={props.sessionView}
+      source={importSource}
+      onClose={() => transcription.send({ type: "closeRecordingTranscriptImport" })}
+    />
   );
 }

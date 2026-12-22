@@ -22,7 +22,7 @@ import { getDeviceViews, getDevicesWithClock, getConflictGroupViews } from "./vi
 import { getContextViews, getDiaryEntryViews } from "./view-diary.ts";
 import { getLookbackMinutes } from "./lookback.ts";
 import { getEpisodeAndGapViews } from "./view-episodes.ts";
-import { getSourceNoteViews, getTranscriptViews } from "./view-notes.ts";
+import { getSourceNoteViews, getTranscriptLineViews } from "./view-notes.ts";
 import { getScanPageViews } from "./view-scan-pages.ts";
 import { getPlacementsBeforeChange, getSourceViews } from "./view-sources.ts";
 
@@ -44,8 +44,8 @@ export function getSessionView(
   const diaryEntries = getDiaryEntryViews(basis);
   return {
     session,
-    transcript: getTranscriptViews(basis),
-    notes: getSourceNoteViews(basis),
+    transcriptLines: getTranscriptLineViews(basis),
+    sourceNotes: getSourceNoteViews(basis),
     sources,
     anchors: getAnchorViews(basis),
     placementsBeforeChange: getPlacementsBeforeChange(sources, previousStartPlainDateTimeMsBySourceId),

@@ -111,7 +111,7 @@ export function getLabelledScanPageOf(
 
 /** The id of the main file a file belongs to: the main file of a further image, otherwise the file itself. */
 export function getMainSourceId(basis: SessionViewBasis, sourceId: Id): Id {
-  return basis.sourceById.get(sourceId)?.partOf ?? sourceId;
+  return basis.sourceById.get(sourceId)?.mainImageId ?? sourceId;
 }
 
 /**

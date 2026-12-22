@@ -7,15 +7,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { toPlainTimeString, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { createContextText } from "../src/main/context.ts";
 import {
   addDiaryEntryFrame,
   createDiaryEntry,
+  createDiaryEntryWithoutScan,
   deleteDiaryEntry,
   moveDiaryEntryFrame,
   patchDiaryEntry,
   removeDiaryEntryFrame,
   setDiaryEntryFrameDiaryPageNumber,
 } from "../src/main/diary.ts";
+import { setDiaryEntryTranscribed } from "../src/main/diary-transcribed.ts";
 import { continueScanPageNumbering, setScanPageNumbering } from "../src/main/scan-pages.ts";
 import { getSessionView } from "../src/main/view.ts";
 
@@ -67,10 +70,12 @@ describe("Typing up the diary", () => {
     });
     const sessionView = getSessionView(store, session.id);
     // Then: they are numbered by position on the page, top first
-    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.number, diaryEntry.id])).toEqual([
-      [1, upperDiaryEntry.id],
-      [2, lowerDiaryEntry.id],
-    ]);
+    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.diaryEntryNumberInSession, diaryEntry.id])).toEqual(
+      [
+        [1, upperDiaryEntry.id],
+        [2, lowerDiaryEntry.id],
+      ],
+    );
     // Then: each lookback reaches back before its noted-at time, 15 minutes if not given
     const [first, second] = sessionView.diaryEntries;
     expect(first!.lookbackRange).toEqual({
@@ -203,9 +208,9 @@ describe("Typing up the diary", () => {
 
   it("a new diary entry takes the form of the most recently created one, except “Nur Scan”", () => {
     const { session, p1, p2 } = seed();
-    // When: the first entry is created, then in short form
+    // When: the first entry is created, then it is “Nur Scan”, because nobody has worked on one yet
     const firstDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry;
-    expect(firstDiaryEntry.mode).toBe("short");
+    expect(firstDiaryEntry.mode).toBe("scan");
     // When: it is switched to full text, the next one comes as full text
     patchDiaryEntry(store, firstDiaryEntry.id, { mode: "full" });
     const secondDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.4, width: 1, height: 0.3 }).diaryEntry;
@@ -214,7 +219,7 @@ describe("Typing up the diary", () => {
     patchDiaryEntry(store, secondDiaryEntry.id, { mode: "scan" });
     // When: one is created on the next page, the last typed-up one counts, not the scan
     expect(createDiaryEntry(store, p2.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.mode).toBe("full");
-    // When: one is created in another session, then short form again
+    // When: one is created in another session, then “Nur Scan” again
     const other = store.addSession({ title: "Zweiter Tag", date: "2026-09-15", place: "", extra: {} });
     const dev = store.addDevice({ sessionId: other.id, label: "Tagebuch" });
     const p3 = store.addSource({
@@ -224,7 +229,9 @@ describe("Typing up the diary", () => {
       deviceId: dev.id,
       sha256: "3".padStart(64, "0"),
     });
-    expect(createDiaryEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.mode).toBe("short");
+    expect(createDiaryEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.mode).toBe("scan");
+    // When: one without a scan is created there, then full text
+    expect(createDiaryEntryWithoutScan(store, other.id).mode).toBe("full");
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(3);
   });
 
@@ -259,5 +266,74 @@ describe("Typing up the diary", () => {
     expect(() => moveDiaryEntryFrame(store, diaryEntry.id, 5, { x: 0, y: 0, width: 0.5, height: 0.5 })).toThrow(
       "main/diary.diaryEntryFrameNotFound",
     );
+  });
+});
+
+describe("Whether a diary entry counts as typed up", () => {
+  /** A new entry with a frame, form “scan”, and whether the view then says it is typed up. */
+  function seedUntouchedDiaryEntry() {
+    const { session, p1 } = seed();
+    const { id } = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.8, height: 0.3 }).diaryEntry;
+    const isTranscribed = () =>
+      getSessionView(store, session.id).diaryEntries.find((entry) => entry.id === id)!.isTranscribed;
+    return { session, id, isTranscribed };
+  }
+
+  it.each`
+    action                                     | patch                                     | expected
+    ${"noting its time"}                       | ${{ notedAtPlainTimeString: "10:12" }}    | ${false}
+    ${"choosing “Nur Scan”"}                   | ${{ mode: "scan" }}                       | ${true}
+    ${"choosing “Volltext” without text"}      | ${{ mode: "full" }}                       | ${false}
+    ${"saving only whitespace"}                | ${{ mode: "full", fullText: " \n" }}      | ${false}
+    ${"saving text of the chosen form"}        | ${{ mode: "full", fullText: "Ankunft" }}  | ${true}
+    ${"saving text of the form not chosen"}    | ${{ mode: "full", shortText: "Ankunft" }} | ${false}
+    ${"saving text without choosing its form"} | ${{ fullText: "Ankunft" }}                | ${false}
+  `("is $expected after $action", ({ patch, expected }) => {
+    const { id, isTranscribed } = seedUntouchedDiaryEntry();
+    expect(isTranscribed()).toBe(false);
+    patchDiaryEntry(store, id, patch);
+    expect(isTranscribed()).toBe(expected);
+  });
+
+  it("stays when the text is emptied, until it is taken back", () => {
+    const { id, isTranscribed } = seedUntouchedDiaryEntry();
+    patchDiaryEntry(store, id, { mode: "short", shortText: "Ankunft" });
+    patchDiaryEntry(store, id, { shortText: "" });
+    expect(isTranscribed()).toBe(true);
+    setDiaryEntryTranscribed(store, id, false);
+    expect(isTranscribed()).toBe(false);
+  });
+
+  it("is taken back by changing to a form without text, and comes back with a form that has one", () => {
+    const { id, isTranscribed } = seedUntouchedDiaryEntry();
+    // Given: “Nur Scan” was chosen
+    patchDiaryEntry(store, id, { mode: "scan" });
+    // When: “Volltext” is chosen while it is empty
+    patchDiaryEntry(store, id, { mode: "full" });
+    // Then: the entry waits again
+    expect(isTranscribed()).toBe(false);
+    // When: a short form is typed, then “Volltext” and “Kurzform” chosen in turn
+    patchDiaryEntry(store, id, { mode: "short", shortText: "Ankunft" });
+    patchDiaryEntry(store, id, { mode: "full" });
+    expect(isTranscribed()).toBe(false);
+    patchDiaryEntry(store, id, { mode: "short" });
+    expect(isTranscribed()).toBe(true);
+    // And: the title alone decides nothing
+    patchDiaryEntry(store, id, { title: "Ankunft am Tor" });
+    expect(isTranscribed()).toBe(true);
+  });
+
+  it("is undone together with the text that set it", () => {
+    const { id, isTranscribed } = seedUntouchedDiaryEntry();
+    store.history.record("Tagebucheintrag geändert", () => patchDiaryEntry(store, id, { mode: "scan" }));
+    expect(isTranscribed()).toBe(true);
+    store.history.undo();
+    expect(isTranscribed()).toBe(false);
+  });
+
+  it("holds from the start for a context written without a scan", () => {
+    const { session } = seed();
+    const diaryEntryId = createContextText(store, session.id, { title: "Lageplan", text: "" });
+    expect(store.getDiaryEntry(diaryEntryId).isTranscribed).toBe(true);
   });
 });

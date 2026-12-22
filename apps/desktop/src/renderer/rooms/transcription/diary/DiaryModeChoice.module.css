@@ -1,0 +1,22 @@
+/*
+ * “Wie viel tippst du ab?” (`DiaryModeChoice.tsx`): question, switch and the sentence behind it, wrapping when narrow.
+ */
+@layer app {
+  .diaryModeChoice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .question,
+  .consequence {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* The sentence stands on its own line, as in the design. */
+  .consequence {
+    flex-basis: 100%;
+  }
+}

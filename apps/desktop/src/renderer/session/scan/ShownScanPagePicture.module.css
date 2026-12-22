@@ -1,0 +1,39 @@
+/*
+ * A scan page as shown (`ShownScanPagePicture.tsx`): turned, as wide as its parent; what lies on it is placed in
+ * percent.
+ */
+@layer app {
+  .shownScanPagePicture {
+    /* Set by the component: the page's width by its height as shown, and how far it is turned. */
+    --shown-aspect-ratio: 0.707;
+    --scan-page-rotation-angle: 0deg;
+
+    position: relative;
+    inline-size: 100%;
+    aspect-ratio: var(--shown-aspect-ratio);
+    /* The turned picture measures itself by the page (`.picture`). */
+    container-type: size;
+    background: var(--panel-2);
+    user-select: none;
+  }
+
+  /* The picture as the file holds it, turned clockwise into the page: sideways it swaps width and height. */
+  .picture {
+    --scan-page-width: 100cqi;
+    --scan-page-height: 100cqb;
+
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: var(--scan-page-width);
+    block-size: var(--scan-page-height);
+    translate: -50% -50%;
+    rotate: var(--scan-page-rotation-angle);
+    pointer-events: none;
+
+    [data-turned-sideways] > & {
+      inline-size: var(--scan-page-height);
+      block-size: var(--scan-page-width);
+    }
+  }
+}

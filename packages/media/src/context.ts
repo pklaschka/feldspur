@@ -23,6 +23,7 @@ import {
   type SourceKind,
 } from "@feldspur/core";
 import { getNoteText } from "./note-text.ts";
+import { formatImageDescription, toImageRef } from "./image-description.ts";
 import type { ImageRef } from "./session-transcript.ts";
 
 /** A context item, fully labelled. It is either a diary entry (`diaryEntry`) or a whole source. */
@@ -55,7 +56,7 @@ export interface LabelledContextItem {
   notedAtPlainTimeString: string | null;
   /** Times of day of the dated entries that refer here (“10:24”). */
   mentionedAt: string[];
-  /** Images for the item: for photos the file with its parts, for diary entries the cut-outs. */
+  /** Images for the item: for photos the file with its further images, for diary entries the cut-outs. */
   images: ImageRef[];
 }
 
@@ -87,10 +88,10 @@ export function getLabelledContextItems(
     const mentionedAt = item.mentionedBy.map((mention) => formatHoursAndMinutes(mention.notedAtPlainDateTimeMs));
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
-      const text = source.kind === "note" ? (getNoteText(source) ?? "") : "";
+      const text = source.kind === "note" ? (getNoteText(source) ?? "") : source.imageDescription;
       const word = KIND_WORD[source.kind] ?? "Datei";
       const find = `${word} ${source.label}, ${source.fileName}`;
-      const parts = input.sources.filter((inputSource) => inputSource.partOf === source.id);
+      const furtherImages = input.sources.filter((inputSource) => inputSource.mainImageId === source.id);
       return {
         item,
         diaryEntry: null,
@@ -106,13 +107,13 @@ export function getLabelledContextItems(
         made: source.contextMade,
         notedAtPlainTimeString: null,
         mentionedAt,
-        images: source.kind === "photo" ? [source, ...parts].map((imageSource) => ({ sourceId: imageSource.id })) : [],
+        images: source.kind === "photo" ? [source, ...furtherImages].map(toImageRef) : [],
       };
     }
     // Otherwise a diary entry. Device and person come from the scan its first frame lies on.
     const diaryEntry = diaryEntries.get(item.diaryEntryId!)!;
     const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
-    const scan = first?.partOf ? sourceById.get(first.partOf) : first;
+    const scan = first?.mainImageId ? sourceById.get(first.mainImageId) : first;
     const find =
       first && diaryEntry.frames[0]
         ? `Tagebuch ${getScanAndDiaryPageLabel(getLabelledScan(first, scanPages), diaryEntry.frames[0])}`
@@ -160,6 +161,7 @@ export function formatContextHeadDetails(contextItem: LabelledContextItem): stri
 
 /** Text of a context item in the document: “Kurzform: …”, “Volltext: …”, “nur Scan” (empty for photos without text). */
 export function formatContextBody(contextItem: LabelledContextItem): string {
+  if (contextItem.source?.imageDescription) return formatImageDescription(contextItem.source);
   if (contextItem.source) return contextItem.text ? `Volltext: ${contextItem.text}` : "";
   const modeLabel = contextItem.mode === "full" ? "Volltext" : contextItem.mode === "short" ? "Kurzform" : "nur Scan";
   return contextItem.text ? `${modeLabel}: ${contextItem.text}` : modeLabel;

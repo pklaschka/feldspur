@@ -35,6 +35,7 @@ import {
 } from "@feldspur/core";
 import { getSessionEpisodes } from "./analyze.ts";
 import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
+import { formatImageDescription, formatPhotoStack, toImageRef } from "./image-description.ts";
 import { getDatasetLines, getSessionDataset } from "./dataset.ts";
 
 /**
@@ -55,6 +56,8 @@ export interface ImageRef {
   sourceId: Id;
   /** Frame in fractions of the page (0 to 1); missing for the whole image. */
   diaryEntryFrame?: { scanPageIndex: number; x: number; y: number; width: number; height: number };
+  /** What the image shows, as its alternative text; missing without a description. */
+  imageDescription?: string;
 }
 
 /**
@@ -221,7 +224,7 @@ export function createSessionTranscript(
   const loud = new Map(analyses.map((analysis) => [analysis.sourceId, analysis.loudInIdle]));
   const episodes = getSessionEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
   const photos = new Set(
-    input.sources.filter((source) => source.kind === "photo" && !source.partOf).map((source) => source.id),
+    input.sources.filter((source) => source.kind === "photo" && !source.mainImageId).map((source) => source.id),
   );
   // Last event (photos, scans, diary entries by their noted-at time, as in `computeEpisodes`): after it
   // the video runs one more minute, so its position surely lies in the video.
@@ -333,7 +336,7 @@ export function createSessionTranscript(
   // Sources: start of audio/video, photos.
   for (const file of input.sources) {
     const filePlacement = resolvedTimeline.placements.get(file.id);
-    if (!filePlacement || file.partOf) continue;
+    if (!filePlacement || file.mainImageId) continue;
     if (file.kind === "audio" || file.kind === "video") {
       const at = plan.toMontageMs(filePlacement.startPlainDateTimeMs);
       if (at === null) continue;
@@ -360,8 +363,14 @@ export function createSessionTranscript(
           plainTimeString: toPlainTimeString(filePlacement.startPlainDateTimeMs),
           plainDateTimeMs: filePlacement.startPlainDateTimeMs,
           head: `Foto ${file.label}`,
-          body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}. Zeit: ${getBasisText(file)}`,
-          images: [{ sourceId: file.id }],
+          body: [
+            `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}. Zeit: ${getBasisText(file)}`,
+            formatPhotoStack(input.sources.filter((source) => source.mainImageId === file.id)),
+            formatImageDescription(file),
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          images: [toImageRef(file)],
           origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startPlainDateTimeMs },
         },
         filePlacement.startPlainDateTimeMs,
@@ -406,9 +415,9 @@ export function createSessionTranscript(
     if (!diaryPlacement) continue;
     const at = plan.toMontageMs(diaryPlacement.notedAtPlainDateTimeMs, diaryEntry.id);
     if (at === null) continue;
-    // The first frame determines under which page the entry is listed; parts of a page count toward the page.
+    // The first frame determines under which page the entry is listed; further images of a page count toward the page.
     const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
-    const page = first?.partOf ? sourceById.get(first.partOf) : first;
+    const page = first?.mainImageId ? sourceById.get(first.mainImageId) : first;
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
     const refKeys = [...new Set(diaryEntry.contextRefs)].filter((contextRef) => labelledItemByKey.has(contextRef));
     const refs = refKeys.map((refKey) => labelledItemByKey.get(refKey)!.name);
@@ -475,26 +484,31 @@ export function createSessionTranscript(
   }
 
   // Mitschrift.
-  const transcript = store.listTranscript(sessionId);
-  const transcribed = new Set(transcript.map((line) => line.sourceId));
-  for (const line of transcript) {
-    const linePlacement = resolvedTimeline.placements.get(line.sourceId);
-    if (!linePlacement) continue;
-    const linePlainDateTimeMs = linePlacement.startPlainDateTimeMs + line.atMediaMs;
-    const at = plan.toMontageMs(linePlainDateTimeMs);
+  const transcriptLines = store.listTranscriptLines(sessionId);
+  const transcribed = new Set(transcriptLines.map((transcriptLine) => transcriptLine.sourceId));
+  for (const line of transcriptLines) {
+    const transcriptLinePlacement = resolvedTimeline.placements.get(line.sourceId);
+    if (!transcriptLinePlacement) continue;
+    const transcriptLinePlainDateTimeMs = transcriptLinePlacement.startPlainDateTimeMs + line.atMediaMs;
+    const at = plan.toMontageMs(transcriptLinePlainDateTimeMs);
     if (at === null) continue;
     const speaker = line.speaker ? `${line.speaker}: ` : "";
     push(
       {
         montageMs: at,
         kind: "line",
-        plainTimeString: toPlainTimeString(linePlainDateTimeMs),
+        plainTimeString: toPlainTimeString(transcriptLinePlainDateTimeMs),
         head: transcribed.size > 1 ? getSourceLabel(line.sourceId) : "",
         body: `${speaker}${line.text}`,
         ...(line.speaker ? { speaker: line.speaker } : {}),
-        origin: { kind: "line", id: line.sourceId, atMediaMs: line.atMediaMs, plainDateTimeMs: linePlainDateTimeMs },
+        origin: {
+          kind: "line",
+          id: line.sourceId,
+          atMediaMs: line.atMediaMs,
+          plainDateTimeMs: transcriptLinePlainDateTimeMs,
+        },
       },
-      linePlainDateTimeMs,
+      transcriptLinePlainDateTimeMs,
     );
   }
 
@@ -516,7 +530,7 @@ export function createSessionTranscript(
   for (const contextItem of labelledItems) {
     if (contextItem.source) contextSources.add(contextItem.source.id);
     for (const diaryEntryFrame of contextItem.diaryEntry?.frames ?? [])
-      contextSources.add(sourceById.get(diaryEntryFrame.sourceId)?.partOf ?? diaryEntryFrame.sourceId);
+      contextSources.add(sourceById.get(diaryEntryFrame.sourceId)?.mainImageId ?? diaryEntryFrame.sourceId);
   }
   const isContextSource = (id: Id) => contextSources.has(id);
 
@@ -536,7 +550,9 @@ export function createSessionTranscript(
     researchers,
     reference: ref ? ref.label : null,
     sources: input.sources
-      .filter((source) => !source.partOf && (resolvedTimeline.placements.has(source.id) || isContextSource(source.id)))
+      .filter(
+        (source) => !source.mainImageId && (resolvedTimeline.placements.has(source.id) || isContextSource(source.id)),
+      )
       .map((source) => source.label),
     extra: input.session.extra,
     ...(dataset.length ? { dataset } : {}),

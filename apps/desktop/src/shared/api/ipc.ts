@@ -28,15 +28,16 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  *   `device:merge`, `device:remove` and `device:set-person`
  * - `sync.ts` (syncing): `audio:`, `anchor:`, `evidence:`, `volume-setting:`, `volume-level:`
  * - `device-clock.ts` (syncing, device clocks): the remaining `device:`
- * - `review.ts` (reviewing, transcribing, diary, context): `episodes:`, `transcript:`, `waveform:`, `note:`, `diary:`,
- *   `context:`
+ * - `review.ts` (reviewing, diary, context, notes): `episodes:`, `waveform:`, `note:`, `diary:`, `context:`
+ * - `recording-transcript.ts` (transcript lines and their import): `recording-transcript:`
  * - `export.ts` (exporting, originals of a session): `export:`, `originals:`, `shell:`
  * - `originals.ts` (originals of the whole project, taking a new version): `originals:project`,
  *   `originals:check-project`, `originals:search-project`, `originals:accept-version`
  *
  * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls.
  * `overlay:` and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,
- * `apps/desktop/src/main/export-renderer-bridge.ts`). The order of the entries has no meaning.
+ * `apps/desktop/src/main/export-renderer-bridge.ts`), `window:` likewise when the window closes
+ * (`apps/desktop/src/main/window-closing.ts`). The order of the entries has no meaning.
  */
 export const IPC = {
   newProject: "project:new",
@@ -67,6 +68,8 @@ export const IPC = {
   rememberUILocale: "app:remember-ui-locale",
   menuCommand: "menu:command",
   externalOpenFailed: "project:open-failed",
+  windowClosing: "window:closing",
+  windowSaved: "window:saved",
   editText: "menu:edit-text",
   getCurrentProject: "project:current",
   createSession: "session:create",
@@ -95,13 +98,19 @@ export const IPC = {
   mergeDevices: "device:merge",
   removeDevice: "device:remove",
   setDevicePerson: "device:set-person",
-  setPartOf: "source:part-of",
+  setMainImage: "source:main-image",
+  stackPhotos: "source:stack-photos",
+  setPhotoStackMainImage: "source:photo-stack-main-image",
   setSourceKind: "source:kind",
+  setImageDescription: "source:image-description",
   setFollows: "source:follows",
-  addTranscriptLine: "transcript:add",
-  importTranscript: "transcript:import",
-  updateTranscriptLine: "transcript:update",
-  deleteTranscriptLine: "transcript:delete",
+  addTranscriptLine: "recording-transcript:add",
+  previewRecordingTranscriptImport: "recording-transcript:preview-import",
+  importRecordingTranscript: "recording-transcript:import",
+  updateTranscriptLine: "recording-transcript:update",
+  deleteTranscriptLine: "recording-transcript:delete",
+  splitTranscriptLine: "recording-transcript:split",
+  markTranscriptLinesRead: "recording-transcript:mark-read",
   getWaveformPeaks: "waveform:peaks",
   addSourceNote: "note:add",
   updateSourceNote: "note:update",
@@ -141,6 +150,7 @@ export const IPC = {
   setDiaryEntryFrameDiaryPageNumber: "diary:frame-diary-page-number",
   deleteDiaryEntry: "diary:delete",
   patchDiaryEntry: "diary:patch",
+  setDiaryEntryTranscribed: "diary:set-transcribed",
   setContext: "context:set",
   setContextDetails: "context:details",
   moveContext: "context:move",

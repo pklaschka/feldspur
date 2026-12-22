@@ -24,6 +24,7 @@ export function useReportedPlace(project: ProjectInfo): void {
     mutationFn: (place: PlaceInProject) => platform.rememberPlace(project.path, place),
     onSuccess: (recentProjects) => queryClient.setQueryData(getRecentProjectsQuery(platform).queryKey, recentProjects),
   });
+  // Syncs the main process with the address: every new place is reported as the one where work stopped.
   useEffect(() => {
     let reportedPlaceKey = "";
     return router.subscribe("onResolved", (event) => {

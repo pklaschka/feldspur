@@ -1,0 +1,82 @@
+/*
+ * A row for something of another track (`ExternalTranscriptItemRow.tsx`): the columns of an own line
+ * (`TranscriptLineRow.module.css`), muted and a little smaller, the whole row one link.
+ */
+@layer app {
+  .externalTranscriptItemRow {
+    --time-column-width: calc(18 * var(--grid));
+    --speaker-column-width: calc(11 * var(--grid));
+    --row-height-guess: calc(9 * var(--grid));
+    --text-measure: 72ch;
+
+    background-color: var(--panel-2);
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--row-height-guess);
+
+    & .link {
+      display: grid;
+      grid-template-columns: var(--time-column-width) var(--speaker-column-width) minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--space-3);
+      padding: var(--space-2) var(--space-5) var(--space-2) var(--space-6);
+      inline-size: 100%;
+      /* Muted, and still readable: --ink-2 keeps 4.5:1 on the sunken ground. */
+      color: var(--ink-2);
+      font-size: var(--text-small);
+      line-height: var(--leading-body);
+      text-align: start;
+      text-decoration: none;
+
+      &:hover .text {
+        text-decoration: underline;
+        text-underline-offset: var(--underline-offset);
+      }
+    }
+
+    & .time {
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .label {
+      --kind-color: var(--kind-other);
+
+      color: var(--kind-color);
+      font-size: var(--text-label);
+      white-space: nowrap;
+
+      &[data-kind="video"] {
+        --kind-color: var(--kind-video);
+      }
+
+      &[data-kind="audio"] {
+        --kind-color: var(--kind-audio);
+      }
+
+      &[data-kind="photo"] {
+        --kind-color: var(--kind-photo);
+      }
+
+      &[data-kind="diary"] {
+        --kind-color: var(--kind-diary);
+      }
+    }
+
+    & .text {
+      max-inline-size: var(--text-measure);
+      overflow-wrap: anywhere;
+    }
+
+    /* As the own lines: the text below time and label where the lines are narrow. */
+    @container recording-transcript (inline-size < 420px) {
+      & .link {
+        grid-template-columns: var(--time-column-width) minmax(0, 1fr);
+        row-gap: var(--space-1);
+        padding-inline-end: var(--space-3);
+      }
+
+      & .text {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}

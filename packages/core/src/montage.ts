@@ -13,6 +13,7 @@
  * (time of day ↔ position in the video); cutting happens in `packages/media`. The episodes come from
  * `packages/core/src/episodes.ts`.
  */
+import { toMilliseconds } from "./time.ts";
 import type { Episode, EpisodeResult, Gap } from "./episodes.ts";
 import type { Id } from "./model.ts";
 import type { PlainDateTimeMs } from "./time.ts";
@@ -97,7 +98,7 @@ export function planMontage(
   options: MontageOptions = {},
 ): MontagePlan {
   const mode = options.mode ?? "realtime";
-  const cardMs = options.cardMs ?? 3_000;
+  const cardMs = options.cardMs ?? toMilliseconds({ seconds: 3 });
   type Seg = MontageSegment extends infer S
     ? S extends MontageSegment
       ? Omit<S, "montageStartMs" | "montageMs">
@@ -170,7 +171,7 @@ export function planMontage(
 
   // Tail: the video ends no earlier than `tailMs` after the position of the last event (Zuri, 29.11.2026).
   const lastAt = options.lastEventPlainDateTimeMs === undefined ? null : toMontageMs(options.lastEventPlainDateTimeMs);
-  const extra = lastAt === null ? 0 : lastAt + (options.tailMs ?? 60_000) - montageMs;
+  const extra = lastAt === null ? 0 : lastAt + (options.tailMs ?? toMilliseconds({ minutes: 1 })) - montageMs;
   const last = segments.at(-1);
   if (last && extra > 0) {
     // Separate segment at the end, so the end of the session and the end of the video stay distinguishable. In real

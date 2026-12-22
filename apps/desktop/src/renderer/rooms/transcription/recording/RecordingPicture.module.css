@@ -1,0 +1,98 @@
+/*
+ * The picture of the open recording (`RecordingPicture.tsx`): a dark area in the shape of a video frame with the video
+ * in it and time and point below; for a sound recording a flat dark area with icon, time and point side by side.
+ */
+@layer app {
+  .recordingPicture {
+    --kind-icon-size: calc(10 * var(--grid));
+
+    display: grid;
+    flex: none;
+    gap: var(--space-2);
+    margin: 0;
+
+    & .screen {
+      display: grid;
+      position: relative;
+      /* The size of the area itself: without it an upright video makes the row as high as it is and is cut off. */
+      grid-template: 100% / 100%;
+      place-items: center;
+      border-radius: var(--radius-control);
+      background-color: var(--picture-ground);
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      color: var(--picture-ground-ink);
+    }
+
+    & .video {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+      cursor: pointer;
+    }
+
+    & .loading {
+      position: absolute;
+      inset-inline: var(--space-4);
+      inset-block-start: 50%;
+      inline-size: auto;
+    }
+
+    & .position {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 var(--space-3);
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* The time of day, or the point where there is none: to be found at a glance. */
+    & .leading {
+      color: var(--ink);
+      font-size: var(--text-headline);
+      font-weight: var(--weight-strong);
+      line-height: var(--leading-tight);
+    }
+
+    /* A sound recording has no picture that could be covered: icon and time share one flat area. */
+    &[data-kind="audio"] {
+      --flat-area-height: calc(24 * var(--grid));
+
+      position: relative;
+      grid-auto-flow: column;
+      justify-content: center;
+      align-items: center;
+      gap: var(--space-4);
+      border-radius: var(--radius-control);
+      background-color: var(--picture-ground);
+      min-block-size: var(--flat-area-height);
+      color: var(--picture-ground-ink);
+
+      & .screen {
+        position: static;
+        aspect-ratio: auto;
+
+        & > svg {
+          opacity: 0.5;
+          inline-size: var(--kind-icon-size);
+          block-size: var(--kind-icon-size);
+        }
+      }
+
+      & .loading {
+        inset-block: auto var(--space-2);
+      }
+
+      & .position {
+        color: inherit;
+      }
+
+      & .leading {
+        color: inherit;
+        font-size: var(--text-display);
+      }
+    }
+  }
+}

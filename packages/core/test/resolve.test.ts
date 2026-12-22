@@ -549,11 +549,11 @@ describe("follow-up recordings and pages from several images", () => {
     },
   );
 
-  it("an additional image of a page lies like the main source, frames on it count for it", () => {
+  it("a further image of a page lies like its main image, frames on it count for it", () => {
     // Given: a second image of diary page 2, with a frame noted at 10:35
     const input = createTestMarket();
     const page = input.sources.find((source) => source.id === "Tagebuch_S02.jpg")!;
-    input.sources.push({ ...page, id: "S02b", label: "T-03", fileName: "S02b.jpg", partOf: "Tagebuch_S02.jpg" });
+    input.sources.push({ ...page, id: "S02b", label: "T-03", fileName: "S02b.jpg", mainImageId: "Tagebuch_S02.jpg" });
     input.diaryEntries.push({
       id: "d9",
       sessionId: "s1",
@@ -575,7 +575,7 @@ describe("follow-up recordings and pages from several images", () => {
       main.startPlainDateTimeMs,
       main.endPlainDateTimeMs,
     ]);
-    expect(part.basis.kind).toBe("part");
+    expect(part.basis.kind).toBe("mainImage");
   });
 
   it("a margin note neither places its scan page nor lies on the axis, and is no context item", () => {

@@ -8,9 +8,9 @@ import { useId } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import { runCommand } from "../../commands/index.ts";
 import { getEnvelopesQuery, getSessionViewQuery, usePlatform } from "../../platform/index.ts";
-import { getAxisRange, getContentRange } from "./axis.ts";
+import { getAxisRange, getContentRange } from "../../session/index.ts";
 import { TIMELINE_COMMANDS } from "./commands.ts";
-import { Minimap } from "./Minimap.tsx";
+import { TimelineMinimap } from "./TimelineMinimap.tsx";
 import { EmptyTimelineMessage } from "./EmptyTimelineMessage.tsx";
 import { preventPressOnSpaceKeyUp, togglePlaybackOnSpaceKeyDown } from "./spaceKey.ts";
 import { TimelineToolbar } from "./TimelineToolbar.tsx";
@@ -79,7 +79,7 @@ function TimelineRoomContent({ sessionView }: { sessionView: SessionView }) {
       onKeyUpCapture={preventPressOnSpaceKeyUp}
     >
       {axis && (
-        <Minimap
+        <TimelineMinimap
           tracks={axis.tracks}
           axisRange={axis.axisRange}
           contentRange={contentRange ?? axis.axisRange}

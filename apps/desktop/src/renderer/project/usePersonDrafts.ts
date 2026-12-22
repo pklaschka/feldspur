@@ -135,6 +135,7 @@ export function usePersonDrafts(
 function useFocusAfterDrawing() {
   const peopleFieldRef = useRef<HTMLDivElement>(null);
   const focusTargetRef = useRef<FocusTarget | null>(null);
+  // Syncs the focus with the rows as they stand in the page after each drawing.
   useEffect(() => {
     const focusTarget = focusTargetRef.current;
     focusTargetRef.current = null;

@@ -41,10 +41,10 @@ export interface SourceView {
   /** Short label, e.g. “V-01”. */
   label: string;
   kind: SourceKind;
-  /** Further image of a page: id of the main source. */
-  partOf: string | null;
-  /** Ids of the further images of this page. */
-  parts: string[];
+  /** Further image of a page or a photo stack: id of its main image; null = stands for itself. */
+  mainImageId: string | null;
+  /** Ids of the further images of this page or photo stack. */
+  furtherImageIds: string[];
   /** Follow-up recording: id of the recording this one continues; null = none. */
   continuesSourceId: string | null;
   fileName: string;
@@ -53,8 +53,8 @@ export interface SourceView {
   personName: string;
   /**
    * What the position rests on: the kind of the time evidence used, “diary” (noted-at times of its entries), “follows”
-   * (follow-up recording, see `continuesSourceId`) or “part” (further image of a page, see `partOf`); null = no
-   * position yet. The UI writes the sentence.
+   * (follow-up recording, see `continuesSourceId`) or “mainImage” (further image of a page or a photo stack, see
+   * `mainImageId`); null = no position yet. The UI writes the sentence.
    */
   basisKind: PlacementBasis["kind"] | null;
   /** Position on the timeline; null = no time yet. Computed, never stored. */
@@ -92,6 +92,8 @@ export interface SourceView {
   idle: { startPlainDateTimeMs: number; endPlainDateTimeMs: number }[];
   /** Loud spots within idle gaps, real time. */
   loudAtPlainDateTimeMs: number[];
+  /** What an image file shows, in words (“Bildbeschreibung”); empty = none. */
+  imageDescription: string;
   /** Image that can be shown as a preview (photo, scan). */
   previewable: boolean;
   /** PDF file (scan), displayed with pdf.js. */

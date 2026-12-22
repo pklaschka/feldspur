@@ -1,0 +1,28 @@
+/**
+ * What lies on top of the page as Esc is pressed. Esc belongs to it before a command of the page hears it; only a
+ * tooltip gives way, since no one opened it.
+ */
+
+/**
+ * Whatever lies on top of the page and takes Esc for itself: an open dialog, menu or popover. Two do not count: a
+ * `popover="manual"` does not close on Esc (the place of the messages, `ToastRegion`, is one), and a tooltip
+ * (`popover="hint"`) came by itself because the pointer rests on a control. After a click on “Abspielen” its tooltip is
+ * always open, and Esc must pause all the same.
+ */
+const OPEN_OVERLAY_SELECTOR = 'dialog[open], :popover-open:not([popover="manual"], [popover="hint"])';
+
+/** The tooltip shown right now. */
+const OPEN_TOOLTIP_SELECTOR = '[popover="hint"]:popover-open';
+
+/** Whether something is open that Esc closes before a command of the page hears it. */
+export const isOverlayOpen = () => document.querySelector(OPEN_OVERLAY_SELECTOR) !== null;
+
+/**
+ * Puts the open tooltip away as Esc goes down, unless a dialog, menu or popover is open (there one press closes one
+ * thing). Has to hear the key before the library that binds the keys: that one looks for open popovers of any kind and
+ * would leave Esc to the browser, which only closes the tooltip.
+ */
+export function hideTooltipOnEscape(event: KeyboardEvent): void {
+  if (event.key !== "Escape" || isOverlayOpen()) return;
+  document.querySelector<HTMLElement>(OPEN_TOOLTIP_SELECTOR)?.hidePopover();
+}

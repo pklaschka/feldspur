@@ -115,43 +115,55 @@ describe("Context in the session transcript (issue #108)", () => {
   it("context is at the front, without position in the video; references hang on the dated diary entry", () => {
     // When: the dated entry refers to the map
     store.updateDiaryEntry(ids.d1, { contextRefs: [mapKey()] });
-    const transcript = createSessionTranscript(store, sessionId);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
     // Then: the map is at the front in the context, and the entry names it in its line
-    expect(transcript.context).toHaveLength(1);
-    expect(transcript.context[0]).toMatchObject({
+    expect(sessionTranscript.context).toHaveLength(1);
+    expect(sessionTranscript.context[0]).toMatchObject({
       head: "Kontext · Karte 2: Standplan",
       details: " · Tagebuch T-01 (Testperson A) · entstanden: am Vorabend · erwähnt um 10:24",
       body: "Kurzform: Standplan",
     });
-    expect(transcript.entries.some((entry) => formatEntryText(entry).includes("Karte 2"))).toBe(true);
-    const diary = transcript.entries.find((entry) => entry.kind === "diary")!;
+    expect(sessionTranscript.entries.some((entry) => formatEntryText(entry).includes("Karte 2"))).toBe(true);
+    const diary = sessionTranscript.entries.find((entry) => entry.kind === "diary")!;
     expect(diary.body).toBe("Kurzform: Streit am Käsestand → Kontext: Karte 2: Standplan");
-    expect(transcript.header.contextCount).toBe(1);
+    expect(sessionTranscript.header.contextCount).toBe(1);
   });
 
   it("photo and text file as context: photo with image, text file with content; sources in the head", () => {
     // When: photo and text file become context too
     store.updateSource(ids.photo, { role: "context", contextOrder: 2 });
     store.updateSource(ids.note, { role: "context", contextOrder: 3, title: "Zwischenstand" });
-    const transcript = createSessionTranscript(store, sessionId);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
     // Then: photo with image, text file with content, both in the source list, the photo not in the chronology
-    expect(transcript.context.map((contextItem) => contextItem.head)).toEqual([
+    expect(sessionTranscript.context.map((contextItem) => contextItem.head)).toEqual([
       "Kontext · Karte 2: Standplan",
       "Kontext · Foto F-001, IMG_0007.jpg",
       "Kontext · Zwischenstand",
     ]);
-    expect(transcript.context[1]!.images).toEqual([{ sourceId: ids.photo }]);
-    expect(transcript.context[2]!.body).toBe("Volltext: Zwischenstand\nerste Runde");
-    expect(transcript.entries.some((entry) => entry.kind === "photo")).toBe(false);
-    expect(transcript.header.sources).toContain("F-001");
-    expect(transcript.header.sources).toContain("N-01");
+    expect(sessionTranscript.context[1]!.images).toEqual([{ sourceId: ids.photo }]);
+    expect(sessionTranscript.context[2]!.body).toBe("Volltext: Zwischenstand\nerste Runde");
+    expect(sessionTranscript.entries.some((entry) => entry.kind === "photo")).toBe(false);
+    expect(sessionTranscript.header.sources).toContain("F-001");
+    expect(sessionTranscript.header.sources).toContain("N-01");
+  });
+
+  it("describes a photo kept as context in its text and as the image's alternative text", () => {
+    // Given: the photo is context
+    store.updateSource(ids.photo, { role: "context", contextOrder: 2 });
+    // When: it is described
+    store.updateSource(ids.photo, { imageDescription: "Der Standplan an der Säule" });
+    // Then: the description is the item's text and belongs to its image
+    expect(createSessionTranscript(store, sessionId).context[1]).toMatchObject({
+      body: "Bildbeschreibung: Der Standplan an der Säule",
+      images: [{ sourceId: ids.photo, imageDescription: "Der Standplan an der Säule" }],
+    });
   });
 
   it("companion log and variables: new columns only with context", () => {
     // When: the photo becomes context
     store.updateSource(ids.photo, { role: "context" });
-    const transcript = createSessionTranscript(store, sessionId);
-    const rows = formatProtocolCsv(store, transcript)
+    const sessionTranscript = createSessionTranscript(store, sessionId);
+    const rows = formatProtocolCsv(store, sessionTranscript)
       .replace(/^﻿/, "")
       .trim()
       .split(/\r?\n/)
@@ -166,7 +178,7 @@ describe("Context in the session transcript (issue #108)", () => {
     expect(getColumn(page, "Rolle")).toBe("Chronologie und Kontext");
     expect(getColumn(page, "Kontext")).toBe("1: Karte 2: Standplan");
     expect(getColumn(page, "Kontext entstanden")).toBe("am Vorabend");
-    const documentVariables = getDocumentVariables(transcript, "x");
+    const documentVariables = getDocumentVariables(sessionTranscript, "x");
     expect(documentVariables[1]![documentVariables[0]!.indexOf("Kontextstücke")]).toBe(2);
   });
 
@@ -174,12 +186,12 @@ describe("Context in the session transcript (issue #108)", () => {
     // When: nothing is context
     for (const diaryEntry of store.listDiaryEntries(sessionId))
       store.updateDiaryEntry(diaryEntry.id, { role: "timeline" });
-    const transcript = createSessionTranscript(store, sessionId);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
     // Then: no new columns or variables
-    expect(transcript.context).toEqual([]);
-    expect(transcript.header).not.toHaveProperty("contextCount");
-    expect(formatProtocolCsv(store, transcript)).not.toContain("Rolle");
-    expect(getDocumentVariables(transcript, "x")[0]).not.toContain("Kontextstücke");
+    expect(sessionTranscript.context).toEqual([]);
+    expect(sessionTranscript.header).not.toHaveProperty("contextCount");
+    expect(formatProtocolCsv(store, sessionTranscript)).not.toContain("Rolle");
+    expect(getDocumentVariables(sessionTranscript, "x")[0]).not.toContain("Kontextstücke");
     // Then: stored context fields do not change the fingerprint as long as nothing is context
     const before = exportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.photo, { contextMade: "egal", contextOrder: 4 });

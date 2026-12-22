@@ -17,6 +17,13 @@
  * the log reach the UI via `apps/desktop/src/main/ipc/project.ts` (`apps/desktop/src/renderer/ChangeLog.tsx`).
  */
 import type Database from "better-sqlite3";
+import { createBugError } from "../errors.ts";
+import {
+  getGroupSql,
+  groupInverseStatements,
+  type InverseStatement,
+  parseInverseStatement,
+} from "./inverse-statements.ts";
 import { getStepError } from "./save-failure.ts";
 
 /**
@@ -24,6 +31,14 @@ import { getStepError } from "./save-failure.ts";
  * the history and do not appear in the change log.
  */
 const CACHE_TABLES = new Set(["audio_analysis", "export_records", "scan_page_counts"]);
+/**
+ * Columns that hold work state, by their table: how far somebody got, like a scroll position, not what they recorded.
+ * A change to these columns alone is no step, does not clear the history and does not appear in the change log. Undoing
+ * or redoing another change to the row leaves them as they are now; a row that comes back gets them back with it.
+ */
+const WORK_STATE_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  transcript_lines: ["is_unread_import"],
+};
 /** The permanent change log itself: never undone, never logged. */
 const LOG_TABLE = "change_log";
 /** Keep at most this many steps. */
@@ -74,14 +89,15 @@ export interface TouchedRow {
   row: Record<string, unknown>;
 }
 
-// Read table and rowid back from a logged inverse statement, to be able to show the affected row
-// (`getLastTouchedRows`). The statements have exactly the form the triggers below produce.
-const STMT = /^(?:DELETE FROM|UPDATE|INSERT INTO) main\."((?:[^"]|"")+)"/;
-const ROWID = /(?:rowid=(\d+)$|VALUES\((\d+),)/;
-
 // Quote a name as an SQL identifier, or a text as an SQL string literal, safely.
 const toSqlIdentifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const toSqlStringLiteral = (text: string) => `'${text.replace(/'/g, "''")}'`;
+
+/** Condition of an update trigger: at least one of the columns has another value than before. */
+const toChangedConditionSql = (columnNames: readonly string[]) =>
+  columnNames
+    .map((columnName) => `OLD.${toSqlIdentifier(columnName)} IS NOT NEW.${toSqlIdentifier(columnName)}`)
+    .join(" OR ");
 
 /** A row as the change log stores it (`before`, `after`: JSON of its columns); null where the row did not exist. */
 const parseLoggedRow = (json: string | null): Record<string, unknown> | null =>
@@ -121,7 +137,10 @@ export class History {
       // read them again.
       const log = (sql: string) =>
         `INSERT INTO temp.undolog(table_name, sql) VALUES (${toSqlStringLiteral(table)}, ${sql});`;
-      const oldValueAssignments = columnNames
+      const workStateColumnNames = WORK_STATE_COLUMNS[table] ?? [];
+      const undoneColumnNames = columnNames.filter((columnName) => !workStateColumnNames.includes(columnName));
+      const updateCondition = workStateColumnNames.length ? `WHEN ${toChangedConditionSql(undoneColumnNames)}` : "";
+      const oldValueAssignments = undoneColumnNames
         .map(
           (columnName) =>
             `${toSqlStringLiteral(`${toSqlIdentifier(columnName)}=`)}||quote(OLD.${toSqlIdentifier(columnName)})`,
@@ -135,14 +154,14 @@ export class History {
         CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_ins_${table}`)} AFTER INSERT ON main.${toSqlIdentifier(table)} BEGIN
           ${log(`${toSqlStringLiteral(`DELETE FROM main.${toSqlIdentifier(table)} WHERE rowid=`)}||NEW.rowid`)}
         END;
-        CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_upd_${table}`)} AFTER UPDATE ON main.${toSqlIdentifier(table)} BEGIN
+        CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_upd_${table}`)} AFTER UPDATE ON main.${toSqlIdentifier(table)} ${updateCondition} BEGIN
           ${log(`${toSqlStringLiteral(`UPDATE main.${toSqlIdentifier(table)} SET `)}||${oldValueAssignments}||' WHERE rowid='||OLD.rowid`)}
         END;
         CREATE TEMP TRIGGER ${toSqlIdentifier(`undo_del_${table}`)} AFTER DELETE ON main.${toSqlIdentifier(table)} BEGIN
           ${log(`${toSqlStringLiteral(`INSERT INTO main.${toSqlIdentifier(table)}(rowid,${columnNames.map(toSqlIdentifier).join(",")}) VALUES(`)}||OLD.rowid||','||${values}||')'`)}
         END;
       `);
-      if (hasLog && !CACHE_TABLES.has(table)) this.changeTriggers(table, columnNames);
+      if (hasLog && !CACHE_TABLES.has(table)) this.changeTriggers(table, columnNames, undoneColumnNames);
     }
     this.seen = this.maxSeq();
   }
@@ -150,15 +169,14 @@ export class History {
   /**
    * Permanent log: every change to a row ends up in change_log with the columns before and after (JSON). record() or
    * undo()/redo() then set the label for all rows of their step.
+   *
+   * @param loggedColumnNames The columns whose change is logged: all but work state (`WORK_STATE_COLUMNS`).
    */
-  private changeTriggers(table: string, cols: string[]): void {
+  private changeTriggers(table: string, cols: string[], loggedColumnNames: string[]): void {
     const toJsonObjectSql = (row: "OLD" | "NEW") =>
       `json_object(${cols.map((columnName) => `${toSqlStringLiteral(columnName)}, ${row}.${toSqlIdentifier(columnName)}`).join(", ")})`;
     const toRowKeySql = (row: "OLD" | "NEW") =>
       cols.includes("id") ? `CAST(${row}."id" AS TEXT)` : `CAST(${row}.rowid AS TEXT)`;
-    const changed = cols
-      .map((columnName) => `OLD.${toSqlIdentifier(columnName)} IS NOT NEW.${toSqlIdentifier(columnName)}`)
-      .join(" OR ");
     const toLogInsertSql = (operation: string, rowKeySql: string, before: string, after: string) =>
       `INSERT INTO main.${LOG_TABLE}(at, table_name, op, row_key, before, after) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), ${toSqlStringLiteral(table)}, '${operation}', ${rowKeySql}, ${before}, ${after});`;
     this.sqlite.exec(`
@@ -168,7 +186,7 @@ export class History {
       CREATE TEMP TRIGGER ${toSqlIdentifier(`log_ins_${table}`)} AFTER INSERT ON main.${toSqlIdentifier(table)} BEGIN
         ${toLogInsertSql("insert", toRowKeySql("NEW"), "NULL", toJsonObjectSql("NEW"))}
       END;
-      CREATE TEMP TRIGGER ${toSqlIdentifier(`log_upd_${table}`)} AFTER UPDATE ON main.${toSqlIdentifier(table)} WHEN ${changed} BEGIN
+      CREATE TEMP TRIGGER ${toSqlIdentifier(`log_upd_${table}`)} AFTER UPDATE ON main.${toSqlIdentifier(table)} WHEN ${toChangedConditionSql(loggedColumnNames)} BEGIN
         ${toLogInsertSql("update", toRowKeySql("NEW"), toJsonObjectSql("OLD"), toJsonObjectSql("NEW"))}
       END;
       CREATE TEMP TRIGGER ${toSqlIdentifier(`log_del_${table}`)} AFTER DELETE ON main.${toSqlIdentifier(table)} BEGIN
@@ -302,6 +320,24 @@ export class History {
     }
   }
 
+  /**
+   * Save a change to work state only (`WORK_STATE_COLUMNS`): no step, and the steps before it stay undoable. Fails like
+   * `record` if the storage refuses the write; `label` then names the change.
+   */
+  saveWorkState<T>(label: string, work: () => T): T {
+    try {
+      this.settle();
+      return this.sqlite.transaction(() => {
+        const result = work();
+        if (this.maxSeq() > this.seen)
+          throw createBugError("core/db/history", `“${label}” changes more than work state`);
+        return result;
+      })();
+    } catch (thrown) {
+      throw getStepError(thrown, label, this.sqlite.name);
+    }
+  }
+
   /** `record` without telling the storage's refusal apart from other errors. */
   private recordStep<T>(label: string, work: () => T): T {
     this.settle();
@@ -383,7 +419,8 @@ export class History {
           .prepare("SELECT sql FROM temp.undolog WHERE seq BETWEEN ? AND ? ORDER BY seq DESC")
           .pluck()
           .all(step.from, step.to) as string[];
-        for (const statement of statements) this.sqlite.exec(statement);
+        for (const group of groupInverseStatements(statements.map(parseInverseStatement)))
+          this.sqlite.exec(getGroupSql(group));
         result = read();
         throw rollbackSignal;
       })();
@@ -412,24 +449,34 @@ export class History {
       const logFrom = this.maxLogId();
       // Rows with foreign keys come back in reverse order: check only at the end.
       this.sqlite.pragma("defer_foreign_keys = ON");
-      const rows = this.sqlite
-        .prepare("SELECT seq, sql FROM temp.undolog WHERE seq BETWEEN ? AND ? ORDER BY seq DESC")
-        .all(step.from, step.to) as { seq: number; sql: string }[];
+      const statements = this.sqlite
+        .prepare("SELECT sql FROM temp.undolog WHERE seq BETWEEN ? AND ? ORDER BY seq DESC")
+        .pluck()
+        .all(step.from, step.to) as string[];
       this.sqlite.prepare("DELETE FROM temp.undolog WHERE seq BETWEEN ? AND ?").run(step.from, step.to);
       const from = this.maxSeq() + 1;
       const touched: TouchedRow[] = [];
-      const findRow = (table: string, rowId: number) =>
-        this.sqlite.prepare(`SELECT * FROM main.${toSqlIdentifier(table)} WHERE rowid = ?`).get(rowId) as
+      // Prepared once per table: a step can hold thousands of rows of one table.
+      const queryBySql = new Map<string, Database.Statement>();
+      const prepareOnce = (sql: string) => {
+        const query = queryBySql.get(sql) ?? this.sqlite.prepare(sql);
+        queryBySql.set(sql, query);
+        return query;
+      };
+      const findRow = ({ table, rowId }: InverseStatement) =>
+        prepareOnce(`SELECT * FROM main.${toSqlIdentifier(table)} WHERE rowid = ?`).get(rowId) as
           | Record<string, unknown>
           | undefined;
-      for (const logged of rows) {
-        const table = STMT.exec(logged.sql)?.[1]?.replace(/""/g, '"');
-        const rowIdMatch = ROWID.exec(logged.sql);
-        const rowId = rowIdMatch ? Number(rowIdMatch[1] ?? rowIdMatch[2]) : NaN;
-        const before = table && Number.isFinite(rowId) ? findRow(table, rowId) : undefined;
-        this.sqlite.exec(logged.sql);
-        const row = before ?? (table && Number.isFinite(rowId) ? findRow(table, rowId) : undefined);
-        if (table && row) touched.push({ table, row });
+      for (const group of groupInverseStatements(statements.map(parseInverseStatement))) {
+        // A row that comes back is read once it is there, any other as it stood before.
+        const rowBefore = findRow(group[0]!);
+        if (group[0]!.operation === "DELETE")
+          prepareOnce(`DELETE FROM main.${toSqlIdentifier(group[0]!.table)} WHERE rowid = ?`).run(group[0]!.rowId);
+        else this.sqlite.exec(getGroupSql(group));
+        for (const statement of group) {
+          const row = rowBefore ?? findRow(statement);
+          if (row) touched.push({ table: statement.table, row });
+        }
       }
       // Executed backwards: reverse, so the order of the original action applies.
       this.touched = touched.reverse();

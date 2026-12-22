@@ -44,7 +44,10 @@ export interface DialogProps {
    * `none`: only the buttons, for a step that must be answered.
    */
   dismiss?: DialogDismiss;
-  /** Width: `sm` for a question, `md` for a form, `lg` for something to look through. */
+  /**
+   * Width: `sm` for a question, `md` for a form, `wide` for one with its labels beside the fields, `lg` for something
+   * to look through.
+   */
   size?: keyof typeof SIZES;
   /**
    * For a dialog that is one control, such as the search: no visible heading, no cross, no padding, and it sits in
@@ -66,6 +69,8 @@ const SIZES = {
   sm: styles.small,
   /** For a form: the width of `.dialog` itself. */
   md: undefined,
+  /** For a form with its labels beside the fields. */
+  wide: styles.wide,
   /** For something to look through. */
   lg: styles.large,
 } as const satisfies Record<string, string | undefined>;

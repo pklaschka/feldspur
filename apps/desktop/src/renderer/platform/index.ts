@@ -13,6 +13,7 @@ export {
 export { PlatformProvider, usePlatform } from "./context.tsx";
 export { findAnchoredDevice, findDeviceProposal, getDeviceClockState } from "./device-clock.ts";
 export { createFakePlatform } from "./fake.ts";
+export { createTranscriptionStandIns } from "./fakeTranscription.ts";
 export { KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
 export { PDFPagePainterProvider, usePDFPagePainter, type PaintPDFPage } from "./pdfPages.tsx";
@@ -49,8 +50,10 @@ export {
   invalidateOtherSessionViews,
   removeSessionQueries,
 } from "./queries.ts";
+export { getHighlightedParts, normalizeForComparing, splitNormalizedWords } from "./text.ts";
 export { createRoomStore, resetRoomStores } from "./roomStore.ts";
 export { setPendingUndoMessageText, takePendingUndoMessageText, type UndoMessageText } from "./undoMessageText.ts";
 export { countOpenWork, type OpenWorkItem, type OpenWorkContext, type OpenWorkGroup } from "./openWork.ts";
+export { askBeforeLosingText, PROJECT_SWITCH_META, useSaveBeforeWindowCloses } from "./windowClosing.ts";
 export { readStored, writeStored } from "./stored.ts";
 export { resetOneTimeHints, useOneTimeHint } from "./oneTimeHint.ts";

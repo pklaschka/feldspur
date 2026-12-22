@@ -14,6 +14,15 @@ import { TIMELINE_STATES } from "./timeline.tsx";
 import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
+import { TRANSCRIPTION_ROOM_STATES } from "./transcription-room.tsx";
+import { TRANSCRIPTION_LIST_STATES } from "./transcription-list.tsx";
+import { TRANSCRIPTION_RECORDING_STATES } from "./transcription-recording.tsx";
+import { TRANSCRIPTION_TRANSCRIPT_STATES } from "./transcription-transcript.tsx";
+import { TRANSCRIPTION_IMPORT_STATES } from "./transcription-import.tsx";
+import { TRANSCRIPTION_NOTES_STATES } from "./transcription-notes.tsx";
+import { TRANSCRIPTION_DIARY_STATES } from "./transcription-diary.tsx";
+import { TRANSCRIPTION_CONTEXT_STATES } from "./transcription-context.tsx";
+import { TRANSCRIPTION_PHOTO_STATES } from "./transcription-photo.tsx";
 import { UI_BASICS } from "./ui-basics.tsx";
 import { UI_CHOICES } from "./ui-choices.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
@@ -270,4 +279,13 @@ export const STATES: readonly GalleryState[] = [
   })),
   ...MATERIAL_STATES,
   ...TIMELINE_STATES,
+  ...TRANSCRIPTION_ROOM_STATES,
+  ...TRANSCRIPTION_LIST_STATES,
+  ...TRANSCRIPTION_RECORDING_STATES,
+  ...TRANSCRIPTION_TRANSCRIPT_STATES,
+  ...TRANSCRIPTION_IMPORT_STATES,
+  ...TRANSCRIPTION_NOTES_STATES,
+  ...TRANSCRIPTION_DIARY_STATES,
+  ...TRANSCRIPTION_CONTEXT_STATES,
+  ...TRANSCRIPTION_PHOTO_STATES,
 ];

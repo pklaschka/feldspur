@@ -24,6 +24,7 @@ const DIARY_ENTRY_BASE = {
   marginNoteOfDiaryEntryId: null,
   marginNoteIds: [],
   isEndConfirmed: false,
+  isTranscribed: false,
   continuation: null,
   title: "",
   contextMade: "",
@@ -33,7 +34,7 @@ const DIARY_ENTRY_BASE = {
 
 /** An entry „Mit Uhrzeit“ noted at the given time, looking back a quarter of an hour. */
 function createTimedDiaryEntry(
-  diaryEntry: Pick<DiaryEntryView, "id" | "number" | "label" | "frames">,
+  diaryEntry: Pick<DiaryEntryView, "id" | "diaryEntryNumberInSession" | "label" | "frames">,
   notedAtHour: number,
   notedAtMinute: number,
 ): DiaryEntryView {
@@ -52,7 +53,7 @@ function createTimedDiaryEntry(
 export const DIARY_ENTRY_ON_IMAGE = createTimedDiaryEntry(
   {
     id: "e1",
-    number: 1,
+    diaryEntryNumberInSession: 1,
     label: "T-01 · 1",
     frames: [
       {
@@ -75,7 +76,7 @@ export const DIARY_ENTRY_ON_IMAGE = createTimedDiaryEntry(
 export const FIRST_DIARY_ENTRY_ON_SCAN_SPREAD = createTimedDiaryEntry(
   {
     id: "e-spread-1",
-    number: 2,
+    diaryEntryNumberInSession: 2,
     label: "T-02 · 1",
     frames: [
       {
@@ -98,7 +99,7 @@ export const FIRST_DIARY_ENTRY_ON_SCAN_SPREAD = createTimedDiaryEntry(
 export const CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD: DiaryEntryView = {
   ...DIARY_ENTRY_BASE,
   id: "e-spread-context",
-  number: 3,
+  diaryEntryNumberInSession: 3,
   label: "K 2",
   notedAtPlainTimeString: null,
   lookbackRange: null,
@@ -125,7 +126,7 @@ export const DIARY_ENTRY_REACHING_EDGE: DiaryEntryView = {
   ...createTimedDiaryEntry(
     {
       id: "e2",
-      number: 4,
+      diaryEntryNumberInSession: 4,
       label: "T-02 · 2",
       frames: [
         {
@@ -150,7 +151,7 @@ export const DIARY_ENTRY_REACHING_EDGE: DiaryEntryView = {
 const DIARY_ENTRY_ON_SECOND_SCAN_SPREAD = createTimedDiaryEntry(
   {
     id: "e-spread-3",
-    number: 5,
+    diaryEntryNumberInSession: 5,
     label: "T-02 · 3",
     frames: [
       {
@@ -237,8 +238,8 @@ export const DIARY_VIEW: SessionView = {
 export const DIARY_ENTRY_WITHOUT_SCAN: DiaryEntryView = {
   ...DIARY_ENTRY_BASE,
   id: "e-without-scan",
-  number: 6,
-  label: "T · 6",
+  diaryEntryNumberInSession: 6,
+  label: "T · 1",
   notedAtPlainTimeString: null,
   lookbackRange: null,
   frames: [],
@@ -255,7 +256,7 @@ const DIARY_ENTRIES_NOTED_CLOSE_TOGETHER = [26, 29, 33].map((notedAtMinute, inde
   createTimedDiaryEntry(
     {
       id: `e-close-${index}`,
-      number: 7 + index,
+      diaryEntryNumberInSession: 7 + index,
       label: `T-02 · ${4 + index}`,
       frames: [
         {

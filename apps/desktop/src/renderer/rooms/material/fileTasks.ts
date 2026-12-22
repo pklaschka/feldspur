@@ -23,9 +23,30 @@ type ImageKind = keyof typeof IMAGE_KIND_SWITCHES;
 /** Whether a file is an image: a photo or a scanned diary page. Only images join to pages. */
 export const isImage = (source: SourceView) => Object.hasOwn(IMAGE_KIND_SWITCHES, source.kind);
 
-/** The pages an image can be a further image of: other images that are not themselves a further image. */
+/** The pages an image can be a further image of: other diary pages that are not themselves a further image. */
 export function getPages(source: SourceView, sessionView: SessionView): SourceView[] {
-  return sessionView.sources.filter((other) => other.id !== source.id && isImage(other) && !other.partOf);
+  return sessionView.sources.filter((other) => other.id !== source.id && other.kind === "diary" && !other.mainImageId);
+}
+
+/** The photos a photo can be stacked onto: all others that are not themselves a further image of a stack. */
+export function getPhotosToStackOnto(source: SourceView, sessionView: SessionView): SourceView[] {
+  return sessionView.sources.filter((other) => other.id !== source.id && other.kind === "photo" && !other.mainImageId);
+}
+
+/**
+ * The chosen files as a stack of photos that show the same, the one to lie on top first: the earliest one that is not
+ * below another already (without a time: the first in the list). `null` unless at least two photos and nothing else are
+ * chosen, or when they are one stack already.
+ */
+export function getChosenPhotoStack(sources: readonly SourceView[]): SourceView[] | null {
+  if (sources.length < 2 || !sources.every((source) => source.kind === "photo")) return null;
+  const getStartOrLast = (source: SourceView) => source.startPlainDateTimeMs ?? Number.POSITIVE_INFINITY;
+  const [mainImage] = sources
+    .filter((source) => !source.mainImageId)
+    .toSorted((a, b) => (getStartOrLast(a) < getStartOrLast(b) ? -1 : Number(getStartOrLast(a) > getStartOrLast(b))));
+  const otherPhotos = sources.filter((source) => source !== mainImage);
+  if (!mainImage || otherPhotos.every((source) => source.mainImageId === mainImage.id)) return null;
+  return [mainImage, ...otherPhotos];
 }
 
 /**
@@ -53,7 +74,7 @@ export function getChosenSources(sessionView: SessionView, chosenSourceIds: read
  * pages, null when they are mixed or not images. Further images of a page follow their page and do not count.
  */
 export function getKindToSwitchAllTo(sources: readonly SourceView[]): ImageKind | null {
-  const pageSources = sources.filter((source) => !source.partOf);
+  const pageSources = sources.filter((source) => !source.mainImageId);
   const firstKind = pageSources[0]?.kind;
   if (!firstKind || !Object.hasOwn(IMAGE_KIND_SWITCHES, firstKind)) return null;
   if (!pageSources.every((source) => source.kind === firstKind)) return null;

@@ -3,7 +3,7 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
-import { getAxisFraction, formatPercent, type AxisRange } from "./axis.ts";
+import { formatPercent, getAxisFraction, type AxisRange } from "../../session/index.ts";
 import { TRACK_HEADER_ATTRIBUTE, type TimelineViewport } from "./timelineViewport.ts";
 import { EpisodeTrackItem } from "./EpisodeTrackItem.tsx";
 import { EpisodeMenu, type EpisodeMenuProps } from "./EpisodeMenu.tsx";

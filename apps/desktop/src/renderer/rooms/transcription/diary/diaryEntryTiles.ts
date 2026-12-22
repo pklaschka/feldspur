@@ -1,0 +1,52 @@
+/**
+ * The strip of tiles above the diary transcription sheet: which entries it shows and how much of each is typed up. Pure
+ * calculation, tested in `apps/desktop/test/room-transcription-diary-entry-tiles.test.ts`.
+ */
+import type { DiaryEntryView, DiaryMode, SessionView } from "../../../../shared/api.ts";
+import { getDiaryEntriesOfScan, getDiaryTranscriptionOrder, isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
+
+/** How much of an entry is typed up: its form once it is, `untranscribed` before, whatever form is preset. */
+export type DiaryEntryTileState = DiaryMode | "untranscribed";
+
+/** One tile of the strip. */
+export interface DiaryEntryTile {
+  diaryEntry: DiaryEntryView;
+  /** What stands on the tile: the entry's number on its scan (“31”), or a context item's label (“K 2”). */
+  tileLabel: string;
+  tileState: DiaryEntryTileState;
+}
+
+/** The states in the order of the legend: most text first. */
+export const DIARY_ENTRY_TILE_STATES = [
+  "full",
+  "short",
+  "scan",
+  "untranscribed",
+] as const satisfies readonly DiaryEntryTileState[];
+
+/**
+ * The tiles for the open entry: all entries of its scan, by the count of “Eintrag 2 von 3”; for an entry without a scan
+ * the entries without one; for a context item all context items that have an entry.
+ *
+ * @param openTileState How the open entry stands with what is typed and chosen right now; the others are as saved.
+ */
+export function getDiaryEntryTiles(
+  sessionView: Pick<SessionView, "sources" | "diaryEntries">,
+  openDiaryEntry: DiaryEntryView,
+  openTileState: DiaryEntryTileState,
+): DiaryEntryTile[] {
+  const isContext = isContextDiaryEntry(openDiaryEntry);
+  const shownDiaryEntries = isContext
+    ? getDiaryTranscriptionOrder(sessionView).filter(isContextDiaryEntry)
+    : getDiaryEntriesOfScan(sessionView, openDiaryEntry);
+  return shownDiaryEntries.map((diaryEntry, tileIndex) => ({
+    diaryEntry,
+    tileLabel: isContext ? diaryEntry.label : String(tileIndex + 1),
+    tileState:
+      diaryEntry.id === openDiaryEntry.id
+        ? openTileState
+        : diaryEntry.isTranscribed
+          ? diaryEntry.mode
+          : "untranscribed",
+  }));
+}

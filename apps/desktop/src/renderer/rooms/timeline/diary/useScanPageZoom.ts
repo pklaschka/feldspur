@@ -77,6 +77,7 @@ export function useScanPageZoom(): ScanPageZoom {
     stage.scrollLeft = anchoredSpot.contentFractionX * stage.scrollWidth - anchoredSpot.point.x;
     stage.scrollTop = anchoredSpot.contentFractionY * stage.scrollHeight - anchoredSpot.point.y;
   }, [zoomFactor]);
+  // Zooms with Ctrl or Cmd and the wheel; the spot under the pointer stays where it is.
   const zoomWithWheel = useEffectEvent((event: WheelEvent) => {
     if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();

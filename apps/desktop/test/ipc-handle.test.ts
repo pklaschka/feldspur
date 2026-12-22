@@ -3,7 +3,9 @@
  * unpacks, and it is typed by its channel against `FeldspurApi`. The type checks are part of this file: `tsc` (in
  * `vp run check`) fails if a line marked `@ts-expect-error` is accepted.
  */
+import { EventEmitter } from "node:events";
 import type { ProjectStore } from "@feldspur/core";
+import type { BrowserWindow } from "electron";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { IPC, type IpcReply, type SessionView } from "../src/shared/api.ts";
 
@@ -13,6 +15,7 @@ vi.mock("electron", () => ({
   ipcMain: { handle: (channel: string, fn: (...args: unknown[]) => unknown) => electron.handlers.set(channel, fn) },
 }));
 const { handle } = await import("../src/main/ipc/handle.ts");
+const { replaceOutdatedWindowPage } = await import("../src/main/outdated-window-page.ts");
 const { handleSessionChange, handleUndoableChange } = await import("../src/main/ipc/undoable.ts");
 
 /** Calls the handler registered on `channel` as Electron would. */
@@ -43,6 +46,21 @@ describe("handle", () => {
 
     // Then: the handler got the text
     expect(copiedTexts).toEqual(["V-01 bei 0:20"]);
+  });
+
+  it("runs nothing an outdated window page still asks for, until the new page is there", async () => {
+    // Given: the project was switched, and the page is about to load anew
+    const page = Object.assign(new EventEmitter(), { reload: () => {} });
+    replaceOutdatedWindowPage({ webContents: page, isDestroyed: () => false } as unknown as BrowserWindow);
+    const copyText = vi.fn();
+    handle(IPC.copyText, copyText);
+    // When, Then
+    void invoke(IPC.copyText, "von der alten Seite");
+    expect(copyText).not.toHaveBeenCalled();
+    // When: the new page is there, Then
+    page.emit("did-navigate");
+    await invoke(IPC.copyText, "von der neuen Seite");
+    expect(copyText).toHaveBeenCalledOnce();
   });
 
   it("only accepts handlers that take the bridge's arguments and reply with its types", () => {

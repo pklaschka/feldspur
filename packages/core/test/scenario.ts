@@ -14,9 +14,17 @@ export const CONTEXT_DEFAULTS = {
   contextRefs: [],
   marginNoteOfDiaryEntryId: null,
   isEndConfirmed: false,
+  isTranscribed: false,
 } satisfies Pick<
   DiaryEntry,
-  "role" | "contextOrder" | "title" | "contextMade" | "contextRefs" | "marginNoteOfDiaryEntryId" | "isEndConfirmed"
+  | "role"
+  | "contextOrder"
+  | "title"
+  | "contextMade"
+  | "contextRefs"
+  | "marginNoteOfDiaryEntryId"
+  | "isEndConfirmed"
+  | "isTranscribed"
 >;
 
 export const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
@@ -80,7 +88,7 @@ export function createTestMarket() {
     durationMs,
     metadata: {},
     importedAt: "2026-11-12T00:00:00.000Z",
-    partOf: null,
+    mainImageId: null,
     continuesSourceId: null,
     volumeMode: "auto",
     volumeManualGainDb: 0,
@@ -88,6 +96,7 @@ export function createTestMarket() {
     role: "timeline",
     contextOrder: null,
     contextMade: "",
+    imageDescription: "",
   });
   const sources = [
     createSource("ZOOM0004.m4a", "A-01", "audio", "zoom", 1_590_000),

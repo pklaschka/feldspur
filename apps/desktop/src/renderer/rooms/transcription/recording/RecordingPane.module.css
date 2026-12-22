@@ -1,0 +1,165 @@
+/*
+ * The playback column of the open recording (`RecordingPane.tsx`): a column left of the lines, its parts one below
+ * the other, scrolling as a whole where the window is low. As wide as the design draws it where the room has that
+ * much room, narrower in a small window, so the lines keep theirs (`cqi` is a hundredth of the room's width below the
+ * minimap, see `Room.module.css`). In a larger window most of the additional width goes to the column, so a video is
+ * shown large, but only as large as leaves everything below it in sight.
+ */
+@layer app {
+  .recordingPane {
+    /* The width in the design, and the least the buttons can do with. */
+    --recording-pane-width-in-design: calc(95 * var(--grid));
+    --recording-pane-width-least: calc(80 * var(--grid));
+    /* How wide the room is below the minimap in the design's window of 1440 px. */
+    --room-width-in-design: 1224px;
+    /* Of every pixel the room is narrower than in the design, the column gives up this share. */
+    --give-way-share: 0.6;
+    --recording-pane-width: clamp(
+      var(--recording-pane-width-least),
+      var(--recording-pane-width-in-design) - (var(--room-width-in-design) - 100cqi) * var(--give-way-share),
+      var(--recording-pane-width-in-design)
+    );
+    /* Of every pixel the room is wider than in the design, the column gets this share. */
+    --growing-share: 0.75;
+    /*
+     * What stands above and below the picture in a wide column: head, time, waveform, buttons, two short notes and the
+     * import beside them. So nothing has to be scrolled until there are more notes.
+     */
+    --height-beside-picture: calc(125 * var(--grid));
+    --recording-pane-width-most: calc((100cqb - var(--height-beside-picture)) * 16 / 9);
+    --recording-pane-growth: clamp(
+      0px,
+      (100cqi - var(--room-width-in-design)) * var(--growing-share),
+      max(0px, var(--recording-pane-width-most) - var(--recording-pane-width-in-design))
+    );
+
+    display: flex;
+    /*
+     * What is only read out stays inside the scrolling column; placed against the page, it would make that one scroll.
+     */
+    position: relative;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space-3);
+    border-inline-end: var(--hairline) solid var(--line);
+    padding: var(--space-4);
+    /*
+     * The scrollbar's room is always kept, and taken out of the room at that edge: the parts are as wide whether the
+     * column scrolls or not, and “Ausschnitt” and “Leises anheben” stay on one line as in the design.
+     */
+    padding-inline-end: var(--space-2);
+    inline-size: calc(var(--recording-pane-width) + var(--recording-pane-growth));
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+
+    /*
+     * A sound recording has no picture that gains from the width, but its waveform does; not as wide as a video, while
+     * the lines beside it get no emptier than the row for a new one makes use of.
+     */
+    &[data-kind="audio"] {
+      --recording-pane-width-most: calc(225 * var(--grid));
+    }
+
+    /*
+     * In a window under some 1200 px the column goes on giving way (as the list does), down to the smallest window the
+     * app allows (900 px wide, the room then 684 px): the buttons take two lines, the lines keep room to be read.
+     */
+    @container transcription-body (inline-size < 1000px) {
+      --recording-pane-width-in-smallest-window: calc(62 * var(--grid));
+      --room-width-in-smallest-window: 684px;
+      --recording-pane-width: clamp(
+        var(--recording-pane-width-in-smallest-window),
+        var(--recording-pane-width-in-smallest-window) + (100cqi - var(--room-width-in-smallest-window)) * 0.23,
+        var(--recording-pane-width-least)
+      );
+    }
+
+    & .header {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      min-inline-size: 0;
+      white-space: nowrap;
+    }
+
+    & .label {
+      --kind-color: var(--kind-audio);
+
+      flex: none;
+      color: var(--kind-color);
+      font-size: var(--text-small);
+
+      &[data-kind="video"] {
+        --kind-color: var(--kind-video);
+      }
+    }
+
+    & .fileName {
+      flex: 0 1 auto;
+      margin: 0;
+      min-inline-size: calc(26 * var(--grid));
+      overflow: hidden;
+      font-weight: var(--weight-strong);
+      white-space: nowrap;
+      font-size: var(--text-title);
+      font-family: var(--font-reading);
+      text-overflow: ellipsis;
+    }
+
+    & .device {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      overflow: hidden;
+      color: var(--muted);
+      text-overflow: ellipsis;
+      font-size: var(--text-small);
+    }
+
+    & .waveformSettings {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-1);
+      font-size: var(--text-small);
+    }
+
+    & .waveformSpanChoice {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      color: var(--muted);
+    }
+
+    /* Side by side where the column is wide enough, as in the design one below the other where it is not. */
+    & .playback,
+    & .notesAndImport {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    & .notesAndImport {
+      gap: var(--space-5) var(--space-6);
+    }
+
+    & .notes {
+      --notes-width-least: calc(75 * var(--grid));
+
+      flex: 1 1 var(--notes-width-least);
+      min-inline-size: 0;
+    }
+
+    & .sectionHeading {
+      margin: 0 0 var(--space-2);
+      color: var(--muted);
+      font-weight: var(--weight-strong);
+      font-size: var(--text-label);
+      font-family: var(--font-ui);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+  }
+}

@@ -4,14 +4,15 @@
 import { Trans } from "@lingui/react/macro";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, TextInput } from "../../../ui/index.ts";
+import { useDraft } from "../../../session/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
-import { useDraft } from "./useDraft.ts";
 import styles from "./DiaryEntryTitleField.module.css";
 
 /** Properties of `DiaryEntryTitleField`. */
 export interface DiaryEntryTitleFieldProps {
   diaryEntry: DiaryEntryView;
-  onChange: (change: SessionChange) => void;
+  /** Saves a change; the promise is rejected when that fails. */
+  onChange: (change: SessionChange) => Promise<unknown>;
 }
 
 /**

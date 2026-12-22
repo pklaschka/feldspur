@@ -39,20 +39,24 @@ function needsLook(source: SourceView): boolean {
   return FILTERS.untimed(source) || FILTERS.originalMissing(source) || FILTERS.originalChanged(source) || conflict;
 }
 
-/** The files in their order, each further image of a page directly below its page. */
-function placePartsBelowPages(sources: readonly SourceView[]): ListedFile[] {
+/** The files in their order, each further image directly below its main image. */
+function placeFurtherImagesBelowMainImages(sources: readonly SourceView[]): ListedFile[] {
   const ids = new Set(sources.map((source) => source.id));
-  // Parts by their page, gathered once: a camera with hundreds of images would otherwise be searched per page.
-  const partsOf = new Map<string, SourceView[]>();
+  // Further images by their main image, gathered once: a camera with hundreds of images would otherwise be searched per
+  // file.
+  const furtherImagesByMainImageId = new Map<string, SourceView[]>();
   for (const source of sources) {
-    if (source.partOf && ids.has(source.partOf))
-      partsOf.set(source.partOf, [...(partsOf.get(source.partOf) ?? []), source]);
+    if (source.mainImageId && ids.has(source.mainImageId))
+      furtherImagesByMainImageId.set(source.mainImageId, [
+        ...(furtherImagesByMainImageId.get(source.mainImageId) ?? []),
+        source,
+      ]);
   }
   return sources.flatMap((source): ListedFile[] => {
-    // A part whose page is not in the list (filtered out) stands for itself.
-    if (source.partOf && ids.has(source.partOf)) return [];
-    const parts = partsOf.get(source.id) ?? [];
-    return [{ source, isNested: false }, ...parts.map((part) => ({ source: part, isNested: true }))];
+    // A further image whose main image is not in the list (filtered out) stands for itself.
+    if (source.mainImageId && ids.has(source.mainImageId)) return [];
+    const furtherImages = furtherImagesByMainImageId.get(source.id) ?? [];
+    return [{ source, isNested: false }, ...furtherImages.map((image) => ({ source: image, isNested: true }))];
   });
 }
 
@@ -84,7 +88,9 @@ export function getDeviceGroups(
 ): DeviceGroup[] {
   const matching = sessionView.sources.filter(FILTERS[filter]);
   const getDeviceGroup = (device: DeviceView | null): DeviceGroup => {
-    const files = placePartsBelowPages(matching.filter((source) => source.deviceId === (device?.id ?? null)));
+    const files = placeFurtherImagesBelowMainImages(
+      matching.filter((source) => source.deviceId === (device?.id ?? null)),
+    );
     const keptFiles = filter === "all" ? foldPhotos(files) : files;
     const isOpen = device !== null && unfoldedDeviceIds.includes(device.id);
     return {

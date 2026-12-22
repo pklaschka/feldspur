@@ -16,6 +16,7 @@ export function useScrollToNewFile(
   allSources: readonly { id: string }[],
 ): void {
   const previousListRef = useRef<{ sessionId: string; ids: ReadonlySet<string> } | null>(null);
+  // Syncs the scroll position with the files of the session: the first one that was not there before rolls into view.
   useEffect(() => {
     const previous = previousListRef.current;
     previousListRef.current = { sessionId, ids: new Set(allSources.map((source) => source.id)) };

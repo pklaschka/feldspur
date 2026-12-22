@@ -18,6 +18,7 @@
  * Electron loads the UI as a file (`loadFile`), which is why the address sits after the `#` (hash history). Tests pass
  * an in-memory history (`createMemoryHistory`).
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import {
   createHashHistory,
   createRootRouteWithContext,
@@ -56,7 +57,7 @@ interface RouterContext {
 }
 
 /** A project answers within a few milliseconds; only a wait longer than this shows “Lädt …”. */
-const PENDING_DELAY_DURATION_MS = 200;
+const PENDING_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 200 });
 
 /**
  * For the two routes right below the root: the project is fetched before the route is drawn, not by the first

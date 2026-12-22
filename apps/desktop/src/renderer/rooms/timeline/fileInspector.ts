@@ -11,7 +11,11 @@ import { isRecording, toMediaPosition, type ObservedTimePrecision } from "./anch
 /** The file another one hangs on, by what its place rests on: the recording it continues, or the page it shows. */
 export function findBasisFile(source: SourceView, sources: readonly SourceView[]): SourceView | null {
   const otherId =
-    source.basisKind === "follows" ? source.continuesSourceId : source.basisKind === "part" ? source.partOf : null;
+    source.basisKind === "follows"
+      ? source.continuesSourceId
+      : source.basisKind === "mainImage"
+        ? source.mainImageId
+        : null;
   return sources.find((candidate) => candidate.id === otherId) ?? null;
 }
 
@@ -57,8 +61,8 @@ export function createTimeEvidenceInput(
 }
 
 /** Whether a file takes a time of day as evidence: not a diary page, whose time is the noted-at time of its entries. */
-export const acceptsTimeEvidence = (source: Pick<SourceView, "kind" | "partOf">): boolean =>
-  source.kind !== "diary" && !source.partOf;
+export const acceptsTimeEvidence = (source: Pick<SourceView, "kind" | "mainImageId">): boolean =>
+  source.kind !== "diary" && !source.mainImageId;
 
 /** A gain in words: “+4,5 dB”, “−3 dB”, “0 dB”. */
 export function formatGainDb(gainDb: number, locale: string): string {

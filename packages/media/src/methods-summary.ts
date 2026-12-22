@@ -45,7 +45,7 @@ export interface MethodsSessionSummary {
   /** Date of the session, “2026-09-14”. */
   date: string;
   material: MethodsMaterialRow[];
-  /** Collected files (pages of a diary count individually, parts of a page do not). */
+  /** Collected files (pages of a diary count individually, further images do not). */
   sources: number;
   /** Devices whose clock is not synced yet (without the reference device). */
   unsynced: number;
@@ -86,21 +86,21 @@ const KIND_ORDER: SourceKind[] = ["video", "audio", "photo", "diary", "note", "g
 
 /** Numbers from a finished session transcript: what went into it and what the export yields from it. */
 export function getMethodsNumbers(
-  transcript: SessionTranscript,
+  sessionTranscript: SessionTranscript,
   video: boolean,
 ): Pick<MethodsSessionSummary, "title" | "date" | "material" | "sources" | "unsynced" | "output"> {
-  const { input, resolvedTimeline } = transcript;
+  const { input, resolvedTimeline } = sessionTranscript;
   const devices = new Map(input.devices.map((device) => [device.id, device.label]));
   const rows = new Map<string, MethodsMaterialRow>();
   /** Context is a source in this role or a diary page whose entries are all context. */
   const isContext = (main: Source): boolean => {
     if (main.kind !== "diary") return main.role === "context";
-    const parts = new Set([
+    const imageIds = new Set([
       main.id,
-      ...input.sources.filter((source) => source.partOf === main.id).map((source) => source.id),
+      ...input.sources.filter((source) => source.mainImageId === main.id).map((source) => source.id),
     ]);
     const diaryEntries = input.diaryEntries.filter((diaryEntry) =>
-      diaryEntry.frames.some((diaryEntryFrame) => parts.has(diaryEntryFrame.sourceId)),
+      diaryEntry.frames.some((diaryEntryFrame) => imageIds.has(diaryEntryFrame.sourceId)),
     );
     return diaryEntries.length > 0 && diaryEntries.every((diaryEntry) => diaryEntry.role === "context");
   };
@@ -116,7 +116,9 @@ export function getMethodsNumbers(
     row.files++;
     if (source.kind === "audio" || source.kind === "video") row.durationMs += source.durationMs ?? 0;
     const placement = resolvedTimeline.placements.get(source.id);
-    const main = source.partOf ? input.sources.find((inputSource) => inputSource.id === source.partOf) : source;
+    const main = source.mainImageId
+      ? input.sources.find((inputSource) => inputSource.id === source.mainImageId)
+      : source;
     const basis: MethodsBasis = placement ? placement.basis.kind : main && isContext(main) ? "context" : "none";
     row.basis[basis] = (row.basis[basis] ?? 0) + 1;
     if (placement?.deviceCorrectionMs && !row.correctionsMs.includes(placement.deviceCorrectionMs))
@@ -134,14 +136,14 @@ export function getMethodsNumbers(
   );
   for (const materialRow of material) materialRow.correctionsMs.sort((a, b) => a - b);
   return {
-    title: transcript.input.session.title,
-    date: transcript.input.session.date,
+    title: sessionTranscript.input.session.title,
+    date: sessionTranscript.input.session.date,
     material,
-    sources: input.sources.filter((source) => !source.partOf).length,
+    sources: input.sources.filter((source) => !source.mainImageId).length,
     // As in the “Abgleichen” (sync) step: devices without their own clock (diary only, notes) and pure context devices
     // do not count.
     unsynced: input.devices.filter((listedDevice) => {
-      const own = input.sources.filter((source) => source.deviceId === listedDevice.id && !source.partOf);
+      const own = input.sources.filter((source) => source.deviceId === listedDevice.id && !source.mainImageId);
       const hasClock = own.some(
         (ownSource) => ownSource.kind !== "diary" && ownSource.kind !== "note" && ownSource.role !== "context",
       );
@@ -152,15 +154,15 @@ export function getMethodsNumbers(
       );
     }).length,
     output: {
-      base: getBaseName(transcript),
-      lines: transcript.entries.length,
-      context: transcript.context.length,
-      durationMs: transcript.plan.durationMs,
-      mode: transcript.header.modeLabel,
-      montageId: transcript.header.montageId,
-      montageVideoId: transcript.header.montageVideoId,
+      base: getBaseName(sessionTranscript),
+      lines: sessionTranscript.entries.length,
+      context: sessionTranscript.context.length,
+      durationMs: sessionTranscript.plan.durationMs,
+      mode: sessionTranscript.header.modeLabel,
+      montageId: sessionTranscript.header.montageId,
+      montageVideoId: sessionTranscript.header.montageVideoId,
       video,
-      farFromDate: countFarFromDate(transcript),
+      farFromDate: countFarFromDate(sessionTranscript),
     },
   };
 }
@@ -171,12 +173,12 @@ export function getMethodsNumbers(
  */
 export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
   const session = store.getSession(sessionId);
-  const transcript = createSessionTranscript(store, sessionId, {
+  const sessionTranscript = createSessionTranscript(store, sessionId, {
     mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
     episodes: session.episodes,
   });
   const exportRecord = store.getExportRecord(sessionId);
-  const empty = transcript.plan.durationMs <= 0;
+  const empty = sessionTranscript.plan.durationMs <= 0;
   const status = exportRecord && !empty ? compareExport(store, exportRecord, settings) : undefined;
   // Missing files weigh more than a changed state: then there is no export at all that could be cited.
   const exported = !status
@@ -188,9 +190,9 @@ export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: 
         : "current";
   return {
     sessionId,
-    ...getMethodsNumbers(transcript, settings.video),
+    ...getMethodsNumbers(sessionTranscript, settings.video),
     exported,
     exportedAt: exportRecord && !empty ? exportRecord.exportedAt : null,
-    marks: getCalendarMarks(transcript),
+    marks: getCalendarMarks(sessionTranscript),
   };
 }

@@ -6,19 +6,17 @@
  * every item. React hears only of what it draws differently (the step of the ruler); whoever follows the viewport
  * itself (the minimap, the slider) subscribes and writes to its own element.
  */
+import { getAxisFraction, getPlainDateTimeMsAtAxisFraction, type AxisRange } from "../../session/index.ts";
 import { attachMiddleButtonPan } from "./middleButtonPan.ts";
 import {
   clampPxPerMinute,
   getAxisWidthPx,
   getFitPxPerMinute,
-  getPlainDateTimeMsAtAxisFraction,
   getPxPerMinuteAtSliderFraction,
   getScrollLeftPx,
-  getAxisFraction,
   getTickStepDurationMs,
   getWheelZoomFactor,
   toSliderFraction,
-  type AxisRange,
 } from "./axis.ts";
 
 /** Marks the header of a track inside the scrolling element; the viewport reads the width of the headers from it. */

@@ -1,9 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { WaveformScale } from "@feldspur/core/waveform";
-import { useEffect, useRef } from "react";
 import { getWaveformPeaksQuery, usePlatform } from "../../platform/index.ts";
-import { toCSSVars } from "../../ui/index.ts";
-import { formatPercent } from "./axis.ts";
+import { toCSSVars, usePaintedCanvas } from "../../ui/index.ts";
+import { formatPercent } from "../../session/index.ts";
 import {
   WAVEFORM_PICTURE_OVERSCAN_FACTOR,
   getPictureMediaRange,
@@ -12,8 +11,6 @@ import {
 } from "./anchorRefinement.ts";
 import styles from "./WaveformPicture.module.css";
 
-/** Matches when the window is dark; the colours of the waveforms differ between light and dark. */
-const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 /** How opaque the filled half of a waveform is: the lines of the moment and of the other waveform stay readable on it. */
 const FILL_OPACITY = 0.5;
 /** Width of the line that traces a waveform in the other waveform's half, in CSS pixels. */
@@ -52,7 +49,6 @@ export function WaveformPicture(props: WaveformPictureProps) {
   const { sourceId, pointMediaMs, visibleDurationMs, scale, isMoved } = props;
   const { columnCount, heightPx } = props.pictureSize;
   const platform = usePlatform();
-  const canvas = useRef<HTMLCanvasElement>(null);
   const { startMediaMs, pictureDurationMs } = getPictureMediaRange(pointMediaMs, visibleDurationMs);
   const peaksQuery = useQuery({
     ...getWaveformPeaksQuery(platform, sourceId, {
@@ -69,23 +65,14 @@ export function WaveformPicture(props: WaveformPictureProps) {
   // React Compiler keeps the shape, and the picture is drawn anew only when its part of the file, the peaks, the
   // scale or its size change.
   const waveformShape = getWaveformShape(peaks, { startMediaMs, pictureDurationMs }, columnCount, scale);
-  // Paints the waveform's shape onto the canvas, and paints it again when the window turns dark or light: the colours
-  // differ between the two, and the canvas does not follow the style sheet by itself.
-  useEffect(() => {
-    const element = canvas.current;
-    const context = element?.getContext("2d");
-    if (!element || !context) return;
-    const paint = () => paintWaveformShape(element, context, waveformShape, isMoved);
-    paint();
-    const listening = new AbortController();
-    matchMedia(DARK_SCHEME_QUERY).addEventListener("change", paint, { signal: listening.signal });
-    return () => listening.abort();
-  }, [waveformShape, isMoved, heightPx]);
+  const canvasRef = usePaintedCanvas((canvasElement, renderingContext) =>
+    paintWaveformShape(canvasElement, renderingContext, { waveformShape, isMoved, heightPx }),
+  );
   // How far the point lies from the middle of the picture, as a fraction of the picture's width.
   const pictureShiftFraction = (pointMediaMs - (startMediaMs + pictureDurationMs / 2)) / pictureDurationMs;
   return (
     <canvas
-      ref={canvas}
+      ref={canvasRef}
       className={styles.waveformPicture}
       data-moved={isMoved || undefined}
       style={toCSSVars({
@@ -104,33 +91,33 @@ export function WaveformPicture(props: WaveformPictureProps) {
  * cannot read a CSS variable by itself): filled from the middle into its own half, and traced as a line in the other
  * half.
  *
- * @param waveformShape How high the waveform stands in each pixel column of the canvas, 0 … 1 (`getWaveformShape`).
- * @param isMoved The dragged waveform is filled downwards, the one that stands still upwards.
+ * @param props.waveformShape How high the waveform stands in each pixel column of the canvas, 0 … 1
+ *   (`getWaveformShape`).
+ * @param props.isMoved The dragged waveform is filled downwards, the one that stands still upwards.
  */
 function paintWaveformShape(
-  element: HTMLCanvasElement,
-  context: CanvasRenderingContext2D,
-  waveformShape: Float32Array,
-  isMoved: boolean,
+  canvasElement: HTMLCanvasElement,
+  renderingContext: CanvasRenderingContext2D,
+  { waveformShape, isMoved, heightPx }: { waveformShape: Float32Array; isMoved: boolean; heightPx: number },
 ): void {
-  const { width: widthPx, height: heightPx } = element;
+  const widthPx = canvasElement.width;
   // Canvas pixels per CSS pixel, from the element as it is laid out; 1 where it is not.
-  const pixelRatio = element.clientHeight > 0 ? heightPx / element.clientHeight : 1;
+  const pixelRatio = canvasElement.clientHeight > 0 ? heightPx / canvasElement.clientHeight : 1;
   const middlePx = heightPx / 2;
   const fullHeightPx = middlePx - EDGE_MARGIN_CSS_PX * pixelRatio;
   const fillDirection = isMoved ? 1 : -1;
-  context.clearRect(0, 0, widthPx, heightPx);
-  context.fillStyle = context.strokeStyle = getComputedStyle(element).color;
-  context.globalAlpha = FILL_OPACITY;
+  renderingContext.clearRect(0, 0, widthPx, heightPx);
+  renderingContext.fillStyle = renderingContext.strokeStyle = getComputedStyle(canvasElement).color;
+  renderingContext.globalAlpha = FILL_OPACITY;
   waveformShape.forEach((level, column) => {
-    if (level > 0) context.fillRect(column, middlePx, 1, fillDirection * level * fullHeightPx);
+    if (level > 0) renderingContext.fillRect(column, middlePx, 1, fillDirection * level * fullHeightPx);
   });
-  context.globalAlpha = 1;
-  context.lineWidth = OUTLINE_WIDTH_CSS_PX * pixelRatio;
-  context.lineJoin = "round";
-  context.beginPath();
+  renderingContext.globalAlpha = 1;
+  renderingContext.lineWidth = OUTLINE_WIDTH_CSS_PX * pixelRatio;
+  renderingContext.lineJoin = "round";
+  renderingContext.beginPath();
   waveformShape.forEach((level, column) => {
-    context.lineTo(column + 0.5, middlePx - fillDirection * level * fullHeightPx);
+    renderingContext.lineTo(column + 0.5, middlePx - fillDirection * level * fullHeightPx);
   });
-  context.stroke();
+  renderingContext.stroke();
 }

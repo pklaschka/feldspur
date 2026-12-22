@@ -11,7 +11,7 @@ import { flushSync } from "react-dom";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { formatDurationDigits } from "../../i18n/index.ts";
 import { Badge, Checkbox, Icon, LinkButton, type BadgeTone } from "../../ui/index.ts";
-import { BASIS_TEXT } from "./basisText.ts";
+import { getBasisText } from "./basisText.ts";
 import { endChosenDrag, startChosenDrag } from "./drag.ts";
 import { FileMenu } from "./FileMenu.tsx";
 import { OtherEvidence } from "./OtherEvidence.tsx";
@@ -139,6 +139,7 @@ export const FileRow = memo(function FileRow(props: FileRowProps) {
 function BasisCell(props: { source: SourceView; linkedFileLabel: string; sessionView: SessionView }) {
   const { i18n } = useLingui();
   const { source } = props;
+  const basisText = getBasisText(source, props.linkedFileLabel);
   return (
     <>
       {source.startPlainDateTimeMs === null && source.status !== "context" && (
@@ -146,7 +147,7 @@ function BasisCell(props: { source: SourceView; linkedFileLabel: string; session
           <UntimedLinks source={source} sessionView={props.sessionView} />
         </span>
       )}
-      {source.basisKind && i18n._(BASIS_TEXT[source.basisKind](props.linkedFileLabel))}
+      {basisText && i18n._(basisText)}
       {/* Only a file that lies by its device's clock moves with the clock's offset, as the main process says. */}
       {source.placementClock === "device" && source.correctionMs !== 0 && (
         <Trans comment="Column “Zeitbeleg”, after the kind of evidence: the device's clock offset was applied">

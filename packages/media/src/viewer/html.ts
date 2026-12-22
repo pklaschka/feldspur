@@ -222,14 +222,14 @@ function encodeWaveSection(
 
 /** Tracks per device with their recordings in video time, in the same order as the device tracks in the video. */
 function getLanes(
-  transcript: SessionTranscript,
+  sessionTranscript: SessionTranscript,
   audioTracks: { title: string; deviceId?: Id }[],
   envelopes: Map<Id, Envelope> | undefined,
   fps: number,
 ): ViewerData["lanes"] {
   // The same montage shots and frame numbers from which `packages/media/src/montage-video.ts` builds the video: that
   // way the bars lie exactly where the recording can be heard in the video.
-  const montageShots = planShots(transcript, fps);
+  const montageShots = planShots(sessionTranscript, fps);
   const frameMs = 1000 / fps;
   const clips = new Map<
     Id,
@@ -269,8 +269,8 @@ function getLanes(
           fromMediaMs: audio.fromMediaMs,
         });
     }
-  const referenceDeviceId = transcript.input.devices.find((device) => device.isReference)?.id;
-  return getDeviceTracks(transcript, montageShots).map((track) => ({
+  const referenceDeviceId = sessionTranscript.input.devices.find((device) => device.isReference)?.id;
+  return getDeviceTracks(sessionTranscript, montageShots).map((track) => ({
     title: track.title,
     kind: kinds.get(track.deviceId)?.has("video") ? "video" : "audio",
     ref: track.deviceId === referenceDeviceId,
@@ -293,10 +293,10 @@ function getLanes(
  * (`packages/media/test/viewer.test.ts`) and via `packages/media/src/index.ts`.
  */
 export function getViewerData(
-  transcript: SessionTranscript,
+  sessionTranscript: SessionTranscript,
   options: Pick<ViewerOptions, "mediaFileName" | "audioTracks" | "envelopes" | "fps">,
 ): ViewerData {
-  const { plan, header } = transcript;
+  const { plan, header } = sessionTranscript;
   const audioTracks = options.audioTracks ?? [{ title: "Ton" }];
   return {
     v: VIEWER_DATA_VERSION,
@@ -308,22 +308,22 @@ export function getViewerData(
     realtime: plan.mode === "realtime",
     segments: plan.segments.map((segment) => ({
       k: segment.kind === "episode" ? "e" : plan.mode === "realtime" ? "g" : "c",
-      ...(segment.kind === "episode" && transcript.episodes ? { n: segment.episode.index } : {}),
+      ...(segment.kind === "episode" && sessionTranscript.episodes ? { n: segment.episode.index } : {}),
       m0: Math.round(segment.montageStartMs),
       m1: Math.round(segment.montageStartMs + segment.montageMs),
       c0: Math.round(segment.startPlainDateTimeMs),
       c1: Math.round(segment.endPlainDateTimeMs),
     })),
     audio: audioTracks.map((audioTrack) => audioTrack.title),
-    lanes: getLanes(transcript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
+    lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
   };
 }
 
-/** An embedded image as a button (the script enlarges it); without an image the note text `missing`. */
-function formatImageButtonHtml(still: Still | null, caption: string, missing: string): string {
+/** An embedded image as a button (the script enlarges it), named by `caption`; without an image the note text `missing`. */
+function formatImageButtonHtml(still: Still | null, caption: string, alt: string, missing: string): string {
   if (!still) return `<span class="no-image">${escapeHtml(missing)}</span>`;
   const source = `data:image/jpeg;base64,${still.data.toString("base64")}`;
-  return `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img src="${source}" width="${still.width}" height="${still.height}" alt="${escapeHtml(caption)}" loading="lazy" decoding="async"></button>`;
+  return `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img src="${source}" width="${still.width}" height="${still.height}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async"></button>`;
 }
 
 /**
@@ -344,7 +344,7 @@ function formatImagesHtml(
     return `<div class="images">${refs
       .map(
         (imageRef) =>
-          `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(alt)}"><img data-img="${lazy.push(imageRef) - 1}" alt="${escapeHtml(alt)}"></button>`,
+          `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(alt)}"><img data-img="${lazy.push(imageRef) - 1}" alt="${escapeHtml(imageRef.imageDescription ?? alt)}"></button>`,
       )
       .join("")}</div>`;
   return `<div class="images">${refs
@@ -352,6 +352,7 @@ function formatImagesHtml(
       formatImageButtonHtml(
         stills[index] ?? null,
         alt,
+        imageRef.imageDescription ?? alt,
         `[Scan ${imageRef.diaryEntryFrame ? `S. ${imageRef.diaryEntryFrame.scanPageIndex + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
       ),
     )
@@ -366,7 +367,7 @@ function formatImagesHtml(
  * `lastSourceName`: most recently named recording across the lines, so its name only appears when it changes.
  */
 function formatEntryHtml(
-  transcript: SessionTranscript,
+  sessionTranscript: SessionTranscript,
   entry: SessionTranscriptEntry,
   entryIndex: number,
   stills: (Still | null)[],
@@ -374,7 +375,7 @@ function formatEntryHtml(
   lastSourceName: { name: string },
   lazy?: ImageRef[],
 ): string {
-  const plainDateTimeMs = getPlainDateTimeMsAtMontage(transcript.plan, entry.montageMs);
+  const plainDateTimeMs = getPlainDateTimeMsAtMontage(sessionTranscript.plan, entry.montageMs);
   const gutter =
     entry.kind === "diary"
       ? entry.plainTimeString.slice(0, 5)
@@ -397,8 +398,8 @@ function formatEntryHtml(
   if (entry.kind === "episode") {
     // Episode head with a small site map: one strip per section, as wide as its duration, this episode emphasized.
     const episodeNumber = Number(/\d+/.exec(entry.head)?.[0] ?? 0);
-    const episodeCount = transcript.plan.segments.filter((segment) => segment.kind === "episode").length;
-    const position = transcript.plan.segments
+    const episodeCount = sessionTranscript.plan.segments.filter((segment) => segment.kind === "episode").length;
+    const position = sessionTranscript.plan.segments
       .map((segment) => {
         const className = segment.kind === "episode" ? (segment.episode.index === episodeNumber ? "on" : "") : "gap";
         return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.endPlainDateTimeMs - segment.startPlainDateTimeMs) / 1000))} 1 0"></i>`;
@@ -526,8 +527,8 @@ export function getViewerScript(): string {
  * are the
  * interface to `packages/media/src/viewer/runtime.ts` (`getElement("…")` there) and `style.ts`.
  */
-export function formatSessionTranscriptHtml(transcript: SessionTranscript, options: ViewerOptions): string {
-  const parts = getViewerParts(transcript, options);
+export function formatSessionTranscriptHtml(sessionTranscript: SessionTranscript, options: ViewerOptions): string {
+  const parts = getViewerParts(sessionTranscript, options);
   return `<!doctype html>
 <html lang="de">
 <head>
@@ -535,7 +536,7 @@ export function formatSessionTranscriptHtml(transcript: SessionTranscript, optio
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${VIEWER_CSP}">
 <meta name="generator" content="Feldspur">
-<meta name="feldspur-montage-id" content="${escapeHtml(transcript.header.montageId)}">
+<meta name="feldspur-montage-id" content="${escapeHtml(sessionTranscript.header.montageId)}">
 <title>${escapeHtml(parts.title)}</title>
 <style>
 ${parts.css}
@@ -555,20 +556,20 @@ ${getViewerScript()}
  * The page in parts. The HTML file joins them with the script; the app (`options.app`) loads them into its room
  * “Vorschau” (preview) and calls `runViewer` itself.
  */
-export function getViewerParts(transcript: SessionTranscript, options: ViewerOptions): ViewerParts {
-  const header = transcript.header;
+export function getViewerParts(sessionTranscript: SessionTranscript, options: ViewerOptions): ViewerParts {
+  const header = sessionTranscript.header;
   const lazy: ImageRef[] | undefined = options.app ? [] : undefined;
-  const data = getViewerData(transcript, options);
+  const data = getViewerData(sessionTranscript, options);
   const date = formatDisplayDate(header.date);
-  const keyToId = new Map(transcript.context.map((contextItem, index) => [contextItem.key, `ctx-${index + 1}`]));
+  const keyToId = new Map(sessionTranscript.context.map((contextItem, index) => [contextItem.key, `ctx-${index + 1}`]));
   const names = new Map(
-    transcript.context.map((contextItem) => [contextItem.key, contextItem.head.replace(/^Kontext · /, "")]),
+    sessionTranscript.context.map((contextItem) => [contextItem.key, contextItem.head.replace(/^Kontext · /, "")]),
   );
   const lastSourceName = { name: "" };
-  const lines = transcript.entries
+  const lines = sessionTranscript.entries
     .map((entry, index) =>
       formatEntryHtml(
-        transcript,
+        sessionTranscript,
         entry,
         index,
         options.stills.get(entry) ?? [],
@@ -578,13 +579,13 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
       ),
     )
     .join("\n");
-  const contextItems = transcript.context
+  const contextItems = sessionTranscript.context
     .map((contextItem) =>
       formatContextHtml(
         contextItem,
         keyToId.get(contextItem.key)!,
         options.contextStills?.get(contextItem) ?? [],
-        transcript.entries
+        sessionTranscript.entries
           .filter((entry) => entry.contextRefs?.includes(contextItem.key))
           .map((entry) => entry.montageMs),
         lazy,
@@ -615,7 +616,7 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
   // Escape “<”: a “</script” in title or file names would otherwise end the data element prematurely.
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
   const title = `${header.title} · ${date} – Einsatztranskript mit Video`;
-  const contextCount = transcript.context.length;
+  const contextCount = sessionTranscript.context.length;
 
   const body = `<div class="app" id="app" data-context="closed" data-video="ok" data-track-control="${options.app ? "free" : "mix"}">
 
@@ -661,7 +662,7 @@ export function getViewerParts(transcript: SessionTranscript, options: ViewerOpt
       <div class="grid" id="grid" aria-hidden="true"></div>
       <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" aria-label="Zeitleiste verkleinern" title="Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)">${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" aria-label="Zeitleiste vergrößern" title="Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)">${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>
       <div class="timeline-row marks"><div class="timeline-label"></div><div class="timeline-track"><div class="zoom-inner" id="marks"></div></div></div>
-      <div class="timeline-row episodes"><div class="timeline-label"><span class="caption">${transcript.episodes ? "Episoden" : "Montage"}</span></div><div class="timeline-track"><div class="zoom-clip"><div class="zoom-inner" id="episodes"></div></div><input type="range" id="seek" min="0" step="1" aria-label="Stelle im Video"><div class="focusring"></div></div></div>
+      <div class="timeline-row episodes"><div class="timeline-label"><span class="caption">${sessionTranscript.episodes ? "Episoden" : "Montage"}</span></div><div class="timeline-track"><div class="zoom-clip"><div class="zoom-inner" id="episodes"></div></div><input type="range" id="seek" min="0" step="1" aria-label="Stelle im Video"><div class="focusring"></div></div></div>
       <div class="timeline-row lanes-header" id="lanes-header"><div class="timeline-label"><span class="caption">Tonspuren</span></div><div class="timeline-label"><span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" hidden>Alle hören</button><button class="button small line track-control-button" id="track-control-button" type="button" aria-haspopup="dialog" hidden><svg class="svg-icon mix-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11M8 2.5v11M12 2.5v11M2.6 5.5h2.8M6.6 10h2.8M10.6 7h2.8"/></svg><svg class="svg-icon ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><span id="track-control-button-label">Erweiterte Tonspurkontrolle</span></button></div></div>
       <div id="lanes" style="display:contents"></div>
       <div class="track-control-remembered" role="status"><span><b>Einzelspuren:</b> Der Browser kennt das Video von letztem Mal und fragt nur kurz nach.</span><button class="button small line" id="track-control-allow-again" type="button">Erneut freigeben</button></div>
@@ -801,6 +802,6 @@ ${contextItems}
     css: `${formatFontCSS()}\n${VIEWER_CSS}${options.app ? `\n${VIEWER_APP_CSS}` : ""}`,
     body,
     images: lazy ?? [],
-    origins: options.app ? transcript.entries.map((entry) => entry.origin ?? null) : [],
+    origins: options.app ? sessionTranscript.entries.map((entry) => entry.origin ?? null) : [],
   };
 }

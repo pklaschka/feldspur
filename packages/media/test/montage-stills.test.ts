@@ -97,8 +97,8 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
 
   it("shows one frame per second and stays as long as the audio", { timeout: 120_000 }, async () => {
     // Given: a montage of audio alone, audio with video and audio alone again
-    const transcript = createSessionTranscript(store, sessionId);
-    const shots = planShots(transcript);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
+    const shots = planShots(sessionTranscript);
     expect(shots.map((shot) => shot.videos.length)).toEqual([0, 1, 0]);
     // Given: every overlay is a grey image, a bit brighter for each second of the time of day
     const getSecond = (plainDateTimeMs: PlainDateTimeMs) => Math.floor(plainDateTimeMs / 1000) % 60;
@@ -112,7 +112,7 @@ describe.skipIf(!hasFFmpeg())("Montage video without running video", () => {
       });
     // When: the montage video is created
     const out = join(dir, "montage.mp4");
-    await renderMontage(transcript, out, {
+    await renderMontage(sessionTranscript, out, {
       workDir: join(dir, "arbeit"),
       cacheDir: join(dir, "zwischenspeicher"),
       overlay: renderOverlay,

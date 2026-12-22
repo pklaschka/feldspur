@@ -4,6 +4,7 @@
  */
 import { ProjectStore } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
+import { formatPhotoStack } from "../src/image-description.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 
 const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
@@ -50,9 +51,9 @@ describe("Session transcript by episodes", () => {
       shortText: "Ankunft",
     });
     // When: the session transcript is built by episodes
-    const transcript = createSessionTranscript(store, sessionId, { mode: "episodes" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "episodes" });
     // Then: both are on the interval card, the earlier entry first
-    const kinds = transcript.entries.filter((entry) => entry.montageMs === 0).map((entry) => entry.kind);
+    const kinds = sessionTranscript.entries.filter((entry) => entry.montageMs === 0).map((entry) => entry.kind);
     expect(kinds[0]).toBe("card");
     expect(kinds.indexOf("diary")).toBeLessThan(kinds.indexOf("photo"));
     store.close();
@@ -84,13 +85,66 @@ describe("Tail after the last event", () => {
     store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 15) });
     store.addEvidence({ ...evidence, sourceId: photo.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 24, 50) });
     // When: the session transcript is built in real time
-    const transcript = createSessionTranscript(store, sessionId);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
     // Then: the photo is at 9:50 in the video, and the video runs until 10:50 instead of 10:00
-    expect(transcript.entries.find((entry) => entry.kind === "photo")?.montageMs).toBe(590_000);
-    expect(transcript.plan.durationMs).toBe(650_000);
+    expect(sessionTranscript.entries.find((entry) => entry.kind === "photo")?.montageMs).toBe(590_000);
+    expect(sessionTranscript.plan.durationMs).toBe(650_000);
     // And: the tail gets no line of its own in the session transcript
-    expect(transcript.entries.filter((entry) => entry.kind === "card")).toEqual([]);
+    expect(sessionTranscript.entries.filter((entry) => entry.kind === "card")).toEqual([]);
     store.close();
+  });
+});
+
+describe("Photos in the session transcript", () => {
+  it("lists the description below the photo's line and as its alternative text, without a new montage", () => {
+    // Given: a recording 10:15–10:25 and a photo at 10:20
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+    const device = store.addDevice({ sessionId, label: "Rekorder" });
+    const base = { sessionId, deviceId: device.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
+    const audio = store.addSource({
+      ...base,
+      kind: "audio",
+      fileName: "REC.m4a",
+      sha256: fakeSha256(1),
+      durationMs: 600_000,
+    });
+    const photo = store.addSource({
+      ...base,
+      kind: "photo",
+      fileName: "IMG.jpg",
+      sha256: fakeSha256(2),
+      durationMs: null,
+    });
+    const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
+    store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 15) });
+    store.addEvidence({ ...evidence, sourceId: photo.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 20) });
+    const getPhotoEntry = () => createSessionTranscript(store, sessionId).entries.find(({ kind }) => kind === "photo")!;
+    const undescribedEntry = getPhotoEntry();
+    const undescribedMontageId = createSessionTranscript(store, sessionId).header.montageId;
+    expect(undescribedEntry.body).not.toContain("Bildbeschreibung");
+    expect(undescribedEntry.images).toEqual([{ sourceId: photo.id }]);
+    // When: the photo is described
+    store.updateSource(photo.id, { imageDescription: "Zwei Kisten vor dem Stand" });
+    // Then: the description stands on a line of its own below the old one and belongs to the image
+    expect(getPhotoEntry().body).toBe(`${undescribedEntry.body}\nBildbeschreibung: Zwei Kisten vor dem Stand`);
+    expect(getPhotoEntry().images).toEqual([{ sourceId: photo.id, imageDescription: "Zwei Kisten vor dem Stand" }]);
+    // And: the identifier names the same montage with another text
+    const montageId = createSessionTranscript(store, sessionId).header.montageId;
+    expect(montageId).not.toBe(undescribedMontageId);
+    expect(montageId.split("-").slice(0, 3)).toEqual(undescribedMontageId.split("-").slice(0, 3));
+    store.close();
+  });
+});
+
+describe("formatPhotoStack", () => {
+  it("names the photos below the one on top, and says nothing for a single photo", () => {
+    const furtherPhotos = [
+      { label: "F-003", fileName: "IMG_3.jpg" },
+      { label: "F-004", fileName: "IMG_4.jpg" },
+    ];
+    expect(formatPhotoStack(furtherPhotos)).toBe("Stapel aus 3 Fotos, weitere: F-003 IMG_3.jpg, F-004 IMG_4.jpg");
+    expect(formatPhotoStack([])).toBe("");
   });
 });
 
@@ -135,9 +189,9 @@ describe("Diary entries in the session transcript", () => {
       shortText: "Nachgetragen",
     });
     // When: the session transcript is built
-    const transcript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
     // Then: the margin note stands below its entry with its frame, and is no line of its own
-    const diaryLines = transcript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
+    const diaryLines = sessionTranscript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
     expect(diaryLines.map((diaryLine) => [diaryLine.head, diaryLine.body])).toEqual([
       ["Tagebuch T-01 · S. A1 (Tagebuch)", "Kurzform: Ankunft\nRandnotiz: Kurzform: Regen"],
       ["Tagebuch", "Kurzform: Nachgetragen"],
@@ -178,9 +232,9 @@ describe("Diary entries in the session transcript", () => {
     addDiaryEntry("Zweite Randnotiz", 0.3, null, top.id);
     addDiaryEntry("Erste Randnotiz", 0.15, null, top.id);
     // When: the session transcript is built
-    const transcript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
     // Then: the margin notes and the entries noted at the same time stand from top to bottom, as the task lists them
-    const diaryBodies = transcript.entries
+    const diaryBodies = sessionTranscript.entries
       .filter((transcriptEntry) => transcriptEntry.kind === "diary")
       .map((diaryLine) => diaryLine.body);
     expect(diaryBodies).toEqual([

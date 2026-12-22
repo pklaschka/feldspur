@@ -7,7 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
-import { getChosenSources, getKindToSwitchAllTo } from "../src/renderer/rooms/material/fileTasks.ts";
+import {
+  getChosenSources,
+  getKindToSwitchAllTo,
+  getChosenPhotoStack,
+} from "../src/renderer/rooms/material/fileTasks.ts";
 import { click, closeApps, fire, openApp, press, settle, settleAfter, type } from "./shell-app.tsx";
 
 const sessionView = VIEW;
@@ -33,6 +37,13 @@ const shiftClick = (element: Element) =>
   fire(element, new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true }));
 
 describe("what several files can do together", () => {
+  it("stacks photos with the earliest on top, one without a time last, and nothing but photos", () => {
+    const [lateStack, mix, single] = [getSources("f14", "f3", "f2"), getSources("f2", "v1"), getSources("f2")];
+    expect(getChosenPhotoStack(lateStack)!.map((photo) => photo.id)).toEqual(["f2", "f3", "f14"]);
+    expect(getChosenPhotoStack(mix)).toBeNull();
+    expect(getChosenPhotoStack(single)).toBeNull();
+  });
+
   it("switches photos to diary pages and diary pages to photos, but not a mix", () => {
     expect(getKindToSwitchAllTo(getSources("f14"))).toBe("diary");
     expect(getKindToSwitchAllTo(getSources("t1", "t1b"))).toBe("photo");
@@ -196,6 +207,25 @@ describe("the bar of chosen files", () => {
     await click(dialog.querySelector('button[type="submit"]'));
     await settle();
     expect(moveSources).toHaveBeenCalledWith(["v1", "v2"], { newLabel: "Leihkamera" });
+  });
+
+  it("stacks the chosen photos as one step", async () => {
+    const stackPhotos = vi.fn(async (_ids: string[]) => sessionView);
+    await openRoom({
+      stackPhotos,
+      getSession: async () => ({
+        ...sessionView,
+        // Without the many other photos, so the device's list is not folded.
+        sources: sessionView.sources.filter(({ id, kind }) => kind !== "photo" || ["f2", "f3"].includes(id)),
+      }),
+    });
+    await click(getCheckbox("f2"));
+    expect(getBarButton("Stapeln")).toBeUndefined();
+    await click(getCheckbox("f3"));
+    await click(getBarButton("Stapeln"));
+    await settle();
+    expect(stackPhotos).toHaveBeenCalledExactlyOnceWith(["f2", "f3"]);
+    expect(getBar()).toBeNull();
   });
 
   it("offers to treat images as diary pages only when all chosen files are photos", async () => {

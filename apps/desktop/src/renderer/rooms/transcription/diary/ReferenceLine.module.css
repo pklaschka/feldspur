@@ -1,0 +1,44 @@
+/* A line of chips that lead to other subjects of the room (`ReferenceLine.tsx`). */
+@layer app {
+  .referenceLine {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    align-items: center;
+    min-inline-size: 0;
+    font-size: var(--text-small);
+  }
+
+  .label,
+  .none {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: 100%;
+    min-block-size: var(--target);
+    border-radius: var(--radius-round);
+    padding-inline: var(--space-2) var(--space-1);
+    background: var(--sunken);
+
+    /* Without a control behind the link the chip is evenly padded. */
+    &:not(:has(button)) {
+      padding-inline-end: var(--space-2);
+    }
+  }
+
+  .chipLink {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* In the chip's own ink: the colours of the kinds do not carry on the chip's ground. */
+  .chipLabel {
+    font-weight: var(--weight-strong);
+  }
+}

@@ -29,7 +29,7 @@ const MAX_ZONE_OFFSET_MS = toMilliseconds({ hours: 14 });
 /**
  * This far creation_time may deviate from the end according to the file name: phones write the date only after saving.
  */
-const END_TOLERANCE_MS = 10_000;
+const END_TOLERANCE_MS = toMilliseconds({ seconds: 10 });
 /**
  * Shorter clips do not allow the generous test: start and end lie too close together. For them the narrow test applies
  * ({@link SHORT_START_TOLERANCE_MS}) if file name and stamp both carry UTC (issue #151).
@@ -39,11 +39,11 @@ const MIN_DECIDING_MS = 2 * END_TOLERANCE_MS;
  * Narrow test for short clips: a device that writes the start hits the name up to the rounding of the seconds. A device
  * that writes the end lies at the end or up to {@link END_TOLERANCE_MS} after it, never clearly before.
  */
-const SHORT_START_TOLERANCE_MS = 1_500;
+const SHORT_START_TOLERANCE_MS = toMilliseconds({ seconds: 1, milliseconds: 500 });
 /** Overlap that counts as real (rounding of the seconds of two stamps not counted). */
-const OVERLAP_MS = 2_000;
+const OVERLAP_MS = toMilliseconds({ seconds: 2 });
 /** creation_time as end: exact to the second, plus up to a few seconds until the file was closed. */
-export const END_STAMP_UNCERTAINTY_MS = 3_000;
+export const END_STAMP_UNCERTAINTY_MS = toMilliseconds({ seconds: 3 });
 
 /** The evidence from the general creation_time, as long as it is still read as the start of recording. */
 const isCreationTime = (evidence: EvidenceDraft) =>
@@ -196,7 +196,7 @@ function toTimedClip(candidate: ImportCandidate, index: number): TimedClip | nul
  * from truncating the clock to whole seconds, plus some leeway because the camera does not read its clock at exactly
  * the same moment as the first frame (measured on a Panasonic HC-X1500: a good 1.1 s).
  */
-const TC_SPREAD_MS = 1_500;
+const TC_SPREAD_MS = toMilliseconds({ seconds: 1, milliseconds: 500 });
 
 /** Distance clock − timecode, around the timecode's midnight, relative to the first clip. */
 function getResiduals(clips: { plainDateTimeMs: PlainDateTimeMs; timecodeFromDayStartMs: number }[]): number[] {

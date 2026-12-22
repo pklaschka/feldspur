@@ -64,12 +64,12 @@ export const isNearDay = (plainDateString: string, plainDateTimeMs: PlainDateTim
 };
 
 /** Sources on the timeline that lie far from the session's date (diary entries count with their page). */
-export function countFarFromDate(transcript: SessionTranscript): number {
-  const { input, resolvedTimeline } = transcript;
+export function countFarFromDate(sessionTranscript: SessionTranscript): number {
+  const { input, resolvedTimeline } = sessionTranscript;
   const date = input.session.date;
   let farCount = 0;
   for (const source of input.sources) {
-    const placement = source.partOf ? undefined : resolvedTimeline.placements.get(source.id);
+    const placement = source.mainImageId ? undefined : resolvedTimeline.placements.get(source.id);
     // Only what lies completely outside: a recording across the edge appears clipped in the field calendar.
     if (
       placement &&
@@ -85,8 +85,8 @@ export function countFarFromDate(transcript: SessionTranscript): number {
  * Marks of a session. Diary entries stand at the noted-at time, as shown in the session transcript. What lies far from
  * the date (see `countFarFromDate`) stays outside; ranges reaching across the edge are clipped there.
  */
-export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] {
-  const { input, resolvedTimeline } = transcript;
+export function getCalendarMarks(sessionTranscript: SessionTranscript): CalendarMark[] {
+  const { input, resolvedTimeline } = sessionTranscript;
   const date = input.session.date;
   const from = getDayStart(date) + NEAR_FROM;
   const to = getDayStart(date) + NEAR_TO;
@@ -102,7 +102,7 @@ export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] 
         ];
   const marks: CalendarMark[] = [];
   for (const source of input.sources) {
-    if (source.partOf || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) continue;
+    if (source.mainImageId || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) continue;
     const placement = resolvedTimeline.placements.get(source.id);
     if (placement)
       marks.push({

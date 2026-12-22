@@ -37,13 +37,13 @@ export function getSizeFactor(ratios: number[] = getStoredSizeRatios()): number 
 
 /** Estimate for the preview in format `format` (resolution, frame rate), with the learned factor. */
 export function estimateMontageSize(
-  transcript: Parameters<typeof estimateMontageBytes>[0],
+  sessionTranscript: Parameters<typeof estimateMontageBytes>[0],
   format: MontageFormat,
 ): {
   video: number;
   deviceTracks: number;
 } {
-  const raw = estimateMontageBytes(transcript, format);
+  const raw = estimateMontageBytes(sessionTranscript, format);
   const sizeFactorNow = getSizeFactor();
   return { video: Math.round(raw.video * sizeFactorNow), deviceTracks: Math.round(raw.deviceTracks * sizeFactorNow) };
 }

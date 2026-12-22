@@ -23,17 +23,43 @@ import {
 } from "./view-basis.ts";
 import { getLookbackMinutes } from "./lookback.ts";
 
-/** The label of an entry as the time axis writes it: “T-02 · 2”, “K 2”, “T · 3”. */
+/** The scan an entry begins on (for a further image of a page the scan of that page); `null` without a scan. */
+const findScanIdOfDiaryEntry = (basis: SessionViewBasis, { frames: [firstFrame] }: DiaryEntry): Id | null =>
+  firstFrame ? getMainSourceId(basis, firstFrame.sourceId) : null;
+
+/**
+ * The label of an entry as the time axis writes it: “T-02 · 2” (the second entry of the scan T-02), “K 2”, “T · 1”
+ * (the first entry without a scan).
+ */
 function getDiaryEntryLabel(
   basis: SessionViewBasis,
   diaryEntry: DiaryEntry,
-  number: number,
+  diaryEntryNumberOnScan: number,
   contextPosition: number | null,
 ): string {
   if (contextPosition !== null) return `K ${contextPosition}`;
-  const firstFrame = diaryEntry.frames[0];
-  const scan = firstFrame && basis.sourceById.get(getMainSourceId(basis, firstFrame.sourceId));
-  return `${scan?.label ?? "T"} · ${number}`;
+  const scan = basis.sourceById.get(findScanIdOfDiaryEntry(basis, diaryEntry) ?? "");
+  return `${scan?.label ?? "T"} · ${diaryEntryNumberOnScan}`;
+}
+
+/**
+ * Which entry of its scan each one is, by the entry's id: 1 for the first in reading order. Context items are not
+ * counted; entries without a scan are counted together.
+ */
+function getDiaryEntryNumbersOnScan(
+  basis: SessionViewBasis,
+  sortedDiaryEntries: readonly DiaryEntry[],
+): Map<Id, number> {
+  const countByScanId = new Map<Id | null, number>();
+  const diaryEntryNumberOnScanById = new Map<Id, number>();
+  for (const diaryEntry of sortedDiaryEntries) {
+    if (getDiaryEntryKind(diaryEntry) === "context") continue;
+    const scanId = findScanIdOfDiaryEntry(basis, diaryEntry);
+    const diaryEntryNumberOnScan = (countByScanId.get(scanId) ?? 0) + 1;
+    countByScanId.set(scanId, diaryEntryNumberOnScan);
+    diaryEntryNumberOnScanById.set(diaryEntry.id, diaryEntryNumberOnScan);
+  }
+  return diaryEntryNumberOnScanById;
 }
 
 /** The scan page after the given one: the next page of the scan, or the first of the device's next scan. */
@@ -82,14 +108,18 @@ function findContinuation(basis: SessionViewBasis, diaryEntry: DiaryEntry): Diar
 }
 
 /**
- * An entry as the view shows it, with its running number.
+ * An entry as the view shows it.
  *
+ * @param numbers Its running number in the session, and which entry of its scan it is (`getDiaryEntryNumbersOnScan`).
  * @param marginNoteIds The margin notes belonging to the entry, in reading order.
  */
 function getDiaryEntryView(
   basis: SessionViewBasis,
   diaryEntry: DiaryEntry,
-  number: number,
+  {
+    diaryEntryNumberInSession,
+    diaryEntryNumberOnScan,
+  }: { diaryEntryNumberInSession: number; diaryEntryNumberOnScan: number },
   marginNoteIds: string[],
 ): DiaryEntryView {
   const { resolvedTimeline } = basis;
@@ -102,14 +132,15 @@ function getDiaryEntryView(
     marginNoteOfDiaryEntryId: diaryEntry.marginNoteOfDiaryEntryId,
     marginNoteIds,
     isEndConfirmed: diaryEntry.isEndConfirmed,
-    label: getDiaryEntryLabel(basis, diaryEntry, number, contextPosition),
+    isTranscribed: diaryEntry.isTranscribed,
+    label: getDiaryEntryLabel(basis, diaryEntry, diaryEntryNumberOnScan, contextPosition),
     continuation: findContinuation(basis, diaryEntry),
     title: diaryEntry.title,
     contextMade: diaryEntry.contextMade,
     refs: diaryEntry.contextRefs,
     contextPosition,
     id: diaryEntry.id,
-    number,
+    diaryEntryNumberInSession,
     notedAtPlainTimeString:
       diaryEntry.notedAtPlainDateTimeMs === null
         ? null
@@ -157,8 +188,17 @@ export function getDiaryEntryViews(basis: SessionViewBasis): DiaryEntryView[] {
         ...(marginNoteIdsByDiaryEntryId.get(marginNote.marginNoteOfDiaryEntryId) ?? []),
         marginNote.id,
       ]);
+  const diaryEntryNumberOnScanById = getDiaryEntryNumbersOnScan(basis, sortedDiaryEntries);
   return sortedDiaryEntries.map((diaryEntry, diaryEntryIndex) =>
-    getDiaryEntryView(basis, diaryEntry, diaryEntryIndex + 1, marginNoteIdsByDiaryEntryId.get(diaryEntry.id) ?? []),
+    getDiaryEntryView(
+      basis,
+      diaryEntry,
+      {
+        diaryEntryNumberInSession: diaryEntryIndex + 1,
+        diaryEntryNumberOnScan: diaryEntryNumberOnScanById.get(diaryEntry.id) ?? 0,
+      },
+      marginNoteIdsByDiaryEntryId.get(diaryEntry.id) ?? [],
+    ),
   );
 }
 
@@ -186,12 +226,12 @@ function findContextThumbnail(basis: SessionViewBasis, labelledItem: LabelledCon
 /**
  * The context items in the order of the session transcript, each with the dated entries that mention it.
  *
- * @param diaryEntryViews The numbered entries (`getDiaryEntryViews`), for the numbers of the mentioning ones.
+ * @param diaryEntryViews The numbered entries (`getDiaryEntryViews`), for the labels of the mentioning ones.
  */
 export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readonly DiaryEntryView[]): ContextView[] {
   const { input } = basis;
-  const numberByDiaryEntryId = new Map<Id, number>(
-    diaryEntryViews.map((diaryEntryView) => [diaryEntryView.id, diaryEntryView.number]),
+  const labelByDiaryEntryId = new Map<Id, string>(
+    diaryEntryViews.map((diaryEntryView) => [diaryEntryView.id, diaryEntryView.label]),
   );
   const contextItems = getLabelledContextItems(input, basis.resolvedTimeline, basis.personNameById, basis.scanPages);
   return contextItems.map((labelledItem) => ({
@@ -214,7 +254,7 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
       const firstFrame = diaryEntry?.frames[0];
       return {
         diaryEntryId: mentioningDiaryEntry.diaryEntryId,
-        number: numberByDiaryEntryId.get(mentioningDiaryEntry.diaryEntryId) ?? 0,
+        diaryEntryLabel: labelByDiaryEntryId.get(mentioningDiaryEntry.diaryEntryId)!,
         notedAtPlainTimeString: toPlainTimeString(mentioningDiaryEntry.notedAtPlainDateTimeMs, {
           smallestUnit: "minute",
         }),

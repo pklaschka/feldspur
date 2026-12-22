@@ -6,4 +6,5 @@ export { defineCommands, findConflicts, findKeyProblem, getKeysOn, type Command,
 export { HELP_COMMANDS } from "./help.ts";
 export { formatKeyLabel } from "./label.ts";
 export { useCommand, useActiveIds, useCommandInfo, useKeyLabels } from "./useCommand.ts";
+export { isOverlayOpen } from "./overlays.ts";
 export { useEscapeCommand } from "./useEscapeCommand.ts";

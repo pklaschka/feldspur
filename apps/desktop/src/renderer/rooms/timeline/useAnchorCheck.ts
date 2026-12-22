@@ -26,6 +26,7 @@ export function useAnchorCheck(sessionView: SessionView) {
   const listenedAnchorId = flow?.kind === "anchorCheck" ? flow.anchorId : null;
   const listenedAnchor = listenedAnchorId === null ? null : findListenedAnchor(sessionView, listenedAnchorId);
   const isGone = listenedAnchorId !== null && listenedAnchor === null;
+  // Syncs the open flow (the room's store) with the session: the flow ends when its anchor is gone.
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);

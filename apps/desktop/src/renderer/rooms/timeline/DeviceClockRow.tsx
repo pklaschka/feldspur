@@ -58,6 +58,7 @@ export function DeviceClockRow(props: DeviceClockRowProps) {
   // A clock synced a moment ago lets its row lie sage green for a moment, also as the row comes back from a flow.
   const row = useRef<HTMLTableRowElement>(null);
   useSettle(row, isJustSynced ? device.offsetMs : null, true);
+  // Syncs the focus with the request to take it: the row's menu button gets it.
   useEffect(() => {
     // As the row comes back (it is new then, or turns into the one) or its “Übernehmen” goes: what held the focus left
     // the DOM with it, and the focus would otherwise fall to the page.

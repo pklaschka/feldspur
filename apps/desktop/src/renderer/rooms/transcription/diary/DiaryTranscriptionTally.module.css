@@ -1,0 +1,21 @@
+/* “Das Tagebuch ist abgetippt.” with its tally (`DiaryTranscriptionTally.tsx`). */
+@layer app {
+  .diaryTranscriptionTally {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    align-items: baseline;
+    margin: 0;
+  }
+
+  .headline {
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+  }
+
+  .tally {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

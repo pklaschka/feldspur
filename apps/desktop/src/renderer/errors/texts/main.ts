@@ -107,7 +107,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/anchors.diaryTimeFromNote": DIARY_TIME,
   "main/edits.positionPastEnd": { title: msg`Die Stelle liegt hinter dem Ende der Aufnahme.` },
   "main/edits.spokenTimeNeedsSound": { title: msg`Angesagte Uhrzeiten gibt es nur in Audio und Video.` },
-  "main/decisions.timeFromMainPage": { title: msg`Die Zeit kommt von der Hauptseite.` },
+  "main/decisions.timeFromMainImage": { title: msg`Die Zeit kommt von der Hauptseite.` },
   "main/decisions.notOnTimeline": { title: msg`Die Quelle liegt noch nicht auf der Zeitachse.` },
   "main/decisions.placementChanged": {
     title: msg`Die Lage hat sich inzwischen geändert.`,
@@ -328,19 +328,41 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/sources.deviceNameMissing": { title: msg`Bitte einen Namen für das neue Gerät angeben.` },
   "main/devices.mergeWithSelf": { title: msg`Ein Gerät lässt sich nicht mit sich selbst zusammenlegen.` },
   "main/devices.devicesOtherSessions": { title: msg`Die Geräte gehören zu verschiedenen Einsätzen.` },
-  "main/page-images.partOfSelf": { title: msg`Ein Bild kann nicht Teil von sich selbst sein.` },
+  "main/page-images.mainImageOfSelf": { title: msg`Ein Bild kann nicht Teil von sich selbst sein.` },
   "main/page-images.imagesOtherSessions": { title: msg`Die Bilder gehören zu verschiedenen Einsätzen.` },
   "main/page-images.onlyImagesJoin": {
     title: msg`Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden.`,
   },
   "main/page-images.onlyImagesSwitch": { title: msg`Nur Fotos und Tagebuchseiten lassen sich umstellen.` },
-  "main/page-images.kindFromMainPage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
+  "main/page-images.kindFromMainImage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
   "main/page-images.hasDiaryEntries": ({ label: sourceLabel, count: diaryEntryCount }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
       message: `${sourceLabel} hat ${plural(diaryEntryCount, { one: "einen Tagebucheintrag", other: "# Tagebucheinträge" })}.`,
     }),
     hint: msg`Bitte erst die Einträge löschen, dann als Foto behandeln.`,
+  }),
+  "main/page-images.framedPhotoInStack": ({ label: sourceLabel, count: diaryEntryCount }) => ({
+    title: msg({
+      comment: "{sourceLabel}: short name of an image as assigned by Feldspur, on which diary entries are framed",
+      message: `Auf ${sourceLabel} ${plural(diaryEntryCount, { one: "ist ein Tagebucheintrag", other: "sind # Tagebucheinträge" })} umrahmt.`,
+    }),
+    hint: msg`Im Stapel wären die Rahmen auf der Zeitachse nicht mehr zu sehen. Bitte das Foto für sich lassen oder erst die Einträge löschen.`,
+  }),
+  "main/page-images.onlyPhotosStack": { title: msg`Nur Fotos lassen sich stapeln.` },
+  "main/page-images.mainImageHasOwnTime": ({ label: sourceLabel }) => ({
+    title: msg({
+      comment: "{sourceLabel}: short name of the photo that lies on top of a stack of photos",
+      message: `${sourceLabel} hat eine Uhrzeit, die du selbst festgelegt hast.`,
+    }),
+    hint: msg`Für den Stapel würde sie nicht mehr gelten. Lass das Foto oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück.`,
+  }),
+  "main/page-images.framedImageAsFurtherImage": ({ label: sourceLabel, count: diaryEntryCount }) => ({
+    title: msg({
+      comment: "{sourceLabel}: short name of an image as assigned by Feldspur, on which diary entries are framed",
+      message: `Auf ${sourceLabel} ${plural(diaryEntryCount, { one: "ist ein Tagebucheintrag", other: "sind # Tagebucheinträge" })} umrahmt.`,
+    }),
+    hint: msg`Als weiteres Bild einer Seite wären die Rahmen auf der Zeitachse nicht mehr zu sehen. Bitte das Bild als eigene Seite lassen oder erst die Einträge löschen.`,
   }),
   "main/follow-ups.recordingsOtherSessions": { title: msg`Die Aufnahmen gehören zu verschiedenen Einsätzen.` },
   "main/follow-ups.onlyAvFollow": { title: msg`Nur Audio- und Videoaufnahmen können einander fortsetzen.` },
@@ -367,10 +389,35 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: PROJECT_FILE_PROBLEM_TEXT[problem],
   }),
 
-  "main/transcript.notAv": ({ label: sourceLabel }) => ({
+  "main/recording-transcript.notAv": ({ label: sourceLabel }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
       message: `${sourceLabel} ist keine Ton- oder Videoaufnahme.`,
+    }),
+  }),
+  "main/recording-transcript.fileUnreadable": ({ fileName }) => ({
+    title: msg({
+      comment: "{fileName}: name of the transcript file to be imported",
+      message: `„${fileName}“ lässt sich nicht lesen.`,
+    }),
+    hint: msg`Die Datei fehlt, oder Feldspur darf sie nicht öffnen.`,
+  }),
+  "main/recording-transcript.noTranscriptLinesInside": ({ label: sourceLabel }) => ({
+    title: msg({
+      comment:
+        "Error when importing a transcript file; {sourceLabel}: short name of a recording as assigned by Feldspur",
+      message: `Keine Zeile der Datei liegt innerhalb von ${sourceLabel}.`,
+    }),
+    hint: msg`Es wurde nichts geändert. Passt die Datei zu dieser Aufnahme?`,
+  }),
+  "main/recording-transcript.splitOutsideTranscriptLine": () => ({
+    title: msg({
+      comment: "Error when splitting a line of a transcript into two at the cursor",
+      message: "Hier lässt sich die Zeile nicht teilen.",
+    }),
+    hint: msg({
+      comment: "Hint below “Hier lässt sich die Zeile nicht teilen.”: both halves are lines of the transcript",
+      message: "Beide Hälften brauchen Text, und die zweite muss nach der ersten beginnen.",
     }),
   }),
 };

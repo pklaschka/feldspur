@@ -4,6 +4,7 @@
  * `ipc/sync.ts` (channels `device:set-offset`, `device:set-date-shift`, `device:set-stamp-meaning`). The clock's time
  * zone is set there directly.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import type { ProjectStore, StampMeaning } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 import { reapplyStored } from "@feldspur/media";
@@ -55,7 +56,7 @@ export function setDeviceOffsetByHand(
       : {
           offsetBasis: "manual",
           clockOffsetMs: Math.round(offsetMs),
-          clockOffsetUncertaintyMs: 1000,
+          clockOffsetUncertaintyMs: toMilliseconds({ seconds: 1 }),
           isReference: false,
         },
   ).sessionId;

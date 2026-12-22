@@ -1,6 +1,9 @@
 /** Stand-ins for media players and Web Audio in tests of what sounds: happy-dom has neither. */
 import { vi } from "vite-plus/test";
 
+/** `HTMLMediaElement.HAVE_ENOUGH_DATA`, written out because happy-dom has no such constants. */
+const HAVE_ENOUGH_DATA = 4;
+
 /** A Web Audio node as far as the tests follow it: what it is, how it was made, and where its sound goes next. */
 interface StandInNode {
   kind: "source" | "gain" | "compressor" | "panner" | "destination";
@@ -63,7 +66,7 @@ export function standInForPlayersAndWebAudio() {
   vi.spyOn(HTMLMediaElement.prototype, "paused", "get").mockImplementation(function (this: HTMLMediaElement) {
     return !playingPlayers.has(this);
   });
-  vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(HTMLMediaElement.HAVE_ENOUGH_DATA);
+  vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(HAVE_ENOUGH_DATA);
   createMediaElementSource.mockClear();
   vi.stubGlobal(
     "AudioContext",

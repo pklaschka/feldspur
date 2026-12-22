@@ -8,7 +8,7 @@ import { MATERIAL_COMMANDS } from "./commands.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { Button, Kbd, MenuButton, MenuItem, MenuSeparator } from "../../ui/index.ts";
 import { DRAG_PICTURE_ID } from "./drag.ts";
-import { getKindToSwitchAllTo } from "./fileTasks.ts";
+import { getChosenPhotoStack, getKindToSwitchAllTo } from "./fileTasks.ts";
 import { NewDeviceZone } from "./NewDeviceZone.tsx";
 import styles from "./SelectionBar.module.css";
 import { material } from "./store.ts";
@@ -21,7 +21,7 @@ const DRAG_PICTURE_LABEL_LIMIT = 3;
  * The bar that lies over the filters while files are chosen; the room keeps their place, so the list below does not
  * move (`Room.module.css`). It says how many files are chosen and acts on all of them as one undo step: put them under
  * another device (a menu of the devices, and “Neues Gerät…”, which asks for a name), move them into another session
- * (a dialog), treat images as diary pages or photos, take them out of the session. “Auswahl aufheben” (or Esc, while no
+ * (a dialog), stack photos that show the same, treat images as diary pages or photos, take them out of the session. “Auswahl aufheben” (or Esc, while no
  * dialog or menu is open) lets them go. While the chosen files are dragged, the buttons give way to the place for a
  * new device (`NewDeviceZone`). The room places it so that it stays at the top while the list scrolls beneath it.
  * After a step that worked the selection is let go too. Use it only with at least one chosen file.
@@ -86,6 +86,7 @@ function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView
     ? sources[0]?.deviceId
     : undefined;
   const kindToSwitchTo = getKindToSwitchAllTo(sources);
+  const chosenPhotoStack = getChosenPhotoStack(sources);
   return (
     <>
       <DeviceMoveMenu
@@ -95,6 +96,18 @@ function ChosenFilesActions(props: { sources: readonly SourceView[]; sessionView
         onMoveTo={(deviceId) => changeAndLetGo((platform) => platform.moveSources(chosenSourceIds, deviceId))}
       />
       <SessionMoveButton chosenSourceIds={chosenSourceIds} />
+      {chosenPhotoStack && (
+        <Button
+          size="sm"
+          onClick={() =>
+            changeAndLetGo((platform) => platform.stackPhotos(chosenPhotoStack.map((source) => source.id)))
+          }
+        >
+          <Trans comment="Button in the bar of chosen files: the chosen photos show the same and become one stack that counts as one photo; the earliest lies on top">
+            Stapeln
+          </Trans>
+        </Button>
+      )}
       {kindToSwitchTo && (
         <Button
           size="sm"

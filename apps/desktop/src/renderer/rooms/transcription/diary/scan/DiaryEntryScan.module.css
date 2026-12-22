@@ -1,0 +1,49 @@
+/*
+ * The left half of the diary transcription sheet (`DiaryEntryScan.tsx`): a tray that always fills it, with the scan in
+ * it, and the caption below. Only the tray scrolls.
+ */
+@layer app {
+  .diaryEntryScan {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  /* What lies in it measures itself against its size (`cqi`, `cqb`). */
+  .tray {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    container: diary-entry-scan-tray / size;
+    min-block-size: 0;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-row);
+    padding: var(--space-2);
+    background-color: var(--panel-2);
+    overflow-y: auto;
+  }
+
+  /* In the scan's place where there is none. */
+  .noScan {
+    margin: auto;
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-align: center;
+  }
+
+  /* In the middle of the tray, as wide as the framed part is shown (`DiaryEntryFrameCrop.module.css`). */
+  .scanPicture {
+    flex: none;
+    margin-inline: auto;
+    max-inline-size: 100%;
+
+    /* The whole scan page: as wide as the tray, up to where it is larger than it needs to be to be read. */
+    &[data-filling-width] {
+      --scan-page-width-most: calc(275 * var(--grid));
+
+      inline-size: min(100%, var(--scan-page-width-most));
+    }
+  }
+}

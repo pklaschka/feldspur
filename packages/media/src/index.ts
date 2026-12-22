@@ -25,7 +25,7 @@ export * from "./montage-video.ts";
 export * from "./export.ts";
 export * from "./export-steps.ts";
 export * from "./write-check.ts";
-export * from "./transcript-import.ts";
+export * from "./recording-transcript-import.ts";
 export * from "./fcpxml.ts";
 export * from "./montage-preview.ts";
 export * from "./layout.ts";

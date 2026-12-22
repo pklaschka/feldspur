@@ -84,6 +84,10 @@ export const FIELD_LABEL = {
   rotation_degrees: "Gedreht",
   /** A diary entry ends on its page. */
   is_end_confirmed: "Eintrag endet hier",
+  /** How much of a diary entry stands as text is decided. */
+  is_transcribed: "Abgetippt",
+  /** An imported transcript line nobody has read yet. */
+  is_unread_import: "Importierte Zeile noch nicht gelesen",
 } as const satisfies Record<string, string>;
 
 /** A column of the project file that the change log names. */

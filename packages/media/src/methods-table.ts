@@ -46,7 +46,7 @@ const BASIS_TEXT: [MethodsBasis, string][] = [
   ["checked", "nach Prüfung entschieden"],
   ["diary", "notierte Uhrzeit"],
   ["follows", "Folgeaufnahme"],
-  ["part", "Teil einer Seite"],
+  ["mainImage", "weiteres Bild"],
   ["context", "Kontext, ohne Uhrzeit"],
   ["none", "ohne Uhrzeit"],
 ];

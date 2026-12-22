@@ -4,6 +4,7 @@
  * Pure calculation, tested in `apps/desktop/test/diary-scan-diary-page-labels.test.ts`.
  */
 import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../../shared/api.ts";
+import { findScanPageOfDiaryEntryFrame } from "../../../session/index.ts";
 import { isOpenScanPage } from "./diaryProgress.ts";
 import type { DiaryTaskSearch } from "./diaryTaskSearch.ts";
 
@@ -71,18 +72,6 @@ export function getDiaryEntriesWithoutScan(sessionView: SessionView): DiaryEntry
   return sessionView.diaryEntries.filter((diaryEntry) => diaryEntry.frames.length === 0);
 }
 
-/** Whether a scan page is the one a frame lies on. */
-const isOnScanPage = (frame: { sourceId: string; scanPageIndex?: number }, scanPage: ScanPageView) =>
-  frame.sourceId === scanPage.sourceId && (frame.scanPageIndex ?? 0) === scanPage.scanPageIndex;
-
-/** The scan page a frame lies on; `undefined` for a frame on a scan page the session's view does not list. */
-export function findScanPageOfDiaryEntryFrame(
-  sessionView: SessionView,
-  frame: { sourceId: string; scanPageIndex?: number },
-): ScanPageView | undefined {
-  return sessionView.scanPages.find((scanPage) => isOnScanPage(frame, scanPage));
-}
-
 /**
  * The place the task shows for an address: the scan page it names (`?scan=&scanPageIndex=`); else that of the selected
  * entry (`?diaryEntry=`: the page its first frame lies on, or “Ohne Scan” for an entry without one); else the first
@@ -106,7 +95,7 @@ export function findDiaryPlace(
   const firstFrame = selectedDiaryEntry?.frames[0];
   const scanPage =
     namedScanPage ??
-    (firstFrame && scanPages.find((candidate) => isOnScanPage(firstFrame, candidate))) ??
+    (firstFrame && findScanPageOfDiaryEntryFrame(sessionView, firstFrame)) ??
     (selectedDiaryEntry && !firstFrame ? undefined : (scanPages.find(isOpenScanPage) ?? scanPages[0]));
   if (!scanPage) {
     return selectedDiaryEntry || getDiaryEntriesWithoutScan(sessionView).length > 0 ? { kind: "withoutScan" } : null;
@@ -155,47 +144,6 @@ export function getDiaryEntriesAtPlace(sessionView: SessionView, place: DiaryPla
   return place.scanPage.diaryEntryIds.flatMap((diaryEntryId) => diaryEntriesById.get(diaryEntryId) ?? []);
 }
 
-/** A frame of an entry as the canvas of a scan page draws it. */
-export interface DiaryEntryFrameOnScanPage {
-  diaryEntry: DiaryEntryView;
-  /** Which of the entry's frames this is (`DiaryEntryView.frames`), as the calls that change a frame name it. */
-  frameIndex: number;
-  /** The frame itself. */
-  frame: DiaryEntryView["frames"][number];
-  /**
-   * Where the entry goes on after this frame, if it does: the label of the page its next frame lies on (“↪ weiter auf
-   * S. 4”); `null` when the next frame has no page label; `undefined` when this is its last frame or the next one lies
-   * on this same scan page.
-   */
-  continuedOnDiaryPageLabel: string | null | undefined;
-  /** Whether it is asked if the entry goes on after this frame (“↪ S. 4?”): its last frame, and a question is open. */
-  isContinuationAsked: boolean;
-}
-
-/** The frames on a scan page, entry by entry in reading order. */
-export function getDiaryEntryFramesOnScanPage(
-  diaryEntries: readonly DiaryEntryView[],
-  scanPage: ScanPageView,
-): DiaryEntryFrameOnScanPage[] {
-  return diaryEntries.flatMap((diaryEntry) =>
-    diaryEntry.frames.flatMap((frame, frameIndex) => {
-      if (!isOnScanPage(frame, scanPage)) return [];
-      const nextFrame = diaryEntry.frames[frameIndex + 1];
-      const isLastFrame = nextFrame === undefined;
-      return [
-        {
-          diaryEntry,
-          frameIndex,
-          frame,
-          continuedOnDiaryPageLabel:
-            nextFrame && !isOnScanPage(nextFrame, scanPage) ? nextFrame.diaryPageLabel : undefined,
-          isContinuationAsked: isLastFrame && diaryEntry.continuation !== null,
-        },
-      ];
-    }),
-  );
-}
-
 /**
  * The entries a margin note may hang on (“Hängt an”): every entry „Mit Uhrzeit“ of the session but the note itself,
  * those of the same place first, each group in reading order.
@@ -213,13 +161,4 @@ export function getMarginNoteTargets(
     (candidate) => isTarget(candidate) && !targetsAtPlace.includes(candidate),
   );
   return [...targetsAtPlace, ...otherTargets];
-}
-
-/**
- * The short text on the flag of a frame: the entry's number on its scan (“2” of “T-02 · 2”), for context the whole
- * label (“K 2”), as in the design.
- */
-export function getDiaryEntryFrameFlagText(diaryEntry: DiaryEntryView): string {
-  if (diaryEntry.kind === "context") return diaryEntry.label;
-  return diaryEntry.label.split(" · ").at(-1) ?? diaryEntry.label;
 }

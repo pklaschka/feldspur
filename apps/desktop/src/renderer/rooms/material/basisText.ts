@@ -26,12 +26,30 @@ export const BASIS_TEXT = {
         "Column “Zeitbeleg”: this recording continues another one; {linkedFileLabel}: its short label, e.g. V-04",
       message: `setzt ${linkedFileLabel} fort`,
     }),
-  part: (linkedFileLabel) =>
+  mainImage: (linkedFileLabel) =>
     msg({
       comment: "Column “Zeitbeleg”: this image shows the same page as another one; {linkedFileLabel}: its short label",
       message: `weiteres Bild zu ${linkedFileLabel}`,
     }),
 } as const satisfies Record<NonNullable<SourceView["basisKind"]>, (linkedFileLabel: string) => MessageDescriptor>;
+
+/** In place of `BASIS_TEXT.part` for a photo: it lies in a stack of photos that show the same. */
+const getStackedPhotoBasisText = (linkedFileLabel: string) =>
+  msg({
+    comment:
+      "Column “Zeitbeleg”: this photo lies in the stack of another one that shows the same; {linkedFileLabel}: its short label",
+    message: `im Stapel von ${linkedFileLabel}`,
+  });
+
+/** What the position of a file rests on, in words; `null` for a file without one. */
+export function getBasisText(
+  { basisKind, kind }: Pick<SourceView, "basisKind" | "kind">,
+  linkedFileLabel: string,
+): MessageDescriptor | null {
+  if (basisKind === null) return null;
+  if (basisKind === "mainImage" && kind === "photo") return getStackedPhotoBasisText(linkedFileLabel);
+  return BASIS_TEXT[basisKind](linkedFileLabel);
+}
 
 /** A kind of evidence the room has words for; the view types the kind of a piece of evidence only as text. */
 export type BasisKind = keyof typeof BASIS_TEXT;

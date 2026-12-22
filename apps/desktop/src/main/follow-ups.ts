@@ -64,7 +64,9 @@ const FOLLOW_GAP_DURATION_MS = toMilliseconds({ seconds: 3 });
 export function linkFollowUps(store: ProjectStore, sessionId: string): number {
   const sources = store
     .listSources(sessionId)
-    .filter((sessionSource) => AV_KINDS.has(sessionSource.kind) && sessionSource.deviceId && !sessionSource.partOf);
+    .filter(
+      (sessionSource) => AV_KINDS.has(sessionSource.kind) && sessionSource.deviceId && !sessionSource.mainImageId,
+    );
   const evidence = store.listEvidence(sessionId);
   const devices = new Map(store.listDevices(sessionId).map((device) => [device.id, device]));
   const timeZone = store.getSession(sessionId).timeZone;

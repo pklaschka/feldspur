@@ -41,20 +41,22 @@ export type RoomPlace =
  */
 const ROOM_PLACE_BY_JUMP_TARGET_KIND = {
   /** A line of a transcript. */
-  line: { room: "transcription" },
+  transcriptLine: { room: "transcription" },
   /** A work note on a source, at a point in a recording or on the source as a whole. */
   note: { room: "transcription" },
   /** An entry of the field diary: in the task “Tagebuch” of the time axis, where its frame and time are set. */
   diaryEntry: { room: "timeline", task: "diary" },
   /** A source: a recording, a photo, a scan. */
   source: { room: "material" },
+  /** What a photo or another image shows, in words (“Bildbeschreibung”). */
+  imageDescription: { room: "transcription" },
   /** An episode on the timeline. */
   episode: { room: "timeline", task: "clocks" },
 } as const satisfies Record<string, RoomPlace>;
 
 /**
  * What can be pointed at: the keys of `ROOM_PLACE_BY_JUMP_TARGET_KIND` (transcript line, work note, diary entry,
- * source, episode).
+ * source, description of an image, episode).
  */
 export type JumpTargetKind = keyof typeof ROOM_PLACE_BY_JUMP_TARGET_KIND;
 

@@ -101,6 +101,9 @@ function toImageParagraphs(images: ImageRef[], stills: (Still | null)[], width: 
             type: "jpg",
             data: still.data,
             transformation: { width: stillWidth, height: Math.round((still.height / still.width) * stillWidth) },
+            ...(ref.imageDescription
+              ? { altText: { name: "Bild", title: "", description: ref.imageDescription } }
+              : {}),
           }),
         ],
       }),
@@ -135,8 +138,8 @@ function toContextParagraphs(context: SessionTranscriptContext, stills: (Still |
 }
 
 /** Section “Kontext” before the first timestamp; nothing without context (the document stays as before). */
-function toContextSection(transcript: SessionTranscript, options: DocxOptions, width: number): Paragraph[] {
-  if (!transcript.context.length) return [];
+function toContextSection(sessionTranscript: SessionTranscript, options: DocxOptions, width: number): Paragraph[] {
+  if (!sessionTranscript.context.length) return [];
   return [
     new Paragraph({ text: "Kontext", heading: HeadingLevel.HEADING_2 }),
     new Paragraph({
@@ -148,7 +151,7 @@ function toContextSection(transcript: SessionTranscript, options: DocxOptions, w
         }),
       ],
     }),
-    ...transcript.context.flatMap((contextItem) =>
+    ...sessionTranscript.context.flatMap((contextItem) =>
       toContextParagraphs(contextItem, options.contextStills?.get(contextItem) ?? [], width),
     ),
     new Paragraph({ text: "" }),
@@ -164,10 +167,10 @@ export function formatContextHeaderLine(count: number | undefined): string {
 
 /** The whole document as bytes: title, header details, section “Kontext” (if present), then chronology. */
 export async function createSessionTranscriptDocx(
-  transcript: SessionTranscript,
+  sessionTranscript: SessionTranscript,
   options: DocxOptions,
 ): Promise<Buffer> {
-  const header = transcript.header;
+  const header = sessionTranscript.header;
   const [year, month, day] = header.date.split("-");
   const meta = [
     `Feldtag: ${day}.${month}.${year}${header.place ? `, ${header.place}` : ""}`,
@@ -199,8 +202,10 @@ export async function createSessionTranscriptDocx(
               }),
           ),
           new Paragraph({ text: "" }),
-          ...toContextSection(transcript, options, width),
-          ...transcript.entries.flatMap((entry) => toEntryParagraphs(entry, options.stills.get(entry) ?? [], width)),
+          ...toContextSection(sessionTranscript, options, width),
+          ...sessionTranscript.entries.flatMap((entry) =>
+            toEntryParagraphs(entry, options.stills.get(entry) ?? [], width),
+          ),
         ],
       },
     ],

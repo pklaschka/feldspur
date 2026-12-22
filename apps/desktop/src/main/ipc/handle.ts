@@ -13,6 +13,7 @@
  */
 import { ipcMain } from "electron";
 import { toFeldspurError, toWire } from "@feldspur/core/errors";
+import { isCalledByOutdatedWindowPage } from "../outdated-window-page.ts";
 import type { CallArgs, CallChannel, CallReply, IpcReply } from "../../shared/api.ts";
 
 /** Like `ipcMain.handle`, with uniform error transport. Foreign errors count as unexpected (`bug`). */
@@ -21,6 +22,8 @@ export function handle<C extends CallChannel>(
   handler: (event: Electron.IpcMainInvokeEvent, ...args: CallArgs<C>) => CallReply<C> | Promise<CallReply<C>>,
 ): void {
   ipcMain.handle(channel, async (event, ...args): Promise<IpcReply<CallReply<C>>> => {
+    // Its page is about to go, and with it whoever waits for the answer.
+    if (isCalledByOutdatedWindowPage()) return new Promise(() => {});
     try {
       // What arrives over IPC is untyped; the bridge sent it with the same `CallArgs<C>` (`call` in preload.ts).
       return { ok: true, value: await handler(event, ...(args as CallArgs<C>)) };

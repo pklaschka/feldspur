@@ -1,0 +1,179 @@
+/**
+ * Playback column of an open recording in the room “Transkription”.
+ */
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { ReactNode } from "react";
+import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
+import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import { UnplayableRecordingStatus } from "../../../session/index.ts";
+import { CommandButton, Segmented } from "../../../ui/index.ts";
+import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
+import { MissingOriginalNote } from "../MissingOriginalNote.tsx";
+import { SourceNotes } from "../notes/SourceNotes.tsx";
+import { transcriptionSettings } from "../store.ts";
+import { WAVEFORM_SPAN_DURATIONS_MS } from "../transcriptionSettings.ts";
+import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
+import { PlaybackControls } from "./PlaybackControls.tsx";
+import { QuietPartsSwitch } from "./QuietPartsSwitch.tsx";
+import type { RecordingPlayer } from "./recordingPlayer.ts";
+import { RecordingPicture } from "./RecordingPicture.tsx";
+import { RecordingWaveform } from "./RecordingWaveform.tsx";
+import { usePlaybackCommands } from "./usePlaybackCommands.ts";
+import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
+import { getWaveformMarks } from "./waveformMarks.ts";
+import styles from "./RecordingPane.module.css";
+
+/** Properties of `RecordingPane`. */
+export interface RecordingPaneProps {
+  sessionView: SessionView;
+  /** The open recording. */
+  source: SourceView;
+  /** Its player. */
+  player: RecordingPlayer;
+}
+
+/**
+ * The playback column of the open recording (left of the lines, 380 px wide in the design's window and wider in a larger one): head with label, file name and device, the
+ * picture with time and point, “Ausschnitt” and “Leises anheben”, the waveform, “Abspielen”, “− 5 s”,
+ * “+ 5 s”, “Tempo”, “Ton hören von”, then the notes on the file (`SourceNotes`) and “Transkript importieren…”. While
+ * the original is missing, a note stands in place of picture and waveform and nothing plays. It attaches the room's
+ * playback commands, so it must be shown wherever a recording is open. In a wide column “Ton hören von” stands beside
+ * the buttons and the import beside the notes, which leaves the video more height. The column scrolls as a whole when
+ * the window is low.
+ */
+export function RecordingPane({ sessionView, source, player }: RecordingPaneProps): ReactNode {
+  const { t } = useLingui();
+  const status = useRecordingPlayerValue(player, (snapshot) => snapshot.status);
+  usePlaybackCommands(player);
+  return (
+    <section
+      className={styles.recordingPane}
+      data-kind={source.kind}
+      aria-label={t({
+        comment: "Name of the column of the room “Transkription” that plays the open recording, read out only",
+        message: "Wiedergabe",
+      })}
+    >
+      <RecordingPaneHeader source={source} />
+      {status === "missing" ? (
+        <MissingOriginalNote tone="warn" sessionId={sessionView.session.id} sourceId={source.id}>
+          <Trans comment="Playback column of the room “Transkription”, in place of picture and waveform, when the original file of the open recording is missing">
+            Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da
+            ist.
+          </Trans>
+        </MissingOriginalNote>
+      ) : (
+        <>
+          <RecordingPicture source={source} player={player} />
+          <UnplayableRecordingStatus
+            unplayableRecording={status === "unplayable" ? source : null}
+            consequenceSentence={
+              <Trans comment="Playback column of the room “Transkription”, after “V-03 lässt sich nicht abspielen.”: what still works">
+                Die Zeilen kannst du trotzdem lesen und ändern.
+              </Trans>
+            }
+          />
+          <div className={styles.waveformSettings}>
+            <WaveformSpanChoice />
+            <QuietPartsSwitch sessionView={sessionView} player={player} />
+          </div>
+          <RecordingWaveform
+            sourceId={source.id}
+            player={player}
+            waveformMarks={getWaveformMarks(sessionView, source.id)}
+          />
+        </>
+      )}
+      <div className={styles.playback}>
+        <PlaybackControls player={player} />
+        <AudioSourceChoice sessionView={sessionView} source={source} player={player} />
+      </div>
+      <div className={styles.notesAndImport}>
+        <div className={styles.notes}>
+          <SourceNotes sessionView={sessionView} source={source} player={player} />
+        </div>
+        <RecordingTranscriptImportOffer />
+      </div>
+    </section>
+  );
+}
+
+/** “Fertiges Transkript?” with the button “Transkript importieren…”. */
+function RecordingTranscriptImportOffer() {
+  return (
+    <div>
+      <h3 className={styles.sectionHeading}>
+        <Trans comment="Heading in the playback column of the room “Transkription”, above the button “Transkript importieren…”">
+          Fertiges Transkript?
+        </Trans>
+      </h3>
+      <CommandButton size="sm" command={TRANSCRIPTION_COMMANDS.importRecordingTranscript} />
+    </div>
+  );
+}
+
+/** Head of the column: label, file name and device on one line; what does not fit is cut and stands in the tooltip. */
+function RecordingPaneHeader({ source }: { source: SourceView }) {
+  return (
+    <header className={styles.header}>
+      <strong className={styles.label} data-kind={source.kind}>
+        {source.label}
+      </strong>
+      <h3 className={styles.fileName} title={source.fileName}>
+        {source.fileName}
+      </h3>
+      <span className={styles.device} title={source.deviceLabel}>
+        {source.deviceLabel}
+      </span>
+    </header>
+  );
+}
+
+/** “Ausschnitt”: how much time the waveform shows, 10 s, 30 s or 2 min; kept on this machine. */
+function WaveformSpanChoice() {
+  const { t } = useLingui();
+  const formatWaveformSpan = useFormatWaveformSpanFunction();
+  const waveformSpanDurationMs = transcriptionSettings.useValue((settings) => settings.waveformSpanDurationMs);
+  const label = t({
+    comment:
+      "Label and name of the choice above the waveform in the room “Transkription”: how much time the waveform shows (10 s, 30 s, 2 min)",
+    message: "Ausschnitt",
+  });
+  return (
+    <div className={styles.waveformSpanChoice}>
+      <span aria-hidden="true">{label}</span>
+      <Segmented
+        size="sm"
+        label={label}
+        value={String(waveformSpanDurationMs)}
+        onChange={(chosenSpan) =>
+          transcriptionSettings.send({ type: "setWaveformSpan", waveformSpanDurationMs: Number(chosenSpan) })
+        }
+        options={WAVEFORM_SPAN_DURATIONS_MS.map((spanDurationMs) => ({
+          value: String(spanDurationMs),
+          label: formatWaveformSpan(spanDurationMs),
+        }))}
+      />
+    </div>
+  );
+}
+
+/** Gives the function that writes a span of the waveform as the choice “Ausschnitt” names it: “30 s”, “2 min”. */
+function useFormatWaveformSpanFunction(): (spanDurationMs: number) => string {
+  const { t } = useLingui();
+  return (spanDurationMs) => {
+    const spanSeconds = spanDurationMs / SECOND_DURATION_MS;
+    const spanMinutes = spanDurationMs / MINUTE_DURATION_MS;
+    return spanDurationMs < MINUTE_DURATION_MS
+      ? t({
+          comment:
+            "Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in seconds",
+          message: `${spanSeconds} s`,
+        })
+      : t({
+          comment:
+            "Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in minutes",
+          message: `${spanMinutes} min`,
+        });
+  };
+}

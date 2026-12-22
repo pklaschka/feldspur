@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { formatDurationWithUnit } from "../../i18n/index.ts";
 import { toCSSVars } from "../../ui/index.ts";
-import { formatPercent } from "./axis.ts";
+import { formatPercent } from "../../session/index.ts";
 import styles from "./PlacementChangeLabel.module.css";
 
 /** Properties of `PlacementChangeLabel`. */

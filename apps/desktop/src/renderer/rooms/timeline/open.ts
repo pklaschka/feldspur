@@ -5,6 +5,7 @@
  * photo, a GPS track, a note) is shown in “Material”.
  */
 import type { SourceView } from "../../../shared/api.ts";
+import { findMediaMsAtPlayhead } from "../../session/index.ts";
 import { isRecording } from "./anchorPoints.ts";
 import { TIMELINE_TASKS, type TimelineTaskId } from "./tasks.ts";
 import type { TimelineItem } from "./tracks.ts";
@@ -73,21 +74,4 @@ export function getOpenTargetAddress(sessionId: string, openTarget: OpenTarget) 
   const { search } = openTarget;
   if ("task" in openTarget) return { to: TIMELINE_TASKS[openTarget.task].to, params: { sessionId }, search };
   return { to: "/session/$sessionId/$room", params: { sessionId, room: openTarget.room }, search } as const;
-}
-
-/**
- * The point of a file under the playhead, in ms from the file's start; `null` when the playhead does not lie on the
- * file (before it, after it, or no playhead yet).
- */
-export function findMediaMsAtPlayhead(
-  source: Pick<SourceView, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
-  playheadPlainDateTimeMs: number | null,
-): number | null {
-  const startPlainDateTimeMs = source.startPlainDateTimeMs ?? 0;
-  const endPlainDateTimeMs = source.endPlainDateTimeMs ?? startPlainDateTimeMs;
-  const isUnderPlayhead =
-    playheadPlainDateTimeMs !== null &&
-    playheadPlainDateTimeMs >= startPlainDateTimeMs &&
-    playheadPlainDateTimeMs < endPlainDateTimeMs;
-  return isUnderPlayhead ? Math.round(playheadPlainDateTimeMs - startPlainDateTimeMs) : null;
 }

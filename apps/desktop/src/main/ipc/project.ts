@@ -30,6 +30,7 @@ import { setAppMenu } from "../menu.ts";
 import { getOverviewSessions } from "../export-settings.ts";
 import { getSessionView } from "../view.ts";
 import { findHistoryTarget } from "../history-target.ts";
+import { switchProject } from "../project-switch.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { forgetProject, getRecentProjects, rememberLastPlace } from "../recent.ts";
 import { cancelCitationLookup, getCitationInfo, lookupCitationDoi } from "../citation.ts";
@@ -117,7 +118,7 @@ function registerProjectFileIpc(): void {
     const path = dialogResult.filePath.endsWith(".feldspur")
       ? dialogResult.filePath
       : `${dialogResult.filePath}.feldspur`;
-    return openStore(path, { create: !existsSync(path) });
+    return switchProject(() => openStore(path, { create: !existsSync(path) }));
   });
 
   handle(IPC.openProject, async () => {
@@ -127,13 +128,13 @@ function registerProjectFileIpc(): void {
       filters: [{ name: getNativeText("projectFiles"), extensions: ["feldspur"] }],
     });
     const path = dialogResult.filePaths[0];
-    return dialogResult.canceled || !path ? null : openStore(path, { create: false });
+    return dialogResult.canceled || !path ? null : switchProject(() => openStore(path, { create: false }));
   });
 
   handle(IPC.getRecentProjects, () => getRecentProjects());
   handle(IPC.openRecent, (_event, path: string) => {
     if (!existsSync(path)) throw E.projectNotFound({ path });
-    return openStore(path, { create: false });
+    return switchProject(() => openStore(path, { create: false }));
   });
   handle(IPC.forgetRecent, (_event, path: string) => forgetProject(path));
   handle(IPC.takePendingExternalOpenError, () => takePendingExternalOpenError());

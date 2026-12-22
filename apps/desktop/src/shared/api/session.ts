@@ -17,7 +17,7 @@ import type { ConflictGroupView, SourceView } from "./material.ts";
 import type { AnchorView, DeviceView, ProposalView } from "./clocks.ts";
 import type { ProjectInfo } from "./project.ts";
 import type { EpisodeView, GapView } from "./timeline.ts";
-import type { ContextView, DiaryEntryView, ScanPageView, SourceNoteView, TranscriptView } from "./transcription.ts";
+import type { ContextView, DiaryEntryView, ScanPageView, SourceNoteView, TranscriptLineView } from "./transcription.ts";
 
 /** Where a file lay before the change that moved it (`SessionView.placementsBeforeChange`). */
 export interface PlacementBeforeChangeView {
@@ -59,9 +59,9 @@ export interface SessionView {
   /** Context items in the order of the session transcript (issue #108). */
   context: ContextView[];
   /** Transcript of all audio and video sources, sorted by point per source. */
-  transcript: TranscriptView[];
+  transcriptLines: TranscriptLineView[];
   /** Work notes on the session's files. */
-  notes: SourceNoteView[];
+  sourceNotes: SourceNoteView[];
   /** Default lookback of the session in minutes. */
   diaryLookbackMinutes: number;
   /** null = episodes off (session.episodes) or audio tracks not analysed yet */
@@ -120,7 +120,7 @@ interface ImportOutcome {
 /** Where an undone step changed something, so that “Zeigen” (show) can jump there. */
 export type HistoryTarget =
   | {
-      kind: "line" | "note" | "source";
+      kind: "transcriptLine" | "note" | "source";
       sourceId: string;
       /** Point in the file (transcript, note). */
       atMediaMs?: number;

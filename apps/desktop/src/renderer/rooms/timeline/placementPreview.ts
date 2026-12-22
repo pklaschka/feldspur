@@ -5,8 +5,8 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceView } from "../../../shared/api.ts";
+import { getAxisFraction, type AxisRange } from "../../session/index.ts";
 import { SMALLEST_SHOWN_ANCHOR_OFFSET_MS, type AnchorPointKind } from "./anchorPoints.ts";
-import { getAxisFraction, type AxisRange } from "./axis.ts";
 import type { PendingAnchor } from "./store.ts";
 import type { TimelineItem, Track } from "./tracks.ts";
 

@@ -524,4 +524,29 @@ export const MIGRATIONS: readonly string[] = [
   UPDATE change_log SET after = json_set(json_remove(after, '$.regions'), '$.frames', json_extract(after, '$.regions'))
     WHERE table_name = 'diary_entries' AND json_valid(after) AND json_type(after, '$.regions') IS NOT NULL;
   `,
+  // 27: Transcription. A transcript line says whether it was imported and not read yet, a diary entry whether it counts
+  // as typed up (= „abgetippt“). Entries whose chosen form has text count as typed up; for “scan” nobody can tell a
+  // choice from the default, so those stay open.
+  `
+  ALTER TABLE transcript_lines ADD COLUMN is_unread_import INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE diary_entries ADD COLUMN is_transcribed INTEGER NOT NULL DEFAULT 0;
+  UPDATE diary_entries SET is_transcribed = 1
+    WHERE (mode = 'short' AND trim(short_text, ' ' || char(9, 10, 13)) <> '')
+      OR (mode = 'full' AND trim(full_text, ' ' || char(9, 10, 13)) <> '');
+  `,
+  // 28: Image description (= „Bildbeschreibung“): what an image file shows, in words.
+  `
+  ALTER TABLE sources ADD COLUMN image_description TEXT NOT NULL DEFAULT '';
+  `,
+  // 29: Main image: the column of a further image (of a diary page or a photo stack) that names the image it belongs to
+  // is called as in the code. Entries of the change log written before get the same new name.
+  `
+  ALTER TABLE sources RENAME COLUMN part_of TO main_image_id;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.part_of'), '$.main_image_id', json_extract(before, '$.part_of'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.part_of') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.part_of'), '$.main_image_id', json_extract(after, '$.part_of'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.part_of') IS NOT NULL;
+  `,
 ];

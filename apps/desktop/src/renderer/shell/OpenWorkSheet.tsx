@@ -96,7 +96,7 @@ function NotesGroup(props: {
   onFollow: (event: { currentTarget: Element }) => void;
 }) {
   const { sessionView } = props.openWorkOfSession;
-  const shownNotes = sessionView.notes.filter((note) => !note.done || props.noteIdsDoneHere.has(note.id));
+  const shownNotes = sessionView.sourceNotes.filter((note) => !note.done || props.noteIdsDoneHere.has(note.id));
   if (shownNotes.length === 0) return null;
   return (
     <section className={styles.group} aria-labelledby={props.id}>
@@ -257,7 +257,12 @@ function NoteRow(props: {
           </Trans>
         )}
       </Checkbox>
-      <Link {...address} className={styles.rowLink} onClick={props.onFollow}>
+      <Link
+        {...address}
+        state={{ highlightedSourceNoteId: note.id }}
+        className={styles.rowLink}
+        onClick={props.onFollow}
+      >
         <Trans comment="Link at a work note in the list “Offen”: opens the note where it was written">Öffnen</Trans>
       </Link>
     </li>

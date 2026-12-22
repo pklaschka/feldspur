@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createDiaryEntry, patchDiaryEntry } from "../src/main/diary.ts";
 import { mergeDevices, removeDevice, setDevicePerson } from "../src/main/devices.ts";
 import { linkFollowUps, setFollows } from "../src/main/follow-ups.ts";
-import { setPartOf, setSourceKind, setSourcesKind } from "../src/main/page-images.ts";
+import { setMainImage, setSourceKind, setSourcesKind } from "../src/main/page-images.ts";
 import { moveSource, moveSources, removeSource, removeSources } from "../src/main/sources.ts";
 import { getSessionView } from "../src/main/view.ts";
 
@@ -203,7 +203,7 @@ describe("Maintaining sources", () => {
       durationMs: null,
       metadata: {},
     });
-    setPartOf(store, extra.id, p1.id);
+    setMainImage(store, extra.id, p1.id);
     // When
     removeDevice(store, diaryA.id);
     // Then
@@ -230,14 +230,59 @@ describe("Maintaining sources", () => {
   it("joins images into a page", () => {
     const { p1, p1b, a1, diaryA } = seed();
     // When: an image is attached to a page, it becomes a diary and goes into the same device
-    setPartOf(store, p1b.id, p1.id);
-    expect(store.getSource(p1b.id)).toMatchObject({ partOf: p1.id, deviceId: diaryA.id, kind: "diary" });
+    setMainImage(store, p1b.id, p1.id);
+    expect(store.getSource(p1b.id)).toMatchObject({ mainImageId: p1.id, deviceId: diaryA.id, kind: "diary" });
     // When: a page is to be attached to itself or audio to a page, the app rejects it
-    expect(() => setPartOf(store, p1.id, p1b.id)).toThrow("main/page-images.partOfSelf");
-    expect(() => setPartOf(store, a1.id, p1.id)).toThrow("main/page-images.onlyImagesJoin");
+    expect(() => setMainImage(store, p1.id, p1b.id)).toThrow("main/page-images.mainImageOfSelf");
+    expect(() => setMainImage(store, a1.id, p1.id)).toThrow("main/page-images.onlyImagesJoin");
     // When: the link is undone, the image stands alone again
-    setPartOf(store, p1b.id, null);
-    expect(store.getSource(p1b.id).partOf).toBeNull();
+    setMainImage(store, p1b.id, null);
+    expect(store.getSource(p1b.id).mainImageId).toBeNull();
+  });
+
+  it("keeps an image with a framed diary entry from becoming a further image, but lets others join it", () => {
+    // Given: an entry framed on the page p1b
+    const { p1, p1b, session } = seed();
+    const rect = { x: 0, y: 0, width: 1, height: 0.2 };
+    store.addDiaryEntry({
+      sessionId: session.id,
+      notedAtPlainDateTimeMs: null,
+      frames: [{ sourceId: p1b.id, scanPageIndex: 0, ...rect }],
+    });
+    // When: it is attached to another page, the app rejects it and changes nothing
+    expect(() => setMainImage(store, p1b.id, p1.id)).toThrow("main/page-images.framedImageAsFurtherImage");
+    expect(store.getSource(p1b.id).mainImageId).toBeNull();
+    // When: an image without frames joins the framed page, that works
+    setMainImage(store, p1.id, p1b.id);
+    expect(store.getSource(p1.id).mainImageId).toBe(p1b.id);
+  });
+
+  it("keeps a page from becoming a further image when an entry is framed on one of its further images", () => {
+    // Given: p1b shows the page p1 as well, and an entry framed on it before the app rejected that
+    const { p1, p1b, diaryA, session } = seed();
+    setMainImage(store, p1b.id, p1.id);
+    const rect = { x: 0, y: 0, width: 1, height: 0.2 };
+    store.addDiaryEntry({
+      sessionId: session.id,
+      notedAtPlainDateTimeMs: null,
+      frames: [{ sourceId: p1b.id, scanPageIndex: 0, ...rect }],
+    });
+    const otherPage = store.addSource({
+      sessionId: session.id,
+      deviceId: diaryA.id,
+      kind: "diary",
+      fileName: "S02.jpg",
+      originalPath: "/x",
+      sizeBytes: 1,
+      sha256: createNextSha256(),
+      durationMs: null,
+      metadata: {},
+    });
+    // When, Then
+    expect(() => setMainImage(store, p1.id, otherPage.id)).toThrow("main/page-images.framedImageAsFurtherImage");
+    // Then: detaching the framed image is still possible
+    setMainImage(store, p1b.id, null);
+    expect(store.getSource(p1b.id).mainImageId).toBeNull();
   });
 
   it("an attached photo becomes a diary page with a T short label", () => {
@@ -257,7 +302,7 @@ describe("Maintaining sources", () => {
     });
     expect(file.label).toBe("F-001");
     // When: it is attached to a diary page, it is called T-03 and the empty device is gone
-    setPartOf(store, file.id, p1.id);
+    setMainImage(store, file.id, p1.id);
     expect(store.getSource(file.id)).toMatchObject({ kind: "diary", label: "T-03" });
     expect(store.listDevices(session.id).some((device) => device.id === photos.id)).toBe(false);
   });
@@ -324,7 +369,7 @@ describe("treating an image as a diary page or a photo", () => {
       fileName: "IMG_2.jpg",
       sha256: createNextSha256(),
     });
-    setPartOf(store, part.id, photo.id);
+    setMainImage(store, part.id, photo.id);
     return { session, phone, photo, part };
   }
 
@@ -341,7 +386,7 @@ describe("treating an image as a diary page or a photo", () => {
     expect(page).toMatchObject({ kind: "diary", label: "T-01", deviceId: devices[0]!.id });
     expect(store.getSource(part.id)).toMatchObject({ kind: "diary", label: "T-02", deviceId: devices[0]!.id });
     // When: only the additional image is to become a photo, the app rejects it
-    expect(() => setSourceKind(store, part.id, "photo")).toThrow("main/page-images.kindFromMainPage");
+    expect(() => setSourceKind(store, part.id, "photo")).toThrow("main/page-images.kindFromMainImage");
 
     // When: undone, everything is as before, the phone is the reference clock again
     expect(store.history.undo()).toBe("Bildart geändert");

@@ -16,6 +16,7 @@ export function useAnchorRefinement(sessionView: SessionView): AnchorRefinement 
   const refinedAnchorId = flow?.kind === "anchorRefinement" ? flow.anchorId : null;
   const anchorRefinement = refinedAnchorId === null ? null : findRefinementById(sessionView, refinedAnchorId);
   const isGone = refinedAnchorId !== null && anchorRefinement === null;
+  // Syncs the open flow (the room's store) with the session: the flow ends when its anchor is gone.
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);

@@ -1,0 +1,21 @@
+/* The field “Bildbeschreibung” (`ImageDescriptionField.tsx`): at least five lines, growing with its text. */
+@layer app {
+  .imageDescriptionField {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .text {
+    min-block-size: calc(36 * var(--grid));
+    max-block-size: none;
+    font-size: var(--text-title);
+    line-height: var(--leading-body);
+  }
+
+  /* As high as its line also while it says nothing, so nothing below it moves. */
+  .status {
+    align-self: flex-end;
+    min-block-size: calc(5 * var(--grid));
+  }
+}

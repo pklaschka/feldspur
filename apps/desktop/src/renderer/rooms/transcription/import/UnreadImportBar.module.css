@@ -1,0 +1,21 @@
+/* The bar over the lines while imported ones are unread (`UnreadImportBar.tsx`): count, and the two ways on. */
+@layer app {
+  .unreadImportBar {
+    border-block-end: var(--hairline) solid var(--line);
+    padding: var(--space-2) var(--space-5);
+    background-color: var(--accent-soft);
+    font-size: var(--text-small);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  .count {
+    flex: 1 0 auto;
+    max-inline-size: 100%;
+  }
+}

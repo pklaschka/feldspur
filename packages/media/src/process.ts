@@ -15,6 +15,7 @@
  * all in `packages/media/src/`. Where the programs are is told by `tools.ts`; every call appears with its command line
  * in the work log (`log.ts`).
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { spawn } from "node:child_process";
 import { log, logCommand, logSince } from "./log.ts";
 import { getToolPaths } from "./tools.ts";
@@ -70,19 +71,19 @@ export class ToolError extends FeldspurError {
 }
 
 /** Time limit for ffprobe: reads only header data, rarely needs seconds even on slow drives. */
-export const PROBE_TIMEOUT_MS = 120_000;
+export const PROBE_TIMEOUT_MS = toMilliseconds({ minutes: 2 });
 /** Time limit for a still from a photo or scan. */
-export const STILL_TIMEOUT_MS = 120_000;
+export const STILL_TIMEOUT_MS = toMilliseconds({ minutes: 2 });
 /** Stall in processes that output data or progress continuously. */
-export const STALL_MS = 120_000;
+export const STALL_MS = toMilliseconds({ minutes: 2 });
 
 const STDERR_KEEP = 4000;
 /** How long a process may take after the terminate signal before it is killed hard. */
-const KILL_GRACE_MS = 5000;
+const KILL_GRACE_MS = toMilliseconds({ seconds: 5 });
 /** Running number of the processes, so start and end find each other in the log. */
 let runCount = 0;
 /** How long to wait for stdout/stderr to close after the process ended, if we terminated it ourselves. */
-const PIPE_GRACE_MS = 1000;
+const PIPE_GRACE_MS = toMilliseconds({ seconds: 1 });
 
 /** Starts ffmpeg/ffprobe and returns stdout as text as soon as the process ends successfully. */
 export function runTool(tool: Tool, args: readonly string[], options: RunToolOptions = {}): Promise<string> {

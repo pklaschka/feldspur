@@ -22,6 +22,7 @@ export function useProposalCheck(sessionView: SessionView, onAccepted: (deviceId
   const pair = proposal && getStereoPair({ left: proposal.a, right: proposal.b }, sessionView);
   const listenedProposal = proposal && pair ? { proposal, pair } : null;
   const isGone = listenedProposalId !== null && listenedProposal === null;
+  // Syncs the open flow (the room's store) with the session: the flow ends when its suggestion is gone.
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);

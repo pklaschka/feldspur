@@ -14,7 +14,7 @@ export function findHistoryTarget(rows: TouchedRow[], sessionView: SessionView):
   for (const { table, row } of rows) {
     const sourceId = toStringOrNull(row.source_id);
     if (table === "transcript_lines" && sourceId && known.has(sourceId))
-      return { kind: "line", sourceId, atMediaMs: Number(row.at_media_ms) };
+      return { kind: "transcriptLine", sourceId, atMediaMs: Number(row.at_media_ms) };
     if (table === "source_notes" && sourceId && known.has(sourceId))
       return { kind: "note", sourceId, atMediaMs: row.from_media_ms == null ? undefined : Number(row.from_media_ms) };
     if (table === "diary_entries") {

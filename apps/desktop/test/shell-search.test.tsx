@@ -8,7 +8,7 @@ import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { indexSession, search, searchSessions, toJumpTargetSearch } from "../src/renderer/shell/search.ts";
-import { getHighlightedParts } from "../src/renderer/shell/searchQuery.ts";
+import { getHighlightedParts } from "../src/renderer/platform/text.ts";
 import type { ProjectInfo, SessionView } from "../src/shared/api.ts";
 import { createProjectSession } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
@@ -46,7 +46,7 @@ const sessionView = createSessionView("s2", {
       startPlainDateTimeMs: null,
     }),
   ],
-  transcript: [
+  transcriptLines: [
     {
       id: "l1",
       sourceId: "a1",
@@ -54,6 +54,7 @@ const sessionView = createSessionView("s2", {
       plainDateTimeMs: getPlainDateTimeMsAt(10, 0, 5),
       speaker: "S1",
       text: "Wir treffen uns am Brunnen.",
+      isUnreadImport: false,
     },
     {
       id: "l2",
@@ -62,13 +63,16 @@ const sessionView = createSessionView("s2", {
       plainDateTimeMs: getPlainDateTimeMsAt(10, 1, 5),
       speaker: "S2",
       text: "Die Straße ist gesperrt.",
+      isUnreadImport: false,
     },
   ],
-  notes: [{ id: "n1", sourceId: "a1", fromMediaMs: 120_000, toMediaMs: null, text: "Hier noch abtippen", done: false }],
+  sourceNotes: [
+    { id: "n1", sourceId: "a1", fromMediaMs: 120_000, toMediaMs: null, text: "Hier noch abtippen", done: false },
+  ],
   diaryEntries: [
     {
       id: "e1",
-      number: 2,
+      diaryEntryNumberInSession: 2,
       shortText: "Gespräch über Brunnenfest",
       fullText: "",
       notedAtPlainTimeString: "10:30",
@@ -88,6 +92,7 @@ const sessionView = createSessionView("s2", {
       marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,
+      isTranscribed: false,
       label: "T-01 · 2",
       continuation: null,
     },
@@ -107,10 +112,10 @@ const indexLines = (...texts: string[]) =>
   indexSession(
     {
       ...sessionView,
-      notes: [],
+      sourceNotes: [],
       diaryEntries: [],
       episodes: [],
-      transcript: texts.map((text) => ({ ...sessionView.transcript[0]!, text })),
+      transcriptLines: texts.map((text) => ({ ...sessionView.transcriptLines[0]!, text })),
     },
     WORDS,
   );
@@ -122,7 +127,7 @@ describe("what a search finds", () => {
   it("finds transcript and diary regardless of case, and names where each hit points", () => {
     const { hits } = search(items, "brunnen", 60);
     expect(hits.map((hit) => [hit.kind, hit.label])).toEqual([
-      ["line", "A-01"],
+      ["transcriptLine", "A-01"],
       ["diaryEntry", "T-01 · 2"],
     ]);
     expect(toJumpTargetSearch(hits[0]!)).toEqual({ source: "a1", at: 5_000 });
@@ -162,10 +167,10 @@ describe("what a search finds", () => {
     const index = indexSession(
       {
         ...sessionView,
-        notes: [],
+        sourceNotes: [],
         diaryEntries: [],
         episodes: [],
-        transcript: [{ ...sessionView.transcript[0]!, plainDateTimeMs: getPlainDateTimeMsAt(hh, mm, ss) }],
+        transcriptLines: [{ ...sessionView.transcriptLines[0]!, plainDateTimeMs: getPlainDateTimeMsAt(hh, mm, ss) }],
       },
       WORDS,
     );
@@ -232,7 +237,7 @@ const project: ProjectInfo = {
 const otherSessionView: SessionView = {
   ...sessionView,
   session: { ...sessionView.session, id: "s1" },
-  transcript: [{ ...sessionView.transcript[0]!, text: "Der Brunnen war letzte Woche trocken." }],
+  transcriptLines: [{ ...sessionView.transcriptLines[0]!, text: "Der Brunnen war letzte Woche trocken." }],
 };
 
 describe("search dialog", () => {

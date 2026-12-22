@@ -1,0 +1,45 @@
+/*
+ * The list on the left of the room “Transkription” (`TranscriptionList.tsx`): a column on the second paper tone that
+ * scrolls by itself. As wide as the design draws it where the room has that much room, narrower in a small window
+ * (`cqi` is a hundredth of the room's width below the minimap, see `Room.module.css`).
+ */
+@layer app {
+  .transcriptionList {
+    /* The width in the design, and the least the rows can do with. */
+    --list-width-in-design: 262px;
+    --list-width-least: 232px;
+    /* How wide the room is below the minimap in the design's window of 1440 px. */
+    --room-width-in-design: 1224px;
+    /* Of every pixel the room is narrower than in the design, the list gives up this share. */
+    --give-way-share: 0.5;
+    --list-width: clamp(
+      var(--list-width-least),
+      var(--list-width-in-design) - (var(--room-width-in-design) - 100cqi) * var(--give-way-share),
+      var(--list-width-in-design)
+    );
+
+    /* What is only read out stays inside the scrolling list; placed against the page, it would make that one scroll. */
+    position: relative;
+    flex: none;
+    border-inline-end: var(--hairline) solid var(--line);
+    background-color: var(--panel-2);
+    padding: var(--space-3) var(--space-2);
+    inline-size: var(--list-width);
+    overflow-y: auto;
+    scrollbar-width: thin;
+
+    /*
+     * In a window under some 1200 px the list goes on giving way, down to what a row can do with in the smallest window
+     * the app allows (900 px wide, the room then 684 px).
+     */
+    @container transcription-body (inline-size < 1000px) {
+      --list-width-in-smallest-window: 194px;
+      --room-width-in-smallest-window: 684px;
+      --list-width: clamp(
+        var(--list-width-in-smallest-window),
+        var(--list-width-in-smallest-window) + (100cqi - var(--room-width-in-smallest-window)) * 0.12,
+        var(--list-width-least)
+      );
+    }
+  }
+}

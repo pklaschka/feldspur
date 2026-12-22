@@ -124,6 +124,20 @@ describe("place remembered per project", () => {
   });
 });
 
+describe("place of a diary entry being typed up", () => {
+  const diaryEntrySearch = { diaryEntry: "e1" };
+  const keptPlace = { kind: "session", sessionId: "s1", room: "transcription", diaryEntryId: "e1" } as const;
+
+  it("is reported with the entry, and the project opens there again", () => {
+    const place = findPlace(getAddress("/session/s1/transcription", diaryEntrySearch), project)!;
+    expect(place).toEqual(createSessionTarget("transcription", diaryEntrySearch));
+    expect(toPlaceInProject(place)).toEqual(keptPlace);
+    const lastPlace = { ...keptPlace, sessionTitle: "Zoo", sessionPlainDateString: "2026-09-14", sourceLabel: "T-02" };
+    const recentProject = { path: project.path, name: "", openedAt: "", folder: "", missing: false, lastPlace };
+    expect(getStartPlace(project, [recentProject])).toEqual(createSessionTarget("transcription", diaryEntrySearch));
+  });
+});
+
 describe("width of the bar", () => {
   beforeEach(() => localStorage.clear());
 

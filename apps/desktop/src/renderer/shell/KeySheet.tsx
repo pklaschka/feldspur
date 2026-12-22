@@ -8,7 +8,7 @@ import { HELP_COMMANDS, useKeyLabels, type Command } from "../commands/index.ts"
 import { Caption, Dialog, Kbd } from "../ui/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
 import { getKeySections, type KeySection } from "./help.ts";
-import { findRoom } from "./rooms.ts";
+import { findRoom, type RoomEntry } from "./rooms.ts";
 import { useOpenRoomId } from "./useOpenRoomId.ts";
 import styles from "./KeySheet.module.css";
 
@@ -40,7 +40,11 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
     >
       <div className={styles.keySheet}>
         {keySections.map((keySection) => (
-          <KeySectionGroup key={keySection.id} keySection={keySection} />
+          <KeySectionGroup
+            key={keySection.id}
+            keySection={keySection}
+            hint={keySection.id === "room" ? room?.keySheetHint : undefined}
+          />
         ))}
         <p className={styles.footer}>
           <Trans comment="Foot of the sheet with all keyboard shortcuts; names of keys as printed on the keyboard">
@@ -52,8 +56,8 @@ export function KeySheet(props: { open: boolean; onClose: () => void }) {
   );
 }
 
-/** One group of commands under its heading. */
-function KeySectionGroup(props: { keySection: KeySection }) {
+/** One group of commands under its heading; `hint` is the room's row for what the keyboard does without a command. */
+function KeySectionGroup(props: { keySection: KeySection; hint?: RoomEntry["keySheetHint"] }) {
   const { t } = useLingui();
   const sectionHeading =
     props.keySection.id === "room"
@@ -68,6 +72,12 @@ function KeySectionGroup(props: { keySection: KeySection }) {
         {props.keySection.commands.map((command) => (
           <KeyRow key={command.id} command={command} />
         ))}
+        {props.hint && (
+          <div className={styles.keyRow}>
+            <dt>{t(props.hint.keys)}</dt>
+            <dd>{t(props.hint.label)}</dd>
+          </div>
+        )}
       </dl>
     </section>
   );

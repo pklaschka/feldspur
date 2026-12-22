@@ -4,6 +4,8 @@
  */
 // First, before anything that brings its own CSS Module: this file fixes the order of the layers.
 import "../styles.css";
+// Second, before any module that reads a stored setting as it loads.
+import "./freshStorage.ts";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { LOCALES, setLocale, type Locale } from "../i18n/index.ts";

@@ -1,5 +1,10 @@
 # Begriffe {#sec-begriffe .appendix}
 
+Abtippen
+: Den Text eines Tagebucheintrags vom Scan eingeben, im Raum "Transkription". Je Eintrag wählst du, wie viel:
+  "Nur Scan" (kein Text, der Scan steht für sich), "Kurzform" oder "Volltext". Ein Eintrag gilt als abgetippt,
+  sobald du das bewusst entschieden hast.
+
 Anker
 : "Dieser Moment in Aufnahme A ist derselbe wie dieser Moment in Aufnahme B", durch Klatschen, Tonspur-Vergleich oder
   von Hand. Daraus ergibt sich die Abweichung eines Geräts.
@@ -37,14 +42,26 @@ Kontext
   Einsatztranskript vor der Chronologie, ohne Zeitmarke (@sec-kontext). Ein einzelnes Stück heißt
   **Kontextstück**.
 
+Mitschrift
+: Alle Zeilen, die zu einer Aufnahme geschrieben oder importiert sind, je mit Zeitmarke und Sprecherkürzel. Eine
+  einzelne heißt "Zeile".
+
 Montage-ID
 : Kennung wie `FS-XXXX-XXXX-XXXX`, die Montagevideo und Einsatztranskript einander zuordnet und die Fassung
   festlegt. Feldspur errechnet sie: die ersten beiden Blöcke aus dem Einsatz, der Art der Montage und der Lage
   aller Quellen auf der Zeitachse, den dritten aus dem Text des Einsatztranskripts. Im Montagevideo stehen nur die
   ersten beiden Blöcke (@sec-montage-id).
 
+Motiv
+: Was auf Fotos einmal zählt: ein einzelnes Foto oder ein ganzer Stapel. Ein Motiv hat eine Uhrzeit und eine
+  Bildbeschreibung.
+
 Notierzeit
 : Die Uhrzeit, zu der ein Tagebucheintrag geschrieben wurde (Feld "Notiert um"). Hieß bis Version 0.5 "Randnotiz".
+
+Notiz zur Datei
+: Dein Arbeitsstand zu einer Aufnahme, für eine Zeitspanne oder die ganze Datei, zum Abhaken. Kommt nicht ins
+  Einsatztranskript.
 
 Offene Aufgabe
 : Etwas, das im Einsatz noch zu tun ist. Die Liste "Offen" zählt alle offenen Aufgaben. Nicht zu verwechseln
@@ -72,19 +89,37 @@ Scan
 : Eine Datei des Tagebuchs: ein Bild oder ein PDF.
 
 Scanseite
-: Ein Bild oder eine PDF-Seite eines Scans. Zeigt eine Seite des Hefts oder eine Doppelseite.
+: Ein Bild oder eine PDF-Seite eines Scans. Zeigt eine Seite des Tagebuchs oder eine Doppelseite.
+
+Sprecherkürzel
+: Wer in einer Zeile der Mitschrift spricht, etwa "B1" oder "I". Vorweg getippt ("B1: ") wandert es in sein Feld.
+
+Stapel
+: Fotos, die dasselbe zeigen, zusammengelegt zu einem Motiv. Das oberste Foto steht für alle.
+
+Stelle
+: Wo die Wiedergabe in einer Aufnahme steht, gezählt ab dem Anfang der Datei ("Stelle 8:22").
 
 Tagebucheintrag
 : Ein Stück im Tagebuch mit einer Notierzeit: ein Rahmen auf einer Scanseite, bei einer Fortsetzung mehrere. Seine
   Art ist "Mit Uhrzeit", "Kontext" oder "Randnotiz". In der Aufgabe "Tagebuch" heißt er kurz "Eintrag".
 
+Tagesleiste
+: Die schmale Leiste, die den ganzen Einsatz in einer Zeile zeigt.
+
 Transkript
-: Mitschrift einer einzelnen Aufnahme, im Tool getippt oder importiert (etwa aus Whisper). Alle Transkripte eines
-  Einsatzes stehen zusammen im Einsatztranskript.
+: Datei mit dem fertigen Text einer Aufnahme, etwa aus Whisper. Beim Import wird ihr Text zu Zeilen der Mitschrift.
+  Die Mitschriften aller Aufnahmen stehen zusammen im Einsatztranskript.
 
 Widerspruch
 : Zwei Zeitbelege einer Quelle nennen verschiedene Uhrzeiten und liegen weiter auseinander, als ihre Genauigkeit
   erklärt. Du entscheidest bewusst, welcher gilt (@sec-widersprueche).
 
+Zeile
+: Ein Satz der Mitschrift mit Zeitmarke und Sprecherkürzel.
+
 Zeitbeleg
 : Eine Angabe, wann eine Stelle einer Quelle war: Metadaten, Dateiname, angesagte Uhrzeit, Anker oder von Hand.
+
+Zeitmarke
+: Die Stelle in der Aufnahme, an der eine Zeile der Mitschrift beginnt: dort, wo du zu tippen begonnen hast.

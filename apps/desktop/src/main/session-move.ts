@@ -28,7 +28,7 @@ export type SessionTarget = string | { newTitle: string };
 function getChosenWithPageImages(sessionSources: readonly Source[], sourceIds: readonly string[]): Source[] {
   const chosenIds = new Set(sourceIds);
   return sessionSources.filter(
-    (source) => chosenIds.has(source.id) || (source.partOf !== null && chosenIds.has(source.partOf)),
+    (source) => chosenIds.has(source.id) || (source.mainImageId !== null && chosenIds.has(source.mainImageId)),
   );
 }
 
@@ -77,8 +77,8 @@ function cutTiesToStayingFiles(
     if (source.continuesSourceId && movedIds.has(source.id) !== movedIds.has(source.continuesSourceId)) {
       store.updateSource(source.id, { continuesSourceId: null });
     }
-    if (source.partOf && movedIds.has(source.id) && !movedIds.has(source.partOf))
-      store.updateSource(source.id, { partOf: null });
+    if (source.mainImageId && movedIds.has(source.id) && !movedIds.has(source.mainImageId))
+      store.updateSource(source.id, { mainImageId: null });
   }
   for (const anchor of store.listAnchors(fromId)) {
     const movedSides = [anchor.a.sourceId, anchor.b.sourceId].filter((id) => movedIds.has(id)).length;

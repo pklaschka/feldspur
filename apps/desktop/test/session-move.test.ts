@@ -154,7 +154,7 @@ describe("moveSourcesToSession", () => {
       sha256: createNextSha256(),
       durationMs: null,
     });
-    store.updateSource(part.id, { partOf: page.id });
+    store.updateSource(part.id, { mainImageId: page.id });
     const frame = { sourceId: page.id, x: 0, y: 0, width: 1, height: 1 };
     const diaryEntry = store.addDiaryEntry({
       sessionId: session.id,

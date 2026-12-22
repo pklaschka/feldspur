@@ -1,0 +1,44 @@
+/*
+ * The room “Transkription” (`Room.tsx`): the minimap from edge to edge, below it the list on the left and the
+ * subject on the right, each scrolling by itself.
+ */
+@layer app {
+  .room {
+    display: flex;
+    flex-direction: column;
+    /* As high as the window leaves: list and subject scroll by themselves. */
+    block-size: 100%;
+  }
+
+  /* The list and, beside it, what the address names. */
+  .body {
+    display: flex;
+    flex: 1;
+    min-block-size: 0;
+    /*
+     * The list and the playback column measure themselves against this width (`cqi`): in a window narrower than the
+     * design's they give way, so the lines keep room for the text field; in a larger one the playback column grows, as
+     * far as the height (`cqb`) lets the video.
+     */
+    container: transcription-body / size;
+  }
+
+  /* The right part: whatever the address names, over the rest of the width. */
+  .subject {
+    display: flex;
+    /* The heading that is only read out must not make the part scroll. */
+    position: relative;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  /* A recording: the playback column and the lines side by side. */
+  .recording {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+}

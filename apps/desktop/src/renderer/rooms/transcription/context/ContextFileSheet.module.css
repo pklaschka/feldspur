@@ -1,0 +1,67 @@
+/*
+ * The sheet of a file kept as context (`ContextFileSheet.tsx`): laid out like the diary transcription sheet, the
+ * picture on the left, the details on the right.
+ */
+@layer app {
+  .contextFileSheet {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-inline-size: calc(440 * var(--grid));
+    min-block-size: 0;
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    overflow-y: auto;
+  }
+
+  .sheet {
+    display: flex;
+    flex: none;
+    gap: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .picture {
+    flex: none;
+    /* As wide as in the design, and wider in a large window. */
+    inline-size: max(100 * var(--grid), 45%);
+    max-inline-size: 50%;
+  }
+
+  .framedPicture {
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-row);
+    overflow: clip;
+  }
+
+  .noPicture {
+    margin: 0;
+    padding-block: var(--space-6);
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-align: center;
+  }
+
+  .details {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  /* The content of a text file, read only. */
+  .text {
+    max-inline-size: var(--measure);
+    margin: 0;
+    white-space: pre-wrap;
+  }
+
+  .belowDetails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: space-between;
+  }
+}

@@ -1,0 +1,33 @@
+/*
+ * The left half of the photo subject sheet (`PhotoPicture.tsx`): a tray that always fills it, with the whole picture in
+ * its middle.
+ */
+@layer app {
+  /* The picture measures itself against its size (`cqi`, `cqb`). */
+  .photoPicture {
+    /* Set by the component once the picture is loaded; until then those of most cameras. */
+    --picture-aspect-ratio: 3 / 2;
+
+    display: grid;
+    place-items: center;
+    container: photo-picture / size;
+    min-block-size: 0;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-row);
+    padding: var(--space-2);
+    background-color: var(--panel-2);
+  }
+
+  /* As wide as the tray, or as its height allows for the picture's proportions. */
+  .picture {
+    inline-size: min(100cqi, 100cqb * var(--picture-aspect-ratio));
+    aspect-ratio: var(--picture-aspect-ratio);
+  }
+
+  .noPicture {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-align: center;
+  }
+}

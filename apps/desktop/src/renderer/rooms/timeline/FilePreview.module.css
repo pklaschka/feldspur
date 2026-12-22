@@ -9,6 +9,8 @@
 
   .picture {
     display: grid;
+    /* The size of the area itself: without it a tall picture makes the row as high as it is and is cut off. */
+    grid-template: 100% / 100%;
     place-items: center;
     aspect-ratio: 16 / 9;
     overflow: hidden;

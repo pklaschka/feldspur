@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { app, BrowserWindow, dialog, protocol } from "electron";
 import { pruneMontageCache, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
+import type { NativeTextKey } from "../shared/native-texts.ts";
 import { abortExport, isExportRunning } from "./export.ts";
 import { getMontageCacheRoot } from "./export-folder.ts";
 import { createFileResponse } from "./media-response.ts";
@@ -29,6 +30,8 @@ import {
   reportExternalOpenError,
   setWindow,
 } from "./state.ts";
+import { openProjectFromOutside, setProjectSaving } from "./project-switch.ts";
+import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window-closing.ts";
 
 /**
  * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
@@ -49,6 +52,27 @@ function findAppIcon(): string | undefined {
  */
 function getDevServerUrl(): string | undefined {
   return app.isPackaged ? undefined : process.env.FELDSPUR_DEV_URL;
+}
+
+/** The texts of a question before the window closes or another project opens. */
+type LeavingQuestionTexts = Record<"stayButton" | "leaveButton" | "message" | "detail", NativeTextKey>;
+
+/** Asks in a system message box whether what `window` shows is left; staying is what Enter and Escape do. */
+function isLeavingConfirmed(
+  window: BrowserWindow,
+  { stayButton, leaveButton, message, detail }: LeavingQuestionTexts,
+): boolean {
+  // The question belongs to the window and would wait unseen with a minimized one.
+  if (window.isMinimized()) window.restore();
+  const buttonIndex = dialog.showMessageBoxSync(window, {
+    type: "warning",
+    buttons: [getNativeText(stayButton), getNativeText(leaveButton)],
+    defaultId: 0,
+    cancelId: 0,
+    message: getNativeText(message),
+    detail: getNativeText(detail),
+  });
+  return buttonIndex === 1;
 }
 
 /**
@@ -73,20 +97,36 @@ function createWindow(): void {
   });
   setWindow(window);
   window.maximize();
-  // Closing during an export: ask first, because closing cancels it.
-  window.on("close", (event) => {
-    if (!isExportRunning()) return;
-    const choice = dialog.showMessageBoxSync(window, {
-      type: "warning",
-      buttons: [getNativeText("keepExporting"), getNativeText("cancelAndClose")],
-      defaultId: 0,
-      cancelId: 0,
-      message: getNativeText("exportRunningMessage"),
-      detail: getNativeText("exportRunningDetail"),
-    });
-    if (choice === 0) event.preventDefault();
-    else abortExport();
+  const saveBeforeLeaving = saveBeforeClosing(window, {
+    // Closing during an export: ask first, because closing cancels it.
+    mayClose: () =>
+      !isExportRunning() ||
+      isLeavingConfirmed(window, {
+        stayButton: "keepExporting",
+        leaveButton: "cancelAndClose",
+        message: "exportRunningMessage",
+        detail: "exportRunningDetail",
+      }),
+    mayCloseUnsaved: () =>
+      isLeavingConfirmed(window, {
+        stayButton: "backToWindow",
+        leaveButton: "closeAnyway",
+        message: "closingUnsavedMessage",
+        detail: "closingUnsavedDetail",
+      }),
+    beforeClosing: () => {
+      if (isExportRunning()) abortExport();
+    },
   });
+  setProjectSaving(saveBeforeLeaving, () =>
+    isLeavingConfirmed(window, {
+      stayButton: "backToWindow",
+      leaveButton: "openAnyway",
+      message: "closingUnsavedMessage",
+      detail: "openingUnsavedDetail",
+    }),
+  );
+  closeWhenSystemSessionEnds(window);
   // No navigation away from the app, no new windows.
   window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -154,15 +194,7 @@ app.on("second-instance", (_event, argv) => {
     window.focus();
   }
   const path = argv.find((arg) => arg.endsWith(".feldspur"));
-  // Do not switch the project under a running export.
-  if (!path || !existsSync(path) || isExportRunning()) return;
-  try {
-    openStore(path, { create: false });
-  } catch (error) {
-    reportExternalOpenError(error);
-    return;
-  }
-  getMainWindow()?.webContents.reload();
+  if (path) void openProjectFromOutside(path);
 });
 
 // Work log on the console (issue #168): on during development (not packaged). UI tests with their own user data folder
@@ -194,20 +226,9 @@ void app.whenReady().then(async () => {
 // macOS: open a project from the Dock (“Recent”) or by double-clicking in the Finder.
 app.on("open-file", (event, path) => {
   event.preventDefault();
-  // Do not switch the project under a running export.
-  if (!path.endsWith(".feldspur") || !existsSync(path) || isExportRunning()) return;
   // If the event arrives before startup, `whenReady` above finds the path like an argument.
-  if (!app.isReady()) {
-    process.argv.push(path);
-    return;
-  }
-  try {
-    openStore(path, { create: false });
-  } catch (error) {
-    reportExternalOpenError(error);
-    return;
-  }
-  getMainWindow()?.webContents.reload();
+  if (app.isReady()) void openProjectFromOutside(path);
+  else if (path.endsWith(".feldspur") && existsSync(path)) process.argv.push(path);
 });
 
 app.on("window-all-closed", () => {

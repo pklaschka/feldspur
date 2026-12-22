@@ -1,0 +1,24 @@
+/* The search field above the list (`ListSearchField.tsx`): the lens lies inside the field's left end. */
+@layer app {
+  .listSearchField {
+    --search-icon-inset: var(--space-3);
+
+    position: relative;
+    margin-inline: var(--space-2);
+
+    & .icon {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: var(--search-icon-inset);
+      margin-block: auto;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    & .input {
+      padding-inline-start: calc(var(--search-icon-inset) + var(--icon-size) + var(--space-2));
+      inline-size: 100%;
+      font-size: var(--text-small);
+    }
+  }
+}

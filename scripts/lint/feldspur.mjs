@@ -35,10 +35,11 @@ export function classesOf(css) {
  * shows everything and is imported by no one.
  */
 const MAY_IMPORT = {
-  gallery: ["shell", "project", "rooms", "files", "errors", "ui", "commands", "i18n", "platform"],
-  shell: ["project", "rooms", "files", "errors", "ui", "commands", "i18n", "platform"],
+  gallery: ["shell", "project", "rooms", "session", "files", "errors", "ui", "commands", "i18n", "platform"],
+  shell: ["project", "rooms", "session", "files", "errors", "ui", "commands", "i18n", "platform"],
   project: ["errors", "ui", "commands", "i18n", "platform"],
-  rooms: ["files", "errors", "ui", "commands", "i18n", "platform"],
+  rooms: ["session", "files", "errors", "ui", "commands", "i18n", "platform"],
+  session: ["files", "errors", "ui", "commands", "i18n", "platform"],
   files: ["errors", "ui", "commands", "i18n", "platform"],
   errors: ["ui", "i18n", "platform"],
   ui: ["commands", "i18n"],
@@ -84,7 +85,7 @@ export function boundaryProblem(file, source) {
   if (from.kind !== "root" && !MAY_IMPORT[from.kind]?.includes(to.kind)) {
     const why =
       from.kind === "rooms" && to.kind === "rooms"
-        ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform` or `files`; assembly happens in `shell`."
+        ? "Rooms do not know each other, so they can be built, tested and understood one by one. What two rooms share belongs in `ui`, `platform`, `files` or `session`; assembly happens in `shell`."
         : `Dependencies run in one direction only (table in apps/desktop/src/renderer/README.md). \`${from.kind}\` may import: ${MAY_IMPORT[from.kind]?.join(", ") || "nothing"}.`;
     return `\`${from.name}\` imports \`${to.name}\`. ${why}`;
   }
@@ -678,6 +679,85 @@ const rules = {
           context.report({
             node,
             message: `${name ? `\`${name}\`` : "This type"} tells its cases apart by numbers, which say nothing where they are used (\`step: 1 | -1\`, \`pointNumber: 1 | 2\`). Name the cases in a list of values (\`"next"\`/\`"previous"\`, \`"first"\`/\`"second"\`; a table \`{ … } as const\` and \`keyof typeof\`, like \`DECISION_POINT_STEPS\`). A number stays where it is the thing itself; then its name says what it measures (\`rotationDegrees\`, \`countDiaryPages…\`), or \`// number: <why>\` stands above it (AGENTS.md, “Eine Zahl ist kein Unterscheidungswert”).`,
+          });
+        },
+      };
+    },
+  },
+
+  "duration-with-unit": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const isMsName = (name) => /(?:Ms|_MS)$/.test(name ?? "");
+      const isUnitConstant = (node) =>
+        node.type === "Identifier" && /^(?:SECOND|MINUTE|HOUR|DAY)_DURATION_MS$/.test(node.name);
+      /** Whether a value holds a number of ms written by hand: `2000`, `[10_000, 30_000]`, `5 * SECOND_DURATION_MS`. */
+      const isWrittenByHand = (node) => {
+        switch (node?.type) {
+          case "Literal":
+            return typeof node.value === "number" && node.value !== 0;
+          case "UnaryExpression":
+            return isWrittenByHand(node.argument);
+          case "TSAsExpression":
+          case "TSSatisfiesExpression":
+            return isWrittenByHand(node.expression);
+          case "ArrayExpression":
+            return node.elements.some(isWrittenByHand);
+          case "ObjectExpression":
+            return node.properties.some((property) => isWrittenByHand(property.value));
+          case "LogicalExpression":
+            return isWrittenByHand(node.right);
+          case "BinaryExpression": {
+            const sides = [node.left, node.right];
+            return (
+              node.operator === "*" &&
+              sides.some(isWrittenByHand) &&
+              sides.every((side) => isWrittenByHand(side) || isUnitConstant(side))
+            );
+          }
+          default:
+            return false;
+        }
+      };
+      const check = (name, value) => {
+        if (!isMsName(name) || !value || !(isWrittenByHand(value) || isUnitConstant(value))) return;
+        context.report({
+          node: value,
+          message: `\`${name}\` holds a number of milliseconds written by hand. Write the span with its unit, as a Temporal duration: \`toMilliseconds({ seconds: 2 })\` from \`@feldspur/core/time\` (AGENTS.md, “Mit der Zeit rechnet Temporal, nicht die Hand”).`,
+        });
+      };
+      return {
+        VariableDeclarator(node) {
+          check(node.id.name, node.init);
+        },
+        Property(node) {
+          if (node.parent.type === "ObjectExpression") check(node.key.name, node.value);
+        },
+        AssignmentPattern(node) {
+          check(node.left.name, node.right);
+        },
+      };
+    },
+  },
+
+  "effect-comment": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      return {
+        CallExpression(node) {
+          const hook = node.callee.name;
+          // An effect event that only hands on a function by its name says with its own name what it does.
+          const isEffect = hook === "useEffect" || hook === "useLayoutEffect";
+          const isWrittenEffectEvent = hook === "useEffectEvent" && node.arguments[0]?.type !== "Identifier";
+          if (!isEffect && !isWrittenEffectEvent) return;
+          let statement = node;
+          while (statement.parent && !/(?:Statement|Declaration)$/.test(statement.type)) statement = statement.parent;
+          const comment = sourceCode.getCommentsBefore(statement).at(-1);
+          if (comment && comment.loc.end.line === statement.loc.start.line - 1) return;
+          context.report({
+            node,
+            message: `\`${hook}\` without a comment right above it. Say ${isEffect ? "what it syncs with what outside React (“Syncs the scroll position with …”)" : "what it does when the effect calls it"} (AGENTS.md, “Jeder Effekt sagt in einem Kommentar, was er womit abgleicht”).`,
           });
         },
       };

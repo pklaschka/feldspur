@@ -57,7 +57,7 @@ function createTransparentPng(dir: string, width: number, height: number): Buffe
 describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rate", () => {
   let dir: string;
   let store: ProjectStore;
-  let transcript: SessionTranscript;
+  let sessionTranscript: SessionTranscript;
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-montage-format-"));
@@ -69,7 +69,7 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
     store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Format", date: "2026-09-14" }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    transcript = createSessionTranscript(store, sessionId);
+    sessionTranscript = createSessionTranscript(store, sessionId);
   });
   afterAll(() => {
     store?.close();
@@ -87,7 +87,7 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
     async ({ width, height, frames }: { width: number; height: number; frames: number }) => {
       // Given: the project exports in this format
       const format: MontageFormat = { height, fps: frames };
-      const shots = planShots(transcript, frames);
+      const shots = planShots(sessionTranscript, frames);
       expect(shots.map((shot) => shot.videos.length)).toEqual([0, 1, 0]);
       const asked: MontageFormat[] = [];
       const renderOverlay: OverlayRenderer = async (_head, frames, format) => {
@@ -97,7 +97,7 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       };
       // When: the montage video is created
       const out = join(dir, `montage-${height}p${frames}.mp4`);
-      await renderMontage(transcript, out, {
+      await renderMontage(sessionTranscript, out, {
         workDir: join(dir, `arbeit-${height}`),
         cacheDir: join(dir, `zwischenspeicher-${height}`),
         overlay: renderOverlay,
@@ -136,11 +136,15 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
     async () => {
       // Given: the same session was already exported in 1280 × 720
       const cacheDir = join(dir, "zwischenspeicher-gemeinsam");
-      await renderMontage(transcript, join(dir, "standard.mp4"), { workDir: join(dir, "a1"), cacheDir });
+      await renderMontage(sessionTranscript, join(dir, "standard.mp4"), { workDir: join(dir, "a1"), cacheDir });
       const before = readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
       // When: it is then exported in 640 × 360 at 25 frames/s (same frame boundaries, different size)
       const out = join(dir, "klein.mp4");
-      await renderMontage(transcript, out, { workDir: join(dir, "a2"), cacheDir, format: { height: 360, fps: 25 } });
+      await renderMontage(sessionTranscript, out, {
+        workDir: join(dir, "a2"),
+        cacheDir,
+        format: { height: 360, fps: 25 },
+      });
       // Then: the video has the new size, and none of the old segments was taken over
       expect([probe(out).width, probe(out).height]).toEqual([640, 360]);
       const after = readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
@@ -149,7 +153,8 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
   );
 
   it("estimates smaller formats smaller and larger ones larger", () => {
-    const estimateSize = (height: number, fps: number) => estimateMontageBytes(transcript, { height, fps }).video;
+    const estimateSize = (height: number, fps: number) =>
+      estimateMontageBytes(sessionTranscript, { height, fps }).video;
     expect(estimateSize(360, 10)).toBeLessThan(estimateSize(540, 15));
     expect(estimateSize(540, 15)).toBeLessThan(estimateSize(720, 25));
     expect(estimateSize(720, 25)).toBeLessThan(estimateSize(1080, 30));

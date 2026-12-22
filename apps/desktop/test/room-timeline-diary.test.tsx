@@ -575,7 +575,7 @@ describe("task “Tagebuch”", () => {
     expect(history.location.search).toBe(`?diaryEntry=${DIARY_ENTRY_WITHOUT_SCAN.id}`);
     expect(getShownScanPageButton()!.textContent).toBe("1 Eintrag");
     expect(getDiaryEntryColumn().querySelector("h3")!.textContent).toBe("Ohne Scan");
-    expect(getDiaryEntryCard()!.getAttribute("aria-label")).toBe("Eintrag T · 6");
+    expect(getDiaryEntryCard()!.getAttribute("aria-label")).toBe("Eintrag T · 1");
     expect(getButton("Eintrag löschen")).toBeDefined();
     expect(document.activeElement).toBe(getFieldOfCard("Notiert um"));
   });

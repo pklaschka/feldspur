@@ -96,6 +96,7 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     startAt(points ?? startPoints);
   });
   const stopAsAsked = useEffectEvent(stop);
+  // Puts the playhead where the left recording begins to sound; it stays when that recording has no place on the axis.
   const showStartOnAxis = useEffectEvent(() => {
     const { startPlainDateTimeMs: fileStartPlainDateTimeMs, startMediaMs } = pair.left;
     if (fileStartPlainDateTimeMs !== null) playback.seek(fileStartPlainDateTimeMs + startMediaMs);
@@ -106,6 +107,7 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
     if (autoStart) playback.play();
     else playback.pause();
   });
+  // Starts both anew at points that lie together, once they have drifted apart.
   const restartInStep = useEffectEvent(() => {
     const points = leftPlayer && rightPlayer && findPointsInStep(leftPlayer, rightPlayer, pair);
     if (points) startAt(points);
@@ -138,6 +140,7 @@ export function useStereoPairPlayer(pair: StereoPair, options: StereoPairPlayerO
 
   // While the two sound, the red line follows the left recording, and the two are kept in step.
   const { startPlainDateTimeMs } = pair.left;
+  // Syncs the playhead with the left player, frame by frame.
   useEffect(() => {
     if (!isPlaying || !leftPlayer) return;
     let animationFrameId = 0;
@@ -179,6 +182,7 @@ function useEarVolumes(
   const isLeftCompressed = pair.left.appliedVolume?.isCompressed ?? false;
   const rightGainDb = pair.right.appliedVolume?.gainDb ?? null;
   const isRightCompressed = pair.right.appliedVolume?.isCompressed ?? false;
+  // Syncs the volume in each ear with the one set for its recording.
   useEffect(() => {
     if (!leftPlayer || !rightPlayer) return;
     setEarVolumes(leftPlayer, rightPlayer, {
@@ -191,6 +195,7 @@ function useEarVolumes(
 /** Nothing sounds in a folded task panel: folding it pauses the shared playback. */
 function usePauseInFoldedTaskPanel(): void {
   const isTaskPanelCollapsed = timeline.useValue((state) => state.isTaskPanelCollapsed);
+  // Syncs the shared playback with the task panel being folded.
   useEffect(() => {
     if (isTaskPanelCollapsed) playback.pause();
   }, [isTaskPanelCollapsed]);

@@ -1,0 +1,53 @@
+/*
+ * The frame of a diary entry cut out of its scan page (`DiaryEntryFrameCrop.tsx`): a window of the frame's
+ * proportions, behind it the whole page, enlarged and shifted so the frame fills the window.
+ */
+@layer app {
+  .diaryEntryFrameCrop {
+    /* Set by the component: the window's proportions, and where the page lies behind it in percent of the window. */
+    --crop-aspect-ratio: 0.707;
+    --scan-page-width: 100%;
+    --scan-page-left: 0%;
+    --scan-page-top: 0%;
+
+    /* Which part of the notebook page's width the frame takes, set by the component. */
+    --framed-width-share: 1;
+
+    /*
+     * As large as fits whole into the tray (`cqi` and `cqb` measure it, `DiaryEntryScan.module.css`), but at least as
+     * large as handwriting can be read, and no larger than it needs to be: a single line is not blown up. Both bounds
+     * go by how wide the whole notebook page would be. A frame that is only a little too high for the least size is
+     * shown whole all the same: the tray scrolls where there is something to scroll, not for a few pixels.
+     */
+    --width-that-fits: min(100cqi, 100cqb * var(--crop-aspect-ratio));
+    --width-least: min(100cqi, 120 * var(--grid) * var(--framed-width-share));
+    --width-most: 275 * var(--grid) * var(--framed-width-share);
+    --width-short-of-least: max(0px, var(--width-least) - var(--width-that-fits));
+
+    position: relative;
+    inline-size: min(
+      var(--width-that-fits) +
+        clamp(0px, (var(--width-least) * 0.85 - var(--width-that-fits)) * 1000, var(--width-short-of-least)),
+      var(--width-most)
+    );
+    max-inline-size: 100%;
+    aspect-ratio: var(--crop-aspect-ratio);
+    overflow: clip;
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-row);
+  }
+
+  /* Where the scan stands above the text it takes the whole width. */
+  @container transcription-body (inline-size < 800px) {
+    .diaryEntryFrameCrop {
+      inline-size: 100cqi;
+    }
+  }
+
+  .scanPage {
+    position: absolute;
+    inset-block-start: var(--scan-page-top);
+    inset-inline-start: var(--scan-page-left);
+    inline-size: var(--scan-page-width);
+  }
+}

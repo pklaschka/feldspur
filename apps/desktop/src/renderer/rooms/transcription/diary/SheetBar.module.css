@@ -1,0 +1,66 @@
+/*
+ * The bar above a sheet of the room “Transkription” (`SheetBar.tsx`): the time as high as the two lines beside it.
+ */
+@layer app {
+  .sheetBar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    align-items: center;
+    min-block-size: var(--control-height);
+  }
+
+  /* To be found at a glance: the sheet is about this time of day. */
+  .plainTime {
+    font-size: var(--text-display);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-strong);
+    line-height: 1;
+  }
+
+  .name {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--space-2);
+    align-items: baseline;
+    line-height: var(--leading-tight);
+  }
+
+  .label {
+    color: var(--kind-diary);
+    font-size: var(--text-small);
+    font-weight: var(--weight-strong);
+    white-space: nowrap;
+
+    &[data-kind="photo"] {
+      color: var(--kind-photo);
+    }
+
+    &[data-kind="other"] {
+      color: var(--kind-other);
+    }
+  }
+
+  .title {
+    margin: 0;
+    font-family: var(--font-reading);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    white-space: nowrap;
+  }
+
+  .detail {
+    grid-column: 1 / -1;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+  }
+
+  /* The switch and the link, pushed to the right end. */
+  .actions {
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+    margin-inline-start: auto;
+  }
+}

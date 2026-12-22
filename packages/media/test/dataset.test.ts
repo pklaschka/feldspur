@@ -149,7 +149,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const createTranscript = () => createSessionTranscript(store, sessionId);
+  const createTestSessionTranscript = () => createSessionTranscript(store, sessionId);
 
   // Given: a session with two photos from a camera that belongs to Mara Beispiel
   beforeAll(async () => {
@@ -170,7 +170,10 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("without details prefills only title and authors, from session and researchers", () => {
-    const description = getExportDescription(createTranscript(), { files: [], persons: store.listPersons() });
+    const description = getExportDescription(createTestSessionTranscript(), {
+      files: [],
+      persons: store.listPersons(),
+    });
     expect(description.title).toBe("Markt · 14.09.2026");
     expect(description.titleEntered).toBe(false);
     expect(description.creators).toEqual([{ name: "Mara Beispiel" }]);
@@ -180,7 +183,10 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("names sources with device, person and time in UTC, without the computer's path", () => {
-    const description = getExportDescription(createTranscript(), { files: [], persons: store.listPersons() });
+    const description = getExportDescription(createTestSessionTranscript(), {
+      files: [],
+      persons: store.listPersons(),
+    });
     expect(description.sources.map((source) => [source.fileName, source.person, source.start])).toEqual([
       ["IMG_20260914_101630.jpg", "Mara Beispiel", "2026-09-14T08:16:30.500Z"],
       ["IMG_20260914_102000.jpg", "Mara Beispiel", "2026-09-14T08:20:00.500Z"],
@@ -190,10 +196,13 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
 
   it("shows only entered details in the LIESMICH, with line breaks", () => {
     const formatHtml = (dataset = {}) =>
-      exportReadmeHtml(createTranscript(), {
+      exportReadmeHtml(createTestSessionTranscript(), {
         files: ["Feldtag.docx"],
         video: false,
-        description: getExportDescription(createTranscript(), { dataset, files: ["Feldtag.docx", README_NAME] }),
+        description: getExportDescription(createTestSessionTranscript(), {
+          dataset,
+          files: ["Feldtag.docx", README_NAME],
+        }),
       });
     expect(formatHtml()).not.toContain("Angaben zum Datensatz");
     const text = formatHtml({ title: "Marktstudie", creators: "Mara <Beispiel>\nJo Muster" });
@@ -236,7 +245,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       name: "Marktstudie",
       datePublished: "2026-11-27T20:00:00.000Z",
       conformsTo: { "@id": PROFILE_URL },
-      identifier: createTranscript().header.montageId,
+      identifier: createTestSessionTranscript().header.montageId,
       author: [{ "@id": "https://orcid.org/0000-0002-1825-0097" }],
       license: { "@id": "https://creativecommons.org/licenses/by/4.0/" },
       temporalCoverage: "2026-09-14T08:16:30.500Z/2026-09-14T08:20:00.500Z",
@@ -262,7 +271,10 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
   });
 
   it("without details still names description and license, as RO-Crate requires, and guesses nothing", () => {
-    const description = getExportDescription(createTranscript(), { files: [], persons: store.listPersons() });
+    const description = getExportDescription(createTestSessionTranscript(), {
+      files: [],
+      persons: store.listPersons(),
+    });
     const crate = JSON.parse(
       createRoCrateJson(description, { exportedAt: "2026-11-27T20:00:00Z", sizes: new Map() }),
     ) as {
@@ -278,7 +290,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
 
   it("gives every node of the metadata its own identifier, even with similar names and characters like # in the file name", () => {
     // Given: two devices and two people whose names would yield the same identifier, and a file with “#”
-    const base = getExportDescription(createTranscript(), {
+    const base = getExportDescription(createTestSessionTranscript(), {
       files: ["Feldtag_Markt_#2.docx"],
       persons: store.listPersons(),
     });
@@ -345,33 +357,33 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
 
   it("appears in the head of session transcript and viewer and goes into the third block of the montage ID", async () => {
     // Given: without details
-    const id = createTranscript().header.montageId;
-    expect(createTranscript().header.dataset).toBeUndefined();
+    const id = createTestSessionTranscript().header.montageId;
+    expect(createTestSessionTranscript().header.dataset).toBeUndefined();
     // When: title, two authors (one with ORCID) and a description over two lines are entered
     setProjectDataset(store, {
       title: "Marktstudie",
       creators: "Mara Beispiel 0000-0002-1825-0097\nTom Muster",
       description: "Erste Zeile.\nZweite Zeile.",
     });
-    const transcript = createTranscript();
+    const sessionTranscript = createTestSessionTranscript();
     // Then: they appear one line per field, and only the text block of the ID changes
-    expect(transcript.header.dataset).toEqual([
+    expect(sessionTranscript.header.dataset).toEqual([
       ["Titel des Datensatzes", "Marktstudie"],
       ["Urheber*innen", "Mara Beispiel (ORCID 0000-0002-1825-0097); Tom Muster"],
       ["Beschreibung", "Erste Zeile. Zweite Zeile."],
     ]);
-    expect(transcript.header.montageId).not.toBe(id);
-    expect(transcript.header.montageVideoId).toBe(id.slice(0, 12));
+    expect(sessionTranscript.header.montageId).not.toBe(id);
+    expect(sessionTranscript.header.montageVideoId).toBe(id.slice(0, 12));
     const out = join(dir, "kopf");
     const result = await exportSession(store, sessionId, out, { video: false });
     const docx = result.files.find((file) => file.endsWith(".docx"))!;
     const xml = unzip(readFileSync(join(out, docx)))["word/document.xml"]!;
     expect(xml).toContain("Titel des Datensatzes: Marktstudie");
     expect(
-      formatSessionTranscriptHtml(transcript, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never),
+      formatSessionTranscriptHtml(sessionTranscript, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never),
     ).toContain("Titel des Datensatzes: Marktstudie");
     // When: the details are deleted again, then the ID is as before
     setProjectDataset(store, {});
-    expect(createTranscript().header.montageId).toBe(id);
+    expect(createTestSessionTranscript().header.montageId).toBe(id);
   });
 });

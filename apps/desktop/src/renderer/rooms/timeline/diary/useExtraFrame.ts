@@ -46,6 +46,7 @@ export function useExtraFrame(place: DiaryPlace, diaryEntries: readonly DiaryEnt
       ? (diaryEntries.find((diaryEntry) => diaryEntry.id === extraFrameRequest.diaryEntryId) ?? null)
       : null;
   const stopExtraFrame = () => setExtraFrameRequest(null);
+  // Stops drawing the further frame on Esc, unless something open or a text field takes the key.
   const onEscape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "Escape" || document.querySelector(OPEN_OVERLAY_SELECTOR)) return;
     if (event.target instanceof Element && event.target.closest(TEXT_FIELD_SELECTOR)) return;

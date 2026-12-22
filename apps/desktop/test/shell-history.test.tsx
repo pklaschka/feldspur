@@ -211,6 +211,39 @@ describe("message after a step that replaces asking beforehand", () => {
     expect(getToasts()).toEqual([]);
   });
 
+  it("goes when the next step is done, because its “Rückgängig” would take that one back", async () => {
+    // Given: a message about a step
+    let now = createState(null, null, 1);
+    const { host } = await openShell("/overview", {
+      getHistoryState: async () => now,
+      openProject: async () => project,
+    });
+    const makeStep = async (after: typeof now) => {
+      now = after;
+      await click(
+        [...host.querySelectorAll('[role="menuitem"]')].find((menuItem) =>
+          menuItem.textContent.startsWith("Projekt öffnen…"),
+        ),
+      );
+    };
+    await makeStep(createState("Quelle entfernt: A-01", null, 2));
+    expect(getToasts()).toEqual(["Quelle entfernt: A-01Rückgängig"]);
+    // When: a step without a message of its own follows, Then
+    await makeStep(createState("Einsatzdaten geändert", null, 3));
+    expect(getToasts()).toEqual([]);
+    // When: another such step, and then the history is emptied, Then
+    await makeStep(createState("Notiz gelöscht", null, 4));
+    expect(getToasts()).toEqual(["Notiz gelöschtRückgängig"]);
+    await makeStep(createState(null, null, 4));
+    expect(getToasts()).toEqual([]);
+  });
+
+  it("gives way to the message about undo, so that only the newest step can be taken back or repeated", async () => {
+    const { host } = await change(createState("Quelle entfernt: A-01", null, 2));
+    await click(getButton(host, "Rückgängig"));
+    expect(getToasts()).toEqual(["Rückgängig gemacht: Quelle entfernt: A-01Wiederholen"]);
+  });
+
   it("does not appear when the history only changed without a new step", async () => {
     await change(createState("Quelle entfernt", null, 1));
     expect(getToasts()).toEqual([]);
@@ -228,10 +261,10 @@ describe("history without React", () => {
   });
 
   it.each`
-    kind        | room
-    ${"line"}   | ${"transcription"}
-    ${"note"}   | ${"transcription"}
-    ${"source"} | ${"material"}
+    kind                | room
+    ${"transcriptLine"} | ${"transcription"}
+    ${"note"}           | ${"transcription"}
+    ${"source"}         | ${"material"}
   `("shows a change of kind “$kind” in the room “$room”", ({ kind, room }) => {
     expect(findShownPlace({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
   });

@@ -27,6 +27,7 @@ export function TaskPanelFlowHeader({ title, hint, onBack }: TaskPanelFlowHeader
   const titleRef = useRef<HTMLHeadingElement>(null);
   const helpId = useId();
   const isWholeHead = onBack !== undefined;
+  // Syncs the focus with the flow taking the whole head: its title takes it.
   useEffect(() => {
     if (isWholeHead) titleRef.current?.focus();
   }, [isWholeHead]);

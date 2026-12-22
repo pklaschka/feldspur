@@ -92,12 +92,16 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
       message: `Aus ${fileName} ließ sich kein Standbild lesen.`,
     }),
   }),
-  "media/transcript-import.noSegments": { title: msg`Im JSON wurden keine Segmente gefunden.` },
-  "media/transcript-import.unknownFormat": {
+  "media/recording-transcript-import.jsonUnreadable": {
+    title: msg`Diese JSON-Datei lässt sich nicht lesen.`,
+    hint: msg`Sie ist leer, beschädigt oder unvollständig gespeichert.`,
+  },
+  "media/recording-transcript-import.noSegments": { title: msg`Im JSON wurden keine Segmente gefunden.` },
+  "media/recording-transcript-import.unknownFormat": {
     title: msg`Dieses Format kennt Feldspur nicht.`,
     hint: msg`Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper).`,
   },
-  "media/transcript-import.noTimedLines": {
+  "media/recording-transcript-import.noTimedLines": {
     title: msg`Im Transkript wurden keine Zeilen mit Zeitangabe gefunden.`,
   },
   "media/write-check.fileOpenElsewhere": ({ file: fileName }) => ({

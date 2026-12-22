@@ -148,14 +148,14 @@ function formatFileList(files: string[], role: (fileName: string) => string, mis
 }
 
 /** The LIESMICH as a complete HTML file. */
-export function exportReadmeHtml(transcript: SessionTranscript, options: ReadmeOptions): string {
-  const header = transcript.header;
-  const numbers = getMethodsNumbers(transcript, options.video);
+export function exportReadmeHtml(sessionTranscript: SessionTranscript, options: ReadmeOptions): string {
+  const header = sessionTranscript.header;
+  const numbers = getMethodsNumbers(sessionTranscript, options.video);
   const tables = [getMaterialTable([numbers]), getOutputTable([numbers])];
   const title = `${header.title} · ${formatGermanDate(header.date)}`;
   const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];
   // Purpose of each file and the dataset details from the shared description (issue #206).
-  const description = options.description ?? getExportDescription(transcript, { files, format: options.format });
+  const description = options.description ?? getExportDescription(sessionTranscript, { files, format: options.format });
   const roles = new Map(description.files.map((file) => [file.name, file.role]));
   const getFileRoleText = (fileName: string) => roles.get(fileName) || getFileRole(fileName, options.format);
   return `<!doctype html>

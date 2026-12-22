@@ -85,7 +85,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       atMediaMs: 0,
       plainDateTimeMs: appleStamp.plainDateTimeMs,
       epochMs: null, // already plainDateTimeMs time with zone, no conversion needed
-      uncertaintyMs: 1000,
+      uncertaintyMs: toMilliseconds({ seconds: 1 }),
       detail: "Metadaten (Aufnahmebeginn, Apple)",
       raw: `com.apple.quicktime.creationdate=${apple}`,
     });
@@ -100,7 +100,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       plainDateTimeMs: xml.stamp.plainDateTimeMs,
       // As with creation_time: the device setting “Zeitstempel sind UTC” decides which reading applies.
       epochMs: xml.stamp.epochMs,
-      uncertaintyMs: 1000,
+      uncertaintyMs: toMilliseconds({ seconds: 1 }),
       detail: `Metadaten (Aufnahmebeginn, Kamera-XML${zoneText})`,
       raw: `${xml.key}: ${xml.field}=${xml.text}`,
     });
@@ -121,7 +121,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
         atMediaMs: 0,
         plainDateTimeMs: stamp.plainDateTimeMs,
         epochMs: null,
-        uncertaintyMs: 1000,
+        uncertaintyMs: toMilliseconds({ seconds: 1 }),
         detail: "Metadaten (BWF Aufnahmebeginn)",
         raw: `origination_date=${bwfDate} origination_time=${bwfTime}`,
       });
@@ -139,7 +139,7 @@ export function getEvidenceFromMediaTags(probe: MediaProbe): EvidenceDraft[] {
       // is converted via the device setting “Zeitstempel sind UTC”.
       plainDateTimeMs: ctStamp.plainDateTimeMs,
       epochMs: ctStamp.epochMs,
-      uncertaintyMs: 1000,
+      uncertaintyMs: toMilliseconds({ seconds: 1 }),
       detail: "Metadaten (Aufnahmebeginn)",
       raw: `creation_time=${creationTime}`,
     });

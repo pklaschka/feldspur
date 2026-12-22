@@ -1,0 +1,33 @@
+/* The picture of a scan page (`ScanPagePicture.tsx`): it fills the box its parent gives it. */
+@layer app {
+  .scanPagePicture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    user-select: none;
+  }
+
+  /* In the place of a picture that cannot be shown: in its middle, and upright on a page that is turned. */
+  .pictureFailure {
+    /* Set by the component: turns the sentence back by as much as the page around it is turned. */
+    --upright-rotation-angle: 0deg;
+
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-2);
+    rotate: var(--upright-rotation-angle);
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: var(--space-4);
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-align: center;
+
+    /* The page around it may let the pointer through. */
+    & button {
+      pointer-events: auto;
+    }
+  }
+}

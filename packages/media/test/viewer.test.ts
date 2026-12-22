@@ -95,10 +95,10 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     // Transcription and title are escaped; a “</script>” in the text ends nothing.
     expect(html).toContain("Wie lange schon? &lt;/script&gt;&lt;b&gt;");
     expect(html).toContain("<h1>Testmarkt &lt;&amp;&gt;</h1>");
-    const transcript = createSessionTranscript(store, sessionId);
-    expect(html.match(/<li class="transcript-line kind-/g)?.length).toBe(transcript.entries.length);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
+    expect(html.match(/<li class="transcript-line kind-/g)?.length).toBe(sessionTranscript.entries.length);
     // Time marks as in the .docx.
-    for (const entry of transcript.entries) expect(html).toContain(formatTimeMark(entry.montageMs));
+    for (const entry of sessionTranscript.entries) expect(html).toContain(formatTimeMark(entry.montageMs));
     // Images embedded (photo and diary section).
     expect(html.match(/<img src="data:image\/jpeg;base64,/g)?.length).toBe(2);
     expect(html).toContain('<span class="speaker">B1: </span>');
@@ -106,7 +106,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     const json = /<script type="application\/json" id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!;
     expect(json).not.toContain("<");
     const data = JSON.parse(json) as ReturnType<typeof getViewerData>;
-    const devices = getDeviceTracks(transcript);
+    const devices = getDeviceTracks(sessionTranscript);
     expect(data.audio).toEqual(["Mischung aller Geräte", ...devices.map((device) => device.title)]);
     expect(data.lanes.map((lane) => [lane.title, lane.audio])).toEqual(
       devices.map((device, index) => [device.title, index + 1]),
@@ -118,7 +118,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(Buffer.from(clip.w!, "base64").length).toBe(Math.ceil((clip.m1 - clip.m0) / clip.ws!));
     }
     expect(Math.max(...Buffer.from(data.lanes[0]!.clips[0]!.w!, "base64"))).toBeGreaterThan(100);
-    expect(data.durationMs).toBe(Math.round(transcript.plan.durationMs));
+    expect(data.durationMs).toBe(Math.round(sessionTranscript.plan.durationMs));
   });
 
   it("finds the audio tracks in the video and reads them packet by packet like ffmpeg", async () => {
@@ -166,16 +166,16 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   });
 
   it("computes time of day from video time like the script", () => {
-    const transcript = createSessionTranscript(store, sessionId);
-    const first = transcript.plan.segments[0]!;
-    expect(getPlainDateTimeMsAtMontage(transcript.plan, 0)).toBe(first.startPlainDateTimeMs);
-    expect(getPlainDateTimeMsAtMontage(transcript.plan, 61_000)).toBe(first.startPlainDateTimeMs + 61_000);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
+    const first = sessionTranscript.plan.segments[0]!;
+    expect(getPlainDateTimeMsAtMontage(sessionTranscript.plan, 0)).toBe(first.startPlainDateTimeMs);
+    expect(getPlainDateTimeMsAtMontage(sessionTranscript.plan, 61_000)).toBe(first.startPlainDateTimeMs + 61_000);
   });
 
   it("writes no track data without device tracks", () => {
     // When: the viewer is written without device tracks and without images
-    const transcript = createSessionTranscript(store, sessionId);
-    const html = formatSessionTranscriptHtml(transcript, { mediaFileName: "x.mp4", stills: new Map() });
+    const sessionTranscript = createSessionTranscript(store, sessionId);
+    const html = formatSessionTranscriptHtml(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() });
     const data = JSON.parse(/id="feldspur-daten">(.*?)<\/script>/s.exec(html)![1]!) as ReturnType<typeof getViewerData>;
     // Then: only the mix, no track refers to audio, placeholder instead of image
     expect(data.audio).toHaveLength(1);
@@ -185,17 +185,22 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
 
   describe("Version for the app (“Vorschau” (preview) step)", () => {
     const getAppParts = () => {
-      const transcript = createSessionTranscript(store, sessionId);
-      const tracks = [{ title: "Mischung" }, ...getDeviceTracks(transcript)];
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const tracks = [{ title: "Mischung" }, ...getDeviceTracks(sessionTranscript)];
       return {
-        transcript,
-        parts: getViewerParts(transcript, { app: true, mediaFileName: "", stills: new Map(), audioTracks: tracks }),
+        sessionTranscript,
+        parts: getViewerParts(sessionTranscript, {
+          app: true,
+          mediaFileName: "",
+          stills: new Map(),
+          audioTracks: tracks,
+        }),
       };
     };
 
     it("shows the same lines as the HTML file, but without video file and without “Stelle kopieren” (copy position)", () => {
-      const { transcript, parts } = getAppParts();
-      const file = formatSessionTranscriptHtml(transcript, { mediaFileName: "x.mp4", stills: new Map() });
+      const { sessionTranscript, parts } = getAppParts();
+      const file = formatSessionTranscriptHtml(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() });
       const getLines = (html: string) =>
         [...html.matchAll(/<li class="transcript-line kind-(\w+)" data-i="(\d+)" data-m="(\d+)"/g)].map(String);
       // Then: line by line the same kind at the same position
@@ -218,8 +223,8 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       ${"IMG_20260914_101630.jpg"} | ${"source"} | ${"Durchsehen"}
       ${"Klatschen in"}            | ${"sync"}   | ${"Abgleichen"}
     `("“Bearbeiten” (edit) on “$line” leads to $button", ({ line, kind, button }) => {
-      const { transcript, parts } = getAppParts();
-      const lineIndex = transcript.entries.findIndex((entry) => entry.body.includes(line as string));
+      const { sessionTranscript, parts } = getAppParts();
+      const lineIndex = sessionTranscript.entries.findIndex((entry) => entry.body.includes(line as string));
       const lineHtml = new RegExp(`<li class="transcript-line kind-\\w+" data-i="${lineIndex}" .*?</li>`, "s").exec(
         parts.body,
       )![0];
@@ -231,9 +236,9 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     });
 
     it("knows recording and position for the transcription line, the entry for the diary entry", () => {
-      const { transcript, parts } = getAppParts();
+      const { sessionTranscript, parts } = getAppParts();
       const getOriginOf = (text: string) =>
-        parts.origins[transcript.entries.findIndex((transcriptEntry) => transcriptEntry.body.includes(text))];
+        parts.origins[sessionTranscript.entries.findIndex((transcriptEntry) => transcriptEntry.body.includes(text))];
       expect(getOriginOf("Wie lange schon?")).toMatchObject({ id: findSource("ZOOM0001.m4a").id, atMediaMs: 10_000 });
       // The entry, not the source: only it says which page (e.g. of a PDF) should open
       const diaryEntry = store
@@ -242,7 +247,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(getOriginOf("Ankunft, Stände bauen")).toMatchObject({ id: diaryEntry.id });
       // Then: cards and the end have nothing to edit
       expect(
-        parts.origins[transcript.entries.findIndex((transcriptEntry) => transcriptEntry.kind === "end")],
+        parts.origins[sessionTranscript.entries.findIndex((transcriptEntry) => transcriptEntry.kind === "end")],
       ).toBeNull();
     });
 
@@ -258,8 +263,8 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     });
 
     it("leaves the HTML file untouched: there is neither “Bearbeiten” (edit) nor origin there", () => {
-      const transcript = createSessionTranscript(store, sessionId);
-      const file = getViewerParts(transcript, { mediaFileName: "x.mp4", stills: new Map() });
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const file = getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() });
       expect(file.body).not.toContain('class="edit"');
       expect(file.body).not.toContain("data-img");
       expect(file.origins).toEqual([]);

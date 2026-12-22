@@ -6,7 +6,7 @@
  * its own clock with its own offset: reassigning a source changes which offset applies to it. Devices themselves are
  * maintained in `devices.ts`, images as pages in `page-images.ts`, follow-up recordings in `follow-ups.ts`.
  */
-import { contextKey, type ProjectStore } from "@feldspur/core";
+import { contextKey, type ProjectStore, type Source } from "@feldspur/core";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 import { dropRefsTo } from "./context.ts";
 
@@ -19,6 +19,20 @@ const E = defineErrors("main/sources", {
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type SourcesErrors = ErrorsOf<typeof E>;
 
+/**
+ * Before the photo on top of a stack goes: the next image of the stack lies on top instead and holds the description,
+ * so the others stay together and nothing written gets lost.
+ */
+function handOverPhotoStack(store: ProjectStore, mainImage: Source): void {
+  if (mainImage.kind !== "photo") return;
+  const [nextImage, ...furtherImages] = store
+    .listSources(mainImage.sessionId)
+    .filter((source) => source.mainImageId === mainImage.id);
+  if (!nextImage) return;
+  store.updateSource(nextImage.id, { mainImageId: null, imageDescription: mainImage.imageDescription });
+  for (const image of furtherImages) store.updateSource(image.id, { mainImageId: nextImage.id });
+}
+
 /** Remove a source from the project; the original file stays where it is. Returns the session id. */
 export function removeSource(store: ProjectStore, sourceId: string): string {
   const source = store.getSource(sourceId);
@@ -30,6 +44,7 @@ export function removeSource(store: ProjectStore, sourceId: string): string {
         (diaryEntry) => diaryEntry.frames.length && diaryEntry.frames.every((frame) => frame.sourceId === sourceId),
       )
       .map((diaryEntry) => contextKey.diaryEntry(diaryEntry.id));
+    handOverPhotoStack(store, source);
     store.deleteSource(sourceId);
     dropRefsTo(store, source.sessionId, [contextKey.source(sourceId), ...gone]);
   });
@@ -83,7 +98,7 @@ export function removeSources(store: ProjectStore, sourceIds: readonly string[])
   store.transaction(() => {
     // Parts first: removing their page before them would leave them without one for a moment.
     const sources = sourceIds.map((id) => store.getSource(id));
-    for (const source of sources.toSorted((a, b) => Number(Boolean(b.partOf)) - Number(Boolean(a.partOf)))) {
+    for (const source of sources.toSorted((a, b) => Number(Boolean(b.mainImageId)) - Number(Boolean(a.mainImageId)))) {
       removeSource(store, source.id);
     }
   });

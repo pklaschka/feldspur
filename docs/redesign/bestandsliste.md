@@ -81,7 +81,7 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 | [x] | Text für „Originale nicht am Platz“ (#194)                                                              | `Originals.tsx`                  | `rooms/material`                                                                                |
 | [ ] | Große Vorschau: Bilder zwischen „einpassen“ und „Originalgröße“, alle Bilder einer Seite                | `Preview.tsx`                    | Stufe 8.5: bekommt erst einen Bildschirm in der Attrappe, dann gebaut (Entscheidung 16.12.2026) |
 | [x] | Seitenzählung eines Scans lässt sich über die folgenden Scans fortsetzen                                | `PageNumbering.tsx`              | `rooms/timeline/diary` (`PageNumberingSheet`, „In den folgenden Scans weiterzählen“, Stufe 5)   |
-| [ ] | Arbeitsnotizen zu einer Datei, mit Strecke oder für die ganze Datei; Enter speichert                    | `Notes.tsx`                      | `rooms/transcription` (Notizen, Stufe 6)                                                        |
+| [x] | Arbeitsnotizen zu einer Datei, mit Strecke oder für die ganze Datei; Enter speichert                    | `Notes.tsx`                      | `rooms/transcription/notes`; dazu Knopf „Notiz“ auf der Zeitachse                               |
 
 ## Zeitachse: Uhren (`rooms/timeline`, Stufe 4)
 
@@ -125,20 +125,24 @@ Abschnitt „Arbeitsbereich und Uhren“.
 
 ## Transkription (`rooms/transcription`, Stufe 6)
 
-| ✓   | Feinheit                                                                                                   | Heute                                       | Neu                                                                        |
-| --- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------- |
-| [ ] | Leerzustand mit den drei wichtigsten Tasten, kurze Bilanz nach „Fertig“ (#198)                             | `Transcriber.tsx`, `transcriber/summary.ts` | `rooms/transcription`; `summary.ts` wird übernommen                        |
-| [ ] | Enter legt eine Zeile an; ihre Zeitmarke ist die Stelle, an der man zu tippen begann                       | `Transcriber.tsx`, `transcriber/draft.ts`   | `rooms/transcription`; `draft.ts` wird übernommen                          |
-| [ ] | Esc hält an und spielt weiter, F8 und F9 fünf Sekunden zurück und vor, F7 langsamer, Umschalt F7 schneller | `transcribe.ts`                             | `commands`, als Lage gebunden (F-Tasten)                                   |
-| [ ] | Alt ↑ ↓ wandert zwischen den Zeilen ohne Maus                                                              | `transcribe.ts`                             | `commands`                                                                 |
-| [ ] | Ein Buchstabe ohne Fokus in einem Feld springt in die neue Zeile                                           | `transcribe.ts`                             | `rooms/transcription`                                                      |
-| [ ] | Strg Enter teilt die Zeile an der Schreibmarke, die Zeitmarke des zweiten Teils wird geschätzt             | `transcribe.ts`                             | `rooms/transcription`. Taste laut Entscheidung 8 neu: Umschalt Enter teilt |
-| [ ] | Sprecherkürzel am Zeilenanfang („B1: “) wandert beim Tippen ins Sprecherfeld; „10: “ bleibt Text           | `transcribe.ts`                             | `rooms/transcription`; Funktion wird übernommen                            |
-| [ ] | Textfelder wachsen mit; die Liste läuft der Wiedergabe nach; Zeilen zeichnen nur bei Änderung neu          | `Transcriber.tsx`, `transcriber/Line.tsx`   | `rooms/transcription`                                                      |
-| [ ] | Übersichtsleiste über die ganze Aufnahme, per Tastatur erreichbar                                          | `transcriber/Scrubber.tsx`                  | `rooms/transcription`                                                      |
-| [ ] | Fremde Zeilen gleichzeitig laufender Aufnahmen stehen dazwischen                                           | `transcriber/OtherLineItem.tsx`, `items.ts` | `rooms/transcription`; `items.ts` wird übernommen                          |
-| [ ] | Notizen als Band in der Wellenform                                                                         | `Notes.tsx`, `Waveform.tsx`                 | `rooms/transcription`                                                      |
-| [ ] | Import fertiger Transkripte, mit Stand in der Detailleiste                                                 | `inspector/Transcript.tsx`                  | `rooms/transcription`                                                      |
+| ✓   | Feinheit                                                                                                   | Heute                                       | Neu                                                                                              |
+| --- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [x] | Leerzustand mit den drei wichtigsten Tasten, kurze Bilanz nach „Fertig“ (#198)                             | `Transcriber.tsx`, `transcriber/summary.ts` | `rooms/transcription`; `summary.ts` wird übernommen                                              |
+| [x] | Enter legt eine Zeile an; ihre Zeitmarke ist die Stelle, an der man zu tippen begann                       | `Transcriber.tsx`, `transcriber/draft.ts`   | `rooms/transcription`; `draft.ts` wird übernommen                                                |
+| [x] | Esc hält an und spielt weiter, F8 und F9 fünf Sekunden zurück und vor, F7 langsamer, Umschalt F7 schneller | `transcribe.ts`                             | `commands`, als Lage gebunden (F-Tasten); gebunden in `recording/usePlaybackCommands.ts`         |
+| [x] | Alt ↑ ↓ wandert zwischen den Zeilen ohne Maus                                                              | `transcribe.ts`                             | `commands`                                                                                       |
+| [x] | Ein Buchstabe ohne Fokus in einem Feld springt in die neue Zeile                                           | `transcribe.ts`                             | `rooms/transcription`                                                                            |
+| [x] | Strg Enter teilt die Zeile an der Schreibmarke, die Zeitmarke des zweiten Teils wird geschätzt             | `transcribe.ts`                             | `rooms/transcription`. Taste laut Entscheidung 8 neu: Umschalt Enter teilt                       |
+| [x] | Sprecherkürzel am Zeilenanfang („B1: “) wandert beim Tippen ins Sprecherfeld; „10: “ bleibt Text           | `transcribe.ts`                             | `rooms/transcription`; Funktion wird übernommen                                                  |
+| [x] | Textfelder wachsen mit; die Liste läuft der Wiedergabe nach; Zeilen zeichnen nur bei Änderung neu          | `Transcriber.tsx`, `transcriber/Line.tsx`   | `rooms/transcription`                                                                            |
+| [x] | Übersichtsleiste über die ganze Aufnahme, per Tastatur erreichbar                                          | `transcriber/Scrubber.tsx`                  | `rooms/transcription`, `recording/WaveformOverview.tsx`; Tastatur über den Regler der Wellenform |
+| [x] | Fremde Zeilen gleichzeitig laufender Aufnahmen stehen dazwischen                                           | `transcriber/OtherLineItem.tsx`, `items.ts` | `rooms/transcription`; `items.ts` wird übernommen                                                |
+| [x] | Notizen als Band in der Wellenform                                                                         | `Notes.tsx`, `Waveform.tsx`                 | `rooms/transcription`, `recording/waveformMarks.ts`                                              |
+| [x] | Import fertiger Transkripte, mit Stand in der Detailleiste                                                 | `inspector/Transcript.tsx`                  | `rooms/transcription` (Stand in der Liste links)                                                 |
+| ✓   | Feinheit                                                                                                   | Heute                                       | Neu                                                                                              |
+| --- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------                       |
+| ✓   | Feinheit                                                                                                   | Heute                                       | Neu                                                                                              |
+| --- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------                       |
 
 ## Vorschau (`rooms/preview`, Stufe 7)
 
@@ -152,18 +156,18 @@ Abschnitt „Arbeitsbereich und Uhren“.
 
 ## Ausgabe (`rooms/output`, Stufe 8)
 
-| ✓   | Feinheit                                                                                           | Heute                                    | Neu                                              |
-| --- | -------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------ |
-| [ ] | Fertig-Moment: Beleg-Karte mit Montage-ID und „Im Viewer ansehen“, Versatzschatten nur hier (#192) | `export/ExportReceipt.tsx`, `styles.css` | `rooms/output`                                   |
-| [ ] | Während der Ausgabe steht, welche Dateien schon fertig sind (#199)                                 | `export/ExportProgress.tsx`              | `rooms/output`                                   |
-| [ ] | Ist die letzte Ausgabe nicht mehr aktuell, steht da, was sich geändert hat                         | `export/ExportResult.tsx`                | `rooms/output`                                   |
-| [ ] | Schalter der Ausgabe bleiben auf diesem Rechner gemerkt                                            | `export/options.ts`                      | `rooms/output`                                   |
-| [ ] | Vorschau des Einsatztranskripts, gesetzt wie im .docx                                              | `export/TranscriptPreview.tsx`           | `rooms/output`                                   |
-| [ ] | Reihenfolge der Kontextstücke umsortieren                                                          | `export/ContextCard.tsx`                 | `rooms/output`                                   |
-| [ ] | Ausgabe hält an, wenn Originale fehlen, und sagt, welche                                           | `export/PreCheckResult.tsx`              | `rooms/output`                                   |
-| [ ] | „Ordner prüfen…“ gegen die Prüfsummenliste, mit Ansage des Ergebnisses                             | `export/FolderCheck.tsx`                 | `rooms/output`                                   |
-| [ ] | „Alle Einsätze ausgeben…“ mit Fortschritt, der den Wechsel in einen Einsatz übersteht              | `overview/ProjectExport.tsx`             | `rooms/output` und `project`                     |
-| [ ] | Standbilder aus PDF-Seiten für die Ausgabe rendert die Oberfläche                                  | `stillRender.ts`, `pdf.tsx`              | `platform`; bleibt, weil ffmpeg keine PDFs liest |
+| ✓   | Feinheit                                                                                           | Heute                                    | Neu                                                           |
+| --- | -------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------- |
+| [ ] | Fertig-Moment: Beleg-Karte mit Montage-ID und „Im Viewer ansehen“, Versatzschatten nur hier (#192) | `export/ExportReceipt.tsx`, `styles.css` | `rooms/output`                                                |
+| [ ] | Während der Ausgabe steht, welche Dateien schon fertig sind (#199)                                 | `export/ExportProgress.tsx`              | `rooms/output`                                                |
+| [ ] | Ist die letzte Ausgabe nicht mehr aktuell, steht da, was sich geändert hat                         | `export/ExportResult.tsx`                | `rooms/output`                                                |
+| [ ] | Schalter der Ausgabe bleiben auf diesem Rechner gemerkt                                            | `export/options.ts`                      | `rooms/output`                                                |
+| [ ] | Vorschau des Einsatztranskripts, gesetzt wie im .docx                                              | `export/TranscriptPreview.tsx`           | `rooms/output`                                                |
+| [x] | Reihenfolge der Kontextstücke umsortieren                                                          | `export/ContextCard.tsx`                 | `rooms/transcription` (Liste, Griff und Alt + Pfeil), Stufe 6 |
+| [ ] | Ausgabe hält an, wenn Originale fehlen, und sagt, welche                                           | `export/PreCheckResult.tsx`              | `rooms/output`                                                |
+| [ ] | „Ordner prüfen…“ gegen die Prüfsummenliste, mit Ansage des Ergebnisses                             | `export/FolderCheck.tsx`                 | `rooms/output`                                                |
+| [ ] | „Alle Einsätze ausgeben…“ mit Fortschritt, der den Wechsel in einen Einsatz übersteht              | `overview/ProjectExport.tsx`             | `rooms/output` und `project`                                  |
+| [ ] | Standbilder aus PDF-Seiten für die Ausgabe rendert die Oberfläche                                  | `stillRender.ts`, `pdf.tsx`              | `platform`; bleibt, weil ffmpeg keine PDFs liest              |
 
 ## Entfällt
 

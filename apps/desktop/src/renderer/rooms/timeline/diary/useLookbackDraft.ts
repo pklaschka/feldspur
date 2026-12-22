@@ -1,7 +1,7 @@
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { LONGEST_LOOKBACK_DURATION } from "../../../../shared/lookback.ts";
+import { useDraft } from "../../../session/index.ts";
 import type { SessionChange } from "../useSessionChangeMutation.ts";
-import { useDraft } from "./useDraft.ts";
 
 /** The longest lookback that can be entered, in minutes (`LONGEST_LOOKBACK_DURATION`: a day). */
 const MAX_LOOKBACK_MINUTES = LONGEST_LOOKBACK_DURATION.total("minutes");
@@ -18,7 +18,7 @@ const MAX_LOOKBACK_MINUTES = LONGEST_LOOKBACK_DURATION.total("minutes");
 export function useLookbackDraft(
   diaryEntry: DiaryEntryView,
   defaultLookbackMinutes: number,
-  onChange: (change: SessionChange) => void,
+  onChange: (change: SessionChange) => Promise<unknown>,
 ) {
   const savedLookback = String(diaryEntry.lookbackMinutes ?? defaultLookbackMinutes);
   const [lookbackDraft, setLookbackDraft, discardLookbackDraft, saveLookbackOnce] = useDraft(savedLookback);

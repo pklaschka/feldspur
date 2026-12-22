@@ -1,0 +1,29 @@
+/*
+ * The frame on the minimap (`MinimapFrame.tsx`) around the part the tracks show; the strip under it is `Minimap` of
+ * `session`.
+ */
+@layer app {
+  /*
+   * The frame around the part the tracks show; the controller writes `--viewport-start-axis-fraction` and
+   * `--viewport-length-axis-fraction`.
+   */
+  .minimapFrame {
+    --viewport-start-axis-fraction: 0%;
+    --viewport-length-axis-fraction: 100%;
+    /* A little stronger than a hairline so it reads over the marks. */
+    --frame-line-width: 1.5px;
+
+    position: absolute;
+    inset-block: calc(-1 * var(--hairline));
+    inset-inline-start: var(--viewport-start-axis-fraction);
+    inline-size: var(--viewport-length-axis-fraction);
+    border: var(--frame-line-width) solid var(--ink-2);
+    border-radius: var(--radius-row);
+    background-color: color-mix(in oklch, var(--ink) 5%, transparent);
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+}

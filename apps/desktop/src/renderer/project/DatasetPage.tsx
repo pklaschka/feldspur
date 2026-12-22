@@ -45,6 +45,7 @@ function useDatasetDraft(savedDataset: DatasetInfo) {
   // counts as done, so “the project differs from what was sent” alone does not mean that someone else changed it.
   const seenDatasetRef = useRef(savedDataset);
   const isSaving = saveMutation.isPending;
+  // Syncs the form (its draft) with the dataset in the project when undo, redo or another part of the app changes that.
   useEffect(() => {
     if (isSameDataset(savedDataset, seenDatasetRef.current)) return;
     seenDatasetRef.current = savedDataset;

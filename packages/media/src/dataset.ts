@@ -317,9 +317,12 @@ const formatGermanDate = (plainDateString: string) =>
     : plainDateString;
 
 /** The description of an export: the one data object for LIESMICH and metadata. */
-export function getExportDescription(transcript: SessionTranscript, options: DescribeOptions): ExportDescription {
-  const header = transcript.header;
-  const { input, resolvedTimeline } = transcript;
+export function getExportDescription(
+  sessionTranscript: SessionTranscript,
+  options: DescribeOptions,
+): ExportDescription {
+  const header = sessionTranscript.header;
+  const { input, resolvedTimeline } = sessionTranscript;
   const dataset = cleanDataset(options.dataset);
   const timeZone = input.session.timeZone;
   const toIsoInstant = (plainDateTimeMs: number) =>
@@ -332,7 +335,7 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
     const personId = deviceId ? devices.get(deviceId)?.personId : null;
     return personId ? (persons.get(personId) ?? null) : null;
   };
-  // Sources that go into this export: on the timeline or as context, without parts of a page.
+  // Sources that go into this export: on the timeline or as context, without further images.
   const inExport = new Set(header.sources);
   const sources: DescribedSource[] = input.sources
     // Originals copied along belong to it, also pages of a diary page or sources without a position.
@@ -368,7 +371,7 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
     }))
     .filter((device) => device.sources.length);
   // Without tail: the period is that of the session, not that of the video.
-  const segments = getSessionSegments(transcript.plan);
+  const segments = getSessionSegments(sessionTranscript.plan);
   const creators = parsePeople(dataset.creators);
   const entered: [string, string][] = DATASET_FIELDS.flatMap(({ key, label }) =>
     dataset[key] ? [[label, dataset[key]]] : [],

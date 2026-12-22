@@ -74,45 +74,45 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
   it("orders card, episodes, transcription and photos by time of day", () => {
     // When: the session transcript is built by episodes
-    const transcript = createSessionTranscript(store, sessionId, { mode: "episodes" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "episodes" });
     // Then: card with diary at the front, transcription and photo at their time of day in the episode
-    expect(transcript.episodes).toBe(true);
-    const lines = transcript.entries.map(formatEntryText);
+    expect(sessionTranscript.episodes).toBe(true);
+    const lines = sessionTranscript.entries.map(formatEntryText);
     // Diary before the first recording: its own card at the very front.
     expect(lines[0]).toMatch(/^#00:00:00-0# Uhrzeit .*Zwischentafel/);
     expect(lines.find((textLine) => textLine.includes("Tagebuch"))).toMatch(
       /^#00:00:00-0# Uhrzeit 10:12 \(notiert, bezieht sich auf ca\. 09:57–10:12\)/,
     );
-    const episode = transcript.plan.segments.find((segment) => segment.kind === "episode")!;
+    const episode = sessionTranscript.plan.segments.find((segment) => segment.kind === "episode")!;
     expect(toPlainTimeString(episode.startPlainDateTimeMs)).toBe("10:15:00");
-    const line = transcript.entries.find((entry) => entry.kind === "line")!;
+    const line = sessionTranscript.entries.find((entry) => entry.kind === "line")!;
     expect(line.montageMs).toBe(episode.montageStartMs + 10_000);
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
     // Photo in the middle of the episode at its time of day.
-    const photo = transcript.entries.find((entry) => entry.kind === "photo")!;
+    const photo = sessionTranscript.entries.find((entry) => entry.kind === "photo")!;
     expect(photo.montageMs).toBe(episode.montageStartMs + 90_000);
-    expect(transcript.entries.at(-1)!.montageMs).toBe(transcript.plan.durationMs);
+    expect(sessionTranscript.entries.at(-1)!.montageMs).toBe(sessionTranscript.plan.durationMs);
   });
 
   it("runs in real time without any request and names no episodes", () => {
     // When: the session transcript is built without any request
-    const transcript = createSessionTranscript(store, sessionId);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
     // Then: real time without episodes, video time follows the time of day
-    expect(transcript.plan.mode).toBe("realtime");
-    expect(transcript.episodes).toBe(false);
-    expect(transcript.header.modeLabel).toBe("Echtzeit");
-    const lines = transcript.entries.map(formatEntryText);
+    expect(sessionTranscript.plan.mode).toBe("realtime");
+    expect(sessionTranscript.episodes).toBe(false);
+    expect(sessionTranscript.header.modeLabel).toBe("Echtzeit");
+    const lines = sessionTranscript.entries.map(formatEntryText);
     expect(lines.some((textLine) => /Episode|Zwischentafel|Zwischenzeit/.test(textLine))).toBe(false);
     // Video time = time of day from the first event (diary 10:12, noted).
-    const line = transcript.entries.find((entry) => entry.kind === "line")!;
-    const first = transcript.plan.segments[0]!.startPlainDateTimeMs;
+    const line = sessionTranscript.entries.find((entry) => entry.kind === "line")!;
+    const first = sessionTranscript.plan.segments[0]!.startPlainDateTimeMs;
     expect(formatEntryText(line)).toContain("Uhrzeit 10:15:10 · B1: Wie lange schon?");
-    expect(transcript.plan.toMontageMs(first + 60_000)).toBe(60_000);
+    expect(sessionTranscript.plan.toMontageMs(first + 60_000)).toBe(60_000);
     // When: episodes are named, then the real-time montage stays the same length, only with episode lines
     const named = createSessionTranscript(store, sessionId, { episodes: true });
-    expect(named.plan.durationMs).toBe(transcript.plan.durationMs);
+    expect(named.plan.durationMs).toBe(sessionTranscript.plan.durationMs);
     expect(named.entries.some((entry) => entry.kind === "episode")).toBe(true);
-    expect(named.header.montageId).not.toBe(transcript.header.montageId);
+    expect(named.header.montageId).not.toBe(sessionTranscript.header.montageId);
   });
 
   it("writes video, session transcript and companion log", { timeout: 180_000 }, async () => {
@@ -199,6 +199,65 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(readdirSync(out).sort()).toEqual([...result.files, "eigene-notiz.txt"].sort());
   });
 
+  it(
+    "writes the forms of diary entries as the room “Transkription” says they appear",
+    { timeout: 180_000 },
+    async () => {
+      // Given: one entry of each form with a scan, one noted without a time
+      const frame = {
+        sourceId: findSource("Tagebuch_S01.jpg").id,
+        scanPageIndex: 0,
+        x: 0,
+        y: 0.5,
+        width: 1,
+        height: 0.2,
+      } as const;
+      const notedAtPlainDateTimeMs = Date.UTC(2026, 8, 14, 10, 13);
+      const texts = { shortText: "Die Kurzfassung", fullText: "Der ganze Wortlaut" };
+      const added = [
+        { mode: "scan", notedAtPlainDateTimeMs },
+        { mode: "short", notedAtPlainDateTimeMs },
+        { mode: "full", notedAtPlainDateTimeMs },
+        { mode: "full", notedAtPlainDateTimeMs: null, fullText: "Nie notiert, wann" },
+      ] as const;
+      const diaryEntries = added.map((entry) =>
+        store.addDiaryEntry({ sessionId, frames: [frame], ...texts, ...entry }),
+      );
+      const countImages = (xml: string) => xml.match(/<pic:pic\b/g)?.length ?? 0;
+      const out = join(dir, "formen");
+      const readDocx = (files: readonly string[]) =>
+        unzip(
+          readFileSync(
+            join(
+              out,
+              files.find((file) => file.endsWith(".docx"))!,
+            ),
+          ),
+        )["word/document.xml"]!;
+      // When: exported as .docx and as viewer
+      const { files } = await exportSession(store, sessionId, out, { format: SMALL, viewer: true });
+      const docx = readDocx(files);
+      const html = readFileSync(
+        join(
+          out,
+          files.find((file) => file.endsWith("Testmarkt.html"))!,
+        ),
+        "utf8",
+      );
+      for (const diaryEntry of diaryEntries) store.deleteDiaryEntry(diaryEntry.id);
+      const docxWithoutThem = readDocx((await exportSession(store, sessionId, out, { video: false })).files);
+      // Then: “Nur Scan” writes no text, even one typed earlier; the other two their text; each has its scan
+      for (const document of [docx, html]) {
+        expect(document).toContain("nur Scan");
+        expect(document.split("Kurzform: Die Kurzfassung")).toHaveLength(2);
+        expect(document.split("Volltext: Der ganze Wortlaut")).toHaveLength(2);
+        // An entry without a time does not appear at all.
+        expect(document).not.toContain("Nie notiert, wann");
+      }
+      expect(countImages(docx) - countImages(docxWithoutThem)).toBe(3);
+    },
+  );
+
   it("reports the files in order, done only once they are in the folder (#199)", async () => {
     const out = join(dir, "liste");
     const seen: { name: string; state: string; there: boolean }[][] = [];
@@ -257,8 +316,8 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
   it("shows simultaneous videos side by side and mixes the audio of all devices", () => {
     // When: the montage is planned
-    const transcript = createSessionTranscript(store, sessionId);
-    const twoVideoShot = getMontagePreview(transcript).shots.find((shot) => shot.videos.length === 2)!;
+    const sessionTranscript = createSessionTranscript(store, sessionId);
+    const twoVideoShot = getMontagePreview(sessionTranscript).shots.find((shot) => shot.videos.length === 2)!;
     // Then: two simultaneous videos side by side, audio from three devices, reference first
     expect(twoVideoShot.videos.map((video) => video.label).join(" | ")).toMatch(/V-0\d .* \| V-0\d /);
     // Main audio first (reference device), then the cameras.
@@ -268,21 +327,21 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
   it("plans the montage for viewing in the app like the video", () => {
     // When: the montage is planned for viewing in the app
-    const transcript = createSessionTranscript(store, sessionId);
-    const preview = getMontagePreview(transcript);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
+    const preview = getMontagePreview(sessionTranscript);
     // Then: as long as the video, without gaps, with audio from real sources and a montage ID
-    expect(preview.durationMs).toBeCloseTo(transcript.plan.durationMs, -2);
+    expect(preview.durationMs).toBeCloseTo(sessionTranscript.plan.durationMs, -2);
     let expectedFromMs = 0;
     for (const shot of preview.shots) {
       expect(shot.fromMontageMs).toBeCloseTo(expectedFromMs, 6);
       expectedFromMs = shot.toMontageMs;
     }
     const episodeShot = preview.shots.find((shot) => shot.kind === "episode" && shot.audios.length)!;
-    expect(transcript.input.sources.some((source) => source.id === episodeShot.audios[0]!.sourceId)).toBe(true);
+    expect(sessionTranscript.input.sources.some((source) => source.id === episodeShot.audios[0]!.sourceId)).toBe(true);
     expect(preview.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
     // The video carries the first two blocks, the session transcript all three.
-    expect(transcript.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
-    expect(transcript.header.montageId.startsWith(`${preview.header.montageId}-`)).toBe(true);
+    expect(sessionTranscript.header.montageId).toMatch(/^FS-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+    expect(sessionTranscript.header.montageId.startsWith(`${preview.header.montageId}-`)).toBe(true);
   });
 
   it("writes an edit list for DaVinci Resolve", async () => {

@@ -78,6 +78,15 @@ const api: FeldspurApi = {
     ipcRenderer.on(IPC.externalOpenFailed, listener);
     return () => ipcRenderer.removeListener(IPC.externalOpenFailed, listener);
   },
+  onWindowClosing: (saveTyped) => {
+    const listener = (_event: unknown, attemptNumber: number) => {
+      const answer = (isEverythingSaved: boolean) =>
+        ipcRenderer.send(IPC.windowSaved, attemptNumber, isEverythingSaved);
+      saveTyped().then(answer, () => answer(false));
+    };
+    ipcRenderer.on(IPC.windowClosing, listener);
+    return () => ipcRenderer.removeListener(IPC.windowClosing, listener);
+  },
   editText: (action) => call(IPC.editText, action),
   getCurrentProject: () => call(IPC.getCurrentProject),
   createSession: (input) => call(IPC.createSession, input),
@@ -110,12 +119,17 @@ const api: FeldspurApi = {
   mergeDevices: (from, into) => call(IPC.mergeDevices, from, into),
   removeDevice: (id) => call(IPC.removeDevice, id),
   setDevicePerson: (id, personId) => call(IPC.setDevicePerson, id, personId),
-  setPartOf: (id, mainId) => call(IPC.setPartOf, id, mainId),
+  setMainImage: (id, mainImageId) => call(IPC.setMainImage, id, mainImageId),
+  stackPhotos: (sourceIdsTopFirst) => call(IPC.stackPhotos, sourceIdsTopFirst),
+  setPhotoStackMainImage: (sourceId) => call(IPC.setPhotoStackMainImage, sourceId),
   setSourceKind: (id, kind) => call(IPC.setSourceKind, id, kind),
+  setImageDescription: (sourceId, imageDescription) => call(IPC.setImageDescription, sourceId, imageDescription),
   setFollows: (id, prevId) => call(IPC.setFollows, id, prevId),
-  addTranscriptLine: (id, line) => call(IPC.addTranscriptLine, id, line),
+  addTranscriptLine: (id, transcriptLine) => call(IPC.addTranscriptLine, id, transcriptLine),
   updateTranscriptLine: (id, patch) => call(IPC.updateTranscriptLine, id, patch),
   deleteTranscriptLine: (id) => call(IPC.deleteTranscriptLine, id),
+  splitTranscriptLine: (transcriptLineId, split) => call(IPC.splitTranscriptLine, transcriptLineId, split),
+  markTranscriptLinesRead: (transcriptLineIds) => call(IPC.markTranscriptLinesRead, transcriptLineIds),
   addSourceNote: (id, note) => call(IPC.addSourceNote, id, note),
   updateSourceNote: (id, patch) => call(IPC.updateSourceNote, id, patch),
   deleteSourceNote: (id) => call(IPC.deleteSourceNote, id),
@@ -168,6 +182,8 @@ const api: FeldspurApi = {
     call(IPC.setDiaryEntryFrameDiaryPageNumber, diaryEntryId, index, diaryPageNumber),
   deleteDiaryEntry: (diaryEntryId) => call(IPC.deleteDiaryEntry, diaryEntryId),
   patchDiaryEntry: (diaryEntryId, patch) => call(IPC.patchDiaryEntry, diaryEntryId, patch),
+  setDiaryEntryTranscribed: (diaryEntryId, isTranscribed) =>
+    call(IPC.setDiaryEntryTranscribed, diaryEntryId, isTranscribed),
   setContext: (key, on) => call(IPC.setContext, key, on),
   setContextDetails: (key, details) => call(IPC.setContextDetails, key, details),
   moveContext: (key, position) => call(IPC.moveContext, key, position),
@@ -184,7 +200,8 @@ const api: FeldspurApi = {
   changeLog: (opts) => call(IPC.changeLog, opts),
   exportChangeLog: () => call(IPC.exportChangeLog),
   getPathForFile: (file) => webUtils.getPathForFile(file),
-  importTranscript: (id, opts) => call(IPC.importTranscript, id, opts),
+  previewRecordingTranscriptImport: (sourceId, path) => call(IPC.previewRecordingTranscriptImport, sourceId, path),
+  importRecordingTranscript: (sourceId, input) => call(IPC.importRecordingTranscript, sourceId, input),
   getSessionTranscriptPreview: (id, realtime) => call(IPC.getSessionTranscriptPreview, id, realtime),
   getExportStatus: (id, opts) => call(IPC.getExportStatus, id, opts),
   getExportCard: (id, opts) => call(IPC.getExportCard, id, opts),

@@ -2,13 +2,13 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { WaveformScale } from "@feldspur/core/waveform";
 import { useMediaAddress } from "../../platform/index.ts";
 import { Button, FieldGroup, Segmented } from "../../ui/index.ts";
+import { UnplayableRecordingStatus } from "../../session/index.ts";
 import {
   getRefinementStereoPair,
   LISTEN_DURATION_MS,
   type AnchorRefinement,
   type VisibleDuration,
 } from "./anchorRefinement.ts";
-import { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";
 import { useStereoPairPlayer } from "./useStereoPairPlayer.ts";
 import styles from "./AnchorRefinementControls.module.css";
 

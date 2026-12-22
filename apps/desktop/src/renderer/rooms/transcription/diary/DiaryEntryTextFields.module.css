@@ -1,0 +1,33 @@
+/*
+ * The text of the diary transcription sheet (`DiaryEntryTextFields.tsx`): it takes the height the sheet leaves, so the
+ * references and buttons below it always stand at the bottom of the sheet.
+ */
+@layer app {
+  .diaryEntryTextFields {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  /* A field of fixed size that fills the half, instead of one that grows with its text up to a third of the window. */
+  .text {
+    flex: 1;
+    min-block-size: calc(40 * var(--grid));
+    max-block-size: none;
+    field-sizing: fixed;
+    resize: none;
+    font-size: var(--text-title);
+    line-height: var(--leading-body);
+  }
+
+  /* In the field's place with “Nur Scan”. */
+  .noText {
+    flex: 1;
+    min-block-size: calc(40 * var(--grid));
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

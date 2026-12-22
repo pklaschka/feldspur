@@ -1,0 +1,33 @@
+/* “Ton hören von” (`AudioSourceChoice.tsx`): label and field in a row, below it the line that says who is heard. */
+@layer app {
+  .audioSourceChoice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    font-size: var(--text-small);
+
+    & .choice {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    & .select {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      block-size: var(--control-height-small);
+      font-size: inherit;
+    }
+
+    & .notCovering {
+      margin: 0;
+      color: var(--ink-2);
+
+      &:empty {
+        display: none;
+      }
+    }
+  }
+}

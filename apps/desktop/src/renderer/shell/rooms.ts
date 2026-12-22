@@ -17,7 +17,7 @@ import {
   TimelineRoom,
   type TimelineTaskId,
 } from "../rooms/timeline/index.ts";
-import { TranscriptionRoom } from "../rooms/transcription/index.ts";
+import { isTranscriptionWorkDone, TranscriptionRoom } from "../rooms/transcription/index.ts";
 
 /** The words of the button in the header that leads on to a room (“Weiter zur Zeitachse”); translated when shown. */
 export interface OnwardButtonText {
@@ -59,6 +59,11 @@ export interface RoomEntry {
    * without it reports nothing.
    */
   getOpenWorkGroups?: (sessionView: SessionView, context: OpenWorkContext) => OpenWorkGroup[];
+  /**
+   * What the keyboard does in the room without a command of the registry behind it (typing anywhere lands in the row
+   * for new lines): a row of its own at the end of the room's keys on the sheet “Alle Tasten”.
+   */
+  keySheetHint?: { keys: MessageDescriptor; label: MessageDescriptor };
   /** The room's page, below the session's header; it loads the session's view itself. */
   Component: ComponentType<{ sessionId: string }>;
 }
@@ -130,6 +135,19 @@ export const ROOMS = [
       comment: "Half a sentence after a room's name on what happens there",
       message: "Aufnahmen abtippen",
     }),
+    isWorkDone: isTranscriptionWorkDone,
+    keySheetHint: {
+      keys: msg({
+        comment:
+          "Sheet “Alle Tasten”, room “Transkription”, in the column of the keys: no key but simply starting to type",
+        message: "Einfach lostippen",
+      }),
+      label: msg({
+        comment:
+          "Sheet “Alle Tasten”, room “Transkription”, after “Einfach lostippen”: what is typed outside a field lands in the row for a new transcript line",
+        message: "Schreibt in die neue Zeile, auch ohne Klick ins Feld",
+      }),
+    },
     Component: TranscriptionRoom,
   },
   {

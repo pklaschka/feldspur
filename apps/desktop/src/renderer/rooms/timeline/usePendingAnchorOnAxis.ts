@@ -19,6 +19,7 @@ export function usePendingAnchorOnAxis(
   const { atMediaMs } = deviceClockPoint;
   const referenceSourceId = referencePoint?.source.id ?? null;
   const referenceAtMediaMs = referencePoint?.atMediaMs ?? 0;
+  // Syncs the anchor drawn on the axis (the room's store) with the points chosen so far.
   useEffect(() => {
     timeline.send({
       type: "showPendingAnchor",

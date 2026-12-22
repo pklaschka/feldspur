@@ -34,7 +34,7 @@
  * viewer (`viewer/html.ts`).
  */
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import {
@@ -58,6 +58,7 @@ import {
 import { encodeAacParts, createLimiter } from "./aac-parts.ts";
 import { getAppliedVolumeFFmpegFilter } from "./audio.ts";
 import { log, logSince } from "./log.ts";
+import { moveFile } from "./move-file.ts";
 import { probeMedia } from "./probe.ts";
 import { PROBE_TIMEOUT_MS, runTool, STALL_MS, ToolError } from "./process.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
@@ -217,9 +218,9 @@ function getPictureScale(format: MontageFormat, still = false): number {
  * An estimate; depending on encoder and image the real file deviates.
  */
 export function estimateMontageBytes(
-  transcript: SessionTranscript,
+  sessionTranscript: SessionTranscript,
   format: MontageFormat = DEFAULT_FORMAT,
-  shots: MontageShot[] = planShots(transcript, format.fps),
+  shots: MontageShot[] = planShots(sessionTranscript, format.fps),
 ): { video: number; deviceTracks: number } {
   const countBytes = (kbps: number, frames: number) => ((kbps * 1000) / 8) * (frames / format.fps);
   const videoKbps = VIDEO_KBPS * getPictureScale(format);
@@ -349,8 +350,8 @@ export function findVideoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promis
 }
 
 /** Shots of the montage: boundaries where a recording begins or ends, in frames at `fps` frames per second. */
-export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_FORMAT.fps): MontageShot[] {
-  const { input, resolvedTimeline, plan } = transcript;
+export function planShots(sessionTranscript: SessionTranscript, fps: number = DEFAULT_FORMAT.fps): MontageShot[] {
+  const { input, resolvedTimeline, plan } = sessionTranscript;
   const devices = new Map(input.devices.map((device) => [device.id, device]));
   const place = (id: Id) => resolvedTimeline.placements.get(id);
   const recordings = input.sources.filter(
@@ -371,7 +372,9 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
   for (const seg of plan.segments) {
     // Short card for a skipped interval.
     if (seg.kind === "card" && plan.mode !== "realtime") {
-      const card = transcript.entries.find((entry) => entry.kind === "card" && entry.montageMs === seg.montageStartMs);
+      const card = sessionTranscript.entries.find(
+        (entry) => entry.kind === "card" && entry.montageMs === seg.montageStartMs,
+      );
       shots.push({
         startFrame: toFrame(seg.montageStartMs),
         endFrame: toFrame(seg.montageStartMs + seg.montageMs),
@@ -430,7 +433,7 @@ export function planShots(transcript: SessionTranscript, fps: number = DEFAULT_F
         endFrame,
         kind: seg.kind === "episode" ? "episode" : "gap",
         startPlainDateTimeMs: cutPlainDateTimeMs,
-        title: !transcript.episodes
+        title: !sessionTranscript.episodes
           ? ""
           : seg.kind === "episode"
             ? `Episode ${seg.episode.index}`
@@ -465,8 +468,8 @@ export interface DeviceTrack {
  * Whether a video file really has audio only ffprobe knows; here every audio and video source counts.
  */
 export function getDeviceTracks(
-  transcript: SessionTranscript,
-  shots: MontageShot[] = planShots(transcript),
+  sessionTranscript: SessionTranscript,
+  shots: MontageShot[] = planShots(sessionTranscript),
 ): DeviceTrack[] {
   const sounding = new Map<Id, Set<string>>();
   for (const shot of shots)
@@ -476,7 +479,7 @@ export function getDeviceTracks(
       if (!sounding.has(id)) sounding.set(id, new Set());
       sounding.get(id)!.add(audio.source.label);
     }
-  return transcript.input.devices
+  return sessionTranscript.input.devices
     .filter((device) => sounding.has(device.id))
     .toSorted((a, b) => Number(b.isReference) - Number(a.isReference))
     .map((device) => ({ deviceId: device.id, title: device.label, labels: [...sounding.get(device.id)!].sort() }));
@@ -488,8 +491,8 @@ export function formatMixTrackTitle(audioMix: "all" | "main" = "all"): string {
 }
 
 /** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
-export function getOverlayHeader(transcript: SessionTranscript): OverlayHeader {
-  const header = transcript.header;
+export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayHeader {
+  const header = sessionTranscript.header;
   return { title: header.title, date: header.date, montageId: header.montageVideoId, modeLabel: header.modeLabel };
 }
 
@@ -649,7 +652,7 @@ export interface MontageResult {
  * length. On cancellation or error no half file is left in `outFile`.
  */
 export async function renderMontage(
-  transcript: SessionTranscript,
+  sessionTranscript: SessionTranscript,
   outFile: string,
   options: MontageVideoOptions,
 ): Promise<MontageResult> {
@@ -672,9 +675,9 @@ export async function renderMontage(
   const fps = format.fps;
   const oneFrameMs = getFrameDurationMs(fps);
   const layout = getMontageLayout(format);
-  const shots = planShots(transcript, fps);
+  const shots = planShots(sessionTranscript, fps);
   const parts = splitIntoChunks(shots, fps);
-  const header = getOverlayHeader(transcript);
+  const header = getOverlayHeader(sessionTranscript);
   const enc = await findVideoEncoder(format);
   const cacheDir = options.cacheDir ?? join(dir, "abschnitte");
   await mkdir(cacheDir, { recursive: true });
@@ -791,7 +794,7 @@ export async function renderMontage(
     }
     const m4a = join(dir, `${tag}.m4a`);
     await encodeAacParts({ pcmFiles: aList, rate: RATE, bitrate, out: m4a, dir, tag, slot: audioSlot, signal });
-    await rename(m4a, cached).catch(() => copyFile(m4a, cached));
+    await moveFile(m4a, cached);
     for (const pcmFile of aList) await rm(pcmFile, { force: true });
     return cached;
   };
@@ -799,7 +802,7 @@ export async function renderMontage(
   // Track 1: mix or main source. Plus, if wanted, one track per device. All tracks at the same time, and each in parts:
   // the AAC encoder uses only one core and manages about 50 to 110 times real time. Rendered one after the other and in
   // one piece, a long export waited for the audio at the end (issue #249).
-  const devices = options.deviceTracks ? getDeviceTracks(transcript, shots) : [];
+  const devices = options.deviceTracks ? getDeviceTracks(sessionTranscript, shots) : [];
   const audioDone = (async () => {
     const all = await Promise.all(
       shots.map(async (shot) => {
@@ -995,9 +998,7 @@ export async function renderMontage(
           if (hwaccel) log("montage", "hardware decoding does not work here, switched off until restart");
           hwaccel = false;
         }
-        await rename(segmentVideoPath, vOut).catch(async () => {
-          await copyFile(segmentVideoPath, vOut);
-        });
+        await moveFile(segmentVideoPath, vOut);
         // Cleanup must not make the export fail: on macOS rm occasionally reports ENOTEMPTY
         // when the system is still creating or releasing files in the folder. The working folder is removed at the end
         // anyway.
@@ -1020,7 +1021,7 @@ export async function renderMontage(
         })
         .join("\n"),
     );
-    await writeFile(join(dir, "meta.txt"), formatChapterFile(transcript));
+    await writeFile(join(dir, "meta.txt"), formatChapterFile(sessionTranscript));
     log("montage", `segments done after ${logSince(started)}`);
     const audio = await audioDone;
     signal?.throwIfAborted();
@@ -1128,16 +1129,16 @@ async function isFilePresent(path: string): Promise<boolean> {
 }
 
 /** Chapters per episode and card (only with episodes), plus title and origin as metadata. */
-function formatChapterFile(transcript: SessionTranscript): string {
+function formatChapterFile(sessionTranscript: SessionTranscript): string {
   const escapeChapterText = (text: string) => text.replace(/[=;#\\\n]/g, (character) => `\\${character}`);
-  const header = transcript.header;
+  const header = sessionTranscript.header;
   const lines = [
     ";FFMETADATA1",
     `title=${escapeChapterText(`${header.title} ${header.date}`)}`,
     `comment=${escapeChapterText(`Feldspur-Montage. Quellen: ${header.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
     `date=${escapeChapterText(header.date)}`,
   ];
-  for (const segment of transcript.episodes ? getSessionSegments(transcript.plan) : []) {
+  for (const segment of sessionTranscript.episodes ? getSessionSegments(sessionTranscript.plan) : []) {
     const title =
       segment.kind === "episode"
         ? `Episode ${segment.episode.index} · ${toPlainTimeString(segment.startPlainDateTimeMs)}–${toPlainTimeString(segment.endPlainDateTimeMs)}`

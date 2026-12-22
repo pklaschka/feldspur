@@ -59,6 +59,7 @@ function RecordingFramePicker(props: FramePickerProps) {
   const [player, setPlayer] = useState<HTMLMediaElement | null>(null);
   const isPlaybackPlaying = usePlayback((state) => state.playing);
   const isPlaying = isPlayedByPlayback && isPlaybackPlaying;
+  // Syncs the media element with the shared playback: it plays and stops with it.
   useEffect(() => {
     if (!player) return;
     // A file that cannot be played stops the shared playback, so the buttons do not claim it plays.
