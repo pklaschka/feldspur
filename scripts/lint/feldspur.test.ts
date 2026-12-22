@@ -179,6 +179,46 @@ export function useTitle() {
 export type Handler = (v: string) => void;
 export const used = [E, z, q];
 `,
+      // Reported: the plain number, the list, the product with a unit, the unit under another name, the field, the
+      // fallback and the default of a parameter. Allowed: a Temporal duration, zero, a multiple of another span, a
+      // step of one unit and a number that is no span.
+      "ui/durations.ts": `import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
+/** Doc. */
+export const STAY_DURATION_MS = 2000;
+/** Doc. */
+export const SPAN_DURATIONS_MS: readonly number[] = [10_000, 30_000];
+/** Doc. */
+export const SKIP_DURATION_MS = 5 * SECOND_DURATION_MS;
+/** Doc. */
+export const STEP_DURATION_MS = SECOND_DURATION_MS;
+/** Doc. */
+export const options = { waitDurationMs: 500, startMs: 0, sampleRate: 3000 };
+/** Doc. */
+export const PAUSE_DURATION_MS = toMilliseconds({ seconds: 2 });
+/** Doc. */
+export const BOTH_PAUSES_DURATION_MS = 2 * PAUSE_DURATION_MS;
+/** Doc. */
+export function getEndMs(startMs: number, givenDurationMs?: number, marginDurationMs = 40) {
+  const durationMs = givenDurationMs ?? 1500;
+  const endMs = startMs + durationMs + marginDurationMs - 1;
+  return endMs;
+}
+`,
+      // Reported: the first effect, the one whose comment stands apart, and the effect event with a body. Allowed: a
+      // comment right above, and an effect event that hands on a function by its name.
+      "ui/effects.ts": `import { useEffect, useEffectEvent, useLayoutEffect } from "react";
+/** Doc. */
+export function useTitle(title: string, onShown: () => void) {
+  const reportShown = useEffectEvent(onShown);
+  const showTitle = useEffectEvent(() => void (document.title = title));
+  useEffect(() => showTitle(), [title]);
+  // Syncs nothing yet.
+
+  useLayoutEffect(() => {}, []);
+  // Syncs the caller with the title being shown.
+  useEffect(() => reportShown(), []);
+}
+`,
       "ui/file.ts": big,
       "ui/file-justified.ts": `// long-file: example data that belongs together
 ${big}`,
@@ -209,6 +249,8 @@ ${big}`,
       "no-single-letter-names",
       "uppercase-abbreviations",
       "no-number-enum",
+      "duration-with-unit",
+      "effect-comment",
     ];
     writeFileSync(
       join(dir, "lint.json"),
@@ -271,6 +313,8 @@ ${big}`,
     ${"names.ts"}                | ${"no-single-letter-names"}  | ${8}
     ${"ui-case.ts"}              | ${"uppercase-abbreviations"} | ${7}
     ${"number-cases.ts"}         | ${"no-number-enum"}          | ${4}
+    ${"durations.ts"}            | ${"duration-with-unit"}      | ${7}
+    ${"effects.ts"}              | ${"effect-comment"}          | ${3}
     ${"long.ts"}                 | ${"max-function-lines"}      | ${1}
     ${"long-justified.ts"}       | ${"max-function-lines"}      | ${0}
     ${"LongWithJsxComments.tsx"} | ${"max-function-lines"}      | ${0}

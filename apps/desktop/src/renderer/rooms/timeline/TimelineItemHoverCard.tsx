@@ -44,6 +44,7 @@ export interface TimelineItemHoverCardProps {
  */
 export function TimelineItemHoverCard({ id, tracks, container }: TimelineItemHoverCardProps) {
   const [itemId, setItemId] = useState<string | null>(null);
+  // Syncs the card with the item under the pointer or in focus, by listeners on the container of the tracks.
   useEffect(() => {
     const element = container.current;
     if (!element) return;

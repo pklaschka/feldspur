@@ -1,12 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
-import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { onPosition, playback } from "../platform/index.ts";
 import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "./axisRange.ts";
 import { formatMoment } from "./moment.ts";
 
+/** How far the arrow keys go. */
+const STEP_DURATION_MS = toMilliseconds({ minutes: 1 });
+
 /** How far Page Up and Page Down go. */
-const LARGE_STEP_DURATION_MS = 10 * MINUTE_DURATION_MS;
+const LARGE_STEP_DURATION_MS = toMilliseconds({ minutes: 10 });
 
 /** Which way a key on the strip steps through the session. */
 const MINIMAP_SEEK_DIRECTIONS = {
@@ -24,10 +27,10 @@ export type MinimapSeekDirection = keyof typeof MINIMAP_SEEK_DIRECTIONS;
 
 /** The keys that step from the time the strip stands at: how far, and which way. */
 const STEP_KEYS = {
-  ArrowLeft: { stepDurationMs: MINUTE_DURATION_MS, direction: "earlier" },
-  ArrowDown: { stepDurationMs: MINUTE_DURATION_MS, direction: "earlier" },
-  ArrowRight: { stepDurationMs: MINUTE_DURATION_MS, direction: "later" },
-  ArrowUp: { stepDurationMs: MINUTE_DURATION_MS, direction: "later" },
+  ArrowLeft: { stepDurationMs: STEP_DURATION_MS, direction: "earlier" },
+  ArrowDown: { stepDurationMs: STEP_DURATION_MS, direction: "earlier" },
+  ArrowRight: { stepDurationMs: STEP_DURATION_MS, direction: "later" },
+  ArrowUp: { stepDurationMs: STEP_DURATION_MS, direction: "later" },
   PageDown: { stepDurationMs: LARGE_STEP_DURATION_MS, direction: "earlier" },
   PageUp: { stepDurationMs: LARGE_STEP_DURATION_MS, direction: "later" },
 } as const satisfies Record<string, { stepDurationMs: number; direction: MinimapSeekDirection }>;

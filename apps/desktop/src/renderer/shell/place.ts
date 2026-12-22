@@ -83,12 +83,9 @@ export function toPlaceInProject(place: Place): PlaceInProject {
   if (place.to === "/overview") return { kind: "overview" };
   if (place.to === "/session/$sessionId/$room") {
     const { source, diaryEntry } = place.search;
-    return {
-      kind: "session",
-      ...place.params,
-      ...(source !== undefined && { sourceId: source }),
-      ...(diaryEntry !== undefined && { diaryEntryId: diaryEntry }),
-    };
+    // An address with both shows the entry (`getTranscriptionSubject`), so that is the place.
+    if (diaryEntry !== undefined) return { kind: "session", ...place.params, diaryEntryId: diaryEntry };
+    return { kind: "session", ...place.params, ...(source !== undefined && { sourceId: source }) };
   }
   if ("params" in place) {
     const task = findTimelineTaskOfPath(place.to);

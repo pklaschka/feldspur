@@ -70,10 +70,12 @@ describe("Typing up the diary", () => {
     });
     const sessionView = getSessionView(store, session.id);
     // Then: they are numbered by position on the page, top first
-    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.number, diaryEntry.id])).toEqual([
-      [1, upperDiaryEntry.id],
-      [2, lowerDiaryEntry.id],
-    ]);
+    expect(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.diaryEntryNumberInSession, diaryEntry.id])).toEqual(
+      [
+        [1, upperDiaryEntry.id],
+        [2, lowerDiaryEntry.id],
+      ],
+    );
     // Then: each lookback reaches back before its noted-at time, 15 minutes if not given
     const [first, second] = sessionView.diaryEntries;
     expect(first!.lookbackRange).toEqual({

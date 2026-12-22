@@ -115,7 +115,7 @@ export const VIEW: SessionView = {
   diaryEntries: [
     {
       id: "e2",
-      number: 2,
+      diaryEntryNumberInSession: 2,
       shortText: "… „Seit die Zufahrt frei bleiben muss, ist alles enger.“ (Feuerwehr)",
       fullText: "",
       notedAtPlainTimeString: "10:56",

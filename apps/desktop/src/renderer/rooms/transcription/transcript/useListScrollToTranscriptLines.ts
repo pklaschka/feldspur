@@ -17,10 +17,8 @@ export function useListScrollToTranscriptLines(
   transcriptLines: readonly TranscriptLineView[],
   lastCreatedTranscriptLineId: string | null,
 ): void {
-  // Syncs the scroll position of the list with the point of the playback while it stands: as the list opens, the line
-  // there is put at the lower edge (one frame later, once an arrival has set the point); after that a jump (the
-  // waveform, the minimap, a search hit) rolls the line there into view. While it plays,
-  // `useActiveTranscriptLineFollowing` rolls.
+  // Rolls the line at the point of the playback into view; not while it plays (`useActiveTranscriptLineFollowing` rolls
+  // then) nor while the focus is in the list.
   const showTranscriptLineAtPosition = useEffectEvent((block: ScrollLogicalPosition) => {
     const list = listRef.current;
     const { isPlaying, positionMediaMs } = player.getSnapshot();
@@ -28,6 +26,9 @@ export function useListScrollToTranscriptLines(
     const transcriptLineAtPosition = findTranscriptLineAtPosition(transcriptLines, positionMediaMs);
     if (transcriptLineAtPosition) findTranscriptLineRow(list, transcriptLineAtPosition.id)?.scrollIntoView({ block });
   });
+  // Syncs the scroll position of the list with the point of the playback while it stands: as the list opens, the line
+  // there is put at the lower edge (one frame later, once an arrival has set the point); after that a jump (the
+  // waveform, the minimap, a search hit) rolls the line there into view.
   useEffect(() => {
     let shownPositionMediaMs = player.getSnapshot().positionMediaMs;
     const openingFrame = requestAnimationFrame(() => showTranscriptLineAtPosition("end"));

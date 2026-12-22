@@ -10,7 +10,7 @@ import styles from "./PlaybackControls.module.css";
 
 /**
  * The row of buttons below the waveform: “Abspielen” (the main button; “Anhalten” while it plays), “− 5 s”, “+ 5 s”
- * and the menu “Tempo 1,0×” with the tempos from 0,5× to 1,5×. The first three run the room's commands, so they are
+ * and the menu “Tempo 1,0×” with the tempos from 0,5× to 2,0×. The first three run the room's commands, so they are
  * greyed out while the commands do not apply (the medium loads, cannot play, or its original is missing); whoever
  * shows this attaches the commands (`usePlaybackCommands`). A press on them leaves a transcript line in work.
  */

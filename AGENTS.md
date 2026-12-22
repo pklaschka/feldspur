@@ -260,7 +260,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Jeder Effekt sagt in einem Kommentar, was er womit abgleicht.** Über jedem `useEffect`/`useLayoutEffect` steht,
   welchen Zustand außerhalb von React (Fokus, Scrollposition, ein Listener, ein Element wie `<dialog>`, Wiedergabe) er
   mit welchem Wert oder Ereignis in React in Einklang bringt, und wenn nötig, warum es ein Effekt sein muss
-  („Syncs the dialog element with the prop `open`: …“). (#413)
+  („Syncs the dialog element with the prop `open`: …“). Ein `useEffectEvent` mit eigenem Rumpf sagt ebenso, was er
+  tut, wenn der Effekt ihn ruft. Prüft `feldspur/effect-comment`. (#413, #415)
 - **Kommentare erklären Parameter und Rückgaben, die man nicht errät** (`@param`, `@returns`): Einheiten, Sonderwerte
   wie `null`, Grenzen. (#304)
 - **Aufzählungen kommen aus einer Werteliste, nicht aus einem von Hand geschriebenen Union-Typ.** Die Liste ist ein
@@ -325,17 +326,20 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (`acceptsTimeEvidence` statt `takesClock`). (#347)
 - **Ein Wort je Sache, in Modell und Oberfläche gleich, nie ein Oberbegriff allein.** `page` steht nie allein:
   die Scanseite (Bild oder PDF-Seite eines Scans) ist `scanPage…` (`scanPageIndex`, `ScanPageWorkspace`), die Seite im
-  Heft `diaryPage…` (`diaryPageLabel`, `diaryPageNumber`). Ebenso `entry`: ein Tagebucheintrag ist `diaryEntry…`
+  Tagebuch `diaryPage…` (`diaryPageLabel`, `diaryPageNumber`). Ebenso `entry`: ein Tagebucheintrag ist `diaryEntry…`
   (`createDiaryEntry`, `marginNoteOfDiaryEntryId`); Einträge anderer Art nennen ihre Sache (`MenuEntry`,
   `SessionTranscriptEntry`). Eine Doppelseite auf einem Scan ist `scanSpread` (`isScanSpread`, `ScanSpreadSide`).
   Was die Oberfläche „Rahmen“ nennt, heißt im Code überall `DiaryEntryFrame`, nicht daneben `Region` oder `Box`
-  für dasselbe; wo es zwei Fassungen gibt, sagt der Name welche (`fileDiaryEntryFrameBox`/`shownDiaryEntryFrameBox`).
+  für dasselbe; die Seite, die das Fenster gerade zeigt (die Oberfläche selbst), ist `windowPage`. „links“ und
+  „verlassen“ sind im Englischen beide `left`: verlassen heißt `outdated…` oder `…WhenLeaving`. (#415) Wo es zwei Fassungen gibt, sagt der Name welche (`fileDiaryEntryFrameBox`/`shownDiaryEntryFrameBox`).
   Befehle sind Verben und ohne Punkt im Namen (`showDiaryTask`, `showNextScanPage`, `recordDecision`, nicht
   `task.diary`, `nextScanPage` oder `decisions.confirm`). Auch `point` steht nie allein: ein Entscheidungspunkt ist
   `decisionPoint` (Glossar „offene Entscheidung“), ein Eintrag der Liste „Offen“ `OpenWorkItem`; geometrische Punkte
   sagen, worauf (`ScanPagePoint`, `AnchorPoint`). Das gilt auch für lokale Namen, Props, Testhilfen, Testnamen,
   Kennungen der Galerie und Kommentare. Was gespeichert ist, behält seinen alten Namen und sagt am Code, warum
   (Kontextschlüssel `entry:<id>` in `contextKey`). (#413)
+- **Eine Nummer sagt, was sie zählt und worin.** `number` allein sagt nichts: `diaryEntryNumberOnScan`,
+  `diaryEntryNumberInSession`, `photoNumber`. Das gilt auch für Parameter und lokale Namen. (#415)
 - **Millisekunden sagen, worauf sie sich beziehen.** Übersicht aller Skalen mit Diagramm: `packages/core/README.md`. `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine
   Position gemeint ist. Zeitpunkt in Einsatzzeit: `…PlainDateTimeMs` (`startPlainDateTimeMs`, nicht
   `startTimeOfDayMs`); Abstand von Mitternacht eines Tages: `…FromDayStartMs`; Position in einer Datei: `…MediaMs` (`atMediaMs`,
@@ -482,7 +486,8 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
 - **Mit der Zeit rechnet Temporal, nicht die Hand.** Kalendertage, Tagesabstände und Uhrzeiten an einem Tag gehen über
   `Temporal.PlainDate`/`PlainDateTime` (`add`, `until`) und die Helfer in `packages/core/src/time.ts` (`addDays`,
   `countDaysBetween`, `toPlainDateString`, `toPlainDateTimeMs`), nicht über `86_400_000`, `* 60_000` oder `formatPlainDateTimeMs(…).slice(0, 10)`.
-  Grenzen und Toleranzen sind benannte Konstanten aus `toMilliseconds({ minutes: 5 })`. Gespeichert und über IPC
+  Grenzen, Schritte, Wartezeiten und Toleranzen sind benannte Konstanten aus `toMilliseconds({ minutes: 5 })`, auch die
+  kurzen; prüft `feldspur/duration-with-unit`. `SECOND_DURATION_MS` ist zum Umrechnen da, nicht als Schrittweite. Gespeichert und über IPC
   gereicht wird weiter `PlainDateTimeMs`. Ausnahmen (Viewer, `utimes`) stehen oben unter den Arbeitsregeln. (#351)
 
 ## Tests lesbar schreiben

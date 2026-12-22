@@ -210,7 +210,7 @@ zu sehen ist (`RecordingPane.module.css`). Dafür stehen in einer breiten Spalte
 höher (72 bis 112 px). Bei 2560 × 1340 ist das Video so 1170 px breit (im Entwurf 345).
 
 Das Blatt beim Abtippen ist so breit wie sein Platz, höchstens 1560 px, und teilt sich immer 11 : 9 in Scan und Text. Es
-hängt nie vom Bild ab, damit es von Eintrag zu Eintrag ruhig steht. Der Ausschnitt passt ganz in seine Hälfte, solange die Heftseite
+hängt nie vom Bild ab, damit es von Eintrag zu Eintrag ruhig steht. Der Ausschnitt passt ganz in seine Hälfte, solange die Tagebuchseite
 damit mindestens 480 px breit bliebe (bis 15 % darunter wird noch eingepasst, damit nichts für ein paar Pixel rollt); sonst
 rollt er (`DiaryEntryFrameCrop.module.css`). Galerie: `transcription-recording-video-window-2560x1340`,
 `transcription-diary-window-2560x1340`.

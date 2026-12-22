@@ -8,12 +8,13 @@
  * `useSaveBeforeWindowCloses`. Text that is kept outside the project on purpose or for want of a save says so with
  * `askBeforeLosingText`.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import type { Platform } from "./platform.ts";
 
 /** How long changes already on their way when the window closes are waited for: a collecting run takes minutes. */
-const EARLIER_CHANGES_WAIT_DURATION_MS = 500;
+const EARLIER_CHANGES_WAIT_DURATION_MS = toMilliseconds({ milliseconds: 500 });
 
 /** The registered saves by when they run, in this order: an older text never comes after a newer one of its field. */
 const savesBeforeClosing = {

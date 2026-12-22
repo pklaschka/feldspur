@@ -50,7 +50,7 @@ sollen dasselbe Wort benutzen.
 | Bezugszeitraum           | lookback                   | `diaryLookbackMs`             |                                                                                                                     |
 | Scan                     | diary scan                 | `Source` (`kind: "diary"`)    | eine Datei: Bild oder PDF                                                                                           |
 | Scanseite                | scan page                  | `ScanPage`                    | ein Bild bzw. eine PDF-Seite eines Scans                                                                            |
-| Seite im Tagebuch        | page                       | `diaryPageLabel`              | wie die Seite im Heft heißt: „4“, „6–7“, „A1“                                                                       |
+| Seite im Tagebuch        | page                       | `diaryPageLabel`              | wie die Seite im Tagebuch heißt: „4“, „6–7“, „A1“                                                                   |
 | Doppelseite              | spread                     | `isScanSpread`                |                                                                                                                     |
 | Foto                     | photo                      | `Source` (`kind: "photo"`)    | eine Datei; in einem Stapel jede einzeln                                                                            |
 | Motiv                    | subject                    | `photoSubject`                | was einmal zählt: ein einzelnes Foto oder ein ganzer Stapel, mit einer Uhrzeit und einer Bildbeschreibung           |

@@ -115,7 +115,7 @@ function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, 
   const diaryEntry: DiaryEntryView = {
     ...CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
     id: diaryEntryId,
-    number: sessionView.diaryEntries.length + 1,
+    diaryEntryNumberInSession: sessionView.diaryEntries.length + 1,
     label: `K ${position}`,
     title,
     contextPosition: position,

@@ -54,10 +54,10 @@ export function getDiaryTranscriptionOrder(sessionView: Pick<SessionView, "diary
     return [
       DIARY_TRANSCRIPTION_GROUPS[getDiaryTranscriptionGroup(placeGivingDiaryEntry)].rank,
       // The running number follows the reading order: scan, scan page and place on it.
-      placeGivingDiaryEntry.number,
+      placeGivingDiaryEntry.diaryEntryNumberInSession,
       // A margin note after its entry, several in their own order.
       placeGivingDiaryEntry === diaryEntry ? 0 : 1,
-      diaryEntry.number,
+      diaryEntry.diaryEntryNumberInSession,
     ];
   };
   const compareSortKeys = (a: readonly number[], b: readonly number[]) => {

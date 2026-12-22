@@ -388,12 +388,12 @@ describe("room “Transkription”: the lines of a recording", () => {
     });
     // When Shift + Enter is pressed
     await pressKey({ key: "Enter", shiftKey: true });
-    // Then one call splits it, the time mark of the second half guessed from the first, and nothing else is stored
+    // Then one call splits it, the time mark of the second half guessed from the 19 characters of the first, and nothing else is stored
     const secondTranscriptLine = TRANSCRIPT_LINES.find((transcriptLine) => transcriptLine.id === "second")!;
     expect(backend.splitTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", {
       firstText: "Das war kein Thema.",
       secondText: "Da standen wir.",
-      secondAtMediaMs: secondTranscriptLine.atMediaMs + caretIndex * 65,
+      secondAtMediaMs: secondTranscriptLine.atMediaMs + 1267,
     });
     expect(backend.updateTranscriptLine).not.toHaveBeenCalled();
     expect(transcription.get().editedTranscriptLineId).toBe("second-half");

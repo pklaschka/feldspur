@@ -8,7 +8,7 @@
  * Part of collecting: `packages/media/src/evidence.ts` turns the result into time evidence (`TimeEvidence`) of kind
  * “filename”. The custom pattern is stored on the device (`Device.filenamePattern`).
  */
-import { isValidPlainDateTime, createPlainDateTimeMs, type PlainDateTimeMs } from "./time.ts";
+import { isValidPlainDateTime, createPlainDateTimeMs, type PlainDateTimeMs, toMilliseconds } from "./time.ts";
 import { defineErrors, type ErrorsOf, input } from "./errors.ts";
 
 const E = defineErrors("core/filename", {
@@ -96,7 +96,7 @@ function toResult(groups: Groups, matched: string, pattern: string, utc = false)
   if (seconds === undefined) {
     return {
       plainDateTimeMs: createPlainDateTimeMs(year, month, day, hour, minute, 30),
-      uncertaintyMs: 30_000,
+      uncertaintyMs: toMilliseconds({ seconds: 30 }),
       matched,
       pattern,
     };
@@ -112,7 +112,7 @@ function toResult(groups: Groups, matched: string, pattern: string, utc = false)
     };
   return {
     plainDateTimeMs: createPlainDateTimeMs(year, month, day, hour, minute, seconds, 500),
-    uncertaintyMs: 500,
+    uncertaintyMs: toMilliseconds({ milliseconds: 500 }),
     matched,
     pattern,
     ...extra,

@@ -29,6 +29,7 @@ export function useEditedTranscriptLineOfRecording(
     )
       showTranscriptLineEditor(null);
   }, [transcriptLines]);
+  // Takes up the line whose text could not be stored, if there is one.
   const openTranscriptLineWithRefusedEdit = useEffectEvent(() => {
     const transcriptLine = findTranscriptLineWithRefusedEdit(transcriptLines);
     if (transcriptLine) editTranscriptLine(transcriptLine.id);

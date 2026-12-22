@@ -180,7 +180,7 @@ describe("room “Transkription”: playback column", () => {
       await openRoom("source=v2");
       await click(getButton("Tempo"));
       const tempoItems = [...getPane().querySelectorAll<HTMLElement>('[role="menu"] [role^="menuitem"]')];
-      expect(tempoItems.map((item) => item.textContent)).toEqual(["0,5×", "0,75×", "1,0×", "1,25×", "1,5×"]);
+      expect(tempoItems.map((item) => item.textContent)).toEqual(["0,5×", "0,75×", "1,0×", "1,25×", "1,5×", "2,0×"]);
       await click(tempoItems[4]);
       expect(getMedium().playbackRate).toBe(1.5);
     });

@@ -91,12 +91,14 @@ export function useUnsavedChanges(projectPath: string): UnsavedChanges {
     comment: "Screen reader: appended to a message that offers a button, such as “Rückgängig”",
     message: "Aktion verfügbar",
   });
+  // Reads out what the band says, in the language of the last rendering.
   const announceUnsavedChanges = useEffectEvent(() => {
     const heldBand = store.getBand();
     if (!heldBand) return;
     const { lead, text } = formatUnsavedChangesBandTexts(heldBand, i18n);
     announce(`${lead} ${text} ${actionHint}`, "high");
   });
+  // Syncs the band with the changes on their way to the main process: one that fails shows and is read out.
   useEffect(() => store.followMutations(queryClient, () => announceUnsavedChanges()), [store, queryClient]);
   // What the band holds would go with the window: it is tried once more, and the person asked when that fails.
   useSaveBeforeWindowCloses(

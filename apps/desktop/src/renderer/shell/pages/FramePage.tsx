@@ -12,6 +12,7 @@ export function FramePage() {
   // The project file the address on screen belongs to. After a switch the address still names a place in the old
   // project; until it has moved on to the new project's start, the frame shows the bar alone.
   const [settled, setSettled] = useState(path);
+  // Syncs the address with the project: after a switch it moves on to the new project's start.
   useEffect(() => {
     if (settled === path) return;
     void navigate({ to: "/" }).then(() => setSettled(path));

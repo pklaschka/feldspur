@@ -15,7 +15,7 @@ vi.mock("electron", () => ({
   ipcMain: { handle: (channel: string, fn: (...args: unknown[]) => unknown) => electron.handlers.set(channel, fn) },
 }));
 const { handle } = await import("../src/main/ipc/handle.ts");
-const { replaceLeftPage } = await import("../src/main/left-page.ts");
+const { replaceOutdatedWindowPage } = await import("../src/main/outdated-window-page.ts");
 const { handleSessionChange, handleUndoableChange } = await import("../src/main/ipc/undoable.ts");
 
 /** Calls the handler registered on `channel` as Electron would. */
@@ -48,10 +48,10 @@ describe("handle", () => {
     expect(copiedTexts).toEqual(["V-01 bei 0:20"]);
   });
 
-  it("runs nothing a left page still asks for, until the new page is there", async () => {
+  it("runs nothing an outdated window page still asks for, until the new page is there", async () => {
     // Given: the project was switched, and the page is about to load anew
     const page = Object.assign(new EventEmitter(), { reload: () => {} });
-    replaceLeftPage({ webContents: page, isDestroyed: () => false } as unknown as BrowserWindow);
+    replaceOutdatedWindowPage({ webContents: page, isDestroyed: () => false } as unknown as BrowserWindow);
     const copyText = vi.fn();
     handle(IPC.copyText, copyText);
     // When, Then

@@ -129,7 +129,7 @@ function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
 const PDF_RESOLUTION_WIDTH_PX = 1800;
 
 /** The lightbox and the sheet read the picture's proportions from the picture itself. */
-const ignoreMeasured = () => {};
+const onMeasuredNoOp = () => {};
 
 /** Whether a file is an image that can be described in words; a PDF is a document. */
 const isImage = (source: SourceView) => source.previewable && !source.isPDF;
@@ -164,7 +164,7 @@ function ContextFilePicture({ source }: { source: SourceView }) {
       scan={source}
       scanPageIndex={0}
       resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX}
-      onMeasured={ignoreMeasured}
+      onMeasured={onMeasuredNoOp}
     />
   );
   return (

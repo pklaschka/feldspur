@@ -16,6 +16,7 @@ export function useAnchorFlowDevice(sessionView: SessionView) {
   const anchorFlowDevice =
     sessionView.devices.find((device) => device.id === anchorFlowDeviceId && !device.isReference) ?? null;
   const isGone = anchorFlowDeviceId !== null && anchorFlowDevice === null;
+  // Syncs the open flow (the room's store) with the session: the flow ends when its device is gone.
   useEffect(() => {
     if (isGone) timeline.send({ type: "endFlow" });
   }, [isGone]);

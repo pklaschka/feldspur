@@ -16,11 +16,12 @@
  * field nearly all the time. None sits on a bare letter. “Einfach lostippen” (a printable character without the focus
  * in a field goes to the row at the bottom) is a listener of the room, not a command.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../../commands/index.ts";
 
 /** How far `skipBack` and `skipForward` move the playback, in ms. */
-export const SKIP_DURATION_MS = 5000;
+export const SKIP_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 const ROOM_COMMANDS = defineCommands("rooms/transcription", {
   togglePlayback: {
@@ -58,7 +59,7 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
   },
   speedUp: {
     label: msg({
-      comment: "Command in the room “Transkription”: plays the open recording one step faster (up to 1.5×)",
+      comment: "Command in the room “Transkription”: plays the open recording one step faster (up to 2×)",
       message: "Schneller",
     }),
     keys: ["Shift+F7"],

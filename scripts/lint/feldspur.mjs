@@ -685,6 +685,85 @@ const rules = {
     },
   },
 
+  "duration-with-unit": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const isMsName = (name) => /(?:Ms|_MS)$/.test(name ?? "");
+      const isUnitConstant = (node) =>
+        node.type === "Identifier" && /^(?:SECOND|MINUTE|HOUR|DAY)_DURATION_MS$/.test(node.name);
+      /** Whether a value holds a number of ms written by hand: `2000`, `[10_000, 30_000]`, `5 * SECOND_DURATION_MS`. */
+      const isWrittenByHand = (node) => {
+        switch (node?.type) {
+          case "Literal":
+            return typeof node.value === "number" && node.value !== 0;
+          case "UnaryExpression":
+            return isWrittenByHand(node.argument);
+          case "TSAsExpression":
+          case "TSSatisfiesExpression":
+            return isWrittenByHand(node.expression);
+          case "ArrayExpression":
+            return node.elements.some(isWrittenByHand);
+          case "ObjectExpression":
+            return node.properties.some((property) => isWrittenByHand(property.value));
+          case "LogicalExpression":
+            return isWrittenByHand(node.right);
+          case "BinaryExpression": {
+            const sides = [node.left, node.right];
+            return (
+              node.operator === "*" &&
+              sides.some(isWrittenByHand) &&
+              sides.every((side) => isWrittenByHand(side) || isUnitConstant(side))
+            );
+          }
+          default:
+            return false;
+        }
+      };
+      const check = (name, value) => {
+        if (!isMsName(name) || !value || !(isWrittenByHand(value) || isUnitConstant(value))) return;
+        context.report({
+          node: value,
+          message: `\`${name}\` holds a number of milliseconds written by hand. Write the span with its unit, as a Temporal duration: \`toMilliseconds({ seconds: 2 })\` from \`@feldspur/core/time\` (AGENTS.md, “Mit der Zeit rechnet Temporal, nicht die Hand”).`,
+        });
+      };
+      return {
+        VariableDeclarator(node) {
+          check(node.id.name, node.init);
+        },
+        Property(node) {
+          if (node.parent.type === "ObjectExpression") check(node.key.name, node.value);
+        },
+        AssignmentPattern(node) {
+          check(node.left.name, node.right);
+        },
+      };
+    },
+  },
+
+  "effect-comment": {
+    meta: { type: "suggestion", schema: [] },
+    create(context) {
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      return {
+        CallExpression(node) {
+          const hook = node.callee.name;
+          // An effect event that only hands on a function by its name says with its own name what it does.
+          const isEffect = hook === "useEffect" || hook === "useLayoutEffect";
+          const isWrittenEffectEvent = hook === "useEffectEvent" && node.arguments[0]?.type !== "Identifier";
+          if (!isEffect && !isWrittenEffectEvent) return;
+          let statement = node;
+          while (statement.parent && !/(?:Statement|Declaration)$/.test(statement.type)) statement = statement.parent;
+          const comment = sourceCode.getCommentsBefore(statement).at(-1);
+          if (comment && comment.loc.end.line === statement.loc.start.line - 1) return;
+          context.report({
+            node,
+            message: `\`${hook}\` without a comment right above it. Say ${isEffect ? "what it syncs with what outside React (“Syncs the scroll position with …”)" : "what it does when the effect calls it"} (AGENTS.md, “Jeder Effekt sagt in einem Kommentar, was er womit abgleicht”).`,
+          });
+        },
+      };
+    },
+  },
+
   "no-single-letter-names": {
     meta: { type: "suggestion", schema: [] },
     create(context) {

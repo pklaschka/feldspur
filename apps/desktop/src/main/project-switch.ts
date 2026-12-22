@@ -5,7 +5,7 @@
  */
 import { existsSync } from "node:fs";
 import { isExportRunning } from "./export.ts";
-import { replaceLeftPage } from "./left-page.ts";
+import { replaceOutdatedWindowPage } from "./outdated-window-page.ts";
 import { getCurrentStore, getMainWindow, openStore, reportExternalOpenError } from "./state.ts";
 import type { SaveBeforeLeaving } from "./window-closing.ts";
 
@@ -43,7 +43,7 @@ export async function switchProject<T>(openOther: () => T): Promise<T | null> {
 /** Loads the page anew, with the project that is open now. */
 function reloadPage(): void {
   const window = getMainWindow();
-  if (window && !window.isDestroyed()) replaceLeftPage(window);
+  if (window && !window.isDestroyed()) replaceOutdatedWindowPage(window);
 }
 
 /** Opens a project file given from outside the UI (double click, “Open with”, the Dock) in the running window. */

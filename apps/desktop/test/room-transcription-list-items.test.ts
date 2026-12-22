@@ -100,12 +100,11 @@ describe("diary in the list of the room “Transkription”", () => {
       diaryListItems.map((diaryListItem) => ({
         label: diaryListItem.scan?.label,
         pages: [diaryListItem.firstDiaryPageLabel, diaryListItem.lastDiaryPageLabel],
-        hasSeveralScanPages: diaryListItem.hasSeveralScanPages,
         counts: [diaryListItem.transcribedDiaryEntryCount, diaryListItem.diaryEntries.length],
       })),
     ).toEqual([
-      { label: "T-01", pages: ["1", "1"], hasSeveralScanPages: false, counts: [1, 1] },
-      { label: "T-02", pages: ["2", "A1"], hasSeveralScanPages: true, counts: [2, 3] },
+      { label: "T-01", pages: ["1", "1"], counts: [1, 1] },
+      { label: "T-02", pages: ["2", "A1"], counts: [2, 3] },
     ]);
   });
 

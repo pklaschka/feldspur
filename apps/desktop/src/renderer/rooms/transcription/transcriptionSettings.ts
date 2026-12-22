@@ -3,12 +3,17 @@
  * Here are the values offered, the defaults and the transitions; the store that holds them is `transcriptionSettings`
  * in `store.ts`. Pure, tested in `apps/desktop/test/room-transcription-settings.test.ts`.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 
 /** How much time the waveform can show at once (“Ausschnitt”: 10 s, 30 s, 2 min), in ms, shortest first. */
-export const WAVEFORM_SPAN_DURATIONS_MS: readonly number[] = [10_000, 30_000, 120_000];
+export const WAVEFORM_SPAN_DURATIONS_MS: readonly number[] = [
+  toMilliseconds({ seconds: 10 }),
+  toMilliseconds({ seconds: 30 }),
+  toMilliseconds({ minutes: 2 }),
+];
 
-/** The tempos the playback offers (“Tempo 0,5×” to “1,5×”), slowest first; 1 is the recording's own. */
-export const PLAYBACK_RATES: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5];
+/** The tempos the playback offers (“Tempo 0,5×” to “2,0×”), slowest first; 1 is the recording's own. */
+export const PLAYBACK_RATES: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 /** How one likes to listen and read in the room, on this machine. */
 export interface TranscriptionSettings {
@@ -31,7 +36,7 @@ export type TranscriptionSettingsEvent =
 
 /** The settings before anyone chose: 30 s, the recording's own tempo, other tracks shown. */
 export const DEFAULT_SETTINGS: TranscriptionSettings = {
-  waveformSpanDurationMs: 30_000,
+  waveformSpanDurationMs: toMilliseconds({ seconds: 30 }),
   playbackRate: 1,
   isShowingExternalTranscriptItems: true,
 };

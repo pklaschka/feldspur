@@ -22,8 +22,11 @@ export function PlatformProvider(props: { platform: Platform; queryClient: Query
   const { platform, queryClient } = props;
   // What the main process says without being asked goes into the cache here, for as long as the app is open.
   useEffect(() => followCollecting(platform, queryClient), [platform, queryClient]);
+  // Syncs the cache with the audio analysis: how far it is and what it found.
   useEffect(() => followAnalysisRun(platform, queryClient), [platform, queryClient]);
+  // Syncs the cache with the file check.
   useEffect(() => followFileCheckRun(platform, queryClient), [platform, queryClient]);
+  // Syncs the cache with “Alle Dateien messen”.
   useEffect(() => followVolumeLevelsMeasurement(platform, queryClient), [platform, queryClient]);
   // Before the window closes, what is typed goes into the project.
   useEffect(() => followWindowClosing(platform, queryClient), [platform, queryClient]);

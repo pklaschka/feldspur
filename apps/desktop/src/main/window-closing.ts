@@ -5,11 +5,12 @@
  * failed or no answer comes, the person decides whether to go on anyway. The counterpart in the UI is
  * `apps/desktop/src/renderer/platform/windowClosing.ts`.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { app, ipcMain, powerMonitor, type BrowserWindow } from "electron";
 import { IPC } from "../shared/api.ts";
 
 /** How long the UI may take to save before the person is asked: it may hang, or the project file may be locked. */
-const SAVING_LIMIT_DURATION_MS = 5000;
+const SAVING_LIMIT_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 /** What the window asks and does on its way to being closed. */
 export interface WindowClosingSteps {

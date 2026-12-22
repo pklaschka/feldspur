@@ -12,6 +12,7 @@
  * a project opened from outside did not open). Someone who reaches it with the keyboard (Ctrl+Shift+M, `focusToasts`)
  * must be able to close it there, and a message without “Rückgängig” has no other button to land on.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { announce } from "./announce.ts";
@@ -20,7 +21,7 @@ import { getCurrentToasts, dismissToast, subscribeToasts, TOAST_TONE_ICONS, type
 import styles from "./Toast.module.css";
 
 /** How long a message stays when nobody touches it. Long enough to read a sentence and reach for “Rückgängig”. */
-const STAY_DURATION_MS = 8_000;
+const STAY_DURATION_MS = toMilliseconds({ seconds: 8 });
 
 /** Whether a dialog is open, so messages hold back. A dialog tells of opening and closing with `toggle`. */
 function subscribeDialogs(listener: () => void): () => void {
@@ -63,6 +64,7 @@ export function ToastRegion() {
     message: "Aktion verfügbar",
   });
 
+  // Syncs the popover and the live region with the messages: shown while there are any, each read out once.
   useEffect(() => {
     const element = region.current;
     if (!element) return;
@@ -112,6 +114,7 @@ function ToastCard({ toast, onClose }: { toast: ToastEntry; onClose: () => void 
   const tone = toast.tone ?? "good";
   // Pointer or focus on the message: it stays as long as someone is with it.
   const [held, setHeld] = useState(false);
+  // Syncs a timer with the message: it closes by itself unless someone is with it.
   useEffect(() => {
     if (held || toast.persistent) return;
     const timer = setTimeout(() => dismissToast(toast.id), STAY_DURATION_MS);

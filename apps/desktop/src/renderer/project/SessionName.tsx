@@ -27,6 +27,7 @@ function useSessionRenaming(session: ProjectSession, isRenaming: boolean) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   // After Enter or Esc focus has no field to stay in; it goes to the heading that took the field's place.
   const isFinishedByKeyRef = useRef(false);
+  // Syncs the focus with the end of renaming: the heading takes it over from the field that is gone.
   useEffect(() => {
     if (isRenaming || !isFinishedByKeyRef.current) return;
     isFinishedByKeyRef.current = false;

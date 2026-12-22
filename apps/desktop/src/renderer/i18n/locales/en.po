@@ -4748,11 +4748,6 @@ msgstr "If you prepared material with Feldspur, name the program together with t
 msgid "Hast du schon ein Transkript, etwa aus Whisper (SRT, VTT)? <0>Transkript importieren…</0> Feldspur selbst transkribiert nicht."
 msgstr "Do you already have a transcript, for example from Whisper (SRT, VTT)? <0>Import transcript…</0> Feldspur itself does not transcribe."
 
-#. Row of a diary scan with several pages in the list of the room “Transkription”: a notebook and the pages it shows; {firstDiaryPageLabel}, {lastDiaryPageLabel}: labels of its first and last page, like 2 and A1
-#: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
-msgid "Heft, S. {firstDiaryPageLabel}–{lastDiaryPageLabel}"
-msgstr "Notebook, p. {firstDiaryPageLabel}–{lastDiaryPageLabel}"
-
 #. Recent projects: opened today at {openedText} (time of day, hh:mm)
 #: apps/desktop/src/renderer/project/Recent.tsx
 msgid "heute, {openedText}"
@@ -6807,10 +6802,15 @@ msgstr "p. {diaryPageLabel}"
 msgid "S. {diaryPageLabel} · so hast du die Stelle umrahmt"
 msgstr "p. {diaryPageLabel} · this is how you framed it"
 
-#. Row of a diary scan in the list of the room “Transkription”: the page of the notebook it shows; {firstDiaryPageLabel}: the page's label, like 1 or 8–9
+#. Row of a diary scan in the list of the room “Transkription”: the page of the diary it shows; {firstDiaryPageLabel}: the page's label, like 1 or 8–9
 #: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
 msgid "S. {firstDiaryPageLabel}"
 msgstr "p. {firstDiaryPageLabel}"
+
+#. Row of a diary scan with several pages in the list of the room “Transkription”: the pages of the diary it shows; {firstDiaryPageLabel}, {lastDiaryPageLabel}: labels of its first and last page, like 2 and A1
+#: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
+msgid "S. {firstDiaryPageLabel}–{lastDiaryPageLabel}"
+msgstr "pp. {firstDiaryPageLabel}–{lastDiaryPageLabel}"
 
 #. Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name
 #: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
@@ -6889,7 +6889,7 @@ msgstr "Keywords"
 msgid "Schließen"
 msgstr "Close"
 
-#. Command in the room “Transkription”: plays the open recording one step faster (up to 1.5×)
+#. Command in the room “Transkription”: plays the open recording one step faster (up to 2×)
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "Schneller"
 msgstr "Faster"

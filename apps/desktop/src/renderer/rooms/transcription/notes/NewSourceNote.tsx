@@ -32,6 +32,7 @@ export function NewSourceNote(props: { sessionId: string; source: SourceView; pl
     textFieldRef.current?.focus();
   };
   useCommand(TRANSCRIPTION_COMMANDS.addNote, () => openNewSourceNote(null));
+  // Opens a new note at the point heard right now and takes the request, so it is not answered twice.
   const openRequestedSourceNote = useEffectEvent(() => {
     transcription.send({ type: "takeNewNoteRequest" });
     openNewSourceNote(Math.round(player.getSnapshot().positionMediaMs));

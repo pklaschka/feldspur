@@ -129,7 +129,7 @@ function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | n
     typeof place.diaryEntryId === "string"
       ? store.listDiaryEntries(session.id).find((candidate) => candidate.id === place.diaryEntryId)
       : undefined;
-  const labelledSource = source ?? findScanOfDiaryEntry(store, diaryEntry);
+  const labelledSource = diaryEntry ? findScanOfDiaryEntry(store, diaryEntry) : source;
   return {
     kind: "session",
     sessionId: session.id,
@@ -137,8 +137,7 @@ function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | n
     ...(typeof place.task === "string" && { task: place.task }),
     sessionTitle: session.title,
     sessionPlainDateString: session.date,
-    ...(source && { sourceId: source.id }),
-    ...(diaryEntry && { diaryEntryId: diaryEntry.id }),
+    ...(diaryEntry ? { diaryEntryId: diaryEntry.id } : source && { sourceId: source.id }),
     ...(labelledSource && { sourceLabel: labelledSource.label }),
   };
 }

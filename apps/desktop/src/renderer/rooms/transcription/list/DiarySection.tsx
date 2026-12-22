@@ -10,7 +10,7 @@ import styles from "./DiarySection.module.css";
 
 /**
  * The section “Tagebuch” of the list on the left of the room “Transkription”: one row per diary scan with its pages
- * and how much of it is typed up (“T-01 S. 1 abgetippt”, “T-02 Heft, S. 2–A1 2 von 3 abgetippt”), and a row “Ohne
+ * and how much of it is typed up (“T-01 S. 1 abgetippt”, “T-02 S. 2–A1 2 von 3 abgetippt”), and a row “Ohne
  * Scan” for entries without one. A row opens its first entry that is not typed up, otherwise its first. While the
  * session has no entry, a sentence says so and leads to the task “Tagebuch” of the time axis, where frames are drawn.
  *
@@ -63,7 +63,7 @@ export function DiarySection(props: { sessionView: SessionView; openDiaryEntryId
 }
 
 /**
- * How a diary row names its scan: by the pages of the notebook on it (“S. 1”, for a notebook “Heft, S. 2–A1”), by its
+ * How a diary row names its scan: by the pages of the diary on it (“S. 1”, for several “S. 2–A1”), by its
  * file name while its pages are not counted, and “Ohne Scan” for the entries without one.
  */
 function DiaryRowName({ diaryListItem }: { diaryListItem: DiaryListItem }) {
@@ -75,15 +75,15 @@ function DiaryRowName({ diaryListItem }: { diaryListItem: DiaryListItem }) {
       </Trans>
     );
   if (firstDiaryPageLabel === null || lastDiaryPageLabel === null) return scan.fileName;
-  if (!diaryListItem.hasSeveralScanPages || firstDiaryPageLabel === lastDiaryPageLabel)
+  if (firstDiaryPageLabel === lastDiaryPageLabel)
     return (
-      <Trans comment="Row of a diary scan in the list of the room “Transkription”: the page of the notebook it shows; {firstDiaryPageLabel}: the page's label, like 1 or 8–9">
+      <Trans comment="Row of a diary scan in the list of the room “Transkription”: the page of the diary it shows; {firstDiaryPageLabel}: the page's label, like 1 or 8–9">
         S. {firstDiaryPageLabel}
       </Trans>
     );
   return (
-    <Trans comment="Row of a diary scan with several pages in the list of the room “Transkription”: a notebook and the pages it shows; {firstDiaryPageLabel}, {lastDiaryPageLabel}: labels of its first and last page, like 2 and A1">
-      Heft, S. {firstDiaryPageLabel}–{lastDiaryPageLabel}
+    <Trans comment="Row of a diary scan with several pages in the list of the room “Transkription”: the pages of the diary it shows; {firstDiaryPageLabel}, {lastDiaryPageLabel}: labels of its first and last page, like 2 and A1">
+      S. {firstDiaryPageLabel}–{lastDiaryPageLabel}
     </Trans>
   );
 }

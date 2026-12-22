@@ -143,11 +143,13 @@ describe("strip with a session past midnight", () => {
     );
     unmount = mounted.unmount;
     // Then
-    expect(mounted.host.querySelector("p > span:last-child")!.textContent).toBe("14.09. 12:29 – 15.09. 12:29");
-    expect(mounted.host.querySelector("[data-visually-hidden]")!.textContent).toBe(
-      "Der Einsatz reicht von 14.09. 12:29 bis 15.09. 12:29",
+    expect(mounted.host.querySelector("p > span:last-child")!.textContent).toBe(
+      "14.09.\u00a012:29\u00a0– 15.09.\u00a012:29",
     );
-    expect(mounted.host.querySelector('[role="slider"]')!.getAttribute("aria-valuetext")).toBe("15.09. 01:00");
+    expect(mounted.host.querySelector("[data-visually-hidden]")!.textContent).toBe(
+      "Der Einsatz reicht von 14.09.\u00a012:29 bis 15.09.\u00a012:29",
+    );
+    expect(mounted.host.querySelector('[role="slider"]')!.getAttribute("aria-valuetext")).toBe("15.09.\u00a001:00");
     const tickTexts = [...mounted.host.querySelectorAll('[role="slider"] [aria-hidden] > span')].map(
       (tick) => tick.textContent,
     );
@@ -157,6 +159,6 @@ describe("strip with a session past midnight", () => {
 
   it("names only times for a session on one day", async () => {
     const { slider } = await mountSeekableMinimap(at(30));
-    expect(slider.parentElement!.querySelector("p > span:last-child")!.textContent).toBe("10:00 – 11:00");
+    expect(slider.parentElement!.querySelector("p > span:last-child")!.textContent).toBe("10:00\u00a0– 11:00");
   });
 });

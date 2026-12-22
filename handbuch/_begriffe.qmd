@@ -89,7 +89,7 @@ Scan
 : Eine Datei des Tagebuchs: ein Bild oder ein PDF.
 
 Scanseite
-: Ein Bild oder eine PDF-Seite eines Scans. Zeigt eine Seite des Hefts oder eine Doppelseite.
+: Ein Bild oder eine PDF-Seite eines Scans. Zeigt eine Seite des Tagebuchs oder eine Doppelseite.
 
 Sprecherkürzel
 : Wer in einer Zeile der Mitschrift spricht, etwa "B1" oder "I". Vorweg getippt ("B1: ") wandert es in sein Feld.

@@ -27,6 +27,7 @@ function useExternalOpenErrors() {
     mutationFn: () => platform.takePendingExternalOpenError(),
     onSuccess: (openError) => openError && showLastingErrorToast(restoreFromWire(openError)),
   });
+  // Syncs the messages with projects opened from outside that did not open: before the UI was there, and from now on.
   useEffect(() => {
     showOpenError();
     return platform.onExternalOpenFailed(() => showOpenError());

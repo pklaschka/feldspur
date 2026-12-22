@@ -23,6 +23,7 @@ export function useIsMountedRef() {
  */
 export function useAfterLeaving(runAfterLeaving: () => void): void {
   const isMountedRef = useRef(false);
+  // Runs what is to happen after leaving, unless the component is back in the page by then (React's strict mode).
   const runIfLeft = useEffectEvent(() => {
     if (!isMountedRef.current) runAfterLeaving();
   });

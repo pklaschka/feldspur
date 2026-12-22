@@ -3,6 +3,7 @@
  * They answer with the session as it is after the change, so a case shows the result without a main process. The rules
  * of the main process (`apps/desktop/src/main/transcript.ts`) are not repeated here: nothing fails, nothing is trimmed.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import type { SessionView, TranscriptImportPreview, TranscriptLineView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
@@ -24,8 +25,8 @@ const TRANSCRIPT_IMPORT_PREVIEW: TranscriptImportPreview = {
   transcriptLineCount: 212,
   droppedTranscriptLineCount: 0,
   untimedTranscriptLineCount: 0,
-  firstAtMediaMs: 4_000,
-  lastAtMediaMs: 1_131_000,
+  firstAtMediaMs: toMilliseconds({ seconds: 4 }),
+  lastAtMediaMs: toMilliseconds({ minutes: 18, seconds: 51 }),
   hasSpeakers: false,
 };
 

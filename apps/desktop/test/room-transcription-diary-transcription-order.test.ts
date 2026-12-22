@@ -74,7 +74,7 @@ describe("order of typing up", () => {
     const marginNote: DiaryEntryView = {
       ...findDiaryEntry("T-02 · 3"),
       id: "e-margin",
-      number: 9,
+      diaryEntryNumberInSession: 9,
       label: "T-02 · 4",
       kind: "marginNote",
       marginNoteOfDiaryEntryId: findDiaryEntry("T-02 · 1").id,

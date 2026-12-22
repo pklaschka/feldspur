@@ -1,3 +1,4 @@
+import { toMilliseconds } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -16,7 +17,7 @@ import type { TranscriptionSubject } from "./subject.ts";
 import styles from "./TranscriptionMinimap.module.css";
 
 /** How long “Um 12:10 läuft keine Aufnahme.” stays at the strip. */
-const NO_RECORDING_HINT_DURATION_MS = 4000;
+const NO_RECORDING_HINT_DURATION_MS = toMilliseconds({ seconds: 4 });
 
 /** Properties of `TranscriptionMinimap`. */
 export interface TranscriptionMinimapProps {

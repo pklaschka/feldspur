@@ -101,6 +101,9 @@ function getFileMediaKind(source: SourceView): FileMediaKind | null {
   return source.kind === "video" ? "video" : null;
 }
 
+/** The picture keeps its proportions by itself (`object-fit`); the lightbox reads them from it. */
+const onMeasuredNoOp = () => {};
+
 /** How many device pixels wide the first page of a PDF scan is drawn: enough for the lightbox on a large screen. */
 const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
 
@@ -127,8 +130,7 @@ function FileMedia({ source, kind, offersRetry }: { source: SourceView; kind: Fi
         scan={source}
         scanPageIndex={0}
         resolutionWidthPx={PDF_SCAN_RESOLUTION_WIDTH_PX}
-        // The picture keeps its proportions by itself (`object-fit`); the lightbox reads them from it.
-        onMeasured={() => undefined}
+        onMeasured={onMeasuredNoOp}
         offersRetry={offersRetry}
       />
     );

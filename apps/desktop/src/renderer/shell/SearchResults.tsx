@@ -56,6 +56,7 @@ export function HitList(props: {
   onPick: (listedHit: ListedHit) => void;
 }) {
   const [listboxRef, overflows] = useOverflows<HTMLDivElement>();
+  // Syncs the scroll position of the list with the active hit.
   useEffect(() => {
     document.getElementById(getOptionId(props.id, props.activeHitIndex))?.scrollIntoView?.({ block: "nearest" });
   }, [props.id, props.activeHitIndex]);

@@ -33,11 +33,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* A time with its day breaks to a line of its own beside the other, not in itself. */
-  .moment {
-    white-space: nowrap;
-  }
-
   .line {
     position: relative;
     flex: 1;

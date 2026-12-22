@@ -62,6 +62,7 @@ export function StrayDrop() {
   const { sessionId } = useParams({ strict: false });
   const room = useOpenRoomId();
   const { data: project } = useQuery(getProjectQuery(platform));
+  // Says where files are collected, with a way there if a session is open.
   const tell = useEffectEvent(() => {
     if (!project)
       return showToast({
@@ -82,6 +83,7 @@ export function StrayDrop() {
       },
     });
   });
+  // Syncs the document's drop listeners with the app being open.
   useEffect(() => guardStrayDrops(document, tell), []);
   return null;
 }

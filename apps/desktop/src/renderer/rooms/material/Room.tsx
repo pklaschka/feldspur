@@ -188,6 +188,7 @@ function DeviceCards({ sessionView }: { sessionView: SessionView }) {
 
 /** Rolls the file the address points at into the middle of the list. */
 function useScrollToPointedFile(pointedSourceId: string | undefined) {
+  // Syncs the scroll position with the file the address points at.
   useEffect(() => {
     if (pointedSourceId) document.getElementById(getFileRowId(pointedSourceId))?.scrollIntoView({ block: "center" });
     // Only when the address points somewhere new: every change brings a new view, and the list must not jump back.

@@ -15,13 +15,14 @@ export const formatDayOfMoment = (plainDateTimeMs: number, locale: string) =>
   formatDay(toPlainDateString(plainDateTimeMs), locale);
 
 /**
- * A moment of a session as its hours and minutes, with the day in front if the session's content lies on several.
+ * A moment of a session as its hours and minutes, with the day in front if the session's content lies on several. Day
+ * and time stay on one line (a no-break space).
  *
  * @param contentRange From when to when the session's content reaches (`getContentRange`).
  */
 export function formatMoment(plainDateTimeMs: number, contentRange: AxisRange, locale: string): string {
   const plainTimeString = toHourMinutePlainTimeString(plainDateTimeMs);
   return isAcrossDays(contentRange)
-    ? `${formatDayOfMoment(plainDateTimeMs, locale)} ${plainTimeString}`
+    ? `${formatDayOfMoment(plainDateTimeMs, locale)}\u00a0${plainTimeString}`
     : plainTimeString;
 }

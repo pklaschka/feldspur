@@ -35,6 +35,7 @@ export function useOpenAnchor(sessionView: Pick<SessionView, "anchors">, cardRef
   const { openAnchorId, closeAnchor } = useOpenAnchorId();
   const anchor: AnchorView | null = sessionView.anchors.find((candidate) => candidate.id === openAnchorId) ?? null;
   const hasAnchor = anchor !== null;
+  // Syncs the popover with the open anchor: shown at its mark, which rolls into view, or hidden.
   useEffect(() => {
     const cardElement = cardRef.current;
     // The tests' DOM knows no popovers.
@@ -51,6 +52,7 @@ export function useOpenAnchor(sessionView: Pick<SessionView, "anchors">, cardRef
   const isGone = openAnchorId !== null && !hasAnchor;
   // Runs when the anchor goes, not when `closeAnchor` is made anew: an effect event reads the latest one.
   const closeGoneAnchor = useEffectEvent(closeAnchor);
+  // Syncs the address with the session: an anchor that is gone is no longer open.
   useEffect(() => {
     if (isGone) closeGoneAnchor();
   }, [isGone]);

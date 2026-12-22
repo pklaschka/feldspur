@@ -73,7 +73,7 @@ const VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN: SessionView = {
   ...DIARY_TRANSCRIPTION_VIEW,
   diaryEntries: [
     ...DIARY_TRANSCRIPTION_VIEW.diaryEntries,
-    { ...DIARY_ENTRY_WITHOUT_SCAN, number: 7, notedAtPlainTimeString: "12:30" },
+    { ...DIARY_ENTRY_WITHOUT_SCAN, diaryEntryNumberInSession: 7, notedAtPlainTimeString: "12:30" },
   ],
 };
 
@@ -106,7 +106,7 @@ function getViewWithExtraDiaryEntries(extraDiaryEntryCount: number): SessionView
   const extraDiaryEntries = Array.from({ length: extraDiaryEntryCount }, (_, index) => ({
     ...openDiaryEntry,
     id: `e-extra-${index}`,
-    number: openDiaryEntry.number + index + 1,
+    diaryEntryNumberInSession: openDiaryEntry.diaryEntryNumberInSession + index + 1,
     mode: index < 12 ? ("full" as const) : index % 9 === 0 ? ("scan" as const) : ("short" as const),
     shortText: "Gespräch über den neuen Standplan.",
     isTranscribed: index !== 25,

@@ -4,7 +4,7 @@
  * it. No React in here; `useRecordingPlayer` makes one per open recording. Tested in
  * `apps/desktop/test/room-transcription-recording-player.test.ts`.
  */
-import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { PlayableRecording } from "../../../session/index.ts";
 import { AudioSourcePlayer } from "./audioSourcePlayer.ts";
 import { isRecordingCovering } from "./audioSources.ts";
@@ -12,7 +12,7 @@ import type { RecordingMediaPlayerOptions, RecordingPlayerSession } from "./reco
 import type { RecordingPlayer, RecordingPlayerSnapshot, RecordingPlayerStatus } from "./recordingPlayer.ts";
 
 /** How far resuming goes back first, so the last words before the pause are heard again. */
-const RESUME_BACK_DURATION_MS = 1000;
+const RESUME_BACK_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /**
  * `HTMLMediaElement.readyState` from which a medium knows its length and can be sought (`HAVE_METADATA`); written

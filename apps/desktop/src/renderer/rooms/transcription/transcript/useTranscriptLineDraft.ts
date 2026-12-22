@@ -66,6 +66,8 @@ export function useTranscriptLineDraft(
         showUnsavedTranscriptLineToast(saveError);
     });
   };
+  // Stores what the fields hold at the last rendering: exactly what changed; an unchanged imported line is marked as
+  // read.
   const saveDraft = useEffectEvent(() => {
     const patch = findPatch();
     if (patch) return storePatch(patch);
@@ -74,6 +76,7 @@ export function useTranscriptLineDraft(
     if (transcriptLine.isUnreadImport)
       void changeTranscriptLines((platform) => platform.markTranscriptLinesRead([transcriptLine.id])).catch(() => {});
   });
+  // Whether leaving the line now would change it, asked by the module below before it moves on.
   const hasChanges = useEffectEvent(() => findPatch() !== null);
   // Syncs the module that moves from line to line (outside React) with this editor: leaving the line stores this draft.
   useEffect(() => {

@@ -28,6 +28,8 @@ export function useEscapeCommand(
   const isEscapeTaken = useEffectEvent(isKeyTaken);
   // Set while an Esc press is being handed out, `null` otherwise (also while a button runs the command).
   const escapePress = useRef<{ isHeldBack: boolean } | null>(null);
+  // Syncs a window listener with the command being enabled: it notes, before anything else hears Esc, whether something
+  // open takes the key.
   useEffect(() => {
     if (!enabled) return;
     const noteOverlayAtEscape = (event: KeyboardEvent) => {

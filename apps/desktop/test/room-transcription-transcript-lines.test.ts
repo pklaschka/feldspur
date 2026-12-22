@@ -11,7 +11,7 @@ import {
   formatTranscriptLineTime,
   getTranscriptLinePatch,
   splitTranscriptLineText,
-  takeLeadingSpeaker,
+  parseLeadingSpeaker,
   toOneParagraph,
 } from "../src/renderer/rooms/transcription/transcript/transcriptLines.ts";
 import {
@@ -36,7 +36,7 @@ describe("speaker label in front of a line", () => {
     [": Türknallen", { speaker: "", text: "Türknallen" }],
     [": ", { speaker: "", text: "" }],
   ])("takes the label off “%s”", (typedText, expected) => {
-    expect(takeLeadingSpeaker(typedText)).toEqual(expected);
+    expect(parseLeadingSpeaker(typedText)).toEqual(expected);
   });
 
   it.each([
@@ -49,7 +49,7 @@ describe("speaker label in front of a line", () => {
     "Kein Kürzel",
     "B-1: Strich",
   ])("leaves “%s” as text", (typedText) => {
-    expect(takeLeadingSpeaker(typedText)).toBeNull();
+    expect(parseLeadingSpeaker(typedText)).toBeNull();
   });
 });
 
@@ -80,8 +80,8 @@ describe("splitting a line at the text cursor", () => {
       positionMediaMs: 90_000,
       nextAtMediaMs: 20_000,
     });
-    // Then 65 ms per character of the first half are added
-    expect(split?.secondAtMediaMs).toBe(10_000 + "Drei Meter.".length * 65);
+    // Then the eleven characters of the first half take their time at 15 a second
+    expect(split?.secondAtMediaMs).toBe(10_733);
   });
 
   it("keeps the guess 1 ms before the next line", () => {
@@ -96,7 +96,7 @@ describe("splitting a line at the text cursor", () => {
 
   it("guesses without a point heard (the original is missing), also after the last line", () => {
     const split = splitTranscriptLineText(transcriptLine, caretIndex, { positionMediaMs: null, nextAtMediaMs: null });
-    expect(split?.secondAtMediaMs).toBe(10_715);
+    expect(split?.secondAtMediaMs).toBe(10_733);
   });
 
   it.each([0, 2 - 2, transcriptLine.text.length])(

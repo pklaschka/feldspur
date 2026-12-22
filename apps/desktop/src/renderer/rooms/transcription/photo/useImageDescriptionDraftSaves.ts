@@ -101,6 +101,7 @@ export function useSavingImageDescriptionOnLeaving(
   const showNotSavedToast = useShowNotSavedToastFunction(sessionId, image);
   const sourceId = image.id;
   const forgetKeptDraft = () => unsavedImageDescriptionDrafts.send({ type: "forgetDraft", sourceId });
+  // Saves what is not saved yet. The draft is kept until that worked; if it fails, a message leads back to the photo.
   const saveOnLeaving = useEffectEvent(async () => {
     const memory = memoryRef.current;
     if (!isUnsaved(memory)) return forgetKeptDraft();
@@ -109,6 +110,7 @@ export function useSavingImageDescriptionOnLeaving(
     if (await saveNow()) return forgetKeptDraft();
     showNotSavedToast(memory.lastError);
   });
+  // Sends once more what an earlier save on the way out did not bring into the project.
   const saveKeptDraft = useEffectEvent(async () => {
     if (findUnsavedImageDescriptionDraft(image) !== null && (await saveNow())) forgetKeptDraft();
   });

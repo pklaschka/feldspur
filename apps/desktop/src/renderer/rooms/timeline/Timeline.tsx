@@ -130,6 +130,7 @@ export function Timeline(props: TimelineProps) {
   const { axisRange, viewport, sessionView, focus } = props;
   const tracks = focus === "diary" ? props.tracks.filter(isDiaryTrack) : props.tracks;
   const scroller = useRef<HTMLDivElement>(null);
+  // Syncs the viewport (outside React) with the element that scrolls.
   useEffect(() => viewport.attach(scroller.current!), [viewport]);
 
   const { selectedItemId, selectItem, openItem } = useSelectedItem(sessionView.session.id, focus);

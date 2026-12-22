@@ -24,6 +24,7 @@ export function AnalysisSearch({ sessionId, currentRun, onStart, onCancel }: Ana
   const analysisSearchRef = useRef<HTMLDivElement>(null);
   const isOwnRunShown = ownRun !== null;
   const wasOwnRunShown = useRef(isOwnRunShown);
+  // Syncs the focus with the change between the button and the running search.
   useEffect(() => {
     if (wasOwnRunShown.current === isOwnRunShown) return;
     wasOwnRunShown.current = isOwnRunShown;

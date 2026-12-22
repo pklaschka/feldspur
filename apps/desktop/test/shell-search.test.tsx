@@ -72,7 +72,7 @@ const sessionView = createSessionView("s2", {
   diaryEntries: [
     {
       id: "e1",
-      number: 2,
+      diaryEntryNumberInSession: 2,
       shortText: "Gespräch über Brunnenfest",
       fullText: "",
       notedAtPlainTimeString: "10:30",

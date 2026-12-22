@@ -25,6 +25,7 @@ export function App(props: { platform: Platform; history?: RouterHistory }) {
   // Binds the keys of all registered commands to the window once and unbinds them on teardown. What a key does is only
   // attached by the open component (`useCommand`); without a handler the key stays with the browser.
   useEffect(() => bindKeys(ALL_COMMANDS), []);
+  // Syncs a window listener with the app being open: “select all” stays within text fields.
   useEffect(keepSelectAllInFields, []);
   return (
     <I18nRoot>

@@ -77,7 +77,12 @@ export interface RecentProject {
 export type PlaceInProject =
   | { kind: "overview" }
   | { kind: "project"; part: string }
-  | { kind: "session"; sessionId: string; room: string; task?: string; sourceId?: string; diaryEntryId?: string };
+  | ({ kind: "session"; sessionId: string; room: string; task?: string } & FileOrDiaryEntryInPlace);
+
+/** What a room that works on one thing at a time has open: a file or a diary entry, never both, or nothing. */
+export type FileOrDiaryEntryInPlace =
+  | { sourceId?: string; diaryEntryId?: never }
+  | { sourceId?: never; diaryEntryId: string };
 
 /**
  * The place last open in a project, as the start page names it without opening the project: a session's place also

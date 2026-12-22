@@ -19,6 +19,7 @@ import { timeline } from "./store.ts";
  */
 export function useAnchorFlowPlayback(deviceClockFile: SourceView, referenceFile: SourceView | null) {
   const [claimedFileId, setClaimedFileId] = useState<string | null>(null);
+  // Syncs the shared playback with the flow being open: it pauses as the flow opens and as it closes.
   useEffect(() => {
     playback.pause();
     return () => playback.pause();
@@ -31,6 +32,7 @@ export function useAnchorFlowPlayback(deviceClockFile: SourceView, referenceFile
     claimedFileId !== null && shownRecordingIds.includes(claimedFileId)
       ? claimedFileId
       : (shownRecordingIds[0] ?? null);
+  // Syncs the room's store with the recording the playback plays; without one the playback pauses.
   useEffect(() => {
     timeline.send({ type: "setAnchorFlowPlayedFile", playedFileId });
     if (playedFileId === null) playback.pause();

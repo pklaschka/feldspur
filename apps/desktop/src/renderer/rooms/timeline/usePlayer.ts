@@ -31,6 +31,7 @@ export function usePlayer(
     applyVolume(player, recording.appliedVolume);
     return player;
   };
+  // Lets the recordings that lie under the playhead sound, with the recordings and volumes of the last rendering.
   const syncSoundsAt = useEffectEvent((sounds: Map<string, HTMLAudioElement>, positionPlainDateTimeMs: number) => {
     syncSounds(sounds, recordings, positionPlainDateTimeMs, createPlayer, releaseVolume);
     // A volume changed in the sidebar while its recording sounds is heard at once.
@@ -40,6 +41,7 @@ export function usePlayer(
     }
   });
   const hasContent = contentRange !== null;
+  // Syncs the sounds and the playhead with the playback: while it plays, the playhead moves on with every frame.
   useEffect(() => {
     const startContentRange = getLatestContentRange();
     if (!isPlaying || isMuted || !startContentRange) return;

@@ -114,7 +114,7 @@ export const TRANSCRIPTION_VIEW: SessionView = {
     {
       ...CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
       id: CONTEXT_TEXT_ID,
-      number: 6,
+      diaryEntryNumberInSession: 6,
       label: "K 1",
       title: "Zwischenstand",
       contextPosition: 1,

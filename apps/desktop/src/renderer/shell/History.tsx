@@ -146,6 +146,7 @@ function useNewStepAnnouncement(
   const lastSeenSerialRef = useRef<number | null>(null);
   const announceStep = useEffectEvent(showUndoMessage);
   const closeOlderStepToast = useEffectEvent(closeStepToast);
+  // Syncs the message on the last step with the undo history of the main process.
   useEffect(() => {
     if (!history) return;
     const lastSeenSerial = lastSeenSerialRef.current;

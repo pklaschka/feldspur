@@ -94,9 +94,7 @@ export function Minimap(props: MinimapProps) {
             message: `Der Einsatz reicht von ${startMoment} bis ${endMoment}`,
           })}
         </span>
-        <span aria-hidden="true">
-          <span className={styles.moment}>{startMoment} –</span> <span className={styles.moment}>{endMoment}</span>
-        </span>
+        <span aria-hidden="true">{`${startMoment}\u00a0– ${endMoment}`}</span>
       </p>
       {onSeek ? (
         <SeekableMinimapLine

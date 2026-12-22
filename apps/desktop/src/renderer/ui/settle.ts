@@ -18,6 +18,7 @@ import styles from "./settle.module.css";
  */
 export function useSettle(element: RefObject<HTMLElement | null>, on: unknown, settlesAsItAppears = false): void {
   const last = useRef(settlesAsItAppears ? null : on);
+  // Syncs the animation (a class) with the value: it runs anew whenever that changes.
   useEffect(() => {
     if (Object.is(last.current, on)) return;
     last.current = on;

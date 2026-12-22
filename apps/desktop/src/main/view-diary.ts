@@ -34,29 +34,32 @@ const findScanIdOfDiaryEntry = (basis: SessionViewBasis, { frames: [firstFrame] 
 function getDiaryEntryLabel(
   basis: SessionViewBasis,
   diaryEntry: DiaryEntry,
-  numberOnScan: number,
+  diaryEntryNumberOnScan: number,
   contextPosition: number | null,
 ): string {
   if (contextPosition !== null) return `K ${contextPosition}`;
   const scan = basis.sourceById.get(findScanIdOfDiaryEntry(basis, diaryEntry) ?? "");
-  return `${scan?.label ?? "T"} · ${numberOnScan}`;
+  return `${scan?.label ?? "T"} · ${diaryEntryNumberOnScan}`;
 }
 
 /**
  * Which entry of its scan each one is, by the entry's id: 1 for the first in reading order. Context items are not
  * counted; entries without a scan are counted together.
  */
-function getNumbersOnScan(basis: SessionViewBasis, sortedDiaryEntries: readonly DiaryEntry[]): Map<Id, number> {
+function getDiaryEntryNumbersOnScan(
+  basis: SessionViewBasis,
+  sortedDiaryEntries: readonly DiaryEntry[],
+): Map<Id, number> {
   const countByScanId = new Map<Id | null, number>();
-  const numberOnScanByDiaryEntryId = new Map<Id, number>();
+  const diaryEntryNumberOnScanById = new Map<Id, number>();
   for (const diaryEntry of sortedDiaryEntries) {
     if (getDiaryEntryKind(diaryEntry) === "context") continue;
     const scanId = findScanIdOfDiaryEntry(basis, diaryEntry);
-    const numberOnScan = (countByScanId.get(scanId) ?? 0) + 1;
-    countByScanId.set(scanId, numberOnScan);
-    numberOnScanByDiaryEntryId.set(diaryEntry.id, numberOnScan);
+    const diaryEntryNumberOnScan = (countByScanId.get(scanId) ?? 0) + 1;
+    countByScanId.set(scanId, diaryEntryNumberOnScan);
+    diaryEntryNumberOnScanById.set(diaryEntry.id, diaryEntryNumberOnScan);
   }
-  return numberOnScanByDiaryEntryId;
+  return diaryEntryNumberOnScanById;
 }
 
 /** The scan page after the given one: the next page of the scan, or the first of the device's next scan. */
@@ -107,13 +110,16 @@ function findContinuation(basis: SessionViewBasis, diaryEntry: DiaryEntry): Diar
 /**
  * An entry as the view shows it.
  *
- * @param numbers Its running number in the session, and which entry of its scan it is (`getNumbersOnScan`).
+ * @param numbers Its running number in the session, and which entry of its scan it is (`getDiaryEntryNumbersOnScan`).
  * @param marginNoteIds The margin notes belonging to the entry, in reading order.
  */
 function getDiaryEntryView(
   basis: SessionViewBasis,
   diaryEntry: DiaryEntry,
-  { number, numberOnScan }: { number: number; numberOnScan: number },
+  {
+    diaryEntryNumberInSession,
+    diaryEntryNumberOnScan,
+  }: { diaryEntryNumberInSession: number; diaryEntryNumberOnScan: number },
   marginNoteIds: string[],
 ): DiaryEntryView {
   const { resolvedTimeline } = basis;
@@ -127,14 +133,14 @@ function getDiaryEntryView(
     marginNoteIds,
     isEndConfirmed: diaryEntry.isEndConfirmed,
     isTranscribed: diaryEntry.isTranscribed,
-    label: getDiaryEntryLabel(basis, diaryEntry, numberOnScan, contextPosition),
+    label: getDiaryEntryLabel(basis, diaryEntry, diaryEntryNumberOnScan, contextPosition),
     continuation: findContinuation(basis, diaryEntry),
     title: diaryEntry.title,
     contextMade: diaryEntry.contextMade,
     refs: diaryEntry.contextRefs,
     contextPosition,
     id: diaryEntry.id,
-    number,
+    diaryEntryNumberInSession,
     notedAtPlainTimeString:
       diaryEntry.notedAtPlainDateTimeMs === null
         ? null
@@ -182,12 +188,15 @@ export function getDiaryEntryViews(basis: SessionViewBasis): DiaryEntryView[] {
         ...(marginNoteIdsByDiaryEntryId.get(marginNote.marginNoteOfDiaryEntryId) ?? []),
         marginNote.id,
       ]);
-  const numberOnScanByDiaryEntryId = getNumbersOnScan(basis, sortedDiaryEntries);
+  const diaryEntryNumberOnScanById = getDiaryEntryNumbersOnScan(basis, sortedDiaryEntries);
   return sortedDiaryEntries.map((diaryEntry, diaryEntryIndex) =>
     getDiaryEntryView(
       basis,
       diaryEntry,
-      { number: diaryEntryIndex + 1, numberOnScan: numberOnScanByDiaryEntryId.get(diaryEntry.id) ?? 0 },
+      {
+        diaryEntryNumberInSession: diaryEntryIndex + 1,
+        diaryEntryNumberOnScan: diaryEntryNumberOnScanById.get(diaryEntry.id) ?? 0,
+      },
       marginNoteIdsByDiaryEntryId.get(diaryEntry.id) ?? [],
     ),
   );

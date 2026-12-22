@@ -65,6 +65,18 @@ export default defineConfig({
         rules: { "feldspur/no-number-enum": "error" },
       },
       {
+        // Spans of time have a unit: `toMilliseconds({ seconds: 2 })` instead of `2000` (AGENTS.md, “Mit der Zeit rechnet
+        // Temporal, nicht die Hand”).
+        files: ["packages/*/src/**", "apps/*/src/**"],
+        rules: { "feldspur/duration-with-unit": "error" },
+      },
+      {
+        // The export's viewer runs as a program of its own without the core; the gallery's example data are points in
+        // made-up recordings.
+        files: ["packages/media/src/viewer/**", "apps/desktop/src/renderer/gallery/**"],
+        rules: { "feldspur/duration-with-unit": "off" },
+      },
+      {
         // Errors with code and module instead of `new Error("sentence")`, IPC only via `handle`:
         // packages/core/src/errors.ts.
         files: ["packages/*/src/**", "apps/*/src/**"],
@@ -108,6 +120,7 @@ export default defineConfig({
           "feldspur/data-flags": "error",
           "feldspur/export-docs": "error",
           "feldspur/key-names": "error",
+          "feldspur/effect-comment": "error",
         },
       },
       {

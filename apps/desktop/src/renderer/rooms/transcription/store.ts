@@ -12,6 +12,7 @@
  * Lines, notes, diary entries and context are project state (TanStack Query), the subject shown is the address
  * (`subject.ts`), the running playback is the `RecordingPlayer`. None of that is copied here.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import { createRoomStore, readStored, writeStored } from "../../platform/index.ts";
@@ -25,7 +26,7 @@ import {
 } from "./transcriptionSettings.ts";
 
 /** How long something a jump led to stays highlighted (a line after a search hit, a note opened from “Offen”). */
-export const HIGHLIGHT_DURATION_MS = 2000;
+export const HIGHLIGHT_DURATION_MS = toMilliseconds({ seconds: 2 });
 
 /** The line being written in the row at the bottom (“Eingabezeile”), kept so it survives leaving the recording. */
 export interface NewTranscriptLineDraft {

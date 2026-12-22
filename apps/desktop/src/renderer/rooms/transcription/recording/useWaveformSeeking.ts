@@ -1,4 +1,4 @@
-import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { toMilliseconds } from "@feldspur/core/time";
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { transcription } from "../store.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
@@ -9,8 +9,8 @@ import { getMediaMsAtWaveformFraction, getWaveformWindow } from "./waveformWindo
 export const WAVEFORM_NOTE_BAND_ATTRIBUTE = "data-source-note-id";
 
 /** How far ← and → move the playback, in ms; with Shift the larger step. */
-const KEY_STEP_DURATION_MS = SECOND_DURATION_MS;
-const LARGE_KEY_STEP_DURATION_MS = 5 * SECOND_DURATION_MS;
+const KEY_STEP_DURATION_MS = toMilliseconds({ seconds: 1 });
+const LARGE_KEY_STEP_DURATION_MS = toMilliseconds({ seconds: 5 });
 
 /** The keys on the waveform and the point each asks for, from the point the playback stands at and the step. */
 const SEEK_KEY_TARGETS = {

@@ -40,6 +40,7 @@ export interface StereoPairCheckProps {
 export function StereoPairCheck(props: StereoPairCheckProps) {
   const { pair, pairPlayer, unplayableConsequenceSentence } = props;
   const heading = useRef<HTMLHeadingElement>(null);
+  // Syncs the focus with the pane appearing: its heading takes it.
   useEffect(() => heading.current?.focus(), []);
   return (
     <div className={styles.stereoPairCheck}>

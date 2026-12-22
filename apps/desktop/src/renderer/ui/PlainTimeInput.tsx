@@ -47,6 +47,7 @@ export interface PlainTimeInputProps {
 function useCaretAfterMask(value: string) {
   const inputRef = useRef<HTMLInputElement>(null);
   const caretRef = useRef<number | null>(null);
+  // Syncs the caret of the field with the masked value before the page is painted, so it does not jump to the end.
   useLayoutEffect(() => {
     if (caretRef.current === null || document.activeElement !== inputRef.current) return;
     inputRef.current!.setSelectionRange(caretRef.current, caretRef.current);

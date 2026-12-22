@@ -4,7 +4,7 @@
  * line that could not be created comes back.
  */
 import type { NewTranscriptLineDraft } from "../store.ts";
-import { takeLeadingSpeaker, toOneParagraph } from "./transcriptLines.ts";
+import { parseLeadingSpeaker, toOneParagraph } from "./transcriptLines.ts";
 
 /** The draft of a recording nobody has typed in yet. */
 export const EMPTY_NEW_TRANSCRIPT_LINE_DRAFT: NewTranscriptLineDraft = { speaker: "", text: "", atMediaMs: null };
@@ -39,7 +39,7 @@ export function getNewTranscriptLineDraftWithText(
   if (typedText === "")
     return { newTranscriptLineDraft: { ...newTranscriptLineDraft, text: "", atMediaMs: null }, movedSpeaker: null };
   const atMediaMs = newTranscriptLineDraft.atMediaMs ?? nextAtMediaMs;
-  const leadingSpeaker = takeLeadingSpeaker(typedText);
+  const leadingSpeaker = parseLeadingSpeaker(typedText);
   if (!leadingSpeaker)
     return { newTranscriptLineDraft: { ...newTranscriptLineDraft, text: typedText, atMediaMs }, movedSpeaker: null };
   return {

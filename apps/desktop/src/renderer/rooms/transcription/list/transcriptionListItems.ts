@@ -97,11 +97,9 @@ export function filterRecordingListItems(
 export interface DiaryListItem {
   /** The scan; `null` for the row “Ohne Scan”. */
   scan: SourceView | null;
-  /** How the pages of the scan are called in the notebook: the first and the last label; `null` where not counted. */
+  /** How the pages of the scan are called in the diary: the first and the last label; `null` where not counted. */
   firstDiaryPageLabel: string | null;
   lastDiaryPageLabel: string | null;
-  /** The scan has more than one scan page (a notebook, “Heft”). */
-  hasSeveralScanPages: boolean;
   /** The entries of the row in reading order: those with a time and margin notes, context items are not counted. */
   diaryEntries: DiaryEntryView[];
   transcribedDiaryEntryCount: number;
@@ -128,7 +126,6 @@ export function getDiaryListItems(
       scan,
       firstDiaryPageLabel: diaryPageLabels[0] ?? null,
       lastDiaryPageLabel: diaryPageLabels.at(-1) ?? null,
-      hasSeveralScanPages: scanPages.length > 1,
       diaryEntries,
       transcribedDiaryEntryCount: diaryEntries.filter((diaryEntry) => diaryEntry.isTranscribed).length,
     };

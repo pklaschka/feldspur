@@ -183,8 +183,8 @@ export interface TranscriptLinePatch {
 /** A diary entry: one or more frames on scanned pages, with noted-at time and typed-up text. */
 export interface DiaryEntryView {
   id: string;
-  /** Running number in the session, by page and position on the page. */
-  number: number;
+  /** Which entry of the session it is, from 1: they are counted by page and position on the page. */
+  diaryEntryNumberInSession: number;
   /** The time the entry was noted, to the minute ("10:12"); null = not noted. */
   notedAtPlainTimeString: string | null;
   /** The stretch the entry looks back on, ending at its noted-at time; null without a noted-at time. */

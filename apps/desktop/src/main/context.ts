@@ -111,7 +111,7 @@ function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): str
       const frameOfB = getFrameOnSameScanPage(b)!;
       return frameOfA.y - frameOfB.y || frameOfA.x - frameOfB.x;
     });
-  const numberOnScanPage =
+  const diaryEntryNumberOnScanPage =
     diaryEntriesOnScanPage.findIndex((otherDiaryEntry) => otherDiaryEntry.id === diaryEntry.id) + 1;
   const scan = source.mainImageId ? store.getSource(source.mainImageId) : source;
   const scanAndDiaryPageLabel = getScanAndDiaryPageLabel(
@@ -119,7 +119,7 @@ function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): str
     firstFrame,
   );
   return diaryEntriesOnScanPage.length > 1
-    ? `${scanAndDiaryPageLabel}, Eintrag ${numberOnScanPage}`
+    ? `${scanAndDiaryPageLabel}, Eintrag ${diaryEntryNumberOnScanPage}`
     : scanAndDiaryPageLabel;
 }
 

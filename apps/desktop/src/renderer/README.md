@@ -26,6 +26,8 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - **Brücke** (`feldspur/no-bridge`): `window.feldspur` steht nur in `platform/bridge.ts`. Alle anderen holen die
   Schnittstelle mit `usePlatform()`, Tests und Galerie setzen `createFakePlatform()` ein.
 - **Zeiten** (`feldspur/no-date`): `Temporal` statt `Date`; `Date.now()` für Laufzeiten ist erlaubt.
+- **Dauern** (`feldspur/duration-with-unit`, gilt für den ganzen Code der App): `toMilliseconds({ seconds: 2 })` statt `2000`.
+- **Effekte** (`feldspur/effect-comment`): über jedem `useEffect` steht, was er womit abgleicht.
 - **Länge** (`feldspur/max-lines`, `feldspur/max-function-lines`): Richtwerte von 300 Zeilen je Datei und 60 je
   Funktion, gezählt ohne Leerzeilen und Kommentare. Maßstab ist die Lesbarkeit, nicht die Zahl. Ist etwas am Stück
   besser lesbar, sagt ein Kommentar das mit Begründung:

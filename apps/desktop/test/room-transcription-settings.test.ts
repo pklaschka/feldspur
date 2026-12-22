@@ -44,7 +44,7 @@ describe("settings of the room “Transkription”", () => {
     expect(stepSettings(DEFAULT_SETTINGS, { type: "setWaveformSpan", waveformSpanDurationMs: 1 })).toBe(
       DEFAULT_SETTINGS,
     );
-    expect(stepSettings(DEFAULT_SETTINGS, { type: "setPlaybackRate", playbackRate: 2 })).toBe(DEFAULT_SETTINGS);
+    expect(stepSettings(DEFAULT_SETTINGS, { type: "setPlaybackRate", playbackRate: 3 })).toBe(DEFAULT_SETTINGS);
   });
 
   it("switch “Andere Spuren zeigen”", () => {

@@ -92,6 +92,7 @@ export function useSourceNoteEditing(sessionId: string, sourceNote: SourceNoteVi
       const openEdit = sourceNoteEdits.get().editBySourceNoteId[sourceNoteId];
       if (openEdit) return storeDraft(openEdit, afterSaving);
     });
+  // Stores a changed draft as its fields go; an unchanged one is left alone.
   const saveWhenRemoved = useEffectEvent(() => {
     const openEdit = sourceNoteEdits.get().editBySourceNoteId[sourceNoteId];
     if (!openEdit || isSameSourceNoteDraft(openEdit.draft, openEdit.savedDraft)) return;

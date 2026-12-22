@@ -105,7 +105,7 @@ describe("room “Transkription”: address and list", () => {
       "V-05C0004Original fehlt",
       "A-02ZOOM0002noch nichts",
       "T-01S. 1abgetippt",
-      "T-02Heft, S. 2–A12 von 3 abgetippt",
+      "T-02S. 2–A12 von 3 abgetippt",
       "K 1Zwischenstand",
       "K 2Lageplan",
     ]);

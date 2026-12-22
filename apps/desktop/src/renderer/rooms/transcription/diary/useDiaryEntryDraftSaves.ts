@@ -137,6 +137,7 @@ export function useSavingOnLeaving(
   const showNotSavedToast = useShowNotSavedToastFunction(sessionId, diaryEntry);
   const diaryEntryId = diaryEntry.id;
   const forgetKeptDraft = () => unsavedDiaryEntryDrafts.send({ type: "forgetDraft", diaryEntryId });
+  // Saves what is not saved yet. The draft is kept until that worked; if it fails, a message leads back to the entry.
   const saveOnLeaving = useEffectEvent(async () => {
     const memory = memoryRef.current;
     // All of it arrived, or the entry is gone: a draft kept from an earlier failure is out of date.
@@ -147,6 +148,7 @@ export function useSavingOnLeaving(
     if (await saveNow()) return forgetKeptDraft();
     showNotSavedToast(memory.lastError);
   });
+  // Sends once more what an earlier save on the way out did not bring into the project.
   const saveKeptDraft = useEffectEvent(async () => {
     if (findUnsavedDiaryEntryDraft(diaryEntry) !== null && (await saveNow())) forgetKeptDraft();
   });

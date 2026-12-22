@@ -3,7 +3,7 @@
  * one paragraph per line, where a line is split and which time mark the second half gets, which line is heard at a
  * point, and how a line's time reads. Tested in `apps/desktop/test/room-transcription-transcript-lines.test.ts`.
  */
-import { toPlainTimeString } from "@feldspur/core/time";
+import { toPlainTimeString, toMilliseconds } from "@feldspur/core/time";
 import type { SourceView, TranscriptLineSplit, TranscriptLineView } from "../../../../shared/api.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
 
@@ -15,12 +15,12 @@ import { formatDurationDigits } from "../../../i18n/index.ts";
 const LEADING_SPEAKER_PATTERN = /^\s*((?:\p{L}[\p{L}\d]{0,5})?):\s+(.*)$/su;
 
 /**
- * Takes the speaker label typed in front of a text (“B1: Kommen Sie …” → “B1” and “Kommen Sie …”), as soon as white
- * space follows the colon. A colon without a label takes the speaker away (`speaker` is then empty).
+ * Reads a speaker label typed in front of a text and parts it from the text (“B1: Kommen Sie …” → “B1” and “Kommen Sie …”), as soon as white
+ * space follows the colon. A colon without a label means nobody speaks (`speaker` is then empty).
  *
  * @returns The label and the text without it; `null` when the text does not begin with a label.
  */
-export function takeLeadingSpeaker(text: string): { speaker: string; text: string } | null {
+export function parseLeadingSpeaker(text: string): { speaker: string; text: string } | null {
   const match = LEADING_SPEAKER_PATTERN.exec(text);
   return match ? { speaker: match[1]!, text: match[2]! } : null;
 }
@@ -30,8 +30,10 @@ export function toOneParagraph(text: string): string {
   return text.replace(/\s*[\r\n]+\s*/g, " ");
 }
 
-/** How long a typed character takes to say, for guessing a time mark: about 15 characters a second. */
-const SPOKEN_CHARACTER_DURATION_MS = 65;
+/** How many characters of a text are spoken in a second, roughly; for guessing a time mark. */
+const SPOKEN_CHARACTERS_PER_SECOND = 15;
+/** How long a character takes to say, not rounded: a time mark is rounded once it is reckoned. */
+const SPOKEN_CHARACTER_DURATION_MS = toMilliseconds({ seconds: 1 }) / SPOKEN_CHARACTERS_PER_SECOND;
 
 /** What `splitTranscriptLineText` needs to know besides the line. */
 export interface TranscriptLineSplitSurroundings {
@@ -66,7 +68,7 @@ export function splitTranscriptLineText(
     positionMediaMs > transcriptLine.atMediaMs &&
     (nextAtMediaMs === null || positionMediaMs < nextAtMediaMs);
   if (isPositionInsideTranscriptLine) return { firstText, secondText, secondAtMediaMs: Math.round(positionMediaMs) };
-  const guessedAtMediaMs = transcriptLine.atMediaMs + firstText.length * SPOKEN_CHARACTER_DURATION_MS;
+  const guessedAtMediaMs = transcriptLine.atMediaMs + Math.round(firstText.length * SPOKEN_CHARACTER_DURATION_MS);
   const latestAtMediaMs = nextAtMediaMs === null ? guessedAtMediaMs : nextAtMediaMs - 1;
   return {
     firstText,

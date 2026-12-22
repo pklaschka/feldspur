@@ -3,6 +3,7 @@
  * locked for a moment after ffmpeg ended (the virus scanner reads it); that must not make the export fail. Used by
  * `montage-video.ts`.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { copyFile, rename } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -11,7 +12,7 @@ const LOCKED_FILE_ERROR_CODES: ReadonlySet<string | undefined> = new Set(["EBUSY
 
 /** How often a locked file is tried again; the waits grow by `RETRY_DELAY_DURATION_MS` each, 5.5 s in all. */
 const RETRY_COUNT = 10;
-const RETRY_DELAY_DURATION_MS = 100;
+const RETRY_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 100 });
 
 /** Renames a file; where that is not possible (another drive), copies it. A locked file is tried again for a while. */
 export async function moveFile(fromPath: string, toPath: string): Promise<void> {

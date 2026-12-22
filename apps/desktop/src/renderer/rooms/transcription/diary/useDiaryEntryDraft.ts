@@ -2,6 +2,7 @@
  * The draft of the diary transcription sheet: what is typed stays in the sheet and saves itself after a pause, when a
  * field is left and before the sheet is left.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { DiaryEntryView, DiaryMode } from "../../../../shared/api.ts";
@@ -24,7 +25,7 @@ import {
 import { useSerialSaving, type SerialSaving } from "./useSerialSaving.ts";
 
 /** How long after the last key press the text saves itself, in ms: one burst of typing is one step for “Rückgängig”. */
-export const TYPING_PAUSE_DURATION_MS = 800;
+export const TYPING_PAUSE_DURATION_MS = toMilliseconds({ milliseconds: 800 });
 
 /** What `useDiaryEntryDraft` gives the sheet. */
 export interface DiaryEntryDraftHandle {
@@ -70,6 +71,7 @@ function useProjectChangeAdoption(
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const { mode, shortText, fullText, title, isTranscribed } = diaryEntry;
+  // Takes over the entry from the project unless it is what this sheet stored.
   const adoptProjectChange = useEffectEvent(() => {
     // From the cache, not from the last rendering: that one may lie one own save behind.
     const sessionView = queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey);

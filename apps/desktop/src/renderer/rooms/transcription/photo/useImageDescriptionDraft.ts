@@ -58,6 +58,7 @@ export function useImageDescriptionDraft(sessionId: string, image: SourceView): 
     // Typed on while the save waited for its turn: that part is still unsaved.
     if (memoryRef.current.draft === sentDraft) setHasUnsavedChange(false);
   });
+  // Takes over the description from the project unless it is the one this sheet stored.
   const adoptProjectChange = useEffectEvent(() => {
     // From the cache, not from the last rendering: that one may lie one own save behind.
     const sessionView = queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey);

@@ -14,6 +14,7 @@
  * `Source.volumeMode`, `volumeManualGainDb` and `isVolumeCompressed` (`packages/core/src/model.ts`); `getVolumeSetting`
  * is the one place that reads it from there.
  */
+import { toMilliseconds } from "./time.ts";
 import type { Source } from "./model.ts";
 
 /** Volume level that “automatisch” (automatic) matches to (dBFS, mean over the loud passages). */
@@ -42,8 +43,8 @@ export const COMPRESSOR = {
   thresholdDb: COMPRESSOR_THRESHOLD_DB,
   ratio: COMPRESSOR_RATIO,
   kneeDb: 8,
-  attackDurationMs: 5,
-  releaseDurationMs: 250,
+  attackDurationMs: toMilliseconds({ milliseconds: 5 }),
+  releaseDurationMs: toMilliseconds({ milliseconds: 250 }),
   /** 0.6 · |threshold| · (1 − 1/ratio), as Web Audio applies it itself; to a tenth of a dB. */
   makeupDb: Math.round(0.6 * Math.abs(COMPRESSOR_THRESHOLD_DB) * (1 - 1 / COMPRESSOR_RATIO) * 10) / 10,
 } as const;
