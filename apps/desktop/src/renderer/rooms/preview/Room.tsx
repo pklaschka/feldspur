@@ -44,7 +44,7 @@ export function PreviewRoom({ sessionId }: { sessionId: string }) {
 function PreviewStage({ sessionView }: { sessionView: SessionView }) {
   const platform = usePlatform();
   const sessionId = sessionView.session.id;
-  const isSkippingGaps = preview.useValue((state) => state.isSkippingGaps) && sessionView.episodes !== null;
+  const isSkippingGaps = preview.useValue((state) => state.isSkippingGaps) && sessionView.session.episodes;
   const arrival: { plainDateTimeMs?: PlainDateTimeMs } = useSearch({ strict: false });
   // Not through Suspense: the frame below must stay mounted while the preview is asked for (the first time, again
   // after a change of the session, and for the other cut), or its playback and view would start over each time. The

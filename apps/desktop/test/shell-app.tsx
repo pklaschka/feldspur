@@ -2,6 +2,7 @@
  * Mounts the whole app for tests of the shell (`apps/desktop/src/renderer/shell`), with a stand-in for the main process
  * and an in-memory history. Call `closeApps()` in `afterEach`.
  */
+import nodeConsole from "node:console";
 import { toMilliseconds } from "@feldspur/core/time";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act } from "react";
@@ -139,6 +140,17 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
   });
   return { host, history };
 }
+
+/**
+ * happy-dom loads no pages into frames and writes an error with a long stack for every `<iframe>` (the room
+ * “Vorschau” has one, and more than one file of tests opens it). No test needs the page, so that one error is left
+ * out; everything else is written as before. happy-dom writes to Node's own console, not to the one of the test.
+ */
+const writeConsoleError = nodeConsole.error.bind(nodeConsole);
+nodeConsole.error = (...values: unknown[]) => {
+  if (String(values[0]).includes("Iframe page loading is disabled")) return;
+  writeConsoleError(...values);
+};
 
 const mounted: (() => void)[] = [];
 

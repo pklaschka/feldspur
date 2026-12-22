@@ -7,7 +7,7 @@ import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
 import type { ViewerViewState } from "../messages.ts";
 import { getLinePositionSeconds, TRANSCRIPT_LINE_SELECTOR, type SendToRoom } from "./viewerPage.ts";
 
-/** How often the page looks whether the view changed, in ms: the room hears of a change at most this often. */
+/** How often the page looks whether the view changed, in ms; a jump is reported at once. */
 const REPORT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 400 });
 /** Positions closer together than this count as the same view: 250 ms. */
 const POSITION_STEPS_PER_SECOND = 4;
@@ -48,16 +48,20 @@ export interface ViewReporting {
 }
 
 /**
- * Starts reporting the view of the viewer in `frameWindow` to the room, at most every 400 ms and only when it
- * changed.
+ * Starts reporting the view of the viewer in `frameWindow` to the room: every 400 ms if it changed, and right after a
+ * jump, so a room left with a key directly after typing a time of day still knows it.
+ *
+ * @param video What the viewer plays (`MontagePlayer.video`): its event `seeked` says that the position jumped.
  */
 export function startViewReporting(
   frameWindow: Window,
   viewerHandle: ViewerHandle,
+  video: EventTarget,
   sendToRoom: SendToRoom,
 ): ViewReporting {
   const frameDocument = frameWindow.document;
   let reportedKey = "";
+  let reportedPositionSeconds = 0;
   const report = (viewerViewState: ViewerViewState, isForced: boolean) => {
     const isPlaying = viewerHandle.state.playing;
     const key = JSON.stringify([
@@ -68,10 +72,11 @@ export function startViewReporting(
     ]);
     if (key === reportedKey && !isForced) return;
     reportedKey = key;
+    reportedPositionSeconds = viewerViewState.positionSeconds;
     sendToRoom({ type: "viewChanged", viewerViewState, isPlaying });
   };
   const getPositionSeconds = () => viewerHandle.state.time;
-  frameWindow.setInterval(() => {
+  const reportChange = () => {
     // While the viewer still restores a view unseen, there is nothing new to remember.
     if (frameDocument.getElementById("scroll")?.style.visibility === "hidden") return;
     report(
@@ -82,7 +87,15 @@ export function startViewReporting(
       },
       false,
     );
-  }, REPORT_INTERVAL_DURATION_MS);
+  };
+  frameWindow.setInterval(reportChange, REPORT_INTERVAL_DURATION_MS);
+  // The viewer still sets “läuft mit” and the current line after it moved the video: report once it is through. What
+  // the pencil has reported meanwhile (`reportNow`, to come back to the line) is not reported over.
+  video.addEventListener("seeked", () =>
+    queueMicrotask(() => {
+      if (getPositionSeconds() !== reportedPositionSeconds) reportChange();
+    }),
+  );
   return {
     reportNow: (isAtCurrentLine = false) =>
       report(

@@ -4,7 +4,7 @@
  * `useEmbeddedViewerConnection` puts them into the message.
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
-import type { MontagePreview, SessionView, SourceView } from "../../../shared/api.ts";
+import type { MontagePreview, SessionPreview, SessionView, SourceView } from "../../../shared/api.ts";
 import { getAppliedVolumeOfSource } from "../../platform/index.ts";
 
 /** The ids of the recordings a montage plays, each once, in the order they first appear. */
@@ -53,4 +53,14 @@ export function getEmbeddedViewerSources(
     if (isOriginalOutOfReach(source)) embeddedViewerSources.missingSourceIds.push(sourceId);
   }
   return embeddedViewerSources;
+}
+
+/**
+ * What tells one `load` from another: equal key, and the frame already shows and plays exactly this. Beside the
+ * preview's own `contentKey` it holds what only the session's view knows and nothing in the preview shows: the volume
+ * of each recording (undone while the room is open, for instance) and which originals are missing.
+ */
+export function getLoadKey(sessionPreview: SessionPreview, embeddedViewerSources: EmbeddedViewerSources): string {
+  const { appliedVolumeBySourceId, missingSourceIds } = embeddedViewerSources;
+  return JSON.stringify([sessionPreview.contentKey, appliedVolumeBySourceId, missingSourceIds]);
 }

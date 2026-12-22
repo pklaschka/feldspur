@@ -66,8 +66,8 @@ const OVERNIGHT_SEGMENTS: ViewerSegment[] = [
 ];
 const SEGMENTS_BY_CUT = { realtime: REALTIME_SEGMENTS, episodes: EPISODE_SEGMENTS, overnight: OVERNIGHT_SEGMENTS };
 
-/** Positions (s of the montage) of the hand-made lines. */
-const LINE_SECONDS = [0, 60, 450, 3700];
+/** Positions (s of the montage) of the hand-made lines; the last begins in the middle of a second, as photos do. */
+const LINE_SECONDS = [0, 60, 450, 3700.5];
 
 /** As much of a `<video>` as the viewer uses: plays and pauses at once, never loads anything. */
 class FakeVideo extends EventTarget {
@@ -247,6 +247,7 @@ describe("Viewer: time of day field", () => {
     ${"realtime"}  | ${"100530"}   | ${480}          | ${"10:05:30"}  | ${""}
     ${"realtime"}  | ${"10:05"}    | ${450}          | ${"10:05:00"}  | ${""}
     ${"realtime"}  | ${"10.05.30"} | ${480}          | ${"10:05:30"}  | ${""}
+    ${"realtime"}  | ${"105910"}   | ${3700.5}       | ${"10:59:10"}  | ${""}
     ${"realtime"}  | ${"1105"}     | ${4050}         | ${"11:05:00"}  | ${""}
     ${"realtime"}  | ${"0957"}     | ${0}            | ${"09:57:30"}  | ${""}
     ${"realtime"}  | ${"905"}      | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}

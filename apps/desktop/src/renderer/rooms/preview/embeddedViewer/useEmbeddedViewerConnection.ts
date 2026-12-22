@@ -10,7 +10,7 @@ import type { SessionPreview, SessionView } from "../../../../shared/api.ts";
 import { HELP_COMMANDS, runCommand } from "../../../commands/index.ts";
 import { playback, renderImageRefJPEG, useMediaAddress, usePDFPagePainter } from "../../../platform/index.ts";
 import { getDeviceClockSyncAddress, getEditAddress, getMaterialRoomAddress } from "../editAddress.ts";
-import { getEmbeddedViewerSources } from "../embeddedViewerLoad.ts";
+import { getEmbeddedViewerSources, getLoadKey } from "../embeddedViewerLoad.ts";
 import { getViewAtPlainDateTimeMs, toRememberedPreviewView, toViewerViewState } from "../rememberedPreviewView.ts";
 import { preview } from "../store.ts";
 import { useLeaveToEditFunction } from "../useLeaveToEditFunction.ts";
@@ -54,7 +54,7 @@ export interface EmbeddedViewerConnection {
 
 /**
  * Keeps the embedded viewer in step with the room: loads the session's preview into the frame at the view remembered
- * for the session, reloads the frame when the preview's content changed (`contentKey`), remembers what the frame
+ * for the session, reloads the frame when something it shows or plays changed (`getLoadKey`), remembers what the frame
  * reports as seen, answers its requests for pictures, and follows the pencil, “Uhr abgleichen”, “Im Material zeigen”
  * and “Alle Tasten” out of the frame. Pauses the playback when the room is left. Call it once, beside the `<iframe>`.
  */
@@ -67,26 +67,37 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   const getMediaAddress = useMediaAddress();
   const paintPDFPage = usePDFPagePainter();
   const [isLoaded, setIsLoaded] = useState(false);
-  /** What the frame shows (`null`: nothing yet), and whether its script waits for `load`. */
-  const frameState = useRef<{ shownSessionPreview: SessionPreview | null; isWaitingForLoad: boolean }>({
-    shownSessionPreview: null,
-    isWaitingForLoad: false,
-  });
+  const embeddedViewerSources =
+    sessionPreview && getEmbeddedViewerSources(sessionPreview.montagePreview, sessionView, getMediaAddress);
+  const loadKey = sessionPreview && embeddedViewerSources && getLoadKey(sessionPreview, embeddedViewerSources);
+  /** What the frame shows (`null`: nothing yet) and under which `getLoadKey`, and whether its script waits for `load`. */
+  const frameState = useRef<{
+    shownSessionPreview: SessionPreview | null;
+    shownLoadKey: string | null;
+    isWaitingForLoad: boolean;
+  }>({ shownSessionPreview: null, shownLoadKey: null, isWaitingForLoad: false });
+  /** Where the focus was when the last `load` asked the frame to take it; `null`: it did not ask. */
+  const focusedBeforeLoad = useRef<Element | null>(null);
+  /** The frame is being reloaded and held the focus (or was about to take it): the new document takes it again. */
+  const isFocusKeptOverReload = useRef(false);
 
   const sendToEmbeddedViewer = (message: ToEmbeddedViewerMessage, transfer: Transferable[] = []) =>
     frameRef.current?.contentWindow?.postMessage(message, getMessageTargetOrigin(), transfer);
 
-  /** Hands the waiting frame a preview, at the view remembered for the session. */
-  const loadIntoFrame = (loadedSessionPreview: SessionPreview) => {
+  /** Hands the waiting frame the preview the room has (if any), at the view remembered for the session. */
+  const loadIntoFrame = () => {
+    if (!sessionPreview || !embeddedViewerSources) return;
     const { rememberedPreviewView, isShowingContext, isAwayEditing } = preview.get();
-    frameState.current = { shownSessionPreview: loadedSessionPreview, isWaitingForLoad: false };
+    frameState.current = { shownSessionPreview: sessionPreview, shownLoadKey: loadKey, isWaitingForLoad: false };
+    const takesFocusAtCurrentLine = isAwayEditing || isFocusKeptOverReload.current;
+    isFocusKeptOverReload.current = false;
+    focusedBeforeLoad.current = takesFocusAtCurrentLine ? document.activeElement : null;
     sendToEmbeddedViewer({
       type: "load",
-      sessionPreview: loadedSessionPreview,
-      viewerViewState:
-        rememberedPreviewView && toViewerViewState(loadedSessionPreview.montagePreview, rememberedPreviewView),
-      takesFocusAtCurrentLine: isAwayEditing,
-      ...getEmbeddedViewerSources(loadedSessionPreview.montagePreview, sessionView, getMediaAddress),
+      sessionPreview,
+      viewerViewState: rememberedPreviewView && toViewerViewState(sessionPreview.montagePreview, rememberedPreviewView),
+      takesFocusAtCurrentLine,
+      ...embeddedViewerSources,
       tooltipByViewerAction,
     });
     sendToEmbeddedViewer({ type: "showContext", isShowing: isShowingContext });
@@ -95,22 +106,25 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
 
   /** Starts the frame anew: its script attaches to its document once, so new content needs a new document. */
   const reloadFrame = () => {
-    frameState.current = { shownSessionPreview: null, isWaitingForLoad: false };
+    frameState.current = { shownSessionPreview: null, shownLoadKey: null, isWaitingForLoad: false };
     setIsLoaded(false);
+    // Back from the pencil the frame shows the last answer first and is reloaded as soon as the corrected one is
+    // there: without this the focus would be lost on exactly the way it is meant for.
+    const { activeElement } = document;
+    isFocusKeptOverReload.current = activeElement === frameRef.current || activeElement === focusedBeforeLoad.current;
     frameRef.current?.contentWindow?.location.reload();
   };
 
   /** Brings the frame to the preview the room has: loads it into a waiting frame, or starts a frame anew that shows another. */
   const syncFrameWithSessionPreview = useEffectEvent(() => {
-    const { shownSessionPreview, isWaitingForLoad } = frameState.current;
-    if (isWaitingForLoad) {
-      if (sessionPreview) loadIntoFrame(sessionPreview);
-    } else if (shownSessionPreview && shownSessionPreview.contentKey !== sessionPreview?.contentKey) reloadFrame();
+    const { shownSessionPreview, shownLoadKey, isWaitingForLoad } = frameState.current;
+    if (isWaitingForLoad) loadIntoFrame();
+    else if (shownSessionPreview && shownLoadKey !== loadKey) reloadFrame();
   });
-  const contentKey = sessionPreview?.contentKey ?? null;
-  // Syncs the frame's content with the preview the query delivers: the frame is a document of its own, so a new
-  // `contentKey` reaches it only by loading or reloading it. An equal key leaves the frame (and its playback) alone.
-  useEffect(() => syncFrameWithSessionPreview(), [contentKey]);
+  // Syncs the frame's content with the preview the query delivers and with the volume and the originals of the session's
+  // view: the frame is a document of its own, so what is new reaches it only by loading or reloading it. An equal key
+  // leaves the frame (and its playback) alone.
+  useEffect(() => syncFrameWithSessionPreview(), [loadKey]);
 
   /** Makes the session time the address names the place to show: remembered for `load`, and sought in a frame that already shows the preview. */
   const showArrival = useEffectEvent((plainDateTimeMs: PlainDateTimeMs) => {
@@ -157,8 +171,8 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   const handleMessage = useEffectEvent((message: FromEmbeddedViewerMessage) => {
     const shownSessionPreview = frameState.current.shownSessionPreview;
     if (message.type === "ready") {
-      frameState.current = { shownSessionPreview: null, isWaitingForLoad: true };
-      if (sessionPreview) loadIntoFrame(sessionPreview);
+      frameState.current = { shownSessionPreview: null, shownLoadKey: null, isWaitingForLoad: true };
+      loadIntoFrame();
     } else if (message.type === "viewChanged") rememberView(message);
     else if (message.type === "contextShown") preview.send({ type: message.isShowing ? "showContext" : "hideContext" });
     else if (message.type === "editRequested") {

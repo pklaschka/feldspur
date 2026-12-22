@@ -42,6 +42,10 @@ Kontext
   Einsatztranskript vor der Chronologie, ohne Zeitmarke (@sec-kontext). Ein einzelnes Stück heißt
   **Kontextstück**.
 
+Lage
+: Wo eine Datei auf der Zeitachse liegt. Unsicher ist eine Lage, solange Feldspur sie nur annimmt, etwa weil die Uhr
+  des Geräts noch nicht abgeglichen ist. In der Vorschau steht dann "Lage unsicher" an der Zeile.
+
 Mitschrift
 : Alle Zeilen, die zu einer Aufnahme geschrieben oder importiert sind, je mit Zeitmarke und Sprecherkürzel. Eine
   einzelne heißt "Zeile".
@@ -111,6 +115,14 @@ Transkript
 : Datei mit dem fertigen Text einer Aufnahme, etwa aus Whisper. Beim Import wird ihr Text zu Zeilen der Mitschrift.
   Die Mitschriften aller Aufnahmen stehen zusammen im Einsatztranskript.
 
+Viewer
+: Zeigt Montage und Einsatztranskript zusammen (@sec-viewer). In der App siehst du ihn im Raum "Vorschau", ausgegeben ist
+  er eine HTML-Datei für den Browser.
+
+Vorschau
+: Der Raum, in dem du dir die Montage ansiehst, bevor du sie ausgibst. Bild und Ton kommen dabei direkt aus den
+  Originalen.
+
 Widerspruch
 : Zwei Zeitbelege einer Quelle nennen verschiedene Uhrzeiten und liegen weiter auseinander, als ihre Genauigkeit
   erklärt. Du entscheidest bewusst, welcher gilt (@sec-widersprueche).
@@ -123,3 +135,6 @@ Zeitbeleg
 
 Zeitmarke
 : Die Stelle in der Aufnahme, an der eine Zeile der Mitschrift beginnt: dort, wo du zu tippen begonnen hast.
+
+Zwischenzeit
+: Zeit zwischen zwei Episoden, in der nichts lief. Die Vorschau kann Zwischenzeiten überspringen.

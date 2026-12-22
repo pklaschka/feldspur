@@ -23,7 +23,9 @@ import styles from "./PreviewLead.module.css";
  */
 export function PreviewLead(props: { sessionView: SessionView; headingId: string }) {
   const { t } = useLingui();
-  const hasEpisodes = props.sessionView.episodes !== null;
+  // The session's own setting, not `sessionView.episodes`: those are the bars of the time axis and wait for the audio
+  // analysis, while the montage is cut by the recordings from the start.
+  const hasEpisodes = props.sessionView.session.episodes;
   const isSkippingGaps = preview.useValue((state) => state.isSkippingGaps) && hasEpisodes;
   const switchGapSkipping = (isSkipping: boolean) =>
     preview.send({ type: "switchGapSkipping", isSkippingGaps: isSkipping });

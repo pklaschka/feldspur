@@ -3,10 +3,11 @@
  * Keys pressed inside the embedded viewer (`rooms/preview/embeddedViewer/page/keyForwarding.ts`): which presses are
  * offered to the app's commands, and what happens to a press the app took.
  */
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   forwardKeysToApp,
   isKeyOfferedToApp,
+  leaveFullscreenOnEscape,
   offerKeyDownToApp,
 } from "../src/renderer/rooms/preview/embeddedViewer/page/keyForwarding.ts";
 
@@ -166,5 +167,26 @@ describe("keys inside the embedded viewer: a press the app took", () => {
     pressAndRelease("searchField", "s");
     // Then: the app heard the first press and its release, nothing of the second
     expect(heardEvents.map((event) => event.type)).toEqual(["keydown", "keyup"]);
+  });
+});
+
+describe("Esc in the full screen of the montage", () => {
+  it("leaves the full screen instead of reaching the app, also when the command came from the app", () => {
+    // Given: the montage fills the screen; happy-dom has no full screen of its own
+    let fullscreenElement: Element | null = document.body;
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => fullscreenElement });
+    Object.defineProperty(document, "exitFullscreen", {
+      configurable: true,
+      value: async () => (fullscreenElement = null),
+    });
+    const focus = vi.spyOn(window, "focus");
+    leaveFullscreenOnEscape(window);
+    document.dispatchEvent(new Event("fullscreenchange"));
+    expect(focus).toHaveBeenCalledOnce();
+    // When: Esc
+    expect(isOffered("line", "Escape")).toBe(false);
+    // Then: the full screen is over, and the next Esc is the app's again
+    expect(fullscreenElement).toBeNull();
+    expect(isOffered("line", "Escape")).toBe(true);
   });
 });

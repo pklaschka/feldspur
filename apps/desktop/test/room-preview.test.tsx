@@ -175,7 +175,7 @@ describe("room “Vorschau”: the lead", () => {
       kind: "audio",
       fileName: "9.wav",
       deviceId: "recorder",
-      startPlainDateTimeMs: 1000,
+      startPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 30),
       placementClock: "reference",
       status: "check",
     });
@@ -189,6 +189,11 @@ describe("room “Vorschau”: the lead", () => {
     await click(getLead().querySelector("a"));
     // Then: the task “Zu entscheiden” of the time axis opens
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/decisions`);
+  });
+
+  it("offers “Zwischenzeiten überspringen” before the audio analysis, when the time axis draws no episodes yet", async () => {
+    await openRoomWithFrame(ROOM, {}, { ...PREVIEW_VIEW, episodes: null });
+    expect(getGapSwitch().disabled).toBe(false);
   });
 
   it("locks “Zwischenzeiten überspringen” in a session without episodes and says why", async () => {
@@ -360,6 +365,23 @@ describe("room “Vorschau”: the embedded viewer", () => {
     );
   });
 
+  it.each([
+    { holder: "the frame", takesFocusAtCurrentLine: true },
+    { holder: "the switch in the lead", takesFocusAtCurrentLine: false },
+  ])("lets the new frame take the focus only if $holder held it", async ({ takesFocusAtCurrentLine }) => {
+    const { frameStandIn } = await openRoomWithFrame();
+    // Given: where the focus is while the content changes (the click below does not move it)
+    const holder = takesFocusAtCurrentLine ? getFrame() : getGapSwitch();
+    holder.tabIndex = 0;
+    act(() => holder.focus());
+    expect(document.activeElement).toBe(holder);
+    // When: another content comes, and the new frame is ready
+    await click(getGapSwitch());
+    await sayFromFrame(frameStandIn, { type: "ready" });
+    // Then: `load` says whether the current line takes the focus
+    expect(getLoadMessages(frameStandIn).at(-1)!.takesFocusAtCurrentLine).toBe(takesFocusAtCurrentLine);
+  });
+
   it("leaves the frame alone when the preview is asked for again and its content is the same", async () => {
     // Given: both cuts answer with the same content
     const { frameStandIn } = await openRoomWithFrame(ROOM, { getSessionPreview: async () => ({ ...SESSION_PREVIEW }) });
@@ -368,6 +390,46 @@ describe("room “Vorschau”: the embedded viewer", () => {
     // Then: the frame is neither reloaded nor loaded again
     expect(frameStandIn.location.reload).not.toHaveBeenCalled();
     expect(getLoadMessages(frameStandIn)).toHaveLength(1);
+  });
+
+  it("starts the frame anew when the volume of a recording changes while the preview's content stays", async () => {
+    // Given: a session whose first recording is raised by hand, open in the room
+    const createViewWithGain = (manualGainDb: number): SessionView => ({
+      ...PREVIEW_VIEW,
+      sources: PREVIEW_VIEW.sources.map((source) =>
+        source.id === "a1"
+          ? {
+              ...source,
+              volume: {
+                setting: { mode: "manual", manualGainDb, isCompressed: false },
+                volumeLevelDb: null,
+                isVolumeLevelMeasured: false,
+                appliedGainDb: manualGainDb,
+              },
+            }
+          : source,
+      ),
+    });
+    const { frameStandIn } = await openRoomWithFrame(
+      ROOM,
+      {
+        getHistoryState: async () => ({ undo: "Lautstärke geändert", redo: null, serial: 1 }),
+        undo: async () => ({
+          label: "Lautstärke geändert",
+          project: PROJECT,
+          sessionView: createViewWithGain(6),
+          target: null,
+        }),
+      },
+      createViewWithGain(12),
+    );
+    expect(getLoadMessages(frameStandIn)[0]!.appliedVolumeBySourceId.a1).toEqual({ gainDb: 12, isCompressed: false });
+    // When: undo brings another gain back
+    await press({ key: "z", code: "KeyZ", ctrlKey: true });
+    await sayFromFrame(frameStandIn, { type: "ready" });
+    // Then: the frame is loaded again with it
+    expect(frameStandIn.location.reload).toHaveBeenCalledTimes(1);
+    expect(getLoadMessages(frameStandIn).at(-1)!.appliedVolumeBySourceId.a1!.gainDb).toBe(6);
   });
 
   it("follows the column “Kontext” as the frame opens and closes it, and closes it on Esc", async () => {

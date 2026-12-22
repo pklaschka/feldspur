@@ -134,7 +134,7 @@ describe("what the montage plays at a position", () => {
     ${10_000} | ${1}      | ${["v1@500"]}                                       | ${["a1@10000"]}
     ${25_000} | ${1}      | ${["v1@15500"]}                                     | ${["a1@25000"]}
     ${31_000} | ${2}      | ${[]}                                               | ${[]}
-    ${99_000} | ${3}      | ${["v1@66000", "v2@66000", "v3@66000", "v4@66000"]} | ${["a1@67000", "a2@67000", "a3@67000", "a4@67000"]}
+    ${99_000} | ${3}      | ${["v1@66000", "v2@66000", "v3@66000", "v4@66000"]} | ${["a1@67000", "a2@67000", "a3@67000", "a4@67000", "a5@67000"]}
   `("at $montageMs ms: shot $shotIndex, videos $videos, sounds $sounds", ({ montageMs, shotIndex, videos, sounds }) => {
     const montageMoment = getMontageMomentAt(MONTAGE_PREVIEW, montageMs);
     const format = (originals: typeof montageMoment.videos) =>

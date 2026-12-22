@@ -18,7 +18,7 @@ const isFunctionKey = (key: string) => /^F\d{1,2}$/.test(key);
  * Whether a key press inside the embedded viewer is offered to the app's commands, or belongs to the frame alone.
  *
  * Never offered: input with a dead key or input method; anything while a dialog of the frame is open (the enlarged
- * picture; Esc closes it there); in a text field a key without Ctrl or ⌘ unless it is a function key, and the keys of
+ * picture; Esc closes it there); Esc in full screen, which it leaves; in a text field a key without Ctrl or ⌘ unless it is a function key, and the keys of
  * editing with Ctrl or ⌘ (undo, redo, select all, clipboard); space and Enter on a button, the moving keys on a
  * slider. Everything else is offered.
  */
@@ -27,6 +27,7 @@ export function isKeyOfferedToApp(event: KeyboardEvent): boolean {
   const target = event.target instanceof Element ? event.target : null;
   const frameDocument = target?.ownerDocument;
   if (frameDocument?.querySelector("dialog[open]")) return false;
+  if (event.key === "Escape" && frameDocument?.fullscreenElement) return false;
   if (target?.closest(TEXT_FIELD_SELECTOR)) {
     if (!event.ctrlKey && !event.metaKey) return isFunctionKey(event.key);
     return !TEXT_EDITING_KEYS.has(event.key.toLowerCase());
@@ -98,4 +99,22 @@ export function forwardKeysToApp(frameWindow: Window, appWindow: AppWindow): voi
     },
     { capture: true },
   );
+}
+
+/**
+ * Lets Esc leave the full screen of the montage. A browser does that by itself, the app's window does not in every
+ * case; and the app would take the key to close the context behind the picture. The frame takes the focus with the full
+ * screen, so that Esc arrives here also when the command came from the app.
+ */
+export function leaveFullscreenOnEscape(frameWindow: Window): void {
+  const { document } = frameWindow;
+  document.addEventListener("fullscreenchange", () => {
+    if (document.fullscreenElement) frameWindow.focus();
+  });
+  frameWindow.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !document.fullscreenElement) return;
+    event.preventDefault();
+    // Rejected when the full screen has ended in the meantime: then there is nothing left to do.
+    void document.exitFullscreen().catch(() => {});
+  });
 }

@@ -1,12 +1,12 @@
 /**
- * The media elements of the montage player: the originals themselves, led after the player's clock. A fixed number of
- * `<video>` and `<audio>` elements is reused; which original runs in which of them follows from the moment of the
- * montage (`montageMoment.ts`).
+ * The media elements of the montage player: the originals themselves, led after the player's clock. The
+ * `<video>` elements (one per cell) and `<audio>` elements are reused; which original runs in which of them follows
+ * from the moment of the montage (`montageMoment.ts`).
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { MAX_TILES } from "@feldspur/media/layout";
 import { applyVolume } from "../../../../platform/volume/index.ts";
-import { MAX_SOUNDS, type MontageMoment, type RunningOriginal } from "./montageMoment.ts";
+import type { MontageMoment, RunningOriginal } from "./montageMoment.ts";
 
 /**
  * From this distance between the clock and a playing original on, the original is set anew; in seconds at normal
@@ -65,7 +65,9 @@ export class MontageMediaElements {
   readonly #originals: MontageOriginals;
   readonly #onUnplayable: (sourceId: string) => void;
   readonly #videoElements: HTMLVideoElement[];
-  readonly #audioElements: HTMLAudioElement[];
+  readonly #stageElement: HTMLElement;
+  /** As many as audio sources have sounded at once so far: a session with one recorder needs one, not a reserve. */
+  readonly #audioElements: HTMLAudioElement[] = [];
   readonly #unplayableSourceIds = new Set<string>();
 
   /**
@@ -73,6 +75,7 @@ export class MontageMediaElements {
    * @param onUnplayable Called once per original whose media element reports an error.
    */
   constructor(stageElement: HTMLElement, originals: MontageOriginals, onUnplayable: (sourceId: string) => void) {
+    this.#stageElement = stageElement;
     this.#originals = originals;
     this.#onUnplayable = onUnplayable;
     const frameDocument = stageElement.ownerDocument;
@@ -84,9 +87,6 @@ export class MontageMediaElements {
       Object.assign(videoElement.style, { position: "absolute", objectFit: "contain", visibility: "hidden" });
       return videoElement;
     });
-    this.#audioElements = Array.from({ length: MAX_SOUNDS }, () =>
-      this.#addMediaElement(stageElement, frameDocument.createElement("audio")),
-    );
   }
 
   /** Makes a new media element ready for an original and puts it on the stage. */
@@ -135,6 +135,10 @@ export class MontageMediaElements {
       });
     });
     this.#leadElements(this.#videoElements, videoElementByOriginal, playbackState);
+    while (this.#audioElements.length < montageMoment.sounds.length)
+      this.#audioElements.push(
+        this.#addMediaElement(this.#stageElement, this.#stageElement.ownerDocument.createElement("audio")),
+      );
     this.#leadElements(this.#audioElements, assignElements(this.#audioElements, montageMoment.sounds), playbackState);
   }
 
