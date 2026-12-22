@@ -1,0 +1,150 @@
+/*
+ * The context as the third sheet (design: `.kx`) and the enlarged picture.
+ * Part of `embeddedViewer.css`, which says how the layers stand.
+ */
+@layer app {
+  :root {
+    /* Measures of the design that only this part knows. */
+    --picture-gap: 6px;
+  }
+
+  /* ───── Context: the third sheet (design: `.kx`) ───── */
+  .context-header {
+    padding-inline-start: var(--space-4);
+
+    & h2 {
+      flex: none;
+    }
+
+    & .context-mark {
+      display: none;
+    }
+
+    & .button {
+      margin-inline-start: auto;
+    }
+  }
+
+  .context-note {
+    color: var(--muted);
+    font-size: var(--text-small);
+    white-space: nowrap;
+  }
+
+  .context-list {
+    flex: 0 1 auto;
+    padding: 0;
+    font-size: var(--text-body);
+  }
+
+  .context-item {
+    display: flex;
+    flex-direction: column;
+    border-block-end: var(--hairline) solid var(--line);
+    padding: var(--space-3) var(--space-4);
+
+    &[aria-current="true"] {
+      background-color: var(--accent-soft);
+    }
+
+    & h3 {
+      color: var(--ink);
+      font-weight: var(--weight-strong);
+      font-size: inherit;
+      font-family: var(--font-ui);
+    }
+
+    & .body {
+      margin-block-start: var(--hairline);
+      color: var(--ink-2);
+      font-size: var(--text-small);
+    }
+
+    /* The design names an item's source below its picture. */
+    & .images {
+      order: 1;
+      margin-block: var(--picture-gap);
+    }
+
+    & .context-details {
+      order: 2;
+      margin: 0;
+      color: var(--muted);
+      font-size: var(--text-small);
+
+      & button {
+        color: var(--accent);
+        text-decoration: none;
+
+        &:hover {
+          text-decoration: underline;
+          text-underline-offset: var(--underline-offset);
+        }
+      }
+    }
+
+    & .image {
+      inline-size: 100%;
+    }
+
+    & .image img {
+      inline-size: 100%;
+      max-inline-size: none;
+      max-block-size: none;
+
+      &:not([src]) {
+        inline-size: 100%;
+        block-size: auto;
+        aspect-ratio: 2;
+      }
+    }
+  }
+
+  .context-number {
+    margin-inline-end: var(--space-1);
+    color: var(--kind-other);
+    font-size: var(--text-label);
+    letter-spacing: 0.01em;
+  }
+
+  .context-hint {
+    padding: var(--space-3) var(--space-4);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* ───── The enlarged picture ───── */
+  dialog {
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-dialog);
+
+    &::backdrop {
+      background: var(--scrim);
+    }
+  }
+
+  .dialog-header h2 {
+    font-size: var(--text-dialog-title);
+  }
+
+  #lightbox {
+    & .big {
+      border-radius: var(--radius-row);
+      background-color: var(--panel-2);
+    }
+
+    & figcaption {
+      color: var(--ink-2);
+      font-size: var(--text-small);
+    }
+  }
+
+  @media print {
+    .edit {
+      display: none;
+    }
+  }
+}

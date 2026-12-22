@@ -1,0 +1,173 @@
+/*
+ * What stands at a line beside its text: pictures, the cut of a diary scan, the reference to a context item; and what
+ * floats over the session transcript.
+ * Part of `embeddedViewer.css`, which says how the layers stand.
+ */
+@layer app {
+  :root {
+    /* Measures of the design that only this part knows. */
+    --picture-width: 170px;
+    --picture-height: 128px;
+    --scan-width: 70px;
+    --scan-height: 56px;
+    --scan-gap: 10px;
+    --toast-offset: calc(14 * var(--grid));
+  }
+
+  /* Pictures: small at their line, large on a click. */
+  .images {
+    gap: var(--space-2);
+    margin: var(--space-1) 0 0;
+  }
+
+  .image,
+  .kind-diary .image {
+    max-inline-size: 100%;
+    border-radius: var(--radius-row);
+    padding: 0;
+    background: var(--panel-2);
+    outline: var(--hairline) solid var(--line);
+    box-shadow: none;
+
+    &:hover {
+      outline-color: var(--control-border);
+      box-shadow: none;
+      transform: none;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--accent);
+    }
+  }
+
+  .image img {
+    max-inline-size: var(--picture-width);
+    max-block-size: var(--picture-height);
+
+    /* Until the app has drawn the picture: its room. */
+    &:not([src]) {
+      inline-size: var(--picture-width);
+      block-size: calc(var(--picture-width) * 9 / 16);
+    }
+  }
+
+  /* A diary entry: the cut of the scan at the left of its text, as the design shows it. The slip of paper of the
+     exported viewer stays there. */
+  .kind-diary {
+    & .line-content {
+      position: relative;
+      border-radius: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+
+      &::after {
+        display: none;
+      }
+    }
+
+    & .line-title {
+      margin: 0;
+    }
+
+    & .body {
+      font-size: inherit;
+      font-family: inherit;
+      line-height: inherit;
+    }
+
+    & .image img {
+      max-inline-size: var(--scan-width);
+      max-block-size: var(--scan-height);
+
+      &:not([src]) {
+        inline-size: var(--scan-width);
+        block-size: var(--scan-height);
+      }
+    }
+  }
+
+  /* One scan, and a line wide enough for both: the scan stands at the left, level with the first line of the text. */
+  @container (inline-size >= 380px) {
+    .kind-diary .line-content:has(.image:only-child) {
+      anchor-scope: --diary-text;
+
+      & .body {
+        display: block;
+        min-block-size: calc(var(--scan-height) + var(--space-1));
+        margin-inline-start: calc(var(--scan-width) + var(--scan-gap));
+        anchor-name: --diary-text;
+      }
+
+      & .context-refs {
+        display: block;
+        margin-inline-start: calc(var(--scan-width) + var(--scan-gap));
+      }
+
+      /* With a reference below it, the text need not keep the whole height of the scan free itself. */
+      &:has(.context-refs) .body {
+        min-block-size: calc(var(--scan-height) + var(--space-1) - var(--leading-body) * 1em);
+      }
+
+      & br {
+        display: none;
+      }
+
+      & .images {
+        position: absolute;
+        inset-block-start: calc(anchor(--diary-text top) + var(--space-1));
+        inset-inline-start: 0;
+        margin: 0;
+      }
+    }
+  }
+
+  /* A reference to a context item: a link that opens the context at that item. */
+  .context-ref {
+    display: inline;
+    text-align: start;
+    border-radius: var(--radius-row);
+    color: var(--accent);
+    font-family: var(--font-ui);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: var(--underline-offset);
+    }
+
+    & .context-mark {
+      block-size: auto;
+      min-inline-size: 0;
+      display: inline;
+      margin-inline-end: var(--space-1);
+      border: 0;
+      padding: 0;
+      font-weight: var(--weight-strong);
+      font-size: var(--text-label);
+    }
+  }
+
+  mark {
+    border-radius: var(--radius-row);
+  }
+
+  .back {
+    border-radius: var(--radius-round);
+    font-size: var(--text-small);
+    box-shadow: var(--shadow-floating);
+  }
+
+  .toast {
+    inset-block-start: var(--toast-offset);
+    border-radius: var(--radius-control);
+    font-size: var(--text-small);
+    box-shadow: var(--shadow-floating);
+    transition: opacity var(--motion) var(--ease-out);
+  }
+
+  .empty {
+    padding: var(--space-6) var(--space-5);
+  }
+}
