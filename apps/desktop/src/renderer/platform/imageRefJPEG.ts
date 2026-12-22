@@ -7,7 +7,7 @@ import type { ImageRef } from "@feldspur/media";
 import type { PaintPDFPage } from "./pdfPages.tsx";
 
 /** What `renderImageRefJPEG` needs besides the image itself. */
-export interface ImageRefPictureOptions {
+export interface ImageRefJPEGOptions {
   /** The original is a PDF: its page is drawn with `paintPDFPage`, not loaded from `mediaAddress`. */
   isPDF: boolean;
   /** Address of the image's original, from `useMediaAddress()`. */
@@ -53,7 +53,7 @@ async function loadImage(mediaAddress: string): Promise<LoadedPicture> {
 async function drawPDFPage(
   imageRef: ImageRef,
   imagePart: ImagePart,
-  { paintPDFPage, maxWidthPx }: ImageRefPictureOptions,
+  { paintPDFPage, maxWidthPx }: ImageRefJPEGOptions,
   signal: AbortSignal,
 ): Promise<LoadedPicture> {
   const canvas = document.createElement("canvas");
@@ -76,7 +76,7 @@ const toEvenPx = (sizePx: number) => Math.max(2, Math.round(sizePx / 2) * 2);
  */
 export async function renderImageRefJPEG(
   imageRef: ImageRef,
-  options: ImageRefPictureOptions,
+  options: ImageRefJPEGOptions,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const signal = options.signal ?? new AbortController().signal;
   signal.throwIfAborted();

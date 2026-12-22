@@ -27,7 +27,7 @@ import {
  * widest (36 % of a 2560 px window) on a screen with two device pixels per px, rounded up. The lightbox of the viewer
  * enlarges the same picture.
  */
-const PICTURE_MAX_WIDTH_PX = 2000;
+const IMAGE_REF_JPEG_MAX_WIDTH_PX = 2000;
 
 /** What the room gives the connection. */
 export interface EmbeddedViewerConnectionInput {
@@ -138,20 +138,20 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   }, [arrivalPlainDateTimeMs]);
 
   /** Draws a picture the frame needs and sends it; `null` when it cannot be drawn. */
-  const deliverPicture = async (pictureIndex: number) => {
-    const picture = frameState.current.shownSessionPreview?.pictures[pictureIndex];
-    if (!picture) return;
+  const deliverImageRefJPEG = async (imageRefIndex: number) => {
+    const imageRef = frameState.current.shownSessionPreview?.imageRefs[imageRefIndex];
+    if (!imageRef) return;
     try {
-      const jpegBytes = await renderImageRefJPEG(picture, {
-        isPDF: picture.isPDF,
-        mediaAddress: getMediaAddress(picture.sourceId),
+      const jpegBytes = await renderImageRefJPEG(imageRef, {
+        isPDF: imageRef.isPDF,
+        mediaAddress: getMediaAddress(imageRef.sourceId),
         paintPDFPage,
-        maxWidthPx: PICTURE_MAX_WIDTH_PX,
+        maxWidthPx: IMAGE_REF_JPEG_MAX_WIDTH_PX,
       });
-      sendToEmbeddedViewer({ type: "picture", pictureIndex, jpegBytes: jpegBytes.buffer }, [jpegBytes.buffer]);
+      sendToEmbeddedViewer({ type: "imageRefJPEG", imageRefIndex, jpegBytes: jpegBytes.buffer }, [jpegBytes.buffer]);
     } catch {
       // The frame shows its placeholder (“Bild lässt sich hier nicht zeigen”); the cause is the file's, not the room's.
-      sendToEmbeddedViewer({ type: "picture", pictureIndex, jpegBytes: null });
+      sendToEmbeddedViewer({ type: "imageRefJPEG", imageRefIndex, jpegBytes: null });
     }
   };
 
@@ -176,15 +176,15 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     } else if (message.type === "viewChanged") rememberView(message);
     else if (message.type === "contextShown") preview.send({ type: message.isShowing ? "showContext" : "hideContext" });
     else if (message.type === "editRequested") {
-      const origin = shownSessionPreview?.lineOrigins[message.lineIndex];
+      const origin = shownSessionPreview?.sessionTranscriptEntryOrigins[message.sessionTranscriptEntryIndex];
       if (origin) leaveToEdit(getEditAddress(sessionId, origin));
     } else if (message.type === "deviceClockSyncRequested") {
-      const origin = shownSessionPreview?.lineOrigins[message.lineIndex];
+      const origin = shownSessionPreview?.sessionTranscriptEntryOrigins[message.sessionTranscriptEntryIndex];
       if (origin && origin.kind !== "episode" && origin.kind !== "diary")
         leaveToEdit(getDeviceClockSyncAddress(sessionId, origin.id));
     } else if (message.type === "missingOriginalsRequested") void navigate(getMaterialRoomAddress(sessionId));
     else if (message.type === "keySheetRequested") runCommand(HELP_COMMANDS.keys);
-    else if (message.type === "pictureNeeded") void deliverPicture(message.pictureIndex);
+    else if (message.type === "imageRefJPEGNeeded") void deliverImageRefJPEG(message.imageRefIndex);
     // `unplayable`: the frame says it in the picture itself; the room has nothing to add.
   });
   // Syncs a listener on the app's window with the frame being there: messages of the frame arrive at the window of

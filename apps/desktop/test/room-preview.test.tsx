@@ -515,7 +515,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
 describe("room “Vorschau”: the pencil and the way back", () => {
   /** The index of the first line of the session transcript with an origin of this kind. */
   const findLineIndex = (kind: string, isPhoto?: boolean) =>
-    SESSION_PREVIEW.lineOrigins.findIndex(
+    SESSION_PREVIEW.sessionTranscriptEntryOrigins.findIndex(
       (origin) =>
         origin?.kind === kind && (isPhoto === undefined || (origin.kind === "source" && origin.isPhoto === isPhoto)),
     );
@@ -538,7 +538,10 @@ describe("room “Vorschau”: the pencil and the way back", () => {
       isPlaying: false,
     });
     // When: the pencil at such a line is pressed in the frame
-    await sayFromFrame(frameStandIn, { type: "editRequested", lineIndex: findLineIndex(kind, isPhoto) });
+    await sayFromFrame(frameStandIn, {
+      type: "editRequested",
+      sessionTranscriptEntryIndex: findLineIndex(kind, isPhoto),
+    });
     // Then: the place where the line is edited opens
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/${pathname}`);
   });
@@ -553,10 +556,10 @@ describe("room “Vorschau”: the pencil and the way back", () => {
     });
     const positionPlainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 600);
     // When: the pencil at a transcript line is pressed
-    const lineIndex = findLineIndex("line");
-    await sayFromFrame(frameStandIn, { type: "editRequested", lineIndex });
+    const sessionTranscriptEntryIndex = findLineIndex("line");
+    await sayFromFrame(frameStandIn, { type: "editRequested", sessionTranscriptEntryIndex });
     // Then: the transcription is open at that line
-    const origin = SESSION_PREVIEW.lineOrigins[lineIndex]!;
+    const origin = SESSION_PREVIEW.sessionTranscriptEntryOrigins[sessionTranscriptEntryIndex]!;
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/transcription`);
     expect(history.location.search).toContain(`source=${origin.kind === "line" ? origin.id : ""}`);
     // When: going back in the history
@@ -578,10 +581,10 @@ describe("room “Vorschau”: the pencil and the way back", () => {
 
   it("leads from “Uhr abgleichen” at a line to the file in the task “Uhren”", async () => {
     const { frameStandIn, history } = await openRoomWithFrame(ROOM, { getEnvelopes: async () => ({}) });
-    const lineIndex = findLineIndex("source", true);
-    const origin = SESSION_PREVIEW.lineOrigins[lineIndex]!;
+    const sessionTranscriptEntryIndex = findLineIndex("source", true);
+    const origin = SESSION_PREVIEW.sessionTranscriptEntryOrigins[sessionTranscriptEntryIndex]!;
     // When: “Uhr abgleichen” at a photo's line is pressed in the frame
-    await sayFromFrame(frameStandIn, { type: "deviceClockSyncRequested", lineIndex });
+    await sayFromFrame(frameStandIn, { type: "deviceClockSyncRequested", sessionTranscriptEntryIndex });
     // Then: the time axis shows that photo in its task “Uhren”
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/clocks`);
     expect(history.location.search).toBe(`?source=${origin.kind === "source" ? origin.id : ""}`);

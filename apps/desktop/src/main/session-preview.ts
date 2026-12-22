@@ -64,13 +64,13 @@ export function getSessionPreview(store: ProjectStore, sessionId: Id, isSkipping
   const sessionPreviewContent = {
     bodyHtml: viewerParts.body,
     montagePreview: getMontagePreview(sessionTranscript, format),
-    pictures: viewerParts.images.map((imageRef) => ({
+    imageRefs: viewerParts.images.map((imageRef) => ({
       ...imageRef,
       isPDF: !canRenderStill(sourceById.get(imageRef.sourceId)!),
     })),
     audioTrackIndexBySourceId: getAudioTrackIndexBySourceId(sessionTranscript, audioTracks),
     // Not shown, but where the pencil leads: an entry deleted and written again reads the same and has another id.
-    lineOrigins: viewerParts.origins,
+    sessionTranscriptEntryOrigins: viewerParts.origins,
   };
   return {
     contentKey: createHash("sha1").update(JSON.stringify(sessionPreviewContent)).digest("hex"),

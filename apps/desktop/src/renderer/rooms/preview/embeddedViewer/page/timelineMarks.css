@@ -36,7 +36,7 @@
     background-color: var(--kind-diary);
   }
 
-  .diary-span {
+  .diary-entry-referred-range {
     inset-block-start: calc((var(--mark-row-height) - var(--diamond-size)) / 2);
     block-size: var(--diamond-size);
     border-radius: var(--radius-row);
@@ -87,7 +87,7 @@
       opacity: 0.55;
     }
 
-    & .legend-diary-span {
+    & .legend-diary-entry-referred-range {
       inline-size: var(--space-4);
       block-size: var(--diamond-size);
       border-radius: var(--radius-row);

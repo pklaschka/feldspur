@@ -86,9 +86,9 @@ export type RoomToEmbeddedViewerMessage =
   /** Open or close the column “Kontext”. */
   | { type: "showContext"; isShowing: boolean }
   /**
-   * Answer to `pictureNeeded`: the picture as JPEG (the buffer is transferred), or `null` when it could not be read.
+   * Answer to `imageRefJPEGNeeded`: the picture as JPEG (the buffer is transferred), or `null` when it could not be read.
    */
-  | { type: "picture"; pictureIndex: number; jpegBytes: ArrayBuffer | null };
+  | { type: "imageRefJPEG"; imageRefIndex: number; jpegBytes: ArrayBuffer | null };
 
 /** Embedded viewer → room. */
 export type EmbeddedViewerToRoomMessage =
@@ -102,18 +102,18 @@ export type EmbeddedViewerToRoomMessage =
   /** The column “Kontext” was opened or closed in the frame. */
   | { type: "contextShown"; isShowing: boolean }
   /**
-   * The pencil at a line was pressed; `lineIndex` as in `SessionPreview.lineOrigins`. Before it the frame has paused,
+   * The pencil at a line was pressed; `sessionTranscriptEntryIndex` as in `SessionPreview.sessionTranscriptEntryOrigins`. Before it the frame has paused,
    * made the line the current one and reported the view with “läuft mit” on and without `topLine`.
    */
-  | { type: "editRequested"; lineIndex: number }
-  /** “Uhr abgleichen” at a line whose file lies uncertain; `lineIndex` as in `SessionPreview.lineOrigins`. */
-  | { type: "deviceClockSyncRequested"; lineIndex: number }
+  | { type: "editRequested"; sessionTranscriptEntryIndex: number }
+  /** “Uhr abgleichen” at a line whose file lies uncertain; `sessionTranscriptEntryIndex` as in `SessionPreview.sessionTranscriptEntryOrigins`. */
+  | { type: "deviceClockSyncRequested"; sessionTranscriptEntryIndex: number }
   /** “Im Material zeigen” in the note on originals that are not at their place. */
   | { type: "missingOriginalsRequested" }
   /** “Alle Tasten” at the end of the playback bar. */
   | { type: "keySheetRequested" }
-  /** Picture `pictureIndex` (`SessionPreview.pictures`) comes into sight and is needed. */
-  | { type: "pictureNeeded"; pictureIndex: number }
+  /** Picture `imageRefIndex` (`SessionPreview.imageRefs`) comes into sight and is needed. */
+  | { type: "imageRefJPEGNeeded"; imageRefIndex: number }
   /** The original of this source is there but cannot be played. */
   | { type: "unplayable"; sourceId: string };
 

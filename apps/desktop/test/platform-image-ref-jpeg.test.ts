@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * The pictures of the session transcript as JPEG (`apps/desktop/src/renderer/platform/imageRefPicture.ts`): which part
+ * The pictures of the session transcript as JPEG (`apps/desktop/src/renderer/platform/imageRefJPEG.ts`): which part
  * of the original is copied, how large the picture gets, and how a page of a PDF is asked for. happy-dom draws nothing,
  * so the canvas is a stand-in that notes what it was asked to draw.
  */

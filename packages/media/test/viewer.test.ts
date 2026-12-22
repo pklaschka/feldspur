@@ -404,10 +404,12 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       const referredRanges = sessionTranscript.entries.flatMap((entry) => entry.referredRangeMontageMs ?? []);
       expect(data.v).toBe(2);
       expect(referredRanges.length).toBeGreaterThan(0);
-      expect(data.diarySpans).toEqual(
+      expect(data.diaryEntryReferredRanges).toEqual(
         referredRanges.map(({ from, to }) => ({ m0: Math.round(from), m1: Math.round(to) })),
       );
-      expect(body).toContain('<i class="legend-diary-span"></i>Zeit, auf die sich ein Tagebucheintrag bezieht');
+      expect(body).toContain(
+        '<i class="legend-diary-entry-referred-range"></i>Zeit, auf die sich ein Tagebucheintrag bezieht',
+      );
     });
   });
 });

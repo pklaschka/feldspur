@@ -219,15 +219,15 @@ export interface SessionPreview {
   /** Playlist of the montage: shots with their videos and audio sources. */
   montagePreview: MontagePreview;
   /** Pictures in the order of the `data-img` numbers; `isPDF`: FFmpeg cannot read it, pdf.js draws it. */
-  pictures: SessionPreviewPicture[];
+  imageRefs: SessionPreviewImageRef[];
   /** Origin per line of the session transcript (index like `data-i`); `null`: nothing to edit. */
-  lineOrigins: (SessionTranscriptEntryOrigin | null)[];
+  sessionTranscriptEntryOrigins: (SessionTranscriptEntryOrigin | null)[];
   /** Audio track per source, for solo and mute at the device tracks; sources without a track of their own are missing. */
   audioTrackIndexBySourceId: Record<string, number>;
 }
 
 /** A picture the embedded viewer needs: a photo or a frame on a scan page. */
-export interface SessionPreviewPicture extends ImageRef {
+export interface SessionPreviewImageRef extends ImageRef {
   /** Page of a PDF scan: FFmpeg cannot read it, pdf.js draws it. */
   isPDF: boolean;
 }

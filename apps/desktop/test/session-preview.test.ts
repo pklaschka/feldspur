@@ -98,8 +98,8 @@ describe("The answer for the room “Vorschau”", () => {
   });
 
   it("says for every line where it comes from", () => {
-    const { lineOrigins } = getSessionPreview(store, sessionId, false);
-    expect(lineOrigins).toEqual(
+    const { sessionTranscriptEntryOrigins } = getSessionPreview(store, sessionId, false);
+    expect(sessionTranscriptEntryOrigins).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ kind: "episode", episodeNumber: 1, plainDateTimeMs: at("10:00") }),
         expect.objectContaining({ kind: "source", id: "a1", isPhoto: false }),
@@ -111,7 +111,7 @@ describe("The answer for the room “Vorschau”", () => {
       ]),
     );
     // Then: the end of the montage has nothing to edit
-    expect(lineOrigins.at(-1)).toBeNull();
+    expect(sessionTranscriptEntryOrigins.at(-1)).toBeNull();
   });
 
   it("changes its key when only where a line comes from changed", () => {
@@ -133,12 +133,12 @@ describe("The answer for the room “Vorschau”", () => {
     addSource("a3", "audio", "unsicher.wav", { deviceId: "d3", plainTimeString: "10:03", clock: "device" });
     addSource("t3", "diary", "seite.jpg", { deviceId: "d3", plainTimeString: "10:04", clock: "device" });
     const getMarkedSourceIds = () => {
-      const { bodyHtml, lineOrigins } = getSessionPreview(store, sessionId, false);
+      const { bodyHtml, sessionTranscriptEntryOrigins } = getSessionPreview(store, sessionId, false);
       return bodyHtml
         .split('<li class="transcript-line ')
         .slice(1)
         .flatMap((lineHtml, lineIndex) => {
-          const origin = lineOrigins[lineIndex];
+          const origin = sessionTranscriptEntryOrigins[lineIndex];
           return lineHtml.includes("Lage unsicher") && origin?.kind === "source" ? [origin.id] : [];
         });
     };
@@ -151,9 +151,9 @@ describe("The answer for the room “Vorschau”", () => {
     expect(getMarkedSourceIds()).toEqual([]);
   });
 
-  it("tells pages of a PDF from pictures, and which audio track a recording is heard in", () => {
-    const { pictures, audioTrackIndexBySourceId } = getSessionPreview(store, sessionId, false);
-    expect(pictures.map(({ sourceId, isPDF }) => [sourceId, isPDF])).toEqual([
+  it("tells pages of a PDF from imageRefs, and which audio track a recording is heard in", () => {
+    const { imageRefs, audioTrackIndexBySourceId } = getSessionPreview(store, sessionId, false);
+    expect(imageRefs.map(({ sourceId, isPDF }) => [sourceId, isPDF])).toEqual([
       ["f1", false],
       ["t1", true],
     ]);

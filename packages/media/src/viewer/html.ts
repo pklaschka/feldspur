@@ -133,7 +133,7 @@ export interface ViewerData {
    * The time each diary entry refers to (`SessionTranscriptEntry.referredRangeMontageMs`), m0/m1 in ms video time;
    * only entries that have one. The timeline draws a bar for each in the row “Fotos und Tagebuch”.
    */
-  diarySpans: { m0: number; m1: number }[];
+  diaryEntryReferredRanges: { m0: number; m1: number }[];
 }
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -334,7 +334,7 @@ export function getViewerData(
     })),
     audio: audioTracks.map((audioTrack) => audioTrack.title),
     lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
-    diarySpans: sessionTranscript.entries.flatMap((entry) =>
+    diaryEntryReferredRanges: sessionTranscript.entries.flatMap((entry) =>
       entry.referredRangeMontageMs
         ? [{ m0: Math.round(entry.referredRangeMontageMs.from), m1: Math.round(entry.referredRangeMontageMs.to) }]
         : [],
@@ -698,7 +698,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
     firstSegment && lastSegment
       ? `${toPlainTimeString(firstSegment.startPlainDateTimeMs, { smallestUnit: "minute" })} – ${toPlainTimeString(lastSegment.endPlainDateTimeMs, { smallestUnit: "minute" })}`
       : "";
-  const hasDiarySpans = data.diarySpans.length > 0;
+  const hasDiaryEntryReferredRanges = data.diaryEntryReferredRanges.length > 0;
   const mixState = `<span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" hidden>Alle hören</button>`;
 
   const body = `<div class="app" id="app" data-context="closed" data-video="ok" data-track-control="${options.app ? "free" : "mix"}">
@@ -753,7 +753,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
       <div class="playhead" id="playhead"><i></i><svg viewBox="0 0 14 11" aria-hidden="true"><path d="M1 0.6 13 4.4 1 8.4Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
       <div class="tooltip tabular-digits" id="tooltip"></div>
     </div>
-    <div class="timeline-legend"><span><i class="legend-photo"></i>Foto</span><span><i class="legend-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="legend-hit"></i>Treffer</span><span><i class="legend-gap"></i>Zwischenzeit</span>${hasDiarySpans ? '<span><i class="legend-diary-span"></i>Zeit, auf die sich ein Tagebucheintrag bezieht</span>' : ""}${app ? `<span class="legend-mix">${mixState}</span>` : ""}</div>
+    <div class="timeline-legend"><span><i class="legend-photo"></i>Foto</span><span><i class="legend-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="legend-hit"></i>Treffer</span><span><i class="legend-gap"></i>Zwischenzeit</span>${hasDiaryEntryReferredRanges ? '<span><i class="legend-diary-entry-referred-range"></i>Zeit, auf die sich ein Tagebucheintrag bezieht</span>' : ""}${app ? `<span class="legend-mix">${mixState}</span>` : ""}</div>
     <dl class="facts" id="facts">${facts.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd${label === "Montage" ? ' class="tabular-digits"' : ""}>${escapeHtml(value)}</dd>`).join("")}</dl>
     </div>
   </section>

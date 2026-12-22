@@ -15,7 +15,7 @@ export type SendToRoom = (message: EmbeddedViewerToRoomMessage) => void;
 export const getViewerHandle = (frameWindow: Window): ViewerHandle =>
   Reflect.get(frameWindow, "feldspur") as unknown as ViewerHandle;
 
-/** The lines of the session transcript: `data-i` is the index in `SessionPreview.lineOrigins`, `data-m` the ms of the montage. */
+/** The lines of the session transcript: `data-i` is the index in `SessionPreview.sessionTranscriptEntryOrigins`, `data-m` the ms of the montage. */
 export const TRANSCRIPT_LINE_SELECTOR = "#scroll li.transcript-line";
 
 /** The line of the session transcript an element belongs to; `null` outside the lines. */

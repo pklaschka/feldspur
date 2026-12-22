@@ -47,7 +47,7 @@ beides auskommt: `montage/index.ts` (was an einer Stelle der Montage einzublende
 | `keyForwarding.ts`                           | bietet jeden Tastendruck zuerst der App an; die Regeln, welche Tasten im Rahmen bleiben (Tippen, Knöpfe, Regler, offener Dialog)                                                                        |
 | `viewReporting.ts`                           | meldet `viewChanged`, sobald sich Stelle, „läuft mit“, oberste Zeile oder Abspielen ändern                                                                                                              |
 | `lineRequests.ts`                            | Stift, „Uhr abgleichen“ und „Alle Tasten“: hält an, macht die Zeile zur aktuellen, meldet die Ansicht und bittet dann den Raum                                                                          |
-| `pictures.ts`                                | bittet um Bilder, kurz bevor sie in Sicht kommen, und setzt sie ein (oder den Satz, dass sich das Bild nicht zeigen lässt)                                                                              |
+| `imageRefJPEGs.ts`                           | bittet um Bilder, kurz bevor sie in Sicht kommen, und setzt sie ein (oder den Satz, dass sich das Bild nicht zeigen lässt)                                                                              |
 | `originalNotes.ts`                           | der Hinweis über dem Viewer: Originale fehlen („Im Material zeigen“) oder lassen sich nicht abspielen                                                                                                   |
 | `viewerPage.ts`                              | was die Dateien hier vom Gerüst wissen: Zeilen finden, ihre Stelle lesen, der Griff des Skripts (`window.feldspur`)                                                                                     |
 
@@ -80,12 +80,12 @@ und von der eigenen Herkunft kommt.
 | Raum → Seite | `seek`                      | die Adresse des Raums nennt eine andere Uhrzeit, während der Rahmen schon steht                                                                          |
 | Raum → Seite | `showContext`               | Spalte „Kontext“ öffnen oder schließen (nach `load`, bei Esc)                                                                                            |
 | Seite → Raum | `contextShown`              | die Spalte „Kontext“ wurde geöffnet oder geschlossen; der Raum merkt es sich                                                                             |
-| Seite → Raum | `editRequested`             | Stift an einer Zeile; der Raum schlägt ihre Herkunft nach (`lineOrigins`) und geht dorthin                                                               |
+| Seite → Raum | `editRequested`             | Stift an einer Zeile; der Raum schlägt ihre Herkunft nach (`sessionTranscriptEntryOrigins`) und geht dorthin                                             |
 | Seite → Raum | `deviceClockSyncRequested`  | „Uhr abgleichen“ an einer Zeile; der Raum geht zur Aufgabe „Uhren“ der Zeitachse                                                                         |
 | Seite → Raum | `missingOriginalsRequested` | „Im Material zeigen“ am Hinweis auf fehlende Originale; der Raum geht ins Material                                                                       |
 | Seite → Raum | `keySheetRequested`         | „Alle Tasten“; der Raum öffnet das Tastenblatt des Raums                                                                                                 |
-| Seite → Raum | `pictureNeeded`             | ein Bild kommt in Sicht; der Raum rendert es (`renderImageRefJPEG`) und antwortet mit `picture`                                                          |
-| Raum → Seite | `picture`                   | die Bytes eines Bildes als JPEG, oder `null`, wenn es sich nicht zeichnen lässt                                                                          |
+| Seite → Raum | `imageRefJPEGNeeded`        | ein Bild kommt in Sicht; der Raum rendert es (`renderImageRefJPEG`) und antwortet mit `imageRefJPEG`                                                     |
+| Raum → Seite | `imageRefJPEG`              | die Bytes eines Bildes als JPEG, oder `null`, wenn es sich nicht zeichnen lässt                                                                          |
 | Seite → Raum | `unplayable`                | ein Original lässt sich nicht abspielen; die Seite zeigt es selbst, der Raum tut nichts                                                                  |
 | Raum → Seite | `pause`                     | der Raum wird verlassen                                                                                                                                  |
 
@@ -123,15 +123,15 @@ flowchart TD
   store -->|rememberedPreviewView, isShowingContext| connection
   load["embeddedViewerLoad.ts"] --> connection
   tooltips["useViewerTooltips"] --> connection
-  connection -->|"load, seek, showContext, picture, pause"| page["Seite im Rahmen (embeddedViewer/page)"]
+  connection -->|"load, seek, showContext, imageRefJPEG, pause"| page["Seite im Rahmen (embeddedViewer/page)"]
   commands["usePreviewViewerCommands (Tasten, Menü)"] -->|runAction| page
   page -->|"ready, viewChanged, contextShown"| connection
   connection -->|rememberView, showContext, hideContext| store
   connection -->|tick| playback["playback (platform)"]
   page -->|"editRequested, deviceClockSyncRequested"| leave["useLeaveToEditFunction + editAddress.ts"]
   leave -->|"Stelle in die Adresse, dann Ziel"| router["Router"]
-  page -->|pictureNeeded| pictures["renderImageRefJPEG (platform)"]
-  pictures -->|picture| page
+  page -->|imageRefJPEGNeeded| rendering["renderImageRefJPEG (platform)"]
+  rendering -->|imageRefJPEG| page
   page -->|keySheetRequested| keySheet["Tastenblatt (commands)"]
 ```
 

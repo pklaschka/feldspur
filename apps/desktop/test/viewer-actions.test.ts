@@ -155,13 +155,13 @@ interface ShownViewer {
  * @param cut Which sections the montage has (`SEGMENTS_BY_CUT`).
  * @param hostOptions What the app sets on `ViewerHost` beyond playback and mix.
  * @param lineSecondsList Where the lines begin, in s of the montage.
- * @param diarySpans The periods diary entries refer to.
+ * @param diaryEntryReferredRanges The periods diary entries refer to.
  */
 function showViewer(
   cut: keyof typeof SEGMENTS_BY_CUT = "realtime",
   hostOptions: Pick<ViewerHost, "handlesShortcuts"> = {},
   lineSecondsList: readonly number[] = LINE_SECONDS,
-  diarySpans: ViewerData["diarySpans"] = [{ m0: 600_000, m1: 1_500_000 }],
+  diaryEntryReferredRanges: ViewerData["diaryEntryReferredRanges"] = [{ m0: 600_000, m1: 1_500_000 }],
 ): ShownViewer {
   document.body.innerHTML = getAppBodyHtml();
   const segments = SEGMENTS_BY_CUT[cut];
@@ -179,7 +179,7 @@ function showViewer(
       { title: "Audiorekorder ZOOM", kind: "audio", ref: true, audio: 1, clips: [] },
       { title: "Kamera Stativ", kind: "video", ref: false, audio: 2, clips: [] },
     ],
-    diarySpans,
+    diaryEntryReferredRanges,
   };
   document.getElementById("feldspur-daten")!.textContent = JSON.stringify(viewerData);
   document.getElementById("transcript")!.innerHTML = lineSecondsList
@@ -273,11 +273,11 @@ describe("Viewer: buttons « » and the timeline", () => {
   it("does not name a time for a period that begins or ends in a skipped gap", () => {
     // Given: a period inside an episode, with its times
     showViewer("episodes");
-    expect(document.querySelector<HTMLElement>("#marks .diary-span")!.title).toContain("10:07–10:22");
+    expect(document.querySelector<HTMLElement>("#marks .diary-entry-referred-range")!.title).toContain("10:07–10:22");
     document.body.innerHTML = "";
     // When: it begins on the card
     showViewer("odd", {}, LINE_SECONDS, [{ m0: 1097, m1: 20_000 }]);
-    expect(document.querySelector<HTMLElement>("#marks .diary-span")!.title).toBe(
+    expect(document.querySelector<HTMLElement>("#marks .diary-entry-referred-range")!.title).toBe(
       "Zeit, auf die sich ein Tagebucheintrag bezieht",
     );
   });
@@ -311,10 +311,10 @@ describe("Viewer: buttons « » and the timeline", () => {
     expect(getDeviceTrackRow(0).querySelector(".reference-clock-mark")?.textContent).toBe("Referenzuhr");
     expect(getDeviceTrackRow(1).querySelector(".reference-clock-mark")).toBeNull();
     // 600 s … 1500 s of 9000 s
-    const diarySpan = document.querySelector<HTMLElement>("#marks .diary-span")!;
-    expect(Number.parseFloat(diarySpan.style.left)).toBeCloseTo(6.667, 2);
-    expect(Number.parseFloat(diarySpan.style.width)).toBeCloseTo(10, 2);
-    expect(diarySpan.title).toBe("Tagebucheintrag bezieht sich auf 10:07–10:22");
+    const diaryEntryReferredRange = document.querySelector<HTMLElement>("#marks .diary-entry-referred-range")!;
+    expect(Number.parseFloat(diaryEntryReferredRange.style.left)).toBeCloseTo(6.667, 2);
+    expect(Number.parseFloat(diaryEntryReferredRange.style.width)).toBeCloseTo(10, 2);
+    expect(diaryEntryReferredRange.title).toBe("Tagebucheintrag bezieht sich auf 10:07–10:22");
   });
 
   it("shows the speed with a decimal place", () => {

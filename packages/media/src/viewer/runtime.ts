@@ -445,19 +445,21 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     episodeTrack.append(segmentElement);
   }
   // The time a diary entry refers to, as a bar that fades out towards its start; below the marks.
-  for (const diarySpan of viewerData.diarySpans ?? []) {
-    const spanElement = createElement("i", "diary-span");
-    spanElement.style.left = formatPercent(diarySpan.m0 / 1000);
-    spanElement.style.width = formatPercent((diarySpan.m1 - diarySpan.m0) / 1000);
+  for (const diaryEntryReferredRange of viewerData.diaryEntryReferredRanges ?? []) {
+    const spanElement = createElement("i", "diary-entry-referred-range");
+    spanElement.style.left = formatPercent(diaryEntryReferredRange.m0 / 1000);
+    spanElement.style.width = formatPercent((diaryEntryReferredRange.m1 - diaryEntryReferredRange.m0) / 1000);
     // On a card the time of day stands still: a boundary there says nothing about when the period begins or ends.
     const touchesCard = viewerData.segments.some(
       (segment) =>
         segment.k === "c" &&
-        [diarySpan.m0, diarySpan.m1].some((montageMs) => montageMs >= segment.m0 && montageMs < segment.m1),
+        [diaryEntryReferredRange.m0, diaryEntryReferredRange.m1].some(
+          (montageMs) => montageMs >= segment.m0 && montageMs < segment.m1,
+        ),
     );
     spanElement.title = touchesCard
       ? "Zeit, auf die sich ein Tagebucheintrag bezieht"
-      : `Tagebucheintrag bezieht sich auf ${toPlainTimeStringAt(diarySpan.m0 / 1000, false)}–${toPlainTimeStringAt(diarySpan.m1 / 1000, false)}`;
+      : `Tagebucheintrag bezieht sich auf ${toPlainTimeStringAt(diaryEntryReferredRange.m0 / 1000, false)}–${toPlainTimeStringAt(diaryEntryReferredRange.m1 / 1000, false)}`;
     getElement("marks").append(spanElement);
   }
   for (const entry of entries) {

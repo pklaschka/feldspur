@@ -180,7 +180,7 @@ svg.no-shrink { flex: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .segment.episode[aria-current="true"] { background: var(--ink); color: var(--panel); } }
 .segment.gap { top: 5px; bottom: 5px; background-image: repeating-linear-gradient(135deg, var(--line-2) 0 3px, transparent 3px 7px); }
 /* Zeit, auf die sich ein Tagebucheintrag bezieht: läuft zum Anfang hin aus */
-.diary-span { position: absolute; top: 3px; height: 6px; min-width: 6px; border-radius: 3px; background: linear-gradient(to right, transparent, var(--session-transcript-diary-color)); opacity: 0.6; }
+.diary-entry-referred-range { position: absolute; top: 3px; height: 6px; min-width: 6px; border-radius: 3px; background: linear-gradient(to right, transparent, var(--session-transcript-diary-color)); opacity: 0.6; }
 .tick { position: absolute; }
 .tick.photo { top: 2px; width: 8px; height: 8px; margin-left: -4px; transform: rotate(45deg); background: var(--session-transcript-photo-color); border-radius: 1.5px; }
 .tick.diary { top: 1px; width: 4px; height: 10px; margin-left: -2px; background: var(--session-transcript-diary-color); border-radius: 2px; }
@@ -226,7 +226,7 @@ svg.no-shrink { flex: none; }
 .timeline-legend .legend-diary { width: 4px; height: 10px; background: var(--session-transcript-diary-color); border-radius: 2px; }
 .timeline-legend .legend-hit { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--accent); background: var(--mark); }
 .timeline-legend .legend-gap { width: 18px; height: 8px; border-radius: 4px; background-image: repeating-linear-gradient(135deg, var(--line-2) 0 3px, transparent 3px 7px); }
-.timeline-legend .legend-diary-span { width: 18px; height: 6px; border-radius: 3px; background: linear-gradient(to right, transparent, var(--session-transcript-diary-color)); opacity: 0.6; }
+.timeline-legend .legend-diary-entry-referred-range { width: 18px; height: 6px; border-radius: 3px; background: linear-gradient(to right, transparent, var(--session-transcript-diary-color)); opacity: 0.6; }
 .timeline-legend .legend-mix { margin-left: auto; gap: 8px; }
 .facts { display: grid; grid-template-columns: calc(var(--label-width, 150px) - 0px) minmax(0, 1fr); gap: 3px 0; margin: 8px 0 0; padding-top: 12px; border-top: 1px dashed var(--line-2); font-size: 0.9rem; color: var(--ink-2); flex: none; }
 .facts dt { color: var(--muted); } .facts dd { margin: 0; overflow-wrap: anywhere; }

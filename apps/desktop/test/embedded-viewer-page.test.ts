@@ -41,13 +41,18 @@ function loadPage(given: Partial<LoadEmbeddedViewerMessage> = {}) {
   return { messages, loadedEmbeddedViewer, viewerHandle };
 }
 
-/** The first line of the session transcript whose origin is of this kind, with its index in `lineOrigins`. */
-function findLine(kind: NonNullable<(typeof SESSION_PREVIEW.lineOrigins)[number]>["kind"], afterIndex = -1) {
-  const lineIndex = SESSION_PREVIEW.lineOrigins.findIndex(
+/** The first line of the session transcript whose origin is of this kind, with its index in `sessionTranscriptEntryOrigins`. */
+function findLine(
+  kind: NonNullable<(typeof SESSION_PREVIEW.sessionTranscriptEntryOrigins)[number]>["kind"],
+  afterIndex = -1,
+) {
+  const sessionTranscriptEntryIndex = SESSION_PREVIEW.sessionTranscriptEntryOrigins.findIndex(
     (origin, originIndex) => originIndex > afterIndex && origin?.kind === kind,
   );
-  const transcriptLine = document.querySelector<HTMLElement>(`#scroll li.transcript-line[data-i="${lineIndex}"]`)!;
-  return { lineIndex, transcriptLine, positionSeconds: Number(transcriptLine.dataset.m) / 1000 };
+  const transcriptLine = document.querySelector<HTMLElement>(
+    `#scroll li.transcript-line[data-i="${sessionTranscriptEntryIndex}"]`,
+  )!;
+  return { sessionTranscriptEntryIndex, transcriptLine, positionSeconds: Number(transcriptLine.dataset.m) / 1000 };
 }
 
 /** The viewer lays its time line out anew a frame after the column “Kontext” opened or closed: lets that happen. */
@@ -131,7 +136,7 @@ describe("page of the embedded viewer: after load", () => {
 describe("page of the embedded viewer: what a line asks of the room", () => {
   it("pencil: makes the line the current one, reports the view to come back to, then asks to edit", () => {
     const { messages, viewerHandle } = loadPage();
-    const { lineIndex, transcriptLine, positionSeconds } = findLine("line");
+    const { sessionTranscriptEntryIndex, transcriptLine, positionSeconds } = findLine("line");
     void viewerHandle.run("togglePlayback");
     messages.length = 0;
     // When: the pencil of a line that is not the current one
@@ -144,7 +149,7 @@ describe("page of the embedded viewer: what a line asks of the room", () => {
         viewerViewState: { positionSeconds, isFollowing: true, topLine: null },
         isPlaying: false,
       },
-      { type: "editRequested", lineIndex },
+      { type: "editRequested", sessionTranscriptEntryIndex },
     ]);
   });
 
@@ -156,21 +161,23 @@ describe("page of the embedded viewer: what a line asks of the room", () => {
     ${"episode"}
   `("the action “editCurrentLine” asks to edit a current line of kind $originKind", ({ originKind }) => {
     const { messages, loadedEmbeddedViewer, viewerHandle } = loadPage();
-    const { lineIndex, positionSeconds } = findLine(originKind);
+    const { sessionTranscriptEntryIndex, positionSeconds } = findLine(originKind);
     viewerHandle.seek(positionSeconds);
     const currentLineIndex = Number(document.querySelector<HTMLElement>('#scroll li[aria-current="true"]')!.dataset.i);
     messages.length = 0;
     loadedEmbeddedViewer.runAction("editCurrentLine");
     // Several lines may share a position; the current one is the one the viewer chose there
-    expect(SESSION_PREVIEW.lineOrigins[currentLineIndex]).not.toBeNull();
-    expect(messages.at(-1)).toEqual({ type: "editRequested", lineIndex: currentLineIndex });
-    expect(Math.abs(currentLineIndex - lineIndex)).toBeLessThan(4);
+    expect(SESSION_PREVIEW.sessionTranscriptEntryOrigins[currentLineIndex]).not.toBeNull();
+    expect(messages.at(-1)).toEqual({ type: "editRequested", sessionTranscriptEntryIndex: currentLineIndex });
+    expect(Math.abs(currentLineIndex - sessionTranscriptEntryIndex)).toBeLessThan(4);
   });
 
   it("the action “editCurrentLine” does nothing at a line without a pencil", () => {
     const { messages, loadedEmbeddedViewer, viewerHandle } = loadPage();
-    const lineIndexWithoutOrigin = SESSION_PREVIEW.lineOrigins.findLastIndex((origin) => origin === null);
-    const lineWithoutOrigin = document.querySelector<HTMLElement>(`#scroll li[data-i="${lineIndexWithoutOrigin}"]`)!;
+    const entryIndexWithoutOrigin = SESSION_PREVIEW.sessionTranscriptEntryOrigins.findLastIndex(
+      (origin) => origin === null,
+    );
+    const lineWithoutOrigin = document.querySelector<HTMLElement>(`#scroll li[data-i="${entryIndexWithoutOrigin}"]`)!;
     viewerHandle.seek(Number(lineWithoutOrigin.dataset.m) / 1000);
     expect(lineWithoutOrigin.getAttribute("aria-current")).toBe("true");
     messages.length = 0;
@@ -181,12 +188,15 @@ describe("page of the embedded viewer: what a line asks of the room", () => {
   it("“Uhr abgleichen” at an uncertain file asks for the clock of its device", () => {
     const { messages } = loadPage();
     const syncButton = document.querySelector<HTMLElement>('#scroll [data-action="sync-device-clock"]')!;
-    const lineIndex = Number(syncButton.closest<HTMLElement>("li")!.dataset.i);
+    const sessionTranscriptEntryIndex = Number(syncButton.closest<HTMLElement>("li")!.dataset.i);
     messages.length = 0;
     syncButton.click();
     expect(messages.map((message) => message.type)).toEqual(["viewChanged", "deviceClockSyncRequested"]);
-    expect(messages[1]).toEqual({ type: "deviceClockSyncRequested", lineIndex });
-    expect(SESSION_PREVIEW.lineOrigins[lineIndex]).toMatchObject({ kind: "source", isPhoto: true });
+    expect(messages[1]).toEqual({ type: "deviceClockSyncRequested", sessionTranscriptEntryIndex });
+    expect(SESSION_PREVIEW.sessionTranscriptEntryOrigins[sessionTranscriptEntryIndex]).toMatchObject({
+      kind: "source",
+      isPhoto: true,
+    });
   });
 
   it("“Alle Tasten” asks for the app's key sheet", () => {
@@ -261,11 +271,11 @@ describe("page of the embedded viewer: what the room asks of it", () => {
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
     const { loadedEmbeddedViewer } = loadPage();
     const firstPicture = document.querySelector<HTMLImageElement>('img[data-img="0"]')!;
-    loadedEmbeddedViewer.showPicture(0, new ArrayBuffer(4));
+    loadedEmbeddedViewer.showImageRefJPEG(0, new ArrayBuffer(4));
     expect(firstPicture.getAttribute("src")).toBe("blob:picture");
     // When: the second one cannot be drawn
     const secondPictureHolder = document.querySelector('img[data-img="1"]')!.closest(".images")!;
-    loadedEmbeddedViewer.showPicture(1, null);
+    loadedEmbeddedViewer.showImageRefJPEG(1, null);
     expect(secondPictureHolder.querySelector('img[data-img="1"]')).toBeNull();
     expect(secondPictureHolder.querySelector(".no-image")!.textContent).toBe(
       "[Bild lässt sich hier nicht zeigen, siehe Originaldatei]",
@@ -326,10 +336,10 @@ describe("gallery: the preview with very many lines", () => {
     const manyLinesSessionPreview = createManyLinesSessionPreview(SESSION_PREVIEW, 500);
     document.body.innerHTML = manyLinesSessionPreview.bodyHtml;
     const transcriptLines = [...document.querySelectorAll<HTMLElement>("li.transcript-line")];
-    expect(transcriptLines).toHaveLength(SESSION_PREVIEW.lineOrigins.length + 500);
-    expect(manyLinesSessionPreview.lineOrigins).toHaveLength(transcriptLines.length);
+    expect(transcriptLines).toHaveLength(SESSION_PREVIEW.sessionTranscriptEntryOrigins.length + 500);
+    expect(manyLinesSessionPreview.sessionTranscriptEntryOrigins).toHaveLength(transcriptLines.length);
     expect(transcriptLines.map((transcriptLine) => Number(transcriptLine.dataset.i))).toEqual(
-      transcriptLines.map((_, lineIndex) => lineIndex),
+      transcriptLines.map((_, sessionTranscriptEntryIndex) => sessionTranscriptEntryIndex),
     );
     const montagePositions = transcriptLines.map((transcriptLine) => Number(transcriptLine.dataset.m));
     expect(montagePositions).toEqual(montagePositions.toSorted((a, b) => a - b));
@@ -338,7 +348,7 @@ describe("gallery: the preview with very many lines", () => {
     const addedLineIndex = transcriptLines.findIndex(
       (transcriptLine) => transcriptLine.querySelector(".body")?.textContent === "Wer entscheidet das denn?",
     );
-    const addedOrigin = manyLinesSessionPreview.lineOrigins[addedLineIndex];
+    const addedOrigin = manyLinesSessionPreview.sessionTranscriptEntryOrigins[addedLineIndex];
     expect(addedOrigin).toMatchObject({ kind: "line" });
     const plainTimeString = transcriptLines[addedLineIndex]!.querySelector(".line-plain-time")!.textContent;
     expect(new Date(addedOrigin!.kind === "line" ? addedOrigin!.plainDateTimeMs : 0).toISOString()).toContain(

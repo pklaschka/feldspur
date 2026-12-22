@@ -14,13 +14,13 @@ import {
 import { attachLineRequests } from "./lineRequests.ts";
 import { createMontagePreviewPlayer } from "./montagePreviewPlayer.ts";
 import { showOriginalNotes } from "./originalNotes.ts";
-import { requestPicturesInSight, type Pictures } from "./pictures.ts";
+import { requestImageRefJPEGsInSight, type ImageRefJPEGs } from "./imageRefJPEGs.ts";
 import { startViewReporting } from "./viewReporting.ts";
 import { findCurrentTranscriptLine, getViewerHandle, type SendToRoom } from "./viewerPage.ts";
 import { addViewerStyle } from "./viewerStyle.ts";
 
 /** What the page can do with the viewer once it stands; one entry per message of the room after `load`. */
-export interface LoadedEmbeddedViewer extends Pictures {
+export interface LoadedEmbeddedViewer extends ImageRefJPEGs {
   /** Stops the playback. */
   pause: () => void;
   /**
@@ -135,13 +135,13 @@ export function loadEmbeddedViewer(
     sendToRoom,
     pause: montagePreviewPlayer.pause,
   });
-  const pictures = requestPicturesInSight(frameDocument, sendToRoom);
+  const imageRefJPEGs = requestImageRefJPEGsInSight(frameDocument, sendToRoom);
   if (message.takesFocusAtCurrentLine) focusCurrentLine(frameWindow);
   // The room takes the first report as the sign that the frame shows the preview.
   viewReporting.reportNow();
 
   return {
-    ...pictures,
+    ...imageRefJPEGs,
     pause: montagePreviewPlayer.pause,
     runAction: (actionName, deviceTrackIndex) => {
       if (actionName === EMBEDDED_VIEWER_PAGE_ACTION_NAMES.editCurrentLine) lineRequests.editCurrentLine();

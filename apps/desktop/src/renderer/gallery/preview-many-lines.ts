@@ -26,16 +26,16 @@ function setText(transcriptLine: Element, selector: string, text: string): void 
 /**
  * The two neighbouring transcript lines of one recording that lie furthest apart: the added lines go between them.
  *
- * @returns Their indexes in `lineOrigins`; `null` when no recording has two lines.
+ * @returns Their indexes in `sessionTranscriptEntryOrigins`; `null` when no recording has two lines.
  */
 function findWidestGap(sessionPreview: SessionPreview): { beforeIndex: number; afterIndex: number } | null {
   let widestGap: { beforeIndex: number; afterIndex: number; durationMs: number } | null = null;
-  sessionPreview.lineOrigins.forEach((origin, lineIndex) => {
-    const nextOrigin = sessionPreview.lineOrigins[lineIndex + 1];
+  sessionPreview.sessionTranscriptEntryOrigins.forEach((origin, sessionTranscriptEntryIndex) => {
+    const nextOrigin = sessionPreview.sessionTranscriptEntryOrigins[sessionTranscriptEntryIndex + 1];
     if (origin?.kind !== "line" || nextOrigin?.kind !== "line" || origin.id !== nextOrigin.id) return;
     const durationMs = nextOrigin.atMediaMs - origin.atMediaMs;
     if (!widestGap || durationMs > widestGap.durationMs)
-      widestGap = { beforeIndex: lineIndex, afterIndex: lineIndex + 1, durationMs };
+      widestGap = { beforeIndex: sessionTranscriptEntryIndex, afterIndex: sessionTranscriptEntryIndex + 1, durationMs };
   });
   return widestGap;
 }
@@ -50,16 +50,17 @@ export function createManyLinesSessionPreview(sessionPreview: SessionPreview, ad
   const widestGap = findWidestGap(sessionPreview);
   const skeleton = document.createElement("template");
   skeleton.innerHTML = sessionPreview.bodyHtml;
-  const getLine = (lineIndex: number) => skeleton.content.querySelector(`li.transcript-line[data-i="${lineIndex}"]`);
+  const getLine = (sessionTranscriptEntryIndex: number) =>
+    skeleton.content.querySelector(`li.transcript-line[data-i="${sessionTranscriptEntryIndex}"]`);
   const lineBefore = widestGap && getLine(widestGap.beforeIndex);
   const lineAfter = widestGap && getLine(widestGap.afterIndex);
-  const originBefore = widestGap && sessionPreview.lineOrigins[widestGap.beforeIndex];
+  const originBefore = widestGap && sessionPreview.sessionTranscriptEntryOrigins[widestGap.beforeIndex];
   if (!widestGap || !lineBefore || !lineAfter || originBefore?.kind !== "line") return sessionPreview;
 
   const fromMontageMs = Number(lineBefore.getAttribute("data-m"));
   const stepDurationMs = (Number(lineAfter.getAttribute("data-m")) - fromMontageMs) / (addedLineCount + 1);
   const addedLines: Element[] = [];
-  const addedOrigins: SessionPreview["lineOrigins"] = [];
+  const addedOrigins: SessionPreview["sessionTranscriptEntryOrigins"] = [];
   for (let addedIndex = 0; addedIndex < addedLineCount; addedIndex++) {
     const offsetDurationMs = Math.round(stepDurationMs * (addedIndex + 1));
     const montageMs = fromMontageMs + offsetDurationMs;
@@ -85,15 +86,17 @@ export function createManyLinesSessionPreview(sessionPreview: SessionPreview, ad
   // The lines are numbered in the order they stand in; the origins follow the same order.
   skeleton.content
     .querySelectorAll("li.transcript-line")
-    .forEach((transcriptLine, lineIndex) => transcriptLine.setAttribute("data-i", String(lineIndex)));
+    .forEach((transcriptLine, sessionTranscriptEntryIndex) =>
+      transcriptLine.setAttribute("data-i", String(sessionTranscriptEntryIndex)),
+    );
   return {
     ...sessionPreview,
     contentKey: `${sessionPreview.contentKey}-with-${addedLineCount}-lines`,
     bodyHtml: skeleton.innerHTML,
-    lineOrigins: [
-      ...sessionPreview.lineOrigins.slice(0, widestGap.afterIndex),
+    sessionTranscriptEntryOrigins: [
+      ...sessionPreview.sessionTranscriptEntryOrigins.slice(0, widestGap.afterIndex),
       ...addedOrigins,
-      ...sessionPreview.lineOrigins.slice(widestGap.afterIndex),
+      ...sessionPreview.sessionTranscriptEntryOrigins.slice(widestGap.afterIndex),
     ],
   };
 }

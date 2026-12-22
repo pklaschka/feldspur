@@ -32,8 +32,8 @@ const SESSION_PREVIEW: SessionPreview = {
     header: { title: "", date: "", montageId: "", modeLabel: "" },
     shots: [],
   },
-  pictures: [],
-  lineOrigins: [],
+  imageRefs: [],
+  sessionTranscriptEntryOrigins: [],
   audioTrackIndexBySourceId: {},
 };
 
