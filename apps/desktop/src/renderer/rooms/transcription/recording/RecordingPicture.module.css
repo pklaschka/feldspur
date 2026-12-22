@@ -14,6 +14,8 @@
     & .screen {
       display: grid;
       position: relative;
+      /* The size of the area itself: without it an upright video makes the row as high as it is and is cut off. */
+      grid-template: 100% / 100%;
       place-items: center;
       border-radius: var(--radius-control);
       background-color: var(--picture-ground);
