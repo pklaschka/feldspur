@@ -3,6 +3,9 @@
  * that replaces asking beforehand (“Quelle entfernt”) announces itself with “Rückgängig”; an undone step says what was
  * undone, offers “Wiederholen” and, where the jump target is in the open session, “Zeigen”.
  *
+ * Undo and redo always take the newest step. A message therefore stays only as long as its button still means the step
+ * it names: the next step, undo or redo takes it away (`useStepToast`).
+ *
  * In a text field the keys stay with the field (the commands do not apply in inputs): there Ctrl+Z takes back typing.
  */
 import { msg } from "@lingui/core/macro";
@@ -22,7 +25,7 @@ import {
   type Platform,
   type UndoMessageText,
 } from "../platform/index.ts";
-import { showToast } from "../ui/index.ts";
+import { showToast, type ToastInput } from "../ui/index.ts";
 import { EDIT_COMMANDS } from "./commands.ts";
 import { getStepName, showsUndoMessage, findShownPlace } from "./history.ts";
 import { getRoomPlaceAddress } from "./jumpTarget.ts";
@@ -61,6 +64,7 @@ export function History() {
   const navigate = useNavigate();
   const { sessionId = null } = useParams({ strict: false });
   const { data: history } = useQuery(getHistoryQuery(platform));
+  const { showStepToast, closeStepToast } = useStepToast();
   const undoLabel = t({ comment: "Button in a message: takes the step back", message: "Rückgängig" });
   const redoLabel = t({ comment: "Button in a message: does the undone step again", message: "Wiederholen" });
 
@@ -74,7 +78,7 @@ export function History() {
       if (!historyStep.label) return;
       const stepLabel = historyStep.label;
       const shownPlace = sessionId ? findShownPlace(historyStep.target, historyStep.sessionView) : null;
-      showToast({
+      showStepToast({
         text: i18n._(STEP_DONE_TEXT[isRedo ? "redo" : "undo"](stepLabel)),
         action: { label: isRedo ? undoLabel : redoLabel, run: () => historyStepMutation.mutate(!isRedo) },
         secondary: shownPlace
@@ -97,40 +101,63 @@ export function History() {
     () => historyStepMutation.mutate(true),
     Boolean(history?.redo) && !historyStepMutation.isPending,
   );
-  useNewStepAnnouncement(history, undoLabel, () => historyStepMutation.mutate(false));
+  useNewStepAnnouncement(history, closeStepToast, (undoMessageText, stepLabel) =>
+    showStepToast({
+      ...(undoMessageText ? { lead: undoMessageText.lead, text: undoMessageText.text } : { text: stepLabel }),
+      action: { label: undoLabel, run: () => historyStepMutation.mutate(false) },
+    }),
+  );
   return null;
 }
 
 /**
+ * The one message about a step that is shown at a time. An older one would offer to take back or repeat the newest
+ * step under the name of another one.
+ *
+ * @returns `showStepToast` shows a message in place of the last one; `closeStepToast` takes the last one away.
+ */
+function useStepToast() {
+  const closeToastRef = useRef<(() => void) | null>(null);
+  const closeStepToast = () => {
+    closeToastRef.current?.();
+    closeToastRef.current = null;
+  };
+  const showStepToast = (toastInput: ToastInput) => {
+    closeStepToast();
+    closeToastRef.current = showToast(toastInput);
+  };
+  return { showStepToast, closeStepToast };
+}
+
+/**
  * A new step that replaces asking beforehand says so, with the way back. Undo and redo raise no counter, so their own
- * message is not followed by this one.
+ * message is not followed by this one. Every new step takes the message about the step before it away, and so does an
+ * emptied history (after collecting files nothing can be taken back).
  *
  * @param history The project's history as the main process last said it; `undefined` until it has.
- * @param undoLabel Text of the button that takes the step back.
- * @param undo Takes the newest step back.
+ * @param closeStepToast Takes the message about an older step away.
+ * @param showUndoMessage Shows the message about the new step: the sentences its room left, else the step's name.
  */
 function useNewStepAnnouncement(
   history: Awaited<ReturnType<Platform["getHistoryState"]>> | undefined,
-  undoLabel: string,
-  undo: () => void,
+  closeStepToast: () => void,
+  showUndoMessage: (undoMessageText: UndoMessageText | null, stepLabel: string) => void,
 ) {
   const lastSeenSerialRef = useRef<number | null>(null);
-  const announceStep = useEffectEvent((stepLabel: string, undoMessageText: UndoMessageText | null) => {
-    showToast({
-      ...(undoMessageText ? { lead: undoMessageText.lead, text: undoMessageText.text } : { text: stepLabel }),
-      action: { label: undoLabel, run: undo },
-    });
-  });
+  const announceStep = useEffectEvent(showUndoMessage);
+  const closeOlderStepToast = useEffectEvent(closeStepToast);
   useEffect(() => {
     if (!history) return;
     const lastSeenSerial = lastSeenSerialRef.current;
     lastSeenSerialRef.current = history.serial;
+    if (!history.undo && !history.redo) closeOlderStepToast();
     if (lastSeenSerial === null || history.serial <= lastSeenSerial) return;
+    closeOlderStepToast();
     // The room that made the step may have left sentences that say more than the step's name. They are taken with
     // every new step, also one that shows nothing, so they cannot turn up after a later step. A step of
     // `ROOM_ANNOUNCED_STEP` shows the room's sentences only.
     const undoMessageText = takePendingUndoMessageText(getStepName(history.undo ?? ""));
     if (history.undo && (showsUndoMessage(history.undo) || undoMessageText))
-      announceStep(history.undo, undoMessageText);
+      announceStep(undoMessageText, history.undo);
   }, [history]);
 }
