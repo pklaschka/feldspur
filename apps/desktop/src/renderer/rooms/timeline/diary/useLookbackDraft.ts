@@ -18,7 +18,7 @@ const MAX_LOOKBACK_MINUTES = LONGEST_LOOKBACK_DURATION.total("minutes");
 export function useLookbackDraft(
   diaryEntry: DiaryEntryView,
   defaultLookbackMinutes: number,
-  onChange: (change: SessionChange) => void,
+  onChange: (change: SessionChange) => Promise<unknown>,
 ) {
   const savedLookback = String(diaryEntry.lookbackMinutes ?? defaultLookbackMinutes);
   const [lookbackDraft, setLookbackDraft, discardLookbackDraft, saveLookbackOnce] = useDraft(savedLookback);

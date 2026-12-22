@@ -16,7 +16,8 @@ export interface DiaryEntryTimeFieldsProps {
   diaryEntry: DiaryEntryView;
   /** The session's lookback in minutes, which holds while the entry has none of its own. */
   defaultLookbackMinutes: number;
-  onChange: (change: SessionChange) => void;
+  /** Saves a change; the promise is rejected when that fails. */
+  onChange: (change: SessionChange) => Promise<unknown>;
 }
 
 /**
@@ -59,7 +60,7 @@ export function DiaryEntryTimeFields(props: DiaryEntryTimeFieldsProps) {
           onChange={setNotedAtDraft}
           onCommit={(notedAtPlainTimeString) => {
             if (notedAtPlainTimeString === savedNotedAt) return;
-            onChange((platform) => platform.patchDiaryEntry(diaryEntry.id, { notedAtPlainTimeString }));
+            return onChange((platform) => platform.patchDiaryEntry(diaryEntry.id, { notedAtPlainTimeString }));
           }}
         />
       </Field>

@@ -74,11 +74,11 @@ export function DiaryEntryCard(props: DiaryEntryCardProps) {
         <DiaryEntryTimeFields
           diaryEntry={diaryEntry}
           defaultLookbackMinutes={props.defaultLookbackMinutes}
-          onChange={changeMutation.mutate}
+          onChange={changeMutation.mutateAsync}
         />
       )}
       {diaryEntry.kind === "context" && (
-        <DiaryEntryTitleField diaryEntry={diaryEntry} onChange={changeMutation.mutate} />
+        <DiaryEntryTitleField diaryEntry={diaryEntry} onChange={changeMutation.mutateAsync} />
       )}
       <DiaryEntryKindChoice
         diaryEntry={diaryEntry}
