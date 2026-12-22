@@ -164,9 +164,18 @@ export function isOpenContext(context: ContextView, subject: TranscriptionSubjec
   return subject.kind === "contextFile" && subject.context.key === context.key;
 }
 
-/** How many photos of the session have a time, and how many have none (“13 Fotos mit Uhrzeit, 1 ohne”). */
-export function getPhotoTally(sessionView: Pick<SessionView, "sources">): { timedCount: number; untimedCount: number } {
-  const photos = sessionView.sources.filter((source) => source.kind === "photo" && !source.partOf);
+/**
+ * How many photos of the session have a time, and how many have none (“13 Fotos mit Uhrzeit, 1 ohne”). Photos kept as
+ * context do not count: they need no time and stand under “Kontext”.
+ */
+export function getPhotoTally(sessionView: Pick<SessionView, "sources" | "context">): {
+  timedCount: number;
+  untimedCount: number;
+} {
+  const contextSourceIds = new Set(sessionView.context.map((context) => context.sourceId));
+  const photos = sessionView.sources.filter(
+    (source) => source.kind === "photo" && !source.partOf && !contextSourceIds.has(source.id),
+  );
   const timedCount = photos.filter((photo) => photo.startPlainDateTimeMs !== null).length;
   return { timedCount, untimedCount: photos.length - timedCount };
 }

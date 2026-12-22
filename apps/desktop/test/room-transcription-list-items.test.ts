@@ -139,6 +139,16 @@ describe("photos and context in the list of the room “Transkription”", () =>
     expect(getPhotoTally(TRANSCRIPTION_VIEW)).toEqual({ timedCount: 13, untimedCount: 1 });
   });
 
+  it("leaves photos kept as context out of the tally: they stand under “Kontext”", () => {
+    // Given: the photo without a time is kept as context
+    const photo = TRANSCRIPTION_VIEW.sources.find(
+      (source) => source.kind === "photo" && source.startPlainDateTimeMs === null,
+    )!;
+    const context = [{ ...TRANSCRIPTION_VIEW.context[0]!, sourceId: photo.id }];
+    // When, Then
+    expect(getPhotoTally({ ...TRANSCRIPTION_VIEW, context })).toEqual({ timedCount: 13, untimedCount: 0 });
+  });
+
   it.each`
     position | contextMoveDirection | contextCount | movedPosition
     ${2}     | ${"up"}              | ${2}         | ${1}
