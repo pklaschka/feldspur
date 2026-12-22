@@ -173,7 +173,7 @@ export const IPC = {
   getProjectOverview: "project:overview",
   setProjectDataset: "project:set-dataset",
   saveFieldCalendar: "project:save-field-calendar",
-  getWatchPreview: "export:watch",
+  getSessionPreview: "export:session-preview",
   setMontageFormat: "export:set-format",
   exportSession: "export:run",
   cancelExport: "export:cancel",

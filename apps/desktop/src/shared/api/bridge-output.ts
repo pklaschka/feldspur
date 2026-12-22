@@ -9,8 +9,8 @@ import type {
   ProjectExportProgress,
   ProjectExportRequest,
   ProjectExportResult,
+  SessionPreview,
   SessionTranscriptPreview,
-  WatchPreview,
 } from "./output.ts";
 import type { ExportCard } from "./project.ts";
 import type { SessionView } from "./session.ts";
@@ -34,8 +34,14 @@ export interface OutputApi {
    * export; false if it does not exist (any more).
    */
   openExportFile(sessionId: string, name: string): Promise<boolean>;
-  /** The montage for watching in the app (“Vorschau” step, preview), without rendering. */
-  getWatchPreview(sessionId: string, realtime?: boolean): Promise<WatchPreview>;
+  /**
+   * What the room “Vorschau” (preview) shows of a session: the viewer and the montage for playing from the originals,
+   * without rendering anything.
+   *
+   * @param isSkippingGaps The montage cut by episodes instead of in real time; without effect if the session forms no
+   *   episodes.
+   */
+  getSessionPreview(sessionId: string, isSkippingGaps: boolean): Promise<SessionPreview>;
   /**
    * Choose resolution and frame rate of the montage video for the whole project (issue #250); an undo step. Reply: the
    * new view of `sessionId` (with `montageFormat`).

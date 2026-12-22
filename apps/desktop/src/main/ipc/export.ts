@@ -16,7 +16,8 @@ import { abortExport, cancelExport, runExport } from "../export.ts";
 import { throttleProgress } from "../export-progress.ts";
 import { getExportStatus } from "../export-settings.ts";
 import { registerOverlayBridge } from "../export-renderer-bridge.ts";
-import { getExportCard, getSessionTranscriptPreview, getWatchPreview } from "../export-preview.ts";
+import { getExportCard, getSessionTranscriptPreview } from "../export-preview.ts";
+import { getSessionPreview } from "../session-preview.ts";
 import { runProjectExport } from "../project-export.ts";
 import { findFolderContainingLastProjectFolder, resolveProjectDir } from "../project-export-folder.ts";
 import { setProjectFormat } from "../montage-format.ts";
@@ -105,8 +106,8 @@ function registerSessionExportIpc(): void {
     if (!existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });
-  handle(IPC.getWatchPreview, (_event, sessionId: string, realtime?: boolean) =>
-    getWatchPreview(requireStore(), sessionId, realtime),
+  handle(IPC.getSessionPreview, (_event, sessionId: string, isSkippingGaps: boolean) =>
+    getSessionPreview(requireStore(), sessionId, isSkippingGaps),
   );
   // Resolution and frame rate apply to the whole project and are stored in the project file: an undo step.
   handleSessionChange(
