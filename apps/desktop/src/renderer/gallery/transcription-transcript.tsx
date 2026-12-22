@@ -96,8 +96,7 @@ export const TRANSCRIPTION_TRANSCRIPT_STATES: readonly GalleryState[] = [
   {
     id: "transcription-transcript-line-time-correction",
     group: "rooms/transcription",
-    title:
-      "“Zeit hierher” on closed lines: one was just corrected, the next one has the focus and is named in the key bar",
+    title: "“Zeit hierher” on closed lines: one was just corrected, the button of the next one has the focus",
     render: showAfterSteps(
       [{ click: `[data-transcript-line-row="${EDITED_TRANSCRIPT_LINE_ID}"] [data-transcript-line-time-to-position]` }],
       showRoomWithPlayableRecordings(VIDEO_AT_DESIGN_POINT, {

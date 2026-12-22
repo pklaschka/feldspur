@@ -350,18 +350,14 @@ describe("room “Transkription”: the lines of a recording", () => {
     expect(transcription.get().editedTranscriptLineId).toBeNull();
     expect(getRowTexts().at(-2)).toBe("10:40:42B1Der Stand muss drei Meter nach links.");
     expect(document.activeElement).toBe(getButton("Zeit hierher, Zeile 10:40:25"));
-    expect(getTranscript().textContent).toContain("Zeile 10:40:25");
   });
 
-  it("corrects line after line with the key, passing over corrected ones that moved down", async () => {
-    // Given V-02 standing at 7:30 and the focus on the text of the first line
+  it("corrects line after line on the button in focus, passing over corrected ones that moved down", async () => {
+    // Given V-02 standing at 7:30 and the focus on “Zeit hierher” of the first line
     const backend = await openRecording("v2", createTranscriptLineBackend(), "&at=450000");
-    await act(async () => getTranscriptLineText("first").focus());
-    // When Ctrl + T is pressed three times
-    for (let pressCount = 0; pressCount < 3; pressCount++) {
-      await pressKey({ key: "t", code: "KeyT", ctrlKey: true });
-      window.dispatchEvent(new KeyboardEvent("keyup", { key: "t", code: "KeyT" }));
-    }
+    await act(async () => getButton("Zeit hierher, Zeile 10:39:48").focus());
+    // When the button in focus is pressed three times
+    for (let pressCount = 0; pressCount < 3; pressCount++) await click(document.activeElement);
     // Then each line got the point heard once, although the first one stands behind the second by then
     expect(backend.updateTranscriptLine.mock.calls.map(([transcriptLineId]) => transcriptLineId)).toEqual([
       "first",

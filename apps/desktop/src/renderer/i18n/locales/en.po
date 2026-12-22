@@ -1427,7 +1427,6 @@ msgstr "Play or pause"
 
 #. Command in the room “Transkription” and line of the key bar below the transcript: starts playing the open recording, or pauses it
 #. Key bar below the transcript, behind the key Esc: what it does while transcribing
-#. Key bar below the transcript, behind the key Esc: what it does while transcribing
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 #: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
 msgid "Abspielen, Anhalten"
@@ -6910,7 +6909,7 @@ msgstr "Page numbering…"
 msgid "setzt {linkedFileLabel} fort"
 msgstr "continues {linkedFileLabel}"
 
-#. Tooltip of the button “Zeit hierher” at the transcript line being edited; the key follows
+#. Tooltip of the button “Zeit hierher” at the transcript line being edited
 #: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineEditor.tsx
 msgid "Setzt die Zeitmarke dieser Zeile auf die Stelle, die du gerade hörst"
 msgstr "Sets this line's time mark to the point you are hearing right now"
@@ -8402,11 +8401,6 @@ msgstr "Shows what other recordings and the diary hold at the same time."
 msgid "Zeile"
 msgstr "Line"
 
-#. Key bar below the transcript while a transcript line has the keyboard focus but is not being edited; {transcriptLineTime}: the line's time, such as 10:40:25
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
-msgid "Zeile {transcriptLineTime}"
-msgstr "Line {transcriptLineTime}"
-
 #. Key bar below the transcript while a transcript line is being edited; {transcriptLineTime}: the line's time, such as 10:40:25
 #: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
 msgid "Zeile {transcriptLineTime} in Arbeit"
@@ -8442,17 +8436,10 @@ msgstr "Time (device clock)"
 msgid "Zeit (UTC)"
 msgstr "Time (UTC)"
 
-#. Command and button on a transcript line, edited or not: sets the line's time mark to the point of the recording heard right now
-#. Key bar below the transcript, behind the key that sets the edited line's time mark to the point heard
+#. Command and button on the transcript line being edited: sets the line's time mark to the point of the recording heard right now
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
 msgid "Zeit hierher"
 msgstr "Time to here"
-
-#. Key bar below the transcript, behind the key that sets the time mark of the line in focus to the point heard and moves the focus on to the next line
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
-msgid "Zeit hierher, dann nächste Zeile"
-msgstr "Time to here, then next line"
 
 #. Name of the icon button beside the time of a transcript line that is not being edited: sets its time mark to the point of the recording heard right now; {transcriptLineTime}: the line's time so far, such as 10:40:25
 #: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineRow.tsx

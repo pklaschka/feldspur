@@ -2,9 +2,14 @@ import type { RefObject } from "react";
 import type { TranscriptLineView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
+import { TRANSCRIPT_LINE_ROW_ATTRIBUTE } from "../focusTargets.ts";
 import { transcription } from "../store.ts";
 import { editTranscriptLine, finishTranscriptLineEdit } from "./transcriptLineEdit.ts";
-import { getFocusedTranscriptLineId } from "./useFocusedTranscriptLineId.ts";
+
+/** The id of the own line whose row in the list holds the keyboard focus right now; `null` for none. */
+const getFocusedTranscriptLineId = (): string | null =>
+  document.activeElement?.closest(`[${TRANSCRIPT_LINE_ROW_ATTRIBUTE}]`)?.getAttribute(TRANSCRIPT_LINE_ROW_ATTRIBUTE) ??
+  null;
 
 /**
  * Attaches “Vorige Zeile” and “Nächste Zeile” (Alt + ↑/↓) while the keyboard focus is in the transcript: from the row

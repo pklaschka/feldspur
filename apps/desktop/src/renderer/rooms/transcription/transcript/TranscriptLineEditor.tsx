@@ -160,7 +160,7 @@ export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
 
 /**
  * Why the last change failed, if it did, and the buttons below the edited line: “Zeit hierher” and “Hier teilen”, each
- * with what it does and its key in the tooltip, and the icon button “Zeile löschen”.
+ * with what it does (and its key, if it has one) in the tooltip, and the icon button “Zeile löschen”.
  */
 function EditedTranscriptLineButtons(props: { error: unknown; isOriginalMissing: boolean; onDelete: () => void }) {
   const { t } = useLingui();
@@ -178,7 +178,7 @@ function EditedTranscriptLineButtons(props: { error: unknown; isOriginalMissing:
                 message: "Ohne das Original gibt es keine Stelle, die du gerade hörst.",
               })
             : t({
-                comment: "Tooltip of the button “Zeit hierher” at the transcript line being edited; the key follows",
+                comment: "Tooltip of the button “Zeit hierher” at the transcript line being edited",
                 message: "Setzt die Zeitmarke dieser Zeile auf die Stelle, die du gerade hörst",
               })
         }

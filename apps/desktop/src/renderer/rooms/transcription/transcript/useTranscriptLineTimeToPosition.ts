@@ -1,16 +1,13 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import type { SourceView } from "../../../../shared/api.ts";
-import { useCommand } from "../../../commands/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { announce } from "../../../ui/index.ts";
-import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcription } from "../store.ts";
 import type { ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import { goOnToNextTranscriptLineTime } from "./transcriptLineTimeCorrection.ts";
-import { getFocusedTranscriptLineId, useFocusedTranscriptLineId } from "./useFocusedTranscriptLineId.ts";
 import { useTranscriptLineChangeFunction } from "./useTranscriptLineChangeFunction.ts";
 
 /**
@@ -42,9 +39,8 @@ export function useSetTimeToPositionFunction(
 
 /**
  * “Zeit hierher” on the closed lines of the list, without taking a line up: gives the function for the button of each
- * row, and attaches the key (Mod + T) while a closed line has the focus. Both set the time mark and move the focus on
- * to the next line (`goOnToNextTranscriptLineTime`); while a line is in work, the focus stays in it. While a line is
- * edited, the key belongs to that line (`useEditedTranscriptLineCommands`).
+ * row. It sets the time mark and moves the focus on to the button of the next line (`goOnToNextTranscriptLineTime`),
+ * so Space corrects line after line; while a line is in work, the focus stays in it.
  *
  * @returns The function; the same one from one drawing to the next, so the rows in `memo` are not drawn anew.
  */
@@ -56,19 +52,8 @@ export function useClosedTranscriptLineTimeToPosition(
   const changeTranscriptLines = useTranscriptLineChangeFunction(sessionId);
   const setTimeToPosition = useSetTimeToPositionFunction(source, player, changeTranscriptLines);
   const showErrorToast = useErrorToast();
-  const isTranscriptLineEdited = transcription.useValue((state) => state.editedTranscriptLineId !== null);
-  const isTranscriptLineFocused = useFocusedTranscriptLineId() !== null;
-  const setClosedTranscriptLineTime = (transcriptLineId: string) => {
+  return (transcriptLineId) => {
     void setTimeToPosition(transcriptLineId).catch(showErrorToast);
     if (transcription.get().editedTranscriptLineId === null) goOnToNextTranscriptLineTime(transcriptLineId);
   };
-  useCommand(
-    TRANSCRIPTION_COMMANDS.setTranscriptLineTimeToPosition,
-    () => {
-      const focusedTranscriptLineId = getFocusedTranscriptLineId();
-      if (focusedTranscriptLineId !== null) setClosedTranscriptLineTime(focusedTranscriptLineId);
-    },
-    source.file !== "missing" && !isTranscriptLineEdited && isTranscriptLineFocused,
-  );
-  return setClosedTranscriptLineTime;
 }
