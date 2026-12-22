@@ -204,3 +204,29 @@ export function drawMontageOverlay(
  */
 export const getMontageIdBox = (context2D: OverlayContext2D, montageId: string, montageLayout: MontageLayout): Box =>
   getMontageIdBoxOf(createOverlayPen(context2D, montageLayout), montageId);
+
+/**
+ * Writes a notice into the middle of video cells that show no picture, over what `drawMontageOverlay` drew: in the
+ * app's preview an original can be gone from its place or fail to play (“Original fehlt: C0002.MP4”). The montage
+ * video has no such thing; there a missing original stops the export.
+ *
+ * @param noticeByTile The text for each video cell in the order of `overlayFrame.tiles`; `null`: none for this cell.
+ */
+export function drawMontageTileNotices(
+  context2D: OverlayContext2D,
+  noticeByTile: readonly (string | null)[],
+  montageLayout: MontageLayout,
+): void {
+  const { overlayStyle, toPx, setFont } = createOverlayPen(context2D, montageLayout);
+  setFont(22, 500);
+  context2D.textBaseline = "middle";
+  context2D.textAlign = "center";
+  context2D.fillStyle = overlayStyle.mutedColor;
+  for (const [tileIndex, tileBox] of getVideoTiles(noticeByTile.length, montageLayout).entries()) {
+    const notice = noticeByTile[tileIndex];
+    if (!notice) continue;
+    const text = truncateText(context2D, notice, tileBox.width - toPx(2 * BAR_PADDING));
+    context2D.fillText(text, tileBox.x + tileBox.width / 2, tileBox.y + tileBox.height / 2);
+  }
+  context2D.textAlign = "left";
+}

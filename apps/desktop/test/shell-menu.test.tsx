@@ -136,6 +136,22 @@ describe("choosing an entry", () => {
     field.remove();
   });
 
+  it("looks into a frame of the app: typing in the embedded viewer's search field is typing too", () => {
+    // Given: the frame holds the focus as the app's document sees it, inside it first a line, then the search field
+    // (the DOM stand-in loads no frames: a document of its own stands for the frame's page)
+    const frame = document.createElement("iframe");
+    const frameDocument = document.implementation.createHTMLDocument();
+    Object.defineProperty(frame, "contentDocument", { value: frameDocument });
+    const searchField = frameDocument.createElement("input");
+    frameDocument.body.append(searchField);
+    // Then: with the focus on the frame's page, undo is the app's
+    expect(getMenuAction("app.undo", frame)).toEqual({ run: expect.objectContaining({ id: "app.undo" }) });
+    // When: the search field holds it
+    searchField.focus();
+    expect(frameDocument.activeElement).toBe(searchField);
+    expect(getMenuAction("app.undo", frame)).toEqual({ edit: "undo" });
+  });
+
   it("the app sends its menu, sends it again in another language, and runs what the menu reports", async () => {
     // Given: the app with a project, and the main process as the menu's other end
     const sent: AppMenu[][] = [];

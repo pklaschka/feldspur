@@ -1,0 +1,155 @@
+/**
+ * The clock of the montage player and what the montage plays at a position
+ * (`rooms/preview/embeddedViewer/page/montageClock.ts`, `montageMoment.ts`).
+ */
+import { describe, expect, it } from "vite-plus/test";
+import type { MontagePreview, PreviewMedia, PreviewShot } from "../src/shared/api.ts";
+import { MontageClock } from "../src/renderer/rooms/preview/embeddedViewer/page/montageClock.ts";
+import { getMontageMomentAt } from "../src/renderer/rooms/preview/embeddedViewer/page/montageMoment.ts";
+
+describe("clock of the montage player", () => {
+  it("stands at the start, paused, until it is started", () => {
+    const montageClock = new MontageClock(60_000);
+    expect(montageClock.advanceTo(5000)).toBe(false);
+    expect(montageClock).toMatchObject({ positionMontageMs: 0, isPlaying: false, playbackRate: 1 });
+  });
+
+  it.each`
+    playbackRate | passedMs | positionMontageMs
+    ${1}         | ${2000}  | ${2000}
+    ${1.5}       | ${2000}  | ${3000}
+    ${0.75}      | ${2000}  | ${1500}
+  `("at tempo $playbackRate, $passedMs ms later it stands at $positionMontageMs ms", (row) => {
+    const montageClock = new MontageClock(60_000);
+    montageClock.setPlaybackRate(row.playbackRate, 0);
+    montageClock.start(1000);
+    expect(montageClock.advanceTo(1000 + row.passedMs)).toBe(false);
+    expect(montageClock.positionMontageMs).toBe(row.positionMontageMs);
+  });
+
+  it("counts what ran before a change of tempo at the old tempo", () => {
+    const montageClock = new MontageClock(60_000);
+    montageClock.start(0);
+    // When: after a second the tempo doubles, and another second passes
+    montageClock.setPlaybackRate(2, 1000);
+    montageClock.advanceTo(2000);
+    expect(montageClock.positionMontageMs).toBe(3000);
+  });
+
+  it("stops at the end of the montage and says so once", () => {
+    const montageClock = new MontageClock(10_000);
+    montageClock.seekTo(9000);
+    montageClock.start(0);
+    expect(montageClock.advanceTo(500)).toBe(false);
+    // When: the time passes the end
+    expect(montageClock.advanceTo(5000)).toBe(true);
+    // Then: it stands at the end, paused, and later calls change nothing
+    expect(montageClock).toMatchObject({ positionMontageMs: 10_000, isPlaying: false });
+    expect(montageClock.advanceTo(9000)).toBe(false);
+    expect(montageClock.positionMontageMs).toBe(10_000);
+  });
+
+  it("stays where it was stopped, however much time passes", () => {
+    const montageClock = new MontageClock(60_000);
+    montageClock.start(0);
+    montageClock.stop(4000);
+    montageClock.advanceTo(50_000);
+    expect(montageClock).toMatchObject({ positionMontageMs: 4000, isPlaying: false });
+    // When: started again, then it runs on from there
+    montageClock.start(60_000);
+    montageClock.advanceTo(61_000);
+    expect(montageClock.positionMontageMs).toBe(5000);
+  });
+
+  it.each`
+    soughtMontageMs | positionMontageMs
+    ${-500}         | ${0}
+    ${30_000}       | ${30_000}
+    ${90_000}       | ${60_000}
+  `("a jump to $soughtMontageMs ms lands at $positionMontageMs ms", ({ soughtMontageMs, positionMontageMs }) => {
+    const montageClock = new MontageClock(60_000);
+    montageClock.seekTo(soughtMontageMs);
+    expect(montageClock.positionMontageMs).toBe(positionMontageMs);
+  });
+
+  it("runs on from where a jump lands while playing", () => {
+    const montageClock = new MontageClock(60_000);
+    montageClock.start(0);
+    montageClock.advanceTo(1000);
+    montageClock.seekTo(20_000);
+    montageClock.advanceTo(1500);
+    expect(montageClock).toMatchObject({ positionMontageMs: 20_500, isPlaying: true });
+  });
+});
+
+const createPreviewMedia = (sourceId: string, kind: PreviewMedia["kind"], fromMediaMs: number): PreviewMedia => ({
+  sourceId,
+  fromMediaMs,
+  label: sourceId.toUpperCase(),
+  fileName: `${sourceId}.${kind === "video" ? "mp4" : "wav"}`,
+  kind,
+});
+const createShot = (fromMontageMs: number, toMontageMs: number, shot: Partial<PreviewShot>): PreviewShot => ({
+  fromMontageMs,
+  toMontageMs,
+  kind: "gap",
+  startPlainDateTimeMs: Date.UTC(2026, 8, 14, 10) + fromMontageMs,
+  title: "",
+  body: "",
+  videos: [],
+  audios: [],
+  ...shot,
+});
+
+const RECORDER = createPreviewMedia("a1", "audio", 0);
+/**
+ * Ten seconds of the recorder alone, then twenty with the tripod camera (which sounds too), a card of three seconds,
+ * then five videos at once with five more audio sources.
+ */
+const MONTAGE_PREVIEW: MontagePreview = {
+  durationMs: 43_000,
+  format: { height: 720, fps: 25 },
+  header: { title: "Test", date: "2026-09-14", montageId: "FS-AAAA-BBBB", modeLabel: "Echtzeit" },
+  shots: [
+    createShot(0, 10_000, { audios: [RECORDER] }),
+    createShot(10_000, 30_000, {
+      kind: "episode",
+      videos: [createPreviewMedia("v1", "video", 500)],
+      audios: [{ ...RECORDER, fromMediaMs: 10_000 }, createPreviewMedia("v1", "video", 500)],
+    }),
+    createShot(30_000, 33_000, { kind: "card" }),
+    createShot(33_000, 43_000, {
+      videos: ["v1", "v2", "v3", "v4", "v5"].map((sourceId) => createPreviewMedia(sourceId, "video", 0)),
+      audios: ["a1", "a2", "a3", "a4", "a5", "v1"].map((sourceId) => createPreviewMedia(sourceId, "audio", 1000)),
+    }),
+  ],
+};
+
+describe("what the montage plays at a position", () => {
+  it.each`
+    montageMs | shotIndex | videos                                              | sounds
+    ${-100}   | ${0}      | ${[]}                                               | ${["a1@0"]}
+    ${0}      | ${0}      | ${[]}                                               | ${["a1@0"]}
+    ${9999}   | ${0}      | ${[]}                                               | ${["a1@9999"]}
+    ${10_000} | ${1}      | ${["v1@500"]}                                       | ${["a1@10000"]}
+    ${25_000} | ${1}      | ${["v1@15500"]}                                     | ${["a1@25000"]}
+    ${31_000} | ${2}      | ${[]}                                               | ${[]}
+    ${99_000} | ${3}      | ${["v1@66000", "v2@66000", "v3@66000", "v4@66000"]} | ${["a1@67000", "a2@67000", "a3@67000", "a4@67000"]}
+  `("at $montageMs ms: shot $shotIndex, videos $videos, sounds $sounds", ({ montageMs, shotIndex, videos, sounds }) => {
+    const montageMoment = getMontageMomentAt(MONTAGE_PREVIEW, montageMs);
+    const format = (originals: typeof montageMoment.videos) =>
+      originals.map((original) => `${original.sourceId}@${original.atMediaMs}`);
+    expect(montageMoment.shotIndex).toBe(shotIndex);
+    expect(format(montageMoment.videos)).toEqual(videos);
+    expect(format(montageMoment.sounds)).toEqual(sounds);
+  });
+
+  it("names the file of each original, for the note when it cannot play", () => {
+    expect(getMontageMomentAt(MONTAGE_PREVIEW, 12_000).videos[0]!.fileName).toBe("v1.mp4");
+  });
+
+  it("plays nothing in a montage without shots", () => {
+    const emptyMontagePreview = { ...MONTAGE_PREVIEW, durationMs: 0, shots: [] };
+    expect(getMontageMomentAt(emptyMontagePreview, 0)).toEqual({ shotIndex: -1, videos: [], sounds: [] });
+  });
+});

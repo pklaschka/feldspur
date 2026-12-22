@@ -19,10 +19,13 @@ const config: KnipConfig = {
     },
     "apps/desktop": {
       // Die Zustandsgalerie hat einen eigenen Einstieg (gallery.html) und Build (vite.gallery.config.ts).
+      // Der eingebettete Viewer der Vorschau ist eine eigene Seite (embedded-viewer.html) mit Skript und Grundblatt.
       entry: [
         "src/main/main.ts",
         "src/preload/preload.ts",
         "src/renderer/gallery/main.tsx",
+        "src/renderer/rooms/preview/embeddedViewer/page/embeddedViewerPage.ts",
+        "src/renderer/embedded-viewer.css",
         "vite.gallery.config.ts",
         "test/**/*.{ts,tsx,cjs}",
       ],

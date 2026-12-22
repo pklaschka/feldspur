@@ -12,61 +12,12 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
+import type { ViewerActionName } from "@feldspur/media/viewer-runtime";
 import type { SessionPreview } from "../../../../shared/api.ts";
 
 /**
- * What the viewer's script can do under a name (`window.feldspur.run(actionName)` in the frame); the app triggers
- * these through its commands (`commands.ts`). The names are those of `VIEWER_ACTIONS` in
- * `packages/media/src/viewer/runtime.ts`.
- */
-export const VIEWER_ACTION_NAMES = {
-  /** Plays, or pauses when playing. */
-  togglePlayback: "togglePlayback",
-  /** Five seconds back. */
-  skipBack: "skipBack",
-  /** Five seconds forward. */
-  skipForward: "skipForward",
-  /** To the line of the session transcript before the current one. */
-  showPreviousLine: "showPreviousLine",
-  /** To the line of the session transcript after the current one. */
-  showNextLine: "showNextLine",
-  /** To the start of the episode before. */
-  showPreviousEpisode: "showPreviousEpisode",
-  /** To the start of the next episode. */
-  showNextEpisode: "showNextEpisode",
-  /** One step of playback rate down. */
-  slowDown: "slowDown",
-  /** One step of playback rate up. */
-  speedUp: "speedUp",
-  /** All sound off or on again. */
-  toggleMute: "toggleMute",
-  /** Only one device track is heard: the one named by `trackIndex`, else the one under focus or pointer. */
-  soloTrack: "soloTrack",
-  /** One device track is not heard: the one named by `trackIndex`, else the one under focus or pointer. */
-  muteTrack: "muteTrack",
-  /** The video fills the screen, or leaves full screen. */
-  toggleFullscreen: "toggleFullscreen",
-  /** “läuft mit”: the session transcript follows the playback, or stops following. */
-  toggleFollowing: "toggleFollowing",
-  /** Shows or hides the column “Kontext”. */
-  toggleContext: "toggleContext",
-  /** Enlarges the time line. */
-  zoomIn: "zoomIn",
-  /** Shrinks the time line. */
-  zoomOut: "zoomOut",
-  /** Opens the search field of the session transcript and puts the focus there. */
-  focusSearch: "focusSearch",
-  /** Puts the focus into the field for the time of day. */
-  focusPlainTime: "focusPlainTime",
-  /** Every device track is heard again. */
-  hearAllTracks: "hearAllTracks",
-} as const satisfies Record<string, string>;
-
-/** Name of something the viewer's script can do (`VIEWER_ACTION_NAMES`). */
-type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
-
-/**
- * What the page of the embedded viewer does itself under a name, because the viewer's script has no action for it.
+ * What the page of the embedded viewer does itself under a name, because the viewer's script has no action for it
+ * (the script's own names: `VIEWER_ACTION_NAMES` in `packages/media/src/viewer/runtime.ts`).
  */
 export const EMBEDDED_VIEWER_PAGE_ACTION_NAMES = {
   /**
@@ -165,3 +116,18 @@ export type FromEmbeddedViewerMessage =
   | { type: "pictureNeeded"; pictureIndex: number }
   /** The original of this source is there but cannot be played. */
   | { type: "unplayable"; sourceId: string };
+
+/**
+ * The origin a message to the other window (room or page) is addressed to. The packed app is loaded from a file,
+ * where Chromium accepts no origin as the target of a message but `*`; the other window is still the only receiver,
+ * since the message is posted to that window alone.
+ */
+export const getMessageTargetOrigin = (): string => (location.protocol === "file:" ? "*" : location.origin);
+
+/**
+ * Whether a message comes from the app's own origin. A page loaded from a file has no origin Chromium would name:
+ * its messages arrive with the origin `"null"`. There the sender's window (`event.source`), which both sides check
+ * as well, is what tells the other side apart.
+ */
+export const isMessageFromOwnOrigin = (event: MessageEvent): boolean =>
+  event.origin === location.origin || (location.protocol === "file:" && event.origin === "null");

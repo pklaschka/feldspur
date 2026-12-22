@@ -20,7 +20,7 @@ let silentRecordingAddress: string | null = null;
  * play, where the gallery's picture would make them report an error. A `data:` address, as the page's content
  * security policy allows no other for media.
  */
-function getSilentRecordingAddress(): string {
+export function getSilentRecordingAddress(): string {
   if (silentRecordingAddress) return silentRecordingAddress;
   // One sample goes with the header (44 + 1 bytes, a whole number of base64 groups); the rest are groups of three.
   const groupCount = Math.ceil(((SILENT_RECORDING_DURATION_MS / 1000) * SILENT_RECORDING_SAMPLE_RATE - 1) / 3);

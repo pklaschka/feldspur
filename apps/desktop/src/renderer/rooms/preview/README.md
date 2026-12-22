@@ -28,6 +28,36 @@ Bildschirme `vorschau` und `vorschau-kontext`).
 | `commands.ts`, `usePreviewViewerCommands.ts`                    | die Befehle des Raums mit ihren Tasten und welche Aktion des Viewers jeder auslöst                                                                                     |
 | `useViewerTooltips.ts`                                          | die Tooltips der Knöpfe im Viewer, die Befehle sind, mit den Tasten aus der Registry                                                                                   |
 
+## Die Seite im Rahmen
+
+`embedded-viewer.html` (neben `index.html`) ist eine eigene Seite mit eigenem Einstieg im Build (`vite.config.ts`,
+`vite.gallery.config.ts`). Sie lädt weder React noch die Stores der App: aus anderen Modulen holt sie nur, was ohne
+beides auskommt, über die schmalen Türen `session/montage/index.ts` (Einblendungen zeichnen) und
+`platform/volume/index.ts` (Lautstärke anwenden). Über die großen Türen käme deren CSS in einen geteilten Baustein
+und geriete vor das Blatt der App.
+
+| Datei in `embeddedViewer/page/`              | Was sie tut                                                                                                                                                           |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `embeddedViewerPage.ts`                      | Einstieg: meldet `ready`, nimmt die Nachrichten des Raums an, lädt bei `load` einmal                                                                                  |
+| `loadEmbeddedViewer.ts`                      | setzt Gerüst und Regeln des Viewers ein, startet sein Skript (`runViewer`) mit dem `MontagePlayer`, hängt Tooltips, Meldungen und Bitten an                           |
+| `viewerStyle.ts`                             | `VIEWER_CSS` als `@layer viewer`; `embeddedViewer.css` (das Aussehen in der App) steht ohne Schicht darüber und gewinnt ohne Blick auf die Spezifität                 |
+| `embeddedViewer.css`                         | wie der Viewer in der App aussieht; Schriften und Tokens kommen aus `renderer/embedded-viewer.css`                                                                    |
+| `montagePlayer.ts`                           | gibt sich dem Skript als sein `<video>` aus (`ViewerHost`): eigene Uhr, führt die Originale nach, zeichnet die Einblendungen                                          |
+| `montageClock.ts`, `montageMoment.ts`        | reine Rechnung: die Stelle der Montage über die Zeit; welche Originale an einer Stelle laufen und wo in ihrer Datei                                                   |
+| `montageMediaElements.ts`, `montageStage.ts` | die `<video>`- und `<audio>`-Elemente der Originale (Kachel, Stelle, Lautstärke, Abweichung nachziehen); das Canvas darüber mit Einblendungen und Hinweisen je Kachel |
+| `keyForwarding.ts`                           | bietet jeden Tastendruck zuerst der App an; die Regeln, welche Tasten im Rahmen bleiben (Tippen, Knöpfe, Regler, offener Dialog)                                      |
+| `viewReporting.ts`                           | meldet `viewChanged`, sobald sich Stelle, „läuft mit“, oberste Zeile oder Abspielen ändern                                                                            |
+| `lineRequests.ts`                            | Stift, „Uhr abgleichen“ und „Alle Tasten“: hält an, macht die Zeile zur aktuellen, meldet die Ansicht und bittet dann den Raum                                        |
+| `pictures.ts`                                | bittet um Bilder, kurz bevor sie in Sicht kommen, und setzt sie ein (oder den Satz, dass sich das Bild nicht zeigen lässt)                                            |
+| `originalNotes.ts`                           | der Hinweis über dem Viewer: Originale fehlen („Im Material zeigen“) oder lassen sich nicht abspielen                                                                 |
+| `viewerPage.ts`                              | was die Dateien hier vom Gerüst wissen: Zeilen finden, ihre Stelle lesen, der Griff des Skripts (`window.feldspur`)                                                   |
+
+Unter `file://` (gepackte App, Galerie) nennt `MessageEvent.origin` die Herkunft `"null"`; `messages.ts` hat dafür
+`getMessageTargetOrigin` und `isMessageFromOwnOrigin`, die Raum und Seite beide benutzen. Geprüft wird zusätzlich das
+Fenster des Absenders.
+
+Die Namen der Aktionen des Viewers stehen einmal, in `VIEWER_ACTION_NAMES` (`@feldspur/media/viewer-runtime`).
+
 ## Wer was weiß
 
 Der Raum rechnet in Uhrzeit des Einsatzes (`PlainDateTimeMs`), der Viewer in Sekunden der Montage. Übersetzt wird nur
@@ -110,6 +140,9 @@ Wiedergabe und Ansicht jedes Mal von vorn an.
 ## Tasten
 
 Die Tasten gehören den Befehlen des Raums (`commands.ts`), nicht der Seite: die Registry bindet sie, der Raum schickt
-`runAction`. Hat die Seite im Rahmen den Fokus, bietet sie jeden Tastendruck zuerst der App an (`page/keyForwarding.ts`). Die Ziffern
+`runAction`. Hat die Seite im Rahmen den Fokus, bietet sie jeden Tastendruck zuerst der App an (`page/keyForwarding.ts`): sie
+löst ihn als Ereignis am `<body>` der App aus, und was ein Befehl dort nimmt, ist im Rahmen verbraucht. Was beim Tippen
+im Suchfeld, an Knöpfen und Reglern im Rahmen bleibt, steht dort als Regel. Am Mac kommen Menükürzel nicht als Taste,
+sondern als gewählter Menüeintrag an; `getMenuAction` (`shell/menu.ts`) schaut dafür in den Rahmen hinein. Die Ziffern
 `1` bis `9` und `0` sind zehn Befehle, stehen im Tastenblatt aber als eine Zeile (`keySheetHint` in `shell/rooms.ts`,
 `isLeftOffKeySheet` an den Befehlen).

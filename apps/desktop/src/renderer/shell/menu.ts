@@ -272,6 +272,20 @@ function getHelpEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker, isMac: 
   ];
 }
 
+/**
+ * The element that really holds the focus: for a frame of the app's own pages (the embedded viewer of the room
+ * “Vorschau”) the focused element inside it, since the app's document only names the frame itself.
+ */
+function findFocusedInFrames(focused: Element | null): Element | null {
+  let innermost = focused;
+  while (innermost?.localName === "iframe") {
+    const frameDocument = (innermost as HTMLIFrameElement).contentDocument;
+    if (!frameDocument) break;
+    innermost = frameDocument.activeElement;
+  }
+  return innermost;
+}
+
 /** What choosing an entry does: run a command of the UI, or act on the typing in the focused text field. */
 export type MenuAction = { run: Command } | { edit: TextEdit };
 
@@ -285,7 +299,11 @@ export type MenuAction = { run: Command } | { edit: TextEdit };
 export function getMenuAction(id: string, focused: Element | null): MenuAction | null {
   const command = ALL_COMMANDS.find((candidateCommand) => candidateCommand.id === id);
   if (!command) return null;
-  const typing = focused instanceof HTMLElement && (focused.matches("input, textarea") || focused.isContentEditable);
+  const typingElement = findFocusedInFrames(focused);
+  // No `instanceof HTMLElement`: an element inside a frame is of that frame's classes, not of this window's.
+  const typing =
+    typingElement !== null &&
+    (typingElement.matches("input, textarea") || Reflect.get(typingElement, "isContentEditable") === true);
   const textEdit = getTextEdit(id);
   return textEdit && typing ? { edit: textEdit } : { run: command };
 }
