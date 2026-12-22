@@ -4,7 +4,7 @@
  * and script as the exported HTML file, embedded in a frame (`embeddedViewer/`). This file fetches the data and puts
  * the lead and the frame together; the states that stand in the frame's place are files of their own.
  */
-import { keepPreviousData, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useId } from "react";
 import type { PlainDateTimeMs } from "@feldspur/core/time";
@@ -49,10 +49,7 @@ function PreviewStage({ sessionView }: { sessionView: SessionView }) {
   // Not through Suspense: the frame below must stay mounted while the preview is asked for (the first time, again
   // after a change of the session, and for the other cut), or its playback and view would start over each time. The
   // last answer stays while the next one is on its way, also across the switch “Zwischenzeiten überspringen”.
-  const sessionPreviewQuery = useQuery({
-    ...getSessionPreviewQuery(platform, sessionId, isSkippingGaps),
-    placeholderData: keepPreviousData,
-  });
+  const sessionPreviewQuery = useQuery(getSessionPreviewQuery(platform, sessionId, isSkippingGaps));
   const sessionPreview = sessionPreviewQuery.data ?? null;
   const hasMaterial = sessionView.sources.length > 0;
   const hasMontage = sessionPreview !== null && sessionPreview.montagePreview.durationMs > 0;
