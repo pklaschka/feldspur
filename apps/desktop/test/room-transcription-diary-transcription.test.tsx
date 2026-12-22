@@ -21,7 +21,7 @@ import { resetRoomStores, type Platform } from "../src/renderer/platform/index.t
 import { TYPING_PAUSE_DURATION_MS } from "../src/renderer/rooms/transcription/diary/useDiaryEntryDraft.ts";
 import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView } from "../src/shared/api.ts";
-import { click, closeApps, closeToasts, getToasts, leave, openApp, press, settle, type } from "./shell-app.tsx";
+import { click, closeApps, closeToasts, fire, getToasts, leave, openApp, press, settle, type } from "./shell-app.tsx";
 
 // happy-dom cannot run pdf.js: every PDF page fails to draw, and the sheet says so in the picture's place.
 vi.mock("pdfjs-dist", () => ({
@@ -218,6 +218,36 @@ describe("room “Transkription”: typing up a diary entry", () => {
     const { history } = await openSheet(WAITING_DIARY_ENTRY_ID);
     await press({ key: "Enter", code: "Enter", ctrlKey: true, shiftKey: true });
     expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+  });
+
+  it("leafs with Page Up and Page Down from the text field, saving what was typed", async () => {
+    const { patchDiaryEntry, history } = await openSheet();
+    await type(getTextField()!, "Neuer Text");
+    await press({ key: "PageDown", code: "PageDown" });
+    expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(OPEN_DIARY_ENTRY_ID, {
+      mode: "full",
+      fullText: "Neuer Text",
+    });
+    expect(history.location.search).toBe(`?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
+    await press({ key: "PageUp", code: "PageUp" });
+    expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+  });
+
+  it("leaves Page Down to the minimap while that has the focus", async () => {
+    const { history } = await openSheet();
+    await fire(
+      document.querySelector('[role="slider"]')!,
+      new KeyboardEvent("keydown", { key: "PageDown", bubbles: true }),
+    );
+    expect(history.location.search).not.toBe(`?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
+  });
+
+  it("does not count an untouched entry as typed up when leafing past it", async () => {
+    const { setDiaryEntryTranscribed, patchDiaryEntry, history } = await openSheet(WAITING_DIARY_ENTRY_ID);
+    await press({ key: "PageDown", code: "PageDown" });
+    expect(history.location.search).not.toBe(`?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
+    expect(setDiaryEntryTranscribed).not.toHaveBeenCalled();
+    expect(patchDiaryEntry).not.toHaveBeenCalled();
   });
 
   it("stays on the entry and offers to try again when saving fails", async () => {

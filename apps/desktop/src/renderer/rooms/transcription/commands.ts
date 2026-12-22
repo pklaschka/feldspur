@@ -9,6 +9,9 @@
  * nothing when it is not in their part. Mod + Enter steps through diary entries on one sheet and through photos on
  * another, and only one sheet is open at a time.
  *
+ * Page Down only leafs on (`showFollowingDiaryEntry`): unlike Mod + Enter it does not confirm “Nur Scan”, does not
+ * lead back to the first entry without a text and does not finish. Back, both keys do the same.
+ *
  * All commands of transcribing also apply in text fields (`inInputs`): while transcribing, the focus is in the text
  * field nearly all the time. None sits on a bare letter. “Einfach lostippen” (a printable character without the focus
  * in a field goes to the row at the bottom) is a listener of the room, not a command.
@@ -90,13 +93,23 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
     // Held down, the key would run through entry after entry.
     ignoresKeyRepeat: true,
   },
+  showFollowingDiaryEntry: {
+    label: msg({
+      comment:
+        "Command in the room “Transkription”, on the key Page Down: stores the text and leafs to the diary entry after this one, without counting an untouched entry as typed up",
+      message: "Zum nächsten Eintrag blättern",
+    }),
+    keys: ["PageDown"],
+    inInputs: true,
+    ignoresKeyRepeat: true,
+  },
   showPreviousDiaryEntry: {
     label: msg({
       comment:
         "Command and button of the diary transcription sheet in the room “Transkription”: stores the text and goes back to the diary entry before",
       message: "Voriger Eintrag",
     }),
-    keys: ["Mod+Shift+Enter"],
+    keys: ["Mod+Shift+Enter", "PageUp"],
     inInputs: true,
     ignoresKeyRepeat: true,
   },
@@ -165,7 +178,7 @@ const PHOTO_COMMANDS = defineCommands("rooms/transcription/photo", {
         "Command and main button of the photo sheet in the room “Transkription”: stores the description and goes on to the next photo",
       message: "Nächstes Foto",
     }),
-    keys: ["Mod+Enter"],
+    keys: ["Mod+Enter", "PageDown"],
     inInputs: true,
     ignoresKeyRepeat: true,
   },
@@ -175,7 +188,7 @@ const PHOTO_COMMANDS = defineCommands("rooms/transcription/photo", {
         "Command and button of the photo sheet in the room “Transkription”: stores the description and goes back to the photo before",
       message: "Voriges Foto",
     }),
-    keys: ["Mod+Shift+Enter"],
+    keys: ["Mod+Shift+Enter", "PageUp"],
     inInputs: true,
     ignoresKeyRepeat: true,
   },
@@ -202,7 +215,7 @@ const LIST_COMMANDS = defineCommands("rooms/transcription/list", {
 
 /**
  * All commands of the room: playing and skipping (Esc, F8, F9, F7), stepping through lines (Alt + arrow), the diary
- * transcription sheet (Mod + Enter), the search (Mod + F), import and note; for the line being edited “fertig” (Esc),
+ * transcription sheet (Mod + Enter, Page Up and Page Down), the search (Mod + F), import and note; for the line being edited “fertig” (Esc),
  * “Zeit hierher” (Mod + T, also on a closed line that has the focus) and “Hier teilen” (Shift + Enter); for a context item of the list moving it (Alt + arrow).
  * On the photo sheet the keys of the diary transcription sheet lead from photo to photo.
  * Why they are registered in four scopes: see the head of the file.

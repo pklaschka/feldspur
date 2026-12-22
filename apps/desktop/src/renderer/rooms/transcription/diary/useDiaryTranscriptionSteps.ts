@@ -84,6 +84,20 @@ function useShowWrappedToastFunction(): (diaryEntryLabel: string) => void {
     });
 }
 
+/** Binds Page Down, which only saves and shows the entry after the open one; at the end it does nothing. */
+function useLeafingOn(
+  followingDiaryEntry: DiaryEntryView | null,
+  openDiaryEntryAfterSaving: (diaryEntryId: string) => Promise<void>,
+): void {
+  useCommand(
+    TRANSCRIPTION_COMMANDS.showFollowingDiaryEntry,
+    () => {
+      if (followingDiaryEntry) void openDiaryEntryAfterSaving(followingDiaryEntry.id);
+    },
+    followingDiaryEntry !== null,
+  );
+}
+
 /** Gives the session's view as it is now, also in a handler that waited for a save and was made before it. */
 function useGetLatestSessionViewFunction(renderedSessionView: SessionView): () => SessionView {
   const platform = usePlatform();
@@ -93,8 +107,8 @@ function useGetLatestSessionViewFunction(renderedSessionView: SessionView): () =
 }
 
 /**
- * The steps of the diary transcription sheet for the open entry, and the commands `showNextDiaryEntry` and
- * `showPreviousDiaryEntry` bound to them. At the end of the order “Nächster Eintrag” leads to the first entry that is
+ * The steps of the diary transcription sheet for the open entry, and the commands `showNextDiaryEntry`,
+ * `showPreviousDiaryEntry` and `showFollowingDiaryEntry` bound to them. At the end of the order “Nächster Eintrag” leads to the first entry that is
  * not typed up and says so in a toast. When nothing else waits and this entry will be typed up once saved, the button
  * finishes instead: it saves, stays, shows and announces the tally; pressed again, it leads on to “Vorschau”.
  */
@@ -141,6 +155,7 @@ export function useDiaryTranscriptionSteps(
   );
   const canShowNext = isFinishing || nextDiaryEntry !== null;
   useCommand(TRANSCRIPTION_COMMANDS.showNextDiaryEntry, () => void showNext(), canShowNext);
+  useLeafingOn(neighbors.followingDiaryEntry, navigation.openDiaryEntryAfterSaving);
   useCommand(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry, showPrevious, previousDiaryEntry !== null);
   return {
     diaryTranscriptionOrder,

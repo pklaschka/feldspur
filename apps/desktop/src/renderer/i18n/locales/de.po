@@ -8753,6 +8753,11 @@ msgstr "Zum Inhalt springen"
 msgid "Zum Material"
 msgstr "Zum Material"
 
+#. Command in the room “Transkription”, on the key Page Down: stores the text and leafs to the diary entry after this one, without counting an untouched entry as typed up
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Zum nächsten Eintrag blättern"
+msgstr "Zum nächsten Eintrag blättern"
+
 #. Link in the bar above the photo sheet: saves and opens the next photo that has no description in words
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
 msgid "Zum nächsten ohne Beschreibung"

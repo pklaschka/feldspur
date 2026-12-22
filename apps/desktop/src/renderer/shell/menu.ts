@@ -203,6 +203,7 @@ function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEn
     toCommandEntry(TRANSCRIPTION_COMMANDS.showNextTranscriptLine),
     toCommandEntry(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry),
     toCommandEntry(TRANSCRIPTION_COMMANDS.showNextDiaryEntry),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.showFollowingDiaryEntry),
     toCommandEntry(TRANSCRIPTION_COMMANDS.showPreviousPhoto),
     toCommandEntry(TRANSCRIPTION_COMMANDS.showNextPhoto),
   ];

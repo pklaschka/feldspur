@@ -84,6 +84,8 @@ export function SeekableMinimapLine(props: SeekableMinimapLineProps) {
     }
     if (!Object.hasOwn(STEP_KEYS, event.key)) return;
     event.preventDefault();
+    // The slider keeps the key: Page Up and Page Down would also leaf through scan pages or diary entries below it.
+    event.stopPropagation();
     const { stepDurationMs, direction } = STEP_KEYS[event.key as keyof typeof STEP_KEYS];
     const currentPlainDateTimeMs =
       (positionPlainDateTimeMs === undefined ? playback.get().positionPlainDateTimeMs : positionPlainDateTimeMs) ??

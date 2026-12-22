@@ -125,6 +125,16 @@ describe("room “Transkription”: photo sheet", () => {
     expect(getField().value).toBe("Der Eingang");
   });
 
+  it("leafs with Page Down and Page Up", async () => {
+    const { history } = await openRoom(`source=${DESCRIBED_PHOTO_ID}`);
+    await press({ key: "PageDown", code: "PageDown" });
+    await act(settle);
+    expect(history.location.search).toBe(`?source=${UNDESCRIBED_PHOTO_ID}`);
+    await press({ key: "PageUp", code: "PageUp" });
+    await act(settle);
+    expect(history.location.search).toBe(`?source=${DESCRIBED_PHOTO_ID}`);
+  });
+
   it("stays while saving fails and goes on once it worked", async () => {
     const { setImageDescription, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
     setImageDescription.mockRejectedValueOnce(createFailure("core/db.notFound", "input"));
