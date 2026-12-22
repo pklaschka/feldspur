@@ -126,4 +126,12 @@
       font-size: var(--text-small);
     }
   }
+
+  /* What scrolls inside a column keeps a thin bar, as the lists of the app do. */
+  .stage,
+  .scroll,
+  .context-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
 }

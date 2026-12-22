@@ -109,6 +109,13 @@
     font-size: var(--text-small);
   }
 
+  /* One line per fact, as in the design; what does not fit ends in an ellipsis. */
+  .facts dd {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* Design: beside the context, in a narrow window (1250 px) and a low one (780 px) the facts make room. */
   .app[data-context="open"] {
     & .timeline-legend {
