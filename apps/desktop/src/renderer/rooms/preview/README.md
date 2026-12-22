@@ -102,6 +102,12 @@ verloren, wenn gleich nach dem Sprung der Raum oder die Montage wechselt.
 Im Bild stehen höchstens vier Videos (`MAX_TILES`), wie im Montagevideo. Zu hören sind alle Aufnahmen, auch das fünfte
 Video; die `<audio>`-Elemente dafür entstehen erst bei Bedarf.
 
+## Große Einsätze
+
+Gemessen in der gebauten App mit 479 Videos, drei langen Tonaufnahmen und 6000 Zeilen über fast zehn Stunden: vom Klick
+auf „Vorschau“ bis zur ersten Zeile 2,9 s (davon 0,4 s im Hauptprozess), ein Sprung 0,1 s, die Suche nach einem einzelnen
+Buchstaben 0,75 s, Abspielen mit „läuft mit“ bei 60 Bildern je Sekunde. Das Fenster braucht dabei rund 0,3 GB mehr.
+
 ## Datenfluss
 
 ```mermaid
