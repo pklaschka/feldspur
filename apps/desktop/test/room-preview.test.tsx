@@ -115,9 +115,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Limit for a test that is the first to load the room “Zeitachse” (19 s alone, more beside other test files), in ms. */
-const TIMELINE_ROOM_LOAD_TIMEOUT_MS = 120_000;
-
 describe("room “Vorschau”: the lead", () => {
   it("says what the room is and that others get the same view", async () => {
     await openRoomWithFrame();
