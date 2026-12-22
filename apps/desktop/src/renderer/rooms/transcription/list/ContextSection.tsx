@@ -19,7 +19,7 @@ import styles from "./ContextSection.module.css";
 const DIARY_ENTRY_CONTEXT_KEY_PREFIX = "entry:";
 
 /** How a context item is called in its row: its title, for a file without one its file name, else “ohne Titel”. */
-function useGetContextName(sessionView: SessionView): (context: ContextView) => string {
+export function useGetContextName(sessionView: SessionView): (context: ContextView) => string {
   const { t } = useLingui();
   return (context) =>
     context.title ||

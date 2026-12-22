@@ -1,0 +1,41 @@
+/* The left half of the typing-up sheet (`DiaryEntryScan.tsx`): the scan and its caption, scrolling by itself. */
+@layer app {
+  .diaryEntryScan {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-block-size: 0;
+    overflow-y: auto;
+  }
+
+  /* In the scan's place where there is none. */
+  .noScan {
+    margin: 0;
+    padding-block: var(--space-6);
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-align: center;
+  }
+
+  /* The picture; a click shows it large. */
+  .enlargeableScan {
+    position: relative;
+    flex: none;
+    cursor: zoom-in;
+  }
+
+  .enlargeButton {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    background: var(--panel);
+    /* Appears with the pointer over the scan or with the focus: the scan itself stays free to read. */
+    opacity: 0;
+    transition: opacity var(--motion-fast);
+
+    .enlargeableScan:hover > &,
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+}

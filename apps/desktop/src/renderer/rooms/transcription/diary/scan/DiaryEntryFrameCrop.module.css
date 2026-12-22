@@ -1,0 +1,27 @@
+/*
+ * The frame of a diary entry cut out of its scan page (`DiaryEntryFrameCrop.tsx`): a window of the frame's
+ * proportions, behind it the whole page, enlarged and shifted so the frame fills the window.
+ */
+@layer app {
+  .diaryEntryFrameCrop {
+    /* Set by the component: the window's proportions, and where the page lies behind it in percent of the window. */
+    --crop-aspect-ratio: 0.707;
+    --page-width: 100%;
+    --page-left: 0%;
+    --page-top: 0%;
+
+    position: relative;
+    inline-size: 100%;
+    aspect-ratio: var(--crop-aspect-ratio);
+    overflow: clip;
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-row);
+  }
+
+  .page {
+    position: absolute;
+    inset-block-start: var(--page-top);
+    inset-inline-start: var(--page-left);
+    inline-size: var(--page-width);
+  }
+}

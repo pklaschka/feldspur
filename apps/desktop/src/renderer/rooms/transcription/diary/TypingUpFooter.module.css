@@ -1,0 +1,43 @@
+/* The line below the typing-up sheet (`TypingUpFooter.tsx`): what comes next on the left, the way to the time axis on the right. */
+@layer app {
+  .typingUpFooter {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    align-items: baseline;
+    padding-inline: var(--space-1);
+    font-size: var(--text-small);
+  }
+
+  .upcoming,
+  .timeline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    align-items: baseline;
+    margin: 0;
+  }
+
+  /* Pushed to the right end; alone on its line it stays there. */
+  .timeline {
+    margin-inline-start: auto;
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  .upcomingStop {
+    white-space: nowrap;
+  }
+
+  .label {
+    color: var(--kind-diary);
+    font-weight: var(--weight-strong);
+
+    &[data-context] {
+      color: var(--kind-other);
+    }
+  }
+}

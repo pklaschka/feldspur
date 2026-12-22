@@ -1,0 +1,19 @@
+/* The text of the typing-up sheet (`DiaryEntryTextFields.tsx`): it takes the height the scan beside it leaves. */
+@layer app {
+  .text {
+    flex: 1;
+    min-block-size: calc(40 * var(--grid));
+    resize: none;
+    font-size: var(--text-title);
+    line-height: var(--leading-body);
+  }
+
+  /* In the field's place with “Nur Scan”, as high as the field would at least be. */
+  .noText {
+    flex: 1;
+    min-block-size: calc(40 * var(--grid));
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

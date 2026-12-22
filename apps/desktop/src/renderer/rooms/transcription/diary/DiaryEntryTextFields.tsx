@@ -1,0 +1,88 @@
+/**
+ * The fields of the right half of the typing-up sheet: for a context item its title, the choice “Wie viel tippst du
+ * ab?”, and the text of the chosen form.
+ */
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useRef } from "react";
+import type { DiaryEntryView } from "../../../../shared/api.ts";
+import { Field, TextArea, TextInput } from "../../../ui/index.ts";
+import { TEXT_FIELD_BY_DIARY_MODE } from "./diaryEntryDraft.ts";
+import { DiaryModeChoice } from "./DiaryModeChoice.tsx";
+import { isContextDiaryEntry, isContextTextWithoutScan } from "./typingUpOrder.ts";
+import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
+import styles from "./DiaryEntryTextFields.module.css";
+
+/** Properties of `DiaryEntryTextFields`. */
+export interface DiaryEntryTextFieldsProps {
+  diaryEntry: DiaryEntryView;
+  draftHandle: DiaryEntryDraftHandle;
+}
+
+/**
+ * Title (context items only), the choice of the form, and the text field that fills the height. “Kurzform” and
+ * “Volltext” are two texts; switching shows the other one and loses nothing. With “Nur Scan” the field gives way to
+ * “Kein Text. Der Scan steht für sich.” A context text without a scan has no choice: it is always its full text.
+ * Opening puts the focus into the text with the cursor at its end, for a context text that is still empty into its
+ * title. Whatever is typed saves itself after a pause and when the field is left.
+ */
+export function DiaryEntryTextFields({ diaryEntry, draftHandle }: DiaryEntryTextFieldsProps) {
+  const { t } = useLingui();
+  const { draft } = draftHandle;
+  const isContext = isContextDiaryEntry(diaryEntry);
+  const isTextOnly = isContextTextWithoutScan(diaryEntry);
+  const textField = TEXT_FIELD_BY_DIARY_MODE[isTextOnly ? "full" : draft.mode];
+  const titleRef = useRef<HTMLInputElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened: into the text, cursor at its
+  // end, so one types on where the text stops; into the title of a context text nobody has written yet.
+  useEffect(() => {
+    const isNewContextText = isTextOnly && diaryEntry.title === "" && diaryEntry.fullText === "";
+    if (isNewContextText) return titleRef.current?.focus();
+    const text = textRef.current;
+    if (!text) return;
+    text.focus();
+    text.setSelectionRange(text.value.length, text.value.length);
+    // Only when the sheet opens: it is mounted anew for every entry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const textLabel = isContext
+    ? t({ comment: "Name of the text field of a context item in its sheet, read out only", message: "Text" })
+    : t({
+        comment: "Name of the text field of the typing-up sheet, read out only: the typed-up text of the diary entry",
+        message: "Text des Eintrags",
+      });
+  return (
+    <>
+      {isContext && (
+        <Field
+          layout="row"
+          label={t({ comment: "Label of the title field of a context item in its sheet", message: "Titel" })}
+        >
+          <TextInput
+            ref={titleRef}
+            value={draft.title}
+            onChange={(event) => draftHandle.changeText("title", event.target.value)}
+            onBlur={() => void draftHandle.saveNow()}
+          />
+        </Field>
+      )}
+      {!isTextOnly && <DiaryModeChoice mode={draft.mode} onChoose={draftHandle.chooseMode} />}
+      {textField === null ? (
+        <p className={styles.noText}>
+          <Trans comment="In the place of the text field of the typing-up sheet while “Nur Scan” is chosen">
+            Kein Text. Der Scan steht für sich.
+          </Trans>
+        </p>
+      ) : (
+        <TextArea
+          ref={textRef}
+          className={styles.text}
+          aria-label={textLabel}
+          value={draft[textField]}
+          onChange={(event) => draftHandle.changeText(textField, event.target.value)}
+          onBlur={() => void draftHandle.saveNow()}
+        />
+      )}
+    </>
+  );
+}
