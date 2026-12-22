@@ -23,11 +23,13 @@ vi.mock("electron", () => ({ ipcMain, app: { quit: vi.fn() }, powerMonitor: { on
 vi.mock("../src/main/state.ts", () => state);
 vi.mock("../src/main/export.ts", () => ({ isExportRunning: () => false }));
 const { openProjectFromOutside, setProjectSaving, switchProject } = await import("../src/main/project-switch.ts");
+const { isCalledByLeftPage } = await import("../src/main/left-page.ts");
 const { closeWhenSystemSessionEnds, saveBeforeClosing } = await import("../src/main/window-closing.ts");
 
 /** A window that closes unless a listener prevents it. The answers of the person are given up front. */
 function createWindow({ isCrashed = false, isLoadingMainFrame = false } = {}) {
   const events = new EventEmitter();
+  const page = new EventEmitter();
   const send = vi.fn();
   let isClosed = false;
   const window = Object.assign(events, {
@@ -36,7 +38,8 @@ function createWindow({ isCrashed = false, isLoadingMainFrame = false } = {}) {
       isLoadingMainFrame: () => isLoadingMainFrame,
       setBackgroundThrottling: vi.fn(),
       send,
-      reload: vi.fn<() => void>(),
+      reload: vi.fn<() => void>(() => void page.emit("did-navigate")),
+      once: page.once.bind(page),
     },
     isDestroyed: () => isClosed,
     close: () => {
@@ -239,8 +242,11 @@ describe("opening another project", () => {
     const projectSwitch = switchProject(() => "opened");
     answer(1, false);
     expect(await projectSwitch).toBe("opened");
+    // Then: calls the old page still had on their way count no more, until the new page is there
+    expect(isCalledByLeftPage()).toBe(true);
     await waitForReload();
     expect(reload).toHaveBeenCalledOnce();
+    expect(isCalledByLeftPage()).toBe(false);
   });
 
   it("does not open a second one while the window saves for the first", async () => {

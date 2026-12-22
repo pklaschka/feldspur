@@ -5,6 +5,7 @@
  */
 import { existsSync } from "node:fs";
 import { isExportRunning } from "./export.ts";
+import { replaceLeftPage } from "./left-page.ts";
 import { getCurrentStore, getMainWindow, openStore, reportExternalOpenError } from "./state.ts";
 import type { SaveBeforeLeaving } from "./window-closing.ts";
 
@@ -39,12 +40,10 @@ export async function switchProject<T>(openOther: () => T): Promise<T | null> {
   return otherProject;
 }
 
-/** Loads the page anew, with the project that is open now; after the running IPC call has answered. */
+/** Loads the page anew, with the project that is open now. */
 function reloadPage(): void {
-  setImmediate(() => {
-    const window = getMainWindow();
-    if (window && !window.isDestroyed()) window.webContents.reload();
-  });
+  const window = getMainWindow();
+  if (window && !window.isDestroyed()) replaceLeftPage(window);
 }
 
 /** Opens a project file given from outside the UI (double click, “Open with”, the Dock) in the running window. */
@@ -52,7 +51,10 @@ export async function openProjectFromOutside(path: string): Promise<void> {
   // Do not switch the project under a running export.
   if (!path.endsWith(".feldspur") || !existsSync(path) || isExportRunning()) return;
   try {
-    if (await switchProject(() => openStore(path, { create: false }))) reloadPage();
+    await switchProject(() => {
+      openStore(path, { create: false });
+      reloadPage();
+    });
   } catch (error) {
     reportExternalOpenError(error);
   }
