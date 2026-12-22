@@ -88,15 +88,12 @@ export function MentionedBy(props: MentionedByProps) {
       )}
       {props.context.mentionedBy.map((mention) => {
         const notedAtPlainTimeString = mention.notedAtPlainTimeString;
-        const diaryEntryLabel =
-          props.sessionView.diaryEntries.find((diaryEntry) => diaryEntry.id === mention.diaryEntryId)?.label ??
-          `T · ${mention.number}`;
         return (
           <ReferenceChip
             key={mention.diaryEntryId}
             sessionId={sessionId}
             subjectSearch={{ diaryEntry: mention.diaryEntryId }}
-            label={diaryEntryLabel}
+            label={mention.diaryEntryLabel}
             name={t({
               comment:
                 "On a chip under “Erwähnt in”, after the diary entry's short label: when the entry was noted; {notedAtPlainTimeString}: a time like 10:56",

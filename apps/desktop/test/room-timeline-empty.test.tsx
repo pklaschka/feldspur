@@ -108,7 +108,7 @@ describe("room “Zeitachse” of a session without files", () => {
     // Then: the entry stands in the group “Ohne Scan”, the focus in its “Notiert um”; the axis is still empty
     expect(createDiaryEntryWithoutScan).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
     expect(getTaskPanel()!.querySelector("h3")!.textContent).toBe("Ohne Scan");
-    expect(getDiaryEntryCard()!.getAttribute("aria-label")).toBe("Eintrag T · 6");
+    expect(getDiaryEntryCard()!.getAttribute("aria-label")).toBe("Eintrag T · 1");
     expect(document.activeElement).toBe(getFieldOfCard("Notiert um"));
     expect(getMain().textContent).toContain("Noch liegt nichts auf der Zeitachse.");
 

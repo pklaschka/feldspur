@@ -239,7 +239,7 @@ export const DIARY_ENTRY_WITHOUT_SCAN: DiaryEntryView = {
   ...DIARY_ENTRY_BASE,
   id: "e-without-scan",
   number: 6,
-  label: "T · 6",
+  label: "T · 1",
   notedAtPlainTimeString: null,
   lookbackRange: null,
   frames: [],

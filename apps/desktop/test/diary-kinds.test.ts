@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { contextKey, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { setContext } from "../src/main/context.ts";
+import { setContext, setDiaryEntryRefs } from "../src/main/context.ts";
 import {
   addDiaryEntryFrame,
   confirmDiaryEntryEnd,
@@ -180,6 +180,26 @@ describe("Label of a diary entry", () => {
     expect(getDiaryEntryView(session.id, upperOnSecondScan.id).label).toBe(`${scanLabel(p2.id)} · 1`);
     expect(getDiaryEntryView(session.id, lowerOnSecondScan.id).label).toBe(`${scanLabel(p2.id)} · 2`);
     expect(getDiaryEntryView(session.id, contextDiaryEntry.id).label).toMatch(/^K /);
+  });
+});
+
+describe("Entries a context item is mentioned in", () => {
+  it("carry the same short label as the entry itself, also behind an entry of another scan", () => {
+    // Given: an entry on each of two scans, the second one with a time and a reference to a context text
+    const { session, p1, p2 } = seed();
+    const frame = { x: 0.1, y: 0.4, width: 0.8, height: 0.1 };
+    createDiaryEntry(store, p1.id, frame);
+    const contextDiaryEntry = createDiaryEntry(store, p1.id, { ...frame, y: 0.7 }).diaryEntry;
+    setDiaryEntryKind(store, contextDiaryEntry.id, "context");
+    const mentioning = createDiaryEntry(store, p2.id, frame).diaryEntry;
+    patchDiaryEntry(store, mentioning.id, { notedAtPlainTimeString: "11:00" });
+    setDiaryEntryRefs(store, mentioning.id, [contextKey.diaryEntry(contextDiaryEntry.id)]);
+    // When, Then
+    const { context } = getSessionView(store, session.id);
+    expect(context[0]!.mentionedBy).toMatchObject([
+      { diaryEntryId: mentioning.id, diaryEntryLabel: getDiaryEntryView(session.id, mentioning.id).label },
+    ]);
+    expect(context[0]!.mentionedBy[0]!.diaryEntryLabel).toMatch(/ · 1$/);
   });
 });
 

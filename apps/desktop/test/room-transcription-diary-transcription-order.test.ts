@@ -42,7 +42,7 @@ describe("order of typing up", () => {
       "T-02 · 2",
       "T-02 · 3",
       "K 2",
-      "T · 6",
+      "T · 1",
       "K 1",
     ]);
   });

@@ -77,7 +77,12 @@ export const DIARY_TRANSCRIPTION_VIEW: SessionView = {
       ? {
           ...context,
           mentionedBy: [
-            { diaryEntryId: OPEN_DIARY_ENTRY_ID, number: 4, notedAtPlainTimeString: "10:56", scanId: PDF_SCAN_ID },
+            {
+              diaryEntryId: OPEN_DIARY_ENTRY_ID,
+              diaryEntryLabel: "T-02 · 2",
+              notedAtPlainTimeString: "10:56",
+              scanId: PDF_SCAN_ID,
+            },
           ],
         }
       : context,
@@ -150,7 +155,9 @@ const PHOTO_CONTEXT: ContextView = {
   textEditable: false,
   made: "hängt seit dem Frühjahr, fotografiert beim ersten Besuch",
   canReturn: true,
-  mentionedBy: [{ diaryEntryId: OPEN_DIARY_ENTRY_ID, number: 4, notedAtPlainTimeString: "10:56", scanId: null }],
+  mentionedBy: [
+    { diaryEntryId: OPEN_DIARY_ENTRY_ID, diaryEntryLabel: "T-02 · 2", notedAtPlainTimeString: "10:56", scanId: null },
+  ],
   thumbnail: { sourceId: CONTEXT_PHOTO_ID, frame: null, previewable: true, isPDF: false },
 };
 

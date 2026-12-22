@@ -217,12 +217,12 @@ function findContextThumbnail(basis: SessionViewBasis, labelledItem: LabelledCon
 /**
  * The context items in the order of the session transcript, each with the dated entries that mention it.
  *
- * @param diaryEntryViews The numbered entries (`getDiaryEntryViews`), for the numbers of the mentioning ones.
+ * @param diaryEntryViews The numbered entries (`getDiaryEntryViews`), for the labels of the mentioning ones.
  */
 export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readonly DiaryEntryView[]): ContextView[] {
   const { input } = basis;
-  const numberByDiaryEntryId = new Map<Id, number>(
-    diaryEntryViews.map((diaryEntryView) => [diaryEntryView.id, diaryEntryView.number]),
+  const labelByDiaryEntryId = new Map<Id, string>(
+    diaryEntryViews.map((diaryEntryView) => [diaryEntryView.id, diaryEntryView.label]),
   );
   const contextItems = getLabelledContextItems(input, basis.resolvedTimeline, basis.personNameById, basis.scanPages);
   return contextItems.map((labelledItem) => ({
@@ -245,7 +245,7 @@ export function getContextViews(basis: SessionViewBasis, diaryEntryViews: readon
       const firstFrame = diaryEntry?.frames[0];
       return {
         diaryEntryId: mentioningDiaryEntry.diaryEntryId,
-        number: numberByDiaryEntryId.get(mentioningDiaryEntry.diaryEntryId) ?? 0,
+        diaryEntryLabel: labelByDiaryEntryId.get(mentioningDiaryEntry.diaryEntryId)!,
         notedAtPlainTimeString: toPlainTimeString(mentioningDiaryEntry.notedAtPlainDateTimeMs, {
           smallestUnit: "minute",
         }),
