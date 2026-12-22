@@ -29,3 +29,12 @@ declare module "*.po" {
   /** Translated texts of one language, built by the Lingui plugin from the `.po` file. */
   export const messages: Messages;
 }
+
+/**
+ * Type for Vite imports with “?inline”: the import yields the file as a `data:` address. Needed where a file must
+ * load without an origin of its own (the still video of the state gallery, played with CORS inside the frame).
+ */
+declare module "*?inline" {
+  const dataAddress: string;
+  export default dataAddress;
+}

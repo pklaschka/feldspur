@@ -26,18 +26,30 @@ import {
   PREVIEW_VIEW_WITHOUT_EPISODES,
 } from "./preview-view-fixture.ts";
 import type { GalleryState } from "./states.tsx";
+// A `data:` address, as the frame's media elements are loaded with CORS and a file of the gallery has no origin.
+import STILL_VIDEO_ADDRESS from "./recording-still.webm?inline";
 import { getSilentRecordingAddress } from "./timeline-media.tsx";
 
 const ROOM = `/session/${SESSION_ID}/preview`;
 
 /** The gallery's picture, in place of every photo and scan. */
 const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
-/** The recordings of the session of the designs: the embedded viewer plays them, so they need something playable. */
-const RECORDING_IDS = new Set(
-  PREVIEW_VIEW.sources.filter((source) => source.kind === "audio" || source.kind === "video").map(({ id }) => id),
+/** The kind of each recording of the session of the designs, by its id: the embedded viewer plays them. */
+const RECORDING_KIND_BY_ID = new Map(
+  PREVIEW_VIEW.sources
+    .filter((source) => source.kind === "audio" || source.kind === "video")
+    .map(({ id, kind }) => [id, kind]),
 );
-/** A silent recording in place of every recording (a video then shows no picture), the gallery's picture otherwise. */
-const getAddress = (sourceId: string) => (RECORDING_IDS.has(sourceId) ? getSilentRecordingAddress() : PICTURE_ADDRESS);
+/**
+ * Something playable in place of every recording: a still picture of 40 minutes as each video
+ * (`recording-still.webm`, the scene of the gallery's picture, 9 kB), silence as each audio recording; the gallery's
+ * picture in place of every photo and scan.
+ */
+function getAddress(sourceId: string): string {
+  const recordingKind = RECORDING_KIND_BY_ID.get(sourceId);
+  if (recordingKind === "video") return STILL_VIDEO_ADDRESS;
+  return recordingKind === "audio" ? getSilentRecordingAddress() : PICTURE_ADDRESS;
+}
 
 /** A drawn diary page, in place of every page of a PDF scan. */
 const DIARY_PAGE_PICTURE_ADDRESS = new URL("./diary-page.svg", import.meta.url).href;

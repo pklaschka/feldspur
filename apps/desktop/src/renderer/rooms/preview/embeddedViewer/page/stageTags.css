@@ -22,7 +22,9 @@
     pointer-events: none;
   }
 
+  /* Over the videos, which the player puts on the stage after this layer. */
   .stage-tags {
+    z-index: 1;
     overflow: hidden;
     border-radius: inherit;
     color: var(--picture-ground-ink);
