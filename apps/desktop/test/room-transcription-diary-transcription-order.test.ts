@@ -165,12 +165,28 @@ describe("work of the room “Transkription”", () => {
     expect(isTranscriptionWorkDone(sessionView)).toBe(true);
   });
 
+  it("counts entries without a time apart, with the margin notes on them: the session transcript leaves them out", () => {
+    const entry = findDiaryEntry("T-01 · 1");
+    const marginNote = { ...entry, id: "e-margin", kind: "marginNote" as const, marginNoteOfDiaryEntryId: entry.id };
+    const getTallyOf = (notedAtPlainTimeString: string | null) =>
+      getDiaryTranscriptionTally({
+        diaryEntries: [
+          { ...entry, notedAtPlainTimeString },
+          { ...marginNote, notedAtPlainTimeString: null },
+        ],
+        context: [],
+      });
+    expect(getTallyOf("10:12")).toMatchObject({ diaryEntryCount: 2, untimedCount: 0 });
+    expect(getTallyOf(null)).toMatchObject({ diaryEntryCount: 0, untimedCount: 2 });
+  });
+
   it("tallies entries with text and as scan, and context items apart", () => {
     // Given the design's session: three entries with full text, T-02 · 2 as scan, two context items
     expect(getDiaryTranscriptionTally(TRANSCRIPTION_VIEW)).toEqual({
       diaryEntryCount: 4,
       withTextCount: 3,
       scanOnlyCount: 1,
+      untimedCount: 0,
       contextCount: 2,
     });
   });

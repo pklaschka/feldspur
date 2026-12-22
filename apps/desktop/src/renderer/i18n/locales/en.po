@@ -1118,6 +1118,11 @@ msgstr "{unsavedCount, plural, =1 {The change “{stepLabel}” was not saved.} 
 msgid "{unsyncedCount, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
 msgstr "{unsyncedCount, plural, one {# clock not synced} other {# clocks not synced}}"
 
+#. Sentence after the tally below the diary transcription sheet, only if there are entries without a time of day: these do not appear in the session transcript; begins with a space
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionTally.tsx
+msgid "{untimedCount, plural, one { # Eintrag ohne Uhrzeit fehlt dort.} other { # Einträge ohne Uhrzeit fehlen dort.}}"
+msgstr "{untimedCount, plural, one { # entry without a time is missing there.} other { # entries without a time are missing there.}}"
+
 #. Note after collecting, above a list of files with what could not be read about each
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 msgid "{warnedFileCount, plural, one {Bei # Datei fehlt noch etwas.} other {Bei # Dateien fehlt noch etwas.}}"
@@ -6133,6 +6138,11 @@ msgstr "Without a title, every export is named after field session and date."
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
 msgid "ohne Uhrzeit"
 msgstr "no time of day"
+
+#. Sentence behind the choice “Nur Scan”, “Kurzform”, “Volltext” in the diary transcription sheet, for a diary entry that has no time of day
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+msgid "Ohne Uhrzeit fehlt der Eintrag im Einsatztranskript."
+msgstr "Without a time, the entry is missing from the session transcript."
 
 #. Researcher: label of the field for the ORCID iD
 #. Researchers: column with the ORCID iD

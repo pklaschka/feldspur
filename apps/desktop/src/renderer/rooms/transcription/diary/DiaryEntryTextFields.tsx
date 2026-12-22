@@ -15,6 +15,8 @@ import styles from "./DiaryEntryTextFields.module.css";
 /** Properties of `DiaryEntryTextFields`. */
 export interface DiaryEntryTextFieldsProps {
   diaryEntry: DiaryEntryView;
+  /** The entry has its place in the session transcript (`isInSessionTranscript`). */
+  isInSessionTranscript: boolean;
   draftHandle: DiaryEntryDraftHandle;
 }
 
@@ -25,7 +27,8 @@ export interface DiaryEntryTextFieldsProps {
  * Opening puts the focus into the text with the cursor at its end, for a context text that is still empty into its
  * title. Whatever is typed saves itself after a pause and when the field is left.
  */
-export function DiaryEntryTextFields({ diaryEntry, draftHandle }: DiaryEntryTextFieldsProps) {
+export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
+  const { diaryEntry, draftHandle } = props;
   const { t } = useLingui();
   const { draft } = draftHandle;
   const isContext = isContextDiaryEntry(diaryEntry);
@@ -64,7 +67,13 @@ export function DiaryEntryTextFields({ diaryEntry, draftHandle }: DiaryEntryText
           />
         </Field>
       )}
-      {!isTextOnly && <DiaryModeChoice mode={draft.mode} onChoose={draftHandle.chooseMode} />}
+      {!isTextOnly && (
+        <DiaryModeChoice
+          mode={draft.mode}
+          isInSessionTranscript={props.isInSessionTranscript}
+          onChoose={draftHandle.chooseMode}
+        />
+      )}
       {textField === null ? (
         <p className={styles.noText}>
           <Trans comment="In the place of the text field of the diary transcription sheet while “Nur Scan” is chosen">

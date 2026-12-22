@@ -14,7 +14,8 @@ type TalliedSessionView = Pick<SessionView, "diaryEntries" | "context">;
 function useFormatTallySentence(): (sessionView: TalliedSessionView) => string {
   const { t } = useLingui();
   return (sessionView) => {
-    const { diaryEntryCount, withTextCount, scanOnlyCount, contextCount } = getDiaryTranscriptionTally(sessionView);
+    const { diaryEntryCount, withTextCount, scanOnlyCount, untimedCount, contextCount } =
+      getDiaryTranscriptionTally(sessionView);
     const diaryEntriesText = t({
       comment:
         "First part of the tally below the diary transcription sheet once the diary is typed up; followed by “, 7 mit Text, 2 als Scan”",
@@ -36,7 +37,18 @@ function useFormatTallySentence(): (sessionView: TalliedSessionView) => string {
             message: plural(contextCount, { one: ", dazu # Kontextstück", other: ", dazu # Kontextstücke" }),
           })
         : "";
-    return `${diaryEntriesText}, ${formsText}${contextText}.`;
+    const untimedText =
+      untimedCount > 0
+        ? t({
+            comment:
+              "Sentence after the tally below the diary transcription sheet, only if there are entries without a time of day: these do not appear in the session transcript; begins with a space",
+            message: plural(untimedCount, {
+              one: " # Eintrag ohne Uhrzeit fehlt dort.",
+              other: " # Einträge ohne Uhrzeit fehlen dort.",
+            }),
+          })
+        : "";
+    return `${diaryEntriesText}, ${formsText}${contextText}.${untimedText}`;
   };
 }
 

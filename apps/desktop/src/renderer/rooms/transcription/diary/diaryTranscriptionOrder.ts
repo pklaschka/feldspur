@@ -154,26 +154,46 @@ export function getDiaryTranscriptionNeighbors(
 
 /** What stands in the session transcript once the diary is typed up (“9 Einträge …, 7 mit Text, 2 als Scan.”). */
 export interface DiaryTranscriptionTally {
-  /** Diary entries (context items are not counted). */
+  /** Diary entries that stand in the session transcript (context items are not counted). */
   diaryEntryCount: number;
   /** Of them, those that stand there with a text (“Kurzform” or “Volltext”). */
   withTextCount: number;
   /** Of them, those that stand there as their scan alone (“Nur Scan”). */
   scanOnlyCount: number;
+  /** Diary entries that do not stand there, because they have no time (`isInSessionTranscript`). */
+  untimedCount: number;
   /** Context items, counted apart (“, dazu 2 Kontextstücke”). */
   contextCount: number;
+}
+
+/**
+ * Whether an entry stands in the session transcript: a context item always, a diary entry once it has a time, a margin
+ * note with its entry.
+ */
+export function isInSessionTranscript(
+  sessionView: Pick<SessionView, "diaryEntries">,
+  diaryEntry: DiaryEntryView,
+): boolean {
+  if (isContextDiaryEntry(diaryEntry)) return true;
+  const timedDiaryEntry =
+    diaryEntry.marginNoteOfDiaryEntryId === null
+      ? diaryEntry
+      : sessionView.diaryEntries.find((candidate) => candidate.id === diaryEntry.marginNoteOfDiaryEntryId);
+  return (timedDiaryEntry?.notedAtPlainTimeString ?? null) !== null;
 }
 
 /** The tally of the session's diary for the sentence after “Fertig”. */
 export function getDiaryTranscriptionTally(
   sessionView: Pick<SessionView, "diaryEntries" | "context">,
 ): DiaryTranscriptionTally {
-  const countedDiaryEntries = sessionView.diaryEntries.filter((diaryEntry) => !isContextDiaryEntry(diaryEntry));
+  const ownDiaryEntries = sessionView.diaryEntries.filter((diaryEntry) => !isContextDiaryEntry(diaryEntry));
+  const countedDiaryEntries = ownDiaryEntries.filter((diaryEntry) => isInSessionTranscript(sessionView, diaryEntry));
   const scanOnlyCount = countedDiaryEntries.filter((diaryEntry) => diaryEntry.mode === "scan").length;
   return {
     diaryEntryCount: countedDiaryEntries.length,
     withTextCount: countedDiaryEntries.length - scanOnlyCount,
     scanOnlyCount,
+    untimedCount: ownDiaryEntries.length - countedDiaryEntries.length,
     contextCount: sessionView.context.length,
   };
 }

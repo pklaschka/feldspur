@@ -2,7 +2,9 @@
  * States of the gallery for the room “Transkription”: the sheet for typing up a diary entry. The session is
  * `DIARY_TRANSCRIPTION_VIEW` (`transcription-diary-fixture.ts`); listed in `states.tsx`.
  */
+import type { ReactNode } from "react";
 import type { SessionView } from "../../shared/api.ts";
+import { PDFPagePainterProvider } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
@@ -33,6 +35,20 @@ const showSheet = (
       ...calls,
     }),
   );
+
+/** The same sheet with a PDF scan whose pages cannot be drawn. */
+const withBrokenPDF = (render: () => ReactNode) => () => (
+  <PDFPagePainterProvider value={() => Promise.reject(new Error("broken PDF"))}>{render()}</PDFPagePainterProvider>
+);
+
+/** A session whose scan pages are shown turned by 90 degrees. */
+const VIEW_WITH_TURNED_SCAN: SessionView = {
+  ...DIARY_TRANSCRIPTION_VIEW,
+  scanPages: DIARY_TRANSCRIPTION_VIEW.scanPages.map((scanPage) => ({ ...scanPage, rotationDegrees: 90 as const })),
+};
+
+/** The button “Groß ansehen” in the corner of the scan. */
+const ENLARGE_BUTTON_SELECTOR = 'main section button[aria-haspopup="dialog"]';
 
 /** The switch “Ganze Scanseite zeigen” above the sheet. */
 const WHOLE_SCAN_PAGE_SWITCH_SELECTOR = 'main section input[role="switch"]';
@@ -129,6 +145,35 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     group: "rooms/transcription",
     title: "Diary transcription sheet of an entry without a scan: the sentence in the scan's place, the switch off",
     render: showSheet(VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN, DIARY_ENTRY_WITHOUT_SCAN.id),
+  },
+  {
+    id: "transcription-diary-untimed",
+    group: "rooms/transcription",
+    title: "Diary transcription sheet of an entry without a time: it says that the session transcript leaves it out",
+    render: showSheet(
+      getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+        [OPEN_DIARY_ENTRY_ID]: { notedAtPlainTimeString: null },
+      }),
+    ),
+  },
+  {
+    id: "transcription-diary-broken-scan",
+    group: "rooms/transcription",
+    title: "Diary transcription sheet with a scan page that cannot be drawn: the sentence with “Erneut laden”",
+    render: withScanPictures(
+      withBrokenPDF(
+        showApp(getRoomPath(OPEN_DIARY_ENTRY_ID), {
+          getSession: async () => VIEW_WITH_TURNED_SCAN,
+          ...createDiaryStandIns(VIEW_WITH_TURNED_SCAN),
+        }),
+      ),
+    ),
+  },
+  {
+    id: "transcription-diary-large-turned",
+    group: "rooms/transcription",
+    title: "The scan page shown large from the diary transcription sheet, turned as the project shows it",
+    render: showAfterSteps([{ click: ENLARGE_BUTTON_SELECTOR }], showSheet(VIEW_WITH_TURNED_SCAN)),
   },
   {
     id: "transcription-diary-missing-original",
