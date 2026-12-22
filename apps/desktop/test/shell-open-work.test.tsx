@@ -167,6 +167,22 @@ describe("the list “Offen”", () => {
     expect(getOpenWorkButton().textContent).toBe("9 offen");
   });
 
+  it("leads with “Öffnen” to a note in “Transkription” and puts the focus on its box there", async () => {
+    // Given
+    const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_OPEN_WORK });
+    await settle();
+    const noteRow = [...getSheet().querySelectorAll("li")].find((row) => row.textContent.startsWith("A-01 ab 12:30"))!;
+
+    // When
+    await click(noteRow.querySelector("a"));
+
+    // Then
+    expect(`${history.location.pathname}${history.location.search}`).toBe(
+      `/session/${SESSION_ID}/transcription?source=a1&at=750000`,
+    );
+    expect(document.activeElement?.closest("[data-highlighted]")?.textContent).toContain("noch mitschreiben");
+  });
+
   it("says so at the upper edge when a ticked note is not stored, and leaves the note open", async () => {
     // Given: the project file does not take the change
     const updateSourceNote = vi.fn().mockRejectedValue(new Error("not stored"));
