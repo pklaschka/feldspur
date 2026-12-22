@@ -274,6 +274,21 @@ msgstr "{draggedCount, plural, one {# file} other {# files}}"
 msgid "{draggedCount, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 msgstr "{draggedCount, plural, one {Letting go puts # file under this device. It gets its clock.} other {Letting go puts # files under this device. They get its clock.}}"
 
+#. Second sentence of the message after importing a transcript file; {droppedLineCount}: lines of the file that were not imported
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "{droppedLineCount, plural, one {# lag hinter dem Ende der Aufnahme und fehlt.} other {# lagen hinter dem Ende der Aufnahme und fehlen.}}"
+msgstr "{droppedLineCount, plural, one {# was after the end of the recording and is missing.} other {# were after the end of the recording and are missing.}}"
+
+#. Import dialog, warning; {droppedLineCount}: lines of the file that begin after the recording's end, {recordingLength}: its length like 19:04
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "{droppedLineCount, plural, one {# Zeile liegt hinter dem Ende der Aufnahme ({recordingLength}) und wird ausgelassen.} other {# Zeilen liegen hinter dem Ende der Aufnahme ({recordingLength}) und werden ausgelassen.}} Passt die Datei zu dieser Aufnahme?"
+msgstr "{droppedLineCount, plural, one {# line is after the end of the recording ({recordingLength}) and is left out.} other {# lines are after the end of the recording ({recordingLength}) and are left out.}} Does the file belong to this recording?"
+
+#. Import dialog, why nothing can be imported; {droppedLineCount}: lines of the file, {recordingLength}: length of the recording like 19:04
+#: apps/desktop/src/renderer/rooms/transcription/import/UnusableFileMessage.tsx
+msgid "{droppedLineCount, plural, one {Ihre einzige Zeile liegt} other {Alle # Zeilen liegen}} hinter dem Ende der Aufnahme ({recordingLength}). Gehört die Datei zu einer anderen Aufnahme?"
+msgstr "{droppedLineCount, plural, one {Its only line is} other {All # lines are}} after the end of the recording ({recordingLength}). Does the file belong to another recording?"
+
 #. Message after collecting: files that are in the session already and were not added again
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
 msgid "{duplicateCount, plural, one {# Datei war schon da.} other {# Dateien waren schon da.}}"
@@ -298,6 +313,26 @@ msgstr "{episodeEditCount} by hand"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{existingFilePath} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen."
 msgstr "{existingFilePath} stays as it is. Choose another name with “Change location…”."
+
+#. Main button of the import dialog when the recording's lines are to be replaced, asks back first; {existingLineCount}: lines the recording has now
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "{existingLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
+msgstr "Replace {existingLineCount, plural, one {# line} other {# lines}}…"
+
+#. Message after importing a transcript file; {importedLineCount}: lines that were imported, {existingLineCount}: lines the recording had before
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "{existingLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
+msgstr "{existingLineCount, plural, one {# line} other {# lines}} replaced."
+
+#. Question before an import replaces the lines of a recording; {existingLineCount}: lines it has now, {recordingLabel}: its short label like V-02
+#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceLinesDialog.tsx
+msgid "{existingLineCount, plural, one {# Zeile} other {# Zeilen}} von {recordingLabel} ersetzen?"
+msgstr "Replace {existingLineCount, plural, one {# line} other {# lines}} of {recordingLabel}?"
+
+#. Import dialog, choice: the lines of the file take the place of those the recording has; {existingLineCount}: how many it has
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "{existingLineCount, plural, one {Meine # Zeile} other {Meine # Zeilen}} ersetzen…"
+msgstr "Replace {existingLineCount, plural, one {my # line} other {my # lines}}…"
 
 #. Aggregate error after “Alle Dateien messen”; below it, one sentence of its own per recording
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -577,6 +612,11 @@ msgstr "{folderPath}: Find folder…"
 msgid "{followingLabel} setzt {followedLabel} schon fort."
 msgstr "{followingLabel} already continues {followedLabel}."
 
+#. Below the name of a transcript file to import; {formatName}: its format like SubRip, {lineCount}: lines it holds, {firstPoint} and {lastPoint}: points in the recording of the first and the last one, like 0:04
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "{formatName}, {lineCount, plural, one {# Zeile} other {# Zeilen}}, {firstPoint} bis {lastPoint}"
+msgstr "{formatName}, {lineCount, plural, one {# line} other {# lines}}, {firstPoint} to {lastPoint}"
+
 #. Table of folders with originals: {foundCount} of {fileCount} files are found
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "{foundCount} von {fileCount}"
@@ -606,6 +646,26 @@ msgstr "{hitCount, plural, one {# hit.} other {# hits.}}"
 #: apps/desktop/src/renderer/rooms/transcription/list/SearchHitList.tsx
 msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{hitCount, plural, one {# hit} other {# hits}}"
+
+#. Message after importing a transcript file; {importedLineCount}: lines that were imported, {existingLineCount}: lines the recording had before
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
+msgstr "{importedLineCount, plural, one {# line} other {# lines}} put in between."
+
+#. Main button of the import dialog when the lines join those the recording has, in the order of time; {importedLineCount}: lines in the file
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} einordnen"
+msgstr "Put {importedLineCount, plural, one {# line} other {# lines}} in between"
+
+#. Main button of the import dialog for a recording without lines; {importedLineCount}: lines in the file
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
+msgstr "Import {importedLineCount, plural, one {# line} other {# lines}}"
+
+#. Message after importing a transcript file; {importedLineCount}: lines that were imported, {existingLineCount}: lines the recording had before
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
+msgstr "{importedLineCount, plural, one {# line} other {# lines}} imported."
 
 #. Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {kindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.
 #: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
@@ -763,6 +823,11 @@ msgstr "{readCount} of {totalCount} files had been read. On the next attempt Fel
 #: apps/desktop/src/renderer/rooms/timeline/CollapsedTimelineTrack.tsx
 msgid "{recordingCount, plural, =0 {Keine Aufnahme auf der Achse.} one {# Aufnahme liegt auf der Achse, nur zum Vergleich gezeigt.} other {# Aufnahmen liegen auf der Achse, nur zum Vergleich gezeigt.}}"
 msgstr "{recordingCount, plural, =0 {No recording on the axis.} one {# recording lies on the axis, shown only for comparison.} other {# recordings lie on the axis, shown only for comparison.}}"
+
+#. Import dialog, label in front of the choice between putting lines in between and replacing them; {recordingLabel}: short label of the recording like V-02
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "{recordingLabel} hat schon {existingLineCount, plural, one {# Zeile} other {# Zeilen}}"
+msgstr "{recordingLabel} already has {existingLineCount, plural, one {# line} other {# lines}}"
 
 #. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
 #: apps/desktop/src/renderer/session/UnplayableRecordingStatus.tsx
@@ -985,6 +1050,10 @@ msgstr "{uncertaintySeconds} s"
 msgid "{unreadImportLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
 msgstr "{unreadImportLineCount, plural, one {# imported line not read yet} other {# imported lines not read yet}}"
 
+#: apps/desktop/src/renderer/rooms/transcription/import/UnreadImportBar.tsx
+msgid "{unreadLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
+msgstr "{unreadLineCount, plural, one {# imported line not read yet} other {# imported lines not read yet}}"
+
 #. Bold start of the band when changes could not be written into the project file; {stepLabel}: name of the only change as the history names it, in German
 #: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
 msgid "{unsavedCount, plural, =1 {Die Änderung „{stepLabel}“ wurde nicht gespeichert.} other {# Änderungen wurden nicht gespeichert.}}"
@@ -1188,6 +1257,8 @@ msgstr "5 s back"
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
 #. Button that leaves a dialog without doing anything
+#. Button that leaves a dialog without doing anything
+#. Button that leaves a dialog without doing anything
 #. Button: stops comparing the audio tracks; what is compared until then stays
 #. Button: stops the check of all originals; what was read so far counts
 #. Button: stops the collecting run; nothing is taken over
@@ -1212,6 +1283,8 @@ msgstr "5 s back"
 #: apps/desktop/src/renderer/rooms/timeline/diary/ExtraFrameNote.tsx
 #: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheetFooter.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/ImportDialogActions.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceLinesDialog.tsx
 #: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Abbrechen"
@@ -1329,6 +1402,11 @@ msgstr "All"
 msgid "Alle {openCount}"
 msgstr "All {openCount}"
 
+#. Link above the lines of a recording: takes the mark “not read yet” off all imported lines
+#: apps/desktop/src/renderer/rooms/transcription/import/UnreadImportBar.tsx
+msgid "Alle als gelesen markieren"
+msgstr "Mark all as read"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Alle anderen sind eingesammelt. Was nicht ging, steht darunter."
 msgstr "Everything else has been collected. What did not work is listed below."
@@ -1379,6 +1457,11 @@ msgstr "All field sessions"
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
 msgid "Alle Forschenden stehen schon da"
 msgstr "All researchers are already listed"
+
+#. Read out after “Alle als gelesen markieren” above the lines of a recording
+#: apps/desktop/src/renderer/rooms/transcription/import/UnreadImportBar.tsx
+msgid "Alle importierten Zeilen als gelesen markiert."
+msgstr "All imported lines marked as read."
 
 #. Below “Nichts offen.” in the list “Offen”
 #: apps/desktop/src/renderer/shell/OpenWorkSheet.tsx
@@ -1548,10 +1631,22 @@ msgstr "A margin note cannot belong to this entry."
 msgid "An dieser Stelle läuft keine Aufnahme."
 msgstr "No recording is running at this point."
 
+#. Below the question before an import replaces the lines of a recording; {importedLineCount}: lines that come, {fileName}: the file they come from
+#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceLinesDialog.tsx
+msgid "An ihre Stelle {importedLineCount, plural, one {tritt die # Zeile} other {treten die # Zeilen}} aus {fileName}. Das lässt sich rückgängig machen."
+msgstr "{importedLineCount, plural, one {The # line} other {The # lines}} from {fileName} will take their place. You can undo this."
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Andere ausblenden"
 msgstr "Hide Others"
+
+#. Button in the import dialog: asks for another transcript file
+#. Button in the import dialog: asks for another transcript file
+#: apps/desktop/src/renderer/rooms/transcription/import/ImportDialogActions.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "Andere Datei…"
+msgstr "Another file…"
 
 #. People of a dataset: menu entry that adds an empty row to type in someone else
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
@@ -2492,6 +2587,11 @@ msgstr "Before it comes {beforeLabel} at {beforeTime}, after it {afterLabel} at 
 msgid "Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem Gerät."
 msgstr "Before it comes {beforeLabel} at {beforeTime}; nothing more from this device after it."
 
+#. Import dialog, choice: the lines of the file join those the recording has, by time
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "Dazwischen einordnen"
+msgstr "Put in between"
+
 #. Choice of “Skala” in fine alignment: decibels, quiet parts stay visible
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "dB"
@@ -2700,6 +2800,15 @@ msgstr "The file is incomplete. A copy or transfer was probably interrupted."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Datei lässt sich nicht lesen. Vielleicht fehlen die Rechte, oder das Laufwerk ist nicht mehr da."
 msgstr "The file cannot be read. Permissions may be missing, or the drive is no longer there."
+
+#. Import dialog, below the field for the speaker's short label; “sie”: the speakers
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "Die Datei nennt keine Sprecher. Du trägst sie beim Durchlesen nach."
+msgstr "The file names no speakers. You add them as you read through."
+
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "Die Datei nennt Sprecher. Das Kürzel hier gilt nur für Zeilen ohne."
+msgstr "The file names speakers. The label here only applies to lines without one."
 
 #. Why a project file or backup cannot be opened; follows “… lässt sich nicht öffnen.”
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -3222,6 +3331,10 @@ msgstr "A time of day such as 10:15 shows everything in that minute."
 msgid "Einfügen"
 msgstr "Paste"
 
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "Eingeordnet wird nach der Zeit in der Aufnahme. Deine Zeilen bleiben, wie sie sind. Ersetzen fragt vorher nach und lässt sich rückgängig machen."
+msgstr "Lines are put in by their time in the recording. Your lines stay as they are. Replacing asks first and can be undone."
+
 #. Message after collecting; {kindCountsText}: counts per kind, such as “2 Videos und 14 Fotos”; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm, read from the devices' own clocks
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
 msgid "Eingesammelt: {kindCountsText}, von {startPlainTimeString} bis {endPlainTimeString} Uhr nach den Uhren der Geräte."
@@ -3555,6 +3668,11 @@ msgstr "Try again"
 msgid "Erschienen"
 msgstr "Released"
 
+#. Button in the question before an import replaces the lines of a recording
+#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceLinesDialog.tsx
+msgid "Ersetzen"
+msgstr "Replace"
+
 #. Next to “Anker setzen…” in the menu of a device whose offset was given by hand: the anchor will replace that offset
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "ersetzt die Angabe von Hand"
@@ -3727,6 +3845,10 @@ msgstr "Feldspur is already collecting."
 msgid "Feldspur schlägt bei Zenodo nach …"
 msgstr "Feldspur is asking Zenodo …"
 
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "Feldspur selbst transkribiert nicht. Importierte Zeilen sind am Rand markiert, bis du sie gelesen hast."
+msgstr "Feldspur does not transcribe by itself. Imported lines are marked at the edge until you have read them."
+
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "Feldspur sichert die Projektdatei von selbst. Die Originaldateien gehören nicht dazu."
 msgstr "Feldspur backs up the project file by itself. The original files are not part of it."
@@ -3887,6 +4009,11 @@ msgstr "Optional. Appears in the header of the session transcript."
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Frühere Einträge zeigen"
 msgstr "Show earlier entries"
+
+#. Import dialog, label in front of the recording the transcript file is for
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "Für"
+msgstr "For"
 
 #. Box in the sidebar of a group of similar contradictions; {fileCountText}: a count like “40 Videos”; {deviceLabel}: name of the device
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictDecisionForm.tsx
@@ -4417,6 +4544,11 @@ msgstr "Always the end of the recording"
 msgid "Immer den Anfang der Aufnahme"
 msgstr "Always the start of the recording"
 
+#. Name of the bar while a transcript file is being imported
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportDialog.tsx
+msgid "Import"
+msgstr "Import"
+
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Importierte Zeile noch nicht gelesen"
@@ -4426,6 +4558,11 @@ msgstr "Imported line not read yet"
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
 msgid "In „Anker setzen“ ist gerade keine Aufnahme zu sehen, die sich abspielen ließe."
 msgstr "“Set anchor” shows no recording right now that could be played."
+
+#. Import dialog, nothing to import; {fileName}: the chosen file, {recordingLabel}: short label of the recording like V-02
+#: apps/desktop/src/renderer/rooms/transcription/import/UnusableFileMessage.tsx
+msgid "In {fileName} steht keine Zeile für {recordingLabel}."
+msgstr "{fileName} holds no line for {recordingLabel}."
 
 #. {folderPath}: path of the folder; {fileName}: file name
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -6423,6 +6560,11 @@ msgstr "Change location…"
 msgid "Sprache"
 msgstr "Language"
 
+#. Import dialog, label of the field for the short label of the speaker (B1, I)
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "Sprecherkürzel"
+msgstr "Speaker label"
+
 #. Search, key hint after “Enter”
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "springt an die Stelle"
@@ -6432,6 +6574,10 @@ msgstr "jumps to the spot"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "SQLite kann die Projektdatei nicht öffnen."
 msgstr "SQLite cannot open the project file."
+
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptFormatsHelp.tsx
+msgid "SRT und VTT (Untertitel), JSON aus Whisper, TSV mit Start, Ende, Text. Zeiten zählen ab dem Anfang der Aufnahme."
+msgstr "SRT and VTT (subtitles), JSON from Whisper, TSV with start, end, text. Times count from the start of the recording."
 
 #. Change log: a decided conflict; {seenEvidence}: the time evidence weighed, like “Metadaten +0:04 · angesagt ±0”
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
@@ -6518,6 +6664,11 @@ msgstr "Looks right? Then create the output"
 msgid "Strg"
 msgstr "Ctrl"
 
+#. Name of the format of a transcript file (.srt); a proper name
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "SubRip"
+msgstr "SubRip"
+
 #. Hint in the first pane of “Anker setzen” when the chosen file is a recording and the time is seen or heard in it (step 2: “Uhrzeit ist zu sehen oder zu hören”)
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockPointPane.tsx
 msgid "Such die Stelle, an der eine Uhrzeit zu sehen ist oder angesagt wird."
@@ -6550,6 +6701,11 @@ msgstr "Search in"
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "SVG-Grafik"
 msgstr "SVG image"
+
+#. Name of the format of a transcript file: a table with tabs (.tsv)
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "Tabelle"
+msgstr "Table"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
@@ -6683,7 +6839,9 @@ msgstr "Enter a number from 0 to 1440 minutes."
 msgid "Transkript (Whisper u. a.)"
 msgstr "Transcript (Whisper and others)"
 
+#. Heading of the dialog that imports a transcript file
 #. Title of the system's open dialog that imports a transcript
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportDialog.tsx
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Transkript importieren"
 msgstr "Import transcript"
@@ -7261,6 +7419,11 @@ msgstr "What has no time, such as a site plan, you keep as <0>context</0>. A <1>
 msgid "Was zu sehen und zu hören ist, wo und wozu es entstand."
 msgstr "What can be seen and heard, where and why it was made."
 
+#. Name of the format of a transcript file (.vtt); a proper name
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "WebVTT"
+msgstr "WebVTT"
+
 #: apps/desktop/src/renderer/project/DatasetPreview.tsx
 msgid "Weder im Projekt noch hier ist etwas eingetragen."
 msgstr "Nothing is entered, neither for the project nor here."
@@ -7314,10 +7477,12 @@ msgstr "Other"
 msgid "weiteres Bild zu {linkedFileLabel}"
 msgstr "further image of {linkedFileLabel}"
 
+#. Link in the import dialog: unfolds which formats of transcript files can be imported
 #. Link: opens the handbook's list of file formats in the browser
 #. Link: opens the handbook's list of file formats in the browser
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 #: apps/desktop/src/renderer/rooms/material/Empty.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptFormatsHelp.tsx
 msgid "Welche Formate gehen?"
 msgstr "Which formats work?"
 
@@ -7362,6 +7527,11 @@ msgstr "Who was in the field and carried which device."
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "Wert für {shownName}"
 msgstr "Value for {shownName}"
+
+#. Name of the format of a transcript file: the JSON Whisper writes
+#: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
+msgid "Whisper-JSON"
+msgstr "Whisper JSON"
 
 #. Badge on a file whose pieces of time evidence contradict each other
 #. Filter mark above the list of decision points in the room “Zeitachse”, followed by a count
@@ -7842,6 +8012,11 @@ msgstr "Go to Output"
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "Zur Kontrolle anhören"
 msgstr "Listen to check"
+
+#. Link above the lines of a recording: leads to the next imported line that is not read yet and takes it up for editing
+#: apps/desktop/src/renderer/rooms/transcription/import/UnreadImportBar.tsx
+msgid "Zur nächsten"
+msgstr "To the next one"
 
 #. Link on the “not found” message inside an open project
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx

@@ -1,9 +1,13 @@
-/**
- * The dialog “Transkript importieren” of the room “Transkription”. Placeholder of package D (Stufe 6): the props are
- * the contract, the content follows.
- */
-import type { ReactNode } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { useId, type ReactNode } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import { ErrorNote } from "../../../errors/index.ts";
+import { Dialog, Progress } from "../../../ui/index.ts";
+import { ImportDialogActions } from "./ImportDialogActions.tsx";
+import { ReplaceLinesDialog } from "./ReplaceLinesDialog.tsx";
+import { TranscriptImportForm } from "./TranscriptImportForm.tsx";
+import { UnusableFileMessage } from "./UnusableFileMessage.tsx";
+import { useImportDialog } from "./useImportDialog.ts";
 
 /** Properties of `TranscriptImportDialog`: fixed for Stufe 6, the room hands exactly these. */
 export interface TranscriptImportDialogProps {
@@ -15,10 +19,65 @@ export interface TranscriptImportDialogProps {
 }
 
 /**
- * The dialog that takes a finished transcript file (SRT, VTT, JSON, TSV) over as lines of a recording, with a preview
- * of what the file holds. The room draws it while its store names a recording (`transcriptImportSourceId`); whoever
- * offers “Transkript importieren…” sends `openTranscriptImport`.
+ * The dialog that takes a finished transcript file (SRT, VTT, JSON, TSV) over as lines of a recording. As it appears
+ * it asks for the file with the system's dialog; once one is chosen it shows what the file holds and imports it as one
+ * undo step, after asking back when the lines there are are to go. Cancelling the system's dialog closes it unseen.
+ * The room draws it while its store names a recording (`transcriptImportSourceId`); whoever offers “Transkript
+ * importieren…” sends `openTranscriptImport`.
  */
-export function TranscriptImportDialog(_props: TranscriptImportDialogProps): ReactNode {
-  return null;
+export function TranscriptImportDialog({ sessionView, source, onClose }: TranscriptImportDialogProps): ReactNode {
+  const { t } = useLingui();
+  const formId = useId();
+  const importDialog = useImportDialog(sessionView, source, onClose);
+  const { preview, fileOutcome, existingLineCount, mode, isBusy } = importDialog;
+  const importedLineCount = preview?.lineCount ?? 0;
+  return (
+    <>
+      <Dialog
+        open={importDialog.isOpen}
+        onClose={importDialog.closeDialog}
+        size="wide"
+        dismiss={importDialog.isImporting ? "none" : "esc"}
+        // With every control disabled, the scrolling part takes the focus itself.
+        isTextOnly={importDialog.isImporting}
+        title={t({
+          comment: "Heading of the dialog that imports a transcript file",
+          message: "Transkript importieren",
+        })}
+        actions={<ImportDialogActions formId={formId} importDialog={importDialog} />}
+      >
+        {preview && (
+          <TranscriptImportForm
+            id={formId}
+            source={source}
+            preview={preview}
+            existingLineCount={existingLineCount}
+            mode={mode}
+            onModeChange={importDialog.setMode}
+            speaker={importDialog.speaker}
+            onSpeakerChange={importDialog.setSpeaker}
+            isBusy={isBusy}
+            onChooseFile={importDialog.chooseFile}
+            onSubmit={importDialog.submitForm}
+          />
+        )}
+        {!preview && fileOutcome && <UnusableFileMessage fileOutcome={fileOutcome} source={source} />}
+        {importDialog.isImporting && (
+          <Progress
+            label={t({ comment: "Name of the bar while a transcript file is being imported", message: "Import" })}
+          />
+        )}
+        {importDialog.importError && <ErrorNote error={importDialog.importError} />}
+      </Dialog>
+      <ReplaceLinesDialog
+        open={importDialog.isAskingBeforeReplacing}
+        recordingLabel={source.label}
+        existingLineCount={existingLineCount}
+        importedLineCount={importedLineCount}
+        fileName={preview?.fileName ?? ""}
+        onCancel={importDialog.cancelReplacing}
+        onConfirm={importDialog.importFile}
+      />
+    </>
+  );
 }

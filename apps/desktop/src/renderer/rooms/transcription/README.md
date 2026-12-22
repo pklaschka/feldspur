@@ -71,11 +71,30 @@ einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der 
 | `SourceNoteFields.tsx`, `NoteSpanFields.tsx`      | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                    |
 | `noteSpan.ts`                                     | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                           |
 
+### Import (`import/`)
+
+`openTranscriptImport` im Store (Befehl `importTranscript`, Knopf „Transkript importieren…“) zeichnet den Dialog. Er
+fragt sofort mit dem Systemdialog nach der Datei und bleibt unsichtbar, bis eine gewählt ist; wird der Systemdialog
+abgebrochen, ist er wieder weg. Gelesen wird die Datei zweimal: für die Vorschau und beim Import.
+
+| Datei                                                  | Was sie tut                                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `TranscriptImportDialog.tsx`, `useImportDialog.ts`     | der Dialog; sein Zustand: Datei, Wahl, Rückfrage, Import. Er schließt erst sein Element, damit der Fokus zurückgeht |
+| `useTranscriptFile.ts`                                 | Datei erfragen und ihre Vorschau lesen, auch „Andere Datei…“                                                        |
+| `TranscriptImportForm.tsx`, `UnusableFileMessage.tsx`  | Inhalt mit einer brauchbaren Datei; warum eine Datei nichts zu importieren hat                                      |
+| `ImportDialogActions.tsx`, `TranscriptFormatsHelp.tsx` | Fuß mit Hauptknopf und „Welche Formate gehen?“                                                                      |
+| `ReplaceLinesDialog.tsx`                               | Rückfrage vor dem Ersetzen, über dem Dialog                                                                         |
+| `useTranscriptImportMutation.ts`, `importTexts.ts`     | der Import als ein Schritt; Texte aus Zahlen, auch die Meldung mit „Rückgängig“; hebt die erste neue Zeile hervor   |
+| `UnreadImportBar.tsx`, `unreadImport.ts`               | Leiste über den Zeilen, solange importierte ungelesen sind: „Zur nächsten“, „Alle als gelesen markieren“            |
+
 ## Zustände
 
 In der Galerie unter `rooms/transcription`: `transcription-room-loading`, `-error`, `-empty`, `-missing`;
 `transcription-list-default` (Entwurf `text-mitschreiben`), `-filtered`, `-search`, `-search-empty`, `-no-context`;
 `transcription-notes-default`, `-new`, `-editing`, `-empty`, `-many`, `-off-axis`, `-missing-original`, `-error`.
+
+`transcription-import-default` (Entwurf `text-import`), `-first-lines`, `-with-speakers`, `-dropped`, `-formats`,
+`-error`, `-no-line-inside`, `-running`, `-confirm-replace`.
 Laden und Fehler des Einsatzes zeigt die Route in `shell`, wie in jedem Raum.
 Wiedergabespalte: `transcription-recording-video` (Entwurf `text-mitschreiben`), `-audio`, `-playing`, `-other-sound`,
 `-missing-original`, `-unplayable`, `-loading`, `-waveform-error`, `-long-names`.

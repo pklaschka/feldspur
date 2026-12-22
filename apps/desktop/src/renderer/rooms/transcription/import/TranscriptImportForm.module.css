@@ -1,0 +1,77 @@
+/* The content of the dialog “Transkript importieren” (`TranscriptImportForm.tsx`): the file, below it the form. */
+@layer app {
+  .transcriptImportForm {
+    /* The column of the labels: a little narrower than usual, so the choice beside it fits on one line. */
+    --import-label-width: 9.5rem;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-block-end: var(--space-2);
+  }
+
+  .chosenFile {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .fileText {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .fileSummary {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .targetRecording {
+    display: grid;
+    grid-template-columns: var(--import-label-width) minmax(0, 1fr);
+    column-gap: var(--space-4);
+
+    & > dt {
+      color: var(--ink-2);
+    }
+
+    & > dd {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .recordingLabel {
+    --kind-color: var(--kind-video);
+
+    margin-inline-end: var(--space-1);
+    color: var(--kind-color);
+    font-size: var(--text-small);
+
+    &[data-kind="audio"] {
+      --kind-color: var(--kind-audio);
+    }
+  }
+
+  .fieldRow {
+    --label-width: var(--import-label-width);
+  }
+
+  .recordingLength {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  /* As wide as its two choices, not as the column. */
+  .modeChoice {
+    justify-self: start;
+    align-self: start;
+  }
+
+  .speaker {
+    --speaker-width: 4.5rem;
+
+    inline-size: var(--speaker-width);
+  }
+}
