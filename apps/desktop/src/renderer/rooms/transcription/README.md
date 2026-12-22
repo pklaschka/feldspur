@@ -180,6 +180,8 @@ Aufnahmen, die ffmpeg erzeugt: einsammeln, Rahmen ziehen, abspielen, Zeile anleg
 fremden Tons zum Bild messen (höchstens 0,3 s; gemessen 0,05 bis 0,08 s), SRT importieren, Eintrag abtippen,
 Neustart. `transcription-notes-context.e2e.ts`: Notiz, Kontext schreiben und am Griff umordnen, Hinweg zur Zeitachse und
 zurück, Neustart am Eintrag.
+`transcription-resilience.e2e.ts`: schnelles Tippen, eine veraltete Meldung mit „Rückgängig“, eine gesperrte Projektdatei und das Schließen des
+Fensters mitten im Wort.
 
 `room-transcription-transcript-lines.test.ts` und `room-transcription-external-transcript-items.test.ts`: die reine Rechnung der Zeilen.
 `room-transcription-transcript.test.tsx`: die Zeilen im Raum mit Tastatur und Zeiger (anlegen, Reihenfolge, Fehler,
