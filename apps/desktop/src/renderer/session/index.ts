@@ -44,7 +44,6 @@ export {
   findScanPageOfDiaryEntryFrame,
   getDiaryEntryFrameFlagText,
   getDiaryEntryFramesOnScanPage,
-  getMainScanId,
   type DiaryEntryFrameOnScanPage,
 } from "./scan/diaryEntryFramesOnScanPage.ts";
 export { ScanPagePicture, type ScanPagePictureProps } from "./scan/ScanPagePicture.tsx";

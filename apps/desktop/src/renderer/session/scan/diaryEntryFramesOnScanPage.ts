@@ -9,7 +9,7 @@ const isOnScanPage = (frame: { sourceId: string; scanPageIndex?: number }, scanP
   frame.sourceId === scanPage.sourceId && (frame.scanPageIndex ?? 0) === scanPage.scanPageIndex;
 
 /** The scan a file belongs to: for a further image of a page (`partOf`) the scan of that page, else the file itself. */
-export const getMainScanId = (sources: readonly Pick<SourceView, "id" | "partOf">[], sourceId: string): string =>
+const getMainScanId = (sources: readonly Pick<SourceView, "id" | "partOf">[], sourceId: string): string =>
   sources.find((source) => source.id === sourceId)?.partOf ?? sourceId;
 
 /** The scan a diary entry begins on (`getMainScanId` of its first frame); `null` for an entry without a scan. */
