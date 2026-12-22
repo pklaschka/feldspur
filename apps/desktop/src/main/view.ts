@@ -45,7 +45,7 @@ export function getSessionView(
   return {
     session,
     transcriptLines: getTranscriptLineViews(basis),
-    notes: getSourceNoteViews(basis),
+    sourceNotes: getSourceNoteViews(basis),
     sources,
     anchors: getAnchorViews(basis),
     placementsBeforeChange: getPlacementsBeforeChange(sources, previousStartPlainDateTimeMsBySourceId),

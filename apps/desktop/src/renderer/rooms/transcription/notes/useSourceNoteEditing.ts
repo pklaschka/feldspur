@@ -23,7 +23,7 @@ function useFindLatestSourceNoteFunction(sessionId: string, sourceNoteId: string
   const platform = usePlatform();
   const queryClient = useQueryClient();
   return (sessionView?: SessionView) =>
-    (sessionView ?? queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey))?.notes.find(
+    (sessionView ?? queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey))?.sourceNotes.find(
       (candidate) => candidate.id === sourceNoteId,
     );
 }

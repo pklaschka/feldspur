@@ -61,7 +61,7 @@ export interface SessionView {
   /** Transcript of all audio and video sources, sorted by point per source. */
   transcriptLines: TranscriptLineView[];
   /** Work notes on the session's files. */
-  notes: SourceNoteView[];
+  sourceNotes: SourceNoteView[];
   /** Default lookback of the session in minutes. */
   diaryLookbackMinutes: number;
   /** null = episodes off (session.episodes) or audio tracks not analysed yet */

@@ -274,7 +274,7 @@ describe("room “Transkription”: playback column", () => {
         text: "noch mitschreiben",
         done: false,
       };
-      await openRoom("source=v2&at=502000", {}, { ...TRANSCRIPTION_VIEW, notes: [note] });
+      await openRoom("source=v2&at=502000", {}, { ...TRANSCRIPTION_VIEW, sourceNotes: [note] });
       const noteBand = getWaveform().querySelector<HTMLElement>("[data-source-note-id]")!;
       expect(noteBand.title).toBe("noch mitschreiben");
       expect(getWaveform().querySelectorAll('[title="Zeile"]').length).toBeGreaterThan(0);

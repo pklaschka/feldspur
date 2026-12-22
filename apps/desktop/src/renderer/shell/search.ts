@@ -100,7 +100,7 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
       text: transcriptLine.text,
     })),
   note: (sessionView, { labelBySourceId, startBySourceId, searchWords }) =>
-    sessionView.notes.map((note) => {
+    sessionView.sourceNotes.map((note) => {
       const sourceStartPlainDateTimeMs = startBySourceId.get(note.sourceId);
       return {
         kind: "note",

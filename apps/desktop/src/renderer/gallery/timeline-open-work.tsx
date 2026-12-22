@@ -73,7 +73,7 @@ export const STALE_EXPORT: ExportStatus = {
  * The session with something open in every room: two missing originals, two clocks, three scan pages, a contradiction
  * and a file without a time, and its export out of date; with two notes.
  */
-export const VIEW_WITH_OPEN_WORK: SessionView = { ...DIARY_VIEW, notes: NOTES };
+export const VIEW_WITH_OPEN_WORK: SessionView = { ...DIARY_VIEW, sourceNotes: NOTES };
 
 /**
  * The session with its time axis done: every clock synced, every scan page done, nothing left to decide. The two
@@ -97,7 +97,7 @@ export const VIEW_WITH_TIMELINE_DONE: SessionView = getViewWithNothingToDecide(
 export const VIEW_WITH_NOTHING_OPEN: SessionView = {
   ...VIEW_WITH_TIMELINE_DONE,
   sources: VIEW_WITH_TIMELINE_DONE.sources.map((source) => ({ ...source, file: "ok" })),
-  notes: NOTES,
+  sourceNotes: NOTES,
 };
 
 /** The states of the list “Offen” and of the finished time axis. */

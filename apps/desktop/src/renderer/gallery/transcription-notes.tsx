@@ -59,9 +59,9 @@ const MANY_NOTES: SourceNoteView[] = [
 ];
 
 /** The session of the room with other notes. */
-const withNotes = (notes: SourceNoteView[], changed: Partial<SessionView> = {}): SessionView => ({
+const withNotes = (sourceNotes: SourceNoteView[], changed: Partial<SessionView> = {}): SessionView => ({
   ...TRANSCRIPTION_VIEW,
-  notes,
+  sourceNotes,
   ...changed,
 });
 

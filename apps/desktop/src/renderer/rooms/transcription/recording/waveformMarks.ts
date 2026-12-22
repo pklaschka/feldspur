@@ -39,7 +39,7 @@ const toNoteBand = (sourceNote: SourceNoteView): WaveformNoteBand[] =>
 
 /** The marks of a recording: its lines and its notes with a span of time (a note on the whole file has none). */
 export function getWaveformMarks(
-  sessionView: Pick<SessionView, "transcriptLines" | "notes">,
+  sessionView: Pick<SessionView, "transcriptLines" | "sourceNotes">,
   sourceId: string,
 ): WaveformMarks {
   return {
@@ -47,7 +47,7 @@ export function getWaveformMarks(
       .filter((transcriptLine) => transcriptLine.sourceId === sourceId)
       .map((transcriptLine) => transcriptLine.atMediaMs)
       .toSorted((a, b) => a - b),
-    noteBands: sessionView.notes.filter((sourceNote) => sourceNote.sourceId === sourceId).flatMap(toNoteBand),
+    noteBands: sessionView.sourceNotes.filter((sourceNote) => sourceNote.sourceId === sourceId).flatMap(toNoteBand),
   };
 }
 

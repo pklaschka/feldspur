@@ -28,7 +28,7 @@ export interface RecordingListItem {
 
 /** The session's recordings as rows, in the order of “Material” and the time axis. */
 export function getRecordingListItems(
-  sessionView: Pick<SessionView, "sources" | "transcriptLines" | "notes">,
+  sessionView: Pick<SessionView, "sources" | "transcriptLines" | "sourceNotes">,
 ): RecordingListItem[] {
   const transcriptLineCountBySourceId = new Map<string, number>();
   const unreadImportTranscriptLineCountBySourceId = new Map<string, number>();
@@ -44,7 +44,7 @@ export function getRecordingListItems(
       );
   }
   const openNoteCountBySourceId = new Map<string, number>();
-  for (const sourceNote of sessionView.notes)
+  for (const sourceNote of sessionView.sourceNotes)
     if (!sourceNote.done)
       openNoteCountBySourceId.set(sourceNote.sourceId, (openNoteCountBySourceId.get(sourceNote.sourceId) ?? 0) + 1);
   let isTranscriptLineWordGiven = false;

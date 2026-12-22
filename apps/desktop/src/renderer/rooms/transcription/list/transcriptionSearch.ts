@@ -57,7 +57,10 @@ interface SearchCandidate {
   searchedText: string;
 }
 
-type SearchedSessionView = Pick<SessionView, "sources" | "transcriptLines" | "diaryEntries" | "context" | "notes">;
+type SearchedSessionView = Pick<
+  SessionView,
+  "sources" | "transcriptLines" | "diaryEntries" | "context" | "sourceNotes"
+>;
 
 /** The transcript lines of all recordings; a line is found by its text and its speaker label. */
 function getTranscriptLineCandidates(
@@ -87,7 +90,7 @@ function getSourceNoteCandidates(
   const startPlainDateTimeMsBySourceId = new Map(
     sessionView.sources.map((source) => [source.id, source.startPlainDateTimeMs]),
   );
-  return sessionView.notes.map((sourceNote) => {
+  return sessionView.sourceNotes.map((sourceNote) => {
     const sourceStartPlainDateTimeMs = startPlainDateTimeMsBySourceId.get(sourceNote.sourceId) ?? null;
     const hasPlainDateTime = sourceStartPlainDateTimeMs !== null && sourceNote.fromMediaMs !== null;
     return {

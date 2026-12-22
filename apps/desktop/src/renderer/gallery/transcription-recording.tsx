@@ -42,7 +42,7 @@ const RECORDING_VIEW: SessionView = {
   sources: TRANSCRIPTION_VIEW.sources.map((source) =>
     source.kind === "video" || source.kind === "audio" ? { ...source, volume: DESIGN_VOLUME } : source,
   ),
-  notes: NOTES,
+  sourceNotes: NOTES,
 };
 
 /** The same session with a recording whose file and device have long names, and which has no time of day. */

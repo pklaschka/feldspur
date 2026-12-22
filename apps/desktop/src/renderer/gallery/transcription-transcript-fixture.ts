@@ -140,7 +140,7 @@ function createViewWithVideoTranscriptLines(videoTranscriptLines: readonly Trans
       if (source.kind === "video" || source.kind === "audio") return { ...source, volume: DESIGN_VOLUME };
       return source;
     }),
-    notes: DESIGN_NOTES,
+    sourceNotes: DESIGN_NOTES,
     transcriptLines: [
       ...TRANSCRIPTION_VIEW.transcriptLines.filter(
         (transcriptLine) => transcriptLine.sourceId !== VIDEO.id && transcriptLine.sourceId !== RECORDER.id,

@@ -62,7 +62,7 @@ describe("recordings in the list of the room “Transkription”", () => {
     // Given two notes on V-02, one of them ticked off, and three imported lines of V-01 not read yet
     const recordingListItems = getRecordingListItems({
       ...TRANSCRIPTION_VIEW,
-      notes: [
+      sourceNotes: [
         { id: "n1", sourceId: "v2", fromMediaMs: null, toMediaMs: null, text: "prüfen", done: false },
         { id: "n2", sourceId: "v2", fromMediaMs: null, toMediaMs: null, text: "erledigt", done: true },
       ],

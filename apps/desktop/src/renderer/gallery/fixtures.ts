@@ -111,7 +111,7 @@ export const VIEW: SessionView = {
       isUnreadImport: false,
     },
   ],
-  notes: [],
+  sourceNotes: [],
   diaryEntries: [
     {
       id: "e2",

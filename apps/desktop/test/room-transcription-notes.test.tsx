@@ -46,16 +46,21 @@ async function openNotes(
   calls: Partial<Platform> = {},
   address = "?source=v2&at=120000",
 ) {
-  let sessionView: SessionView = { ...TRANSCRIPTION_VIEW, notes: startNotes };
-  const change = (notes: SourceNoteView[]) => (sessionView = { ...sessionView, notes });
+  let sessionView: SessionView = { ...TRANSCRIPTION_VIEW, sourceNotes: startNotes };
+  const change = (sourceNotes: SourceNoteView[]) => (sessionView = { ...sessionView, sourceNotes });
   const addSourceNote = vi.fn(async (sourceId: string, input: SourceNoteInput) =>
-    change([...sessionView.notes, createNote({ id: "new", sourceId, fromMediaMs: null, ...input } as SourceNoteView)]),
+    change([
+      ...sessionView.sourceNotes,
+      createNote({ id: "new", sourceId, fromMediaMs: null, ...input } as SourceNoteView),
+    ]),
   );
   const updateSourceNote = vi.fn(async (noteId: string, patch: SourceNoteInput) =>
-    change(sessionView.notes.map((note) => (note.id === noteId ? ({ ...note, ...patch } as SourceNoteView) : note))),
+    change(
+      sessionView.sourceNotes.map((note) => (note.id === noteId ? ({ ...note, ...patch } as SourceNoteView) : note)),
+    ),
   );
   const deleteSourceNote = vi.fn(async (noteId: string) =>
-    change(sessionView.notes.filter((note) => note.id !== noteId)),
+    change(sessionView.sourceNotes.filter((note) => note.id !== noteId)),
   );
   let runMenuCommand: (commandId: string) => void = () => {};
   const opened = await openApp(`${ROOM}${address}`, PROJECT, {

@@ -19,7 +19,7 @@ const NOTE = {
   text: "Marktaufsicht prüfen",
   done: false,
 };
-const VIEW_WITH_NOTE: SessionView = { ...TRANSCRIPTION_VIEW, notes: [NOTE] };
+const VIEW_WITH_NOTE: SessionView = { ...TRANSCRIPTION_VIEW, sourceNotes: [NOTE] };
 
 describe("search of the room “Transkription”", () => {
   it.each`

@@ -52,7 +52,7 @@ function SourceNoteList({ sessionView, source, player }: SourceNotesProps) {
   const { editBySourceNoteId, openedSourceNoteId, refocusedSourceNoteId } = sourceNoteEdits.useValue((state) => state);
   const sessionId = sessionView.session.id;
   const sourceId = source.id;
-  const sourceNotes = getSourceNotesOfRecording(sessionView.notes, sourceId);
+  const sourceNotes = getSourceNotesOfRecording(sessionView.sourceNotes, sourceId);
   // Syncs the store of the open fields with the recording being left.
   useEffect(() => () => sourceNoteEdits.send({ type: "leaveRecording" }), [sourceId]);
   /** The deleted note took the focus with it: on to the next box, or without one to the link for a new note. */

@@ -107,7 +107,7 @@ describe("marks of the waveform", () => {
       transcriptLine("l1", "v2", 5000),
       transcriptLine("other", "a1", 7000),
     ],
-    notes: [note("span", 10_000, 25_000), note("point", 50_000, null, true), note("whole", null, null)],
+    sourceNotes: [note("span", 10_000, 25_000), note("point", 50_000, null, true), note("whole", null, null)],
   };
 
   it("takes the lines of the recording in order and its notes with a span; a note on one point has no length", () => {
