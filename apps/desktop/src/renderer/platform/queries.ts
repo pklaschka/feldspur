@@ -178,6 +178,7 @@ export function setSessionView(client: QueryClient, sessionId: string, sessionVi
   client.setQueryData(getSessionViewKey(sessionId), sessionView);
   // Any change of the session can make its last export stale, or current again after undo.
   void client.invalidateQueries({ queryKey: getExportStatusKey(sessionId), exact: true });
+  invalidateSessionPreview(client, sessionId);
   const project = client.getQueryData<ProjectInfo | null>(PROJECT_KEY);
   const listedSession = project?.sessions.find((session) => session.id === sessionView.session.id);
   if (!project || !listedSession || listedSession.date === sessionView.session.date) return;
@@ -227,6 +228,31 @@ export function getEnvelopesQuery(platform: Platform, sessionId: string, analyze
  */
 export function invalidateEnvelopes(client: QueryClient, sessionId: string): void {
   void client.invalidateQueries({ queryKey: getEnvelopesKey(sessionId) });
+  // The preview's timeline draws the waveforms from the same envelopes.
+  invalidateSessionPreview(client, sessionId);
+}
+
+const getSessionPreviewKey = (sessionId: string) => [SESSION_KEY, sessionId, "preview"] as const;
+
+/**
+ * What the room “Vorschau” shows of a session: the viewer and the montage for playing from the originals. It holds
+ * what the whole session looks like, including things that change elsewhere (names of researchers, details of the
+ * dataset), so whoever shows it asks anew each time (`staleTime: 0`) and meanwhile shows the last answer. Whether
+ * anything changed says `contentKey`.
+ *
+ * @param isSkippingGaps The montage cut by episodes instead of in real time; each has its own answer.
+ */
+export function getSessionPreviewQuery(platform: Platform, sessionId: string, isSkippingGaps: boolean) {
+  return queryOptions({
+    queryKey: [...getSessionPreviewKey(sessionId), isSkippingGaps],
+    queryFn: () => platform.getSessionPreview(sessionId, isSkippingGaps),
+    staleTime: 0,
+  });
+}
+
+/** Marks a session's preview as out of date, with and without skipped gaps; a shown one is asked for again at once. */
+function invalidateSessionPreview(client: QueryClient, sessionId: string): void {
+  void client.invalidateQueries({ queryKey: getSessionPreviewKey(sessionId) });
 }
 
 /**
