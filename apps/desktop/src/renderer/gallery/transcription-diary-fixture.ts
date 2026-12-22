@@ -182,11 +182,15 @@ function getViewWithStackedPhoto(sessionView: SessionView, photoId: string, main
   const mainImage = sessionView.sources.find((source) => source.id === mainImageId);
   if (!mainImage) return getViewWithSource(sessionView, photoId, { mainImageId: null });
   const imageDescription = [mainImage.imageDescription, photo.imageDescription].filter(Boolean).join("\n\n");
-  return getViewWithSource(
-    getViewWithSource(sessionView, photoId, { mainImageId: mainImage.id, imageDescription: "" }),
-    mainImage.id,
-    { imageDescription },
-  );
+  return {
+    ...sessionView,
+    sources: sessionView.sources.map((source) => {
+      if (source.id === mainImage.id) return { ...source, imageDescription };
+      // The photos of a stack come along when the stack itself is stacked
+      const isStacked = source.id === photoId || source.mainImageId === photoId;
+      return isStacked ? { ...source, mainImageId: mainImage.id, imageDescription: "" } : source;
+    }),
+  };
 }
 
 /** A session where another image lies on top of its stack and holds the description. */

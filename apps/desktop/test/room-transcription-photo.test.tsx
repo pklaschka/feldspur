@@ -225,6 +225,21 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(findButton("Mit F-002 stapeln", getSheet())).toBeDefined();
   });
 
+  it("goes on stacking right after the first time, with the whole stack", async () => {
+    const { setMainImage, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await click(findButton("Mit F-002 stapeln", getSheet()));
+    await act(settle);
+    await click(findButton("Mit F-001 stapeln", getSheet()));
+    await act(settle);
+    // Then the stack lies below the photo before it, without another photo having been opened in between
+    expect(setMainImage.mock.calls[1]![0]).toBe(DESCRIBED_PHOTO_ID);
+    expect(history.location.search).toBe(`?source=${UNDESCRIBED_PHOTO_ID}`);
+    expect(getSheet().querySelector("h3")!.textContent).toMatch(/^Motiv 1 von 12 · Foto [23] von 3$/);
+    expect(getField().value).toBe(PHOTO_DESCRIPTION);
+    // And before the first subject there is nothing left to stack with
+    expect(findButton("Mit F-", getSheet())).toBeUndefined();
+  });
+
   it("does not stack while the text cannot be saved", async () => {
     const { setImageDescription, setMainImage } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
     setImageDescription.mockRejectedValueOnce(createFailure("core/db.notFound", "input"));

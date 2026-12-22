@@ -8,9 +8,9 @@ import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts"
 /** What `usePhotoStackChanges` gives the sheet. */
 export interface PhotoStackChanges {
   /**
-   * Stacks the open photo with the subject before; `null` where that is not offered: for a photo below another one, for
-   * the first subject, and when the two come from different devices (a stacked photo takes over the device of the one
-   * on top).
+   * Stacks the open subject with the one before, a stack with all its photos and whichever of them is shown: so one can
+   * go on stacking right after the first time. `null` where that is not offered: for the first subject, and when the
+   * two come from different devices (a stacked photo takes over the device of the one on top).
    */
   stackWithPreviousPhotoSubject: (() => void) | null;
   /** Makes the photo shown the one on top. */
@@ -36,10 +36,7 @@ export function usePhotoStackChanges(
   const saveAndChange = async (sessionChange: Parameters<typeof sessionChangeMutation.mutate>[0]) => {
     if (await draftHandle.saveNow()) sessionChangeMutation.mutate(sessionChange, { onError: showErrorToast });
   };
-  const isStackable =
-    previousPhotoSubject !== null &&
-    photo.id === photoSubject.id &&
-    previousPhotoSubject.deviceId === photoSubject.deviceId;
+  const isStackable = previousPhotoSubject !== null && previousPhotoSubject.deviceId === photoSubject.deviceId;
   return {
     stackWithPreviousPhotoSubject: isStackable
       ? () => void saveAndChange((platform) => platform.setMainImage(photoSubject.id, previousPhotoSubject.id))
