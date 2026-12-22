@@ -66,8 +66,12 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
         <strong className={styles.label} data-kind={source.kind}>
           {source.label}
         </strong>
-        <h3 className={styles.fileName}>{source.fileName}</h3>
-        <span className={styles.device}>{source.deviceLabel}</span>
+        <h3 className={styles.fileName} title={source.fileName}>
+          {source.fileName}
+        </h3>
+        <span className={styles.device} title={source.deviceLabel}>
+          {source.deviceLabel}
+        </span>
       </header>
       {status === "missing" ? (
         <MissingOriginalNote sessionId={sessionView.session.id} sourceId={source.id} />

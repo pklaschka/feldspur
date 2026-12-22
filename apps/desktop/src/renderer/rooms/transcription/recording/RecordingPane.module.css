@@ -11,9 +11,10 @@
     flex-direction: column;
     gap: var(--space-3);
     border-inline-end: var(--hairline) solid var(--line);
-    padding: var(--space-4) calc(4.5 * var(--grid));
+    padding: var(--space-4);
     inline-size: var(--recording-pane-width);
     overflow-y: auto;
+    scrollbar-width: thin;
 
     & .header {
       display: flex;
@@ -36,17 +37,23 @@
     }
 
     & .fileName {
+      flex: 0 1 auto;
       margin: 0;
+      min-inline-size: 30%;
       overflow: hidden;
       font-weight: var(--weight-strong);
+      white-space: nowrap;
       font-size: var(--text-title);
       font-family: var(--font-reading);
       text-overflow: ellipsis;
     }
 
     & .device {
-      flex: none;
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      overflow: hidden;
       color: var(--muted);
+      text-overflow: ellipsis;
       font-size: var(--text-small);
     }
 
