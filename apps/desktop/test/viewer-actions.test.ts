@@ -526,3 +526,37 @@ describe("Viewer: context", () => {
     expect(getElement("ctx-2").getAttribute("aria-current")).toBe("true");
   });
 });
+
+describe("Viewer: restoring the view", () => {
+  /** Height of every line and of the visible part of the list in the stand-in layout, in px. */
+  const LINE_HEIGHT = 1000;
+  const LIST_HEIGHT = 400;
+
+  /** Gives the list a layout the DOM stand-in does not have: lines of one height that move with `scrollTop`. */
+  function layOutLines() {
+    const scroller = getElement("scroll");
+    Object.defineProperty(scroller, "clientHeight", { value: LIST_HEIGHT });
+    document.querySelectorAll<HTMLElement>(".transcript-line").forEach((line, lineIndex) => {
+      line.getBoundingClientRect = () => new DOMRect(0, lineIndex * LINE_HEIGHT - scroller.scrollTop, 300, LINE_HEIGHT);
+    });
+    return scroller;
+  }
+  const waitForFrames = async (frameCount: number) => {
+    for (let frame = 0; frame < frameCount; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  };
+
+  it("a second restore takes over from the first instead of pulling the text back and forth with it", async () => {
+    // Given: the view is restored at the second line, and the list is still settling there
+    const { viewer } = showViewer();
+    const scroller = layOutLines();
+    viewer.restore({ t: LINE_SECONDS[1]!, follow: true });
+    expect(scroller.style.visibility).toBe("hidden");
+    // When: it is restored at the fourth line right away
+    viewer.restore({ t: LINE_SECONDS[3]!, follow: true });
+    await waitForFrames(4);
+    // Then: the fourth line stands a good quarter below the top edge, and the list shows again
+    const fourthLineTop = 3 * LINE_HEIGHT - scroller.scrollTop;
+    expect(fourthLineTop).toBeCloseTo(LIST_HEIGHT * 0.28);
+    expect(scroller.style.visibility).toBe("");
+  });
+});
