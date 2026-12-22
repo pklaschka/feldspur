@@ -14,12 +14,16 @@ let sessionId: string;
 const at = (plainTimeString: string) =>
   toPlainDateTimeMs(Temporal.PlainDate.from("2026-09-14").toPlainDateTime(Temporal.PlainTime.from(plainTimeString)));
 
-/** Adds a file of a device; with a time of day it lies there, in reference time. */
+/** Adds a file of a device; with a time of day it lies there, in reference time or by the clock of its device. */
 function addSource(
   id: string,
   kind: "audio" | "photo" | "diary",
   fileName: string,
-  { deviceId = null, plainTimeString }: { deviceId?: string | null; plainTimeString?: string } = {},
+  {
+    deviceId = null,
+    plainTimeString,
+    clock = "reference",
+  }: { deviceId?: string | null; plainTimeString?: string; clock?: "reference" | "device" } = {},
 ): void {
   store.addSource({
     id,
@@ -35,8 +39,8 @@ function addSource(
   if (plainTimeString)
     store.addEvidence({
       sourceId: id,
-      kind: "manual",
-      clock: "reference",
+      kind: clock === "reference" ? "manual" : "metadata",
+      clock,
       plainDateTimeMs: at(plainTimeString),
       uncertaintyMs: 0,
       detail: "von Hand",
@@ -108,6 +112,43 @@ describe("The answer for the room “Vorschau”", () => {
     );
     // Then: the end of the montage has nothing to edit
     expect(lineOrigins.at(-1)).toBeNull();
+  });
+
+  it("changes its key when only where a line comes from changed", () => {
+    const before = getSessionPreview(store, sessionId, false);
+    // When: the entry without a scan is deleted and written again word for word
+    const { id: _, ...diaryEntry } = store.listDiaryEntries(sessionId).find((candidate) => candidate.id === "e2")!;
+    store.deleteDiaryEntry("e2");
+    store.addDiaryEntry({ ...diaryEntry, id: "e3" });
+    const after = getSessionPreview(store, sessionId, false);
+    // Then: it reads the same, but the pencil leads to another entry, so the room must take the new answer
+    expect(after.bodyHtml).toBe(before.bodyHtml);
+    expect(after.contentKey).not.toBe(before.contentKey);
+  });
+
+  it("marks the lines of exactly those files whose place is only assumed", () => {
+    // Given: a camera whose clock is not synced, with a photo and a recording by that clock; and a scan of its own
+    store.addDevice({ id: "d3", sessionId, label: "Kamera" });
+    addSource("f3", "photo", "unsicher.jpg", { deviceId: "d3", plainTimeString: "10:02", clock: "device" });
+    addSource("a3", "audio", "unsicher.wav", { deviceId: "d3", plainTimeString: "10:03", clock: "device" });
+    addSource("t3", "diary", "seite.jpg", { deviceId: "d3", plainTimeString: "10:04", clock: "device" });
+    const getMarkedSourceIds = () => {
+      const { bodyHtml, lineOrigins } = getSessionPreview(store, sessionId, false);
+      return bodyHtml
+        .split('<li class="transcript-line ')
+        .slice(1)
+        .flatMap((lineHtml, lineIndex) => {
+          const origin = lineOrigins[lineIndex];
+          return lineHtml.includes("Lage unsicher") && origin?.kind === "source" ? [origin.id] : [];
+        });
+    };
+    // Then: photo and recording say so; the scan and the files placed by hand do not
+    expect(getMarkedSourceIds().toSorted()).toEqual(["a3", "f3"]);
+
+    // When: the clock of the camera is synced
+    store.updateDevice("d3", { clockOffsetMs: 0, offsetBasis: "manual" });
+    // Then: nothing is uncertain any more
+    expect(getMarkedSourceIds()).toEqual([]);
   });
 
   it("tells pages of a PDF from pictures, and which audio track a recording is heard in", () => {

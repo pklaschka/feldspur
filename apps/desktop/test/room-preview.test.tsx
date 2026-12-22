@@ -4,8 +4,9 @@
  * frame. The page inside the frame is not loaded here; a stand-in takes its place: the test says what the frame would
  * say (`sayFromFrame`) and reads what the room sent it (`getSentMessages`).
  */
+import type { IBrowserSettings } from "happy-dom";
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
@@ -99,6 +100,13 @@ const getGapSwitch = () => getLead().querySelector<HTMLInputElement>('input[role
 const getLeadLinks = () => [...getLead().querySelectorAll("a")].map((link) => link.textContent);
 const getHeadings = () => [...document.querySelectorAll("main h2")].map((heading) => heading.textContent);
 
+// The room's frame finds an empty page. Without one, happy-dom writes an error into the output for every frame.
+beforeAll(() => {
+  const { settings } = (window as unknown as { happyDOM: { settings: IBrowserSettings } }).happyDOM;
+  settings.disableIframePageLoading = false;
+  settings.enableIframePageLoading = true;
+  settings.fetch.interceptor = { beforeAsyncRequest: async (request) => new request.window.Response("") };
+});
 afterEach(() => {
   closeApps();
   resetRoomStores();
@@ -468,6 +476,28 @@ describe("room “Vorschau”: the embedded viewer", () => {
       { type: "runAction", action: "showNextLine" },
       { type: "runAction", action: "soloTrack", trackIndex: 1 },
     ]);
+  });
+
+  it("never shows the preview of the session before under the next one, nor remembers its place there", async () => {
+    // Given: the first session is shown at 10 minutes; the preview of the second one is still being built
+    const { frameStandIn, history } = await openRoomWithFrame(ROOM, {
+      getSession: async (sessionId) => ({ ...PREVIEW_VIEW, session: { ...PREVIEW_VIEW.session, id: sessionId } }),
+      getSessionPreview: (sessionId) =>
+        sessionId === SESSION_ID ? Promise.resolve(SESSION_PREVIEW) : new Promise(() => {}),
+    });
+    const view = { type: "viewChanged", viewerViewState: createViewerViewState(600), isPlaying: false } as const;
+    await sayFromFrame(frameStandIn, view);
+    // When: the other session opens in the same room, and the old frame still reports its place
+    await act(async () => {
+      history.push("/session/session-2/preview");
+      await settle();
+    });
+    await sayFromFrame(frameStandIn, view);
+    // Then: the frame is started anew and gets nothing yet; nothing is remembered for the second session
+    expect(frameStandIn.location.reload).toHaveBeenCalledTimes(1);
+    await sayFromFrame(frameStandIn, { type: "ready" });
+    expect(getLoadMessages(frameStandIn)).toHaveLength(1);
+    expect(preview.get().rememberedPreviewView).toBeNull();
   });
 
   it("pauses the playback in the frame when the room is left", async () => {

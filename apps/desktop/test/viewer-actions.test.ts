@@ -60,14 +60,47 @@ const EPISODE_SEGMENTS: ViewerSegment[] = [
     c1: getPlainDateTimeMsAt(12, 27, 30),
   },
 ];
+/** Episode 2 begins at a position that suffers from rounding: 4007 / 1000 * 1000 is a little less than 4007. */
+const ODD_SEGMENTS: ViewerSegment[] = [
+  { k: "e", n: 1, m0: 0, m1: 1097, c0: getPlainDateTimeMsAt(10, 0), c1: getPlainDateTimeMsAt(10, 0) + 1097 },
+  { k: "c", m0: 1097, m1: 4007, c0: getPlainDateTimeMsAt(10, 0) + 1097, c1: getPlainDateTimeMsAt(11, 0) },
+  { k: "e", n: 2, m0: 4007, m1: 64_007, c0: getPlainDateTimeMsAt(11, 0), c1: getPlainDateTimeMsAt(11, 1) },
+];
+/** Two days cut by episodes: 10:00 – 11:00, the next day 10:30 – 11:30. */
+const TWO_DAY_SEGMENTS: ViewerSegment[] = [
+  { k: "e", n: 1, m0: 0, m1: HOUR_MS, c0: getPlainDateTimeMsAt(10, 0), c1: getPlainDateTimeMsAt(11, 0) },
+  {
+    k: "c",
+    m0: HOUR_MS,
+    m1: HOUR_MS + 5000,
+    c0: getPlainDateTimeMsAt(11, 0),
+    c1: getPlainDateTimeMsAt(10, 30, 0, 15),
+  },
+  {
+    k: "e",
+    n: 2,
+    m0: HOUR_MS + 5000,
+    m1: 2 * HOUR_MS + 5000,
+    c0: getPlainDateTimeMsAt(10, 30, 0, 15),
+    c1: getPlainDateTimeMsAt(11, 30, 0, 15),
+  },
+];
 /** One recording from 23:00 to 01:00 of the next day. */
 const OVERNIGHT_SEGMENTS: ViewerSegment[] = [
   { k: "e", m0: 0, m1: 2 * HOUR_MS, c0: getPlainDateTimeMsAt(23, 0), c1: getPlainDateTimeMsAt(1, 0, 0, 15) },
 ];
-const SEGMENTS_BY_CUT = { realtime: REALTIME_SEGMENTS, episodes: EPISODE_SEGMENTS, overnight: OVERNIGHT_SEGMENTS };
+const SEGMENTS_BY_CUT = {
+  realtime: REALTIME_SEGMENTS,
+  episodes: EPISODE_SEGMENTS,
+  overnight: OVERNIGHT_SEGMENTS,
+  odd: ODD_SEGMENTS,
+  twoDays: TWO_DAY_SEGMENTS,
+};
 
 /** Positions (s of the montage) of the hand-made lines; the last begins in the middle of a second, as photos do. */
 const LINE_SECONDS = [0, 60, 450, 3700.5];
+/** The same with three lines that begin together: a recording, a photo and what is said. */
+const LINE_SECONDS_WITH_SAME_TIME = [0, 60, 60, 60, 450];
 
 /** As much of a `<video>` as the viewer uses: plays and pauses at once, never loads anything. */
 class FakeVideo extends EventTarget {
@@ -121,10 +154,14 @@ interface ShownViewer {
  *
  * @param cut Which sections the montage has (`SEGMENTS_BY_CUT`).
  * @param hostOptions What the app sets on `ViewerHost` beyond playback and mix.
+ * @param lineSecondsList Where the lines begin, in s of the montage.
+ * @param diarySpans The periods diary entries refer to.
  */
 function showViewer(
   cut: keyof typeof SEGMENTS_BY_CUT = "realtime",
   hostOptions: Pick<ViewerHost, "handlesShortcuts"> = {},
+  lineSecondsList: readonly number[] = LINE_SECONDS,
+  diarySpans: ViewerData["diarySpans"] = [{ m0: 600_000, m1: 1_500_000 }],
 ): ShownViewer {
   document.body.innerHTML = getAppBodyHtml();
   const segments = SEGMENTS_BY_CUT[cut];
@@ -135,20 +172,22 @@ function showViewer(
     montageId: "FS-AAAA-BBBB-CCCC",
     mediaFile: "",
     durationMs: segments.at(-1)!.m1,
-    realtime: cut !== "episodes",
+    realtime: segments.every((segment) => segment.k !== "c"),
     segments,
     audio: ["Mischung", "Audiorekorder ZOOM", "Kamera Stativ"],
     lanes: [
       { title: "Audiorekorder ZOOM", kind: "audio", ref: true, audio: 1, clips: [] },
       { title: "Kamera Stativ", kind: "video", ref: false, audio: 2, clips: [] },
     ],
-    diarySpans: [{ m0: 600_000, m1: 1_500_000 }],
+    diarySpans,
   };
   document.getElementById("feldspur-daten")!.textContent = JSON.stringify(viewerData);
-  document.getElementById("transcript")!.innerHTML = LINE_SECONDS.map(
-    (lineSeconds, lineIndex) =>
-      `<li class="transcript-line kind-line" data-i="${lineIndex}" data-m="${lineSeconds * 1000}"><div class="line-content"><span class="body">Zeile ${lineIndex + 1}</span> <button class="context-ref" type="button" data-ctx="ctx-${(lineIndex % 2) + 1}">K</button></div></li>`,
-  ).join("");
+  document.getElementById("transcript")!.innerHTML = lineSecondsList
+    .map(
+      (lineSeconds, lineIndex) =>
+        `<li class="transcript-line kind-line" data-i="${lineIndex}" data-m="${lineSeconds * 1000}"><div class="line-content"><span class="body">Zeile ${lineIndex + 1}</span> <button class="context-ref" type="button" data-ctx="ctx-${(lineIndex % 2) + 1}">K</button></div></li>`,
+    )
+    .join("");
   document.getElementById("context-list")!.innerHTML =
     '<li class="context-item" id="ctx-1"><h3>Zwischenstand</h3></li><li class="context-item" id="ctx-2"><h3>Lageplan</h3></li>';
   const video = new FakeVideo();
@@ -211,6 +250,55 @@ describe("Viewer: buttons « » and the timeline", () => {
     expect(document.querySelector('.transcript-line[aria-current="true"]')?.textContent).toContain("Zeile 2");
   });
 
+  it("steps through lines that begin at the same time one by one, and a click chooses the line that was hit", () => {
+    const { viewer } = showViewer("realtime", {}, LINE_SECONDS_WITH_SAME_TIME);
+    const stepAndGetIndex = (buttonId: string) => {
+      getElement(buttonId).click();
+      return viewer.state.currentIndex;
+    };
+    // Given: the position alone means the last of the lines at 0:01:00
+    viewer.seek(60);
+    expect(viewer.state.currentIndex).toBe(3);
+    // Then: « passes all of them, » comes back over the last
+    expect(["previous-line", "previous-line", "previous-line"].map(stepAndGetIndex)).toEqual([2, 1, 0]);
+    expect(stepAndGetIndex("next-line")).toBe(1);
+    // When: the middle one is clicked
+    document.querySelectorAll<HTMLElement>(".transcript-line")[2]!.click();
+    // Then: it is the current one; a jump to the position alone means the last again
+    expect(viewer.state.currentIndex).toBe(2);
+    viewer.seek(60);
+    expect(viewer.state.currentIndex).toBe(3);
+  });
+
+  it("does not name a time for a period that begins or ends in a skipped gap", () => {
+    // Given: a period inside an episode, with its times
+    showViewer("episodes");
+    expect(document.querySelector<HTMLElement>("#marks .diary-span")!.title).toContain("10:07–10:22");
+    document.body.innerHTML = "";
+    // When: it begins on the card
+    showViewer("odd", {}, LINE_SECONDS, [{ m0: 1097, m1: 20_000 }]);
+    expect(document.querySelector<HTMLElement>("#marks .diary-span")!.title).toBe(
+      "Zeit, auf die sich ein Tagebucheintrag bezieht",
+    );
+  });
+
+  it("puts the text right in browsers that never say that scrolling ended", () => {
+    // Given: a text pane 1000 px high; the DOM stand-in has no `scrollend`, like Safari before 26.2
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const { viewer } = showViewer();
+    const scroller = getElement("scroll");
+    vi.spyOn(scroller, "clientHeight", "get").mockReturnValue(1000);
+    const scrollTo = vi.spyOn(scroller, "scrollTo").mockImplementation(() => {});
+    // When: the text scrolls smoothly to the next line, but does not arrive
+    viewer.seek(60, true);
+    expect(scrollTo).toHaveBeenCalled();
+    const scrollTopBefore = scroller.scrollTop;
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    // Then: it is put right afterwards
+    expect(scroller.scrollTop).not.toBe(scrollTopBefore);
+  });
+
   it("labels episodes “E1”, marks the reference clock and draws the time a diary entry refers to", () => {
     showViewer();
     expect([...document.querySelectorAll("#episodes .segment.episode")].map((bar) => bar.textContent)).toEqual([
@@ -256,6 +344,12 @@ describe("Viewer: time of day field", () => {
     ${"episodes"}  | ${"1130"}     | ${3755}         | ${"11:30:00"}  | ${""}
     ${"overnight"} | ${"0030"}     | ${5400}         | ${"00:30:00"}  | ${""}
     ${"overnight"} | ${"2330"}     | ${1800}         | ${"23:30:00"}  | ${""}
+    ${"realtime"}  | ${"095700"}   | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
+    ${"overnight"} | ${"0200"}     | ${7200}         | ${"01:00:00"}  | ${"Der Einsatz läuft von 23:00 bis 01:00."}
+    ${"overnight"} | ${"2200"}     | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 23:00 bis 01:00."}
+    ${"odd"}       | ${"1030"}     | ${4.007}        | ${"11:00:00"}  | ${"10:30 liegt in einer Zwischenzeit. Weiter bei 11:00."}
+    ${"twoDays"}   | ${"1115"}     | ${6305}         | ${"11:15:00"}  | ${""}
+    ${"twoDays"}   | ${"0900"}     | ${3605}         | ${"10:30:00"}  | ${"09:00 liegt in einer Zwischenzeit. Weiter bei 10:30."}
     ${"overnight"} | ${"12"}       | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 23:00 bis 01:00."}
   `(
     "$cut: “$typedText” and Enter jumps to $positionSeconds s and shows $shownPlainTime",
@@ -282,6 +376,45 @@ describe("Viewer: time of day field", () => {
     // When / Then: 23:30 lies only before the position, so it is the first one overall
     typePlainTime("2330");
     expect(viewer.state.time).toBe(1800);
+  });
+
+  it.each`
+    typedText     | positionSeconds
+    ${"1041"}     | ${2460}
+    ${"10:41:07"} | ${2467}
+  `("“$typedText” at 10:41:07 stays on this day when the next one has that time too", (testCase) => {
+    const { typedText, positionSeconds } = testCase as { typedText: string; positionSeconds: number };
+    // Given: two days with 10:41, standing half a second into 10:41:07 of the first
+    const { viewer } = showViewer("twoDays");
+    viewer.seek(2467.5);
+    typePlainTime(typedText);
+    expect(viewer.state.time).toBe(positionSeconds);
+  });
+
+  it("runs on when another window comes to the front while the field has the focus", () => {
+    const { viewer } = showViewer();
+    const plainTimeField = getPlainTimeField();
+    plainTimeField.focus();
+    // When: the window loses the focus; the field gets `blur` but stays the document's active element
+    plainTimeField.dispatchEvent(new Event("blur"));
+    expect(document.activeElement).toBe(plainTimeField);
+    viewer.seek(60);
+    // Then: the field shows the running time
+    expect(plainTimeField.value).toBe("09:58:30");
+  });
+
+  it("selects its text on the first click, also where the click takes the selection away again (Safari)", () => {
+    showViewer();
+    const plainTimeField = getPlainTimeField();
+    const clickIntoField = () => {
+      plainTimeField.focus();
+      plainTimeField.setSelectionRange(3, 3);
+      plainTimeField.dispatchEvent(new Event("click", { bubbles: true }));
+      return [plainTimeField.selectionStart, plainTimeField.selectionEnd];
+    };
+    // Then: the first click selects all, a second one only places the caret
+    expect(clickIntoField()).toEqual([0, 8]);
+    expect(clickIntoField()).toEqual([3, 3]);
   });
 
   it.each(["2460", "1260", "abc", "", "1:2:3:4", "1234567"])("says that “%s” is not a time of day", (typedText) => {
@@ -351,13 +484,18 @@ describe("Viewer: S and M on a device track", () => {
     expect(getElement("mute").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("apply to the track that has the focus, before the one under the pointer", () => {
+  it("apply to the track that got the focus after the pointer, and to the pointer's once it moves on", () => {
     showViewer();
     getDeviceTrackRow(1).dispatchEvent(new Event("pointerenter"));
     getDeviceTrackRow(0).querySelector<HTMLElement>(".track-button.solo")!.focus();
     pressKey("m");
     expect(isPressed(0, "mute")).toBe(true);
     expect(isPressed(1, "mute")).toBe(false);
+    // When: the pointer comes to the second track, the focus stays on the first
+    getDeviceTrackRow(1).dispatchEvent(new Event("pointerenter"));
+    pressKey("m");
+    expect(isPressed(0, "mute")).toBe(true);
+    expect(isPressed(1, "mute")).toBe(true);
   });
 
   it("without a track S does nothing and M switches the whole sound", () => {
@@ -434,6 +572,25 @@ describe("Viewer: actions by name", () => {
     // In a field the letters belong to the field
     expect(pressKey("t")).toBe(false);
     expect(getElement("follow").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("keeps F7 and the arrows from the browser when there is nothing left to do", () => {
+    const { viewer } = showViewer();
+    // When: slower than the slowest, and before the first line
+    for (let keyPressCount = 0; keyPressCount < 8; keyPressCount++) expect(pressKey("F7")).toBe(true);
+    expect(viewer.run("slowDown")).toBe(false);
+    expect(pressKey("ArrowUp")).toBe(true);
+  });
+
+  it("leaves all arrows to the volume slider, but steps by line on the position slider", () => {
+    const { viewer } = showViewer();
+    getElement("volume").focus();
+    expect(pressKey("ArrowDown")).toBe(false);
+    expect(viewer.state.time).toBe(0);
+    getElement("seek").focus();
+    expect(pressKey("ArrowRight")).toBe(false);
+    expect(pressKey("ArrowDown")).toBe(true);
+    expect(viewer.state.time).toBe(60);
   });
 
   it("leaves the keys to the app when it handles them, but keeps the keys of its fields", () => {

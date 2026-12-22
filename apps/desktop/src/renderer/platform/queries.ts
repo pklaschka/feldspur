@@ -247,6 +247,10 @@ export function getSessionPreviewQuery(platform: Platform, sessionId: string, is
     queryKey: [...getSessionPreviewKey(sessionId), isSkippingGaps],
     queryFn: () => platform.getSessionPreview(sessionId, isSkippingGaps),
     staleTime: 0,
+    // The other cut of the same session stays until this one is there. Never another session's preview: it would stand
+    // under this session's name, and what is seen in it would be remembered for this session.
+    placeholderData: (previousSessionPreview, previousQuery) =>
+      previousQuery?.queryKey[1] === sessionId ? previousSessionPreview : undefined,
   });
 }
 

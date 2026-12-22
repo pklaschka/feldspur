@@ -55,7 +55,7 @@ export function getSessionPreview(store: ProjectStore, sessionId: Id, isSkipping
     ),
   });
   const sourceById = new Map(sessionTranscript.input.sources.map((source) => [source.id, source]));
-  const shown = {
+  const sessionPreviewContent = {
     bodyHtml: viewerParts.body,
     montagePreview: getMontagePreview(sessionTranscript, format),
     pictures: viewerParts.images.map((imageRef) => ({
@@ -63,12 +63,12 @@ export function getSessionPreview(store: ProjectStore, sessionId: Id, isSkipping
       isPDF: !canRenderStill(sourceById.get(imageRef.sourceId)!),
     })),
     audioTrackIndexBySourceId: getAudioTrackIndexBySourceId(sessionTranscript, audioTracks),
+    // Not shown, but where the pencil leads: an entry deleted and written again reads the same and has another id.
+    lineOrigins: viewerParts.origins,
   };
   return {
-    ...shown,
-    // Without `lineOrigins`: the room reads them, the embedded viewer shows nothing of them.
-    contentKey: createHash("sha1").update(JSON.stringify(shown)).digest("hex"),
-    lineOrigins: viewerParts.origins,
+    contentKey: createHash("sha1").update(JSON.stringify(sessionPreviewContent)).digest("hex"),
+    ...sessionPreviewContent,
   };
 }
 

@@ -207,7 +207,7 @@ export type { SessionTranscriptEntryOrigin, MontagePreview, PreviewMedia, Previe
  * of its own (`apps/desktop/src/renderer/rooms/preview/`).
  */
 export interface SessionPreview {
-  /** Checksum over everything the embedded viewer shows or plays; equal key: nothing to reload. */
+  /** Checksum over everything else in this answer; equal key: nothing to reload in the embedded viewer. */
   contentKey: string;
   /** Content of `<body>` of the viewer in its app version, data included. Fonts and look come from the app. */
   bodyHtml: string;
