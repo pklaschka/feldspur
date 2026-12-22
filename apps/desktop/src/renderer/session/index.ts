@@ -16,7 +16,7 @@ export {
 export { DayStrip } from "./DayStrip.tsx";
 export type { DayStripSeekDirection } from "./SeekableDayStripLine.tsx";
 export { getDayStripMarks } from "./dayStripMarks.ts";
-export { findMediaMsAtPlayhead } from "./placement.ts";
+export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
 export { Playhead } from "./Playhead.tsx";
 export { getPlayableRecordings, stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
 export { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";

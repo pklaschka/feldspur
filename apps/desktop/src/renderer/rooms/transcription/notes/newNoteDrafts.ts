@@ -1,0 +1,63 @@
+/**
+ * New notes that are being written, by the recording they belong to: kept while the session is open, so a note begun
+ * on one recording is still there after a look at another. A recording with a draft shows the fields for a new note
+ * instead of the link “Notiz, auf Wunsch mit Zeitspanne”.
+ */
+import { createRoomStore } from "../../../platform/index.ts";
+import { WHOLE_FILE_SPAN, type NoteSpan } from "./noteSpan.ts";
+
+/** What is typed and set for a note but not stored yet. */
+export interface SourceNoteDraft extends NoteSpan {
+  text: string;
+}
+
+/** The new notes being written. */
+interface NewNoteDraftsState {
+  /** The draft by the recording's id; no entry: no new note is open there. */
+  draftBySourceId: Record<string, SourceNoteDraft>;
+  /**
+   * The user just opened or closed a new note, so what appears takes the focus: the text field, or the link that is
+   * back in its place. False for a draft met again on coming back to its recording.
+   */
+  takesFocus: boolean;
+}
+
+/** What can happen to them. */
+type NewNoteDraftsEvent =
+  /**
+   * A new note is opened, starting at `fromMediaMs` (`null`: no start set). If one is open there already, its text
+   * stays and only a start that is given is taken over.
+   */
+  | { type: "openNewNote"; sourceId: string; fromMediaMs: number | null }
+  /** Text or span of the new note changed. */
+  | { type: "changeNewNote"; sourceId: string; draft: SourceNoteDraft }
+  /** The new note was stored or given up. */
+  | { type: "closeNewNote"; sourceId: string }
+  /** The recording was left: nothing that appears later takes the focus on this account. */
+  | { type: "releaseFocus" };
+
+/** The store of the new notes being written; cleared when the session switches. */
+export const newNoteDrafts = createRoomStore<NewNoteDraftsState, NewNoteDraftsEvent>(
+  "transcription/newNoteDrafts",
+  { draftBySourceId: {}, takesFocus: false },
+  (state, event) => {
+    switch (event.type) {
+      case "openNewNote": {
+        const openDraft = state.draftBySourceId[event.sourceId] ?? { ...WHOLE_FILE_SPAN, text: "" };
+        if (event.fromMediaMs !== null) Object.assign(openDraft, { fromMediaMs: event.fromMediaMs, toMediaMs: null });
+        state.draftBySourceId[event.sourceId] = openDraft;
+        state.takesFocus = true;
+        break;
+      }
+      case "changeNewNote":
+        state.draftBySourceId[event.sourceId] = event.draft;
+        break;
+      case "closeNewNote":
+        delete state.draftBySourceId[event.sourceId];
+        state.takesFocus = true;
+        break;
+      case "releaseFocus":
+        state.takesFocus = false;
+    }
+  },
+);

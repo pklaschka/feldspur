@@ -60,10 +60,22 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 Die Stelle meldet der Spieler dem gemeinsamen Abspielstand (`playback`), daher folgt die Marke der Tagesleiste. Auf
 einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der Richtung (`findNextRecordingPoint`).
 
+### Notizen zur Datei (`notes/`)
+
+| Datei                                             | Was sie tut                                                                                                                                |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SourceNotes.tsx`                                 | Abschnitt in der Wiedergabespalte: Notizen der offenen Aufnahme, höchstens eine davon als Felder, Link für eine neue, Hinweis              |
+| `SourceNoteRow.tsx`                               | eine Notiz zum Lesen: abhaken, Klick auf die Zeitspanne spult an ihren Anfang, Klick auf den Text öffnet die Felder                        |
+| `SourceNoteEditor.tsx`, `useSourceNoteEditing.ts` | eine Notiz als Felder: Enter speichert, Esc verwirft, Verlassen speichert; offen bleibt sie, solange der Fokus in der Wiedergabespalte ist |
+| `NewSourceNote.tsx`, `newNoteDrafts.ts`           | neue Notiz, auch über den Befehl `addNote` und von der Zeitachse; der Entwurf bleibt je Aufnahme, bis er angelegt oder abgebrochen ist     |
+| `SourceNoteFields.tsx`, `NoteSpanFields.tsx`      | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                    |
+| `noteSpan.ts`                                     | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                           |
+
 ## Zustände
 
 In der Galerie unter `rooms/transcription`: `transcription-room-loading`, `-error`, `-empty`, `-missing`;
-`transcription-list-default` (Entwurf `text-mitschreiben`), `-filtered`, `-search`, `-search-empty`, `-no-context`.
+`transcription-list-default` (Entwurf `text-mitschreiben`), `-filtered`, `-search`, `-search-empty`, `-no-context`;
+`transcription-notes-default`, `-new`, `-editing`, `-empty`, `-many`, `-off-axis`, `-missing-original`, `-error`.
 Laden und Fehler des Einsatzes zeigt die Route in `shell`, wie in jedem Raum.
 Wiedergabespalte: `transcription-recording-video` (Entwurf `text-mitschreiben`), `-audio`, `-playing`, `-other-sound`,
 `-missing-original`, `-unplayable`, `-loading`, `-waveform-error`, `-long-names`.
@@ -76,3 +88,5 @@ Wiedergabe: `room-transcription-recording-player.test.ts` (Spieler an einem Ersa
 `-waveform-window`, `-heard-sources` (reine Rechnung), `room-transcription-recording.test.tsx` (Spalte im Raum: Tasten,
 Zeiger, Tonquelle, Zustände, Tagesleiste). In happy-dom braucht ein Medium `readyState` 1, sonst bleibt der Spieler
 bei „lädt“.
+
+Tagesleiste, Notizen, und der Raum im Ganzen (Ankunft, ersetzte Adresse, Filter, Suche, Umordnen mit der Tastatur).

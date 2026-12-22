@@ -1,0 +1,10 @@
+/* The fields of a note being changed (`SourceNoteEditor.tsx`), in the place of its row. */
+@layer app {
+  .sourceNoteEditor {
+    padding-block: var(--space-2);
+
+    & .deleteButton {
+      margin-inline-start: auto;
+    }
+  }
+}

@@ -307,6 +307,22 @@ describe("the sidebar of the selected file", () => {
     expect(history.location.search).toContain("at=12000");
   });
 
+  it("opens a new work note in “Transkription” at the playhead with “Notiz”", async () => {
+    // Given: the sidebar of the second video, the playhead 12 s into it
+    const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
+    await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
+
+    // When: “Notiz” is pressed
+    await click(getButton("Notiz"));
+
+    // Then: the recording opens in “Transkription” at that point, with the fields of a new note that starts there
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/transcription`);
+    expect(history.location.search).toContain("source=v2");
+    expect(history.location.search).toContain("at=12000");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Text der Notiz");
+    expect(document.querySelector('button[aria-label="Zeitspanne entfernen"]')).not.toBeNull();
+  });
+
   it("takes the file out of the session from “⋯”, after which the sidebar is gone", async () => {
     // Given: taking out answers with the session without the video
     const without = {

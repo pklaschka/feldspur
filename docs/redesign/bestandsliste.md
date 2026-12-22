@@ -81,7 +81,7 @@ Module: `shell` (Rahmen), `project` (Start, Übersicht, Projekt und Datensatz), 
 | [x] | Text für „Originale nicht am Platz“ (#194)                                                              | `Originals.tsx`                  | `rooms/material`                                                                                |
 | [ ] | Große Vorschau: Bilder zwischen „einpassen“ und „Originalgröße“, alle Bilder einer Seite                | `Preview.tsx`                    | Stufe 8.5: bekommt erst einen Bildschirm in der Attrappe, dann gebaut (Entscheidung 16.12.2026) |
 | [x] | Seitenzählung eines Scans lässt sich über die folgenden Scans fortsetzen                                | `PageNumbering.tsx`              | `rooms/timeline/diary` (`PageNumberingSheet`, „In den folgenden Scans weiterzählen“, Stufe 5)   |
-| [ ] | Arbeitsnotizen zu einer Datei, mit Strecke oder für die ganze Datei; Enter speichert                    | `Notes.tsx`                      | `rooms/transcription` (Notizen, Stufe 6)                                                        |
+| [x] | Arbeitsnotizen zu einer Datei, mit Strecke oder für die ganze Datei; Enter speichert                    | `Notes.tsx`                      | `rooms/transcription/notes`; dazu Knopf „Notiz“ auf der Zeitachse                               |
 
 ## Zeitachse: Uhren (`rooms/timeline`, Stufe 4)
 

@@ -581,6 +581,11 @@ msgstr "{followingLabel} setzt {followedLabel} schon fort."
 msgid "{foundCount} von {fileCount}"
 msgstr "{foundCount} von {fileCount}"
 
+#. Span of time of a work note in a recording, such as 10:47 – 10:52
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
+msgid "{fromText} – {toText}"
+msgstr "{fromText} – {toText}"
+
 #. Search: beside a session's name above its hits; #: how many hits it has
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "{groupHitCount, plural, one {# Treffer} other {# Treffer}}"
@@ -1166,6 +1171,7 @@ msgstr "5 s vor"
 msgid "5 s zurück"
 msgstr "5 s zurück"
 
+#. Button below the fields of a new work note: closes them without storing anything
 #. Button in fine alignment that leaves without changing the anchor
 #. Button in the sheet “Seitenzählung”: closes it without changing anything
 #. Button in “Anker setzen” that leaves without setting an anchor
@@ -1205,6 +1211,7 @@ msgstr "5 s zurück"
 #: apps/desktop/src/renderer/rooms/timeline/diary/ExtraFrameNote.tsx
 #: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheetFooter.tsx
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Abbrechen"
 msgstr "Abbrechen"
@@ -1734,6 +1741,11 @@ msgstr "Anker: {leftLabel} = {rightLabel}"
 msgid "Anlass"
 msgstr "Anlass"
 
+#. Button below the fields of a new work note: stores it
+#: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
+msgid "Anlegen"
+msgstr "Anlegen"
+
 #. Researcher: label of the field for a free remark or role
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
 msgid "Anmerkung"
@@ -1798,6 +1810,11 @@ msgstr "Auf dem Laufwerk mit der Projektdatei ist kein Platz mehr. Mach dort Pla
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf der Seite stehen datierte Einträge."
 msgstr "Auf der Seite stehen datierte Einträge."
+
+#. Tooltip of “Von 10:47” and “Bis 10:52” at a work note: pressing sets the point again
+#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+msgid "Auf die gehörte Stelle setzen"
+msgstr "Auf die gehörte Stelle setzen"
 
 #. Heading of the right column of the task “Tagebuch”: the diary entries on the scan page shown
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
@@ -2103,6 +2120,16 @@ msgstr "Bild ab"
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Bild auf"
 msgstr "Bild auf"
+
+#. Button at a work note: until when the note applies; {toText}: 10:52, or a point like 9:10
+#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+msgid "Bis {toText}"
+msgstr "Bis {toText}"
+
+#. Button at a work note: the note's span ends at the point of the recording heard right now
+#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+msgid "Bis: hier"
+msgstr "Bis: hier"
 
 #. In the result of fine alignment, next to the new offset: what it was before; {previousDigits}: m:ss and a tenth
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
@@ -3352,6 +3379,11 @@ msgstr "Einzelheiten kopieren"
 msgid "Ende"
 msgstr "Ende"
 
+#. Name of the button × behind “Bis 10:52”: the note then applies to a single point
+#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+msgid "Ende der Zeitspanne entfernen"
+msgstr "Ende der Zeitspanne entfernen"
+
 #. Name of the grip at the end of an episode on the time axis; {episodeNumber}: the episode's number
 #: apps/desktop/src/renderer/rooms/timeline/EpisodeTrackItem.tsx
 msgid "Ende von Episode {episodeNumber}"
@@ -3488,10 +3520,17 @@ msgstr "erkannt: das Ende"
 msgid "erkannt: den Anfang"
 msgstr "erkannt: den Anfang"
 
+#. Read out after a work note was ticked off
 #. Search: appended to a work note that is ticked off
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "erledigt"
 msgstr "erledigt"
+
+#. Name of the box at a work note on a recording, read out only; {noteText}: the note's text
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
+msgid "Erledigt: {noteText}"
+msgstr "Erledigt: {noteText}"
 
 #. Link at an open work item in the list “Offen”: leads to the room “Ausgabe”
 #: apps/desktop/src/renderer/rooms/output/openWork.ts
@@ -5196,6 +5235,11 @@ msgstr "Neu: {kindName} nennt Beginn {timeText}."
 msgid "Neue Fassung übernehmen"
 msgstr "Neue Fassung übernehmen"
 
+#. Name of the fields for a new work note on a recording, read out only
+#: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
+msgid "Neue Notiz"
+msgstr "Neue Notiz"
+
 #. Command, button and menu entry: creates a session (one day in the field) and opens it with its name to type in the header
 #. Moving files: the choice that creates a session for them
 #. Name a session gets when it is created, until it is named in the header
@@ -5426,17 +5470,51 @@ msgstr "Notiert um"
 msgid "Notierzeit im Tagebuch"
 msgstr "Notierzeit im Tagebuch"
 
+#. Button in the sidebar of a recording on the time axis: opens it in the room “Transkription” with the fields for a new work note at the point under the playhead
 #. Change log: name of the area of the project a change was made in
 #. Label of the field for a note on an anchor set by hand
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
+#: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
 msgid "Notiz"
 msgstr "Notiz"
+
+#. Name of the fields in which a work note on a recording is changed, read out only
+#. What a click on the text of a work note does, read out after the text
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteEditor.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
+msgid "Notiz ändern"
+msgstr "Notiz ändern"
+
+#. Read out after a new work note was stored
+#: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
+msgid "Notiz angelegt"
+msgstr "Notiz angelegt"
+
+#. Name of the button × at a work note being changed: deletes the note at once; it can be undone
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteEditor.tsx
+msgid "Notiz löschen"
+msgstr "Notiz löschen"
 
 #. Command in the room “Transkription”: opens a new work note on the open recording and puts the focus into its text field
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "Notiz zur Datei anlegen"
 msgstr "Notiz zur Datei anlegen"
+
+#. Link below the work notes on a recording: opens the fields for a new note, which can carry a span of time
+#: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
+msgid "Notiz, auf Wunsch mit Zeitspanne"
+msgstr "Notiz, auf Wunsch mit Zeitspanne"
+
+#. Below the work notes on a recording
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNotes.tsx
+msgid "Notizen sind dein Arbeitsstand. Sie kommen nicht ins Einsatztranskript."
+msgstr "Notizen sind dein Arbeitsstand. Sie kommen nicht ins Einsatztranskript."
+
+#. Heading in the playback column of the room “Transkription”, above the researcher's work notes on the open recording
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNotes.tsx
+msgid "Notizen zur Datei"
+msgstr "Notizen zur Datei"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Audio- und Videoaufnahmen können einander fortsetzen."
@@ -5532,6 +5610,11 @@ msgstr "Ohne beide Aufnahmen lässt sich der Vorschlag nicht anhören."
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du trotzdem übereinanderlegen."
 msgstr "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du trotzdem übereinanderlegen."
+
+#. Below the two switched-off buttons “Von: hier” and “Bis: hier” of a work note, while the recording's original file is missing
+#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+msgid "Ohne das Original gibt es keine Stelle zu hören."
+msgstr "Ohne das Original gibt es keine Stelle zu hören."
 
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Ohne Eintrag gelten die Forschenden an den Geräten des Einsatzes."
@@ -6506,6 +6589,11 @@ msgstr "Teile der Seite"
 msgid "Tempo {playbackRateText}"
 msgstr "Tempo {playbackRateText}"
 
+#. Name of the text field of a work note on a recording, read out only
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteFields.tsx
+msgid "Text der Notiz"
+msgstr "Text der Notiz"
+
 #. Label of the field on the card of a diary entry of the kind “Kontext”: its title in the session transcript
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTitleField.tsx
 msgid "Titel"
@@ -6960,6 +7048,11 @@ msgstr "Vollbild"
 msgid "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
 msgstr "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
 
+#. Button at a work note: from when on the note applies; {fromText}: 10:47, or a point like 8:22
+#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+msgid "Von {fromText}"
+msgstr "Von {fromText}"
+
 #. Entering a time by hand: no other file of the device has a time of day
 #: apps/desktop/src/renderer/files/TimeEntrySubject.tsx
 msgid "Von diesem Gerät hat keine andere Datei eine Uhrzeit."
@@ -6999,6 +7092,11 @@ msgstr "Von Hand eingetragen"
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "Von Seite {linkedFileLabel} lösen"
 msgstr "Von Seite {linkedFileLabel} lösen"
+
+#. Button at a work note: the note's span starts at the point of the recording heard right now
+#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+msgid "Von: hier"
+msgstr "Von: hier"
 
 #. Backups: reason of a backup written before the project file was updated for a new version
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -7320,6 +7418,11 @@ msgstr "Wieder das Datum der Geräteuhr nehmen"
 msgid "Wieder gespeichert."
 msgstr "Wieder gespeichert."
 
+#. Read out after the tick was taken off a work note
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
+msgid "wieder offen"
+msgstr "wieder offen"
+
 #. Name of the column of the room “Transkription” that plays the open recording, read out only
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
 msgid "Wiedergabe"
@@ -7506,6 +7609,16 @@ msgstr "Zeitbelege neu lesen"
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 msgid "Zeiten und Mitschrift bleiben, wie sie sind."
 msgstr "Zeiten und Mitschrift bleiben, wie sie sind."
+
+#. Label in front of the two buttons that set from where to where in the recording a work note applies
+#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+msgid "Zeitspanne"
+msgstr "Zeitspanne"
+
+#. Name of the button × behind “Von 10:47”: the note then applies to the whole file
+#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+msgid "Zeitspanne entfernen"
+msgstr "Zeitspanne entfernen"
 
 #. Clock of a device: name of the choice of what the creation time of its recordings means
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
