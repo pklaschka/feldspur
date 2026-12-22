@@ -7,7 +7,7 @@
  * “Transkription” (`rooms/transcription/`). The rules live in `../episodes.ts`,
  * `../notes.ts`, `../diary.ts` and `../context.ts`.
  */
-import { contextKey, type ProjectStore } from "@feldspur/core";
+import { contextKey, getDiaryEntryKind, type ProjectStore } from "@feldspur/core";
 import { FINE_MAX_PEAK_SAMPLE_RATE, readPeaks } from "@feldspur/media";
 import {
   IPC,
@@ -161,8 +161,13 @@ function registerDiaryIpc(): void {
     (store, diaryEntryId: string, index: number, diaryPageNumber: number | null) =>
       setDiaryEntryFrameDiaryPageNumber(store, diaryEntryId, index, diaryPageNumber),
   );
-  handleSessionChange(IPC.deleteDiaryEntry, NOTIFYING_STEP.diaryEntryDeleted, (store, diaryEntryId: string) =>
-    deleteDiaryEntry(store, diaryEntryId),
+  handleSessionChange(
+    IPC.deleteDiaryEntry,
+    (store, diaryEntryId: string) =>
+      getDiaryEntryKind(store.getDiaryEntry(diaryEntryId)) === "context"
+        ? NOTIFYING_STEP.contextDeleted
+        : NOTIFYING_STEP.diaryEntryDeleted,
+    (store, diaryEntryId: string) => deleteDiaryEntry(store, diaryEntryId),
   );
   handleSessionChange(
     IPC.patchDiaryEntry,

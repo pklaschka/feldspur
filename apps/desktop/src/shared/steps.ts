@@ -27,6 +27,7 @@ export const NOTIFYING_STEP = {
   placementConfirmed: "Lage bestätigt",
   evidenceDeleted: "Zeitbeleg gelöscht",
   diaryEntryDeleted: "Tagebucheintrag gelöscht",
+  contextDeleted: "Kontext gelöscht",
   noteDeleted: "Notiz gelöscht",
   transcriptLineDeleted: "Zeile gelöscht",
   devicesMerged: "Geräte zusammengeführt",
