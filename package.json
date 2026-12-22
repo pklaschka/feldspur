@@ -8,7 +8,7 @@
   "scripts": {
     "test": "vp test run",
     "check": "vp check && vp run lint:css && tsc -p tsconfig.json && tsc -p apps/desktop/tsconfig.json && knip && vp run i18n:check",
-    "lint:css": "stylelint \"apps/desktop/src/renderer/styles/*.css\" \"apps/desktop/src/renderer/**/*.module.css\"",
+    "lint:css": "stylelint \"apps/desktop/src/renderer/styles/*.css\" \"apps/desktop/src/renderer/**/*.module.css\" \"apps/desktop/src/renderer/rooms/preview/embeddedViewer/page/*.css\"",
     "knip": "knip",
     "fix": "vp check --fix",
     "probe": "vpx scripts/probe-folder.ts",

@@ -1,0 +1,172 @@
+/*
+ * The columns of the embedded viewer (design: `.vgrid`, `.vleft`) and the picture in the left one.
+ * Part of `embeddedViewer.css`, which says how the layers stand.
+ */
+@layer app {
+  :root {
+    /* Measures of the design that only this part knows. */
+    --video-min-height: 160px;
+  }
+
+  /* ───── Layout: the columns of the design ───── */
+  .app {
+    gap: var(--space-4);
+    block-size: 100dvh;
+    padding: 0 var(--space-6) var(--space-4);
+  }
+
+  /* Below this width the viewer's own last step stands: everything below one another. */
+  @media (width > 860px) {
+    .app {
+      --transcript-min-width: 430px;
+      --transcript-width: 36%;
+
+      grid-template-columns: minmax(0, 1fr) minmax(var(--transcript-min-width), var(--transcript-width));
+
+      /* With the context beside it the chronology stays in view: three columns, never a layer over the text. */
+      &[data-context="open"] {
+        --stage-min-width: 480px;
+        --context-transcript-width: 400px;
+        --context-width: 252px;
+
+        grid-template-columns: minmax(var(--stage-min-width), 1fr) var(--context-transcript-width) var(--context-width);
+      }
+    }
+
+    /* Where the frame has no room for the design's three widths (it needs 1212 px), the two sheets take shares of it,
+       down to the widths of the design's narrow window. */
+    @media (width < 1212px) {
+      .app[data-context="open"] {
+        --context-transcript-min-width: 260px;
+        --context-transcript-share: 30%;
+        --context-min-width: 200px;
+        --context-share: 20%;
+
+        grid-template-columns:
+          minmax(0, 1fr)
+          max(var(--context-transcript-min-width), var(--context-transcript-share))
+          max(var(--context-min-width), var(--context-share));
+      }
+    }
+
+    /* Design: window narrower than 1250 px. */
+    @media (width < 1034px) {
+      .app {
+        --transcript-narrow-width: 300px;
+
+        grid-template-columns: minmax(0, 1fr) var(--transcript-narrow-width);
+      }
+    }
+
+    .context {
+      position: static;
+      inline-size: auto;
+      box-shadow: var(--shadow-sheet);
+    }
+
+    /* The left column: picture, playback bar and the sheet of the time line below one another. The picture takes
+       the height the others leave, as far as its width allows; what is left over stays empty at the bottom. */
+    .stage {
+      overflow: hidden auto;
+      container-type: inline-size;
+    }
+
+    .video-stage:not(:fullscreen) {
+      display: contents;
+    }
+
+    .video {
+      --widest-picture-height: calc(100cqi * 9 / 16);
+
+      flex: 1 1 0;
+      align-self: center;
+      inline-size: auto;
+      min-inline-size: 0;
+      block-size: auto;
+      min-block-size: min(var(--video-min-height), var(--widest-picture-height));
+      max-block-size: var(--widest-picture-height);
+    }
+
+    .video-stage:fullscreen .video {
+      --fullscreen-rest-height: calc(var(--control-height) + 3 * var(--space-4));
+
+      flex: none;
+      inline-size: min(100%, calc((100dvh - var(--fullscreen-rest-height)) * 16 / 9));
+      max-block-size: none;
+    }
+  }
+
+  /* ───── Picture ───── */
+  .video-stage {
+    /* The viewer sets the colours of its dark stage here; in the app the stage is the window's ground. */
+    --ink: inherit;
+    --ink-2: inherit;
+    --muted: inherit;
+    --line-2: inherit;
+    --accent: inherit;
+    --accent-ink: inherit;
+
+    gap: var(--space-3);
+    padding: 0;
+    background: none;
+    color: var(--ink);
+    accent-color: var(--accent);
+
+    &:fullscreen {
+      justify-content: center;
+      padding: var(--space-4) var(--space-6);
+      background-color: var(--background);
+    }
+
+    &::backdrop {
+      background-color: var(--background);
+    }
+  }
+
+  /* The title stands in the head of the app. */
+  .title,
+  .video-missing,
+  .video-play {
+    display: none;
+  }
+
+  /* The app plays the originals track by track anyway: nothing to grant. */
+  #track-control-button,
+  .track-control-remembered {
+    display: none;
+  }
+
+  .video {
+    border-radius: var(--radius-control);
+    background-color: var(--picture-ground);
+    color: var(--picture-ground-ink);
+    box-shadow: none;
+  }
+
+  /* The stage of the playback: fields and overlays lie in shares of the picture, as in the montage video. */
+  #video-element {
+    position: absolute;
+    inset: 0;
+    background-color: var(--picture-ground);
+
+    & video {
+      position: absolute;
+      background-color: var(--picture-ground);
+      object-fit: contain;
+    }
+
+    & canvas {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      pointer-events: none;
+    }
+  }
+
+  /* The invisible area over the montage ID that explains it; the page lays it over the ID. */
+  .montage-id-hint {
+    position: absolute;
+    cursor: help;
+  }
+}
