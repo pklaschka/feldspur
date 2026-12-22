@@ -3,7 +3,7 @@ import type { FocusEvent } from "react";
 import type { SourceNoteView, SourceView } from "../../../../shared/api.ts";
 import { IconButton } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { noteEdits } from "./noteEdits.ts";
+import { sourceNoteEdits } from "./sourceNoteEdits.ts";
 import { SourceNoteFields } from "./SourceNoteFields.tsx";
 import { useSourceNoteEditing } from "./useSourceNoteEditing.ts";
 import styles from "./SourceNoteEditor.module.css";
@@ -14,7 +14,7 @@ export const SOURCE_NOTES_ATTRIBUTE = "data-source-notes";
 /** Properties of `SourceNoteEditor`. */
 interface SourceNoteEditorProps {
   sessionId: string;
-  note: SourceNoteView;
+  sourceNote: SourceNoteView;
   source: SourceView;
   player: RecordingPlayer;
   /** The text field takes the focus as it appears: the note was just opened. */
@@ -31,8 +31,8 @@ interface SourceNoteEditorProps {
  */
 export function SourceNoteEditor(props: SourceNoteEditorProps) {
   const { t } = useLingui();
-  const { note } = props;
-  const { draft, setDraft, saveNote, deleteNote } = useSourceNoteEditing(props.sessionId, note);
+  const { sourceNote } = props;
+  const { draft, setDraft, saveSourceNote, deleteOpenSourceNote } = useSourceNoteEditing(props.sessionId, sourceNote);
   const saveOnLeaving = (event: FocusEvent<HTMLFormElement>) => {
     const nextFocus = event.relatedTarget;
     if (event.currentTarget.contains(nextFocus)) return;
@@ -40,7 +40,7 @@ export function SourceNoteEditor(props: SourceNoteEditorProps) {
     if (nextFocus === null && !document.hasFocus()) return;
     const staysInColumn =
       event.currentTarget.closest(`[${SOURCE_NOTES_ATTRIBUTE}]`)?.parentElement?.contains(nextFocus) ?? false;
-    saveNote(staysInColumn ? "stay" : "close");
+    saveSourceNote(staysInColumn ? "stay" : "close");
   };
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hears the focus leaving its fields, it is no control itself
@@ -58,8 +58,10 @@ export function SourceNoteEditor(props: SourceNoteEditorProps) {
         player={props.player}
         draft={draft}
         onDraftChange={setDraft}
-        onSubmit={() => saveNote("closeWithFocus")}
-        onCancel={() => noteEdits.send({ type: "closeNote", noteId: note.id, returnsFocus: true })}
+        onSubmit={() => saveSourceNote("closeWithFocus")}
+        onCancel={() =>
+          sourceNoteEdits.send({ type: "closeSourceNote", sourceNoteId: sourceNote.id, returnsFocus: true })
+        }
         takesFocus={props.takesFocus}
       >
         <IconButton
@@ -71,7 +73,7 @@ export function SourceNoteEditor(props: SourceNoteEditorProps) {
               "Name of the button with a bin at a work note being changed: deletes the note at once; it can be undone",
             message: "Notiz löschen",
           })}
-          onClick={() => deleteNote(props.onDeleted)}
+          onClick={() => deleteOpenSourceNote(props.onDeleted)}
         />
       </SourceNoteFields>
     </form>

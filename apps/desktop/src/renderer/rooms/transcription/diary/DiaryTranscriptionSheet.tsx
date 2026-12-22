@@ -60,7 +60,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
             onOpenDiaryEntry={steps.openDiaryEntry}
           />
         </div>
-        <TextHalf sessionView={sessionView} diaryEntry={diaryEntry} draftHandle={draftHandle} steps={steps} />
+        <DiaryEntryTextHalf sessionView={sessionView} diaryEntry={diaryEntry} draftHandle={draftHandle} steps={steps} />
       </Sheet>
       <DiaryTranscriptionFooter
         sessionView={sessionView}
@@ -76,7 +76,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
  * The right half of the sheet: the fields, below them the references and the state of saving, and at the bottom the
  * buttons that lead on. A context text without a scan can be deleted here and vanishes when it is left empty.
  */
-function TextHalf(props: {
+function DiaryEntryTextHalf(props: {
   sessionView: SessionView;
   diaryEntry: DiaryEntryView;
   draftHandle: DiaryEntryDraftHandle;
@@ -94,7 +94,7 @@ function TextHalf(props: {
         draftHandle={draftHandle}
       />
       <div className={styles.belowText}>
-        <References sessionView={sessionView} diaryEntry={diaryEntry} saving={saving} />
+        <DiaryEntryReferences sessionView={sessionView} diaryEntry={diaryEntry} saving={saving} />
         <DiaryTranscriptionSaveStatus
           saving={saving}
           hasUnsavedChange={draftHandle.hasUnsavedChange}
@@ -120,7 +120,7 @@ function TextHalf(props: {
  * The line of chips below the text: for a diary entry “Verweist auf” with the context items it refers to, for a
  * context item “Erwähnt in” with the entries that refer to it.
  */
-function References(props: { sessionView: SessionView; diaryEntry: DiaryEntryView; saving: SerialSaving }) {
+function DiaryEntryReferences(props: { sessionView: SessionView; diaryEntry: DiaryEntryView; saving: SerialSaving }) {
   const { sessionView, diaryEntry } = props;
   if (!isContextDiaryEntry(diaryEntry))
     return <DiaryEntryRefs sessionView={sessionView} diaryEntry={diaryEntry} saving={props.saving} />;

@@ -49,7 +49,7 @@ export interface TranscriptLineSplitSurroundings {
  * guessed from the length of the first half, `SPOKEN_CHARACTER_DURATION_MS` per character, and stays at least 1 ms
  * after this line and 1 ms before the next.
  *
- * @param caretIndex Where the text cursor stands, as an index into `line.text`.
+ * @param caretIndex Where the text cursor stands, as an index into the line's text.
  * @returns What `splitTranscriptLine` takes; `null` when one half would be empty (cursor at the start or the end).
  */
 export function splitTranscriptLineText(

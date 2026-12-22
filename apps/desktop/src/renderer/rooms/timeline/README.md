@@ -319,8 +319,8 @@ Eintrag. Sie bleibt beim Blättern an, bis sie ausgeschaltet wird.
 **Rückweg vom Abtippen** (Bildschirm `zeitachse-tagebuch-zurueck`): Mit `?returnTo=transcription` sagt der Kopf „Du
 kommst vom Abtippen. Rück den Rahmen von T-02 · 2 zurecht, dein Text bleibt.“, und „← Zurück zum Abtippen“ öffnet
 `/session/<session>/transcription?diaryEntry=<Eintrag>`. Der Weg hin ist die Adresse
-`/session/<session>/timeline/diary?diaryEntry=<Eintrag>&returnTo=transcription`; die Transkription (Stufe 6) hat dafür noch
-keine Stelle.
+`/session/<session>/timeline/diary?diaryEntry=<Eintrag>&returnTo=transcription`, zu der
+„Auf der Zeitachse ändern“ unter dem Blatt führt.
 
 **Achse im Tagebuch-Modus** (`Timeline` mit `focus="diary"`, gesetzt von `Room.tsx`, solange die Aufgabe offen ist):
 keine Leiste über den Spuren; der Kopf des Lineals nennt den sichtbaren Zeitraum („10:00 – 11:00“); statt der Episoden die

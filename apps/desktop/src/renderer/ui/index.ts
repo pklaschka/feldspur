@@ -24,6 +24,7 @@ export { CommandMenuItem, MenuButton, MenuGroup, MenuItem, MenuSeparator } from 
 export { Note, type NoteProps } from "./Note.tsx";
 export { OneTimeHint } from "./OneTimeHint.tsx";
 export { useOverflows } from "./overflow.ts";
+export { usePaintedCanvas } from "./paintedCanvas.ts";
 export { MessagePage } from "./MessagePage.tsx";
 export { Placeholder } from "./Placeholder.tsx";
 export { Progress } from "./Progress.tsx";

@@ -1,14 +1,13 @@
 /**
  * The playback behind `RecordingPlayer` (`recordingPlayer.ts`): one `<video>` or `<audio>` element plays the open
  * recording, and where another recording's sound is chosen (“Ton hören von”), an `AudioSourcePlayer` runs along with it.
- * No React in here; `useRecordingPlayer` makes one
- * per open recording. Tested in `apps/desktop/test/room-transcription-recording-player.test.ts`.
+ * No React in here; `useRecordingPlayer` makes one per open recording. Tested in `apps/desktop/test/room-transcription-recording-player.test.ts`.
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
-import type { AppliedVolume } from "@feldspur/core/volume";
 import type { PlayableRecording } from "../../../session/index.ts";
-import { AudioSourcePlayer, type AudioSourcePlayerOptions, type AudioSourceSound } from "./audioSourcePlayer.ts";
+import { AudioSourcePlayer } from "./audioSourcePlayer.ts";
 import { isRecordingCovering } from "./audioSources.ts";
+import type { RecordingMediaPlayerOptions, RecordingPlayerSession } from "./recordingMediaPlayerOptions.ts";
 import type { RecordingPlayer, RecordingPlayerSnapshot, RecordingPlayerStatus } from "./recordingPlayer.ts";
 
 /** How far resuming goes back first, so the last words before the pause are heard again. */
@@ -19,41 +18,6 @@ const RESUME_BACK_DURATION_MS = 1000;
  * out, since the constant is missing where there is no real media element (tests).
  */
 const READY_STATE_WITH_METADATA = 1;
-
-/** What the player needs to know of the session; handed anew whenever the session's view changes. */
-export interface RecordingPlayerSession {
-  /** Length of the open recording in ms; `null` while only the file itself can tell. */
-  durationMs: number | null;
-  /** Where the open recording starts on the time axis; `null` without a place there. */
-  startPlainDateTimeMs: number | null;
-  /** The original file is not at its place: nothing can play. */
-  isOriginalMissing: boolean;
-  /** What is done to the open recording's own sound; `null`: it sounds as in the file. */
-  appliedVolume: AppliedVolume | null;
-  /** The other recordings whose sound can be chosen (`getAudioSourceCandidates`). */
-  audioSourceCandidates: readonly PlayableRecording[];
-}
-
-/** What a `RecordingMediaPlayer` is made from. */
-export interface RecordingMediaPlayerOptions extends Pick<AudioSourcePlayerOptions, "createAudioSourceSound"> {
-  sourceId: string;
-  session: RecordingPlayerSession;
-  /** Where the playback starts, in ms from the start of the file. */
-  positionMediaMs: number;
-  /** The tempo it starts with. */
-  playbackRate: number;
-  /** Whose sound is heard at the start; the recording's own id for its own. */
-  audioSourceId: string;
-  /** Lets a player sound with the volume that applies to it (`applyVolume` of `platform`). */
-  applyVolume: (player: HTMLMediaElement | AudioSourceSound, appliedVolume: AppliedVolume | null) => void;
-  /** Takes a player out of the audio graph as it goes (`releaseVolume` of `platform`). */
-  releaseVolume: (player: HTMLMediaElement | AudioSourceSound) => void;
-  /**
-   * Told the moment on the time axis the playback stands at, at every change, for the shared playhead; not called
-   * for a recording without a place there.
-   */
-  reportPlainDateTimeMs: (positionPlainDateTimeMs: number) => void;
-}
 
 /**
  * The player of one open recording. It stands at the point it was made with until it is sent elsewhere; a point asked

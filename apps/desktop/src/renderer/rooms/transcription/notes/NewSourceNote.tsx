@@ -6,13 +6,13 @@ import { announce, Button, Icon, LinkButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcription } from "../store.ts";
-import { newNoteDrafts, type SourceNoteDraft } from "./newNoteDrafts.ts";
+import { newSourceNoteDrafts, type SourceNoteDraft } from "./newSourceNoteDrafts.ts";
 import { SourceNoteFields } from "./SourceNoteFields.tsx";
-import { useNoteChangeMutation } from "./useNoteChangeMutation.ts";
+import { useSourceNoteChange } from "./useSourceNoteChange.ts";
 import styles from "./NewSourceNote.module.css";
 
 /** Marks the link that opens a new note, so the focus can go there when the last note is deleted. */
-export const NEW_NOTE_LINK_ATTRIBUTE = "data-new-note-link";
+export const NEW_SOURCE_NOTE_LINK_ATTRIBUTE = "data-new-note-link";
 
 /**
  * “+ Notiz, auf Wunsch mit Zeitspanne” below the notes of a recording. The link gives way to the fields of the new
@@ -23,25 +23,25 @@ export const NEW_NOTE_LINK_ATTRIBUTE = "data-new-note-link";
  */
 export function NewSourceNote(props: { sessionId: string; source: SourceView; player: RecordingPlayer }) {
   const { source, player } = props;
-  const draft = newNoteDrafts.useValue((state) => state.draftBySourceId[source.id]);
+  const draft = newSourceNoteDrafts.useValue((state) => state.draftBySourceId[source.id]);
   const isRequested = transcription.useValue((state) => state.newNoteRequestSourceId === source.id);
-  const takesFocus = newNoteDrafts.useValue((state) => state.takesFocus);
+  const takesFocus = newSourceNoteDrafts.useValue((state) => state.takesFocus);
   const textFieldRef = useRef<HTMLTextAreaElement>(null);
-  const openNewNote = (fromMediaMs: number | null) => {
-    newNoteDrafts.send({ type: "openNewNote", sourceId: source.id, fromMediaMs });
+  const openNewSourceNote = (fromMediaMs: number | null) => {
+    newSourceNoteDrafts.send({ type: "openNewSourceNote", sourceId: source.id, fromMediaMs });
     textFieldRef.current?.focus();
   };
-  useCommand(TRANSCRIPTION_COMMANDS.addNote, () => openNewNote(null));
-  const openRequestedNote = useEffectEvent(() => {
+  useCommand(TRANSCRIPTION_COMMANDS.addNote, () => openNewSourceNote(null));
+  const openRequestedSourceNote = useEffectEvent(() => {
     transcription.send({ type: "takeNewNoteRequest" });
-    openNewNote(Math.round(player.getSnapshot().positionMediaMs));
+    openNewSourceNote(Math.round(player.getSnapshot().positionMediaMs));
   });
   // Syncs the new note with a request from outside (the room's store), once per request.
   useEffect(() => {
-    if (isRequested) openRequestedNote();
+    if (isRequested) openRequestedSourceNote();
   }, [isRequested]);
   // Syncs the store with leaving the recording: a draft met again on coming back does not take the focus.
-  useEffect(() => () => newNoteDrafts.send({ type: "releaseFocus" }), []);
+  useEffect(() => () => newSourceNoteDrafts.send({ type: "releaseFocus" }), []);
   return (
     <div className={styles.newSourceNote}>
       {draft ? (
@@ -52,15 +52,15 @@ export function NewSourceNote(props: { sessionId: string; source: SourceView; pl
           draft={draft}
           takesFocus={takesFocus}
           textFieldRef={textFieldRef}
-          onClose={() => newNoteDrafts.send({ type: "closeNewNote", sourceId: source.id })}
+          onClose={() => newSourceNoteDrafts.send({ type: "closeNewSourceNote", sourceId: source.id })}
         />
       ) : (
         <LinkButton
           // eslint-disable-next-line jsx-a11y/no-autofocus -- only as it comes back in place of the fields that had the focus
           autoFocus={takesFocus}
           className={styles.link}
-          {...{ [NEW_NOTE_LINK_ATTRIBUTE]: "" }}
-          onClick={() => openNewNote(null)}
+          {...{ [NEW_SOURCE_NOTE_LINK_ATTRIBUTE]: "" }}
+          onClick={() => openNewSourceNote(null)}
         >
           <Icon name="plus" />
           <Trans comment="Link below the work notes on a recording: opens the fields for a new note, which can carry a span of time">
@@ -76,26 +76,26 @@ export function NewSourceNote(props: { sessionId: string; source: SourceView; pl
  * Stores a new note; its fields close once the project has it.
  *
  * @param formRef The fields: only while they are on the page does the link that comes back take the focus.
- * @returns Whether there is a text to store and none under way; `createNote`, which does nothing otherwise.
+ * @returns Whether there is a text to store and none under way; `createSourceNote`, which does nothing otherwise.
  */
-function useNoteCreation(
+function useSourceNoteCreation(
   sessionId: string,
   sourceId: string,
   draft: SourceNoteDraft,
   formRef: RefObject<HTMLFormElement | null>,
 ) {
   const { t } = useLingui();
-  const { isPending, changeNotes } = useNoteChangeMutation(sessionId);
+  const { isPending, changeSourceNotes } = useSourceNoteChange(sessionId);
   const text = draft.text.trim();
   const canCreate = text !== "" && !isPending;
-  const createNote = () => {
+  const createSourceNote = () => {
     if (!canCreate) return;
-    void changeNotes(
+    void changeSourceNotes(
       (platform) => platform.addSourceNote(sourceId, { ...draft, text }),
       () => {
         announce(t({ comment: "Read out after a new work note was stored", message: "Notiz angelegt" }));
-        newNoteDrafts.send({
-          type: "newNoteStored",
+        newSourceNoteDrafts.send({
+          type: "newSourceNoteStored",
           sourceId,
           storedDraft: draft,
           isShown: formRef.current !== null,
@@ -103,7 +103,7 @@ function useNoteCreation(
       },
     );
   };
-  return { canCreate, createNote };
+  return { canCreate, createSourceNote };
 }
 
 /** The fields of a new note with “Anlegen” and “Abbrechen”. */
@@ -119,7 +119,7 @@ function NewSourceNoteForm(props: {
   const { t } = useLingui();
   const { source, draft, onClose } = props;
   const formRef = useRef<HTMLFormElement>(null);
-  const { canCreate, createNote } = useNoteCreation(props.sessionId, source.id, draft, formRef);
+  const { canCreate, createSourceNote } = useSourceNoteCreation(props.sessionId, source.id, draft, formRef);
   return (
     <form
       ref={formRef}
@@ -129,7 +129,7 @@ function NewSourceNoteForm(props: {
       })}
       onSubmit={(event) => {
         event.preventDefault();
-        createNote();
+        createSourceNote();
       }}
     >
       <SourceNoteFields
@@ -137,9 +137,9 @@ function NewSourceNoteForm(props: {
         player={props.player}
         draft={draft}
         onDraftChange={(changedDraft) =>
-          newNoteDrafts.send({ type: "changeNewNote", sourceId: source.id, draft: changedDraft })
+          newSourceNoteDrafts.send({ type: "changeNewSourceNote", sourceId: source.id, draft: changedDraft })
         }
-        onSubmit={createNote}
+        onSubmit={createSourceNote}
         onCancel={onClose}
         takesFocus={props.takesFocus}
         textFieldRef={props.textFieldRef}

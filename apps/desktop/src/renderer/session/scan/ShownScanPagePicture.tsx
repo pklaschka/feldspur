@@ -15,7 +15,7 @@ const PDF_RESOLUTION_WIDTH_PX = 1800;
 /**
  * Width by height of a page before its picture has measured itself: one upright page (A-series), or two side by side.
  */
-const ESTIMATED_PAGE_ASPECT_RATIO = 0.707;
+const ESTIMATED_SCAN_PAGE_ASPECT_RATIO = 0.707;
 const ESTIMATED_SCAN_SPREAD_ASPECT_RATIO = 1.414;
 
 /**
@@ -27,7 +27,9 @@ const ESTIMATED_SCAN_SPREAD_ASPECT_RATIO = 1.414;
 export function useShownScanPageAspectRatio(scanPage: Pick<ScanPageView, "isScanSpread" | "rotationDegrees">) {
   const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
   const isSideways = isTurnedSideways(scanPage.rotationDegrees);
-  const estimatedAspectRatio = scanPage.isScanSpread ? ESTIMATED_SCAN_SPREAD_ASPECT_RATIO : ESTIMATED_PAGE_ASPECT_RATIO;
+  const estimatedAspectRatio = scanPage.isScanSpread
+    ? ESTIMATED_SCAN_SPREAD_ASPECT_RATIO
+    : ESTIMATED_SCAN_PAGE_ASPECT_RATIO;
   const shownAspectRatio =
     pictureAspectRatio === null ? estimatedAspectRatio : isSideways ? 1 / pictureAspectRatio : pictureAspectRatio;
   return [shownAspectRatio, setPictureAspectRatio] as const;
@@ -61,7 +63,7 @@ export function ShownScanPagePicture(props: ShownScanPagePictureProps) {
       data-turned-sideways={isTurnedSideways(rotationDegrees) || undefined}
       style={toCSSVars({
         "shown-aspect-ratio": String(props.shownAspectRatio),
-        "page-rotation-angle": `${rotationDegrees}deg`,
+        "scan-page-rotation-angle": `${rotationDegrees}deg`,
       })}
     >
       <div className={styles.picture}>

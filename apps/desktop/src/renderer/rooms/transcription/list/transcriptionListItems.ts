@@ -44,8 +44,9 @@ export function getRecordingListItems(
       );
   }
   const openNoteCountBySourceId = new Map<string, number>();
-  for (const note of sessionView.notes)
-    if (!note.done) openNoteCountBySourceId.set(note.sourceId, (openNoteCountBySourceId.get(note.sourceId) ?? 0) + 1);
+  for (const sourceNote of sessionView.notes)
+    if (!sourceNote.done)
+      openNoteCountBySourceId.set(sourceNote.sourceId, (openNoteCountBySourceId.get(sourceNote.sourceId) ?? 0) + 1);
   let isTranscriptLineWordGiven = false;
   return getRecordings(sessionView).map((source) => {
     const transcriptLineCount = transcriptLineCountBySourceId.get(source.id) ?? 0;

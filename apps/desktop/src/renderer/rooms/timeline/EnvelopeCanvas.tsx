@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef } from "react";
+import { memo } from "react";
+import { usePaintedCanvas } from "../../ui/index.ts";
 import { getEnvelopeShape, type Envelope } from "./envelope.ts";
 import styles from "./EnvelopeCanvas.module.css";
 
@@ -9,8 +10,6 @@ const MAX_WIDTH_PX = 320;
  * a little more keeps the curve sharp on a screen with two device pixels to the CSS pixel, too.
  */
 const HEIGHT_PX = 40;
-/** Matches when the window is dark; the colour of the kind differs between light and dark. */
-const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
 /**
  * The envelope of a recording, behind its label: how loud it is over its length, as a filled curve in the colour of
@@ -19,31 +18,14 @@ const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
  * envelope. The curve is a picture of the sound only; what it shows is not said to screen readers.
  */
 export const EnvelopeCanvas = memo(function EnvelopeCanvas({ envelope }: { envelope: Envelope }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
   const envelopeShape = getEnvelopeShape(envelope.loudnessValues, MAX_WIDTH_PX);
-  useEffect(() => {
-    const element = canvas.current;
-    const context = element?.getContext("2d");
-    if (!element || !context) return;
-    const paint = () => {
-      context.clearRect(0, 0, element.width, element.height);
-      // The colour of the kind, as the bar's text has it: a canvas cannot read a CSS variable by itself.
-      context.fillStyle = getComputedStyle(element).color;
-      envelopeShape.forEach((loudnessFraction, xPx) => {
-        const barHeightPx = Math.max(1, Math.round(loudnessFraction * HEIGHT_PX));
-        context.fillRect(xPx, HEIGHT_PX - barHeightPx, 1, barHeightPx);
-      });
-    };
-    paint();
-    // The canvas keeps the colour it was painted in. One listener per drawn envelope, so one per analysed recording.
-    const listening = new AbortController();
-    matchMedia(DARK_SCHEME_QUERY).addEventListener("change", paint, { signal: listening.signal });
-    return () => listening.abort();
-  }, [envelopeShape]);
+  const canvasRef = usePaintedCanvas((canvasElement, renderingContext) =>
+    paintEnvelopeShape(canvasElement, renderingContext, envelopeShape),
+  );
   if (envelopeShape.length === 0) return null;
   return (
     <canvas
-      ref={canvas}
+      ref={canvasRef}
       className={styles.envelopeCanvas}
       width={envelopeShape.length}
       height={HEIGHT_PX}
@@ -51,3 +33,17 @@ export const EnvelopeCanvas = memo(function EnvelopeCanvas({ envelope }: { envel
     />
   );
 });
+
+/** Paints one column per value of the shape, standing on the lower edge, in the canvas's text colour. */
+function paintEnvelopeShape(
+  canvasElement: HTMLCanvasElement,
+  renderingContext: CanvasRenderingContext2D,
+  envelopeShape: readonly number[],
+): void {
+  renderingContext.clearRect(0, 0, canvasElement.width, canvasElement.height);
+  renderingContext.fillStyle = getComputedStyle(canvasElement).color;
+  envelopeShape.forEach((loudnessFraction, xPx) => {
+    const barHeightPx = Math.max(1, Math.round(loudnessFraction * HEIGHT_PX));
+    renderingContext.fillRect(xPx, HEIGHT_PX - barHeightPx, 1, barHeightPx);
+  });
+}

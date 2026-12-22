@@ -4,7 +4,7 @@
 Transkription dieselbe Tagesleiste, dieselbe Scanseite oder dieselbe Rechnung zwischen Aufnahme und Uhrzeit, liegt sie
 hier.
 
-**Warum ein eigenes Modul (Stufe 6):** `files` hält, was man mit _einer Datei_ tut (Dialog, Fragen an eine Datei, die
+**Warum ein eigenes Modul:** `files` hält, was man mit _einer Datei_ tut (Dialog, Fragen an eine Datei, die
 Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `session` darf `files`, `errors`, `ui`,
 `commands`, `i18n` und `platform` einbinden; Räume, `shell` und die Galerie binden es über `index.ts` ein
 (`feldspur/module-boundaries`, Tabelle in `../README.md`).

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { usePaintedCanvas } from "../../../ui/index.ts";
 import type { WaveformMarks } from "./waveformMarks.ts";
 import styles from "./WaveformOverview.module.css";
 
@@ -9,8 +9,6 @@ export const WAVEFORM_OVERVIEW_ATTRIBUTE = "data-waveform-overview";
 const OVERVIEW_WIDTH_PX = 720;
 /** Height of the strip's picture in canvas pixels; the style sheet stretches it. */
 const OVERVIEW_HEIGHT_PX = 8;
-/** Matches when the window is dark; the colours of the marks differ between light and dark. */
-const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
 /** Properties of `WaveformOverview`. */
 export interface WaveformOverviewProps {
@@ -26,24 +24,14 @@ export interface WaveformOverviewProps {
  * note. It is part of the waveform's slider, which hears the presses on it; nothing of its own for the keyboard.
  */
 export function WaveformOverview({ durationMs, waveformMarks }: WaveformOverviewProps) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  // Paints the marks onto the canvas, and again when the window turns dark or light: the canvas takes its colour
-  // from the style sheet once, at painting.
-  useEffect(() => {
-    const element = canvas.current;
-    const context = element?.getContext("2d");
-    if (!element || !context) return;
-    const paint = () => paintOverviewMarks(element, context, durationMs, waveformMarks);
-    paint();
-    const listening = new AbortController();
-    matchMedia(DARK_SCHEME_QUERY).addEventListener("change", paint, { signal: listening.signal });
-    return () => listening.abort();
-  }, [durationMs, waveformMarks]);
+  const canvasRef = usePaintedCanvas((canvasElement, renderingContext) =>
+    paintOverviewMarks(canvasElement, renderingContext, durationMs, waveformMarks),
+  );
   return (
     <div className={styles.waveformOverview} {...{ [WAVEFORM_OVERVIEW_ATTRIBUTE]: true }}>
       <i className={styles.progress} />
       <canvas
-        ref={canvas}
+        ref={canvasRef}
         className={styles.marks}
         width={OVERVIEW_WIDTH_PX}
         height={OVERVIEW_HEIGHT_PX}
@@ -55,22 +43,22 @@ export function WaveformOverview({ durationMs, waveformMarks }: WaveformOverview
 
 /** Paints the notes as paler bands and the lines as strokes over the whole file, in the canvas's text colour. */
 function paintOverviewMarks(
-  element: HTMLCanvasElement,
-  context: CanvasRenderingContext2D,
+  canvasElement: HTMLCanvasElement,
+  renderingContext: CanvasRenderingContext2D,
   durationMs: number,
   waveformMarks: WaveformMarks,
 ): void {
-  const { width: widthPx, height: heightPx } = element;
-  context.clearRect(0, 0, widthPx, heightPx);
+  const { width: widthPx, height: heightPx } = canvasElement;
+  renderingContext.clearRect(0, 0, widthPx, heightPx);
   if (durationMs <= 0) return;
-  context.fillStyle = getComputedStyle(element).color;
+  renderingContext.fillStyle = getComputedStyle(canvasElement).color;
   const toColumnPx = (mediaMs: number) => (mediaMs / durationMs) * widthPx;
-  context.globalAlpha = 0.35;
+  renderingContext.globalAlpha = 0.35;
   for (const noteBand of waveformMarks.noteBands) {
     const bandWidthPx = Math.max(2, toColumnPx(noteBand.toMediaMs) - toColumnPx(noteBand.fromMediaMs));
-    context.fillRect(toColumnPx(noteBand.fromMediaMs), 0, bandWidthPx, heightPx);
+    renderingContext.fillRect(toColumnPx(noteBand.fromMediaMs), 0, bandWidthPx, heightPx);
   }
-  context.globalAlpha = 1;
+  renderingContext.globalAlpha = 1;
   for (const atMediaMs of waveformMarks.transcriptLineAtMediaMsList)
-    context.fillRect(toColumnPx(atMediaMs), 0, 1, heightPx);
+    renderingContext.fillRect(toColumnPx(atMediaMs), 0, 1, heightPx);
 }

@@ -3,8 +3,8 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode, type Ref } from 
 import type { SourceView } from "../../../../shared/api.ts";
 import { TextArea } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import type { SourceNoteDraft } from "./newNoteDrafts.ts";
-import { NoteSpanFields } from "./NoteSpanFields.tsx";
+import type { SourceNoteDraft } from "./newSourceNoteDrafts.ts";
+import { SourceNoteSpanFields } from "./SourceNoteSpanFields.tsx";
 import styles from "./SourceNoteFields.module.css";
 
 /** Properties of `SourceNoteFields`. */
@@ -61,11 +61,11 @@ export function SourceNoteFields({ textFieldRef, ...props }: SourceNoteFieldsPro
         onChange={(event) => props.onDraftChange({ ...draft, text: event.target.value })}
         onKeyDown={handleKeys}
       />
-      <NoteSpanFields
+      <SourceNoteSpanFields
         source={props.source}
         player={props.player}
-        noteSpan={draft}
-        onNoteSpanChange={(noteSpan) => props.onDraftChange({ ...draft, ...noteSpan })}
+        sourceNoteSpan={draft}
+        onSourceNoteSpanChange={(sourceNoteSpan) => props.onDraftChange({ ...draft, ...sourceNoteSpan })}
       />
       <div className={styles.actions}>{props.children}</div>
     </div>

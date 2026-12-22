@@ -66,7 +66,7 @@ function getTranscriptLineCandidates(
 ): SearchCandidate[] {
   return sessionView.transcriptLines.map((transcriptLine) => ({
     hit: {
-      id: `line:${transcriptLine.id}`,
+      id: `transcriptLine:${transcriptLine.id}`,
       label: labelBySourceId.get(transcriptLine.sourceId) ?? "",
       plainDateTimeMs: transcriptLine.plainDateTimeMs,
       atMediaMs: transcriptLine.atMediaMs,
@@ -87,21 +87,24 @@ function getSourceNoteCandidates(
   const startPlainDateTimeMsBySourceId = new Map(
     sessionView.sources.map((source) => [source.id, source.startPlainDateTimeMs]),
   );
-  return sessionView.notes.map((note) => {
-    const sourceStartPlainDateTimeMs = startPlainDateTimeMsBySourceId.get(note.sourceId) ?? null;
-    const hasPlainDateTime = sourceStartPlainDateTimeMs !== null && note.fromMediaMs !== null;
+  return sessionView.notes.map((sourceNote) => {
+    const sourceStartPlainDateTimeMs = startPlainDateTimeMsBySourceId.get(sourceNote.sourceId) ?? null;
+    const hasPlainDateTime = sourceStartPlainDateTimeMs !== null && sourceNote.fromMediaMs !== null;
     return {
       hit: {
-        id: `sourceNote:${note.id}`,
-        label: labelBySourceId.get(note.sourceId) ?? "",
-        plainDateTimeMs: hasPlainDateTime ? sourceStartPlainDateTimeMs + note.fromMediaMs! : null,
-        atMediaMs: note.fromMediaMs,
+        id: `sourceNote:${sourceNote.id}`,
+        label: labelBySourceId.get(sourceNote.sourceId) ?? "",
+        plainDateTimeMs: hasPlainDateTime ? sourceStartPlainDateTimeMs + sourceNote.fromMediaMs! : null,
+        atMediaMs: sourceNote.fromMediaMs,
         speaker: "",
-        text: note.text,
-        subjectSearch: { source: note.sourceId, ...(note.fromMediaMs === null ? undefined : { at: note.fromMediaMs }) },
-        highlight: { kind: "sourceNote", sourceNoteId: note.id },
+        text: sourceNote.text,
+        subjectSearch: {
+          source: sourceNote.sourceId,
+          ...(sourceNote.fromMediaMs === null ? undefined : { at: sourceNote.fromMediaMs }),
+        },
+        highlight: { kind: "sourceNote", sourceNoteId: sourceNote.id },
       },
-      searchedText: note.text,
+      searchedText: sourceNote.text,
     };
   });
 }

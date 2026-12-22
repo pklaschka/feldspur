@@ -79,7 +79,10 @@ function formatImportedSentence(
   existingTranscriptLineCount: number,
   i18n: I18n,
 ): string {
-  /* lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before" */
+  /*
+   * lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were
+   * imported, {existingTranscriptLineCount}: lines the recording had before"
+   */
   if (existingTranscriptLineCount === 0)
     return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} übernommen.`);
   if (mode === "replace")
@@ -91,7 +94,8 @@ function formatImportedSentence(
 /**
  * What the message with “Rückgängig” says after an import: what became of the lines, and how many were left out.
  *
- * @param result The numbers the main process answered (`transcriptLineCount`, `droppedTranscriptLineCount`) and how many lines there were before.
+ * @param result The numbers the main process answered (`transcriptLineCount`, `droppedTranscriptLineCount`) and how
+ *   many lines there were before.
  */
 export function getImportUndoMessageText(
   mode: TranscriptImportMode,

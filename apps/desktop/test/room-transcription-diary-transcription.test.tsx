@@ -296,7 +296,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     const sentence = [...getSheet().querySelectorAll("p")].find(
       (paragraph) => paragraph.textContent === "Diese PDF-Seite lässt sich nicht anzeigen.",
     )!;
-    expect(sentence.closest<HTMLElement>('[style*="--page-left"]')!.style.getPropertyValue("--page-width")).toBe(
+    expect(sentence.closest<HTMLElement>('[style*="--scan-page-left"]')!.style.getPropertyValue("--scan-page-width")).toBe(
       "100%",
     );
   });
@@ -309,7 +309,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await openSheet(OPEN_DIARY_ENTRY_ID, turned);
     await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
     const largePage = document.querySelector<HTMLElement>("dialog[open] [data-turned-sideways]")!;
-    expect(largePage.style.getPropertyValue("--page-rotation-angle")).toBe("90deg");
+    expect(largePage.style.getPropertyValue("--scan-page-rotation-angle")).toBe("90deg");
   });
 
   it("shows an entry framed on a further image of a page", async () => {

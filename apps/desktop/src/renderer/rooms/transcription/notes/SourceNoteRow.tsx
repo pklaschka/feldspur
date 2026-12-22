@@ -6,13 +6,13 @@ import { useSessionChangeMutation } from "../../../files/index.ts";
 import { announce, Checkbox } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcription } from "../store.ts";
-import { formatNoteSpanEnds, type NoteSpan } from "./noteSpan.ts";
+import { formatSourceNoteSpanEnds, type SourceNoteSpan } from "./sourceNoteSpan.ts";
 import styles from "./SourceNoteRow.module.css";
 
 /** Properties of `SourceNoteRow`. */
 interface SourceNoteRowProps {
   sessionId: string;
-  note: SourceNoteView;
+  sourceNote: SourceNoteView;
   source: SourceView;
   player: RecordingPlayer;
   /** The text takes the focus as it appears: the fields of the note were just closed by key. */
@@ -29,20 +29,20 @@ interface SourceNoteRowProps {
  */
 export function SourceNoteRow(props: SourceNoteRowProps) {
   const { t } = useLingui();
-  const { note } = props;
+  const { sourceNote } = props;
   const rowRef = useRef<HTMLDivElement>(null);
   const showErrorToast = useErrorToast();
   const sessionChangeMutation = useSessionChangeMutation(props.sessionId);
   const isHighlighted = transcription.useValue(
-    ({ highlight }) => highlight?.kind === "sourceNote" && highlight.sourceNoteId === note.id,
+    ({ highlight }) => highlight?.kind === "sourceNote" && highlight.sourceNoteId === sourceNote.id,
   );
   // Syncs the keyboard focus (and with it the scroll position) with the note the room points out.
   useEffect(() => {
     if (isHighlighted) rowRef.current?.querySelector("input")?.focus();
   }, [isHighlighted]);
-  const noteText = note.text;
+  const sourceNoteText = sourceNote.text;
   const setDone = (isDone: boolean) =>
-    sessionChangeMutation.mutate((platform) => platform.updateSourceNote(note.id, { done: isDone }), {
+    sessionChangeMutation.mutate((platform) => platform.updateSourceNote(sourceNote.id, { done: isDone }), {
       onSuccess: () =>
         announce(
           isDone
@@ -55,12 +55,12 @@ export function SourceNoteRow(props: SourceNoteRowProps) {
     <div
       ref={rowRef}
       className={styles.sourceNoteRow}
-      data-done={note.done || undefined}
+      data-done={sourceNote.done || undefined}
       data-highlighted={isHighlighted || undefined}
     >
-      <Checkbox labelHidden checked={note.done} onChange={setDone}>
-        <Trans comment="Name of the box at a work note on a recording, read out only; {noteText}: the note's text">
-          Erledigt: {noteText}
+      <Checkbox labelHidden checked={sourceNote.done} onChange={setDone}>
+        <Trans comment="Name of the box at a work note on a recording, read out only; {sourceNoteText}: the note's text">
+          Erledigt: {sourceNoteText}
         </Trans>
       </Checkbox>
       <SourceNoteContent {...props} />
@@ -69,9 +69,9 @@ export function SourceNoteRow(props: SourceNoteRowProps) {
 }
 
 /** Span and text of the note, each a button, reading as one paragraph. */
-function SourceNoteContent({ note, source, player, takesFocus, onEdit }: SourceNoteRowProps) {
+function SourceNoteContent({ sourceNote, source, player, takesFocus, onEdit }: SourceNoteRowProps) {
   const { t } = useLingui();
-  const { fromMediaMs } = note;
+  const { fromMediaMs } = sourceNote;
   const editLabel = t({
     comment: "What a click on the text of a work note does, read out after the text",
     message: "Notiz ändern",
@@ -80,7 +80,7 @@ function SourceNoteContent({ note, source, player, takesFocus, onEdit }: SourceN
     <div className={styles.content}>
       {fromMediaMs !== null && (
         <button type="button" className={styles.span} onClick={() => player.seek(fromMediaMs)}>
-          <NoteSpanText source={source} noteSpan={note} />
+          <SourceNoteSpanText source={source} sourceNoteSpan={sourceNote} />
         </button>
       )}
       <button
@@ -93,18 +93,18 @@ function SourceNoteContent({ note, source, player, takesFocus, onEdit }: SourceN
       >
         {fromMediaMs !== null && (
           <span aria-hidden="true" className={styles.spanSpace}>
-            <NoteSpanText source={source} noteSpan={note} />
+            <SourceNoteSpanText source={source} sourceNoteSpan={sourceNote} />
           </span>
         )}
-        {note.text}
+        {sourceNote.text}
       </button>
     </div>
   );
 }
 
 /** The span of a note as its row writes it: “10:47 – 10:52”, or “10:47” for a single point. */
-function NoteSpanText(props: { source: SourceView; noteSpan: NoteSpan }) {
-  const { from: fromText, to: toText } = formatNoteSpanEnds(props.source, props.noteSpan);
+function SourceNoteSpanText(props: { source: SourceView; sourceNoteSpan: SourceNoteSpan }) {
+  const { from: fromText, to: toText } = formatSourceNoteSpanEnds(props.source, props.sourceNoteSpan);
   if (toText === null) return fromText;
   return (
     <Trans comment="Span of time of a work note in a recording, such as 10:47 – 10:52">

@@ -3,15 +3,21 @@ import { useId, useRef } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { Button, IconButton } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { formatNoteSpanEnds, setNoteSpanEnd, setNoteSpanStart, WHOLE_FILE_SPAN, type NoteSpan } from "./noteSpan.ts";
-import styles from "./NoteSpanFields.module.css";
+import {
+  formatSourceNoteSpanEnds,
+  setSourceNoteSpanEnd,
+  setSourceNoteSpanStart,
+  WHOLE_FILE_SPAN,
+  type SourceNoteSpan,
+} from "./sourceNoteSpan.ts";
+import styles from "./SourceNoteSpanFields.module.css";
 
-/** Properties of `NoteSpanFields`. */
-interface NoteSpanFieldsProps {
+/** Properties of `SourceNoteSpanFields`. */
+interface SourceNoteSpanFieldsProps {
   source: SourceView;
   player: RecordingPlayer;
-  noteSpan: NoteSpan;
-  onNoteSpanChange: (noteSpan: NoteSpan) => void;
+  sourceNoteSpan: SourceNoteSpan;
+  onSourceNoteSpanChange: (sourceNoteSpan: SourceNoteSpan) => void;
 }
 
 /**
@@ -20,18 +26,18 @@ interface NoteSpanFieldsProps {
  * is about the whole file, so “Bis” waits for it, and removing “Von” removes both. While the original is missing,
  * nothing is heard: the buttons are off and a sentence says why.
  */
-export function NoteSpanFields(props: NoteSpanFieldsProps) {
+export function SourceNoteSpanFields(props: SourceNoteSpanFieldsProps) {
   const labelId = useId();
   const isOriginalMissing = props.source.file === "missing";
   return (
-    <div role="group" aria-labelledby={labelId} className={styles.noteSpanFields}>
+    <div role="group" aria-labelledby={labelId} className={styles.sourceNoteSpanFields}>
       <span id={labelId} className={styles.label}>
         <Trans comment="Label in front of the two buttons that set from where to where in the recording a work note applies">
           Zeitspanne
         </Trans>
       </span>
-      <NoteSpanStart {...props} isDisabled={isOriginalMissing} />
-      <NoteSpanEnd {...props} isDisabled={isOriginalMissing || props.noteSpan.fromMediaMs === null} />
+      <SourceNoteSpanStart {...props} isDisabled={isOriginalMissing} />
+      <SourceNoteSpanEnd {...props} isDisabled={isOriginalMissing || props.sourceNoteSpan.fromMediaMs === null} />
       {isOriginalMissing && (
         <p className={styles.missingOriginal}>
           <Trans comment="Below the two switched-off buttons “Von: hier” and “Bis: hier” of a work note, while the recording's original file is missing">
@@ -47,10 +53,10 @@ export function NoteSpanFields(props: NoteSpanFieldsProps) {
 const getHeardMediaMs = (player: RecordingPlayer) => Math.round(player.getSnapshot().positionMediaMs);
 
 /** “Von: hier”, or “Von 10:47” with ×, which makes the note one on the whole file. */
-function NoteSpanStart(props: NoteSpanFieldsProps & { isDisabled: boolean }) {
+function SourceNoteSpanStart(props: SourceNoteSpanFieldsProps & { isDisabled: boolean }) {
   const { t } = useLingui();
-  const { noteSpan, onNoteSpanChange } = props;
-  const { from: fromText } = formatNoteSpanEnds(props.source, noteSpan);
+  const { sourceNoteSpan, onSourceNoteSpanChange } = props;
+  const { from: fromText } = formatSourceNoteSpanEnds(props.source, sourceNoteSpan);
   const unsetText = t({
     comment: "Button at a work note: the note's span starts at the point of the recording heard right now",
     message: "Von: hier",
@@ -60,7 +66,7 @@ function NoteSpanStart(props: NoteSpanFieldsProps & { isDisabled: boolean }) {
     message: `Von ${fromText}`,
   });
   return (
-    <NoteSpanPoint
+    <SourceNoteSpanPoint
       isDisabled={props.isDisabled}
       isSet={fromText !== null}
       text={fromText === null ? unsetText : setText}
@@ -68,17 +74,17 @@ function NoteSpanStart(props: NoteSpanFieldsProps & { isDisabled: boolean }) {
         comment: "Name of the button × behind “Von 10:47”: the note then applies to the whole file",
         message: "Zeitspanne entfernen",
       })}
-      onSet={() => onNoteSpanChange(setNoteSpanStart(noteSpan, getHeardMediaMs(props.player)))}
-      onRemove={() => onNoteSpanChange(WHOLE_FILE_SPAN)}
+      onSet={() => onSourceNoteSpanChange(setSourceNoteSpanStart(sourceNoteSpan, getHeardMediaMs(props.player)))}
+      onRemove={() => onSourceNoteSpanChange(WHOLE_FILE_SPAN)}
     />
   );
 }
 
 /** “Bis: hier”, or “Bis 10:52” with ×, which leaves the note at its single point. */
-function NoteSpanEnd(props: NoteSpanFieldsProps & { isDisabled: boolean }) {
+function SourceNoteSpanEnd(props: SourceNoteSpanFieldsProps & { isDisabled: boolean }) {
   const { t } = useLingui();
-  const { noteSpan, onNoteSpanChange } = props;
-  const { to: toText } = formatNoteSpanEnds(props.source, noteSpan);
+  const { sourceNoteSpan, onSourceNoteSpanChange } = props;
+  const { to: toText } = formatSourceNoteSpanEnds(props.source, sourceNoteSpan);
   const unsetText = t({
     comment: "Button at a work note: the note's span ends at the point of the recording heard right now",
     message: "Bis: hier",
@@ -88,7 +94,7 @@ function NoteSpanEnd(props: NoteSpanFieldsProps & { isDisabled: boolean }) {
     message: `Bis ${toText}`,
   });
   return (
-    <NoteSpanPoint
+    <SourceNoteSpanPoint
       isDisabled={props.isDisabled}
       isSet={toText !== null}
       text={toText === null ? unsetText : setText}
@@ -96,14 +102,14 @@ function NoteSpanEnd(props: NoteSpanFieldsProps & { isDisabled: boolean }) {
         comment: "Name of the button × behind “Bis 10:52”: the note then applies to a single point",
         message: "Ende der Zeitspanne entfernen",
       })}
-      onSet={() => onNoteSpanChange(setNoteSpanEnd(noteSpan, getHeardMediaMs(props.player)))}
-      onRemove={() => onNoteSpanChange({ ...noteSpan, toMediaMs: null })}
+      onSet={() => onSourceNoteSpanChange(setSourceNoteSpanEnd(sourceNoteSpan, getHeardMediaMs(props.player)))}
+      onRemove={() => onSourceNoteSpanChange({ ...sourceNoteSpan, toMediaMs: null })}
     />
   );
 }
 
 /** One end of the span: the button that sets it and, once it is set, × behind it. */
-function NoteSpanPoint(props: {
+function SourceNoteSpanPoint(props: {
   /** The words on the button: “Von: hier”, or “Von 10:47” once set. */
   text: string;
   isDisabled: boolean;

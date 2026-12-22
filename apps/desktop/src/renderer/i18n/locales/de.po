@@ -358,7 +358,6 @@ msgstr "{existingFilePath} bleibt, wie es ist. Wähl mit „Speicherort ändern�
 msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
 msgstr "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
 
-#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
 msgstr "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
@@ -691,7 +690,6 @@ msgstr "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
 msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 
-#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
 msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
@@ -706,7 +704,6 @@ msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ei
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
 msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
 
-#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
 msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
@@ -2023,7 +2020,7 @@ msgid "Auf der Zeitachse ändern"
 msgstr "Auf der Zeitachse ändern"
 
 #. Tooltip of “Von 10:47” and “Bis 10:52” at a work note: pressing sets the point again
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Auf die gehörte Stelle setzen"
 msgstr "Auf die gehörte Stelle setzen"
 
@@ -2343,12 +2340,12 @@ msgid "Bild auf"
 msgstr "Bild auf"
 
 #. Button at a work note: until when the note applies; {toText}: 10:52, or a point like 9:10
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Bis {toText}"
 msgstr "Bis {toText}"
 
 #. Button at a work note: the note's span ends at the point of the recording heard right now
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Bis: hier"
 msgstr "Bis: hier"
 
@@ -3682,7 +3679,7 @@ msgid "Ende"
 msgstr "Ende"
 
 #. Name of the button × behind “Bis 10:52”: the note then applies to a single point
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Ende der Zeitspanne entfernen"
 msgstr "Ende der Zeitspanne entfernen"
 
@@ -3836,10 +3833,10 @@ msgstr "erkannt: den Anfang"
 msgid "erledigt"
 msgstr "erledigt"
 
-#. Name of the box at a work note on a recording, read out only; {noteText}: the note's text
+#. Name of the box at a work note on a recording, read out only; {sourceNoteText}: the note's text
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
-msgid "Erledigt: {noteText}"
-msgstr "Erledigt: {noteText}"
+msgid "Erledigt: {sourceNoteText}"
+msgstr "Erledigt: {sourceNoteText}"
 
 #. Link at an open work item in the list “Offen”: leads to the room “Ausgabe”
 #: apps/desktop/src/renderer/rooms/output/openWork.ts
@@ -6081,7 +6078,7 @@ msgid "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du tr
 msgstr "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du trotzdem übereinanderlegen."
 
 #. Below the two switched-off buttons “Von: hier” and “Bis: hier” of a work note, while the recording's original file is missing
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Ohne das Original gibt es keine Stelle zu hören."
 msgstr "Ohne das Original gibt es keine Stelle zu hören."
 
@@ -7675,7 +7672,7 @@ msgid "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene
 msgstr "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
 
 #. Button at a work note: from when on the note applies; {fromText}: 10:47, or a point like 8:22
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Von {fromText}"
 msgstr "Von {fromText}"
 
@@ -7720,7 +7717,7 @@ msgid "Von Seite {linkedFileLabel} lösen"
 msgstr "Von Seite {linkedFileLabel} lösen"
 
 #. Button at a work note: the note's span starts at the point of the recording heard right now
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Von: hier"
 msgstr "Von: hier"
 
@@ -8316,12 +8313,12 @@ msgid "Zeitmarke der neuen Zeile: die Stelle, die du gerade hörst"
 msgstr "Zeitmarke der neuen Zeile: die Stelle, die du gerade hörst"
 
 #. Label in front of the two buttons that set from where to where in the recording a work note applies
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Zeitspanne"
 msgstr "Zeitspanne"
 
 #. Name of the button × behind “Von 10:47”: the note then applies to the whole file
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Zeitspanne entfernen"
 msgstr "Zeitspanne entfernen"
 

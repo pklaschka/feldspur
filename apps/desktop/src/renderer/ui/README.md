@@ -45,6 +45,7 @@ Räume setzen Bausteine zusammen und erfinden keine eigenen Bedienelemente. Fehl
 | Prüfen der Originale    | `FileCheckRunHeadline`                                       | Satz, was Feldspur beim Prüfen oder Suchen gerade tut; Seite „Originaldateien“, Material                    |
 | Aufklappen              | `Disclosure`                                                 | Zeile, die Seltenes aufklappt; am Ende in wenigen Worten, wie es drinnen steht                              |
 | Lupe                    | `Magnifier`                                                  | Runde Linse über einem Bild, Canvas oder Video: zeigt die Stelle unter dem Zeiger doppelt so groß           |
+| Bild auf einem Canvas   | `usePaintedCanvas`                                           | Zeichnet ein `<canvas>` und zeichnet es neu, wenn das Fenster hell oder dunkel wird (Wellenformen)          |
 | Ansagestelle            | `announce`                                                   | Sagt Screenreadern, was sich geändert hat, ohne den Fokus zu bewegen                                        |
 
 `Magnifier` liegt als letztes Kind in dem Element, das das gezeigte Bild genau bedeckt (positioniert), und folgt dem
