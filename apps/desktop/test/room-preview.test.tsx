@@ -191,6 +191,11 @@ describe("room “Vorschau”: the lead", () => {
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/decisions`);
   });
 
+  it("offers “Zwischenzeiten überspringen” before the audio analysis, when the time axis draws no episodes yet", async () => {
+    await openRoomWithFrame(ROOM, {}, { ...PREVIEW_VIEW, episodes: null });
+    expect(getGapSwitch().disabled).toBe(false);
+  });
+
   it("locks “Zwischenzeiten überspringen” in a session without episodes and says why", async () => {
     await openRoomWithFrame(ROOM, {}, PREVIEW_VIEW_WITHOUT_EPISODES);
     expect(getGapSwitch().disabled).toBe(true);

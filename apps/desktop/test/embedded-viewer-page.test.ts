@@ -103,6 +103,15 @@ describe("page of the embedded viewer: after load", () => {
     expect(messages[1]).toMatchObject({ type: "viewChanged", viewerViewState: { positionSeconds: 120 } });
   });
 
+  it("reports a jump at once, so a room left right after it still knows the place", async () => {
+    const { messages, viewerHandle } = loadPage();
+    // When: the viewer goes elsewhere, and only what is waiting anyway runs
+    viewerHandle.seek(120, true);
+    await Promise.resolve();
+    // Then: the room has heard it already
+    expect(messages.at(-1)).toMatchObject({ type: "viewChanged", viewerViewState: { positionSeconds: 120 } });
+  });
+
   it("gives the controls that are commands the tooltips with the keys of this keyboard", () => {
     loadPage({
       tooltipByViewerAction: { togglePlayback: "Abspielen oder anhalten (Leertaste)", soloTrack: "Solo (S)" },

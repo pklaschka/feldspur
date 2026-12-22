@@ -121,7 +121,7 @@ export function loadEmbeddedViewer(
 
   setTooltips(frameDocument, message.tooltipByViewerAction);
   reportContext(frameDocument, sendToRoom);
-  const viewReporting = startViewReporting(frameWindow, viewerHandle, sendToRoom);
+  const viewReporting = startViewReporting(frameWindow, viewerHandle, montagePlayer.video, sendToRoom);
   const lineRequests = attachLineRequests({
     frameDocument,
     viewerHandle,
