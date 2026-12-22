@@ -1,5 +1,5 @@
 import { useEffect, useState, type PointerEvent, type RefObject } from "react";
-import { getDroppedContextPosition } from "./items.ts";
+import { getDroppedContextPosition } from "./contextPositions.ts";
 
 /** Marks the row of a context item with its key, so drag and keyboard find the rows in the page. */
 export const CONTEXT_KEY_ATTRIBUTE = "data-context-key";

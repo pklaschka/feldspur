@@ -3,15 +3,16 @@
  * session transcript without a time. The design shows no screen for it; it follows the diary transcription sheet.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { ContextView, SessionView, SourceView } from "../../../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { ScanPagePicture } from "../../../session/index.ts";
 import { IconButton, Lightbox, SavedMark, Sheet } from "../../../ui/index.ts";
 import { SheetBar } from "../diary/SheetBar.tsx";
+import { useIsMountedRef } from "../leaving.ts";
 import { MentionedBy } from "../diary/ReferenceLine.tsx";
-import { getContextLabel } from "../list/items.ts";
+import { getContextLabel } from "../subject.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
 import styles from "./ContextFileSheet.module.css";
 
@@ -90,12 +91,8 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
 /** Gives the function that says in a message why a save failed, once the sheet that would say it is gone. */
 function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
   const showErrorToast = useErrorToast();
-  const isMountedRef = useRef(false);
-  // Syncs the flag with the sheet being in the page: a save that fails later finds no `ErrorNote` to show it.
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => void (isMountedRef.current = false);
-  }, []);
+  // A save that fails after the sheet was left finds no `ErrorNote` to show it.
+  const isMountedRef = useIsMountedRef();
   return (error) => {
     if (!isMountedRef.current) showErrorToast(error);
   };

@@ -12,6 +12,14 @@ const isOnScanPage = (frame: { sourceId: string; scanPageIndex?: number }, scanP
 export const getMainScanId = (sources: readonly Pick<SourceView, "id" | "partOf">[], sourceId: string): string =>
   sources.find((source) => source.id === sourceId)?.partOf ?? sourceId;
 
+/** The scan a diary entry begins on (`getMainScanId` of its first frame); `null` for an entry without a scan. */
+export function findMainScanIdOfDiaryEntry(
+  sources: readonly Pick<SourceView, "id" | "partOf">[],
+  { frames: [firstFrame] }: Pick<DiaryEntryView, "frames">,
+): string | null {
+  return firstFrame ? getMainScanId(sources, firstFrame.sourceId) : null;
+}
+
 /** The scan page a frame lies on; `undefined` for a frame on a scan page the session's view does not list. */
 export function findScanPageOfDiaryEntryFrame(
   sessionView: SessionView,

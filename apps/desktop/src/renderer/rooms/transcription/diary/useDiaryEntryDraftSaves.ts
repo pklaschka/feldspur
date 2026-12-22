@@ -3,7 +3,6 @@
  * text that has not arrived when the sheet is left.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, type RefObject } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { formatErrorLine } from "../../../errors/index.ts";
@@ -12,6 +11,7 @@ import { showToast } from "../../../ui/index.ts";
 import { getDiaryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 import { findUnsavedDiaryEntryDraft, unsavedDiaryEntryDrafts } from "./unsavedDiaryEntryDrafts.ts";
 import type { SerialSaving } from "./useSerialSaving.ts";
+import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 
 /** What of an entry the project can change under an open sheet: the fields of the draft, and whether it is typed up. */
 export type SavedDiaryEntryState = DiaryEntryDraft & Pick<DiaryEntryView, "isTranscribed">;
@@ -101,7 +101,7 @@ export function useDiaryEntryDraftSaves(
 /** Says that a text did not arrive after its sheet was left, with the way back to it: the sheet still has it. */
 function useShowNotSavedToast(sessionId: string, diaryEntry: DiaryEntryView): (error: unknown) => void {
   const { t, i18n } = useLingui();
-  const navigate = useNavigate();
+  const showSubject = useShowSubjectFunction(sessionId);
   const diaryEntryLabel = diaryEntry.label;
   return (error) =>
     showToast({
@@ -119,12 +119,7 @@ function useShowNotSavedToast(sessionId: string, diaryEntry: DiaryEntryView): (e
             "Action of the message that a typed text was not saved: opens the diary entry, where the text still stands",
           message: "Zum Text",
         }),
-        run: () =>
-          void navigate({
-            to: "/session/$sessionId/$room",
-            params: { sessionId, room: "transcription" },
-            search: { diaryEntry: diaryEntry.id },
-          }),
+        run: () => showSubject({ diaryEntry: diaryEntry.id }),
       },
     });
 }

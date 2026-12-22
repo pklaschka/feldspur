@@ -1,13 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
+import { getFileNameWithoutExtension } from "../../../files/index.ts";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { announce, Select, Tooltip, getTooltipProps } from "../../../ui/index.ts";
 import { getAudioSourceCandidatesOfSession } from "./audioSources.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import styles from "./AudioSourceChoice.module.css";
-
-const getFileNameWithoutExtension = (fileName: string) => fileName.replace(/\.[^.]+$/, "");
 
 /** The other recordings whose sound can be chosen for the open one, as the files of the session. */
 const getCandidateSources = (sessionView: SessionView, source: SourceView): SourceView[] =>

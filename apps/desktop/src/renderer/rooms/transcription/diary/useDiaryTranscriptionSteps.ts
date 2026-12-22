@@ -11,6 +11,7 @@ import { useCommand } from "../../../commands/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
 import { announce, showToast } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
+import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 import {
   getOpenDiaryTranscriptionItems,
   getDiaryTranscriptionNeighbors,
@@ -50,12 +51,8 @@ export interface DiaryTranscriptionSteps {
 /** The ways out of the open entry, each saving the draft first and staying while saving fails. */
 function useDiaryTranscriptionNavigation(sessionId: string, diaryEntryId: string, draftHandle: DiaryEntryDraftHandle) {
   const navigate = useNavigate();
-  const openDiaryEntry = (openedDiaryEntryId: string) =>
-    void navigate({
-      to: "/session/$sessionId/$room",
-      params: { sessionId, room: "transcription" },
-      search: { diaryEntry: openedDiaryEntryId },
-    });
+  const showSubject = useShowSubjectFunction(sessionId);
+  const openDiaryEntry = (openedDiaryEntryId: string) => showSubject({ diaryEntry: openedDiaryEntryId });
   return {
     /** Opens another entry without saving here (the caller has saved). */
     openDiaryEntry,

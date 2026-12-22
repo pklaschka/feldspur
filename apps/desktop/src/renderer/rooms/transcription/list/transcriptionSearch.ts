@@ -10,7 +10,7 @@ import type { SessionView } from "../../../../shared/api.ts";
 import { normalizeForComparing, splitNormalizedWords } from "../../../platform/index.ts";
 import type { TranscriptionHighlight } from "../store.ts";
 import type { TranscriptionSubjectSearch } from "../subject.ts";
-import { getContextLabel, getContextSubjectSearch } from "./items.ts";
+import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
 
 /** From how many characters on the field searches; below, the list shows its sections. */
 const MIN_SEARCH_TEXT_LENGTH = 2;

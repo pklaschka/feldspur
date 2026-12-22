@@ -5,11 +5,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { setSessionView, usePlatform } from "../../../platform/index.ts";
 import { Button, Dialog } from "../../../ui/index.ts";
+import { useAfterLeaving } from "../leaving.ts";
 import { isContextTextWithoutScan } from "../diary/diaryTranscriptionOrder.ts";
 import type { DiaryEntryDraftHandle } from "../diary/useDiaryEntryDraft.ts";
 import { unopenedContextTexts } from "./unopenedContextTexts.ts";
@@ -28,10 +29,9 @@ export function useEmptyContextTextRemoval(
 ): () => void {
   const platform = usePlatform();
   const queryClient = useQueryClient();
-  const isMountedRef = useRef(false);
   const isDeletedRef = useRef(false);
-  const removeIfLeftEmpty = useEffectEvent(() => {
-    if (isMountedRef.current || isDeletedRef.current || !isContextTextWithoutScan(diaryEntry)) return;
+  useAfterLeaving(() => {
+    if (isDeletedRef.current || !isContextTextWithoutScan(diaryEntry)) return;
     const draft = draftHandle.getCurrentDraft();
     if (draft.title.trim() !== "" || draft.fullText.trim() !== "") return;
     draftHandle.stopSaving();
@@ -42,18 +42,11 @@ export function useEmptyContextTextRemoval(
       },
     );
   });
-  // Syncs the project with the sheet being left: an empty context text is deleted on the way out. The check runs a
-  // moment after the cleanup, because React's strict mode unmounts and mounts every component once right after its
-  // first mount; a sheet that is mounted again by then was never left. And tells the store of the context texts
-  // nobody opened yet that this one is open now.
-  useEffect(() => {
-    unopenedContextTexts.send({ type: "forgetContextText", diaryEntryId: diaryEntry.id });
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      queueMicrotask(removeIfLeftEmpty);
-    };
-  }, [diaryEntry.id]);
+  // Tells the store of the context texts nobody opened yet (outside React) that this one is open now.
+  useEffect(
+    () => unopenedContextTexts.send({ type: "forgetContextText", diaryEntryId: diaryEntry.id }),
+    [diaryEntry.id],
+  );
   return () => {
     isDeletedRef.current = true;
   };

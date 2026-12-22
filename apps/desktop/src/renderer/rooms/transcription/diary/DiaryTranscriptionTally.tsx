@@ -4,7 +4,7 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView } from "../../../../shared/api.ts";
-import { getDiaryTranscriptionTally } from "./diaryTranscriptionOrder.ts";
+import { getDiaryTranscriptionTally } from "./diaryTranscriptionTally.ts";
 import styles from "./DiaryTranscriptionTally.module.css";
 
 /** What the tally is counted from. */

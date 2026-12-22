@@ -12,12 +12,8 @@ import { DiaryEntryTextFields } from "./DiaryEntryTextFields.tsx";
 import { DiaryTranscriptionBar } from "./DiaryTranscriptionBar.tsx";
 import { MentionedBy } from "./ReferenceLine.tsx";
 import { DiaryEntryScan } from "./scan/DiaryEntryScan.tsx";
-import {
-  getDiaryEntryPlaceOnScan,
-  isContextDiaryEntry,
-  isContextTextWithoutScan,
-  isInSessionTranscript,
-} from "./diaryTranscriptionOrder.ts";
+import { getDiaryEntryPlaceOnScan, isContextDiaryEntry, isContextTextWithoutScan } from "./diaryTranscriptionOrder.ts";
+import { isInSessionTranscript } from "./diaryTranscriptionTally.ts";
 import { DiaryTranscriptionFooter } from "./DiaryTranscriptionFooter.tsx";
 import { DiaryTranscriptionSaveStatus } from "./DiaryTranscriptionSaveStatus.tsx";
 import { DiaryTranscriptionStepButtons } from "./DiaryTranscriptionStepButtons.tsx";

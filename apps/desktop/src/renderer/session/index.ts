@@ -40,6 +40,7 @@ export {
 } from "./scan/DiaryEntryFrameOutline.tsx";
 export { DiaryEntryFrameOutlines, type DiaryEntryFrameOutlinesEditing } from "./scan/DiaryEntryFrameOutlines.tsx";
 export {
+  findMainScanIdOfDiaryEntry,
   findScanPageOfDiaryEntryFrame,
   getDiaryEntryFrameFlagText,
   getDiaryEntryFramesOnScanPage,

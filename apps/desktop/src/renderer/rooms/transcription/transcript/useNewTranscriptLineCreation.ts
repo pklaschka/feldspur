@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { transcription, type NewTranscriptLineDraft } from "../store.ts";
-import { createSerialQueue } from "./transcriptLineQueue.ts";
+import { useIsMountedRef } from "../leaving.ts";
+import { createSerialQueue } from "../serialQueue.ts";
 import {
   EMPTY_NEW_TRANSCRIPT_LINE_DRAFT,
   getNewTranscriptLineDraftWithFailedTranscriptLine,
@@ -23,7 +24,7 @@ export interface NewTranscriptLineCreation {
 }
 
 /** Ids of lines on their way begin with this, so none can be mistaken for a line of the project. */
-const TRANSCRIPT_LINE_BEING_CREATED_ID_PREFIX = "line-being-created-";
+const TRANSCRIPT_LINE_BEING_CREATED_ID_PREFIX = "transcript-line-being-created-";
 
 /** Changes the draft of a recording's new line in the room's store, from what it holds at that moment. */
 function changeNewTranscriptLineDraft(
@@ -39,19 +40,6 @@ function changeNewTranscriptLineDraft(
 
 const getNewTranscriptLineDraftOfRecording = (sourceId: string) =>
   transcription.get().newTranscriptLineDraftBySourceId[sourceId] ?? EMPTY_NEW_TRANSCRIPT_LINE_DRAFT;
-
-/** Tells whether the component is still there, for a call that comes back after the recording was left. */
-function useIsShownRef() {
-  const isShownRef = useRef(false);
-  // Syncs the ref with the component being in the document.
-  useEffect(() => {
-    isShownRef.current = true;
-    return () => {
-      isShownRef.current = false;
-    };
-  }, []);
-  return isShownRef;
-}
 
 /**
  * Creates the lines typed in the row at the bottom, one call after the other, so lines typed in quick succession keep
@@ -73,7 +61,7 @@ export function useNewTranscriptLineCreation(
   const [transcriptLinesBeingCreated, setTranscriptLinesBeingCreated] = useState<readonly TranscriptLineView[]>([]);
   const [creationError, setCreationError] = useState<unknown>(null);
   const [createdTranscriptLineCount, setCreatedTranscriptLineCount] = useState(0);
-  const isShownRef = useIsShownRef();
+  const isMountedRef = useIsMountedRef();
   const showUnsavedTranscriptLineToast = useUnsavedTranscriptLineToast(sessionId, source, null);
   const createTranscriptLine = (newTranscriptLine: NewTranscriptLine) => {
     const transcriptLineBeingCreated: TranscriptLineView = {
@@ -117,7 +105,7 @@ export function useNewTranscriptLineCreation(
         changeNewTranscriptLineDraft(source.id, (newTranscriptLineDraft) =>
           getNewTranscriptLineDraftWithFailedTranscriptLine(newTranscriptLineDraft, newTranscriptLine),
         );
-        if (!isShownRef.current) showUnsavedTranscriptLineToast(error);
+        if (!isMountedRef.current) showUnsavedTranscriptLineToast(error);
       });
   };
   return { transcriptLinesBeingCreated, creationError, createTranscriptLine };

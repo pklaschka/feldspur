@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffectEvent, useLayoutEffect, useRef } from "react";
+import { useEffectEvent, useLayoutEffect, useState } from "react";
 import type { SessionView, SourceNoteView } from "../../../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
+import { createSerialQueue } from "../serialQueue.ts";
 import { isSameNoteDraft, type SourceNoteDraft } from "./newNoteDrafts.ts";
 import { noteEdits, type AfterNoteSaving, type NoteEdit } from "./noteEdits.ts";
 import { useNoteChangeMutation } from "./useNoteChangeMutation.ts";
@@ -44,10 +45,8 @@ export function useSourceNoteEditing(sessionId: string, note: SourceNoteView) {
   const edit = noteEdits.useValue((state) => state.editByNoteId[noteId]);
   const projectDraft = getSavedNoteDraft(note);
   const draft = edit ? getCurrentDraft(edit, projectDraft) : projectDraft;
-  const lastChangeRef = useRef<Promise<unknown>>(Promise.resolve());
-  const runAfterLastChange = (change: () => Promise<unknown> | void) => {
-    lastChangeRef.current = lastChangeRef.current.then(change);
-  };
+  const [serialQueue] = useState(createSerialQueue);
+  const runAfterLastChange = (change: () => Promise<unknown> | void) => void serialQueue.run(async () => change());
   const storeDraft = (openEdit: NoteEdit, afterSaving: AfterNoteSaving) => {
     const latestNote = findLatestNote();
     if (!latestNote) return noteEdits.send({ type: "closeNote", noteId, returnsFocus: false });

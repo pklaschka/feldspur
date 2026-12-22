@@ -100,3 +100,18 @@ export function getSubjectSearch(subject: TranscriptionSubject): TranscriptionSu
   if (subject.kind === "contextFile" && subject.context.sourceId) return { source: subject.context.sourceId };
   return null;
 }
+
+/** The short label of a context item by its place in the session transcript (“K 2”); the same in every language. */
+export const getContextLabel = (context: Pick<ContextView, "position">) => `K ${context.position}`;
+
+/** The address values under which a context item opens: its entry in the diary transcription sheet, or its file. */
+export function getContextSubjectSearch(context: ContextView): TranscriptionSubjectSearch {
+  if (context.diaryEntryId !== null) return { diaryEntry: context.diaryEntryId };
+  return { source: context.sourceId ?? undefined };
+}
+
+/** Whether a context item is what the room shows. */
+export function isOpenContext(context: ContextView, subject: TranscriptionSubject): boolean {
+  if (subject.kind === "diaryEntry") return context.diaryEntryId === subject.diaryEntry.id;
+  return subject.kind === "contextFile" && subject.context.key === context.key;
+}

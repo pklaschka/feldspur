@@ -15,7 +15,7 @@ import { ContextFileSheet } from "./context/ContextFileSheet.tsx";
 import { DiaryTranscriptionSheet } from "./diary/DiaryTranscriptionSheet.tsx";
 import { EmptyRoomMessage } from "./EmptyRoomMessage.tsx";
 import { TranscriptImportDialog } from "./import/TranscriptImportDialog.tsx";
-import { getContextLabel } from "./list/items.ts";
+import { getContextLabel } from "./subject.ts";
 import { TranscriptionList } from "./list/TranscriptionList.tsx";
 import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
 import { focusNewTranscriptLineOnTyping } from "./newTranscriptLineTyping.ts";

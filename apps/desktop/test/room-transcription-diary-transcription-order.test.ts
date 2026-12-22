@@ -9,12 +9,12 @@ import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixtur
 import {
   getDiaryEntryPlaceOnScan,
   getOpenDiaryTranscriptionItems,
-  getDiaryTranscriptionTally,
   getDiaryTranscriptionNeighbors,
   getDiaryTranscriptionOrder,
   isTranscriptionWorkDone,
 } from "../src/renderer/rooms/transcription/diary/diaryTranscriptionOrder.ts";
-import { getDiaryListItems } from "../src/renderer/rooms/transcription/list/items.ts";
+import { getDiaryTranscriptionTally } from "../src/renderer/rooms/transcription/diary/diaryTranscriptionTally.ts";
+import { getDiaryListItems } from "../src/renderer/rooms/transcription/list/transcriptionListItems.ts";
 import type { DiaryEntryView, SessionView } from "../src/shared/api.ts";
 
 const getLabels = (diaryTranscriptionItems: readonly { diaryEntry: DiaryEntryView }[]) =>

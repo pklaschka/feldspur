@@ -2,7 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
-import { getPhotoTally } from "./items.ts";
+import { getPhotoTally } from "./transcriptionListItems.ts";
 import { KindMark } from "./KindMark.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import styles from "./PhotoSection.module.css";

@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Plural, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
+import { getFileNameWithoutExtension } from "../../../files/index.ts";
 import type { SessionView } from "../../../../shared/api.ts";
 import { Badge, cx, Icon, LinkButton } from "../../../ui/index.ts";
 import { transcription } from "../store.ts";
@@ -9,14 +10,11 @@ import {
   filterRecordingListItems,
   getRecordingListItems,
   type RecordingListItem,
-} from "./items.ts";
+} from "./transcriptionListItems.ts";
 import { KindMark } from "./KindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
 import styles from "./RecordingSection.module.css";
-
-/** A file's name without its extension, as the rows show it (“C0002” for “C0002.MP4”). */
-const getFileNameWithoutExtension = (fileName: string) => fileName.replace(/\.[^.]+$/, "");
 
 /**
  * The section “Aufnahmen” of the list on the left of the room “Transkription”: one row per sound or video recording
@@ -89,7 +87,7 @@ function WithoutTranscriptLinesSwitch(props: { withoutTranscriptLinesCount: numb
         comment: "Tooltip of the switch “2 noch ohne Zeilen” above the recordings in the room “Transkription”",
         message: "Nur Aufnahmen ohne Zeilen zeigen",
       })}
-      onClick={() => transcription.send({ type: "toggleRecordingsWithoutLinesOnly" })}
+      onClick={() => transcription.send({ type: "toggleRecordingsWithoutTranscriptLinesOnly" })}
     >
       {props.isOn ? (
         t({

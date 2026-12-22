@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { ContextView, DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { IconButton, MenuButton, MenuItem, MenuSeparator } from "../../../ui/index.ts";
 import { useGetContextName } from "../list/ContextSection.tsx";
-import { getContextLabel, getContextSubjectSearch } from "../list/items.ts";
+import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
 import { ReferenceChip, ReferenceLine } from "./ReferenceLine.tsx";
 import { useDiaryEntryRefChanges } from "./useDiaryEntryRefChanges.ts";
 import type { SerialSaving } from "./useSerialSaving.ts";

@@ -1,10 +1,10 @@
 /**
  * The order in which the room “Transkription” leads through typing up (“Nächster Eintrag”, “Danach:”), what counts as
- * done, and the tally shown once everything is typed up. Pure calculation from the session's view, tested in
+ * done, and where an entry stands in it. Pure calculation from the session's view, tested in
  * `apps/desktop/test/room-transcription-diary-transcription-order.test.ts`.
  */
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
-import { getMainScanId } from "../../../session/index.ts";
+import { findMainScanIdOfDiaryEntry } from "../../../session/index.ts";
 
 /** One item on the way through typing up: a diary entry, or a context item that has an entry. */
 export interface DiaryTranscriptionItem {
@@ -17,7 +17,7 @@ export interface DiaryTranscriptionItem {
  * reading order holds. This table is the one place to change that.
  */
 const DIARY_TRANSCRIPTION_GROUPS = {
-  /** Entries „Mit Uhrzeit“ and their margin notes that have a frame on a scan. */
+  /** Entries “Mit Uhrzeit” and their margin notes that have a frame on a scan. */
   framedDiaryEntry: { rank: 0 },
   /** Context items framed on a scan. */
   framedContext: { rank: 1 },
@@ -53,17 +53,17 @@ export function getDiaryTranscriptionOrder(
 ): DiaryTranscriptionItem[] {
   const scanIndexBySourceId = new Map(sessionView.sources.map((source, sourceIndex) => [source.id, sourceIndex]));
   const diaryEntryById = new Map(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
-  /** The entry whose place in the reading order a item takes: for a margin note the entry it belongs to. */
+  /** The entry whose place in the reading order an item takes: for a margin note the entry it belongs to. */
   const getPlaceGivingDiaryEntry = (diaryEntry: DiaryEntryView) =>
     (diaryEntry.marginNoteOfDiaryEntryId !== null && diaryEntryById.get(diaryEntry.marginNoteOfDiaryEntryId)) ||
     diaryEntry;
   const getSortKey = (diaryEntry: DiaryEntryView) => {
     const placeGivingDiaryEntry = getPlaceGivingDiaryEntry(diaryEntry);
-    const firstFrame = placeGivingDiaryEntry.frames[0];
+    const scanId = findMainScanIdOfDiaryEntry(sessionView.sources, placeGivingDiaryEntry);
     return [
       DIARY_TRANSCRIPTION_GROUPS[getDiaryTranscriptionGroup(placeGivingDiaryEntry)].rank,
-      firstFrame ? (scanIndexBySourceId.get(getMainScanId(sessionView.sources, firstFrame.sourceId)) ?? Infinity) : 0,
-      firstFrame?.scanPageIndex ?? 0,
+      scanId === null ? 0 : (scanIndexBySourceId.get(scanId) ?? Infinity),
+      placeGivingDiaryEntry.frames[0]?.scanPageIndex ?? 0,
       // The running number follows scan page and place on it.
       placeGivingDiaryEntry.number,
       // A margin note after its entry, several in their own order.
@@ -72,8 +72,8 @@ export function getDiaryTranscriptionOrder(
     ];
   };
   const compareSortKeys = (a: readonly number[], b: readonly number[]) => {
-    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i]! - b[i]!;
-    return 0;
+    const firstDifferentIndex = a.findIndex((sortValue, sortValueIndex) => sortValue !== b[sortValueIndex]);
+    return firstDifferentIndex < 0 ? 0 : a[firstDifferentIndex]! - b[firstDifferentIndex]!;
   };
   return sessionView.diaryEntries
     .map((diaryEntry) => ({ diaryEntry, sortKey: getSortKey(diaryEntry) }))
@@ -82,7 +82,7 @@ export function getDiaryTranscriptionOrder(
 }
 
 /**
- * Whether a item has to be typed up before the diary counts as done: every entry, and every context item framed on a
+ * Whether an item has to be typed up before the diary counts as done: every entry, and every context item framed on a
  * scan. A context text without a scan is written, not typed up.
  */
 const isCountedForDone = (diaryEntry: DiaryEntryView) => !isContextTextWithoutScan(diaryEntry);
@@ -152,64 +152,18 @@ export function getDiaryTranscriptionNeighbors(
   };
 }
 
-/** What stands in the session transcript once the diary is typed up (“9 Einträge …, 7 mit Text, 2 als Scan.”). */
-export interface DiaryTranscriptionTally {
-  /** Diary entries that stand in the session transcript (context items are not counted). */
-  diaryEntryCount: number;
-  /** Of them, those that stand there with a text (“Kurzform” or “Volltext”). */
-  withTextCount: number;
-  /** Of them, those that stand there as their scan alone (“Nur Scan”). */
-  scanOnlyCount: number;
-  /** Diary entries that do not stand there, because they have no time (`isInSessionTranscript`). */
-  untimedCount: number;
-  /** Context items, counted apart (“, dazu 2 Kontextstücke”). */
-  contextCount: number;
-}
-
-/**
- * Whether an entry stands in the session transcript: a context item always, a diary entry once it has a time, a margin
- * note with its entry.
- */
-export function isInSessionTranscript(
-  sessionView: Pick<SessionView, "diaryEntries">,
-  diaryEntry: DiaryEntryView,
-): boolean {
-  if (isContextDiaryEntry(diaryEntry)) return true;
-  const timedDiaryEntry =
-    diaryEntry.marginNoteOfDiaryEntryId === null
-      ? diaryEntry
-      : sessionView.diaryEntries.find((candidate) => candidate.id === diaryEntry.marginNoteOfDiaryEntryId);
-  return (timedDiaryEntry?.notedAtPlainTimeString ?? null) !== null;
-}
-
-/** The tally of the session's diary for the sentence after “Fertig”. */
-export function getDiaryTranscriptionTally(
-  sessionView: Pick<SessionView, "diaryEntries" | "context">,
-): DiaryTranscriptionTally {
-  const ownDiaryEntries = sessionView.diaryEntries.filter((diaryEntry) => !isContextDiaryEntry(diaryEntry));
-  const countedDiaryEntries = ownDiaryEntries.filter((diaryEntry) => isInSessionTranscript(sessionView, diaryEntry));
-  const scanOnlyCount = countedDiaryEntries.filter((diaryEntry) => diaryEntry.mode === "scan").length;
-  return {
-    diaryEntryCount: countedDiaryEntries.length,
-    withTextCount: countedDiaryEntries.length - scanOnlyCount,
-    scanOnlyCount,
-    untimedCount: ownDiaryEntries.length - countedDiaryEntries.length,
-    contextCount: sessionView.context.length,
-  };
-}
-
 /** Where an entry stands among the entries of its scan (“Eintrag 2 von 3”), counted as the list on the left does. */
 export function getDiaryEntryPlaceOnScan(
   sources: SessionView["sources"],
   diaryTranscriptionOrder: readonly DiaryTranscriptionItem[],
   diaryEntry: DiaryEntryView,
 ): { diaryEntryNumberOnScan: number; diaryEntryCountOnScan: number } {
-  const getScanId = ({ frames: [firstFrame] }: DiaryEntryView) =>
-    firstFrame ? getMainScanId(sources, firstFrame.sourceId) : null;
-  const scanId = getScanId(diaryEntry);
+  const scanId = findMainScanIdOfDiaryEntry(sources, diaryEntry);
   const diaryEntriesOfScan = diaryTranscriptionOrder
     .map((diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry)
-    .filter((candidate) => !isContextDiaryEntry(candidate) && getScanId(candidate) === scanId);
+    .filter(
+      (candidate) => !isContextDiaryEntry(candidate) && findMainScanIdOfDiaryEntry(sources, candidate) === scanId,
+    );
   return {
     diaryEntryNumberOnScan: diaryEntriesOfScan.findIndex((candidate) => candidate.id === diaryEntry.id) + 1,
     diaryEntryCountOnScan: diaryEntriesOfScan.length,

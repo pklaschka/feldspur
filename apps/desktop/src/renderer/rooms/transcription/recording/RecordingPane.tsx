@@ -1,17 +1,16 @@
 /**
- * Playback column of an open recording in the room “Transkription” (concept of stage 6, section 7). The props are
- * the contract of the room: `Room.tsx` hands exactly these.
+ * Playback column of an open recording in the room “Transkription”.
  */
-import type { MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
+import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { UnplayableRecordingStatus } from "../../../session/index.ts";
 import { CommandButton, Segmented } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { SourceNotes } from "../notes/SourceNotes.tsx";
-import { transcriptionSettings, WAVEFORM_SPAN_DURATIONS_MS } from "../store.ts";
+import { transcriptionSettings } from "../store.ts";
+import { WAVEFORM_SPAN_DURATIONS_MS } from "../transcriptionSettings.ts";
 import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
 import { MissingOriginalNote } from "./MissingOriginalNote.tsx";
 import { PlaybackControls } from "./PlaybackControls.tsx";
@@ -23,16 +22,6 @@ import { usePlaybackCommands } from "./usePlaybackCommands.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import { getWaveformMarks } from "./waveformMarks.ts";
 import styles from "./RecordingPane.module.css";
-
-/** The spans “Ausschnitt” offers, by their length in ms, in the words of the choice. */
-const WAVEFORM_SPAN_TEXT: Record<number, MessageDescriptor> = {
-  // lingui-set comment="Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform
-  // shows"
-  10_000: msg`10 s`,
-  30_000: msg`30 s`,
-  120_000: msg`2 min`,
-  // lingui-reset
-};
 
 /** Properties of `RecordingPane`. */
 export interface RecordingPaneProps {
@@ -122,7 +111,8 @@ function RecordingPaneHeader({ source }: { source: SourceView }) {
 
 /** “Ausschnitt”: how much time the waveform shows, 10 s, 30 s or 2 min; kept on this machine. */
 function WaveformSpanChoice() {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
+  const formatWaveformSpan = useFormatWaveformSpanFunction();
   const waveformSpanDurationMs = transcriptionSettings.useValue((settings) => settings.waveformSpanDurationMs);
   const label = t({
     comment:
@@ -141,9 +131,29 @@ function WaveformSpanChoice() {
         }
         options={WAVEFORM_SPAN_DURATIONS_MS.map((spanDurationMs) => ({
           value: String(spanDurationMs),
-          label: i18n._(WAVEFORM_SPAN_TEXT[spanDurationMs]!),
+          label: formatWaveformSpan(spanDurationMs),
         }))}
       />
     </div>
   );
+}
+
+/** Gives the function that writes a span of the waveform as the choice “Ausschnitt” names it: “30 s”, “2 min”. */
+function useFormatWaveformSpanFunction(): (spanDurationMs: number) => string {
+  const { t } = useLingui();
+  return (spanDurationMs) => {
+    const spanSeconds = spanDurationMs / SECOND_DURATION_MS;
+    const spanMinutes = spanDurationMs / MINUTE_DURATION_MS;
+    return spanDurationMs < MINUTE_DURATION_MS
+      ? t({
+          comment:
+            "Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in seconds",
+          message: `${spanSeconds} s`,
+        })
+      : t({
+          comment:
+            "Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in minutes",
+          message: `${spanMinutes} min`,
+        });
+  };
 }

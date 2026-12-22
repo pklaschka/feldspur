@@ -1,7 +1,7 @@
 /**
  * Where a time asked for on the minimap leads in the room “Transkription”: to a point of the open recording, into
  * another recording that runs at that time, or nowhere; and, for a key that stepped into a stretch without a
- * recording, on to the next recording that way. Pure, tested in `apps/desktop/test/room-transcription-search.test.ts`.
+ * recording, on to the next recording that way. Pure, tested in `apps/desktop/test/room-transcription-minimap-seek.test.ts`.
  */
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../shared/api.ts";

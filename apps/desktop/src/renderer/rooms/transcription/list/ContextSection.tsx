@@ -1,13 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { useId, useRef } from "react";
 import type { ContextView, SessionView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { setSessionView, usePlatform } from "../../../platform/index.ts";
 import { Icon, LinkButton, toCSSVars } from "../../../ui/index.ts";
 import type { TranscriptionSubject } from "../subject.ts";
-import { getContextLabel, getContextSubjectSearch, isOpenContext } from "./items.ts";
+import { getContextLabel, getContextSubjectSearch, isOpenContext } from "../subject.ts";
+import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 import { KindMark } from "./KindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
@@ -156,16 +156,12 @@ function ContextRows(props: {
 function NewContextTextLink(props: { sessionId: string }) {
   const platform = usePlatform();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const showSubject = useShowSubjectFunction(props.sessionId);
   const createMutation = useMutation({
     mutationFn: () => platform.createContextText(props.sessionId, { title: "", text: "" }),
     onSuccess: ({ sessionView, key }) => {
       setSessionView(queryClient, props.sessionId, sessionView);
-      void navigate({
-        to: "/session/$sessionId/$room",
-        params: { sessionId: props.sessionId, room: "transcription" },
-        search: { diaryEntry: key.slice(DIARY_ENTRY_CONTEXT_KEY_PREFIX.length) },
-      });
+      showSubject({ diaryEntry: key.slice(DIARY_ENTRY_CONTEXT_KEY_PREFIX.length) });
     },
   });
   return (

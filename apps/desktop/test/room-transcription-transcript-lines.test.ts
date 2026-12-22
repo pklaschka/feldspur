@@ -5,7 +5,7 @@
  * leaving a line stores, the draft of a new line, and the order of queued calls.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { createSerialQueue } from "../src/renderer/rooms/transcription/transcript/transcriptLineQueue.ts";
+import { createSerialQueue } from "../src/renderer/rooms/transcription/serialQueue.ts";
 import {
   findTranscriptLineAtPosition,
   formatTranscriptLineTime,
