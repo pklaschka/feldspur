@@ -360,6 +360,23 @@ describe("room “Vorschau”: the embedded viewer", () => {
     );
   });
 
+  it.each([
+    { holder: "the frame", takesFocusAtCurrentLine: true },
+    { holder: "the switch in the lead", takesFocusAtCurrentLine: false },
+  ])("lets the new frame take the focus only if $holder held it", async ({ takesFocusAtCurrentLine }) => {
+    const { frameStandIn } = await openRoomWithFrame();
+    // Given: where the focus is while the content changes (the click below does not move it)
+    const holder = takesFocusAtCurrentLine ? getFrame() : getGapSwitch();
+    holder.tabIndex = 0;
+    act(() => holder.focus());
+    expect(document.activeElement).toBe(holder);
+    // When: another content comes, and the new frame is ready
+    await click(getGapSwitch());
+    await sayFromFrame(frameStandIn, { type: "ready" });
+    // Then: `load` says whether the current line takes the focus
+    expect(getLoadMessages(frameStandIn).at(-1)!.takesFocusAtCurrentLine).toBe(takesFocusAtCurrentLine);
+  });
+
   it("leaves the frame alone when the preview is asked for again and its content is the same", async () => {
     // Given: both cuts answer with the same content
     const { frameStandIn } = await openRoomWithFrame(ROOM, { getSessionPreview: async () => ({ ...SESSION_PREVIEW }) });

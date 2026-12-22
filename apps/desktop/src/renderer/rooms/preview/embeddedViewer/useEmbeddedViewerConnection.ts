@@ -76,6 +76,10 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     shownLoadKey: string | null;
     isWaitingForLoad: boolean;
   }>({ shownSessionPreview: null, shownLoadKey: null, isWaitingForLoad: false });
+  /** Where the focus was when the last `load` asked the frame to take it; `null`: it did not ask. */
+  const focusedBeforeLoad = useRef<Element | null>(null);
+  /** The frame is being reloaded and held the focus (or was about to take it): the new document takes it again. */
+  const isFocusKeptOverReload = useRef(false);
 
   const sendToEmbeddedViewer = (message: ToEmbeddedViewerMessage, transfer: Transferable[] = []) =>
     frameRef.current?.contentWindow?.postMessage(message, getMessageTargetOrigin(), transfer);
@@ -85,11 +89,14 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     if (!sessionPreview || !embeddedViewerSources) return;
     const { rememberedPreviewView, isShowingContext, isAwayEditing } = preview.get();
     frameState.current = { shownSessionPreview: sessionPreview, shownLoadKey: loadKey, isWaitingForLoad: false };
+    const takesFocusAtCurrentLine = isAwayEditing || isFocusKeptOverReload.current;
+    isFocusKeptOverReload.current = false;
+    focusedBeforeLoad.current = takesFocusAtCurrentLine ? document.activeElement : null;
     sendToEmbeddedViewer({
       type: "load",
       sessionPreview,
       viewerViewState: rememberedPreviewView && toViewerViewState(sessionPreview.montagePreview, rememberedPreviewView),
-      takesFocusAtCurrentLine: isAwayEditing,
+      takesFocusAtCurrentLine,
       ...embeddedViewerSources,
       tooltipByViewerAction,
     });
@@ -101,6 +108,10 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   const reloadFrame = () => {
     frameState.current = { shownSessionPreview: null, shownLoadKey: null, isWaitingForLoad: false };
     setIsLoaded(false);
+    // Back from the pencil the frame shows the last answer first and is reloaded as soon as the corrected one is
+    // there: without this the focus would be lost on exactly the way it is meant for.
+    const { activeElement } = document;
+    isFocusKeptOverReload.current = activeElement === frameRef.current || activeElement === focusedBeforeLoad.current;
     frameRef.current?.contentWindow?.location.reload();
   };
 

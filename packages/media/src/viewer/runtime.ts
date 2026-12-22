@@ -1093,7 +1093,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         `Der Einsatz läuft von ${toPlainTimeString(first.c0, false)} bis ${toPlainTimeString(last.c1, false)}.`,
       );
     } else {
-      seek(getSecondsAtPlainDateTimeMs(target), true);
+      const targetSeconds = getSecondsAtPlainDateTimeMs(target);
+      // A line may begin within the typed second (a photo named after its second lies in the middle of it): the line
+      // that shows this time is meant, not the one before it.
+      const lineInThatSecond = entries.find((entry) => entry.time >= targetSeconds && entry.time < targetSeconds + 1);
+      seek(lineInThatSecond?.time ?? targetSeconds, true);
       const reached = getPlainDateTimeMsAt(state.time);
       if (reached - target >= 1000)
         showToast(
