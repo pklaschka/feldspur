@@ -1,0 +1,30 @@
+/*
+ * The strip with the whole file below the waveform (`WaveformOverview.tsx`): the ground, on it the part played so
+ * far (`--file-progress-fraction`, inherited from the waveform) and the picture of the marks.
+ */
+@layer app {
+  .waveformOverview {
+    position: relative;
+    border-block-start: var(--hairline) solid var(--line);
+    background-color: var(--sunken);
+    block-size: var(--grid);
+    overflow: hidden;
+    cursor: pointer;
+
+    & .progress {
+      position: absolute;
+      inset: 0;
+      transform-origin: 0 50%;
+      scale: var(--file-progress-fraction, 0) 1;
+      background-color: var(--accent-soft);
+    }
+
+    & .marks {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      color: var(--ink-2);
+    }
+  }
+}

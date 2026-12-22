@@ -1,0 +1,58 @@
+/*
+ * The picture of the open recording (`RecordingPicture.tsx`): a dark area in the shape of a video frame, the video
+ * or the icon of a sound recording in it, the tag with time and point at the lower left.
+ */
+@layer app {
+  .recordingPicture {
+    --kind-icon-size: calc(10 * var(--grid));
+    --tag-inset: calc(1.5 * var(--grid));
+
+    display: grid;
+    position: relative;
+    flex: none;
+    place-items: center;
+    margin: 0;
+    border-radius: var(--radius-control);
+    background-color: var(--picture-ground);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    color: var(--picture-ground-ink);
+
+    /* A sound recording has no picture: a flatter area is enough for the tag. */
+    &[data-kind="audio"] {
+      aspect-ratio: 16 / 5;
+    }
+
+    & > svg {
+      opacity: 0.5;
+      inline-size: var(--kind-icon-size);
+      block-size: var(--kind-icon-size);
+    }
+
+    & .video {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+      cursor: pointer;
+    }
+
+    & .loading {
+      position: absolute;
+      inset-inline: var(--space-4);
+      inset-block-start: 50%;
+      inline-size: auto;
+    }
+
+    & .positionTag {
+      position: absolute;
+      inset-block-end: var(--tag-inset);
+      inset-inline-start: var(--tag-inset);
+      border-radius: var(--radius-row);
+      background-color: oklch(from var(--picture-ground) l c h / 0.78);
+      padding-inline: var(--tag-inset);
+      font-size: var(--text-label);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}

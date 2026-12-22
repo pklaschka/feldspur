@@ -1,0 +1,103 @@
+/*
+ * The waveform of the open recording (`RecordingWaveform.tsx`): a window one span wide onto a film that holds the
+ * tiles and marks at their points of the file. The slider carries three variables the player's point writes:
+ * `--window-start-spans` shifts the film, `--playback-mark-fraction` places the mark, `--file-progress-fraction`
+ * fills the strip below.
+ */
+@layer app {
+  .recordingWaveform {
+    --window-start-spans: 0;
+    --playback-mark-fraction: 0;
+    --file-progress-fraction: 0;
+    --waveform-height: calc(18 * var(--grid));
+    --playback-mark-width: 2px;
+    --line-mark-width: 2px;
+    --line-mark-height: calc(2 * var(--grid));
+    --note-band-height: calc(1.5 * var(--grid));
+
+    flex: none;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-control);
+    background-color: var(--panel);
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: var(--focus-offset);
+    }
+
+    & .window {
+      position: relative;
+      block-size: var(--waveform-height);
+      overflow: hidden;
+      color: var(--kind-video);
+
+      /* The middle line: all there is while the peaks load, and where the recording is silent. */
+      &::before {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-start: 50%;
+        border-block-start: var(--hairline) solid currentcolor;
+        content: "";
+        opacity: 0.55;
+      }
+    }
+
+    /* One span wide like the window; shifted so the stretch shown starts at the window's left edge. */
+    & .film {
+      position: absolute;
+      inset: 0;
+      translate: calc(var(--window-start-spans) * -100%) 0;
+    }
+
+    & .playbackMark {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--playback-mark-fraction) * 100%);
+      border-inline-start: var(--playback-mark-width) solid var(--accent);
+      pointer-events: none;
+    }
+
+    & .lineMark {
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-start: calc(var(--mark-start-spans) * 100%);
+      background-color: var(--ink-2);
+      inline-size: var(--line-mark-width);
+      block-size: var(--line-mark-height);
+    }
+
+    & .noteBand {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: calc(var(--mark-start-spans) * 100%);
+      background-color: var(--warn);
+      inline-size: max(var(--note-band-height), calc(var(--mark-length-spans) * 100%));
+      block-size: var(--note-band-height);
+
+      /* A note on one point: a diamond instead of a band. */
+      &[data-point] {
+        rotate: 45deg;
+        translate: -50% 0;
+      }
+
+      &[data-done] {
+        opacity: 0.4;
+      }
+    }
+  }
+
+  .peaksError {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+
+    & p {
+      margin: 0;
+    }
+  }
+}

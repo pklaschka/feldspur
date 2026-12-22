@@ -1,0 +1,78 @@
+/*
+ * The playback column of the open recording (`RecordingPane.tsx`): a column of fixed width left of the lines, its
+ * parts one below the other, scrolling as a whole where the window is low.
+ */
+@layer app {
+  .recordingPane {
+    --recording-pane-width: calc(95 * var(--grid));
+
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space-3);
+    border-inline-end: var(--hairline) solid var(--line);
+    padding: var(--space-4) calc(4.5 * var(--grid));
+    inline-size: var(--recording-pane-width);
+    overflow-y: auto;
+
+    & .header {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      min-inline-size: 0;
+      white-space: nowrap;
+    }
+
+    & .label {
+      --kind-color: var(--kind-audio);
+
+      flex: none;
+      color: var(--kind-color);
+      font-size: var(--text-small);
+
+      &[data-kind="video"] {
+        --kind-color: var(--kind-video);
+      }
+    }
+
+    & .fileName {
+      margin: 0;
+      overflow: hidden;
+      font-weight: var(--weight-strong);
+      font-size: var(--text-title);
+      font-family: var(--font-reading);
+      text-overflow: ellipsis;
+    }
+
+    & .device {
+      flex: none;
+      color: var(--muted);
+      font-size: var(--text-small);
+    }
+
+    & .waveformSettings {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-small);
+    }
+
+    & .waveformSpanChoice {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      color: var(--muted);
+    }
+
+    & .sectionHeading {
+      margin: var(--space-1) 0 0;
+      color: var(--muted);
+      font-weight: var(--weight-strong);
+      font-size: var(--text-label);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+  }
+}
