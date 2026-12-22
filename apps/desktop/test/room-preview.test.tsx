@@ -107,6 +107,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Limit for a test that is the first to load the room “Zeitachse” (19 s alone, more beside other test files), in ms. */
+const TIMELINE_ROOM_LOAD_TIMEOUT_MS = 120_000;
+
 describe("room “Vorschau”: the lead", () => {
   it("says what the room is and that others get the same view", async () => {
     await openRoomWithFrame();
@@ -167,29 +170,35 @@ describe("room “Vorschau”: the lead", () => {
     expect(getLeadLinks()).toEqual([]);
   });
 
-  it("offers “Auf der Zeitachse prüfen” when no device's clock is the reason", async () => {
-    // Given: an uncertain recording whose place rests on a time that is reference time already
-    const uncertainRecording = createSourceView({
-      id: "a9",
-      label: "A-09",
-      kind: "audio",
-      fileName: "9.wav",
-      deviceId: "recorder",
-      startPlainDateTimeMs: 1000,
-      placementClock: "reference",
-      status: "check",
-    });
-    const { history } = await openRoomWithFrame(
-      ROOM,
-      {},
-      { ...PREVIEW_VIEW_ALL_CERTAIN, sources: [uncertainRecording] },
-    );
-    expect(getLeadLinks()).toEqual(["Auf der Zeitachse prüfen"]);
-    // When: the link is followed
-    await click(getLead().querySelector("a"));
-    // Then: the task “Zu entscheiden” of the time axis opens
-    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/decisions`);
-  });
+  it(
+    "offers “Auf der Zeitachse prüfen” when no device's clock is the reason",
+    async () => {
+      // Given: an uncertain recording whose place rests on a time that is reference time already
+      const uncertainRecording = createSourceView({
+        id: "a9",
+        label: "A-09",
+        kind: "audio",
+        fileName: "9.wav",
+        deviceId: "recorder",
+        startPlainDateTimeMs: 1000,
+        placementClock: "reference",
+        status: "check",
+      });
+      const { history } = await openRoomWithFrame(
+        ROOM,
+        {},
+        { ...PREVIEW_VIEW_ALL_CERTAIN, sources: [uncertainRecording] },
+      );
+      expect(getLeadLinks()).toEqual(["Auf der Zeitachse prüfen"]);
+      // When: the link is followed
+      await click(getLead().querySelector("a"));
+      // Then: the task “Zu entscheiden” of the time axis opens
+      expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/decisions`);
+      // The first test here that loads the room “Zeitachse”: with the whole suite running, loading its modules alone has
+      // taken longer than the usual limit.
+    },
+    TIMELINE_ROOM_LOAD_TIMEOUT_MS,
+  );
 
   it("locks “Zwischenzeiten überspringen” in a session without episodes and says why", async () => {
     await openRoomWithFrame(ROOM, {}, PREVIEW_VIEW_WITHOUT_EPISODES);
