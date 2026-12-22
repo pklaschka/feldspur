@@ -179,8 +179,13 @@ const getWaveformPeaks: Platform["getWaveformPeaks"] = async (_sourceId, fromMed
 });
 
 /** Opens the room at a recording, with a backend for its lines. */
-export async function openRecording(sourceId = "v2", backend = createTranscriptLineBackend(), at = "") {
-  await openApp(`${ROOM}?source=${sourceId}${at}`, PROJECT, { getWaveformPeaks, ...backend });
+export async function openRecording(
+  sourceId = "v2",
+  backend = createTranscriptLineBackend(),
+  at = "",
+  moreCalls: Partial<Platform> = {},
+) {
+  await openApp(`${ROOM}?source=${sourceId}${at}`, PROJECT, { getWaveformPeaks, ...backend, ...moreCalls });
   return backend;
 }
 

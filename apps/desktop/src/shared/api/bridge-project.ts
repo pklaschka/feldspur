@@ -111,6 +111,11 @@ export interface ProjectApi {
   onMenuCommand(callback: (id: string) => void): () => void;
   /** Says that opening a project from outside the UI failed; the error itself comes from `takePendingExternalOpenError`. */
   onExternalOpenFailed(callback: () => void): () => void;
+  /**
+   * The window is about to close and waits, for a few seconds at most, until `saveTyped` has saved what is typed
+   * (`apps/desktop/src/main/window-closing.ts`). Returns the unsubscribe function.
+   */
+  onWindowClosing(saveTyped: () => Promise<void>): () => void;
   /** Takes back or restores typing in the focused text field, as the field's own undo does. */
   editText(action: TextEdit): Promise<void>;
   /** The currently open project, null without one; this is how the UI finds its state on load. */

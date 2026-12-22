@@ -29,6 +29,7 @@ import {
   reportExternalOpenError,
   setWindow,
 } from "./state.ts";
+import { saveBeforeClosing } from "./window-closing.ts";
 
 /**
  * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
@@ -73,9 +74,9 @@ function createWindow(): void {
   });
   setWindow(window);
   window.maximize();
-  // Closing during an export: ask first, because closing cancels it.
-  window.on("close", (event) => {
-    if (!isExportRunning()) return;
+  saveBeforeClosing(window, () => {
+    // Closing during an export: ask first, because closing cancels it.
+    if (!isExportRunning()) return true;
     const choice = dialog.showMessageBoxSync(window, {
       type: "warning",
       buttons: [getNativeText("keepExporting"), getNativeText("cancelAndClose")],
@@ -84,8 +85,9 @@ function createWindow(): void {
       message: getNativeText("exportRunningMessage"),
       detail: getNativeText("exportRunningDetail"),
     });
-    if (choice === 0) event.preventDefault();
-    else abortExport();
+    if (choice === 0) return false;
+    abortExport();
+    return true;
   });
   // No navigation away from the app, no new windows.
   window.webContents.on("will-navigate", (event) => event.preventDefault());

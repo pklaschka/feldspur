@@ -78,6 +78,14 @@ const api: FeldspurApi = {
     ipcRenderer.on(IPC.externalOpenFailed, listener);
     return () => ipcRenderer.removeListener(IPC.externalOpenFailed, listener);
   },
+  onWindowClosing: (saveTyped) => {
+    const listener = () => {
+      const answer = () => ipcRenderer.send(IPC.windowSaved);
+      saveTyped().then(answer, answer);
+    };
+    ipcRenderer.on(IPC.windowClosing, listener);
+    return () => ipcRenderer.removeListener(IPC.windowClosing, listener);
+  },
   editText: (action) => call(IPC.editText, action),
   getCurrentProject: () => call(IPC.getCurrentProject),
   createSession: (input) => call(IPC.createSession, input),

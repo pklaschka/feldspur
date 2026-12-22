@@ -4,6 +4,7 @@
  * recording was left, a line taken up again before its change is through, and “Erneut versuchen”. No text is lost, and
  * none is stored twice or over a newer one.
  */
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
 import { PROJECT } from "../src/renderer/gallery/fixtures.ts";
@@ -245,6 +246,25 @@ describe("room “Transkription”: typed text the project did not take", () => 
     await click(getButtonOfPage("Erneut versuchen"));
     // Then nothing is created
     expect(backend.addTranscriptLine).toHaveBeenCalledTimes(2);
+  });
+
+  it("saves the line in work before the window closes, also while another window is in front", async () => {
+    // Given a changed line, and the main process about to close the window
+    const backend = createTranscriptLineBackend();
+    let saveTyped = async () => {};
+    await openRecording("v2", backend, "", {
+      onWindowClosing: (save) => {
+        saveTyped = save;
+        return () => {};
+      },
+    });
+    await click(getTranscriptLineText("second"));
+    await type(getEditedTextField(), "Kurz vor dem Schließen.");
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    // When
+    await act(async () => saveTyped());
+    // Then the text was stored, once, before the answer went out
+    expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", { text: "Kurz vor dem Schließen." });
   });
 
   it("keeps the text begun in the row for new lines when the session is left", async () => {

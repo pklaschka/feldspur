@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { FocusEvent } from "react";
 import type { SourceNoteView, SourceView } from "../../../../shared/api.ts";
+import { useSaveBeforeWindowCloses } from "../../../platform/index.ts";
 import { IconButton } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { noteEdits } from "./noteEdits.ts";
@@ -33,6 +34,7 @@ export function SourceNoteEditor(props: SourceNoteEditorProps) {
   const { t } = useLingui();
   const { note } = props;
   const { draft, setDraft, saveNote, deleteNote } = useSourceNoteEditing(props.sessionId, note);
+  useSaveBeforeWindowCloses(() => saveNote("close"));
   const saveOnLeaving = (event: FocusEvent<HTMLFormElement>) => {
     const nextFocus = event.relatedTarget;
     if (event.currentTarget.contains(nextFocus)) return;

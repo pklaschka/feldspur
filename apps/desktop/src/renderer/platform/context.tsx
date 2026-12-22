@@ -10,6 +10,7 @@ import { followCollecting } from "./collecting.ts";
 import { followFileCheckRun } from "./file-check.ts";
 import type { Platform } from "./platform.ts";
 import { followVolumeLevelsMeasurement } from "./volume-measurement.ts";
+import { followWindowClosing } from "./windowClosing.ts";
 
 const PlatformContext = createContext<Platform | null>(null);
 
@@ -24,6 +25,8 @@ export function PlatformProvider(props: { platform: Platform; queryClient: Query
   useEffect(() => followAnalysisRun(platform, queryClient), [platform, queryClient]);
   useEffect(() => followFileCheckRun(platform, queryClient), [platform, queryClient]);
   useEffect(() => followVolumeLevelsMeasurement(platform, queryClient), [platform, queryClient]);
+  // Before the window closes, what is typed goes into the project.
+  useEffect(() => followWindowClosing(platform, queryClient), [platform, queryClient]);
   return (
     <PlatformContext value={props.platform}>
       <QueryClientProvider client={props.queryClient}>{props.children}</QueryClientProvider>

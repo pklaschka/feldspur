@@ -7,7 +7,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, type RefObject } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { formatErrorLine } from "../../../errors/index.ts";
-import { usePlatform } from "../../../platform/index.ts";
+import { usePlatform, useSaveBeforeWindowCloses } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
 import { getDiaryPatch, getSavedDiaryEntryDraft, type DiaryEntryDraft } from "./diaryEntryDraft.ts";
 import { findUnsavedDiaryEntryDraft, unsavedDiaryEntryDrafts } from "./unsavedDiaryEntryDrafts.ts";
@@ -154,6 +154,7 @@ export function useSavingOnLeaving(
     if (findUnsavedDiaryEntryDraft(diaryEntry) === null) return;
     if (await saveNow()) unsavedDiaryEntryDrafts.send({ type: "forgetDraft", diaryEntryId });
   });
+  useSaveBeforeWindowCloses(() => saveNow());
   // Syncs the project with the draft as the sheet opens (what a save on the way out did not bring there is sent once
   // more) and as it is left (another entry, another room): what was typed within the last pause is saved.
   useEffect(() => {

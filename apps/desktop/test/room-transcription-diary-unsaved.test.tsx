@@ -97,6 +97,24 @@ describe("a diary entry's text that could not be saved as its sheet was left", (
     expect(patchDiaryEntry).toHaveBeenCalledTimes(2);
   });
 
+  it("is saved before the window closes, also within the pause in typing", async () => {
+    // Given
+    let saveTyped = async () => {};
+    const { patchDiaryEntry } = await openRoom(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`, DIARY_TRANSCRIPTION_VIEW, {
+      onWindowClosing: (save) => {
+        saveTyped = save;
+        return () => {};
+      },
+    });
+    await type(getTextField(), "Kurz vor dem Schließen");
+    expect(patchDiaryEntry).not.toHaveBeenCalled();
+    // When
+    await act(async () => saveTyped());
+    // Then
+    expect(patchDiaryEntry).toHaveBeenCalledTimes(1);
+    expect(Object.values(patchDiaryEntry.mock.calls[0]![1])).toContain("Kurz vor dem Schließen");
+  });
+
   it("says nothing when the save on the way out arrives", async () => {
     const { patchDiaryEntry, goTo } = await openRoom(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
     await type(getTextField(), "Kommt an");

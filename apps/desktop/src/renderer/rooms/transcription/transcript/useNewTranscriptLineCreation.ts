@@ -54,6 +54,38 @@ function useIsShownRef() {
 }
 
 /**
+ * The texts of lines that could not be created, in the draft of the recording: gives them back in the order they were
+ * typed and takes them out again.
+ */
+function useFailedTranscriptLineTexts(sourceId: string) {
+  // The lines whose text came back since the last line was sent, oldest first.
+  const failedTranscriptLinesRef = useRef<readonly NewTranscriptLine[]>([]);
+  return {
+    giveTextBack: (failedTranscriptLine: NewTranscriptLine) => {
+      const earlierFailedTranscriptLines = failedTranscriptLinesRef.current;
+      failedTranscriptLinesRef.current = [...earlierFailedTranscriptLines, failedTranscriptLine];
+      changeNewTranscriptLineDraft(sourceId, (newTranscriptLineDraft) =>
+        getNewTranscriptLineDraftWithFailedTranscriptLine(
+          newTranscriptLineDraft,
+          failedTranscriptLine,
+          earlierFailedTranscriptLines,
+        ),
+      );
+    },
+    hasText: (failedTranscriptLine: NewTranscriptLine) =>
+      hasTextOfFailedTranscriptLine(getNewTranscriptLineDraftOfRecording(sourceId), failedTranscriptLine),
+    takeTextOut: (failedTranscriptLine: NewTranscriptLine) =>
+      changeNewTranscriptLineDraft(sourceId, (newTranscriptLineDraft) =>
+        getNewTranscriptLineDraftWithoutFailedTranscriptLine(newTranscriptLineDraft, failedTranscriptLine),
+      ),
+    /** The draft was sent as a line, and with it the texts in it. */
+    forgetTexts: () => {
+      failedTranscriptLinesRef.current = [];
+    },
+  };
+}
+
+/**
  * Creates the lines typed in the row at the bottom, one call after the other, so lines typed in quick succession keep
  * their order. A line shows at once (`transcriptLinesBeingCreated`) and gives way to the project's own as its call answers. If
  * the call fails, the line's text goes back into the draft of the recording and `creationError` says why; when the
@@ -74,8 +106,7 @@ export function useNewTranscriptLineCreation(
   const [creationError, setCreationError] = useState<unknown>(null);
   const [createdTranscriptLineCount, setCreatedTranscriptLineCount] = useState(0);
   const isShownRef = useIsShownRef();
-  // The lines whose text came back into the draft since the last one was sent, oldest first.
-  const failedTranscriptLinesRef = useRef<readonly NewTranscriptLine[]>([]);
+  const failedTexts = useFailedTranscriptLineTexts(source.id);
   const showUnsavedTranscriptLineToast = useUnsavedTranscriptLineToast(sessionId, source, null);
   const createTranscriptLine = (newTranscriptLine: NewTranscriptLine) => {
     const transcriptLineBeingCreated: TranscriptLineView = {
@@ -87,7 +118,7 @@ export function useNewTranscriptLineCreation(
       isUnreadImport: false,
     };
     setCreatedTranscriptLineCount(createdTranscriptLineCount + 1);
-    failedTranscriptLinesRef.current = [];
+    failedTexts.forgetTexts();
     setCreationError(null);
     setTranscriptLinesBeingCreated((transcriptLines) => [...transcriptLines, transcriptLineBeingCreated]);
     const forgetTranscriptLineBeingCreated = () =>
@@ -98,18 +129,13 @@ export function useNewTranscriptLineCreation(
     void serialQueue
       .run(() =>
         changeTranscriptLines(async (platform) => {
-          if (
-            isTextBackInDraft &&
-            !hasTextOfFailedTranscriptLine(getNewTranscriptLineDraftOfRecording(source.id), newTranscriptLine)
-          ) {
+          if (isTextBackInDraft && !failedTexts.hasText(newTranscriptLine)) {
             setCreationError(null);
             return platform.getSession(sessionId);
           }
           const { sessionView } = await platform.addTranscriptLine(source.id, newTranscriptLine);
           if (isTextBackInDraft) {
-            changeNewTranscriptLineDraft(source.id, (newTranscriptLineDraft) =>
-              getNewTranscriptLineDraftWithoutFailedTranscriptLine(newTranscriptLineDraft, newTranscriptLine),
-            );
+            failedTexts.takeTextOut(newTranscriptLine);
             setCreationError(null);
           }
           return sessionView;
@@ -119,15 +145,7 @@ export function useNewTranscriptLineCreation(
         forgetTranscriptLineBeingCreated();
         setCreationError(error);
         isTextBackInDraft = true;
-        const earlierFailedTranscriptLines = failedTranscriptLinesRef.current;
-        failedTranscriptLinesRef.current = [...earlierFailedTranscriptLines, newTranscriptLine];
-        changeNewTranscriptLineDraft(source.id, (newTranscriptLineDraft) =>
-          getNewTranscriptLineDraftWithFailedTranscriptLine(
-            newTranscriptLineDraft,
-            newTranscriptLine,
-            earlierFailedTranscriptLines,
-          ),
-        );
+        failedTexts.giveTextBack(newTranscriptLine);
         if (!isShownRef.current) showUnsavedTranscriptLineToast(error);
       });
   };

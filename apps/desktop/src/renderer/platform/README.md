@@ -29,6 +29,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `useOneTimeHint(kennung, anzahl)`: ein Hinweis, der nach `anzahl` Anlässen einmal erscheint und nach „Verstanden“ nie
   wieder, gemerkt auf diesem Rechner (`stored.ts`); gezeichnet wird er mit `OneTimeHint` aus `ui`. `resetOneTimeHints()`
   für Tests.
+- `useSaveBeforeWindowCloses(sichern)`: sichert, was getippt ist, bevor das Fenster schließt. Nur nötig für Felder, die
+  nicht (nur) beim Verlassen sichern; das Feld mit dem Fokus verlässt `followWindowClosing()` selbst (`PlatformProvider`),
+  sobald der Hauptprozess das Schließen ansagt (`main/window-closing.ts`).
 - `getProjectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
   Projekts stehen (Seite „Originaldateien“).
 - `getEnvelopesQuery()`, `invalidateEnvelopes()`: die Hüllkurven der ausgewerteten Tonspuren eines Einsatzes; nach
