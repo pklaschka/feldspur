@@ -240,7 +240,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       const html = readFileSync(
         join(
           out,
-          files.find((file) => /Testmarkt\.html$/.test(file))!,
+          files.find((file) => file.endsWith("Testmarkt.html"))!,
         ),
         "utf8",
       );

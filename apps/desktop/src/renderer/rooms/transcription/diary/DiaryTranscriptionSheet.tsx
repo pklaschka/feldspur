@@ -21,9 +21,9 @@ import {
 import { DiaryTranscriptionFooter } from "./DiaryTranscriptionFooter.tsx";
 import { DiaryTranscriptionSaveStatus } from "./DiaryTranscriptionSaveStatus.tsx";
 import { DiaryTranscriptionStepButtons } from "./DiaryTranscriptionStepButtons.tsx";
-import { useDiaryEntryDraft } from "./useDiaryEntryDraft.ts";
+import { useDiaryEntryDraft, type DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 import type { SerialSaving } from "./useSerialSaving.ts";
-import { useDiaryTranscriptionSteps } from "./useDiaryTranscriptionSteps.ts";
+import { useDiaryTranscriptionSteps, type DiaryTranscriptionSteps } from "./useDiaryTranscriptionSteps.ts";
 import styles from "./DiaryTranscriptionSheet.module.css";
 
 /** Properties of `DiaryTranscriptionSheet`: fixed for Stufe 6, the room hands exactly these. */
@@ -47,10 +47,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
   const draftHandle = useDiaryEntryDraft(sessionId, diaryEntry);
   const steps = useDiaryTranscriptionSteps(sessionView, diaryEntry, draftHandle);
   const isShowingWholeScanPage = transcription.useValue((state) => state.isShowingWholeScanPage);
-  const isTextOnly = isContextTextWithoutScan(diaryEntry);
   const hasScan = diaryEntry.frames.length > 0;
-  const markContextTextDeleted = useEmptyContextTextRemoval(sessionId, diaryEntry, draftHandle);
-  const { saving } = draftHandle;
   return (
     <div className={styles.diaryTranscriptionSheet} data-wide={(hasScan && isShowingWholeScanPage) || undefined}>
       <DiaryTranscriptionBar
@@ -67,32 +64,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
             onOpenDiaryEntry={steps.openDiaryEntry}
           />
         </div>
-        <div className={styles.text}>
-          <DiaryEntryTextFields
-            diaryEntry={diaryEntry}
-            isInSessionTranscript={isInSessionTranscript(sessionView, diaryEntry)}
-            draftHandle={draftHandle}
-          />
-          <div className={styles.belowText}>
-            <References sessionView={sessionView} diaryEntry={diaryEntry} saving={saving} />
-            <DiaryTranscriptionSaveStatus
-              saving={saving}
-              hasUnsavedChange={draftHandle.hasUnsavedChange}
-              hasSavedContent={diaryEntry.isTranscribed}
-              onRetry={() => void draftHandle.saveNow()}
-            />
-          </div>
-          <DiaryTranscriptionStepButtons steps={steps} isBlocked={saving.status === "failed"}>
-            {isTextOnly && (
-              <ContextTextDeleteButton
-                sessionId={sessionId}
-                diaryEntry={diaryEntry}
-                draftHandle={draftHandle}
-                onDeleted={markContextTextDeleted}
-              />
-            )}
-          </DiaryTranscriptionStepButtons>
-        </div>
+        <TextHalf sessionView={sessionView} diaryEntry={diaryEntry} draftHandle={draftHandle} steps={steps} />
       </Sheet>
       <DiaryTranscriptionFooter
         sessionView={sessionView}
@@ -100,6 +72,50 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
         isDoneShown={steps.isDoneShown}
         onEditOnTimeline={hasScan ? steps.editOnTimeline : undefined}
       />
+    </div>
+  );
+}
+
+/**
+ * The right half of the sheet: the fields, below them the references and the state of saving, and at the bottom the
+ * buttons that lead on. A context text without a scan can be deleted here and vanishes when it is left empty.
+ */
+function TextHalf(props: {
+  sessionView: SessionView;
+  diaryEntry: DiaryEntryView;
+  draftHandle: DiaryEntryDraftHandle;
+  steps: DiaryTranscriptionSteps;
+}) {
+  const { sessionView, diaryEntry, draftHandle, steps } = props;
+  const sessionId = sessionView.session.id;
+  const markContextTextDeleted = useEmptyContextTextRemoval(sessionId, diaryEntry, draftHandle);
+  const { saving } = draftHandle;
+  return (
+    <div className={styles.text}>
+      <DiaryEntryTextFields
+        diaryEntry={diaryEntry}
+        isInSessionTranscript={isInSessionTranscript(sessionView, diaryEntry)}
+        draftHandle={draftHandle}
+      />
+      <div className={styles.belowText}>
+        <References sessionView={sessionView} diaryEntry={diaryEntry} saving={saving} />
+        <DiaryTranscriptionSaveStatus
+          saving={saving}
+          hasUnsavedChange={draftHandle.hasUnsavedChange}
+          hasSavedContent={diaryEntry.isTranscribed}
+          onRetry={() => void draftHandle.saveNow()}
+        />
+      </div>
+      <DiaryTranscriptionStepButtons steps={steps} isBlocked={saving.status === "failed"}>
+        {isContextTextWithoutScan(diaryEntry) && (
+          <ContextTextDeleteButton
+            sessionId={sessionId}
+            diaryEntry={diaryEntry}
+            draftHandle={draftHandle}
+            onDeleted={markContextTextDeleted}
+          />
+        )}
+      </DiaryTranscriptionStepButtons>
     </div>
   );
 }

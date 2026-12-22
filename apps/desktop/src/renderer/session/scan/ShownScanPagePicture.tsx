@@ -69,6 +69,7 @@ export function ShownScanPagePicture(props: ShownScanPagePictureProps) {
           resolutionWidthPx={props.resolutionWidthPx ?? PDF_RESOLUTION_WIDTH_PX}
           onMeasured={props.onPictureMeasured}
           onFailureChange={props.onFailureChange}
+          rotationDegrees={rotationDegrees}
         />
       </div>
       {props.children}

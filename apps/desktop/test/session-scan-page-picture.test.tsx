@@ -65,6 +65,13 @@ describe("a scan page that cannot be shown", () => {
     expect(paintPDFPage).toHaveBeenCalledTimes(3);
   });
 
+  it("says so upright however far the page is turned", async () => {
+    const { host } = await mountPicture({ rotationDegrees: 90 });
+    await interact(() => void host.querySelector("img")!.dispatchEvent(new Event("error")));
+    const failure = host.querySelector("p")!.parentElement!;
+    expect(failure.style.getPropertyValue("--upright-rotation-angle")).toBe("-90deg");
+  });
+
   it("offers no button where screen readers do not reach", async () => {
     const { host } = await mountPicture({ offersRetry: false });
     await interact(() => void host.querySelector("img")!.dispatchEvent(new Event("error")));

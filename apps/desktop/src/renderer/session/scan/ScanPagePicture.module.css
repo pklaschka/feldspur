@@ -9,11 +9,14 @@
 
   /* In the place of a picture that cannot be shown: in its middle, and upright on a page that is turned. */
   .pictureFailure {
+    /* Set by the component: turns the sentence back by as much as the page around it is turned. */
+    --upright-rotation-angle: 0deg;
+
     display: grid;
     place-content: center;
     justify-items: center;
     gap: var(--space-2);
-    rotate: calc(-1 * var(--page-rotation-angle, 0deg));
+    rotate: var(--upright-rotation-angle);
     box-sizing: border-box;
     inline-size: 100%;
     block-size: 100%;

@@ -20,6 +20,26 @@ export interface DiaryEntryTextFieldsProps {
   draftHandle: DiaryEntryDraftHandle;
 }
 
+/** Puts the focus into the fields as the sheet opens; gives the refs for the title and the text field. */
+function useFocusOnOpening(diaryEntry: DiaryEntryView) {
+  const titleRef = useRef<HTMLInputElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened: into the text, cursor at its
+  // end, so one types on where the text stops; into the title of a context text nobody has written yet.
+  useEffect(() => {
+    const isNewContextText =
+      isContextTextWithoutScan(diaryEntry) && diaryEntry.title === "" && diaryEntry.fullText === "";
+    if (isNewContextText) return titleRef.current?.focus();
+    const text = textRef.current;
+    if (!text) return;
+    text.focus();
+    text.setSelectionRange(text.value.length, text.value.length);
+    // Only when the sheet opens: it is mounted anew for every entry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return { titleRef, textRef };
+}
+
 /**
  * Title (context items only), the choice of the form, and the text field that fills the height. “Kurzform” and
  * “Volltext” are two texts; switching shows the other one and loses nothing. With “Nur Scan” the field gives way to
@@ -34,20 +54,7 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
   const isContext = isContextDiaryEntry(diaryEntry);
   const isTextOnly = isContextTextWithoutScan(diaryEntry);
   const textField = TEXT_FIELD_BY_DIARY_MODE[isTextOnly ? "full" : draft.mode];
-  const titleRef = useRef<HTMLInputElement>(null);
-  const textRef = useRef<HTMLTextAreaElement>(null);
-  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened: into the text, cursor at its
-  // end, so one types on where the text stops; into the title of a context text nobody has written yet.
-  useEffect(() => {
-    const isNewContextText = isTextOnly && diaryEntry.title === "" && diaryEntry.fullText === "";
-    if (isNewContextText) return titleRef.current?.focus();
-    const text = textRef.current;
-    if (!text) return;
-    text.focus();
-    text.setSelectionRange(text.value.length, text.value.length);
-    // Only when the sheet opens: it is mounted anew for every entry.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const { titleRef, textRef } = useFocusOnOpening(diaryEntry);
   const textLabel = isContext
     ? t({ comment: "Name of the text field of a context item in its sheet, read out only", message: "Text" })
     : t({

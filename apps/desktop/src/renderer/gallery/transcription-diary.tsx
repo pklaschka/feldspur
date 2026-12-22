@@ -38,7 +38,9 @@ const showSheet = (
 
 /** The same sheet with a PDF scan whose pages cannot be drawn. */
 const withBrokenPDF = (render: () => ReactNode) => () => (
-  <PDFPagePainterProvider value={() => Promise.reject(new Error("broken PDF"))}>{render()}</PDFPagePainterProvider>
+  <PDFPagePainterProvider value={() => Promise.reject(createFailure("main/state.cannotOpen", "outside"))}>
+    {render()}
+  </PDFPagePainterProvider>
 );
 
 /** A session whose scan pages are shown turned by 90 degrees. */

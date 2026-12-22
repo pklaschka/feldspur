@@ -40,13 +40,10 @@ export interface DiaryEntryScanProps {
  */
 export function DiaryEntryScan(props: DiaryEntryScanProps) {
   const { sessionView, diaryEntry } = props;
-  const [shownFrameIndex, setShownFrameIndex] = useState(0);
-  const diaryEntryFrame = diaryEntry.frames[shownFrameIndex] ?? diaryEntry.frames[0];
-  const scan = sessionView.sources.find((source) => source.id === diaryEntryFrame?.sourceId);
-  const scanPage =
-    diaryEntryFrame &&
-    (findScanPageOfDiaryEntryFrame(sessionView, diaryEntryFrame) ??
-      (scan?.partOf ? getFurtherImagePage(scan) : undefined));
+  const { shownFrameIndex, setShownFrameIndex, diaryEntryFrame, scan, scanPage } = useShownFrame(
+    sessionView,
+    diaryEntry,
+  );
   const scrollRef = useRememberedScanScroll(diaryEntry.id);
   if (!diaryEntryFrame || !scan || !scanPage)
     return (
@@ -100,6 +97,21 @@ export function DiaryEntryScan(props: DiaryEntryScanProps) {
       />
     </div>
   );
+}
+
+/**
+ * Which of the entry's frames is shown, at first its first one, with the scan and the scan page it lies on (each
+ * `undefined` without a scan).
+ */
+function useShownFrame(sessionView: SessionView, diaryEntry: DiaryEntryView) {
+  const [shownFrameIndex, setShownFrameIndex] = useState(0);
+  const diaryEntryFrame = diaryEntry.frames[shownFrameIndex] ?? diaryEntry.frames[0];
+  const scan = sessionView.sources.find((source) => source.id === diaryEntryFrame?.sourceId);
+  const scanPage =
+    diaryEntryFrame &&
+    (findScanPageOfDiaryEntryFrame(sessionView, diaryEntryFrame) ??
+      (scan?.partOf ? getFurtherImagePage(scan) : undefined));
+  return { shownFrameIndex, setShownFrameIndex, diaryEntryFrame, scan, scanPage };
 }
 
 /** A further image of a scan page, shown as a page of its own: upright, as the session lists none for it. */

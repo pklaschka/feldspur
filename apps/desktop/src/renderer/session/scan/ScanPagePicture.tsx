@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SourceView } from "../../../shared/api.ts";
 import { useMediaAddress, usePDFPagePainter } from "../../platform/index.ts";
-import { LinkButton } from "../../ui/index.ts";
+import { LinkButton, toCSSVars } from "../../ui/index.ts";
 import styles from "./ScanPagePicture.module.css";
 
 /** Properties of `ScanPagePicture`. */
@@ -21,14 +21,16 @@ export interface ScanPagePictureProps {
   onMeasured: (aspectRatio: number) => void;
   /** Reports that the picture cannot be shown (`true`), and that it is tried once more (`false`). */
   onFailureChange?: (isFailed: boolean) => void;
-  /** Offers “Noch einmal” with the sentence that the picture cannot be shown; on by default. */
+  /** How far the parent turns the picture clockwise (0 by default): the sentence in its place is turned back by it. */
+  rotationDegrees?: number;
+  /** Offers “Erneut laden” with the sentence that the picture cannot be shown; on by default. */
   offersRetry?: boolean;
 }
 
 /**
  * The picture of a scan page, upright as the file holds it: an `<img>` for an image scan, a `<canvas>` for a page of a
  * PDF. It fills the box its parent gives it; the parent learns the proportions through `onMeasured` and turns the
- * picture with CSS (`--page-rotation-angle`). A picture that cannot be shown says so in its place, upright however the
+ * picture with CSS (`rotationDegrees`). A picture that cannot be shown says so in its place, upright however the
  * page is turned, and offers to try again; another page is tried by itself.
  */
 export function ScanPagePicture(props: ScanPagePictureProps) {
@@ -39,6 +41,7 @@ export function ScanPagePicture(props: ScanPagePictureProps) {
     return (
       <PictureFailure
         scan={scan}
+        rotationDegrees={props.rotationDegrees ?? 0}
         onRetry={
           (props.offersRetry ?? true)
             ? () => {
@@ -116,10 +119,17 @@ function PDFPagePicture({ scan, scanPageIndex, resolutionWidthPx, onMeasured, on
 }
 
 /** The sentence in the place of a picture that cannot be shown. */
-function PictureFailure(props: { scan: ScanPagePictureProps["scan"]; onRetry: (() => void) | null }) {
+function PictureFailure(props: {
+  scan: ScanPagePictureProps["scan"];
+  rotationDegrees: number;
+  onRetry: (() => void) | null;
+}) {
   const { fileName, isPDF } = props.scan;
   return (
-    <div className={styles.pictureFailure}>
+    <div
+      className={styles.pictureFailure}
+      style={toCSSVars({ "upright-rotation-angle": `${-props.rotationDegrees}deg` })}
+    >
       <p>
         {isPDF ? (
           <Trans>Diese PDF-Seite lässt sich nicht anzeigen.</Trans>

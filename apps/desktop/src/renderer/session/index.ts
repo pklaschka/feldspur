@@ -24,7 +24,6 @@ export { useDraft } from "./useDraft.ts";
 export {
   getFileDiaryEntryFrameBox,
   getShownDiaryEntryFrameBox,
-  isTurnedSideways,
   type DiaryEntryFrameBox,
 } from "./scan/diaryEntryFrameBox.ts";
 export {
