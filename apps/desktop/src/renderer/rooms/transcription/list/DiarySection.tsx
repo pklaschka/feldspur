@@ -90,23 +90,23 @@ function DiaryRowName({ diaryListItem }: { diaryListItem: DiaryListItem }) {
 
 /** How much of a diary row is typed up: “abgetippt”, “2 von 3 abgetippt” or “noch nichts”. */
 function DiaryRowState({ diaryListItem }: { diaryListItem: DiaryListItem }) {
-  const typedUpCount = diaryListItem.typedUpCount;
+  const transcribedDiaryEntryCount = diaryListItem.transcribedDiaryEntryCount;
   const diaryEntryCount = diaryListItem.diaryEntries.length;
-  if (typedUpCount === 0)
+  if (transcribedDiaryEntryCount === 0)
     return (
       <Trans comment="State of a diary scan in the list of the room “Transkription”: none of its entries is typed up yet">
         noch nichts
       </Trans>
     );
-  if (typedUpCount === diaryEntryCount)
+  if (transcribedDiaryEntryCount === diaryEntryCount)
     return (
       <Trans comment="State of a diary scan in the list of the room “Transkription”: all its entries are typed up">
         abgetippt
       </Trans>
     );
   return (
-    <Trans comment="State of a diary scan in the list of the room “Transkription”; {typedUpCount} of its {diaryEntryCount} entries are typed up">
-      {typedUpCount} von {diaryEntryCount} abgetippt
+    <Trans comment="State of a diary scan in the list of the room “Transkription”; {transcribedDiaryEntryCount} of its {diaryEntryCount} entries are typed up">
+      {transcribedDiaryEntryCount} von {diaryEntryCount} abgetippt
     </Trans>
   );
 }

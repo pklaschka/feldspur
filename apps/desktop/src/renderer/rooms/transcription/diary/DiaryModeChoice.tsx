@@ -1,5 +1,5 @@
 /**
- * “Wie viel tippst du ab?” in the typing-up sheet: the three forms of a diary entry in the session transcript.
+ * “Wie viel tippst du ab?” in the diary transcription sheet: the three forms of a diary entry in the session transcript.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -20,31 +20,34 @@ interface DiaryModeTexts {
 const DIARY_MODE_TEXTS = {
   scan: {
     label: msg({
-      comment: "Choice under “Wie viel tippst du ab?” in the typing-up sheet: the diary entry stays a scan, no text",
+      comment:
+        "Choice under “Wie viel tippst du ab?” in the diary transcription sheet: the diary entry stays a scan, no text",
       message: "Nur Scan",
     }),
     consequence: msg({
-      comment: "Sentence behind the choice “Nur Scan” in the typing-up sheet",
+      comment: "Sentence behind the choice “Nur Scan” in the diary transcription sheet",
       message: "Im Einsatztranskript steht nur der Scan.",
     }),
   },
   short: {
     label: msg({
-      comment: "Choice under “Wie viel tippst du ab?” in the typing-up sheet: a summary of the diary entry is typed",
+      comment:
+        "Choice under “Wie viel tippst du ab?” in the diary transcription sheet: a summary of the diary entry is typed",
       message: "Kurzform",
     }),
     consequence: msg({
-      comment: "Sentence behind the choice “Kurzform” in the typing-up sheet",
+      comment: "Sentence behind the choice “Kurzform” in the diary transcription sheet",
       message: "Die Kurzform steht im Einsatztranskript, der Scan dazu.",
     }),
   },
   full: {
     label: msg({
-      comment: "Choice under “Wie viel tippst du ab?” in the typing-up sheet: the whole diary entry is typed up",
+      comment:
+        "Choice under “Wie viel tippst du ab?” in the diary transcription sheet: the whole diary entry is typed up",
       message: "Volltext",
     }),
     consequence: msg({
-      comment: "Sentence behind the choice “Volltext” in the typing-up sheet",
+      comment: "Sentence behind the choice “Volltext” in the diary transcription sheet",
       message: "Der ganze Text steht im Einsatztranskript.",
     }),
   },
@@ -61,7 +64,7 @@ export function DiaryModeChoice(props: { mode: DiaryMode; onChoose: (mode: Diary
   const { t } = useLingui();
   const question = t({
     comment:
-      "Question above the text field of the typing-up sheet, before the choice “Nur Scan”, “Kurzform”, “Volltext”",
+      "Question above the text field of the diary transcription sheet, before the choice “Nur Scan”, “Kurzform”, “Volltext”",
     message: "Wie viel tippst du ab?",
   });
   return (

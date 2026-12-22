@@ -13,7 +13,7 @@ type TranscriptionStandIns = Pick<
   | "previewTranscriptImport"
   | "importTranscript"
   | "markTranscriptLinesRead"
-  | "setDiaryEntryTypedUp"
+  | "setDiaryEntryTranscribed"
 >;
 
 /** What the transcript file of the mockup (`text-import`) holds: 212 lines, no speakers. */
@@ -106,10 +106,10 @@ export function createTranscriptionStandIns(getSession: () => Promise<SessionVie
       changeSession(({ transcript }) => ({
         transcript: transcript.map((line) => (lineIds.includes(line.id) ? { ...line, isUnreadImport: false } : line)),
       })),
-    setDiaryEntryTypedUp: (diaryEntryId, isTypedUp) =>
+    setDiaryEntryTranscribed: (diaryEntryId, isTranscribed) =>
       changeSession(({ diaryEntries }) => ({
         diaryEntries: diaryEntries.map((diaryEntry) =>
-          diaryEntry.id === diaryEntryId ? { ...diaryEntry, isTypedUp } : diaryEntry,
+          diaryEntry.id === diaryEntryId ? { ...diaryEntry, isTranscribed } : diaryEntry,
         ),
       })),
   };

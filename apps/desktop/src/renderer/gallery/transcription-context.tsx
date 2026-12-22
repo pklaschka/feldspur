@@ -1,7 +1,7 @@
 /**
  * States of the gallery for the room “Transkription”: context items opened. A text without a scan and a frame on a
- * scan open in the typing-up sheet, a file kept as context in its own sheet. The design shows no screen for them; they
- * follow `text-tagebuch`. The session is `TYPING_UP_VIEW` (`transcription-diary-fixture.ts`).
+ * scan open in the diary transcription sheet, a file kept as context in its own sheet. The design shows no screen for them; they
+ * follow `text-tagebuch`. The session is `DIARY_TRANSCRIPTION_VIEW` (`transcription-diary-fixture.ts`).
  */
 import type { SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
@@ -13,7 +13,7 @@ import {
   CONTEXT_TEXT_DIARY_ENTRY_ID,
   createDiaryStandIns,
   FRAMED_CONTEXT_DIARY_ENTRY_ID,
-  TYPING_UP_VIEW,
+  DIARY_TRANSCRIPTION_VIEW,
   VIEW_WITH_CONTEXT_FILE,
 } from "./transcription-diary-fixture.ts";
 
@@ -22,11 +22,11 @@ const ROOM = `/session/${SESSION_ID}/transcription`;
 /** The session with a context text that was just made: no title, no text. */
 const NEW_CONTEXT_TEXT_ID = "e-new-context-text";
 const VIEW_WITH_NEW_CONTEXT_TEXT: SessionView = {
-  ...TYPING_UP_VIEW,
+  ...DIARY_TRANSCRIPTION_VIEW,
   diaryEntries: [
-    ...TYPING_UP_VIEW.diaryEntries,
+    ...DIARY_TRANSCRIPTION_VIEW.diaryEntries,
     {
-      ...TYPING_UP_VIEW.diaryEntries.find((diaryEntry) => diaryEntry.id === CONTEXT_TEXT_DIARY_ENTRY_ID)!,
+      ...DIARY_TRANSCRIPTION_VIEW.diaryEntries.find((diaryEntry) => diaryEntry.id === CONTEXT_TEXT_DIARY_ENTRY_ID)!,
       id: NEW_CONTEXT_TEXT_ID,
       label: "K 3",
       title: "",
@@ -35,9 +35,9 @@ const VIEW_WITH_NEW_CONTEXT_TEXT: SessionView = {
     },
   ],
   context: [
-    ...TYPING_UP_VIEW.context,
+    ...DIARY_TRANSCRIPTION_VIEW.context,
     {
-      ...TYPING_UP_VIEW.context[0]!,
+      ...DIARY_TRANSCRIPTION_VIEW.context[0]!,
       key: `entry:${NEW_CONTEXT_TEXT_ID}`,
       diaryEntryId: NEW_CONTEXT_TEXT_ID,
       position: 3,
@@ -48,7 +48,7 @@ const VIEW_WITH_NEW_CONTEXT_TEXT: SessionView = {
 };
 
 /** The room at an address, with drawn pages for the scans and the stand-ins of the sheets' calls. */
-const showRoom = (search: string, sessionView: SessionView = TYPING_UP_VIEW) =>
+const showRoom = (search: string, sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW) =>
   withScanPictures(
     showApp(`${ROOM}?${search}`, { getSession: async () => sessionView, ...createDiaryStandIns(sessionView) }),
   );

@@ -1,5 +1,5 @@
 /**
- * The fields of the right half of the typing-up sheet: for a context item its title, the choice “Wie viel tippst du
+ * The fields of the right half of the diary transcription sheet: for a context item its title, the choice “Wie viel tippst du
  * ab?”, and the text of the chosen form.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -8,7 +8,7 @@ import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { Field, TextArea, TextInput } from "../../../ui/index.ts";
 import { TEXT_FIELD_BY_DIARY_MODE } from "./diaryEntryDraft.ts";
 import { DiaryModeChoice } from "./DiaryModeChoice.tsx";
-import { isContextDiaryEntry, isContextTextWithoutScan } from "./typingUpOrder.ts";
+import { isContextDiaryEntry, isContextTextWithoutScan } from "./diaryTranscriptionOrder.ts";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 import styles from "./DiaryEntryTextFields.module.css";
 
@@ -48,7 +48,8 @@ export function DiaryEntryTextFields({ diaryEntry, draftHandle }: DiaryEntryText
   const textLabel = isContext
     ? t({ comment: "Name of the text field of a context item in its sheet, read out only", message: "Text" })
     : t({
-        comment: "Name of the text field of the typing-up sheet, read out only: the typed-up text of the diary entry",
+        comment:
+          "Name of the text field of the diary transcription sheet, read out only: the typed-up text of the diary entry",
         message: "Text des Eintrags",
       });
   return (
@@ -66,7 +67,7 @@ export function DiaryEntryTextFields({ diaryEntry, draftHandle }: DiaryEntryText
       {!isTextOnly && <DiaryModeChoice mode={draft.mode} onChoose={draftHandle.chooseMode} />}
       {textField === null ? (
         <p className={styles.noText}>
-          <Trans comment="In the place of the text field of the typing-up sheet while “Nur Scan” is chosen">
+          <Trans comment="In the place of the text field of the diary transcription sheet while “Nur Scan” is chosen">
             Kein Text. Der Scan steht für sich.
           </Trans>
         </p>

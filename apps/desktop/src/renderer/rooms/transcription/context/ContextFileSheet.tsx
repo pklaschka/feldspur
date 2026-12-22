@@ -1,6 +1,6 @@
 /**
  * The sheet of a file kept as context in the room “Transkription”: a photo, a PDF or a scan that stands in the
- * session transcript without a time. The design shows no screen for it; it follows the typing-up sheet.
+ * session transcript without a time. The design shows no screen for it; it follows the diary transcription sheet.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState, type ReactNode } from "react";

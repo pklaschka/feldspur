@@ -151,7 +151,7 @@ function ContextRows(props: {
 
 /**
  * “+ Kontext schreiben, ohne Scan” below the context items: makes a context item of title and text only, empty at
- * first, and opens it in the typing-up sheet. If that fails, the error stands below the link.
+ * first, and opens it in the diary transcription sheet. If that fails, the error stands below the link.
  */
 function NewContextTextLink(props: { sessionId: string }) {
   const platform = usePlatform();

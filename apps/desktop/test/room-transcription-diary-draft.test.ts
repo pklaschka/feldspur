@@ -1,5 +1,5 @@
 /**
- * The draft of the typing-up sheet (`diaryEntryDraft.ts`): which form an entry opens with, what is sent to bring the
+ * The draft of the diary transcription sheet (`diaryEntryDraft.ts`): which form an entry opens with, what is sent to bring the
  * project to the draft, and when going on leaves an entry typed up.
  */
 import { describe, expect, it } from "vite-plus/test";
@@ -7,7 +7,7 @@ import { DIARY_ENTRY_ON_IMAGE } from "../src/renderer/gallery/timeline-diary-fix
 import {
   getDiaryPatch,
   getShownDiaryMode,
-  isTypedUpAfterSaving,
+  isTranscribedAfterSaving,
   type DiaryEntryDraft,
 } from "../src/renderer/rooms/transcription/diary/diaryEntryDraft.ts";
 import type { DiaryMode } from "../src/shared/api.ts";
@@ -16,15 +16,15 @@ const SAVED: DiaryEntryDraft = { mode: "scan", shortText: "", fullText: "", titl
 
 describe("the form a diary entry opens with", () => {
   it.each`
-    isTypedUp | mode       | shortText | fullText  | shownMode
-    ${false}  | ${"scan"}  | ${""}     | ${""}     | ${"full"}
-    ${true}   | ${"scan"}  | ${""}     | ${""}     | ${"scan"}
-    ${false}  | ${"scan"}  | ${""}     | ${"Text"} | ${"scan"}
-    ${false}  | ${"short"} | ${""}     | ${""}     | ${"short"}
-    ${true}   | ${"full"}  | ${""}     | ${"Text"} | ${"full"}
+    isTranscribed | mode       | shortText | fullText  | shownMode
+    ${false}      | ${"scan"}  | ${""}     | ${""}     | ${"full"}
+    ${true}       | ${"scan"}  | ${""}     | ${""}     | ${"scan"}
+    ${false}      | ${"scan"}  | ${""}     | ${"Text"} | ${"scan"}
+    ${false}      | ${"short"} | ${""}     | ${""}     | ${"short"}
+    ${true}       | ${"full"}  | ${""}     | ${"Text"} | ${"full"}
   `(
-    "typed up: $isTypedUp, saved as $mode with “$shortText”/“$fullText” opens as $shownMode",
-    ({ shownMode, ...fields }: { shownMode: DiaryMode; isTypedUp: boolean; mode: DiaryMode }) => {
+    "typed up: $isTranscribed, saved as $mode with “$shortText”/“$fullText” opens as $shownMode",
+    ({ shownMode, ...fields }: { shownMode: DiaryMode; isTranscribed: boolean; mode: DiaryMode }) => {
       expect(getShownDiaryMode({ ...DIARY_ENTRY_ON_IMAGE, ...fields })).toBe(shownMode);
     },
   );
@@ -62,17 +62,17 @@ describe("the change that saves a draft", () => {
 
 describe("whether going on leaves an entry typed up", () => {
   it.each`
-    isTypedUp | mode       | fullText  | isTypedUpAfterwards
-    ${true}   | ${"full"}  | ${""}     | ${true}
-    ${false}  | ${"full"}  | ${""}     | ${false}
-    ${false}  | ${"full"}  | ${"   "}  | ${false}
-    ${false}  | ${"full"}  | ${"Text"} | ${true}
-    ${false}  | ${"short"} | ${"Text"} | ${false}
-    ${false}  | ${"scan"}  | ${""}     | ${true}
+    isTranscribed | mode       | fullText  | isTranscribedAfterwards
+    ${true}       | ${"full"}  | ${""}     | ${true}
+    ${false}      | ${"full"}  | ${""}     | ${false}
+    ${false}      | ${"full"}  | ${"   "}  | ${false}
+    ${false}      | ${"full"}  | ${"Text"} | ${true}
+    ${false}      | ${"short"} | ${"Text"} | ${false}
+    ${false}      | ${"scan"}  | ${""}     | ${true}
   `(
-    "typed up before: $isTypedUp, $mode with full text “$fullText” gives $isTypedUpAfterwards",
-    ({ isTypedUp, mode, fullText, isTypedUpAfterwards }) => {
-      expect(isTypedUpAfterSaving({ ...SAVED, mode, fullText }, isTypedUp)).toBe(isTypedUpAfterwards);
+    "typed up before: $isTranscribed, $mode with full text “$fullText” gives $isTranscribedAfterwards",
+    ({ isTranscribed, mode, fullText, isTranscribedAfterwards }) => {
+      expect(isTranscribedAfterSaving({ ...SAVED, mode, fullText }, isTranscribed)).toBe(isTranscribedAfterwards);
     },
   );
 });

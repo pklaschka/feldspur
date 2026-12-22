@@ -135,7 +135,7 @@ export const VIEW: SessionView = {
       marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,
-      isTypedUp: false,
+      isTranscribed: false,
       label: "T-02 · 2",
       continuation: null,
     },

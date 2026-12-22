@@ -1,4 +1,4 @@
-/* The caption below the scan in the typing-up sheet (`DiaryEntryScanCaption.tsx`). */
+/* The caption below the scan in the diary transcription sheet (`DiaryEntryScanCaption.tsx`). */
 @layer app {
   .diaryEntryScanCaption {
     display: flex;

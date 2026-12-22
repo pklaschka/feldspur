@@ -13,7 +13,7 @@ sollen dasselbe Wort benutzen.
 | Einsatz                  | field session              | `FieldSession`                | nicht „deployment“ oder „mission“                                                                             |
 | Einsatztranskript        | session transcript         | `SessionTranscript`           | das kombinierte Transkript eines Einsatzes                                                                    |
 | Transkript               | transcript                 | `Transcript`                  | Mitschrift einer einzelnen Aufnahme                                                                           |
-| Mitschreiben             | transcribing               |                               | Tätigkeit, von Hand                                                                                           |
+| Mitschreiben             | transcribing               | `RecordingTranscription…`     | Tätigkeit, von Hand                                                                                           |
 | Quelle                   | source                     | `Source`                      | eine Originaldatei                                                                                            |
 | Gerät                    | device                     | `Device`                      | alles mit eigener Uhr, auch das Tagebuch                                                                      |
 | Referenzuhr              | reference clock            |                               |                                                                                                               |
@@ -59,7 +59,7 @@ sollen dasselbe Wort benutzen.
 | Seitenzählung            | page numbering             | `PageNumberingSheet`          | Blatt, in dem die Scanseiten ihre Seite im Tagebuch bekommen                                                  |
 | Lupe                     | magnifier                  | `Magnifier`                   | Linse, die die Stelle unter dem Zeiger doppelt so groß zeigt                                                  |
 | Aufnahmen, zum Vergleich | recordings, for comparison | `CollapsedTimelineTrack`      | Zeile der Achse im Tagebuch-Modus: dünne Striche je Aufnahme                                                  |
-| Abtippen                 | typing up                  | `returnTo=transcription`      | Text eines Eintrags in der Transkription schreiben; „Zurück zum Abtippen“                                     |
+| Abtippen                 | typing up                  | `DiaryTranscription…`         | Text eines Eintrags in der Transkription schreiben; „Zurück zum Abtippen“ (`returnTo=transcription`)          |
 | Chronologie              | chronology                 |                               |                                                                                                               |
 | Montagevideo             | montage video              |                               |                                                                                                               |
 | Montage-ID               | montage ID                 |                               |                                                                                                               |

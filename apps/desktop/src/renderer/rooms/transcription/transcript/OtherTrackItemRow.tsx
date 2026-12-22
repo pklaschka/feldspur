@@ -33,7 +33,7 @@ function isSameOtherTrackItemRow(before: OtherTrackItemRowProps, after: OtherTra
  * A row of the list of lines for something of another track (“Andere Spuren”), set between the recording's own lines
  * and drawn muted: a line of a recording running at the same time, a photo, or a diary entry, with its time, the short
  * label of where it comes from in the place of the speaker, and its text. It cannot be changed here; it leads to where
- * it comes from: the other recording at that line, the diary entry in the typing-up sheet, the photo shown large.
+ * it comes from: the other recording at that line, the diary entry in the diary transcription sheet, the photo shown large.
  */
 export const OtherTrackItemRow = memo(function OtherTrackItemRow(props: OtherTrackItemRowProps) {
   const { otherTrackItem, source, sessionId } = props;

@@ -81,7 +81,7 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
   showNextDiaryEntry: {
     label: msg({
       comment:
-        "Command and main button of the typing-up sheet in the room “Transkription”: stores the text and goes on to the next diary entry",
+        "Command and main button of the diary transcription sheet in the room “Transkription”: stores the text and goes on to the next diary entry",
       message: "Nächster Eintrag",
     }),
     keys: ["Mod+Enter"],
@@ -92,7 +92,7 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
   showPreviousDiaryEntry: {
     label: msg({
       comment:
-        "Command and button of the typing-up sheet in the room “Transkription”: stores the text and goes back to the diary entry before",
+        "Command and button of the diary transcription sheet in the room “Transkription”: stores the text and goes back to the diary entry before",
       message: "Voriger Eintrag",
     }),
     keys: ["Mod+Shift+Enter"],
@@ -175,8 +175,8 @@ const LIST_COMMANDS = defineCommands("rooms/transcription/list", {
 });
 
 /**
- * All commands of the room: playing and skipping (Esc, F8, F9, F7), stepping through lines (Alt + arrow), the typing-up
- * sheet (Mod + Enter), the search (Mod + F), import and note; for the line being edited “fertig” (Esc), “Zeit hierher”
+ * All commands of the room: playing and skipping (Esc, F8, F9, F7), stepping through lines (Alt + arrow), the diary
+ * transcription sheet (Mod + Enter), the search (Mod + F), import and note; for the line being edited “fertig” (Esc), “Zeit hierher”
  * (Mod + T) and “Hier teilen” (Shift + Enter); for a context item of the list moving it (Alt + arrow). Why they are
  * registered in three scopes: see the head of the file.
  */

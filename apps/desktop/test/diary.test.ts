@@ -17,7 +17,7 @@ import {
   removeDiaryEntryFrame,
   setDiaryEntryFrameDiaryPageNumber,
 } from "../src/main/diary.ts";
-import { setDiaryEntryTypedUp } from "../src/main/diary-typed-up.ts";
+import { setDiaryEntryTranscribed } from "../src/main/diary-transcribed.ts";
 import { continueScanPageNumbering, setScanPageNumbering } from "../src/main/scan-pages.ts";
 import { getSessionView } from "../src/main/view.ts";
 
@@ -269,8 +269,9 @@ describe("Whether a diary entry counts as typed up", () => {
   function seedUntouchedDiaryEntry() {
     const { session, p1 } = seed();
     const { id } = createDiaryEntry(store, p1.id, { x: 0.1, y: 0.1, width: 0.8, height: 0.3 }).diaryEntry;
-    const isTypedUp = () => getSessionView(store, session.id).diaryEntries.find((entry) => entry.id === id)!.isTypedUp;
-    return { session, id, isTypedUp };
+    const isTranscribed = () =>
+      getSessionView(store, session.id).diaryEntries.find((entry) => entry.id === id)!.isTranscribed;
+    return { session, id, isTranscribed };
   }
 
   it.each`
@@ -283,32 +284,32 @@ describe("Whether a diary entry counts as typed up", () => {
     ${"saving text of the form not chosen"}    | ${{ mode: "full", shortText: "Ankunft" }} | ${false}
     ${"saving text without choosing its form"} | ${{ fullText: "Ankunft" }}                | ${false}
   `("is $expected after $action", ({ patch, expected }) => {
-    const { id, isTypedUp } = seedUntouchedDiaryEntry();
-    expect(isTypedUp()).toBe(false);
+    const { id, isTranscribed } = seedUntouchedDiaryEntry();
+    expect(isTranscribed()).toBe(false);
     patchDiaryEntry(store, id, patch);
-    expect(isTypedUp()).toBe(expected);
+    expect(isTranscribed()).toBe(expected);
   });
 
   it("stays when the text is emptied, until it is taken back", () => {
-    const { id, isTypedUp } = seedUntouchedDiaryEntry();
+    const { id, isTranscribed } = seedUntouchedDiaryEntry();
     patchDiaryEntry(store, id, { mode: "short", shortText: "Ankunft" });
     patchDiaryEntry(store, id, { shortText: "" });
-    expect(isTypedUp()).toBe(true);
-    setDiaryEntryTypedUp(store, id, false);
-    expect(isTypedUp()).toBe(false);
+    expect(isTranscribed()).toBe(true);
+    setDiaryEntryTranscribed(store, id, false);
+    expect(isTranscribed()).toBe(false);
   });
 
   it("is undone together with the text that set it", () => {
-    const { id, isTypedUp } = seedUntouchedDiaryEntry();
+    const { id, isTranscribed } = seedUntouchedDiaryEntry();
     store.history.record("Tagebucheintrag geändert", () => patchDiaryEntry(store, id, { mode: "scan" }));
-    expect(isTypedUp()).toBe(true);
+    expect(isTranscribed()).toBe(true);
     store.history.undo();
-    expect(isTypedUp()).toBe(false);
+    expect(isTranscribed()).toBe(false);
   });
 
   it("holds from the start for a context written without a scan", () => {
     const { session } = seed();
     const diaryEntryId = createContextText(store, session.id, { title: "Lageplan", text: "" });
-    expect(store.getDiaryEntry(diaryEntryId).isTypedUp).toBe(true);
+    expect(store.getDiaryEntry(diaryEntryId).isTranscribed).toBe(true);
   });
 });

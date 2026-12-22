@@ -1,10 +1,10 @@
 /**
- * What is typed in the typing-up sheet and not saved yet, and the change that saves it. Pure calculation, tested in
+ * What is typed in the diary transcription sheet and not saved yet, and the change that saves it. Pure calculation, tested in
  * `apps/desktop/test/room-transcription-diary-draft.test.ts`.
  */
 import type { DiaryEntryView, DiaryMode, DiaryPatch } from "../../../../shared/api.ts";
 
-/** The fields of a diary entry the typing-up sheet changes. */
+/** The fields of a diary entry the diary transcription sheet changes. */
 export interface DiaryEntryDraft {
   /** The form chosen under “Wie viel tippst du ab?”. */
   mode: DiaryMode;
@@ -32,7 +32,7 @@ const UNTOUCHED_MODE: DiaryMode = "scan";
  */
 export function getShownDiaryMode(diaryEntry: DiaryEntryView): DiaryMode {
   const isUntouched =
-    !diaryEntry.isTypedUp &&
+    !diaryEntry.isTranscribed &&
     diaryEntry.mode === UNTOUCHED_MODE &&
     diaryEntry.shortText === "" &&
     diaryEntry.fullText === "";
@@ -65,7 +65,7 @@ export const TEXT_FIELD_BY_DIARY_MODE = {
  * @param saved The fields as the project holds them.
  * @param isModeChosen The form was chosen by a click since the sheet opened: “Nur Scan” is then saved even where the
  *   project already says so, because the choice is what makes the entry count as typed up.
- * @param isTypedUp Whether the entry counts as typed up in the project.
+ * @param isTranscribed Whether the entry counts as typed up in the project.
  * @returns The fields to send, or `null` when the project already holds the draft. A changed text always takes the
  *   form along, so the main process sees text and form together.
  */
@@ -73,13 +73,13 @@ export function getDiaryPatch(
   draft: DiaryEntryDraft,
   saved: DiaryEntryDraft,
   isModeChosen: boolean,
-  isTypedUp: boolean,
+  isTranscribed: boolean,
 ): DiaryPatch | null {
   const patch: DiaryPatch = {};
   if (draft.shortText !== saved.shortText) patch.shortText = draft.shortText;
   if (draft.fullText !== saved.fullText) patch.fullText = draft.fullText;
   const hasTextChange = patch.shortText !== undefined || patch.fullText !== undefined;
-  const isChosenModeNew = isModeChosen && (draft.mode !== saved.mode || (draft.mode === "scan" && !isTypedUp));
+  const isChosenModeNew = isModeChosen && (draft.mode !== saved.mode || (draft.mode === "scan" && !isTranscribed));
   if (hasTextChange || isChosenModeNew) patch.mode = draft.mode;
   if (draft.title !== saved.title) patch.title = draft.title;
   return Object.keys(patch).length > 0 ? patch : null;
@@ -89,8 +89,8 @@ export function getDiaryPatch(
  * Whether going on from the entry leaves it typed up once the draft is saved: it is already, the form shown has a
  * text, or it is “Nur Scan” (shown as chosen, so going on confirms it).
  */
-export function isTypedUpAfterSaving(draft: DiaryEntryDraft, isTypedUp: boolean): boolean {
-  if (isTypedUp) return true;
+export function isTranscribedAfterSaving(draft: DiaryEntryDraft, isTranscribed: boolean): boolean {
+  if (isTranscribed) return true;
   const textField = TEXT_FIELD_BY_DIARY_MODE[draft.mode];
   return textField === null || draft[textField].trim() !== "";
 }

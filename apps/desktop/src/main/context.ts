@@ -320,7 +320,7 @@ export function createContextText(store: ProjectStore, sessionId: Id, input: { t
       notedAtPlainDateTimeMs: null,
       mode: "full",
       fullText: input.text,
-      isTypedUp: true,
+      isTranscribed: true,
       role: "context",
       title: input.title.trim(),
       contextOrder: getContextItemsInOrder(store, sessionId).length + 1,

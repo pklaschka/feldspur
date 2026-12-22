@@ -33,6 +33,8 @@ it("answer with the session as it is after each change", async () => {
   expect(readView.transcript.filter((shownLine) => shownLine.isUnreadImport)).toHaveLength(preview!.lineCount - 1);
 
   // And: the entry counts as typed up
-  const typedUpView = await platform.setDiaryEntryTypedUp(diaryEntry.id, true);
-  expect(typedUpView.diaryEntries.find((shownEntry) => shownEntry.id === diaryEntry.id)?.isTypedUp).toBe(true);
+  const transcribedDiaryView = await platform.setDiaryEntryTranscribed(diaryEntry.id, true);
+  expect(transcribedDiaryView.diaryEntries.find((shownEntry) => shownEntry.id === diaryEntry.id)?.isTranscribed).toBe(
+    true,
+  );
 });

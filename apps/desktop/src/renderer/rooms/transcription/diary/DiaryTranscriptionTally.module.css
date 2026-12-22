@@ -1,6 +1,6 @@
-/* “Das Tagebuch ist abgetippt.” with its tally (`TypedUpTally.tsx`). */
+/* “Das Tagebuch ist abgetippt.” with its tally (`DiaryTranscriptionTally.tsx`). */
 @layer app {
-  .typedUpTally {
+  .diaryTranscriptionTally {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-4);

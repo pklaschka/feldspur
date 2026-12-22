@@ -65,7 +65,7 @@ export interface MentionedByProps {
 
 /**
  * The line “Erwähnt in” of a context item: a chip per diary entry that refers to it (“T-02 · 2 notiert 10:56”), each
- * opening that entry in the typing-up sheet; “noch nirgends” while no entry does.
+ * opening that entry in the diary transcription sheet; “noch nirgends” while no entry does.
  */
 export function MentionedBy(props: MentionedByProps) {
   const { t } = useLingui();

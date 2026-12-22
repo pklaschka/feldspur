@@ -396,7 +396,7 @@ export const DiaryEntry = z.object({
    * alone cannot say it, because “scan” is also the default of an entry nobody has looked at yet. Work state only: it
    * is not part of the export.
    */
-  isTypedUp: z.boolean().default(false),
+  isTranscribed: z.boolean().default(false),
 });
 export type DiaryEntry = z.infer<typeof DiaryEntry>;
 

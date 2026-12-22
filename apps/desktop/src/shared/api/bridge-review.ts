@@ -87,7 +87,7 @@ export interface TranscriptionApi {
    * Say whether an entry counts as typed up (= „abgetippt“). `patchDiaryEntry` already sets it when the form is chosen
    * or text is saved; this is for confirming an entry as it is, or taking that back.
    */
-  setDiaryEntryTypedUp(diaryEntryId: string, isTypedUp: boolean): Promise<SessionView>;
+  setDiaryEntryTranscribed(diaryEntryId: string, isTranscribed: boolean): Promise<SessionView>;
   /**
    * Read a finished transcript (.srt, .vtt, .json, .tsv, e.g. Whisper) for a recording without importing anything.
    * Without `path`, the app asks for the file with the system's dialog. null = that dialog was cancelled.

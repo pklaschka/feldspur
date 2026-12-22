@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Room “Transkription”, the typing-up sheet of a diary entry: what is typed saves itself, the form of the text, the
+ * Room “Transkription”, the diary transcription sheet of a diary entry: what is typed saves itself, the form of the text, the
  * steps to the next and the previous entry by button and by key, the tally after “Fertig”, the references to context
  * items, the whole scan page, and the way to the timeline's diary task and back.
  */
@@ -13,8 +13,8 @@ import {
   getViewWithChangedDiaryEntries,
   OPEN_DIARY_ENTRY_FULL_TEXT,
   OPEN_DIARY_ENTRY_ID,
-  TYPED_UP_VIEW,
-  TYPING_UP_VIEW,
+  TRANSCRIBED_DIARY_VIEW,
+  DIARY_TRANSCRIPTION_VIEW,
   WAITING_DIARY_ENTRY_ID,
 } from "../src/renderer/gallery/transcription-diary-fixture.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
@@ -48,13 +48,13 @@ const getMainText = () => document.querySelector("main")!.textContent;
 /** Opens the room at a diary entry, with the stand-ins of the sheet's calls watched. */
 async function openSheet(
   diaryEntryId: string = OPEN_DIARY_ENTRY_ID,
-  sessionView: SessionView = TYPING_UP_VIEW,
+  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
   calls: Partial<Platform> = {},
 ) {
   const standIns = createDiaryStandIns(sessionView);
   const watched = {
     patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
-    setDiaryEntryTypedUp: vi.fn(standIns.setDiaryEntryTypedUp),
+    setDiaryEntryTranscribed: vi.fn(standIns.setDiaryEntryTranscribed),
     setDiaryEntryRefs: vi.fn(standIns.setDiaryEntryRefs),
     createContextText: vi.fn(standIns.createContextText),
     deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
@@ -134,7 +134,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 
   it("opens an entry nobody touched with “Volltext” and leaves it open when it is passed", async () => {
-    const { patchDiaryEntry, setDiaryEntryTypedUp, history } = await openSheet(WAITING_DIARY_ENTRY_ID);
+    const { patchDiaryEntry, setDiaryEntryTranscribed, history } = await openSheet(WAITING_DIARY_ENTRY_ID);
     expect(getTextField()!.value).toBe("");
     expect(getSheet().textContent).toContain("Der ganze Text steht im Einsatztranskript.");
     // When one goes back without typing or choosing
@@ -142,7 +142,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     // Then nothing is saved and the entry does not count as typed up
     expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
     expect(patchDiaryEntry).not.toHaveBeenCalled();
-    expect(setDiaryEntryTypedUp).not.toHaveBeenCalled();
+    expect(setDiaryEntryTranscribed).not.toHaveBeenCalled();
   });
 
   it("counts “Nur Scan” as typed up once it is chosen on purpose", async () => {
@@ -150,7 +150,9 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await click(findModeButton("Nur Scan"));
     expect(patchDiaryEntry).toHaveBeenCalledExactlyOnceWith(WAITING_DIARY_ENTRY_ID, { mode: "scan" });
     expect(await patchDiaryEntry.mock.results[0]!.value).toMatchObject({
-      diaryEntries: expect.arrayContaining([expect.objectContaining({ id: WAITING_DIARY_ENTRY_ID, isTypedUp: true })]),
+      diaryEntries: expect.arrayContaining([
+        expect.objectContaining({ id: WAITING_DIARY_ENTRY_ID, isTranscribed: true }),
+      ]),
     });
   });
 
@@ -180,7 +182,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     const patchDiaryEntry = vi.fn(async () => {
       throw new Error("Die Platte ist voll.");
     });
-    const { history } = await openSheet(OPEN_DIARY_ENTRY_ID, TYPING_UP_VIEW, { patchDiaryEntry });
+    const { history } = await openSheet(OPEN_DIARY_ENTRY_ID, DIARY_TRANSCRIPTION_VIEW, { patchDiaryEntry });
     await type(getTextField()!, "Neuer Text");
     await click(findButton("Nächster Eintrag"));
     // Then the entry stays open with what was typed, the buttons wait, and “Noch einmal” is offered
@@ -194,7 +196,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 
   it("shows the tally after “Fertig” and leads on to the preview with the second press", async () => {
-    const { history } = await openSheet(OPEN_DIARY_ENTRY_ID, TYPED_UP_VIEW);
+    const { history } = await openSheet(OPEN_DIARY_ENTRY_ID, TRANSCRIBED_DIARY_VIEW);
     expect(findButton("Nächster Eintrag")).toBeUndefined();
     expect(getMainText()).not.toContain("Das Tagebuch ist abgetippt.");
     // When “Fertig” is pressed
@@ -280,7 +282,9 @@ describe("room “Transkription”: typing up a diary entry", () => {
   });
 
   it("offers no way to the timeline for an entry without a scan", async () => {
-    const withoutScan = getViewWithChangedDiaryEntries(TYPING_UP_VIEW, { [OPEN_DIARY_ENTRY_ID]: { frames: [] } });
+    const withoutScan = getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+      [OPEN_DIARY_ENTRY_ID]: { frames: [] },
+    });
     await openSheet(OPEN_DIARY_ENTRY_ID, withoutScan);
     expect(getSheet().textContent).toContain("Zu diesem Eintrag gibt es keinen Scan.");
     expect(getMainText()).not.toContain("Auf der Zeitachse ändern");

@@ -62,7 +62,7 @@ export interface TranscriptionState {
   audioSourceIdBySourceId: Record<string, string>;
   /** The list on the left shows only recordings without lines (“2 noch ohne Zeilen” is pressed). */
   isShowingRecordingsWithoutLinesOnly: boolean;
-  /** The typing-up sheet shows the whole scan page instead of the entry's frame (“Ganze Scanseite zeigen”). */
+  /** The diary transcription sheet shows the whole scan page instead of the entry's frame (“Ganze Scanseite zeigen”). */
   isShowingWholeScanPage: boolean;
   /** What stands in the field “Im Transkript suchen”; from two characters on the list shows hits. */
   listSearchText: string;
@@ -79,7 +79,7 @@ export interface TranscriptionState {
    * the time axis led here); `null`: none asked for. The notes take it once (`takeNewNoteRequest`).
    */
   newNoteRequestSourceId: string | null;
-  /** How far the scan in the typing-up sheet was scrolled, in px, by the diary entry's id; kept for the way back. */
+  /** How far the scan in the diary transcription sheet was scrolled, in px, by the diary entry's id; kept for the way back. */
   scanScrollTopByDiaryEntryId: Record<string, number>;
 }
 
@@ -93,7 +93,7 @@ export type TranscriptionEvent =
   | { type: "setAudioSource"; sourceId: string; audioSourceId: string }
   /** “N noch ohne Zeilen” / “Alle zeigen” above the recordings. */
   | { type: "toggleRecordingsWithoutLinesOnly" }
-  /** “Ganze Scanseite zeigen” in the typing-up sheet. */
+  /** “Ganze Scanseite zeigen” in the diary transcription sheet. */
   | { type: "toggleWholeScanPage" }
   /** The search field of the list changed; the empty text ends the search. */
   | { type: "setListSearchText"; listSearchText: string }

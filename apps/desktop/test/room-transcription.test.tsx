@@ -13,7 +13,7 @@ import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView } from "../src/shared/api.ts";
 import { click, closeApps, createSessionView, openApp, settle, type } from "./shell-app.tsx";
 
-// happy-dom cannot run pdf.js: the typing-up sheet says so in the place of a PDF scan page.
+// happy-dom cannot run pdf.js: the diary transcription sheet says so in the place of a PDF scan page.
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
   getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),

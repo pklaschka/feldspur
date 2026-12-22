@@ -12,7 +12,7 @@ import { useCommand } from "../../commands/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "./commands.ts";
 import { ContextFileSheet } from "./context/ContextFileSheet.tsx";
-import { DiaryTypingUpSheet } from "./diary/DiaryTypingUpSheet.tsx";
+import { DiaryTranscriptionSheet } from "./diary/DiaryTranscriptionSheet.tsx";
 import { EmptyRoomMessage } from "./EmptyRoomMessage.tsx";
 import { TranscriptImportDialog } from "./import/TranscriptImportDialog.tsx";
 import { getContextLabel } from "./list/items.ts";
@@ -33,7 +33,7 @@ import styles from "./Room.module.css";
 /**
  * The room “Transkription” of a session: at the top the minimap with the whole session, below it the list of
  * recordings, diary, context and photos on the left, and on the right the subject the address names: a recording with
- * its playback column and its lines, a diary entry in the typing-up sheet, or a file kept as context. An address
+ * its playback column and its lines, a diary entry in the diary transcription sheet, or a file kept as context. An address
  * without a subject opens what was open last. Reads the session's view itself; the route has loaded it.
  */
 export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
@@ -123,7 +123,9 @@ function SubjectContent(props: {
       )
     );
   if (subject.kind === "diaryEntry")
-    return <DiaryTypingUpSheet key={subject.diaryEntry.id} sessionView={sessionView} diaryEntry={subject.diaryEntry} />;
+    return (
+      <DiaryTranscriptionSheet key={subject.diaryEntry.id} sessionView={sessionView} diaryEntry={subject.diaryEntry} />
+    );
   if (subject.kind === "contextFile")
     return <ContextFileSheet key={subject.context.key} sessionView={sessionView} context={subject.context} />;
   if (subject.kind === "missing") return <MissingSubjectMessage />;

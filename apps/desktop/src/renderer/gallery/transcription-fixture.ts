@@ -93,7 +93,11 @@ const CONTEXT: ContextView[] = [
 ];
 
 /** The entries typed up in the design: T-01 and two of the three of T-02. */
-const TYPED_UP_DIARY_ENTRY_IDS = new Set([DIARY_ENTRY_ON_IMAGE.id, FIRST_DIARY_ENTRY_ON_SCAN_SPREAD.id, "e-spread-3"]);
+const TRANSCRIBED_DIARY_ENTRY_IDS = new Set([
+  DIARY_ENTRY_ON_IMAGE.id,
+  FIRST_DIARY_ENTRY_ON_SCAN_SPREAD.id,
+  "e-spread-3",
+]);
 
 /** The session as the designs of the room “Transkription” show it. */
 export const TRANSCRIPTION_VIEW: SessionView = {
@@ -101,8 +105,8 @@ export const TRANSCRIPTION_VIEW: SessionView = {
   transcript: DIARY_VIEW.sources.flatMap((source) => createLines(source, LINE_COUNT_BY_SOURCE_ID[source.id] ?? 0)),
   diaryEntries: [
     ...DIARY_VIEW.diaryEntries.map((diaryEntry) =>
-      TYPED_UP_DIARY_ENTRY_IDS.has(diaryEntry.id)
-        ? { ...diaryEntry, isTypedUp: true, mode: "full" as const, fullText: SPOKEN_TEXTS[2]! }
+      TRANSCRIBED_DIARY_ENTRY_IDS.has(diaryEntry.id)
+        ? { ...diaryEntry, isTranscribed: true, mode: "full" as const, fullText: SPOKEN_TEXTS[2]! }
         : diaryEntry,
     ),
     {

@@ -94,7 +94,7 @@ export interface DiaryListItem {
   hasSeveralScanPages: boolean;
   /** The entries of the row in reading order: those with a time and margin notes, context items are not counted. */
   diaryEntries: DiaryEntryView[];
-  typedUpCount: number;
+  transcribedDiaryEntryCount: number;
 }
 
 /** Whether an entry is typed up in the list's sense; context items have their own section. */
@@ -121,7 +121,7 @@ export function getDiaryListItems(
       lastDiaryPageLabel: diaryPageLabels.at(-1) ?? null,
       hasSeveralScanPages: scanPages.length > 1,
       diaryEntries,
-      typedUpCount: diaryEntries.filter((diaryEntry) => diaryEntry.isTypedUp).length,
+      transcribedDiaryEntryCount: diaryEntries.filter((diaryEntry) => diaryEntry.isTranscribed).length,
     };
   };
   const scanItems = sessionView.sources
@@ -137,14 +137,14 @@ export function getDiaryListItems(
  */
 export function findDiaryEntryToOpen(diaryListItem: DiaryListItem): DiaryEntryView | null {
   return (
-    diaryListItem.diaryEntries.find((diaryEntry) => !diaryEntry.isTypedUp) ?? diaryListItem.diaryEntries[0] ?? null
+    diaryListItem.diaryEntries.find((diaryEntry) => !diaryEntry.isTranscribed) ?? diaryListItem.diaryEntries[0] ?? null
   );
 }
 
 /** The short label of a context item by its place in the session transcript (“K 2”); the same in every language. */
 export const getContextLabel = (context: Pick<ContextView, "position">) => `K ${context.position}`;
 
-/** The address values under which a context item opens: its entry in the typing-up sheet, or its file. */
+/** The address values under which a context item opens: its entry in the diary transcription sheet, or its file. */
 export function getContextSubjectSearch(context: ContextView): TranscriptionSubjectSearch {
   if (context.diaryEntryId !== null) return { diaryEntry: context.diaryEntryId };
   return { source: context.sourceId ?? undefined };

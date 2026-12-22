@@ -207,7 +207,7 @@ export interface DiaryEntryView {
   /** The researcher said the entry ends on its page (= „Nein, der Eintrag endet hier“). */
   isEndConfirmed: boolean;
   /** It is decided how much of the entry stands as text (= „abgetippt“): scan only, short form or full text. */
-  isTypedUp: boolean;
+  isTranscribed: boolean;
   /**
    * Short label as on the time axis: scan and number on it (“T-02 · 2”), for context “K” and its position (“K 2”),
    * without a scan “T” and the running number (“T · 3”).

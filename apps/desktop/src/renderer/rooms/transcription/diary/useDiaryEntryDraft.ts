@@ -1,5 +1,5 @@
 /**
- * The draft of the typing-up sheet: what is typed stays in the sheet and saves itself after a pause, when a field is
+ * The draft of the diary transcription sheet: what is typed stays in the sheet and saves itself after a pause, when a field is
  * left and before the sheet is left.
  */
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
@@ -9,7 +9,7 @@ import {
   getDiaryPatch,
   getSavedDiaryEntryDraft,
   getShownDiaryMode,
-  isTypedUpAfterSaving,
+  isTranscribedAfterSaving,
   type DiaryEntryDraft,
   type DraftTextField,
 } from "./diaryEntryDraft.ts";
@@ -39,7 +39,7 @@ export interface DiaryEntryDraftHandle {
    */
   saveAndConfirm: () => Promise<boolean>;
   /** Whether the entry will count as typed up once the draft is saved. */
-  isTypedUpAfterSaving: boolean;
+  isTranscribedAfterSaving: boolean;
   /** Whether something typed is not on its way to the project yet. */
   hasUnsavedChange: boolean;
   saving: SerialSaving;
@@ -61,7 +61,7 @@ interface DraftMemory {
    */
   ownReply: DiaryEntryDraft;
   /** Whether the entry counts as typed up in the project, as far as the sheet knows. */
-  isTypedUp: boolean;
+  isTranscribed: boolean;
   /** The form was chosen by a click since the sheet opened. */
   isModeChosen: boolean;
   /** Nothing is saved any more (the entry was deleted). */
@@ -82,7 +82,7 @@ function useDraftSaves(
     const savedDiaryEntry = sessionView.diaryEntries.find((candidate) => candidate.id === diaryEntryId);
     if (!savedDiaryEntry) return;
     memoryRef.current.ownReply = getSavedDiaryEntryDraft(savedDiaryEntry);
-    memoryRef.current.isTypedUp = savedDiaryEntry.isTypedUp;
+    memoryRef.current.isTranscribed = savedDiaryEntry.isTranscribed;
   };
   const saveNow = () => {
     clearTimeout(memoryRef.current.pauseTimer);
@@ -90,7 +90,7 @@ function useDraftSaves(
       const memory = memoryRef.current;
       if (memory.isSavingStopped) return null;
       const sentDraft = memory.draft;
-      const patch = getDiaryPatch(sentDraft, memory.sent, memory.isModeChosen, memory.isTypedUp);
+      const patch = getDiaryPatch(sentDraft, memory.sent, memory.isModeChosen, memory.isTranscribed);
       markAllSent(sentDraft);
       if (patch === null) return null;
       const sessionView = await platform.patchDiaryEntry(diaryEntryId, patch);
@@ -103,9 +103,9 @@ function useDraftSaves(
     if (!(await saveNow())) return false;
     return saving.run(async () => {
       const memory = memoryRef.current;
-      const isScanToConfirm = memory.draft.mode === "scan" && !memory.isTypedUp;
+      const isScanToConfirm = memory.draft.mode === "scan" && !memory.isTranscribed;
       if (!isScanToConfirm || memory.isSavingStopped) return null;
-      const sessionView = await platform.setDiaryEntryTypedUp(diaryEntryId, true);
+      const sessionView = await platform.setDiaryEntryTranscribed(diaryEntryId, true);
       rememberReply(sessionView);
       return sessionView;
     });
@@ -132,7 +132,7 @@ function useProjectChangeAdoption(
     if (isOwnSave) return;
     memory.ownReply = project;
     memory.sent = project;
-    memory.isTypedUp = diaryEntry.isTypedUp;
+    memory.isTranscribed = diaryEntry.isTranscribed;
     clearTimeout(memory.pauseTimer);
     adoptDraft({ ...project, mode: getShownDiaryMode(diaryEntry) });
   });
@@ -142,7 +142,7 @@ function useProjectChangeAdoption(
 }
 
 /**
- * The draft of one diary entry in the typing-up sheet. The sheet is mounted per entry (`key`), so the draft starts
+ * The draft of one diary entry in the diary transcription sheet. The sheet is mounted per entry (`key`), so the draft starts
  * from the project and lives as long as the entry is open; a change from elsewhere (“Rückgängig”) replaces it. What
  * was typed within the last pause is saved as the sheet is left.
  */
@@ -157,7 +157,7 @@ export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView
     draft,
     sent: getSavedDiaryEntryDraft(diaryEntry),
     ownReply: getSavedDiaryEntryDraft(diaryEntry),
-    isTypedUp: diaryEntry.isTypedUp,
+    isTranscribed: diaryEntry.isTranscribed,
     isModeChosen: false,
     isSavingStopped: false,
     pauseTimer: undefined,
@@ -190,7 +190,7 @@ export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView
     },
     saveNow,
     saveAndConfirm,
-    isTypedUpAfterSaving: isTypedUpAfterSaving(draft, diaryEntry.isTypedUp),
+    isTranscribedAfterSaving: isTranscribedAfterSaving(draft, diaryEntry.isTranscribed),
     hasUnsavedChange,
     saving,
     getCurrentDraft: () => memoryRef.current.draft,

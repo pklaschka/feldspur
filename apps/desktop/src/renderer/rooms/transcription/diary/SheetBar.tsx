@@ -1,5 +1,5 @@
 /**
- * The line above a sheet of the room “Transkription”: the typing-up sheet and the sheet of a file kept as context.
+ * The line above a sheet of the room “Transkription”: the diary transcription sheet and the sheet of a file kept as context.
  */
 import type { ReactNode } from "react";
 import styles from "./SheetBar.module.css";

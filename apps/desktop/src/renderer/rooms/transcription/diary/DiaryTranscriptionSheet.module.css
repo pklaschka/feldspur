@@ -1,9 +1,9 @@
 /*
- * The typing-up sheet (`DiaryTypingUpSheet.tsx`): bar, sheet and the line below it in one column on the room's
+ * The diary transcription sheet (`DiaryTranscriptionSheet.tsx`): bar, sheet and the line below it in one column on the room's
  * ground, not wider than reads well; the sheet holds the scan on the left and the text on the right.
  */
 @layer app {
-  .diaryTypingUpSheet {
+  .diaryTranscriptionSheet {
     /* How wide the scan half is: narrower for the framed part, most of the sheet for the whole scan page. */
     --scan-width: calc(100 * var(--grid));
 

@@ -1,5 +1,5 @@
 /**
- * Saving from the typing-up sheet: one change after the other, with the state the sheet shows beside the text
+ * Saving from the diary transcription sheet: one change after the other, with the state the sheet shows beside the text
  * (“Speichert…”, “✓ Gespeichert”, or the error with “Noch einmal”).
  */
 import { useQueryClient } from "@tanstack/react-query";

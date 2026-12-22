@@ -1,5 +1,5 @@
 /**
- * The left half of the typing-up sheet: the scan of the open entry, as the part framed for it or as the whole scan
+ * The left half of the diary transcription sheet: the scan of the open entry, as the part framed for it or as the whole scan
  * page, with its caption; or the sentence why there is none.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -14,7 +14,7 @@ import {
 } from "../../../../session/index.ts";
 import { IconButton, Lightbox, LinkButton, Note } from "../../../../ui/index.ts";
 import { transcription } from "../../store.ts";
-import { isContextDiaryEntry } from "../typingUpOrder.ts";
+import { isContextDiaryEntry } from "../diaryTranscriptionOrder.ts";
 import { DiaryEntryFrameCrop } from "./DiaryEntryFrameCrop.tsx";
 import { DiaryEntryScanCaption } from "./DiaryEntryScanCaption.tsx";
 import { ShownScanPagePicture, useShownScanPageAspectRatio } from "./ShownScanPagePicture.tsx";
@@ -31,7 +31,7 @@ export interface DiaryEntryScanProps {
 }
 
 /**
- * The scan of the open diary entry in the typing-up sheet. Off “Ganze Scanseite zeigen” it is the part framed for the
+ * The scan of the open diary entry in the diary transcription sheet. Off “Ganze Scanseite zeigen” it is the part framed for the
  * entry, turned and cut as it was framed; on, the whole scan page with every frame on it, the entry's own marked. An
  * entry with several frames shows one at a time (“Fortsetzung zeigen”, “Anfang zeigen”). A click on the scan or
  * “Groß ansehen” shows the scan page large with a magnifier. Frames cannot be changed here. Without a scan it says so
@@ -99,9 +99,11 @@ function NoScanMessage({ isContext }: { isContext: boolean }) {
   return (
     <p className={styles.noScan}>
       {isContext ? (
-        <Trans comment="Left half of the typing-up sheet for a context item that is only a text">Text ohne Scan.</Trans>
+        <Trans comment="Left half of the diary transcription sheet for a context item that is only a text">
+          Text ohne Scan.
+        </Trans>
       ) : (
-        <Trans comment="Left half of the typing-up sheet for a diary entry that was made without a scan">
+        <Trans comment="Left half of the diary transcription sheet for a diary entry that was made without a scan">
           Zu diesem Eintrag gibt es keinen Scan.
         </Trans>
       )}
@@ -140,13 +142,13 @@ function MissingOriginalNote(props: { sessionId: string; scan: SourceView }) {
       tone="bad"
       actions={
         <LinkButton onClick={showInMaterial}>
-          <Trans comment="Link in the note “Das Original fehlt.” of the typing-up sheet: opens the room “Material” at the scan">
+          <Trans comment="Link in the note “Das Original fehlt.” of the diary transcription sheet: opens the room “Material” at the scan">
             Im Material zeigen
           </Trans>
         </LinkButton>
       }
     >
-      <Trans comment="Note in the place of the scan in the typing-up sheet while the scan's original file cannot be found">
+      <Trans comment="Note in the place of the scan in the diary transcription sheet while the scan's original file cannot be found">
         Das Original fehlt. Abtippen geht erst wieder, wenn die Datei da ist.
       </Trans>
     </Note>
@@ -184,7 +186,7 @@ function EnlargeableScan(props: {
         size="sm"
         className={styles.enlargeButton}
         label={t({
-          comment: "Button in the corner of the scan in the typing-up sheet: shows the scanned page large",
+          comment: "Button in the corner of the scan in the diary transcription sheet: shows the scanned page large",
           message: "Groß ansehen",
         })}
         aria-haspopup="dialog"
@@ -195,7 +197,7 @@ function EnlargeableScan(props: {
         onClose={() => setIsLarge(false)}
         isMagnifiable
         title={
-          <Trans comment="Heading of a diary scan shown large from the typing-up sheet: the entry's short label like T-02 · 2 and the scan's file name">
+          <Trans comment="Heading of a diary scan shown large from the diary transcription sheet: the entry's short label like T-02 · 2 and the scan's file name">
             {diaryEntryLabel} · {fileName}
           </Trans>
         }

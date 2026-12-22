@@ -154,7 +154,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     const line = store.addTranscriptLine({ sourceId: photo!.id, atMediaMs: 0, text: "Ja.", isUnreadImport: true });
     saveLastExport();
     // When: the entry counts as typed up and the line as read
-    store.updateDiaryEntry(diaryEntry.id, { isTypedUp: true });
+    store.updateDiaryEntry(diaryEntry.id, { isTranscribed: true });
     store.markTranscriptLinesRead([line.id]);
     // Then: the export still matches
     expect(getStatus().differences).toEqual([]);

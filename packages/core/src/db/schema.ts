@@ -238,7 +238,7 @@ export const diaryEntries = sqliteTable(
       onDelete: "set null",
     }),
     isEndConfirmed: bool("is_end_confirmed").notNull().default(false),
-    isTypedUp: bool("is_typed_up").notNull().default(false),
+    isTranscribed: bool("is_transcribed").notNull().default(false),
   },
   (table) => [index("diary_session").on(table.sessionId)],
 );

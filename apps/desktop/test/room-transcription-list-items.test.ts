@@ -97,7 +97,7 @@ describe("diary in the list of the room “Transkription”", () => {
         label: diaryListItem.scan?.label,
         pages: [diaryListItem.firstDiaryPageLabel, diaryListItem.lastDiaryPageLabel],
         hasSeveralScanPages: diaryListItem.hasSeveralScanPages,
-        counts: [diaryListItem.typedUpCount, diaryListItem.diaryEntries.length],
+        counts: [diaryListItem.transcribedDiaryEntryCount, diaryListItem.diaryEntries.length],
       })),
     ).toEqual([
       { label: "T-01", pages: ["1", "1"], hasSeveralScanPages: false, counts: [1, 1] },
@@ -112,14 +112,19 @@ describe("diary in the list of the room “Transkription”", () => {
 
   it("adds a row for entries without a scan only when there are some", () => {
     // Given one more entry without a frame
-    const diaryEntryWithoutScan = { ...TRANSCRIPTION_VIEW.diaryEntries[0]!, id: "free", frames: [], isTypedUp: false };
+    const diaryEntryWithoutScan = {
+      ...TRANSCRIPTION_VIEW.diaryEntries[0]!,
+      id: "free",
+      frames: [],
+      isTranscribed: false,
+    };
     const withEntryWithoutScan = getDiaryListItems({
       ...TRANSCRIPTION_VIEW_WITHOUT_CONTEXT,
       diaryEntries: [...TRANSCRIPTION_VIEW_WITHOUT_CONTEXT.diaryEntries, diaryEntryWithoutScan],
     });
     // Then a last row without a scan holds it
     expect(withEntryWithoutScan).toHaveLength(3);
-    expect(withEntryWithoutScan.at(-1)).toMatchObject({ scan: null, typedUpCount: 0 });
+    expect(withEntryWithoutScan.at(-1)).toMatchObject({ scan: null, transcribedDiaryEntryCount: 0 });
     expect(getDiaryListItems(TRANSCRIPTION_VIEW_WITHOUT_CONTEXT)).toHaveLength(2);
   });
 });

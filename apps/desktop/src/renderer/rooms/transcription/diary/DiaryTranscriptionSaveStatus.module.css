@@ -1,6 +1,6 @@
-/* The state of saving in the typing-up sheet (`TypingUpSaveStatus.tsx`): “Speichert…”, or the error. */
+/* The state of saving in the diary transcription sheet (`DiaryTranscriptionSaveStatus.tsx`): “Speichert…”, or the error. */
 @layer app {
-  .typingUpSaveStatus {
+  .diaryTranscriptionSaveStatus {
     color: var(--muted);
     font-size: var(--text-small);
     white-space: nowrap;

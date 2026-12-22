@@ -529,8 +529,8 @@ export const MIGRATIONS: readonly string[] = [
   // choice from the default, so those stay open.
   `
   ALTER TABLE transcript_lines ADD COLUMN is_unread_import INTEGER NOT NULL DEFAULT 0;
-  ALTER TABLE diary_entries ADD COLUMN is_typed_up INTEGER NOT NULL DEFAULT 0;
-  UPDATE diary_entries SET is_typed_up = 1
+  ALTER TABLE diary_entries ADD COLUMN is_transcribed INTEGER NOT NULL DEFAULT 0;
+  UPDATE diary_entries SET is_transcribed = 1
     WHERE (mode = 'short' AND trim(short_text) <> '') OR (mode = 'full' AND trim(full_text) <> '');
   `,
 ];

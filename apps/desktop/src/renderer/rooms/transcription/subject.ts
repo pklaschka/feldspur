@@ -23,7 +23,7 @@ export interface TranscriptionSubjectSearch {
 /**
  * What the room shows on the right (no word of the UI).
  * `recording`: a sound or video recording, to transcribe. `diaryEntry`: a diary entry or a context item with an entry,
- * in the typing-up sheet. `contextFile`: a file kept as context (a photo, a PDF, a scan). `missing`: the address
+ * in the diary transcription sheet. `contextFile`: a file kept as context (a photo, a PDF, a scan). `missing`: the address
  * names something the session does not hold (any more). `none`: the address names nothing.
  */
 export type TranscriptionSubject =

@@ -12,7 +12,7 @@ import {
   createDiaryStandIns,
   FRAMED_CONTEXT_DIARY_ENTRY_ID,
   OPEN_DIARY_ENTRY_ID,
-  TYPING_UP_VIEW,
+  DIARY_TRANSCRIPTION_VIEW,
   VIEW_WITH_CONTEXT_FILE,
 } from "../src/renderer/gallery/transcription-diary-fixture.ts";
 import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
@@ -37,7 +37,11 @@ const findButton = (text: string, within: Element = document.body) =>
 const getContextRows = () => [...getList().querySelectorAll<HTMLElement>("[data-context-key]")];
 
 /** Opens the room at an address, with the stand-ins of the sheets' calls watched. */
-async function openRoom(search: string, sessionView: SessionView = TYPING_UP_VIEW, calls: Partial<Platform> = {}) {
+async function openRoom(
+  search: string,
+  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
+  calls: Partial<Platform> = {},
+) {
   const standIns = createDiaryStandIns(sessionView);
   const watched = {
     patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
@@ -127,7 +131,7 @@ describe("room “Transkription”: context items", () => {
     expect(getContextRows()).toHaveLength(1);
   });
 
-  it("opens a frame kept as context in the typing-up sheet, with the entries that mention it", async () => {
+  it("opens a frame kept as context in the diary transcription sheet, with the entries that mention it", async () => {
     await openRoom(`diaryEntry=${FRAMED_CONTEXT_DIARY_ENTRY_ID}`);
     expect(getSheet().textContent).toContain("K 2");
     expect(getSheet().textContent).toContain("ohne Uhrzeit");
@@ -180,8 +184,8 @@ describe("room “Transkription”: dragging a context item by its handle", () =
     fire(handle, new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientY }));
 
   async function openListWithContext() {
-    const moveContext = vi.fn(async (..._args: unknown[]) => TYPING_UP_VIEW);
-    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => TYPING_UP_VIEW, moveContext });
+    const moveContext = vi.fn(async (..._args: unknown[]) => DIARY_TRANSCRIPTION_VIEW);
+    await openApp(`${ROOM}?source=v2`, PROJECT, { getSession: async () => DIARY_TRANSCRIPTION_VIEW, moveContext });
     layOutContextRows();
     return { moveContext, firstContextKey: getContextRows()[0]!.dataset.contextKey! };
   }

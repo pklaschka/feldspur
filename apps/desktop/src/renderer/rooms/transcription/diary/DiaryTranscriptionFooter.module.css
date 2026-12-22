@@ -1,6 +1,6 @@
-/* The line below the typing-up sheet (`TypingUpFooter.tsx`): what comes next on the left, the way to the time axis on the right. */
+/* The line below the diary transcription sheet (`DiaryTranscriptionFooter.tsx`): what comes next on the left, the way to the time axis on the right. */
 @layer app {
-  .typingUpFooter {
+  .diaryTranscriptionFooter {
     display: flex;
     flex: none;
     flex-wrap: wrap;
@@ -28,7 +28,7 @@
     color: var(--muted);
   }
 
-  .upcomingStop {
+  .upcomingDiaryTranscriptionItem {
     white-space: nowrap;
   }
 

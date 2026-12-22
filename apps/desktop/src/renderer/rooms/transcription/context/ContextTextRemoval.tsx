@@ -10,7 +10,7 @@ import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { setSessionView, usePlatform } from "../../../platform/index.ts";
 import { Button, Dialog } from "../../../ui/index.ts";
-import { isContextTextWithoutScan } from "../diary/typingUpOrder.ts";
+import { isContextTextWithoutScan } from "../diary/diaryTranscriptionOrder.ts";
 import type { DiaryEntryDraftHandle } from "../diary/useDiaryEntryDraft.ts";
 
 /**

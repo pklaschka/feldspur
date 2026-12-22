@@ -1,5 +1,5 @@
 /**
- * “Verweist auf” in the typing-up sheet: the context items a diary entry refers to, and the menu that adds one.
+ * “Verweist auf” in the diary transcription sheet: the context items a diary entry refers to, and the menu that adds one.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ContextView, DiaryEntryView, SessionView } from "../../../../shared/api.ts";
@@ -37,7 +37,7 @@ export function DiaryEntryRefs(props: DiaryEntryRefsProps) {
     <ReferenceLine
       label={t({
         comment:
-          "Label before the context items a diary entry refers to, below its text in the typing-up sheet; followed by chips like “K 2 Lageplan”",
+          "Label before the context items a diary entry refers to, below its text in the diary transcription sheet; followed by chips like “K 2 Lageplan”",
         message: "Verweist auf",
       })}
     >
@@ -56,7 +56,7 @@ export function DiaryEntryRefs(props: DiaryEntryRefsProps) {
         size="sm"
         label={t({
           comment:
-            "Button with a menu below the text of a diary entry in the typing-up sheet: adds a reference to a context item",
+            "Button with a menu below the text of a diary entry in the diary transcription sheet: adds a reference to a context item",
           message: "Verweis auf Kontext",
         })}
       >
@@ -67,7 +67,7 @@ export function DiaryEntryRefs(props: DiaryEntryRefsProps) {
         ))}
         {otherContextItems.length > 0 && <MenuSeparator />}
         <MenuItem onSelect={writeNewContext}>
-          <Trans comment="Last entry of the menu “Verweis auf Kontext” in the typing-up sheet: makes a new context item that is only a text and refers to it">
+          <Trans comment="Last entry of the menu “Verweis auf Kontext” in the diary transcription sheet: makes a new context item that is only a text and refers to it">
             Neuen Kontext schreiben…
           </Trans>
         </MenuItem>
@@ -93,7 +93,7 @@ function RefChip(props: { sessionId: string; context: ContextView; contextName: 
         variant="ghost"
         label={t({
           comment:
-            "Name of the cross on a chip under “Verweist auf” in the typing-up sheet; {contextLabel}: the context item's short label like K 2",
+            "Name of the cross on a chip under “Verweist auf” in the diary transcription sheet; {contextLabel}: the context item's short label like K 2",
           message: `Verweis auf ${contextLabel} entfernen`,
         })}
         onClick={props.onRemove}

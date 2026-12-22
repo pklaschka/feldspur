@@ -1,5 +1,5 @@
 /**
- * Going from entry to entry in the typing-up sheet: “Nächster Eintrag”, “Voriger Eintrag”, “Fertig”, “Zum nächsten
+ * Going from entry to entry in the diary transcription sheet: “Nächster Eintrag”, “Voriger Eintrag”, “Fertig”, “Zum nächsten
  * ohne Text”, and the way to the time axis. Every step saves first and does not go on while saving fails.
  */
 import { useLingui } from "@lingui/react/macro";
@@ -10,23 +10,23 @@ import { useCommand } from "../../../commands/index.ts";
 import { announce, showToast } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import {
-  getOpenTypingUpStops,
-  getTypingUpNeighbors,
-  getTypingUpOrder,
+  getOpenDiaryTranscriptionItems,
+  getDiaryTranscriptionNeighbors,
+  getDiaryTranscriptionOrder,
   isContextTextWithoutScan,
-  type TypingUpNeighbors,
-  type TypingUpStop,
-} from "./typingUpOrder.ts";
-import { useTypedUpTallyText } from "./TypedUpTally.tsx";
+  type DiaryTranscriptionNeighbors,
+  type DiaryTranscriptionItem,
+} from "./diaryTranscriptionOrder.ts";
+import { useDiaryTranscriptionTallyText } from "./DiaryTranscriptionTally.tsx";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 
 /** The room after “Transkription”, where a second “Fertig” leads. */
-const ROOM_AFTER_TYPING_UP = "preview";
+const ROOM_AFTER_DIARY_TRANSCRIPTION = "preview";
 
-/** What `useTypingUpSteps` gives the sheet. */
-export interface TypingUpSteps {
-  typingUpOrder: TypingUpStop[];
-  neighbors: TypingUpNeighbors;
+/** What `useDiaryTranscriptionSteps` gives the sheet. */
+export interface DiaryTranscriptionSteps {
+  diaryTranscriptionOrder: DiaryTranscriptionItem[];
+  neighbors: DiaryTranscriptionNeighbors;
   /** The main button reads “Fertig”: once this entry is saved, nothing waits to be typed up any more. */
   isFinishing: boolean;
   /** “Fertig” was pressed and still holds: the line “Danach:” gives way to “Das Tagebuch ist abgetippt.” */
@@ -38,7 +38,7 @@ export interface TypingUpSteps {
   /** “Voriger Eintrag”; also Mod + Shift + Enter. */
   showPrevious: () => void;
   /** “Zum nächsten ohne Text”; `null` while the open entry is not typed up or nothing else waits. */
-  showNextOpenStop: (() => void) | null;
+  showNextOpenDiaryTranscriptionItem: (() => void) | null;
   /** “Auf der Zeitachse ändern”: saves and opens the entry in the task “Tagebuch”, which leads back here. */
   editOnTimeline: () => void;
   /** Saves and opens another entry (a flag on the whole scan page). */
@@ -46,7 +46,7 @@ export interface TypingUpSteps {
 }
 
 /** The ways out of the open entry, each saving the draft first and staying while saving fails. */
-function useTypingUpNavigation(sessionId: string, diaryEntryId: string, draftHandle: DiaryEntryDraftHandle) {
+function useDiaryTranscriptionNavigation(sessionId: string, diaryEntryId: string, draftHandle: DiaryEntryDraftHandle) {
   const navigate = useNavigate();
   const openDiaryEntry = (openedDiaryEntryId: string) =>
     void navigate({
@@ -60,8 +60,8 @@ function useTypingUpNavigation(sessionId: string, diaryEntryId: string, draftHan
     openDiaryEntryAfterSaving: async (openedDiaryEntryId: string) => {
       if (await draftHandle.saveNow()) openDiaryEntry(openedDiaryEntryId);
     },
-    showRoomAfterTypingUp: () =>
-      void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room: ROOM_AFTER_TYPING_UP } }),
+    showRoomAfterDiaryTranscription: () =>
+      void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room: ROOM_AFTER_DIARY_TRANSCRIPTION } }),
     editOnTimeline: async () => {
       if (!(await draftHandle.saveNow())) return;
       void navigate({
@@ -87,71 +87,92 @@ function useShowWrappedToast(): (diaryEntryLabel: string) => void {
 }
 
 /**
- * The steps of the typing-up sheet for the open entry, and the commands `showNextDiaryEntry` and
+ * The steps of the diary transcription sheet for the open entry, and the commands `showNextDiaryEntry` and
  * `showPreviousDiaryEntry` bound to them. At the end of the order “Nächster Eintrag” leads to the first entry that is
  * not typed up and says so in a toast. When nothing else waits and this entry will be typed up once saved, the button
  * finishes instead: it saves, stays, shows and announces the tally; pressed again, it leads on to “Vorschau”.
  */
-export function useTypingUpSteps(
+export function useDiaryTranscriptionSteps(
   sessionView: SessionView,
   diaryEntry: DiaryEntryView,
   draftHandle: DiaryEntryDraftHandle,
-): TypingUpSteps {
+): DiaryTranscriptionSteps {
   const [hasPressedFinish, setHasPressedFinish] = useState(false);
-  const typedUpTallyText = useTypedUpTallyText(sessionView);
+  const diaryTranscriptionTallyText = useDiaryTranscriptionTallyText(sessionView);
   const showWrappedToast = useShowWrappedToast();
-  const navigation = useTypingUpNavigation(sessionView.session.id, diaryEntry.id, draftHandle);
-  const typingUpOrder = getTypingUpOrder(sessionView);
-  const neighbors = getTypingUpNeighbors(typingUpOrder, diaryEntry.id);
-  const otherOpenStops = getOpenTypingUpStops(typingUpOrder).filter((stop) => stop.diaryEntry.id !== diaryEntry.id);
-  const hasStopsToTypeUp = typingUpOrder.some((stop) => !isContextTextWithoutScan(stop.diaryEntry));
+  const navigation = useDiaryTranscriptionNavigation(sessionView.session.id, diaryEntry.id, draftHandle);
+  const diaryTranscriptionOrder = getDiaryTranscriptionOrder(sessionView);
+  const neighbors = getDiaryTranscriptionNeighbors(diaryTranscriptionOrder, diaryEntry.id);
+  const otherOpenDiaryTranscriptionItems = getOpenDiaryTranscriptionItems(diaryTranscriptionOrder).filter(
+    (diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry.id !== diaryEntry.id,
+  );
   const isFinishing =
-    hasStopsToTypeUp &&
-    otherOpenStops.length === 0 &&
-    (isContextTextWithoutScan(diaryEntry) || draftHandle.isTypedUpAfterSaving);
+    hasCountedDiaryTranscriptionItem(diaryTranscriptionOrder) &&
+    otherOpenDiaryTranscriptionItems.length === 0 &&
+    (isContextTextWithoutScan(diaryEntry) || draftHandle.isTranscribedAfterSaving);
   const isDoneShown = isFinishing && hasPressedFinish;
-  const { nextStop, previousStop } = neighbors;
+  const { nextDiaryTranscriptionItem, previousDiaryTranscriptionItem } = neighbors;
   const showNext = async () => {
-    if (isDoneShown) return navigation.showRoomAfterTypingUp();
+    if (isDoneShown) return navigation.showRoomAfterDiaryTranscription();
     if (!(await draftHandle.saveAndConfirm())) return;
     if (isFinishing) {
       setHasPressedFinish(true);
-      return announce(typedUpTallyText);
+      return announce(diaryTranscriptionTallyText);
     }
-    if (!nextStop) return;
-    if (neighbors.isNextStopWrapped) showWrappedToast(nextStop.diaryEntry.label);
-    navigation.openDiaryEntry(nextStop.diaryEntry.id);
+    if (!nextDiaryTranscriptionItem) return;
+    if (neighbors.isNextDiaryTranscriptionItemWrapped) showWrappedToast(nextDiaryTranscriptionItem.diaryEntry.label);
+    navigation.openDiaryEntry(nextDiaryTranscriptionItem.diaryEntry.id);
   };
   const showPrevious = () => {
-    if (previousStop) void navigation.openDiaryEntryAfterSaving(previousStop.diaryEntry.id);
+    if (previousDiaryTranscriptionItem)
+      void navigation.openDiaryEntryAfterSaving(previousDiaryTranscriptionItem.diaryEntry.id);
   };
-  const nextOpenStop = findNextOpenStop(typingUpOrder, otherOpenStops, diaryEntry.id);
-  const canShowNext = isFinishing || nextStop !== null;
+  const nextOpenDiaryTranscriptionItem = findNextOpenDiaryTranscriptionItem(
+    diaryTranscriptionOrder,
+    otherOpenDiaryTranscriptionItems,
+    diaryEntry.id,
+  );
+  const canShowNext = isFinishing || nextDiaryTranscriptionItem !== null;
   useCommand(TRANSCRIPTION_COMMANDS.showNextDiaryEntry, () => void showNext(), canShowNext);
-  useCommand(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry, showPrevious, previousStop !== null);
+  useCommand(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry, showPrevious, previousDiaryTranscriptionItem !== null);
   return {
-    typingUpOrder,
+    diaryTranscriptionOrder,
     neighbors,
     isFinishing,
     isDoneShown,
     canShowNext,
     showNext: () => void showNext(),
     showPrevious,
-    showNextOpenStop:
-      diaryEntry.isTypedUp && nextOpenStop
-        ? () => void navigation.openDiaryEntryAfterSaving(nextOpenStop.diaryEntry.id)
+    showNextOpenDiaryTranscriptionItem:
+      diaryEntry.isTranscribed && nextOpenDiaryTranscriptionItem
+        ? () => void navigation.openDiaryEntryAfterSaving(nextOpenDiaryTranscriptionItem.diaryEntry.id)
         : null,
     editOnTimeline: () => void navigation.editOnTimeline(),
     openDiaryEntry: (diaryEntryId) => void navigation.openDiaryEntryAfterSaving(diaryEntryId),
   };
 }
 
-/** The first stop not typed up after the open entry in the order; none after it: the first one before it. */
-function findNextOpenStop(
-  typingUpOrder: readonly TypingUpStop[],
-  otherOpenStops: readonly TypingUpStop[],
+/** Whether the tally counts anything at all; context texts without a scan do not count. */
+function hasCountedDiaryTranscriptionItem(diaryTranscriptionOrder: readonly DiaryTranscriptionItem[]): boolean {
+  return diaryTranscriptionOrder.some(
+    (diaryTranscriptionItem) => !isContextTextWithoutScan(diaryTranscriptionItem.diaryEntry),
+  );
+}
+
+/** The first item not typed up after the open entry in the order; none after it: the first one before it. */
+function findNextOpenDiaryTranscriptionItem(
+  diaryTranscriptionOrder: readonly DiaryTranscriptionItem[],
+  otherOpenDiaryTranscriptionItems: readonly DiaryTranscriptionItem[],
   diaryEntryId: string,
-): TypingUpStop | null {
-  const stopIndex = typingUpOrder.findIndex((stop) => stop.diaryEntry.id === diaryEntryId);
-  return otherOpenStops.find((stop) => typingUpOrder.indexOf(stop) > stopIndex) ?? otherOpenStops[0] ?? null;
+): DiaryTranscriptionItem | null {
+  const diaryTranscriptionItemIndex = diaryTranscriptionOrder.findIndex(
+    (diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry.id === diaryEntryId,
+  );
+  return (
+    otherOpenDiaryTranscriptionItems.find(
+      (diaryTranscriptionItem) => diaryTranscriptionOrder.indexOf(diaryTranscriptionItem) > diaryTranscriptionItemIndex,
+    ) ??
+    otherOpenDiaryTranscriptionItems[0] ??
+    null
+  );
 }

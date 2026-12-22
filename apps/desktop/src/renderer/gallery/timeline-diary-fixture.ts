@@ -24,7 +24,7 @@ const DIARY_ENTRY_BASE = {
   marginNoteOfDiaryEntryId: null,
   marginNoteIds: [],
   isEndConfirmed: false,
-  isTypedUp: false,
+  isTranscribed: false,
   continuation: null,
   title: "",
   contextMade: "",

@@ -1,5 +1,5 @@
 /**
- * The session of the gallery as the designs of the typing-up sheet show it (`text-tagebuch`): T-02 · 2 open, typed up
+ * The session of the gallery as the designs of the diary transcription sheet show it (`text-tagebuch`): T-02 · 2 open, typed up
  * in full, going on on S. 4 and referring to K 2; T-02 · 3 still waiting. Built on `TRANSCRIPTION_VIEW`, with
  * stand-ins for the calls the sheet makes, so a state or a test sees the result without a main process. All made up.
  */
@@ -54,12 +54,12 @@ export function getViewWithChangedDiaryEntries(
 }
 
 /** The session as `text-tagebuch` shows it. */
-export const TYPING_UP_VIEW: SessionView = {
+export const DIARY_TRANSCRIPTION_VIEW: SessionView = {
   ...getViewWithChangedDiaryEntries(TRANSCRIPTION_VIEW, {
     [OPEN_DIARY_ENTRY_ID]: {
       mode: "full",
       fullText: OPEN_DIARY_ENTRY_FULL_TEXT,
-      isTypedUp: true,
+      isTranscribed: true,
       continuation: null,
       frames: [...DIARY_ENTRY_REACHING_EDGE.frames, CONTINUATION_FRAME],
       refs: [FRAMED_CONTEXT_KEY],
@@ -67,7 +67,7 @@ export const TYPING_UP_VIEW: SessionView = {
     [WAITING_DIARY_ENTRY_ID]: {
       mode: "scan",
       fullText: "",
-      isTypedUp: false,
+      isTranscribed: false,
       notedAtPlainTimeString: "11:52",
     },
   }),
@@ -84,16 +84,16 @@ export const TYPING_UP_VIEW: SessionView = {
 };
 
 /** The same session once every entry and the framed context item are typed up (`text-abgetippt`). */
-export const TYPED_UP_VIEW: SessionView = getViewWithChangedDiaryEntries(TYPING_UP_VIEW, {
-  [WAITING_DIARY_ENTRY_ID]: { isTypedUp: true },
-  [FRAMED_CONTEXT_DIARY_ENTRY_ID]: { isTypedUp: true },
+export const TRANSCRIBED_DIARY_VIEW: SessionView = getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+  [WAITING_DIARY_ENTRY_ID]: { isTranscribed: true },
+  [FRAMED_CONTEXT_DIARY_ENTRY_ID]: { isTranscribed: true },
 });
 
 /** The calls `createDiaryStandIns` answers. */
 type DiaryStandIns = Pick<
   Platform,
   | "patchDiaryEntry"
-  | "setDiaryEntryTypedUp"
+  | "setDiaryEntryTranscribed"
   | "setDiaryEntryRefs"
   | "createContextText"
   | "deleteDiaryEntry"
@@ -101,13 +101,13 @@ type DiaryStandIns = Pick<
 >;
 
 /** Whether an entry counts as typed up after a change of form or text, as the main process decides it. */
-function isTypedUpAfterPatch(diaryEntry: DiaryEntryView, patch: DiaryPatch): boolean {
+function isTranscribedAfterPatch(diaryEntry: DiaryEntryView, patch: DiaryPatch): boolean {
   const changesFormOrText = patch.mode !== undefined || patch.shortText !== undefined || patch.fullText !== undefined;
-  if (!changesFormOrText) return diaryEntry.isTypedUp;
+  if (!changesFormOrText) return diaryEntry.isTranscribed;
   const patched = { ...diaryEntry, ...patch };
-  if (patched.mode === "scan") return patch.mode === "scan" || diaryEntry.isTypedUp;
+  if (patched.mode === "scan") return patch.mode === "scan" || diaryEntry.isTranscribed;
   const text = patched.mode === "short" ? patched.shortText : patched.fullText;
-  return diaryEntry.isTypedUp || text.trim() !== "";
+  return diaryEntry.isTranscribed || text.trim() !== "";
 }
 
 /** A context text as `createContextText` makes it, at the end of the context items. */
@@ -122,7 +122,7 @@ function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, 
     contextPosition: position,
     mode: "full",
     fullText: text,
-    isTypedUp: true,
+    isTranscribed: true,
     frames: [],
   };
   const context: ContextView = {
@@ -147,7 +147,7 @@ export const CONTEXT_PHOTO_ID = "f1";
 
 /** K 3: the photo, with a title, “Entstanden” and a mention. */
 const PHOTO_CONTEXT: ContextView = {
-  ...TYPING_UP_VIEW.context[0]!,
+  ...DIARY_TRANSCRIPTION_VIEW.context[0]!,
   key: `source:${CONTEXT_PHOTO_ID}`,
   position: 3,
   diaryEntryId: null,
@@ -165,14 +165,14 @@ const PHOTO_CONTEXT: ContextView = {
 
 /** The session with the photo F-001 kept as context. */
 export const VIEW_WITH_CONTEXT_FILE: SessionView = {
-  ...TYPING_UP_VIEW,
-  context: [...TYPING_UP_VIEW.context, PHOTO_CONTEXT],
+  ...DIARY_TRANSCRIPTION_VIEW,
+  context: [...DIARY_TRANSCRIPTION_VIEW.context, PHOTO_CONTEXT],
 };
 
 /**
- * Stand-ins for the calls of the typing-up sheet and the context sheets, to be spread into `createFakePlatform` or
+ * Stand-ins for the calls of the diary transcription sheet and the context sheets, to be spread into `createFakePlatform` or
  * handed to `showApp`. Each call works on what the one before it answered and answers the session after the change;
- * the rule for “abgetippt” follows the main process (`apps/desktop/src/main/diary-typed-up.ts`).
+ * the rule for “abgetippt” follows the main process (`apps/desktop/src/main/diary-transcribed.ts`).
  */
 export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIns {
   let currentSessionView = startSessionView;
@@ -192,7 +192,7 @@ export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIn
     patchDiaryEntry: async (diaryEntryId, patch) => {
       changeDiaryEntry(diaryEntryId, (diaryEntry) => ({
         ...(patch as Partial<DiaryEntryView>),
-        isTypedUp: isTypedUpAfterPatch(diaryEntry, patch),
+        isTranscribed: isTranscribedAfterPatch(diaryEntry, patch),
       }));
       // The context item of the entry shows the same title.
       const { title } = patch;
@@ -204,7 +204,8 @@ export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIn
         ),
       }));
     },
-    setDiaryEntryTypedUp: async (diaryEntryId, isTypedUp) => changeDiaryEntry(diaryEntryId, () => ({ isTypedUp })),
+    setDiaryEntryTranscribed: async (diaryEntryId, isTranscribed) =>
+      changeDiaryEntry(diaryEntryId, () => ({ isTranscribed })),
     setDiaryEntryRefs: async (diaryEntryId, refs) => changeDiaryEntry(diaryEntryId, () => ({ refs })),
     createContextText: async (_sessionId, { title, text }) => {
       createdCount++;

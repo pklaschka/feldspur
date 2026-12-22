@@ -616,7 +616,7 @@ describe("migrations of the project file", () => {
       expect(
         store
           .listDiaryEntries("s1")
-          .filter((diaryEntry) => diaryEntry.isTypedUp)
+          .filter((diaryEntry) => diaryEntry.isTranscribed)
           .map((diaryEntry) => diaryEntry.id)
           .toSorted(),
       ).toEqual(["full", "short"]);

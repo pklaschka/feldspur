@@ -9,27 +9,27 @@ import { ContextTextDeleteButton, useEmptyContextTextRemoval } from "../context/
 import { transcription } from "../store.ts";
 import { DiaryEntryRefs } from "./DiaryEntryRefs.tsx";
 import { DiaryEntryTextFields } from "./DiaryEntryTextFields.tsx";
-import { DiaryTypingUpBar } from "./DiaryTypingUpBar.tsx";
+import { DiaryTranscriptionBar } from "./DiaryTranscriptionBar.tsx";
 import { MentionedBy } from "./ReferenceLine.tsx";
 import { DiaryEntryScan } from "./scan/DiaryEntryScan.tsx";
-import { getDiaryEntryPlaceOnScan, isContextDiaryEntry, isContextTextWithoutScan } from "./typingUpOrder.ts";
-import { TypingUpFooter } from "./TypingUpFooter.tsx";
-import { TypingUpSaveStatus } from "./TypingUpSaveStatus.tsx";
-import { TypingUpStepButtons } from "./TypingUpStepButtons.tsx";
+import { getDiaryEntryPlaceOnScan, isContextDiaryEntry, isContextTextWithoutScan } from "./diaryTranscriptionOrder.ts";
+import { DiaryTranscriptionFooter } from "./DiaryTranscriptionFooter.tsx";
+import { DiaryTranscriptionSaveStatus } from "./DiaryTranscriptionSaveStatus.tsx";
+import { DiaryTranscriptionStepButtons } from "./DiaryTranscriptionStepButtons.tsx";
 import { useDiaryEntryDraft } from "./useDiaryEntryDraft.ts";
 import type { SerialSaving } from "./useSerialSaving.ts";
-import { useTypingUpSteps } from "./useTypingUpSteps.ts";
-import styles from "./DiaryTypingUpSheet.module.css";
+import { useDiaryTranscriptionSteps } from "./useDiaryTranscriptionSteps.ts";
+import styles from "./DiaryTranscriptionSheet.module.css";
 
-/** Properties of `DiaryTypingUpSheet`: fixed for Stufe 6, the room hands exactly these. */
-export interface DiaryTypingUpSheetProps {
+/** Properties of `DiaryTranscriptionSheet`: fixed for Stufe 6, the room hands exactly these. */
+export interface DiaryTranscriptionSheetProps {
   sessionView: SessionView;
   /** The open diary entry, or the entry of a context item (with a frame, or a text without a scan). */
   diaryEntry: DiaryEntryView;
 }
 
 /**
- * The typing-up sheet over the whole width right of the list. Above it the bar (“T-02 Eintrag 2 von 3”, when it was
+ * The diary transcription sheet over the whole width right of the list. Above it the bar (“T-02 Eintrag 2 von 3”, when it was
  * noted, “Ganze Scanseite zeigen”); on the sheet the scan of the entry on the left and its text on the right (“Nur
  * Scan”, “Kurzform”, “Volltext”, the text field, “Verweist auf”, the state of saving, “Voriger” and “Nächster
  * Eintrag”); below it what comes after (“Danach:”) and the way to the time axis. The text saves itself; every step on
@@ -37,21 +37,21 @@ export interface DiaryTypingUpSheetProps {
  * text without a scan can be deleted here and vanishes when it is left empty. The room gives the sheet a `key` per
  * entry, so it starts fresh with each.
  */
-export function DiaryTypingUpSheet({ sessionView, diaryEntry }: DiaryTypingUpSheetProps): ReactNode {
+export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTranscriptionSheetProps): ReactNode {
   const sessionId = sessionView.session.id;
   const draftHandle = useDiaryEntryDraft(sessionId, diaryEntry);
-  const steps = useTypingUpSteps(sessionView, diaryEntry, draftHandle);
+  const steps = useDiaryTranscriptionSteps(sessionView, diaryEntry, draftHandle);
   const isShowingWholeScanPage = transcription.useValue((state) => state.isShowingWholeScanPage);
   const isTextOnly = isContextTextWithoutScan(diaryEntry);
   const hasScan = diaryEntry.frames.length > 0;
   const markContextTextDeleted = useEmptyContextTextRemoval(sessionId, diaryEntry, draftHandle);
   const { saving } = draftHandle;
   return (
-    <div className={styles.diaryTypingUpSheet} data-wide={(hasScan && isShowingWholeScanPage) || undefined}>
-      <DiaryTypingUpBar
+    <div className={styles.diaryTranscriptionSheet} data-wide={(hasScan && isShowingWholeScanPage) || undefined}>
+      <DiaryTranscriptionBar
         diaryEntry={diaryEntry}
-        {...getDiaryEntryPlaceOnScan(steps.typingUpOrder, diaryEntry)}
-        onShowNextOpenStop={steps.showNextOpenStop}
+        {...getDiaryEntryPlaceOnScan(steps.diaryTranscriptionOrder, diaryEntry)}
+        onShowNextOpenDiaryTranscriptionItem={steps.showNextOpenDiaryTranscriptionItem}
       />
       <Sheet className={styles.sheet}>
         <div className={styles.scan}>
@@ -66,14 +66,14 @@ export function DiaryTypingUpSheet({ sessionView, diaryEntry }: DiaryTypingUpShe
           <DiaryEntryTextFields diaryEntry={diaryEntry} draftHandle={draftHandle} />
           <div className={styles.belowText}>
             <References sessionView={sessionView} diaryEntry={diaryEntry} saving={saving} />
-            <TypingUpSaveStatus
+            <DiaryTranscriptionSaveStatus
               saving={saving}
               hasUnsavedChange={draftHandle.hasUnsavedChange}
-              hasSavedContent={diaryEntry.isTypedUp}
+              hasSavedContent={diaryEntry.isTranscribed}
               onRetry={() => void draftHandle.saveNow()}
             />
           </div>
-          <TypingUpStepButtons steps={steps} isBlocked={saving.status === "failed"}>
+          <DiaryTranscriptionStepButtons steps={steps} isBlocked={saving.status === "failed"}>
             {isTextOnly && (
               <ContextTextDeleteButton
                 sessionId={sessionId}
@@ -82,12 +82,12 @@ export function DiaryTypingUpSheet({ sessionView, diaryEntry }: DiaryTypingUpShe
                 onDeleted={markContextTextDeleted}
               />
             )}
-          </TypingUpStepButtons>
+          </DiaryTranscriptionStepButtons>
         </div>
       </Sheet>
-      <TypingUpFooter
+      <DiaryTranscriptionFooter
         sessionView={sessionView}
-        upcomingStops={steps.neighbors.upcomingStops}
+        upcomingDiaryTranscriptionItems={steps.neighbors.upcomingDiaryTranscriptionItems}
         isDoneShown={steps.isDoneShown}
         onEditOnTimeline={hasScan ? steps.editOnTimeline : undefined}
       />

@@ -1,5 +1,5 @@
 /**
- * A scan page in the typing-up sheet, turned as it is shown on the time axis, as the ground for a crop or for the
+ * A scan page in the diary transcription sheet, turned as it is shown on the time axis, as the ground for a crop or for the
  * frames lying on it.
  */
 import { useState, type ReactNode } from "react";

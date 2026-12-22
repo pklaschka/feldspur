@@ -51,7 +51,7 @@ import {
 } from "../scan-pages.ts";
 import { addNote, deleteNote, updateNote } from "../notes.ts";
 import { addEpisodeAround, moveEpisodeEdge, getTimelineEnvelopes } from "../episodes.ts";
-import { setDiaryEntryTypedUp } from "../diary-typed-up.ts";
+import { setDiaryEntryTranscribed } from "../diary-transcribed.ts";
 import { getSessionView } from "../view.ts";
 import { requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
@@ -170,10 +170,11 @@ function registerDiaryIpc(): void {
     (store, diaryEntryId: string, patch: DiaryPatch) => patchDiaryEntry(store, diaryEntryId, patch),
   );
   handleSessionChange(
-    IPC.setDiaryEntryTypedUp,
-    (_store, _diaryEntryId: string, isTypedUp: boolean) =>
-      isTypedUp ? "Eintrag abgetippt" : "Eintrag wieder zum Abtippen",
-    (store, diaryEntryId: string, isTypedUp: boolean) => setDiaryEntryTypedUp(store, diaryEntryId, isTypedUp),
+    IPC.setDiaryEntryTranscribed,
+    (_store, _diaryEntryId: string, isTranscribed: boolean) =>
+      isTranscribed ? "Eintrag abgetippt" : "Eintrag wieder zum Abtippen",
+    (store, diaryEntryId: string, isTranscribed: boolean) =>
+      setDiaryEntryTranscribed(store, diaryEntryId, isTranscribed),
   );
   handleSessionChange(
     IPC.setDiaryEntryKind,

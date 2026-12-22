@@ -1,6 +1,6 @@
 /**
  * States of the gallery for the room “Transkription”: the sheet for typing up a diary entry. The session is
- * `TYPING_UP_VIEW` (`transcription-diary-fixture.ts`); listed in `states.tsx`.
+ * `DIARY_TRANSCRIPTION_VIEW` (`transcription-diary-fixture.ts`); listed in `states.tsx`.
  */
 import type { SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
@@ -13,16 +13,16 @@ import {
   createDiaryStandIns,
   getViewWithChangedDiaryEntries,
   OPEN_DIARY_ENTRY_ID,
-  TYPED_UP_VIEW,
-  TYPING_UP_VIEW,
+  TRANSCRIBED_DIARY_VIEW,
+  DIARY_TRANSCRIPTION_VIEW,
   WAITING_DIARY_ENTRY_ID,
 } from "./transcription-diary-fixture.ts";
 
 const getRoomPath = (diaryEntryId: string) => `/session/${SESSION_ID}/transcription?diaryEntry=${diaryEntryId}`;
 
-/** The typing-up sheet of an entry of a session, with the stand-ins of the sheet's calls. */
+/** The diary transcription sheet of an entry of a session, with the stand-ins of the sheet's calls. */
 const showSheet = (
-  sessionView: SessionView = TYPING_UP_VIEW,
+  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
   diaryEntryId: string = OPEN_DIARY_ENTRY_ID,
   calls: Parameters<typeof showApp>[1] = {},
 ) =>
@@ -43,17 +43,17 @@ const TEXT_FIELD_SELECTOR = "main section textarea";
 
 /** A session whose scan T-02 cannot be found. */
 const VIEW_WITH_MISSING_SCAN: SessionView = {
-  ...TYPING_UP_VIEW,
-  sources: TYPING_UP_VIEW.sources.map((source) =>
+  ...DIARY_TRANSCRIPTION_VIEW,
+  sources: DIARY_TRANSCRIPTION_VIEW.sources.map((source) =>
     source.id === PDF_SCAN_ID ? { ...source, file: "missing" } : source,
   ),
 };
 
 /** A session with an entry without a scan after the others. */
 const VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN: SessionView = {
-  ...TYPING_UP_VIEW,
+  ...DIARY_TRANSCRIPTION_VIEW,
   diaryEntries: [
-    ...TYPING_UP_VIEW.diaryEntries,
+    ...DIARY_TRANSCRIPTION_VIEW.diaryEntries,
     { ...DIARY_ENTRY_WITHOUT_SCAN, number: 7, notedAtPlainTimeString: "12:30" },
   ],
 };
@@ -63,18 +63,18 @@ const MANY_CONTEXT_COUNT = 8;
 const VIEW_WITH_MANY_REFS: SessionView = (() => {
   const longTitle = "Lageplan der Stände vor und nach der Verlegung der Feuerwehrzufahrt im Frühjahr";
   const extraContext = Array.from({ length: MANY_CONTEXT_COUNT }, (_, index) => ({
-    ...TYPING_UP_VIEW.context[0]!,
+    ...DIARY_TRANSCRIPTION_VIEW.context[0]!,
     key: `entry:e-extra-context-${index}`,
     diaryEntryId: `e-extra-context-${index}`,
     position: index + 3,
     title: `Standliste ${2019 + index}`,
   }));
   const context = [
-    ...TYPING_UP_VIEW.context.map((item) => (item.position === 2 ? { ...item, title: longTitle } : item)),
+    ...DIARY_TRANSCRIPTION_VIEW.context.map((item) => (item.position === 2 ? { ...item, title: longTitle } : item)),
     ...extraContext,
   ];
   return {
-    ...getViewWithChangedDiaryEntries(TYPING_UP_VIEW, {
+    ...getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
       [OPEN_DIARY_ENTRY_ID]: { refs: context.slice(1).map((item) => item.key) },
     }),
     context,
@@ -87,14 +87,16 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     id: "transcription-diary-default",
     design: "text-tagebuch",
     group: "rooms/transcription",
-    title: "Typing-up sheet: the framed part of T-02 · 2 on the left, its full text on the right, “Danach:” below",
+    title:
+      "Diary transcription sheet: the framed part of T-02 · 2 on the left, its full text on the right, “Danach:” below",
     render: showSheet(),
   },
   {
     id: "transcription-diary-whole-page",
     design: "text-tagebuch-seite",
     group: "rooms/transcription",
-    title: "Typing-up sheet with “Ganze Scanseite zeigen” on: the double page with all frames, the open one marked",
+    title:
+      "Diary transcription sheet with “Ganze Scanseite zeigen” on: the double page with all frames, the open one marked",
     render: showAfterSteps([{ click: WHOLE_SCAN_PAGE_SWITCH_SELECTOR }], showSheet()),
   },
   {
@@ -102,42 +104,46 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     design: "text-abgetippt",
     group: "rooms/transcription",
     title:
-      "Typing-up sheet after “Fertig”: the tally below the sheet, “Weiter zur Vorschau” is the header's main button",
-    render: showAfterSteps([{ click: NEXT_BUTTON_SELECTOR }], showSheet(TYPED_UP_VIEW)),
+      "Diary transcription sheet after “Fertig”: the tally below the sheet, “Weiter zur Vorschau” is the header's main button",
+    render: showAfterSteps([{ click: NEXT_BUTTON_SELECTOR }], showSheet(TRANSCRIBED_DIARY_VIEW)),
   },
   {
     id: "transcription-diary-scan-only",
     group: "rooms/transcription",
-    title: "Typing-up sheet of an entry kept as “Nur Scan”: no text field",
+    title: "Diary transcription sheet of an entry kept as “Nur Scan”: no text field",
     render: showSheet(
-      getViewWithChangedDiaryEntries(TYPING_UP_VIEW, { [OPEN_DIARY_ENTRY_ID]: { mode: "scan", fullText: "" } }),
+      getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+        [OPEN_DIARY_ENTRY_ID]: { mode: "scan", fullText: "" },
+      }),
     ),
   },
   {
     id: "transcription-diary-untouched",
     group: "rooms/transcription",
-    title: "Typing-up sheet of an entry nobody touched: “Volltext” chosen, the field empty, nothing saved yet",
-    render: showSheet(TYPING_UP_VIEW, WAITING_DIARY_ENTRY_ID),
+    title:
+      "Diary transcription sheet of an entry nobody touched: “Volltext” chosen, the field empty, nothing saved yet",
+    render: showSheet(DIARY_TRANSCRIPTION_VIEW, WAITING_DIARY_ENTRY_ID),
   },
   {
     id: "transcription-diary-no-scan",
     group: "rooms/transcription",
-    title: "Typing-up sheet of an entry without a scan: the sentence in the scan's place, the switch off",
+    title: "Diary transcription sheet of an entry without a scan: the sentence in the scan's place, the switch off",
     render: showSheet(VIEW_WITH_DIARY_ENTRY_WITHOUT_SCAN, DIARY_ENTRY_WITHOUT_SCAN.id),
   },
   {
     id: "transcription-diary-missing-original",
     group: "rooms/transcription",
-    title: "Typing-up sheet while the scan's original is missing: the note with the way to “Material”, the text stays",
+    title:
+      "Diary transcription sheet while the scan's original is missing: the note with the way to “Material”, the text stays",
     render: showSheet(VIEW_WITH_MISSING_SCAN),
   },
   {
     id: "transcription-diary-save-error",
     group: "rooms/transcription",
-    title: "Typing-up sheet after saving failed: the error with “Noch einmal”, going on is off",
+    title: "Diary transcription sheet after saving failed: the error with “Noch einmal”, going on is off",
     render: showAfterSteps(
       [{ type: "Gespräch mit Testperson B.", into: TEXT_FIELD_SELECTOR }, { leave: TEXT_FIELD_SELECTOR }],
-      showSheet(TYPING_UP_VIEW, OPEN_DIARY_ENTRY_ID, {
+      showSheet(DIARY_TRANSCRIPTION_VIEW, OPEN_DIARY_ENTRY_ID, {
         patchDiaryEntry: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
       }),
     ),
@@ -145,7 +151,7 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
   {
     id: "transcription-diary-many-refs",
     group: "rooms/transcription",
-    title: "Typing-up sheet of an entry that refers to many context items, one with a long title",
+    title: "Diary transcription sheet of an entry that refers to many context items, one with a long title",
     render: showSheet(VIEW_WITH_MANY_REFS),
   },
 ];

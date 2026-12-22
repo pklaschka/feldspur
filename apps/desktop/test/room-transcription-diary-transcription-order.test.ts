@@ -1,6 +1,6 @@
 /**
  * The order of typing up in the room “Transkription”
- * (`apps/desktop/src/renderer/rooms/transcription/diary/typingUpOrder.ts`): which stop follows which, where “Nächster
+ * (`apps/desktop/src/renderer/rooms/transcription/diary/diaryTranscriptionOrder.ts`): which item follows which, where “Nächster
  * Eintrag” leads, when the room's work is done, and the tally after “Fertig”.
  */
 import { describe, expect, it } from "vite-plus/test";
@@ -8,15 +8,16 @@ import { DIARY_ENTRY_WITHOUT_SCAN } from "../src/renderer/gallery/timeline-diary
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
 import {
   getDiaryEntryPlaceOnScan,
-  getOpenTypingUpStops,
-  getTypedUpTally,
-  getTypingUpNeighbors,
-  getTypingUpOrder,
+  getOpenDiaryTranscriptionItems,
+  getDiaryTranscriptionTally,
+  getDiaryTranscriptionNeighbors,
+  getDiaryTranscriptionOrder,
   isTranscriptionWorkDone,
-} from "../src/renderer/rooms/transcription/diary/typingUpOrder.ts";
+} from "../src/renderer/rooms/transcription/diary/diaryTranscriptionOrder.ts";
 import type { DiaryEntryView, SessionView } from "../src/shared/api.ts";
 
-const getLabels = (stops: readonly { diaryEntry: DiaryEntryView }[]) => stops.map((stop) => stop.diaryEntry.label);
+const getLabels = (diaryTranscriptionItems: readonly { diaryEntry: DiaryEntryView }[]) =>
+  diaryTranscriptionItems.map((diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry.label);
 const findDiaryEntry = (label: string) =>
   TRANSCRIPTION_VIEW.diaryEntries.find((diaryEntry) => diaryEntry.label === label)!;
 
@@ -34,7 +35,7 @@ describe("order of typing up", () => {
     const sessionView = getViewWithDiaryEntries((diaryEntries) => [DIARY_ENTRY_WITHOUT_SCAN, ...diaryEntries]);
     // When the order is computed
     // Then the entries follow scan and page, K 2 (framed) comes after them, and the two without a scan come last
-    expect(getLabels(getTypingUpOrder(sessionView))).toEqual([
+    expect(getLabels(getDiaryTranscriptionOrder(sessionView))).toEqual([
       "T-01 · 1",
       "T-02 · 1",
       "T-02 · 2",
@@ -57,7 +58,7 @@ describe("order of typing up", () => {
     };
     const sessionView = getViewWithDiaryEntries((diaryEntries) => [...diaryEntries, marginNote]);
     // Then it follows its entry, before T-02 · 2
-    expect(getLabels(getTypingUpOrder(sessionView)).slice(0, 4)).toEqual([
+    expect(getLabels(getDiaryTranscriptionOrder(sessionView)).slice(0, 4)).toEqual([
       "T-01 · 1",
       "T-02 · 1",
       "T-02 · 4",
@@ -65,35 +66,45 @@ describe("order of typing up", () => {
     ]);
   });
 
-  it("names the stops around an entry and the two after it", () => {
-    const typingUpOrder = getTypingUpOrder(TRANSCRIPTION_VIEW);
-    const neighbors = getTypingUpNeighbors(typingUpOrder, findDiaryEntry("T-02 · 2").id);
-    expect(neighbors.previousStop?.diaryEntry.label).toBe("T-02 · 1");
-    expect(neighbors.nextStop?.diaryEntry.label).toBe("T-02 · 3");
-    expect(neighbors.isNextStopWrapped).toBe(false);
-    expect(getLabels(neighbors.upcomingStops)).toEqual(["T-02 · 3", "K 2"]);
+  it("names the items around an entry and the two after it", () => {
+    const diaryTranscriptionOrder = getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW);
+    const neighbors = getDiaryTranscriptionNeighbors(diaryTranscriptionOrder, findDiaryEntry("T-02 · 2").id);
+    expect(neighbors.previousDiaryTranscriptionItem?.diaryEntry.label).toBe("T-02 · 1");
+    expect(neighbors.nextDiaryTranscriptionItem?.diaryEntry.label).toBe("T-02 · 3");
+    expect(neighbors.isNextDiaryTranscriptionItemWrapped).toBe(false);
+    expect(getLabels(neighbors.upcomingDiaryTranscriptionItems)).toEqual(["T-02 · 3", "K 2"]);
   });
 
-  it("leads from the end of the order back to the first stop that is not typed up", () => {
-    // Given the last stop of the order, with T-02 · 2 and K 2 still open
-    const typingUpOrder = getTypingUpOrder(TRANSCRIPTION_VIEW);
-    const neighbors = getTypingUpNeighbors(typingUpOrder, typingUpOrder.at(-1)!.diaryEntry.id);
+  it("leads from the end of the order back to the first item that is not typed up", () => {
+    // Given the last item of the order, with T-02 · 2 and K 2 still open
+    const diaryTranscriptionOrder = getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW);
+    const neighbors = getDiaryTranscriptionNeighbors(
+      diaryTranscriptionOrder,
+      diaryTranscriptionOrder.at(-1)!.diaryEntry.id,
+    );
     // Then “Nächster Eintrag” wraps to T-02 · 2, and nothing comes after
-    expect(neighbors.followingStop).toBeNull();
-    expect(neighbors.nextStop?.diaryEntry.label).toBe("T-02 · 2");
-    expect(neighbors.isNextStopWrapped).toBe(true);
-    expect(neighbors.upcomingStops).toEqual([]);
+    expect(neighbors.followingDiaryTranscriptionItem).toBeNull();
+    expect(neighbors.nextDiaryTranscriptionItem?.diaryEntry.label).toBe("T-02 · 2");
+    expect(neighbors.isNextDiaryTranscriptionItemWrapped).toBe(true);
+    expect(neighbors.upcomingDiaryTranscriptionItems).toEqual([]);
   });
 
-  it("has no next stop for the only stop there is, and none before the first", () => {
+  it("has no next item for the only item there is, and none before the first", () => {
     const sessionView = getViewWithDiaryEntries((diaryEntries) => diaryEntries.slice(0, 1));
-    const neighbors = getTypingUpNeighbors(getTypingUpOrder(sessionView), sessionView.diaryEntries[0]!.id);
-    expect(neighbors).toMatchObject({ previousStop: null, nextStop: null, isNextStopWrapped: false });
+    const neighbors = getDiaryTranscriptionNeighbors(
+      getDiaryTranscriptionOrder(sessionView),
+      sessionView.diaryEntries[0]!.id,
+    );
+    expect(neighbors).toMatchObject({
+      previousDiaryTranscriptionItem: null,
+      nextDiaryTranscriptionItem: null,
+      isNextDiaryTranscriptionItemWrapped: false,
+    });
   });
 
   it("counts an entry among those of its scan, without context items", () => {
-    const typingUpOrder = getTypingUpOrder(TRANSCRIPTION_VIEW);
-    expect(getDiaryEntryPlaceOnScan(typingUpOrder, findDiaryEntry("T-02 · 2"))).toEqual({
+    const diaryTranscriptionOrder = getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW);
+    expect(getDiaryEntryPlaceOnScan(diaryTranscriptionOrder, findDiaryEntry("T-02 · 2"))).toEqual({
       diaryEntryNumberOnScan: 2,
       diaryEntryCountOnScan: 3,
     });
@@ -102,32 +113,35 @@ describe("order of typing up", () => {
 
 describe("work of the room “Transkription”", () => {
   it("is not done while an entry or a framed context item waits", () => {
-    expect(getLabels(getOpenTypingUpStops(getTypingUpOrder(TRANSCRIPTION_VIEW)))).toEqual(["T-02 · 2", "K 2"]);
+    expect(getLabels(getOpenDiaryTranscriptionItems(getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW)))).toEqual([
+      "T-02 · 2",
+      "K 2",
+    ]);
     expect(isTranscriptionWorkDone(TRANSCRIPTION_VIEW)).toBe(false);
   });
 
   it("is done once every entry and framed context item is typed up, whatever the form", () => {
     const sessionView = getViewWithDiaryEntries((diaryEntries) =>
-      diaryEntries.map((diaryEntry) => ({ ...diaryEntry, isTypedUp: true })),
+      diaryEntries.map((diaryEntry) => ({ ...diaryEntry, isTranscribed: true })),
     );
     expect(isTranscriptionWorkDone(sessionView)).toBe(true);
   });
 
   it("is not done in a session without a diary, and a context text alone does not make it so", () => {
     expect(isTranscriptionWorkDone({ diaryEntries: [] })).toBe(false);
-    expect(isTranscriptionWorkDone({ diaryEntries: [{ ...findDiaryEntry("K 1"), isTypedUp: true }] })).toBe(false);
+    expect(isTranscriptionWorkDone({ diaryEntries: [{ ...findDiaryEntry("K 1"), isTranscribed: true }] })).toBe(false);
   });
 
   it("does not wait for a context text without a scan", () => {
     const sessionView = getViewWithDiaryEntries((diaryEntries) =>
-      diaryEntries.map((diaryEntry) => ({ ...diaryEntry, isTypedUp: diaryEntry.label !== "K 1" })),
+      diaryEntries.map((diaryEntry) => ({ ...diaryEntry, isTranscribed: diaryEntry.label !== "K 1" })),
     );
     expect(isTranscriptionWorkDone(sessionView)).toBe(true);
   });
 
   it("tallies entries with text and as scan, and context items apart", () => {
     // Given the design's session: three entries with full text, T-02 · 2 as scan, two context items
-    expect(getTypedUpTally(TRANSCRIPTION_VIEW)).toEqual({
+    expect(getDiaryTranscriptionTally(TRANSCRIPTION_VIEW)).toEqual({
       diaryEntryCount: 4,
       withTextCount: 3,
       scanOnlyCount: 1,

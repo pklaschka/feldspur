@@ -90,7 +90,7 @@ const sessionView = createSessionView("s2", {
       marginNoteOfDiaryEntryId: null,
       marginNoteIds: [],
       isEndConfirmed: false,
-      isTypedUp: false,
+      isTranscribed: false,
       label: "T-01 · 2",
       continuation: null,
     },

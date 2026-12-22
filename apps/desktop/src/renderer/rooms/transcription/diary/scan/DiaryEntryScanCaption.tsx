@@ -1,5 +1,5 @@
 /**
- * The caption below the scan in the typing-up sheet: where the shown part lies, and whether the entry goes on.
+ * The caption below the scan in the diary transcription sheet: where the shown part lies, and whether the entry goes on.
  */
 import { Trans } from "@lingui/react/macro";
 import type { DiaryEntryView, ScanPageView, SessionView } from "../../../../../shared/api.ts";
@@ -41,7 +41,7 @@ export function DiaryEntryScanCaption(props: DiaryEntryScanCaptionProps) {
         {frameCount > 2 && (
           <>
             {" · "}
-            <Trans comment="Caption below the scan in the typing-up sheet: which of the several framed parts of this diary entry is shown">
+            <Trans comment="Caption below the scan in the diary transcription sheet: which of the several framed parts of this diary entry is shown">
               Teil {partNumber} von {frameCount}
             </Trans>
           </>
@@ -53,7 +53,7 @@ export function DiaryEntryScanCaption(props: DiaryEntryScanCaptionProps) {
             <ContinuationText followingDiaryPageLabel={followingFrame.diaryPageLabel} />
           </Badge>
           <LinkButton onClick={() => props.onShowFrame(shownFrameIndex + 1)}>
-            <Trans comment="Link below the scan in the typing-up sheet: shows the next framed part of the same diary entry in place of this one">
+            <Trans comment="Link below the scan in the diary transcription sheet: shows the next framed part of the same diary entry in place of this one">
               Fortsetzung zeigen
             </Trans>
           </LinkButton>
@@ -61,7 +61,7 @@ export function DiaryEntryScanCaption(props: DiaryEntryScanCaptionProps) {
       )}
       {shownFrameIndex > 0 && (
         <LinkButton onClick={() => props.onShowFrame(0)}>
-          <Trans comment="Link below the scan in the typing-up sheet while a later part of the diary entry is shown: goes back to its first framed part">
+          <Trans comment="Link below the scan in the diary transcription sheet while a later part of the diary entry is shown: goes back to its first framed part">
             Anfang zeigen
           </Trans>
         </LinkButton>
@@ -74,12 +74,12 @@ export function DiaryEntryScanCaption(props: DiaryEntryScanCaptionProps) {
 function FramePlace({ diaryPageLabel }: { diaryPageLabel: string | null }) {
   if (diaryPageLabel === null)
     return (
-      <Trans comment="Caption below the framed part of a diary scan in the typing-up sheet, for a page without a page number">
+      <Trans comment="Caption below the framed part of a diary scan in the diary transcription sheet, for a page without a page number">
         so hast du die Stelle umrahmt
       </Trans>
     );
   return (
-    <Trans comment="Caption below the framed part of a diary scan in the typing-up sheet; {diaryPageLabel}: the page of the notebook, like 3 or A1">
+    <Trans comment="Caption below the framed part of a diary scan in the diary transcription sheet; {diaryPageLabel}: the page of the notebook, like 3 or A1">
       S. {diaryPageLabel} · so hast du die Stelle umrahmt
     </Trans>
   );
@@ -94,7 +94,7 @@ function WholeScanPagePlace(props: { sessionView: Pick<SessionView, "scanPages">
     scanPagesOfScan.findIndex((candidate) => candidate.scanPageIndex === props.scanPage.scanPageIndex) + 1;
   const scanPageCount = scanPagesOfScan.length;
   return (
-    <Trans comment="Caption below a whole scanned diary page in the typing-up sheet; {scanPageNumber} of {scanPageCount}: which image or PDF page of the scan it is">
+    <Trans comment="Caption below a whole scanned diary page in the diary transcription sheet; {scanPageNumber} of {scanPageCount}: which image or PDF page of the scan it is">
       Scanseite {scanPageNumber} von {scanPageCount} · der Eintrag ist umrahmt
     </Trans>
   );
@@ -104,12 +104,12 @@ function WholeScanPagePlace(props: { sessionView: Pick<SessionView, "scanPages">
 function ContinuationText({ followingDiaryPageLabel }: { followingDiaryPageLabel: string | null }) {
   if (followingDiaryPageLabel === null)
     return (
-      <Trans comment="Mark below the scan in the typing-up sheet: this diary entry goes on in another frame, on a page without a page number">
+      <Trans comment="Mark below the scan in the diary transcription sheet: this diary entry goes on in another frame, on a page without a page number">
         ↪ geht weiter
       </Trans>
     );
   return (
-    <Trans comment="Mark below the scan in the typing-up sheet: this diary entry goes on in another frame; {followingDiaryPageLabel}: the page of the notebook it goes on at, like 4">
+    <Trans comment="Mark below the scan in the diary transcription sheet: this diary entry goes on in another frame; {followingDiaryPageLabel}: the page of the notebook it goes on at, like 4">
       ↪ geht auf S. {followingDiaryPageLabel} weiter
     </Trans>
   );

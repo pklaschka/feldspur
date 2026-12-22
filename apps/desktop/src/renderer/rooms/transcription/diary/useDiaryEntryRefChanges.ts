@@ -1,5 +1,5 @@
 /**
- * Changing what a diary entry refers to (“Verweist auf” in the typing-up sheet).
+ * Changing what a diary entry refers to (“Verweist auf” in the diary transcription sheet).
  */
 import { useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
@@ -27,7 +27,7 @@ export function useDiaryEntryRefChanges(sessionId: string, diaryEntry: DiaryEntr
       tone: "good",
       text: t({
         comment:
-          "Toast after “Neuen Kontext schreiben…” in the typing-up sheet; {contextLabel}: the new context item's short label like K 3",
+          "Toast after “Neuen Kontext schreiben…” in the diary transcription sheet; {contextLabel}: the new context item's short label like K 3",
         message: `${contextLabel} ist angelegt und verwiesen.`,
       }),
       action: {

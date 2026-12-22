@@ -1,21 +1,21 @@
 /**
  * The order in which the room “Transkription” leads through typing up (“Nächster Eintrag”, “Danach:”), what counts as
  * done, and the tally shown once everything is typed up. Pure calculation from the session's view, tested in
- * `apps/desktop/test/room-transcription-typing-up-order.test.ts`.
+ * `apps/desktop/test/room-transcription-diary-transcription-order.test.ts`.
  */
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 
-/** One stop on the way through typing up: a diary entry, or a context item that has an entry. */
-export interface TypingUpStop {
+/** One item on the way through typing up: a diary entry, or a context item that has an entry. */
+export interface DiaryTranscriptionItem {
   diaryEntry: DiaryEntryView;
 }
 
 /**
- * The groups the stops come in, each with its place in the order. The design (`text-tagebuch`, “Danach: T-02 · 3 …,
+ * The groups the items come in, each with its place in the order. The design (`text-tagebuch`, “Danach: T-02 · 3 …,
  * K 2 Lageplan”) leads through the entries first and reaches the context items after them; within a group the
  * reading order holds. This table is the one place to change that.
  */
-const TYPING_UP_GROUPS = {
+const DIARY_TRANSCRIPTION_GROUPS = {
   /** Entries „Mit Uhrzeit“ and their margin notes that have a frame on a scan. */
   framedDiaryEntry: { rank: 0 },
   /** Context items framed on a scan. */
@@ -26,8 +26,8 @@ const TYPING_UP_GROUPS = {
   contextWithoutScan: { rank: 3 },
 } as const satisfies Record<string, { rank: number }>;
 
-/** The group of a stop: a key of `TYPING_UP_GROUPS`. */
-type TypingUpGroup = keyof typeof TYPING_UP_GROUPS;
+/** The group of an item: a key of `DIARY_TRANSCRIPTION_GROUPS`. */
+type DiaryTranscriptionGroup = keyof typeof DIARY_TRANSCRIPTION_GROUPS;
 
 /** Whether an entry is a context item (it stands in the session transcript without a time). */
 export const isContextDiaryEntry = (diaryEntry: DiaryEntryView) => diaryEntry.kind === "context";
@@ -36,7 +36,7 @@ export const isContextDiaryEntry = (diaryEntry: DiaryEntryView) => diaryEntry.ki
 export const isContextTextWithoutScan = (diaryEntry: DiaryEntryView) =>
   isContextDiaryEntry(diaryEntry) && diaryEntry.frames.length === 0;
 
-function getTypingUpGroup(diaryEntry: DiaryEntryView): TypingUpGroup {
+function getDiaryTranscriptionGroup(diaryEntry: DiaryEntryView): DiaryTranscriptionGroup {
   const hasFrame = diaryEntry.frames.length > 0;
   if (isContextDiaryEntry(diaryEntry)) return hasFrame ? "framedContext" : "contextWithoutScan";
   return hasFrame ? "framedDiaryEntry" : "diaryEntryWithoutScan";
@@ -47,10 +47,12 @@ function getTypingUpGroup(diaryEntry: DiaryEntryView): TypingUpGroup {
  * in reading order (scan, scan page, then place on it; a margin note directly after its entry), the context items
  * framed on scans in the same order, then entries without a scan, then context texts without a scan.
  */
-export function getTypingUpOrder(sessionView: Pick<SessionView, "sources" | "diaryEntries">): TypingUpStop[] {
+export function getDiaryTranscriptionOrder(
+  sessionView: Pick<SessionView, "sources" | "diaryEntries">,
+): DiaryTranscriptionItem[] {
   const scanIndexBySourceId = new Map(sessionView.sources.map((source, sourceIndex) => [source.id, sourceIndex]));
   const diaryEntryById = new Map(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
-  /** The entry whose place in the reading order a stop takes: for a margin note the entry it belongs to. */
+  /** The entry whose place in the reading order a item takes: for a margin note the entry it belongs to. */
   const getPlaceGivingDiaryEntry = (diaryEntry: DiaryEntryView) =>
     (diaryEntry.marginNoteOfDiaryEntryId !== null && diaryEntryById.get(diaryEntry.marginNoteOfDiaryEntryId)) ||
     diaryEntry;
@@ -58,7 +60,7 @@ export function getTypingUpOrder(sessionView: Pick<SessionView, "sources" | "dia
     const placeGivingDiaryEntry = getPlaceGivingDiaryEntry(diaryEntry);
     const firstFrame = placeGivingDiaryEntry.frames[0];
     return [
-      TYPING_UP_GROUPS[getTypingUpGroup(placeGivingDiaryEntry)].rank,
+      DIARY_TRANSCRIPTION_GROUPS[getDiaryTranscriptionGroup(placeGivingDiaryEntry)].rank,
       firstFrame ? (scanIndexBySourceId.get(firstFrame.sourceId) ?? Infinity) : 0,
       firstFrame?.scanPageIndex ?? 0,
       // The running number follows scan page and place on it.
@@ -79,14 +81,16 @@ export function getTypingUpOrder(sessionView: Pick<SessionView, "sources" | "dia
 }
 
 /**
- * Whether a stop has to be typed up before the diary counts as done: every entry, and every context item framed on a
+ * Whether a item has to be typed up before the diary counts as done: every entry, and every context item framed on a
  * scan. A context text without a scan is written, not typed up.
  */
 const isCountedForDone = (diaryEntry: DiaryEntryView) => !isContextTextWithoutScan(diaryEntry);
 
-/** The stops that still wait to be typed up, in order. */
-export function getOpenTypingUpStops(typingUpOrder: readonly TypingUpStop[]): TypingUpStop[] {
-  return typingUpOrder.filter(({ diaryEntry }) => isCountedForDone(diaryEntry) && !diaryEntry.isTypedUp);
+/** The items that still wait to be typed up, in order. */
+export function getOpenDiaryTranscriptionItems(
+  diaryTranscriptionOrder: readonly DiaryTranscriptionItem[],
+): DiaryTranscriptionItem[] {
+  return diaryTranscriptionOrder.filter(({ diaryEntry }) => isCountedForDone(diaryEntry) && !diaryEntry.isTranscribed);
 }
 
 /**
@@ -96,42 +100,59 @@ export function getOpenTypingUpStops(typingUpOrder: readonly TypingUpStop[]): Ty
  */
 export function isTranscriptionWorkDone(sessionView: Pick<SessionView, "diaryEntries">): boolean {
   const countedDiaryEntries = sessionView.diaryEntries.filter(isCountedForDone);
-  return countedDiaryEntries.length > 0 && countedDiaryEntries.every((diaryEntry) => diaryEntry.isTypedUp);
+  return countedDiaryEntries.length > 0 && countedDiaryEntries.every((diaryEntry) => diaryEntry.isTranscribed);
 }
 
-/** The stops before and after one, and where “Nächster Eintrag” leads from it. */
-export interface TypingUpNeighbors {
-  previousStop: TypingUpStop | null;
-  /** The stop after it in the order; `null` at the end. */
-  followingStop: TypingUpStop | null;
+/** The items before and after one, and where “Nächster Eintrag” leads from it. */
+export interface DiaryTranscriptionNeighbors {
+  previousDiaryTranscriptionItem: DiaryTranscriptionItem | null;
+  /** The item after it in the order; `null` at the end. */
+  followingDiaryTranscriptionItem: DiaryTranscriptionItem | null;
   /**
-   * Where “Nächster Eintrag” leads: the stop after it, at the end of the order the first stop not typed up; `null`
-   * when there is no other stop to go to.
+   * Where “Nächster Eintrag” leads: the item after it, at the end of the order the first item not typed up; `null`
+   * when there is no other item to go to.
    */
-  nextStop: TypingUpStop | null;
-  /** “Nächster Eintrag” leads back from the end of the order to the first stop not typed up. */
-  isNextStopWrapped: boolean;
-  /** The two stops after it (“Danach:”). */
-  upcomingStops: TypingUpStop[];
+  nextDiaryTranscriptionItem: DiaryTranscriptionItem | null;
+  /** “Nächster Eintrag” leads back from the end of the order to the first item not typed up. */
+  isNextDiaryTranscriptionItemWrapped: boolean;
+  /** The two items after it (“Danach:”). */
+  upcomingDiaryTranscriptionItems: DiaryTranscriptionItem[];
 }
 
 /** The neighbours of an entry in the order; an entry that is not part of it has none. */
-export function getTypingUpNeighbors(typingUpOrder: readonly TypingUpStop[], diaryEntryId: string): TypingUpNeighbors {
-  const stopIndex = typingUpOrder.findIndex((stop) => stop.diaryEntry.id === diaryEntryId);
-  const followingStop = typingUpOrder[stopIndex + 1] ?? null;
-  const firstOtherOpenStop =
-    getOpenTypingUpStops(typingUpOrder).find((stop) => stop.diaryEntry.id !== diaryEntryId) ?? null;
+export function getDiaryTranscriptionNeighbors(
+  diaryTranscriptionOrder: readonly DiaryTranscriptionItem[],
+  diaryEntryId: string,
+): DiaryTranscriptionNeighbors {
+  const diaryTranscriptionItemIndex = diaryTranscriptionOrder.findIndex(
+    (diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry.id === diaryEntryId,
+  );
+  const followingDiaryTranscriptionItem = diaryTranscriptionOrder[diaryTranscriptionItemIndex + 1] ?? null;
+  const firstOtherOpenDiaryTranscriptionItem =
+    getOpenDiaryTranscriptionItems(diaryTranscriptionOrder).find(
+      (diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry.id !== diaryEntryId,
+    ) ?? null;
   return {
-    previousStop: stopIndex > 0 ? typingUpOrder[stopIndex - 1]! : null,
-    followingStop: stopIndex < 0 ? null : followingStop,
-    nextStop: stopIndex < 0 ? null : (followingStop ?? firstOtherOpenStop),
-    isNextStopWrapped: stopIndex >= 0 && followingStop === null && firstOtherOpenStop !== null,
-    upcomingStops: stopIndex < 0 ? [] : typingUpOrder.slice(stopIndex + 1, stopIndex + 3),
+    previousDiaryTranscriptionItem:
+      diaryTranscriptionItemIndex > 0 ? diaryTranscriptionOrder[diaryTranscriptionItemIndex - 1]! : null,
+    followingDiaryTranscriptionItem: diaryTranscriptionItemIndex < 0 ? null : followingDiaryTranscriptionItem,
+    nextDiaryTranscriptionItem:
+      diaryTranscriptionItemIndex < 0
+        ? null
+        : (followingDiaryTranscriptionItem ?? firstOtherOpenDiaryTranscriptionItem),
+    isNextDiaryTranscriptionItemWrapped:
+      diaryTranscriptionItemIndex >= 0 &&
+      followingDiaryTranscriptionItem === null &&
+      firstOtherOpenDiaryTranscriptionItem !== null,
+    upcomingDiaryTranscriptionItems:
+      diaryTranscriptionItemIndex < 0
+        ? []
+        : diaryTranscriptionOrder.slice(diaryTranscriptionItemIndex + 1, diaryTranscriptionItemIndex + 3),
   };
 }
 
 /** What stands in the session transcript once the diary is typed up (“9 Einträge …, 7 mit Text, 2 als Scan.”). */
-export interface TypedUpTally {
+export interface DiaryTranscriptionTally {
   /** Diary entries (context items are not counted). */
   diaryEntryCount: number;
   /** Of them, those that stand there with a text (“Kurzform” or “Volltext”). */
@@ -143,7 +164,9 @@ export interface TypedUpTally {
 }
 
 /** The tally of the session's diary for the sentence after “Fertig”. */
-export function getTypedUpTally(sessionView: Pick<SessionView, "diaryEntries" | "context">): TypedUpTally {
+export function getDiaryTranscriptionTally(
+  sessionView: Pick<SessionView, "diaryEntries" | "context">,
+): DiaryTranscriptionTally {
   const countedDiaryEntries = sessionView.diaryEntries.filter((diaryEntry) => !isContextDiaryEntry(diaryEntry));
   const scanOnlyCount = countedDiaryEntries.filter((diaryEntry) => diaryEntry.mode === "scan").length;
   return {
@@ -156,12 +179,12 @@ export function getTypedUpTally(sessionView: Pick<SessionView, "diaryEntries" | 
 
 /** Where an entry stands among the entries of its scan (“Eintrag 2 von 3”), counted as the list on the left does. */
 export function getDiaryEntryPlaceOnScan(
-  typingUpOrder: readonly TypingUpStop[],
+  diaryTranscriptionOrder: readonly DiaryTranscriptionItem[],
   diaryEntry: DiaryEntryView,
 ): { diaryEntryNumberOnScan: number; diaryEntryCountOnScan: number } {
   const scanId = diaryEntry.frames[0]?.sourceId ?? null;
-  const diaryEntriesOfScan = typingUpOrder
-    .map((stop) => stop.diaryEntry)
+  const diaryEntriesOfScan = diaryTranscriptionOrder
+    .map((diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry)
     .filter((candidate) => !isContextDiaryEntry(candidate) && (candidate.frames[0]?.sourceId ?? null) === scanId);
   return {
     diaryEntryNumberOnScan: diaryEntriesOfScan.findIndex((candidate) => candidate.id === diaryEntry.id) + 1,

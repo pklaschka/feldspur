@@ -1,19 +1,19 @@
 /**
- * “Das Tagebuch ist abgetippt.” with its tally, shown below the typing-up sheet after “Fertig” and announced.
+ * “Das Tagebuch ist abgetippt.” with its tally, shown below the diary transcription sheet after “Fertig” and announced.
  */
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView } from "../../../../shared/api.ts";
-import { getTypedUpTally } from "./typingUpOrder.ts";
-import styles from "./TypedUpTally.module.css";
+import { getDiaryTranscriptionTally } from "./diaryTranscriptionOrder.ts";
+import styles from "./DiaryTranscriptionTally.module.css";
 
 /** The tally as one sentence: “9 Einträge stehen im Einsatztranskript, 7 mit Text, 2 als Scan.” */
 function useTallySentence(sessionView: Pick<SessionView, "diaryEntries" | "context">): string {
   const { t } = useLingui();
-  const { diaryEntryCount, withTextCount, scanOnlyCount, contextCount } = getTypedUpTally(sessionView);
+  const { diaryEntryCount, withTextCount, scanOnlyCount, contextCount } = getDiaryTranscriptionTally(sessionView);
   const diaryEntriesText = t({
     comment:
-      "First part of the tally below the typing-up sheet once the diary is typed up; followed by “, 7 mit Text, 2 als Scan”",
+      "First part of the tally below the diary transcription sheet once the diary is typed up; followed by “, 7 mit Text, 2 als Scan”",
     message: plural(diaryEntryCount, {
       one: "# Eintrag steht im Einsatztranskript",
       other: "# Einträge stehen im Einsatztranskript",
@@ -21,13 +21,14 @@ function useTallySentence(sessionView: Pick<SessionView, "diaryEntries" | "conte
   });
   const formsText = t({
     comment:
-      "Second part of the tally below the typing-up sheet: how many diary entries stand in the session transcript with a typed text and how many as their scan alone",
+      "Second part of the tally below the diary transcription sheet: how many diary entries stand in the session transcript with a typed text and how many as their scan alone",
     message: `${withTextCount} mit Text, ${scanOnlyCount} als Scan`,
   });
   const contextText =
     contextCount > 0
       ? t({
-          comment: "Last part of the tally below the typing-up sheet, only with context items: how many there are",
+          comment:
+            "Last part of the tally below the diary transcription sheet, only with context items: how many there are",
           message: plural(contextCount, { one: ", dazu # Kontextstück", other: ", dazu # Kontextstücke" }),
         })
       : "";
@@ -38,13 +39,13 @@ function useTallySentence(sessionView: Pick<SessionView, "diaryEntries" | "conte
 function useDoneHeadline(): string {
   const { t } = useLingui();
   return t({
-    comment: "Headline below the typing-up sheet after “Fertig”: every diary entry is typed up",
+    comment: "Headline below the diary transcription sheet after “Fertig”: every diary entry is typed up",
     message: "Das Tagebuch ist abgetippt.",
   });
 }
 
 /** Headline and tally as one text, for the announcement after “Fertig”. */
-export function useTypedUpTallyText(sessionView: Pick<SessionView, "diaryEntries" | "context">): string {
+export function useDiaryTranscriptionTallyText(sessionView: Pick<SessionView, "diaryEntries" | "context">): string {
   return `${useDoneHeadline()} ${useTallySentence(sessionView)}`;
 }
 
@@ -52,11 +53,11 @@ export function useTypedUpTallyText(sessionView: Pick<SessionView, "diaryEntries
  * The line that takes the place of “Danach:” once “Fertig” was pressed: “Das Tagebuch ist abgetippt.” and how many
  * entries stand in the session transcript, with text and as scan; context items are counted apart.
  */
-export function TypedUpTally(props: { sessionView: Pick<SessionView, "diaryEntries" | "context"> }) {
+export function DiaryTranscriptionTally(props: { sessionView: Pick<SessionView, "diaryEntries" | "context"> }) {
   const tallySentence = useTallySentence(props.sessionView);
   const doneHeadline = useDoneHeadline();
   return (
-    <p className={styles.typedUpTally}>
+    <p className={styles.diaryTranscriptionTally}>
       <b className={styles.headline}>{doneHeadline}</b>
       <span className={styles.tally}>{tallySentence}</span>
     </p>
