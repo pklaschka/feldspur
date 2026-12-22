@@ -3468,6 +3468,11 @@ msgstr "Eine Tagebuchseite liegt nach den Uhrzeiten ihrer Einträge."
 msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 msgstr "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 
+#. Sheet “Alle Tasten”, room “Transkription”, in the column of the keys: no key but simply starting to type
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Einfach lostippen"
+msgstr "Einfach lostippen"
+
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
 msgid "Einfügen"
@@ -6615,6 +6620,11 @@ msgstr "Schneller geht es mit der Tastatur: <0/> hält fest und geht zum nächst
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "Schon eingetragen"
 msgstr "Schon eingetragen"
+
+#. Sheet “Alle Tasten”, room “Transkription”, after “Einfach lostippen”: what is typed outside a field lands in the row for a new transcript line
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Schreibt in die neue Zeile, auch ohne Klick ins Feld"
+msgstr "Schreibt in die neue Zeile, auch ohne Klick ins Feld"
 
 #. Row in the list of decision points, after the file's short label: a decision needs a second look
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/ConflictRow.tsx

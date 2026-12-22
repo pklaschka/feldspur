@@ -120,6 +120,26 @@ und meldet jedes Bild, Xvfb ohne Grafikkarte): ein Zeichen in der neuen Zeile 3,
 einer Zeile in Arbeit 5,1 ms (p95 6,2, höchstens 8,3), kein Bild länger als 25 ms; Enter 41 ms; Alt + ↑ unter 1 ms.
 Vorher 13 ms, 51 ms und 263 ms. Das Skript der Messung liegt in den Projektdateien (`stufe-6/aufgaben/messung-c.ts`).
 
+Noch einmal gemessen in der gebauten App mit dem echten Spieler (ffmpeg-Video von 20 Minuten läuft, 3000 importierte
+Zeilen im Abstand von 0,38 s, die Liste läuft mit; `stufe-6/aufgaben/messung-g.ts`): ein Zeichen in der neuen Zeile
+2,9 ms (p95 4,4, höchstens 5,2), in einer Zeile in Arbeit 5,5 ms (p95 6,5), Bildabstand im Median 16,7 ms; Enter
+11 ms. Jeder Wechsel der gehörten Zeile kostet einmal 30 bis 70 ms (der Browser legt die Liste neu aus). Das merkt
+man erst, wenn Zeilen dichter als etwa zehn je Sekunde liegen: mit 3000 Zeilen in zwei Minuten fällt die Wiedergabe
+auf 15 bis 20 Bilder je Sekunde. Echte Mitschriften sind nie so dicht; käme es doch vor, wäre das der Anlass für
+virtuelles Rollen.
+
+## Kleine Fenster
+
+Der Entwurf ist für 1440 × 900 gezeichnet. Darunter geben Liste und Wiedergabespalte nach, damit das Textfeld der
+Eingabezeile seinen Platz behält: `Room.module.css` macht den Bereich unter der Tagesleiste zum Container, die Liste
+(232 bis 262 px) und die Wiedergabespalte (320 bis 380 px) messen sich mit `cqi` an ihm. Bei 1280 × 800 bleiben den
+Zeilen so 512 px. Die Spalte der Zeilen ist selbst ein Container (`recording-transcript`): unter 560 px rücken
+Eingabezeile und Tastenleiste enger, der Knopf „Zeile anlegen“ nennt seine Taste nicht mehr, und die Tastenleiste
+lässt „Zeile … in Arbeit“ weg. Hinweise der Tastenleiste, die nicht passen, fallen ganz weg (nie halb), „Alle
+Tasten“ bleibt immer stehen. Galerie: `transcription-transcript-window-1280x800`, `-1280x720`,
+`transcription-transcript-line-editing-window-…`. Unter etwa 1100 px Fensterbreite wird das Textfeld wieder eng;
+dafür gibt es noch keine eigene Aufteilung.
+
 ## Zustände
 
 In der Galerie unter `rooms/transcription`: `transcription-room-loading`, `-error`, `-empty`, `-missing`;
@@ -144,6 +164,11 @@ Wiedergabe: `room-transcription-recording-player.test.ts` (Spieler an einem Ersa
 `-waveform-window`, `-audio-sources` (reine Rechnung), `room-transcription-recording.test.tsx` (Spalte im Raum: Tasten,
 Zeiger, Tonquelle, Zustände, Tagesleiste). Jeder Test, der eine Aufnahme im Raum öffnet, ruft vorher
 `standInForPlayersAndWebAudio()`: happy-dom hat kein Web Audio, und ohne `readyState` bliebe der Spieler bei „lädt“.
+
+`apps/desktop/test/transcription.e2e.ts` (läuft mit `vp run e2e`, braucht ffmpeg): die gebaute App mit echten
+Aufnahmen, die ffmpeg erzeugt: einsammeln, Rahmen ziehen, abspielen, Zeile anlegen, bei Tempo 1,5 den Abstand des
+fremden Tons zum Bild messen (höchstens 0,3 s; gemessen 0,05 bis 0,08 s), SRT importieren, Eintrag abtippen,
+Neustart.
 
 `room-transcription-transcript-lines.test.ts` und `room-transcription-external-transcript-items.test.ts`: die reine Rechnung der Zeilen.
 `room-transcription-transcript.test.tsx`: die Zeilen im Raum mit Tastatur und Zeiger (anlegen, Reihenfolge, Fehler,

@@ -495,6 +495,34 @@ describe("room “Transkription”: the lines of a recording", () => {
     expect(backend.updateTranscriptLine).not.toHaveBeenCalled();
   });
 
+  it("moves the focus into the row for new lines when a character is typed outside a field, not on other keys", async () => {
+    await openRecording();
+    const newTranscriptLineField = document.querySelector<HTMLTextAreaElement>(
+      "[data-new-transcript-line-text-field]",
+    )!;
+    // Given: the focus on a row of the list on the left
+    const listRow = document.querySelector<HTMLElement>("main nav a")!;
+    listRow.focus();
+    // When: keys that are no character, or belong to a command
+    await pressKey({ key: "ArrowDown" });
+    await pressKey({ key: "k", ctrlKey: true });
+    // Then: the focus has not gone to the field
+    expect(document.activeElement).not.toBe(newTranscriptLineField);
+    // When: a letter
+    listRow.focus();
+    await pressKey({ key: "d" });
+    // Then: the field has the focus, so the browser types the letter there
+    expect(document.activeElement).toBe(newTranscriptLineField);
+  });
+
+  it("names “Einfach lostippen” on the sheet with all keys, below the room's commands", async () => {
+    await openRecording();
+    await pressKey({ key: "F1" });
+    const rows = [...document.querySelectorAll("dialog[open] dl > div")].map((row) => row.textContent);
+    expect(rows).toContain("Einfach lostippenSchreibt in die neue Zeile, auch ohne Klick ins Feld");
+    expect(rows.some((row) => row?.endsWith("Abspielen, Anhalten"))).toBe(true);
+  });
+
   it("shows how transcribing works for a recording without lines", async () => {
     await openRecording("v3");
     expect(getTranscript().textContent).toContain("Zu dieser Aufnahme steht noch nichts.");
