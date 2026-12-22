@@ -34,7 +34,7 @@
  * viewer (`viewer/html.ts`).
  */
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import {
@@ -58,6 +58,7 @@ import {
 import { encodeAacParts, createLimiter } from "./aac-parts.ts";
 import { getAppliedVolumeFFmpegFilter } from "./audio.ts";
 import { log, logSince } from "./log.ts";
+import { moveFile } from "./move-file.ts";
 import { probeMedia } from "./probe.ts";
 import { PROBE_TIMEOUT_MS, runTool, STALL_MS, ToolError } from "./process.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
@@ -791,7 +792,7 @@ export async function renderMontage(
     }
     const m4a = join(dir, `${tag}.m4a`);
     await encodeAacParts({ pcmFiles: aList, rate: RATE, bitrate, out: m4a, dir, tag, slot: audioSlot, signal });
-    await rename(m4a, cached).catch(() => copyFile(m4a, cached));
+    await moveFile(m4a, cached);
     for (const pcmFile of aList) await rm(pcmFile, { force: true });
     return cached;
   };
@@ -995,9 +996,7 @@ export async function renderMontage(
           if (hwaccel) log("montage", "hardware decoding does not work here, switched off until restart");
           hwaccel = false;
         }
-        await rename(segmentVideoPath, vOut).catch(async () => {
-          await copyFile(segmentVideoPath, vOut);
-        });
+        await moveFile(segmentVideoPath, vOut);
         // Cleanup must not make the export fail: on macOS rm occasionally reports ENOTEMPTY
         // when the system is still creating or releasing files in the folder. The working folder is removed at the end
         // anyway.
