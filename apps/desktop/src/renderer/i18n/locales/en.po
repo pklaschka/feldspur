@@ -149,7 +149,7 @@ msgstr "{chosenCount, plural, one {# file chosen} other {# files chosen}}"
 #. Last part of the tally below the typing-up sheet, only with context items: how many there are
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypedUpTally.tsx
 msgid "{contextCount, plural, one {, dazu # Kontextstück} other {, dazu # Kontextstücke}}"
-msgstr ""
+msgstr "{contextCount, plural, one {, plus # piece of context} other {, plus # pieces of context}}"
 
 #. Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {position}: its new place, {contextCount}: how many context items there are
 #: apps/desktop/src/renderer/rooms/transcription/list/useContextOrder.ts
@@ -159,12 +159,12 @@ msgstr "{contextLabel} {contextName}, now at place {position} of {contextCount}"
 #. Toast after “Neuen Kontext schreiben…” in the typing-up sheet; {contextLabel}: the new context item's short label like K 3
 #: apps/desktop/src/renderer/rooms/transcription/diary/useDiaryEntryRefChanges.ts
 msgid "{contextLabel} ist angelegt und verwiesen."
-msgstr ""
+msgstr "{contextLabel} is created and referred to."
 
 #. Title of the question before a context text is deleted; {contextLabel}: its short label like K 1
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
 msgid "{contextLabel} löschen?"
-msgstr ""
+msgstr "Delete {contextLabel}?"
 
 #. How many diary entries a scan page (or the group of entries without a scan) holds; {count} is that number
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
@@ -256,7 +256,7 @@ msgstr "{deviceName} · at {currentTime} so far"
 #. First part of the tally below the typing-up sheet once the diary is typed up; followed by “, 7 mit Text, 2 als Scan”
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypedUpTally.tsx
 msgid "{diaryEntryCount, plural, one {# Eintrag steht im Einsatztranskript} other {# Einträge stehen im Einsatztranskript}}"
-msgstr ""
+msgstr "{diaryEntryCount, plural, one {# entry is in the session transcript} other {# entries are in the session transcript}}"
 
 #. In the head of the diary's track: how many of its entries lie on the time axis
 #: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
@@ -266,7 +266,7 @@ msgstr "{diaryEntryCount, plural, one {# entry} other {# entries}}"
 #. Heading of a diary scan shown large from the typing-up sheet: the entry's short label like T-02 · 2 and the scan's file name
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
 msgid "{diaryEntryLabel} · {fileName}"
-msgstr ""
+msgstr "{diaryEntryLabel} · {fileName}"
 
 #. Heading of the right part of the room “Transkription”, read out only: a diary entry is open to be typed up; {diaryEntryLabel}: its short label like T-02 · 2
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
@@ -519,7 +519,7 @@ msgstr "{fileLabel}: Find the original file…"
 #. In the place of the picture in the sheet of a file kept as context that is no image; {fileName}: its file name
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
 msgid "{fileName} hat kein Bild."
-msgstr ""
+msgstr "{fileName} has no picture."
 
 #. Row in the list of decision points, after the file's short label; {fileName}: the file's name
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/UntimedRow.tsx
@@ -962,7 +962,7 @@ msgstr "{timedText}, {untimedCount} without"
 #. After “Danach:” below the typing-up sheet, behind a context item's short label like K 2; {title}: its title
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypingUpFooter.tsx
 msgid "{title}, ohne Uhrzeit"
-msgstr ""
+msgstr "{title}, without a time"
 
 #. {toolName}: ffmpeg or ffprobe
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -1022,17 +1022,17 @@ msgstr "{withoutLinesCount, plural, one {# without lines yet} other {# without l
 #. Second part of the tally below the typing-up sheet: how many diary entries stand in the session transcript with a typed text and how many as their scan alone
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypedUpTally.tsx
 msgid "{withTextCount} mit Text, {scanOnlyCount} als Scan"
-msgstr ""
+msgstr "{withTextCount} with text, {scanOnlyCount} as scan"
 
 #. Mark below the scan in the typing-up sheet: this diary entry goes on in another frame; {followingDiaryPageLabel}: the page of the notebook it goes on at, like 4
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
 msgid "↪ geht auf S. {followingDiaryPageLabel} weiter"
-msgstr ""
+msgstr "↪ continues on p. {followingDiaryPageLabel}"
 
 #. Mark below the scan in the typing-up sheet: this diary entry goes on in another frame, on a page without a page number
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
 msgid "↪ geht weiter"
-msgstr ""
+msgstr "↪ continues"
 
 #. Flag at the bottom right of a frame on a scan: it is asked whether the entry goes on on that page of the notebook. “S.” is short for “Seite” (page); {diaryPageLabel} is its label such as “4” or “A1”
 #: apps/desktop/src/renderer/session/scan/DiaryEntryFrameOutline.tsx
@@ -1615,7 +1615,7 @@ msgstr "Start of episode {episodeNumber}"
 #. Link below the scan in the typing-up sheet while a later part of the diary entry is shown: goes back to its first framed part
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
 msgid "Anfang zeigen"
-msgstr ""
+msgstr "Show beginning"
 
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
@@ -1818,7 +1818,7 @@ msgstr "The page has dated entries."
 #. Link below the typing-up sheet: saves the text and opens this diary entry in the room “Zeitachse”, where its time and frame can be changed; from there a link leads back
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypingUpFooter.tsx
 msgid "Auf der Zeitachse ändern"
-msgstr ""
+msgstr "Change on the timeline"
 
 #. Heading of the right column of the task “Tagebuch”: the diary entries on the scan page shown
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
@@ -1833,12 +1833,12 @@ msgstr "There is no entry on this scan page"
 #. After “Danach:” below the typing-up sheet, behind a diary entry's short label like T-02 · 3; {diaryPageLabel}: page of the notebook, {notedAtPlainTimeString}: a time like 11:52
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypingUpFooter.tsx
 msgid "auf S. {diaryPageLabel}, notiert {notedAtPlainTimeString}"
-msgstr ""
+msgstr "on p. {diaryPageLabel}, noted {notedAtPlainTimeString}"
 
 #. After “Danach:” below the typing-up sheet, behind the short label of a diary entry without a time; {diaryPageLabel}: page of the notebook
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypingUpFooter.tsx
 msgid "auf S. {diaryPageLabel}, ohne Uhrzeit"
-msgstr ""
+msgstr "on p. {diaryPageLabel}, without a time"
 
 #. Button: opens the page of this version on zenodo.org in the system's browser
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
@@ -2231,7 +2231,7 @@ msgstr "After it comes {afterLabel} at {afterTime}; nothing from this device bef
 #. Label below the typing-up sheet, before the next two diary entries or context items in the order of typing up
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypingUpFooter.tsx
 msgid "Danach:"
-msgstr ""
+msgstr "Next:"
 
 #. Below a choice in the sidebar of a contradiction: what follows; {fileLabel}: short label of the file like V-03
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceConsequence.tsx
@@ -2343,12 +2343,12 @@ msgstr "The drive with the project file cannot be reached. Once it is back, try 
 #. In the place of the picture in the sheet of a file kept as context while its original cannot be found
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
 msgid "Das Original fehlt."
-msgstr ""
+msgstr "The original is missing."
 
 #. Note in the place of the scan in the typing-up sheet while the scan's original file cannot be found
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
 msgid "Das Original fehlt. Abtippen geht erst wieder, wenn die Datei da ist."
-msgstr ""
+msgstr "The original is missing. Typing up works again once the file is there."
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
@@ -2374,7 +2374,7 @@ msgstr "The piece is not context at the moment."
 #. Headline below the typing-up sheet after “Fertig”: every diary entry is typed up
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypedUpTally.tsx
 msgid "Das Tagebuch ist abgetippt."
-msgstr ""
+msgstr "The diary is typed up."
 
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Das Zitat oben stimmt trotzdem: Es nennt die Version und die DOI für alle Versionen."
@@ -2549,7 +2549,7 @@ msgstr "The whole session. A click jumps to that time."
 #. Sentence behind the choice “Volltext” in the typing-up sheet
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Der ganze Text steht im Einsatztranskript."
-msgstr ""
+msgstr "The whole text is in the session transcript."
 
 #. In “Anker setzen” above the time of the point in the recording with the known clock
 #: apps/desktop/src/renderer/rooms/timeline/ReferencePointPane.tsx
@@ -2770,7 +2770,7 @@ msgstr "The copy of {sourceLabel} ({fileName}) does not match the checksum from 
 #. Sentence behind the choice “Kurzform” in the typing-up sheet
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Die Kurzform steht im Einsatztranskript, der Scan dazu."
-msgstr ""
+msgstr "The short form is in the session transcript, along with the scan."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Lage hat sich inzwischen geändert."
@@ -3347,7 +3347,7 @@ msgstr "Entry {diaryEntryLabel}"
 #. Bar above the typing-up sheet of the room “Transkription”: which of the diary entries of this scan is open
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTypingUpBar.tsx
 msgid "Eintrag {diaryEntryNumberOnScan} von {diaryEntryCountOnScan}"
-msgstr ""
+msgstr "Entry {diaryEntryNumberOnScan} of {diaryEntryCountOnScan}"
 
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
@@ -3475,7 +3475,7 @@ msgstr "Decided on {decidedAtText}"
 #. Label of a field of a context item in its sheet: when or how the thing came about, in free words
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
 msgid "Entstanden"
-msgstr ""
+msgstr "Created"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -3576,7 +3576,7 @@ msgstr "First {shownCount} of {hitCount} hits. Narrow the search, for example wi
 #. Label before the diary entries that refer to a context item, in its sheet in the room “Transkription”; followed by chips like “T-02 · 2 notiert 10:56”
 #: apps/desktop/src/renderer/rooms/transcription/diary/ReferenceLine.tsx
 msgid "Erwähnt in"
-msgstr ""
+msgstr "Mentioned in"
 
 #. System message box when the window closes during an export: the question
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
@@ -3861,7 +3861,7 @@ msgstr "continued entry"
 #. Link below the scan in the typing-up sheet: shows the next framed part of the same diary entry in place of this one
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
 msgid "Fortsetzung zeigen"
-msgstr ""
+msgstr "Show continuation"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -4354,7 +4354,7 @@ msgstr "First bring recordings or diary pages into Material."
 #. Sentence behind the choice “Nur Scan” in the typing-up sheet
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Im Einsatztranskript steht nur der Scan."
-msgstr ""
+msgstr "Only the scan is in the session transcript."
 
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer es geführt hat."
@@ -4612,7 +4612,7 @@ msgstr "No step matches."
 #. In the place of the text field of the typing-up sheet while “Nur Scan” is chosen
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTextFields.tsx
 msgid "Kein Text. Der Scan steht für sich."
-msgstr ""
+msgstr "No text. The scan stands for itself."
 
 #. In the table of clocks next to “nicht abgeglichen” for a device that records no sound
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
@@ -4774,7 +4774,7 @@ msgstr "Short label"
 #. Choice under “Wie viel tippst du ab?” in the typing-up sheet: a summary of the diary entry is typed
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Kurzform"
-msgstr ""
+msgstr "Short form"
 
 #. Column heading in the table of a device's files
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
@@ -4951,7 +4951,7 @@ msgstr "Licensed under the EUPL-1.2"
 #. Button of the question before a context text is deleted: deletes it
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
 msgid "Löschen"
-msgstr ""
+msgstr "Delete"
 
 #. Shown while files are dragged over the room “Material”
 #: apps/desktop/src/renderer/rooms/material/DropZone.tsx
@@ -5270,7 +5270,7 @@ msgstr "Take over new version"
 #. Last entry of the menu “Verweis auf Kontext” in the typing-up sheet: makes a new context item that is only a text and refers to it
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryRefs.tsx
 msgid "Neuen Kontext schreiben…"
-msgstr ""
+msgstr "Write new context…"
 
 #. Command, button and menu entry: creates a session (one day in the field) and opens it with its name to type in the header
 #. Moving files: the choice that creates a session for them
@@ -5388,7 +5388,7 @@ msgstr "Removes the field session from the project. The original files stay wher
 #. Link beside the error after saving a typed-up diary text failed: tries to save again
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypingUpSaveStatus.tsx
 msgid "Noch einmal"
-msgstr ""
+msgstr "Try again"
 
 #. Button in the pane “Zur Kontrolle anhören”: lets the two recordings sound again from the start
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
@@ -5480,7 +5480,7 @@ msgstr "Nobody entered yet. Feldspur works without names; with them, each device
 #. After “Erwähnt in” in the sheet of a context item while no diary entry refers to it
 #: apps/desktop/src/renderer/rooms/transcription/diary/ReferenceLine.tsx
 msgid "noch nirgends"
-msgstr ""
+msgstr "nowhere yet"
 
 #. Status of a scan page in the list of the task “Tagebuch”: no frame drawn on it yet
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
@@ -5509,12 +5509,12 @@ msgstr "noted {notedAt} · refers to {lookbackStart} – {lookbackEnd}"
 #: apps/desktop/src/renderer/rooms/transcription/diary/ReferenceLine.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypingUpFooter.tsx
 msgid "notiert {notedAtPlainTimeString}"
-msgstr ""
+msgstr "noted {notedAtPlainTimeString}"
 
 #. Bar above the typing-up sheet of the room “Transkription”: when the open diary entry was noted and which stretch of the day it tells about; all three are times like 10:56
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTypingUpBar.tsx
 msgid "notiert {notedAtPlainTimeString}, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
-msgstr ""
+msgstr "noted {notedAtPlainTimeString}, refers to {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
 
 #. Label of the field on the card of a diary entry: the time of day at which the entry was written down
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTimeFields.tsx
@@ -5591,7 +5591,7 @@ msgstr "Only needed if this field session should say something different from th
 #. Choice under “Wie viel tippst du ab?” in the typing-up sheet: the diary entry stays a scan, no text
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Nur Scan"
-msgstr ""
+msgstr "Scan only"
 
 #. Dataset details: heading of the group about licence and access
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -6118,7 +6118,7 @@ msgstr "p. {diaryPageLabel}"
 #. Caption below the framed part of a diary scan in the typing-up sheet; {diaryPageLabel}: the page of the notebook, like 3 or A1
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
 msgid "S. {diaryPageLabel} · so hast du die Stelle umrahmt"
-msgstr ""
+msgstr "p. {diaryPageLabel} · this is how you framed it"
 
 #. Row of a diary scan in the list of the room “Transkription”: the page of the notebook it shows; {firstDiaryPageLabel}: the page's label, like 1 or 8–9
 #: apps/desktop/src/renderer/rooms/transcription/list/DiarySection.tsx
@@ -6170,7 +6170,7 @@ msgstr "Scan page {numberInScan} of {scanPageCount} · p. {diaryPageLabel}"
 #. Caption below a whole scanned diary page in the typing-up sheet; {scanPageNumber} of {scanPageCount}: which image or PDF page of the scan it is
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
 msgid "Scanseite {scanPageNumber} von {scanPageCount} · der Eintrag ist umrahmt"
-msgstr ""
+msgstr "Scan page {scanPageNumber} of {scanPageCount} · the entry is framed"
 
 #. Name of the list at the left of the task “Tagebuch”: all scanned pages of the field diary
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
@@ -6401,7 +6401,7 @@ msgstr "How to sync the clocks"
 #. Caption below the framed part of a diary scan in the typing-up sheet, for a page without a page number
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
 msgid "so hast du die Stelle umrahmt"
-msgstr ""
+msgstr "this is how you framed it"
 
 #: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingSheet.tsx
 msgid "So heißen die Seiten in Zitaten und im Einsatztranskript. Feldspur zählt weiter, bis du etwas anderes einträgst."
@@ -6466,7 +6466,7 @@ msgstr "Change location…"
 #. Status in the typing-up sheet while the typed text is being saved
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypingUpSaveStatus.tsx
 msgid "Speichert…"
-msgstr ""
+msgstr "Saving…"
 
 #. Heading in the help menu above the choice of the UI language
 #: apps/desktop/src/renderer/shell/HelpMenu.tsx
@@ -6551,7 +6551,7 @@ msgstr "Position in the file"
 #. Question below the typing-up sheet, before the link “Auf der Zeitachse ändern”
 #: apps/desktop/src/renderer/rooms/transcription/diary/TypingUpFooter.tsx
 msgid "Stimmt eine Uhrzeit oder ein Rahmen nicht?"
-msgstr ""
+msgstr "Is a time or a frame wrong?"
 
 #. Tooltip of “Weiter zur Ausgabe” in the header, before the key that opens the room
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -6626,7 +6626,7 @@ msgstr "Diary pages get their time from the time noted of their entries."
 #. Caption below the scan in the typing-up sheet: which of the several framed parts of this diary entry is shown
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
 msgid "Teil {partNumber} von {frameCount}"
-msgstr ""
+msgstr "Part {partNumber} of {frameCount}"
 
 #. Name of the navigation between the parts of the page
 #: apps/desktop/src/renderer/project/ProjectSettings.tsx
@@ -6636,22 +6636,22 @@ msgstr "Parts of the page"
 #. Name of the text field of a context item in its sheet, read out only
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTextFields.tsx
 msgid "Text"
-msgstr ""
+msgstr "Text"
 
 #. Name of the text field of the typing-up sheet, read out only: the typed-up text of the diary entry
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTextFields.tsx
 msgid "Text des Eintrags"
-msgstr ""
+msgstr "Text of the entry"
 
 #. Button in the sheet of a context item that is only a text: asks, then deletes the item
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
 msgid "Text löschen…"
-msgstr ""
+msgstr "Delete text…"
 
 #. Left half of the typing-up sheet for a context item that is only a text
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
 msgid "Text ohne Scan."
-msgstr ""
+msgstr "Text without a scan."
 
 #. Label of the field on the card of a diary entry of the kind “Kontext”: its title in the session transcript
 #. Label of the title field of a context item in its sheet
@@ -6670,7 +6670,7 @@ msgstr "Title of the dataset"
 #. Below the question before a context text is deleted
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
 msgid "Titel und Text verschwinden aus dem Kontext. Das lässt sich rückgängig machen."
-msgstr ""
+msgstr "Title and text disappear from the context. This can be undone."
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
@@ -7077,17 +7077,17 @@ msgstr "Try again. If it happens again, a note with the details below helps us."
 #. Name of the cross on a chip under “Verweist auf” in the typing-up sheet; {contextLabel}: the context item's short label like K 2
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryRefs.tsx
 msgid "Verweis auf {contextLabel} entfernen"
-msgstr ""
+msgstr "Remove reference to {contextLabel}"
 
 #. Button with a menu below the text of a diary entry in the typing-up sheet: adds a reference to a context item
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryRefs.tsx
 msgid "Verweis auf Kontext"
-msgstr ""
+msgstr "Reference to context"
 
 #. Label before the context items a diary entry refers to, below its text in the typing-up sheet; followed by chips like “K 2 Lageplan”
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryRefs.tsx
 msgid "Verweist auf"
-msgstr ""
+msgstr "Refers to"
 
 #. Button in the pane “Zur Kontrolle anhören”: discards the suggestion
 #: apps/desktop/src/renderer/rooms/timeline/ProposalCheckFlow.tsx
@@ -7119,7 +7119,7 @@ msgstr "Full Screen"
 #. Choice under “Wie viel tippst du ab?” in the typing-up sheet: the whole diary entry is typed up
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Volltext"
-msgstr ""
+msgstr "Full text"
 
 #. Row of a group of similar contradictions in the list of decision points, after the count of files; {usedKindName}, {otherKindName}: kinds of time evidence like “Metadaten”
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/ConflictRow.tsx
@@ -7312,7 +7312,7 @@ msgstr "When"
 #. Hint below the field “Entstanden” of a context item
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
 msgid "Wann oder wie es entstanden ist, in deinen Worten. Steht im Einsatztranskript beim Stück."
-msgstr ""
+msgstr "When or how it came about, in your words. Appears with the piece in the session transcript."
 
 #. Mark of a row in the list of decision points: these files wait for their device's clock to be synced
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/WaitingRow.tsx
@@ -7345,7 +7345,7 @@ msgstr "Keep exporting"
 #. Toast after “Nächster Eintrag” on the last diary entry while earlier ones are not typed up; {diaryEntryLabel}: short label of the entry it leads to, like T-01 · 4
 #: apps/desktop/src/renderer/rooms/transcription/diary/useTypingUpSteps.ts
 msgid "Weiter beim ersten Eintrag ohne Text: {diaryEntryLabel}"
-msgstr ""
+msgstr "Continuing at the first entry without text: {diaryEntryLabel}"
 
 #. Button in the header: leads on to the next room
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -7484,7 +7484,7 @@ msgstr "As in the project: {projectDatasetText}"
 #. Question above the text field of the typing-up sheet, before the choice “Nur Scan”, “Kurzform”, “Volltext”
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Wie viel tippst du ab?"
-msgstr ""
+msgstr "How much do you type up?"
 
 #. Link in the dialog for a wrong date: puts the day the device's clock showed into the field
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
@@ -7789,7 +7789,7 @@ msgstr "To the clocks"
 #. Left half of the typing-up sheet for a diary entry that was made without a scan
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
 msgid "Zu diesem Eintrag gibt es keinen Scan."
-msgstr ""
+msgstr "There is no scan for this entry."
 
 #. Shown instead of the list when the chosen filter lets no file through
 #: apps/desktop/src/renderer/rooms/material/Room.tsx
@@ -7880,7 +7880,7 @@ msgstr "Go to Material"
 #. Link in the bar above the typing-up sheet: saves and opens the next diary entry that is not typed up yet
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTypingUpBar.tsx
 msgid "Zum nächsten ohne Text"
-msgstr ""
+msgstr "To the next one without text"
 
 #. Link on the “not found” message when no page of the app is around it
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx
