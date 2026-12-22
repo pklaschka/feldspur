@@ -51,6 +51,12 @@ function getAddress(sourceId: string): string {
   return recordingKind === "audio" ? getSilentRecordingAddress() : PICTURE_ADDRESS;
 }
 
+/** An address at which there is no picture: the photos and scans then cannot be drawn. */
+const UNREADABLE_PICTURE_ADDRESS = "data:image/jpeg;base64,AAAA";
+/** As `getAddress`, but no photo or scan can be read. */
+const getAddressWithUnreadablePictures = (sourceId: string) =>
+  RECORDING_KIND_BY_ID.has(sourceId) ? getAddress(sourceId) : UNREADABLE_PICTURE_ADDRESS;
+
 /** A drawn diary page, in place of every page of a PDF scan. */
 const DIARY_PAGE_PICTURE_ADDRESS = new URL("./diary-page.svg", import.meta.url).href;
 
@@ -69,15 +75,17 @@ const paintDiaryPagePicture: PaintPDFPage = async (canvas, _pdfPage, widthPx, si
  * The room “Vorschau” with a session's view and the answers of the main process that go with it.
  *
  * @param address Where the room opens; the designs stand at 10:41:07 (`ROOM_AT_DESIGN_TIME`).
+ * @param getMediaAddress Where each original is found; by default something playable or a picture for every one.
  */
 function showPreviewRoom(
   sessionView: SessionView,
   calls: Partial<Platform> = SESSION_PREVIEW_STAND_INS,
   address = ROOM,
+  getMediaAddress = getAddress,
 ): () => ReactNode {
   const render = showApp(address, { getSession: async () => sessionView, ...calls });
   return () => (
-    <MediaAddressProvider value={getAddress}>
+    <MediaAddressProvider value={getMediaAddress}>
       <PDFPagePainterProvider value={paintDiaryPagePicture}>{render()}</PDFPagePainterProvider>
     </MediaAddressProvider>
   );
@@ -96,12 +104,18 @@ const getManyLinesSessionPreview = () =>
 /** How often the gallery looks whether the embedded viewer shows the preview, in ms. */
 const LOOK_DURATION_MS = 20;
 
-/** Runs “Kontext ein- oder ausblenden” like the application menu does, as soon as the embedded viewer is loaded. */
+/**
+ * Runs “Kontext ein- oder ausblenden” like the application menu does, as soon as the embedded viewer is loaded. The
+ * viewer then puts the focus on the column's “✕”, as after the key; the state shows the column as the design does, so
+ * the focus is taken off again (without a click before it, it would draw its ring).
+ */
 const runContextCommand: Platform["onMenuCommand"] = (runCommand) => {
   const timer = setInterval(() => {
-    if (!document.querySelector("main iframe[data-loaded]")) return;
+    const frame = document.querySelector<HTMLIFrameElement>("main iframe[data-loaded]");
+    if (!frame) return;
     clearInterval(timer);
     runCommand(PREVIEW_COMMANDS.toggleContext.id);
+    frame.contentDocument?.querySelector<HTMLElement>(":focus")?.blur();
   }, LOOK_DURATION_MS);
   return () => clearInterval(timer);
 };
@@ -195,6 +209,17 @@ export const PREVIEW_ROOM_STATES: GalleryState[] = [
     group: "rooms/preview",
     title: "The originals of two recordings are gone from their place",
     render: showPreviewRoom(PREVIEW_VIEW_WITH_MISSING_ORIGINALS),
+  },
+  {
+    id: "preview-picture-unreadable",
+    group: "rooms/preview",
+    title: "Photos and scans cannot be drawn: a note stands in the place of each picture",
+    render: showPreviewRoom(
+      PREVIEW_VIEW,
+      SESSION_PREVIEW_STAND_INS,
+      ROOM_AT_DESIGN_TIME,
+      getAddressWithUnreadablePictures,
+    ),
   },
   {
     id: "preview-all-certain",

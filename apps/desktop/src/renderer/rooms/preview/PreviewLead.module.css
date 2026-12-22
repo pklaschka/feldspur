@@ -22,6 +22,9 @@
     font-family: var(--font-reading);
     line-height: var(--leading-tight);
     white-space: nowrap;
+
+    /* Where the focus lands when the room opens, not a control: no ring, as on the shell's main area. */
+    outline: none;
   }
 
   .sentence {

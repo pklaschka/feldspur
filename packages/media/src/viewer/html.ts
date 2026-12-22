@@ -464,6 +464,8 @@ function formatEntryHtml(
         textHtml += `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(rest)}</span>`;
       textHtml += "<br>";
     }
+    // A short photo line: what follows its title (photo stack, description) starts on a line of its own.
+    if (shortLine && entry.kind === "photo" && body) textHtml += "<br>";
     if (!shortLine && entry.kind === "card" && entry.plainTimeString)
       textHtml += `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(entry.plainTimeString)} · </span>`;
     // The reference to context items is in the text at the end of the entry's own text (that is how the .docx needs

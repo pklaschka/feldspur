@@ -50,6 +50,9 @@ function findLine(kind: NonNullable<(typeof SESSION_PREVIEW.lineOrigins)[number]
   return { lineIndex, transcriptLine, positionSeconds: Number(transcriptLine.dataset.m) / 1000 };
 }
 
+/** The viewer lays its time line out anew a frame after the column “Kontext” opened or closed: lets that happen. */
+const waitForTimelineLayout = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
 afterEach(() => {
   vi.useRealTimers();
   document.body.innerHTML = "";
@@ -216,6 +219,33 @@ describe("page of the embedded viewer: what the room asks of it", () => {
     // When: closed inside the frame
     document.getElementById("context-button")!.click();
     await vi.waitFor(() => expect(messages).toContainEqual({ type: "contextShown", isShowing: false }));
+  });
+
+  it("leaves the focus where it is when the room brings the column “Kontext” back", async () => {
+    // Given: the room was left through the current line and is open again, the focus on that line
+    const { loadedEmbeddedViewer } = loadPage({
+      viewerViewState: { positionSeconds: DESIGN_POSITION_SECONDS, isFollowing: true, topLine: null },
+      takesFocusAtCurrentLine: true,
+    });
+    const currentLine = document.querySelector('#scroll li[aria-current="true"]');
+    await vi.waitFor(() => expect(document.activeElement).toBe(currentLine));
+    // When: the room opens the column that was open before
+    loadedEmbeddedViewer.showContext(true);
+    // Then: the column is open, and the focus did not move to its “✕”
+    expect(document.getElementById("app")!.dataset.context).toBe("open");
+    expect(document.activeElement).toBe(currentLine);
+    await waitForTimelineLayout();
+  });
+
+  it("takes no focus into the frame when the room brings the column “Kontext” back", async () => {
+    const { loadedEmbeddedViewer } = loadPage();
+    loadedEmbeddedViewer.showContext(true);
+    expect(document.activeElement).toBe(document.body);
+    // And: opened by hand in the frame, the column takes the focus as in the viewer
+    loadedEmbeddedViewer.showContext(false);
+    document.getElementById("context-button")!.click();
+    expect(document.activeElement).toBe(document.getElementById("context-close"));
+    await waitForTimelineLayout();
   });
 
   it("shows a delivered picture, and a note in place of one that could not be drawn", () => {

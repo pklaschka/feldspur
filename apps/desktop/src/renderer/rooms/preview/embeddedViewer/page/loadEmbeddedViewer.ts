@@ -57,6 +57,13 @@ function setTooltips(
   }
 }
 
+/**
+ * Whether this is an element that can hold the focus. Asked by what it can do, not with `instanceof`: the element is of
+ * the frame's document, whose `HTMLElement` is another than this script's wherever the two documents differ.
+ */
+const isHTMLElement = (element: Element | null): element is HTMLElement =>
+  element !== null && "focus" in element && "blur" in element;
+
 /** Tells the room when the column “Kontext” opens or closes in the frame (`#app[data-context]`). */
 function reportContext(frameDocument: Document, sendToRoom: SendToRoom): void {
   const appElement = frameDocument.getElementById("app");
@@ -144,7 +151,15 @@ export function loadEmbeddedViewer(
       viewerHandle.seek(viewerHandle.getSecondsAtPlainDateTimeMs(plainDateTimeMs), true),
     showContext: (isShowing) => {
       const isNowShowing = frameDocument.getElementById("app")?.dataset.context === "open";
-      if (isShowing !== isNowShowing) viewerHandle.toggleContext(isShowing);
+      if (isShowing === isNowShowing) return;
+      // The viewer moves the focus into the column it opens, as someone opening it by hand wants. Here the room
+      // brings back what was open before: the focus stays where it is (the current line, or outside the frame).
+      const focusedElement = frameDocument.activeElement;
+      viewerHandle.toggleContext(isShowing);
+      if (!isShowing || frameDocument.activeElement === focusedElement) return;
+      if (isHTMLElement(focusedElement) && focusedElement !== frameDocument.body)
+        focusedElement.focus({ preventScroll: true });
+      else if (isHTMLElement(frameDocument.activeElement)) frameDocument.activeElement.blur();
     },
   };
 }
