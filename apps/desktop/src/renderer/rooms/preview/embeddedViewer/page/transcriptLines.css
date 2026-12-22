@@ -107,6 +107,11 @@
       color: var(--muted);
       font-size: var(--text-small);
     }
+
+    /* A diary entry names two times (written, refers to): they get a row of their own below the label. */
+    .kind-diary & .inline-plain-time {
+      display: block;
+    }
   }
 
   /* What only frames the talk (a recording begins, a signal, the end) and the gaps between episodes: dimmed. */

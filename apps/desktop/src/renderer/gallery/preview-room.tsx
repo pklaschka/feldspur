@@ -106,16 +106,21 @@ const LOOK_DURATION_MS = 20;
 
 /**
  * Runs “Kontext ein- oder ausblenden” like the application menu does, as soon as the embedded viewer is loaded. The
- * viewer then puts the focus on the column's “✕”, as after the key; the state shows the column as the design does, so
- * the focus is taken off again (without a click before it, it would draw its ring).
+ * viewer then puts the focus on the column's “✕”, as after the key, a moment later; the state shows the column as the
+ * design does, so the gallery waits for that focus and takes it off again (without a click before it, it would draw
+ * its ring).
  */
 const runContextCommand: Platform["onMenuCommand"] = (runCommand) => {
+  let isCommandRun = false;
   const timer = setInterval(() => {
     const frame = document.querySelector<HTMLIFrameElement>("main iframe[data-loaded]");
     if (!frame) return;
+    if (!isCommandRun) runCommand(PREVIEW_COMMANDS.toggleContext.id);
+    isCommandRun = true;
+    const focusedElement = frame.contentDocument?.querySelector<HTMLElement>(":focus");
+    if (!focusedElement) return;
+    focusedElement.blur();
     clearInterval(timer);
-    runCommand(PREVIEW_COMMANDS.toggleContext.id);
-    frame.contentDocument?.querySelector<HTMLElement>(":focus")?.blur();
   }, LOOK_DURATION_MS);
   return () => clearInterval(timer);
 };
