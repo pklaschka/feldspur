@@ -450,6 +450,7 @@ export class ProjectStore {
         | "role"
         | "contextOrder"
         | "contextMade"
+        | "imageDescription"
         | "metadata"
       >
     >,

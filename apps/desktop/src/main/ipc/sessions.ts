@@ -29,7 +29,7 @@ import { createSession, updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
 import { mergeDevices, removeDevice, setDevicePerson } from "../devices.ts";
 import { linkFollowUps, setFollows } from "../follow-ups.ts";
-import { setPartOf, setSourceKind, setSourcesKind } from "../page-images.ts";
+import { setImageDescription, setPartOf, setSourceKind, setSourcesKind } from "../page-images.ts";
 import { moveSource, moveSources, removeSource, removeSources } from "../sources.ts";
 import { getSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
@@ -254,6 +254,12 @@ function registerSourceArrangementIpc(): void {
   );
   handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: ImageKind) =>
     setSourceKind(store, sourceId, kind),
+  );
+  handleSessionChange(
+    IPC.setImageDescription,
+    (store, sourceId: string, _imageDescription: string) =>
+      `Bildbeschreibung geändert: ${store.getSource(sourceId).label}`,
+    (store, sourceId: string, imageDescription: string) => setImageDescription(store, sourceId, imageDescription),
   );
   handleSessionChange(
     IPC.setFollows,

@@ -85,8 +85,11 @@ function getContentHash(store: ProjectStore, sessionId: Id, transcript: SessionT
           placement,
         ]),
       ),
-      // Without the sources' context fields (issue #108): they change the fingerprint only via `context`.
-      sources: transcript.input.sources.map(({ role: _r, contextOrder: _o, contextMade: _m, ...rest }) => rest),
+      // Without the sources' context fields (issue #108) and image description: they change the fingerprint only via
+      // `context` and `entries`.
+      sources: transcript.input.sources.map(
+        ({ role: _r, contextOrder: _o, contextMade: _m, imageDescription: _d, ...rest }) => rest,
+      ),
       devices: transcript.input.devices,
       persons: store.listPersons(),
       levels,

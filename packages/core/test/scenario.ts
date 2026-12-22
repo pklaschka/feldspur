@@ -11,6 +11,7 @@ export const CONTEXT_DEFAULTS = {
   contextOrder: null,
   title: "",
   contextMade: "",
+  imageDescription: "",
   contextRefs: [],
   marginNoteOfDiaryEntryId: null,
   isEndConfirmed: false,
@@ -21,6 +22,7 @@ export const CONTEXT_DEFAULTS = {
   | "contextOrder"
   | "title"
   | "contextMade"
+  | "imageDescription"
   | "contextRefs"
   | "marginNoteOfDiaryEntryId"
   | "isEndConfirmed"
@@ -96,6 +98,7 @@ export function createTestMarket() {
     role: "timeline",
     contextOrder: null,
     contextMade: "",
+    imageDescription: "",
   });
   const sources = [
     createSource("ZOOM0004.m4a", "A-01", "audio", "zoom", 1_590_000),

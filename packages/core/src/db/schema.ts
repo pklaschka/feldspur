@@ -142,6 +142,7 @@ export const sources = sqliteTable(
       .default("timeline"),
     contextOrder: integer("context_order"),
     contextMade: text("context_made").notNull().default(""),
+    imageDescription: text("image_description").notNull().default(""),
   },
   (source) => [
     index("sources_session").on(source.sessionId),

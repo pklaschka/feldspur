@@ -155,3 +155,8 @@ export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[]
   });
   return sessionId;
 }
+
+/** Say in words what an image shows (= „Bildbeschreibung“); spaces around the text go, empty removes it. */
+export function setImageDescription(store: ProjectStore, sourceId: string, imageDescription: string): string {
+  return store.updateSource(sourceId, { imageDescription: imageDescription.trim() }).sessionId;
+}

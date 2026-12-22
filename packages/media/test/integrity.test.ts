@@ -50,6 +50,7 @@ function createSource(name: string, content: string, kind: Source["kind"] = "aud
     role: "timeline",
     contextOrder: null,
     contextMade: "",
+    imageDescription: "",
   };
 }
 

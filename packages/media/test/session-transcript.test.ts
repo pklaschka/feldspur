@@ -94,6 +94,48 @@ describe("Tail after the last event", () => {
   });
 });
 
+describe("Photos in the session transcript", () => {
+  it("lists the description below the photo's line and as its alternative text, without a new montage", () => {
+    // Given: a recording 10:15–10:25 and a photo at 10:20
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+    const device = store.addDevice({ sessionId, label: "Rekorder" });
+    const base = { sessionId, deviceId: device.id, originalPath: "/x", sizeBytes: 1, metadata: {} };
+    const audio = store.addSource({
+      ...base,
+      kind: "audio",
+      fileName: "REC.m4a",
+      sha256: fakeSha256(1),
+      durationMs: 600_000,
+    });
+    const photo = store.addSource({
+      ...base,
+      kind: "photo",
+      fileName: "IMG.jpg",
+      sha256: fakeSha256(2),
+      durationMs: null,
+    });
+    const evidence = { kind: "metadata" as const, clock: "device" as const, uncertaintyMs: 1000, detail: "Metadaten" };
+    store.addEvidence({ ...evidence, sourceId: audio.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 15) });
+    store.addEvidence({ ...evidence, sourceId: photo.id, plainDateTimeMs: getPlainDateTimeMsAt(10, 20) });
+    const getPhotoEntry = () => createSessionTranscript(store, sessionId).entries.find(({ kind }) => kind === "photo")!;
+    const undescribedEntry = getPhotoEntry();
+    const undescribedMontageId = createSessionTranscript(store, sessionId).header.montageId;
+    expect(undescribedEntry.body).not.toContain("Bildbeschreibung");
+    expect(undescribedEntry.images).toEqual([{ sourceId: photo.id }]);
+    // When: the photo is described
+    store.updateSource(photo.id, { imageDescription: "Zwei Kisten vor dem Stand" });
+    // Then: the description stands on a line of its own below the old one and belongs to the image
+    expect(getPhotoEntry().body).toBe(`${undescribedEntry.body}\nBildbeschreibung: Zwei Kisten vor dem Stand`);
+    expect(getPhotoEntry().images).toEqual([{ sourceId: photo.id, imageDescription: "Zwei Kisten vor dem Stand" }]);
+    // And: the identifier names the same montage with another text
+    const montageId = createSessionTranscript(store, sessionId).header.montageId;
+    expect(montageId).not.toBe(undescribedMontageId);
+    expect(montageId.split("-").slice(0, 3)).toEqual(undescribedMontageId.split("-").slice(0, 3));
+    store.close();
+  });
+});
+
 describe("Diary entries in the session transcript", () => {
   it("lists margin notes below their entry, names the diary page by its label, and an entry without a scan by none", () => {
     // Given: a diary scan labelled “A1” with an entry at 10:05 and its margin note, and an entry without a scan

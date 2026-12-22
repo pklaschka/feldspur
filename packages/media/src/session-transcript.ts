@@ -35,6 +35,7 @@ import {
 } from "@feldspur/core";
 import { getSessionEpisodes } from "./analyze.ts";
 import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
+import { formatImageDescription, toImageRef } from "./image-description.ts";
 import { getDatasetLines, getSessionDataset } from "./dataset.ts";
 
 /**
@@ -55,6 +56,8 @@ export interface ImageRef {
   sourceId: Id;
   /** Frame in fractions of the page (0 to 1); missing for the whole image. */
   diaryEntryFrame?: { scanPageIndex: number; x: number; y: number; width: number; height: number };
+  /** What the image shows, as its alternative text; missing without a description. */
+  imageDescription?: string;
 }
 
 /**
@@ -360,8 +363,13 @@ export function createSessionTranscript(
           plainTimeString: toPlainTimeString(filePlacement.startPlainDateTimeMs),
           plainDateTimeMs: filePlacement.startPlainDateTimeMs,
           head: `Foto ${file.label}`,
-          body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}. Zeit: ${getBasisText(file)}`,
-          images: [{ sourceId: file.id }],
+          body: [
+            `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}. Zeit: ${getBasisText(file)}`,
+            formatImageDescription(file),
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          images: [toImageRef(file)],
           origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startPlainDateTimeMs },
         },
         filePlacement.startPlainDateTimeMs,

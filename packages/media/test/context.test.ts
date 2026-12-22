@@ -147,6 +147,18 @@ describe("Context in the session transcript (issue #108)", () => {
     expect(transcript.header.sources).toContain("N-01");
   });
 
+  it("describes a photo kept as context in its text and as the image's alternative text", () => {
+    // Given: the photo is context
+    store.updateSource(ids.photo, { role: "context", contextOrder: 2 });
+    // When: it is described
+    store.updateSource(ids.photo, { imageDescription: "Der Standplan an der Säule" });
+    // Then: the description is the item's text and belongs to its image
+    expect(createSessionTranscript(store, sessionId).context[1]).toMatchObject({
+      body: "Bildbeschreibung: Der Standplan an der Säule",
+      images: [{ sourceId: ids.photo, imageDescription: "Der Standplan an der Säule" }],
+    });
+  });
+
   it("companion log and variables: new columns only with context", () => {
     // When: the photo becomes context
     store.updateSource(ids.photo, { role: "context" });

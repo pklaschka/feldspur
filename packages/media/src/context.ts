@@ -23,6 +23,7 @@ import {
   type SourceKind,
 } from "@feldspur/core";
 import { getNoteText } from "./note-text.ts";
+import { formatImageDescription, toImageRef } from "./image-description.ts";
 import type { ImageRef } from "./session-transcript.ts";
 
 /** A context item, fully labelled. It is either a diary entry (`diaryEntry`) or a whole source. */
@@ -87,7 +88,7 @@ export function getLabelledContextItems(
     const mentionedAt = item.mentionedBy.map((mention) => formatHoursAndMinutes(mention.notedAtPlainDateTimeMs));
     if (item.sourceId) {
       const source = sourceById.get(item.sourceId)!;
-      const text = source.kind === "note" ? (getNoteText(source) ?? "") : "";
+      const text = source.kind === "note" ? (getNoteText(source) ?? "") : source.imageDescription;
       const word = KIND_WORD[source.kind] ?? "Datei";
       const find = `${word} ${source.label}, ${source.fileName}`;
       const parts = input.sources.filter((inputSource) => inputSource.partOf === source.id);
@@ -106,7 +107,7 @@ export function getLabelledContextItems(
         made: source.contextMade,
         notedAtPlainTimeString: null,
         mentionedAt,
-        images: source.kind === "photo" ? [source, ...parts].map((imageSource) => ({ sourceId: imageSource.id })) : [],
+        images: source.kind === "photo" ? [source, ...parts].map(toImageRef) : [],
       };
     }
     // Otherwise a diary entry. Device and person come from the scan its first frame lies on.
@@ -160,6 +161,7 @@ export function formatContextHeadDetails(contextItem: LabelledContextItem): stri
 
 /** Text of a context item in the document: “Kurzform: …”, “Volltext: …”, “nur Scan” (empty for photos without text). */
 export function formatContextBody(contextItem: LabelledContextItem): string {
+  if (contextItem.source?.imageDescription) return formatImageDescription(contextItem.source);
   if (contextItem.source) return contextItem.text ? `Volltext: ${contextItem.text}` : "";
   const modeLabel = contextItem.mode === "full" ? "Volltext" : contextItem.mode === "short" ? "Kurzform" : "nur Scan";
   return contextItem.text ? `${modeLabel}: ${contextItem.text}` : modeLabel;

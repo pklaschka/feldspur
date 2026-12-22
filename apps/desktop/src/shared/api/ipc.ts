@@ -100,6 +100,7 @@ export const IPC = {
   setDevicePerson: "device:set-person",
   setPartOf: "source:part-of",
   setSourceKind: "source:kind",
+  setImageDescription: "source:image-description",
   setFollows: "source:follows",
   addTranscriptLine: "transcript:add",
   previewTranscriptImport: "transcript:preview-import",

@@ -92,6 +92,8 @@ export interface MaterialApi {
   setPartOf(sourceId: string, mainId: string | null): Promise<SessionView>;
   /** Treat an image as a diary page or as a photo (new short label, matching device). */
   setSourceKind(sourceId: string, kind: ImageKind): Promise<SessionView>;
+  /** Say in words what an image shows (“Bildbeschreibung”); empty removes the description. */
+  setImageDescription(sourceId: string, imageDescription: string): Promise<SessionView>;
   /** Mark a recording as the continuation of prevId; null detaches it. */
   setFollows(sourceId: string, prevId: string | null): Promise<SessionView>;
   /**

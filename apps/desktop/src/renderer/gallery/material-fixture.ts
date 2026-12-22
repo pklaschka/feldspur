@@ -51,6 +51,7 @@ export function createSourceView(
     hasAudioAnalysis: false,
     idle: [],
     loudAtPlainDateTimeMs: [],
+    imageDescription: "",
     previewable: given.kind === "photo",
     isPDF: false,
     status: timed ? "ok" : "unplaced",

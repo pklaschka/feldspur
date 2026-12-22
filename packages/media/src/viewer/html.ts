@@ -319,11 +319,11 @@ export function getViewerData(
   };
 }
 
-/** An embedded image as a button (the script enlarges it); without an image the note text `missing`. */
-function formatImageButtonHtml(still: Still | null, caption: string, missing: string): string {
+/** An embedded image as a button (the script enlarges it), named by `caption`; without an image the note text `missing`. */
+function formatImageButtonHtml(still: Still | null, caption: string, alt: string, missing: string): string {
   if (!still) return `<span class="no-image">${escapeHtml(missing)}</span>`;
   const source = `data:image/jpeg;base64,${still.data.toString("base64")}`;
-  return `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img src="${source}" width="${still.width}" height="${still.height}" alt="${escapeHtml(caption)}" loading="lazy" decoding="async"></button>`;
+  return `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(caption)}"><img src="${source}" width="${still.width}" height="${still.height}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async"></button>`;
 }
 
 /**
@@ -344,7 +344,7 @@ function formatImagesHtml(
     return `<div class="images">${refs
       .map(
         (imageRef) =>
-          `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(alt)}"><img data-img="${lazy.push(imageRef) - 1}" alt="${escapeHtml(alt)}"></button>`,
+          `<button class="image" type="button" aria-label="Bild vergrößern: ${escapeHtml(alt)}"><img data-img="${lazy.push(imageRef) - 1}" alt="${escapeHtml(imageRef.imageDescription ?? alt)}"></button>`,
       )
       .join("")}</div>`;
   return `<div class="images">${refs
@@ -352,6 +352,7 @@ function formatImagesHtml(
       formatImageButtonHtml(
         stills[index] ?? null,
         alt,
+        imageRef.imageDescription ?? alt,
         `[Scan ${imageRef.diaryEntryFrame ? `S. ${imageRef.diaryEntryFrame.scanPageIndex + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
       ),
     )

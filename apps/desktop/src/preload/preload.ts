@@ -121,6 +121,7 @@ const api: FeldspurApi = {
   setDevicePerson: (id, personId) => call(IPC.setDevicePerson, id, personId),
   setPartOf: (id, mainId) => call(IPC.setPartOf, id, mainId),
   setSourceKind: (id, kind) => call(IPC.setSourceKind, id, kind),
+  setImageDescription: (sourceId, imageDescription) => call(IPC.setImageDescription, sourceId, imageDescription),
   setFollows: (id, prevId) => call(IPC.setFollows, id, prevId),
   addTranscriptLine: (id, transcriptLine) => call(IPC.addTranscriptLine, id, transcriptLine),
   updateTranscriptLine: (id, patch) => call(IPC.updateTranscriptLine, id, patch),

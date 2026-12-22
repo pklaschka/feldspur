@@ -534,4 +534,8 @@ export const MIGRATIONS: readonly string[] = [
     WHERE (mode = 'short' AND trim(short_text, ' ' || char(9, 10, 13)) <> '')
       OR (mode = 'full' AND trim(full_text, ' ' || char(9, 10, 13)) <> '');
   `,
+  // 28: Image description (= „Bildbeschreibung“): what an image file shows, in words.
+  `
+  ALTER TABLE sources ADD COLUMN image_description TEXT NOT NULL DEFAULT '';
+  `,
 ];

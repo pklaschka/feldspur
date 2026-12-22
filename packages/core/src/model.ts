@@ -223,6 +223,11 @@ export const Source = z.object({
   contextOrder: z.number().int().nullable().default(null),
   /** Free text on when a context item was made (“am Vorabend”, the evening before). Only evidence, no position. */
   contextMade: z.string().default(""),
+  /**
+   * What an image file shows, in words (“Bildbeschreibung”); empty = none. Stands with the image in the session
+   * transcript, so it can be searched for, and serves as its alternative text.
+   */
+  imageDescription: z.string().default(""),
 });
 export type Source = z.infer<typeof Source>;
 

@@ -92,6 +92,8 @@ export interface SourceView {
   idle: { startPlainDateTimeMs: number; endPlainDateTimeMs: number }[];
   /** Loud spots within idle gaps, real time. */
   loudAtPlainDateTimeMs: number[];
+  /** What an image file shows, in words (“Bildbeschreibung”); empty = none. */
+  imageDescription: string;
   /** Image that can be shown as a preview (photo, scan). */
   previewable: boolean;
   /** PDF file (scan), displayed with pdf.js. */

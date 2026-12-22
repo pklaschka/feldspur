@@ -101,6 +101,9 @@ function toImageParagraphs(images: ImageRef[], stills: (Still | null)[], width: 
             type: "jpg",
             data: still.data,
             transformation: { width: stillWidth, height: Math.round((still.height / still.width) * stillWidth) },
+            ...(ref.imageDescription
+              ? { altText: { name: "Bild", title: "", description: ref.imageDescription } }
+              : {}),
           }),
         ],
       }),
