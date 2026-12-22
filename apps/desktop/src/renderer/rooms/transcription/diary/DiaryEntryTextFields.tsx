@@ -77,6 +77,7 @@ export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
         <DiaryModeChoice
           mode={draft.mode}
           isInSessionTranscript={props.isInSessionTranscript}
+          hasScanFrame={diaryEntry.frames.length > 0}
           onChoose={draftHandle.chooseMode}
         />
       )}

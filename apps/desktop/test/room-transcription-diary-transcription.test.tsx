@@ -86,7 +86,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(getSheet().textContent).toContain("Eintrag 2 von 3");
     expect(getSheet().textContent).toContain("notiert 10:56");
     expect(getTextField()!.value).toBe(OPEN_DIARY_ENTRY_FULL_TEXT);
-    expect(getSheet().textContent).toContain("Der ganze Text steht im Einsatztranskript.");
+    expect(getSheet().textContent).toContain("Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt.");
     expect(getSheet().textContent).toContain("Danach:");
   });
 
@@ -136,7 +136,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
   it("opens an entry nobody touched with “Volltext” and leaves it open when it is passed", async () => {
     const { patchDiaryEntry, setDiaryEntryTranscribed, history } = await openSheet(WAITING_DIARY_ENTRY_ID);
     expect(getTextField()!.value).toBe("");
-    expect(getSheet().textContent).toContain("Der ganze Text steht im Einsatztranskript.");
+    expect(getSheet().textContent).toContain("Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt.");
     // When one goes back without typing or choosing
     await click(findButton("Voriger Eintrag"));
     // Then nothing is saved and the entry does not count as typed up
@@ -279,6 +279,14 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(history.location.pathname).toBe(ROOM);
     expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
     expect(getTextField()!.value).toBe("Noch nicht gespeichert");
+  });
+
+  it("promises no scan crop in the session transcript for an entry without a scan", async () => {
+    const withoutScan = getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+      [OPEN_DIARY_ENTRY_ID]: { frames: [] },
+    });
+    await openSheet(OPEN_DIARY_ENTRY_ID, withoutScan);
+    expect(getSheet().textContent).toContain("Der ganze Text steht im Einsatztranskript.");
   });
 
   it("offers no way to the timeline for an entry without a scan", async () => {

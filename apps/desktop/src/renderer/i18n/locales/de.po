@@ -2786,6 +2786,11 @@ msgstr "Der ganze Einsatz. Ein Klick springt an die Uhrzeit."
 
 #. Sentence behind the choice “Volltext” in the diary transcription sheet
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+msgid "Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt."
+msgstr "Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt."
+
+#. Sentence behind the choice “Volltext” in the diary transcription sheet, for a diary entry that is not framed on a scan
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Der ganze Text steht im Einsatztranskript."
 msgstr "Der ganze Text steht im Einsatztranskript."
 

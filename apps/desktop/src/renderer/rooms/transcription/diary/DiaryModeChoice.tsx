@@ -49,10 +49,17 @@ const DIARY_MODE_TEXTS = {
     }),
     consequence: msg({
       comment: "Sentence behind the choice “Volltext” in the diary transcription sheet",
-      message: "Der ganze Text steht im Einsatztranskript.",
+      message: "Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt.",
     }),
   },
 } as const satisfies Record<DiaryMode, DiaryModeTexts>;
+
+/** The sentence behind “Volltext” for an entry without a frame on a scan: there is no scan crop to go with the text. */
+const FULL_TEXT_WITHOUT_SCAN_CONSEQUENCE = msg({
+  comment:
+    "Sentence behind the choice “Volltext” in the diary transcription sheet, for a diary entry that is not framed on a scan",
+  message: "Der ganze Text steht im Einsatztranskript.",
+});
 
 /** The sentence for an entry without a time, whatever its form. */
 const UNTIMED_CONSEQUENCE = msg({
@@ -68,11 +75,13 @@ const UNTIMED_CONSEQUENCE = msg({
  * @param props.mode The form shown as chosen.
  * @param props.isInSessionTranscript Whether the entry stands there at all (`isInSessionTranscript`); if not, the
  *   sentence says why.
+ * @param props.hasScanFrame Whether the entry is framed on a scan, so that a scan crop goes with its text.
  * @param props.onChoose Called with the form clicked; the sheet saves it at once.
  */
 export function DiaryModeChoice(props: {
   mode: DiaryMode;
   isInSessionTranscript: boolean;
+  hasScanFrame: boolean;
   onChoose: (mode: DiaryMode) => void;
 }) {
   const { t } = useLingui();
@@ -81,6 +90,10 @@ export function DiaryModeChoice(props: {
       "Question above the text field of the diary transcription sheet, before the choice “Nur Scan”, “Kurzform”, “Volltext”",
     message: "Wie viel tippst du ab?",
   });
+  const formConsequence =
+    props.mode === "full" && !props.hasScanFrame
+      ? FULL_TEXT_WITHOUT_SCAN_CONSEQUENCE
+      : DIARY_MODE_TEXTS[props.mode].consequence;
   return (
     <div className={styles.diaryModeChoice}>
       <span className={styles.question} aria-hidden="true">
@@ -97,7 +110,7 @@ export function DiaryModeChoice(props: {
         }))}
       />
       <span className={styles.consequence}>
-        {t(props.isInSessionTranscript ? DIARY_MODE_TEXTS[props.mode].consequence : UNTIMED_CONSEQUENCE)}
+        {t(props.isInSessionTranscript ? formConsequence : UNTIMED_CONSEQUENCE)}
       </span>
     </div>
   );
