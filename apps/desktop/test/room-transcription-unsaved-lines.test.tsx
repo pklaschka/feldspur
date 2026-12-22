@@ -168,7 +168,52 @@ describe("room “Transkription”: typed text the project did not take", () => 
     // Then a message says so, and its button leads to the text in the field of V-02
     expect(getToast()?.textContent).toContain("Eine Zeile von V-02 ist nicht gespeichert.");
     await click(getButtonOfPage("Zur Zeile"));
-    expect(getNewTranscriptLineField().value).toBe("Gerade noch getippt.");
+    expect(getNewTranscriptLineField().value).toBe("Gerade noch getippt. ");
+  });
+
+  it("gives several refused new lines back in the order typed, and creates each once with “Erneut versuchen”", async () => {
+    // Given two new lines the project file did not take
+    const backend = createTranscriptLineBackend();
+    let refuseBoth = () => {};
+    const bothTyped = new Promise<void>((resolve) => (refuseBoth = resolve));
+    const refuse = async () => {
+      await bothTyped;
+      throw createChangeNotSavedError();
+    };
+    backend.addTranscriptLine.mockImplementationOnce(refuse).mockImplementationOnce(refuse);
+    await openRecording("v2", backend);
+    await type(getNewTranscriptLineField(), "Eins.");
+    await pressKey({ key: "Enter" });
+    await type(getNewTranscriptLineField(), "Zwei.");
+    await pressKey({ key: "Enter" });
+    await settleAfter(refuseBoth);
+    // Then both texts are back, with room to type on
+    expect(getNewTranscriptLineField().value).toBe("Eins. Zwei. ");
+    // When
+    await type(getNewTranscriptLineField(), "Eins. Zwei. Drei");
+    await click(getButtonOfPage("Erneut versuchen"));
+    // Then
+    expect(backend.addTranscriptLine.mock.calls.slice(2).map(([, line]) => line.text)).toEqual(["Eins.", "Zwei."]);
+    expect(getNewTranscriptLineField().value).toBe("Drei");
+  });
+
+  it("takes the reason off the row when “Erneut versuchen” finds the text changed and creates nothing", async () => {
+    // Given a refused new line whose text was typed over
+    const backend = createTranscriptLineBackend();
+    backend.addTranscriptLine.mockRejectedValueOnce(createChangeNotSavedError());
+    await openRecording("v2", backend);
+    await type(getNewTranscriptLineField(), "Erster Satz.");
+    await pressKey({ key: "Enter" });
+    const getRowError = () =>
+      getNewTranscriptLineField().parentElement!.querySelector('[role="alert"], [data-error-note]');
+    expect(getRowError()).not.toBeNull();
+    await type(getNewTranscriptLineField(), "Etwas anderes");
+    // When
+    await click(getButtonOfPage("Erneut versuchen"));
+    // Then
+    expect(backend.addTranscriptLine).toHaveBeenCalledTimes(1);
+    expect(getNewTranscriptLineField().value).toBe("Etwas anderes");
+    expect(getRowError()).toBeNull();
   });
 
   it("creates a refused new line once with “Erneut versuchen”, and takes its text out of the field", async () => {

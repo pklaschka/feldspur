@@ -19,6 +19,8 @@ import {
   getNewTranscriptLine,
   getNewTranscriptLineDraftAfterTranscriptLine,
   getNewTranscriptLineDraftWithFailedTranscriptLine,
+  getNewTranscriptLineDraftWithoutFailedTranscriptLine,
+  hasTextOfFailedTranscriptLine,
   getNewTranscriptLineDraftWithSpeakerReturned,
   getNewTranscriptLineDraftWithText,
 } from "../src/renderer/rooms/transcription/transcript/newTranscriptLineDraft.ts";
@@ -213,7 +215,7 @@ describe("the draft of a new line", () => {
       ),
     ).toEqual({
       speaker: "B1",
-      text: "Die kennt hier jeden.",
+      text: "Die kennt hier jeden. ",
       atMediaMs: 502_000,
     });
     expect(
@@ -226,6 +228,30 @@ describe("the draft of a new line", () => {
       text: "Die kennt hier jeden. Und dann?",
       atMediaMs: 502_000,
     });
+  });
+
+  it("puts the texts of several lines back in the order they were typed, and takes each out again on its own", () => {
+    // Given: two lines that failed one after the other, with more typed meanwhile
+    const first = { speaker: "B1", text: "Eins.", atMediaMs: 1000 };
+    const second = { speaker: "B1", text: "Zwei.", atMediaMs: 2000 };
+    const typed = { speaker: "B1", text: "Drei", atMediaMs: 3000 };
+    // When
+    const withFirst = getNewTranscriptLineDraftWithFailedTranscriptLine(typed, first);
+    const withBoth = getNewTranscriptLineDraftWithFailedTranscriptLine(withFirst, second, [first]);
+    // Then
+    expect(withBoth).toEqual({ speaker: "B1", text: "Eins. Zwei. Drei", atMediaMs: 1000 });
+    expect(hasTextOfFailedTranscriptLine(withBoth, second)).toBe(true);
+    // When: the second was created after all, then the first
+    const withoutSecond = getNewTranscriptLineDraftWithoutFailedTranscriptLine(withBoth, second);
+    expect(withoutSecond.text).toBe("Eins. Drei");
+    expect(getNewTranscriptLineDraftWithoutFailedTranscriptLine(withoutSecond, first).text).toBe("Drei");
+  });
+
+  it("does not take a text that was typed on without a space for the failed one", () => {
+    const failedTranscriptLine = { speaker: "", text: "Ja", atMediaMs: 1000 };
+    const draft = { speaker: "", text: "Januar", atMediaMs: 1000 };
+    expect(hasTextOfFailedTranscriptLine(draft, failedTranscriptLine)).toBe(false);
+    expect(getNewTranscriptLineDraftWithoutFailedTranscriptLine(draft, failedTranscriptLine)).toBe(draft);
   });
 });
 

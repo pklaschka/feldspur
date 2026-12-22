@@ -74,6 +74,8 @@ export function useNewTranscriptLineCreation(
   const [creationError, setCreationError] = useState<unknown>(null);
   const [createdTranscriptLineCount, setCreatedTranscriptLineCount] = useState(0);
   const isShownRef = useIsShownRef();
+  // The lines whose text came back into the draft since the last one was sent, oldest first.
+  const failedTranscriptLinesRef = useRef<readonly NewTranscriptLine[]>([]);
   const showUnsavedTranscriptLineToast = useUnsavedTranscriptLineToast(sessionId, source, null);
   const createTranscriptLine = (newTranscriptLine: NewTranscriptLine) => {
     const transcriptLineBeingCreated: TranscriptLineView = {
@@ -85,6 +87,7 @@ export function useNewTranscriptLineCreation(
       isUnreadImport: false,
     };
     setCreatedTranscriptLineCount(createdTranscriptLineCount + 1);
+    failedTranscriptLinesRef.current = [];
     setCreationError(null);
     setTranscriptLinesBeingCreated((transcriptLines) => [...transcriptLines, transcriptLineBeingCreated]);
     const forgetTranscriptLineBeingCreated = () =>
@@ -98,8 +101,10 @@ export function useNewTranscriptLineCreation(
           if (
             isTextBackInDraft &&
             !hasTextOfFailedTranscriptLine(getNewTranscriptLineDraftOfRecording(source.id), newTranscriptLine)
-          )
+          ) {
+            setCreationError(null);
             return platform.getSession(sessionId);
+          }
           const { sessionView } = await platform.addTranscriptLine(source.id, newTranscriptLine);
           if (isTextBackInDraft) {
             changeNewTranscriptLineDraft(source.id, (newTranscriptLineDraft) =>
@@ -114,8 +119,14 @@ export function useNewTranscriptLineCreation(
         forgetTranscriptLineBeingCreated();
         setCreationError(error);
         isTextBackInDraft = true;
+        const earlierFailedTranscriptLines = failedTranscriptLinesRef.current;
+        failedTranscriptLinesRef.current = [...earlierFailedTranscriptLines, newTranscriptLine];
         changeNewTranscriptLineDraft(source.id, (newTranscriptLineDraft) =>
-          getNewTranscriptLineDraftWithFailedTranscriptLine(newTranscriptLineDraft, newTranscriptLine),
+          getNewTranscriptLineDraftWithFailedTranscriptLine(
+            newTranscriptLineDraft,
+            newTranscriptLine,
+            earlierFailedTranscriptLines,
+          ),
         );
         if (!isShownRef.current) showUnsavedTranscriptLineToast(error);
       });

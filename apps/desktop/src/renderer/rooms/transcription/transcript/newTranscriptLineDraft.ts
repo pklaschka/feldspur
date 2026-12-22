@@ -91,18 +91,25 @@ export function getNewTranscriptLineDraftAfterTranscriptLine(
 }
 
 /**
- * The draft after a line could not be created: its text is back in the field. If more was typed meanwhile, the text
- * that came back stands in front of it, with the earlier of the two time marks.
+ * The draft after a line could not be created: its text is back in the field, in front of what was typed meanwhile,
+ * with the earlier of the two time marks. A space follows it, so that what is typed next does not stick to it.
+ *
+ * @param earlierFailedTranscriptLines The lines whose text came back before this one, oldest first: when several lines
+ *   typed in quick succession fail, their texts stand in the order they were typed.
  */
 export function getNewTranscriptLineDraftWithFailedTranscriptLine(
   newTranscriptLineDraft: NewTranscriptLineDraft,
   failedTranscriptLine: NewTranscriptLine,
+  earlierFailedTranscriptLines: readonly NewTranscriptLine[] = [],
 ): NewTranscriptLineDraft {
-  if (!newTranscriptLineDraft.text.trim())
-    return { ...newTranscriptLineDraft, text: failedTranscriptLine.text, atMediaMs: failedTranscriptLine.atMediaMs };
+  let returnedText = "";
+  for (const { text } of earlierFailedTranscriptLines) {
+    if (newTranscriptLineDraft.text.startsWith(`${returnedText}${text} `)) returnedText += `${text} `;
+  }
+  const typedText = newTranscriptLineDraft.text.slice(returnedText.length).trimStart();
   return {
     ...newTranscriptLineDraft,
-    text: `${failedTranscriptLine.text} ${newTranscriptLineDraft.text}`,
+    text: `${returnedText}${failedTranscriptLine.text} ${typedText}`,
     atMediaMs: Math.min(
       failedTranscriptLine.atMediaMs,
       newTranscriptLineDraft.atMediaMs ?? failedTranscriptLine.atMediaMs,
@@ -110,23 +117,30 @@ export function getNewTranscriptLineDraftWithFailedTranscriptLine(
   };
 }
 
-/** Whether the text of a line that could not be created still stands in the draft as it came back. */
-export function hasTextOfFailedTranscriptLine(
+/** Where the text of a failed line stands in the draft as words of its own; -1 when it does not. */
+const getIndexOfFailedText = (
   newTranscriptLineDraft: NewTranscriptLineDraft,
   failedTranscriptLine: NewTranscriptLine,
-): boolean {
-  const { text } = newTranscriptLineDraft;
-  return text === failedTranscriptLine.text || text.startsWith(`${failedTranscriptLine.text} `);
-}
+) => ` ${newTranscriptLineDraft.text} `.indexOf(` ${failedTranscriptLine.text} `);
+
+/** Whether the text of a line that could not be created still stands in the draft as it came back. */
+export const hasTextOfFailedTranscriptLine = (
+  newTranscriptLineDraft: NewTranscriptLineDraft,
+  failedTranscriptLine: NewTranscriptLine,
+): boolean => getIndexOfFailedText(newTranscriptLineDraft, failedTranscriptLine) !== -1;
 
 /**
  * The draft after a line that could not be created was created after all (“Erneut versuchen”): its text, which had come
- * back into the field, goes again; what was typed behind it stays, with the time mark the draft has.
+ * back into the field, goes again; what was typed besides it stays, with the time mark the draft has.
  */
 export function getNewTranscriptLineDraftWithoutFailedTranscriptLine(
   newTranscriptLineDraft: NewTranscriptLineDraft,
   failedTranscriptLine: NewTranscriptLine,
 ): NewTranscriptLineDraft {
-  const text = newTranscriptLineDraft.text.slice(failedTranscriptLine.text.length).trimStart();
-  return { ...newTranscriptLineDraft, text, atMediaMs: text ? newTranscriptLineDraft.atMediaMs : null };
+  const failedTextIndex = getIndexOfFailedText(newTranscriptLineDraft, failedTranscriptLine);
+  if (failedTextIndex === -1) return newTranscriptLineDraft;
+  const textBefore = newTranscriptLineDraft.text.slice(0, failedTextIndex);
+  const textBehind = newTranscriptLineDraft.text.slice(failedTextIndex + failedTranscriptLine.text.length).trimStart();
+  const text = textBefore + textBehind;
+  return text.trim() ? { ...newTranscriptLineDraft, text } : { ...newTranscriptLineDraft, text: "", atMediaMs: null };
 }

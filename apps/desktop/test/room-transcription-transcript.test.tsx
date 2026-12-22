@@ -152,7 +152,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     await type(getNewTranscriptLineField(), "Die kennt hier jeden.");
     await pressKey({ key: "Enter" });
     // Then the text is back, the line is gone from the list, and a message stands above the row
-    expect(getNewTranscriptLineField().value).toBe("Die kennt hier jeden.");
+    expect(getNewTranscriptLineField().value).toBe("Die kennt hier jeden. ");
     expect(getRows()).toHaveLength(4);
     expect(
       getNewTranscriptLineField().parentElement!.querySelector('[role="alert"], [data-error-note]'),
