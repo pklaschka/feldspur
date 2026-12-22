@@ -257,8 +257,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
       );
     // The own sound is silent exactly while the other one is heard.
     if (this.#mediaElement)
-      this.#mediaElement.muted =
-        this.#heardSourceId !== this.#options.sourceId && this.#snapshot.isHeardSourceCovering;
+      this.#mediaElement.muted = this.#heardSourceId !== this.#options.sourceId && this.#snapshot.isHeardSourceCovering;
   }
 
   #createHeardSound = (recording: PlayableRecording): HeardSound => {

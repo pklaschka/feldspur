@@ -62,7 +62,9 @@ export function useWaveformSeeking(player: RecordingPlayer, spanDurationMs: numb
       : { ...getWaveformWindow(positionMediaMs, spanDurationMs, durationMs), element: event.currentTarget };
     event.currentTarget.setPointerCapture(event.pointerId);
     seekToPointer(event);
-    const sourceNoteId = event.target.closest(`[${WAVEFORM_NOTE_BAND_ATTRIBUTE}]`)?.getAttribute(WAVEFORM_NOTE_BAND_ATTRIBUTE);
+    const sourceNoteId = event.target
+      .closest(`[${WAVEFORM_NOTE_BAND_ATTRIBUTE}]`)
+      ?.getAttribute(WAVEFORM_NOTE_BAND_ATTRIBUTE);
     if (sourceNoteId) transcription.send({ type: "showHighlight", highlight: { kind: "sourceNote", sourceNoteId } });
   };
   const endDrag = () => {

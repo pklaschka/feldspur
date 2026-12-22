@@ -10,6 +10,12 @@ import styles from "./HeardSourceChoice.module.css";
 
 const getFileNameWithoutExtension = (fileName: string) => fileName.replace(/\.[^.]+$/, "");
 
+/** The other recordings whose sound can be chosen for the open one, as the files of the session. */
+const getCandidateSources = (sessionView: SessionView, source: SourceView): SourceView[] =>
+  getHeardSourceCandidates(source, getPlayableRecordings(sessionView)).flatMap(
+    (recording) => sessionView.sources.find((candidateSource) => candidateSource.id === recording.sourceId) ?? [],
+  );
+
 /** Properties of `HeardSourceChoice`. */
 export interface HeardSourceChoiceProps {
   sessionView: SessionView;
@@ -31,9 +37,7 @@ export function HeardSourceChoice({ sessionView, source, player }: HeardSourceCh
   const tooltipId = useId();
   const heardSourceId = useRecordingPlayerValue(player, (snapshot) => snapshot.heardSourceId);
   const isHeardSourceCovering = useRecordingPlayerValue(player, (snapshot) => snapshot.isHeardSourceCovering);
-  const candidateSources = getHeardSourceCandidates(source, getPlayableRecordings(sessionView)).flatMap(
-    (recording) => sessionView.sources.find((candidateSource) => candidateSource.id === recording.sourceId) ?? [],
-  );
+  const candidateSources = getCandidateSources(sessionView, source);
   const heardSource = candidateSources.find((candidateSource) => candidateSource.id === heardSourceId);
   const hasCandidates = candidateSources.length > 0;
   const chooseHeardSource = (chosenSourceId: string) => {
@@ -48,8 +52,6 @@ export function HeardSourceChoice({ sessionView, source, player }: HeardSourceCh
       }),
     );
   };
-  const ownLabel = source.label;
-  const heardLabel = heardSource?.label;
   return (
     <div className={styles.heardSourceChoice}>
       <div className={styles.choice}>
@@ -79,24 +81,45 @@ export function HeardSourceChoice({ sessionView, source, player }: HeardSourceCh
           ))}
         </Select>
         <Tooltip id={tooltipId} describes>
-          {hasCandidates ? (
-            <Trans comment="Tooltip of the choice “Ton hören von” in the room “Transkription”">
-              Wenn ein anderes Gerät besser zu verstehen ist, hörst du dessen Ton zu diesem Bild
-            </Trans>
-          ) : (
-            <Trans comment="Tooltip of the greyed-out choice “Ton hören von” in the room “Transkription”, when no other recording overlaps the open one in time">
-              Keine andere Aufnahme läuft zur selben Zeit.
-            </Trans>
-          )}
+          <HeardSourceHint hasCandidates={hasCandidates} />
         </Tooltip>
       </div>
-      <p role="status" className={styles.notCovering}>
-        {heardLabel !== undefined && !isHeardSourceCovering && (
-          <Trans comment="Below “Ton hören von” in the room “Transkription”, while the chosen other recording does not run at the point heard; {heardLabel}: its short label, like A-01; {ownLabel}: short label of the open recording, like V-02">
-            {heardLabel} läuft hier nicht. Du hörst {ownLabel}.
-          </Trans>
-        )}
-      </p>
+      <HeardSourceStatus
+        heardLabel={heardSource && !isHeardSourceCovering ? heardSource.label : undefined}
+        ownLabel={source.label}
+      />
     </div>
+  );
+}
+
+/** What the tooltip of “Ton hören von” says: what the choice is for, or why there is nothing to choose. */
+function HeardSourceHint(props: { hasCandidates: boolean }) {
+  return props.hasCandidates ? (
+    <Trans comment="Tooltip of the choice “Ton hören von” in the room “Transkription”">
+      Wenn ein anderes Gerät besser zu verstehen ist, hörst du dessen Ton zu diesem Bild
+    </Trans>
+  ) : (
+    <Trans comment="Tooltip of the greyed-out choice “Ton hören von” in the room “Transkription”, when no other recording overlaps the open one in time">
+      Keine andere Aufnahme läuft zur selben Zeit.
+    </Trans>
+  );
+}
+
+/**
+ * The line below the choice, a live region that is always there: says that the chosen recording does not run at the
+ * point heard and whose sound plays instead; empty otherwise.
+ *
+ * @param props.heardLabel Short label of the chosen recording while it does not run here; `undefined` otherwise.
+ * @param props.ownLabel Short label of the open recording.
+ */
+function HeardSourceStatus({ heardLabel, ownLabel }: { heardLabel: string | undefined; ownLabel: string }) {
+  return (
+    <p role="status" className={styles.notCovering}>
+      {heardLabel !== undefined && (
+        <Trans comment="Below “Ton hören von” in the room “Transkription”, while the chosen other recording does not run at the point heard; {heardLabel}: its short label, like A-01; {ownLabel}: short label of the open recording, like V-02">
+          {heardLabel} läuft hier nicht. Du hörst {ownLabel}.
+        </Trans>
+      )}
+    </p>
   );
 }

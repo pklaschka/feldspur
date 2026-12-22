@@ -113,7 +113,8 @@ function WaveformSpanChoice() {
   const { t, i18n } = useLingui();
   const waveformSpanDurationMs = transcriptionSettings.useValue((settings) => settings.waveformSpanDurationMs);
   const label = t({
-    comment: "Label and name of the choice above the waveform in the room “Transkription”: how much time the waveform shows (10 s, 30 s, 2 min)",
+    comment:
+      "Label and name of the choice above the waveform in the room “Transkription”: how much time the waveform shows (10 s, 30 s, 2 min)",
     message: "Ausschnitt",
   });
   return (

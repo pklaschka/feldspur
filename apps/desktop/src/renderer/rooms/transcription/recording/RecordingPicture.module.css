@@ -49,7 +49,7 @@
       inset-block-end: var(--tag-inset);
       inset-inline-start: var(--tag-inset);
       border-radius: var(--radius-row);
-      background-color: oklch(from var(--picture-ground) l c h / 0.78);
+      background-color: color-mix(in oklch, var(--picture-ground) 78%, transparent);
       padding-inline: var(--tag-inset);
       font-size: var(--text-label);
       font-variant-numeric: tabular-nums;

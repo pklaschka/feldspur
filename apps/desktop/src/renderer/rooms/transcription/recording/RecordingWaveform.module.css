@@ -1,14 +1,15 @@
 /*
  * The waveform of the open recording (`RecordingWaveform.tsx`): a window one span wide onto a film that holds the
- * tiles and marks at their points of the file. The slider carries three variables the player's point writes:
- * `--window-start-spans` shifts the film, `--playback-mark-fraction` places the mark, `--file-progress-fraction`
- * fills the strip below.
+ * tiles and marks at their points of the file. The slider carries two variables the player's point writes:
+ * `--window-start-spans` shifts the film, `--playback-mark-fraction` places the mark. Each mark says where it lies
+ * (`--mark-start-spans`, `--mark-length-spans`), counted in spans from the start of the file.
  */
 @layer app {
   .recordingWaveform {
     --window-start-spans: 0;
     --playback-mark-fraction: 0;
-    --file-progress-fraction: 0;
+    --mark-start-spans: 0;
+    --mark-length-spans: 0;
     --waveform-height: calc(18 * var(--grid));
     --playback-mark-width: 2px;
     --line-mark-width: 2px;
