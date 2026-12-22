@@ -20,7 +20,7 @@ const SAVING_STATUSES = {
 } as const satisfies Record<string, true>;
 
 /** The state of the last save: a key of `SAVING_STATUSES`. */
-export type SavingStatus = keyof typeof SAVING_STATUSES;
+type SavingStatus = keyof typeof SAVING_STATUSES;
 
 /** What `useSerialSaving` gives the sheet. */
 export interface SerialSaving {
