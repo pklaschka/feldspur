@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useDeferredValue, useId, type KeyboardEvent } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
+import { useUnopenedContextTextRemoval } from "../context/unopenedContextTexts.ts";
 import { transcription } from "../store.ts";
 import type { TranscriptionSubject } from "../subject.ts";
 import { ContextSection } from "./ContextSection.tsx";
@@ -45,6 +46,8 @@ export function TranscriptionList(props: { sessionView: SessionView; subject: Tr
   // The search walks every line of the session; deferred, a key press in the field never waits for it.
   const deferredSearchText = useDeferredValue(listSearchText);
   const headingId = useId();
+  // Here, because the list is there as long as the room is.
+  useUnopenedContextTextRemoval(sessionView.session.id);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hears ↑ and ↓ that bubble up from its rows (links); the navigation itself is no control
     <nav className={styles.transcriptionList} aria-labelledby={headingId} onKeyDown={moveFocusWithArrowKeys}>

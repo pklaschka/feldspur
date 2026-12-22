@@ -11,6 +11,10 @@ export interface SourceNoteDraft extends NoteSpan {
   text: string;
 }
 
+/** Whether two drafts have the same text and the same span. */
+export const isSameNoteDraft = (one: SourceNoteDraft, other: SourceNoteDraft): boolean =>
+  one.text === other.text && one.fromMediaMs === other.fromMediaMs && one.toMediaMs === other.toMediaMs;
+
 /** The new notes being written. */
 interface NewNoteDraftsState {
   /** The draft by the recording's id; no entry: no new note is open there. */
@@ -31,8 +35,13 @@ type NewNoteDraftsEvent =
   | { type: "openNewNote"; sourceId: string; fromMediaMs: number | null }
   /** Text or span of the new note changed. */
   | { type: "changeNewNote"; sourceId: string; draft: SourceNoteDraft }
-  /** The new note was stored or given up. */
+  /** The new note was given up. */
   | { type: "closeNewNote"; sourceId: string }
+  /**
+   * The new note was stored. A text typed on meanwhile stays; `isShown`: the fields still stand on the page, so the
+   * link that comes back takes the focus.
+   */
+  | { type: "newNoteStored"; sourceId: string; storedDraft: SourceNoteDraft; isShown: boolean }
   /** The recording was left: nothing that appears later takes the focus on this account. */
   | { type: "releaseFocus" };
 
@@ -56,6 +65,13 @@ export const newNoteDrafts = createRoomStore<NewNoteDraftsState, NewNoteDraftsEv
         delete state.draftBySourceId[event.sourceId];
         state.takesFocus = true;
         break;
+      case "newNoteStored": {
+        const openDraft = state.draftBySourceId[event.sourceId];
+        if (!openDraft || !isSameNoteDraft(openDraft, event.storedDraft)) break;
+        delete state.draftBySourceId[event.sourceId];
+        state.takesFocus = event.isShown;
+        break;
+      }
       case "releaseFocus":
         state.takesFocus = false;
     }

@@ -3,7 +3,8 @@
  * in full, going on on S. 4 and referring to K 2; T-02 · 3 still waiting. Built on `TRANSCRIPTION_VIEW`, with
  * stand-ins for the calls the sheet makes, so a state or a test sees the result without a main process. All made up.
  */
-import type { ContextView, DiaryEntryView, DiaryPatch, SessionView } from "../../shared/api.ts";
+import type { ContextView, DiaryEntryView, SessionView } from "../../shared/api.ts";
+import { isTranscribedAfterPatch } from "../../shared/diary-transcribed.ts";
 import type { Platform } from "../platform/index.ts";
 import {
   CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
@@ -100,16 +101,6 @@ type DiaryStandIns = Pick<
   | "setContextDetails"
 >;
 
-/** Whether an entry counts as typed up after a change of form or text, as the main process decides it. */
-function isTranscribedAfterPatch(diaryEntry: DiaryEntryView, patch: DiaryPatch): boolean {
-  const changesFormOrText = patch.mode !== undefined || patch.shortText !== undefined || patch.fullText !== undefined;
-  if (!changesFormOrText) return diaryEntry.isTranscribed;
-  const patched = { ...diaryEntry, ...patch };
-  if (patched.mode === "scan") return patch.mode === "scan" || diaryEntry.isTranscribed;
-  const text = patched.mode === "short" ? patched.shortText : patched.fullText;
-  return diaryEntry.isTranscribed || text.trim() !== "";
-}
-
 /** A context text as `createContextText` makes it, at the end of the context items. */
 function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, title: string, text: string) {
   const position = sessionView.context.length + 1;
@@ -172,7 +163,7 @@ export const VIEW_WITH_CONTEXT_FILE: SessionView = {
 /**
  * Stand-ins for the calls of the diary transcription sheet and the context sheets, to be spread into `createFakePlatform` or
  * handed to `showApp`. Each call works on what the one before it answered and answers the session after the change;
- * the rule for “abgetippt” follows the main process (`apps/desktop/src/main/diary-transcribed.ts`).
+ * the rule for “abgetippt” is the one of the main process (`shared/diary-transcribed.ts`).
  */
 export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIns {
   let currentSessionView = startSessionView;

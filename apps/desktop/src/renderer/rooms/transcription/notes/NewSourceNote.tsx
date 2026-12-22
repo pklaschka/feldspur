@@ -1,15 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useEffectEvent, useRef, type Ref } from "react";
+import { useEffect, useEffectEvent, useRef, type Ref, type RefObject } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
-import { useErrorToast } from "../../../errors/index.ts";
-import { useSessionChangeMutation } from "../../../files/index.ts";
 import { announce, Button, Icon, LinkButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcription } from "../store.ts";
 import { newNoteDrafts, type SourceNoteDraft } from "./newNoteDrafts.ts";
 import { SourceNoteFields } from "./SourceNoteFields.tsx";
+import { useNoteChangeMutation } from "./useNoteChangeMutation.ts";
 import styles from "./NewSourceNote.module.css";
 
 /** Marks the link that opens a new note, so the focus can go there when the last note is deleted. */
@@ -72,6 +71,40 @@ export function NewSourceNote(props: { sessionId: string; source: SourceView; pl
   );
 }
 
+/**
+ * Stores a new note; its fields close once the project has it.
+ *
+ * @param formRef The fields: only while they are on the page does the link that comes back take the focus.
+ * @returns Whether there is a text to store and none under way; `createNote`, which does nothing otherwise.
+ */
+function useNoteCreation(
+  sessionId: string,
+  sourceId: string,
+  draft: SourceNoteDraft,
+  formRef: RefObject<HTMLFormElement | null>,
+) {
+  const { t } = useLingui();
+  const { isPending, changeNotes } = useNoteChangeMutation(sessionId);
+  const text = draft.text.trim();
+  const canCreate = text !== "" && !isPending;
+  const createNote = () => {
+    if (!canCreate) return;
+    void changeNotes(
+      (platform) => platform.addSourceNote(sourceId, { ...draft, text }),
+      () => {
+        announce(t({ comment: "Read out after a new work note was stored", message: "Notiz angelegt" }));
+        newNoteDrafts.send({
+          type: "newNoteStored",
+          sourceId,
+          storedDraft: draft,
+          isShown: formRef.current !== null,
+        });
+      },
+    );
+  };
+  return { canCreate, createNote };
+}
+
 /** The fields of a new note with “Anlegen” and “Abbrechen”. */
 function NewSourceNoteForm(props: {
   sessionId: string;
@@ -84,21 +117,11 @@ function NewSourceNoteForm(props: {
 }) {
   const { t } = useLingui();
   const { source, draft, onClose } = props;
-  const showErrorToast = useErrorToast();
-  const sessionChangeMutation = useSessionChangeMutation(props.sessionId);
-  const text = draft.text.trim();
-  const createNote = () => {
-    if (text === "" || sessionChangeMutation.isPending) return;
-    sessionChangeMutation.mutate((platform) => platform.addSourceNote(source.id, { ...draft, text }), {
-      onSuccess: () => {
-        announce(t({ comment: "Read out after a new work note was stored", message: "Notiz angelegt" }));
-        onClose();
-      },
-      onError: showErrorToast,
-    });
-  };
+  const formRef = useRef<HTMLFormElement>(null);
+  const { canCreate, createNote } = useNoteCreation(props.sessionId, source.id, draft, formRef);
   return (
     <form
+      ref={formRef}
       aria-label={t({
         comment: "Name of the fields for a new work note on a recording, read out only",
         message: "Neue Notiz",
@@ -120,7 +143,7 @@ function NewSourceNoteForm(props: {
         takesFocus={props.takesFocus}
         textFieldRef={props.textFieldRef}
       >
-        <Button type="submit" size="sm" disabled={text === "" || sessionChangeMutation.isPending}>
+        <Button type="submit" size="sm" disabled={!canCreate}>
           <Trans comment="Button below the fields of a new work note: stores it">Anlegen</Trans>
         </Button>
         <Button variant="ghost" size="sm" onClick={onClose}>

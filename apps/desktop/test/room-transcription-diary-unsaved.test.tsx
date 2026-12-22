@@ -1,0 +1,225 @@
+// @vitest-environment happy-dom
+/**
+ * Room “Transkription”, texts on their way to the project: what happens when a save fails as the diary transcription
+ * sheet is left, when a change is taken back, when two references are changed quickly, and with context texts nobody
+ * opened.
+ */
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createFailure } from "../src/renderer/gallery/errors.tsx";
+import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
+import {
+  CONTEXT_PHOTO_ID,
+  createDiaryStandIns,
+  DIARY_TRANSCRIPTION_VIEW,
+  FRAMED_CONTEXT_DIARY_ENTRY_ID,
+  OPEN_DIARY_ENTRY_ID,
+  VIEW_WITH_CONTEXT_FILE,
+  WAITING_DIARY_ENTRY_ID,
+} from "../src/renderer/gallery/transcription-diary-fixture.ts";
+import { resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
+import type { SessionView } from "../src/shared/api.ts";
+import { click, closeApps, getToasts, leave, openApp, settle, settleAfter, type } from "./shell-app.tsx";
+
+// happy-dom cannot run pdf.js: every PDF page fails to draw, and the sheet says so in the picture's place.
+vi.mock("pdfjs-dist", () => ({
+  GlobalWorkerOptions: {},
+  getDocument: () => ({ promise: Promise.reject(new TypeError("no pdf.js in tests")) }),
+}));
+
+const ROOM = `/session/${SESSION_ID}/transcription`;
+const FAILURE = createFailure("core/db.notFound", "input");
+
+const getSheet = () => document.querySelector("main nav ~ section")!;
+const getTextField = () => getSheet().querySelector<HTMLTextAreaElement>("textarea")!;
+const findButton = (text: string, within: Element = document.body) =>
+  [...within.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.startsWith(text));
+const getModeButton = (text: string) =>
+  [...getSheet().querySelectorAll<HTMLElement>('[role="radio"], input[type="radio"]')].find(
+    (choice) => (choice.closest("label") ?? choice).textContent === text,
+  )!;
+const isChosen = (choice: HTMLElement) =>
+  choice instanceof HTMLInputElement ? choice.checked : choice.getAttribute("aria-checked") === "true";
+const findMenuItem = (text: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((menuItem) =>
+    menuItem.textContent.startsWith(text),
+  );
+
+/** Opens the room at an address; the project keeps what is changed. */
+async function openRoom(
+  search: string,
+  sessionView: SessionView = DIARY_TRANSCRIPTION_VIEW,
+  calls: Partial<Platform> = {},
+) {
+  const standIns = createDiaryStandIns(sessionView);
+  const watched = {
+    patchDiaryEntry: vi.fn(standIns.patchDiaryEntry),
+    setDiaryEntryRefs: vi.fn(standIns.setDiaryEntryRefs),
+    createContextText: vi.fn(standIns.createContextText),
+    deleteDiaryEntry: vi.fn(standIns.deleteDiaryEntry),
+    setContextDetails: vi.fn(standIns.setContextDetails),
+  };
+  const app = await openApp(`${ROOM}?${search}`, PROJECT, {
+    getSession: async () => sessionView,
+    ...standIns,
+    ...watched,
+    ...calls,
+  });
+  const goTo = (address: string) => settleAfter(() => app.history.push(address)).then(() => act(settle));
+  return { ...app, ...watched, goTo };
+}
+
+afterEach(() => {
+  closeApps();
+  resetRoomStores();
+  vi.restoreAllMocks();
+});
+
+describe("a diary entry's text that could not be saved as its sheet was left", () => {
+  it("is named in a message that leads back to it, and saved once the sheet opens again", async () => {
+    const { patchDiaryEntry, history, goTo } = await openRoom(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    patchDiaryEntry.mockRejectedValueOnce(FAILURE);
+    await type(getTextField(), "Fast verloren");
+    await goTo(`${ROOM}?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
+    expect(getToasts().join()).toContain("Der Text von T-02 · 2 ist nicht gespeichert.");
+    // When “Zum Text” is pressed
+    await click(findButton("Zum Text"));
+    await act(settle);
+    // Then the text is there and on its way once more
+    expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    expect(getTextField().value).toBe("Fast verloren");
+    expect(patchDiaryEntry).toHaveBeenCalledTimes(2);
+    expect(patchDiaryEntry.mock.lastCall![1]).toMatchObject({ fullText: "Fast verloren" });
+    // And afterwards the sheet opens with what the project holds
+    await goTo(`${ROOM}?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
+    await goTo(`${ROOM}?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    expect(getTextField().value).toBe("Fast verloren");
+    expect(patchDiaryEntry).toHaveBeenCalledTimes(2);
+  });
+
+  it("says nothing when the save on the way out arrives", async () => {
+    const { patchDiaryEntry, goTo } = await openRoom(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    await type(getTextField(), "Kommt an");
+    await goTo(`${ROOM}?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
+    expect(patchDiaryEntry).toHaveBeenCalledOnce();
+    expect(getToasts()).toEqual([]);
+  });
+});
+
+describe("the form of a diary entry", () => {
+  it("waits again after a change to a form without text", async () => {
+    const { patchDiaryEntry } = await openRoom(`diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
+    const getIsTranscribed = async () =>
+      ((await patchDiaryEntry.mock.results.at(-1)!.value) as SessionView).diaryEntries.find(
+        (diaryEntry) => diaryEntry.id === WAITING_DIARY_ENTRY_ID,
+      )!.isTranscribed;
+    await click(getModeButton("Nur Scan"));
+    expect(await getIsTranscribed()).toBe(true);
+    await click(getModeButton("Kurzform"));
+    expect(await getIsTranscribed()).toBe(false);
+  });
+
+  it("can be chosen again after the choice was taken back", async () => {
+    const { patchDiaryEntry } = await openRoom(`diaryEntry=${WAITING_DIARY_ENTRY_ID}`, DIARY_TRANSCRIPTION_VIEW, {
+      getHistoryState: async () => ({ undo: "Tagebucheintrag geändert", redo: null, serial: 1 }),
+      undo: async () => ({
+        label: "Tagebucheintrag geändert",
+        project: PROJECT,
+        sessionView: DIARY_TRANSCRIPTION_VIEW,
+        target: null,
+      }),
+    });
+    await click(getModeButton("Nur Scan"));
+    expect(patchDiaryEntry).toHaveBeenCalledTimes(1);
+    await click(document.querySelector('button[aria-label^="Rückgängig"]') ?? findButton("Rückgängig"));
+    await act(settle);
+    expect(isChosen(getModeButton("Nur Scan"))).toBe(false);
+    await click(getModeButton("Nur Scan"));
+    expect(patchDiaryEntry).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("references of a diary entry", () => {
+  it("are both gone when two are removed before the first change has arrived", async () => {
+    const withTwoRefs: SessionView = {
+      ...DIARY_TRANSCRIPTION_VIEW,
+      diaryEntries: DIARY_TRANSCRIPTION_VIEW.diaryEntries.map((diaryEntry) =>
+        diaryEntry.id === OPEN_DIARY_ENTRY_ID
+          ? { ...diaryEntry, refs: [`entry:${FRAMED_CONTEXT_DIARY_ENTRY_ID}`, "entry:e-context-text"] }
+          : diaryEntry,
+      ),
+    };
+    const { setDiaryEntryRefs } = await openRoom(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`, withTwoRefs);
+    const removeButtons = [...getSheet().querySelectorAll<HTMLElement>('button[aria-label^="Verweis auf"]')];
+    expect(removeButtons).toHaveLength(2);
+    await act(async () => {
+      for (const removeButton of removeButtons) removeButton.click();
+      await settle();
+      await settle();
+    });
+    expect(setDiaryEntryRefs.mock.lastCall).toEqual([OPEN_DIARY_ENTRY_ID, []]);
+  });
+});
+
+describe("context texts", () => {
+  /** Writes a new context text from the entry's menu “Verweis auf Kontext”, without opening it. */
+  async function writeNewContext() {
+    await click(findButton("Verweis auf Kontext", getSheet()));
+    await click(findMenuItem("Neuen Kontext schreiben"));
+  }
+
+  it("that nobody opened are removed when the room is left", async () => {
+    const { deleteDiaryEntry, goTo } = await openRoom(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    await writeNewContext();
+    await goTo(`${ROOM}?diaryEntry=${WAITING_DIARY_ENTRY_ID}`);
+    expect(deleteDiaryEntry).not.toHaveBeenCalled();
+    await goTo(`/session/${SESSION_ID}/preview`);
+    expect(deleteDiaryEntry).toHaveBeenCalledExactlyOnceWith("e-new-context-1");
+  });
+
+  it("stay on the way to the time axis and back", async () => {
+    const { deleteDiaryEntry, goTo } = await openRoom(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    await writeNewContext();
+    await goTo(`/session/${SESSION_ID}/timeline/diary?diaryEntry=${OPEN_DIARY_ENTRY_ID}&returnTo=transcription`);
+    expect(deleteDiaryEntry).not.toHaveBeenCalled();
+  });
+
+  it("stay once they have a title", async () => {
+    const { deleteDiaryEntry, goTo } = await openRoom(`diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    await writeNewContext();
+    await goTo(`${ROOM}?diaryEntry=e-new-context-1`);
+    await type(getSheet().querySelector<HTMLInputElement>('input:not([role="switch"])')!, "Wetter");
+    await goTo(`/session/${SESSION_ID}/preview`);
+    expect(deleteDiaryEntry).not.toHaveBeenCalled();
+  });
+});
+
+describe("the title of a file kept as context", () => {
+  const getTitleField = () => getSheet().querySelector("input")!;
+
+  it("is saved when its sheet is left without leaving the field", async () => {
+    const { setContextDetails, goTo } = await openRoom(`source=${CONTEXT_PHOTO_ID}`, VIEW_WITH_CONTEXT_FILE);
+    await type(getTitleField(), "Aushang");
+    await goTo(`${ROOM}?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    expect(setContextDetails).toHaveBeenCalledExactlyOnceWith(`source:${CONTEXT_PHOTO_ID}`, { title: "Aushang" });
+    expect(getToasts()).toEqual([]);
+  });
+
+  it("is reported when that save fails", async () => {
+    const { setContextDetails, goTo } = await openRoom(`source=${CONTEXT_PHOTO_ID}`, VIEW_WITH_CONTEXT_FILE);
+    setContextDetails.mockRejectedValueOnce(FAILURE);
+    await type(getTitleField(), "Aushang");
+    await goTo(`${ROOM}?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
+    expect(getToasts()).toHaveLength(1);
+  });
+
+  it("can be saved once more after an error", async () => {
+    const { setContextDetails } = await openRoom(`source=${CONTEXT_PHOTO_ID}`, VIEW_WITH_CONTEXT_FILE);
+    setContextDetails.mockRejectedValueOnce(FAILURE);
+    await type(getTitleField(), "Aushang");
+    await leave(getTitleField());
+    expect(getTitleField().value).toBe("Aushang");
+    await leave(getTitleField());
+    expect(setContextDetails).toHaveBeenCalledTimes(2);
+  });
+});

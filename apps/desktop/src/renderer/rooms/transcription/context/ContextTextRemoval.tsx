@@ -12,6 +12,7 @@ import { setSessionView, usePlatform } from "../../../platform/index.ts";
 import { Button, Dialog } from "../../../ui/index.ts";
 import { isContextTextWithoutScan } from "../diary/diaryTranscriptionOrder.ts";
 import type { DiaryEntryDraftHandle } from "../diary/useDiaryEntryDraft.ts";
+import { unopenedContextTexts } from "./unopenedContextTexts.ts";
 
 /**
  * Removes a context text without a scan that is left with neither a title nor a text: “Kontext schreiben, ohne Scan”
@@ -43,14 +44,16 @@ export function useEmptyContextTextRemoval(
   });
   // Syncs the project with the sheet being left: an empty context text is deleted on the way out. The check runs a
   // moment after the cleanup, because React's strict mode unmounts and mounts every component once right after its
-  // first mount; a sheet that is mounted again by then was never left.
+  // first mount; a sheet that is mounted again by then was never left. And tells the store of the context texts
+  // nobody opened yet that this one is open now.
   useEffect(() => {
+    unopenedContextTexts.send({ type: "forgetContextText", diaryEntryId: diaryEntry.id });
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
       queueMicrotask(removeIfLeftEmpty);
     };
-  }, []);
+  }, [diaryEntry.id]);
   return () => {
     isDeletedRef.current = true;
   };

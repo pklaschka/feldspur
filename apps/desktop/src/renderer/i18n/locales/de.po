@@ -2809,6 +2809,11 @@ msgstr "Der Scan gehört zu einem anderen Einsatz."
 msgid "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sich der Eintrag bezieht."
 msgstr "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sich der Eintrag bezieht."
 
+#. First sentence of the message when the typed text of a diary entry could not be saved after its sheet was left; the reason follows; {diaryEntryLabel}: the entry's short label like T-02 · 2
+#: apps/desktop/src/renderer/rooms/transcription/diary/useDiaryEntryDraftSaves.ts
+msgid "Der Text von {diaryEntryLabel} ist nicht gespeichert."
+msgstr "Der Text von {diaryEntryLabel} ist nicht gespeichert."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Titel darf nicht leer sein."
 msgstr "Der Titel darf nicht leer sein."
@@ -8504,6 +8509,11 @@ msgstr "Zum nächsten ohne Text"
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx
 msgid "Zum Start"
 msgstr "Zum Start"
+
+#. Action of the message that a typed text was not saved: opens the diary entry, where the text still stands
+#: apps/desktop/src/renderer/rooms/transcription/diary/useDiaryEntryDraftSaves.ts
+msgid "Zum Text"
+msgstr "Zum Text"
 
 #. Button that makes the image a further image of the chosen page
 #. Button that saves who carried the device

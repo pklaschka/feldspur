@@ -64,6 +64,7 @@ describe("whether going on leaves an entry typed up", () => {
   it.each`
     isTranscribed | mode       | fullText  | isTranscribedAfterwards
     ${true}       | ${"full"}  | ${""}     | ${true}
+    ${true}       | ${"short"} | ${""}     | ${false}
     ${false}      | ${"full"}  | ${""}     | ${false}
     ${false}      | ${"full"}  | ${"   "}  | ${false}
     ${false}      | ${"full"}  | ${"Text"} | ${true}
@@ -72,7 +73,9 @@ describe("whether going on leaves an entry typed up", () => {
   `(
     "typed up before: $isTranscribed, $mode with full text “$fullText” gives $isTranscribedAfterwards",
     ({ isTranscribed, mode, fullText, isTranscribedAfterwards }) => {
-      expect(isTranscribedAfterSaving({ ...SAVED, mode, fullText }, isTranscribed)).toBe(isTranscribedAfterwards);
+      expect(isTranscribedAfterSaving({ ...SAVED, mode, fullText }, { mode: "full", isTranscribed })).toBe(
+        isTranscribedAfterwards,
+      );
     },
   );
 });

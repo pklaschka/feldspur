@@ -279,6 +279,117 @@ describe("a note there is", () => {
   });
 });
 
+describe("a note whose change does not arrive at once", () => {
+  const FAILURE = createFailure("main/notes.noteEmpty", "input");
+  const openNote = (itemIndex: number) => click(getTextButton(getItems()[itemIndex]!));
+  /** Moves the focus to another control, as a click on it does in a browser. */
+  const moveFocus = (element: HTMLElement) =>
+    act(async () => {
+      element.focus();
+      await settle();
+    });
+
+  it("keeps the text of a note that could not be stored after another one was opened", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    let reject = (_error: unknown) => {};
+    const updateSourceNote = vi.fn(() => new Promise<SessionView>((_resolve, fail) => (reject = fail)));
+    await openNotes([createNote(), WHOLE_FILE_NOTE], { updateSourceNote });
+    await openNote(0);
+    await type(getTextField(), "geht nicht verloren");
+    // When the second note is opened while the first is still being stored, and then storing fails
+    await moveFocus(getTextButton(getItems()[1]!) as HTMLElement);
+    await openNote(1);
+    await settleAfter(() => reject(FAILURE));
+    // Then the first still stands as fields with its text, and the second keeps the focus
+    expect(getItems()[0]!.querySelector("textarea")!.value).toBe("geht nicht verloren");
+    expect(document.activeElement).toBe(getItems()[1]!.querySelector("textarea"));
+    expect(getToasts()).toHaveLength(1);
+  });
+
+  it("closes the note once it is stored after another one was opened", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    const { updateSourceNote } = await openNotes([createNote(), WHOLE_FILE_NOTE]);
+    await openNote(0);
+    await type(getTextField(), "gespeichert");
+    await moveFocus(getTextButton(getItems()[1]!) as HTMLElement);
+    await openNote(1);
+    expect(updateSourceNote).toHaveBeenCalledOnce();
+    expect(getItems()[0]!.querySelector("textarea")).toBeNull();
+    expect(getItems()[0]!.textContent).toContain("gespeichert");
+  });
+
+  it("is stored when another recording is opened, and is still there if that fails", async () => {
+    const updateSourceNote = vi.fn((_noteId: string, _patch: SourceNoteInput) => Promise.reject<SessionView>(FAILURE));
+    const { history } = await openNotes([createNote()], { updateSourceNote });
+    await openNote(0);
+    await type(getTextField(), "unterwegs");
+    await settleAfter(() => history.push(`${ROOM}?source=a1`));
+    expect(updateSourceNote).toHaveBeenCalledOnce();
+    expect(updateSourceNote.mock.calls[0]![1].text).toBe("unterwegs");
+    await settleAfter(() => history.push(`${ROOM}?source=v2`));
+    expect(getTextField().value).toBe("unterwegs");
+    expect(document.activeElement).not.toBe(getTextField());
+  });
+
+  it("is stored when the session is left", async () => {
+    const { history, updateSourceNote } = await openNotes([createNote()]);
+    await openNote(0);
+    await type(getTextField(), "zum Schluss");
+    await settleAfter(() => history.push("/"));
+    expect(updateSourceNote.mock.calls.map(([, patch]) => patch.text)).toEqual(["zum Schluss"]);
+  });
+
+  it("closes on Enter although a save from leaving the field is still under way", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    let finish = () => {};
+    const { updateSourceNote } = await openNotes([createNote()]);
+    const store = updateSourceNote.getMockImplementation()!;
+    updateSourceNote.mockImplementationOnce(
+      (noteId, patch) => new Promise((resolve) => (finish = () => resolve(store(noteId, patch)))),
+    );
+    await openNote(0);
+    await type(getTextField(), "erst");
+    await moveFocus(getNewNoteLink()!);
+    await type(getTextField(), "erst und dann");
+    await pressIn(getTextField(), "Enter");
+    expect(getTextField().value).toBe("erst und dann");
+    await settleAfter(() => finish());
+    await act(settle);
+    expect(updateSourceNote.mock.calls.map(([, patch]) => patch.text)).toEqual(["erst", "erst und dann"]);
+    expect(getSection().querySelector("textarea")).toBeNull();
+    expect(document.activeElement).toBe(getTextButton(getItems()[0]!));
+  });
+
+  it("closes the fields once “Erneut versuchen” of the band has stored the change", async () => {
+    const notSaved = createFailure("core/db/save.changeNotSaved", "outside", {
+      step: "Notiz geändert",
+      path: PROJECT.path,
+      failure: "unreachable",
+    });
+    const { updateSourceNote, addSourceNote } = await openNotes([createNote()]);
+    updateSourceNote.mockRejectedValueOnce(notSaved);
+    addSourceNote.mockRejectedValueOnce(notSaved);
+    await openNote(0);
+    await type(getTextField(), "zweiter Anlauf");
+    await pressIn(getTextField(), "Enter");
+    expect(getTextField().value).toBe("zweiter Anlauf");
+    await click(getNewNoteLink());
+    const newNoteField = [...getSection().querySelectorAll("textarea")].at(-1)!;
+    await type(newNoteField, "ganz neu");
+    await click(findButton("Anlegen"));
+    expect(getSection().querySelectorAll("textarea")).toHaveLength(2);
+    // When the band stores both
+    await click(document.querySelector("[data-unsaved-changes-band] button"));
+    await act(settle);
+    // Then nothing is left to be stored a second time
+    expect(getSection().querySelector("textarea")).toBeNull();
+    expect(getItems().map((item) => item.textContent)).toEqual([
+      expect.stringContaining("zweiter Anlauf"),
+      expect.stringContaining("ganz neu"),
+    ]);
+  });
+});
+
 describe("ways to the notes", () => {
   it("opens a new note from the command and puts the focus back into one that is open", async () => {
     const { runCommand } = await openNotes([]);
