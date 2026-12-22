@@ -50,6 +50,7 @@ const readFile = (changed: Partial<TranscriptImportPreview>): Partial<Platform> 
     format: "srt",
     transcriptLineCount: 212,
     droppedTranscriptLineCount: 0,
+    untimedTranscriptLineCount: 0,
     firstAtMediaMs: 4_000,
     lastAtMediaMs: 1_131_000,
     hasSpeakers: false,
@@ -88,8 +89,11 @@ export const TRANSCRIPTION_IMPORT_STATES: readonly GalleryState[] = [
   {
     id: "transcription-import-dropped",
     group: "rooms/transcription",
-    title: "Import dialog, some lines lie behind the end of the recording",
-    render: showImportDialog("v2", readFile({ transcriptLineCount: 209, droppedTranscriptLineCount: 3 })),
+    title: "Import dialog, some lines lie behind the end of the recording, others have no readable time",
+    render: showImportDialog(
+      "v2",
+      readFile({ transcriptLineCount: 209, droppedTranscriptLineCount: 3, untimedTranscriptLineCount: 2 }),
+    ),
   },
   {
     id: "transcription-import-formats",

@@ -47,6 +47,7 @@ export function TranscriptImportForm(props: TranscriptImportFormProps) {
       {props.existingTranscriptLineCount > 0 && <ModeChoice {...props} />}
       <SpeakerField {...props} />
       {preview.droppedTranscriptLineCount > 0 && <DroppedTranscriptLinesNote preview={preview} source={source} />}
+      {preview.untimedTranscriptLineCount > 0 && <UntimedTranscriptLinesNote preview={preview} />}
       <Note>
         <p>
           <Trans>
@@ -179,6 +180,26 @@ function SpeakerField(props: TranscriptImportFormProps) {
         onChange={(event) => props.onSpeakerChange(event.target.value)}
       />
     </Field>
+  );
+}
+
+/** Warns that some lines have no time that can be read: a sign that the file was damaged or edited by hand. */
+function UntimedTranscriptLinesNote(props: { preview: TranscriptImportPreview }) {
+  const { t } = useLingui();
+  const { untimedTranscriptLineCount } = props.preview;
+  return (
+    <Note tone="warn">
+      <p>
+        {t({
+          comment:
+            "Import dialog, warning; {untimedTranscriptLineCount}: lines of the transcript file whose time is missing or damaged",
+          message: plural(untimedTranscriptLineCount, {
+            one: "# Zeile der Datei hat keine lesbare Zeit und wird ausgelassen.",
+            other: "# Zeilen der Datei haben keine lesbare Zeit und werden ausgelassen.",
+          }),
+        })}
+      </p>
+    </Note>
   );
 }
 

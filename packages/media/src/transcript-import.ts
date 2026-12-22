@@ -27,6 +27,13 @@ export interface ImportedTranscriptLine {
   text: string;
 }
 
+/** What a transcript file holds, as each format's parser finds it. */
+interface ParsedTranscript {
+  transcriptLines: ImportedTranscriptLine[];
+  /** Lines with text whose time is missing or cannot be read; they are left out, since no one knows where they belong. */
+  untimedTranscriptLineCount: number;
+}
+
 /**
  * The text of a transcript file. Subtitle programs write more than UTF-8: with a byte order mark the file says that it
  * is UTF-16; bytes that are no valid UTF-8 come from an older Windows program (Windows-1252), whose umlauts would
@@ -111,13 +118,24 @@ const clean = (text: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** A line with speaker and clean text; none if there is no text. */
-function getImportedTranscriptLines(
-  atMediaMs: number,
-  speakerAndText: { speaker: string; text: string },
-): ImportedTranscriptLine[] {
-  const cleaned = clean(speakerAndText.text);
-  return cleaned ? [{ atMediaMs: Math.max(0, atMediaMs), speaker: speakerAndText.speaker, text: cleaned }] : [];
+/** A line as it stands in the file, its time `null` if it cannot be read. */
+interface TranscriptFileLine {
+  atMediaMs: number | null;
+  speaker: string;
+  text: string;
+}
+
+/** The lines of a file with clean text; those without text are nothing, those without a time are only counted. */
+function getParsedTranscript(transcriptFileLines: readonly TranscriptFileLine[]): ParsedTranscript {
+  const transcriptLines: ImportedTranscriptLine[] = [];
+  let untimedTranscriptLineCount = 0;
+  for (const { atMediaMs, speaker, text } of transcriptFileLines) {
+    const cleaned = clean(text);
+    if (!cleaned) continue;
+    if (atMediaMs === null) untimedTranscriptLineCount++;
+    else transcriptLines.push({ atMediaMs: Math.max(0, atMediaMs), speaker, text: cleaned });
+  }
+  return { transcriptLines, untimedTranscriptLineCount };
 }
 
 /** Where a cue begins, if the line is its “start --> end”; an arrow without a time before it is spoken text. */
@@ -126,37 +144,56 @@ function findCueStartMediaMs(textLine: string): number | null {
   return arrowIndex < 0 ? null : parseTimestamp(textLine.slice(0, arrowIndex));
 }
 
+const isEmptyTextLine = (textLine: string | undefined) => !textLine?.trim();
+const isCueNumber = (textLine: string | undefined) => /^\s*\d+\s*$/.test(textLine ?? "");
+
+/**
+ * Whether a line stands where the times of a cue belong but holds none that can be read (“00:0O:12 --> 00:00:14”, or
+ * times without the arrow between them): with a digit in it, at the start of a block or behind the number or name
+ * there. An arrow anywhere else is spoken text.
+ */
+function isUnreadableCueTime(textLines: readonly string[], textLineIndex: number): boolean {
+  const textLine = textLines[textLineIndex]!;
+  const hasArrow = textLine.includes("-->");
+  const hasOnlyTimes = /^[\s\d:.,;<>→–—-]+$/.test(textLine) && textLine.includes(":");
+  if (!/\d/.test(textLine) || (!hasArrow && !hasOnlyTimes)) return false;
+  const [lineBeforePrevious, previousLine] = [textLines[textLineIndex - 2], textLines[textLineIndex - 1]];
+  if (isEmptyTextLine(previousLine) || isCueNumber(previousLine)) return true;
+  return isEmptyTextLine(lineBeforePrevious) && !previousLine!.includes("-->");
+}
+
 /**
  * SRT and VTT: cues of a line “start --> end” and their text. The text reaches to the next cue, without the number in
  * front of that one, so a missing empty line between two cues runs nothing together. A cue in which several people
- * speak (“<v Anna>… <v Ben>…”) becomes a line for each.
+ * speak (“<v Anna>… <v Ben>…”) becomes a line for each. A cue whose time cannot be read still ends the one before.
  *
  * @param getCueTextLines Which of the lines up to the next cue belong to the cue.
  */
 function parseCues(
   text: string,
   getCueTextLines: (textLines: string[]) => string[] = (textLines) => textLines,
-): ImportedTranscriptLine[] {
+): ParsedTranscript {
   const textLines = splitTextLines(text);
   const cues = textLines.flatMap((textLine, textLineIndex) => {
     const atMediaMs = findCueStartMediaMs(textLine);
-    return atMediaMs === null ? [] : [{ atMediaMs, textLineIndex }];
+    return atMediaMs === null && !isUnreadableCueTime(textLines, textLineIndex) ? [] : [{ atMediaMs, textLineIndex }];
   });
-  return cues.flatMap(({ atMediaMs, textLineIndex }, cueIndex) => {
+  const transcriptFileLines = cues.flatMap(({ atMediaMs, textLineIndex }, cueIndex) => {
     const nextCue = cues[cueIndex + 1];
     const cueTextLines = textLines.slice(textLineIndex + 1, nextCue?.textLineIndex);
-    if (nextCue && /^\s*\d+\s*$/.test(cueTextLines.at(-1) ?? "")) cueTextLines.pop();
+    if (nextCue && isCueNumber(cueTextLines.at(-1))) cueTextLines.pop();
     return getCueTextLines(cueTextLines)
       .join("\n")
       .split(/(?=<v[\s.])/)
-      .flatMap((spokenText) => getImportedTranscriptLines(atMediaMs, splitSpeaker(spokenText)));
+      .map((spokenText) => ({ atMediaMs, ...splitSpeaker(spokenText) }));
   });
+  return getParsedTranscript(transcriptFileLines);
 }
 
 /** VTT: an empty line ends a cue; what follows it may be a note, a style or the name of the next cue. */
 const parseVtt = (text: string) =>
   parseCues(text, (textLines) => {
-    const emptyTextLineIndex = textLines.findIndex((textLine) => !textLine.trim());
+    const emptyTextLineIndex = textLines.findIndex(isEmptyTextLine);
     return emptyTextLineIndex < 0 ? textLines : textLines.slice(0, emptyTextLineIndex);
   });
 
@@ -180,27 +217,33 @@ function parseJsonText(text: string): unknown {
 }
 
 /** Whisper/WhisperX JSON: { segments: [{ start (s), text, speaker? }] } or an array directly. */
-function parseJson(text: string): ImportedTranscriptLine[] {
+function parseJson(text: string): ParsedTranscript {
   const content = parseJsonText(text) as { segments?: unknown } | unknown[] | null;
   const segments = Array.isArray(content) ? content : content?.segments;
   if (!Array.isArray(segments) || !segments.length) throw E.noSegments();
-  return (segments as (WhisperSegment | null)[]).flatMap((segment) => {
-    if (typeof segment?.start !== "number" || typeof segment.text !== "string") return [];
+  const transcriptFileLines = (segments as (WhisperSegment | null)[]).flatMap((segment) => {
+    if (typeof segment?.text !== "string") return [];
     const speakerAndText =
       typeof segment.speaker === "string" && segment.speaker
         ? { speaker: toSpeakerName(segment.speaker), text: segment.text }
         : splitSpeaker(segment.text);
-    return getImportedTranscriptLines(Math.round(segment.start * 1000), speakerAndText);
+    const atMediaMs = typeof segment.start === "number" ? Math.round(segment.start * 1000) : null;
+    return [{ atMediaMs, ...speakerAndText }];
   });
+  return getParsedTranscript(transcriptFileLines);
 }
 
 /** Whisper TSV: “start	end	text” in milliseconds, with header line. */
-function parseTsv(text: string): ImportedTranscriptLine[] {
-  return splitTextLines(text).flatMap((row) => {
-    const [start, , ...rest] = row.split("\t");
-    if (!start || !/^\d+$/.test(start)) return [];
-    return getImportedTranscriptLines(Number(start), splitSpeaker(rest.join("\t")));
-  });
+function parseTsv(text: string): ParsedTranscript {
+  const rows = splitTextLines(text).map((row) => row.split("\t"));
+  if (rows[0]?.[0]?.trim().toLowerCase() === "start") rows.shift();
+  const transcriptFileLines = rows.map(([start = "", end = "", ...rest]) =>
+    /^\d+$/.test(start)
+      ? { atMediaMs: Number(start), ...splitSpeaker(rest.join("\t")) }
+      : // Without columns for times the whole row is text, such as the second half of a line broken in two.
+        { atMediaMs: null, speaker: "", text: rest.length ? rest.join("\t") : `${start} ${end}` },
+  );
+  return getParsedTranscript(transcriptFileLines);
 }
 
 /** Formats of a transcript file by their extension, each with what splits its content into lines. */
@@ -213,7 +256,7 @@ const TRANSCRIPT_IMPORT_FORMATS = {
   json: parseJson,
   /** Table with start, end and text, as Whisper writes it. */
   tsv: parseTsv,
-} as const satisfies Record<string, (text: string) => ImportedTranscriptLine[]>;
+} as const satisfies Record<string, (text: string) => ParsedTranscript>;
 
 /** Format of a transcript file: a key of `TRANSCRIPT_IMPORT_FORMATS`, which is also its extension. */
 export type TranscriptImportFormat = keyof typeof TRANSCRIPT_IMPORT_FORMATS;
@@ -237,17 +280,19 @@ function getTranscriptImportFormat(body: string, fileName: string): TranscriptIm
 
 /**
  * Splits the content of a transcript file into lines, sorted by their position, and says which format it has
- * (`getTranscriptImportFormat`). A line whose speaker the file does not name has an empty `speaker`.
+ * (`getTranscriptImportFormat`). A line whose speaker the file does not name has an empty `speaker`; lines without a
+ * readable time are left out and counted.
  *
  * @throws `unknownFormat`; `jsonUnreadable` or `noSegments` for a JSON file; `noTimedLines` if no line has a time.
  */
-export function parseTranscript(
-  text: string,
-  fileName: string,
-): { format: TranscriptImportFormat; transcriptLines: ImportedTranscriptLine[] } {
+export function parseTranscript(text: string, fileName: string): ParsedTranscript & { format: TranscriptImportFormat } {
   const body = text.replace(/^\uFEFF/, "");
   const format = getTranscriptImportFormat(body, fileName);
-  const transcriptLines = TRANSCRIPT_IMPORT_FORMATS[format](body);
+  const { transcriptLines, untimedTranscriptLineCount } = TRANSCRIPT_IMPORT_FORMATS[format](body);
   if (!transcriptLines.length) throw E.noTimedLines();
-  return { format, transcriptLines: transcriptLines.sort((a, b) => a.atMediaMs - b.atMediaMs) };
+  return {
+    format,
+    transcriptLines: transcriptLines.sort((a, b) => a.atMediaMs - b.atMediaMs),
+    untimedTranscriptLineCount,
+  };
 }

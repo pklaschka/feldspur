@@ -1,7 +1,7 @@
 /**
  * The playback of the recording open in the room “Transkription”, outside React (the pattern of `TimelineViewport`:
  * `subscribe`, `getSnapshot`, commands as methods). This file holds what the room's parts know of it; the
- * implementation is `MediaRecordingPlayer.ts`.
+ * implementation is `recordingMediaPlayer.ts`.
  */
 
 /** In which state the medium of a recording is. */
