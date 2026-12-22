@@ -93,19 +93,40 @@ export function createRecording(recording: GeneratedRecording): string {
   const picture = ["-f", "lavfi", "-i", `testsrc=size=320x240:rate=25:duration=${durationSeconds}`];
   runFFmpeg([
     ...(isVideo ? picture : []),
-    ...["-f", "lavfi", "-i", `sine=frequency=${toneHz}:duration=${durationSeconds}`],
-    ...["-metadata", `creation_time=${Temporal.Instant.fromEpochMilliseconds(startEpochSeconds * 1000).toString()}`],
+    "-f",
+    "lavfi",
+    "-i",
+    `sine=frequency=${toneHz}:duration=${durationSeconds}`,
+    "-metadata",
+    `creation_time=${Temporal.Instant.fromEpochMilliseconds(startEpochSeconds * 1000).toString()}`,
     ...(isVideo ? [...H264_ARGS, "-pix_fmt", "yuv420p"] : []),
-    ...["-af", `volume=-${attenuationDb}dB`, "-c:a", "aac", path],
+    "-af",
+    `volume=-${attenuationDb}dB`,
+    "-c:a",
+    "aac",
+    path,
   ]);
   utimesSync(path, startEpochSeconds + durationSeconds, startEpochSeconds + durationSeconds);
   return path;
 }
 
-/** Makes a picture; with a time of day (“10:00:30”) the file date says when it was taken. */
+let pictureCount = 0;
+
+/**
+ * Makes a picture in colors of its own (the app takes a file with the same content only once); with a time of day (“10:00:30”) the file date says when it was
+ * taken.
+ */
 export function createPicture(fileName: string, takenPlainTimeString?: string): string {
   const path = join(materialDir, fileName);
-  runFFmpeg(["-f", "lavfi", "-i", "testsrc=size=800x600:duration=1", "-frames:v", "1", path]);
+  runFFmpeg([
+    "-f",
+    "lavfi",
+    "-i",
+    `testsrc=size=800x600:duration=1,hue=h=${pictureCount++ * 40}`,
+    "-frames:v",
+    "1",
+    path,
+  ]);
   if (takenPlainTimeString) {
     const takenEpochSeconds = toEpochSeconds(`${TODAY}T${takenPlainTimeString}`);
     utimesSync(path, takenEpochSeconds, takenEpochSeconds);

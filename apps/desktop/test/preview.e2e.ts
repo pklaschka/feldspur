@@ -43,6 +43,8 @@ import { step } from "./step.ts";
 const TYPO_TEXT = "Guten Morgen am Stant.";
 const CORRECTED_TEXT = "Guten Morgen am Stand.";
 const DIARY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden.";
+const MARGIN_NOTE_TEXT = "Später nach dem Namen fragen.";
+const PHOTO_DESCRIPTION = "Volle Kisten neben der Waage";
 const SKETCH_TITLE = "Lageplan der Stände";
 const SKETCH_MADE = "aus dem Gedächtnis gezeichnet, am Abend danach";
 /**
@@ -68,7 +70,7 @@ try {
     attenuationDb: 20,
   });
 
-  await step("A morning of eight files is collected and prepared", async () => {
+  await step("A morning of nine files is collected and prepared", async () => {
     await collect(runningApp, [
       recorderPath,
       createRecording({
@@ -82,6 +84,7 @@ try {
       createRecording({ fileName: "C0003.MP4", startPlainTimeString: "10:20:05", durationSeconds: 30, toneHz: 660 }),
       createRecording({ fileName: "GX010001.MP4", startPlainTimeString: "10:00:20", durationSeconds: 20, toneHz: 880 }),
       createPicture(`PXL_${TODAY.replaceAll("-", "")}_100030.jpg`, "10:00:30"),
+      createPicture(`PXL_${TODAY.replaceAll("-", "")}_100032.jpg`, "10:00:32"),
       createPicture("Skizze.png"),
       createPDF("Tagebuch.pdf", ["Seite eins", "Seite zwei", "Seite drei"]),
     ]);
@@ -117,6 +120,11 @@ try {
           mode: "full",
           fullText: texts.diary,
         });
+        const marginNote = await feldspur.createDiaryEntryWithoutScan(sessionId);
+        await feldspur.patchDiaryEntry(marginNote.diaryEntryId, { mode: "full", fullText: texts.marginNote });
+        await feldspur.setDiaryEntryKind(marginNote.diaryEntryId, "marginNote", diaryEntryId);
+        await feldspur.stackPhotos([ids.photo, ids.stackedPhoto]);
+        await feldspur.setImageDescription(ids.photo, texts.photoDescription);
         await feldspur.setContext(`source:${ids.sketch}`, true);
         await feldspur.setContextDetails(`source:${ids.sketch}`, { title: texts.sketchTitle });
         await feldspur.setDiaryEntryRefs(diaryEntryId, [`source:${ids.sketch}`]);
@@ -134,8 +142,16 @@ try {
           video: getSource("C0002.MP4").id,
           diary: getSource("Tagebuch.pdf").id,
           sketch: getSource("Skizze.png").id,
+          photo: getSource(/100030/).id,
+          stackedPhoto: getSource(/100032/).id,
         },
-        { typo: TYPO_TEXT, diary: DIARY_TEXT, sketchTitle: SKETCH_TITLE },
+        {
+          typo: TYPO_TEXT,
+          diary: DIARY_TEXT,
+          marginNote: MARGIN_NOTE_TEXT,
+          photoDescription: PHOTO_DESCRIPTION,
+          sketchTitle: SKETCH_TITLE,
+        },
       ] as const,
     );
     // What was prepared went past the queries of the page.
@@ -220,6 +236,7 @@ try {
     // Given: nothing touched but the keyboard; G puts the focus into the field
     await frame.getByRole("heading", { name: "Einsatztranskript" }).click();
     await page.keyboard.press("g");
+    await frame.waitForFunction(() => document.activeElement?.id === "current-plain-time");
     await page.keyboard.type("102020");
     await page.keyboard.press("Enter");
     const reached = await readViewer(frame);
@@ -245,6 +262,10 @@ try {
       const pictureElement = (await picture.elementHandle())!;
       await frame.waitForFunction((image) => (image as HTMLImageElement).naturalWidth > 0, pictureElement);
     }
+    // And: the photo stands for its stack and says in words what it shows; the margin note stands with its entry
+    await photoLine.getByText(PHOTO_DESCRIPTION).waitFor();
+    await photoLine.getByText("Stapel aus 2 Fotos").waitFor();
+    await diaryLine.getByText(`Randnotiz: Volltext: ${MARGIN_NOTE_TEXT}`).waitFor();
     // And: neither lies over the video as well
     expectThat((await frame.locator("#video img").count()) === 0, "A picture lies in the video");
   });
@@ -254,7 +275,9 @@ try {
     const context = frame.getByRole("complementary", { name: "Kontext" });
     expectThat(!(await context.isVisible()), "The context is open before it was asked for");
     // When: the reference in its line is pressed
-    await getLines(frame, DIARY_TEXT).getByRole("button", { name: /^Kontext zeigen/ }).click();
+    await getLines(frame, DIARY_TEXT)
+      .getByRole("button", { name: /^Kontext zeigen/ })
+      .click();
     // Then: the column opens at the sketch, with its place of origin; the session transcript stays beside it
     const sketch = context.getByRole("listitem").filter({ hasText: SKETCH_TITLE });
     await sketch.and(frame.locator("[aria-current='true']")).waitFor();
@@ -323,7 +346,9 @@ try {
   await step("Ctrl+Z in the search field takes back what was typed there, not a step of the project", async () => {
     const transcriptLineCount = (await readSessionView(page)).transcriptLines.length;
     const readUndoLabel = () =>
-      page.evaluate(async () => (await (window as unknown as { feldspur: FeldspurApi }).feldspur.getHistoryState()).undo);
+      page.evaluate(
+        async () => (await (window as unknown as { feldspur: FeldspurApi }).feldspur.getHistoryState()).undo,
+      );
     const undoLabel = await readUndoLabel();
     const searchField = frame.getByRole("searchbox", { name: "Im Einsatztranskript suchen" });
     await searchField.fill("");
@@ -378,74 +403,80 @@ try {
     frame = await getFrameShowing(page, CORRECTED_TEXT);
   });
 
-  await step("L-10: A quiet recording raised on the time axis is as loud in the preview as in the montage", async () => {
-    const recorderName = (await readSessionView(page)).sources.find((source) => source.fileName === "ZOOM0001.m4a")!
-      .deviceLabel;
-    /** Plays the recorder alone from its start and measures what leaves for the loudspeakers. */
-    const measureRecorder = async () => {
-      frame = await getLoadedFrame(page);
-      await goToPlainTime(frame, "100000");
-      await frame
-        .locator("#lanes .timeline-row", { hasText: recorderName })
-        .getByRole("button", { name: /^Solo|^Nur/ })
+  await step(
+    "L-10: A quiet recording raised on the time axis is as loud in the preview as in the montage",
+    async () => {
+      const recorderName = (await readSessionView(page)).sources.find(
+        (source) => source.fileName === "ZOOM0001.m4a",
+      )!.deviceLabel;
+      /** Plays the recorder alone from its start and measures what leaves for the loudspeakers. */
+      const measureRecorder = async () => {
+        frame = await getLoadedFrame(page);
+        await goToPlainTime(frame, "100000");
+        await frame
+          .locator("#lanes .timeline-row", { hasText: recorderName })
+          .getByRole("button", { name: /^Solo|^Nur/ })
+          .click();
+        await frame.getByRole("button", { name: "Abspielen" }).click();
+        await playOn(frame, 3);
+        const levelDb = await measureOutputLevelDb(frame);
+        await frame.getByRole("button", { name: "Anhalten" }).click();
+        return levelDb;
+      };
+      /** The level ffmpeg gives the same recording in the montage video, with the volume the app applies to it. */
+      const measureInMontage = async () => {
+        const { volume } = (await readSessionView(page)).sources.find((source) => source.fileName === "ZOOM0001.m4a")!;
+        const { getAppliedVolumeFFmpegFilter } = await import("../../../packages/media/src/audio.ts");
+        const filter = getAppliedVolumeFFmpegFilter(getAppliedVolume(volume!.setting, volume!.volumeLevelDb));
+        // Seconds 2.5 to 3.2 of the recording, when the compressor has settled, as in the preview.
+        const statistics = execFileSync(
+          "sh",
+          [
+            "-c",
+            `ffmpeg -hide_banner -i "$0" -af "$1" -f null - 2>&1`,
+            recorderPath,
+            [filter, "atrim=2.5:3.2", "volumedetect"].filter(Boolean).join(","),
+          ],
+          { encoding: "utf8" },
+        );
+        return Number(/mean_volume: (-?[\d.]+) dB/.exec(statistics)![1]);
+      };
+      const quiet = { preview: await measureRecorder(), montage: await measureInMontage() };
+      // When: the pencil of the line where the recording begins leads to the time axis, and the volume is raised there
+      await getLines(frame, "ZOOM0001.m4a")
+        .getByRole("button", { name: "Diese Aufnahme auf der Zeitachse zeigen" })
         .click();
-      await frame.getByRole("button", { name: "Abspielen" }).click();
-      await playOn(frame, 3);
-      const levelDb = await measureOutputLevelDb(frame);
-      await frame.getByRole("button", { name: "Anhalten" }).click();
-      return levelDb;
-    };
-    /** The level ffmpeg gives the same recording in the montage video, with the volume the app applies to it. */
-    const measureInMontage = async () => {
-      const { volume } = (await readSessionView(page)).sources.find((source) => source.fileName === "ZOOM0001.m4a")!;
-      const { getAppliedVolumeFFmpegFilter } = await import("../../../packages/media/src/audio.ts");
-      const filter = getAppliedVolumeFFmpegFilter(getAppliedVolume(volume!.setting, volume!.volumeLevelDb));
-      // Seconds 2.5 to 3.2 of the recording, when the compressor has settled, as in the preview.
-      const statistics = execFileSync(
-        "sh",
-        [
-          "-c",
-          `ffmpeg -hide_banner -i "$0" -af "$1" -f null - 2>&1`,
-          recorderPath,
-          [filter, "atrim=2.5:3.2", "volumedetect"].filter(Boolean).join(","),
-        ],
-        { encoding: "utf8" },
+      await page.waitForURL(/\/timeline\/clocks\?source=/);
+      const inspector = page.getByRole("complementary", { name: "Ausgewählte Datei" });
+      await inspector.getByText("Lautstärke im Montagevideo").click();
+      await inspector.getByText("von Hand", { exact: true }).click();
+      const gainSlider = inspector.getByRole("slider", { name: "Verstärkung" });
+      await gainSlider.focus();
+      await gainSlider.fill("15");
+      await gainSlider.blur();
+      await waitForSession(
+        page,
+        ({ sources }) => sources.some(({ volume }) => volume?.setting.manualGainDb === 15),
+        "the raised volume is stored",
       );
-      return Number(/mean_volume: (-?[\d.]+) dB/.exec(statistics)![1]);
-    };
-    const quiet = { preview: await measureRecorder(), montage: await measureInMontage() };
-    // When: the pencil of the line where the recording begins leads to the time axis, and the volume is raised there
-    await getLines(frame, "ZOOM0001.m4a").getByRole("button", { name: "Diese Aufnahme auf der Zeitachse zeigen" }).click();
-    await page.waitForURL(/\/timeline\/clocks\?source=/);
-    const inspector = page.getByRole("complementary", { name: "Ausgewählte Datei" });
-    await inspector.getByText("Lautstärke im Montagevideo").click();
-    await inspector.getByText("von Hand", { exact: true }).click();
-    const gainSlider = inspector.getByRole("slider", { name: "Verstärkung" });
-    await gainSlider.focus();
-    await gainSlider.fill("15");
-    await gainSlider.blur();
-    await waitForSession(
-      page,
-      ({ sources }) => sources.some(({ volume }) => volume?.setting.manualGainDb === 15),
-      "the raised volume is stored",
-    );
-    await getRooms(page).getByRole("link", { name: "Vorschau" }).click();
-    const raised = { preview: await measureRecorder(), montage: await measureInMontage() };
-    console.log(
-      `   Pegel des Rekorders: Vorschau ${quiet.preview.toFixed(1)} → ${raised.preview.toFixed(1)} dBFS, Montage ${quiet.montage.toFixed(1)} → ${raised.montage.toFixed(1)} dBFS`,
-    );
-    // Then: it is clearly louder, and the preview is as loud as the montage before and after
-    expectThat(raised.preview - quiet.preview > 3, "The raised recording is not louder");
-    for (const { preview, montage } of [quiet, raised])
-      expectThat(Math.abs(preview - montage) < MAX_LEVEL_DIFFERENCE_DB, `Preview ${preview}, montage ${montage} dB`);
-    // When: the step is taken back while the room is open
-    await frame.getByRole("heading", { name: "Einsatztranskript" }).click();
-    await page.keyboard.press("Control+z");
-    await page.locator("main iframe:not([data-loaded])").waitFor({ timeout: 10_000 });
-    // Then: the preview is as quiet as it was
-    const undoneDb = await measureRecorder();
-    expectThat(undoneDb < raised.preview - 3, `After undo the preview is still at ${undoneDb.toFixed(1)} dBFS`);
-  });
+      await getRooms(page).getByRole("link", { name: "Vorschau" }).click();
+      const raised = { preview: await measureRecorder(), montage: await measureInMontage() };
+      console.log(
+        `   Pegel des Rekorders: Vorschau ${quiet.preview.toFixed(1)} → ${raised.preview.toFixed(1)} dBFS, Montage ${quiet.montage.toFixed(1)} → ${raised.montage.toFixed(1)} dBFS`,
+      );
+      // Then: it is clearly louder, and the preview is as loud as the montage before and after
+      expectThat(raised.preview - quiet.preview > 3, "The raised recording is not louder");
+      for (const { preview, montage } of [quiet, raised])
+        expectThat(Math.abs(preview - montage) < MAX_LEVEL_DIFFERENCE_DB, `Preview ${preview}, montage ${montage} dB`);
+      // When: the step is taken back while the room is open
+      await frame.getByRole("heading", { name: "Einsatztranskript" }).click();
+      await page.keyboard.press("Control+z");
+      await page.locator("main iframe:not([data-loaded])").waitFor({ timeout: 10_000 });
+      // Then: the preview is as quiet as it was
+      const undoneDb = await measureRecorder();
+      expectThat(undoneDb < raised.preview - 3, `After undo the preview is still at ${undoneDb.toFixed(1)} dBFS`);
+    },
+  );
 
   await step("“Zwischenzeiten überspringen” cuts the gap out and stays at the same time of day", async () => {
     await goToPlainTime(frame, "102020");

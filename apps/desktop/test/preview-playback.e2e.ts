@@ -64,34 +64,37 @@ try {
 
   let frame = await openPreview(runningApp.page);
 
-  await step("Every recording is heard at its place in the file, also the fifth video and the fifth sound", async () => {
-    const startSecondsBySourceId = new Map(
-      (await readSessionView(runningApp.page)).sources.map((source) => [
-        source.id,
-        source.startPlainDateTimeMs! / 1000,
-      ]),
-    );
-    const sessionStartSeconds = Math.min(...startSecondsBySourceId.values());
-    await goToPlainTime(frame, "100010");
-    await frame.getByRole("button", { name: "Abspielen" }).click();
-    await playOn(frame, 5);
-    const { positionSeconds, playingOriginals } = await readViewer(frame);
-    // Then: four videos have a picture, the other two are heard beside the three recorders
-    const getCount = (tagName: string) => playingOriginals.filter((original) => original.tagName === tagName).length;
-    expectThat(getCount("VIDEO") === TILE_COUNT, `${getCount("VIDEO")} videos in the picture`);
-    expectThat(getCount("AUDIO") === 5, `${getCount("AUDIO")} sounds beside the picture`);
-    expectThat(
-      playingOriginals.every((original) => !original.isMuted),
-      "One of the nine is silent",
-    );
-    const offsetsSeconds = playingOriginals.map(
-      ({ sourceId, currentTime }) =>
-        currentTime - (positionSeconds - (startSecondsBySourceId.get(sourceId)! - sessionStartSeconds)),
-    );
-    const largestOffsetSeconds = Math.max(...offsetsSeconds.map(Math.abs));
-    console.log(`   neun Aufnahmen zugleich: höchstens ${largestOffsetSeconds.toFixed(3)} s neben ihrer Stelle`);
-    expectThat(largestOffsetSeconds < MAX_OFFSET_SECONDS, `An original is ${largestOffsetSeconds} s off`);
-  });
+  await step(
+    "Every recording is heard at its place in the file, also the fifth video and the fifth sound",
+    async () => {
+      const startSecondsBySourceId = new Map(
+        (await readSessionView(runningApp.page)).sources.map((source) => [
+          source.id,
+          source.startPlainDateTimeMs! / 1000,
+        ]),
+      );
+      const sessionStartSeconds = Math.min(...startSecondsBySourceId.values());
+      await goToPlainTime(frame, "100010");
+      await frame.getByRole("button", { name: "Abspielen" }).click();
+      await playOn(frame, 5);
+      const { positionSeconds, playingOriginals } = await readViewer(frame);
+      // Then: four videos have a picture, the other two are heard beside the three recorders
+      const getCount = (tagName: string) => playingOriginals.filter((original) => original.tagName === tagName).length;
+      expectThat(getCount("VIDEO") === TILE_COUNT, `${getCount("VIDEO")} videos in the picture`);
+      expectThat(getCount("AUDIO") === 5, `${getCount("AUDIO")} sounds beside the picture`);
+      expectThat(
+        playingOriginals.every((original) => !original.isMuted),
+        "One of the nine is silent",
+      );
+      const offsetsSeconds = playingOriginals.map(
+        ({ sourceId, currentTime }) =>
+          currentTime - (positionSeconds - (startSecondsBySourceId.get(sourceId)! - sessionStartSeconds)),
+      );
+      const largestOffsetSeconds = Math.max(...offsetsSeconds.map(Math.abs));
+      console.log(`   neun Aufnahmen zugleich: höchstens ${largestOffsetSeconds.toFixed(3)} s neben ihrer Stelle`);
+      expectThat(largestOffsetSeconds < MAX_OFFSET_SECONDS, `An original is ${largestOffsetSeconds} s off`);
+    },
+  );
 
   await step("A change of room while it plays stops the sound; the way back shows the same place, paused", async () => {
     const { page } = runningApp;
@@ -106,7 +109,10 @@ try {
     frame = await openPreview(page);
     const { positionSeconds, isPlaying, playingOriginals } = await readViewer(frame);
     expectThat(!isPlaying && playingOriginals.length === 0, "It plays after the way back");
-    expectThat(Math.abs(positionSeconds - leftAtSeconds) < 2, `Left at ${leftAtSeconds} s, back at ${positionSeconds} s`);
+    expectThat(
+      Math.abs(positionSeconds - leftAtSeconds) < 2,
+      `Left at ${leftAtSeconds} s, back at ${positionSeconds} s`,
+    );
   });
 
   const awayPath = `${videoPaths[0]!}.weg`;

@@ -48,8 +48,6 @@ export function getMontageMomentAt(montagePreview: MontagePreview, montageMs: nu
   return {
     shotIndex,
     videos: videos.map(toRunningOriginal),
-    sounds: previewShot.audios
-      .filter((audio) => !videoSourceIds.has(audio.sourceId))
-      .map(toRunningOriginal),
+    sounds: previewShot.audios.filter((audio) => !videoSourceIds.has(audio.sourceId)).map(toRunningOriginal),
   };
 }

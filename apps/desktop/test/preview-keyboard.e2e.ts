@@ -101,32 +101,35 @@ try {
     await context.waitFor({ state: "hidden" });
   });
 
-  await step("V-03: E leads to the line, the correction is typed, and Ctrl+4 leads back to the same place", async () => {
-    await page.keyboard.press("e");
-    await page.waitForURL(/\/transcription\?source=.*at=/);
-    const getFocusedText = () =>
-      page.evaluate(() => {
-        const focused = document.activeElement as HTMLElement;
-        return focused instanceof HTMLTextAreaElement ? focused.value : focused.textContent!;
-      });
-    // When: Tab until the text of the line is reached, Enter if it has to be opened first
-    await waitUntil(async () => {
-      if ((await getFocusedText()) === TYPO_TEXT) return true;
-      await page.keyboard.press("Tab");
-      return false;
-    }, "Tab reaches the line");
-    const isTextField = () =>
-      page.evaluate(() => (document.activeElement as HTMLElement).matches("textarea, input, [contenteditable]"));
-    if (!(await isTextField())) await page.keyboard.press("Enter");
-    await waitUntil(isTextField, "the line can be typed in");
-    await page.keyboard.press("Control+a");
-    await page.keyboard.type(CORRECTED_TEXT);
-    await page.keyboard.press("Control+4");
-    // Then: the corrected line is the current one and has the focus
-    frame = await getFrameShowing(page, CORRECTED_TEXT);
-    expectThat((await readViewer(frame)).currentLineText.includes(CORRECTED_TEXT), "Another line after the way back");
-    await frame.waitForFunction(() => document.activeElement?.matches("li[aria-current]") === true);
-  });
+  await step(
+    "V-03: E leads to the line, the correction is typed, and Ctrl+4 leads back to the same place",
+    async () => {
+      await page.keyboard.press("e");
+      await page.waitForURL(/\/transcription\?source=.*at=/);
+      const getFocusedText = () =>
+        page.evaluate(() => {
+          const focused = document.activeElement as HTMLElement;
+          return focused instanceof HTMLTextAreaElement ? focused.value : focused.textContent!;
+        });
+      // When: Tab until the text of the line is reached, Enter if it has to be opened first
+      await waitUntil(async () => {
+        if ((await getFocusedText()) === TYPO_TEXT) return true;
+        await page.keyboard.press("Tab");
+        return false;
+      }, "Tab reaches the line");
+      const isTextField = () =>
+        page.evaluate(() => (document.activeElement as HTMLElement).matches("textarea, input, [contenteditable]"));
+      if (!(await isTextField())) await page.keyboard.press("Enter");
+      await waitUntil(isTextField, "the line can be typed in");
+      await page.keyboard.press("Control+a");
+      await page.keyboard.type(CORRECTED_TEXT);
+      await page.keyboard.press("Control+4");
+      // Then: the corrected line is the current one and has the focus
+      frame = await getFrameShowing(page, CORRECTED_TEXT);
+      expectThat((await readViewer(frame)).currentLineText.includes(CORRECTED_TEXT), "Another line after the way back");
+      await frame.waitForFunction(() => document.activeElement?.matches("li[aria-current]") === true);
+    },
+  );
 
   await step("F fills the screen with the montage, Esc ends it, from the frame and from the app", async () => {
     const isFullscreen = () => frame.evaluate(() => document.fullscreenElement !== null);
@@ -156,7 +159,11 @@ try {
       if (!isInFrame) continue;
       const focused = await frame.evaluate(() => {
         const element = document.activeElement as HTMLElement;
-        return { id: element.id, html: element.outerHTML.slice(0, 120), outline: getComputedStyle(element).outlineStyle };
+        return {
+          id: element.id,
+          html: element.outerHTML.slice(0, 120),
+          outline: getComputedStyle(element).outlineStyle,
+        };
       });
       reachedIds.push(focused.id);
       const snapshot = await frame.locator(":focus").ariaSnapshot();
@@ -196,8 +203,7 @@ try {
 } catch (error) {
   failed = true;
   console.error(error);
-  if (process.env.FELDSPUR_SCREENSHOT)
-    await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT }).catch(() => {});
+  if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT }).catch(() => {});
 } finally {
   if (consoleErrors.length) console.error(`Konsole:\n${consoleErrors.join("\n")}`);
   await app.close();
