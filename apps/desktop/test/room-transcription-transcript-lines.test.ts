@@ -33,16 +33,24 @@ describe("speaker label in front of a line", () => {
     ["Dr: ja", { speaker: "Dr", text: "ja" }],
     ["Äx2: so", { speaker: "Äx2", text: "so" }],
     ["  I: Und dann?", { speaker: "I", text: "Und dann?" }],
+    [": Türknallen", { speaker: "", text: "Türknallen" }],
+    [": ", { speaker: "", text: "" }],
   ])("takes the label off “%s”", (typedText, expected) => {
     expect(takeLeadingSpeaker(typedText)).toEqual(expected);
   });
 
-  it.each(["10: Uhr war es", "B1:", "B1:ohne Leerzeichen", "Marktaufsicht: zu lang", "Kein Kürzel", "B-1: Strich"])(
-    "leaves “%s” as text",
-    (typedText) => {
-      expect(takeLeadingSpeaker(typedText)).toBeNull();
-    },
-  );
+  it.each([
+    "10: Uhr war es",
+    "B1:",
+    ":",
+    ":)",
+    "B1:ohne Leerzeichen",
+    "Marktaufsicht: zu lang",
+    "Kein Kürzel",
+    "B-1: Strich",
+  ])("leaves “%s” as text", (typedText) => {
+    expect(takeLeadingSpeaker(typedText)).toBeNull();
+  });
 });
 
 describe("one paragraph per line", () => {

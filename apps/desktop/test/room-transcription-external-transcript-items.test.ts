@@ -6,7 +6,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
 import {
-  getConcurrentRecordingLabels,
+  getConcurrentRecordings,
+  getSameMomentAtMediaMs,
   getExternalTranscriptItems,
   getTranscriptListItems,
 } from "../src/renderer/rooms/transcription/transcript/externalTranscriptItems.ts";
@@ -119,9 +120,16 @@ describe("other tracks during a recording", () => {
 
   it("names the recordings that run along at a point", () => {
     // Given V-02 at 8:22, while only the recorder runs
-    expect(getConcurrentRecordingLabels(VIEW.sources, VIDEO, 502_000)).toEqual(["A-01"]);
+    expect(getConcurrentRecordings(VIEW.sources, VIDEO, 502_000).map(({ label }) => label)).toEqual(["A-01"]);
     // And none for a recording that is nowhere on the axis
-    expect(getConcurrentRecordingLabels(VIEW.sources, { ...VIDEO, startPlainDateTimeMs: null }, 502_000)).toEqual([]);
+    expect(getConcurrentRecordings(VIEW.sources, { ...VIDEO, startPlainDateTimeMs: null }, 502_000)).toEqual([]);
+  });
+
+  it("finds the same moment in another recording, never before its start", () => {
+    const recorder = VIEW.sources.find((source) => source.label === "A-01")!;
+    const startDifferenceMs = VIDEO.startPlainDateTimeMs! - recorder.startPlainDateTimeMs!;
+    expect(getSameMomentAtMediaMs(VIDEO, recorder, 502_000)).toBe(502_000 + startDifferenceMs);
+    expect(getSameMomentAtMediaMs(recorder, VIDEO, 0)).toBe(0);
   });
 });
 

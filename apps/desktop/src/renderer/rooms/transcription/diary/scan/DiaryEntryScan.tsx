@@ -44,7 +44,9 @@ export function DiaryEntryScan(props: DiaryEntryScanProps) {
   if (!diaryEntryFrame || !scan || !scanPage)
     return (
       <div className={styles.diaryEntryScan}>
-        <NoScanMessage isContext={isContextDiaryEntry(diaryEntry)} />
+        <div className={styles.tray}>
+          <NoScanMessage isContext={isContextDiaryEntry(diaryEntry)} />
+        </div>
       </div>
     );
   if (scan.file === "missing")
@@ -58,18 +60,20 @@ export function DiaryEntryScan(props: DiaryEntryScanProps) {
       </div>
     );
   return (
-    <div
-      ref={scrollRef}
-      className={styles.diaryEntryScan}
-      onScroll={(event) =>
-        transcription.send({
-          type: "rememberScanScroll",
-          diaryEntryId: diaryEntry.id,
-          scrollTop: event.currentTarget.scrollTop,
-        })
-      }
-    >
-      <EnlargeableDiaryEntryScan {...props} diaryEntryFrame={diaryEntryFrame} scan={scan} scanPage={scanPage} />
+    <div className={styles.diaryEntryScan}>
+      <div
+        ref={scrollRef}
+        className={styles.tray}
+        onScroll={(event) =>
+          transcription.send({
+            type: "rememberScanScroll",
+            diaryEntryId: diaryEntry.id,
+            scrollTop: event.currentTarget.scrollTop,
+          })
+        }
+      >
+        <EnlargeableDiaryEntryScan {...props} diaryEntryFrame={diaryEntryFrame} scan={scan} scanPage={scanPage} />
+      </div>
       <DiaryEntryScanCaption
         sessionView={sessionView}
         diaryEntry={diaryEntry}
@@ -99,6 +103,7 @@ function EnlargeableDiaryEntryScan(
   return (
     <EnlargeablePicture
       className={styles.scanPicture}
+      isFillingWidth={props.isShowingWholeScanPage}
       title={
         <Trans comment="Heading of a diary scan shown large from the diary transcription sheet: the entry's short label like T-02 · 2 and the scan's file name">
           {diaryEntryLabel} · {fileName}

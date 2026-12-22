@@ -6,6 +6,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useRef, useState, type ReactNode } from "react";
 import type { SessionView, SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { UnreadImportBar } from "../import/UnreadImportBar.tsx";
+import { JumpOriginBar } from "../JumpOriginBar.tsx";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcriptionSettings } from "../store.ts";
 import { EmptyTranscriptMessage } from "./EmptyTranscriptMessage.tsx";
@@ -78,6 +79,7 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
         player={player}
         transcriptLineCount={shownTranscriptLines.length}
       />
+      <JumpOriginBar sessionView={sessionView} />
       <UnreadImportBar
         transcriptLines={transcriptLines}
         onShowTranscriptLine={(transcriptLineId) => editTranscriptLine(transcriptLineId)}

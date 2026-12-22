@@ -45,6 +45,10 @@ const findMenuItem = (text: string) =>
   );
 const getMainText = () => document.querySelector("main")!.textContent;
 
+const getTiles = () => [
+  ...getSheet().querySelectorAll<HTMLButtonElement>('nav[aria-label="Einträge dieses Scans"] button'),
+];
+
 /** Opens the room at a diary entry, with the stand-ins of the sheet's calls watched. */
 async function openSheet(
   diaryEntryId: string = OPEN_DIARY_ENTRY_ID,
@@ -143,6 +147,26 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(history.location.search).toBe(`?diaryEntry=${OPEN_DIARY_ENTRY_ID}`);
     expect(patchDiaryEntry).not.toHaveBeenCalled();
     expect(setDiaryEntryTranscribed).not.toHaveBeenCalled();
+  });
+
+  it("shows every entry of the scan as a tile, and saves before a tile opens another entry", async () => {
+    // Given T-02 · 2 open, with a changed text
+    const { patchDiaryEntry } = await openSheet();
+    expect(getTiles().map((tile) => tile.textContent)).toEqual(["1", "2", "3"]);
+    expect(getTiles()[1]!.getAttribute("aria-current")).toBe("true");
+    expect(getTiles()[1]!.getAttribute("aria-label")).toBe("Eintrag 2, Volltext");
+    await type(getTextField()!, "Neuer Text");
+    // When → moves the focus to the next tile, and the first one is clicked
+    act(() => {
+      getTiles()[1]!.focus();
+      getTiles()[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+    expect(document.activeElement).toBe(getTiles()[2]);
+    await click(getTiles()[0]!);
+    // Then the text is stored and the first entry is open
+    expect(patchDiaryEntry).toHaveBeenCalledWith(OPEN_DIARY_ENTRY_ID, { mode: "full", fullText: "Neuer Text" });
+    expect(getSheet().textContent).toContain("Eintrag 1 von 3");
+    expect(getTiles()[0]!.getAttribute("aria-current")).toBe("true");
   });
 
   it("counts “Nur Scan” as typed up once it is chosen on purpose", async () => {

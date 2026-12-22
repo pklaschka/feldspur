@@ -128,18 +128,29 @@ export function getDiaryTranscriptionNeighbors(
 }
 
 /**
+ * The entries of an entry's scan (for one without a scan, all without one) in reading order, without context items:
+ * what “Eintrag 2 von 3” counts.
+ */
+export function getDiaryEntriesOfScan(
+  { sources, diaryEntries }: Pick<SessionView, "sources" | "diaryEntries">,
+  diaryEntry: DiaryEntryView,
+): DiaryEntryView[] {
+  const scanId = findMainScanIdOfDiaryEntry(sources, diaryEntry);
+  return diaryEntries.filter(
+    (candidate) => !isContextDiaryEntry(candidate) && findMainScanIdOfDiaryEntry(sources, candidate) === scanId,
+  );
+}
+
+/**
  * Which of the entries of its scan an entry is (“Eintrag 2 von 3”), by the same count as its label (“T-02 · 2”): in
  * reading order, without context items. A margin note keeps the number of its place on the scan page, though typing up
  * leads to it right after its entry.
  */
 export function getDiaryEntryPlaceOnScan(
-  { sources, diaryEntries }: Pick<SessionView, "sources" | "diaryEntries">,
+  sessionView: Pick<SessionView, "sources" | "diaryEntries">,
   diaryEntry: DiaryEntryView,
 ): { diaryEntryNumberOnScan: number; diaryEntryCountOnScan: number } {
-  const scanId = findMainScanIdOfDiaryEntry(sources, diaryEntry);
-  const diaryEntriesOfScan = diaryEntries.filter(
-    (candidate) => !isContextDiaryEntry(candidate) && findMainScanIdOfDiaryEntry(sources, candidate) === scanId,
-  );
+  const diaryEntriesOfScan = getDiaryEntriesOfScan(sessionView, diaryEntry);
   return {
     diaryEntryNumberOnScan: diaryEntriesOfScan.findIndex((candidate) => candidate.id === diaryEntry.id) + 1,
     diaryEntryCountOnScan: diaryEntriesOfScan.length,

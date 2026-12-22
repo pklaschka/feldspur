@@ -100,6 +100,26 @@ const VIEW_WITH_MANY_REFS: SessionView = (() => {
   };
 })();
 
+/** A scan with 33 entries, most of them typed up as “Kurzform”: what the strip of tiles is for. */
+const MANY_DIARY_ENTRY_COUNT = 30;
+const VIEW_WITH_MANY_DIARY_ENTRIES: SessionView = (() => {
+  const openDiaryEntry = DIARY_TRANSCRIPTION_VIEW.diaryEntries.find(({ id }) => id === OPEN_DIARY_ENTRY_ID)!;
+  const extraDiaryEntries = Array.from({ length: MANY_DIARY_ENTRY_COUNT }, (_, index) => ({
+    ...openDiaryEntry,
+    id: `e-extra-${index}`,
+    number: openDiaryEntry.number + index + 1,
+    mode: index < 12 ? ("full" as const) : index % 9 === 0 ? ("scan" as const) : ("short" as const),
+    shortText: "Gespräch über den neuen Standplan.",
+    isTranscribed: index !== 25,
+  }));
+  return {
+    ...DIARY_TRANSCRIPTION_VIEW,
+    diaryEntries: DIARY_TRANSCRIPTION_VIEW.diaryEntries.flatMap((diaryEntry) =>
+      diaryEntry.id === OPEN_DIARY_ENTRY_ID ? [diaryEntry, ...extraDiaryEntries] : [diaryEntry],
+    ),
+  };
+})();
+
 const SHOW_DEFAULT_SHEET = showSheet();
 
 /** The states of this part of the room “Transkription”, in the order of the overview. */
@@ -129,6 +149,12 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
         {SHOW_DEFAULT_SHEET()}
       </WindowFrame>
     ),
+  },
+  {
+    id: "transcription-diary-many-entries",
+    group: "rooms/transcription",
+    title: "Diary transcription sheet of a scan with 33 entries: the strip of tiles shows how much of each is typed up",
+    render: showSheet(VIEW_WITH_MANY_DIARY_ENTRIES),
   },
   {
     id: "transcription-diary-done",

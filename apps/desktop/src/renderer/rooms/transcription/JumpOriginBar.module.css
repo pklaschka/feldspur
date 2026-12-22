@@ -1,0 +1,25 @@
+/* The line with the way back after a jump between recordings (`JumpOriginBar.tsx`). */
+@layer app {
+  .jumpOriginBar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    border-block-end: var(--hairline) solid var(--line);
+    padding: var(--space-1) var(--space-5);
+    background-color: var(--panel-2);
+    font-size: var(--text-small);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .icon {
+    flex: none;
+  }
+}

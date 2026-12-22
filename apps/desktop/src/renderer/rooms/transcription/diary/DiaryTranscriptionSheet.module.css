@@ -13,67 +13,35 @@
   }
 
   /*
-   * Bar, sheet and footer, as wide as scan and text need: over the whole width up to the design's, in a large window
-   * as wide as the scan can be shown there.
+   * Bar, tiles, sheet and footer, as wide as the room gives, up to where text and scan gain nothing more. The width
+   * never depends on the picture: the sheet stays where it is from entry to entry.
    */
   .column {
-    --column-width-in-design: calc(270 * var(--grid));
-
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     block-size: 100%;
-    inline-size: fit-content;
-    min-inline-size: min(100%, var(--column-width-in-design));
-    max-inline-size: 100%;
-
-    /* Bar and footer take the width the sheet gives, and do not widen it. */
-    & > :not(.sheet) {
-      contain: inline-size;
-    }
+    max-inline-size: calc(390 * var(--grid));
   }
 
   /*
-   * Not higher than the window leaves between the bar and the line “Danach”, which so stays in sight: a scan higher
-   * than that scrolls in its half. Below its least height the whole column scrolls instead.
+   * Takes the height between the bar and the line “Danach”, whatever it holds; a high scan scrolls in its half. Where
+   * the text half needs more than there is, the whole column scrolls instead.
    */
   .sheet {
-    --sheet-padding: var(--space-5);
-
-    display: flex;
-    flex: 0 1 auto;
+    display: grid;
+    flex: 1 0 auto;
+    grid-template-rows: minmax(min-content, 1fr);
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
     gap: var(--space-5);
     min-block-size: calc(100 * var(--grid));
-    padding: var(--space-4) var(--sheet-padding);
-  }
-
-  /* As wide as the framed part of the scan is shown (`DiaryEntryFrameCrop.module.css`). */
-  .scan {
-    --sheet-width: calc(100cqi - 2 * var(--space-5));
-    /* In a narrow window the text keeps some half of the sheet. */
-    --scan-width-least: min(100 * var(--grid), var(--sheet-width) * 0.6);
-
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    min-inline-size: var(--scan-width-least);
-    min-block-size: 0;
-
-    /* The whole scan page takes most of the sheet, and scrolls. */
-    &[data-wide] {
-      --scan-page-width-most: calc(275 * var(--grid));
-
-      inline-size: min(var(--sheet-width) * 0.6, var(--scan-page-width-most));
-    }
+    padding: var(--space-4) var(--space-5);
   }
 
   .text {
     display: flex;
-    flex: 1 1 auto;
     flex-direction: column;
     gap: var(--space-3);
-    inline-size: calc(220 * var(--grid));
-    max-inline-size: 100%;
     min-inline-size: 0;
   }
 
@@ -83,20 +51,11 @@
    */
   @container transcription-body (inline-size < 800px) {
     .sheet {
-      flex: none;
-      flex-direction: column;
-    }
-
-    .scan {
       --scan-height-above-text: calc(60 * var(--grid));
-      --scan-width-least: 100%;
 
-      &,
-      &[data-wide] {
-        inline-size: 100%;
-      }
-
-      max-block-size: var(--scan-height-above-text);
+      flex: none;
+      grid-template-rows: var(--scan-height-above-text) auto;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

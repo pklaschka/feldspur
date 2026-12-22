@@ -1,0 +1,28 @@
+/* “Läuft gleichzeitig: A-01, V-02” in the bar above the lines (`ConcurrentRecordings.tsx`). */
+@layer app {
+  .concurrentRecordings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-small);
+
+    & .label {
+      --kind-color: var(--kind-audio);
+
+      color: var(--kind-color);
+      font-weight: var(--weight-strong);
+      white-space: nowrap;
+
+      &[data-kind="video"] {
+        --kind-color: var(--kind-video);
+      }
+    }
+
+    /* Below the rest of the bar where one line cannot hold both (`TranscriptBar.module.css` lets it wrap there). */
+    @container recording-transcript (inline-size < 620px) {
+      order: 1;
+      inline-size: 100%;
+    }
+  }
+}

@@ -6,9 +6,11 @@ import type { ReactNode } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { Sheet } from "../../../ui/index.ts";
 import { ContextTextDeleteButton, useEmptyContextTextRemoval } from "../context/ContextTextRemoval.tsx";
+import { JumpOriginBar } from "../JumpOriginBar.tsx";
 import { transcription } from "../store.ts";
 import { DiaryEntryRefs } from "./DiaryEntryRefs.tsx";
 import { DiaryEntryTextFields } from "./DiaryEntryTextFields.tsx";
+import { DiaryEntryTileStrip } from "./DiaryEntryTileStrip.tsx";
 import { DiaryTranscriptionBar } from "./DiaryTranscriptionBar.tsx";
 import { MentionedBy } from "./ReferenceLine.tsx";
 import { DiaryEntryScan } from "./scan/DiaryEntryScan.tsx";
@@ -31,7 +33,7 @@ export interface DiaryTranscriptionSheetProps {
 
 /**
  * The diary transcription sheet over the whole width right of the list. Above it the bar (“T-02 Eintrag 2 von 3”, when
- * it was noted, “Ganze Scanseite zeigen”); on the sheet the scan of the entry on the left and its text on the right
+ * it was noted, “Ganze Scanseite zeigen”) and the strip with a tile per entry of the scan; on the sheet the scan of the entry on the left and its text on the right
  * (“Nur Scan”, “Kurzform”, “Volltext”, the text field, “Verweist auf”, the state of saving, “Voriger” and “Nächster
  * Eintrag”); below it what comes after (“Danach:”) and the way to the time axis. The text saves itself; every step on
  * saves first. A context item shows its title above the text and “Erwähnt in” instead of “Verweist auf”; a context text
@@ -52,15 +54,20 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
           {...getDiaryEntryPlaceOnScan(sessionView, diaryEntry)}
           onShowNextUntranscribedDiaryEntry={steps.showNextUntranscribedDiaryEntry}
         />
+        <JumpOriginBar sessionView={sessionView} />
+        <DiaryEntryTileStrip
+          sessionView={sessionView}
+          diaryEntry={diaryEntry}
+          openTileState={draftHandle.isTranscribedAfterSaving ? draftHandle.draft.mode : "untranscribed"}
+          onOpenDiaryEntry={steps.openDiaryEntry}
+        />
         <Sheet className={styles.sheet}>
-          <div className={styles.scan} data-wide={(hasScan && isShowingWholeScanPage) || undefined}>
-            <DiaryEntryScan
-              sessionView={sessionView}
-              diaryEntry={diaryEntry}
-              isShowingWholeScanPage={isShowingWholeScanPage}
-              onOpenDiaryEntry={steps.openDiaryEntry}
-            />
-          </div>
+          <DiaryEntryScan
+            sessionView={sessionView}
+            diaryEntry={diaryEntry}
+            isShowingWholeScanPage={isShowingWholeScanPage}
+            onOpenDiaryEntry={steps.openDiaryEntry}
+          />
           <DiaryEntryTextHalf
             sessionView={sessionView}
             diaryEntry={diaryEntry}

@@ -10,7 +10,14 @@
     --playback-mark-fraction: 0;
     --mark-start-spans: 0;
     --mark-length-spans: 0;
-    --waveform-height: calc(18 * var(--grid));
+    /* As in the design up to its window; in a higher one a little higher (`cqb`: height of the room's body). */
+    --waveform-height-in-design: calc(18 * var(--grid));
+    --room-height-in-design: 738px;
+    --waveform-height: clamp(
+      var(--waveform-height-in-design),
+      var(--waveform-height-in-design) + (100cqb - var(--room-height-in-design)) * 0.07,
+      calc(28 * var(--grid))
+    );
     --playback-mark-width: 2px;
     --transcript-line-mark-width: 2px;
     --transcript-line-mark-height: calc(2 * var(--grid));

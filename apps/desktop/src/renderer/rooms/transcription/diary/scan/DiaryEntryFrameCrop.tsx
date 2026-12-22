@@ -32,7 +32,7 @@ const PDF_RESOLUTION_WIDTH_MOST_PX = 3600;
 const WHOLE_SCAN_PAGE_BOX: DiaryEntryFrameBox = { x: 0, y: 0, width: 1, height: 1 };
 
 /**
- * Only the part of a scan page that a frame encloses, turned as the page is shown and as wide as its parent: the page
+ * Only the part of a scan page that a frame encloses, turned as the page is shown and as large as fits the tray around it: the page
  * lies enlarged behind a window of the frame's proportions. Before the picture has measured itself the window has the
  * proportions the frame has on an upright page, so the layout hardly moves once it is drawn. A page that
  * cannot be shown fills the window whole and says so.
@@ -48,6 +48,8 @@ export function DiaryEntryFrameCrop(props: DiaryEntryFrameCropProps) {
       className={styles.diaryEntryFrameCrop}
       style={toCSSVars({
         "crop-aspect-ratio": String((shownBox.width * shownAspectRatio) / shownBox.height),
+        // A double page shows two notebook pages side by side: each is half as wide.
+        "framed-width-share": String(shownBox.width * (props.scanPage.isScanSpread ? 2 : 1)),
         "scan-page-width": formatPercent(1 / shownBox.width),
         "scan-page-left": formatPercent(-shownBox.x / shownBox.width),
         "scan-page-top": formatPercent(-shownBox.y / shownBox.height),

@@ -5,6 +5,7 @@ import { memo, useState } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
 import { Lightbox } from "../../../ui/index.ts";
+import { transcription } from "../store.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import type { ExternalTranscriptItem } from "./externalTranscriptItems.ts";
 import styles from "./ExternalTranscriptItemRow.module.css";
@@ -16,6 +17,10 @@ export interface ExternalTranscriptItemRowProps {
   source: SourceView;
   externalTranscriptItem: ExternalTranscriptItem;
 }
+
+/** Offers the way back to the open recording at the place a row leads to (`JumpOriginBar`). */
+const rememberJumpOrigin = (source: SourceView) =>
+  transcription.send({ type: "rememberJumpOrigin", sourceId: source.id });
 
 /**
  * Whether two rows show the same thing: the parts of the item are compared, the item itself is built anew each time.
@@ -42,7 +47,7 @@ function isSameExternalTranscriptItemRow(
  * and drawn muted: another recording that begins, a line of it, a photo, or a diary entry, with its time, the short
  * label of where it comes from in the place of the speaker, and its text. It cannot be changed here; it leads to where
  * it comes from: the other recording at its start or at that line, the diary entry in the diary transcription sheet, the photo shown
- * large.
+ * large. The target offers the way back.
  */
 export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow(
   props: ExternalTranscriptItemRowProps,
@@ -53,7 +58,7 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
       <PhotoRow source={source} photo={externalTranscriptItem.source} atMediaMs={externalTranscriptItem.atMediaMs} />
     );
   if (externalTranscriptItem.kind === "diaryEntry")
-    return <DiaryEntryRow sessionId={sessionId} externalTranscriptItem={externalTranscriptItem} />;
+    return <DiaryEntryRow sessionId={sessionId} source={source} externalTranscriptItem={externalTranscriptItem} />;
   if (externalTranscriptItem.kind === "recordingStart")
     return (
       <RecordingStartRow
@@ -71,6 +76,13 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
         to="/session/$sessionId/$room"
         params={{ sessionId, room: "transcription" }}
         search={{ source: externalTranscriptItem.source.id, at: transcriptLine.atMediaMs }}
+        onClick={() => {
+          rememberJumpOrigin(source);
+          transcription.send({
+            type: "showHighlight",
+            highlight: { kind: "transcriptLine", transcriptLineId: transcriptLine.id },
+          });
+        }}
       >
         <ExternalTranscriptItemCells
           time={formatTranscriptLineTime(source, externalTranscriptItem.atMediaMs)}
@@ -112,6 +124,7 @@ function RecordingStartRow(props: {
         to="/session/$sessionId/$room"
         params={{ sessionId: props.sessionId, room: "transcription" }}
         search={{ source: startingSource.id, at: 0 }}
+        onClick={() => rememberJumpOrigin(props.source)}
       >
         <ExternalTranscriptItemCells
           time={formatTranscriptLineTime(props.source, props.atMediaMs)}
@@ -131,6 +144,7 @@ function RecordingStartRow(props: {
 /** A diary entry noted while the recording runs: the time it was noted, its label, and how its text begins. */
 function DiaryEntryRow(props: {
   sessionId: string;
+  source: SourceView;
   externalTranscriptItem: Extract<ExternalTranscriptItem, { kind: "diaryEntry" }>;
 }) {
   const { t } = useLingui();
@@ -143,6 +157,7 @@ function DiaryEntryRow(props: {
         to="/session/$sessionId/$room"
         params={{ sessionId: props.sessionId, room: "transcription" }}
         search={{ diaryEntry: diaryEntry.id }}
+        onClick={() => rememberJumpOrigin(props.source)}
       >
         <ExternalTranscriptItemCells
           time={

@@ -120,6 +120,15 @@ export const TRANSCRIPTION_TRANSCRIPT_STATES: readonly GalleryState[] = [
     render: showRoomWithPlayableRecordings(`${ROOM}?source=a1`, { getSession: async () => DESIGN_VIEW }),
   },
   {
+    id: "transcription-transcript-jump-origin",
+    group: "rooms/transcription",
+    title: "V-02 after a jump from the recorder A-01: the way back above the lines, and what runs at the same time",
+    render: showAfterSteps(
+      [{ click: 'main section header button[data-kind="audio"]' }, { click: "main section li > a[href*='v2']" }],
+      showRoomWithPlayableRecordings(VIDEO_AT_DESIGN_POINT, { getSession: async () => DESIGN_VIEW }),
+    ),
+  },
+  {
     id: "transcription-transcript-external-transcript-items-off",
     group: "rooms/transcription",
     title: "“Andere Spuren zeigen” switched off: only the recording's own lines",

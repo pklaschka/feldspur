@@ -42,16 +42,22 @@ function useNewTranscriptLineDraft(sourceId: string) {
   return { newTranscriptLineDraft, setNewTranscriptLineDraft };
 }
 
-/** Reads out that a speaker label typed in front of the text moved into its own field. */
+/** Reads out that a speaker label typed in front of the text moved into its own field, or that a colon emptied it. */
 function useAnnounceMovedSpeakerFunction(): (speaker: string) => void {
   const { t } = useLingui();
   return (speaker) =>
     announce(
-      t({
-        comment:
-          "Read out when a speaker label typed in front of a new transcript line (“B1: ”) moved into the speaker field; {speaker}: the label",
-        message: `Sprecher ${speaker}`,
-      }),
+      speaker === ""
+        ? t({
+            comment:
+              "Read out when a colon typed in front of a new transcript line (“: ”) emptied the speaker field: nobody speaks, a noise say",
+            message: "Ohne Sprecher",
+          })
+        : t({
+            comment:
+              "Read out when a speaker label typed in front of a new transcript line (“B1: ”) moved into the speaker field; {speaker}: the label",
+            message: `Sprecher ${speaker}`,
+          }),
     );
 }
 

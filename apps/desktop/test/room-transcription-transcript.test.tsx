@@ -106,6 +106,62 @@ describe("room “Transkription”: the lines of a recording", () => {
     expect(getNewTranscriptLineSpeakerField().value).toBe("B2");
   });
 
+  it("empties the speaker field with a colon and a space in front, and brings the speaker back with Backspace", async () => {
+    // Given a speaker kept from the line before
+    await openRecording();
+    await type(getNewTranscriptLineField(), "B2: ");
+    // When only a colon and a space are typed
+    await type(getNewTranscriptLineField(), ": ");
+    // Then nobody speaks
+    expect(getNewTranscriptLineSpeakerField().value).toBe("");
+    expect(getNewTranscriptLineField().value).toBe("");
+    // And Backspace right after takes it back
+    getNewTranscriptLineField().setSelectionRange(0, 0);
+    await pressKey({ key: "Backspace" });
+    expect(getNewTranscriptLineSpeakerField().value).toBe("B2");
+    expect(getNewTranscriptLineField().value).toBe(":");
+  });
+
+  it("shows in the waveform where the next line will begin, and leaves the mark there once typing has begun", async () => {
+    // Given V-02 at 8:22, reached by a jump: the line would begin right there
+    await openRecording("v2", createTranscriptLineBackend(), "&at=502000");
+    const getMark = () => document.querySelector<HTMLElement>("[class*=newTranscriptLineMark]")!;
+    const markStart = getMark().style.getPropertyValue("--mark-start-spans");
+    expect(Number(markStart) * transcriptionSettings.get().waveformSpanDurationMs).toBeCloseTo(502_000);
+    // When typing begins and the playback goes on
+    await type(getNewTranscriptLineField(), "Die");
+    await pressKey({ key: "F9" });
+    // Then the mark is settled and has not moved
+    expect(getMark().hasAttribute("data-settled")).toBe(true);
+    expect(getMark().style.getPropertyValue("--mark-start-spans")).toBe(markStart);
+  });
+
+  it("leads back to the recording a jump came from, at the point it stood at", async () => {
+    // Given V-02 at 8:22 with a line of the recorder between its own
+    await openRecording("v2", createTranscriptLineBackend(), "&at=502000");
+    // When the recorder's line is opened
+    await click(getTranscript().querySelector("li > a"));
+    // Then the recorder is open, says what runs beside it and offers the way back
+    expect(getTranscript().querySelector("header")!.textContent).toContain("A-01");
+    expect(getTranscript().querySelector("header")!.textContent).toContain("Läuft gleichzeitig:V-02");
+    await click(getButton("Zurück zu V-02 bei 10:41:34"));
+    // And back in V-02 there is nothing to go back to
+    expect(getTranscript().querySelector("header")!.textContent).toContain("V-02");
+    expect(getTranscript().textContent).not.toContain("Zurück zu");
+  });
+
+  it("opens a recording that runs at the same time at the same moment, and hides the way back on demand", async () => {
+    await openRecording("v2", createTranscriptLineBackend(), "&at=502000");
+    await click(getTranscript().querySelector("header button"));
+    const recorder = VIEW.sources.find((source) => source.id === "a1")!;
+    const video = VIEW.sources.find((source) => source.id === "v2")!;
+    expect(transcription.get().positionMediaMsBySourceId.a1).toBe(
+      video.startPlainDateTimeMs! + 502_000 - recorder.startPlainDateTimeMs!,
+    );
+    await click(document.querySelector('button[aria-label="Rückweg ausblenden"]'));
+    expect(getTranscript().textContent).not.toContain("Zurück zu");
+  });
+
   it("brings a label that has just moved back into the text with Backspace", async () => {
     await openRecording();
     await type(getNewTranscriptLineField(), "B2: ");

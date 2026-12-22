@@ -6,12 +6,6 @@
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-2);
     align-items: center;
-    /* Stays in sight below a scan that is higher than its half and scrolls: “Fortsetzung zeigen” is always there. */
-    position: sticky;
-    inset-block-end: 0;
-    background-color: var(--panel);
-    /* As wide as the scan, whatever the caption says. */
-    contain: inline-size;
     font-size: var(--text-small);
   }
 

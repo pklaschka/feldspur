@@ -82,6 +82,11 @@ export interface TranscriptionState {
   transcriptImportSourceId: string | null;
   /** The transcript line being edited (“Zeile in Arbeit”); `null`: none. Esc then finishes it before it plays. */
   editedTranscriptLineId: string | null;
+  /**
+   * The recording a jump to another recording or a diary entry came from: “Zurück zu A-01” leads there
+   * (`JumpOriginBar`); `null`: there is no way back to offer.
+   */
+  jumpOriginSourceId: string | null;
   /** What is pointed out for a moment; `null`: nothing. */
   highlight: TranscriptionHighlight | null;
   /**
@@ -118,6 +123,10 @@ export type TranscriptionEvent =
   | { type: "closeTranscriptImport" }
   /** A line is taken up for editing, or (`null`) the line being edited is finished. */
   | { type: "editTranscriptLine"; transcriptLineId: string | null }
+  /** A jump leads away from a recording: the way back to it is offered at the target. */
+  | { type: "rememberJumpOrigin"; sourceId: string }
+  /** “Rückweg ausblenden”. */
+  | { type: "forgetJumpOrigin" }
   /** A jump led to something that is to be pointed out. */
   | { type: "showHighlight"; highlight: TranscriptionHighlight }
   /** The moment of pointing out is over. */
@@ -140,6 +149,7 @@ const START_STATE: TranscriptionState = {
   newTranscriptLineDraftBySourceId: readNewTranscriptLineDrafts(),
   transcriptImportSourceId: null,
   editedTranscriptLineId: null,
+  jumpOriginSourceId: null,
   highlight: null,
   newNoteRequestSourceId: null,
   scanScrollTopByDiaryEntryId: {},
@@ -150,6 +160,8 @@ function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): v
   switch (event.type) {
     case "rememberSubject":
       state.lastSubjectSearch = event.subjectSearch;
+      // Back at the recording, whichever way: there is nowhere to go back to any more.
+      if (event.subjectSearch.source === state.jumpOriginSourceId) state.jumpOriginSourceId = null;
       break;
     case "rememberPosition":
       state.positionMediaMsBySourceId[event.sourceId] = event.positionMediaMs;
@@ -188,6 +200,12 @@ export function step(state: TranscriptionState, event: TranscriptionEvent): void
       break;
     case "editTranscriptLine":
       state.editedTranscriptLineId = event.transcriptLineId;
+      break;
+    case "rememberJumpOrigin":
+      state.jumpOriginSourceId = event.sourceId;
+      break;
+    case "forgetJumpOrigin":
+      state.jumpOriginSourceId = null;
       break;
     case "showHighlight":
       state.highlight = event.highlight;

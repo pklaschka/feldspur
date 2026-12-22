@@ -198,27 +198,40 @@ export function getTranscriptListItems(
 }
 
 /**
- * The short labels of the other recordings that run at a point of the open one (“A-01”, “A-02”), in the order of the
- * session: what “Andere Spuren zeigen” says is running along right now.
+ * The other recordings that run at a point of the open one, in the order of the session (“Läuft gleichzeitig: A-01,
+ * A-02”).
  *
  * @param positionMediaMs The point in the open recording, in ms from the start of its file.
  * @returns Empty while the open recording has no place on the time axis or nothing else runs.
  */
-export function getConcurrentRecordingLabels(
+export function getConcurrentRecordings(
   sources: readonly SourceView[],
   source: SourceView,
   positionMediaMs: number,
-): string[] {
+): SourceView[] {
   if (source.startPlainDateTimeMs === null) return [];
   const positionPlainDateTimeMs = source.startPlainDateTimeMs + positionMediaMs;
-  return sources
-    .filter(
-      (otherSource) =>
-        otherSource.id !== source.id &&
-        isRecording(otherSource) &&
-        otherSource.startPlainDateTimeMs !== null &&
-        otherSource.startPlainDateTimeMs <= positionPlainDateTimeMs &&
-        positionPlainDateTimeMs < (otherSource.endPlainDateTimeMs ?? otherSource.startPlainDateTimeMs),
-    )
-    .map((otherSource) => otherSource.label);
+  return sources.filter(
+    (otherSource) =>
+      otherSource.id !== source.id &&
+      isRecording(otherSource) &&
+      otherSource.startPlainDateTimeMs !== null &&
+      otherSource.startPlainDateTimeMs <= positionPlainDateTimeMs &&
+      positionPlainDateTimeMs < (otherSource.endPlainDateTimeMs ?? otherSource.startPlainDateTimeMs),
+  );
+}
+
+/**
+ * The point of another recording at the same moment of the day as a point of the open one.
+ *
+ * @param positionMediaMs The point in the open recording, in ms from the start of its file.
+ * @returns In whole ms from the start of the other file; its start when either has no place on the time axis.
+ */
+export function getSameMomentAtMediaMs(
+  source: Pick<SourceView, "startPlainDateTimeMs">,
+  otherSource: Pick<SourceView, "startPlainDateTimeMs">,
+  positionMediaMs: number,
+): number {
+  if (source.startPlainDateTimeMs === null || otherSource.startPlainDateTimeMs === null) return 0;
+  return Math.max(0, Math.round(source.startPlainDateTimeMs + positionMediaMs - otherSource.startPlainDateTimeMs));
 }

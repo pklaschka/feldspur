@@ -50,9 +50,12 @@
     scrollbar-gutter: stable;
     scrollbar-width: thin;
 
-    /* A sound recording has no picture that gains from the width; its waveform does up to here. */
+    /*
+     * A sound recording has no picture that gains from the width, but its waveform does; not as wide as a video, while
+     * the lines beside it get no emptier than the row for a new one makes use of.
+     */
     &[data-kind="audio"] {
-      --recording-pane-width-most: calc(160 * var(--grid));
+      --recording-pane-width-most: calc(225 * var(--grid));
     }
 
     /*

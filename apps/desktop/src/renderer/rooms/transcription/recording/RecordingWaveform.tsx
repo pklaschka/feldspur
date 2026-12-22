@@ -7,6 +7,7 @@ import { getWaveformPeaksQuery, usePlatform } from "../../../platform/index.ts";
 import { toCSSVars } from "../../../ui/index.ts";
 import { transcriptionSettings } from "../store.ts";
 import { keepTranscriptLineInWorkOnPress } from "../transcript/transcriptLineEdit.ts";
+import { NewTranscriptLineMark } from "./NewTranscriptLineMark.tsx";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import { useWaveformSeeking, WAVEFORM_NOTE_BAND_ATTRIBUTE } from "./useWaveformSeeking.ts";
@@ -29,7 +30,8 @@ export interface RecordingWaveformProps {
 /**
  * The waveform of the open recording: the sound around the point of the playback over the chosen span (“Ausschnitt”),
  * the mark of the playback standing at a quarter of the width while the sound runs through below it (near the ends of
- * the file the mark wanders instead), a stroke per transcript line and a band per note with a span of time. Below it
+ * the file the mark wanders instead), a stroke per transcript line, a
+ * band per note with a span of time, and a broken line where the next line will begin (`NewTranscriptLineMark`). Below it
  * a slim strip stands for the whole file. All of it is one slider (“Stelle in der Aufnahme”): a press or drag seeks,
  * ← and → go a second, with Shift five, Home and End to the ends. While the peaks load it shows a flat line; if they
  * cannot be had it says so below, and the playback goes on. It follows the player without React drawing anew.
@@ -71,6 +73,12 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
               />
             ))}
             <WaveformMarkLayer waveformMarks={shownMarks} spanDurationMs={spanDurationMs} />
+            <NewTranscriptLineMark
+              sourceId={sourceId}
+              player={player}
+              transcriptLineAtMediaMsList={waveformMarks.transcriptLineAtMediaMsList}
+              spanDurationMs={spanDurationMs}
+            />
           </div>
           <i className={styles.playbackMark} />
         </div>

@@ -69,6 +69,11 @@ export function TranscriptKeyBar(props: { source: SourceView; transcriptLines: r
                 <Kbd>B1:</Kbd> vorweg tippen setzt, wer spricht
               </Trans>
             </span>
+            <span>
+              <Trans comment="Key bar below the transcript, behind “B1: vorweg tippen setzt, wer spricht”: a colon and a space alone, typed in front of a sentence, empty the speaker field, for a noise say">
+                <Kbd>:</Kbd> allein: niemand spricht
+              </Trans>
+            </span>
           </>
         )}
       </div>

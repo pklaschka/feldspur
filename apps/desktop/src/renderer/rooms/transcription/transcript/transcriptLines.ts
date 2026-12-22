@@ -9,13 +9,14 @@ import { formatDurationDigits } from "../../../i18n/index.ts";
 
 /**
  * A speaker label in front of a sentence (“B1: Und dann …”): a letter, then up to five letters or digits, a colon and
- * white space. It starts with a letter so a time such as “10: ” stays text.
+ * white space. It starts with a letter so a time such as “10: ” stays text. The colon alone (“: Türknallen”) is the
+ * empty label: nobody speaks.
  */
-const LEADING_SPEAKER_PATTERN = /^\s*(\p{L}[\p{L}\d]{0,5}):\s+(.*)$/su;
+const LEADING_SPEAKER_PATTERN = /^\s*((?:\p{L}[\p{L}\d]{0,5})?):\s+(.*)$/su;
 
 /**
  * Takes the speaker label typed in front of a text (“B1: Kommen Sie …” → “B1” and “Kommen Sie …”), as soon as white
- * space follows the colon.
+ * space follows the colon. A colon without a label takes the speaker away (`speaker` is then empty).
  *
  * @returns The label and the text without it; `null` when the text does not begin with a label.
  */

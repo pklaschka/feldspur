@@ -17,6 +17,8 @@ export interface EnlargeablePictureProps {
   /** How far `largePicture` is turned, in degrees clockwise (`LightboxProps.rotationDegrees`). */
   rotationDegrees?: number;
   className?: string;
+  /** The picture has no width of its own and takes the one it is given (a whole scan page), not that of its content. */
+  isFillingWidth?: boolean;
 }
 
 /**
@@ -32,7 +34,11 @@ export function EnlargeablePicture(props: EnlargeablePictureProps) {
   return (
     <>
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a shortcut for the pointer; the keyboard has the button “Groß ansehen” in the corner */}
-      <div className={cx(styles.enlargeablePicture, props.className)} onClick={showLargeOnPictureClick}>
+      <div
+        className={cx(styles.enlargeablePicture, props.className)}
+        data-filling-width={props.isFillingWidth || undefined}
+        onClick={showLargeOnPictureClick}
+      >
         {props.children}
         <IconButton
           icon="enlarge"

@@ -34,7 +34,14 @@
     }
 
     & .externalTranscriptItemsSwitch {
+      flex: none;
       margin-inline-start: auto;
+    }
+
+    /* What runs at the same time goes below the rest where one line cannot hold both. */
+    @container recording-transcript (inline-size < 620px) {
+      flex-wrap: wrap;
+      row-gap: 0;
     }
 
     /* Where the lines are narrow, the switch goes below label and count instead of breaking within its words. */
