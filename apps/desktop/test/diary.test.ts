@@ -11,6 +11,7 @@ import { createContextText } from "../src/main/context.ts";
 import {
   addDiaryEntryFrame,
   createDiaryEntry,
+  createDiaryEntryWithoutScan,
   deleteDiaryEntry,
   moveDiaryEntryFrame,
   patchDiaryEntry,
@@ -205,9 +206,9 @@ describe("Typing up the diary", () => {
 
   it("a new diary entry takes the form of the most recently created one, except “Nur Scan”", () => {
     const { session, p1, p2 } = seed();
-    // When: the first entry is created, then in short form
+    // When: the first entry is created, then it is “Nur Scan”, because nobody has worked on one yet
     const firstDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry;
-    expect(firstDiaryEntry.mode).toBe("short");
+    expect(firstDiaryEntry.mode).toBe("scan");
     // When: it is switched to full text, the next one comes as full text
     patchDiaryEntry(store, firstDiaryEntry.id, { mode: "full" });
     const secondDiaryEntry = createDiaryEntry(store, p1.id, { x: 0, y: 0.4, width: 1, height: 0.3 }).diaryEntry;
@@ -216,7 +217,7 @@ describe("Typing up the diary", () => {
     patchDiaryEntry(store, secondDiaryEntry.id, { mode: "scan" });
     // When: one is created on the next page, the last typed-up one counts, not the scan
     expect(createDiaryEntry(store, p2.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.mode).toBe("full");
-    // When: one is created in another session, then short form again
+    // When: one is created in another session, then “Nur Scan” again
     const other = store.addSession({ title: "Zweiter Tag", date: "2026-09-15", place: "", extra: {} });
     const dev = store.addDevice({ sessionId: other.id, label: "Tagebuch" });
     const p3 = store.addSource({
@@ -226,7 +227,9 @@ describe("Typing up the diary", () => {
       deviceId: dev.id,
       sha256: "3".padStart(64, "0"),
     });
-    expect(createDiaryEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.mode).toBe("short");
+    expect(createDiaryEntry(store, p3.id, { x: 0, y: 0, width: 1, height: 0.3 }).diaryEntry.mode).toBe("scan");
+    // When: one without a scan is created there, then full text
+    expect(createDiaryEntryWithoutScan(store, other.id).mode).toBe("full");
     expect(getSessionView(store, session.id).diaryEntries).toHaveLength(3);
   });
 

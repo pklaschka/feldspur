@@ -77,8 +77,8 @@ function clearNoDiaryEntryMark(
 
 /**
  * New entry with a frame on a page (which then no longer counts as having no entry). It takes its form (short form or
- * full text) from the most recently created entry of the session being typed up; “Nur Scan” (scan only) is not taken
- * over.
+ * full text) from the most recently created entry of the session being typed up; before one is, it is “Nur Scan” (scan
+ * only), the form of an entry nobody has worked on (the room “Transkription” opens it with “Volltext”).
  */
 export function createDiaryEntry(
   store: ProjectStore,
@@ -94,7 +94,7 @@ export function createDiaryEntry(
     sessionId: source.sessionId,
     frames: [{ sourceId, ...cleaned }],
     notedAtPlainDateTimeMs: null,
-    mode: typed.at(-1)?.mode ?? "short",
+    mode: typed.at(-1)?.mode ?? "scan",
   });
   clearNoDiaryEntryMark(store, source, cleaned.scanPageIndex);
   return { sessionId: source.sessionId, diaryEntry };
@@ -225,7 +225,8 @@ export function patchDiaryEntry(store: ProjectStore, diaryEntryId: Id, patch: Di
 
 /**
  * New entry „Mit Uhrzeit“ without a frame (= „Eintrag ohne Scan“), e.g. for a note that was never scanned. It takes
- * its form from the most recently created typed-up entry, as `createDiaryEntry` does.
+ * its form from the most recently created typed-up entry, as `createDiaryEntry` does; before one is, it is full text,
+ * because there is no scan to show.
  */
 export function createDiaryEntryWithoutScan(store: ProjectStore, sessionId: Id): DiaryEntry {
   store.getSession(sessionId);
@@ -234,7 +235,7 @@ export function createDiaryEntryWithoutScan(store: ProjectStore, sessionId: Id):
     sessionId,
     frames: [],
     notedAtPlainDateTimeMs: null,
-    mode: typed.at(-1)?.mode ?? "short",
+    mode: typed.at(-1)?.mode ?? "full",
   });
 }
 
