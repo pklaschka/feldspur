@@ -1,8 +1,8 @@
 /**
  * Texts the main process shows in the operating system's own windows: titles, buttons and filters of file dialogs,
- * the questions before closing (during an export, with unsaved typing), the about panel. The main process has no catalog of its own; the UI
- * words every key in its language and sends them (`setNativeTexts`, `renderer/shell/nativeTexts.ts`), as it does for
- * the menu. Each entry says where the text appears.
+ * the questions before closing (during an export, with unsaved typing), the about panel. The main process has no
+ * catalog of its own; the UI words every key in its language and sends them (`setNativeTexts`,
+ * `renderer/shell/nativeTexts.ts`), as it does for the menu. Each entry says where the text appears.
  */
 export const NATIVE_TEXT_KEYS = {
   /** File filter for project files. */
@@ -53,7 +53,7 @@ export const NATIVE_TEXT_KEYS = {
   keepExporting: "button",
   /** Button that cancels the export and closes. */
   cancelAndClose: "button",
-  /** Question before closing when not everything typed could be saved. */
+  /** Question before closing or opening another project when not everything typed could be saved. */
   closingUnsavedMessage: "message box",
   /** What closing then does. */
   closingUnsavedDetail: "message box",
@@ -61,6 +61,10 @@ export const NATIVE_TEXT_KEYS = {
   backToWindow: "button",
   /** Button that closes without the unsaved changes. */
   closeAnyway: "button",
+  /** What opening another project then does. */
+  openingUnsavedDetail: "message box",
+  /** Button that opens the other project without the unsaved changes. */
+  openAnyway: "button",
   /** Licence line of the about panel. */
   aboutLicense: "about panel",
 } as const satisfies Record<string, string>;

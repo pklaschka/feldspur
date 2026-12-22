@@ -101,7 +101,8 @@ const NATIVE_TEXT = {
     message: "Abbrechen und schließen",
   }),
   closingUnsavedMessage: msg({
-    comment: "System message box when the window closes but not everything typed could be saved: what is wrong",
+    comment:
+      "System message box when the window closes or another project opens but not everything typed could be saved: what iswrong",
     message: "Nicht alles Getippte ist gespeichert.",
   }),
   closingUnsavedDetail: msg({
@@ -115,6 +116,15 @@ const NATIVE_TEXT = {
   closeAnyway: msg({
     comment: "Button of the system message box when the window closes with unsaved changes: close and lose them",
     message: "Trotzdem schließen",
+  }),
+  openingUnsavedDetail: msg({
+    comment: "System message box when a project is opened while the open one has unsaved changes: what opening does",
+    message:
+      "Die letzten Änderungen stehen noch nicht in der Projektdatei. Öffnest du das Projekt trotzdem, gehen sie verloren.",
+  }),
+  openAnyway: msg({
+    comment: "Button of the system message box when a project is opened with unsaved changes: open it and lose them",
+    message: "Trotzdem öffnen",
   }),
   aboutLicense: msg({ comment: "Line in the system's about panel", message: "Lizenziert unter der EUPL-1.2" }),
 } as const satisfies Record<NativeTextKey, MessageDescriptor>;

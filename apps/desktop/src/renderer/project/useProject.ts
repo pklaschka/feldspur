@@ -3,7 +3,13 @@
  * directly into the cache (`setProject`); nothing is refetched.
  */
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { getProjectQuery, getRecentProjectsQuery, setProject, usePlatform } from "../platform/index.ts";
+import {
+  getProjectQuery,
+  getRecentProjectsQuery,
+  PROJECT_SWITCH_META,
+  setProject,
+  usePlatform,
+} from "../platform/index.ts";
 
 /**
  * The open project and the ways to switch it.
@@ -16,17 +22,18 @@ export function useProject() {
   const platform = usePlatform();
   const client = useQueryClient();
   const { data: project } = useSuspenseQuery(getProjectQuery(platform));
-  // A cancelled file dialog returns null; then the project stays as it is.
+  // Null: a file dialog was cancelled, or the person stays because not everything typed could be saved; then the project stays as it is.
   const adopt = (next: typeof project) => {
     if (!next) return;
     setProject(client, next);
     // The list of recent projects has a new first entry.
     void client.invalidateQueries({ queryKey: getRecentProjectsQuery(platform).queryKey });
   };
-  const openMutation = useMutation({ mutationFn: () => platform.openProject(), onSuccess: adopt });
-  const createMutation = useMutation({ mutationFn: () => platform.newProject(), onSuccess: adopt });
-  const openRecentMutation = useMutation({ mutationFn: (path: string) => platform.openRecent(path), onSuccess: adopt });
-  const openBackupMutation = useMutation({ mutationFn: () => platform.openBackupCopy(), onSuccess: adopt });
+  const switchOptions = { meta: PROJECT_SWITCH_META, onSuccess: adopt };
+  const openMutation = useMutation({ ...switchOptions, mutationFn: () => platform.openProject() });
+  const createMutation = useMutation({ ...switchOptions, mutationFn: () => platform.newProject() });
+  const openRecentMutation = useMutation({ ...switchOptions, mutationFn: (path: string) => platform.openRecent(path) });
+  const openBackupMutation = useMutation({ ...switchOptions, mutationFn: () => platform.openBackupCopy() });
   return {
     project,
     open: () => openMutation.mutate(),

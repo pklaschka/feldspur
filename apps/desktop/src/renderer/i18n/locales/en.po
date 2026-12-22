@@ -3047,6 +3047,11 @@ msgstr "The length could not be read."
 msgid "Die letzten {keptCount} automatischen Sicherungen bleiben, von Hand angelegte immer."
 msgstr "The last {keptCount} automatic backups are kept, those made by hand always."
 
+#. System message box when a project is opened while the open one has unsaved changes: what opening does
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Die letzten Änderungen stehen noch nicht in der Projektdatei. Öffnest du das Projekt trotzdem, gehen sie verloren."
+msgstr "The latest changes are not in the project file yet. If you open the project anyway, they are lost."
+
 #. System message box when the window closes with unsaved changes: what closing does
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Die letzten Änderungen stehen noch nicht in der Projektdatei. Schließt du trotzdem, gehen sie verloren."
@@ -5724,7 +5729,7 @@ msgstr "New project…"
 msgid "nicht abgeglichen"
 msgstr "not synced"
 
-#. System message box when the window closes but not everything typed could be saved: what is wrong
+#. System message box when the window closes or another project opens but not everything typed could be saved: what iswrong
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Nicht alles Getippte ist gespeichert."
 msgstr "Not everything you typed is saved."
@@ -7334,6 +7339,11 @@ msgstr "Transcription of {fileLabel}"
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Treffer"
 msgstr "Hits"
+
+#. Button of the system message box when a project is opened with unsaved changes: open it and lose them
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Trotzdem öffnen"
+msgstr "Open anyway"
 
 #. Button of the system message box when the window closes with unsaved changes: close and lose them
 #: apps/desktop/src/renderer/shell/nativeTexts.ts

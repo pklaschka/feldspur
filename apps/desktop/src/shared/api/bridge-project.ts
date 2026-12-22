@@ -26,12 +26,16 @@ import type { ChangeLogRequest, ChangeLogStep, HistoryResult, SessionView } from
 
 /** Project: open, create, back up, cite, create and change sessions, overview. */
 export interface ProjectApi {
-  /** Save dialog for a new project; null on cancel. */
+  /**
+   * Save dialog for a new project; null on cancel. Like every way to another project it first has saved what is typed
+   * into the open one (`onWindowClosing`); null too when that fails and the person stays with it.
+   */
   newProject(): Promise<ProjectInfo | null>;
-  /** Open dialog; null on cancel. */
+  /** Open dialog; null on cancel, or when the person stays with the open project (`newProject`). */
   openProject(): Promise<ProjectInfo | null>;
   /** Recently opened projects, newest first. */
   getRecentProjects(): Promise<RecentProject[]>;
+  /** Opens a project of that list; null when the person stays with the open one (`newProject`). */
   openRecent(path: string): Promise<ProjectInfo | null>;
   /** Remove an entry from “Zuletzt geöffnet” (recent; the file stays); returns the new list. */
   forgetRecent(path: string): Promise<RecentProject[]>;
@@ -112,9 +116,9 @@ export interface ProjectApi {
   /** Says that opening a project from outside the UI failed; the error itself comes from `takePendingExternalOpenError`. */
   onExternalOpenFailed(callback: () => void): () => void;
   /**
-   * The window is about to close and waits until `saveTyped` has saved what is typed. When it resolves to `false` (not
-   * everything could be saved), or takes longer than a few seconds, the main process asks whether to close anyway
-   * (`apps/desktop/src/main/window-closing.ts`). Returns the unsubscribe function.
+   * The window is about to close, or another project to open, and that waits until `saveTyped` has saved what is typed.
+   * When it resolves to `false` (not everything could be saved), or takes longer than a few seconds, the main process
+   * asks whether to go on anyway (`apps/desktop/src/main/window-closing.ts`). Returns the unsubscribe function.
    */
   onWindowClosing(saveTyped: () => Promise<boolean>): () => void;
   /** Takes back or restores typing in the focused text field, as the field's own undo does. */

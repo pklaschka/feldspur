@@ -1,16 +1,29 @@
 /**
- * Closing the window (`apps/desktop/src/main/window-closing.ts`): the UI saves what is typed first, and when that fails or no
- * answer comes, the person decides.
+ * Closing the window and opening another project (`apps/desktop/src/main/window-closing.ts`, `project-switch.ts`): the UI
+ * saves what is typed first, and when that fails or no answer comes, the person decides.
  */
 import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { ipcMain } = await vi.hoisted(async () => {
+const { ipcMain, state } = await vi.hoisted(async () => {
   const { EventEmitter: Emitter } = await import("node:events");
-  return { ipcMain: new Emitter() };
+  /** The part of the main process's state that switching the project asks for. */
+  const mainState = {
+    getCurrentStore: vi.fn<() => object | null>(() => ({})),
+    getMainWindow: vi.fn<() => object | null>(() => null),
+    openStore: vi.fn<(path: string) => object>(() => ({ name: "Anderes" })),
+    reportExternalOpenError: vi.fn<(error: unknown) => void>(),
+  };
+  return { ipcMain: new Emitter(), state: mainState };
 });
-vi.mock("electron", () => ({ ipcMain }));
-const { saveBeforeClosing } = await import("../src/main/window-closing.ts");
+vi.mock("electron", () => ({ ipcMain, app: { quit: vi.fn() }, powerMonitor: { on: vi.fn() } }));
+vi.mock("../src/main/state.ts", () => state);
+vi.mock("../src/main/export.ts", () => ({ isExportRunning: () => false }));
+const { openProjectFromOutside, setProjectSaving, switchProject } = await import("../src/main/project-switch.ts");
+const { closeWhenSystemSessionEnds, saveBeforeClosing } = await import("../src/main/window-closing.ts");
 
 /** A window that closes unless a listener prevents it. The answers of the person are given up front. */
 function createWindow({ isCrashed = false, isLoadingMainFrame = false } = {}) {
@@ -23,6 +36,7 @@ function createWindow({ isCrashed = false, isLoadingMainFrame = false } = {}) {
       isLoadingMainFrame: () => isLoadingMainFrame,
       setBackgroundThrottling: vi.fn(),
       send,
+      reload: vi.fn<() => void>(),
     },
     isDestroyed: () => isClosed,
     close: () => {
@@ -38,11 +52,20 @@ function createWindow({ isCrashed = false, isLoadingMainFrame = false } = {}) {
     mayCloseUnsaved: vi.fn<() => boolean>(() => false),
     beforeClosing: vi.fn<() => void>(),
   };
-  saveBeforeClosing(window as unknown as Parameters<typeof saveBeforeClosing>[0], steps);
+  const browserWindow = window as unknown as Parameters<typeof saveBeforeClosing>[0];
+  const saveBeforeLeaving = saveBeforeClosing(browserWindow, steps);
   /** The UI answers an attempt. */
   const answer = (attemptNumber: number, isEverythingSaved: boolean) =>
     ipcMain.emit("window:saved", {}, attemptNumber, isEverythingSaved);
-  return { window, send, answer, ...steps, isClosed: () => isClosed };
+  return { window, browserWindow, saveBeforeLeaving, send, answer, ...steps, isClosed: () => isClosed };
+}
+
+/** An empty file with the ending of a project file; only that it is there counts. */
+function createProjectFile() {
+  const dir = mkdtempSync(join(tmpdir(), "feldspur-project-switch-"));
+  const path = join(dir, "Anderes.feldspur");
+  writeFileSync(path, "");
+  return { path, remove: () => rmSync(dir, { recursive: true }) };
 }
 
 describe("closing the window", () => {
@@ -149,5 +172,117 @@ describe("closing the window", () => {
     expect(beforeClosing).toHaveBeenCalledOnce();
     expect(isClosed()).toBe(true);
     expect(mayClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the system's session ends (Windows)", () => {
+  it("asks the system to wait and closes the window the usual way", async () => {
+    // Given
+    const { window, browserWindow, send, answer, isClosed } = createWindow();
+    closeWhenSystemSessionEnds(browserWindow);
+    const preventDefault = vi.fn();
+    // When
+    window.emit("query-session-end", { preventDefault });
+    // Then
+    expect(preventDefault).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+    answer(1, true);
+    expect(isClosed()).toBe(true);
+  });
+});
+
+describe("opening another project", () => {
+  /** A window with an open project, whose person answers the question with `losesUnsaved`. */
+  function createOpenProject({ losesUnsaved = false } = {}) {
+    const createdWindow = createWindow();
+    const mayLoseUnsaved = vi.fn(() => losesUnsaved);
+    setProjectSaving(createdWindow.saveBeforeLeaving, mayLoseUnsaved);
+    state.getMainWindow.mockReturnValue(createdWindow.window);
+    return { ...createdWindow, mayLoseUnsaved, reload: createdWindow.window.webContents.reload };
+  }
+  const waitForReload = () => new Promise((resolve) => setImmediate(resolve));
+
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => void ipcMain.removeAllListeners());
+
+  it("opens it once the UI has saved, and leaves the page alone", async () => {
+    const { send, answer, mayLoseUnsaved, reload, isClosed } = createOpenProject();
+    const openOther = vi.fn(() => "opened");
+    // When
+    const projectSwitch = switchProject(openOther);
+    // Then: it waits for the answer
+    expect(send).toHaveBeenCalledExactlyOnceWith("window:closing", 1);
+    expect(openOther).not.toHaveBeenCalled();
+    answer(1, true);
+    expect(await projectSwitch).toBe("opened");
+    await waitForReload();
+    expect(mayLoseUnsaved).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    expect(isClosed()).toBe(false);
+  });
+
+  it("stays with the open project when the person goes back; the window then closes as ever", async () => {
+    const { window, answer, isClosed } = createOpenProject();
+    const openOther = vi.fn(() => "opened");
+    const projectSwitch = switchProject(openOther);
+    answer(1, false);
+    expect(await projectSwitch).toBeNull();
+    expect(openOther).not.toHaveBeenCalled();
+    // When, Then
+    window.close();
+    answer(2, true);
+    expect(isClosed()).toBe(true);
+  });
+
+  it("starts the page afresh when the person gives up what is not saved", async () => {
+    const { answer, reload } = createOpenProject({ losesUnsaved: true });
+    const projectSwitch = switchProject(() => "opened");
+    answer(1, false);
+    expect(await projectSwitch).toBe("opened");
+    await waitForReload();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("does not open a second one while the window saves for the first", async () => {
+    const { answer } = createOpenProject();
+    const firstSwitch = switchProject(() => "first");
+    expect(await switchProject(() => "second")).toBeNull();
+    answer(1, true);
+    expect(await firstSwitch).toBe("first");
+  });
+
+  it("asks nothing while no project is open", async () => {
+    const { send } = createOpenProject();
+    state.getCurrentStore.mockReturnValueOnce(null);
+    expect(await switchProject(() => "opened")).toBe("opened");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("saves before a file opened from outside, and keeps page and text when that file cannot be opened", async () => {
+    // Given
+    const { path, remove } = createProjectFile();
+    const { answer, reload } = createOpenProject();
+    // When
+    const opening = openProjectFromOutside(path);
+    expect(state.openStore).not.toHaveBeenCalled();
+    answer(1, true);
+    await opening;
+    await waitForReload();
+    // Then
+    expect(state.openStore).toHaveBeenCalledExactlyOnceWith(path, { create: false });
+    expect(reload).toHaveBeenCalledOnce();
+    // When: the next one is damaged
+    const failure = new Error("damaged");
+    state.openStore.mockImplementationOnce(() => {
+      throw failure;
+    });
+    const failedOpening = openProjectFromOutside(path);
+    answer(2, true);
+    await failedOpening;
+    await waitForReload();
+    // Then
+    expect(state.reportExternalOpenError).toHaveBeenCalledExactlyOnceWith(failure);
+    expect(reload).toHaveBeenCalledOnce();
+    remove();
   });
 });

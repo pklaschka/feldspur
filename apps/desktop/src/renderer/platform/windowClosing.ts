@@ -1,7 +1,7 @@
 /**
- * Saving what is typed before the window closes. Fields save as they are left; closing the window leaves none of them.
- * The main process therefore asks before it closes (`apps/desktop/src/main/window-closing.ts`), and the answer goes out
- * once everything typed is in the project, or could not be saved: then the main process asks the person.
+ * Saving what is typed before the window closes or another project opens. Fields save as they are left; neither of the
+ * two leaves them. The main process therefore asks before (`apps/desktop/src/main/window-closing.ts`), and the answer goes
+ * out once everything typed is in the project, or could not be saved: then the main process asks the person.
  *
  * Most fields need nothing for it: the one with the focus is left here. A field that also saves without being left
  * (after a pause in typing), or that stays open while another window is in front, registers its save with
@@ -35,12 +35,18 @@ async function runSaves(phase: SavePhase): Promise<boolean> {
 const lossChecks: (() => boolean)[] = [];
 
 /**
- * Has the person asked before the window closes while `hasUnsavedText` says that typed text would be lost: one that is
+ * Has the person asked before the window closes or another project opens while `hasUnsavedText` says that typed text would be lost: one that is
  * kept only until restart and that no save brings into the project by itself. Called once, by the module that keeps it.
  */
 export function askBeforeLosingText(hasUnsavedText: () => boolean): void {
   lossChecks.push(hasUnsavedText);
 }
+
+/**
+ * `meta` of a mutation that switches the project. The main process answers it only once everything typed is saved, so
+ * saving must not wait for it.
+ */
+export const PROJECT_SWITCH_META = { isProjectSwitch: true } as const;
 
 /** Lets the page draw and the calls asked for go out. */
 const waitForNextTask = () => new Promise((resolve) => setTimeout(resolve));
@@ -51,7 +57,8 @@ const hasAwaitedChange = (client: QueryClient, closingAtMs: number) =>
     .getMutationCache()
     .getAll()
     .some(
-      ({ state }) =>
+      ({ state, meta }) =>
+        !meta?.isProjectSwitch &&
         state.status === "pending" &&
         (state.submittedAt >= closingAtMs || Date.now() - closingAtMs < EARLIER_CHANGES_WAIT_DURATION_MS),
     );
@@ -84,7 +91,7 @@ async function saveEverythingTyped(client: QueryClient): Promise<boolean> {
 }
 
 /**
- * Answers the main process when it asks to save before the window closes. Called once for the app (`PlatformProvider`).
+ * Answers the main process when it asks to save before the window closes or another project opens. Called once for the app (`PlatformProvider`).
  *
  * @returns Stops listening.
  */
@@ -93,7 +100,7 @@ export function followWindowClosing(platform: Platform, client: QueryClient): ()
 }
 
 /**
- * Runs `save` before the window closes, for as long as the component is there.
+ * Runs `save` before the window closes or another project opens, for as long as the component is there.
  *
  * @param save Saves what is typed; does nothing when all of it is saved. A promise it returns is waited for. `false`
  *   says that it could not save; a change (mutation) that fails is noticed without that.

@@ -30,6 +30,7 @@ import {
   requireStore,
 } from "../state.ts";
 import { getNativeText } from "../native-texts.ts";
+import { switchProject } from "../project-switch.ts";
 import { handle } from "./handle.ts";
 
 const E = defineErrors("main/ipc/backups", {
@@ -151,7 +152,7 @@ export function registerBackupsIpc(): void {
   // Without a request, both the backup and the place of its copy are asked with the system's dialogs.
   handle(IPC.openBackupCopy, async (_event, request?: BackupCopyRequest) => {
     const copyRequest = request ?? (await askForOtherBackupCopy());
-    return copyRequest ? openBackupCopy(copyRequest) : null;
+    return copyRequest ? switchProject(() => openBackupCopy(copyRequest)) : null;
   });
   handle(IPC.showBackupFolder, async () => {
     const backupDir = getBackupDir(requireStore().path);

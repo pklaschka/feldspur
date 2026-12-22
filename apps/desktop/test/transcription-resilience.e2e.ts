@@ -1,7 +1,8 @@
 /**
  * Walk through the room “Transkription” in the built desktop app while things go wrong or fast: lines typed in quick
  * succession, a message whose step is no longer the last one, playing while a line is in work, typing without a click
- * into the field, a project file that is locked, and a window closed in the middle of a word. Needs ffmpeg on the path.
+ * into the field, a project file that is locked, a window closed and another project opened in the middle of a word. Needs
+ * ffmpeg on the path.
  * Run like `smoke.e2e.ts`: `vp run e2e` runs all of them.
  *
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
@@ -256,6 +257,49 @@ try {
     await app.close();
     ({ app, page } = await launch());
     await getLine(page, "Eins gesperrt").waitFor();
+  });
+
+  await step("Opening another project stores a line in work first, from outside and from the recent list", async () => {
+    // Given: a second project, a copy of this one with the line as it is now
+    const openPath = join(dir, "Test.feldspur");
+    const otherPath = join(dir, "Anderes.feldspur");
+    const projectFile = new DatabaseSync(openPath);
+    projectFile.exec(`VACUUM INTO '${otherPath}'`);
+    projectFile.close();
+    const typeIntoLine = async (lineText: string, typedText: string) => {
+      await getLine(page, lineText).click();
+      await page.keyboard.press("End");
+      await page.keyboard.type(typedText);
+    };
+    /** The texts of the lines in a project file. */
+    const getStoredTexts = (path: string) => {
+      const database = new DatabaseSync(path, { readOnly: true });
+      const rows = database.prepare("SELECT text FROM transcript_lines").all();
+      database.close();
+      return rows.map((row) => row.text);
+    };
+    await typeIntoLine("Fünf", " von außen");
+    // When: the file is double-clicked; the running app gets its path from the second start
+    const reloaded = page.waitForEvent("load");
+    await app.evaluate(({ app: electronApp }, path) => {
+      electronApp.emit("second-instance", {}, [path]);
+    }, otherPath);
+    await reloaded;
+    // Then
+    expectEqual(getStoredTexts(openPath).includes("Fünf von außen"), true, "Line stored before the file opened");
+    expectEqual(getStoredTexts(otherPath).includes("Fünf von außen"), false, "Line in the other project");
+    // When: back by the recent list, asked for as its menu does, with a line in work
+    await getRooms(page).getByRole("link", { name: "Transkription" }).click();
+    await getList(page).getByRole("link", { name: /^A-01/ }).click();
+    await typeIntoLine("Fünf", " im Anderen");
+    await page
+      .getByRole("button", { name: /Anderes|Test/ })
+      .first()
+      .click();
+    await page.getByRole("menuitem", { name: /Test/ }).first().click();
+    await getLine(page, "Fünf von außen").waitFor();
+    expectEqual(getStoredTexts(otherPath).includes("Fünf im Anderen"), true, "Line stored before the recent project");
+    expectEqual(getStoredTexts(openPath).includes("Fünf im Anderen"), false, "Line in the recent project");
   });
 
   await step("A framed entry opens with “Volltext”, and its text is stored when the window closes", async () => {
