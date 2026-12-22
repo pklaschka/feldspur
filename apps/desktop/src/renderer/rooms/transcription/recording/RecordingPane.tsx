@@ -8,11 +8,11 @@ import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { UnplayableRecordingStatus } from "../../../session/index.ts";
 import { CommandButton, Segmented } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
+import { MissingOriginalNote } from "../MissingOriginalNote.tsx";
 import { SourceNotes } from "../notes/SourceNotes.tsx";
 import { transcriptionSettings } from "../store.ts";
 import { WAVEFORM_SPAN_DURATIONS_MS } from "../transcriptionSettings.ts";
 import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
-import { MissingOriginalNote } from "./MissingOriginalNote.tsx";
 import { PlaybackControls } from "./PlaybackControls.tsx";
 import { QuietPartsSwitch } from "./QuietPartsSwitch.tsx";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
@@ -54,7 +54,12 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
     >
       <RecordingPaneHeader source={source} />
       {status === "missing" ? (
-        <MissingOriginalNote sessionId={sessionView.session.id} sourceId={source.id} />
+        <MissingOriginalNote tone="warn" sessionId={sessionView.session.id} sourceId={source.id}>
+          <Trans comment="Playback column of the room “Transkription”, in place of picture and waveform, when the original file of the open recording is missing">
+            Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da
+            ist.
+          </Trans>
+        </MissingOriginalNote>
       ) : (
         <>
           <RecordingPicture source={source} player={player} />

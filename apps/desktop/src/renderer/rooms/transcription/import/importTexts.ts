@@ -91,17 +91,17 @@ function formatImportedSentence(
 /**
  * What the message with “Rückgängig” says after an import: what became of the lines, and how many were left out.
  *
- * @param result The numbers the main process answered (`count`, `dropped`) and how many lines there were before.
+ * @param result The numbers the main process answered (`transcriptLineCount`, `droppedTranscriptLineCount`) and how many lines there were before.
  */
 export function getImportUndoMessageText(
   mode: TranscriptImportMode,
-  result: { count: number; dropped: number; existingTranscriptLineCount: number },
+  result: { transcriptLineCount: number; droppedTranscriptLineCount: number; existingTranscriptLineCount: number },
   i18n: I18n,
 ): UndoMessageText {
-  const droppedTranscriptLineCount = result.dropped;
+  const { droppedTranscriptLineCount } = result;
   return {
     stepName: mode === "replace" ? ROOM_ANNOUNCED_STEP.transcriptReplaced : ROOM_ANNOUNCED_STEP.transcriptImported,
-    lead: formatImportedSentence(mode, result.count, result.existingTranscriptLineCount, i18n),
+    lead: formatImportedSentence(mode, result.transcriptLineCount, result.existingTranscriptLineCount, i18n),
     text:
       droppedTranscriptLineCount === 0
         ? ""

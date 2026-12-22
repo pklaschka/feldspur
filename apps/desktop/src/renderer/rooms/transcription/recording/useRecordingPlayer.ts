@@ -10,7 +10,8 @@ import {
 import type { PlayableRecording } from "../../../session/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
 import { getAudioSourceCandidatesOfSession } from "./audioSources.ts";
-import { RecordingMediaPlayer, type AudioSourceSound, type RecordingPlayerSession } from "./recordingMediaPlayer.ts";
+import type { AudioSourceSound } from "./audioSourcePlayer.ts";
+import { RecordingMediaPlayer, type RecordingPlayerSession } from "./recordingMediaPlayer.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 
 /** What the player needs of the session, from its view. */

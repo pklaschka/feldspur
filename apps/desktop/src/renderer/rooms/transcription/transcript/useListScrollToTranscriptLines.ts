@@ -1,0 +1,50 @@
+import { useEffect, useEffectEvent, type RefObject } from "react";
+import type { TranscriptLineView } from "../../../../shared/api.ts";
+import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { findTranscriptLineRow } from "./findTranscriptLineRow.ts";
+import { findTranscriptLineAtPosition } from "./transcriptLines.ts";
+
+/**
+ * Rolls the list of lines to where one looks: as it opens, to the line at the point of the playback, which then stands
+ * at the lower edge right above the row for new lines; and to each line just typed, wherever its time mark puts it.
+ *
+ * @param lastCreatedTranscriptLineId Id of the line typed last while it is on its way into the project; `null` for
+ *   none.
+ */
+export function useListScrollToTranscriptLines(
+  listRef: RefObject<HTMLElement | null>,
+  player: RecordingPlayer,
+  transcriptLines: readonly TranscriptLineView[],
+  lastCreatedTranscriptLineId: string | null,
+): void {
+  // Syncs the scroll position of the list with the point of the playback while it stands: as the list opens, the line
+  // there is put at the lower edge (one frame later, once an arrival has set the point); after that a jump (the
+  // waveform, the minimap, a search hit) rolls the line there into view. While it plays,
+  // `useHeardTranscriptLineFollowing` rolls.
+  const showTranscriptLineAtPosition = useEffectEvent((block: ScrollLogicalPosition) => {
+    const list = listRef.current;
+    const { isPlaying, positionMediaMs } = player.getSnapshot();
+    if (!list || isPlaying || list.contains(document.activeElement)) return;
+    const transcriptLineAtPosition = findTranscriptLineAtPosition(transcriptLines, positionMediaMs);
+    if (transcriptLineAtPosition) findTranscriptLineRow(list, transcriptLineAtPosition.id)?.scrollIntoView({ block });
+  });
+  useEffect(() => {
+    let shownPositionMediaMs = player.getSnapshot().positionMediaMs;
+    const openingFrame = requestAnimationFrame(() => showTranscriptLineAtPosition("end"));
+    const unsubscribe = player.subscribe(() => {
+      const { positionMediaMs } = player.getSnapshot();
+      if (positionMediaMs === shownPositionMediaMs) return;
+      shownPositionMediaMs = positionMediaMs;
+      showTranscriptLineAtPosition("nearest");
+    });
+    return () => {
+      cancelAnimationFrame(openingFrame);
+      unsubscribe();
+    };
+  }, [listRef, player]);
+  // Syncs the scroll position of the list with the line typed last: one's own new line always rolls into view.
+  useEffect(() => {
+    if (lastCreatedTranscriptLineId !== null)
+      findTranscriptLineRow(listRef.current, lastCreatedTranscriptLineId)?.scrollIntoView({ block: "nearest" });
+  }, [listRef, lastCreatedTranscriptLineId]);
+}

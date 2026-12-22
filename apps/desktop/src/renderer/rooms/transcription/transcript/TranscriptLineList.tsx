@@ -7,7 +7,8 @@ import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts
 import { ExternalTranscriptItemRow } from "./ExternalTranscriptItemRow.tsx";
 import type { TranscriptListItem } from "./externalTranscriptItems.ts";
 import { TranscriptLineRow } from "./TranscriptLineRow.tsx";
-import { useHeardTranscriptLineFollowing, useListScrollToTranscriptLines } from "./useHeardTranscriptLineFollowing.ts";
+import { useHeardTranscriptLineFollowing } from "./useHeardTranscriptLineFollowing.ts";
+import { useListScrollToTranscriptLines } from "./useListScrollToTranscriptLines.ts";
 import styles from "./TranscriptLineList.module.css";
 
 /** Properties of `TranscriptLineList`. */

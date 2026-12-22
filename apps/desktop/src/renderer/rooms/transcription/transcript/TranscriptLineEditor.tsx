@@ -72,7 +72,7 @@ function useEditedTranscriptLineFocus(
  * Gives the function that runs a change of the edited line and says why it failed: at the line, or once it was left in
  * a message.
  */
-function useRunTranscriptLineChange(
+function useRunTranscriptLineChangeFunction(
   transcriptLineId: string,
   setError: (error: unknown) => void,
 ): (change: Promise<unknown>) => void {
@@ -109,7 +109,7 @@ export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const textFieldRef = useRef<HTMLTextAreaElement>(null);
   useEditedTranscriptLineFocus(transcriptLine, editorRef, textFieldRef);
-  const runTranscriptLineChange = useRunTranscriptLineChange(transcriptLine.id, setError);
+  const runTranscriptLineChange = useRunTranscriptLineChangeFunction(transcriptLine.id, setError);
   useEditedTranscriptLineCommands({
     ...props,
     text,

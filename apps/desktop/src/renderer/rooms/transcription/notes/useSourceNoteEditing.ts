@@ -19,7 +19,7 @@ const getCurrentDraft = ({ draft, savedDraft }: NoteEdit, projectDraft: SourceNo
   isSameNoteDraft(savedDraft, projectDraft) ? draft : projectDraft;
 
 /** Finds a note in the project as the page knows it now, also outside rendering. */
-function useFindLatestNote(sessionId: string, noteId: string) {
+function useFindLatestNoteFunction(sessionId: string, noteId: string) {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   return (sessionView?: SessionView) =>
@@ -41,7 +41,7 @@ function useFindLatestNote(sessionId: string, noteId: string) {
 export function useSourceNoteEditing(sessionId: string, note: SourceNoteView) {
   const noteId = note.id;
   const { changeNotes } = useNoteChangeMutation(sessionId);
-  const findLatestNote = useFindLatestNote(sessionId, noteId);
+  const findLatestNote = useFindLatestNoteFunction(sessionId, noteId);
   const edit = noteEdits.useValue((state) => state.editByNoteId[noteId]);
   const projectDraft = getSavedNoteDraft(note);
   const draft = edit ? getCurrentDraft(edit, projectDraft) : projectDraft;

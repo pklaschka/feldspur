@@ -62,7 +62,7 @@ function useDoneHeadline(): string {
 }
 
 /** Gives headline and tally of a session's view as one text, for the announcement after “Fertig”. */
-export function useFormatDiaryTranscriptionTally(): (sessionView: TalliedSessionView) => string {
+export function useFormatDiaryTranscriptionTallyFunction(): (sessionView: TalliedSessionView) => string {
   const doneHeadline = useDoneHeadline();
   const formatTallySentence = useFormatTallySentence();
   return (sessionView) => `${doneHeadline} ${formatTallySentence(sessionView)}`;

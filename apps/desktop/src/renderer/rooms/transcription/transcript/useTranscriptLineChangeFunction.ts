@@ -1,6 +1,5 @@
-import type { SessionView } from "../../../../shared/api.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
-import type { Platform } from "../../../platform/index.ts";
+import type { ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
 
 /**
  * Gives the function through which the lines of a recording change the project: it makes a call that answers with the
@@ -10,9 +9,7 @@ import type { Platform } from "../../../platform/index.ts";
  *
  * @param sessionId The session whose view the answers replace.
  */
-export function useTranscriptLineChangeFunction(
-  sessionId: string,
-): (call: (platform: Platform) => Promise<SessionView>) => Promise<SessionView> {
+export function useTranscriptLineChangeFunction(sessionId: string): ChangeTranscriptLines {
   const sessionChangeMutation = useSessionChangeMutation(sessionId);
   return (call) => sessionChangeMutation.mutateAsync(call);
 }

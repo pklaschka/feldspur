@@ -42,7 +42,7 @@ function useNewTranscriptLineDraft(sourceId: string) {
 }
 
 /** Reads out that a speaker label typed in front of the text moved into its own field. */
-function useAnnounceMovedSpeaker(): (speaker: string) => void {
+function useAnnounceMovedSpeakerFunction(): (speaker: string) => void {
   const { t } = useLingui();
   return (speaker) =>
     announce(
@@ -65,7 +65,7 @@ export function useNewTranscriptLineTyping(props: {
   onCreateTranscriptLine: (newTranscriptLine: NewTranscriptLine) => void;
 }): NewTranscriptLineTyping {
   const { source, player } = props;
-  const announceMovedSpeaker = useAnnounceMovedSpeaker();
+  const announceMovedSpeaker = useAnnounceMovedSpeakerFunction();
   const { newTranscriptLineDraft, setNewTranscriptLineDraft } = useNewTranscriptLineDraft(source.id);
   const frozenAtMediaMs = newTranscriptLineDraft.atMediaMs;
   const transcriptLineTime = useRecordingPlayerValue(player, (snapshot) =>

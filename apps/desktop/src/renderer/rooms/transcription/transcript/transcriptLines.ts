@@ -113,10 +113,10 @@ export function formatTranscriptLineTime(source: Pick<SourceView, "startPlainDat
 
 /** The lines of one recording out of all lines of the session, sorted by their time mark. */
 export function getTranscriptLinesOfRecording(
-  transcript: readonly TranscriptLineView[],
+  transcriptLines: readonly TranscriptLineView[],
   sourceId: string,
 ): TranscriptLineView[] {
-  return transcript
+  return transcriptLines
     .filter((transcriptLine) => transcriptLine.sourceId === sourceId)
     .toSorted((a, b) => a.atMediaMs - b.atMediaMs);
 }

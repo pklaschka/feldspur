@@ -20,7 +20,7 @@ import {
   type DiaryTranscriptionNeighbors,
   type DiaryTranscriptionItem,
 } from "./diaryTranscriptionOrder.ts";
-import { useFormatDiaryTranscriptionTally } from "./DiaryTranscriptionTally.tsx";
+import { useFormatDiaryTranscriptionTallyFunction } from "./DiaryTranscriptionTally.tsx";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 
 /** The room after “Transkription”, where a second “Fertig” leads. */
@@ -73,7 +73,7 @@ function useDiaryTranscriptionNavigation(sessionId: string, diaryEntryId: string
 }
 
 /** Says in a toast that “Nächster Eintrag” led back from the end to the first entry that is not typed up. */
-function useShowWrappedToast(): (diaryEntryLabel: string) => void {
+function useShowWrappedToastFunction(): (diaryEntryLabel: string) => void {
   const { t } = useLingui();
   return (diaryEntryLabel) =>
     showToast({
@@ -86,7 +86,7 @@ function useShowWrappedToast(): (diaryEntryLabel: string) => void {
 }
 
 /** Gives the session's view as it is now, also in a handler that waited for a save and was made before it. */
-function useGetLatestSessionView(renderedSessionView: SessionView): () => SessionView {
+function useGetLatestSessionViewFunction(renderedSessionView: SessionView): () => SessionView {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const { queryKey } = getSessionViewQuery(platform, renderedSessionView.session.id);
@@ -105,9 +105,9 @@ export function useDiaryTranscriptionSteps(
   draftHandle: DiaryEntryDraftHandle,
 ): DiaryTranscriptionSteps {
   const [hasPressedFinish, setHasPressedFinish] = useState(false);
-  const formatDiaryTranscriptionTally = useFormatDiaryTranscriptionTally();
-  const getLatestSessionView = useGetLatestSessionView(sessionView);
-  const showWrappedToast = useShowWrappedToast();
+  const formatDiaryTranscriptionTally = useFormatDiaryTranscriptionTallyFunction();
+  const getLatestSessionView = useGetLatestSessionViewFunction(sessionView);
+  const showWrappedToast = useShowWrappedToastFunction();
   const navigation = useDiaryTranscriptionNavigation(sessionView.session.id, diaryEntry.id, draftHandle);
   const diaryTranscriptionOrder = getDiaryTranscriptionOrder(sessionView);
   const neighbors = getDiaryTranscriptionNeighbors(diaryTranscriptionOrder, diaryEntry.id);

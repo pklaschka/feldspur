@@ -191,7 +191,7 @@ export function importTranscriptLines(
   sourceId: string,
   transcriptLines: readonly ImportedTranscriptLine[],
   options: { mode: TranscriptImportMode; speaker: string },
-): { sessionId: string; count: number; dropped: number } {
+): { sessionId: string; transcriptLineCount: number; droppedTranscriptLineCount: number } {
   const recording = getRecording(store, sourceId);
   const transcriptLinesInside = getTranscriptLinesInsideRecording(recording, transcriptLines);
   if (!transcriptLinesInside.length) throw E.noTranscriptLinesInside({ label: recording.label });
@@ -209,8 +209,8 @@ export function importTranscriptLines(
   });
   return {
     sessionId: recording.sessionId,
-    count: transcriptLinesInside.length,
-    dropped: transcriptLines.length - transcriptLinesInside.length,
+    transcriptLineCount: transcriptLinesInside.length,
+    droppedTranscriptLineCount: transcriptLines.length - transcriptLinesInside.length,
   };
 }
 

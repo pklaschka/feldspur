@@ -1,12 +1,13 @@
 /**
  * The playback behind `RecordingPlayer` (`recordingPlayer.ts`): one `<video>` or `<audio>` element plays the open
- * recording, and where another recording's sound is chosen (“Ton hören von”), a second player runs along with it,
- * kept in step as the time axis keeps its sounds (`syncSounds`). No React in here; `useRecordingPlayer` makes one
+ * recording, and where another recording's sound is chosen (“Ton hören von”), an `AudioSourcePlayer` runs along with it.
+ * No React in here; `useRecordingPlayer` makes one
  * per open recording. Tested in `apps/desktop/test/room-transcription-recording-player.test.ts`.
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
-import { stopSounds, syncSounds, type PlayableRecording } from "../../../session/index.ts";
+import type { PlayableRecording } from "../../../session/index.ts";
+import { AudioSourcePlayer, type AudioSourcePlayerOptions, type AudioSourceSound } from "./audioSourcePlayer.ts";
 import { isRecordingCovering } from "./audioSources.ts";
 import type { RecordingPlayer, RecordingPlayerSnapshot, RecordingPlayerStatus } from "./recordingPlayer.ts";
 
@@ -33,14 +34,8 @@ export interface RecordingPlayerSession {
   audioSourceCandidates: readonly PlayableRecording[];
 }
 
-/** What the player needs of the second player that lends another recording's sound. */
-export type AudioSourceSound = Pick<
-  HTMLMediaElement,
-  "currentTime" | "paused" | "play" | "pause" | "removeAttribute" | "load" | "playbackRate" | "addEventListener"
->;
-
 /** What a `RecordingMediaPlayer` is made from. */
-export interface RecordingMediaPlayerOptions {
+export interface RecordingMediaPlayerOptions extends Pick<AudioSourcePlayerOptions, "createAudioSourceSound"> {
   sourceId: string;
   session: RecordingPlayerSession;
   /** Where the playback starts, in ms from the start of the file. */
@@ -49,8 +44,6 @@ export interface RecordingMediaPlayerOptions {
   playbackRate: number;
   /** Whose sound is heard at the start; the recording's own id for its own. */
   audioSourceId: string;
-  /** Makes the player for another recording's sound, loaded and with its volume applied. */
-  createAudioSourceSound: (recording: PlayableRecording) => AudioSourceSound;
   /** Lets a player sound with the volume that applies to it (`applyVolume` of `platform`). */
   applyVolume: (player: HTMLMediaElement | AudioSourceSound, appliedVolume: AppliedVolume | null) => void;
   /** Takes a player out of the audio graph as it goes (`releaseVolume` of `platform`). */
@@ -71,7 +64,7 @@ export interface RecordingMediaPlayerOptions {
 export class RecordingMediaPlayer implements RecordingPlayer {
   readonly #options: RecordingMediaPlayerOptions;
   readonly #listeners = new Set<() => void>();
-  readonly #audioSourceSounds = new Map<string, AudioSourceSound>();
+  readonly #audioSourcePlayer: AudioSourcePlayer;
   #session: RecordingPlayerSession;
   #mediaElement: HTMLMediaElement | null = null;
   #mediaListening: AbortController | null = null;
@@ -84,11 +77,21 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   #audioSourceId: string;
   /** The other recording whose player reported that it cannot play; its sound counts as not there. */
   #failedAudioSourceId: string | null = null;
-  #frame = 0;
+  #animationFrameId = 0;
   #snapshot: RecordingPlayerSnapshot;
 
   constructor(options: RecordingMediaPlayerOptions) {
     this.#options = options;
+    this.#audioSourcePlayer = new AudioSourcePlayer({
+      createAudioSourceSound: options.createAudioSourceSound,
+      applyVolume: options.applyVolume,
+      releaseVolume: options.releaseVolume,
+      // A sound that cannot play (its original is missing) gives way to the own sound.
+      onFailed: (sourceId) => {
+        this.#failedAudioSourceId = sourceId;
+        this.#refresh();
+      },
+    });
     this.#session = options.session;
     this.#positionMediaMs = options.positionMediaMs;
     this.#playbackRate = options.playbackRate;
@@ -126,8 +129,8 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     void mediaElement.play().catch(() => {
       if (this.#mediaElement === mediaElement) this.pause();
     });
-    cancelAnimationFrame(this.#frame);
-    this.#frame = requestAnimationFrame(this.#followMedium);
+    cancelAnimationFrame(this.#animationFrameId);
+    this.#animationFrameId = requestAnimationFrame(this.#followMedium);
     this.#refresh();
   };
 
@@ -157,7 +160,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   setPlaybackRate = (playbackRate: number): void => {
     this.#playbackRate = playbackRate;
     if (this.#mediaElement) this.#mediaElement.playbackRate = playbackRate;
-    for (const audioSourceSound of this.#audioSourceSounds.values()) audioSourceSound.playbackRate = playbackRate;
+    this.#audioSourcePlayer.setPlaybackRate(playbackRate);
     this.#refresh();
   };
 
@@ -166,7 +169,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#audioSourceId = isCandidate ? audioSourceId : this.#options.sourceId;
     this.#failedAudioSourceId = null;
     // The sound of the recording heard so far stops; the refresh starts the new one.
-    stopSounds(this.#audioSourceSounds, this.#options.releaseVolume);
+    this.#audioSourcePlayer.stop();
     this.#refresh();
   };
 
@@ -175,10 +178,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#session = session;
     if (session.isOriginalMissing) this.#stopPlaying();
     if (this.#mediaElement) this.#options.applyVolume(this.#mediaElement, session.appliedVolume);
-    for (const recording of session.audioSourceCandidates) {
-      const audioSourceSound = this.#audioSourceSounds.get(recording.sourceId);
-      if (audioSourceSound) this.#options.applyVolume(audioSourceSound, recording.appliedVolume);
-    }
+    this.#audioSourcePlayer.applyVolumes(session.audioSourceCandidates);
     this.#positionMediaMs = this.#clampToRecording(this.#positionMediaMs);
     this.#refresh();
     this.#reportPosition();
@@ -186,7 +186,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
 
   dispose = (): void => {
     this.#detach();
-    stopSounds(this.#audioSourceSounds, this.#options.releaseVolume);
+    this.#audioSourcePlayer.stop();
     this.#refresh();
   };
 
@@ -252,34 +252,15 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   #syncAudioSourceSound(): void {
     const audioSourceRecording = this.#findAudioSourceRecording();
     const positionPlainDateTimeMs = this.#getPositionPlainDateTimeMs();
-    if (!this.#isPlaying || !audioSourceRecording || positionPlainDateTimeMs === null)
-      stopSounds(this.#audioSourceSounds, this.#options.releaseVolume);
-    else
-      syncSounds(
-        this.#audioSourceSounds,
-        [audioSourceRecording],
-        positionPlainDateTimeMs,
-        this.#createAudioSourceSound,
-        this.#options.releaseVolume,
-      );
+    if (!this.#isPlaying || !audioSourceRecording || positionPlainDateTimeMs === null) this.#audioSourcePlayer.stop();
+    else this.#audioSourcePlayer.follow(audioSourceRecording, positionPlainDateTimeMs, this.#playbackRate);
     // The own sound is silent exactly while the other one is heard.
     if (this.#mediaElement)
       this.#mediaElement.muted = this.#audioSourceId !== this.#options.sourceId && this.#snapshot.isAudioSourceCovering;
   }
 
-  #createAudioSourceSound = (recording: PlayableRecording): AudioSourceSound => {
-    const audioSourceSound = this.#options.createAudioSourceSound(recording);
-    audioSourceSound.playbackRate = this.#playbackRate;
-    // A sound that cannot play (its original is missing) gives way to the own sound.
-    audioSourceSound.addEventListener("error", () => {
-      this.#failedAudioSourceId = recording.sourceId;
-      this.#refresh();
-    });
-    return audioSourceSound;
-  };
-
   #stopPlaying(): void {
-    cancelAnimationFrame(this.#frame);
+    cancelAnimationFrame(this.#animationFrameId);
     this.#isPlaying = false;
     if (this.#mediaElement && !this.#mediaElement.paused) this.#mediaElement.pause();
   }
@@ -295,7 +276,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
       this.#stopPlaying();
     } else {
       this.#positionMediaMs = this.#clampToRecording(mediaMs);
-      this.#frame = requestAnimationFrame(this.#followMedium);
+      this.#animationFrameId = requestAnimationFrame(this.#followMedium);
     }
     this.#refresh();
   };

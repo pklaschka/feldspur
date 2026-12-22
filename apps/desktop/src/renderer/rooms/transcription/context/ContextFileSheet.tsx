@@ -3,20 +3,21 @@
  * session transcript without a time. The design shows no screen for it; it follows the diary transcription sheet.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { ContextView, SessionView, SourceView } from "../../../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { ScanPagePicture } from "../../../session/index.ts";
-import { IconButton, Lightbox, SavedMark, Sheet } from "../../../ui/index.ts";
+import { SavedMark, Sheet } from "../../../ui/index.ts";
 import { SheetBar } from "../diary/SheetBar.tsx";
+import { EnlargeablePicture } from "../EnlargeablePicture.tsx";
 import { useIsMountedRef } from "../leaving.ts";
 import { MentionedBy } from "../diary/ReferenceLine.tsx";
 import { getContextLabel } from "../subject.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
 import styles from "./ContextFileSheet.module.css";
 
-/** Properties of `ContextFileSheet`: fixed for Stufe 6, the room hands exactly these. */
+/** Properties of `ContextFileSheet`. */
 export interface ContextFileSheetProps {
   sessionView: SessionView;
   /** The open context item, which is a file (`sourceId` is set). */
@@ -112,8 +113,6 @@ const hasPicture = (source: SourceView) => (source.isPDF ? source.kind === "diar
  * magnifier; for a file without a picture, or whose original is missing, the sentence that says so.
  */
 function ContextFilePicture({ source }: { source: SourceView }) {
-  const { t } = useLingui();
-  const [isLarge, setIsLarge] = useState(false);
   const fileName = source.fileName;
   if (source.file === "missing")
     return (
@@ -140,26 +139,8 @@ function ContextFilePicture({ source }: { source: SourceView }) {
     />
   );
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a shortcut for the pointer; the keyboard has the button “Groß ansehen” in the corner
-    <div className={styles.enlargeablePicture} onClick={() => setIsLarge(true)}>
+    <EnlargeablePicture className={styles.framedPicture} title={fileName} largePicture={picture}>
       {picture}
-      <IconButton
-        icon="enlarge"
-        size="sm"
-        className={styles.enlargeButton}
-        label={t({
-          comment: "Button in the corner of the picture in the sheet of a file kept as context: shows it large",
-          message: "Groß ansehen",
-        })}
-        aria-haspopup="dialog"
-        onClick={(event) => {
-          event.stopPropagation();
-          setIsLarge(true);
-        }}
-      />
-      <Lightbox open={isLarge} onClose={() => setIsLarge(false)} isMagnifiable title={fileName}>
-        {picture}
-      </Lightbox>
-    </div>
+    </EnlargeablePicture>
   );
 }

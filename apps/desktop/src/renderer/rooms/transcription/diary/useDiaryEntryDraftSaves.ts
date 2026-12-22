@@ -99,7 +99,7 @@ export function useDiaryEntryDraftSaves(
 }
 
 /** Says that a text did not arrive after its sheet was left, with the way back to it: the sheet still has it. */
-function useShowNotSavedToast(sessionId: string, diaryEntry: DiaryEntryView): (error: unknown) => void {
+function useShowNotSavedToastFunction(sessionId: string, diaryEntry: DiaryEntryView): (error: unknown) => void {
   const { t, i18n } = useLingui();
   const showSubject = useShowSubjectFunction(sessionId);
   const diaryEntryLabel = diaryEntry.label;
@@ -134,7 +134,7 @@ export function useSavingOnLeaving(
   memoryRef: RefObject<DraftMemory>,
   saveNow: () => Promise<boolean>,
 ): void {
-  const showNotSavedToast = useShowNotSavedToast(sessionId, diaryEntry);
+  const showNotSavedToast = useShowNotSavedToastFunction(sessionId, diaryEntry);
   const diaryEntryId = diaryEntry.id;
   const saveOnLeaving = useEffectEvent(async () => {
     const memory = memoryRef.current;

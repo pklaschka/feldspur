@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SessionView, SourceView, TranscriptImportMode } from "../../../../shared/api.ts";
 import { focusByAttribute, TRANSCRIPT_LINE_TEXT_ATTRIBUTE } from "../focusTargets.ts";
+import { getTranscriptLinesOfRecording } from "../transcript/transcriptLines.ts";
 import { useTranscriptFile, type TranscriptFileOutcome } from "./useTranscriptFile.ts";
 import { useTranscriptImportMutation } from "./useTranscriptImportMutation.ts";
 
@@ -48,9 +49,7 @@ export function useImportDialog(sessionView: SessionView, source: SourceView, on
   const [speaker, setSpeaker] = useState("");
   const [isAskingBeforeReplacing, setIsAskingBeforeReplacing] = useState(false);
   const preview = getImportablePreview(fileOutcome);
-  const existingTranscriptLineCount = sessionView.transcriptLines.filter(
-    (transcriptLine) => transcriptLine.sourceId === source.id,
-  ).length;
+  const existingTranscriptLineCount = getTranscriptLinesOfRecording(sessionView.transcriptLines, source.id).length;
   const isBusy = isChoosing || importMutation.isPending;
   const importFile = () => {
     setIsAskingBeforeReplacing(false);
@@ -81,3 +80,6 @@ export function useImportDialog(sessionView: SessionView, source: SourceView, on
     importFile,
   };
 }
+
+/** State and handlers of the import dialog, as its form and its foot take them. */
+export type ImportDialogState = ReturnType<typeof useImportDialog>;

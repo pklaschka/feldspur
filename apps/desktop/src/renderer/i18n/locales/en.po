@@ -1026,6 +1026,16 @@ msgstr "{sourceLabel} is not an audio or video recording."
 msgid "{sourceLabel}: Diese Datei ist nicht das Original."
 msgstr "{sourceLabel}: This file is not the original."
 
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in minutes
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "{spanMinutes} min"
+msgstr "{spanMinutes} min"
+
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in seconds
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "{spanSeconds} s"
+msgstr "{spanSeconds} s"
+
 #. A range on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss
 #. Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
@@ -1288,25 +1298,13 @@ msgstr "0.2 s"
 msgid "1 s"
 msgstr "1 s"
 
-#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
-msgid "10 s"
-msgstr "10 s"
-
 #. Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "2 Aufnahmen an der roten Linie"
 msgstr "2 recordings at the red line"
 
-#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
-msgid "2 min"
-msgstr "2 min"
-
 #. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
-#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
 msgid "30 s"
 msgstr "30 s"
 
@@ -2573,7 +2571,7 @@ msgid "Das Original fehlt. Abtippen geht erst wieder, wenn die Datei da ist."
 msgstr "The original is missing. Typing up works again once the file is there."
 
 #. Playback column of the room “Transkription”, in place of picture and waveform, when the original file of the open recording is missing
-#: apps/desktop/src/renderer/rooms/transcription/recording/MissingOriginalNote.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
 msgid "Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da ist."
 msgstr "The original is missing. You can read and change the lines; playing works again once the file is back."
 
@@ -4529,11 +4527,9 @@ msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in d
 msgstr "Applies to all times of this field session: timestamps in UTC are shown in this local time."
 
 #. Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large
-#. Button in the corner of the picture in the sheet of a file kept as context: shows it large
-#. Button in the corner of the scan in the diary transcription sheet: shows the scanned page large
+#. Button in the corner of a picture (the scan of a diary entry, a file kept as context) in the room “Transkription”: shows it large
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
-#: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
-#: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
+#: apps/desktop/src/renderer/rooms/transcription/EnlargeablePicture.tsx
 msgid "Groß ansehen"
 msgstr "View large"
 
@@ -4736,12 +4732,10 @@ msgstr "in the left ear"
 
 #. Entry in the menu “⋯” in the sidebar of a file on the time axis
 #. Link from the page “Originaldateien” to the first file not found in the room “Material”
-#. Link in the note “Das Original fehlt.” of the diary transcription sheet: opens the room “Material” at the scan
-#. Link in the playback column of the room “Transkription” when the original of the open recording is missing: leads to the file in the room “Material”
+#. Link in the room “Transkription” when the original of the open recording or scan is missing: leads to the file in the room “Material”
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 #: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
-#: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
-#: apps/desktop/src/renderer/rooms/transcription/recording/MissingOriginalNote.tsx
+#: apps/desktop/src/renderer/rooms/transcription/MissingOriginalNote.tsx
 msgid "Im Material zeigen"
 msgstr "Show in Material"
 

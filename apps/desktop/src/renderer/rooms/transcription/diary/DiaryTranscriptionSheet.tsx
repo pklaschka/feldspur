@@ -22,7 +22,7 @@ import type { SerialSaving } from "./useSerialSaving.ts";
 import { useDiaryTranscriptionSteps, type DiaryTranscriptionSteps } from "./useDiaryTranscriptionSteps.ts";
 import styles from "./DiaryTranscriptionSheet.module.css";
 
-/** Properties of `DiaryTranscriptionSheet`: fixed for Stufe 6, the room hands exactly these. */
+/** Properties of `DiaryTranscriptionSheet`. */
 export interface DiaryTranscriptionSheetProps {
   sessionView: SessionView;
   /** The open diary entry, or the entry of a context item (with a frame, or a text without a scan). */

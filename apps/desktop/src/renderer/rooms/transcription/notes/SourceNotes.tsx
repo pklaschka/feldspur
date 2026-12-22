@@ -12,7 +12,7 @@ import { SourceNoteRow } from "./SourceNoteRow.tsx";
 import { getSavedNoteDraft } from "./useSourceNoteEditing.ts";
 import styles from "./SourceNotes.module.css";
 
-/** Properties of `SourceNotes`: fixed for Stufe 6, the room hands exactly these. */
+/** Properties of `SourceNotes`. */
 export interface SourceNotesProps {
   sessionView: SessionView;
   /** The recording whose notes are shown. */

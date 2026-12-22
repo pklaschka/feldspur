@@ -63,17 +63,29 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
         params={{ sessionId, room: "transcription" }}
         search={{ source: externalTranscriptItem.source.id, at: transcriptLine.atMediaMs }}
       >
-        <span className={styles.time}>{formatTranscriptLineTime(source, externalTranscriptItem.atMediaMs)}</span>
-        <b className={styles.label} data-kind={externalTranscriptItem.source.kind}>
-          {externalTranscriptItem.source.label}
-        </b>
-        <span className={styles.text}>
-          {transcriptLine.speaker ? `${transcriptLine.speaker}: ${transcriptLine.text}` : transcriptLine.text}
-        </span>
+        <ExternalTranscriptItemCells
+          time={formatTranscriptLineTime(source, externalTranscriptItem.atMediaMs)}
+          label={externalTranscriptItem.source.label}
+          kind={externalTranscriptItem.source.kind}
+          text={transcriptLine.speaker ? `${transcriptLine.speaker}: ${transcriptLine.text}` : transcriptLine.text}
+        />
       </Link>
     </li>
   );
 }, isSameExternalTranscriptItemRow);
+
+/** What stands in every such row: its time, the short label of where it comes from in that kind's colour, its text. */
+function ExternalTranscriptItemCells(props: { time: string; label: string; kind: SourceView["kind"]; text: string }) {
+  return (
+    <>
+      <span className={styles.time}>{props.time}</span>
+      <b className={styles.label} data-kind={props.kind}>
+        {props.label}
+      </b>
+      <span className={styles.text}>{props.text}</span>
+    </>
+  );
+}
 
 /** A diary entry noted while the recording runs: the time it was noted, its label, and how its text begins. */
 function DiaryEntryRow(props: {
@@ -91,23 +103,24 @@ function DiaryEntryRow(props: {
         params={{ sessionId: props.sessionId, room: "transcription" }}
         search={{ diaryEntry: diaryEntry.id }}
       >
-        <span className={styles.time}>
-          {notedAtPlainDateTimeMs === undefined
-            ? ""
-            : toPlainTimeString(notedAtPlainDateTimeMs, { smallestUnit: "minute" })}
-        </span>
-        <b className={styles.label} data-kind="diary">
-          {diaryEntry.label}
-        </b>
-        <span className={styles.text}>
-          {diaryEntry.shortText ||
+        <ExternalTranscriptItemCells
+          time={
+            notedAtPlainDateTimeMs === undefined
+              ? ""
+              : toPlainTimeString(notedAtPlainDateTimeMs, { smallestUnit: "minute" })
+          }
+          label={diaryEntry.label}
+          kind="diary"
+          text={
+            diaryEntry.shortText ||
             diaryEntry.fullText ||
             t({
               comment:
                 "Row between the transcript lines for a diary entry noted at that time that has no text yet, room “Transkription”",
               message: "Tagebucheintrag",
-            })}
-        </span>
+            })
+          }
+        />
       </Link>
     </li>
   );
@@ -123,17 +136,16 @@ function PhotoRow(props: { source: SourceView; photo: SourceView; atMediaMs: num
   return (
     <li className={styles.externalTranscriptItemRow}>
       <button type="button" className={styles.link} onClick={() => setIsShownLarge(true)}>
-        <span className={styles.time}>{formatTranscriptLineTime(props.source, props.atMediaMs)}</span>
-        <b className={styles.label} data-kind="photo">
-          {photo.label}
-        </b>
-        <span className={styles.text}>
-          {t({
+        <ExternalTranscriptItemCells
+          time={formatTranscriptLineTime(props.source, props.atMediaMs)}
+          label={photo.label}
+          kind="photo"
+          text={t({
             comment:
               "Row between the transcript lines for a photo taken at that time, room “Transkription”; {fileName}: the photo's file",
             message: `Foto ${fileName}`,
           })}
-        </span>
+        />
       </button>
       <Lightbox
         open={isShownLarge}
