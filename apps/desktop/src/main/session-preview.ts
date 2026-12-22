@@ -19,6 +19,8 @@ import {
 import type { SessionPreview } from "../shared/api.ts";
 import { getExportMode } from "./export-settings.ts";
 import { getProjectFormat } from "./montage-format.ts";
+import { getSessionViewBasis } from "./view-basis.ts";
+import { getDiaryEntryViews } from "./view-diary.ts";
 
 /** An audio track of the montage: the mix (without `deviceId`) or the track of one device. */
 interface MontageAudioTrack {
@@ -44,6 +46,10 @@ export function getSessionPreview(store: ProjectStore, sessionId: Id, isSkipping
   const viewerParts = getViewerParts(sessionTranscript, {
     app: true,
     uncertainSourceIds: getUncertainSourceIds(sessionTranscript),
+    // The labels of the diary entries as the time axis and the transcription write them (“T-02 · 2”).
+    diaryEntryLabelById: new Map(
+      getDiaryEntryViews(getSessionViewBasis(store, sessionId)).map((diaryEntry) => [diaryEntry.id, diaryEntry.label]),
+    ),
     mediaFileName: "",
     stills: new Map(),
     audioTracks,

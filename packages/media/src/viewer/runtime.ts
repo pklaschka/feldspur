@@ -870,10 +870,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const item = anchor ?? (saved.follow ? current : undefined);
     if (!item) return updateBackButton();
     scroller.style.visibility = "hidden";
-    scrollLineTo(item, anchor ? saved.top!.dy : getFollowOffset(), () => {
+    scrollLineTo(item, anchor ? saved.top!.dy : getFollowOffset(), (wasSuperseded) => {
       // If the text was following and the current line is still outside the calm area, go there, also without
-      // animation.
-      if (saved.follow && current && anchor) {
+      // animation. Not when something else has scrolled the text since: then that place holds.
+      if (saved.follow && current && anchor && !wasSuperseded) {
         const top = getOffsetInScroller(current);
         if (
           top <= Math.max(scroller.clientHeight * 0.12, 70) ||
@@ -953,19 +953,24 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     item.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
   /** Where the current line stands while following: a good quarter below the top edge. */
   const getFollowOffset = () => Math.max(scroller.clientHeight * 0.28, 76);
+  /** Counts the calls of `scrollLineTo`, so that one still adjusting notices that a later one took over. */
+  let lastScrollLineRun = 0;
   /**
    * Put the line `item` immediately at `want` px below the top edge of the text. Lines outside the view have only
    * an estimated height (content-visibility, images load late); as soon as they are drawn, the target shifts.
    * Therefore it is adjusted without animation in the next frames until the line stays put.
    */
-  function scrollLineTo(item: HTMLElement, want: number, done?: () => void) {
+  function scrollLineTo(item: HTMLElement, want: number, done?: (wasSuperseded: boolean) => void) {
     scrollTarget = null;
+    // A later call takes over: two of them adjusting towards different lines would move the text back and forth
+    // frame by frame, and neither would see its line stay still.
+    const scrollLineRun = ++lastScrollLineRun;
     // Lines out of view have only estimated heights (content-visibility); only once shown do they get their real one,
-    // and the
-    // line moves. Therefore keep adjusting until it stays still for two frames (at most about 1 s).
+    // and the line moves. Therefore keep adjusting until it stays still for two frames (at most about 1 s).
     let rounds = 0;
     let calm = 0;
     const adjust = () => {
+      if (scrollLineRun !== lastScrollLineRun) return done?.(true);
       const distance = getOffsetInScroller(item) - want;
       if (Math.abs(distance) >= 1) {
         state.scriptScrollUntil = performance.now() + 300;
@@ -973,7 +978,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         calm = 0;
       } else calm++;
       if (calm < 2 && ++rounds < 60) requestAnimationFrame(adjust);
-      else done?.();
+      else done?.(false);
     };
     adjust();
   }

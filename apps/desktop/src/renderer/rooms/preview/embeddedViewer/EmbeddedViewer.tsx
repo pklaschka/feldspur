@@ -55,6 +55,8 @@ export function EmbeddedViewer(props: EmbeddedViewerProps) {
           "Name of the frame in the room “Vorschau” that holds the viewer: the montage playing and the session transcript beside it",
         message: "Montage und Einsatztranskript",
       })}
+      // Every origin, not only the page's own: the built app loads its pages as files, and each file has an origin of
+      // its own that the default (the origin of `src`) never matches. Without it “Vollbild” is refused in the frame.
       allow="fullscreen *; autoplay *"
       hidden={props.sessionPreview === null}
       data-loaded={isLoaded || undefined}

@@ -26,18 +26,36 @@ import {
   PREVIEW_VIEW_WITHOUT_EPISODES,
 } from "./preview-view-fixture.ts";
 import type { GalleryState } from "./states.tsx";
+// A `data:` address, as the frame's media elements are loaded with CORS and a file of the gallery has no origin.
+import STILL_VIDEO_ADDRESS from "./recording-still.webm?inline";
 import { getSilentRecordingAddress } from "./timeline-media.tsx";
 
 const ROOM = `/session/${SESSION_ID}/preview`;
 
 /** The gallery's picture, in place of every photo and scan. */
 const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
-/** The recordings of the session of the designs: the embedded viewer plays them, so they need something playable. */
-const RECORDING_IDS = new Set(
-  PREVIEW_VIEW.sources.filter((source) => source.kind === "audio" || source.kind === "video").map(({ id }) => id),
+/** The kind of each recording of the session of the designs, by its id: the embedded viewer plays them. */
+const RECORDING_KIND_BY_ID = new Map(
+  PREVIEW_VIEW.sources
+    .filter((source) => source.kind === "audio" || source.kind === "video")
+    .map(({ id, kind }) => [id, kind]),
 );
-/** A silent recording in place of every recording (a video then shows no picture), the gallery's picture otherwise. */
-const getAddress = (sourceId: string) => (RECORDING_IDS.has(sourceId) ? getSilentRecordingAddress() : PICTURE_ADDRESS);
+/**
+ * Something playable in place of every recording: a still picture of 40 minutes as each video
+ * (`recording-still.webm`, the scene of the gallery's picture, 9 kB), silence as each audio recording; the gallery's
+ * picture in place of every photo and scan.
+ */
+function getAddress(sourceId: string): string {
+  const recordingKind = RECORDING_KIND_BY_ID.get(sourceId);
+  if (recordingKind === "video") return STILL_VIDEO_ADDRESS;
+  return recordingKind === "audio" ? getSilentRecordingAddress() : PICTURE_ADDRESS;
+}
+
+/** An address at which there is no picture: the photos and scans then cannot be drawn. */
+const UNREADABLE_PICTURE_ADDRESS = "data:image/jpeg;base64,AAAA";
+/** As `getAddress`, but no photo or scan can be read. */
+const getAddressWithUnreadablePictures = (sourceId: string) =>
+  RECORDING_KIND_BY_ID.has(sourceId) ? getAddress(sourceId) : UNREADABLE_PICTURE_ADDRESS;
 
 /** A drawn diary page, in place of every page of a PDF scan. */
 const DIARY_PAGE_PICTURE_ADDRESS = new URL("./diary-page.svg", import.meta.url).href;
@@ -57,15 +75,17 @@ const paintDiaryPagePicture: PaintPDFPage = async (canvas, _pdfPage, widthPx, si
  * The room “Vorschau” with a session's view and the answers of the main process that go with it.
  *
  * @param address Where the room opens; the designs stand at 10:41:07 (`ROOM_AT_DESIGN_TIME`).
+ * @param getMediaAddress Where each original is found; by default something playable or a picture for every one.
  */
 function showPreviewRoom(
   sessionView: SessionView,
   calls: Partial<Platform> = SESSION_PREVIEW_STAND_INS,
   address = ROOM,
+  getMediaAddress = getAddress,
 ): () => ReactNode {
   const render = showApp(address, { getSession: async () => sessionView, ...calls });
   return () => (
-    <MediaAddressProvider value={getAddress}>
+    <MediaAddressProvider value={getMediaAddress}>
       <PDFPagePainterProvider value={paintDiaryPagePicture}>{render()}</PDFPagePainterProvider>
     </MediaAddressProvider>
   );
@@ -84,12 +104,23 @@ const getManyLinesSessionPreview = () =>
 /** How often the gallery looks whether the embedded viewer shows the preview, in ms. */
 const LOOK_DURATION_MS = 20;
 
-/** Runs “Kontext ein- oder ausblenden” like the application menu does, as soon as the embedded viewer is loaded. */
+/**
+ * Runs “Kontext ein- oder ausblenden” like the application menu does, as soon as the embedded viewer is loaded. The
+ * viewer then puts the focus on the column's “✕”, as after the key, a moment later; the state shows the column as the
+ * design does, so the gallery waits for that focus and takes it off again (without a click before it, it would draw
+ * its ring).
+ */
 const runContextCommand: Platform["onMenuCommand"] = (runCommand) => {
+  let isCommandRun = false;
   const timer = setInterval(() => {
-    if (!document.querySelector("main iframe[data-loaded]")) return;
+    const frame = document.querySelector<HTMLIFrameElement>("main iframe[data-loaded]");
+    if (!frame) return;
+    if (!isCommandRun) runCommand(PREVIEW_COMMANDS.toggleContext.id);
+    isCommandRun = true;
+    const focusedElement = frame.contentDocument?.querySelector<HTMLElement>(":focus");
+    if (!focusedElement) return;
+    focusedElement.blur();
     clearInterval(timer);
-    runCommand(PREVIEW_COMMANDS.toggleContext.id);
   }, LOOK_DURATION_MS);
   return () => clearInterval(timer);
 };
@@ -183,6 +214,17 @@ export const PREVIEW_ROOM_STATES: GalleryState[] = [
     group: "rooms/preview",
     title: "The originals of two recordings are gone from their place",
     render: showPreviewRoom(PREVIEW_VIEW_WITH_MISSING_ORIGINALS),
+  },
+  {
+    id: "preview-picture-unreadable",
+    group: "rooms/preview",
+    title: "Photos and scans cannot be drawn: a note stands in the place of each picture",
+    render: showPreviewRoom(
+      PREVIEW_VIEW,
+      SESSION_PREVIEW_STAND_INS,
+      ROOM_AT_DESIGN_TIME,
+      getAddressWithUnreadablePictures,
+    ),
   },
   {
     id: "preview-all-certain",

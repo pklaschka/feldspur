@@ -77,9 +77,11 @@ describe("menus built from the commands", () => {
     expect(getRoles(getAppMenus(i18n, "windows", new Set())[0])).toContain("quit");
   });
 
-  it("offers every registered command, each once", () => {
+  it("offers every registered command, each once, but one entry for a series of like keys", () => {
     const ids = getCommands(getAppMenus(i18n, "linux", new Set())).map((item) => item.id);
-    expect([...ids].sort()).toEqual(ALL_COMMANDS.map((command) => command.id).sort());
+    const commandsWithEntry = ALL_COMMANDS.filter((command) => !command.isOneOfKeySeries);
+    expect([...ids].sort()).toEqual(commandsWithEntry.map((command) => command.id).sort());
+    expect(ids).not.toContain("rooms/preview.soloTrack3");
   });
 
   it("names a command and its key like the window does, and greys out what does not apply", () => {

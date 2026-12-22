@@ -44,11 +44,22 @@
     max-inline-size: var(--picture-width);
     max-block-size: var(--picture-height);
 
-    /* Until the app has drawn the picture: its room. */
+    /* Until the app has drawn the picture: its room, empty. A picture without a file would write its alternative
+       text and a broken-picture mark there, over the edge of the small room; the button around it keeps its name. */
     &:not([src]) {
       inline-size: var(--picture-width);
       block-size: calc(var(--picture-width) * 9 / 16);
+      visibility: hidden;
     }
+  }
+
+  /* In place of a picture the app could not draw: a quiet note in the text, as wide as the line allows. */
+  .no-image {
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--muted);
+    font-style: normal;
+    font-size: var(--text-small);
   }
 
   /* A diary entry: the cut of the scan at the left of its text, as the design shows it. The slip of paper of the

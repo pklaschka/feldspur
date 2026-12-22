@@ -1,6 +1,6 @@
 /*
- * The lines of the session transcript (design: `.tline`): time of day, mark of the kind, text, the episode's band, the
- * pen and “Lage unsicher”.
+ * The lines of the session transcript (design: `.tline`): time of day, the short label in the colour of its kind, text,
+ * the episode's band, the pen and “Lage unsicher”.
  * Part of `embeddedViewer.css`, which says how the layers stand.
  */
 @layer app {
@@ -9,7 +9,6 @@
     --line-padding-block: 7px;
     --line-time-width: 60px;
     --line-time-narrow-width: 52px;
-    --line-icon-width: var(--icon-size);
     --line-leading: 1.5em;
     --edit-width: calc(7 * var(--grid));
     --band-height: calc(7 * var(--grid));
@@ -17,13 +16,13 @@
     --mark-line-height: 19px;
   }
 
-  /* A line: time of day, mark of its kind, the text, and at the right the room of the pen. */
+  /* A line: time of day, the text behind its short label, and at the right the room of the pen. */
   .transcript-line {
     --time-column-width: var(--line-time-width);
 
     position: relative;
-    grid-template-columns: var(--time-column-width) var(--line-icon-width) minmax(0, 72ch);
-    column-gap: var(--space-2);
+    grid-template-columns: var(--time-column-width) minmax(0, 72ch);
+    column-gap: var(--space-3);
     padding: var(--line-padding-block) calc(var(--space-5) + var(--edit-width) + var(--space-2))
       var(--line-padding-block) var(--space-5);
 
@@ -61,17 +60,13 @@
     line-height: var(--line-leading);
   }
 
+  /* The short label says the kind at every line (design); the viewer's mark of the kind would say it twice. */
   .line-kind-icon {
-    block-size: var(--line-leading);
-
-    & svg {
-      inline-size: var(--icon-size);
-      block-size: var(--icon-size);
-    }
+    display: none;
   }
 
   .line-content {
-    /* Short code of the recording a line comes from, in the colour of its kind. */
+    /* The short label of what a line comes from (“V-02”, “F-010”, “T-02 · 2”), in the colour of its kind. */
     & .source {
       margin: 0;
       border: 0;
@@ -80,14 +75,28 @@
       font-weight: var(--weight-strong);
       font-size: var(--text-label);
       letter-spacing: 0.01em;
+    }
 
-      &[title*=" V-"] {
-        color: var(--kind-video);
-      }
+    & .source-video {
+      color: var(--kind-video);
+    }
 
-      &[title*=" A-"] {
-        color: var(--kind-audio);
-      }
+    & .source-audio {
+      color: var(--kind-audio);
+    }
+
+    & .source-photo {
+      color: var(--kind-photo);
+    }
+
+    & .source-diary {
+      color: var(--kind-diary);
+    }
+
+    /* Behind the label the few words of the line stand in the ink of the text; the label alone carries the colour. */
+    & .line-title {
+      color: inherit;
+      font-weight: var(--weight-normal);
     }
 
     & .speaker {
@@ -98,21 +107,15 @@
       color: var(--muted);
       font-size: var(--text-small);
     }
-  }
 
-  .kind-photo {
-    --line-kind-color: var(--kind-photo);
-
-    & .line-title {
-      color: var(--kind-photo);
+    /* A diary entry names two times (written, refers to): they get a row of their own below the label. */
+    .kind-diary & .inline-plain-time {
+      display: block;
     }
-  }
 
-  .kind-diary {
-    --line-kind-color: var(--kind-diary);
-
-    & .line-title {
-      color: var(--kind-diary);
+    /* The viewer's line break after the head of a diary entry would leave an empty row below that row. */
+    .kind-diary & br {
+      display: none;
     }
   }
 
@@ -126,17 +129,11 @@
   }
 
   .kind-card {
-    --line-kind-color: var(--muted);
-
     margin: 0;
     padding-block-start: var(--line-padding-block);
 
     &::before {
       display: none;
-    }
-
-    & .line-title {
-      color: inherit;
     }
 
     & .body {
@@ -177,10 +174,6 @@
       &:focus-visible {
         outline-offset: calc(-1 * var(--focus-width));
       }
-    }
-
-    & .line-kind-icon {
-      display: none;
     }
 
     & .line-content {

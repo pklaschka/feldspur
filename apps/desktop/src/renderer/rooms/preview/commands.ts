@@ -37,18 +37,18 @@ export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
   focusSearch: { label: msg`Im Einsatztranskript suchen`, keys: ["Mod+F"], inInputs: true },
   toggleFullscreen: { label: msg`Vollbild an, aus`, keys: ["[KeyF]"] },
   switchGapSkipping: { label: msg`Zwischenzeiten überspringen`, keys: [] },
-  hearAllTracks: { label: msg`Alle Spuren hören`, keys: ["[Digit0]"], isLeftOffKeySheet: true },
+  hearAllTracks: { label: msg`Alle Spuren hören`, keys: ["[Digit0]"], isOneOfKeySeries: true },
   // lingui-reset
   // lingui-set comment="Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard"
-  soloTrack1: { label: msg`Nur Spur 1 hören`, keys: ["[Digit1]"], isLeftOffKeySheet: true },
-  soloTrack2: { label: msg`Nur Spur 2 hören`, keys: ["[Digit2]"], isLeftOffKeySheet: true },
-  soloTrack3: { label: msg`Nur Spur 3 hören`, keys: ["[Digit3]"], isLeftOffKeySheet: true },
-  soloTrack4: { label: msg`Nur Spur 4 hören`, keys: ["[Digit4]"], isLeftOffKeySheet: true },
-  soloTrack5: { label: msg`Nur Spur 5 hören`, keys: ["[Digit5]"], isLeftOffKeySheet: true },
-  soloTrack6: { label: msg`Nur Spur 6 hören`, keys: ["[Digit6]"], isLeftOffKeySheet: true },
-  soloTrack7: { label: msg`Nur Spur 7 hören`, keys: ["[Digit7]"], isLeftOffKeySheet: true },
-  soloTrack8: { label: msg`Nur Spur 8 hören`, keys: ["[Digit8]"], isLeftOffKeySheet: true },
-  soloTrack9: { label: msg`Nur Spur 9 hören`, keys: ["[Digit9]"], isLeftOffKeySheet: true },
+  soloTrack1: { label: msg`Nur Spur 1 hören`, keys: ["[Digit1]"], isOneOfKeySeries: true },
+  soloTrack2: { label: msg`Nur Spur 2 hören`, keys: ["[Digit2]"], isOneOfKeySeries: true },
+  soloTrack3: { label: msg`Nur Spur 3 hören`, keys: ["[Digit3]"], isOneOfKeySeries: true },
+  soloTrack4: { label: msg`Nur Spur 4 hören`, keys: ["[Digit4]"], isOneOfKeySeries: true },
+  soloTrack5: { label: msg`Nur Spur 5 hören`, keys: ["[Digit5]"], isOneOfKeySeries: true },
+  soloTrack6: { label: msg`Nur Spur 6 hören`, keys: ["[Digit6]"], isOneOfKeySeries: true },
+  soloTrack7: { label: msg`Nur Spur 7 hören`, keys: ["[Digit7]"], isOneOfKeySeries: true },
+  soloTrack8: { label: msg`Nur Spur 8 hören`, keys: ["[Digit8]"], isOneOfKeySeries: true },
+  soloTrack9: { label: msg`Nur Spur 9 hören`, keys: ["[Digit9]"], isOneOfKeySeries: true },
   // lingui-reset
 });
 

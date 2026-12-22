@@ -48,10 +48,11 @@ export interface CommandInput {
    */
   ignoresKeyRepeat?: boolean;
   /**
-   * Has no row of its own on the “Alle Tasten” (all keys) sheet: one of a series of like keys (the digits 1 to 9 for
-   * the device tracks of the preview) that the room tells of in one row (`RoomEntry.keySheetHint`).
+   * One of a series of like keys (the digits 1 to 9 for the device tracks of the preview). Such a command has no row
+   * of its own on the “Alle Tasten” (all keys) sheet, where the room tells of the series in one row
+   * (`RoomEntry.keySheetHint`), and no entry in the application menu.
    */
-  isLeftOffKeySheet?: boolean;
+  isOneOfKeySeries?: boolean;
 }
 
 /** A registered command with id and scope. */

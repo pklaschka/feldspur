@@ -17,7 +17,7 @@ export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 export { formatMoment } from "./moment.ts";
 export { getMinimapMarks } from "./minimapMarks.ts";
-export { drawMontageOverlay, findShotIndexAt, getMontageIdBox, getOverlayFrameAt } from "./montage/index.ts";
+export { findShotIndexAt, getOverlayFrameAt } from "./montage/index.ts";
 export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
 export { findUnsyncedDeviceOf, isPlacementUncertain } from "./placementCertainty.ts";
 export { Playhead } from "./Playhead.tsx";

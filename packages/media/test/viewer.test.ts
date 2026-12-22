@@ -264,6 +264,40 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(parts.body).not.toContain("data:image/jpeg");
     });
 
+    it("writes the lines short, as the design does, and keeps within reach what that leaves out", () => {
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const diaryEntryId = store.listDiaryEntries(sessionId)[0]!.id;
+      const body = getViewerParts(sessionTranscript, {
+        mediaFileName: "",
+        stills: new Map(),
+        app: true,
+        diaryEntryLabelById: new Map([[diaryEntryId, "T-01 · 1"]]),
+      }).body;
+      // Then: the transcript line carries the short label of its recording, also with one transcribed recording
+      expect(body).toMatch(
+        /<span class="source source-audio" title="Mitschrift aus A-01 · [^"]+, ZOOM0001\.m4a">A-01<\/span> <span class="speaker">B1: <\/span>/,
+      );
+      // And: the photo names label and file; device, person and the basis of its time are tooltip and hidden text
+      const photoDetails =
+        /<span class="line-title" title="(IMG_20260914_101630\.jpg, [^"]*Zeit: [^"]+)"><span class="source source-photo">F-001<\/span> Foto IMG_20260914_101630\.jpg<\/span><span class="visually-hidden"> \(([^<]+)\) <\/span>/.exec(
+          body,
+        )!;
+      expect(photoDetails[2]).toBe(photoDetails[1]);
+      // And: the diary entry carries the app's label and its times in a few words
+      expect(body).toMatch(
+        /<span class="line-title" title="Tagebuch T-01[^"]*"><span class="source source-diary">T-01 · 1<\/span><\/span> <span class="inline-plain-time tabular-digits">notiert 10:16, bezieht sich auf \d\d:\d\d – 10:16<\/span>/,
+      );
+      // And: the start of a recording names its file
+      expect(body).toMatch(/<span class="source source-audio">A-01<\/span> Audio ZOOM0001\.m4a beginnt<\/span>/);
+      // And: the HTML file keeps the full wording of the session transcript
+      const file = getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() }).body;
+      expect(file).toContain('<span class="line-title">Foto F-001: </span>');
+      expect(file).toMatch(
+        /<span class="line-title">Tagebuch T-01[^<]*<\/span><span class="inline-plain-time tabular-digits"> · notiert, bezieht sich auf ca\. /,
+      );
+      expect(file).not.toContain("source-audio");
+    });
+
     it("leaves the HTML file untouched: there is neither “Bearbeiten” (edit) nor origin there", () => {
       const sessionTranscript = createSessionTranscript(store, sessionId);
       const file = getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() });
@@ -304,7 +338,11 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
         ...body.matchAll(/<li class="transcript-line kind-(\w+)"[^>]*>(?:(?!<\/li>).)*uncertain-mark/gs),
       ];
       expect(markedLines.map((match) => match[1]).toSorted()).toEqual(["photo", "start"]);
-      expect(body).toContain(`<span class="line-title">Foto F-001: </span>${mark}`);
+      expect(body).toMatch(
+        new RegExp(
+          `<span class="source source-photo">F-001</span> Foto IMG_20260914_101630\\.jpg</span><span class="visually-hidden">[^<]*</span> ${mark.replaceAll("/", "\\/")}`,
+        ),
+      );
       // Then: without the list nothing is marked, and the HTML file never says it
       expect(getViewerParts(sessionTranscript, { ...options, app: true }).body).not.toContain("uncertain-mark");
       expect(getViewerParts(sessionTranscript, { ...options, uncertainSourceIds }).body).not.toContain(

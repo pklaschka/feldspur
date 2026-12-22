@@ -80,7 +80,7 @@ describe("Diary line in the viewer", () => {
     const parts = [...diaryLine.querySelectorAll(".line-content > .body, .line-content > .context-refs")];
     expect(parts.map((part) => [part.className, part.textContent!.trim()])).toEqual([
       ["body", "Kurzform: Ankunft am Markt"],
-      ["context-refs", "→KLageplan"],
+      ["context-refs", "→ K 1Lageplan"],
       ["body", "Randnotiz: Kurzform: Regen am Nachmittag"],
     ]);
   });
