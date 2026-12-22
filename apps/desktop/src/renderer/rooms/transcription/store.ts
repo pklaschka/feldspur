@@ -39,7 +39,8 @@ export interface NewTranscriptLineDraft {
 
 /**
  * What a jump led to and the room points out for a moment (`HIGHLIGHT_DURATION_MS`): a transcript line
- * (`transcriptLine`, rolled to the middle of the list) or a note on the file (`sourceNote`, the focus goes to its checkbox).
+ * (`transcriptLine`, rolled to the middle of the list) or a note on the file (`sourceNote`, the focus goes to its
+ * checkbox).
  */
 export type TranscriptionHighlight =
   | { kind: "transcriptLine"; transcriptLineId: string }

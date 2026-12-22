@@ -1,6 +1,6 @@
 /**
- * States of the gallery for the lines of a recording in the room “Transkription”: the list with
- * the row for a new line as the design shows it, a line being edited, a recording without lines, “Andere Spuren” off,
+ * States of the gallery for the lines of a recording in the room “Transkription”: the list with the
+ * row for a new line as the design shows it, a line being edited, a recording without lines, “Andere Spuren” off,
  * imported lines not read yet, very many lines, a recording whose original is missing, and a line that could not be
  * created; at the end the design's two screens in small windows. The sample data is in
  * `transcription-transcript-fixture.ts`.

@@ -5,7 +5,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ContextView, DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { IconButton, MenuButton, MenuItem, MenuSeparator } from "../../../ui/index.ts";
-import { useGetContextName } from "../list/ContextSection.tsx";
+import { useGetContextNameFunction } from "../list/ContextSection.tsx";
 import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
 import { ReferenceChip, ReferenceLine } from "./ReferenceLine.tsx";
 import { useDiaryEntryRefChanges } from "./useDiaryEntryRefChanges.ts";
@@ -30,7 +30,7 @@ export function DiaryEntryRefs(props: DiaryEntryRefsProps) {
   const { t } = useLingui();
   const { sessionView, diaryEntry } = props;
   const sessionId = sessionView.session.id;
-  const getContextName = useGetContextName(sessionView);
+  const getContextName = useGetContextNameFunction(sessionView);
   const { addRef, removeRef, writeNewContext } = useDiaryEntryRefChanges(sessionId, diaryEntry, props.saving);
   const referredContextItems = sessionView.context.filter((context) => diaryEntry.refs.includes(context.key));
   const otherContextItems = sessionView.context.filter((context) => !diaryEntry.refs.includes(context.key));

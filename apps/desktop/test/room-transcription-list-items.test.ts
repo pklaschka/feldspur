@@ -1,7 +1,7 @@
 /**
  * What the list on the left of the room “Transkription” shows
- * (`apps/desktop/src/renderer/rooms/transcription/list/transcriptionListItems.ts`): recordings with the state of their lines, the diary
- * per scan, the tally of photos, and where a moved context item lands.
+ * (`apps/desktop/src/renderer/rooms/transcription/list/transcriptionListItems.ts`): recordings with the state of their
+ * lines, the diary per scan, the tally of photos, and where a moved context item lands.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {

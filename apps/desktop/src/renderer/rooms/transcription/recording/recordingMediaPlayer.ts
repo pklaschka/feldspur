@@ -1,7 +1,8 @@
 /**
  * The playback behind `RecordingPlayer` (`recordingPlayer.ts`): one `<video>` or `<audio>` element plays the open
- * recording, and where another recording's sound is chosen (“Ton hören von”), an `AudioSourcePlayer` runs along with it.
- * No React in here; `useRecordingPlayer` makes one per open recording. Tested in `apps/desktop/test/room-transcription-recording-player.test.ts`.
+ * recording, and where another recording's sound is chosen (“Ton hören von”), an `AudioSourcePlayer` runs along with
+ * it. No React in here; `useRecordingPlayer` makes one per open recording. Tested in
+ * `apps/desktop/test/room-transcription-recording-player.test.ts`.
  */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { PlayableRecording } from "../../../session/index.ts";

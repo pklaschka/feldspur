@@ -19,7 +19,7 @@ import styles from "./ContextSection.module.css";
 const DIARY_ENTRY_CONTEXT_KEY_PREFIX = "entry:";
 
 /** How a context item is called in its row: its title, for a file without one its file name, else “ohne Titel”. */
-export function useGetContextName(sessionView: SessionView): (context: ContextView) => string {
+export function useGetContextNameFunction(sessionView: SessionView): (context: ContextView) => string {
   const { t } = useLingui();
   return (context) =>
     context.title ||
@@ -43,7 +43,7 @@ export function ContextSection(props: { sessionView: SessionView; subject: Trans
   const headingId = useId();
   const sessionId = props.sessionView.session.id;
   const contextItems = props.sessionView.context;
-  const getContextName = useGetContextName(props.sessionView);
+  const getContextName = useGetContextNameFunction(props.sessionView);
   const { moveContextTo, sortContextByPage, sessionChangeMutation } = useContextOrder(
     sessionId,
     contextItems,

@@ -54,6 +54,7 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
         role="slider"
         tabIndex={0}
         {...sliderValue}
+        // Named once more: the lint rule for sliders does not see it in what is spread.
         aria-valuenow={sliderValue["aria-valuenow"]}
         aria-busy={peaksQueries.some((peaksQuery) => peaksQuery.isPending)}
         {...seeking}

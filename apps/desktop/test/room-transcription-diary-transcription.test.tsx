@@ -296,9 +296,9 @@ describe("room “Transkription”: typing up a diary entry", () => {
     const sentence = [...getSheet().querySelectorAll("p")].find(
       (paragraph) => paragraph.textContent === "Diese PDF-Seite lässt sich nicht anzeigen.",
     )!;
-    expect(sentence.closest<HTMLElement>('[style*="--scan-page-left"]')!.style.getPropertyValue("--scan-page-width")).toBe(
-      "100%",
-    );
+    expect(
+      sentence.closest<HTMLElement>('[style*="--scan-page-left"]')!.style.getPropertyValue("--scan-page-width"),
+    ).toBe("100%");
   });
 
   it("shows the page large as it is turned", async () => {

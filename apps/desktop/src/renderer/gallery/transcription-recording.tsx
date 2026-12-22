@@ -1,8 +1,8 @@
 /**
- * States of the gallery for the room “Transkription”: the playback column of a recording:
- * a video and a sound recording, playing, with another recording's sound, with a missing original, with a file that
- * cannot be played, and while the medium loads. The session is `TRANSCRIPTION_VIEW` (`transcription-fixture.ts`);
- * listed in `states.tsx`.
+ * States of the gallery for the room “Transkription”: the playback column of a recording: a video
+ * and a sound recording, playing, with another recording's sound, with a missing original, with a file that cannot be
+ * played, and while the medium loads. The session is `TRANSCRIPTION_VIEW` (`transcription-fixture.ts`); listed in
+ * `states.tsx`.
  */
 import { useLayoutEffect, type ReactNode } from "react";
 import type { SessionView, SourceNoteView } from "../../shared/api.ts";

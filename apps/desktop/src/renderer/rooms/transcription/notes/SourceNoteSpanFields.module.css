@@ -1,5 +1,6 @@
 /*
- * The span of a work note (`SourceNoteSpanFields.tsx`): the label and the two ends in a row that wraps in the narrow column.
+ * The span of a work note (`SourceNoteSpanFields.tsx`): the label and the two ends in a row that wraps in the narrow
+ * column.
  */
 @layer app {
   .sourceNoteSpanFields {

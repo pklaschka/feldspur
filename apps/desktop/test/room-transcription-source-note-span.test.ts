@@ -1,6 +1,6 @@
 /**
- * Room “Transkription”: the span of time of a work note (`notes/sourceNoteSpan.ts`): setting its ends by ear, its words, and
- * the order of the notes.
+ * Room “Transkription”: the span of time of a work note (`notes/sourceNoteSpan.ts`): setting its ends by ear, its
+ * words, and the order of the notes.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {

@@ -34,8 +34,7 @@ function useFocusOnOpening(diaryEntry: DiaryEntryView) {
     if (!text) return;
     text.focus();
     text.setSelectionRange(text.value.length, text.value.length);
-    // Only when the sheet opens: it is mounted anew for every entry.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the sheet opens: it is mounted anew for every entry
   }, []);
   return { titleRef, textRef };
 }
