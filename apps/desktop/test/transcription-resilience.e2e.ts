@@ -1,0 +1,220 @@
+/**
+ * Walk through the room “Transkription” in the built desktop app while things go wrong or fast: lines typed in quick
+ * succession, a message whose step is no longer the last one, playing while a line is in work, typing without a click
+ * into the field, a project file that is locked, and a window closed in the middle of a word. Needs ffmpeg on the path.
+ * Run like `smoke.e2e.ts`: `vp run e2e` runs all of them.
+ *
+ *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { _electron as electron, type ElectronApplication, type Page } from "playwright-core";
+import { step } from "./step.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-resilience-"));
+const materialDir = join(dir, "Material");
+mkdirSync(materialDir);
+const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
+const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
+const logs: string[] = [];
+
+/** Starts the app with the test's project; called again for the restart. */
+async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
+  const startedApp = await electron.launch({
+    args: [".", join(dir, "Test.feldspur"), ...sandbox],
+    cwd: join(import.meta.dirname, ".."),
+    env,
+  });
+  const window = await startedApp.firstWindow();
+  window.on("console", (message) => message.type() === "error" && logs.push(message.text()));
+  window.on("pageerror", (error) => logs.push(String(error)));
+  await window.setViewportSize({ width: 1280, height: 800 });
+  return { app: startedApp, page: window };
+}
+
+/** The day of the recording: the day the session is created, so collecting asks nothing about other days. */
+const TODAY = Temporal.Now.plainDateISO().toString();
+const RECORDING_SECONDS = 30;
+
+/** Runs ffmpeg on a made-up input and gives the path of the file it wrote. */
+function createFile(fileName: string, input: string, more: string[] = []): string {
+  const path = join(materialDir, fileName);
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", input, ...more, path]);
+  return path;
+}
+
+/** A sound recording whose metadata and file date put it on the time axis at half past ten. */
+function createRecording(): string {
+  const start = Temporal.PlainDateTime.from(`${TODAY}T10:30:00`).toZonedDateTime(Temporal.Now.timeZoneId());
+  const path = createFile("ZOOM0001.m4a", `sine=frequency=660:duration=${RECORDING_SECONDS}`, [
+    "-metadata",
+    `creation_time=${start.toInstant().toString()}`,
+    "-c:a",
+    "aac",
+  ]);
+  const endEpochSeconds = start.epochMilliseconds / 1000 + RECORDING_SECONDS;
+  utimesSync(path, endEpochSeconds, endEpochSeconds);
+  return path;
+}
+
+const getList = (window: Page) => window.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
+const getRooms = (window: Page) => window.getByRole("navigation", { name: "Räume" });
+const getSheet = (window: Page) => window.getByRole("region", { name: /abtippen$/ });
+const getTranscript = (window: Page) => window.getByRole("region", { name: "Mitschrift" });
+const getNewLineField = (window: Page) => getTranscript(window).getByRole("textbox", { name: "Neue Zeile" });
+const getLine = (window: Page, text: string) =>
+  getTranscript(window).getByRole("listitem").getByRole("button", { name: text, exact: true });
+
+/** Fails unless `found` is `expected`. */
+function expectEqual(found: unknown, expected: unknown, what: string): void {
+  if (JSON.stringify(found) !== JSON.stringify(expected))
+    throw new Error(`${what}: ${JSON.stringify(found)} instead of ${JSON.stringify(expected)}`);
+}
+
+let { app, page } = await launch();
+let failed = false;
+try {
+  await step("A recording and a diary scan are collected, and an entry is framed", async () => {
+    await page.getByRole("textbox", { name: "Name" }).fill("Testmarkt");
+    await page.getByRole("button", { name: "Einsatz anlegen" }).click();
+    await page.getByRole("heading", { name: /^Zieh alles hierher/ }).waitFor();
+    const filePaths = [
+      createRecording(),
+      createFile("Tagebuch_Seite_1.png", "testsrc=size=600x800:duration=1", ["-frames:v", "1"]),
+    ];
+    await app.evaluate(({ dialog }, paths) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: paths });
+    }, filePaths);
+    await page.getByRole("button", { name: "Dateien einsammeln…" }).click();
+    await page.getByText("ZOOM0001.m4a").first().waitFor({ timeout: 30_000 });
+    await getRooms(page).getByRole("link", { name: "Zeitachse" }).click();
+    await page.keyboard.press("2");
+    const scan = page.getByRole("img", { name: "Scan Tagebuch_Seite_1.png" });
+    await scan.waitFor();
+    const box = (await scan.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6, { steps: 8 });
+    await page.mouse.up();
+    await page.getByRole("article", { name: "Eintrag T-01 · 1" }).waitFor();
+    await getRooms(page).getByRole("link", { name: "Transkription" }).click();
+  });
+
+  await step("Lines typed in quick succession keep their order", async () => {
+    await getList(page).getByRole("link", { name: /^A-01/ }).click();
+    await getNewLineField(page).click();
+    const lineTexts = ["Eins", "Zwei", "Drei", "Vier", "Fünf"];
+    for (const lineText of lineTexts) {
+      await page.keyboard.type(lineText);
+      await page.keyboard.press("Enter");
+    }
+    await getLine(page, "Fünf").waitFor();
+    const shownTexts = await getTranscript(page).locator("[data-transcript-line-text]").allTextContents();
+    expectEqual(shownTexts, lineTexts, "Lines");
+  });
+
+  await step("“Rückgängig” in a message goes once another step is the last one", async () => {
+    await getLine(page, "Drei").click();
+    await getTranscript(page).getByRole("button", { name: "Zeile löschen" }).click();
+    const message = page.locator("[data-toast]").filter({ hasText: "Zeile gelöscht" });
+    await message.waitFor();
+    await getNewLineField(page).fill("Sechs");
+    await getNewLineField(page).press("Enter");
+    await message.waitFor({ state: "detached" });
+  });
+
+  await step("“Abspielen” plays while a line is in work and leaves it there", async () => {
+    await getLine(page, "Zwei").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" ge");
+    const playback = page.getByRole("region", { name: "Wiedergabe" });
+    await playback.getByRole("button", { name: "Abspielen" }).click();
+    await playback.getByRole("button", { name: "Anhalten" }).waitFor();
+    await page.keyboard.type("hört");
+    await playback.getByRole("slider", { name: "Stelle in der Aufnahme" }).click();
+    await page.keyboard.type(".");
+    await getTranscript(page).getByRole("button", { name: "Zeit hierher" }).waitFor();
+    await page.keyboard.press("Escape");
+    await getLine(page, "Zwei gehört.").waitFor();
+    await playback.getByRole("button", { name: "Anhalten" }).click();
+  });
+
+  await step("Typing starts a line without a click into the field", async () => {
+    await page.locator("main").focus();
+    await page.keyboard.type("Einfach los");
+    await getNewLineField(page).and(page.locator(":focus")).waitFor();
+    expectEqual(await getNewLineField(page).inputValue(), "Einfach los", "Text of the new line");
+    await page.keyboard.press("Enter");
+    await getLine(page, "Einfach los").waitFor();
+  });
+
+  await step(
+    "A line the locked project file does not take comes back, and is stored with “Erneut versuchen”",
+    async () => {
+      // Given: another program holds the project file
+      const otherProgram = new DatabaseSync(join(dir, "Test.feldspur"), { timeout: 5000 });
+      otherProgram.exec("BEGIN IMMEDIATE");
+      await getNewLineField(page).fill("Nicht verloren");
+      await getNewLineField(page).press("Enter");
+      const retryButton = page.getByRole("button", { name: "Erneut versuchen" });
+      await retryButton.waitFor({ timeout: 20_000 });
+      // When: typed on right away
+      await page.keyboard.type("und weiter");
+      expectEqual(await getNewLineField(page).inputValue(), "Nicht verloren und weiter", "Text given back");
+      otherProgram.exec("ROLLBACK");
+      otherProgram.close();
+      await retryButton.click();
+      // Then: only the first part is a line
+      await getLine(page, "Nicht verloren").waitFor();
+      expectEqual(await getNewLineField(page).inputValue(), "und weiter", "Text left in the field");
+      await getNewLineField(page).fill("");
+      // The refusal is written to the console of the window by nobody but the browser; it is expected here.
+      logs.length = 0;
+    },
+  );
+
+  await step("A line in work is stored when the window closes", async () => {
+    await getLine(page, "Vier").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" mitten im");
+    await app.close();
+    ({ app, page } = await launch());
+    await getLine(page, "Vier mitten im").waitFor();
+  });
+
+  await step("A framed entry opens with “Volltext”, and its text is stored when the window closes", async () => {
+    await getList(page).getByRole("link", { name: /^T-01/ }).click();
+    const fullTextChoice = getSheet(page).getByRole("radio", { name: "Volltext" });
+    await fullTextChoice.waitFor();
+    expectEqual(await fullTextChoice.isChecked(), true, "“Volltext” chosen");
+    await getSheet(page).getByRole("textbox").last().click();
+    await page.keyboard.type("Gerade noch getippt");
+    // At once, before the pause in which the text saves itself
+    await app.close();
+    ({ app, page } = await launch());
+    const textField = getSheet(page).getByRole("textbox").last();
+    await textField.waitFor();
+    expectEqual(await textField.inputValue(), "Gerade noch getippt", "Diary text after the restart");
+  });
+
+  if (logs.length) throw new Error("Errors in the UI console");
+  console.log("Transkription unter Druck ok");
+} catch (error) {
+  failed = true;
+  console.error(error);
+  if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT }).catch(() => {});
+  console.error(
+    await page
+      .locator("main")
+      .ariaSnapshot()
+      .catch(() => ""),
+  );
+} finally {
+  if (logs.length) console.error(`Konsole:\n${logs.join("\n")}`);
+  await app.close();
+  rmSync(dir, { recursive: true, force: true });
+}
+process.exit(failed ? 1 : 0);
