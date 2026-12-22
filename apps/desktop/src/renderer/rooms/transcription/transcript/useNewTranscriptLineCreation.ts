@@ -1,3 +1,4 @@
+import { notifyManager } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { transcription, type NewTranscriptLineDraft } from "../store.ts";
@@ -73,6 +74,42 @@ function useFailedTranscriptLineTexts(sourceId: string) {
   };
 }
 
+/** A line on its way, and what became of it. */
+interface TranscriptLineBeingCreated {
+  transcriptLine: TranscriptLineView;
+  /** The id of the project's own line once the call has answered. */
+  createdTranscriptLineId: string | null;
+}
+
+/**
+ * The lines on their way. Each stands in the list until the project's own line does: the answer reaches the cache
+ * before the components hear of it, and a line forgotten right away would be gone for a moment.
+ */
+function useTranscriptLinesBeingCreated(projectTranscriptLines: readonly TranscriptLineView[]) {
+  const [linesBeingCreated, setLinesBeingCreated] = useState<readonly TranscriptLineBeingCreated[]>([]);
+  const projectTranscriptLineIds = new Set(projectTranscriptLines.map(({ id }) => id));
+  const forgetTranscriptLine = (transcriptLineId: string) =>
+    setLinesBeingCreated((lines) => lines.filter(({ transcriptLine }) => transcriptLine.id !== transcriptLineId));
+  return {
+    transcriptLinesBeingCreated: linesBeingCreated
+      .filter(({ createdTranscriptLineId }) => !projectTranscriptLineIds.has(createdTranscriptLineId ?? ""))
+      .map(({ transcriptLine }) => transcriptLine),
+    showTranscriptLine: (transcriptLine: TranscriptLineView) =>
+      setLinesBeingCreated((lines) => [...lines, { transcriptLine, createdTranscriptLineId: null }]),
+    forgetTranscriptLine,
+    /** The project has the line: it gives way as the project's own shows. */
+    replaceTranscriptLine: (transcriptLineId: string, createdTranscriptLineId: string) => {
+      setLinesBeingCreated((lines) =>
+        lines.map((line) =>
+          line.transcriptLine.id === transcriptLineId ? { ...line, createdTranscriptLineId } : line,
+        ),
+      );
+      // Runs after the cache has told the components of the answer, also when that line was taken back again.
+      notifyManager.schedule(() => forgetTranscriptLine(transcriptLineId));
+    },
+  };
+}
+
 /**
  * Creates the lines typed in the row at the bottom, one call after the other, so lines typed in quick succession keep
  * their order. A line shows at once (`transcriptLinesBeingCreated`) and gives way to the project's own as its call
@@ -83,14 +120,17 @@ function useFailedTranscriptLineTexts(sourceId: string) {
  *
  * @param sessionId The session of the recording.
  * @param source The open recording; hold one hook per open recording (a `key` on the component).
+ * @param projectTranscriptLines The lines of the recording that the project holds.
  */
 export function useNewTranscriptLineCreation(
   sessionId: string,
   source: Pick<SourceView, "id" | "label" | "startPlainDateTimeMs">,
+  projectTranscriptLines: readonly TranscriptLineView[],
 ): NewTranscriptLineCreation {
   const changeTranscriptLines = useTranscriptLineChangeFunction(sessionId);
   const [serialQueue] = useState(createSerialQueue);
-  const [transcriptLinesBeingCreated, setTranscriptLinesBeingCreated] = useState<readonly TranscriptLineView[]>([]);
+  const { transcriptLinesBeingCreated, showTranscriptLine, forgetTranscriptLine, replaceTranscriptLine } =
+    useTranscriptLinesBeingCreated(projectTranscriptLines);
   const [creationError, setCreationError] = useState<unknown>(null);
   const [createdTranscriptLineCount, setCreatedTranscriptLineCount] = useState(0);
   const isMountedRef = useIsMountedRef();
@@ -108,12 +148,9 @@ export function useNewTranscriptLineCreation(
     setCreatedTranscriptLineCount(createdTranscriptLineCount + 1);
     failedTexts.forgetTexts();
     setCreationError(null);
-    setTranscriptLinesBeingCreated((transcriptLines) => [...transcriptLines, transcriptLineBeingCreated]);
-    const forgetTranscriptLineBeingCreated = () =>
-      setTranscriptLinesBeingCreated((transcriptLines) =>
-        transcriptLines.filter((transcriptLine) => transcriptLine.id !== transcriptLineBeingCreated.id),
-      );
+    showTranscriptLine(transcriptLineBeingCreated);
     let isTextBackInDraft = false;
+    let createdTranscriptLineId = "";
     void serialQueue
       .run(() =>
         changeTranscriptLines(async (platform) => {
@@ -121,21 +158,25 @@ export function useNewTranscriptLineCreation(
             setCreationError(null);
             return platform.getSession(sessionId);
           }
-          const { sessionView } = await platform.addTranscriptLine(source.id, newTranscriptLine);
+          const { sessionView, transcriptLineId } = await platform.addTranscriptLine(source.id, newTranscriptLine);
           if (isTextBackInDraft) {
             failedTexts.takeTextOut(newTranscriptLine);
             setCreationError(null);
           }
+          createdTranscriptLineId = transcriptLineId;
           return sessionView;
         }),
       )
-      .then(forgetTranscriptLineBeingCreated, (error: unknown) => {
-        forgetTranscriptLineBeingCreated();
-        setCreationError(error);
-        isTextBackInDraft = true;
-        failedTexts.giveTextBack(newTranscriptLine);
-        if (!isMountedRef.current) showUnsavedTranscriptLineToast(error);
-      });
+      .then(
+        () => replaceTranscriptLine(transcriptLineBeingCreated.id, createdTranscriptLineId),
+        (error: unknown) => {
+          forgetTranscriptLine(transcriptLineBeingCreated.id);
+          setCreationError(error);
+          isTextBackInDraft = true;
+          failedTexts.giveTextBack(newTranscriptLine);
+          if (!isMountedRef.current) showUnsavedTranscriptLineToast(error);
+        },
+      );
   };
   return { transcriptLinesBeingCreated, creationError, createTranscriptLine };
 }

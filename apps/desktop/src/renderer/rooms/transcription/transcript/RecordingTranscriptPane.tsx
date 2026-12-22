@@ -46,14 +46,14 @@ export function RecordingTranscriptPane(props: RecordingTranscriptPaneProps): Re
 
 function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingTranscriptPaneProps) {
   const { t } = useLingui();
-  const sessionId = sessionView.session.id;
   const transcriptRef = useRef<HTMLElement>(null);
+  const transcriptLines = getTranscriptLinesOfRecording(sessionView.transcriptLines, source.id);
   const { transcriptLinesBeingCreated, creationError, createTranscriptLine } = useNewTranscriptLineCreation(
-    sessionId,
+    sessionView.session.id,
     source,
+    transcriptLines,
   );
   const lastCreatedTranscriptLineId = useLastCreatedTranscriptLineId(transcriptLinesBeingCreated);
-  const transcriptLines = getTranscriptLinesOfRecording(sessionView.transcriptLines, source.id);
   const externalTranscriptItems = useShownExternalTranscriptItems(sessionView, source);
   const transcriptListItems = getTranscriptListItems(
     transcriptLines,
@@ -85,7 +85,7 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
         onShowTranscriptLine={(transcriptLineId) => editTranscriptLine(transcriptLineId)}
       />
       <TranscriptLineList
-        sessionId={sessionId}
+        sessionId={sessionView.session.id}
         source={source}
         player={player}
         transcriptLines={transcriptLines}

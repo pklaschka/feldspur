@@ -119,6 +119,13 @@ try {
     await getList(page).getByRole("link", { name: /^A-01/ }).click();
     await getNewLineField(page).click();
     const lineTexts = ["Eins", "Zwei", "Drei", "Vier", "Fünf"];
+    // Every state the list goes through: a line must not be gone for a moment as the project takes it over.
+    await getTranscript(page).evaluate((transcript) => {
+      const lineCounts: number[] = [];
+      Object.assign(globalThis, { lineCounts });
+      const countLines = () => lineCounts.push(transcript.querySelectorAll("[data-transcript-line-text]").length);
+      new MutationObserver(countLines).observe(transcript, { childList: true, subtree: true });
+    });
     for (const lineText of lineTexts) {
       await page.keyboard.type(lineText);
       await page.keyboard.press("Enter");
@@ -126,6 +133,11 @@ try {
     await getLine(page, "Fünf").waitFor();
     const shownTexts = await getTranscript(page).locator("[data-transcript-line-text]").allTextContents();
     expectEqual(shownTexts, lineTexts, "Lines");
+    await page.waitForTimeout(500);
+    const lineCounts = await page.evaluate(() => (globalThis as unknown as { lineCounts: number[] }).lineCounts);
+    const ascendingLineCounts = lineCounts.toSorted((one, other) => one - other);
+    expectEqual(lineCounts, ascendingLineCounts, "Number of lines shown over time");
+    expectEqual(lineCounts.at(-1), lineTexts.length, "Lines in the end");
   });
 
   await step("“Rückgängig” in a message goes once another step is the last one", async () => {
