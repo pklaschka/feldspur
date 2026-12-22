@@ -168,7 +168,7 @@ function EditedLineButtons(props: { isOriginalMissing: boolean; onDelete: () => 
       />
       <IconButton
         size="sm"
-        icon="close"
+        icon="trash"
         label={t({
           comment:
             "Name of the icon button at the transcript line being edited that removes the line at once; a message with “Rückgängig” follows",
