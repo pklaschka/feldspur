@@ -216,6 +216,8 @@ describe("change log", () => {
   const openPage = (calls: Parameters<typeof openApp>[2] = {}) =>
     openApp("/project/log", PROJECT, { changeLog: async () => CHANGE_LOG, ...calls });
   const getSteps = () => [...getMain().querySelectorAll("tbody tr")];
+  /** Unfolds the changes of a step, as a click on their number does. */
+  const unfoldChanges = (stepIndex: number) => click(getSteps()[stepIndex]!.querySelector("summary"));
 
   it("lists the steps newest first with their session, and names those without a label after what they changed", async () => {
     await openPage();
@@ -262,6 +264,9 @@ describe("change log", () => {
 
   it("shows per changed row the fields before and after, a decision in words", async () => {
     await openPage();
+    // Folded, a step draws none of its changes
+    expect(getSteps()[1]!.querySelector("ul")).toBeNull();
+    for (const stepIndex of [1, 2, 3]) await unfoldChanges(stepIndex);
     const rows = [...getSteps()[1]!.querySelectorAll("ul > li")];
     expect(rows[0]?.querySelector("p")?.textContent).toBe("Zeitbeleg geändert#ev-12");
     expect([...rows[0]!.querySelectorAll("dl > div")].map((field) => field.textContent)).toEqual([
@@ -279,6 +284,7 @@ describe("change log", () => {
     setLocale("en");
     // When: the log opens
     await openPage();
+    await unfoldChanges(1);
     // Then: what Feldspur names is English, the label a step was recorded with stays as stored
     const rows = [...getSteps()[1]!.querySelectorAll("ul > li")];
     expect(rows[0]?.querySelector("p")?.textContent).toBe("Time evidence changed#ev-12");
@@ -288,6 +294,23 @@ describe("change log", () => {
     ]);
     expect(getSteps()[1]!.querySelectorAll("td")[1]?.textContent).toBe("Zeitbeleg gewählt");
     expect(getSteps()[2]!.querySelectorAll("td")[1]?.textContent).toBe("Files collected");
+  });
+
+  it("draws the changes of a step that made very many a hundred at a time", async () => {
+    // Given: a step that changed 230 rows, such as a replaced transcript
+    const change = CHANGE_LOG[1]!.changes[0]!;
+    const changes = Array.from({ length: 230 }, (_, index) => ({ ...change, rowKey: `line-${index}` }));
+    await openPage({ changeLog: async () => [{ ...CHANGE_LOG[1]!, changes }] });
+    // When: it is unfolded, then the first hundred show
+    await unfoldChanges(0);
+    const getChangeCount = () => getSteps()[0]!.querySelectorAll("ul > li").length;
+    expect(getChangeCount()).toBe(100);
+    // And: the button brings the rest and is gone after the last
+    await click(getButton("Weitere Änderungen zeigen (noch 130)"));
+    expect(getChangeCount()).toBe(200);
+    await click(getButton("Weitere Änderungen zeigen (noch 30)"));
+    expect(getChangeCount()).toBe(230);
+    expect(getButton("Weitere Änderungen zeigen (noch 30)")).toBeUndefined();
   });
 
   it("loads earlier steps on request, starting before the oldest one shown", async () => {

@@ -113,7 +113,7 @@ msgid "{basisKindName} gilt: Beginn {startText}."
 msgstr "{basisKindName} applies: starts at {startText}."
 
 #. Change log: how many changes one step made, on the line that unfolds them
-#: apps/desktop/src/renderer/project/ChangeLog.tsx
+#: apps/desktop/src/renderer/project/ChangeLogStepChanges.tsx
 msgid "{changeCount, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{changeCount, plural, one {# change} other {# changes}}"
 
@@ -2754,10 +2754,10 @@ msgstr "The anchor at {anchorPlainTimeString} will then be exact to two hundredt
 msgid "Der Datenträger ist voll."
 msgstr "The drive is full."
 
-#. Read out for the times in front of the strip with the whole session; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm
+#. Read out for the times in front of the strip with the whole session; {startMoment}, {endMoment}: times like 10:15, with the day in front (14.09. 10:15) if the session lies on several days
 #: apps/desktop/src/renderer/session/Minimap.tsx
-msgid "Der Einsatz reicht von {startPlainTimeString} bis {endPlainTimeString}"
-msgstr "The session runs from {startPlainTimeString} to {endPlainTimeString}"
+msgid "Der Einsatz reicht von {startMoment} bis {endMoment}"
+msgstr "The session runs from {startMoment} to {endMoment}"
 
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
@@ -7911,6 +7911,11 @@ msgstr "On to Preview"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Weiter zur Zeitachse"
 msgstr "On to Timeline"
+
+#. Change log, button below the first changes of a step that made very many; {hiddenChangeCount}: how many are not shown yet
+#: apps/desktop/src/renderer/project/ChangeLogStepChanges.tsx
+msgid "Weitere Änderungen zeigen (noch {hiddenChangeCount})"
+msgstr "Show more changes ({hiddenChangeCount} left)"
 
 #. Session details: caption of the group of free extra fields
 #: apps/desktop/src/renderer/project/ExtraFields.tsx

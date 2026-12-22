@@ -1,14 +1,9 @@
 /*
- * The part “Änderungsprotokoll” (`ChangeLog.tsx`): a table of steps, newest first. The last cell of a step opens
- * (`.count`) to show its changes (`.changes`); a change names its row and lists the fields with the value before and
- * after (`.fields`).
+ * The part “Änderungsprotokoll” (`ChangeLog.tsx`): a table of steps, newest first. What the last cell of a step opens
+ * is in `ChangeLogStepChanges.module.css`.
  */
 @layer app {
   .changeLog {
-    /* A change's fields: the column of their names, and rows a little apart, closer than a step of the grid. */
-    --field-name-width: 9rem;
-    --field-gap: 2px;
-
     display: grid;
     gap: var(--space-3);
   }
@@ -75,83 +70,6 @@
       color: var(--ink-2);
       font-weight: var(--weight-normal);
       font-style: italic;
-    }
-  }
-
-  /* The number of changes, which opens the list of them; the chevron points down once it is open. */
-  .changeCount {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    color: var(--muted);
-    font-size: var(--text-small);
-    white-space: nowrap;
-    cursor: pointer;
-    list-style: none;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    &:hover {
-      color: var(--ink);
-    }
-
-    & > svg {
-      flex: none;
-      rotate: -90deg;
-      transition: rotate var(--motion-fast);
-    }
-
-    details[open] > & > svg {
-      rotate: 0deg;
-    }
-  }
-
-  .changedRows {
-    display: grid;
-    gap: var(--space-2);
-    padding-block: var(--space-2) var(--space-1);
-  }
-
-  .changedRow {
-    font-weight: var(--weight-strong);
-  }
-
-  .rowKey {
-    margin-inline-start: var(--space-2);
-    color: var(--muted);
-    font-weight: var(--weight-normal);
-  }
-
-  .changedFields {
-    display: grid;
-    grid-template-columns: var(--field-name-width) minmax(0, 1fr);
-    gap: var(--field-gap) var(--space-3);
-    margin-block-start: var(--field-gap);
-
-    & > div {
-      display: grid;
-      grid-template-columns: subgrid;
-      grid-column: 1 / -1;
-    }
-
-    & dt {
-      color: var(--muted);
-      overflow-wrap: anywhere;
-    }
-
-    & dd {
-      overflow-wrap: anywhere;
-    }
-
-    & del {
-      color: var(--ink-2);
-      text-decoration-color: var(--muted);
-    }
-
-    & ins {
-      text-decoration: none;
     }
   }
 }

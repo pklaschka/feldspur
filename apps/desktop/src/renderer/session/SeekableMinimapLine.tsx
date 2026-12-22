@@ -2,7 +2,8 @@ import { useLingui } from "@lingui/react/macro";
 import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { onPosition, playback } from "../platform/index.ts";
-import { getPlainDateTimeMsAtAxisFraction, toHourMinutePlainTimeString, type AxisRange } from "./axisRange.ts";
+import { getPlainDateTimeMsAtAxisFraction, type AxisRange } from "./axisRange.ts";
+import { formatMoment } from "./moment.ts";
 
 /** How far Page Up and Page Down go. */
 const LARGE_STEP_DURATION_MS = 10 * MINUTE_DURATION_MS;
@@ -122,12 +123,13 @@ function useSliderValueFollowingPosition(
   { startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange,
   positionPlainDateTimeMs: number | null | undefined,
 ) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const sliderRef = useRef<HTMLDivElement>(null);
   // Syncs the slider's value for assistive technology with the position given or, without one, with every change of the
   // shared playback, which lives outside React.
   useEffect(() => {
     let lastValueText: string | null = null;
+    const contentRange = { startPlainDateTimeMs, endPlainDateTimeMs };
     const writeValue = (plainDateTimeMs: number | null) => {
       const slider = sliderRef.current;
       if (!slider) return;
@@ -137,10 +139,9 @@ function useSliderValueFollowingPosition(
               comment: "Read out for the slider on the strip with the whole session while it stands at no time",
               message: "keine Uhrzeit",
             })
-          : toHourMinutePlainTimeString(plainDateTimeMs);
+          : formatMoment(plainDateTimeMs, contentRange, i18n.locale);
       if (valueText === lastValueText) return;
       lastValueText = valueText;
-      const contentRange = { startPlainDateTimeMs, endPlainDateTimeMs };
       slider.setAttribute(
         "aria-valuenow",
         String(toSliderSeconds(contentRange, plainDateTimeMs ?? startPlainDateTimeMs)),
@@ -150,6 +151,6 @@ function useSliderValueFollowingPosition(
     if (positionPlainDateTimeMs !== undefined) return writeValue(positionPlainDateTimeMs);
     writeValue(playback.get().positionPlainDateTimeMs);
     return onPosition(writeValue);
-  }, [startPlainDateTimeMs, endPlainDateTimeMs, positionPlainDateTimeMs, t]);
+  }, [startPlainDateTimeMs, endPlainDateTimeMs, positionPlainDateTimeMs, i18n, t]);
   return sliderRef;
 }

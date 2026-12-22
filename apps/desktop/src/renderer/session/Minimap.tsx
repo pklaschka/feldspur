@@ -1,3 +1,4 @@
+import { toMilliseconds } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { memo, type PointerEvent, type ReactNode } from "react";
 import { Icon, toCSSVars } from "../ui/index.ts";
@@ -11,9 +12,13 @@ import {
   type AxisRange,
 } from "./axisRange.ts";
 import type { MinimapBar, MinimapDot } from "./minimapMarks.ts";
+import { formatDayOfMoment, formatMoment } from "./moment.ts";
 import { Playhead } from "./Playhead.tsx";
 import { SeekableMinimapLine, type MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 import styles from "./Minimap.module.css";
+
+/** Midnight is a multiple of this in `PlainDateTimeMs`; the tick there names the day that begins. */
+const DAY_DURATION_MS = toMilliseconds({ days: 1 });
 
 /** Properties of `Minimap` in every use. */
 interface MinimapContentProps {
@@ -54,17 +59,17 @@ export type MinimapProps = MinimapContentProps &
 
 /**
  * The strip with the whole session in one narrow line: a thin bar per recording and a diamond per photo, the hours as
- * ticks, the playhead and, in front, from when to when the session reaches. It spans the same stretch of time as the
+ * ticks, the playhead and, in front, from when to when the session reaches (with the days, if it goes past midnight). It spans the same stretch of time as the
  * time axis (`getAxisRange`). With `onSeek` the strip is a slider: a click or the arrow keys set the time. Without it,
  * `children` lie over the marks and the caller handles the pointer, as the frame on the minimap of the room “Zeitachse”.
  */
 export function Minimap(props: MinimapProps) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const { fromPlainDateTimeMs, toPlainDateTimeMs, bars, dots, positionPlainDateTimeMs, onSeek } = props;
   const contentRange = { startPlainDateTimeMs: fromPlainDateTimeMs, endPlainDateTimeMs: toPlainDateTimeMs };
   const axisRange = getAxisRangeAround(contentRange);
-  const startPlainTimeString = toHourMinutePlainTimeString(fromPlainDateTimeMs);
-  const endPlainTimeString = toHourMinutePlainTimeString(toPlainDateTimeMs);
+  const startMoment = formatMoment(fromPlainDateTimeMs, contentRange, i18n.locale);
+  const endMoment = formatMoment(toPlainDateTimeMs, contentRange, i18n.locale);
   const marksAndPlayhead = (
     <>
       <MinimapMarks bars={bars} dots={dots} axisRange={axisRange} />
@@ -82,12 +87,12 @@ export function Minimap(props: MinimapProps) {
         <span data-visually-hidden>
           {t({
             comment:
-              "Read out for the times in front of the strip with the whole session; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm",
-            message: `Der Einsatz reicht von ${startPlainTimeString} bis ${endPlainTimeString}`,
+              "Read out for the times in front of the strip with the whole session; {startMoment}, {endMoment}: times like 10:15, with the day in front (14.09. 10:15) if the session lies on several days",
+            message: `Der Einsatz reicht von ${startMoment} bis ${endMoment}`,
           })}
         </span>
         <span aria-hidden="true">
-          {startPlainTimeString} – {endPlainTimeString}
+          <span className={styles.moment}>{startMoment} –</span> <span className={styles.moment}>{endMoment}</span>
         </span>
       </p>
       {onSeek ? (
@@ -119,6 +124,7 @@ const MinimapMarks = memo(function MinimapMarks({
   dots,
   axisRange,
 }: Pick<MinimapContentProps, "bars" | "dots"> & { axisRange: AxisRange }) {
+  const { i18n } = useLingui();
   return (
     <div className={styles.marks} aria-hidden="true">
       {getTickPlainDateTimeMsList(axisRange, getOverviewTickStepDurationMs(axisRange)).map((tickPlainDateTimeMs) => (
@@ -127,7 +133,9 @@ const MinimapMarks = memo(function MinimapMarks({
           className={styles.tick}
           style={toCSSVars({ "axis-fraction": formatPercent(getAxisFraction(axisRange, tickPlainDateTimeMs)) })}
         >
-          {toHourMinutePlainTimeString(tickPlainDateTimeMs)}
+          {tickPlainDateTimeMs % DAY_DURATION_MS === 0
+            ? formatDayOfMoment(tickPlainDateTimeMs, i18n.locale)
+            : toHourMinutePlainTimeString(tickPlainDateTimeMs)}
         </span>
       ))}
       {bars.map((bar) => {

@@ -7,24 +7,20 @@
  * The steps are recorded by `packages/core/src/db/history.ts`. Areas, fields and values are named in the UI's language
  * (`changeLogTexts.ts`); the label a step was recorded with is stored in German and shown as it is.
  */
-import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { ChangeEntry } from "@feldspur/core";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import type { ChangeLogStep, ProjectSession } from "../../shared/api.ts";
-import { getChangeLogValue, getFieldChanges } from "../../shared/changelog.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatDateTime, formatDay } from "../i18n/index.ts";
 import { getChangeLogQuery, usePlatform } from "../platform/index.ts";
-import { Button, Icon, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
+import { Button, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
 import { ChangeLogFilter, getChangeLogSearch } from "./ChangeLogFilter.tsx";
-import { formatChangeLogValue, formatFieldName, formatRowChange, formatStepName } from "./changeLogTexts.ts";
+import { ChangeLogStepChanges } from "./ChangeLogStepChanges.tsx";
+import { formatStepName } from "./changeLogTexts.ts";
 import { useProject } from "./useProject.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ChangeLog.module.css";
-
-/** A value before or after a change is cut after this many characters; the CSV holds it whole. */
-const SHOWN_VALUE_LENGTH = 80;
 
 /** Saves the whole log as CSV, asked where with the system's dialog, and says where it went. */
 function useChangeLogSaveMutation() {
@@ -202,7 +198,6 @@ function SessionNames(props: { sessionIds: readonly string[]; sessions: readonly
 function ChangeLogStepRow(props: { step: ChangeLogStep; sessions: readonly ProjectSession[] }) {
   const { i18n } = useLingui();
   const { step } = props;
-  const changeCount = step.changes.length;
   return (
     <tr>
       <th scope="row" className={styles.stepTime}>
@@ -216,60 +211,8 @@ function ChangeLogStepRow(props: { step: ChangeLogStep; sessions: readonly Proje
         {formatStepName(step, i18n)}
       </td>
       <td>
-        <details>
-          <summary className={styles.changeCount}>
-            <Icon name="chevron" />
-            <Plural
-              comment="Change log: how many changes one step made, on the line that unfolds them"
-              value={changeCount}
-              one="# Änderung"
-              other="# Änderungen"
-            />
-          </summary>
-          <ul className={styles.changedRows}>
-            {step.changes.map((change, changeIndex) => (
-              // A step may change the same row twice; the position tells the entries apart.
-              <ChangeItem key={changeIndex} change={change} />
-            ))}
-          </ul>
-        </details>
+        <ChangeLogStepChanges changes={step.changes} />
       </td>
     </tr>
-  );
-}
-
-/** One changed row: its area and what happened to it, below it the fields with their values before and after. */
-function ChangeItem(props: { change: ChangeEntry }) {
-  const { i18n } = useLingui();
-  const { change } = props;
-  const formatShownValue = (field: string, value: unknown) =>
-    formatChangeLogValue(getChangeLogValue(field, value, SHOWN_VALUE_LENGTH), i18n);
-  const fieldChanges = getFieldChanges(change);
-  return (
-    <li>
-      <p className={styles.changedRow}>
-        {formatRowChange(change, i18n)}
-        <span className={styles.rowKey}>#{change.rowKey}</span>
-      </p>
-      {fieldChanges.length > 0 && (
-        <dl className={styles.changedFields}>
-          {fieldChanges.map((fieldChange) => {
-            // A field that was empty before has nothing to cross out.
-            const showsBefore = change.op !== "insert" && (change.op === "delete" || (fieldChange.before ?? "") !== "");
-            const showsAfter = change.op !== "delete";
-            return (
-              <div key={fieldChange.field}>
-                <dt>{formatFieldName(fieldChange.field, i18n)}</dt>
-                <dd>
-                  {showsBefore && <del>{formatShownValue(fieldChange.field, fieldChange.before)}</del>}
-                  {showsBefore && showsAfter && " → "}
-                  {showsAfter && <ins>{formatShownValue(fieldChange.field, fieldChange.after)}</ins>}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      )}
-    </li>
   );
 }
