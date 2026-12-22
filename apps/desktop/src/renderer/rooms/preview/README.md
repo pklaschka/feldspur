@@ -19,7 +19,7 @@ Bildschirme `vorschau` und `vorschau-kontext`).
 | `embeddedViewer/messages.ts`                                    | die Nachrichten zwischen Raum und Seite im Rahmen, beide Richtungen; die einzige Datei, die Raum und Seite teilen                                                      |
 | `embeddedViewer/useEmbeddedViewerConnection.ts`                 | die Verbindung: schickt `load` nach `ready`, lädt den Rahmen bei neuem Inhalt neu, merkt sich die gemeldete Ansicht, führt aus, worum die Seite bittet                 |
 | `embeddedViewer/page/`                                          | die Seite im Rahmen (eigener Einstieg `embedded-viewer.html`); kennt vom Raum nur `messages.ts`                                                                        |
-| `embeddedViewerLoad.ts`                                         | reine Rechnung: Adressen der Originale, Lautstärken und fehlende Originale für `load`                                                                                  |
+| `embeddedViewerLoad.ts`                                         | reine Rechnung: Adressen der Originale, Lautstärken und fehlende Originale für `load`; wann neu zu laden ist                                                            |
 | `montagePosition.ts`                                            | reine Rechnung: Stelle der Montage in Uhrzeit des Einsatzes und zurück                                                                                                 |
 | `rememberedPreviewView.ts`                                      | reine Rechnung: die gemerkte Ansicht in Uhrzeit (`RememberedPreviewView`) und die Ansicht des Viewers in Sekunden (`ViewerViewState`), in beide Richtungen             |
 | `editAddress.ts`                                                | reine Rechnung: wohin der Stift an einer Zeile führt, je nach ihrer Herkunft; die Adressen von „Uhr abgleichen“, „Zu entscheiden“, Material und Zeitachse              |
@@ -90,8 +90,17 @@ und von der eigenen Herkunft kommt.
 | Seite → Raum | `unplayable`                | ein Original lässt sich nicht abspielen; die Seite zeigt es selbst, der Raum tut nichts                                                                  |
 | Raum → Seite | `pause`                     | der Raum wird verlassen                                                                                                                                  |
 
-Ob der Rahmen neu geladen wird, entscheidet `contentKey` der Vorschau: gleicher Schlüssel, nichts geschieht; neuer
-Schlüssel, der Rahmen lädt neu, meldet `ready` und bekommt `load` mit der gemerkten Ansicht.
+Ob der Rahmen neu geladen wird, entscheidet `getLoadKey` (`embeddedViewerLoad.ts`): `contentKey` der Vorschau,
+Lautstärken und fehlende Originale. Gleicher Schlüssel, nichts geschieht; neuer Schlüssel, der Rahmen lädt neu, meldet
+`ready` und bekommt `load` mit der gemerkten Ansicht. Lag der Fokus im Rahmen, liegt er danach wieder dort.
+
+Einen Sprung meldet die Seite sofort (`viewChanged`), alles andere höchstens alle 400 ms: sonst ginge die Stelle
+verloren, wenn gleich nach dem Sprung der Raum oder die Montage wechselt.
+
+## Viele Aufnahmen zugleich
+
+Im Bild stehen höchstens vier Videos (`MAX_TILES`), wie im Montagevideo. Zu hören sind alle Aufnahmen, auch das fünfte
+Video; die `<audio>`-Elemente dafür entstehen erst bei Bedarf.
 
 ## Datenfluss
 

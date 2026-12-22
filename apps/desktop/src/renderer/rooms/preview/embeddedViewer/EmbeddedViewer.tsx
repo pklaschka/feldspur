@@ -55,7 +55,7 @@ export function EmbeddedViewer(props: EmbeddedViewerProps) {
           "Name of the frame in the room “Vorschau” that holds the viewer: the montage playing and the session transcript beside it",
         message: "Montage und Einsatztranskript",
       })}
-      allow="fullscreen; autoplay"
+      allow="fullscreen *; autoplay *"
       hidden={props.sessionPreview === null}
       data-loaded={isLoaded || undefined}
     />

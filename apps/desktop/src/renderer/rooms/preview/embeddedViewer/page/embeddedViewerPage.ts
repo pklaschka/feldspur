@@ -17,7 +17,7 @@ import {
   type FromEmbeddedViewerMessage,
   type ToEmbeddedViewerMessage,
 } from "../messages.ts";
-import { forwardKeysToApp } from "./keyForwarding.ts";
+import { forwardKeysToApp, leaveFullscreenOnEscape } from "./keyForwarding.ts";
 import { loadEmbeddedViewer, type LoadedEmbeddedViewer } from "./loadEmbeddedViewer.ts";
 
 const sendToRoom = (message: FromEmbeddedViewerMessage) => window.parent.postMessage(message, getMessageTargetOrigin());
@@ -44,6 +44,7 @@ function handleRoomMessage(message: ToEmbeddedViewerMessage): void {
 
 // Before the viewer's script attaches its own listeners: the app is asked first about every key.
 forwardKeysToApp(window, window.parent as Window & typeof globalThis);
+leaveFullscreenOnEscape(window);
 window.addEventListener("message", (event: MessageEvent<ToEmbeddedViewerMessage>) => {
   if (event.source !== window.parent || !isMessageFromOwnOrigin(event)) return;
   handleRoomMessage(event.data);
