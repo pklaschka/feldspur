@@ -196,6 +196,12 @@
     }
   }
 
+  /* The gaps between episodes are dimmed, as in the time line, not hatched. */
+  .where i.gap {
+    background: var(--line-2);
+    opacity: 0.55;
+  }
+
   .where i.on {
     background-color: var(--accent);
   }
