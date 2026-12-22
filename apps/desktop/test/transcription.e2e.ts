@@ -1,0 +1,302 @@
+/**
+ * Walk through the room “Transkription” in the built desktop app with real recordings: ffmpeg makes a video and a
+ * sound recording that overlap, the app collects them, plays them, takes lines, imports an SRT file, a diary entry is
+ * typed up, and after a restart everything is still there. At tempo 1,5 it measures how far the recorder's sound is
+ * from the video's picture. Needs ffmpeg on the path. Run like `smoke.e2e.ts`: `vp run e2e` runs both.
+ *
+ *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { _electron as electron, type ElectronApplication, type Page } from "playwright-core";
+import { step } from "./step.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-transcription-"));
+const materialDir = join(dir, "Material");
+mkdirSync(materialDir);
+const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
+const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
+const logs: string[] = [];
+
+/** Starts the app with the test's project; called again for the restart. */
+async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
+  const startedApp = await electron.launch({
+    args: [".", join(dir, "Test.feldspur"), ...sandbox],
+    cwd: join(import.meta.dirname, ".."),
+    env,
+  });
+  const window = await startedApp.firstWindow();
+  window.on("console", (message) => message.type() === "error" && logs.push(message.text()));
+  window.on("pageerror", (error) => logs.push(String(error)));
+  await window.setViewportSize({ width: 1280, height: 800 });
+  return { app: startedApp, page: window };
+}
+
+/**
+ * H.264 encoder for the generated video: libx264 where ffmpeg has it; the LGPL build the CI and the package use has
+ * libopenh264 instead.
+ */
+const H264_ARGS = / libx264 /.test(execFileSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" }))
+  ? ["-c:v", "libx264", "-preset", "ultrafast"]
+  : ["-c:v", "libopenh264"];
+
+/** Lets the system's file dialog answer with these files. */
+async function answerFileDialogWith(startedApp: ElectronApplication, filePaths: string[]): Promise<void> {
+  await startedApp.evaluate(({ dialog }, paths) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: paths });
+  }, filePaths);
+}
+
+/**
+ * A real recording made by ffmpeg: a tone, with a test picture for a video. Its metadata and file date say when it
+ * was recorded, so collecting places it on the time axis.
+ *
+ * @param startsAt Local date and time of the first sample, as ISO text.
+ */
+function createRecording(fileName: string, startsAt: string, durationSeconds: number, hasPicture: boolean): string {
+  const path = join(materialDir, fileName);
+  const start = Temporal.PlainDateTime.from(startsAt).toZonedDateTime(Temporal.Now.timeZoneId());
+  const picture = hasPicture ? ["-f", "lavfi", "-i", `testsrc=size=320x240:rate=25:duration=${durationSeconds}`] : [];
+  const tone = ["-f", "lavfi", "-i", `sine=frequency=${hasPicture ? 440 : 660}:duration=${durationSeconds}`];
+  const pictureCoding = hasPicture ? [...H264_ARGS, "-pix_fmt", "yuv420p"] : [];
+  const metadata = ["-metadata", `creation_time=${start.toInstant().toString()}`];
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-y",
+    ...picture,
+    ...tone,
+    ...metadata,
+    ...pictureCoding,
+    "-c:a",
+    "aac",
+    path,
+  ]);
+  const endEpochSeconds = start.epochMilliseconds / 1000 + durationSeconds;
+  utimesSync(path, endEpochSeconds, endEpochSeconds);
+  return path;
+}
+
+/** A diary scan: one picture, drawn by ffmpeg. */
+function createDiaryScan(fileName: string): string {
+  const path = join(materialDir, fileName);
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-y",
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc=size=600x800:duration=1",
+    "-frames:v",
+    "1",
+    path,
+  ]);
+  return path;
+}
+
+/** An SRT file with two lines inside the video and one behind its end. */
+function createSRT(fileName: string): string {
+  const path = join(materialDir, fileName);
+  const cues = [
+    ["00:00:04,000 --> 00:00:07,000", "Was kosten die Tomaten?"],
+    ["00:00:20,500 --> 00:00:24,000", "Drei Euro das Kilo."],
+    ["00:02:00,000 --> 00:02:03,000", "Hinter dem Ende."],
+  ];
+  writeFileSync(path, cues.map(([span, text], cueIndex) => `${cueIndex + 1}\n${span}\n${text}\n`).join("\n"));
+  return path;
+}
+
+/** The day of the recordings: the day the session is created, so collecting asks nothing about other days. */
+const TODAY = Temporal.Now.plainDateISO().toString();
+/** How far the sound recording starts before the video, in seconds. */
+const SOUND_LEAD_SECONDS = 10;
+/** How far the other recording's sound may be from where the picture puts it (`MAX_DRIFT_SECONDS` plus a frame). */
+const MAX_SOUND_OFFSET_SECONDS = 0.3;
+const DIARY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden beim Vornamen.";
+
+/** The time of day at which the session starts, as the minimap's label names it (“12:29 – 12:31”). */
+async function readSessionStartTime(window: Page): Promise<string> {
+  const range = await window
+    .getByText(/^Der Einsatz reicht von \d\d:\d\d bis/)
+    .first()
+    .textContent();
+  return /von (\d\d:\d\d)/.exec(range ?? "")?.[1] ?? "";
+}
+
+let { app, page } = await launch();
+let failed = false;
+try {
+  await step("Two overlapping recordings and a diary scan are collected into a new session", async () => {
+    await page.getByRole("heading", { name: "Noch kein Einsatz" }).waitFor();
+    await page.getByRole("textbox", { name: "Name" }).fill("Testmarkt");
+    await page.getByRole("button", { name: "Einsatz anlegen" }).click();
+    await page.getByRole("heading", { name: /^Zieh alles hierher/ }).waitFor();
+    await answerFileDialogWith(app, [
+      createRecording("C0002.MP4", `${TODAY}T10:30:00`, 60, true),
+      createRecording("ZOOM0001.m4a", `${TODAY}T10:29:50`, 60 + 3 * SOUND_LEAD_SECONDS, false),
+      createDiaryScan("Tagebuch_Seite_1.png"),
+    ]);
+    await page.getByRole("button", { name: "Dateien einsammeln…" }).click();
+    await page.getByText("ZOOM0001.m4a").first().waitFor({ timeout: 30_000 });
+  });
+
+  await step("A frame around a diary entry is drawn on the scan and gets its time", async () => {
+    await page.getByRole("navigation", { name: "Räume" }).getByRole("link", { name: "Zeitachse" }).click();
+    await page.keyboard.press("2");
+    await page.waitForURL(/\/timeline\/diary/);
+    const scan = page.getByRole("img", { name: "Scan Tagebuch_Seite_1.png" });
+    await scan.waitFor();
+    const box = (await scan.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6, { steps: 8 });
+    await page.mouse.up();
+    const diaryEntry = page.getByRole("article", { name: "Eintrag T-01 · 1" });
+    await diaryEntry.getByRole("textbox", { name: "Notiert um" }).fill(await readSessionStartTime(page));
+    await page.keyboard.press("Tab");
+  });
+
+  const list = page.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
+  const playback = page.getByRole("region", { name: "Wiedergabe" });
+  const transcript = page.getByRole("region", { name: "Mitschrift" });
+
+  await step("The video plays in the room, and a line typed while it plays gets the point heard", async () => {
+    await page.getByRole("navigation", { name: "Räume" }).getByRole("link", { name: "Transkription" }).click();
+    await list.getByRole("link", { name: /^V-01/ }).click();
+    await playback.getByRole("button", { name: "Abspielen" }).click();
+    await playback.getByRole("button", { name: "Anhalten" }).waitFor();
+    // Then: the picture's point moves on
+    await playback.getByRole("figure", { name: /Stelle 0:0[2-9]/ }).waitFor({ timeout: 15_000 });
+    // When: a sentence with the speaker in front is typed and Enter is pressed
+    await transcript.getByRole("textbox", { name: "Neue Zeile" }).click();
+    await page.keyboard.type("B1: Guten Morgen am Stand.");
+    await page.keyboard.press("Enter");
+    // Then: the line stands in the list with its speaker, and the playback runs on
+    await transcript.getByRole("listitem", { name: /B1: Guten Morgen am Stand\.$/ }).waitFor();
+    await playback.getByRole("button", { name: "Anhalten" }).waitFor();
+    // When: Esc
+    await page.keyboard.press("Escape");
+    // Then: it pauses
+    await playback.getByRole("button", { name: "Abspielen" }).waitFor();
+  });
+
+  await step("At tempo 1,5 the recorder's sound stays in step with the video's picture", async () => {
+    // Given: every sound the room makes for another recording is kept for measuring
+    await page.evaluate(() => {
+      const measured = window as unknown as { otherSounds: HTMLAudioElement[] };
+      measured.otherSounds = [];
+      const OriginalAudio = window.Audio;
+      window.Audio = class extends OriginalAudio {
+        constructor(address?: string) {
+          super(address);
+          measured.otherSounds.push(this);
+        }
+      };
+    });
+    await page.keyboard.press("Shift+F7");
+    await page.keyboard.press("Shift+F7");
+    await playback.getByRole("button", { name: "Tempo 1,5×" }).waitFor();
+    await playback.getByRole("combobox", { name: "Ton hören von" }).selectOption({ label: "A-01 ZOOM0001" });
+    await transcript.getByText("Ton von A-01").waitFor();
+    // When: it plays for a while
+    await playback.getByRole("button", { name: "Abspielen" }).click();
+    await page.waitForTimeout(1500);
+    const samples: { offsetSeconds: number; soundRate: number; isPictureMuted: boolean; isSoundPaused: boolean }[] = [];
+    for (let sampleIndex = 0; sampleIndex < 40; sampleIndex++) {
+      samples.push(
+        await page.evaluate((leadSeconds) => {
+          const sound = (window as unknown as { otherSounds: HTMLAudioElement[] }).otherSounds.at(-1)!;
+          const video = document.querySelector("video")!;
+          return {
+            offsetSeconds: sound.currentTime - leadSeconds - video.currentTime,
+            soundRate: sound.playbackRate,
+            isPictureMuted: video.muted,
+            isSoundPaused: sound.paused,
+          };
+        }, SOUND_LEAD_SECONDS),
+      );
+      await page.waitForTimeout(150);
+    }
+    // Esc belongs to the tooltip of the button just clicked first; in the text field it pauses at once.
+    await transcript.getByRole("textbox", { name: "Neue Zeile" }).click();
+    await page.keyboard.press("Escape");
+    await playback.getByRole("button", { name: "Abspielen" }).waitFor();
+    // Then: the sound runs at the same tempo, the video's own sound is silent, and the two never drift apart
+    const offsets = samples.map((sample) => sample.offsetSeconds);
+    const largestOffsetSeconds = Math.max(...offsets.map(Math.abs));
+    console.log(
+      `   fremder Ton bei 1,5×: Abstand zum Bild ${Math.min(...offsets).toFixed(3)} bis ${Math.max(...offsets).toFixed(3)} s über ${samples.length} Messungen in 6 s`,
+    );
+    if (samples.some((sample) => sample.soundRate !== 1.5)) throw new Error("The other sound does not run at 1.5×");
+    if (samples.some((sample) => !sample.isPictureMuted)) throw new Error("The video's own sound is not silent");
+    if (samples.some((sample) => sample.isSoundPaused)) throw new Error("The other sound paused while playing");
+    if (largestOffsetSeconds > MAX_SOUND_OFFSET_SECONDS)
+      throw new Error(`The other sound is ${largestOffsetSeconds.toFixed(3)} s away from the picture`);
+    await playback.getByRole("combobox", { name: "Ton hören von" }).selectOption({ label: "dieser Aufnahme" });
+  });
+
+  await step("An SRT file is imported between the lines; what lies behind the end is left out", async () => {
+    await answerFileDialogWith(app, [createSRT("C0002_whisper.srt")]);
+    await playback.getByRole("button", { name: "Transkript importieren…" }).click();
+    const importDialog = page.getByRole("dialog", { name: "Transkript importieren" });
+    await importDialog.getByText("SubRip, 2 Zeilen, 0:04 bis 0:21").waitFor();
+    await importDialog.getByText(/^1 Zeile liegt hinter dem Ende der Aufnahme/).waitFor();
+    await importDialog.getByRole("button", { name: "2 Zeilen einordnen" }).click();
+    // Then: three lines, the imported ones marked as not read yet
+    await transcript.getByText("3 Zeilen", { exact: true }).waitFor();
+    await transcript.getByRole("listitem", { name: /Was kosten die Tomaten\?/ }).waitFor();
+    await transcript.getByText(/2 importierte Zeilen noch nicht gelesen/).waitFor();
+  });
+
+  await step("The diary entry is typed up; “Fertig” says the diary is done", async () => {
+    await list.getByRole("link", { name: /^T-01/ }).click();
+    const sheet = page.getByRole("region", { name: /abtippen$/ });
+    await sheet.getByRole("textbox").last().fill(DIARY_TEXT);
+    await sheet.getByText("Gespeichert").waitFor();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await page.getByText("Das Tagebuch ist abgetippt.").waitFor();
+    await list.getByRole("link", { name: /^T-01.*abgetippt$/ }).waitFor();
+  });
+
+  await step("After a restart everything is still there", async () => {
+    await app.close();
+    ({ app, page } = await launch());
+    await page.getByRole("navigation", { name: "Projekt" }).getByRole("link", { name: "Testmarkt" }).click();
+    await page.getByRole("navigation", { name: "Räume" }).getByRole("link", { name: "Transkription" }).click();
+    const listAfterRestart = page.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
+    await listAfterRestart.getByRole("link", { name: /^V-01.*3 Zeilen/ }).click();
+    const transcriptAfterRestart = page.getByRole("region", { name: "Mitschrift" });
+    await transcriptAfterRestart.getByRole("listitem", { name: /B1: Guten Morgen am Stand\.$/ }).waitFor();
+    await transcriptAfterRestart.getByRole("listitem", { name: /Drei Euro das Kilo\./ }).waitFor();
+    await transcriptAfterRestart.getByText(/2 importierte Zeilen noch nicht gelesen/).waitFor();
+    await page.getByRole("region", { name: "Wiedergabe" }).getByRole("button", { name: "Abspielen" }).waitFor();
+    await listAfterRestart.getByRole("link", { name: /^T-01.*abgetippt$/ }).click();
+    const diaryText = await page
+      .getByRole("region", { name: /abtippen$/ })
+      .getByRole("textbox")
+      .last()
+      .inputValue();
+    if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the restart: ${diaryText}`);
+  });
+
+  if (logs.length) throw new Error("Errors in the UI console");
+  console.log("Transkription ok");
+} catch (error) {
+  failed = true;
+  console.error(error);
+  if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT }).catch(() => {});
+  console.error(
+    await page
+      .locator("main")
+      .ariaSnapshot()
+      .catch(() => ""),
+  );
+} finally {
+  if (logs.length) console.error(`Konsole:\n${logs.join("\n")}`);
+  await app.close();
+  rmSync(dir, { recursive: true, force: true });
+}
+process.exit(failed ? 1 : 0);
