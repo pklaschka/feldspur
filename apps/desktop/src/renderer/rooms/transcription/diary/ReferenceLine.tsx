@@ -2,9 +2,10 @@
  * A line of chips that lead to other subjects of the room: “Verweist auf” below a diary entry's text, “Erwähnt in”
  * below a context item's.
  */
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { ContextView, SessionView } from "../../../../shared/api.ts";
 import { useLingui } from "@lingui/react/macro";
+import type { TranscriptionSubjectSearch } from "../subject.ts";
 import { SubjectLink } from "./SubjectLink.tsx";
 import styles from "./ReferenceLine.module.css";
 
@@ -20,8 +21,11 @@ export function ReferenceLine(props: { label: string; children: ReactNode }) {
   );
 }
 
-/** Properties of `ReferenceChip`: `to`, `params` and `search` are those of the router's `Link`. */
-type ReferenceChipProps = Pick<ComponentProps<typeof SubjectLink>, "to" | "params" | "search"> & {
+/** Properties of `ReferenceChip`. */
+interface ReferenceChipProps {
+  sessionId: string;
+  /** The subject the chip opens, as the values of the room's address. */
+  subjectSearch: TranscriptionSubjectSearch;
   /** The short label of what the chip leads to (“K 2”, “T-02 · 2”). */
   label: string;
   /** What it is called, after the label (“Lageplan der Stände”, “notiert 10:56”). */
@@ -30,17 +34,23 @@ type ReferenceChipProps = Pick<ComponentProps<typeof SubjectLink>, "to" | "param
   isContext?: boolean;
   /** A control at the chip's end, such as the cross that removes a reference. */
   children?: ReactNode;
-};
+}
 
 /**
  * A chip that is a link to a subject of the room: short label and name (a long name is cut with an ellipsis and stands
  * whole in the tooltip), and behind the link an optional control of its own.
  */
 export function ReferenceChip(props: ReferenceChipProps) {
-  const { label, name, isContext, children, ...linkProps } = props;
+  const { label, name, isContext, children } = props;
   return (
     <span className={styles.chip}>
-      <SubjectLink {...linkProps} className={styles.chipLink} title={`${label} ${name}`}>
+      <SubjectLink
+        to="/session/$sessionId/$room"
+        params={{ sessionId: props.sessionId, room: "transcription" }}
+        search={props.subjectSearch}
+        className={styles.chipLink}
+        title={`${label} ${name}`}
+      >
         <b className={styles.chipLabel} data-context={isContext || undefined}>
           {label}
         </b>{" "}
@@ -89,9 +99,8 @@ export function MentionedBy(props: MentionedByProps) {
         return (
           <ReferenceChip
             key={mention.diaryEntryId}
-            to="/session/$sessionId/$room"
-            params={{ sessionId, room: "transcription" }}
-            search={{ diaryEntry: mention.diaryEntryId }}
+            sessionId={sessionId}
+            subjectSearch={{ diaryEntry: mention.diaryEntryId }}
             label={diaryEntryLabel}
             name={t({
               comment:

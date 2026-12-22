@@ -39,12 +39,25 @@ export function getShownDiaryMode(diaryEntry: DiaryEntryView): DiaryMode {
   return isUntouched ? "full" : diaryEntry.mode;
 }
 
+/** The fields of the draft that are typed text. */
+const DRAFT_TEXT_FIELDS = {
+  /** The summary, shown with “Kurzform”. */
+  shortText: true,
+  /** The whole text, shown with “Volltext”. */
+  fullText: true,
+  /** The title of a context item. */
+  title: true,
+} as const satisfies Record<string, true>;
+
+/** A typed field of the draft: a key of `DRAFT_TEXT_FIELDS`. */
+export type DraftTextField = keyof typeof DRAFT_TEXT_FIELDS;
+
 /** The text field of the draft a form shows; `null` for “Nur Scan”, which has none. */
 export const TEXT_FIELD_BY_DIARY_MODE = {
   scan: null,
   short: "shortText",
   full: "fullText",
-} as const satisfies Record<DiaryMode, "shortText" | "fullText" | null>;
+} as const satisfies Record<DiaryMode, DraftTextField | null>;
 
 /**
  * The change that brings the project to the draft.

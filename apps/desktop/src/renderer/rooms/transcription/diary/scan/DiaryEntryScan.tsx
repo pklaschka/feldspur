@@ -48,15 +48,7 @@ export function DiaryEntryScan(props: DiaryEntryScanProps) {
   if (!diaryEntryFrame || !scan || !scanPage)
     return (
       <div className={styles.diaryEntryScan}>
-        <p className={styles.noScan}>
-          {isContextDiaryEntry(diaryEntry) ? (
-            <Trans comment="Left half of the typing-up sheet for a context item that is only a text">Text ohne Scan.</Trans>
-          ) : (
-            <Trans comment="Left half of the typing-up sheet for a diary entry that was made without a scan">
-              Zu diesem Eintrag gibt es keinen Scan.
-            </Trans>
-          )}
-        </p>
+        <NoScanMessage isContext={isContextDiaryEntry(diaryEntry)} />
       </div>
     );
   if (scan.file === "missing")
@@ -99,6 +91,21 @@ export function DiaryEntryScan(props: DiaryEntryScanProps) {
         onShowFrame={setShownFrameIndex}
       />
     </div>
+  );
+}
+
+/** The sentence in the scan's place for an entry without one; a context item is then a text of its own. */
+function NoScanMessage({ isContext }: { isContext: boolean }) {
+  return (
+    <p className={styles.noScan}>
+      {isContext ? (
+        <Trans comment="Left half of the typing-up sheet for a context item that is only a text">Text ohne Scan.</Trans>
+      ) : (
+        <Trans comment="Left half of the typing-up sheet for a diary entry that was made without a scan">
+          Zu diesem Eintrag gibt es keinen Scan.
+        </Trans>
+      )}
+    </p>
   );
 }
 

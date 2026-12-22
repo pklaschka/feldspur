@@ -1,5 +1,13 @@
 /* The text of the typing-up sheet (`DiaryEntryTextFields.tsx`): it takes the height the scan beside it leaves. */
 @layer app {
+  .diaryEntryTextFields {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
   .text {
     flex: 1;
     min-block-size: calc(40 * var(--grid));

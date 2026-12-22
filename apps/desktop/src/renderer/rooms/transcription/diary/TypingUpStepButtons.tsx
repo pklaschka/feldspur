@@ -1,7 +1,7 @@
 /**
  * “← Voriger Eintrag” and the main button “Nächster Eintrag →” (or “Fertig →”) at the bottom of the typing-up sheet.
  */
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { useCommandInfo } from "../../../commands/index.ts";
 import { Button, Kbd } from "../../../ui/index.ts";

@@ -103,8 +103,7 @@ export function ContextTextDeleteButton(props: ContextTextDeleteButtonProps) {
         onClose={() => setIsAsking(false)}
         size="sm"
         title={t({
-          comment:
-            "Title of the question before a context text is deleted; {contextLabel}: its short label like K 1",
+          comment: "Title of the question before a context text is deleted; {contextLabel}: its short label like K 1",
           message: `${contextLabel} löschen?`,
         })}
         description={t({
@@ -113,6 +112,7 @@ export function ContextTextDeleteButton(props: ContextTextDeleteButtonProps) {
         })}
         actions={
           <>
+            {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the question opens on the answer that deletes nothing */}
             <Button autoFocus onClick={() => setIsAsking(false)}>
               <Trans comment="Button of the question before a context text is deleted: keeps it">Abbrechen</Trans>
             </Button>

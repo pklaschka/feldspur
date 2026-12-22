@@ -2,7 +2,7 @@
  * The draft of the typing-up sheet: what is typed stays in the sheet and saves itself after a pause, when a field is
  * left and before the sheet is left.
  */
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { DiaryEntryView, DiaryMode, SessionView } from "../../../../shared/api.ts";
 import { usePlatform } from "../../../platform/index.ts";
 import {
@@ -11,6 +11,7 @@ import {
   getShownDiaryMode,
   isTypedUpAfterSaving,
   type DiaryEntryDraft,
+  type DraftTextField,
 } from "./diaryEntryDraft.ts";
 import { useSerialSaving, type SerialSaving } from "./useSerialSaving.ts";
 
@@ -21,7 +22,7 @@ export const TYPING_PAUSE_DURATION_MS = 800;
 export interface DiaryEntryDraftHandle {
   draft: DiaryEntryDraft;
   /** Changes a text or the title; it saves itself after a pause in typing. */
-  changeText: (field: "shortText" | "fullText" | "title", text: string) => void;
+  changeText: (field: DraftTextField, text: string) => void;
   /** Chooses the form (“Nur Scan”, “Kurzform”, “Volltext”) and saves it at once. */
   chooseMode: (mode: DiaryMode) => void;
   /**
@@ -48,118 +49,154 @@ export interface DiaryEntryDraftHandle {
   stopSaving: () => void;
 }
 
-/** The entry with this id in a view of the session. */
-const findDiaryEntry = (sessionView: SessionView, diaryEntryId: string) =>
-  sessionView.diaryEntries.find((candidate) => candidate.id === diaryEntryId);
+/** What the sheet keeps outside rendering about its draft and the project. */
+interface DraftMemory {
+  /** The draft as the handlers left it, for saves that run later or while the sheet is being left. */
+  draft: DiaryEntryDraft;
+  /** What the sheet has sent to the project (at first: the entry it opened with); the next save sends what differs. */
+  sent: DiaryEntryDraft;
+  /**
+   * The entry's fields as the project answered them to the sheet's own saves (it may have tidied a text): a project
+   * that shows anything else was changed from elsewhere.
+   */
+  ownReply: DiaryEntryDraft;
+  /** Whether the entry counts as typed up in the project, as far as the sheet knows. */
+  isTypedUp: boolean;
+  /** The form was chosen by a click since the sheet opened. */
+  isModeChosen: boolean;
+  /** Nothing is saved any more (the entry was deleted). */
+  isSavingStopped: boolean;
+  /** The timer of the pause after the last key press. */
+  pauseTimer: ReturnType<typeof setTimeout> | undefined;
+}
 
-/**
- * The draft of one diary entry in the typing-up sheet. The sheet is mounted per entry (`key`), so the draft starts
- * from the project and lives as long as the entry is open; a change from elsewhere (“Rückgängig”) replaces it.
- */
-export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView): DiaryEntryDraftHandle {
+/** The saves of the draft, each through the sheet's queue. */
+function useDraftSaves(
+  diaryEntryId: string,
+  memoryRef: RefObject<DraftMemory>,
+  saving: SerialSaving,
+  markAllSent: (sentDraft: DiaryEntryDraft) => void,
+) {
   const platform = usePlatform();
-  const saving = useSerialSaving(sessionId);
-  const [draft, setDraft] = useState<DiaryEntryDraft>(() => ({
-    ...getSavedDiaryEntryDraft(diaryEntry),
-    mode: getShownDiaryMode(diaryEntry),
-  }));
-  const [hasUnsavedChange, setHasUnsavedChange] = useState(false);
-  // The draft as the handlers left it, for saves that run later or while the sheet is being left.
-  const draftRef = useRef(draft);
-  // What the sheet has sent to the project (at first: the entry it opened with); the next save sends what differs.
-  const savedRef = useRef({ ...getSavedDiaryEntryDraft(diaryEntry), isTypedUp: diaryEntry.isTypedUp });
-  // The entry's fields as the project answered them to the sheet's own saves (it may have tidied a text): a project
-  // that shows anything else was changed from elsewhere.
-  const ownReplyRef = useRef(getSavedDiaryEntryDraft(diaryEntry));
-  const isModeChosenRef = useRef(false);
-  const isSavingStoppedRef = useRef(false);
-  const pauseTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  const applyDraft = (nextDraft: DiaryEntryDraft) => {
-    draftRef.current = nextDraft;
-    setDraft(nextDraft);
-  };
-  const rememberSaved = (sessionView: SessionView) => {
-    const savedDiaryEntry = findDiaryEntry(sessionView, diaryEntry.id);
+  const rememberReply = (sessionView: SessionView) => {
+    const savedDiaryEntry = sessionView.diaryEntries.find((candidate) => candidate.id === diaryEntryId);
     if (!savedDiaryEntry) return;
-    ownReplyRef.current = getSavedDiaryEntryDraft(savedDiaryEntry);
-    savedRef.current = { ...savedRef.current, isTypedUp: savedDiaryEntry.isTypedUp };
+    memoryRef.current.ownReply = getSavedDiaryEntryDraft(savedDiaryEntry);
+    memoryRef.current.isTypedUp = savedDiaryEntry.isTypedUp;
   };
   const saveNow = () => {
-    clearTimeout(pauseTimerRef.current);
+    clearTimeout(memoryRef.current.pauseTimer);
     return saving.run(async () => {
-      if (isSavingStoppedRef.current) return null;
-      const sentDraft = draftRef.current;
-      const patch = getDiaryPatch(sentDraft, savedRef.current, isModeChosenRef.current, savedRef.current.isTypedUp);
-      if (draftRef.current === sentDraft) setHasUnsavedChange(false);
+      const memory = memoryRef.current;
+      if (memory.isSavingStopped) return null;
+      const sentDraft = memory.draft;
+      const patch = getDiaryPatch(sentDraft, memory.sent, memory.isModeChosen, memory.isTypedUp);
+      markAllSent(sentDraft);
       if (patch === null) return null;
-      const sessionView = await platform.patchDiaryEntry(diaryEntry.id, patch);
-      savedRef.current = { ...savedRef.current, ...patch };
-      rememberSaved(sessionView);
+      const sessionView = await platform.patchDiaryEntry(diaryEntryId, patch);
+      memory.sent = { ...memory.sent, ...patch };
+      rememberReply(sessionView);
       return sessionView;
     });
   };
   const saveAndConfirm = async () => {
     if (!(await saveNow())) return false;
     return saving.run(async () => {
-      const isScanToConfirm = draftRef.current.mode === "scan" && !savedRef.current.isTypedUp;
-      if (!isScanToConfirm || isSavingStoppedRef.current) return null;
-      const sessionView = await platform.setDiaryEntryTypedUp(diaryEntry.id, true);
-      rememberSaved(sessionView);
+      const memory = memoryRef.current;
+      const isScanToConfirm = memory.draft.mode === "scan" && !memory.isTypedUp;
+      if (!isScanToConfirm || memory.isSavingStopped) return null;
+      const sessionView = await platform.setDiaryEntryTypedUp(diaryEntryId, true);
+      rememberReply(sessionView);
       return sessionView;
     });
   };
-  const changeText: DiaryEntryDraftHandle["changeText"] = (field, text) => {
-    applyDraft({ ...draftRef.current, [field]: text });
-    setHasUnsavedChange(true);
-    clearTimeout(pauseTimerRef.current);
-    pauseTimerRef.current = setTimeout(() => void saveNow(), TYPING_PAUSE_DURATION_MS);
-  };
-  const chooseMode = (mode: DiaryMode) => {
-    isModeChosenRef.current = true;
-    applyDraft({ ...draftRef.current, mode });
-    void saveNow();
-  };
+  return { saveNow, saveAndConfirm };
+}
 
-  const { mode: projectMode, shortText: projectShortText, fullText: projectFullText, title: projectTitle } = diaryEntry;
+/**
+ * Replaces the draft by the entry's fields when the project changed them from elsewhere (“Rückgängig”, another
+ * window); the sheet's own saves come back as it sent them and change nothing.
+ */
+function useProjectChangeAdoption(
+  diaryEntry: DiaryEntryView,
+  memoryRef: RefObject<DraftMemory>,
+  adoptDraft: (draft: DiaryEntryDraft) => void,
+): void {
+  const { mode, shortText, fullText, title } = diaryEntry;
   const adoptProjectChange = useEffectEvent(() => {
     const project = getSavedDiaryEntryDraft(diaryEntry);
-    const ownReply = ownReplyRef.current;
-    const isOwnSave =
-      project.mode === ownReply.mode &&
-      project.shortText === ownReply.shortText &&
-      project.fullText === ownReply.fullText &&
-      project.title === ownReply.title;
+    const memory = memoryRef.current;
+    const isOwnSave = (Object.keys(project) as (keyof DiaryEntryDraft)[]).every(
+      (field) => project[field] === memory.ownReply[field],
+    );
     if (isOwnSave) return;
-    // Changed from elsewhere (“Rückgängig”, another window): the project's fields replace the draft.
-    ownReplyRef.current = project;
-    savedRef.current = { ...project, isTypedUp: diaryEntry.isTypedUp };
-    clearTimeout(pauseTimerRef.current);
-    applyDraft({ ...project, mode: getShownDiaryMode(diaryEntry) });
-    setHasUnsavedChange(false);
+    memory.ownReply = project;
+    memory.sent = project;
+    memory.isTypedUp = diaryEntry.isTypedUp;
+    clearTimeout(memory.pauseTimer);
+    adoptDraft({ ...project, mode: getShownDiaryMode(diaryEntry) });
   });
   // Syncs the draft (state of the sheet) with the entry in the project whenever the project's fields change: its own
   // saves come back unchanged, anything else replaces what the sheet shows.
-  useEffect(() => adoptProjectChange(), [projectMode, projectShortText, projectFullText, projectTitle]);
+  useEffect(() => adoptProjectChange(), [mode, shortText, fullText, title]);
+}
 
+/**
+ * The draft of one diary entry in the typing-up sheet. The sheet is mounted per entry (`key`), so the draft starts
+ * from the project and lives as long as the entry is open; a change from elsewhere (“Rückgängig”) replaces it. What
+ * was typed within the last pause is saved as the sheet is left.
+ */
+export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView): DiaryEntryDraftHandle {
+  const saving = useSerialSaving(sessionId);
+  const [draft, setDraft] = useState<DiaryEntryDraft>(() => ({
+    ...getSavedDiaryEntryDraft(diaryEntry),
+    mode: getShownDiaryMode(diaryEntry),
+  }));
+  const [hasUnsavedChange, setHasUnsavedChange] = useState(false);
+  const memoryRef = useRef<DraftMemory>({
+    draft,
+    sent: getSavedDiaryEntryDraft(diaryEntry),
+    ownReply: getSavedDiaryEntryDraft(diaryEntry),
+    isTypedUp: diaryEntry.isTypedUp,
+    isModeChosen: false,
+    isSavingStopped: false,
+    pauseTimer: undefined,
+  });
+  const applyDraft = (nextDraft: DiaryEntryDraft, isUnsaved: boolean) => {
+    memoryRef.current.draft = nextDraft;
+    setDraft(nextDraft);
+    setHasUnsavedChange(isUnsaved);
+  };
+  const { saveNow, saveAndConfirm } = useDraftSaves(diaryEntry.id, memoryRef, saving, (sentDraft) => {
+    // Typed on while the save waited for its turn: that part is still unsaved.
+    if (memoryRef.current.draft === sentDraft) setHasUnsavedChange(false);
+  });
+  useProjectChangeAdoption(diaryEntry, memoryRef, (projectDraft) => applyDraft(projectDraft, false));
   const saveOnLeaving = useEffectEvent(() => void saveNow());
   // Syncs the project with the draft when the sheet is left (another entry, another room): what was typed within the
   // last pause is saved on the way out, and the timer of the pause ends.
   useEffect(() => () => saveOnLeaving(), []);
-
   return {
     draft,
-    changeText,
-    chooseMode,
+    changeText: (field, text) => {
+      applyDraft({ ...memoryRef.current.draft, [field]: text }, true);
+      clearTimeout(memoryRef.current.pauseTimer);
+      memoryRef.current.pauseTimer = setTimeout(() => void saveNow(), TYPING_PAUSE_DURATION_MS);
+    },
+    chooseMode: (mode) => {
+      memoryRef.current.isModeChosen = true;
+      applyDraft({ ...memoryRef.current.draft, mode }, hasUnsavedChange);
+      void saveNow();
+    },
     saveNow,
     saveAndConfirm,
     isTypedUpAfterSaving: isTypedUpAfterSaving(draft, diaryEntry.isTypedUp),
     hasUnsavedChange,
     saving,
-    getCurrentDraft: () => draftRef.current,
+    getCurrentDraft: () => memoryRef.current.draft,
     stopSaving: () => {
-      isSavingStoppedRef.current = true;
-      clearTimeout(pauseTimerRef.current);
+      memoryRef.current.isSavingStopped = true;
+      clearTimeout(memoryRef.current.pauseTimer);
     },
   };
 }

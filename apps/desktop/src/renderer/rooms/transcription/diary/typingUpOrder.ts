@@ -162,9 +162,7 @@ export function getDiaryEntryPlaceOnScan(
   const scanId = diaryEntry.frames[0]?.sourceId ?? null;
   const diaryEntriesOfScan = typingUpOrder
     .map((stop) => stop.diaryEntry)
-    .filter(
-      (candidate) => !isContextDiaryEntry(candidate) && (candidate.frames[0]?.sourceId ?? null) === scanId,
-    );
+    .filter((candidate) => !isContextDiaryEntry(candidate) && (candidate.frames[0]?.sourceId ?? null) === scanId);
   return {
     diaryEntryNumberOnScan: diaryEntriesOfScan.findIndex((candidate) => candidate.id === diaryEntry.id) + 1,
     diaryEntryCountOnScan: diaryEntriesOfScan.length,

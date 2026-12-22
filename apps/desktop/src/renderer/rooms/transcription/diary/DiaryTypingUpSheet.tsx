@@ -17,6 +17,7 @@ import { TypingUpFooter } from "./TypingUpFooter.tsx";
 import { TypingUpSaveStatus } from "./TypingUpSaveStatus.tsx";
 import { TypingUpStepButtons } from "./TypingUpStepButtons.tsx";
 import { useDiaryEntryDraft } from "./useDiaryEntryDraft.ts";
+import type { SerialSaving } from "./useSerialSaving.ts";
 import { useTypingUpSteps } from "./useTypingUpSteps.ts";
 import styles from "./DiaryTypingUpSheet.module.css";
 
@@ -41,10 +42,8 @@ export function DiaryTypingUpSheet({ sessionView, diaryEntry }: DiaryTypingUpShe
   const draftHandle = useDiaryEntryDraft(sessionId, diaryEntry);
   const steps = useTypingUpSteps(sessionView, diaryEntry, draftHandle);
   const isShowingWholeScanPage = transcription.useValue((state) => state.isShowingWholeScanPage);
-  const isContext = isContextDiaryEntry(diaryEntry);
   const isTextOnly = isContextTextWithoutScan(diaryEntry);
   const hasScan = diaryEntry.frames.length > 0;
-  const context = sessionView.context.find((candidate) => candidate.diaryEntryId === diaryEntry.id);
   const markContextTextDeleted = useEmptyContextTextRemoval(sessionId, diaryEntry, draftHandle);
   const { saving } = draftHandle;
   return (
@@ -66,11 +65,7 @@ export function DiaryTypingUpSheet({ sessionView, diaryEntry }: DiaryTypingUpShe
         <div className={styles.text}>
           <DiaryEntryTextFields diaryEntry={diaryEntry} draftHandle={draftHandle} />
           <div className={styles.belowText}>
-            {isContext ? (
-              context && <MentionedBy sessionView={sessionView} context={context} />
-            ) : (
-              <DiaryEntryRefs sessionView={sessionView} diaryEntry={diaryEntry} saving={saving} />
-            )}
+            <References sessionView={sessionView} diaryEntry={diaryEntry} saving={saving} />
             <TypingUpSaveStatus
               saving={saving}
               hasUnsavedChange={draftHandle.hasUnsavedChange}
@@ -98,4 +93,16 @@ export function DiaryTypingUpSheet({ sessionView, diaryEntry }: DiaryTypingUpShe
       />
     </div>
   );
+}
+
+/**
+ * The line of chips below the text: for a diary entry “Verweist auf” with the context items it refers to, for a
+ * context item “Erwähnt in” with the entries that refer to it.
+ */
+function References(props: { sessionView: SessionView; diaryEntry: DiaryEntryView; saving: SerialSaving }) {
+  const { sessionView, diaryEntry } = props;
+  if (!isContextDiaryEntry(diaryEntry))
+    return <DiaryEntryRefs sessionView={sessionView} diaryEntry={diaryEntry} saving={props.saving} />;
+  const context = sessionView.context.find((candidate) => candidate.diaryEntryId === diaryEntry.id);
+  return context ? <MentionedBy sessionView={sessionView} context={context} /> : null;
 }

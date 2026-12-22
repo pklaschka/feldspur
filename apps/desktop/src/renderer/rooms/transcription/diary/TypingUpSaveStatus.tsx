@@ -28,7 +28,7 @@ export function TypingUpSaveStatus(props: TypingUpSaveStatusProps) {
   const { saving } = props;
   if (saving.status === "failed")
     return (
-      <div className={styles.failure}>
+      <div className={styles.typingUpSaveStatus} data-failed>
         <ErrorNote error={saving.error} />
         <LinkButton onClick={props.onRetry}>
           <Trans comment="Link beside the error after saving a typed-up diary text failed: tries to save again">
@@ -39,7 +39,7 @@ export function TypingUpSaveStatus(props: TypingUpSaveStatusProps) {
     );
   if (props.hasUnsavedChange || saving.status === "saving")
     return (
-      <span className={styles.pending}>
+      <span className={styles.typingUpSaveStatus}>
         <Trans comment="Status in the typing-up sheet while the typed text is being saved">Speichert…</Trans>
       </span>
     );

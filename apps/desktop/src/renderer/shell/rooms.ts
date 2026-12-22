@@ -17,7 +17,7 @@ import {
   TimelineRoom,
   type TimelineTaskId,
 } from "../rooms/timeline/index.ts";
-import { TranscriptionRoom } from "../rooms/transcription/index.ts";
+import { isTranscriptionWorkDone, TranscriptionRoom } from "../rooms/transcription/index.ts";
 
 /** The words of the button in the header that leads on to a room (“Weiter zur Zeitachse”); translated when shown. */
 export interface OnwardButtonText {
@@ -130,6 +130,7 @@ export const ROOMS = [
       comment: "Half a sentence after a room's name on what happens there",
       message: "Aufnahmen abtippen",
     }),
+    isWorkDone: isTranscriptionWorkDone,
     Component: TranscriptionRoom,
   },
   {

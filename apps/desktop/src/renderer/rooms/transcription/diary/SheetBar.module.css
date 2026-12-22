@@ -1,4 +1,4 @@
-/* The bar above a sheet of the room “Transkription” (`DiaryTypingUpBar.tsx`). */
+/* The bar above a sheet of the room “Transkription” (`SheetBar.tsx`). */
 @layer app {
   .sheetBar {
     display: flex;

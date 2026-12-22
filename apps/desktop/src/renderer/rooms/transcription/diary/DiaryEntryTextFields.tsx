@@ -52,7 +52,7 @@ export function DiaryEntryTextFields({ diaryEntry, draftHandle }: DiaryEntryText
         message: "Text des Eintrags",
       });
   return (
-    <>
+    <div className={styles.diaryEntryTextFields}>
       {isContext && (
         <Field
           layout="row"
@@ -83,6 +83,6 @@ export function DiaryEntryTextFields({ diaryEntry, draftHandle }: DiaryEntryText
           onBlur={() => void draftHandle.saveNow()}
         />
       )}
-    </>
+    </div>
   );
 }

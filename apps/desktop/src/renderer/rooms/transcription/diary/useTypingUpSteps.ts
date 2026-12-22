@@ -45,6 +45,47 @@ export interface TypingUpSteps {
   openDiaryEntry: (diaryEntryId: string) => void;
 }
 
+/** The ways out of the open entry, each saving the draft first and staying while saving fails. */
+function useTypingUpNavigation(sessionId: string, diaryEntryId: string, draftHandle: DiaryEntryDraftHandle) {
+  const navigate = useNavigate();
+  const openDiaryEntry = (openedDiaryEntryId: string) =>
+    void navigate({
+      to: "/session/$sessionId/$room",
+      params: { sessionId, room: "transcription" },
+      search: { diaryEntry: openedDiaryEntryId },
+    });
+  return {
+    /** Opens another entry without saving here (the caller has saved). */
+    openDiaryEntry,
+    openDiaryEntryAfterSaving: async (openedDiaryEntryId: string) => {
+      if (await draftHandle.saveNow()) openDiaryEntry(openedDiaryEntryId);
+    },
+    showRoomAfterTypingUp: () =>
+      void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room: ROOM_AFTER_TYPING_UP } }),
+    editOnTimeline: async () => {
+      if (!(await draftHandle.saveNow())) return;
+      void navigate({
+        to: "/session/$sessionId/timeline/diary",
+        params: { sessionId },
+        search: { diaryEntry: diaryEntryId, returnTo: "transcription" },
+      });
+    },
+  };
+}
+
+/** Says in a toast that “Nächster Eintrag” led back from the end to the first entry that is not typed up. */
+function useShowWrappedToast(): (diaryEntryLabel: string) => void {
+  const { t } = useLingui();
+  return (diaryEntryLabel) =>
+    showToast({
+      text: t({
+        comment:
+          "Toast after “Nächster Eintrag” on the last diary entry while earlier ones are not typed up; {diaryEntryLabel}: short label of the entry it leads to, like T-01 · 4",
+        message: `Weiter beim ersten Eintrag ohne Text: ${diaryEntryLabel}`,
+      }),
+    });
+}
+
 /**
  * The steps of the typing-up sheet for the open entry, and the commands `showNextDiaryEntry` and
  * `showPreviousDiaryEntry` bound to them. At the end of the order “Nächster Eintrag” leads to the first entry that is
@@ -56,64 +97,36 @@ export function useTypingUpSteps(
   diaryEntry: DiaryEntryView,
   draftHandle: DiaryEntryDraftHandle,
 ): TypingUpSteps {
-  const { t } = useLingui();
-  const navigate = useNavigate();
-  const sessionId = sessionView.session.id;
   const [hasPressedFinish, setHasPressedFinish] = useState(false);
   const typedUpTallyText = useTypedUpTallyText(sessionView);
+  const showWrappedToast = useShowWrappedToast();
+  const navigation = useTypingUpNavigation(sessionView.session.id, diaryEntry.id, draftHandle);
   const typingUpOrder = getTypingUpOrder(sessionView);
   const neighbors = getTypingUpNeighbors(typingUpOrder, diaryEntry.id);
-  const openStops = getOpenTypingUpStops(typingUpOrder);
-  const otherOpenStops = openStops.filter((stop) => stop.diaryEntry.id !== diaryEntry.id);
+  const otherOpenStops = getOpenTypingUpStops(typingUpOrder).filter((stop) => stop.diaryEntry.id !== diaryEntry.id);
   const hasStopsToTypeUp = typingUpOrder.some((stop) => !isContextTextWithoutScan(stop.diaryEntry));
   const isFinishing =
     hasStopsToTypeUp &&
     otherOpenStops.length === 0 &&
     (isContextTextWithoutScan(diaryEntry) || draftHandle.isTypedUpAfterSaving);
   const isDoneShown = isFinishing && hasPressedFinish;
-
-  const openSubject = (search: { diaryEntry: string }) =>
-    void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room: "transcription" }, search });
-  const openAfterSaving = async (diaryEntryId: string) => {
-    if (await draftHandle.saveNow()) openSubject({ diaryEntry: diaryEntryId });
-  };
+  const { nextStop, previousStop } = neighbors;
   const showNext = async () => {
-    if (isDoneShown)
-      return void navigate({ to: "/session/$sessionId/$room", params: { sessionId, room: ROOM_AFTER_TYPING_UP } });
+    if (isDoneShown) return navigation.showRoomAfterTypingUp();
     if (!(await draftHandle.saveAndConfirm())) return;
     if (isFinishing) {
       setHasPressedFinish(true);
-      announce(typedUpTallyText);
-      return;
+      return announce(typedUpTallyText);
     }
-    const nextStop = neighbors.nextStop;
     if (!nextStop) return;
-    if (neighbors.isNextStopWrapped) {
-      const diaryEntryLabel = nextStop.diaryEntry.label;
-      showToast({
-        text: t({
-          comment:
-            "Toast after “Nächster Eintrag” on the last diary entry while earlier ones are not typed up; {diaryEntryLabel}: short label of the entry it leads to, like T-01 · 4",
-          message: `Weiter beim ersten Eintrag ohne Text: ${diaryEntryLabel}`,
-        }),
-      });
-    }
-    openSubject({ diaryEntry: nextStop.diaryEntry.id });
+    if (neighbors.isNextStopWrapped) showWrappedToast(nextStop.diaryEntry.label);
+    navigation.openDiaryEntry(nextStop.diaryEntry.id);
   };
-  const previousStop = neighbors.previousStop;
   const showPrevious = () => {
-    if (previousStop) void openAfterSaving(previousStop.diaryEntry.id);
+    if (previousStop) void navigation.openDiaryEntryAfterSaving(previousStop.diaryEntry.id);
   };
   const nextOpenStop = findNextOpenStop(typingUpOrder, otherOpenStops, diaryEntry.id);
-  const editOnTimeline = async () => {
-    if (!(await draftHandle.saveNow())) return;
-    void navigate({
-      to: "/session/$sessionId/timeline/diary",
-      params: { sessionId },
-      search: { diaryEntry: diaryEntry.id, returnTo: "transcription" },
-    });
-  };
-  const canShowNext = isFinishing || neighbors.nextStop !== null;
+  const canShowNext = isFinishing || nextStop !== null;
   useCommand(TRANSCRIPTION_COMMANDS.showNextDiaryEntry, () => void showNext(), canShowNext);
   useCommand(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry, showPrevious, previousStop !== null);
   return {
@@ -125,9 +138,11 @@ export function useTypingUpSteps(
     showNext: () => void showNext(),
     showPrevious,
     showNextOpenStop:
-      diaryEntry.isTypedUp && nextOpenStop ? () => void openAfterSaving(nextOpenStop.diaryEntry.id) : null,
-    editOnTimeline: () => void editOnTimeline(),
-    openDiaryEntry: (diaryEntryId) => void openAfterSaving(diaryEntryId),
+      diaryEntry.isTypedUp && nextOpenStop
+        ? () => void navigation.openDiaryEntryAfterSaving(nextOpenStop.diaryEntry.id)
+        : null,
+    editOnTimeline: () => void navigation.editOnTimeline(),
+    openDiaryEntry: (diaryEntryId) => void navigation.openDiaryEntryAfterSaving(diaryEntryId),
   };
 }
 
@@ -138,7 +153,5 @@ function findNextOpenStop(
   diaryEntryId: string,
 ): TypingUpStop | null {
   const stopIndex = typingUpOrder.findIndex((stop) => stop.diaryEntry.id === diaryEntryId);
-  return (
-    otherOpenStops.find((stop) => typingUpOrder.indexOf(stop) > stopIndex) ?? otherOpenStops[0] ?? null
-  );
+  return otherOpenStops.find((stop) => typingUpOrder.indexOf(stop) > stopIndex) ?? otherOpenStops[0] ?? null;
 }

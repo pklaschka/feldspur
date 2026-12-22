@@ -2,13 +2,12 @@
  * “Verweist auf” in the typing-up sheet: the context items a diary entry refers to, and the menu that adds one.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useNavigate } from "@tanstack/react-router";
 import type { ContextView, DiaryEntryView, SessionView } from "../../../../shared/api.ts";
-import { usePlatform } from "../../../platform/index.ts";
-import { IconButton, MenuButton, MenuItem, MenuSeparator, showToast } from "../../../ui/index.ts";
+import { IconButton, MenuButton, MenuItem, MenuSeparator } from "../../../ui/index.ts";
 import { useGetContextName } from "../list/ContextSection.tsx";
 import { getContextLabel, getContextSubjectSearch } from "../list/items.ts";
 import { ReferenceChip, ReferenceLine } from "./ReferenceLine.tsx";
+import { useDiaryEntryRefChanges } from "./useDiaryEntryRefChanges.ts";
 import type { SerialSaving } from "./useSerialSaving.ts";
 
 /** Properties of `DiaryEntryRefs`. */
@@ -28,52 +27,12 @@ export interface DiaryEntryRefsProps {
  */
 export function DiaryEntryRefs(props: DiaryEntryRefsProps) {
   const { t } = useLingui();
-  const platform = usePlatform();
-  const navigate = useNavigate();
-  const { sessionView, diaryEntry, saving } = props;
+  const { sessionView, diaryEntry } = props;
   const sessionId = sessionView.session.id;
   const getContextName = useGetContextName(sessionView);
+  const { addRef, removeRef, writeNewContext } = useDiaryEntryRefChanges(sessionId, diaryEntry, props.saving);
   const referredContextItems = sessionView.context.filter((context) => diaryEntry.refs.includes(context.key));
   const otherContextItems = sessionView.context.filter((context) => !diaryEntry.refs.includes(context.key));
-  const saveRefs = (refs: string[]) => saving.run(() => platform.setDiaryEntryRefs(diaryEntry.id, refs));
-  const openContext = (context: ContextView) =>
-    void navigate({
-      to: "/session/$sessionId/$room",
-      params: { sessionId, room: "transcription" },
-      search: getContextSubjectSearch(context),
-    });
-  const writeNewContext = async () => {
-    // Two saves, so the new item is in the cache even if referring to it fails.
-    let newContextKey: string | null = null;
-    await saving.run(async () => {
-      const created = await platform.createContextText(sessionId, { title: "", text: "" });
-      newContextKey = created.key;
-      return created.sessionView;
-    });
-    if (newContextKey === null) return;
-    const contextKey: string = newContextKey;
-    await saving.run(async () => {
-      const sessionViewWithRef = await platform.setDiaryEntryRefs(diaryEntry.id, [...diaryEntry.refs, contextKey]);
-      const newContext = sessionViewWithRef.context.find((context) => context.key === contextKey);
-      if (newContext) showNewContextToast(newContext);
-      return sessionViewWithRef;
-    });
-  };
-  const showNewContextToast = (newContext: ContextView) => {
-    const contextLabel = getContextLabel(newContext);
-    showToast({
-      tone: "good",
-      text: t({
-        comment:
-          "Toast after “Neuen Kontext schreiben…” in the typing-up sheet; {contextLabel}: the new context item's short label like K 3",
-        message: `${contextLabel} ist angelegt und verwiesen.`,
-      }),
-      action: {
-        label: t({ comment: "Action of the toast after a new context item was made: opens it", message: "Öffnen" }),
-        run: () => openContext(newContext),
-      },
-    });
-  };
   return (
     <ReferenceLine
       label={t({
@@ -88,7 +47,7 @@ export function DiaryEntryRefs(props: DiaryEntryRefsProps) {
           sessionId={sessionId}
           context={context}
           contextName={getContextName(context)}
-          onRemove={() => void saveRefs(diaryEntry.refs.filter((ref) => ref !== context.key))}
+          onRemove={() => removeRef(context.key)}
         />
       ))}
       <MenuButton
@@ -102,12 +61,12 @@ export function DiaryEntryRefs(props: DiaryEntryRefsProps) {
         })}
       >
         {otherContextItems.map((context) => (
-          <MenuItem key={context.key} onSelect={() => void saveRefs([...diaryEntry.refs, context.key])}>
+          <MenuItem key={context.key} onSelect={() => addRef(context.key)}>
             {getContextLabel(context)} {getContextName(context)}
           </MenuItem>
         ))}
         {otherContextItems.length > 0 && <MenuSeparator />}
-        <MenuItem onSelect={() => void writeNewContext()}>
+        <MenuItem onSelect={writeNewContext}>
           <Trans comment="Last entry of the menu “Verweis auf Kontext” in the typing-up sheet: makes a new context item that is only a text and refers to it">
             Neuen Kontext schreiben…
           </Trans>
@@ -123,9 +82,8 @@ function RefChip(props: { sessionId: string; context: ContextView; contextName: 
   const contextLabel = getContextLabel(props.context);
   return (
     <ReferenceChip
-      to="/session/$sessionId/$room"
-      params={{ sessionId: props.sessionId, room: "transcription" }}
-      search={getContextSubjectSearch(props.context)}
+      sessionId={props.sessionId}
+      subjectSearch={getContextSubjectSearch(props.context)}
       label={contextLabel}
       name={props.contextName}
       isContext
