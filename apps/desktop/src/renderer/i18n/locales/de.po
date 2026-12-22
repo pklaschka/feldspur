@@ -586,6 +586,11 @@ msgstr "{foundCount} von {fileCount}"
 msgid "{groupHitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{groupHitCount, plural, one {# Treffer} other {# Treffer}}"
 
+#. Below “Ton hören von” in the room “Transkription”, while the chosen other recording does not run at the point heard; {heardLabel}: its short label, like A-01; {ownLabel}: short label of the open recording, like V-02
+#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
+msgid "{heardLabel} läuft hier nicht. Du hörst {ownLabel}."
+msgstr "{heardLabel} läuft hier nicht. Du hörst {ownLabel}."
+
 #. Search, for screen readers below the list: how many hits were found
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
@@ -717,6 +722,16 @@ msgstr "{otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
 #: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "{personLabel} entfernen"
 msgstr "{personLabel} entfernen"
+
+#. Tag on the picture of the recording open in the room “Transkription”; {plainTimeString}: the time of day at the point heard, like 10:41:34; {positionText}: where the playback stands in the file, like 8:22
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
+msgid "{plainTimeString} · Stelle {positionText}"
+msgstr "{plainTimeString} · Stelle {positionText}"
+
+#. Read out as the value of the waveform's slider; {positionText}: where the playback stands, like 8:22; {durationText}: length of the recording, like 19:04
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
+msgid "{positionText} von {durationText}"
+msgstr "{positionText} von {durationText}"
 
 #. Toast after the audio tracks were compared; {proposalCount}: suggestions that wait in the table
 #: apps/desktop/src/renderer/rooms/timeline/useAnalysis.ts
@@ -1004,6 +1019,11 @@ msgstr "↪ weiter auf S. {diaryPageLabel}"
 msgid "↪ weiter?"
 msgstr "↪ weiter?"
 
+#. Button below the waveform in the room “Transkription”: moves the playback five seconds on
+#: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
+msgid "+ 5 s"
+msgstr "+ 5 s"
+
 #. Change log: how exact a time is, in seconds
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "± {seconds} s"
@@ -1094,6 +1114,11 @@ msgstr "<0>Zuerst die Uhren.</0> Jedes Gerät braucht einen Anker oder „Uhr st
 msgid "<0>Zuletzt, was nur du entscheiden kannst.</0> Widersprüche zwischen Zeitbelegen und Dateien ohne Uhrzeit."
 msgstr "<0>Zuletzt, was nur du entscheiden kannst.</0> Widersprüche zwischen Zeitbelegen und Dateien ohne Uhrzeit."
 
+#. Button below the waveform in the room “Transkription”: moves the playback five seconds back
+#: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
+msgid "− 5 s"
+msgstr "− 5 s"
+
 #. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "0,2 s"
@@ -1104,13 +1129,25 @@ msgstr "0,2 s"
 msgid "1 s"
 msgstr "1 s"
 
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "10 s"
+msgstr "10 s"
+
 #. Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "2 Aufnahmen an der roten Linie"
 msgstr "2 Aufnahmen an der roten Linie"
 
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "2 min"
+msgstr "2 min"
+
 #. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
 msgid "30 s"
 msgstr "30 s"
 
@@ -1198,9 +1235,11 @@ msgid "Abgleich"
 msgstr "Abgleich"
 
 #. Button above the time axis: plays all recordings under the playhead together
+#. Main button below the waveform in the room “Transkription”: plays the open recording
 #. Name of the button that plays a recording in which a point is searched
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
 msgid "Abspielen"
 msgstr "Abspielen"
 
@@ -1596,9 +1635,11 @@ msgid "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 msgstr "Angesagte Uhrzeiten gibt es nur in Audio und Video."
 
 #. Button above the time axis while recordings play: stops them
+#. Main button below the waveform in the room “Transkription” while the recording plays: pauses it
 #. Name of the button that stops a recording in which a point is searched
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 #: apps/desktop/src/renderer/rooms/timeline/PlaybackButton.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
 msgid "Anhalten"
 msgstr "Anhalten"
 
@@ -1915,8 +1956,10 @@ msgstr "Ausgewählte Datei"
 msgid "Ausschneiden"
 msgstr "Ausschneiden"
 
+#. Label and name of the choice above the waveform in the room “Transkription”: how much time the waveform shows (10 s, 30 s, 2 min)
 #. Label of the choice in fine alignment of how much time the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
 msgid "Ausschnitt"
 msgstr "Ausschnitt"
 
@@ -2263,6 +2306,11 @@ msgstr "Das Kürzel steht im Raum „Material“ an jedem Gerät, das die Person
 msgid "Das Laufwerk mit der Projektdatei ist nicht erreichbar. Sobald es wieder da ist, versuch es erneut."
 msgstr "Das Laufwerk mit der Projektdatei ist nicht erreichbar. Sobald es wieder da ist, versuch es erneut."
 
+#. Playback column of the room “Transkription”, in place of picture and waveform, when the original file of the open recording is missing
+#: apps/desktop/src/renderer/rooms/transcription/recording/MissingOriginalNote.tsx
+msgid "Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da ist."
+msgstr "Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da ist."
+
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
 msgstr "Das Original hat sich verändert oder der Datenträger hat einen Fehler. Bitte die Originale prüfen und erneut ausgeben."
@@ -2575,6 +2623,11 @@ msgstr "Die Aufnahme schließt an {linkedFileLabel} an und übernimmt deren Uhrz
 msgid "Die Aufnahme wird auf den Pegel der anderen gebracht: {appliedGainText}. Gilt beim Anhören und im Montagevideo."
 msgstr "Die Aufnahme wird auf den Pegel der anderen gebracht: {appliedGainText}. Gilt beim Anhören und im Montagevideo."
 
+#. Read out while the recording open in the room “Transkription” is not ready to play yet
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
+msgid "Die Aufnahme wird geladen"
+msgstr "Die Aufnahme wird geladen"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Aufnahmen gehören zu verschiedenen Einsätzen."
 msgstr "Die Aufnahmen gehören zu verschiedenen Einsätzen."
@@ -2821,6 +2874,16 @@ msgstr "Die Uhrzeit wurde in der Aufnahme angesagt oder gezeigt."
 msgid "Die Wellen decken sich."
 msgstr "Die Wellen decken sich."
 
+#. Below the waveform of the recording open in the room “Transkription”, when the waveform cannot be computed; the playback still works. The error's own sentence follows.
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
+msgid "Die Wellenform lässt sich nicht berechnen."
+msgstr "Die Wellenform lässt sich nicht berechnen."
+
+#. Playback column of the room “Transkription”, after “V-03 lässt sich nicht abspielen.”: what still works
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "Die Zeilen kannst du trotzdem lesen und ändern."
+msgstr "Die Zeilen kannst du trotzdem lesen und ändern."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Zeit kommt von der Hauptseite."
 msgstr "Die Zeit kommt von der Hauptseite."
@@ -2868,6 +2931,11 @@ msgstr "Diesen Rahmen gibt es nicht mehr."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 msgstr "Diesen Zeitbeleg gibt es bei der Quelle nicht."
+
+#. Choice after “Ton hören von” in the room “Transkription”: the open recording's own sound
+#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
+msgid "dieser Aufnahme"
+msgstr "dieser Aufnahme"
 
 #. Search: only in the open session
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -3685,6 +3753,11 @@ msgstr "Fenster schließen"
 msgid "Fertig"
 msgstr "Fertig"
 
+#. Heading in the playback column of the room “Transkription”, above the button “Transkript importieren…”
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "Fertiges Transkript?"
+msgstr "Fertiges Transkript?"
+
 #. Button that keeps the offset typed for a device's clock; the key Enter does the same
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
 msgid "Festhalten"
@@ -4246,8 +4319,10 @@ msgstr "im linken Ohr"
 
 #. Entry in the menu “⋯” in the sidebar of a file on the time axis
 #. Link from the page “Originaldateien” to the first file not found in the room “Material”
+#. Link in the playback column of the room “Transkription” when the original of the open recording is missing: leads to the file in the room “Material”
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 #: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/MissingOriginalNote.tsx
 msgid "Im Material zeigen"
 msgstr "Im Material zeigen"
 
@@ -4481,6 +4556,11 @@ msgstr "Kein Ton, also kein Vorschlag"
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
 msgid "kein Vorschlag"
 msgstr "kein Vorschlag"
+
+#. Tooltip of the greyed-out choice “Ton hören von” in the room “Transkription”, when no other recording overlaps the open one in time
+#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
+msgid "Keine andere Aufnahme läuft zur selben Zeit."
+msgstr "Keine andere Aufnahme läuft zur selben Zeit."
 
 #. Backups: the backup holds no change that the backup before it does not hold
 #: apps/desktop/src/renderer/project/BackupChangeSummarySentence.tsx
@@ -4740,6 +4820,11 @@ msgstr "Legt Video, Ton, Fotos und Feldtagebuch eines Einsatzes auf eine gemeins
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Leise Stellen anheben"
 msgstr "Leise Stellen anheben"
+
+#. Switch above the waveform in the room “Transkription”: a compressor raises the quiet passages of the recording that is heard; the same stored setting as “Leise Stellen anheben” on the time axis
+#: apps/desktop/src/renderer/rooms/transcription/recording/QuietPartsSwitch.tsx
+msgid "Leises anheben"
+msgstr "Leises anheben"
 
 #. Backups: column with the newest changes a backup holds, since the backup before it
 #: apps/desktop/src/renderer/project/Backups.tsx
@@ -6304,6 +6389,11 @@ msgstr "Steht für sich, ohne Uhrzeit."
 msgid "Steht zur Notierzeit auf der Zeitachse."
 msgstr "Steht zur Notierzeit auf der Zeitachse."
 
+#. Tag on the picture of the recording open in the room “Transkription”, for a recording without a time of day; {positionText}: where the playback stands in the file, like 8:22
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
+msgid "Stelle {positionText}"
+msgstr "Stelle {positionText}"
+
 #. Name of the mark on the time axis that shows the first point of the anchor that is being set
 #: apps/desktop/src/renderer/rooms/timeline/PendingAnchorMark.tsx
 msgid "Stelle 1"
@@ -6323,6 +6413,11 @@ msgstr "Stelle bitte als m:ss oder h:mm:ss, nicht „{typedPosition}“."
 #: apps/desktop/src/renderer/rooms/timeline/MediaScrubber.tsx
 msgid "Stelle in {recordingLabel}"
 msgstr "Stelle in {recordingLabel}"
+
+#. Name of the slider that is the waveform of the recording open in the room “Transkription”: where the playback stands in the file
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
+msgid "Stelle in der Aufnahme"
+msgstr "Stelle in der Aufnahme"
 
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
@@ -6404,6 +6499,13 @@ msgstr "Tagebuchseiten bekommen ihre Zeit über die Notierzeit ihrer Einträge."
 msgid "Teile der Seite"
 msgstr "Teile der Seite"
 
+#. Read out after the tempo of the playback changed in the room “Transkription”, and the name of the tempo button; {playbackRateText}: the tempo, like 0,75×
+#. Read out after the tempo of the playback changed in the room “Transkription”, and the name of the tempo button; {playbackRateText}: the tempo, like 0,75×
+#: apps/desktop/src/renderer/rooms/transcription/recording/PlaybackControls.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/playbackRate.ts
+msgid "Tempo {playbackRateText}"
+msgstr "Tempo {playbackRateText}"
+
 #. Label of the field on the card of a diary entry of the kind “Kontext”: its title in the session transcript
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTitleField.tsx
 msgid "Titel"
@@ -6421,9 +6523,19 @@ msgstr "Titel des Datensatzes"
 msgid "Ton"
 msgstr "Ton"
 
+#. Label of the choice in the room “Transkription” of whose sound runs with the picture of the open recording; the choice follows, like “dieser Aufnahme” or “A-01 ZOOM0001”
+#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
+msgid "Ton hören von"
+msgstr "Ton hören von"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Ton und Video können kein Kontext sein."
 msgstr "Ton und Video können kein Kontext sein."
+
+#. Read out after “Ton hören von” was chosen in the room “Transkription”; {heardLabel}: short label of the recording now heard, like A-01
+#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
+msgid "Ton von {heardLabel}"
+msgstr "Ton von {heardLabel}"
 
 #. While the audio tracks are compared; {trackNumber}: the audio track in hand, counted from 1; {totalCount}: all audio tracks of the session; {fileName}: the file in hand
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
@@ -7125,6 +7237,11 @@ msgstr "Welle von {deviceClockLabel} verschieben"
 msgid "Weniger zeigen"
 msgstr "Weniger zeigen"
 
+#. Tooltip of the choice “Ton hören von” in the room “Transkription”
+#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
+msgid "Wenn ein anderes Gerät besser zu verstehen ist, hörst du dessen Ton zu diesem Bild"
+msgstr "Wenn ein anderes Gerät besser zu verstehen ist, hörst du dessen Ton zu diesem Bild"
+
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Wer beigetragen hat, ohne Urheber*in zu sein."
 msgstr "Wer beigetragen hat, ohne Urheber*in zu sein."
@@ -7202,6 +7319,11 @@ msgstr "Wieder das Datum der Geräteuhr nehmen"
 #: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
 msgid "Wieder gespeichert."
 msgstr "Wieder gespeichert."
+
+#. Name of the column of the room “Transkription” that plays the open recording, read out only
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "Wiedergabe"
+msgstr "Wiedergabe"
 
 #. Title of the system's save dialog that chooses where the copy of a backup goes
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
@@ -7298,6 +7420,11 @@ msgstr "Zeigt die Stelle unter dem Zeiger doppelt so groß"
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "zeigt sie in der Vorschau"
 msgstr "zeigt sie in der Vorschau"
+
+#. Title of a small stroke in the waveform of the room “Transkription”: a transcript line stands at this point
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
+msgid "Zeile"
+msgstr "Zeile"
 
 #. Command in the room “Transkription”, shown in the key bar as “[Esc] fertig”: stores the transcript line being edited and puts the focus back into the row for new lines
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts

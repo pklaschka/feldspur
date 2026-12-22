@@ -1,0 +1,418 @@
+// @vitest-environment happy-dom
+/**
+ * The player of the recording open in the room “Transkription”
+ * (`apps/desktop/src/renderer/rooms/transcription/recording/recordingMediaPlayer.ts`), with stand-ins for the media
+ * element and for the second player that lends another recording's sound.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  RecordingMediaPlayer,
+  type HeardSound,
+  type RecordingMediaPlayerOptions,
+  type RecordingPlayerSession,
+} from "../src/renderer/rooms/transcription/recording/recordingMediaPlayer.ts";
+import type { PlayableRecording } from "../src/renderer/session/index.ts";
+
+/** The open recording: ten minutes, starting at second 1000 of the time axis. */
+const DURATION_MS = 600_000;
+const START_PLAIN_DATE_TIME_MS = 1_000_000;
+/** Another recording that runs from minute 2 to minute 5 of the open one. */
+const OTHER_RECORDING: PlayableRecording = {
+  sourceId: "other",
+  startPlainDateTimeMs: START_PLAIN_DATE_TIME_MS + 120_000,
+  endPlainDateTimeMs: START_PLAIN_DATE_TIME_MS + 300_000,
+  appliedVolume: null,
+};
+const SESSION: RecordingPlayerSession = {
+  durationMs: DURATION_MS,
+  startPlainDateTimeMs: START_PLAIN_DATE_TIME_MS,
+  isOriginalMissing: false,
+  appliedVolume: null,
+  heardSourceCandidates: [OTHER_RECORDING],
+};
+
+/** `readyState` of a medium that has read its header. */
+const HAVE_METADATA = 1;
+
+/** A media element as far as the player uses it: it plays and pauses on request and reports what a real one would. */
+class StandInMedium extends EventTarget {
+  currentTime = 0;
+  duration = DURATION_MS / 1000;
+  playbackRate = 1;
+  muted = false;
+  paused = true;
+  ended = false;
+  error: object | null = null;
+  readyState = 0;
+  play = vi.fn(async () => {
+    this.paused = false;
+  });
+  pause = vi.fn(() => {
+    if (this.paused) return;
+    this.paused = true;
+    this.dispatchEvent(new Event("pause"));
+  });
+  removeAttribute = vi.fn();
+  load = vi.fn();
+  /** The medium has read its header: it can be sought and played. */
+  becomeReady(): void {
+    this.readyState = HAVE_METADATA;
+    this.dispatchEvent(new Event("loadedmetadata"));
+  }
+  /** The medium plays on by itself for a while. */
+  advance(durationMs: number): void {
+    this.currentTime += durationMs / 1000;
+  }
+}
+
+const asMediaElement = (medium: StandInMedium) => medium as unknown as HTMLMediaElement;
+
+/** The frames the player asked for and that have not run yet. */
+let pendingFrames: FrameRequestCallback[] = [];
+/** Lets one frame pass: everything asked for so far runs once. */
+function runFrame(): void {
+  const frames = pendingFrames;
+  pendingFrames = [];
+  for (const frame of frames) frame(0);
+}
+
+function createPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
+  const heardSounds: StandInMedium[] = [];
+  const reportPlainDateTimeMs = vi.fn();
+  const player = new RecordingMediaPlayer({
+    sourceId: "open",
+    session: SESSION,
+    positionMediaMs: 0,
+    playbackRate: 1,
+    heardSourceId: "open",
+    createHeardSound: () => {
+      const heardSound = new StandInMedium();
+      heardSounds.push(heardSound);
+      return heardSound as unknown as HeardSound;
+    },
+    applyVolume: vi.fn(),
+    releaseVolume: vi.fn(),
+    reportPlainDateTimeMs,
+    ...options,
+  });
+  const medium = new StandInMedium();
+  return { player, medium, heardSounds, reportPlainDateTimeMs };
+}
+
+/** A player whose medium is attached and ready. */
+function createReadyPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
+  const created = createPlayer(options);
+  created.player.attach(asMediaElement(created.medium));
+  created.medium.becomeReady();
+  return created;
+}
+
+describe("player of the open recording", () => {
+  beforeEach(() => {
+    pendingFrames = [];
+    vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => pendingFrames.push(frame));
+    vi.stubGlobal("cancelAnimationFrame", () => {
+      pendingFrames = [];
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  describe("medium", () => {
+    it("is loading until the medium reports, then ready at the point it was made with", () => {
+      // Given a player that was sent to 8:22 before any medium was there
+      const { player, medium } = createPlayer({ positionMediaMs: 502_000 });
+      expect(player.getSnapshot().status).toBe("loading");
+      // When the medium is attached and has read its header
+      player.attach(asMediaElement(medium));
+      expect(player.getSnapshot().status).toBe("loading");
+      medium.becomeReady();
+      // Then the player is ready and the medium stands at that point, paused
+      expect(player.getSnapshot()).toMatchObject({ status: "ready", positionMediaMs: 502_000, isPlaying: false });
+      expect(medium.currentTime).toBe(502);
+      expect(medium.play).not.toHaveBeenCalled();
+    });
+
+    it("keeps a point asked for while the medium loads and applies it once it is ready", () => {
+      const { player, medium } = createPlayer();
+      player.attach(asMediaElement(medium));
+      // When the arrival seeks before the medium is ready
+      player.pause();
+      player.seek(61_500);
+      expect(medium.currentTime).toBe(0);
+      medium.becomeReady();
+      // Then the medium goes there
+      expect(medium.currentTime).toBe(61.5);
+      expect(player.getSnapshot().positionMediaMs).toBe(61_500);
+    });
+
+    it("takes up a medium that is ready already when it is attached", () => {
+      const { player, medium } = createPlayer({ positionMediaMs: 10_000 });
+      medium.readyState = HAVE_METADATA;
+      player.attach(asMediaElement(medium));
+      expect(player.getSnapshot().status).toBe("ready");
+      expect(medium.currentTime).toBe(10);
+    });
+
+    it("says that a medium cannot be played, and does not play it", () => {
+      const { player, medium } = createPlayer();
+      player.attach(asMediaElement(medium));
+      medium.dispatchEvent(new Event("error"));
+      expect(player.getSnapshot().status).toBe("unplayable");
+      player.togglePlayback();
+      expect(medium.play).not.toHaveBeenCalled();
+    });
+
+    it("says that the original is missing, whatever the medium reports", () => {
+      const { player, medium } = createPlayer({ session: { ...SESSION, isOriginalMissing: true } });
+      player.attach(asMediaElement(medium));
+      medium.becomeReady();
+      expect(player.getSnapshot().status).toBe("missing");
+      player.play();
+      expect(medium.play).not.toHaveBeenCalled();
+    });
+
+    it("takes the length from the medium where the session does not know it", () => {
+      const { player, medium } = createPlayer({ session: { ...SESSION, durationMs: null } });
+      expect(player.getSnapshot().durationMs).toBe(0);
+      player.attach(asMediaElement(medium));
+      medium.becomeReady();
+      expect(player.getSnapshot().durationMs).toBe(DURATION_MS);
+    });
+
+    it("stops and is loading again once the medium is taken away, and can be attached again", () => {
+      const { player, medium } = createReadyPlayer();
+      player.play();
+      player.attach(null);
+      expect(medium.pause).toHaveBeenCalled();
+      expect(player.getSnapshot()).toMatchObject({ status: "loading", isPlaying: false });
+      // And a later report of the old medium changes nothing
+      medium.dispatchEvent(new Event("error"));
+      expect(player.getSnapshot().status).toBe("loading");
+      player.attach(asMediaElement(medium));
+      expect(player.getSnapshot().status).toBe("ready");
+    });
+  });
+
+  describe("playing", () => {
+    it("plays, follows the medium frame by frame and pauses", () => {
+      const { player, medium } = createReadyPlayer({ positionMediaMs: 60_000 });
+      const reports = vi.fn();
+      player.subscribe(reports);
+      // When it plays and the medium moves on by 40 ms
+      player.play();
+      expect(player.getSnapshot().isPlaying).toBe(true);
+      expect(medium.play).toHaveBeenCalledTimes(1);
+      medium.advance(40);
+      runFrame();
+      // Then the point follows
+      expect(player.getSnapshot().positionMediaMs).toBe(60_040);
+      // And pausing stops the medium and the reports
+      player.pause();
+      expect(medium.paused).toBe(true);
+      expect(player.getSnapshot().isPlaying).toBe(false);
+      const reportCount = reports.mock.calls.length;
+      medium.advance(40);
+      runFrame();
+      expect(reports).toHaveBeenCalledTimes(reportCount);
+    });
+
+    it("goes one second back when it resumes with “Abspielen, Anhalten”", () => {
+      const { player, medium } = createReadyPlayer({ positionMediaMs: 60_000 });
+      player.togglePlayback();
+      expect(medium.currentTime).toBe(59);
+      expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 59_000, isPlaying: true });
+      // And the second press pauses where it stands
+      player.togglePlayback();
+      expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 59_000, isPlaying: false });
+    });
+
+    it("does not go back before the start of the file when it resumes there", () => {
+      const { player } = createReadyPlayer({ positionMediaMs: 400 });
+      player.togglePlayback();
+      expect(player.getSnapshot().positionMediaMs).toBe(0);
+    });
+
+    it("stops at the end of the file, and “Abspielen” starts again a second before it", () => {
+      const { player, medium } = createReadyPlayer({ positionMediaMs: DURATION_MS - 100 });
+      player.play();
+      // When the medium runs into its end
+      medium.advance(100);
+      medium.ended = true;
+      runFrame();
+      // Then the playback stands at the end, paused
+      expect(player.getSnapshot()).toMatchObject({ positionMediaMs: DURATION_MS, isPlaying: false });
+      // And the next “Abspielen” starts a second before the end
+      medium.ended = false;
+      player.togglePlayback();
+      expect(player.getSnapshot()).toMatchObject({ positionMediaMs: DURATION_MS - 1000, isPlaying: true });
+      expect(medium.currentTime).toBe((DURATION_MS - 1000) / 1000);
+    });
+
+    it("follows a pause that comes from outside (a media key)", () => {
+      const { player, medium } = createReadyPlayer();
+      player.play();
+      medium.pause();
+      expect(player.getSnapshot().isPlaying).toBe(false);
+    });
+
+    it("stays paused when the medium refuses to play", async () => {
+      const { player, medium } = createReadyPlayer();
+      medium.play.mockRejectedValueOnce(new DOMException("gone"));
+      player.play();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(player.getSnapshot().isPlaying).toBe(false);
+    });
+  });
+
+  describe("seeking and tempo", () => {
+    it.each`
+      situation                        | fromMediaMs | deltaDurationMs | positionMediaMs
+      ${"five seconds on"}             | ${60_000}   | ${5000}         | ${65_000}
+      ${"five seconds back"}           | ${60_000}   | ${-5000}        | ${55_000}
+      ${"back near the start: clamps"} | ${2000}     | ${-5000}        | ${0}
+      ${"on near the end: clamps"}     | ${598_000}  | ${5000}         | ${600_000}
+    `("skips $situation", ({ fromMediaMs, deltaDurationMs, positionMediaMs }) => {
+      const { player, medium } = createReadyPlayer({ positionMediaMs: fromMediaMs });
+      player.skip(deltaDurationMs);
+      expect(player.getSnapshot().positionMediaMs).toBe(positionMediaMs);
+      expect(medium.currentTime).toBe(positionMediaMs / 1000);
+    });
+
+    it("seeks without starting to play, and keeps playing when it was", () => {
+      const { player, medium } = createReadyPlayer();
+      player.seek(30_000);
+      expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 30_000, isPlaying: false });
+      player.play();
+      player.seek(90_000);
+      expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 90_000, isPlaying: true });
+      expect(medium.currentTime).toBe(90);
+    });
+
+    it("sets the tempo on the medium, also on one that gets ready later", () => {
+      const { player, medium } = createPlayer({ playbackRate: 0.75 });
+      player.attach(asMediaElement(medium));
+      medium.becomeReady();
+      expect(medium.playbackRate).toBe(0.75);
+      player.setPlaybackRate(1.5);
+      expect(medium.playbackRate).toBe(1.5);
+      expect(player.getSnapshot().playbackRate).toBe(1.5);
+    });
+
+    it("hands out a new snapshot only when something changed", () => {
+      const { player } = createReadyPlayer({ positionMediaMs: 30_000 });
+      const reports = vi.fn();
+      player.subscribe(reports);
+      const snapshot = player.getSnapshot();
+      player.seek(30_000);
+      expect(player.getSnapshot()).toBe(snapshot);
+      expect(reports).not.toHaveBeenCalled();
+      player.seek(31_000);
+      expect(player.getSnapshot()).not.toBe(snapshot);
+      expect(reports).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("time axis", () => {
+    it("reports the moment on the time axis at every move", () => {
+      const { player, reportPlainDateTimeMs } = createReadyPlayer();
+      player.seek(30_000);
+      expect(reportPlainDateTimeMs).toHaveBeenLastCalledWith(START_PLAIN_DATE_TIME_MS + 30_000);
+    });
+
+    it("reports where it stands when the session's view comes in, and follows a recording that moved", () => {
+      const { player, reportPlainDateTimeMs } = createReadyPlayer({ positionMediaMs: 30_000 });
+      player.updateSession({ ...SESSION, startPlainDateTimeMs: START_PLAIN_DATE_TIME_MS + 7000 });
+      expect(reportPlainDateTimeMs).toHaveBeenLastCalledWith(START_PLAIN_DATE_TIME_MS + 37_000);
+    });
+
+    it("reports nothing for a recording without a place on the time axis", () => {
+      const { player, reportPlainDateTimeMs } = createReadyPlayer({
+        session: { ...SESSION, startPlainDateTimeMs: null },
+      });
+      player.seek(30_000);
+      expect(reportPlainDateTimeMs).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("sound of another recording", () => {
+    it("lets the other recording sound at the matching point and mutes the own sound", () => {
+      // Given the open recording at minute 3, with the other recording chosen (it starts at minute 2)
+      const { player, medium, heardSounds } = createReadyPlayer({ positionMediaMs: 180_000, heardSourceId: "other" });
+      expect(player.getSnapshot()).toMatchObject({ heardSourceId: "other", isHeardSourceCovering: true });
+      // When it plays
+      player.play();
+      // Then the other sound plays from its minute 1 and the own sound is silent
+      expect(heardSounds).toHaveLength(1);
+      expect(heardSounds[0]!.currentTime).toBe(60);
+      expect(heardSounds[0]!.play).toHaveBeenCalled();
+      expect(medium.muted).toBe(true);
+      // And pausing stops and lets go of it
+      player.pause();
+      expect(heardSounds[0]!.pause).toHaveBeenCalled();
+      expect(heardSounds[0]!.load).toHaveBeenCalled();
+    });
+
+    it("plays the own sound where the other recording does not run, and says so", () => {
+      const { player, medium, heardSounds } = createReadyPlayer({ positionMediaMs: 60_000, heardSourceId: "other" });
+      expect(player.getSnapshot().isHeardSourceCovering).toBe(false);
+      player.play();
+      expect(heardSounds).toHaveLength(0);
+      expect(medium.muted).toBe(false);
+      // When the playback reaches the other recording
+      medium.currentTime = 121;
+      runFrame();
+      // Then its sound takes over
+      expect(player.getSnapshot().isHeardSourceCovering).toBe(true);
+      expect(heardSounds).toHaveLength(1);
+      expect(medium.muted).toBe(true);
+    });
+
+    it("sets a drifted sound anew after a seek while playing, and keeps the tempo on both", () => {
+      const { player, heardSounds } = createReadyPlayer({
+        positionMediaMs: 180_000,
+        heardSourceId: "other",
+        playbackRate: 0.75,
+      });
+      player.play();
+      heardSounds[0]!.paused = false;
+      expect(heardSounds[0]!.playbackRate).toBe(0.75);
+      player.seek(240_000);
+      expect(heardSounds[0]!.currentTime).toBe(120);
+      player.setPlaybackRate(1.25);
+      expect(heardSounds[0]!.playbackRate).toBe(1.25);
+    });
+
+    it("goes back to the own sound when it is chosen again", () => {
+      const { player, medium, heardSounds } = createReadyPlayer({ positionMediaMs: 180_000, heardSourceId: "other" });
+      player.play();
+      player.setHeardSource("open");
+      expect(heardSounds[0]!.pause).toHaveBeenCalled();
+      expect(medium.muted).toBe(false);
+      expect(player.getSnapshot()).toMatchObject({ heardSourceId: "open", isHeardSourceCovering: true });
+    });
+
+    it("takes a recording that cannot be chosen as the own sound", () => {
+      const { player } = createReadyPlayer();
+      player.setHeardSource("unknown");
+      expect(player.getSnapshot().heardSourceId).toBe("open");
+    });
+
+    it("falls back to the own sound when the other recording's file cannot play", () => {
+      const { player, medium, heardSounds } = createReadyPlayer({ positionMediaMs: 180_000, heardSourceId: "other" });
+      player.play();
+      heardSounds[0]!.dispatchEvent(new Event("error"));
+      expect(player.getSnapshot().isHeardSourceCovering).toBe(false);
+      expect(medium.muted).toBe(false);
+    });
+  });
+
+  it("stops everything when it is disposed of, and keeps its point", () => {
+    const { player, medium, heardSounds } = createReadyPlayer({ positionMediaMs: 180_000, heardSourceId: "other" });
+    player.play();
+    player.dispose();
+    expect(medium.paused).toBe(true);
+    expect(heardSounds[0]!.pause).toHaveBeenCalled();
+    expect(player.getSnapshot()).toMatchObject({ isPlaying: false, positionMediaMs: 180_000 });
+  });
+});

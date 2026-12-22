@@ -23,6 +23,7 @@ export function PlaybackControls({ player }: { player: RecordingPlayer }) {
     <div className={styles.playbackControls}>
       <CommandButton
         command={TRANSCRIPTION_COMMANDS.togglePlayback}
+        className={styles.control}
         variant="primary"
         icon={isPlaying ? "pause" : "play"}
       >
@@ -36,17 +37,18 @@ export function PlaybackControls({ player }: { player: RecordingPlayer }) {
           </Trans>
         )}
       </CommandButton>
-      <CommandButton command={TRANSCRIPTION_COMMANDS.skipBack}>
+      <CommandButton className={styles.control} command={TRANSCRIPTION_COMMANDS.skipBack}>
         <Trans comment="Button below the waveform in the room “Transkription”: moves the playback five seconds back">
           − 5 s
         </Trans>
       </CommandButton>
-      <CommandButton command={TRANSCRIPTION_COMMANDS.skipForward}>
+      <CommandButton className={styles.control} command={TRANSCRIPTION_COMMANDS.skipForward}>
         <Trans comment="Button below the waveform in the room “Transkription”: moves the playback five seconds on">
           + 5 s
         </Trans>
       </CommandButton>
       <MenuButton
+        className={styles.control}
         disabled={!isReady}
         label={t({
           comment:

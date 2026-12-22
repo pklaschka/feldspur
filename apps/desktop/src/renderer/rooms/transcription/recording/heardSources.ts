@@ -2,8 +2,8 @@
  * “Ton hören von”: which other recordings can lend their sound to the picture of the open one, and whether the chosen
  * one runs at a point. Pure, tested in `apps/desktop/test/room-transcription-heard-sources.test.ts`.
  */
-import type { SourceView } from "../../../../shared/api.ts";
-import type { PlayableRecording } from "../../../session/index.ts";
+import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import { getPlayableRecordings, type PlayableRecording } from "../../../session/index.ts";
 
 /** Where a recording lies on the time axis, as far as the choice needs it. */
 type RecordingRange = Pick<PlayableRecording, "startPlainDateTimeMs" | "endPlainDateTimeMs">;
@@ -26,6 +26,22 @@ export function getHeardSourceCandidates(
       recording.sourceId !== source.id &&
       recording.startPlainDateTimeMs < endPlainDateTimeMs &&
       recording.endPlainDateTimeMs > startPlainDateTimeMs,
+  );
+}
+
+/**
+ * The recordings of a session whose sound can be heard with the open one: those that run at the same time
+ * (`getHeardSourceCandidates`) and whose original is at its place, since a missing file cannot sound.
+ */
+export function getHeardSourceCandidatesOfSession(
+  sessionView: Pick<SessionView, "sources">,
+  source: Pick<SourceView, "id" | "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+): PlayableRecording[] {
+  const missingSourceIds = new Set(
+    sessionView.sources.filter((candidate) => candidate.file === "missing").map((candidate) => candidate.id),
+  );
+  return getHeardSourceCandidates(source, getPlayableRecordings(sessionView)).filter(
+    (recording) => !missingSourceIds.has(recording.sourceId),
   );
 }
 

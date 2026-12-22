@@ -13,6 +13,12 @@ import type { RecordingPlayer, RecordingPlayerSnapshot, RecordingPlayerStatus } 
 /** How far resuming goes back first, so the last words before the pause are heard again. */
 export const RESUME_BACK_DURATION_MS = 1000;
 
+/**
+ * `HTMLMediaElement.readyState` from which a medium knows its length and can be sought (`HAVE_METADATA`); written
+ * out, since the constant is missing where there is no real media element (tests).
+ */
+const READY_STATE_WITH_METADATA = 1;
+
 /** What the player needs to know of the session; handed anew whenever the session's view changes. */
 export interface RecordingPlayerSession {
   /** Length of the open recording in ms; `null` while only the file itself can tell. */
@@ -105,7 +111,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
       this.#listenToMedium(mediaElement);
       this.#options.applyVolume(mediaElement, this.#session.appliedVolume);
       if (mediaElement.error) this.#mediaStatus = "unplayable";
-      else if (mediaElement.readyState >= HTMLMediaElement.HAVE_METADATA) this.#takeUpMedium(mediaElement);
+      else if (mediaElement.readyState >= READY_STATE_WITH_METADATA) this.#takeUpMedium(mediaElement);
     }
     this.#refresh();
   };

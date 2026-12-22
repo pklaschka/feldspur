@@ -7,9 +7,9 @@ import {
   releaseVolume,
   useMediaAddress,
 } from "../../../platform/index.ts";
-import { getPlayableRecordings, type PlayableRecording } from "../../../session/index.ts";
+import type { PlayableRecording } from "../../../session/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
-import { getHeardSourceCandidates } from "./heardSources.ts";
+import { getHeardSourceCandidatesOfSession } from "./heardSources.ts";
 import { RecordingMediaPlayer, type HeardSound, type RecordingPlayerSession } from "./recordingMediaPlayer.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 
@@ -20,7 +20,7 @@ function getRecordingPlayerSession(sessionView: SessionView, source: SourceView)
     startPlainDateTimeMs: source.startPlainDateTimeMs,
     isOriginalMissing: source.file === "missing",
     appliedVolume: getAppliedVolumeOfSource(source),
-    heardSourceCandidates: getHeardSourceCandidates(source, getPlayableRecordings(sessionView)),
+    heardSourceCandidates: getHeardSourceCandidatesOfSession(sessionView, source),
   };
 }
 

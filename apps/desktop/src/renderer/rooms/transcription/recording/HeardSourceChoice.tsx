@@ -1,9 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
-import { getPlayableRecordings } from "../../../session/index.ts";
 import { announce, Select, Tooltip, getTooltipProps } from "../../../ui/index.ts";
-import { getHeardSourceCandidates } from "./heardSources.ts";
+import { getHeardSourceCandidatesOfSession } from "./heardSources.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import styles from "./HeardSourceChoice.module.css";
@@ -12,7 +11,7 @@ const getFileNameWithoutExtension = (fileName: string) => fileName.replace(/\.[^
 
 /** The other recordings whose sound can be chosen for the open one, as the files of the session. */
 const getCandidateSources = (sessionView: SessionView, source: SourceView): SourceView[] =>
-  getHeardSourceCandidates(source, getPlayableRecordings(sessionView)).flatMap(
+  getHeardSourceCandidatesOfSession(sessionView, source).flatMap(
     (recording) => sessionView.sources.find((candidateSource) => candidateSource.id === recording.sourceId) ?? [],
   );
 

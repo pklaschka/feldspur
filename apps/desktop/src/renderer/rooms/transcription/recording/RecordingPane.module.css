@@ -71,6 +71,7 @@
       color: var(--muted);
       font-weight: var(--weight-strong);
       font-size: var(--text-label);
+      font-family: var(--font-ui);
       letter-spacing: 0.05em;
       text-transform: uppercase;
     }
