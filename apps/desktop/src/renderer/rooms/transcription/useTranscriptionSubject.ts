@@ -51,5 +51,11 @@ export function useTranscriptionSubject(sessionView: SessionView): {
       subjectSearch: subjectSourceId === undefined ? { diaryEntry: subjectDiaryEntryId } : { source: subjectSourceId },
     });
   }, [subjectSourceId, subjectDiaryEntryId]);
+  const isPhotoOpen = subject.kind === "photo";
+  // Syncs the list (its state is in the room's store) with a photo being opened: its row comes in sight. Only as the
+  // first photo opens; closed again by hand, the list stays closed from photo to photo.
+  useEffect(() => {
+    if (isPhotoOpen) transcription.send({ type: "expandPhotoSection" });
+  }, [isPhotoOpen]);
   return { subject, atMediaMs: search.at };
 }

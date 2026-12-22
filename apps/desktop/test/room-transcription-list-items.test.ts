@@ -3,6 +3,7 @@
  * (`apps/desktop/src/renderer/rooms/transcription/list/transcriptionListItems.ts`): recordings with the state of their
  * lines, the diary per scan, the tally of photos, and where a moved context item lands.
  */
+import { UNDESCRIBED_PHOTO_ID, VIEW_WITH_FURTHER_IMAGES } from "../src/renderer/gallery/transcription-photo-fixture.ts";
 import { describe, expect, it } from "vite-plus/test";
 import {
   TRANSCRIPTION_VIEW,
@@ -13,7 +14,7 @@ import {
   filterRecordingListItems,
   findDiaryEntryToOpen,
   getDiaryListItems,
-  getPhotoTally,
+  getPhotoListItems,
   getRecordingListItems,
 } from "../src/renderer/rooms/transcription/list/transcriptionListItems.ts";
 
@@ -133,17 +134,29 @@ describe("diary in the list of the room “Transkription”", () => {
 });
 
 describe("photos in the list of the room “Transkription”", () => {
-  it("tallies photos with and without a time", () => {
-    expect(getPhotoTally(TRANSCRIPTION_VIEW)).toEqual({ timedCount: 13, untimedCount: 1 });
+  const photoWithoutTime = TRANSCRIPTION_VIEW.sources.find(
+    (source) => source.kind === "photo" && source.startPlainDateTimeMs === null,
+  )!;
+
+  it("lists them by time, the one without a time last", () => {
+    const photoListItems = getPhotoListItems(TRANSCRIPTION_VIEW);
+    expect(photoListItems).toHaveLength(14);
+    expect(photoListItems.at(-1)!.photo.id).toBe(photoWithoutTime.id);
+    const startTimes = photoListItems.slice(0, -1).map(({ photo }) => photo.startPlainDateTimeMs!);
+    expect(startTimes).toEqual(startTimes.toSorted((a, b) => a - b));
   });
 
-  it("leaves photos kept as context out of the tally: they stand under “Kontext”", () => {
-    // Given: the photo without a time is kept as context
-    const photo = TRANSCRIPTION_VIEW.sources.find(
-      (source) => source.kind === "photo" && source.startPlainDateTimeMs === null,
-    )!;
-    const context = [{ ...TRANSCRIPTION_VIEW.context[0]!, sourceId: photo.id }];
-    // When, Then
-    expect(getPhotoTally({ ...TRANSCRIPTION_VIEW, context })).toEqual({ timedCount: 13, untimedCount: 0 });
+  it("leaves out photos kept as context: they stand under “Kontext”", () => {
+    const context = [{ ...TRANSCRIPTION_VIEW.context[0]!, sourceId: photoWithoutTime.id }];
+    const photoIds = getPhotoListItems({ ...TRANSCRIPTION_VIEW, context }).map(({ photo }) => photo.id);
+    expect(photoIds).toHaveLength(13);
+    expect(photoIds).not.toContain(photoWithoutTime.id);
+  });
+
+  it("counts a photo as described once one of its images is, and gives further images no row", () => {
+    const photoListItems = getPhotoListItems(VIEW_WITH_FURTHER_IMAGES);
+    expect(photoListItems).toHaveLength(14);
+    const descriptionByPhotoId = new Map(photoListItems.map((item) => [item.photo.id, item.descriptionText]));
+    expect(descriptionByPhotoId.get(UNDESCRIBED_PHOTO_ID)).toBe("Dasselbe Gehege von rechts");
   });
 });

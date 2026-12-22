@@ -1,7 +1,7 @@
 /**
  * Walk through the room “Transkription” in the built desktop app, the part without the playback: work notes on a
  * recording, context items written and put in order by dragging their handle, the way from a diary entry to the time
- * axis and back, and the place the project opens at after a restart. Needs ffmpeg on the path. Run like
+ * axis and back, a photo described in words, and the place the project opens at after a restart. Needs ffmpeg on the path. Run like
  * `smoke.e2e.ts`: `vp run e2e` runs all of them.
  *
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
@@ -59,6 +59,19 @@ function createRecording(): string {
   return path;
 }
 
+/** A photo whose name puts it on the time axis during the recording. */
+function createPhoto(): string {
+  const path = createFile(`PXL_${TODAY.replaceAll("-", "")}_103010.jpg`, "testsrc=size=800x600:duration=1", [
+    "-frames:v",
+    "1",
+  ]);
+  const epochSeconds =
+    Temporal.PlainDateTime.from(`${TODAY}T10:30:10`).toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds /
+    1000;
+  utimesSync(path, epochSeconds, epochSeconds);
+  return path;
+}
+
 /** Drags with the mouse from the middle of one element to a point, in steps as a hand does. */
 async function drag(window: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
   await from.hover();
@@ -69,6 +82,7 @@ async function drag(window: Page, from: Locator, to: { x: number; y: number }): 
   await window.mouse.up();
 }
 
+const IMAGE_DESCRIPTION = "Eine leere Bühne mit bunten Balken";
 const DIARY_TEXT = "Der Aufbau dauert länger als sonst.";
 const getList = (window: Page) => window.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
 const getRooms = (window: Page) => window.getByRole("navigation", { name: "Räume" });
@@ -96,6 +110,7 @@ try {
     await page.getByRole("heading", { name: /^Zieh alles hierher/ }).waitFor();
     const filePaths = [
       createRecording(),
+      createPhoto(),
       createFile("Tagebuch_Seite_1.png", "testsrc=size=600x800:duration=1", ["-frames:v", "1"]),
     ];
     await app.evaluate(({ dialog }, paths) => {
@@ -197,6 +212,19 @@ try {
     if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the way back: ${diaryText}`);
   });
 
+  await step("A photo is described, which its row in the list and the search show", async () => {
+    await getList(page).getByRole("button", { name: "1 Foto" }).click();
+    await getList(page).getByRole("link", { name: /^F-/ }).click();
+    const field = page.getByRole("textbox", { name: "Bildbeschreibung" });
+    await field.and(page.locator(":focus")).waitFor();
+    await page.keyboard.type(IMAGE_DESCRIPTION);
+    await getList(page).getByRole("button", { name: "1 Foto, 1 beschrieben" }).waitFor();
+    await getList(page).getByRole("searchbox").fill("leere bühne");
+    await getList(page).getByRole("link", { name: /^F-/ }).filter({ hasText: IMAGE_DESCRIPTION }).waitFor();
+    await getList(page).getByRole("searchbox").fill("");
+    await getList(page).getByRole("link", { name: /^T-01/ }).click();
+  });
+
   await step("After a restart the project opens at the entry, with context and note as they were left", async () => {
     await app.close();
     ({ app, page } = await launch());
@@ -204,6 +232,7 @@ try {
     const diaryText = await getSheet(page).getByRole("textbox").last().inputValue();
     if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the restart: ${diaryText}`);
     await waitForContextOrder(page, ["Marktordnung", "Wetter", "Lageplan"]);
+    await getList(page).getByRole("button", { name: "1 Foto, 1 beschrieben" }).waitFor();
     await getList(page).getByRole("link", { name: /^A-01/ }).click();
     const noteBox = page.getByRole("checkbox", { name: "Erledigt: Rauschen prüfen und filtern" });
     await noteBox.waitFor();

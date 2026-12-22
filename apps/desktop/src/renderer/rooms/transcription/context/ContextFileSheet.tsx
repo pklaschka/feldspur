@@ -13,6 +13,9 @@ import { SheetBar } from "../diary/SheetBar.tsx";
 import { EnlargeablePicture } from "../EnlargeablePicture.tsx";
 import { useIsMountedRef } from "../leaving.ts";
 import { MentionedBy } from "../diary/ReferenceLine.tsx";
+import { ImageDescriptionField } from "../photo/ImageDescriptionField.tsx";
+import { hasImageDescription } from "../photo/photoDescriptionOrder.ts";
+import { useImageDescriptionDraft } from "../photo/useImageDescriptionDraft.ts";
 import { getContextLabel } from "../subject.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
 import styles from "./ContextFileSheet.module.css";
@@ -27,8 +30,8 @@ export interface ContextFileSheetProps {
 /**
  * The sheet of a file kept as context (a photo, a PDF, a scan) over the whole width right of the list. Above it the
  * bar (“K 3”, “Kontext”, “ohne Uhrzeit”); on the sheet the picture on the left (a click or “Groß ansehen” shows it
- * large) and on the right “Titel” and “Entstanden”, which save when they are left, the file's text where it has one
- * (read only: it is the content of the file), and “Erwähnt in” with the diary entries that refer to it. The room
+ * large) and on the right “Titel” and “Entstanden”, which save when they are left, “Bildbeschreibung” for an image
+ * or the text of a text file (read only: it is the content of the file), and “Erwähnt in” with the diary entries that refer to it. The room
  * gives it a `key` per item.
  */
 export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps): ReactNode {
@@ -48,7 +51,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
     <div className={styles.contextFileSheet}>
       <SheetBar
         label={getContextLabel(context)}
-        isContext
+        kind="other"
         plainTimeString={null}
         title={t({ comment: "Bar above the sheet of a file kept as context: what is open", message: "Kontext" })}
         detail={
@@ -78,7 +81,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
             savedText={context.made}
             onSave={(made) => saveDetails({ made })}
           />
-          {context.text !== "" && <p className={styles.text}>{context.text}</p>}
+          <ContextFileText sessionId={sessionView.session.id} source={source} text={context.text} />
           <div className={styles.belowDetails}>
             <MentionedBy sessionView={sessionView} context={context} />
             <SavedMark savedAt={sessionChangeMutation.submittedAt} isShown={sessionChangeMutation.isSuccess} />
@@ -87,6 +90,28 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
         </div>
       </Sheet>
     </div>
+  );
+}
+
+/** What the file says in words: “Bildbeschreibung” for an image, for a text file its content (read only). */
+function ContextFileText(props: { sessionId: string; source: SourceView | undefined; text: string }) {
+  const { source } = props;
+  if (source && isImage(source)) return <ContextImageDescription sessionId={props.sessionId} image={source} />;
+  return props.text === "" ? null : <p className={styles.text}>{props.text}</p>;
+}
+
+/** “Bildbeschreibung” of an image kept as context, as on the photo sheet; it saves by itself. */
+function ContextImageDescription({ sessionId, image }: { sessionId: string; image: SourceView }) {
+  return (
+    <ImageDescriptionField
+      draftHandle={useImageDescriptionDraft(sessionId, image)}
+      hasSavedDescription={hasImageDescription(image)}
+      hint={
+        <Trans comment="Hint below the field “Bildbeschreibung” of an image kept as context in the room “Transkription”">
+          Was auf dem Bild zu sehen ist, in deinen Worten. Steht im Einsatztranskript beim Stück.
+        </Trans>
+      }
+    />
   );
 }
 
@@ -105,6 +130,9 @@ const PDF_RESOLUTION_WIDTH_PX = 1800;
 
 /** The lightbox and the sheet read the picture's proportions from the picture itself. */
 const ignoreMeasured = () => {};
+
+/** Whether a file is an image that can be described in words; a PDF is a document. */
+const isImage = (source: SourceView) => source.previewable && !source.isPDF;
 
 /** Whether a file has a picture the sheet can show: an image, or the first page of a PDF scan. */
 const hasPicture = (source: SourceView) => (source.isPDF ? source.kind === "diary" : source.previewable);

@@ -1,7 +1,8 @@
 /**
- * The line above a sheet of the room “Transkription”: the diary transcription sheet and the sheet of a file kept as
- * context.
+ * The line above a sheet of the room “Transkription”: the diary transcription sheet, the photo sheet and the sheet of a
+ * file kept as context.
  */
+import type { SourceKind } from "@feldspur/core";
 import type { ReactNode } from "react";
 import styles from "./SheetBar.module.css";
 
@@ -9,8 +10,8 @@ import styles from "./SheetBar.module.css";
 export interface SheetBarProps {
   /** The short label of what is open (“T-02”, “K 2”). */
   label: string;
-  /** Whether it is a context item: its label then has the colour of context, not of the diary. */
-  isContext: boolean;
+  /** Whose colour the label has: that of the diary, of photos, or for a context item that of other files. */
+  kind: SourceKind;
   /** The time of day it is about (“10:56”), shown large in front; `null` without one. */
   plainTimeString: string | null;
   /** What is open, in words (“Eintrag 2 von 3”, “Kontext”). */
@@ -30,7 +31,7 @@ export function SheetBar(props: SheetBarProps) {
     <div className={styles.sheetBar}>
       {props.plainTimeString !== null && <strong className={styles.plainTime}>{props.plainTimeString}</strong>}
       <div className={styles.name}>
-        <b className={styles.label} data-context={props.isContext || undefined}>
+        <b className={styles.label} data-kind={props.kind}>
           {props.label}
         </b>
         <h3 className={styles.title}>{props.title}</h3>

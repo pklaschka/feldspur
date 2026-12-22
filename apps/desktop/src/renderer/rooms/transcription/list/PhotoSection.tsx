@@ -1,26 +1,35 @@
 import { plural } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react/macro";
-import { useId } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useId, useRef } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
-import { getPhotoTally } from "./transcriptionListItems.ts";
+import { toHourMinutePlainTimeString } from "../../../session/index.ts";
+import { Icon } from "../../../ui/index.ts";
+import { transcription } from "../store.ts";
 import { KindMark } from "./KindMark.tsx";
+import { LIST_ROW_ATTRIBUTE, ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
+import { getPhotoListItems, type PhotoListItem } from "./transcriptionListItems.ts";
 import styles from "./PhotoSection.module.css";
 
 /**
- * The section “Fotos” of the list on the left of the room “Transkription”: one muted line that counts the session's
- * photos (“13 Fotos mit Uhrzeit, 1 ohne”). Plain text, no link: photos appear in this room only between the lines of
- * a recording (“Andere Spuren zeigen”). Nothing for a session without photos.
+ * The section “Fotos” of the list on the left of the room “Transkription”: one line that counts the session's photos
+ * (“14 Fotos, 3 beschrieben”) and unfolds into a row per photo, since there can be hundreds. It unfolds by itself when
+ * a photo is opened. Nothing for a session without photos.
+ *
+ * @param props.openPhotoId Id of the photo the room shows; `null` while it shows something else.
  */
-export function PhotoSection(props: { sessionView: SessionView }) {
+export function PhotoSection(props: { sessionView: SessionView; openPhotoId: string | null }) {
   const { t } = useLingui();
   const headingId = useId();
-  const { timedCount, untimedCount } = getPhotoTally(props.sessionView);
-  if (timedCount + untimedCount === 0) return null;
-  const timedText = t({
-    comment:
-      "List of the room “Transkription”, section “Fotos”; {timedCount}: how many photos of the session have a time",
-    message: plural(timedCount, { one: "# Foto mit Uhrzeit", other: "# Fotos mit Uhrzeit" }),
+  const rowsId = useId();
+  const isExpanded = transcription.useValue((state) => state.isPhotoSectionExpanded);
+  const photoListItems = getPhotoListItems(props.sessionView);
+  if (photoListItems.length === 0) return null;
+  const photoCount = photoListItems.length;
+  const describedCount = photoListItems.filter((photoListItem) => photoListItem.descriptionText !== "").length;
+  const photoCountText = t({
+    comment: "List of the room “Transkription”, section “Fotos”: how many photos the session has",
+    message: plural(photoCount, { one: "# Foto", other: "# Fotos" }),
   });
   return (
     <section className={styles.photoSection} aria-labelledby={headingId}>
@@ -28,18 +37,76 @@ export function PhotoSection(props: { sessionView: SessionView }) {
         id={headingId}
         title={t({ comment: "Heading in the list of the room “Transkription”", message: "Fotos" })}
       />
-      <p className={styles.photoTally}>
+      <button
+        type="button"
+        className={styles.photoTally}
+        {...{ [LIST_ROW_ATTRIBUTE]: "" }}
+        aria-expanded={isExpanded}
+        aria-controls={isExpanded ? rowsId : undefined}
+        onClick={() => transcription.send({ type: "togglePhotoSection" })}
+      >
         <KindMark kind="photo" />
         <span>
-          {untimedCount === 0
-            ? timedText
+          {describedCount === 0
+            ? photoCountText
             : t({
                 comment:
-                  "List of the room “Transkription”, section “Fotos”; {timedText}: like “13 Fotos mit Uhrzeit”, {untimedCount}: how many photos have no time",
-                message: `${timedText}, ${untimedCount} ohne`,
+                  "List of the room “Transkription”, section “Fotos”; {photoCountText}: like “14 Fotos”, {describedCount}: how many of them have a description in words",
+                message: `${photoCountText}, ${describedCount} beschrieben`,
               })}
         </span>
-      </p>
+        <Icon name="chevron" className={styles.chevron} />
+      </button>
+      {isExpanded && (
+        <div id={rowsId}>
+          {photoListItems.map((photoListItem) => (
+            <PhotoListRow
+              key={photoListItem.photo.id}
+              sessionId={props.sessionView.session.id}
+              photoListItem={photoListItem}
+              isOpen={photoListItem.photo.id === props.openPhotoId}
+            />
+          ))}
+        </div>
+      )}
     </section>
+  );
+}
+
+/**
+ * One photo: its short label, when it was taken, and how its description begins; nothing in its place without one, as
+ * describing is optional. The file name stands in the tooltip.
+ */
+function PhotoListRow(props: { sessionId: string; photoListItem: PhotoListItem; isOpen: boolean }) {
+  const { isOpen } = props;
+  const { photo, descriptionText } = props.photoListItem;
+  const rowRef = useRef<HTMLAnchorElement>(null);
+  // Syncs the scroll position of the list (the page, outside React) with the photo that opens: stepping through many
+  // photos, its row stays in sight.
+  useEffect(() => {
+    if (isOpen) rowRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [isOpen]);
+  return (
+    <ListRowLink
+      ref={rowRef}
+      to="/session/$sessionId/$room"
+      params={{ sessionId: props.sessionId, room: "transcription" }}
+      search={{ source: photo.id }}
+      isOpen={isOpen}
+      className={styles.photoRow}
+      title={photo.fileName}
+    >
+      <b className={styles.label}>{photo.label}</b>
+      <span className={styles.takenAt}>
+        {photo.startPlainDateTimeMs === null ? (
+          <Trans comment="Row of a photo in the list of the room “Transkription”: the photo has no time">
+            ohne Uhrzeit
+          </Trans>
+        ) : (
+          toHourMinutePlainTimeString(photo.startPlainDateTimeMs)
+        )}
+      </span>
+      <span className={styles.description}>{descriptionText}</span>
+    </ListRowLink>
   );
 }

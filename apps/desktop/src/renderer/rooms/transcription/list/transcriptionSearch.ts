@@ -1,6 +1,6 @@
 /**
  * The search of the room “Transkription” (“Im Transkript suchen”): finds the words typed in the lines of all
- * recordings, in the texts of the diary entries, in the context items and in the notes on files. Computed in the
+ * recordings, in the texts of the diary entries, in the descriptions of the photos, in the context items and in the notes on files. Computed in the
  * renderer from the session's view; pure, tested in `apps/desktop/test/room-transcription-search.test.ts`.
  *
  * It walks everything once per query. Measured at 5 000 lines (test “stays fast”): a few milliseconds; the list reads
@@ -8,6 +8,7 @@
  */
 import type { SessionView } from "../../../../shared/api.ts";
 import { normalizeForComparing, splitNormalizedWords } from "../../../platform/index.ts";
+import { getPhotoImagePlaces, hasImageDescription } from "../photo/photoDescriptionOrder.ts";
 import type { TranscriptionHighlight } from "../store.ts";
 import type { TranscriptionSubjectSearch } from "../subject.ts";
 import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
@@ -23,7 +24,8 @@ export interface TranscriptionSearchHit {
   /** Unique among the hits. */
   id: string;
   /**
-   * Short label of what was found in: the recording (“V-02”), the diary entry (“T-02 · 2”), the context item (“K 1”).
+   * Short label of what was found in: the recording (“V-02”), the diary entry (“T-02 · 2”), the photo (“F-003”), the
+   * context item (“K 1”).
    */
   label: string;
   /** Where the hit lies on the time axis; `null` without a time (context, a recording without a place). */
@@ -137,6 +139,25 @@ function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandid
     }));
 }
 
+/** The photos, found by what the description says of them; each further image is a place of its own. */
+function getPhotoCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
+  return getPhotoImagePlaces(sessionView)
+    .filter(({ image }) => hasImageDescription(image))
+    .map(({ photo, image }) => ({
+      hit: {
+        id: `photo:${image.id}`,
+        label: image.label,
+        plainDateTimeMs: photo.startPlainDateTimeMs,
+        atMediaMs: null,
+        speaker: "",
+        text: image.imageDescription,
+        subjectSearch: { source: image.id },
+        highlight: null,
+      },
+      searchedText: image.imageDescription,
+    }));
+}
+
 /** The context items, found by title and text; they have no time. */
 function getContextCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
   return sessionView.context.map((context) => ({
@@ -154,13 +175,14 @@ function getContextCandidates(sessionView: SearchedSessionView): SearchCandidate
   }));
 }
 
-/** Everything of the session that can be found: lines, notes, diary entries, context items, in this order. */
+/** Everything of the session that can be found: lines, notes, diary entries, photos, context items, in this order. */
 function getSearchCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
   const labelBySourceId = new Map(sessionView.sources.map((source) => [source.id, source.label]));
   return [
     ...getTranscriptLineCandidates(sessionView, labelBySourceId),
     ...getSourceNoteCandidates(sessionView, labelBySourceId),
     ...getDiaryEntryCandidates(sessionView),
+    ...getPhotoCandidates(sessionView),
     ...getContextCandidates(sessionView),
   ];
 }
@@ -184,7 +206,7 @@ export function searchTranscription(
       return searchedWords.every((searchedWord) => normalizedText.includes(searchedWord));
     })
     .map(({ hit }) => hit);
-  // Stable: hits at the same time, and all without one, keep the order lines, notes, entries, context.
+  // Stable: hits at the same time, and all without one, keep the order lines, notes, entries, photos, context.
   const sortedHits = matchingHits.toSorted(
     (a, b) => (a.plainDateTimeMs ?? Number.POSITIVE_INFINITY) - (b.plainDateTimeMs ?? Number.POSITIVE_INFINITY),
   );

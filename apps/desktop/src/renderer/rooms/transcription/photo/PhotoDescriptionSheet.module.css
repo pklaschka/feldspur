@@ -1,0 +1,52 @@
+/*
+ * The photo sheet (`PhotoDescriptionSheet.tsx`): bar, sheet and the line below it in one column, laid out like the
+ * diary transcription sheet.
+ */
+@layer app {
+  .photoDescriptionSheet {
+    flex: 1;
+    min-block-size: 0;
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    overflow-y: auto;
+  }
+
+  /* As wide as the diary transcription sheet, so nothing moves on the way from one to the other. */
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    block-size: 100%;
+    max-inline-size: calc(390 * var(--grid));
+  }
+
+  /* The picture gets a little more than half: it is what one looks at while typing. */
+  .sheet {
+    display: grid;
+    flex: 1 0 auto;
+    grid-template-rows: minmax(min-content, 1fr);
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    gap: var(--space-5);
+    min-block-size: calc(100 * var(--grid));
+    padding: var(--space-4) var(--space-5);
+  }
+
+  /* The field at the top, the buttons at the bottom of the sheet. */
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    justify-content: space-between;
+    min-inline-size: 0;
+  }
+
+  /* As on the diary transcription sheet: in a narrow window the picture goes above the text. */
+  @container transcription-body (inline-size < 800px) {
+    .sheet {
+      --picture-height-above-text: calc(60 * var(--grid));
+
+      flex: none;
+      grid-template-rows: var(--picture-height-above-text) auto;
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

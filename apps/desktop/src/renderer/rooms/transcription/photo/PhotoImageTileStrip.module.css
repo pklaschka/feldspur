@@ -1,0 +1,49 @@
+/* The tiles above the photo sheet (`PhotoImageTileStrip.tsx`), as those above the diary transcription sheet. */
+@layer app {
+  .photoImageTileStrip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tile {
+    --tile-size: calc(6 * var(--grid));
+
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--tile-size);
+    block-size: var(--tile-size);
+    padding-inline: var(--space-1);
+    border: var(--hairline) solid var(--muted);
+    border-radius: calc(var(--radius-row) / 2);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: var(--text-label);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    cursor: pointer;
+
+    &[data-described] {
+      background: color-mix(in oklch, var(--kind-photo) 25%, var(--panel));
+    }
+
+    &:hover {
+      border-color: var(--ink);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--accent);
+      outline-offset: var(--focus-offset);
+    }
+
+    &[aria-current] {
+      border-color: var(--ink);
+      box-shadow: inset 0 0 0 var(--hairline) var(--ink);
+      font-weight: var(--weight-strong);
+      cursor: default;
+    }
+  }
+}

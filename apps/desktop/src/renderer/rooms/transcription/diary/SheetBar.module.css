@@ -33,7 +33,11 @@
     font-weight: var(--weight-strong);
     white-space: nowrap;
 
-    &[data-context] {
+    &[data-kind="photo"] {
+      color: var(--kind-photo);
+    }
+
+    &[data-kind="other"] {
       color: var(--kind-other);
     }
   }

@@ -96,13 +96,15 @@ export function TranscriptionMinimap(props: TranscriptionMinimapProps) {
 
 /**
  * Where the playhead of the strip stands for a subject: for a recording on the time axis it follows the shared
- * playback (no property), for a diary entry it marks the start of the time the entry refers to, otherwise there is
+ * playback (no property), for a diary entry it marks the start of the time the entry refers to, for a photo
+ * when it was taken, otherwise there is
  * none.
  */
 function getPlayheadProps(subject: TranscriptionSubject): { positionPlainDateTimeMs?: number | null } {
   if (subject.kind === "recording") return subject.source.startPlainDateTimeMs === null ? NO_PLAYHEAD : {};
   if (subject.kind === "diaryEntry")
     return { positionPlainDateTimeMs: subject.diaryEntry.lookbackRange?.startPlainDateTimeMs ?? null };
+  if (subject.kind === "photo") return { positionPlainDateTimeMs: subject.source.startPlainDateTimeMs };
   return NO_PLAYHEAD;
 }
 

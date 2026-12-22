@@ -104,6 +104,7 @@ type DiaryStandIns = Pick<
   | "createContextText"
   | "deleteDiaryEntry"
   | "setContextDetails"
+  | "setImageDescription"
 >;
 
 /** A context text as `createContextText` makes it, at the end of the context items. */
@@ -167,6 +168,12 @@ export const VIEW_WITH_CONTEXT_FILE: SessionView = {
   context: [...DIARY_TRANSCRIPTION_VIEW.context, PHOTO_CONTEXT],
 };
 
+/** A session with another description of one image. */
+const getViewWithImageDescription = (sessionView: SessionView, sourceId: string, imageDescription: string) => ({
+  ...sessionView,
+  sources: sessionView.sources.map((source) => (source.id === sourceId ? { ...source, imageDescription } : source)),
+});
+
 /**
  * Stand-ins for the calls of the diary transcription sheet and the context sheets, to be spread into
  * `createFakePlatform` or handed to `showApp`. Each call works on what the one before it answered and answers the
@@ -220,6 +227,8 @@ export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIn
         diaryEntries: sessionView.diaryEntries.filter((diaryEntry) => diaryEntry.id !== diaryEntryId),
         context: sessionView.context.filter((context) => context.diaryEntryId !== diaryEntryId),
       })),
+    setImageDescription: async (sourceId, imageDescription) =>
+      change((sessionView) => getViewWithImageDescription(sessionView, sourceId, imageDescription.trim())),
     setContextDetails: async (key, details) =>
       change((sessionView) => ({
         ...sessionView,

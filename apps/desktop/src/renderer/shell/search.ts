@@ -38,6 +38,8 @@ interface PointsAt {
   diaryEntry: { diaryEntry: string };
   /** The source as a whole. */
   source: { source: string };
+  /** The image the description belongs to. */
+  imageDescription: { source: string };
   /** The number of the episode. */
   episode: { episode: number };
 }
@@ -87,6 +89,10 @@ interface Lookup {
   searchWords: SearchWords;
 }
 
+/** Whether “Transkription” has a sheet for the image: a photo, or an image kept as context, but no diary scan. */
+const isDescribable = (sessionView: SessionView, image: SessionView["sources"][number]) =>
+  image.kind === "photo" || sessionView.context.some((context) => context.sourceId === image.id);
+
 /** Per kind, how its entries are read out of a session's view. A new kind of jump target needs its finder here. */
 const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: Lookup) => HitOf<K>[] } = {
   transcriptLine: (sessionView, { labelBySourceId }) =>
@@ -131,6 +137,16 @@ const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: L
       label: source.label,
       text: [source.fileName, source.deviceLabel, source.personName].filter(Boolean).join(" · "),
     })),
+  imageDescription: (sessionView) =>
+    sessionView.sources
+      .filter((source) => source.imageDescription !== "" && isDescribable(sessionView, source))
+      .map((source) => ({
+        kind: "imageDescription",
+        source: source.id,
+        plainDateTimeMs: source.startPlainDateTimeMs,
+        label: source.label,
+        text: source.imageDescription,
+      })),
   episode: (sessionView, { searchWords }) =>
     (sessionView.episodes ?? []).map((episode) => ({
       kind: "episode",
@@ -225,7 +241,7 @@ function matches(searchEntry: SearchEntry, term: string): boolean {
 export function toJumpTargetSearch(hit: Hit): JumpTargetSearch {
   if (hit.kind === "diaryEntry") return { diaryEntry: hit.diaryEntry };
   if (hit.kind === "episode") return { episode: hit.episode };
-  const atMediaMs = hit.kind === "source" ? undefined : hit.atMediaMs;
+  const atMediaMs = hit.kind === "source" || hit.kind === "imageDescription" ? undefined : hit.atMediaMs;
   return atMediaMs === undefined ? { source: hit.source } : { source: hit.source, at: atMediaMs };
 }
 

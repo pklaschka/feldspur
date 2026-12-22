@@ -1,11 +1,12 @@
 /**
  * What the list on the left of the room “Transkription” shows, computed from the session's view: recordings with the
- * state of their lines, the diary per scan, and the tally of photos. Pure, tested in
+ * state of their lines, the diary per scan, and the photos. Pure, tested in
  * `apps/desktop/test/room-transcription-list-items.test.ts`.
  */
 import type { DiaryEntryView, SessionView, SourceView } from "../../../../shared/api.ts";
 import { findMainScanIdOfDiaryEntry } from "../../../session/index.ts";
 import { isContextDiaryEntry } from "../diary/diaryTranscriptionOrder.ts";
+import { getPhotoImages, getPhotos, hasImageDescription } from "../photo/photoDescriptionOrder.ts";
 import { getRecordings } from "../subject.ts";
 
 /** A recording as a row of the list. */
@@ -149,18 +150,19 @@ export function findDiaryEntryToOpen(diaryListItem: DiaryListItem): DiaryEntryVi
   );
 }
 
-/**
- * How many photos of the session have a time, and how many have none (“13 Fotos mit Uhrzeit, 1 ohne”). Photos kept as
- * context do not count: they need no time and stand under “Kontext”.
- */
-export function getPhotoTally(sessionView: Pick<SessionView, "sources" | "context">): {
-  timedCount: number;
-  untimedCount: number;
-} {
-  const contextSourceIds = new Set(sessionView.context.map((context) => context.sourceId));
-  const photos = sessionView.sources.filter(
-    (source) => source.kind === "photo" && !source.partOf && !contextSourceIds.has(source.id),
-  );
-  const timedCount = photos.filter((photo) => photo.startPlainDateTimeMs !== null).length;
-  return { timedCount, untimedCount: photos.length - timedCount };
+/** A photo as a row of the list. */
+export interface PhotoListItem {
+  photo: SourceView;
+  /** The descriptions of the photo and its further images, one after the other; empty while none has one. */
+  descriptionText: string;
 }
+
+/** The photos as rows, by time, those without a time last (`getPhotos`). */
+export const getPhotoListItems = (sessionView: Pick<SessionView, "sources" | "context">): PhotoListItem[] =>
+  getPhotos(sessionView).map((photo) => ({
+    photo,
+    descriptionText: getPhotoImages(sessionView, photo)
+      .filter(hasImageDescription)
+      .map((image) => image.imageDescription)
+      .join(" · "),
+  }));

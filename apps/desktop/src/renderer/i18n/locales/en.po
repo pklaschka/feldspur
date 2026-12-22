@@ -568,7 +568,9 @@ msgid "{fileLabel}: Ursprüngliche Datei suchen…"
 msgstr "{fileLabel}: Find the original file…"
 
 #. In the place of the picture in the sheet of a file kept as context that is no image; {fileName}: its file name
+#. In the place of the picture in the sheet of a file whose picture the app cannot show; {fileName}: its file name
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoPicture.tsx
 msgid "{fileName} hat kein Bild."
 msgstr "{fileName} has no picture."
 
@@ -691,6 +693,11 @@ msgstr "{hitCount, plural, one {# hit.} other {# hits.}}"
 #: apps/desktop/src/renderer/rooms/transcription/list/SearchHitList.tsx
 msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{hitCount, plural, one {# hit} other {# hits}}"
+
+#. Heading of the right part of the room “Transkription”, read out only: a photo is open to be described in words; {imageLabel}: its short label like F-003
+#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
+msgid "{imageLabel} beschreiben"
+msgstr "Describe {imageLabel}"
 
 #. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
@@ -831,6 +838,16 @@ msgstr "{otherKindName} and {usedKindName} name different times"
 #: apps/desktop/src/renderer/project/PersonRow.tsx
 msgid "{personLabel} entfernen"
 msgstr "Remove {personLabel}"
+
+#. List of the room “Transkription”, section “Fotos”: how many photos the session has
+#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
+msgid "{photoCount, plural, one {# Foto} other {# Fotos}}"
+msgstr "{photoCount, plural, one {# photo} other {# photos}}"
+
+#. List of the room “Transkription”, section “Fotos”; {photoCountText}: like “14 Fotos”, {describedCount}: how many of them have a description in words
+#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
+msgid "{photoCountText}, {describedCount} beschrieben"
+msgstr "{photoCountText}, {describedCount} described"
 
 #. Read out as the value of the waveform's slider; {positionText}: where the playback stands, like 8:22; {durationText}: length of the recording, like 19:04
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
@@ -1052,16 +1069,6 @@ msgstr "{syncedClockCount, plural, one {# clock synced,} other {# clocks synced,
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "{tagText} entfernen"
 msgstr "Remove {tagText}"
-
-#. List of the room “Transkription”, section “Fotos”; {timedCount}: how many photos of the session have a time
-#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
-msgid "{timedCount, plural, one {# Foto mit Uhrzeit} other {# Fotos mit Uhrzeit}}"
-msgstr "{timedCount, plural, one {# photo with a time} other {# photos with a time}}"
-
-#. List of the room “Transkription”, section “Fotos”; {timedText}: like “13 Fotos mit Uhrzeit”, {untimedCount}: how many photos have no time
-#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
-msgid "{timedText}, {untimedCount} ohne"
-msgstr "{timedText}, {untimedCount} without"
 
 #. After “Danach:” below the diary transcription sheet, behind a context item's short label like K 2; {title}: its title
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
@@ -2029,7 +2036,9 @@ msgid "Auf der Seite stehen datierte Einträge."
 msgstr "The page has dated entries."
 
 #. Link below the diary transcription sheet: saves the text and opens this diary entry in the room “Zeitachse”, where its time and frame can be changed; from there a link leads back
+#. Link below the photo sheet: opens the photo in the room “Zeitachse”, where its time can be changed
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionFooter.tsx
 msgid "Auf der Zeitachse ändern"
 msgstr "Change on the timeline"
 
@@ -2083,6 +2092,11 @@ msgstr "Task “Clocks”"
 msgid "Aufgabe „Zu entscheiden“"
 msgstr "Task “To decide”"
 
+#. After “Danach:” below the photo sheet, behind a photo's short label like F-004; {takenAtPlainTimeString}: a time like 10:52
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionFooter.tsx
+msgid "aufgenommen {takenAtPlainTimeString}"
+msgstr "taken {takenAtPlainTimeString}"
+
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Name of the list in “Anker setzen” that chooses the recording with the known time
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -2124,6 +2138,11 @@ msgstr "Recordings, diary and context"
 #: apps/desktop/src/renderer/rooms/timeline/CollapsedTimelineTrack.tsx
 msgid "Aufnahmen, zum Vergleich"
 msgstr "Recordings, for comparison"
+
+#. Bar above the photo sheet of the room “Transkription”, beside a large time like 10:41: this is when the photo was taken; {fileName}: its file
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
+msgid "Aufnahmezeit · {fileName}"
+msgstr "Time taken · {fileName}"
 
 #. At the end of a line of time evidence: it is switched off and does not count
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
@@ -2348,6 +2367,16 @@ msgstr "Please give a lookback between 0 and 1440 minutes."
 msgid "BibTeX"
 msgstr "BibTeX"
 
+#. Name and tooltip of a tile above the photo sheet: an image that has a description in words
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoImageTileStrip.tsx
+msgid "Bild {imageNumber}, beschrieben"
+msgstr "Image {imageNumber}, described"
+
+#. Name and tooltip of a tile above the photo sheet: an image without a description in words
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoImageTileStrip.tsx
+msgid "Bild {imageNumber}, ohne Beschreibung"
+msgstr "Image {imageNumber}, no description"
+
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Bild ab"
@@ -2357,6 +2386,16 @@ msgstr "Page Down"
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Bild auf"
 msgstr "Page Up"
+
+#. Label of the field for what an image shows, in words, in the room “Transkription”
+#: apps/desktop/src/renderer/rooms/transcription/photo/ImageDescriptionField.tsx
+msgid "Bildbeschreibung"
+msgstr "Image description"
+
+#. Name of the strip of tiles above the photo sheet, read out only: a photo and its further images
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoImageTileStrip.tsx
+msgid "Bilder dieses Fotos"
+msgstr "Images of this photo"
 
 #. Button at a work note: until when the note applies; {toText}: 10:52, or a point like 9:10
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
@@ -2464,7 +2503,9 @@ msgid "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät.
 msgstr "After it comes {afterLabel} at {afterTime}; nothing from this device before it."
 
 #. Label below the diary transcription sheet, before the next two diary entries or context items in the order of typing up
+#. Label below the photo sheet, before the next photo
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionFooter.tsx
 msgid "Danach:"
 msgstr "Next:"
 
@@ -2584,6 +2625,11 @@ msgstr "The original is missing."
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
 msgid "Das Original fehlt. Abtippen geht erst wieder, wenn die Datei da ist."
 msgstr "The original is missing. Typing up works again once the file is there."
+
+#. Note in the place of the picture on the photo sheet of the room “Transkription” while the photo's original file cannot be found
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoPicture.tsx
+msgid "Das Original fehlt. Beschreiben kannst du das Foto trotzdem."
+msgstr "The original is missing. You can still describe the photo."
 
 #. Playback column of the room “Transkription”, in place of picture and waveform, when the original file of the open recording is missing
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
@@ -2939,6 +2985,11 @@ msgstr "The recordings belong to different field sessions."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die automatische Sicherung ist fehlgeschlagen."
 msgstr "The automatic backup failed."
+
+#. First sentence of the message when the typed description of a photo could not be saved after its sheet was left; the reason follows; {imageLabel}: the photo's short label like F-003
+#: apps/desktop/src/renderer/rooms/transcription/photo/useImageDescriptionDraftSaves.ts
+msgid "Die Bildbeschreibung zu {imageLabel} ist nicht gespeichert."
+msgstr "The image description for {imageLabel} was not saved."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Bilder gehören zu verschiedenen Einsätzen."
@@ -4246,10 +4297,20 @@ msgstr "Show continuation"
 msgid "Foto"
 msgstr "Photo"
 
-#. Row between the transcript lines for a photo taken at that time, room “Transkription”; {fileName}: the photo's file
+#. Row between the transcript lines for a photo taken at that time that has no description in words, room “Transkription”; {fileName}: the photo's file
 #: apps/desktop/src/renderer/rooms/transcription/transcript/ExternalTranscriptItemRow.tsx
 msgid "Foto {fileName}"
 msgstr "Photo {fileName}"
+
+#. Bar above the photo sheet of the room “Transkription”: which of the session's photos is open
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
+msgid "Foto {photoNumber} von {photoCount}"
+msgstr "Photo {photoNumber} of {photoCount}"
+
+#. Bar above the photo sheet of the room “Transkription”: which photo is open and which of its images
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
+msgid "Foto {photoNumber} von {photoCount} · Bild {imageNumber} von {imageCount}"
+msgstr "Photo {photoNumber} of {photoCount} · image {imageNumber} of {imageCount}"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
@@ -5651,6 +5712,16 @@ msgstr "Next entry"
 msgid "Nächster Punkt"
 msgstr "Next point"
 
+#. Main button of the photo sheet: stores the text and goes on to the next image of the same photo
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionStepButtons.tsx
+msgid "Nächstes Bild"
+msgstr "Next image"
+
+#. Command and main button of the photo sheet in the room “Transkription”: stores the description and goes on to the next photo
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Nächstes Foto"
+msgstr "Next photo"
+
 #. New session: label of the field for its name
 #. Preview: stands where the session's name will be
 #. Researcher: label of the field for the full name
@@ -6204,12 +6275,14 @@ msgstr "Without a title, every export is named after field session and date."
 
 #. After “Danach:” below the diary transcription sheet, behind the short label of a context item without a title
 #. After “Danach:” below the diary transcription sheet, behind the short label of a diary entry without a time and page
+#. After “Danach:” below the photo sheet, behind the short label of a photo without a time
 #. Badge on a file for which no time of day is known
 #. Bar above the diary transcription sheet of the room “Transkription”: the open diary entry or context item has no time
 #. Bar above the sheet of a file kept as context: context items have no time
 #. Filter above the list of a session's files; a count follows the word
 #. Filter mark above the list of decision points in the room “Zeitachse”, followed by a count
 #. Mark of a row in the list of decision points: the file has no time of day
+#. Row of a photo in the list of the room “Transkription”: the photo has no time
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 #: apps/desktop/src/renderer/rooms/timeline/decisions/decisionsTaskSearch.ts
@@ -6217,8 +6290,15 @@ msgstr "Without a title, every export is named after field session and date."
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
+#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionFooter.tsx
 msgid "ohne Uhrzeit"
 msgstr "no time of day"
+
+#. Bar above the photo sheet of the room “Transkription”: the open photo has no time; {fileName}: its file
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
+msgid "ohne Uhrzeit · {fileName}"
+msgstr "no time · {fileName}"
 
 #. Sentence behind the choice “Nur Scan”, “Kurzform”, “Volltext” in the diary transcription sheet, for a diary entry that has no time of day
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
@@ -7131,6 +7211,11 @@ msgstr "Position in the recording"
 msgid "Stelle in der Datei"
 msgstr "Position in the file"
 
+#. Question below the photo sheet, before the link “Auf der Zeitachse ändern”
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionFooter.tsx
+msgid "Stimmt die Uhrzeit nicht?"
+msgstr "Is the time wrong?"
+
 #. Question below the diary transcription sheet, before the link “Auf der Zeitachse ändern”
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
 msgid "Stimmt eine Uhrzeit oder ein Rahmen nicht?"
@@ -7844,6 +7929,16 @@ msgstr "Previous entry"
 msgid "Voriger Punkt"
 msgstr "Previous point"
 
+#. Button of the photo sheet: stores the text and goes back to the image before of the same photo
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionStepButtons.tsx
+msgid "Voriges Bild"
+msgstr "Previous image"
+
+#. Command and button of the photo sheet in the room “Transkription”: stores the description and goes back to the photo before
+#: apps/desktop/src/renderer/rooms/transcription/commands.ts
+msgid "Voriges Foto"
+msgstr "Previous photo"
+
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -7976,6 +8071,16 @@ msgstr "waits for the clock"
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Was"
 msgstr "What"
+
+#. Hint below the field “Bildbeschreibung” of an image kept as context in the room “Transkription”
+#: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
+msgid "Was auf dem Bild zu sehen ist, in deinen Worten. Steht im Einsatztranskript beim Stück."
+msgstr "What the picture shows, in your own words. It appears in the session transcript with the item."
+
+#. Hint below the field “Bildbeschreibung” of a photo in the room “Transkription”
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionSheet.tsx
+msgid "Was auf dem Bild zu sehen ist, in deinen Worten. Steht im Einsatztranskript unter dem Foto und wird in der Suche gefunden."
+msgstr "What the picture shows, in your own words. It appears in the session transcript below the photo and can be found by search."
 
 #. Explanation of the task “Tagebuch”, second paragraph. “Kontext” and “Randnotiz” are set bold.
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryHelp.tsx
@@ -8649,6 +8754,11 @@ msgstr "Skip to content"
 msgid "Zum Material"
 msgstr "Go to Material"
 
+#. Link in the bar above the photo sheet: saves and opens the next photo that has no description in words
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
+msgid "Zum nächsten ohne Beschreibung"
+msgstr "Go to next without description"
+
 #. Link in the bar above the diary transcription sheet: saves and opens the next diary entry that is not typed up yet
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
 msgid "Zum nächsten ohne Text"
@@ -8659,8 +8769,10 @@ msgstr "To the next one without text"
 msgid "Zum Start"
 msgstr "Go to the start"
 
+#. Action of the message that a typed text was not saved: opens the diary entry or photo, where the text still stands
 #. Action of the message that a typed text was not saved: opens the diary entry, where the text still stands
 #: apps/desktop/src/renderer/rooms/transcription/diary/useDiaryEntryDraftSaves.ts
+#: apps/desktop/src/renderer/rooms/transcription/photo/useImageDescriptionDraftSaves.ts
 msgid "Zum Text"
 msgstr "Go to text"
 

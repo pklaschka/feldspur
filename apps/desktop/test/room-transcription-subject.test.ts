@@ -51,8 +51,12 @@ describe("subject of the room “Transkription”", () => {
     expect(getTranscriptionSubject(VIEW_WITH_CONTEXT_FILE, search).kind).toBe(kind);
   });
 
-  it("treats a photo that is not context as missing: it is shown in “Material”, not here", () => {
-    expect(getTranscriptionSubject(VIEW, { source: PHOTO_ID })).toEqual({ kind: "missing" });
+  it("opens a photo that is not context on the photo sheet", () => {
+    expect(getTranscriptionSubject(VIEW, { source: PHOTO_ID })).toMatchObject({
+      kind: "photo",
+      source: { id: PHOTO_ID },
+      shownImageSource: { id: PHOTO_ID },
+    });
   });
 
   it("hands on the recording, the diary entry and the context item themselves", () => {

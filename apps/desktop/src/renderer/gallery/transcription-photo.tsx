@@ -1,0 +1,103 @@
+/**
+ * States of the gallery for the photos of the room “Transkription”: the section “Fotos” of the list and the photo
+ * sheet. The design shows no screen for them; the sheet follows `text-tagebuch`.
+ */
+import type { SessionView } from "../../shared/api.ts";
+import type { Platform } from "../platform/index.ts";
+import { showAfterSteps, showApp } from "./acting.tsx";
+import { createFailure } from "./errors.tsx";
+import { SESSION_ID } from "./fixtures.ts";
+import type { GalleryState } from "./states.tsx";
+import {
+  CONTEXT_PHOTO_ID,
+  createDiaryStandIns,
+  DIARY_TRANSCRIPTION_VIEW,
+  VIEW_WITH_CONTEXT_FILE,
+} from "./transcription-diary-fixture.ts";
+import {
+  DESCRIBED_PHOTO_ID,
+  FURTHER_IMAGE_IDS,
+  getViewWithChangedSources,
+  PHOTO_VIEW,
+  UNDESCRIBED_PHOTO_ID,
+  VIEW_WITH_FURTHER_IMAGES,
+  VIEW_WITH_MANY_PHOTOS,
+} from "./transcription-photo-fixture.ts";
+
+/** The room with a photo open; every photo shows the stand-in picture of the gallery. */
+const showPhoto = (photoId: string, sessionView: SessionView = PHOTO_VIEW, calls: Partial<Platform> = {}) =>
+  showApp(`/session/${SESSION_ID}/transcription?source=${photoId}`, {
+    getSession: async () => sessionView,
+    ...createDiaryStandIns(sessionView),
+    ...calls,
+  });
+
+/** The photos in the order of the sheet: the one without a time is the last. */
+const lastPhoto = DIARY_TRANSCRIPTION_VIEW.sources.find(
+  (source) => source.kind === "photo" && source.startPlainDateTimeMs === null,
+)!;
+
+/** The states of the photos, in the order of the overview. */
+export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
+  {
+    id: "transcription-photo-described",
+    group: "rooms/transcription",
+    title: "Photo sheet: a photo with a description, the list of photos unfolded, the way to the next without one",
+    render: showPhoto(DESCRIBED_PHOTO_ID),
+  },
+  {
+    id: "transcription-photo-empty",
+    group: "rooms/transcription",
+    title: "Photo sheet: a photo without a description, the cursor in the field",
+    render: showPhoto(UNDESCRIBED_PHOTO_ID),
+  },
+  {
+    id: "transcription-photo-further-images",
+    group: "rooms/transcription",
+    title: "Photo sheet: a photo of three images, a tile per image, “Nächstes Bild”",
+    render: showPhoto(FURTHER_IMAGE_IDS[0], VIEW_WITH_FURTHER_IMAGES),
+  },
+  {
+    id: "transcription-photo-last",
+    group: "rooms/transcription",
+    title: "Photo sheet: the last photo, without a time; “Nächstes Foto” is off",
+    render: showPhoto(lastPhoto.id),
+  },
+  {
+    id: "transcription-photo-missing",
+    group: "rooms/transcription",
+    title: "Photo sheet: the original is missing, the field still works",
+    render: showPhoto(
+      UNDESCRIBED_PHOTO_ID,
+      getViewWithChangedSources(PHOTO_VIEW, { [UNDESCRIBED_PHOTO_ID]: { file: "missing" } }),
+    ),
+  },
+  {
+    id: "transcription-photo-save-failed",
+    group: "rooms/transcription",
+    title: "Photo sheet: saving failed, the text stays and the buttons wait",
+    render: showAfterSteps(
+      [{ type: "Zwei Kinder am Zaun", into: "main section textarea" }],
+      showPhoto(UNDESCRIBED_PHOTO_ID, PHOTO_VIEW, {
+        setImageDescription: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
+      }),
+    ),
+  },
+  {
+    id: "transcription-photo-many",
+    group: "rooms/transcription",
+    title: "List with more than 300 photos, the open one in sight",
+    render: showPhoto("f-extra-200", VIEW_WITH_MANY_PHOTOS),
+  },
+  {
+    id: "transcription-photo-context",
+    group: "rooms/transcription",
+    title: "Photo kept as context (K 3) with a description",
+    render: showPhoto(
+      CONTEXT_PHOTO_ID,
+      getViewWithChangedSources(VIEW_WITH_CONTEXT_FILE, {
+        [CONTEXT_PHOTO_ID]: { imageDescription: "Gelber Zettel hinter Glas, handschriftlich ergänzt." },
+      }),
+    ),
+  },
+];

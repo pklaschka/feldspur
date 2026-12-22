@@ -71,6 +71,8 @@ export interface TranscriptionState {
    * The diary transcription sheet shows the whole scan page instead of the entry's frame (“Ganze Scanseite zeigen”).
    */
   isShowingWholeScanPage: boolean;
+  /** The section “Fotos” of the list on the left shows a row per photo instead of the line that counts them. */
+  isPhotoSectionExpanded: boolean;
   /** What stands in the field “Im Transkript suchen”; from two characters on the list shows hits. */
   listSearchText: string;
   /**
@@ -113,6 +115,10 @@ export type TranscriptionEvent =
   | { type: "toggleRecordingsWithoutTranscriptLinesOnly" }
   /** “Ganze Scanseite zeigen” in the diary transcription sheet. */
   | { type: "toggleWholeScanPage" }
+  /** The line “14 Fotos, 3 beschrieben” of the list was pressed. */
+  | { type: "togglePhotoSection" }
+  /** A photo was opened: its row is to be in sight. */
+  | { type: "expandPhotoSection" }
   /** The search field of the list changed; the empty text ends the search. */
   | { type: "setListSearchText"; listSearchText: string }
   /** The draft of a recording's new line changed; `null`: the line was created or emptied (the speaker is kept). */
@@ -145,6 +151,7 @@ const START_STATE: TranscriptionState = {
   audioSourceIdBySourceId: {},
   isShowingRecordingsWithoutTranscriptLinesOnly: false,
   isShowingWholeScanPage: false,
+  isPhotoSectionExpanded: false,
   listSearchText: "",
   newTranscriptLineDraftBySourceId: readNewTranscriptLineDrafts(),
   transcriptImportSourceId: null,
@@ -188,6 +195,12 @@ export function step(state: TranscriptionState, event: TranscriptionEvent): void
       break;
     case "toggleWholeScanPage":
       state.isShowingWholeScanPage = !state.isShowingWholeScanPage;
+      break;
+    case "togglePhotoSection":
+      state.isPhotoSectionExpanded = !state.isPhotoSectionExpanded;
+      break;
+    case "expandPhotoSection":
+      state.isPhotoSectionExpanded = true;
       break;
     case "setListSearchText":
       state.listSearchText = event.listSearchText;

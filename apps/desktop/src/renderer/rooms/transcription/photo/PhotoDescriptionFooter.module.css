@@ -1,0 +1,30 @@
+/* The line below the photo sheet (`PhotoDescriptionFooter.tsx`), as below the diary transcription sheet. */
+@layer app {
+  .photoDescriptionFooter {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding-inline: var(--space-1);
+    font-size: var(--text-small);
+  }
+
+  .upcoming,
+  .timeline {
+    margin: 0;
+  }
+
+  /* Pushed to the right end; alone on its line it stays there. */
+  .timeline {
+    margin-inline-start: auto;
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  .label {
+    color: var(--kind-photo);
+    font-weight: var(--weight-strong);
+  }
+}

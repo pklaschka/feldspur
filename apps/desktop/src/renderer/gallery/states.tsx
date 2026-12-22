@@ -22,6 +22,7 @@ import { TRANSCRIPTION_IMPORT_STATES } from "./transcription-import.tsx";
 import { TRANSCRIPTION_NOTES_STATES } from "./transcription-notes.tsx";
 import { TRANSCRIPTION_DIARY_STATES } from "./transcription-diary.tsx";
 import { TRANSCRIPTION_CONTEXT_STATES } from "./transcription-context.tsx";
+import { TRANSCRIPTION_PHOTO_STATES } from "./transcription-photo.tsx";
 import { UI_BASICS } from "./ui-basics.tsx";
 import { UI_CHOICES } from "./ui-choices.tsx";
 import { UI_FIELDS } from "./ui-fields.tsx";
@@ -286,4 +287,5 @@ export const STATES: readonly GalleryState[] = [
   ...TRANSCRIPTION_NOTES_STATES,
   ...TRANSCRIPTION_DIARY_STATES,
   ...TRANSCRIPTION_CONTEXT_STATES,
+  ...TRANSCRIPTION_PHOTO_STATES,
 ];

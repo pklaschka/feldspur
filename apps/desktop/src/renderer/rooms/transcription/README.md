@@ -18,32 +18,32 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 
 ## Aufbau
 
-| Datei                                                                  | Was sie tut                                                                                                                                                          |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Room.tsx`, `EmptyRoomMessage.tsx`, `MissingSubjectMessage.tsx`        | Tagesleiste oben, Liste links, rechts der Gegenstand; Einsatz ohne alles; Gegenstand, den es nicht mehr gibt                                                         |
-| `subject.ts`, `useTranscriptionSubject.ts`                             | reine Rechnung: Gegenstand aus der Adresse, Vorgabe ohne Suchwert; der Hook ersetzt die Adresse und merkt sich den Gegenstand                                        |
-| `useArrival.ts`                                                        | Ankunft: Wiedergabe an die Stelle der Adresse, Wünsche aus dem `state` des Routers, Ende der Hervorhebung nach 2 s                                                   |
-| `store.ts`                                                             | `transcription` (je Einsatz: Stellen, Filter, Suchtext, Entwürfe, Hervorhebung) und `transcriptionSettings` (bleibt über Neustarts)                                  |
-| `commands.ts`                                                          | Befehle in drei Geltungsbereichen: Raum, Zeile in Arbeit, Liste (dieselbe Taste darf je Bereich nur einmal vorkommen)                                                |
-| `TranscriptionMinimap.tsx`, `minimapSeek.ts`                           | Tagesleiste aus `session`; ein Klick führt in die offene Aufnahme, sonst in eine, die zu der Uhrzeit läuft, sonst steht ein Hinweis                                  |
-| `JumpOriginBar.tsx`                                                    | „Zurück zu A-01 bei 10:41:34“ nach einem Sprung aus einer Aufnahme; der Store merkt sich, woher (`jumpOriginSourceId`), bis man zurück ist oder die Zeile ausblendet |
-| `focusTargets.ts`, `newTranscriptLineTyping.ts`                        | Marken der Felder, in die Befehle den Fokus setzen; ein Buchstabe ohne Fokus in einem Feld springt in die neue Zeile                                                 |
-| `list/`                                                                | Liste links, siehe unten                                                                                                                                             |
-| `transcriptionSettings.ts`                                             | reine Rechnung zu `transcriptionSettings`: angebotene Ausschnitte und Tempi, Vorgaben, Lesen des Gespeicherten                                                       |
-| `serialQueue.ts`, `leaving.ts`, `useShowSubjectFunction.ts`            | Änderungen der Reihe nach ausführen; ob ein Teil des Raums noch da ist und was nach dem Verlassen geschieht; einen Gegenstand öffnen, auch aus einem anderen Raum    |
-| `EnlargeablePicture.tsx`, `MissingOriginalNote.tsx`                    | für Tagebuch, Kontext und Wiedergabe: ein Bild mit „Groß ansehen“; Original fehlt: Hinweis und „Im Material zeigen“                                                  |
-| `recording/`, `notes/`, `diary/`, `context/`, `import/`, `transcript/` | Wiedergabe, Notizen, Abtippen, Kontext, Import, Zeilen: siehe unten                                                                                                  |
+| Datei                                                                            | Was sie tut                                                                                                                                                          |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Room.tsx`, `EmptyRoomMessage.tsx`, `MissingSubjectMessage.tsx`                  | Tagesleiste oben, Liste links, rechts der Gegenstand; Einsatz ohne alles; Gegenstand, den es nicht mehr gibt                                                         |
+| `subject.ts`, `useTranscriptionSubject.ts`                                       | reine Rechnung: Gegenstand aus der Adresse, Vorgabe ohne Suchwert; der Hook ersetzt die Adresse und merkt sich den Gegenstand                                        |
+| `useArrival.ts`                                                                  | Ankunft: Wiedergabe an die Stelle der Adresse, Wünsche aus dem `state` des Routers, Ende der Hervorhebung nach 2 s                                                   |
+| `store.ts`                                                                       | `transcription` (je Einsatz: Stellen, Filter, Suchtext, Entwürfe, Hervorhebung) und `transcriptionSettings` (bleibt über Neustarts)                                  |
+| `commands.ts`                                                                    | Befehle in drei Geltungsbereichen: Raum, Zeile in Arbeit, Liste (dieselbe Taste darf je Bereich nur einmal vorkommen)                                                |
+| `TranscriptionMinimap.tsx`, `minimapSeek.ts`                                     | Tagesleiste aus `session`; ein Klick führt in die offene Aufnahme, sonst in eine, die zu der Uhrzeit läuft, sonst steht ein Hinweis                                  |
+| `JumpOriginBar.tsx`                                                              | „Zurück zu A-01 bei 10:41:34“ nach einem Sprung aus einer Aufnahme; der Store merkt sich, woher (`jumpOriginSourceId`), bis man zurück ist oder die Zeile ausblendet |
+| `focusTargets.ts`, `newTranscriptLineTyping.ts`                                  | Marken der Felder, in die Befehle den Fokus setzen; ein Buchstabe ohne Fokus in einem Feld springt in die neue Zeile                                                 |
+| `list/`                                                                          | Liste links, siehe unten                                                                                                                                             |
+| `transcriptionSettings.ts`                                                       | reine Rechnung zu `transcriptionSettings`: angebotene Ausschnitte und Tempi, Vorgaben, Lesen des Gespeicherten                                                       |
+| `serialQueue.ts`, `leaving.ts`, `useShowSubjectFunction.ts`                      | Änderungen der Reihe nach ausführen; ob ein Teil des Raums noch da ist und was nach dem Verlassen geschieht; einen Gegenstand öffnen, auch aus einem anderen Raum    |
+| `EnlargeablePicture.tsx`, `MissingOriginalNote.tsx`                              | für Tagebuch, Kontext und Wiedergabe: ein Bild mit „Groß ansehen“; Original fehlt: Hinweis und „Im Material zeigen“                                                  |
+| `recording/`, `notes/`, `diary/`, `photo/`, `context/`, `import/`, `transcript/` | Wiedergabe, Notizen, Abtippen, Fotos beschreiben, Kontext, Import, Zeilen: siehe unten                                                                               |
 
 ### Liste links (`list/`)
 
-| Datei                                                                | Was sie tut                                                                                                              |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `TranscriptionList.tsx`                                              | Suchfeld und die vier Abschnitte; ↑ und ↓ wandern durch alle Zeilen; ab zwei Zeichen im Suchfeld stehen dort die Treffer |
-| `transcriptionListItems.ts`, `contextPositions.ts`                   | reine Rechnung: Zeilen je Aufnahme und Scan, Filter „noch ohne Zeilen“, Zählung der Fotos; Ziel beim Umordnen            |
-| `RecordingSection.tsx`, `DiarySection.tsx`, `PhotoSection.tsx`       | Abschnitte „Aufnahmen“ (mit Umschalter „2 noch ohne Zeilen“), „Tagebuch“, „Fotos“                                        |
-| `ContextSection.tsx`, `useContextOrder.ts`, `useContextDrag.ts`      | „Kontext“: ordnen durch Ziehen am Griff, Alt + ↑/↓ auf der Zeile und „Nach Seite ordnen“; „Kontext schreiben, ohne Scan“ |
-| `ListRowLink.tsx`, `ListSectionHeader.tsx`, `KindMark.tsx`           | eine Zeile als Link (`aria-current` für die offene), Überschrift eines Abschnitts, Symbol der Art                        |
-| `ListSearchField.tsx`, `transcriptionSearch.ts`, `SearchHitList.tsx` | „Im Transkript suchen“: Zeilen, Einträge, Kontext und Notizen; ein Treffer öffnet seine Stelle und hebt sie hervor       |
+| Datei                                                                | Was sie tut                                                                                                                                                |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TranscriptionList.tsx`                                              | Suchfeld und die vier Abschnitte; ↑ und ↓ wandern durch alle Zeilen; ab zwei Zeichen im Suchfeld stehen dort die Treffer                                   |
+| `transcriptionListItems.ts`, `contextPositions.ts`                   | reine Rechnung: Zeilen je Aufnahme und Scan, Filter „noch ohne Zeilen“, Zeilen der Fotos; Ziel beim Umordnen                                               |
+| `RecordingSection.tsx`, `DiarySection.tsx`, `PhotoSection.tsx`       | Abschnitte „Aufnahmen“ (mit Umschalter „2 noch ohne Zeilen“), „Tagebuch“, „Fotos“ (eine Zeile „14 Fotos, 3 beschrieben“, die je Foto eine Zeile aufklappt) |
+| `ContextSection.tsx`, `useContextOrder.ts`, `useContextDrag.ts`      | „Kontext“: ordnen durch Ziehen am Griff, Alt + ↑/↓ auf der Zeile und „Nach Seite ordnen“; „Kontext schreiben, ohne Scan“                                   |
+| `ListRowLink.tsx`, `ListSectionHeader.tsx`, `KindMark.tsx`           | eine Zeile als Link (`aria-current` für die offene), Überschrift eines Abschnitts, Symbol der Art                                                          |
+| `ListSearchField.tsx`, `transcriptionSearch.ts`, `SearchHitList.tsx` | „Im Transkript suchen“: Zeilen, Einträge, Kontext und Notizen; ein Treffer öffnet seine Stelle und hebt sie hervor                                         |
 
 ### Wiedergabe (`recording/`)
 
@@ -96,12 +96,26 @@ nicht an, behält ihn `unsavedDiaryEntryDrafts.ts`, eine Meldung nennt den Eintr
 das Blatt öffnet mit dem Text und speichert ihn noch einmal. Ein Kontexttext aus „Neuen Kontext schreiben…“, den
 niemand öffnet, verschwindet mit dem Verlassen des Raums (`context/unopenedContextTexts.ts`).
 
+### Fotos beschreiben (`photo/`)
+
+Das Foto-Blatt (`?source=<Foto>`) ist das Abtipp-Blatt mit weniger Teilen: Bild links, Feld „Bildbeschreibung“ rechts.
+Beschreiben ist freiwillig, nichts davon steht in „Offen“. Der Text steht im Einsatztranskript beim Bild, ist dort der
+Alternativtext und wird in beiden Suchen gefunden.
+
+| Datei                                                                                                 | Was                                                                                                          |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `PhotoDescriptionSheet.tsx`                                                                           | das Blatt; darin Leiste (`…Bar`), Bild (`PhotoPicture`), Knöpfe (`…StepButtons`), Zeile darunter (`…Footer`) |
+| `PhotoImageTileStrip.tsx`                                                                             | Kacheln für ein Foto mit weiteren Bildern, jedes mit eigener Beschreibung                                    |
+| `photoDescriptionOrder.ts`, `usePhotoDescriptionSteps.ts`                                             | Reihenfolge (nach Uhrzeit, ohne Uhrzeit zuletzt); „Nächstes Foto“, „Zum nächsten ohne Beschreibung“          |
+| `ImageDescriptionField.tsx`                                                                           | das Feld, auch im Blatt eines Bilds, das Kontext ist                                                         |
+| `useImageDescriptionDraft.ts`, `useImageDescriptionDraftSaves.ts`, `unsavedImageDescriptionDrafts.ts` | Entwurf und Speichern wie beim Abtippen; ein Text, der nicht ankam, bleibt erhalten                          |
+
 ### Kontext (`context/`)
 
-| Datei                                               | Was sie tut                                                                        |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `ContextFileSheet.tsx`, `ContextDetailField.tsx`    | Blatt einer Datei, die Kontext ist (Foto, PDF, Scan), mit „Titel“ und „Entstanden“ |
-| `ContextTextRemoval.tsx`, `unopenedContextTexts.ts` | „Text löschen…“; leere Kontexttexte verschwinden von selbst                        |
+| Datei                                               | Was sie tut                                                                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `ContextFileSheet.tsx`, `ContextDetailField.tsx`    | Blatt einer Datei, die Kontext ist (Foto, PDF, Scan), mit „Titel“, „Entstanden“ und bei Bildern „Bildbeschreibung“ |
+| `ContextTextRemoval.tsx`, `unopenedContextTexts.ts` | „Text löschen…“; leere Kontexttexte verschwinden von selbst                                                        |
 
 Kontext mit einem Eintrag (umrahmt auf einem Scan, oder Text ohne Scan) öffnet das Blatt aus `diary/`.
 
@@ -139,7 +153,7 @@ neu (`key`), damit Entwürfe, Zeilen auf dem Weg ins Projekt und die Rollpositio
 | `unsavedTranscriptLineEdits.ts`, `useUnsavedTranscriptLineToast.ts`                                                        | getippter Text, den das Projekt (noch) nicht hat: überlebt das Verlassen der Aufnahme; scheitert das Speichern woanders, führt eine Meldung mit „Zur Zeile“ zurück                                                                                                                                                                                                  |
 | `NewTranscriptLineRow.tsx`, `TranscriptLineSpeakerInput.tsx`, `useNewTranscriptLineTyping.ts`, `newTranscriptLineDraft.ts` | Eingabezeile: Zeit läuft 1,5 s (mal Tempo) vor der gehörten Stelle, nie vor den letzten Sprung oder die vorige Zeile (`newTranscriptLineTime.ts`), und friert beim ersten Zeichen ein; „B1: “ wandert ins Sprecherfeld, „: “ leert es (Rücktaste holt es zurück), Entwurf liegt im Store und bleibt mit Text über den Neustart (`storedNewTranscriptLineDrafts.ts`) |
 | `useNewTranscriptLineCreation.ts`                                                                                          | Enter zeigt die Zeile sofort und legt sie der Reihe nach an; schlägt es fehl, steht der Text wieder im Feld und der Grund über der Zeile                                                                                                                                                                                                                            |
-| `ExternalTranscriptItemRow.tsx`, `externalTranscriptItems.ts`                                                              | was zur selben Zeit woanders steht (Beginn und Zeilen anderer Aufnahmen, Fotos, Tagebuch), als Link dorthin; ein Foto öffnet die Großansicht                                                                                                                                                                                                                        |
+| `ExternalTranscriptItemRow.tsx`, `externalTranscriptItems.ts`                                                              | was zur selben Zeit woanders steht (Beginn und Zeilen anderer Aufnahmen, Fotos, Tagebuch), als Link dorthin; ein Foto zeigt seine Bildbeschreibung und öffnet das Foto-Blatt                                                                                                                                                                                        |
 | `TranscriptKeyBar.tsx`, `EmptyTranscriptMessage.tsx`                                                                       | Tastenleiste (Tasten aus dem Befehlsregister, wechselt bei einer Zeile in Arbeit); Aufnahme ohne Zeilen                                                                                                                                                                                                                                                             |
 | `transcriptLines.ts`, `useTranscriptLineChangeFunction.ts`                                                                 | reine Rechnung (Sprecher vorweg, Teilen mit geschätzter Zeitmarke, Zeile an einer Stelle); Änderung mit Antwort als Promise                                                                                                                                                                                                                                         |
 

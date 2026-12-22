@@ -191,7 +191,7 @@ function getTranscriptionEditEntries(toCommandEntry: MenuEntryMaker["toCommandEn
   ];
 }
 
-/** Playback and the ways through lines and diary entries in the room “Transkription”. */
+/** Playback and the ways through lines, diary entries and photos in the room “Transkription”. */
 function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
   return [
     toCommandEntry(TRANSCRIPTION_COMMANDS.togglePlayback),
@@ -203,6 +203,8 @@ function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEn
     toCommandEntry(TRANSCRIPTION_COMMANDS.showNextTranscriptLine),
     toCommandEntry(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry),
     toCommandEntry(TRANSCRIPTION_COMMANDS.showNextDiaryEntry),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.showPreviousPhoto),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.showNextPhoto),
   ];
 }
 

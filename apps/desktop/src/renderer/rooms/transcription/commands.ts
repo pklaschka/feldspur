@@ -2,11 +2,12 @@
  * Commands of the room “Transkription”. They are registered here and listed in `shell/commands.ts`; the room's parts
  * attach what they do while they are open (`useCommand`, for Esc `useEscapeCommand`).
  *
- * Three scopes, because two pairs of commands share a key and one scope allows a key once: Esc is “Abspielen,
+ * Four scopes, because three pairs of commands share a key and one scope allows a key once: Esc is “Abspielen,
  * Anhalten” and, while a line is being edited, “fertig”; Alt + arrow steps through the lines and, on a context item
  * of the list, moves it. Who attaches them makes sure only one of a pair acts: `togglePlayback` leaves Esc alone while
  * a line is edited (its button still plays), and the two handlers on Alt + arrow each look where the focus is and do
- * nothing when it is not in their part.
+ * nothing when it is not in their part. Mod + Enter steps through diary entries on one sheet and through photos on
+ * another, and only one sheet is open at a time.
  *
  * All commands of transcribing also apply in text fields (`inInputs`): while transcribing, the focus is in the text
  * field nearly all the time. None sits on a bare letter. “Einfach lostippen” (a printable character without the focus
@@ -157,6 +158,29 @@ const TRANSCRIPT_LINE_EDIT_COMMANDS = defineCommands("rooms/transcription/lineEd
   },
 });
 
+const PHOTO_COMMANDS = defineCommands("rooms/transcription/photo", {
+  showNextPhoto: {
+    label: msg({
+      comment:
+        "Command and main button of the photo sheet in the room “Transkription”: stores the description and goes on to the next photo",
+      message: "Nächstes Foto",
+    }),
+    keys: ["Mod+Enter"],
+    inInputs: true,
+    ignoresKeyRepeat: true,
+  },
+  showPreviousPhoto: {
+    label: msg({
+      comment:
+        "Command and button of the photo sheet in the room “Transkription”: stores the description and goes back to the photo before",
+      message: "Voriges Foto",
+    }),
+    keys: ["Mod+Shift+Enter"],
+    inInputs: true,
+    ignoresKeyRepeat: true,
+  },
+});
+
 const LIST_COMMANDS = defineCommands("rooms/transcription/list", {
   moveContextUp: {
     label: msg({
@@ -180,6 +204,12 @@ const LIST_COMMANDS = defineCommands("rooms/transcription/list", {
  * All commands of the room: playing and skipping (Esc, F8, F9, F7), stepping through lines (Alt + arrow), the diary
  * transcription sheet (Mod + Enter), the search (Mod + F), import and note; for the line being edited “fertig” (Esc),
  * “Zeit hierher” (Mod + T, also on a closed line that has the focus) and “Hier teilen” (Shift + Enter); for a context item of the list moving it (Alt + arrow).
- * Why they are registered in three scopes: see the head of the file.
+ * On the photo sheet the keys of the diary transcription sheet lead from photo to photo.
+ * Why they are registered in four scopes: see the head of the file.
  */
-export const TRANSCRIPTION_COMMANDS = { ...ROOM_COMMANDS, ...TRANSCRIPT_LINE_EDIT_COMMANDS, ...LIST_COMMANDS };
+export const TRANSCRIPTION_COMMANDS = {
+  ...ROOM_COMMANDS,
+  ...TRANSCRIPT_LINE_EDIT_COMMANDS,
+  ...PHOTO_COMMANDS,
+  ...LIST_COMMANDS,
+};

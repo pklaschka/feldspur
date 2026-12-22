@@ -109,7 +109,7 @@ describe("room “Transkription”: address and list", () => {
       "K 1Zwischenstand",
       "K 2Lageplan",
     ]);
-    expect(getList().textContent).toContain("13 Fotos mit Uhrzeit, 1 ohne");
+    expect(getList().querySelector("button[aria-expanded]")!.textContent).toBe("14 Fotos");
   });
 
   it("narrows the recordings to those without lines and back, keeping the open one", async () => {

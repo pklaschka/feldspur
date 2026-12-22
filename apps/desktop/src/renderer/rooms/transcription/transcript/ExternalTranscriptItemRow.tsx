@@ -1,10 +1,8 @@
 import { toPlainTimeString } from "@feldspur/core/time";
 import { useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import { memo, useState } from "react";
+import { memo } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
-import { useMediaAddress } from "../../../platform/index.ts";
-import { Lightbox } from "../../../ui/index.ts";
 import { transcription } from "../store.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import type { ExternalTranscriptItem } from "./externalTranscriptItems.ts";
@@ -46,8 +44,8 @@ function isSameExternalTranscriptItemRow(
  * A row of the list of lines for something of another track (“Andere Spuren”), set between the recording's own lines
  * and drawn muted: another recording that begins, a line of it, a photo, or a diary entry, with its time, the short
  * label of where it comes from in the place of the speaker, and its text. It cannot be changed here; it leads to where
- * it comes from: the other recording at its start or at that line, the diary entry in the diary transcription sheet, the photo shown
- * large. The target offers the way back.
+ * it comes from: the other recording at its start or at that line, the diary entry in the diary transcription sheet, the photo on the
+ * photo sheet. The target offers the way back.
  */
 export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow(
   props: ExternalTranscriptItemRowProps,
@@ -55,7 +53,12 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
   const { externalTranscriptItem, source, sessionId } = props;
   if (externalTranscriptItem.kind === "photo")
     return (
-      <PhotoRow source={source} photo={externalTranscriptItem.source} atMediaMs={externalTranscriptItem.atMediaMs} />
+      <PhotoRow
+        sessionId={sessionId}
+        source={source}
+        photo={externalTranscriptItem.source}
+        atMediaMs={externalTranscriptItem.atMediaMs}
+      />
     );
   if (externalTranscriptItem.kind === "diaryEntry")
     return <DiaryEntryRow sessionId={sessionId} source={source} externalTranscriptItem={externalTranscriptItem} />;
@@ -182,35 +185,34 @@ function DiaryEntryRow(props: {
   );
 }
 
-/** A photo taken while the recording runs: its time, label and file name; a click shows it large. */
-function PhotoRow(props: { source: SourceView; photo: SourceView; atMediaMs: number }) {
+/** A photo taken while the recording runs: its time, label, and what it shows; a click opens it on the photo sheet. */
+function PhotoRow(props: { sessionId: string; source: SourceView; photo: SourceView; atMediaMs: number }) {
   const { t } = useLingui();
   const { photo } = props;
-  const [isShownLarge, setIsShownLarge] = useState(false);
-  const getMediaAddress = useMediaAddress();
   const { fileName } = photo;
   return (
     <li className={styles.externalTranscriptItemRow}>
-      <button type="button" className={styles.link} onClick={() => setIsShownLarge(true)}>
+      <Link
+        className={styles.link}
+        to="/session/$sessionId/$room"
+        params={{ sessionId: props.sessionId, room: "transcription" }}
+        search={{ source: photo.id }}
+        onClick={() => rememberJumpOrigin(props.source)}
+      >
         <ExternalTranscriptItemCells
           time={formatTranscriptLineTime(props.source, props.atMediaMs)}
           label={photo.label}
           kind="photo"
-          text={t({
-            comment:
-              "Row between the transcript lines for a photo taken at that time, room “Transkription”; {fileName}: the photo's file",
-            message: `Foto ${fileName}`,
-          })}
+          text={
+            photo.imageDescription ||
+            t({
+              comment:
+                "Row between the transcript lines for a photo taken at that time that has no description in words, room “Transkription”; {fileName}: the photo's file",
+              message: `Foto ${fileName}`,
+            })
+          }
         />
-      </button>
-      <Lightbox
-        open={isShownLarge}
-        onClose={() => setIsShownLarge(false)}
-        title={`${photo.label} ${fileName}`}
-        isMagnifiable
-      >
-        <img src={getMediaAddress(photo.id)} alt="" />
-      </Lightbox>
+      </Link>
     </li>
   );
 }

@@ -1,14 +1,64 @@
-/* The line that counts the photos in the list (`PhotoSection.tsx`): laid out like a row, muted, not a link. */
+/*
+ * The photos in the list (`PhotoSection.tsx`): the line that counts them, laid out like a row, and a row per photo
+ * indented below its mark.
+ */
 @layer app {
   .photoSection {
     & .photoTally {
       display: flex;
       align-items: center;
       gap: var(--space-2);
+      border-radius: var(--radius-control);
       padding: var(--space-1) var(--space-2);
+      inline-size: 100%;
       min-block-size: var(--control-height);
-      color: var(--muted);
+      color: var(--ink);
       font-size: var(--text-small);
+      text-align: start;
+      cursor: pointer;
+
+      &:hover {
+        background-color: var(--sunken);
+      }
+    }
+
+    & .chevron {
+      margin-inline-start: auto;
+      color: var(--muted);
+      transition: rotate var(--motion-fast);
+
+      [aria-expanded="true"] > & {
+        rotate: 180deg;
+      }
+    }
+
+    /* There can be hundreds: only those in sight are laid out. */
+    & .photoRow {
+      --mark-width: calc(6 * var(--grid));
+
+      padding-inline-start: calc(var(--space-2) + var(--mark-width) + var(--space-2));
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto calc(var(--control-height) + var(--space-1));
+    }
+
+    & .label {
+      flex: none;
+      color: var(--kind-photo);
+    }
+
+    & .takenAt {
+      flex: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .description {
+      flex: 1;
+      min-inline-size: 0;
+      overflow: hidden;
+      color: var(--muted);
+      font-weight: var(--weight-normal);
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 }
