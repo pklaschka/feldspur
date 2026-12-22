@@ -25,10 +25,14 @@ function findFirstImportedLine(
  * what became of the lines, and the first imported line is pointed out in the list.
  *
  * @param sessionView The session before the import.
- * @param onDone Called once the lines are there.
+ * @param onDone Called once the lines are there, with the id of the first imported line (`null` if none came).
  * @returns A mutation whose `mutate` takes mode, path and speaker, as `importTranscript` does.
  */
-export function useTranscriptImportMutation(sessionView: SessionView, sourceId: string, onDone: () => void) {
+export function useTranscriptImportMutation(
+  sessionView: SessionView,
+  sourceId: string,
+  onDone: (firstImportedLineId: string | null) => void,
+) {
   const { i18n } = useLingui();
   const platform = usePlatform();
   const queryClient = useQueryClient();
@@ -41,7 +45,7 @@ export function useTranscriptImportMutation(sessionView: SessionView, sourceId: 
       const firstImportedLine = findFirstImportedLine(nextSessionView, sessionView, sourceId);
       if (firstImportedLine)
         transcription.send({ type: "showHighlight", highlight: { kind: "line", lineId: firstImportedLine.id } });
-      onDone();
+      onDone(firstImportedLine?.id ?? null);
     },
   });
 }

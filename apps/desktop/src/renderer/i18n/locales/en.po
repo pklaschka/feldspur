@@ -5469,6 +5469,12 @@ msgstr "Transcribe and type up the diary"
 msgid "Mitschrift"
 msgstr "Transcript line"
 
+#. Name of the column of the room “Transkription” with the transcript lines of the open recording, read out only
+#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscript.tsx
+msgctxt "column of the lines of a recording"
+msgid "Mitschrift"
+msgstr "Transcript"
+
 #. Dataset details: label of the contributors
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
 msgid "Mitwirkende"
@@ -5894,7 +5900,7 @@ msgstr "Edit note"
 msgid "Notiz angelegt"
 msgstr "Note created"
 
-#. Name of the button × at a work note being changed: deletes the note at once; it can be undone
+#. Name of the button with a bin at a work note being changed: deletes the note at once; it can be undone
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteEditor.tsx
 msgid "Notiz löschen"
 msgstr "Delete note"

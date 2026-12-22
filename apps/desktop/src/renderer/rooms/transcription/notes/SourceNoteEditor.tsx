@@ -65,10 +65,11 @@ export function SourceNoteEditor(props: SourceNoteEditorProps) {
       >
         <IconButton
           className={styles.deleteButton}
-          icon="close"
+          icon="trash"
           size="sm"
           label={t({
-            comment: "Name of the button × at a work note being changed: deletes the note at once; it can be undone",
+            comment:
+              "Name of the button with a bin at a work note being changed: deletes the note at once; it can be undone",
             message: "Notiz löschen",
           })}
           onClick={() => deleteNote(props.onDeleted)}

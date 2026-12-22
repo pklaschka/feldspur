@@ -2,6 +2,7 @@
  * The lines of an open recording in the room “Transkription” (package C of Stufe 6): the bar with label and count,
  * the list, the row for a new line and the key bar. The props are the contract with the room.
  */
+import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { SessionView, SourceView, TranscriptView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
@@ -40,6 +41,7 @@ export function RecordingTranscript(props: RecordingTranscriptProps): ReactNode 
 }
 
 function OpenRecordingTranscript({ sessionView, source, player }: RecordingTranscriptProps) {
+  const { t } = useLingui();
   const sessionId = sessionView.session.id;
   const transcriptRef = useRef<HTMLElement>(null);
   const isShowingOtherTracks = transcriptionSettings.useValue((settings) => settings.isShowingOtherTracks);
@@ -55,7 +57,16 @@ function OpenRecordingTranscript({ sessionView, source, player }: RecordingTrans
   if (linesBeingCreated.length > 0 && linesBeingCreated.at(-1)!.id !== lastCreatedLineId)
     setLastCreatedLineId(linesBeingCreated.at(-1)!.id);
   return (
-    <section ref={transcriptRef} className={styles.recordingTranscript}>
+    <section
+      ref={transcriptRef}
+      className={styles.recordingTranscript}
+      aria-label={t({
+        context: "column of the lines of a recording",
+        comment:
+          "Name of the column of the room “Transkription” with the transcript lines of the open recording, read out only",
+        message: "Mitschrift",
+      })}
+    >
       <TranscriptBar sessionView={sessionView} source={source} player={player} lineCount={lineCount} />
       <UnreadImportBar lines={lines} onShowLine={(lineId) => editLine(lineId)} />
       <TranscriptLineList

@@ -4,9 +4,9 @@ import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { formatLabelList } from "../../../i18n/index.ts";
 import { Badge, Switch } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { transcriptionSettings } from "../store.ts";
 import { getConcurrentRecordingLabels } from "./otherTrackItems.ts";
-import { usePlayerValue } from "./usePlayerValue.ts";
 import styles from "./TranscriptBar.module.css";
 
 /** Properties of `TranscriptBar`. */
@@ -27,7 +27,7 @@ export interface TranscriptBarProps {
 export function TranscriptBar(props: TranscriptBarProps) {
   const { t } = useLingui();
   const { sessionView, source, player, lineCount } = props;
-  const heardSourceId = usePlayerValue(player, (snapshot) => snapshot.heardSourceId);
+  const heardSourceId = useRecordingPlayerValue(player, (snapshot) => snapshot.heardSourceId);
   const heardSource = heardSourceId === source.id ? null : sessionView.sources.find(({ id }) => id === heardSourceId);
   const heardSourceLabel = heardSource?.label;
   return (
@@ -67,7 +67,7 @@ function OtherTracksSwitch({ sessionView, source, player }: Omit<TranscriptBarPr
   const { t, i18n } = useLingui();
   const isShowingOtherTracks = transcriptionSettings.useValue((settings) => settings.isShowingOtherTracks);
   // One text, so the bar redraws only when another recording begins or ends at the point heard.
-  const concurrentLabelsText = usePlayerValue(player, (snapshot) =>
+  const concurrentLabelsText = useRecordingPlayerValue(player, (snapshot) =>
     getConcurrentRecordingLabels(sessionView.sources, source, snapshot.positionMediaMs).join(LABEL_SEPARATOR),
   );
   const concurrentLabels = concurrentLabelsText === "" ? [] : concurrentLabelsText.split(LABEL_SEPARATOR);

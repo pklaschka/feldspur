@@ -76,8 +76,6 @@ describe("room “Transkription”: playback column", () => {
   let players: ReturnType<typeof standInForPlayersAndWebAudio>;
   beforeEach(() => {
     players = standInForPlayersAndWebAudio();
-    // Every medium has read its header (`HAVE_METADATA`) as soon as it is in the page; happy-dom loads nothing.
-    vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(1);
     getWaveformPeaks.mockClear();
   });
   afterEach(() => {

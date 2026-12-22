@@ -72,6 +72,8 @@ describe("lengths in the sidebar", () => {
   afterEach(() => {
     closeApps();
     resetRoomStores();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it.each`
@@ -308,7 +310,8 @@ describe("the sidebar of the selected file", () => {
   });
 
   it("opens a new work note in “Transkription” at the playhead with “Notiz”", async () => {
-    // Given: the sidebar of the second video, the playhead 12 s into it
+    // Given: the sidebar of the second video, the playhead 12 s into it; “Transkription” will load it and route its sound
+    standInForPlayersAndWebAudio();
     const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
     await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
 

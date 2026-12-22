@@ -4,8 +4,8 @@
  */
 import type { SessionView, TranscriptLineSplit, TranscriptView } from "../../../../shared/api.ts";
 import type { Platform } from "../../../platform/index.ts";
-import { focusByAttribute, NEW_LINE_TEXT_FIELD_ATTRIBUTE } from "../focusTargets.ts";
-import { LINE_TEXT_ATTRIBUTE, showLineEditor } from "./lineEdit.ts";
+import { focusByAttribute, LINE_TEXT_ATTRIBUTE, NEW_LINE_TEXT_FIELD_ATTRIBUTE } from "../focusTargets.ts";
+import { showLineEditor } from "./lineEdit.ts";
 
 /** Makes a call that answers with the session's new view and puts it into the cache (`useLineChangeFunction`). */
 export type ChangeLines = (call: (platform: Platform) => Promise<SessionView>) => Promise<SessionView>;
@@ -48,7 +48,7 @@ export function deleteEditedLine(
 ): Promise<unknown> {
   return changeLines((platform) => platform.deleteTranscriptLine(lineId)).then(() => {
     showLineEditor(null);
-    if (nextLineId) focusByAttribute(`${LINE_TEXT_ATTRIBUTE}="${nextLineId}"`);
+    if (nextLineId) focusByAttribute(LINE_TEXT_ATTRIBUTE, nextLineId);
     else focusByAttribute(NEW_LINE_TEXT_FIELD_ATTRIBUTE);
   });
 }

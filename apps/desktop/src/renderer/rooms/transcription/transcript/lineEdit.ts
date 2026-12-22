@@ -7,9 +7,6 @@
 import { focusByAttribute, NEW_LINE_TEXT_FIELD_ATTRIBUTE } from "../focusTargets.ts";
 import { transcription } from "../store.ts";
 
-/** Marks the text of each own line in the list by the line's id: where the focus goes after a line was deleted. */
-export const LINE_TEXT_ATTRIBUTE = "data-line-text";
-
 /** An edit that could not be stored: what stood in the fields, and why it failed. */
 export interface FailedLineEdit {
   speaker: string;

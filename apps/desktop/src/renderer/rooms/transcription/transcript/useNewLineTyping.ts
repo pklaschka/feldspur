@@ -3,6 +3,7 @@ import { useRef, type KeyboardEvent } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { announce } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { transcription, type NewLineDraft } from "../store.ts";
 import { formatLineTime } from "./lines.ts";
 import {
@@ -14,7 +15,6 @@ import {
   type MovedSpeaker,
   type NewLine,
 } from "./newLineDraft.ts";
-import { usePlayerValue } from "./usePlayerValue.ts";
 
 /** What `useNewLineTyping` gives the row for a new line. */
 export interface NewLineTyping {
@@ -46,7 +46,7 @@ export function useNewLineTyping(props: {
   const newLineDraft =
     transcription.useValue((state) => state.newLineDraftBySourceId[source.id]) ?? EMPTY_NEW_LINE_DRAFT;
   const frozenAtMediaMs = newLineDraft.atMediaMs;
-  const lineTime = usePlayerValue(player, (snapshot) =>
+  const lineTime = useRecordingPlayerValue(player, (snapshot) =>
     formatLineTime(source, frozenAtMediaMs ?? snapshot.positionMediaMs),
   );
   // The label that moved into the speaker field with the last key press: Backspace right after brings it back.

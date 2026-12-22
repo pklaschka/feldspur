@@ -97,6 +97,8 @@ describe("dialog “Transkript importieren”", () => {
     });
     expect(getOpenDialogs()).toHaveLength(0);
     expect(transcription.get().highlight).toEqual({ kind: "line", lineId: "imported-line-1" });
+    // And the focus is on that line, not back on the button that opened the dialog
+    expect(document.activeElement!.getAttribute("data-line-text")).toBe("imported-line-1");
     expect(takePendingUndoMessageText(ROOM_ANNOUNCED_STEP.transcriptImported)?.lead).toBe("212 Zeilen eingeordnet.");
   });
 

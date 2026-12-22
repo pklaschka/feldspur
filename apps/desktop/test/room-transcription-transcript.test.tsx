@@ -5,7 +5,7 @@
  * other tracks, the mark of imported lines, and a recording whose original is missing.
  */
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
@@ -14,6 +14,7 @@ import { showLineEditor } from "../src/renderer/rooms/transcription/transcript/l
 import { transcription, transcriptionSettings } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView, TranscriptView } from "../src/shared/api.ts";
 import { click, closeApps, openApp, settle, settleAfter, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 
 const ROOM = `/session/${SESSION_ID}/transcription`;
 const getSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
@@ -86,7 +87,7 @@ function createLineBackend(startView: SessionView = VIEW) {
   return calls;
 }
 
-const getTranscript = () => document.querySelector("main section section")!;
+const getTranscript = () => document.querySelector('main section[aria-label="Mitschrift"]')!;
 const getRows = () => [...getTranscript().querySelectorAll("ul > li")];
 const getRowTexts = () => getRows().map((row) => row.textContent);
 const getLineText = (lineId: string) =>
@@ -118,12 +119,24 @@ async function pressKey(init: KeyboardEventInit): Promise<void> {
   });
 }
 
+/** Silence for the waveform of the playback column beside the lines. */
+const getWaveformPeaks: Platform["getWaveformPeaks"] = async (_sourceId, fromMediaMs, toMediaMs, bucketCount) => ({
+  fromMediaMs,
+  toMediaMs,
+  bucketMs: (toMediaMs - fromMediaMs) / bucketCount,
+  min: new Float32Array(bucketCount),
+  max: new Float32Array(bucketCount),
+  rms: new Float32Array(bucketCount),
+});
+
 async function openRecording(sourceId = "v2", backend = createLineBackend(), at = "") {
-  await openApp(`${ROOM}?source=${sourceId}${at}`, PROJECT, backend);
+  await openApp(`${ROOM}?source=${sourceId}${at}`, PROJECT, { getWaveformPeaks, ...backend });
   return backend;
 }
 
 describe("room “Transkription”: the lines of a recording", () => {
+  // The room plays the open recording with a real player and routes its sound.
+  beforeEach(() => standInForPlayersAndWebAudio());
   afterEach(async () => {
     closeApps();
     // Leaving stores the line in work; a refused change opens it again, which is waited for before all is forgotten.
@@ -131,6 +144,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     resetRoomStores();
     showLineEditor(null);
     if (!transcriptionSettings.get().isShowingOtherTracks) transcriptionSettings.send({ type: "toggleOtherTracks" });
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -273,6 +287,23 @@ describe("room “Transkription”: the lines of a recording", () => {
     expect(transcription.get().editedLineId).toBeNull();
     expect(document.activeElement).toBe(getNewLineField());
     expect(getLineText("second").textContent).toBe("Das war nie ein Thema.");
+  });
+
+  it("goes on playing when Esc finishes the edited line, and pauses with the next Esc", async () => {
+    // Given V-02 playing while its second line is being edited
+    await openRecording();
+    const medium = document.querySelector<HTMLMediaElement>("main video")!;
+    await pressKey({ key: "Escape" });
+    expect(medium.paused).toBe(false);
+    await click(getLineText("second"));
+    // When Esc is pressed
+    await pressKey({ key: "Escape" });
+    // Then the line is finished, and the recording still plays
+    expect(transcription.get().editedLineId).toBeNull();
+    expect(medium.paused).toBe(false);
+    // And only the next Esc pauses it
+    await pressKey({ key: "Escape" });
+    expect(medium.paused).toBe(true);
   });
 
   it("stores nothing when an edited line is left unchanged", async () => {

@@ -12,7 +12,18 @@ export const NEW_LINE_TEXT_FIELD_ATTRIBUTE = "data-new-line-text-field";
 /** Marks the field “Im Transkript suchen” above the list on the left; `focusSearch` (Mod + F) leads to it. */
 export const LIST_SEARCH_FIELD_ATTRIBUTE = "data-list-search-field";
 
-/** Puts the keyboard focus on the element that carries `attribute`, if the room shows one. */
-export function focusByAttribute(attribute: string): void {
-  document.querySelector<HTMLElement>(`[${attribute}]`)?.focus();
+/**
+ * Marks the text of each own line in the list by the line's id: the focus goes there after the line before was deleted,
+ * and to the first line of an import.
+ */
+export const LINE_TEXT_ATTRIBUTE = "data-line-text";
+
+/**
+ * Puts the keyboard focus on the element that carries `attribute`, if the room shows one.
+ *
+ * @param value The value the attribute must have, such as a line's id; without it any element with the attribute.
+ */
+export function focusByAttribute(attribute: string, value?: string): void {
+  const selector = value === undefined ? `[${attribute}]` : `[${attribute}="${CSS.escape(value)}"]`;
+  document.querySelector<HTMLElement>(selector)?.focus();
 }

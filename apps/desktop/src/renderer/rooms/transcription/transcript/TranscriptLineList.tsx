@@ -3,11 +3,11 @@ import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "r
 import type { SourceView, TranscriptView } from "../../../../shared/api.ts";
 import { Button } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { OtherTrackItemRow } from "./OtherTrackItemRow.tsx";
 import type { TranscriptListItem } from "./otherTrackItems.ts";
 import { TranscriptLineRow } from "./TranscriptLineRow.tsx";
 import { useHeardLineFollowing, useListScrollToLines } from "./useHeardLineFollowing.ts";
-import { usePlayerValue } from "./usePlayerValue.ts";
 import styles from "./TranscriptLineList.module.css";
 
 /** Properties of `TranscriptLineList`. */
@@ -41,7 +41,7 @@ export function TranscriptLineList(props: TranscriptLineListProps) {
   const { source, player, lines, sessionId } = props;
   const listRef = useRef<HTMLDivElement>(null);
   const [isFollowing, setIsFollowing] = useHeardLineFollowing(listRef, player, lines);
-  const isPlaying = usePlayerValue(player, (snapshot) => snapshot.isPlaying);
+  const isPlaying = useRecordingPlayerValue(player, (snapshot) => snapshot.isPlaying);
   useListScrollToLines(listRef, player, lines, props.lastCreatedLineId);
 
   const stopFollowingOnScrollKey = (event: KeyboardEvent<HTMLElement>) => {

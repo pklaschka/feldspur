@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SessionView, SourceView, TranscriptImportMode } from "../../../../shared/api.ts";
+import { focusByAttribute, LINE_TEXT_ATTRIBUTE } from "../focusTargets.ts";
 import { useTranscriptFile, type TranscriptFileOutcome } from "./useTranscriptFile.ts";
 import { useTranscriptImportMutation } from "./useTranscriptImportMutation.ts";
 
@@ -9,17 +10,25 @@ const getImportablePreview = (fileOutcome: TranscriptFileOutcome | null) =>
 
 /**
  * Closes the dialog in two steps: first its element is closed (`open` false), so the browser gives the focus back to
- * where it was, and only then the room takes the dialog away.
+ * where it was, and only then the room takes the dialog away. After an import the focus goes on to the first imported
+ * line: while the dialog is open, the browser lets nothing behind it take the focus.
  *
  * @param onClosed Takes the dialog away.
  */
 function useCloseAfterFocusReturn(onClosed: () => void) {
-  const [isClosing, setIsClosing] = useState(false);
-  // Syncs the room's store with the dialog element, which the effect of `Dialog` has closed just before this one.
+  const [closing, setClosing] = useState<{ firstImportedLineId: string | null } | null>(null);
+  // Syncs the room's store and the keyboard focus with the dialog element, which the effect of `Dialog` has closed
+  // just before this one.
   useEffect(() => {
-    if (isClosing) onClosed();
-  }, [isClosing, onClosed]);
-  return { isClosing, closeDialog: () => setIsClosing(true) };
+    if (!closing) return;
+    onClosed();
+    if (closing.firstImportedLineId !== null) focusByAttribute(LINE_TEXT_ATTRIBUTE, closing.firstImportedLineId);
+  }, [closing, onClosed]);
+  return {
+    isClosing: closing !== null,
+    closeDialog: () => setClosing({ firstImportedLineId: null }),
+    closeAfterImport: (firstImportedLineId: string | null) => setClosing({ firstImportedLineId }),
+  };
 }
 
 /**
@@ -31,9 +40,9 @@ function useCloseAfterFocusReturn(onClosed: () => void) {
  * @returns `preview` is `null` while there is nothing to import; `isOpen` is false until the first file was chosen.
  */
 export function useImportDialog(sessionView: SessionView, source: SourceView, onClose: () => void) {
-  const { isClosing, closeDialog } = useCloseAfterFocusReturn(onClose);
+  const { isClosing, closeDialog, closeAfterImport } = useCloseAfterFocusReturn(onClose);
   const { fileOutcome, chooseFile, isChoosing } = useTranscriptFile(source.id, onClose);
-  const importMutation = useTranscriptImportMutation(sessionView, source.id, closeDialog);
+  const importMutation = useTranscriptImportMutation(sessionView, source.id, closeAfterImport);
   const [mode, setMode] = useState<TranscriptImportMode>("append");
   const [speaker, setSpeaker] = useState("");
   const [isAskingBeforeReplacing, setIsAskingBeforeReplacing] = useState(false);
