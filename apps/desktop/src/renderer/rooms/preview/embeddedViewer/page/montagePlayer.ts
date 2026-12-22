@@ -1,11 +1,12 @@
 /**
  * Playback of the montage from the originals, for the embedded viewer: plays the recordings at the places where they
- * would stand in the montage video, with the same overlays. Nothing is rendered.
+ * would stand in the montage video, with tags over the picture that say what runs. Nothing is rendered.
  *
  * To the viewer's script the playback looks like a `<video>` (`ViewerHost.video`): the script steers it through
  * `currentTime`, `play()`, `playbackRate`, `volume`, `muted` and listens to the same events. Inside, a clock of its
  * own sets the pace (`montageClock.ts`), and the media elements of the originals are led after it
- * (`montageMediaElements.ts`) instead of setting the time themselves. The overlays are drawn by `montageStage.ts`.
+ * (`montageMediaElements.ts`) instead of setting the time themselves. The tags over the picture come from
+ * `montageStage.ts`.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { ViewerHost } from "@feldspur/media/viewer-runtime";
@@ -22,10 +23,8 @@ const READY_STATE_ENOUGH_DATA = 4;
 
 /** What the montage player needs beside the montage. */
 export interface MontagePlayerInput {
-  /** The stage (`#video-element` of the skeleton): the player puts its videos and the canvas there. */
+  /** The stage (`#video-element` of the skeleton): the player puts its videos and the tags over them there. */
   stageElement: HTMLElement;
-  /** The invisible area over the montage ID (`.montage-id-hint`), if the skeleton has one. */
-  montageIdHintElement: HTMLElement | null;
   montagePreview: MontagePreview;
   montageOriginals: MontageOriginals;
   /** Called once per original that is there but cannot be played. */
@@ -39,7 +38,7 @@ export interface MontagePlayer extends ViewerHost {
 }
 
 /**
- * Builds the stage (video cells, audio sources, canvas for the overlays) and returns the playback. It stands at the
+ * Builds the stage (video cells, audio sources, tags over the picture) and returns the playback. It stands at the
  * start of the montage and never starts playing by itself.
  */
 // long-function: one closure holds the clock and what follows it; the `video` object is a list of short accessors
@@ -47,7 +46,7 @@ export function createMontagePlayer(input: MontagePlayerInput): MontagePlayer {
   const { stageElement, montagePreview } = input;
   const frameWindow = stageElement.ownerDocument.defaultView ?? window;
   const montageClock = new MontageClock(montagePreview.durationMs);
-  const montageStage = new MontageStage(stageElement, montagePreview, input.montageIdHintElement);
+  const montageStage = new MontageStage(stageElement, montagePreview);
   const events = new EventTarget();
   const emit = (eventName: string) => events.dispatchEvent(new Event(eventName));
   let volume = 1;
@@ -55,7 +54,7 @@ export function createMontagePlayer(input: MontagePlayerInput): MontagePlayer {
   let audibleTrackIndexes: ReadonlySet<number> | null = null;
   let animationFrameId = 0;
 
-  /** Brings picture, sound and overlays to the clock. */
+  /** Brings picture, sound and tags to the clock. */
   const lead = () => {
     const montageMs = montageClock.positionMontageMs;
     const montageMoment = getMontageMomentAt(montagePreview, montageMs);
@@ -66,7 +65,7 @@ export function createMontagePlayer(input: MontagePlayerInput): MontagePlayer {
       isMuted,
       audibleTrackIndexes,
     });
-    montageStage.draw(montageMoment, montageMs, (sourceId) => montageMediaElements.getOriginalProblem(sourceId));
+    montageStage.show(montageMoment, montageMs, (sourceId) => montageMediaElements.getOriginalProblem(sourceId));
   };
   const montageMediaElements = new MontageMediaElements(stageElement, input.montageOriginals, (sourceId) => {
     lead();
@@ -154,18 +153,8 @@ export function createMontagePlayer(input: MontagePlayerInput): MontagePlayer {
     pause,
   };
 
-  // The stage shows the first moment without playing. A canvas does not wait for a typeface: draw again once the
-  // app's typeface is there, in both weights the overlays use.
+  // The stage shows the first moment without playing.
   lead();
-  const fontFamily = getComputedStyle(stageElement.ownerDocument.documentElement).getPropertyValue("--font-ui");
-  const fontFaceSet = stageElement.ownerDocument.fonts;
-  if (fontFamily.trim() && fontFaceSet)
-    void Promise.all([400, 500, 600, 700].map((weight) => fontFaceSet.load(`${weight} 20px ${fontFamily}`)))
-      .catch(() => undefined)
-      .then(() => {
-        montageStage.invalidate();
-        lead();
-      });
 
   return {
     // Only the parts of a `<video>` the viewer uses (see above); it asks no more of the app.

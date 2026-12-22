@@ -90,7 +90,6 @@ export function loadEmbeddedViewer(
   const originalNotes = showOriginalNotes(frameDocument, message.missingSourceIds.length, sendToRoom);
   const montagePlayer = createMontagePlayer({
     stageElement: frameDocument.getElementById("video-element")!,
-    montageIdHintElement: frameDocument.querySelector<HTMLElement>(".montage-id-hint"),
     montagePreview: sessionPreview.montagePreview,
     montageOriginals: {
       mediaAddressBySourceId: message.mediaAddressBySourceId,

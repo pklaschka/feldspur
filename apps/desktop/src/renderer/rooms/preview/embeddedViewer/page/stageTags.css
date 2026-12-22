@@ -1,0 +1,119 @@
+/*
+ * The tags over the picture (design: `.frame .tag`): the time of day at the top left, the montage ID at the top right,
+ * the recording at the bottom left of each cell; and what the stage says where no picture runs. The page builds the
+ * elements (`montageStage.ts`). They keep their size however large the picture is, also in full screen.
+ * Part of `embeddedViewer.css`, which says how the layers stand.
+ */
+@layer app {
+  :root {
+    /* Measures of the design that only this part knows. */
+    --stage-tag-inset: var(--space-2);
+    --stage-tag-padding-block: 1px;
+    --stage-tag-line-height: 1.5;
+    --stage-message-width: 46ch;
+    --stage-tag-ground: color-mix(in oklab, var(--picture-ground) 78%, transparent);
+  }
+
+  /* The layer of the tags fills the stage and takes no click: a click on the picture plays. */
+  .stage-tags,
+  .stage-shot {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .stage-tags {
+    overflow: hidden;
+    border-radius: inherit;
+    color: var(--picture-ground-ink);
+    font-family: var(--font-ui);
+  }
+
+  .stage-tag {
+    position: absolute;
+    max-inline-size: calc(100% - 2 * var(--stage-tag-inset));
+    overflow: hidden;
+    border-radius: var(--radius-row);
+    padding: var(--stage-tag-padding-block) var(--space-2);
+    background-color: var(--stage-tag-ground);
+    color: var(--picture-ground-ink);
+    font-size: var(--text-label);
+    line-height: var(--stage-tag-line-height);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .stage-plain-time-tag {
+    inset-block-start: var(--stage-tag-inset);
+    inset-inline-start: var(--stage-tag-inset);
+    padding-inline: var(--space-2);
+    font-weight: var(--weight-strong);
+    font-size: var(--text-dialog-title);
+  }
+
+  /* The montage ID explains itself under the pointer, so it alone takes the pointer. */
+  .stage-montage-id-tag {
+    inset-block-start: var(--stage-tag-inset);
+    inset-inline-end: var(--stage-tag-inset);
+    cursor: help;
+    pointer-events: auto;
+  }
+
+  /* A cell of the picture: the page places it in shares of the stage, as it places the video beneath. */
+  .stage-cell {
+    position: absolute;
+  }
+
+  .stage-recording-tag {
+    inset-block-end: var(--stage-tag-inset);
+    inset-inline-start: var(--stage-tag-inset);
+  }
+
+  /* Recordings that only sound stand side by side at the bottom left. */
+  .stage-recordings {
+    position: absolute;
+    inset-block-end: var(--stage-tag-inset);
+    inset-inline: var(--stage-tag-inset);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+
+    & .stage-tag {
+      position: static;
+    }
+  }
+
+  /* Why a cell shows no picture: in its middle, in the colours of a warning as “Lage unsicher”. */
+  .stage-notice {
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    background-color: var(--warn-soft);
+    color: var(--warn);
+    font-weight: var(--weight-strong);
+    translate: -50% -50%;
+  }
+
+  /* What the stage says while no video runs: only sound, no recording, the card of a skipped gap. */
+  .stage-message {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-1);
+    padding: var(--space-8) var(--space-5);
+    text-align: center;
+  }
+
+  .stage-message-title {
+    font-weight: var(--weight-strong);
+    font-size: var(--text-title);
+  }
+
+  .stage-message-text {
+    max-inline-size: var(--stage-message-width);
+    font-size: var(--text-small);
+    white-space: pre-line;
+    opacity: 0.8;
+  }
+}

@@ -674,7 +674,6 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
     <div class="video" id="video" data-playing="false">
       ${options.app ? '<div id="video-element"></div>' : `<video id="video-element" src="${escapeHtml(encodeURIComponent(options.mediaFileName))}" preload="metadata" playsinline></video>`}
       <div class="video-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4.5 2.5v11l9-5.5z"/></svg></div>
-      ${app ? '<span class="montage-id-hint" role="note" title="Die ersten beiden Blöcke der Montage-ID stehen in jedem Bild des Videos. Der dritte Block gehört zum Text des Einsatztranskripts." aria-label="Die ersten beiden Blöcke der Montage-ID stehen in jedem Bild des Videos. Der dritte Block gehört zum Text des Einsatztranskripts."></span>' : ""}
       <div class="video-missing">
         <b>Das Montagevideo liegt nicht neben dieser Datei.</b>
         <p>Erwartet wird <code>${escapeHtml(options.mediaFileName)}</code> im selben Ordner. Das Einsatztranskript rechts lässt sich auch ohne Video lesen.</p>

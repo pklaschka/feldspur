@@ -15,6 +15,7 @@
 
 @import "./ground.css";
 @import "./columns.css";
+@import "./stageTags.css";
 @import "./playbackBar.css";
 @import "./timeline.css";
 @import "./timelineMarks.css";

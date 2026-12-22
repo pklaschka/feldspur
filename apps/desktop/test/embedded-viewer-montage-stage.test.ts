@@ -1,0 +1,146 @@
+// @vitest-environment happy-dom
+/**
+ * The tags over the picture of the preview (`rooms/preview/embeddedViewer/page/montageStage.ts`): the time of day, the
+ * montage ID, the recording in each cell, and what the stage says where no picture runs.
+ */
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import { toPlainDateTimeMs } from "@feldspur/core/time";
+import { DEFAULT_FORMAT } from "@feldspur/media/layout";
+import type { MontagePreview, PreviewMedia, PreviewShot } from "../src/shared/api.ts";
+import { ORIGINAL_PROBLEMS } from "../src/renderer/rooms/preview/embeddedViewer/page/montageMediaElements.ts";
+import { getMontageMomentAt } from "../src/renderer/rooms/preview/embeddedViewer/page/montageMoment.ts";
+import { formatRecordingTag, MontageStage } from "../src/renderer/rooms/preview/embeddedViewer/page/montageStage.ts";
+
+const createPreviewMedia = (sourceId: string, label: string, kind: PreviewMedia["kind"]): PreviewMedia => ({
+  sourceId,
+  label,
+  kind,
+  fileName: `${sourceId}.${kind === "video" ? "MP4" : "WAV"}`,
+  fromMediaMs: 0,
+});
+
+const STAND_CAMERA = createPreviewMedia("C0002", "V-02 Kamera Stativ", "video");
+const PHONE = createPreviewMedia("PXL_1", "V-03 Handy Testperson A", "video");
+const RECORDER = createPreviewMedia("ZOOM0001", "A-01 Audiorekorder ZOOM", "audio");
+
+const createShot = (shot: Partial<PreviewShot> & Pick<PreviewShot, "fromMontageMs" | "toMontageMs">): PreviewShot => ({
+  kind: "episode",
+  startPlainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T10:41:00")) + shot.fromMontageMs,
+  title: "Episode 1",
+  body: "",
+  videos: [],
+  audios: [],
+  ...shot,
+});
+
+/** One video, then two side by side, then only sound, then the card of a skipped gap, then nothing at all. */
+const MONTAGE_PREVIEW: MontagePreview = {
+  format: DEFAULT_FORMAT,
+  durationMs: 50_000,
+  header: { title: "Wochenmarkt", date: "2026-09-14", montageId: "FS-53SQ-NM6H", modeLabel: "Episoden" },
+  shots: [
+    createShot({ fromMontageMs: 0, toMontageMs: 10_000, videos: [STAND_CAMERA], audios: [RECORDER, STAND_CAMERA] }),
+    createShot({ fromMontageMs: 10_000, toMontageMs: 20_000, videos: [STAND_CAMERA, PHONE], audios: [RECORDER] }),
+    createShot({ fromMontageMs: 20_000, toMontageMs: 30_000, audios: [RECORDER] }),
+    createShot({
+      fromMontageMs: 30_000,
+      toMontageMs: 33_000,
+      kind: "card",
+      title: "Zwischenzeit übersprungen",
+      body: "10:58:00–11:40:00\n42:00 ohne Episode",
+      startPlainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T10:58:00")),
+    }),
+    createShot({ fromMontageMs: 33_000, toMontageMs: 50_000, kind: "gap" }),
+  ],
+};
+
+/** The stage at a position of the montage; `problemSourceId` names an original that is not at its place. */
+function showStageAt(montageMs: number, montageStage = createStage(), missingSourceId = "") {
+  montageStage.show(getMontageMomentAt(MONTAGE_PREVIEW, montageMs), montageMs, (sourceId) =>
+    sourceId === missingSourceId ? ORIGINAL_PROBLEMS.missing : null,
+  );
+  return montageStage;
+}
+
+function createStage(): MontageStage {
+  const stageElement = document.createElement("div");
+  document.body.append(stageElement);
+  return new MontageStage(stageElement, MONTAGE_PREVIEW);
+}
+
+const getTexts = (selector: string) => [...document.querySelectorAll(selector)].map((element) => element.textContent);
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("tags over the picture of the preview", () => {
+  it("writes short label and device of a recording as the design does", () => {
+    expect(formatRecordingTag("V-02 Kamera Stativ")).toBe("V-02 · Kamera Stativ");
+    expect(formatRecordingTag("V-02")).toBe("V-02");
+  });
+
+  it("shows the time of day, the montage ID with its explanation and the recording of the running video", () => {
+    showStageAt(7400);
+    expect(getTexts(".stage-plain-time-tag")).toEqual(["10:41:07"]);
+    const montageIdTag = document.querySelector<HTMLElement>(".stage-montage-id-tag")!;
+    expect(montageIdTag.textContent).toBe("FS-53SQ-NM6H");
+    expect(montageIdTag.title).toMatch(/^Die ersten beiden Blöcke der Montage-ID stehen in jedem Bild des Videos\./);
+    expect(montageIdTag.getAttribute("aria-description")).toBe(montageIdTag.title);
+    // The recorder runs too, but only the picture's recording is named: its sound belongs to the time line
+    expect(getTexts(".stage-recording-tag")).toEqual(["V-02 · Kamera Stativ"]);
+    expect(document.querySelector(".stage-message")).toBeNull();
+  });
+
+  it("moves the time of day on without building the tags of the shot anew", () => {
+    const montageStage = showStageAt(1000);
+    const recordingTag = document.querySelector(".stage-recording-tag");
+    showStageAt(2000, montageStage);
+    expect(getTexts(".stage-plain-time-tag")).toEqual(["10:41:02"]);
+    expect(document.querySelector(".stage-recording-tag")).toBe(recordingTag);
+  });
+
+  it("gives each of several cells the tag of its recording, the cells side by side over the whole picture", () => {
+    showStageAt(12_000);
+    expect(getTexts(".stage-cell .stage-recording-tag")).toEqual(["V-02 · Kamera Stativ", "V-03 · Handy Testperson A"]);
+    const cells = [...document.querySelectorAll<HTMLElement>(".stage-cell")];
+    expect(cells.map((cell) => [cell.style.left, cell.style.width])).toEqual([
+      ["0%", "50%"],
+      ["50%", "50%"],
+    ]);
+  });
+
+  it("lets one video fill the whole picture: the preview has no bars above and below", () => {
+    expect(createStage().getVideoCells(1)).toEqual([
+      { leftPercent: 0, topPercent: 0, widthPercent: 100, heightPercent: 100 },
+    ]);
+  });
+
+  it("says in the cell that its original is not at its place, and still names the recording", () => {
+    showStageAt(12_000, createStage(), "PXL_1");
+    const cells = [...document.querySelectorAll(".stage-cell")];
+    expect(cells[0]!.querySelector(".stage-notice")).toBeNull();
+    expect(cells[1]!.querySelector(".stage-notice")!.textContent).toBe("Original fehlt: PXL_1.MP4");
+    expect(cells[1]!.querySelector(".stage-recording-tag")!.textContent).toBe("V-03 · Handy Testperson A");
+  });
+
+  it("says “Nur Ton” while only sound runs, with the recordings that sound", () => {
+    showStageAt(25_000);
+    expect(getTexts(".stage-message-title")).toEqual(["Nur Ton"]);
+    expect(getTexts(".stage-recordings .stage-recording-tag")).toEqual(["A-01 · Audiorekorder ZOOM"]);
+  });
+
+  it("shows the card of a skipped gap with its text, the time of day standing at about its start", () => {
+    showStageAt(32_000);
+    expect(getTexts(".stage-plain-time-tag")).toEqual(["≈ 10:58"]);
+    expect(getTexts(".stage-message-title")).toEqual(["Zwischenzeit übersprungen"]);
+    expect(getTexts(".stage-message-text")).toEqual(["10:58:00–11:40:00\n42:00 ohne Episode"]);
+    expect(document.querySelector(".stage-recording-tag")).toBeNull();
+  });
+
+  it("says that no recording runs where there is none", () => {
+    showStageAt(40_000);
+    expect(getTexts(".stage-message-title")).toEqual(["Keine Aufnahme an dieser Stelle"]);
+    expect(document.querySelector(".stage-recording-tag")).toBeNull();
+  });
+});

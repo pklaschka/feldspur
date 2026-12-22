@@ -1,18 +1,22 @@
 /**
- * The stage of the montage player: the canvas with the overlays of the montage over the videos, and the invisible
- * area over the montage ID that explains it. Areas and cells are those of the montage video
- * (`@feldspur/media/layout`), so the preview shows the same picture.
+ * The stage of the montage player: the cells the videos run in, and the tags over the picture (design: `.frame .tag`):
+ * the time of day at the top left, the montage ID at the top right, and at the bottom left of each cell the recording
+ * that runs there. Where no picture runs, the stage says why in the same words everywhere: only sound, the card of a
+ * skipped gap, an original that is not at its place or does not play.
+ *
+ * The tags are elements of the page, not part of the picture: they keep one size for reading, however large the
+ * picture is, also in full screen. Their look stands in `stageTags.css`.
  */
+import { toPlainTimeString } from "@feldspur/core/time";
 import { getMontageLayout, getVideoTiles, type Box, type MontageLayout } from "@feldspur/media/layout";
-import type { MontagePreview } from "../../../../../shared/api.ts";
-import {
-  drawMontageOverlay,
-  drawMontageTileNotices,
-  getMontageIdBox,
-  getOverlayFrameAt,
-} from "../../../../session/montage/index.ts";
+import type { MontagePreview, PreviewMedia, PreviewShot } from "../../../../../shared/api.ts";
+import { getOverlayFrameAt } from "../../../../session/montage/index.ts";
 import { ORIGINAL_PROBLEMS, type OriginalProblem, type StageCell } from "./montageMediaElements.ts";
 import type { MontageMoment } from "./montageMoment.ts";
+
+/** What the tag of the montage ID explains (design: its `title`). */
+const MONTAGE_ID_EXPLANATION =
+  "Die ersten beiden Blöcke der Montage-ID stehen in jedem Bild des Videos. Der dritte Block gehört zum Text des Einsatztranskripts.";
 
 /** The notice in the cell of a video that cannot be shown, with the name of its file. */
 const formatOriginalProblem = (originalProblem: OriginalProblem, fileName: string) =>
@@ -21,46 +25,71 @@ const formatOriginalProblem = (originalProblem: OriginalProblem, fileName: strin
     : `${fileName} lässt sich nicht abspielen`;
 
 /**
- * The overlays of the montage on a canvas that fills the stage. `draw` draws a moment; it draws anew only when the
- * second, the shot or a notice changed, as the overlays of the montage video change once a second.
+ * “V-02 · Kamera Stativ”: short label and device of a recording, as the design writes them. `PreviewMedia.label`
+ * carries both with a space between (“V-02 Kamera Stativ”); a short label has no space of its own.
+ */
+export function formatRecordingTag(previewMediaLabel: string): string {
+  const [shortLabel = "", ...deviceWords] = previewMediaLabel.split(" ");
+  return deviceWords.length > 0 ? `${shortLabel} · ${deviceWords.join(" ")}` : shortLabel;
+}
+
+/** The whole picture as the area the videos share: the preview has no bars above and below them. */
+const getStageLayout = (montageLayout: MontageLayout): MontageLayout => ({
+  ...montageLayout,
+  main: { x: 0, y: 0, width: montageLayout.width, height: montageLayout.height },
+});
+
+/**
+ * The tags and notices over the videos, as elements that fill the stage. `show` brings them to a moment of the
+ * montage; it touches the page only where something changed (the time of day once a second, the rest per shot).
  */
 export class MontageStage {
   readonly #montagePreview: MontagePreview;
-  readonly #montageLayout: MontageLayout;
-  readonly #canvas: HTMLCanvasElement;
-  /** What the canvas shows: shot, second and notices; empty: nothing yet, or it must be drawn again. */
-  #drawnKey = "";
+  readonly #stageLayout: MontageLayout;
+  readonly #plainTimeTagElement: HTMLElement;
+  /** Holds what changes with the shot: the tags of the cells, the notices, the message without a picture. */
+  readonly #shotElement: HTMLElement;
+  /** What `#shotElement` shows: shot and notices; empty: nothing yet. */
+  #shownShotKey = "";
 
-  /**
-   * @param stageElement The stage (`#video-element` of the skeleton), as large as the picture of the montage.
-   * @param montageIdHintElement The invisible area that explains the montage ID (`.montage-id-hint`), if the skeleton
-   *   has one; it is laid over the ID in the picture.
-   */
-  constructor(stageElement: HTMLElement, montagePreview: MontagePreview, montageIdHintElement: HTMLElement | null) {
+  /** @param stageElement The stage (`#video-element` of the skeleton), as large as the picture of the montage. */
+  constructor(stageElement: HTMLElement, montagePreview: MontagePreview) {
     this.#montagePreview = montagePreview;
-    this.#montageLayout = getMontageLayout(montagePreview.format);
-    this.#canvas = stageElement.ownerDocument.createElement("canvas");
-    this.#canvas.width = this.#montageLayout.width;
-    this.#canvas.height = this.#montageLayout.height;
-    // The overlays lie over the videos and fill the stage; they take no click (a click on the picture plays).
-    Object.assign(this.#canvas.style, {
-      position: "absolute",
-      inset: "0",
-      width: "100%",
-      height: "100%",
-      pointerEvents: "none",
-    });
-    stageElement.append(this.#canvas);
-    if (montageIdHintElement) this.#placeMontageIdHint(montageIdHintElement);
+    this.#stageLayout = getStageLayout(getMontageLayout(montagePreview.format));
+    const stageTagsElement = this.#createElement(stageElement.ownerDocument, "div", "stage-tags");
+    this.#plainTimeTagElement = this.#createElement(
+      stageElement.ownerDocument,
+      "span",
+      "stage-tag stage-plain-time-tag tabular-digits",
+    );
+    const montageIdTagElement = this.#createElement(
+      stageElement.ownerDocument,
+      "span",
+      "stage-tag stage-montage-id-tag tabular-digits",
+      montagePreview.header.montageId,
+    );
+    montageIdTagElement.title = MONTAGE_ID_EXPLANATION;
+    montageIdTagElement.setAttribute("role", "note");
+    montageIdTagElement.setAttribute("aria-description", MONTAGE_ID_EXPLANATION);
+    this.#shotElement = this.#createElement(stageElement.ownerDocument, "div", "stage-shot");
+    stageTagsElement.append(this.#shotElement, this.#plainTimeTagElement, montageIdTagElement);
+    stageElement.append(stageTagsElement);
+  }
+
+  #createElement(frameDocument: Document, tagName: string, className: string, text = ""): HTMLElement {
+    const element = frameDocument.createElement(tagName);
+    element.className = className;
+    element.textContent = text;
+    return element;
   }
 
   /** The cells of `videoCount` videos running side by side, in percent of the stage. */
   getVideoCells(videoCount: number): StageCell[] {
-    return getVideoTiles(videoCount, this.#montageLayout).map((tileBox) => this.#toStageCell(tileBox));
+    return getVideoTiles(videoCount, this.#stageLayout).map((tileBox) => this.#toStageCell(tileBox));
   }
 
   #toStageCell(box: Box): StageCell {
-    const { width, height } = this.#montageLayout;
+    const { width, height } = this.#stageLayout;
     return {
       leftPercent: (box.x / width) * 100,
       topPercent: (box.y / height) * 100,
@@ -69,49 +98,92 @@ export class MontageStage {
     };
   }
 
-  #placeMontageIdHint(montageIdHintElement: HTMLElement): void {
-    const context2D = this.#canvas.getContext("2d");
-    if (!context2D) return;
-    const stageCell = this.#toStageCell(
-      getMontageIdBox(context2D, this.#montagePreview.header.montageId, this.#montageLayout),
-    );
-    Object.assign(montageIdHintElement.style, {
-      position: "absolute",
-      left: `${stageCell.leftPercent}%`,
-      top: `${stageCell.topPercent}%`,
-      width: `${stageCell.widthPercent}%`,
-      height: `${stageCell.heightPercent}%`,
-    });
-  }
-
-  /** Forgets what is drawn, so the next `draw` draws again (the typeface arrived, the colours changed). */
-  invalidate(): void {
-    this.#drawnKey = "";
-  }
-
   /**
-   * Draws the overlays for a moment of the montage.
+   * Shows the tags for a moment of the montage.
    *
    * @param montageMs Position in the montage in ms.
    * @param getOriginalProblem Why a video shows no picture; its cell then says so. `null`: it shows.
    */
-  draw(
+  show(
     montageMoment: MontageMoment,
     montageMs: number,
     getOriginalProblem: (sourceId: string) => OriginalProblem | null,
   ): void {
     const previewShot = this.#montagePreview.shots[montageMoment.shotIndex];
-    const context2D = this.#canvas.getContext("2d");
-    if (!previewShot || !context2D) return;
+    if (!previewShot) return;
     const overlayFrame = getOverlayFrameAt(previewShot, montageMs);
-    const noticeByTile = montageMoment.videos.map((video) => {
+    // A card stands for a whole gap: only about when it begins.
+    const plainTimeText =
+      overlayFrame.kind === "card"
+        ? `≈ ${toPlainTimeString(overlayFrame.plainDateTimeMs, { smallestUnit: "minute" })}`
+        : toPlainTimeString(overlayFrame.plainDateTimeMs);
+    if (this.#plainTimeTagElement.textContent !== plainTimeText) this.#plainTimeTagElement.textContent = plainTimeText;
+
+    const noticeByCell = montageMoment.videos.map((video) => {
       const originalProblem = getOriginalProblem(video.sourceId);
       return originalProblem && formatOriginalProblem(originalProblem, video.fileName);
     });
-    const drawnKey = JSON.stringify([montageMoment.shotIndex, overlayFrame.montageMs, noticeByTile]);
-    if (drawnKey === this.#drawnKey) return;
-    this.#drawnKey = drawnKey;
-    drawMontageOverlay(context2D, this.#montagePreview.header, overlayFrame, this.#montageLayout);
-    drawMontageTileNotices(context2D, noticeByTile, this.#montageLayout);
+    const shotKey = JSON.stringify([montageMoment.shotIndex, noticeByCell]);
+    if (shotKey === this.#shownShotKey) return;
+    this.#shownShotKey = shotKey;
+    const videos = previewShot.videos.slice(0, montageMoment.videos.length);
+    this.#shotElement.replaceChildren(
+      ...(videos.length > 0
+        ? this.#createCellElements(videos, noticeByCell)
+        : this.#createElementsWithoutPicture(previewShot, overlayFrame.sounds)),
+    );
+  }
+
+  /** One element per cell: the recording at its bottom left, and in its middle why it shows no picture, if so. */
+  #createCellElements(videos: readonly PreviewMedia[], noticeByCell: readonly (string | null)[]): HTMLElement[] {
+    const frameDocument = this.#shotElement.ownerDocument;
+    return this.getVideoCells(videos.length).flatMap((stageCell, cellIndex) => {
+      const video = videos[cellIndex];
+      if (!video) return [];
+      const cellElement = this.#createElement(frameDocument, "div", "stage-cell");
+      Object.assign(cellElement.style, {
+        left: `${stageCell.leftPercent}%`,
+        top: `${stageCell.topPercent}%`,
+        width: `${stageCell.widthPercent}%`,
+        height: `${stageCell.heightPercent}%`,
+      });
+      const notice = noticeByCell[cellIndex];
+      if (notice) cellElement.append(this.#createElement(frameDocument, "span", "stage-tag stage-notice", notice));
+      cellElement.append(
+        this.#createElement(frameDocument, "span", "stage-tag stage-recording-tag", formatRecordingTag(video.label)),
+      );
+      return [cellElement];
+    });
+  }
+
+  /**
+   * What stands on the stage while no video runs: the card of a skipped gap with its text, or that there is only
+   * sound (with the recordings that sound at the bottom left) or no recording at all.
+   */
+  #createElementsWithoutPicture(previewShot: PreviewShot, sounds: readonly { label: string }[]): HTMLElement[] {
+    const frameDocument = this.#shotElement.ownerDocument;
+    const messageElement = this.#createElement(frameDocument, "div", "stage-message");
+    if (previewShot.kind === "card") {
+      messageElement.append(
+        this.#createElement(frameDocument, "b", "stage-message-title", previewShot.title),
+        this.#createElement(frameDocument, "span", "stage-message-text", previewShot.body),
+      );
+      return [messageElement];
+    }
+    messageElement.append(
+      this.#createElement(
+        frameDocument,
+        "b",
+        "stage-message-title",
+        sounds.length > 0 ? "Nur Ton" : "Keine Aufnahme an dieser Stelle",
+      ),
+    );
+    const recordingsElement = this.#createElement(frameDocument, "div", "stage-recordings");
+    recordingsElement.append(
+      ...sounds.map((sound) =>
+        this.#createElement(frameDocument, "span", "stage-tag stage-recording-tag", formatRecordingTag(sound.label)),
+      ),
+    );
+    return [messageElement, recordingsElement];
   }
 }
