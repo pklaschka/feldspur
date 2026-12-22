@@ -29,10 +29,10 @@ import type { Still } from "../stills.ts";
 import { VIEWER_FONTS } from "./fonts.ts";
 import { readMp4Audio } from "./mp4-audio.ts";
 import { runViewer } from "./runtime.ts";
-import { VIEWER_APP_CSS, VIEWER_CSS } from "./style.ts";
+import { VIEWER_CSS } from "./style.ts";
 
 /** Version of the embedded data (feldspur-daten). */
-const VIEWER_DATA_VERSION = 1;
+const VIEWER_DATA_VERSION = 2;
 
 /** What `exportSession` (`packages/media/src/export.ts`) gives the viewer besides the session transcript. */
 export interface ViewerOptions {
@@ -52,11 +52,12 @@ export interface ViewerOptions {
   /** Frames per second of the montage video (issue #250); the device tracks follow the same frame boundaries. */
   fps?: number;
   /**
-   * Version for the app (“Vorschau” (preview) step, issue #131): instead of the montage video the app plays the
-   * originals, images
-   * it loads itself (`ViewerParts.images`), every line with an origin gets “Bearbeiten” (edit), and “Stelle kopieren”
-   * (copy position)
-   * is dropped, because citing happens only from the export.
+   * Version for the app (room “Vorschau” (preview), issue #131): instead of the montage video the app plays the
+   * originals, images it loads itself (`ViewerParts.images`), every line with an origin gets the pencil that leads to
+   * where the line is made, and “Stelle kopieren” (copy position) is dropped, because citing happens only from the
+   * export. What the app shows itself or does not show at all is missing or `hidden` (title of the keys dialog, menu
+   * “Ansicht” (view), details above the first line, full screen button); the look comes from the app
+   * (`embeddedViewer.css` there).
    */
   app?: boolean;
   /**
@@ -73,7 +74,7 @@ export interface ViewerOptions {
 export interface ViewerParts {
   /** Text for `<title>`. */
   title: string;
-  /** Fonts and look, content of a `<style>`. */
+  /** Look, content of a `<style>`; for the HTML file with the fonts embedded, for the app without them. */
   css: string;
   /** Content of `<body>` without the script, including the data (`feldspur-daten`). */
   body: string;
@@ -121,6 +122,11 @@ export interface ViewerData {
     /** w: envelope as Base64 (one byte per value, 0 = silent), ws: distance between values in ms. */
     clips: { label: string; file: string; m0: number; m1: number; w?: string; ws?: number }[];
   }[];
+  /**
+   * The time each diary entry refers to (`SessionTranscriptEntry.referredRangeMontageMs`), m0/m1 in ms video time;
+   * only entries that have one. The timeline draws a bar for each in the row “Fotos und Tagebuch”.
+   */
+  diarySpans: { m0: number; m1: number }[];
 }
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -172,7 +178,7 @@ const formatIconSvg = (kind: string) =>
 const formatSvg = (path: string, className = "svg-icon") =>
   `<svg class="${className}" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
 const CLOSE = formatSvg("m4 4 8 8M12 4l-8 8");
-const FLAG = `<svg viewBox="0 0 13 14" aria-hidden="true"><path d="M1.5 1v12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1.5 1.2 12 4.2 1.5 7.2Z" fill="currentColor"/></svg>`;
+const SEARCH_ICON = formatSvg("M10.5 10.5 14 14M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z");
 /** The app icon for the title bar, embedded as a drawing (the page must not load an image file). */
 const SYMBOL = `<svg class="symbol" viewBox="64 64 896 896" role="img" aria-label="Feldspur"><defs><linearGradient id="symbol-background" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#e6ab68"/><stop offset="1" stop-color="#bf5f34"/></linearGradient><linearGradient id="symbol-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf6e9"/><stop offset="1" stop-color="#f3e5cc"/></linearGradient></defs><rect x="64" y="64" width="896" height="896" rx="200" fill="url(#symbol-background)"/><g transform="rotate(-4 512 540)"><rect x="196" y="250" width="632" height="560" rx="48" fill="#6e3218" opacity="0.28" transform="translate(8 20)"/><rect x="196" y="250" width="632" height="560" rx="48" fill="url(#symbol-paper)"/><rect x="262" y="368" width="330" height="72" rx="36" fill="#7f8f5a"/><rect x="404" y="494" width="358" height="72" rx="36" fill="#d07a3e"/><rect x="300" y="620" width="250" height="72" rx="36" fill="#a8452c"/></g><line x1="522" y1="222" x2="522" y2="840" stroke="#3a281d" stroke-width="30" stroke-linecap="round"/><path d="M522 218 L 700 270 L 522 322 Z" fill="#3a281d" stroke="#3a281d" stroke-width="22" stroke-linejoin="round"/></svg>`;
 
@@ -321,6 +327,11 @@ export function getViewerData(
     })),
     audio: audioTracks.map((audioTrack) => audioTrack.title),
     lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
+    diarySpans: sessionTranscript.entries.flatMap((entry) =>
+      entry.referredRangeMontageMs
+        ? [{ m0: Math.round(entry.referredRangeMontageMs.from), m1: Math.round(entry.referredRangeMontageMs.to) }]
+        : [],
+    ),
   };
 }
 
@@ -379,6 +390,7 @@ function formatEntryHtml(
   contextLookup: { keyToId: Map<string, string>; names: Map<string, string> },
   lastSourceName: { name: string },
   lazy?: ImageRef[],
+  uncertainSourceIds?: ReadonlySet<Id>,
 ): string {
   const plainDateTimeMs = getPlainDateTimeMsAtMontage(sessionTranscript.plan, entry.montageMs);
   const gutter =
@@ -423,6 +435,14 @@ function formatEntryHtml(
       }
     } else {
       textHtml += `<span class="line-title">${escapeHtml(entry.head)}${entry.kind === "diary" || entry.kind === "card" ? "" : ": "}</span>`;
+      // Only in the app: Feldspur only assumes where this file lies. The button reports, the room leads to the clock.
+      if (
+        lazy &&
+        (entry.kind === "photo" || entry.kind === "start") &&
+        entry.origin?.kind === "source" &&
+        uncertainSourceIds?.has(entry.origin.id)
+      )
+        textHtml += `<span class="uncertain-mark">Lage unsicher</span> <button class="link-button" type="button" data-action="sync-device-clock">Uhr abgleichen</button> `;
     }
     if (entry.kind === "diary") {
       const rest = entry.plainTimeString.replace(/^\S+ \(/, "").replace(/\)$/, "");
@@ -458,28 +478,28 @@ function formatEntryHtml(
       lazy,
     );
   }
-  // Only in the app: the way to editing this line. What the button opens is said by its tooltip.
-  const edit =
-    lazy && entry.origin
-      ? `<button class="edit" type="button" title="${escapeHtml(EDIT_HINT[entry.origin.kind])} (E)" aria-label="${escapeHtml(EDIT_HINT[entry.origin.kind])}">${formatSvg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}<span class="label">${EDIT_LABEL[entry.origin.kind]}</span></button>`
-      : "";
+  // Only in the app: the pencil, the way to where this line is made. Its tooltip says where it leads.
+  const editHint = lazy && entry.origin ? getEditHint(entry.origin) : "";
+  const edit = editHint
+    ? `<button class="edit" type="button" title="${escapeHtml(editHint)} (Taste E)" aria-label="${escapeHtml(editHint)}">${formatSvg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}</button>`
+    : "";
   return `<li class="transcript-line kind-${entry.kind}" data-i="${entryIndex}" data-m="${Math.round(entry.montageMs)}">${timeButton}${glyphSpan}<div class="line-content">${textHtml}</div>${edit}</li>`;
 }
 
-/** Label of “Bearbeiten” (edit) per origin of the line: the button names the place it leads to. */
-const EDIT_LABEL: Record<SessionTranscriptEntryOrigin["kind"], string> = {
-  line: "Mitschreiben",
-  diary: "Tagebuch",
-  source: "Durchsehen",
-  episode: "Durchsehen",
-  sync: "Abgleichen",
-};
-const EDIT_HINT: Record<SessionTranscriptEntryOrigin["kind"], string> = {
-  line: "Diese Zeile in „Mitschreiben“ bearbeiten",
-  diary: "Diesen Eintrag im Tagebuch bearbeiten",
-  source: "Diese Quelle in „Durchsehen“ zeigen",
-  episode: "Diese Episode in „Durchsehen“ zeigen",
-  sync: "Den Abgleich dieser Aufnahme in „Abgleichen“ zeigen",
+/**
+ * Name and tooltip of the pencil per origin of the line: it names the room the line is made in. The room “Vorschau”
+ * (preview) of the app builds the matching address from the same origin.
+ */
+function getEditHint(origin: SessionTranscriptEntryOrigin): string {
+  if (origin.kind === "source")
+    return origin.isPhoto ? "Dieses Foto in der Transkription öffnen" : "Diese Aufnahme auf der Zeitachse zeigen";
+  return EDIT_HINT[origin.kind];
+}
+const EDIT_HINT: Record<Exclude<SessionTranscriptEntryOrigin["kind"], "source">, string> = {
+  line: "Diese Zeile in der Transkription bearbeiten",
+  diary: "Diesen Eintrag in der Transkription bearbeiten",
+  sync: "Den Anker dieser Aufnahme auf der Zeitachse zeigen",
+  episode: "Diese Episode auf der Zeitachse zeigen",
 };
 
 /** Details of the context item; the times after “erwähnt um” (mentioned at) jump to the mentioning line. */
@@ -505,7 +525,9 @@ function formatContextHtml(
   lazy?: ImageRef[],
 ): string {
   const name = contextItem.head.replace(/^Kontext · /, "");
-  return `<li class="context-item" id="${id}"><h3>${escapeHtml(name)}</h3>${contextItem.details ? `<p class="context-details">${formatContextDetailsHtml(contextItem.details, mentions)}</p>` : ""}${formatImagesHtml(contextItem.images, stills, `Kontext · ${name}`, false, lazy)}${contextItem.body ? `<p class="body">${escapeHtml(contextItem.body)}</p>` : ""}</li>`;
+  // “K 2”: the number is the item's place in the order, as in the element ID (`ctx-2`).
+  const contextNumber = `K ${id.replace(/^ctx-/, "")}`;
+  return `<li class="context-item" id="${id}"><h3><span class="context-number">${contextNumber}</span> ${escapeHtml(name)}</h3>${contextItem.details ? `<p class="context-details">${formatContextDetailsHtml(contextItem.details, mentions)}</p>` : ""}${formatImagesHtml(contextItem.images, stills, `Kontext · ${name}`, false, lazy)}${contextItem.body ? `<p class="body">${escapeHtml(contextItem.body)}</p>` : ""}</li>`;
 }
 
 /** `@font-face` rules with the fonts from `packages/media/src/viewer/fonts.ts` as `data:` addresses. */
@@ -581,6 +603,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
         { keyToId, names },
         lastSourceName,
         lazy,
+        options.uncertainSourceIds,
       ),
     )
     .join("\n");
@@ -602,7 +625,10 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
     ...(header.researchers.length ? [["Forschende", header.researchers.join(", ")] as [string, string]] : []),
     ...(header.reference ? [["Referenzuhr", header.reference] as [string, string]] : []),
     ...(options.app ? [] : [["Mediendatei", options.mediaFileName] as [string, string]]),
-    ["Montage", `${header.montageId} · ${header.modeLabel}`],
+    [
+      "Montage",
+      `${header.montageId} · ${header.modeLabel}${options.app ? " · im Bild stehen die ersten beiden Blöcke" : ""}`,
+    ],
     ...(header.sources.length ? [["Quellen", header.sources.join(", ")] as [string, string]] : []),
     ...extra,
     ...(header.dataset ?? []),
@@ -622,6 +648,16 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
   const title = `${header.title} · ${date} – Einsatztranskript mit Video`;
   const contextCount = sessionTranscript.context.length;
+  const app = options.app ?? false;
+  const firstSegment = sessionTranscript.plan.segments[0];
+  const lastSegment = sessionTranscript.plan.segments.at(-1);
+  // “09:57 – 13:42”: start and end of the montage as time of day.
+  const sessionRange =
+    firstSegment && lastSegment
+      ? `${toPlainTimeString(firstSegment.startPlainDateTimeMs, { smallestUnit: "minute" })} – ${toPlainTimeString(lastSegment.endPlainDateTimeMs, { smallestUnit: "minute" })}`
+      : "";
+  const hasDiarySpans = data.diarySpans.length > 0;
+  const mixState = `<span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" hidden>Alle hören</button>`;
 
   const body = `<div class="app" id="app" data-context="closed" data-video="ok" data-track-control="${options.app ? "free" : "mix"}">
 
@@ -638,6 +674,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
     <div class="video" id="video" data-playing="false">
       ${options.app ? '<div id="video-element"></div>' : `<video id="video-element" src="${escapeHtml(encodeURIComponent(options.mediaFileName))}" preload="metadata" playsinline></video>`}
       <div class="video-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4.5 2.5v11l9-5.5z"/></svg></div>
+      ${app ? '<span class="montage-id-hint" role="note" title="Die ersten beiden Blöcke der Montage-ID stehen in jedem Bild des Videos. Der dritte Block gehört zum Text des Einsatztranskripts." aria-label="Die ersten beiden Blöcke der Montage-ID stehen in jedem Bild des Videos. Der dritte Block gehört zum Text des Einsatztranskripts."></span>' : ""}
       <div class="video-missing">
         <b>Das Montagevideo liegt nicht neben dieser Datei.</b>
         <p>Erwartet wird <code>${escapeHtml(options.mediaFileName)}</code> im selben Ordner. Das Einsatztranskript rechts lässt sich auch ohne Video lesen.</p>
@@ -646,18 +683,19 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
     </div>
 
     <div class="transport">
-      <button class="play" id="play" type="button" aria-label="Abspielen" title="Abspielen (Leertaste)"><svg viewBox="0 0 16 16" id="play-icon"><path d="M4.5 2.5v11l9-5.5z"/></svg></button>
-      <button class="button icon" id="back-5s" type="button" aria-label="5 Sekunden zurück" title="5 Sekunden zurück (←)">${formatSvg("M7.5 4 3.5 8l4 4M12.5 4l-4 4 4 4")}</button>
-      <button class="button icon" id="forward-5s" type="button" aria-label="5 Sekunden vor" title="5 Sekunden vor (→)">${formatSvg("m8.5 4 4 4-4 4M3.5 4l4 4-4 4")}</button>
-      <div class="current-position"><span class="tabular-digits" id="current-plain-time"></span><small>Uhrzeit</small><span class="tabular-digits" id="current-video-position"><span class="wide-only">Video </span><span id="current-video-time"></span><span class="wide-only" id="video-duration"></span></span></div>
+      <button class="play" id="play" type="button" data-viewer-action="togglePlayback" aria-label="Abspielen" title="Abspielen (Leertaste)"><svg viewBox="0 0 16 16" id="play-icon"><path d="M4.5 2.5v11l9-5.5z"/></svg></button>
+      <button class="button icon" id="previous-line" type="button" data-viewer-action="showPreviousLine" aria-label="Zur vorigen Zeile" title="Zur vorigen Zeile (Pfeil nach oben)">${formatSvg("M7.5 4 3.5 8l4 4M12.5 4l-4 4 4 4")}</button>
+      <button class="button icon" id="next-line" type="button" data-viewer-action="showNextLine" aria-label="Zur nächsten Zeile" title="Zur nächsten Zeile (Pfeil nach unten)">${formatSvg("m8.5 4 4 4-4 4M3.5 4l4 4-4 4")}</button>
+      <div class="current-position"><input class="tabular-digits" id="current-plain-time" type="text" inputmode="numeric" size="8" maxlength="8" autocomplete="off" spellcheck="false" data-viewer-action="focusPlainTime" aria-label="Uhrzeit" title="Uhrzeit tippen, etwa 1305, dann Enter"><span class="visually-hidden" id="current-plain-time-error"></span><small>Uhrzeit</small><span class="tabular-digits" id="current-video-position"><span class="wide-only">Video </span><span id="current-video-time"></span><span class="wide-only" id="video-duration"></span></span></div>
       <button class="button icon" id="copy" type="button"${options.app ? " hidden" : ""} aria-label="Stelle kopieren" title="Stelle kopieren (Uhrzeit, Zeitmarke, Montage-ID)">${formatSvg("M5.5 5.5V3.8a1.3 1.3 0 0 1 1.3-1.3h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3h-1.7M3.8 5.5h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3H3.8a1.3 1.3 0 0 1-1.3-1.3V6.8a1.3 1.3 0 0 1 1.3-1.3Z")}</button>
       <button class="button only-narrow" id="tracks-button" type="button" aria-expanded="false">${formatSvg(ICON.audio!)}Tonspuren</button>
-      <button class="button tabular-digits" id="rate" type="button" aria-label="Tempo" title="Tempo (F7 langsamer, Umschalt+F7 schneller)">1×</button>
+      <button class="button tabular-digits" id="rate" type="button" title="Tempo (F7 langsamer, Umschalt+F7 schneller)">Tempo <span id="rate-value">1,0×</span></button>
       <span class="volume">
-        <button class="button icon" id="mute" type="button" aria-label="Ton aus" aria-pressed="false" title="Ton aus (M)">${formatSvg("M2.5 6.2h2.3L8.2 3.5v9L4.8 9.8H2.5ZM10.6 5.8a3.2 3.2 0 0 1 0 4.4M12.4 4a5.8 5.8 0 0 1 0 8")}</button>
-        <input type="range" id="volume" min="0" max="100" value="100" aria-label="Lautstärke">
+        <button class="button icon" id="mute" type="button" data-viewer-action="toggleMute" aria-label="Ton aus" aria-pressed="false" title="Ton aus (M)">${formatSvg("M2.5 6.2h2.3L8.2 3.5v9L4.8 9.8H2.5ZM10.6 5.8a3.2 3.2 0 0 1 0 4.4M12.4 4a5.8 5.8 0 0 1 0 8")}</button>
+        <input type="range" id="volume" min="0" max="100" value="100" aria-label="Lautstärke" title="Lautstärke">
       </span>
-      <button class="button icon" id="fullscreen" type="button" aria-label="Vollbild" title="Vollbild (F, Doppelklick ins Video)">${formatSvg("M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10", "svg-icon fullscreen-on-icon")}${formatSvg("M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5", "svg-icon fullscreen-off-icon")}</button>
+      <button class="button icon" id="fullscreen" type="button"${app ? " hidden" : ""} aria-label="Vollbild" title="Vollbild (F, Doppelklick ins Video)">${formatSvg("M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10", "svg-icon fullscreen-on-icon")}${formatSvg("M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5", "svg-icon fullscreen-off-icon")}</button>
+      ${app ? '<button class="button line" id="all-keys-button" type="button">Alle Tasten <kbd>F1</kbd></button>' : ""}
     </div>
     </div>
 
@@ -665,31 +703,32 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
     <p class="warn-bar" id="warn" role="status" hidden>${formatSvg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}<span id="warn-text"></span></p>
     <div class="timeline" id="timeline" data-zoom="1">
       <div class="grid" id="grid" aria-hidden="true"></div>
-      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" aria-label="Zeitleiste verkleinern" title="Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)">${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" aria-label="Zeitleiste vergrößern" title="Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)">${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>
-      <div class="timeline-row marks"><div class="timeline-label"></div><div class="timeline-track"><div class="zoom-inner" id="marks"></div></div></div>
-      <div class="timeline-row episodes"><div class="timeline-label"><span class="caption">${sessionTranscript.episodes ? "Episoden" : "Montage"}</span></div><div class="timeline-track"><div class="zoom-clip"><div class="zoom-inner" id="episodes"></div></div><input type="range" id="seek" min="0" step="1" aria-label="Stelle im Video"><div class="focusring"></div></div></div>
-      <div class="timeline-row lanes-header" id="lanes-header"><div class="timeline-label"><span class="caption">Tonspuren</span></div><div class="timeline-label"><span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" hidden>Alle hören</button><button class="button small line track-control-button" id="track-control-button" type="button" aria-haspopup="dialog" hidden><svg class="svg-icon mix-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11M8 2.5v11M12 2.5v11M2.6 5.5h2.8M6.6 10h2.8M10.6 7h2.8"/></svg><svg class="svg-icon ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><span id="track-control-button-label">Erweiterte Tonspurkontrolle</span></button></div></div>
+      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" data-viewer-action="zoomOut" ${app ? 'aria-label="Zeitachse verkleinern" title="Zeitachse verkleinern"' : 'aria-label="Zeitleiste verkleinern" title="Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)"'}>${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" data-viewer-action="zoomIn" ${app ? 'aria-label="Zeitachse vergrößern" title="Zeitachse vergrößern"' : 'aria-label="Zeitleiste vergrößern" title="Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)"'}>${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button><span class="session-range tabular-digits" id="session-range" title="Anfang und Ende des Einsatzes">${sessionRange}</span></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>
+      <div class="timeline-row episodes"><div class="timeline-label">${sessionTranscript.episodes ? '<span class="kind-badge episode-badge" aria-hidden="true">E</span>' : ""}<span class="caption">${sessionTranscript.episodes ? "Episoden" : "Montage"}</span></div><div class="timeline-track"><div class="zoom-clip"><div class="zoom-inner" id="episodes"></div></div><input type="range" id="seek" min="0" step="1" aria-label="Stelle im Video"><div class="focusring"></div></div></div>
+      <div class="timeline-row lanes-header" id="lanes-header"${app ? " hidden" : ""}><div class="timeline-label"><span class="caption">Tonspuren</span></div><div class="timeline-label">${app ? "" : mixState}<button class="button small line track-control-button" id="track-control-button" type="button" aria-haspopup="dialog" hidden><svg class="svg-icon mix-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11M8 2.5v11M12 2.5v11M2.6 5.5h2.8M6.6 10h2.8M10.6 7h2.8"/></svg><svg class="svg-icon ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><span id="track-control-button-label">Erweiterte Tonspurkontrolle</span></button></div></div>
       <div id="lanes" style="display:contents"></div>
+      <div class="timeline-row marks"><div class="timeline-label"><span class="caption">Fotos und Tagebuch</span></div><div class="timeline-track"><div class="zoom-inner" id="marks"></div></div></div>
       <div class="track-control-remembered" role="status"><span><b>Einzelspuren:</b> Der Browser kennt das Video von letztem Mal und fragt nur kurz nach.</span><button class="button small line" id="track-control-allow-again" type="button">Erneut freigeben</button></div>
       <div class="playhead" id="playhead"><i></i><svg viewBox="0 0 14 11" aria-hidden="true"><path d="M1 0.6 13 4.4 1 8.4Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
       <div class="tooltip tabular-digits" id="tooltip"></div>
     </div>
-    <div class="timeline-legend"><span><i class="legend-photo"></i>Foto</span><span><i class="legend-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="legend-hit"></i>Treffer</span><span><i class="legend-gap"></i>Zwischenzeit</span><span>${FLAG}Referenzuhr</span></div>
+    <div class="timeline-legend"><span><i class="legend-photo"></i>Foto</span><span><i class="legend-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="legend-hit"></i>Treffer</span><span><i class="legend-gap"></i>Zwischenzeit</span>${hasDiarySpans ? '<span><i class="legend-diary-span"></i>Zeit, auf die sich ein Tagebucheintrag bezieht</span>' : ""}${app ? `<span class="legend-mix">${mixState}</span>` : ""}</div>
     <dl class="facts" id="facts">${facts.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd${label === "Montage" ? ' class="tabular-digits"' : ""}>${escapeHtml(value)}</dd>`).join("")}</dl>
     </div>
   </section>
 
   <main class="sheet" id="sheet" data-follows="true" aria-label="Einsatztranskript">
     <div class="bar">
-      <label class="search">${formatSvg("M10.5 10.5 14 14M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z")}
+      ${app ? `<h2 class="sheet-heading">Einsatztranskript</h2><span class="grow"></span><button class="button icon" id="search-button" type="button" data-viewer-action="focusSearch" aria-expanded="false" aria-controls="search" aria-label="Im Einsatztranskript suchen" title="Im Einsatztranskript suchen">${SEARCH_ICON}</button>` : ""}
+      <label class="search" id="search"${app ? " hidden" : ""}>${SEARCH_ICON}
         <input type="search" id="search-query" placeholder="Im Text suchen" aria-label="Im Einsatztranskript suchen" autocomplete="off" spellcheck="false">
         <span class="count tabular-digits" id="search-count" aria-live="polite"></span>
       </label>
       <button class="button icon" id="search-previous" type="button" aria-label="Voriger Treffer" hidden>${formatSvg("m4 10 4-4 4 4")}</button>
       <button class="button icon" id="search-next" type="button" aria-label="Nächster Treffer" hidden>${formatSvg("m4 6 4 4 4-4")}</button>
-      <span class="grow"></span>
-      <button class="button switch" id="follow" type="button" role="switch" aria-checked="true" title="Text läuft mit (T)"><span class="knob" aria-hidden="true"></span><span><span class="wide-only">Text </span>läuft mit</span></button>
-      <details class="menu" id="view-menu">
+      ${app ? "" : '<span class="grow"></span>'}
+      <button class="button switch" id="follow" type="button" role="switch" aria-checked="true" data-viewer-action="toggleFollowing" title="${app ? "Das Einsatztranskript läuft beim Abspielen mit" : "Text läuft mit (T)"}"><span class="knob" aria-hidden="true"></span><span>${app ? "" : '<span class="wide-only">Text </span>'}läuft mit</span></button>
+      <details class="menu" id="view-menu"${app ? " hidden" : ""}>
         <summary class="button" aria-label="Ansicht">${formatSvg("M2.5 13 6 3.5 9.5 13M3.8 9.8h4.4M11 13l1.8-5 1.7 5M11.6 11.4h2.3")}<span class="label">Ansicht</span><span class="badge tabular-digits" id="hidden-count" hidden></span></summary>
         <div class="popover">
           <fieldset><legend>Zeilen zeigen</legend><div class="kinds" id="chips"></div></fieldset>
@@ -698,12 +737,12 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
           <fieldset><legend>Hell oder dunkel</legend><div class="segmented" id="theme"><button type="button" data-value="" aria-pressed="true">System</button><button type="button" data-value="light">hell</button><button type="button" data-value="dark">dunkel</button></div></fieldset>
         </div>
       </details>
-      ${contextCount ? `<button class="button line" id="context-button" type="button" aria-expanded="false" aria-controls="context" title="Kontext (C)"><span class="context-mark" aria-hidden="true">K</span>Kontext <span class="tabular-digits">${contextCount}</span></button>` : ""}
-      <button class="button icon" id="keyboard-shortcuts-button" type="button" aria-label="Tastenkürzel" title="Tastenkürzel (?)"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01M5 9.8h6"/></svg></button>
+      ${contextCount ? `<button class="button line" id="context-button" type="button" aria-expanded="false" aria-controls="context" data-viewer-action="toggleContext" title="${app ? "Kontextstücke daneben ein- oder ausblenden" : "Kontext (C)"}"><span class="context-mark" aria-hidden="true">K</span>Kontext <span class="tabular-digits">${contextCount}</span></button>` : ""}
+      <button class="button icon" id="keyboard-shortcuts-button" type="button"${app ? " hidden" : ""} aria-label="Tastenkürzel" title="Tastenkürzel (?)"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01M5 9.8h6"/></svg></button>
     </div>
     <div class="scroll" id="scroll" tabindex="-1">
       <p class="filtered" id="filtered" hidden><span id="filtered-text"></span> <button class="context-ref" type="button" id="show-all">alle zeigen</button></p>
-      <div class="meta" id="meta">${meta.map((metaLine) => `<div>${escapeHtml(metaLine)}</div>`).join("")}</div>
+      <div class="meta" id="meta"${app ? " hidden" : ""}>${meta.map((metaLine) => `<div>${escapeHtml(metaLine)}</div>`).join("")}</div>
       <ol class="transcript" id="transcript" data-line-time="plain-time">
 ${lines}
       </ol>
@@ -714,11 +753,12 @@ ${lines}
   </main>
 
   <aside class="context" id="context" aria-label="Kontext">
-    <div class="context-header"><span class="context-mark" aria-hidden="true">K</span><h2>Kontext</h2><span class="grow"></span><button class="button icon" id="context-close" type="button" aria-label="Kontext schließen">${CLOSE}</button></div>
-    <p class="context-subtitle">Diese Stücke gehören nicht in die Chronologie und haben keine Stelle im Video.</p>
+    <div class="context-header"><span class="context-mark" aria-hidden="true">K</span><h2>Kontext</h2>${app ? '<span class="context-note">ohne Uhrzeit</span>' : ""}<span class="grow"></span><button class="button icon" id="context-close" type="button" ${app ? 'aria-label="Kontext ausblenden" title="Kontext ausblenden"' : 'aria-label="Kontext schließen"'}>${CLOSE}</button></div>
+    ${app ? "" : '<p class="context-subtitle">Diese Stücke gehören nicht in die Chronologie und haben keine Stelle im Video.</p>'}
     <ol class="context-list" id="context-list">
 ${contextItems}
     </ol>
+    ${app ? '<p class="context-hint">Ein Verweis im Einsatztranskript springt hierher.</p>' : ""}
   </aside>
 </div>
 
@@ -780,31 +820,36 @@ ${contextItems}
   <div class="wizard-footer" data-step="3"><span class="grow"></span><button class="button fill" type="button" data-close>Fertig</button></div>
 </dialog>
 
-<dialog id="keyboard-shortcuts" aria-labelledby="keyboard-shortcuts-heading">
+${
+  app
+    ? ""
+    : `<dialog id="keyboard-shortcuts" aria-labelledby="keyboard-shortcuts-heading">
   <div class="dialog-header"><h2 id="keyboard-shortcuts-heading">Tastenkürzel</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE}</button></div>
   <div class="dialog-body"><dl class="keyboard-shortcut-list">
     <dt><kbd>Leertaste</kbd> <kbd>K</kbd></dt><dd>Abspielen / anhalten</dd>
     <dt><kbd>←</kbd> <kbd>→</kbd> · <kbd>F8</kbd> <kbd>F9</kbd></dt><dd>5 Sekunden zurück / vor (wie in Feldspur)</dd>
     <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>30 Sekunden zurück / vor</dd>
-    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>zur Zeile davor / danach</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd> · « »</dt><dd>zur Zeile davor / danach</dd>
+    <dt><kbd>G</kbd></dt><dd>Uhrzeit tippen, etwa 1305, dann <kbd>Enter</kbd></dd>
     <dt><kbd>N</kbd> · <kbd>Umschalt</kbd>+<kbd>N</kbd></dt><dd>nächste / vorige Episode</dd>
     <dt><kbd>F7</kbd> · <kbd>Umschalt</kbd>+<kbd>F7</kbd></dt><dd>langsamer / schneller</dd>
-    <dt><kbd>1</kbd> … <kbd>9</kbd> · <kbd>0</kbd></dt><dd>nur diese Tonspur hören · wieder alle${options.app ? "" : " (nach der Freigabe der Einzelspuren)"}</dd>
-    <dt><kbd>M</kbd></dt><dd>Ton aus / an</dd>
+    <dt><kbd>1</kbd> … <kbd>9</kbd> · <kbd>0</kbd></dt><dd>nur diese Tonspur hören · wieder alle (nach der Freigabe der Einzelspuren)</dd>
+    <dt><kbd>S</kbd> · <kbd>M</kbd></dt><dd>mit dem Zeiger über einer Gerätespur: nur diese Spur hören · diese Spur stumm</dd>
+    <dt><kbd>M</kbd></dt><dd>sonst: Ton aus / an</dd>
     <dt><kbd>F</kbd></dt><dd>Vollbild an / aus (auch Doppelklick ins Video)</dd>
     <dt><kbd>T</kbd></dt><dd>Text läuft mit: an / aus</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd> · Mausrad</dt><dd>Zeitleiste vergrößern / verkleinern; Umschalt+Mausrad verschiebt</dd>
     <dt><kbd>/</kbd> · <kbd>Strg</kbd>+<kbd>F</kbd></dt><dd>suchen; <kbd>Enter</kbd> nächster Treffer, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> voriger</dd>
     ${contextCount ? "<dt><kbd>C</kbd></dt><dd>Kontext zeigen / schließen</dd>" : ""}
-    ${options.app ? "<dt><kbd>E</kbd></dt><dd>aktuelle Zeile bearbeiten (Mitschreiben, Tagebuch, Durchsehen oder Abgleichen)</dd>" : ""}
     <dt><kbd>Esc</kbd></dt><dd>Suche leeren, Fenster schließen, Vollbild verlassen</dd>
   </dl></div>
-</dialog>
+</dialog>`
+}
 
 <script type="application/json" id="feldspur-daten">${json}</script>`;
   return {
     title,
-    css: `${formatFontCSS()}\n${VIEWER_CSS}${options.app ? `\n${VIEWER_APP_CSS}` : ""}`,
+    css: options.app ? VIEWER_CSS : `${formatFontCSS()}\n${VIEWER_CSS}`,
     body,
     images: lazy ?? [],
     origins: options.app ? sessionTranscript.entries.map((entry) => entry.origin ?? null) : [],

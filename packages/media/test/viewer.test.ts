@@ -217,21 +217,23 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     });
 
     it.each`
-      line                         | kind        | button
-      ${"Wie lange schon?"}        | ${"line"}   | ${"Mitschreiben"}
-      ${"Ankunft, Stände bauen"}   | ${"diary"}  | ${"Tagebuch"}
-      ${"IMG_20260914_101630.jpg"} | ${"source"} | ${"Durchsehen"}
-      ${"Klatschen in"}            | ${"sync"}   | ${"Abgleichen"}
-    `("“Bearbeiten” (edit) on “$line” leads to $button", ({ line, kind, button }) => {
+      line                         | kind        | hint
+      ${"Wie lange schon?"}        | ${"line"}   | ${"Diese Zeile in der Transkription bearbeiten"}
+      ${"Ankunft, Stände bauen"}   | ${"diary"}  | ${"Diesen Eintrag in der Transkription bearbeiten"}
+      ${"IMG_20260914_101630.jpg"} | ${"source"} | ${"Dieses Foto in der Transkription öffnen"}
+      ${"ZOOM0001.m4a"}            | ${"source"} | ${"Diese Aufnahme auf der Zeitachse zeigen"}
+      ${"Klatschen in"}            | ${"sync"}   | ${"Den Anker dieser Aufnahme auf der Zeitachse zeigen"}
+    `("the pencil on “$line” says: $hint", ({ line, kind, hint }) => {
       const { sessionTranscript, parts } = getAppParts();
       const lineIndex = sessionTranscript.entries.findIndex((entry) => entry.body.includes(line as string));
       const lineHtml = new RegExp(`<li class="transcript-line kind-\\w+" data-i="${lineIndex}" .*?</li>`, "s").exec(
         parts.body,
       )![0];
-      // Then: the line carries the button with the target, and the app knows its origin
-      expect(lineHtml).toMatch(
-        new RegExp(`<button class="edit".*<span class="label">${button as string}</span></button>`),
+      // Then: the line carries the pencil without a text of its own, named by where it leads; the app knows its origin
+      expect(lineHtml).toContain(
+        `<button class="edit" type="button" title="${hint as string} (Taste E)" aria-label="${hint as string}"><svg`,
       );
+      expect(lineHtml).not.toContain('class="label"');
       expect(parts.origins[lineIndex]?.kind).toBe(kind);
     });
 
@@ -268,7 +270,106 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(file.body).not.toContain('class="edit"');
       expect(file.body).not.toContain("data-img");
       expect(file.origins).toEqual([]);
-      expect(file.css).not.toContain(".edit");
+      // Then: nor what only the app shows; the file keeps its own dialog for the keys and its fonts
+      for (const appOnly of ["all-keys-button", "search-button", "sheet-heading", "uncertain-mark", "context-hint"])
+        expect(file.body).not.toContain(appOnly);
+      expect(file.body).toContain('<dialog id="keyboard-shortcuts"');
+      expect(file.css).toContain("@font-face");
+    });
+
+    it("leaves out or hides what the app shows itself, and brings no fonts", () => {
+      const { parts } = getAppParts();
+      expect(parts.css).not.toContain("@font-face");
+      expect(parts.body).not.toContain('<dialog id="keyboard-shortcuts"');
+      for (const hiddenId of ["fullscreen", "lanes-header", "search", "view-menu", "keyboard-shortcuts-button", "meta"])
+        expect(parts.body).toMatch(new RegExp(`id="${hiddenId}"[^>]* hidden`));
+      expect(parts.body).toContain('<h2 class="sheet-heading">Einsatztranskript</h2>');
+      expect(parts.body).toContain('id="all-keys-button" type="button">Alle Tasten <kbd>F1</kbd></button>');
+      expect(parts.body).toContain("· im Bild stehen die ersten beiden Blöcke</dd>");
+      // “Zu hören: …” stands in the legend there, once
+      expect(parts.body.match(/id="mix-state"/g)).toHaveLength(1);
+      expect(parts.body).toMatch(/<span class="legend-mix"><span id="mix-state">/);
+    });
+
+    it("says “Lage unsicher” on the photo and start lines of files whose position is only assumed", () => {
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const options = { mediaFileName: "", stills: new Map() };
+      const uncertainSourceIds = new Set([findSource("IMG_20260914_101630.jpg").id, findSource("ZOOM0001.m4a").id]);
+      const mark =
+        '<span class="uncertain-mark">Lage unsicher</span> <button class="link-button" type="button" data-action="sync-device-clock">Uhr abgleichen</button>';
+      // When: the app names two uncertain files
+      const body = getViewerParts(sessionTranscript, { ...options, app: true, uncertainSourceIds }).body;
+      // Then: exactly their photo line and start line carry mark and button, right after the line's title
+      const markedLines = [
+        ...body.matchAll(/<li class="transcript-line kind-(\w+)"[^>]*>(?:(?!<\/li>).)*uncertain-mark/gs),
+      ];
+      expect(markedLines.map((match) => match[1]).toSorted()).toEqual(["photo", "start"]);
+      expect(body).toContain(`<span class="line-title">Foto F-001: </span>${mark}`);
+      // Then: without the list nothing is marked, and the HTML file never says it
+      expect(getViewerParts(sessionTranscript, { ...options, app: true }).body).not.toContain("uncertain-mark");
+      expect(getViewerParts(sessionTranscript, { ...options, uncertainSourceIds }).body).not.toContain(
+        "uncertain-mark",
+      );
+    });
+  });
+
+  describe("Skeleton that the HTML file and the app share", () => {
+    const getFile = () => {
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      return {
+        sessionTranscript,
+        body: getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() }).body,
+      };
+    };
+
+    it("has « » as steps by line and the time of day as a field", () => {
+      const { body } = getFile();
+      expect(body).toContain(
+        'id="previous-line" type="button" data-viewer-action="showPreviousLine" aria-label="Zur vorigen Zeile" title="Zur vorigen Zeile (Pfeil nach oben)"',
+      );
+      expect(body).toContain(
+        'id="next-line" type="button" data-viewer-action="showNextLine" aria-label="Zur nächsten Zeile" title="Zur nächsten Zeile (Pfeil nach unten)"',
+      );
+      expect(body).not.toMatch(/back-5s|forward-5s/);
+      expect(body).toMatch(
+        /<input class="tabular-digits" id="current-plain-time" type="text" inputmode="numeric"[^>]* aria-label="Uhrzeit" title="Uhrzeit tippen, etwa 1305, dann Enter">/,
+      );
+      expect(body).toContain('>Tempo <span id="rate-value">1,0×</span></button>');
+    });
+
+    it("puts “Fotos und Tagebuch” below the device tracks and names the time span of the session", () => {
+      const { sessionTranscript, body } = getFile();
+      const rowOrder = [
+        'class="timeline-row ruler"',
+        'class="timeline-row episodes"',
+        'id="lanes"',
+        'class="timeline-row marks"',
+      ];
+      expect(rowOrder.map((row) => body.indexOf(row))).toEqual(
+        rowOrder.map((row) => body.indexOf(row)).toSorted((a, b) => a - b),
+      );
+      expect(body.indexOf(rowOrder[0]!)).toBeGreaterThan(0);
+      expect(body).toContain('<span class="caption">Fotos und Tagebuch</span>');
+      const first = sessionTranscript.plan.segments[0]!;
+      const last = sessionTranscript.plan.segments.at(-1)!;
+      const toMinutes = (plainDateTimeMs: number) => new Date(plainDateTimeMs).toISOString().slice(11, 16);
+      expect(body).toContain(
+        `id="session-range" title="Anfang und Ende des Einsatzes">${toMinutes(first.startPlainDateTimeMs)} – ${toMinutes(last.endPlainDateTimeMs)}</span>`,
+      );
+      // The reference clock is a mark on its track now, not an entry of the legend
+      expect(/<div class="timeline-legend">.*?<\/div>/s.exec(body)![0]).not.toContain("Referenzuhr");
+    });
+
+    it("gives the script the time each diary entry refers to, and the legend says what the bar means", () => {
+      const { sessionTranscript, body } = getFile();
+      const data = getViewerData(sessionTranscript, { mediaFileName: "x.mp4" });
+      const referredRanges = sessionTranscript.entries.flatMap((entry) => entry.referredRangeMontageMs ?? []);
+      expect(data.v).toBe(2);
+      expect(referredRanges.length).toBeGreaterThan(0);
+      expect(data.diarySpans).toEqual(
+        referredRanges.map(({ from, to }) => ({ m0: Math.round(from), m1: Math.round(to) })),
+      );
+      expect(body).toContain('<i class="legend-diary-span"></i>Zeit, auf die sich ein Tagebucheintrag bezieht');
     });
   });
 });
