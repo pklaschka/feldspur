@@ -268,9 +268,13 @@ try {
     await transcript.getByRole("listitem", { name: /B1: Guten Morgen$/ }).waitFor();
     const secondHalf = await transcript.getByRole("textbox", { name: "Text der Zeile" }).inputValue();
     if (secondHalf !== "am Stand.") throw new Error(`The second half reads “${secondHalf}”`);
-    // When: it is finished and the split undone, then it is one line again
+    // When: it is finished and the split undone in the header (in the text field Ctrl + Z is the field's own), then it
+    // is one line again
     await page.keyboard.press("Escape");
-    await page.keyboard.press("ControlOrMeta+z");
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: /Rückgängig/ })
+      .click();
     await transcript.getByRole("listitem", { name: /B1: Guten Morgen am Stand\.$/ }).waitFor();
     await transcript.getByText("1 Zeile", { exact: true }).waitFor();
   });

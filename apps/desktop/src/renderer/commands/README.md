@@ -74,6 +74,7 @@ Taste vorher ab (`stopPropagation`), so dass kein Befehl sie hört.
 
 - `define.ts`: Anmeldung, Regeln für Tasten, Überschneidungen
 - `help.ts`: die Befehle der Hilfe, die jedes Modul auslösen darf
+- `overlays.ts`: was offen liegt und Esc für sich nimmt; der Tooltip weicht
 - `active.ts`: welche Befehle gerade gelten, ausführen
 - `binding.ts`: Bindung ans Fenster und Beschriftung; die einzige Datei mit TanStack Hotkeys (feste Fassung,
   Vorabversion, hier austauschbar)
