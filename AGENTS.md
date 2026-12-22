@@ -131,7 +131,7 @@ schreibt die Oberfläche in ihrer Sprache (`apps/desktop/src/renderer/errors`, R
 Die Oberfläche (`apps/desktop/src/renderer`) wird für v0.6.0 neu aufgebaut (Issue #251). Aufbau, Muster und Regeln
 stehen in `apps/desktop/src/renderer/README.md`; jedes Modul hat dazu eine eigene `README.md`. Das Wichtigste:
 
-- Module `shell`, `project`, `rooms/*`, `session`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
+- Module `shell`, `project`, `rooms/*`, `session`, `montage`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform`. Ein Modul zeigt nach außen nur seine
   `index.ts`. Räume kennen einander nicht.
 - `window.feldspur` steht nur in `platform/bridge.ts`; alle anderen nutzen `usePlatform()`, Tests `createFakePlatform()`.
 - Projektstand im Zwischenspeicher von TanStack Query, der Ort als Adresse im Router, Zustand der Oberfläche in

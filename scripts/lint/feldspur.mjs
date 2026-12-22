@@ -35,11 +35,12 @@ export function classesOf(css) {
  * shows everything and is imported by no one.
  */
 const MAY_IMPORT = {
-  gallery: ["shell", "project", "rooms", "session", "files", "errors", "ui", "commands", "i18n", "platform"],
-  shell: ["project", "rooms", "session", "files", "errors", "ui", "commands", "i18n", "platform"],
+  gallery: ["shell", "project", "rooms", "session", "montage", "files", "errors", "ui", "commands", "i18n", "platform"],
+  shell: ["project", "rooms", "session", "montage", "files", "errors", "ui", "commands", "i18n", "platform"],
   project: ["errors", "ui", "commands", "i18n", "platform"],
-  rooms: ["session", "files", "errors", "ui", "commands", "i18n", "platform"],
+  rooms: ["session", "montage", "files", "errors", "ui", "commands", "i18n", "platform"],
   session: ["files", "errors", "ui", "commands", "i18n", "platform"],
+  montage: [],
   files: ["errors", "ui", "commands", "i18n", "platform"],
   errors: ["ui", "i18n", "platform"],
   ui: ["commands", "i18n"],

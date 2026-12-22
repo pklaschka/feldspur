@@ -152,7 +152,7 @@ Abschnitt „Arbeitsbereich und Uhren“.
 | [x] | Die Stelle bleibt als Uhrzeit gemerkt, auch beim Wechsel zwischen Echtzeit und Episoden   | `watch/position.ts`   | `rooms/preview`, `rememberedPreviewView.ts` mit `store.ts`; in der Adresse als `?plainDateTimeMs=` |
 | [x] | Stift an einer Zeile führt dorthin, wo sie entsteht; zurück steht man an derselben Stelle | `Watch.tsx`           | `rooms/preview`, `lineRequests.ts` (im Rahmen), `editAddress.ts`, `useLeaveToEditFunction.ts`      |
 | [x] | Neu laden, wenn sich der Einsatz geändert hat                                             | `Watch.tsx`           | `rooms/preview`, `getSessionPreviewQuery`; `getLoadKey` entscheidet, ob der Rahmen neu lädt        |
-| [x] | Montage-ID in jedem Bild sichtbar                                                         | `overlay.ts`          | `session/montage`, `montageOverlay.ts`; gezeichnet auf der Bühne des Rahmens                       |
+| [x] | Montage-ID in jedem Bild sichtbar                                                         | `overlay.ts`          | `rooms/preview`, `montageStage.ts`: Schildchen oben rechts im Bild                                 |
 
 ## Ausgabe (`rooms/output`, Stufe 8)
 

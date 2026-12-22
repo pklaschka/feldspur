@@ -10,7 +10,7 @@
 import { toPlainTimeString } from "@feldspur/core/time";
 import { getMontageLayout, getVideoTiles, type Box, type MontageLayout } from "@feldspur/media/layout";
 import type { MontagePreview, PreviewMedia, PreviewShot } from "../../../../../shared/api.ts";
-import { getOverlayFrameAt } from "../../../../session/montage/index.ts";
+import { getOverlayFrameAt } from "../../../../montage/index.ts";
 import { ORIGINAL_PROBLEMS, type OriginalProblem, type StageCell } from "./montageMediaElements.ts";
 import type { MontageMoment } from "./montageMoment.ts";
 
