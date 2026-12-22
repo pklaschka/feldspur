@@ -35,35 +35,61 @@ export interface ViewerHost {
 }
 
 /**
- * What the viewer can do on a key press, by name. The viewer's own key table (in `runViewer`) and the commands of the
- * app (room “Vorschau” (preview)) both refer to these names; `ViewerHandle.run` carries one out.
+ * What the viewer can do under a name. The viewer's own key table (in `runViewer`) and the commands of the app (room
+ * “Vorschau” (preview)) both refer to these names; `ViewerHandle.run` carries one out. The one list for the script,
+ * the room and the page in its frame. Only the type reaches `runViewer` (the function is embedded by itself and must
+ * not refer to anything outside).
  */
-export const VIEWER_ACTION_NAMES = [
-  "togglePlayback",
-  "skipBack",
-  "skipForward",
-  "skipFarBack",
-  "skipFarForward",
-  "showPreviousLine",
-  "showNextLine",
-  "showPreviousEpisode",
-  "showNextEpisode",
-  "slowDown",
-  "speedUp",
-  "toggleMute",
-  "soloTrack",
-  "muteTrack",
-  "hearAllTracks",
-  "toggleFullscreen",
-  "toggleFollowing",
-  "toggleContext",
-  "zoomIn",
-  "zoomOut",
-  "focusSearch",
-  "focusPlainTime",
-  "showKeyboardShortcuts",
-] as const;
-export type ViewerActionName = (typeof VIEWER_ACTION_NAMES)[number];
+export const VIEWER_ACTION_NAMES = {
+  /** Plays, or pauses when playing. */
+  togglePlayback: "togglePlayback",
+  /** Five seconds back. */
+  skipBack: "skipBack",
+  /** Five seconds forward. */
+  skipForward: "skipForward",
+  /** Thirty seconds back. A key only in the exported file (J); the app has no command for it. */
+  skipFarBack: "skipFarBack",
+  /** Thirty seconds forward. A key only in the exported file (L); the app has no command for it. */
+  skipFarForward: "skipFarForward",
+  /** To the line of the session transcript before the current one. */
+  showPreviousLine: "showPreviousLine",
+  /** To the line of the session transcript after the current one. */
+  showNextLine: "showNextLine",
+  /** To the start of the episode before. */
+  showPreviousEpisode: "showPreviousEpisode",
+  /** To the start of the next episode. */
+  showNextEpisode: "showNextEpisode",
+  /** One step of playback rate down. */
+  slowDown: "slowDown",
+  /** One step of playback rate up. */
+  speedUp: "speedUp",
+  /** All sound off or on again. */
+  toggleMute: "toggleMute",
+  /** Only one device track is heard: the one named with the action, else the one under focus or pointer. */
+  soloTrack: "soloTrack",
+  /** One device track is not heard: the one named with the action, else the one under focus or pointer. */
+  muteTrack: "muteTrack",
+  /** Every device track is heard again. */
+  hearAllTracks: "hearAllTracks",
+  /** The video fills the screen, or leaves full screen. */
+  toggleFullscreen: "toggleFullscreen",
+  /** “läuft mit”: the session transcript follows the playback, or stops following. */
+  toggleFollowing: "toggleFollowing",
+  /** Shows or hides the column “Kontext”. */
+  toggleContext: "toggleContext",
+  /** Enlarges the time line. */
+  zoomIn: "zoomIn",
+  /** Shrinks the time line. */
+  zoomOut: "zoomOut",
+  /** Opens the search field of the session transcript and puts the focus there. */
+  focusSearch: "focusSearch",
+  /** Puts the focus into the field for the time of day. */
+  focusPlainTime: "focusPlainTime",
+  /** Opens the viewer's own dialog “Tastenkürzel”. Only in the exported file (?); the app shows its own key sheet. */
+  showKeyboardShortcuts: "showKeyboardShortcuts",
+} as const satisfies Record<string, string>;
+/** Name of something the viewer's script can do (`VIEWER_ACTION_NAMES`). */
+export type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
 
 /** What `runViewer` hangs on `window.feldspur`, as far as the app's embedded viewer and the tests use it. */
 export interface ViewerHandle {

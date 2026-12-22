@@ -9,9 +9,9 @@ import { VIEWER_CSS } from "@feldspur/media/viewer-style";
  * whatever their specificity, so `embeddedViewer.css` can restyle any part of the skeleton with a plain selector.
  * (`!important` runs the other way round: an `!important` of the viewer wins over one of the app.)
  */
-export function addViewerStyle(): void {
-  const style = document.createElement("style");
+export function addViewerStyle(frameDocument: Document): void {
+  const style = frameDocument.createElement("style");
   style.dataset.viewerStyle = "";
   style.textContent = `@layer viewer {\n${VIEWER_CSS}\n}`;
-  document.head.prepend(style);
+  frameDocument.head.prepend(style);
 }
