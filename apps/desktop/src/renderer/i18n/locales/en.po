@@ -6791,10 +6791,10 @@ msgstr "Backups"
 msgid "Sicherungen, neueste zuerst"
 msgstr "Backups, newest first"
 
-#. Read out for the frame on the minimap: which part of the time axis the tracks show; {visibleStartPlainTimeString}, {visibleEndPlainTimeString}: times, hh:mm
+#. Read out for the frame on the minimap: which part of the time axis the tracks show; {visibleStartMoment}, {visibleEndMoment}: times like 10:15, with the day in front (14.09. 10:15) if the session lies on several days
 #: apps/desktop/src/renderer/rooms/timeline/MinimapFrame.tsx
-msgid "Sichtbar von {visibleStartPlainTimeString} bis {visibleEndPlainTimeString}"
-msgstr "Showing {visibleStartPlainTimeString} to {visibleEndPlainTimeString}"
+msgid "Sichtbar von {visibleStartMoment} bis {visibleEndMoment}"
+msgstr "Showing {visibleStartMoment} to {visibleEndMoment}"
 
 #. Name of the frame on the minimap that marks and moves the visible part of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/MinimapFrame.tsx
@@ -7456,15 +7456,15 @@ msgstr "Enter time of day by hand"
 msgid "Uhrzeit von Hand eintragen oder Ansage markieren"
 msgstr "Enter time of day by hand or mark an announcement"
 
+#. Room “Transkription”, shown for a moment at the strip with the whole session after a click on a time at which nothing was recorded; {moment}: the time like 10:15, with the day in front (14.09. 10:15) if the session lies on several days
+#: apps/desktop/src/renderer/rooms/transcription/TranscriptionMinimap.tsx
+msgid "Um {moment} läuft keine Aufnahme."
+msgstr "No recording runs at {moment}."
+
 #. Result of fine alignment after a move by hand; {moveSeconds}: seconds with two decimals
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Um {moveSeconds} s verschoben."
 msgstr "Moved by {moveSeconds} s."
-
-#. Room “Transkription”, shown for a moment at the strip with the whole session after a click on a time at which nothing was recorded; {plainTimeString}: the time, hh:mm
-#: apps/desktop/src/renderer/rooms/transcription/TranscriptionMinimap.tsx
-msgid "Um {plainTimeString} läuft keine Aufnahme."
-msgstr "No recording runs at {plainTimeString}."
 
 #. Search found nothing; {typedPlainTimeString} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx

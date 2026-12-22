@@ -126,6 +126,18 @@ describe("a time asked for on the minimap of the room “Transkription”", () =
     expect(findRecordingPointAtPlainDateTimeMs(TRANSCRIPTION_VIEW, AT_10_40, null)!.source.id).toBe("a1");
   });
 
+  it("leads to the end of a recording at the moment it ends, unless another one runs", () => {
+    // Given A-02, the last recording of the session, and V-01, during which A-01 goes on
+    const lastRecording = findSource("a2");
+    const lastEnd = lastRecording.endPlainDateTimeMs!;
+    expect(findRecordingPointAtPlainDateTimeMs(TRANSCRIPTION_VIEW, lastEnd, null)).toMatchObject({
+      source: { id: "a2" },
+      atMediaMs: lastEnd - lastRecording.startPlainDateTimeMs!,
+    });
+    const endOfFirstVideo = findSource("v1").endPlainDateTimeMs!;
+    expect(findRecordingPointAtPlainDateTimeMs(TRANSCRIPTION_VIEW, endOfFirstVideo, null)!.source.id).toBe("a1");
+  });
+
   it("leads nowhere when no recording runs", () => {
     expect(
       findRecordingPointAtPlainDateTimeMs(TRANSCRIPTION_VIEW, getSessionPlainDateTimeMs(12, 50), findSource("v2")),

@@ -15,6 +15,7 @@ export {
 } from "./axisRange.ts";
 export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
+export { formatMoment } from "./moment.ts";
 export { getMinimapMarks } from "./minimapMarks.ts";
 export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
 export { Playhead } from "./Playhead.tsx";

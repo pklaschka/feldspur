@@ -7,7 +7,7 @@ import { formatDay } from "../i18n/index.ts";
 import { toHourMinutePlainTimeString, type AxisRange } from "./axisRange.ts";
 
 /** Whether a stretch of time begins on one day and ends on another. */
-export const isAcrossDays = ({ startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange) =>
+const isAcrossDays = ({ startPlainDateTimeMs, endPlainDateTimeMs }: AxisRange) =>
   toPlainDateString(startPlainDateTimeMs) !== toPlainDateString(endPlainDateTimeMs);
 
 /** The day of a moment without its year: “14.09.”. */

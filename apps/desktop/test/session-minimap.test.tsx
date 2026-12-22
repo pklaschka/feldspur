@@ -70,14 +70,17 @@ describe("strip with the whole session as a slider", () => {
   });
 
   it.each`
-    key       | minutes
-    ${"Home"} | ${0}
-    ${"End"}  | ${60}
-  `("asks with $key for the time at minute $minutes, an end of the session", async ({ key, minutes }) => {
-    const { onSeek, pressKey } = await mountSeekableMinimap(at(30));
-    await pressKey(key);
-    expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(minutes));
-  });
+    key       | minutes | direction
+    ${"Home"} | ${0}    | ${"later"}
+    ${"End"}  | ${60}   | ${"earlier"}
+  `(
+    "asks with $key for the time at minute $minutes, an end of the session, and $direction from there",
+    async ({ key, minutes, direction }) => {
+      const { onSeek, pressKey } = await mountSeekableMinimap(at(30));
+      await pressKey(key);
+      expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(minutes), direction);
+    },
+  );
 
   it("leaves keys with Alt to the commands and stays inside the session", async () => {
     const { onSeek, pressKey } = await mountSeekableMinimap(at(60));

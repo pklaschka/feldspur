@@ -32,11 +32,14 @@ const STEP_KEYS = {
   PageUp: { stepDurationMs: LARGE_STEP_DURATION_MS, direction: "later" },
 } as const satisfies Record<string, { stepDurationMs: number; direction: MinimapSeekDirection }>;
 
-/** The keys that go to an end of the session's content, whatever the strip stands at. */
+/**
+ * The keys that go to an end of the session's content, whatever the strip stands at, and which way it goes on from
+ * there: the session may begin with something other than a recording, and Home then means the first one.
+ */
 const END_KEYS = {
-  Home: (contentRange) => contentRange.startPlainDateTimeMs,
-  End: (contentRange) => contentRange.endPlainDateTimeMs,
-} as const satisfies Record<string, (contentRange: AxisRange) => number>;
+  Home: { rangeEnd: "startPlainDateTimeMs", direction: "later" },
+  End: { rangeEnd: "endPlainDateTimeMs", direction: "earlier" },
+} as const satisfies Record<string, { rangeEnd: keyof AxisRange; direction: MinimapSeekDirection }>;
 
 const clampToRange = (range: AxisRange, plainDateTimeMs: number) =>
   Math.min(range.endPlainDateTimeMs, Math.max(range.startPlainDateTimeMs, plainDateTimeMs));
@@ -76,7 +79,8 @@ export function SeekableMinimapLine(props: SeekableMinimapLineProps) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (Object.hasOwn(END_KEYS, event.key)) {
       event.preventDefault();
-      return onSeek(END_KEYS[event.key as keyof typeof END_KEYS](contentRange));
+      const { rangeEnd, direction } = END_KEYS[event.key as keyof typeof END_KEYS];
+      return onSeek(contentRange[rangeEnd], direction);
     }
     if (!Object.hasOwn(STEP_KEYS, event.key)) return;
     event.preventDefault();

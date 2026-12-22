@@ -113,6 +113,8 @@ function ExternalTranscriptItemsSwitch({
           message: "Andere Spuren zeigen",
         })}
       </Switch>
+      {/* A disabled switch is not reached with Tab, and its tooltip not with a screen reader: the reason stands here too. */}
+      {!isOnTimeAxis && <span data-visually-hidden>{tooltip}</span>}
     </span>
   );
 }

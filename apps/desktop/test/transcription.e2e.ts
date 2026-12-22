@@ -104,6 +104,7 @@ function createSRT(fileName: string): string {
     ["00:00:04,000 --> 00:00:07,000", "Was kosten die Tomaten?"],
     ["00:00:20,500 --> 00:00:24,000", "Drei Euro das Kilo."],
     ["00:02:00,000 --> 00:02:03,000", "Hinter dem Ende."],
+    ["00:0O:30,000 --> 00:00:33,000", "Ohne lesbare Zeit."],
   ];
   writeFileSync(path, cues.map(([span, text], cueIndex) => `${cueIndex + 1}\n${span}\n${text}\n`).join("\n"));
   return path;
@@ -256,6 +257,55 @@ try {
     }
   });
 
+  await step(
+    "Pressing and dragging in the waveform moves the picture, also on the strip with the whole file",
+    async () => {
+      const readPositionSeconds = () => page.evaluate(() => document.querySelector("video")!.currentTime);
+      const waitForPosition = (fromSeconds: number, toSeconds: number) =>
+        page.waitForFunction(
+          ([from, to]) => {
+            const { currentTime } = document.querySelector("video")!;
+            return currentTime >= from! && currentTime <= to!;
+          },
+          [fromSeconds, toSeconds],
+          { timeout: 5000 },
+        );
+      const waveform = playback.getByRole("slider", { name: "Stelle in der Aufnahme" });
+      const box = (await waveform.boundingBox())!;
+      const lengthSeconds = await page.evaluate(() => document.querySelector("video")!.duration);
+      // When: the strip at its lower edge is pressed in the middle, then the picture stands in the middle of the file
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2);
+      await waitForPosition(lengthSeconds / 2 - 1, lengthSeconds / 2 + 1);
+      // When: the pointer goes down in the waveform and is dragged a third of its width to the right
+      await page.mouse.move(box.x + box.width / 3, box.y + box.height / 3);
+      await page.mouse.down();
+      const pressedSeconds = await readPositionSeconds();
+      await page.mouse.move(box.x + (box.width * 2) / 3, box.y + box.height / 3, { steps: 6 });
+      // Then: ten of the thirty seconds shown later, and letting go ends it
+      await waitForPosition(pressedSeconds + 5, pressedSeconds + 15);
+      await page.mouse.up();
+      const draggedSeconds = await readPositionSeconds();
+      await page.mouse.move(box.x + 5, box.y + box.height / 3);
+      await waitForPosition(draggedSeconds - 0.1, draggedSeconds + 0.1);
+    },
+  );
+
+  await step("A press on the minimap leads to the recording there, or says that none runs", async () => {
+    const minimap = page.getByRole("slider", { name: "Uhrzeit im Einsatz" });
+    const box = (await minimap.boundingBox())!;
+    // When: the time before the recordings, which only the diary entry looks back to
+    await page.mouse.click(box.x + box.width * 0.2, box.y + box.height / 2);
+    await page
+      .locator("p", { hasText: /^Um \d\d:\d\d läuft keine Aufnahme\.$/ })
+      .first()
+      .waitFor();
+    // When: End, then the recording that runs last is open, at its end
+    await minimap.press("End");
+    await list.locator('a[aria-current="true"]', { hasText: "A-01" }).waitFor();
+    // And: back in the video for what follows
+    await list.getByRole("link", { name: /^V-01/ }).click();
+  });
+
   await step("A line is split at the text cursor, and undo joins it again", async () => {
     // Given: the line typed before is being edited, the cursor behind “Guten Morgen”
     await transcript.getByRole("button", { name: "Guten Morgen am Stand." }).click();
@@ -285,11 +335,14 @@ try {
     const importDialog = page.getByRole("dialog", { name: "Transkript importieren" });
     await importDialog.getByText("SubRip, 2 Zeilen, 0:04 bis 0:21").waitFor();
     await importDialog.getByText(/^1 Zeile liegt hinter dem Ende der Aufnahme/).waitFor();
+    await importDialog.getByText(/^1 Zeile der Datei hat keine lesbare Zeit/).waitFor();
     await importDialog.getByRole("button", { name: "2 Zeilen einordnen" }).click();
     // Then: three lines, the imported ones marked as not read yet
     await transcript.getByText("3 Zeilen", { exact: true }).waitFor();
     await transcript.getByRole("listitem", { name: /Was kosten die Tomaten\?/ }).waitFor();
     await transcript.getByText(/2 importierte Zeilen noch nicht gelesen/).waitFor();
+    // And: the keyboard focus is on the first of them
+    await page.waitForFunction(() => document.activeElement?.textContent === "Was kosten die Tomaten?");
   });
 
   await step("An import can replace all lines, and one undo brings them back", async () => {
@@ -309,6 +362,25 @@ try {
     await page.keyboard.press("ControlOrMeta+z");
     await transcript.getByText("3 Zeilen", { exact: true }).waitFor();
     await transcript.getByRole("listitem", { name: /B1: Guten Morgen am Stand\.$/ }).waitFor();
+  });
+
+  await step("In the smallest window the page does not scroll and the text field keeps its room", async () => {
+    // When: the window is as small as the app allows
+    await page.setViewportSize({ width: 900, height: 560 });
+    // Then: nothing around the room scrolls, in no direction, and there is room to write in
+    const scrollingAncestors = await transcript.evaluate((section) => {
+      const found: string[] = [];
+      for (let element = section.parentElement; element; element = element.parentElement) {
+        const isScrollable = /auto|scroll/.test(getComputedStyle(element).overflow);
+        const isOverflowing = element.scrollHeight > element.clientHeight || element.scrollWidth > element.clientWidth;
+        if (isScrollable && isOverflowing) found.push(element.className || element.tagName);
+      }
+      return found;
+    });
+    if (scrollingAncestors.length) throw new Error(`Scrolls around the room: ${scrollingAncestors.join(", ")}`);
+    const textFieldBox = (await transcript.getByRole("textbox", { name: "Neue Zeile" }).boundingBox())!;
+    if (textFieldBox.width < 180) throw new Error(`The text field is only ${textFieldBox.width} px wide`);
+    await page.setViewportSize({ width: 1280, height: 800 });
   });
 
   await step("The diary entry is typed up; “Fertig” says the diary is done", async () => {
