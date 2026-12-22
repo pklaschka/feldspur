@@ -23,7 +23,7 @@
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--row-height-guess);
 
-    &[data-heard],
+    &[data-active],
     &[data-edited] {
       background-color: var(--accent-soft);
     }

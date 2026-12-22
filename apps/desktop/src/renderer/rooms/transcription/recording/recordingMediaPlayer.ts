@@ -39,6 +39,8 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   #positionMediaMs: number;
   /** Where the playback was last sent to; `listeningStartMediaMs` of the snapshot. */
   #listeningStartMediaMs: number;
+  /** Where the playback stood before it stepped back on resuming; `null` once it is back there or was sent elsewhere. */
+  #resumedAtMediaMs: number | null = null;
   #isPlaying = false;
   #playbackRate: number;
   #audioSourceId: string;
@@ -112,12 +114,16 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     if (this.#isPlaying) return this.pause();
     if (this.#snapshot.status !== "ready") return;
     // Before the end of the file only: `play` itself steps back from the end.
-    if (this.#positionMediaMs < this.#getDurationMs()) this.#moveTo(this.#positionMediaMs - RESUME_BACK_DURATION_MS);
+    if (this.#positionMediaMs < this.#getDurationMs()) {
+      this.#resumedAtMediaMs = this.#positionMediaMs;
+      this.#moveTo(this.#positionMediaMs - RESUME_BACK_DURATION_MS);
+    }
     this.play();
   };
 
   seek = (positionMediaMs: number): void => {
     this.#listeningStartMediaMs = this.#clampToRecording(positionMediaMs);
+    this.#resumedAtMediaMs = null;
     this.#moveTo(positionMediaMs);
   };
 
@@ -194,6 +200,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
       sourceId: this.#options.sourceId,
       positionMediaMs: this.#positionMediaMs,
       listeningStartMediaMs: Math.min(this.#listeningStartMediaMs, this.#positionMediaMs),
+      activeMediaMs: this.#resumedAtMediaMs ?? this.#positionMediaMs,
       durationMs: this.#getDurationMs(),
       isPlaying: this.#isPlaying,
       playbackRate: this.#playbackRate,
@@ -208,6 +215,8 @@ export class RecordingMediaPlayer implements RecordingPlayer {
 
   /** Takes over what changed: a new snapshot if anything in it differs, the sounds, and word to whoever listens. */
   #refresh(): void {
+    if (this.#resumedAtMediaMs !== null && this.#positionMediaMs >= this.#resumedAtMediaMs)
+      this.#resumedAtMediaMs = null;
     const nextSnapshot = this.#buildSnapshot();
     const hasChanged = (Object.keys(nextSnapshot) as (keyof RecordingPlayerSnapshot)[]).some(
       (key) => nextSnapshot[key] !== this.#snapshot[key],
@@ -238,6 +247,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   #stopPlaying(): void {
     cancelAnimationFrame(this.#animationFrameId);
     this.#isPlaying = false;
+    this.#resumedAtMediaMs = null;
     if (this.#mediaElement && !this.#mediaElement.paused) this.#mediaElement.pause();
   }
 

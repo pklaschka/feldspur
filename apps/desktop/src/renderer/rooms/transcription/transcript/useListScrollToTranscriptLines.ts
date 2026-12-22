@@ -20,7 +20,7 @@ export function useListScrollToTranscriptLines(
   // Syncs the scroll position of the list with the point of the playback while it stands: as the list opens, the line
   // there is put at the lower edge (one frame later, once an arrival has set the point); after that a jump (the
   // waveform, the minimap, a search hit) rolls the line there into view. While it plays,
-  // `useHeardTranscriptLineFollowing` rolls.
+  // `useActiveTranscriptLineFollowing` rolls.
   const showTranscriptLineAtPosition = useEffectEvent((block: ScrollLogicalPosition) => {
     const list = listRef.current;
     const { isPlaying, positionMediaMs } = player.getSnapshot();

@@ -242,6 +242,25 @@ describe("player of the open recording", () => {
       expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 69_000, listeningStartMediaMs: 69_000 });
     });
 
+    it("keeps the point it was paused at as the active one while the step back is played again", () => {
+      // Given a player that stands at 1:00
+      const { player, medium } = createReadyPlayer();
+      player.seek(60_000);
+      expect(player.getSnapshot().activeMediaMs).toBe(60_000);
+      // When it is started, one second back
+      player.togglePlayback();
+      // Then the active point stays, and moves on once the playback has passed it
+      expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 59_000, activeMediaMs: 60_000 });
+      medium.advance(1500);
+      runFrame();
+      expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 60_500, activeMediaMs: 60_500 });
+      // And a jump while the step back is played again counts at once
+      player.togglePlayback();
+      player.togglePlayback();
+      player.seek(30_000);
+      expect(player.getSnapshot().activeMediaMs).toBe(30_000);
+    });
+
     it("does not go back before the start of the file when it resumes there", () => {
       const { player } = createReadyPlayer({ positionMediaMs: 400 });
       player.togglePlayback();

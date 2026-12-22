@@ -13,14 +13,14 @@ export interface SheetBarProps {
   isContext: boolean;
   /** What is open, in words (“Eintrag 2 von 3”, “Kontext”). */
   title: ReactNode;
-  /** When it was noted and what it refers to, or “ohne Uhrzeit”. */
+  /** When it was noted and what it refers to, or “ohne Uhrzeit”; a time in `<strong>` stands out large. */
   detail: ReactNode;
   /** What stands at the right end: the switch, a link. */
   children?: ReactNode;
 }
 
 /**
- * The line above a sheet of the room “Transkription”: short label, what is open as a heading, a muted detail, and at
+ * The line above a sheet of the room “Transkription”: short label, what is open as a heading, a detail with the time, and at
  * the right end whatever the sheet offers there.
  */
 export function SheetBar(props: SheetBarProps) {

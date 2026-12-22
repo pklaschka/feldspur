@@ -21,8 +21,8 @@
     );
     /* Of every pixel the room is wider than in the design, the column gets this share. */
     --growing-share: 0.75;
-    /* What stands above and below the picture: head, waveform, buttons and the beginning of the notes. */
-    --height-beside-picture: calc(100 * var(--grid));
+    /* What stands above and below the picture: head, time, waveform, buttons and the beginning of the notes. */
+    --height-beside-picture: calc(109 * var(--grid));
     --recording-pane-width-most: calc((100cqb - var(--height-beside-picture)) * 16 / 9);
     --recording-pane-growth: clamp(
       0px,

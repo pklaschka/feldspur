@@ -30,6 +30,12 @@ export interface RecordingPlayerSnapshot {
    * was last sent to (`seek`, `skip`). Pausing and resuming do not begin a new stretch.
    */
   listeningStartMediaMs: number;
+  /**
+   * The point whose transcript line is the active one, in ms from the start of the file: `positionMediaMs`, except
+   * during the second played again on resuming. Until the playback is back where it was paused, it stays that point, so
+   * the mark does not jump to the line before and back.
+   */
+  activeMediaMs: number;
   /** Length of the recording in ms. */
   durationMs: number;
   isPlaying: boolean;

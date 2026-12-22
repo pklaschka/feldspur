@@ -451,6 +451,19 @@ describe("room “Transkription”: the lines of a recording", () => {
     });
   });
 
+  it("marks the line at the point of the playback while it stands, and moves the mark with a jump", async () => {
+    // Given the lines of V-02, nothing playing
+    await openRecording();
+    const getActiveRows = () => getRows().filter((row) => row.hasAttribute("data-active"));
+    // When the time of the second line is clicked
+    await click(getRows()[2]!.querySelector("button"));
+    // Then this line alone is marked
+    expect(getActiveRows()).toEqual([getRows()[2]]);
+    // And after a click on the time of the first one, that one
+    await click(getRows()[0]!.querySelector("button"));
+    expect(getActiveRows()).toEqual([getRows()[0]]);
+  });
+
   it("marks an imported line as read by its stripe, and by taking it up without a change", async () => {
     // Given two imported lines that are not read yet
     const unreadView = {

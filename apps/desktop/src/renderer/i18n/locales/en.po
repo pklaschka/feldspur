@@ -832,11 +832,6 @@ msgstr "{otherKindName} and {usedKindName} name different times"
 msgid "{personLabel} entfernen"
 msgstr "Remove {personLabel}"
 
-#. Tag on the picture of the recording open in the room “Transkription”; {plainTimeString}: the time of day at the point heard, like 10:41:34; {positionText}: where the playback stands in the file, like 8:22
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
-msgid "{plainTimeString} · Stelle {positionText}"
-msgstr "{plainTimeString} · at {positionText}"
-
 #. Read out as the value of the waveform's slider; {positionText}: where the playback stands, like 8:22; {durationText}: length of the recording, like 19:04
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
 msgid "{positionText} von {durationText}"
@@ -5982,18 +5977,21 @@ msgid "notiert {notedAt} · bezieht sich auf {lookbackStart} – {lookbackEnd}"
 msgstr "noted {notedAt} · refers to {lookbackStart} – {lookbackEnd}"
 
 #. After “Danach:” below the diary transcription sheet, behind the short label of a diary entry without a page number; {notedAtPlainTimeString}: a time like 11:52
-#. Bar above the diary transcription sheet of the room “Transkription”: when the open diary entry was noted; {notedAtPlainTimeString}: a time like 10:56
 #. On a chip under “Erwähnt in”, after the diary entry's short label: when the entry was noted; {notedAtPlainTimeString}: a time like 10:56
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/ReferenceLine.tsx
 msgid "notiert {notedAtPlainTimeString}"
 msgstr "noted {notedAtPlainTimeString}"
 
+#. Bar above the diary transcription sheet of the room “Transkription”: when the open diary entry was noted; {notedAtPlainTimeString}: a time like 10:56
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
+msgid "notiert <0>{notedAtPlainTimeString}</0>"
+msgstr "noted <0>{notedAtPlainTimeString}</0>"
+
 #. Bar above the diary transcription sheet of the room “Transkription”: when the open diary entry was noted and which stretch of the day it tells about; all three are times like 10:56
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
-msgid "notiert {notedAtPlainTimeString}, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
-msgstr "noted {notedAtPlainTimeString}, refers to {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
+msgid "notiert <0>{notedAtPlainTimeString}</0>, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
+msgstr "noted <0>{notedAtPlainTimeString}</0>, refers to {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
 
 #. Label of the field on the card of a diary entry: the time of day at which the entry was written down
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTimeFields.tsx
@@ -7098,7 +7096,7 @@ msgstr "Stands for itself, without a time."
 msgid "Steht zur Notierzeit auf der Zeitachse."
 msgstr "Stands on the timeline at the time noted."
 
-#. Tag on the picture of the recording open in the room “Transkription”, for a recording without a time of day; {positionText}: where the playback stands in the file, like 8:22
+#. With the picture of the recording open in the room “Transkription”, beside the time of day if it has one; {positionText}: where the playback stands in the file, like 8:22
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPicture.tsx
 msgid "Stelle {positionText}"
 msgstr "At {positionText}"

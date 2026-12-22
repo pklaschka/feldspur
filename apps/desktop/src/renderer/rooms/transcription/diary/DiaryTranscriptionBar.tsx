@@ -10,7 +10,7 @@ import { transcription } from "../store.ts";
 import { isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
 import { SheetBar } from "./SheetBar.tsx";
 
-/** When an entry was noted and which stretch it looks back on (“notiert 10:56, bezieht sich auf 10:41 – 10:56”). */
+/** When an entry was noted, large, and which stretch it looks back on (“notiert 10:56, bezieht sich auf 10:41 – 10:56”). */
 function NotedAtDetail({ diaryEntry }: { diaryEntry: DiaryEntryView }) {
   const notedAtPlainTimeString = diaryEntry.notedAtPlainTimeString;
   if (notedAtPlainTimeString === null)
@@ -23,14 +23,15 @@ function NotedAtDetail({ diaryEntry }: { diaryEntry: DiaryEntryView }) {
   if (lookbackRange === null || lookbackRange.startPlainDateTimeMs >= lookbackRange.endPlainDateTimeMs)
     return (
       <Trans comment="Bar above the diary transcription sheet of the room “Transkription”: when the open diary entry was noted; {notedAtPlainTimeString}: a time like 10:56">
-        notiert {notedAtPlainTimeString}
+        notiert <strong>{notedAtPlainTimeString}</strong>
       </Trans>
     );
   const lookbackStartPlainTimeString = toHourMinutePlainTimeString(lookbackRange.startPlainDateTimeMs);
   const lookbackEndPlainTimeString = toHourMinutePlainTimeString(lookbackRange.endPlainDateTimeMs);
   return (
     <Trans comment="Bar above the diary transcription sheet of the room “Transkription”: when the open diary entry was noted and which stretch of the day it tells about; all three are times like 10:56">
-      notiert {notedAtPlainTimeString}, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}
+      notiert <strong>{notedAtPlainTimeString}</strong>, bezieht sich auf {lookbackStartPlainTimeString} –{" "}
+      {lookbackEndPlainTimeString}
     </Trans>
   );
 }

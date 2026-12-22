@@ -29,8 +29,16 @@
   }
 
   .detail {
-    color: var(--muted);
-    font-size: var(--text-small);
+    color: var(--ink-2);
+
+    /* The time of day it was noted at: to be found at a glance. */
+    & strong {
+      color: var(--ink);
+      font-size: var(--text-headline);
+      font-variant-numeric: tabular-nums;
+      font-weight: var(--weight-strong);
+      line-height: var(--leading-tight);
+    }
   }
 
   /* The switch and the link, pushed to the right end. */
