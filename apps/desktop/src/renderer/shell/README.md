@@ -110,7 +110,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   schickt es fertig beschriftet an den Hauptprozess (`main/menu.ts`), neu bei jedem Wechsel der Sprache und immer,
   wenn ein Befehl zu gelten beginnt oder aufhört. Die Tasten zeigt das Menü nur an; gebunden sind sie im Fenster,
   das dem Tastaturlayout folgt (unter macOS bindet das System sie zusätzlich, dort sieht das Fenster die Taste
-  zuerst). Ein neuer Befehl für überall gehört auch in `menu.ts`; ein Test prüft, dass keiner fehlt. „Rückgängig“
+  zuerst). Ein neuer Befehl gehört auch in `menu.ts`; ein Test prüft, dass keiner fehlt (bis auf die Reihe gleichartiger Tasten, `isOneOfKeySeries`). „Rückgängig“
   und „Wiederholen“ wirken im Textfeld auf das Getippte.
 - **Hilfe** ist überall dieselbe: drei Befehle (`HELP_COMMANDS`), die im Hilfe-Menü stehen und die `Help.tsx` anhängt.
   „Alle Tasten“ liest das Befehlsregister (`ALL_COMMANDS`), zuerst die Befehle des offenen Raums (Bereich

@@ -159,7 +159,10 @@ function getFileEntries({ toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   ];
 }
 
-/** The menu “Bearbeiten”: undo and redo, the clipboard, choosing nothing, removing an anchor, and the search. */
+/**
+ * The menu “Bearbeiten”: undo and redo, the clipboard, choosing nothing, removing an anchor, what changes a line in the
+ * rooms “Transkription” and “Vorschau”, and the search.
+ */
 function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   return [
     toCommandEntry(EDIT_COMMANDS.undo),
@@ -174,9 +177,11 @@ function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.removeDiaryEntryFrame),
     SEPARATOR,
     ...getTranscriptionEditEntries(toCommandEntry),
+    toCommandEntry(PREVIEW_COMMANDS.editCurrentLine),
     SEPARATOR,
     toCommandEntry(NAV_COMMANDS.search),
     toCommandEntry(TRANSCRIPTION_COMMANDS.focusSearch),
+    toCommandEntry(PREVIEW_COMMANDS.focusSearch),
   ];
 }
 
@@ -211,11 +216,32 @@ function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEn
 }
 
 /**
- * The room “Vorschau”: all its commands in the order of its key sheet. They act on the embedded viewer, which has the
- * controls for them; the menu lists them so each is found by name and greyed out outside the room.
+ * Playback, the ways through the session transcript, the device tracks and what the room “Vorschau” shows. They act on
+ * the embedded viewer, which has the controls for them. The digits for single tracks (`isOneOfKeySeries`) have no
+ * entries: “Solo” and “Stumm” stand for them.
  */
 function getPreviewViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
-  return Object.values(PREVIEW_COMMANDS).map(toCommandEntry);
+  return [
+    toCommandEntry(PREVIEW_COMMANDS.togglePlayback),
+    toCommandEntry(PREVIEW_COMMANDS.skipBack),
+    toCommandEntry(PREVIEW_COMMANDS.skipForward),
+    toCommandEntry(PREVIEW_COMMANDS.slowDown),
+    toCommandEntry(PREVIEW_COMMANDS.speedUp),
+    toCommandEntry(PREVIEW_COMMANDS.showPreviousLine),
+    toCommandEntry(PREVIEW_COMMANDS.showNextLine),
+    toCommandEntry(PREVIEW_COMMANDS.showPreviousEpisode),
+    toCommandEntry(PREVIEW_COMMANDS.showNextEpisode),
+    toCommandEntry(PREVIEW_COMMANDS.focusPlainTime),
+    toCommandEntry(PREVIEW_COMMANDS.toggleFollowing),
+    toCommandEntry(PREVIEW_COMMANDS.soloTrack),
+    toCommandEntry(PREVIEW_COMMANDS.muteTrack),
+    toCommandEntry(PREVIEW_COMMANDS.toggleContext),
+    toCommandEntry(PREVIEW_COMMANDS.hideContext),
+    toCommandEntry(PREVIEW_COMMANDS.zoomIn),
+    toCommandEntry(PREVIEW_COMMANDS.zoomOut),
+    toCommandEntry(PREVIEW_COMMANDS.toggleFullscreen),
+    toCommandEntry(PREVIEW_COMMANDS.switchGapSkipping),
+  ];
 }
 
 /**

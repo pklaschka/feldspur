@@ -145,4 +145,4 @@ löst ihn als Ereignis am `<body>` der App aus, und was ein Befehl dort nimmt, i
 im Suchfeld, an Knöpfen und Reglern im Rahmen bleibt, steht dort als Regel. Am Mac kommen Menükürzel nicht als Taste,
 sondern als gewählter Menüeintrag an; `getMenuAction` (`shell/menu.ts`) schaut dafür in den Rahmen hinein. Die Ziffern
 `1` bis `9` und `0` sind zehn Befehle, stehen im Tastenblatt aber als eine Zeile (`keySheetHint` in `shell/rooms.ts`,
-`isLeftOffKeySheet` an den Befehlen).
+`isOneOfKeySeries` an den Befehlen).
