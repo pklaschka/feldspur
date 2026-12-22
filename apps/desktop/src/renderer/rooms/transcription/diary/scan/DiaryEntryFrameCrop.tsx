@@ -23,6 +23,11 @@ export interface DiaryEntryFrameCropProps {
   diaryEntryFrame: Pick<DiaryEntryFrame, "x" | "y" | "width" | "height">;
 }
 
+/** How many device pixels wide the framed part of a PDF page is drawn: sharp also in a large window. */
+const PDF_FRAME_RESOLUTION_WIDTH_PX = 1800;
+/** A PDF page is drawn no wider than this, however small the frame: a larger canvas costs too much memory. */
+const PDF_RESOLUTION_WIDTH_MOST_PX = 3600;
+
 /** The window while the page cannot be shown: all of it, so the sentence in its middle is seen. */
 const WHOLE_SCAN_PAGE_BOX: DiaryEntryFrameBox = { x: 0, y: 0, width: 1, height: 1 };
 
@@ -53,6 +58,10 @@ export function DiaryEntryFrameCrop(props: DiaryEntryFrameCropProps) {
           scan={props.scan}
           scanPage={props.scanPage}
           shownAspectRatio={shownAspectRatio}
+          resolutionWidthPx={Math.min(
+            Math.round(PDF_FRAME_RESOLUTION_WIDTH_PX / props.diaryEntryFrame.width),
+            PDF_RESOLUTION_WIDTH_MOST_PX,
+          )}
           onPictureMeasured={setPictureAspectRatio}
           onFailureChange={setIsFailed}
         />
