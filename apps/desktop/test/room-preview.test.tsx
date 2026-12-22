@@ -175,7 +175,7 @@ describe("room “Vorschau”: the lead", () => {
       kind: "audio",
       fileName: "9.wav",
       deviceId: "recorder",
-      startPlainDateTimeMs: 1000,
+      startPlainDateTimeMs: Date.UTC(2026, 8, 14, 10, 30),
       placementClock: "reference",
       status: "check",
     });
