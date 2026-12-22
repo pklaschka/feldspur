@@ -7,54 +7,57 @@ import { useCommand } from "../../../commands/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 import {
-  getPhotoImageNeighbors,
-  getPhotoImagePlaces,
+  getPhotoNeighbors,
+  getPhotos,
   hasImageDescription,
-  type PhotoImageNeighbors,
   type PhotoImagePlace,
+  type PhotoNeighbors,
 } from "./photoDescriptionOrder.ts";
 import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts";
 
 /** What `usePhotoDescriptionSteps` gives the sheet. */
 export interface PhotoDescriptionSteps {
-  neighbors: PhotoImageNeighbors;
-  /** “Zum nächsten ohne Beschreibung”; `null` while the open image has none or no other lacks one. */
+  neighbors: PhotoNeighbors;
+  /** “Zum nächsten ohne Beschreibung”; `null` while the open photo has none or no other lacks one. */
   showNextWithoutDescription: (() => void) | null;
   /** Saves and opens another image. */
   openImage: (imageId: string) => void;
 }
 
-/** The steps of the photo sheet for the open image, and the commands `showNextPhoto` and `showPreviousPhoto`. */
+/**
+ * The steps of the photo sheet for the open image, and the commands `showNextPhoto` and `showPreviousPhoto`. They lead
+ * from photo to photo; the further images of a stack are reached through its tiles.
+ */
 export function usePhotoDescriptionSteps(
   sessionView: SessionView,
   openPlace: PhotoImagePlace,
   draftHandle: ImageDescriptionDraftHandle,
 ): PhotoDescriptionSteps {
   const showSubject = useShowSubjectFunction(sessionView.session.id);
-  const neighbors = getPhotoImageNeighbors(getPhotoImagePlaces(sessionView), openPlace.image.id);
-  const { previousPlace, nextPlace, nextPlaceWithoutDescription } = neighbors;
+  const neighbors = getPhotoNeighbors(getPhotos(sessionView), openPlace.photo.id);
+  const { previousPhoto, nextPhoto, nextPhotoWithoutDescription } = neighbors;
   const openImage = async (imageId: string) => {
     if (await draftHandle.saveNow()) showSubject({ source: imageId });
   };
   useCommand(
     TRANSCRIPTION_COMMANDS.showNextPhoto,
     () => {
-      if (nextPlace) void openImage(nextPlace.image.id);
+      if (nextPhoto) void openImage(nextPhoto.id);
     },
-    nextPlace !== null,
+    nextPhoto !== null,
   );
   useCommand(
     TRANSCRIPTION_COMMANDS.showPreviousPhoto,
     () => {
-      if (previousPlace) void openImage(previousPlace.image.id);
+      if (previousPhoto) void openImage(previousPhoto.id);
     },
-    previousPlace !== null,
+    previousPhoto !== null,
   );
   return {
     neighbors,
     showNextWithoutDescription:
-      hasImageDescription(openPlace.image) && nextPlaceWithoutDescription
-        ? () => void openImage(nextPlaceWithoutDescription.image.id)
+      hasImageDescription(openPlace.photo) && nextPhotoWithoutDescription
+        ? () => void openImage(nextPhotoWithoutDescription.id)
         : null,
     openImage: (imageId) => void openImage(imageId),
   };

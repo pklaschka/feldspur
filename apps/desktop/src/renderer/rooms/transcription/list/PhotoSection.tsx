@@ -1,9 +1,10 @@
 import { plural } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
 import { toHourMinutePlainTimeString } from "../../../session/index.ts";
 import { Icon } from "../../../ui/index.ts";
+import { hasImageDescription } from "../photo/photoDescriptionOrder.ts";
 import { transcription } from "../store.ts";
 import { KindMark } from "./KindMark.tsx";
 import { LIST_ROW_ATTRIBUTE, ListRowLink } from "./ListRowLink.tsx";
@@ -26,7 +27,7 @@ export function PhotoSection(props: { sessionView: SessionView; openPhotoId: str
   const photoListItems = getPhotoListItems(props.sessionView);
   if (photoListItems.length === 0) return null;
   const photoCount = photoListItems.length;
-  const describedCount = photoListItems.filter((photoListItem) => photoListItem.descriptionText !== "").length;
+  const describedCount = photoListItems.filter((photoListItem) => hasImageDescription(photoListItem.photo)).length;
   const photoCountText = t({
     comment: "List of the room “Transkription”, section “Fotos”: how many photos the session has",
     message: plural(photoCount, { one: "# Foto", other: "# Fotos" }),
@@ -74,12 +75,12 @@ export function PhotoSection(props: { sessionView: SessionView; openPhotoId: str
 }
 
 /**
- * One photo: its short label, when it was taken, and how its description begins; nothing in its place without one, as
+ * One photo: its short label, when it was taken, for a stack how many images it has, and how its description begins; nothing in its place without one, as
  * describing is optional. The file name stands in the tooltip.
  */
 function PhotoListRow(props: { sessionId: string; photoListItem: PhotoListItem; isOpen: boolean }) {
   const { isOpen } = props;
-  const { photo, descriptionText } = props.photoListItem;
+  const { photo, imageCount } = props.photoListItem;
   const rowRef = useRef<HTMLAnchorElement>(null);
   // Syncs the scroll position of the list (the page, outside React) with the photo that opens: stepping through many
   // photos, its row stays in sight.
@@ -106,7 +107,17 @@ function PhotoListRow(props: { sessionId: string; photoListItem: PhotoListItem; 
           toHourMinutePlainTimeString(photo.startPlainDateTimeMs)
         )}
       </span>
-      <span className={styles.description}>{descriptionText}</span>
+      {imageCount > 1 && (
+        <span className={styles.imageCount}>
+          <Plural
+            comment="Row of a stack of photos in the list of the room “Transkription”, after its time; #: how many images it has"
+            value={imageCount}
+            one="# Bild"
+            other="# Bilder"
+          />
+        </span>
+      )}
+      <span className={styles.description}>{photo.imageDescription}</span>
     </ListRowLink>
   );
 }

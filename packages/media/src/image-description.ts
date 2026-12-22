@@ -1,7 +1,8 @@
 /**
  * The description of an image file (= „Bildbeschreibung“, `Source.imageDescription`) in the session transcript: as text
  * below the image's line and as the image's alternative text. Used by `session-transcript.ts` (photos in the
- * chronology) and `context.ts` (images kept as context).
+ * chronology) and `context.ts` (images kept as context). Of a stack of photos that show the same, only the image on top
+ * is shown; a line names the others.
  */
 import type { Source } from "@feldspur/core";
 import type { ImageRef } from "./session-transcript.ts";
@@ -17,3 +18,13 @@ export function toImageRef(source: Pick<Source, "id" | "imageDescription">): Ima
 /** The description of an image as a line of text below what else is said about it; empty without one. */
 export const formatImageDescription = (source: Pick<Source, "imageDescription">) =>
   source.imageDescription ? `Bildbeschreibung: ${source.imageDescription}` : "";
+
+/**
+ * Says that a photo stands for a stack of images that show the same, and names the others; empty for a single photo.
+ *
+ * @param furtherImages The images below the one on top.
+ */
+export const formatPhotoStack = (furtherImages: readonly Pick<Source, "label" | "fileName">[]) =>
+  furtherImages.length > 0
+    ? `Stapel aus ${furtherImages.length + 1} Bildern, weitere: ${furtherImages.map(({ label, fileName }) => `${label} ${fileName}`).join(", ")}`
+    : "";

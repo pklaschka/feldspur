@@ -8,35 +8,36 @@ import {
   VIEW_WITH_FURTHER_IMAGES,
 } from "../src/renderer/gallery/transcription-photo-fixture.ts";
 import {
-  getPhotoImageNeighbors,
-  getPhotoImagePlaces,
+  findPhotoImagePlace,
+  getPhotoNeighbors,
+  getPhotos,
 } from "../src/renderer/rooms/transcription/photo/photoDescriptionOrder.ts";
 
 describe("order of describing photos", () => {
-  it("goes through the further images of a photo before the next photo", () => {
-    const places = getPhotoImagePlaces(VIEW_WITH_FURTHER_IMAGES);
-    const photoIndex = places.findIndex((place) => place.image.id === UNDESCRIBED_PHOTO_ID);
-    expect(places.slice(photoIndex, photoIndex + 3).map((place) => place.image.id)).toEqual([
-      UNDESCRIBED_PHOTO_ID,
-      ...FURTHER_IMAGE_IDS,
-    ]);
-    expect(places[photoIndex + 1]).toMatchObject({ photoCount: 14, imageNumber: 2, imageCount: 3 });
-    expect(places[photoIndex + 3]!.photoNumber).toBe(places[photoIndex]!.photoNumber + 1);
+  it("counts a stack as one photo and leads on to the next photo", () => {
+    const photos = getPhotos(VIEW_WITH_FURTHER_IMAGES);
+    const stackIndex = photos.findIndex((photo) => photo.id === UNDESCRIBED_PHOTO_ID);
+    expect(photos).toHaveLength(14);
+    expect(findPhotoImagePlace(VIEW_WITH_FURTHER_IMAGES, FURTHER_IMAGE_IDS[1])).toMatchObject({
+      photo: { id: UNDESCRIBED_PHOTO_ID },
+      photoNumber: stackIndex + 1,
+      photoCount: 14,
+      imageNumber: 3,
+      imageCount: 3,
+    });
+    expect(FURTHER_IMAGE_IDS).not.toContain(getPhotoNeighbors(photos, UNDESCRIBED_PHOTO_ID).nextPhoto!.id);
   });
 
   it("ends at the first and the last photo", () => {
-    const places = getPhotoImagePlaces(PHOTO_VIEW);
-    expect(getPhotoImageNeighbors(places, places[0]!.image.id).previousPlace).toBeNull();
-    expect(getPhotoImageNeighbors(places, places.at(-1)!.image.id).nextPlace).toBeNull();
+    const photos = getPhotos(PHOTO_VIEW);
+    expect(getPhotoNeighbors(photos, photos[0]!.id).previousPhoto).toBeNull();
+    expect(getPhotoNeighbors(photos, photos.at(-1)!.id).nextPhoto).toBeNull();
   });
 
   it("finds the next one without a description, from the end back at the start", () => {
-    const places = getPhotoImagePlaces(PHOTO_VIEW);
-    const afterDescribed = getPhotoImageNeighbors(places, DESCRIBED_PHOTO_ID).nextPlaceWithoutDescription;
-    expect(afterDescribed!.image.id).toBe(UNDESCRIBED_PHOTO_ID);
-    const firstWithoutDescription = places.find((place) => place.image.imageDescription === "")!;
-    expect(getPhotoImageNeighbors(places, places.at(-1)!.image.id).nextPlaceWithoutDescription).toBe(
-      firstWithoutDescription,
-    );
+    const photos = getPhotos(PHOTO_VIEW);
+    expect(getPhotoNeighbors(photos, DESCRIBED_PHOTO_ID).nextPhotoWithoutDescription!.id).toBe(UNDESCRIBED_PHOTO_ID);
+    const firstWithoutDescription = photos.find((photo) => photo.imageDescription === "")!;
+    expect(getPhotoNeighbors(photos, photos.at(-1)!.id).nextPhotoWithoutDescription).toBe(firstWithoutDescription);
   });
 });

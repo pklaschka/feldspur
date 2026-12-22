@@ -29,7 +29,14 @@ import { createSession, updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
 import { mergeDevices, removeDevice, setDevicePerson } from "../devices.ts";
 import { linkFollowUps, setFollows } from "../follow-ups.ts";
-import { setImageDescription, setPartOf, setSourceKind, setSourcesKind } from "../page-images.ts";
+import {
+  setImageDescription,
+  setPartOf,
+  setPhotoStackTopImage,
+  setSourceKind,
+  setSourcesKind,
+  stackPhotos,
+} from "../page-images.ts";
 import { moveSource, moveSources, removeSource, removeSources } from "../sources.ts";
 import { getSessionView } from "../view.ts";
 import { relinkDuplicates } from "../originals.ts";
@@ -249,8 +256,27 @@ function registerSourceArrangementIpc(): void {
   handleSessionChange(IPC.setSourcesKind, "Bildart geändert", (store, sourceIds: string[], kind: ImageKind) =>
     setSourcesKind(store, sourceIds, kind),
   );
-  handleSessionChange(IPC.setPartOf, "Seite zugeordnet", (store, sourceId: string, mainSourceId: string | null) =>
-    setPartOf(store, sourceId, mainSourceId),
+  handleSessionChange(
+    IPC.setPartOf,
+    (store, sourceId: string, mainSourceId: string | null) => {
+      const source = store.getSource(sourceId);
+      const mainSource = mainSourceId === null ? null : store.getSource(mainSourceId);
+      if (source.kind !== "photo" || (mainSource && mainSource.kind !== "photo")) return "Seite zugeordnet";
+      return mainSource
+        ? `Foto gestapelt: ${source.label} auf ${mainSource.label}`
+        : `Foto aus dem Stapel gelöst: ${source.label}`;
+    },
+    (store, sourceId: string, mainSourceId: string | null) => setPartOf(store, sourceId, mainSourceId),
+  );
+  handleSessionChange(
+    IPC.stackPhotos,
+    (_store, sourceIdsTopFirst: string[]) => `Fotos gestapelt: ${sourceIdsTopFirst.length} Bilder`,
+    (store, sourceIdsTopFirst: string[]) => stackPhotos(store, sourceIdsTopFirst),
+  );
+  handleSessionChange(
+    IPC.setPhotoStackTopImage,
+    (store, sourceId: string) => `Oberstes Bild gewechselt: ${store.getSource(sourceId).label}`,
+    (store, sourceId: string) => setPhotoStackTopImage(store, sourceId),
   );
   handleSessionChange(IPC.setSourceKind, "Bildart geändert", (store, sourceId: string, kind: ImageKind) =>
     setSourceKind(store, sourceId, kind),

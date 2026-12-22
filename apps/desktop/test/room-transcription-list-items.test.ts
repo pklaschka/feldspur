@@ -153,10 +153,10 @@ describe("photos in the list of the room “Transkription”", () => {
     expect(photoIds).not.toContain(photoWithoutTime.id);
   });
 
-  it("counts a photo as described once one of its images is, and gives further images no row", () => {
+  it("gives a stack of photos one row that counts its images", () => {
     const photoListItems = getPhotoListItems(VIEW_WITH_FURTHER_IMAGES);
     expect(photoListItems).toHaveLength(14);
-    const descriptionByPhotoId = new Map(photoListItems.map((item) => [item.photo.id, item.descriptionText]));
-    expect(descriptionByPhotoId.get(UNDESCRIBED_PHOTO_ID)).toBe("Dasselbe Gehege von rechts");
+    const imageCountByPhotoId = new Map(photoListItems.map((item) => [item.photo.id, item.imageCount]));
+    expect(imageCountByPhotoId.get(UNDESCRIBED_PHOTO_ID)).toBe(3);
   });
 });

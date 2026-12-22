@@ -35,7 +35,7 @@ import {
 } from "@feldspur/core";
 import { getSessionEpisodes } from "./analyze.ts";
 import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
-import { formatImageDescription, toImageRef } from "./image-description.ts";
+import { formatImageDescription, formatPhotoStack, toImageRef } from "./image-description.ts";
 import { getDatasetLines, getSessionDataset } from "./dataset.ts";
 
 /**
@@ -365,6 +365,7 @@ export function createSessionTranscript(
           head: `Foto ${file.label}`,
           body: [
             `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}. Zeit: ${getBasisText(file)}`,
+            formatPhotoStack(input.sources.filter((source) => source.partOf === file.id)),
             formatImageDescription(file),
           ]
             .filter(Boolean)

@@ -342,6 +342,21 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     }),
     hint: msg`Bitte erst die Einträge löschen, dann als Foto behandeln.`,
   }),
+  "main/page-images.framedPhotoInStack": ({ label: sourceLabel, count: diaryEntryCount }) => ({
+    title: msg({
+      comment: "{sourceLabel}: short name of an image as assigned by Feldspur, on which diary entries are framed",
+      message: `Auf ${sourceLabel} ${plural(diaryEntryCount, { one: "ist ein Tagebucheintrag", other: "sind # Tagebucheinträge" })} umrahmt.`,
+    }),
+    hint: msg`Im Stapel wären die Rahmen auf der Zeitachse nicht mehr zu sehen. Bitte das Foto für sich lassen oder erst die Einträge löschen.`,
+  }),
+  "main/page-images.onlyPhotosStack": { title: msg`Nur Fotos lassen sich stapeln.` },
+  "main/page-images.topImageHasOwnTime": ({ label: sourceLabel }) => ({
+    title: msg({
+      comment: "{sourceLabel}: short name of the photo that lies on top of a stack of photos",
+      message: `${sourceLabel} hat eine Uhrzeit, die du selbst festgelegt hast.`,
+    }),
+    hint: msg`Für den Stapel würde sie nicht mehr gelten. Lass das Bild oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück.`,
+  }),
   "main/page-images.framedImageAsFurtherImage": ({ label: sourceLabel, count: diaryEntryCount }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of an image as assigned by Feldspur, on which diary entries are framed",

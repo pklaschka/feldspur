@@ -521,6 +521,11 @@ msgstr "{fileLabel} then starts exactly where the chosen recording ends. This is
 msgid "{fileLabel} gehört danach zum gewählten Gerät und bekommt dessen Uhr."
 msgstr "{fileLabel} then belongs to the chosen device and gets its clock."
 
+#. Stacking a photo: sentence below the heading; {fileLabel}: the photo's short label
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
+msgid "{fileLabel} zeigt dann dasselbe wie das gewählte Foto, steht an derselben Stelle und teilt seine Beschreibung."
+msgstr "{fileLabel} then shows the same as the chosen photo, stands at the same place and shares its description."
+
 #. Joining an image to a page: sentence below the heading; {fileLabel}: the image's short label
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "{fileLabel} zeigt dann dieselbe Seite wie das gewählte Bild und steht mit ihm an derselben Stelle."
@@ -693,6 +698,11 @@ msgstr "{hitCount, plural, one {# hit.} other {# hits.}}"
 #: apps/desktop/src/renderer/rooms/transcription/list/SearchHitList.tsx
 msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{hitCount, plural, one {# hit} other {# hits}}"
+
+#. Row of a stack of photos in the list of the room “Transkription”, after its time; #: how many images it has
+#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
+msgid "{imageCount, plural, one {# Bild} other {# Bilder}}"
+msgstr "{imageCount, plural, one {# image} other {# images}}"
 
 #. Heading of the right part of the room “Transkription”, read out only: a photo is open to be described in words; {imageLabel}: its short label like F-003
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
@@ -1007,6 +1017,11 @@ msgstr "{sourceLabel} from {fromMediaTimeText} {noteText}"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{sourceLabel} hat {diaryEntryCount, plural, one {einen Tagebucheintrag} other {# Tagebucheinträge}}."
 msgstr "{sourceLabel} has {diaryEntryCount, plural, one {a diary entry} other {# diary entries}}."
+
+#. {sourceLabel}: short name of the photo that lies on top of a stack of photos
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "{sourceLabel} hat eine Uhrzeit, die du selbst festgelegt hast."
+msgstr "{sourceLabel} has a time of day that you set yourself."
 
 #. {sourceLabel}: short name of a recording or image as assigned by Feldspur
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -2016,6 +2031,7 @@ msgid "Art des Eintrags"
 msgstr "Entry kind"
 
 #. {sourceLabel}: short name of an image as assigned by Feldspur, on which diary entries are framed
+#. {sourceLabel}: short name of an image as assigned by Feldspur, on which diary entries are framed
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf {sourceLabel} {diaryEntryCount, plural, one {ist ein Tagebucheintrag} other {sind # Tagebucheinträge}} umrahmt."
 msgstr "{diaryEntryCount, plural, one {A diary entry is} other {# diary entries are}} framed on {sourceLabel}."
@@ -2055,6 +2071,16 @@ msgstr "On this scan page"
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageDiaryEntryList.tsx
 msgid "Auf dieser Scanseite steht kein Eintrag"
 msgstr "There is no entry on this scan page"
+
+#. Heading of the dialog that stacks a photo onto another one that shows the same
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
+msgid "Auf ein anderes Foto stapeln"
+msgstr "Stack onto another photo"
+
+#. Entry in a file's menu in the room “Material”
+#: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+msgid "Auf ein anderes Foto stapeln…"
+msgstr "Stack onto another photo…"
 
 #. After “Danach:” below the diary transcription sheet, behind a diary entry's short label like T-02 · 3; {diaryPageLabel}: page of the notebook, {notedAtPlainTimeString}: a time like 11:52
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
@@ -2161,6 +2187,16 @@ msgstr "No still image could be read from {fileName}."
 #: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
 msgid "Aus dem Einsatz nehmen"
 msgstr "Take out of the field session"
+
+#. Button beside the tiles of a stack of photos: the image shown becomes a photo of its own again
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackImageActions.tsx
+msgid "Aus dem Stapel lösen"
+msgstr "Take out of the stack"
+
+#. Entry in a photo's menu: it leaves the stack of photos that show the same; {linkedFileLabel}: the photo on top
+#: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
+msgid "Aus dem Stapel von {linkedFileLabel} lösen"
+msgstr "Take out of the stack of {linkedFileLabel}"
 
 #. Entering a time by hand: a choice under “Woher weißt du sie?”
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
@@ -2348,7 +2384,7 @@ msgid "Beschreibung"
 msgstr "Description"
 
 #. Button below the empty field “Bildbeschreibung” of a photo: copies the description of the photo before it into the field; {previousLabel}: that photo's short label, like F-002
-#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousDescriptionOffer.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousPhotoOffers.tsx
 msgid "Beschreibung von {previousLabel} übernehmen"
 msgstr "Use the description of {previousLabel}"
 
@@ -2371,15 +2407,15 @@ msgstr "Please give a lookback between 0 and 1440 minutes."
 msgid "BibTeX"
 msgstr "BibTeX"
 
-#. Name and tooltip of a tile above the photo sheet: an image that has a description in words
+#. Name and tooltip of a tile above the photo sheet: one image of a stack of photos
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoImageTileStrip.tsx
-msgid "Bild {imageNumber}, beschrieben"
-msgstr "Image {imageNumber}, described"
+msgid "Bild {imageNumber} von {imageCount}"
+msgstr "Image {imageNumber} of {imageCount}"
 
-#. Name and tooltip of a tile above the photo sheet: an image without a description in words
+#. Name and tooltip of the first tile above the photo sheet: the image that lies on top of the stack; {imageCount}: how many images it has
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoImageTileStrip.tsx
-msgid "Bild {imageNumber}, ohne Beschreibung"
-msgstr "Image {imageNumber}, no description"
+msgid "Bild 1 von {imageCount}, oberstes"
+msgstr "Image 1 of {imageCount}, on top"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -2396,10 +2432,10 @@ msgstr "Page Up"
 msgid "Bildbeschreibung"
 msgstr "Image description"
 
-#. Name of the strip of tiles above the photo sheet, read out only: a photo and its further images
+#. Name of the strip of tiles above the photo sheet, read out only: the images of a stack of photos that show the same
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoImageTileStrip.tsx
-msgid "Bilder dieses Fotos"
-msgstr "Images of this photo"
+msgid "Bilder dieses Stapels"
+msgstr "Images of this stack"
 
 #. Button at a work note: until when the note applies; {toText}: 10:52, or a point like 9:10
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
@@ -2543,10 +2579,10 @@ msgstr "It follows that {deviceLabel} runs {clockOffsetDigits} ahead."
 msgid "Daraus folgt: {deviceLabel} geht richtig."
 msgstr "It follows that {deviceLabel} runs true."
 
-#. Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the image of the same page
+#. Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the image of the same page, or of the photo that shows the same
 #: apps/desktop/src/renderer/rooms/timeline/FilePlacement.tsx
-msgid "Das Bild zeigt dieselbe Seite wie {linkedFileLabel} und liegt mit ihm."
-msgstr "The image shows the same page as {linkedFileLabel} and lies with it."
+msgid "Das Bild zeigt dasselbe wie {linkedFileLabel} und liegt mit ihm."
+msgstr "The image shows the same as {linkedFileLabel} and lies with it."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Datum liegt zu weit vom Datum der Geräteuhr entfernt."
@@ -4297,6 +4333,8 @@ msgid "Fortsetzung zeigen"
 msgstr "Show continuation"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
+#. Stacking a photo: name of the group of choices
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Foto"
 msgstr "Photo"
@@ -4360,6 +4398,10 @@ msgstr "Decide the same for all {fileCountText} from {deviceLabel}"
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
 msgid "Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer."
 msgstr "For the source citation, for example a DOI or a project number."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Für den Stapel würde sie nicht mehr gelten. Lass das Bild oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück."
+msgstr "It would no longer apply to the stack. Leave the image on top, or take back the time of day on the timeline."
 
 #. {neededSize}, {freeSize}: sizes with unit, e.g. “12,4 GB”
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -4636,6 +4678,11 @@ msgstr "Applies to all files of this device with such a timestamp."
 msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 msgstr "Applies to all times of this field session: timestamps in UTC are shown in this local time."
 
+#. Hint below the field “Bildbeschreibung”, after the first sentences, for a stack of photos that show the same; the text belongs to all of them
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionSheet.tsx
+msgid "Gilt für den ganzen Stapel."
+msgstr "Applies to the whole stack."
+
 #. Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large
 #. Button in the corner of a picture (the scan of a diary entry, a file kept as context) in the room “Transkription”: shows it large
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
@@ -4876,6 +4923,15 @@ msgstr "Search the log"
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "im rechten Ohr"
 msgstr "in the right ear"
+
+#. Column “Zeitbeleg”: this photo lies in the stack of another one that shows the same; {linkedFileLabel}: its short label
+#: apps/desktop/src/renderer/rooms/material/basisText.ts
+msgid "im Stapel von {linkedFileLabel}"
+msgstr "in the stack of {linkedFileLabel}"
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Im Stapel wären die Rahmen auf der Zeitachse nicht mehr zu sehen. Bitte das Foto für sich lassen oder erst die Einträge löschen."
+msgstr "In the stack, the frames would no longer be visible on the timeline. Please leave the photo on its own or delete the entries first."
 
 #. Command in the room “Transkription”: moves the keyboard focus to the search field above the list on the left; also the field's placeholder and name
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
@@ -5595,6 +5651,11 @@ msgstr "minutes"
 msgid "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1 T 0:12)."
 msgstr "Minutes:seconds, also 1:02:03, without a colon (103) or with days (1 d 0:12)."
 
+#. Button below the field “Bildbeschreibung” of a photo: joins it with the photo before it, which shows the same, to a stack that counts as one photo; {previousLabel}: that photo's short label, like F-002
+#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousPhotoOffers.tsx
+msgid "Mit {previousLabel} stapeln"
+msgstr "Stack with {previousLabel}"
+
 #. Entry in a device's menu in the table of clocks: lets the device's recording sound together with the recording its anchor ties it to; {referenceRecordingLabel}: short label of that recording, like A-01
 #. Entry in a device's menu in the table of clocks: lets the suggestion's two recordings sound together; {referenceRecordingLabel}: short label of the other recording, like A-01
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
@@ -5679,6 +5740,11 @@ msgstr "After a version is released, this takes a few minutes."
 msgid "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
 msgstr "By the device's clock, the first file begins on <0>{clockDayText}</0>."
 
+#. Button beside the tiles of a stack of photos: the image shown becomes the one on top, which stands for the stack
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackImageActions.tsx
+msgid "Nach oben legen"
+msgstr "Put on top"
+
 #. Field calendar: switch that groups the sessions by their place
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
 msgid "Nach Ort gruppieren"
@@ -5715,11 +5781,6 @@ msgstr "Next entry"
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
 msgid "Nächster Punkt"
 msgstr "Next point"
-
-#. Main button of the photo sheet: stores the text and goes on to the next image of the same photo
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionStepButtons.tsx
-msgid "Nächstes Bild"
-msgstr "Next image"
 
 #. Command and main button of the photo sheet in the room “Transkription”: stores the description and goes on to the next photo
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
@@ -6156,6 +6217,10 @@ msgstr "this field session only"
 #: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Nur DOI"
 msgstr "DOI only"
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Nur Fotos lassen sich stapeln."
+msgstr "Only photos can be stacked."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Fotos und Tagebuchseiten lassen sich umstellen."
@@ -7170,6 +7235,13 @@ msgstr "As of"
 msgid "Standbilder"
 msgstr "Stills"
 
+#. Button in the bar of chosen files: the chosen photos show the same and become one stack that counts as one photo; the earliest lies on top
+#. Button that stacks the photo onto the chosen one
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
+#: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
+msgid "Stapeln"
+msgstr "Stack"
+
 #. Below the switch “Art des Eintrags” of a diary entry, for the kind “Kontext”
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryKindChoice.tsx
 msgid "Steht für sich, ohne Uhrzeit."
@@ -7933,11 +8005,6 @@ msgstr "Previous entry"
 msgid "Voriger Punkt"
 msgstr "Previous point"
 
-#. Button of the photo sheet: stores the text and goes back to the image before of the same photo
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionStepButtons.tsx
-msgid "Voriges Bild"
-msgstr "Previous image"
-
 #. Command and button of the photo sheet in the room “Transkription”: stores the description and goes back to the photo before
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "Voriges Foto"
@@ -8002,6 +8069,10 @@ msgstr "Looking for suggestions."
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Wähl das Bild, zu dessen Seite dieses gehört."
 msgstr "Choose the image whose page this one belongs to."
+
+#: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
+msgid "Wähl das Foto, auf das dieses gestapelt wird."
+msgstr "Choose the photo this one is stacked onto."
 
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
 msgid "Wähl das Gerät, zu dem die Dateien gehören sollen."
@@ -8385,6 +8456,11 @@ msgstr "First show the same moment in step 2. Then this says how far the clock i
 #: apps/desktop/src/renderer/shell/History.tsx
 msgid "Zeigen"
 msgstr "Show"
+
+#. Beside the button “Mit F-002 stapeln”: when to use it, and what it leads to
+#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousPhotoOffers.tsx
+msgid "zeigt dasselbe: ein Foto, eine Beschreibung"
+msgstr "shows the same: one photo, one description"
 
 #. Tooltip of the button “Lupe” above a diary scan, before its key L
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageMagnifierButton.tsx

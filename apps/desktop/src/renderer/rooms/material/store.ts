@@ -9,8 +9,10 @@ import type { FilterId } from "./filter.ts";
 const FILE_DIALOG_KEYS = {
   /** Putting the file under another device, or a new one. */
   deviceMoveDialog: "deviceMoveDialog",
-  /** Making an image a further image of a diary page or photo. */
+  /** Making an image a further image of a diary page. */
   pageImageDialog: "pageImageDialog",
+  /** Stacking a photo onto another that shows the same. */
+  photoStackDialog: "photoStackDialog",
   /** Marking a recording as the continuation of another. */
   continuationDialog: "continuationDialog",
   /** Entering a time of day by hand. */

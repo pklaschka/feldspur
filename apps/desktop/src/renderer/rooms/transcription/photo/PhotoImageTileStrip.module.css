@@ -26,10 +26,6 @@
     line-height: 1;
     cursor: pointer;
 
-    &[data-described] {
-      background: color-mix(in oklch, var(--kind-photo) 25%, var(--panel));
-    }
-
     &:hover {
       border-color: var(--ink);
     }

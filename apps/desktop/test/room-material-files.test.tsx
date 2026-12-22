@@ -4,7 +4,7 @@
  * a kind of file gets, the dialogs that ask for a device, a page or a recording, and the entries that act at once.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
+import { PROJECT, SESSION_ID, VIEW, VIEW_WITH_PHOTO_STACK } from "../src/renderer/gallery/fixtures.ts";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
@@ -40,10 +40,11 @@ const openRoom = (calls: Parameters<typeof openApp>[2] = {}) =>
   openApp(ROOM, PROJECT, { getSession: async () => sessionView, ...calls });
 
 describe("what a file can hang on", () => {
-  it("offers as pages the other images that are not themselves a further image", () => {
+  it("offers as pages the diary pages that are not themselves a further image", () => {
     const pages = getPages(getSource("f14"), sessionView).map((page) => page.id);
     expect(pages).toContain("t1");
     expect(pages).not.toContain("t1b");
+    expect(pages).not.toContain("f1");
     expect(pages).not.toContain("f14");
     expect(pages).not.toContain("v1");
   });
@@ -71,6 +72,7 @@ describe("the menu of a file", () => {
     expect(getMenuEntryTexts("f14")).toEqual([
       "Uhrzeit eintragen…",
       "Anderes Gerät…",
+      "Auf ein anderes Foto stapeln…",
       "Als weiteres Bild zu einer Seite…",
       "Als Tagebuchseite führen",
       "Als Kontext führen",
@@ -182,6 +184,32 @@ describe("the dialogs of a file", () => {
     await submit();
     await settle();
     expect(setPartOf).toHaveBeenCalledWith("f14", "t1");
+  });
+
+  it("stacks a photo onto the chosen one, and takes it out again", async () => {
+    const setPartOf = vi.fn(async (_id: string, _main: string | null) => VIEW_WITH_PHOTO_STACK);
+    await openRoom({ setPartOf });
+    await choose("f14", "Auf ein anderes Foto stapeln");
+    expect(getChoiceLabels().every((label) => label.startsWith("F-"))).toBe(true);
+    await click(getRadioButtons()[0]);
+    await submit();
+    await settle();
+    expect(setPartOf).toHaveBeenCalledWith("f14", "f1");
+  });
+
+  it("says that a stacked photo lies in a stack, and offers to take it out", async () => {
+    const setPartOf = vi.fn(async (_id: string, _main: string | null) => sessionView);
+    await openRoom({
+      getSession: async () => ({
+        ...VIEW_WITH_PHOTO_STACK,
+        // Without the many other photos, so the device's list is not folded.
+        sources: VIEW_WITH_PHOTO_STACK.sources.filter(({ id, kind }) => kind !== "photo" || ["f2", "f3"].includes(id)),
+      }),
+      setPartOf,
+    });
+    expect(getFileRow("f3").textContent).toContain("im Stapel von F-002");
+    await choose("f3", "Aus dem Stapel von F-002 lösen");
+    expect(setPartOf).toHaveBeenCalledWith("f3", null);
   });
 
   it("says in the dialog why an image with framed diary entries cannot join a page", async () => {

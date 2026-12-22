@@ -3,7 +3,7 @@
  * typed up in full, going on on S. 4 and referring to K 2; T-02 · 3 still waiting. Built on `TRANSCRIPTION_VIEW`, with
  * stand-ins for the calls the sheet makes, so a state or a test sees the result without a main process. All made up.
  */
-import type { ContextView, DiaryEntryView, SessionView } from "../../shared/api.ts";
+import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../shared/api.ts";
 import { isTranscribedAfterPatch } from "../../shared/diary-transcribed.ts";
 import type { Platform } from "../platform/index.ts";
 import {
@@ -105,6 +105,8 @@ type DiaryStandIns = Pick<
   | "deleteDiaryEntry"
   | "setContextDetails"
   | "setImageDescription"
+  | "setPartOf"
+  | "setPhotoStackTopImage"
 >;
 
 /** A context text as `createContextText` makes it, at the end of the context items. */
@@ -168,11 +170,39 @@ export const VIEW_WITH_CONTEXT_FILE: SessionView = {
   context: [...DIARY_TRANSCRIPTION_VIEW.context, PHOTO_CONTEXT],
 };
 
-/** A session with another description of one image. */
-const getViewWithImageDescription = (sessionView: SessionView, sourceId: string, imageDescription: string) => ({
+/** A session with one file changed. */
+const getViewWithSource = (sessionView: SessionView, sourceId: string, changes: Partial<SourceView>): SessionView => ({
   ...sessionView,
-  sources: sessionView.sources.map((source) => (source.id === sourceId ? { ...source, imageDescription } : source)),
+  sources: sessionView.sources.map((source) => (source.id === sourceId ? { ...source, ...changes } : source)),
 });
+
+/** A session where a photo lies in the stack of another one, or (`topImageId` null) no longer does. */
+function getViewWithStackedPhoto(sessionView: SessionView, photoId: string, topImageId: string | null): SessionView {
+  const photo = sessionView.sources.find((source) => source.id === photoId)!;
+  const topImage = sessionView.sources.find((source) => source.id === topImageId);
+  if (!topImage) return getViewWithSource(sessionView, photoId, { partOf: null });
+  const imageDescription = [topImage.imageDescription, photo.imageDescription].filter(Boolean).join("\n\n");
+  return getViewWithSource(
+    getViewWithSource(sessionView, photoId, { partOf: topImage.id, imageDescription: "" }),
+    topImage.id,
+    { imageDescription },
+  );
+}
+
+/** A session where another image lies on top of its stack and holds the description. */
+function getViewWithTopImage(sessionView: SessionView, imageId: string): SessionView {
+  const topImage = sessionView.sources.find(
+    (source) => source.id === sessionView.sources.find((image) => image.id === imageId)!.partOf,
+  )!;
+  return {
+    ...sessionView,
+    sources: sessionView.sources.map((source) => {
+      if (source.id === imageId) return { ...source, partOf: null, imageDescription: topImage.imageDescription };
+      if (source.id === topImage.id) return { ...source, partOf: imageId, imageDescription: "" };
+      return source.partOf === topImage.id ? { ...source, partOf: imageId } : source;
+    }),
+  };
+}
 
 /**
  * Stand-ins for the calls of the diary transcription sheet and the context sheets, to be spread into
@@ -228,7 +258,10 @@ export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIn
         context: sessionView.context.filter((context) => context.diaryEntryId !== diaryEntryId),
       })),
     setImageDescription: async (sourceId, imageDescription) =>
-      change((sessionView) => getViewWithImageDescription(sessionView, sourceId, imageDescription.trim())),
+      change((sessionView) => getViewWithSource(sessionView, sourceId, { imageDescription: imageDescription.trim() })),
+    setPartOf: async (sourceId, mainId) =>
+      change((sessionView) => getViewWithStackedPhoto(sessionView, sourceId, mainId)),
+    setPhotoStackTopImage: async (sourceId) => change((sessionView) => getViewWithTopImage(sessionView, sourceId)),
     setContextDetails: async (key, details) =>
       change((sessionView) => ({
         ...sessionView,

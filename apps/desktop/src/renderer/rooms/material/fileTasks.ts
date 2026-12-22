@@ -23,9 +23,30 @@ type ImageKind = keyof typeof IMAGE_KIND_SWITCHES;
 /** Whether a file is an image: a photo or a scanned diary page. Only images join to pages. */
 export const isImage = (source: SourceView) => Object.hasOwn(IMAGE_KIND_SWITCHES, source.kind);
 
-/** The pages an image can be a further image of: other images that are not themselves a further image. */
+/** The pages an image can be a further image of: other diary pages that are not themselves a further image. */
 export function getPages(source: SourceView, sessionView: SessionView): SourceView[] {
-  return sessionView.sources.filter((other) => other.id !== source.id && isImage(other) && !other.partOf);
+  return sessionView.sources.filter((other) => other.id !== source.id && other.kind === "diary" && !other.partOf);
+}
+
+/** The photos a photo can be stacked onto: all others that are not themselves a further image of a stack. */
+export function getPhotosToStackOnto(source: SourceView, sessionView: SessionView): SourceView[] {
+  return sessionView.sources.filter((other) => other.id !== source.id && other.kind === "photo" && !other.partOf);
+}
+
+/**
+ * The chosen files as a stack of photos that show the same, the one to lie on top first: the earliest one that is not
+ * below another already (without a time: the first in the list). `null` unless at least two photos and nothing else are
+ * chosen, or when they are one stack already.
+ */
+export function getChosenPhotoStack(sources: readonly SourceView[]): SourceView[] | null {
+  if (sources.length < 2 || !sources.every((source) => source.kind === "photo")) return null;
+  const getStartOrLast = (source: SourceView) => source.startPlainDateTimeMs ?? Number.POSITIVE_INFINITY;
+  const [topPhoto] = sources
+    .filter((source) => !source.partOf)
+    .toSorted((a, b) => (getStartOrLast(a) < getStartOrLast(b) ? -1 : Number(getStartOrLast(a) > getStartOrLast(b))));
+  const otherPhotos = sources.filter((source) => source !== topPhoto);
+  if (!topPhoto || otherPhotos.every((source) => source.partOf === topPhoto.id)) return null;
+  return [topPhoto, ...otherPhotos];
 }
 
 /**

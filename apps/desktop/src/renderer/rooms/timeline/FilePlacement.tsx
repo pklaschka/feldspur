@@ -31,8 +31,8 @@ const PLACEMENT_REASON_TEXT = {
   part: (linkedFileLabel) =>
     msg({
       comment:
-        "Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the image of the same page",
-      message: `Das Bild zeigt dieselbe Seite wie ${linkedFileLabel} und liegt mit ihm.`,
+        "Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the image of the same page, or of the photo that shows the same",
+      message: `Das Bild zeigt dasselbe wie ${linkedFileLabel} und liegt mit ihm.`,
     }),
 } as const satisfies Record<NonNullable<SourceView["basisKind"]>, (linkedFileLabel: string) => MessageDescriptor>;
 

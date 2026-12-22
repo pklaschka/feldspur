@@ -148,6 +148,16 @@ export const VIEW: SessionView = {
   projectDataset: {},
 };
 
+/** The same session where photo F-003 lies in the stack of F-002: both show the same. */
+export const VIEW_WITH_PHOTO_STACK: SessionView = {
+  ...VIEW,
+  sources: VIEW.sources.map((source) => {
+    if (source.id === "f2") return { ...source, parts: ["f3"] };
+    if (source.id === "f3") return { ...source, partOf: "f2", basisKind: "part" };
+    return source;
+  }),
+};
+
 /** Values per second of a made-up envelope, as the main process gives them. */
 const ENVELOPE_RATE = 4;
 

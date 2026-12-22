@@ -93,9 +93,12 @@ const TRACK_RANK_BY_KIND = {
   other: 6,
 } as const satisfies Record<DeviceView["kind"], number>;
 
-/** A file as an item of its track; `null` for files without a position and for diary scans (their entries stand in). */
+/**
+ * A file as an item of its track; `null` for files without a position, for diary scans (their entries stand in) and for
+ * the further images of a stack of photos, which lie exactly where the one on top lies.
+ */
 function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem | null {
-  if (source.startPlainDateTimeMs === null || source.kind === "diary") return null;
+  if (source.startPlainDateTimeMs === null || source.kind === "diary" || source.partOf !== null) return null;
   const startAxisFraction = getAxisFraction(axisRange, source.startPlainDateTimeMs);
   const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
   if (!hasLength) return { kind: "moment", id: source.id, source, startAxisFraction };

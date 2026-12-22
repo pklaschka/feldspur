@@ -49,14 +49,26 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
     id: "transcription-photo-empty",
     group: "rooms/transcription",
     title:
-      "Photo sheet: a photo without a description, the cursor in the field, the one of the photo before offered below it",
+      "Photo sheet: a photo without a description, the cursor in the field, stacking with the photo before and taking over its description offered below it",
     render: showPhoto(UNDESCRIBED_PHOTO_ID),
   },
   {
     id: "transcription-photo-further-images",
     group: "rooms/transcription",
-    title: "Photo sheet: a photo of three images, a tile per image, “Nächstes Bild”",
+    title:
+      "Photo sheet: a further image of a stack of three, with its tiles, “Nach oben legen” and “Aus dem Stapel lösen”",
     render: showPhoto(FURTHER_IMAGE_IDS[0], VIEW_WITH_FURTHER_IMAGES),
+  },
+  {
+    id: "transcription-photo-stack-top",
+    group: "rooms/transcription",
+    title: "Photo sheet: the image on top of a stack of three, described; the list counts its images",
+    render: showPhoto(
+      UNDESCRIBED_PHOTO_ID,
+      getViewWithChangedSources(VIEW_WITH_FURTHER_IMAGES, {
+        [UNDESCRIBED_PHOTO_ID]: { imageDescription: "Zwei Kinder am Zaun, dahinter das Gehege" },
+      }),
+    ),
   },
   {
     id: "transcription-photo-last",

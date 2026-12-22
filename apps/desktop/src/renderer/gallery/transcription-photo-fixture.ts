@@ -9,7 +9,7 @@ export const UNDESCRIBED_PHOTO_ID = "f3";
 /** What the described photo shows. */
 export const PHOTO_DESCRIPTION =
   "Der Eingang von der Kasse aus. Links die Schlange bis zur Straße, rechts zwei Mitarbeitende am Drehkreuz.";
-/** The further images of the photo without a description. */
+/** The further images in the stack of the photo `UNDESCRIBED_PHOTO_ID`. */
 export const FURTHER_IMAGE_IDS = ["f3-2", "f3-3"] as const;
 
 /** Changes some files of a session. */
@@ -27,7 +27,7 @@ export const PHOTO_VIEW: SessionView = getViewWithChangedSources(DIARY_TRANSCRIP
   f5: { imageDescription: "Aushang mit den Fütterungszeiten" },
 });
 
-/** The same session where the photo without a description has two further images, the first of them described. */
+/** The same session where the photo without a description lies on top of a stack of three images. */
 export const VIEW_WITH_FURTHER_IMAGES: SessionView = {
   ...PHOTO_VIEW,
   sources: [
@@ -37,7 +37,6 @@ export const VIEW_WITH_FURTHER_IMAGES: SessionView = {
       id: imageId,
       label: `F-1${imageIndex + 1}`,
       partOf: UNDESCRIBED_PHOTO_ID,
-      imageDescription: imageIndex === 0 ? "Dasselbe Gehege von rechts" : "",
     })),
   ],
 };

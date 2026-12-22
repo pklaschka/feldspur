@@ -99,6 +99,8 @@ export const IPC = {
   removeDevice: "device:remove",
   setDevicePerson: "device:set-person",
   setPartOf: "source:part-of",
+  stackPhotos: "source:stack-photos",
+  setPhotoStackTopImage: "source:photo-stack-top-image",
   setSourceKind: "source:kind",
   setImageDescription: "source:image-description",
   setFollows: "source:follows",

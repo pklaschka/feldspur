@@ -19,6 +19,15 @@
     max-inline-size: calc(390 * var(--grid));
   }
 
+  /* The tiles of a stack, and beside them what can be done with the image shown; as high with the buttons as without. */
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    align-items: center;
+    min-block-size: var(--control-height-small);
+  }
+
   /* The picture gets a little more than half: it is what one looks at while typing. */
   .sheet {
     display: grid;

@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import type { SourceView } from "../../../../shared/api.ts";
 import { toHourMinutePlainTimeString } from "../../../session/index.ts";
 import { SubjectLink } from "../diary/SubjectLink.tsx";
-import type { PhotoImagePlace } from "./photoDescriptionOrder.ts";
 import styles from "./PhotoDescriptionFooter.module.css";
 
 /** Properties of `PhotoDescriptionFooter`. */
@@ -12,17 +11,17 @@ export interface PhotoDescriptionFooterProps {
   sessionId: string;
   photo: SourceView;
   /** What “Nächstes Foto” leads to; `null` at the last one. */
-  nextPlace: PhotoImagePlace | null;
+  nextPhoto: SourceView | null;
 }
 
 /**
  * Below the sheet: “Danach:” with the next photo as a link (“F-004, aufgenommen 10:52”), and at the right end “Stimmt
  * die Uhrzeit nicht?” with the link to the photo on the time axis.
  */
-export function PhotoDescriptionFooter({ sessionId, photo, nextPlace }: PhotoDescriptionFooterProps) {
+export function PhotoDescriptionFooter({ sessionId, photo, nextPhoto }: PhotoDescriptionFooterProps) {
   return (
     <div className={styles.photoDescriptionFooter}>
-      {nextPlace && (
+      {nextPhoto && (
         <p className={styles.upcoming}>
           <span className={styles.muted}>
             <Trans comment="Label below the photo sheet, before the next photo">Danach:</Trans>
@@ -30,11 +29,11 @@ export function PhotoDescriptionFooter({ sessionId, photo, nextPlace }: PhotoDes
           <SubjectLink
             to="/session/$sessionId/$room"
             params={{ sessionId, room: "transcription" }}
-            search={{ source: nextPlace.image.id }}
+            search={{ source: nextPhoto.id }}
           >
-            <b className={styles.label}>{nextPlace.image.label}</b>
+            <b className={styles.label}>{nextPhoto.label}</b>
             {", "}
-            <TakenAt photo={nextPlace.photo} />
+            <TakenAt photo={nextPhoto} />
           </SubjectLink>
         </p>
       )}

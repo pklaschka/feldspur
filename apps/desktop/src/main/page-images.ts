@@ -1,11 +1,14 @@
 /**
- * Images as pages: treat an image as a diary page or as a photo, and join further images of a page to its main image.
+ * Images as pages and stacks: treat an image as a diary page or as a photo, and join further images to a main image: to
+ * a page of the diary, or to a photo that shows the same (a photo stack, “Stapel”, its main image lies on top). Joined
+ * images share the time, the device and the description of their main image.
  *
- * Called from `ipc/sessions.ts` (channels `source:…`), operated via the menu on a file in the room “Material”.
+ * Called from `ipc/sessions.ts` (channels `source:…`), operated via the menu on a file and the bar of chosen files in the
+ * room “Material”, and on the photo sheet of the room “Transkription”.
  * Collecting judges by file name and camera EXIF, so photographed notebook pages often end up among the photos; this
  * is where that is put right.
  */
-import type { Device, ProjectStore, Source } from "@feldspur/core";
+import type { Device, EvidenceKind, ProjectStore, Source } from "@feldspur/core";
 import { guessDevice, getEvidenceFromExif, getEvidenceFromFilename, type ImageExif } from "@feldspur/media";
 import { defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 import { IMAGE_KINDS, type ImageKind } from "../shared/api.ts";
@@ -22,6 +25,9 @@ const E = defineErrors("main/page-images", {
   kindFromMainPage: state(),
   hasDiaryEntries: state<{ label: string; count: number }>(),
   framedImageAsFurtherImage: state<{ label: string; count: number }>(),
+  framedPhotoInStack: state<{ label: string; count: number }>(),
+  onlyPhotosStack: state(),
+  topImageHasOwnTime: state<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type PageImagesErrors = ErrorsOf<typeof E>;
@@ -33,8 +39,16 @@ const countDiaryEntriesOnImages = (store: ProjectStore, sessionId: string, image
     .filter((diaryEntry) => diaryEntry.frames.some((frame) => imageIds.has(frame.sourceId))).length;
 
 /**
- * Attach an image as a further part of a page to a main source (mainId), or detach it (null). If the image itself
- * already has parts, they move along to the new main source.
+ * The descriptions of images that become one page or stack as one text: each once, a blank line between them, so nothing
+ * that was written gets lost.
+ */
+const joinImageDescriptions = (images: readonly Source[]) =>
+  [...new Set(images.map((image) => image.imageDescription).filter(Boolean))].join("\n\n");
+
+/**
+ * Attach an image as a further part of a page or photo to a main source (mainId), or detach it (null). If the image
+ * itself already has parts, they move along to the new main source. What was written about the images joins the
+ * description of the main source and stays there when one is detached.
  *
  * An image with framed diary entries, on itself or on its parts, cannot be attached: the time axis shows only the main
  * image of a page, so the frames could no longer be seen or moved there.
@@ -59,17 +73,87 @@ export function setPartOf(store: ProjectStore, sourceId: string, mainId: string 
     source.sessionId,
     new Set([sourceId, ...children.map((child) => child.id)]),
   );
-  if (diaryEntryCount) throw E.framedImageAsFurtherImage({ label: source.label, count: diaryEntryCount });
+  if (diaryEntryCount) {
+    const framed = { label: source.label, count: diaryEntryCount };
+    throw source.kind === "photo" && main.kind === "photo"
+      ? E.framedPhotoInStack(framed)
+      : E.framedImageAsFurtherImage(framed);
+  }
   store.transaction(() => {
+    store.updateSource(main.id, { imageDescription: joinImageDescriptions([main, source, ...children]) });
     for (const child of children) {
-      store.updateSource(child.id, { partOf: main.id });
+      store.updateSource(child.id, { partOf: main.id, imageDescription: "" });
     }
     // If the kind changes (photo to diary page), the short label changes too: F-… becomes T-…
     const label = source.kind === main.kind ? source.label : store.nextLabel(source.sessionId, main.kind);
-    store.updateSource(sourceId, { partOf: main.id, kind: main.kind, deviceId: main.deviceId, label });
+    store.updateSource(sourceId, {
+      partOf: main.id,
+      kind: main.kind,
+      deviceId: main.deviceId,
+      label,
+      imageDescription: "",
+    });
     if (source.deviceId && source.deviceId !== main.deviceId) store.deleteDeviceIfEmpty(source.deviceId);
   });
   return source.sessionId;
+}
+
+/**
+ * Stack photos that show the same: the first lies on top, the others become its further images (`setPartOf`).
+ *
+ * @returns The session id.
+ */
+export function stackPhotos(store: ProjectStore, sourceIdsTopFirst: readonly string[]): string {
+  const sessionId = getSessionOfSources(store, sourceIdsTopFirst);
+  if (sourceIdsTopFirst.some((sourceId) => store.getSource(sourceId).kind !== "photo")) throw E.onlyPhotosStack();
+  const [topImageId, ...furtherImageIds] = sourceIdsTopFirst;
+  store.transaction(() => {
+    for (const furtherImageId of furtherImageIds) {
+      if (store.getSource(furtherImageId).partOf !== topImageId) setPartOf(store, furtherImageId, topImageId!);
+    }
+  });
+  return sessionId;
+}
+
+/** Kinds of time evidence a person gave a photo by hand or by a decision; it would not count within a stack. */
+const OWN_TIME_EVIDENCE_KINDS: ReadonlySet<string> = new Set<EvidenceKind>(["spoken", "anchor", "manual", "checked"]);
+
+/**
+ * Put another image on top of its photo stack: the stack then has that image's time and short label, and keeps its
+ * description. Refused while the image on top so far has a time someone gave it, which would stop counting unnoticed.
+ *
+ * @param sourceId A further image of a photo; the image already on top changes nothing.
+ * @returns The session id.
+ */
+export function setPhotoStackTopImage(store: ProjectStore, sourceId: string): string {
+  const source = store.getSource(sourceId);
+  const { sessionId } = source;
+  if (source.kind !== "photo") throw E.onlyPhotosStack();
+  if (!source.partOf) return sessionId;
+  const topImage = store.getSource(source.partOf);
+  const diaryEntryCount = countDiaryEntriesOnImages(store, sessionId, new Set([topImage.id]));
+  if (diaryEntryCount) throw E.framedPhotoInStack({ label: topImage.label, count: diaryEntryCount });
+  const hasOwnTime =
+    store
+      .listEvidence(sessionId)
+      .some((evidence) => evidence.sourceId === topImage.id && OWN_TIME_EVIDENCE_KINDS.has(evidence.kind)) ||
+    store.listAnchors(sessionId).some((anchor) => [anchor.a.sourceId, anchor.b.sourceId].includes(topImage.id));
+  if (hasOwnTime) throw E.topImageHasOwnTime({ label: topImage.label });
+  const { imageDescription, title, role, contextOrder, contextMade } = topImage;
+  store.transaction(() => {
+    store.updateSource(sourceId, { partOf: null, imageDescription, title, role, contextOrder, contextMade });
+    store.updateSource(topImage.id, {
+      imageDescription: "",
+      title: "",
+      role: "timeline",
+      contextOrder: null,
+      contextMade: "",
+    });
+    for (const image of store.listSources(sessionId)) {
+      if (image.id === topImage.id || image.partOf === topImage.id) store.updateSource(image.id, { partOf: sourceId });
+    }
+  });
+  return sessionId;
 }
 
 /**

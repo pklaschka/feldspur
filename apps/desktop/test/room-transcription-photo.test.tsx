@@ -15,6 +15,7 @@ import {
 import {
   DESCRIBED_PHOTO_ID,
   FURTHER_IMAGE_IDS,
+  getViewWithChangedSources,
   PHOTO_DESCRIPTION,
   PHOTO_VIEW,
   UNDESCRIBED_PHOTO_ID,
@@ -49,14 +50,18 @@ const getPhotoRows = () => [...getList().querySelectorAll<HTMLElement>('a[href*=
 /** Opens the room at an address; the project keeps what is changed. */
 async function openRoom(search: string, sessionView: SessionView = PHOTO_VIEW) {
   const standIns = createDiaryStandIns(sessionView);
-  const setImageDescription = vi.fn(standIns.setImageDescription);
+  const watched = {
+    setImageDescription: vi.fn(standIns.setImageDescription),
+    setPartOf: vi.fn(standIns.setPartOf),
+    setPhotoStackTopImage: vi.fn(standIns.setPhotoStackTopImage),
+  };
   const app = await openApp(`${ROOM}?${search}`, PROJECT, {
     getSession: async () => sessionView,
     ...standIns,
-    setImageDescription,
+    ...watched,
   });
   const goTo = (address: string) => settleAfter(() => app.history.push(address)).then(() => act(settle));
-  return { ...app, setImageDescription, goTo };
+  return { ...app, ...watched, goTo };
 }
 
 afterEach(() => {
@@ -186,17 +191,72 @@ describe("room “Transkription”: photo sheet", () => {
     expect(setImageDescription).toHaveBeenLastCalledWith(UNDESCRIBED_PHOTO_ID, "Fast verloren");
   });
 
-  it("leads through the images of one photo, each with its own description", async () => {
+  it("looks through a stack by its tiles, keeping the one description, and goes on to the next photo", async () => {
     const { history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`, VIEW_WITH_FURTHER_IMAGES);
-    expect(getSheet().querySelector("h3")!.textContent).toContain("Bild 1 von 3");
-    await click(findButton("Nächstes Bild", getSheet()));
-    await act(settle);
-    expect(history.location.search).toBe(`?source=${FURTHER_IMAGE_IDS[0]}`);
-    expect(getField().value).toBe("Dasselbe Gehege von rechts");
-    await click(getSheet().querySelector('[aria-label="Bild 3, ohne Beschreibung"]'));
+    await type(getField(), "Zwei Kinder");
+    await click(getSheet().querySelector('[aria-label="Bild 3 von 3"]'));
     await act(settle);
     expect(history.location.search).toBe(`?source=${FURTHER_IMAGE_IDS[1]}`);
-    expect(findButton("Nächstes Foto", getSheet())).toBeDefined();
+    expect(getSheet().querySelector("h3")!.textContent).toContain("Bild 3 von 3");
+    expect(getField().value).toBe("Zwei Kinder");
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+    await act(settle);
+    expect(getSheet().querySelector("h3")!.textContent).toBe("Foto 4 von 14");
+  });
+});
+
+describe("room “Transkription”: stacking photos that show the same", () => {
+  it("stacks the open photo with the one before, saving what was typed first, and stays on it", async () => {
+    const { setImageDescription, setPartOf, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await type(getField(), "Noch einmal");
+    await click(findButton("Mit F-002 stapeln", getSheet()));
+    await act(settle);
+    // Then the text was saved before, and stands in the description of the stack
+    expect(setImageDescription).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, "Noch einmal");
+    expect(setPartOf).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, DESCRIBED_PHOTO_ID);
+    expect(history.location.search).toBe(`?source=${UNDESCRIBED_PHOTO_ID}`);
+    expect(getSheet().querySelector("h3")!.textContent).toBe("Foto 2 von 13 · Bild 2 von 2");
+    expect(getField().value).toBe(`${PHOTO_DESCRIPTION}\n\nNoch einmal`);
+    expect(document.activeElement).toBe(getField());
+    // And the next photo can be stacked with it as well
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+    await act(settle);
+    expect(findButton("Mit F-002 stapeln", getSheet())).toBeDefined();
+  });
+
+  it("does not stack while the text cannot be saved", async () => {
+    const { setImageDescription, setPartOf } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    setImageDescription.mockRejectedValueOnce(createFailure("core/db.notFound", "input"));
+    await type(getField(), "Noch einmal");
+    await click(findButton("Mit F-002 stapeln", getSheet()));
+    await act(settle);
+    expect(setPartOf).not.toHaveBeenCalled();
+    expect(getField().value).toBe("Noch einmal");
+    expect(findButton("Mit F-002 stapeln", getSheet())!.disabled).toBe(true);
+  });
+
+  it("offers no stacking with a photo of another device", async () => {
+    const otherDeviceView = getViewWithChangedSources(PHOTO_VIEW, { [DESCRIBED_PHOTO_ID]: { deviceId: "other" } });
+    await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`, otherDeviceView);
+    expect(findButton("Mit F-002 stapeln", getSheet())).toBeUndefined();
+    expect(findButton("Beschreibung von F-002 übernehmen", getSheet())).toBeDefined();
+  });
+
+  it("takes an image out of its stack, which stays open as a photo of its own", async () => {
+    const { setPartOf } = await openRoom(`source=${FURTHER_IMAGE_IDS[0]}`, VIEW_WITH_FURTHER_IMAGES);
+    await click(findButton("Aus dem Stapel lösen", getSheet()));
+    await act(settle);
+    expect(setPartOf).toHaveBeenCalledExactlyOnceWith(FURTHER_IMAGE_IDS[0], null);
+    expect(getSheet().querySelector("h3")!.textContent).toMatch(/^Foto \d+ von 15$/);
+  });
+
+  it("puts another image on top, which then has no buttons any more", async () => {
+    const { setPhotoStackTopImage } = await openRoom(`source=${FURTHER_IMAGE_IDS[0]}`, VIEW_WITH_FURTHER_IMAGES);
+    await click(findButton("Nach oben legen", getSheet()));
+    await act(settle);
+    expect(setPhotoStackTopImage).toHaveBeenCalledExactlyOnceWith(FURTHER_IMAGE_IDS[0]);
+    expect(getSheet().querySelector("h3")!.textContent).toContain("Bild 1 von 3");
+    expect(findButton("Nach oben legen", getSheet())).toBeUndefined();
   });
 });
 

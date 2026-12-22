@@ -6,7 +6,7 @@
 import type { Collecting, ImportResult } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { SESSION_ID, VIEW } from "./fixtures.ts";
+import { SESSION_ID, VIEW, VIEW_WITH_PHOTO_STACK } from "./fixtures.ts";
 import { CHOSEN_STATES } from "./material-chosen.tsx";
 import { DEVICE_STATES } from "./material-devices.tsx";
 import { MATERIAL_ROOM_PATH as ROOM, UNFOLD_SELECTOR } from "./material-selectors.ts";
@@ -107,8 +107,26 @@ const FILE_STATES: readonly GalleryState[] = [
     group: "rooms/material",
     title: "Material: choosing the page an image belongs to",
     render: showAfterSteps(
+      [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 4) }],
+      showApp(ROOM),
+    ),
+  },
+  {
+    id: "material-file-stack",
+    group: "rooms/material",
+    title: "Material: choosing the photo another one is stacked onto",
+    render: showAfterSteps(
       [{ click: getFileMenuSelector("f14") }, { click: getFileEntrySelector("f14", 3) }],
       showApp(ROOM),
+    ),
+  },
+  {
+    id: "material-file-stacked",
+    group: "rooms/material",
+    title: "Material: a photo in the stack of another one, below it, its menu open",
+    render: showAfterSteps(
+      [{ click: UNFOLD_SELECTOR }, { click: getFileMenuSelector("f3") }],
+      showApp(ROOM, { getSession: async () => VIEW_WITH_PHOTO_STACK }),
     ),
   },
   {

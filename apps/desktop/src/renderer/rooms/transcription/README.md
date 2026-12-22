@@ -102,13 +102,18 @@ Das Foto-Blatt (`?source=<Foto>`) ist das Abtipp-Blatt mit weniger Teilen: Bild 
 Beschreiben ist freiwillig, nichts davon steht in „Offen“. Der Text steht im Einsatztranskript beim Bild, ist dort der
 Alternativtext und wird in beiden Suchen gefunden.
 
-| Datei                                                                                                 | Was                                                                                                                                      |
-| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `PhotoDescriptionSheet.tsx`                                                                           | das Blatt; darin Leiste (`…Bar`), Bild (`PhotoPicture`), Knöpfe (`…StepButtons`), Zeile darunter (`…Footer`)                             |
-| `PhotoImageTileStrip.tsx`                                                                             | Kacheln für ein Foto mit weiteren Bildern, jedes mit eigener Beschreibung                                                                |
-| `photoDescriptionOrder.ts`, `usePhotoDescriptionSteps.ts`                                             | Reihenfolge (nach Uhrzeit, ohne Uhrzeit zuletzt); „Nächstes Foto“, „Zum nächsten ohne Beschreibung“                                      |
-| `ImageDescriptionField.tsx`, `PreviousDescriptionOffer.tsx`                                           | das Feld, auch im Blatt eines Bilds, das Kontext ist; solange es leer ist, darunter „Beschreibung von F-002 übernehmen“ (das Foto davor) |
-| `useImageDescriptionDraft.ts`, `useImageDescriptionDraftSaves.ts`, `unsavedImageDescriptionDrafts.ts` | Entwurf und Speichern wie beim Abtippen; ein Text, der nicht ankam, bleibt erhalten                                                      |
+Fotos, die dasselbe zeigen, bilden einen **Stapel**: Er zählt als ein Foto, mit der Uhrzeit des obersten Bilds und einer
+Beschreibung, die am obersten Bild steht. Gespeichert ist er wie ein weiteres Bild einer Tagebuchseite (`Source.partOf`);
+was dabei mit Beschreibungen und Uhrzeiten geschieht, steht in `apps/desktop/src/main/page-images.ts`.
+
+| Datei                                                                                                 | Was                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PhotoDescriptionSheet.tsx`                                                                           | das Blatt; darin Leiste (`…Bar`), Bild (`PhotoPicture`), Knöpfe (`…StepButtons`), Zeile darunter (`…Footer`)                                                          |
+| `PhotoImageTileStrip.tsx`, `PhotoStackImageActions.tsx`                                               | Kacheln eines Stapels, eine je Bild; bei einem Bild darunter „Nach oben legen“ und „Aus dem Stapel lösen“                                                             |
+| `photoDescriptionOrder.ts`, `usePhotoDescriptionSteps.ts`                                             | Reihenfolge (nach Uhrzeit, ohne Uhrzeit zuletzt); „Nächstes Foto“, „Zum nächsten ohne Beschreibung“                                                                   |
+| `ImageDescriptionField.tsx`                                                                           | das Feld, auch im Blatt eines Bilds, das Kontext ist                                                                                                                  |
+| `PreviousPhotoOffers.tsx`, `usePhotoStackChanges.ts`                                                  | unter dem Feld: „Mit F-002 stapeln“ (das Foto davor, gleiches Gerät), solange es leer ist auch „Beschreibung von F-002 übernehmen“; Stapeln speichert zuerst den Text |
+| `useImageDescriptionDraft.ts`, `useImageDescriptionDraftSaves.ts`, `unsavedImageDescriptionDrafts.ts` | Entwurf und Speichern wie beim Abtippen; ein Text, der nicht ankam, bleibt erhalten                                                                                   |
 
 ### Kontext (`context/`)
 

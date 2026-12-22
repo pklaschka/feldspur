@@ -8,7 +8,7 @@
  */
 import type { SessionView } from "../../../../shared/api.ts";
 import { normalizeForComparing, splitNormalizedWords } from "../../../platform/index.ts";
-import { getPhotoImagePlaces, hasImageDescription } from "../photo/photoDescriptionOrder.ts";
+import { getPhotos, hasImageDescription } from "../photo/photoDescriptionOrder.ts";
 import type { TranscriptionHighlight } from "../store.ts";
 import type { TranscriptionSubjectSearch } from "../subject.ts";
 import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
@@ -139,22 +139,22 @@ function getDiaryEntryCandidates(sessionView: SearchedSessionView): SearchCandid
     }));
 }
 
-/** The photos, found by what the description says of them; each further image is a place of its own. */
+/** The photos, found by what the description says of them; a stack is one place. */
 function getPhotoCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
-  return getPhotoImagePlaces(sessionView)
-    .filter(({ image }) => hasImageDescription(image))
-    .map(({ photo, image }) => ({
+  return getPhotos(sessionView)
+    .filter(hasImageDescription)
+    .map((photo) => ({
       hit: {
-        id: `photo:${image.id}`,
-        label: image.label,
+        id: `photo:${photo.id}`,
+        label: photo.label,
         plainDateTimeMs: photo.startPlainDateTimeMs,
         atMediaMs: null,
         speaker: "",
-        text: image.imageDescription,
-        subjectSearch: { source: image.id },
+        text: photo.imageDescription,
+        subjectSearch: { source: photo.id },
         highlight: null,
       },
-      searchedText: image.imageDescription,
+      searchedText: photo.imageDescription,
     }));
 }
 

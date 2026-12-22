@@ -6,7 +6,7 @@
 import type { DiaryEntryView, SessionView, SourceView } from "../../../../shared/api.ts";
 import { findMainScanIdOfDiaryEntry } from "../../../session/index.ts";
 import { isContextDiaryEntry } from "../diary/diaryTranscriptionOrder.ts";
-import { getPhotoImages, getPhotos, hasImageDescription } from "../photo/photoDescriptionOrder.ts";
+import { getPhotoImages, getPhotos } from "../photo/photoDescriptionOrder.ts";
 import { getRecordings } from "../subject.ts";
 
 /** A recording as a row of the list. */
@@ -153,16 +153,10 @@ export function findDiaryEntryToOpen(diaryListItem: DiaryListItem): DiaryEntryVi
 /** A photo as a row of the list. */
 export interface PhotoListItem {
   photo: SourceView;
-  /** The descriptions of the photo and its further images, one after the other; empty while none has one. */
-  descriptionText: string;
+  /** How many images the photo has; more than one for a stack. */
+  imageCount: number;
 }
 
 /** The photos as rows, by time, those without a time last (`getPhotos`). */
 export const getPhotoListItems = (sessionView: Pick<SessionView, "sources" | "context">): PhotoListItem[] =>
-  getPhotos(sessionView).map((photo) => ({
-    photo,
-    descriptionText: getPhotoImages(sessionView, photo)
-      .filter(hasImageDescription)
-      .map((image) => image.imageDescription)
-      .join(" · "),
-  }));
+  getPhotos(sessionView).map((photo) => ({ photo, imageCount: getPhotoImages(sessionView, photo).length }));

@@ -88,8 +88,15 @@ export interface MaterialApi {
   removeDevice(deviceId: string): Promise<SessionView>;
   /** Name the researcher who carried the device; null = nobody. */
   setDevicePerson(deviceId: string, personId: string | null): Promise<SessionView>;
-  /** Attach an image as a further part of a page to mainId; null detaches it. */
+  /**
+   * Attach an image as a further part of a page to mainId, or stack a photo onto a photo; null detaches it. Its
+   * description joins that of the main image.
+   */
   setPartOf(sourceId: string, mainId: string | null): Promise<SessionView>;
+  /** Stack photos that show the same (one undo step); the first lies on top. */
+  stackPhotos(sourceIdsTopFirst: string[]): Promise<SessionView>;
+  /** Put another image on top of its photo stack, which then has the time and short label of that image. */
+  setPhotoStackTopImage(sourceId: string): Promise<SessionView>;
   /** Treat an image as a diary page or as a photo (new short label, matching device). */
   setSourceKind(sourceId: string, kind: ImageKind): Promise<SessionView>;
   /** Say in words what an image shows (“Bildbeschreibung”); empty removes the description. */

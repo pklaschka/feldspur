@@ -51,6 +51,12 @@
       font-variant-numeric: tabular-nums;
     }
 
+    & .imageCount {
+      flex: none;
+      color: var(--muted);
+      font-weight: var(--weight-normal);
+    }
+
     & .description {
       flex: 1;
       min-inline-size: 0;

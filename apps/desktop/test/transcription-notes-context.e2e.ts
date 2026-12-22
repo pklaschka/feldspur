@@ -59,15 +59,20 @@ function createRecording(): string {
   return path;
 }
 
-/** A photo whose name puts it on the time axis during the recording. */
-function createPhoto(): string {
-  const path = createFile(`PXL_${TODAY.replaceAll("-", "")}_103010.jpg`, "testsrc=size=800x600:duration=1", [
-    "-frames:v",
-    "1",
-  ]);
+/**
+ * A photo whose name puts it on the time axis during the recording.
+ *
+ * @param second The second of the minute it was taken in, from 10 to 59.
+ */
+function createPhoto(second: number): string {
+  const path = createFile(
+    `PXL_${TODAY.replaceAll("-", "")}_1030${second}.jpg`,
+    `testsrc=size=${800 + second}x600:duration=1`,
+    ["-frames:v", "1"],
+  );
   const epochSeconds =
-    Temporal.PlainDateTime.from(`${TODAY}T10:30:10`).toZonedDateTime(Temporal.Now.timeZoneId()).epochMilliseconds /
-    1000;
+    Temporal.PlainDateTime.from(`${TODAY}T10:30:${second}`).toZonedDateTime(Temporal.Now.timeZoneId())
+      .epochMilliseconds / 1000;
   utimesSync(path, epochSeconds, epochSeconds);
   return path;
 }
@@ -110,7 +115,8 @@ try {
     await page.getByRole("heading", { name: /^Zieh alles hierher/ }).waitFor();
     const filePaths = [
       createRecording(),
-      createPhoto(),
+      createPhoto(10),
+      createPhoto(12),
       createFile("Tagebuch_Seite_1.png", "testsrc=size=600x800:duration=1", ["-frames:v", "1"]),
     ];
     await app.evaluate(({ dialog }, paths) => {
@@ -213,15 +219,26 @@ try {
   });
 
   await step("A photo is described, which its row in the list and the search show", async () => {
-    await getList(page).getByRole("button", { name: "1 Foto" }).click();
-    await getList(page).getByRole("link", { name: /^F-/ }).click();
+    await getList(page).getByRole("button", { name: "2 Fotos" }).click();
+    await getList(page).getByRole("link", { name: /^F-/ }).first().click();
     const field = page.getByRole("textbox", { name: "Bildbeschreibung" });
     await field.and(page.locator(":focus")).waitFor();
     await page.keyboard.type(IMAGE_DESCRIPTION);
-    await getList(page).getByRole("button", { name: "1 Foto, 1 beschrieben" }).waitFor();
+    await getList(page).getByRole("button", { name: "2 Fotos, 1 beschrieben" }).waitFor();
     await getList(page).getByRole("searchbox").fill("leere bühne");
     await getList(page).getByRole("link", { name: /^F-/ }).filter({ hasText: IMAGE_DESCRIPTION }).waitFor();
     await getList(page).getByRole("searchbox").fill("");
+  });
+
+  await step("The next photo is stacked with it: one photo with two images and one description", async () => {
+    await page.keyboard.press("Control+Enter");
+    await page.getByRole("button", { name: /^Mit F-\d+ stapeln$/ }).click();
+    await page.getByRole("heading", { name: "Foto 1 von 1 · Bild 2 von 2" }).waitFor();
+    const imageDescription = await page.getByRole("textbox", { name: "Bildbeschreibung" }).inputValue();
+    if (imageDescription !== IMAGE_DESCRIPTION) throw new Error(`Description of the stack: ${imageDescription}`);
+    await page.getByRole("button", { name: "Nach oben legen" }).click();
+    await page.getByRole("heading", { name: "Foto 1 von 1 · Bild 1 von 2" }).waitFor();
+    await getList(page).getByRole("button", { name: "1 Foto, 1 beschrieben" }).waitFor();
     await getList(page).getByRole("link", { name: /^T-01/ }).click();
   });
 

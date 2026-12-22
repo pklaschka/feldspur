@@ -200,8 +200,9 @@ export const Source = z.object({
   metadata: z.record(z.string(), z.unknown()).default({}),
   importedAt: z.iso.datetime(),
   /**
-   * Additional image of the same page (e.g. page in two photos, back side): id of the main source.
-   * Parts take over position and short label of the main source.
+   * Additional image of the same page (e.g. page in two photos, back side), or a photo in the stack of another one that
+   * shows the same: id of the main source. Parts take over the position of the main source; a stack has one description,
+   * on the main source.
    */
   partOf: Id.nullable().default(null),
   /**

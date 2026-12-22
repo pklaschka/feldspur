@@ -8,7 +8,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
 import { ChoiceDialog } from "./ChoiceDialog.tsx";
 import { FileMove } from "./FileMove.tsx";
-import { getPages, getPredecessors } from "./fileTasks.ts";
+import { getPages, getPhotosToStackOnto, getPredecessors } from "./fileTasks.ts";
 import { SessionMove } from "./SessionMove.tsx";
 import { material } from "./store.ts";
 
@@ -19,7 +19,7 @@ const toFileChoice = (source: SourceView) => ({ value: source.id, label: source.
 
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
- * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite” and “Setzt eine Aufnahme fort”. Place it
+ * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln” and “Setzt eine Aufnahme fort”. Place it
  * once in the room. Each dialog acts as one undo step and closes; an error stays inside it.
  */
 export function FileDialogs(props: { sessionView: SessionView }) {
@@ -61,6 +61,7 @@ export function FileDialogs(props: { sessionView: SessionView }) {
         onClose={closeDialog}
       />
       <PageImageDialog {...choiceDialogProps} open={dialogKind === "pageImageDialog"} />
+      <PhotoStackDialog {...choiceDialogProps} open={dialogKind === "photoStackDialog"} />
       <ContinuationDialog {...choiceDialogProps} open={dialogKind === "continuationDialog"} />
     </>
   );
@@ -103,6 +104,31 @@ function PageImageDialog({ source, sessionView, onChange, ...dialogProps }: File
       confirmLabel={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
       missingChoiceText={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
       onChoose={(pageSourceId) => source && onChange((platform) => platform.setPartOf(source.id, pageSourceId))}
+    />
+  );
+}
+
+/** “Auf ein anderes Foto stapeln”: the photo goes below the chosen one, with which it then shares time and description. */
+function PhotoStackDialog({ source, sessionView, onChange, ...dialogProps }: FileChoiceDialogProps) {
+  const { t } = useLingui();
+  const fileLabel = source?.label ?? "";
+  return (
+    <ChoiceDialog
+      {...dialogProps}
+      title={t({
+        comment: "Heading of the dialog that stacks a photo onto another one that shows the same",
+        message: "Auf ein anderes Foto stapeln",
+      })}
+      description={
+        <Trans comment="Stacking a photo: sentence below the heading; {fileLabel}: the photo's short label">
+          {fileLabel} zeigt dann dasselbe wie das gewählte Foto, steht an derselben Stelle und teilt seine Beschreibung.
+        </Trans>
+      }
+      legend={t({ comment: "Stacking a photo: name of the group of choices", message: "Foto" })}
+      options={source ? getPhotosToStackOnto(source, sessionView).map(toFileChoice) : []}
+      confirmLabel={<Trans comment="Button that stacks the photo onto the chosen one">Stapeln</Trans>}
+      missingChoiceText={<Trans>Wähl das Foto, auf das dieses gestapelt wird.</Trans>}
+      onChoose={(topPhotoId) => source && onChange((platform) => platform.setPartOf(source.id, topPhotoId))}
     />
   );
 }

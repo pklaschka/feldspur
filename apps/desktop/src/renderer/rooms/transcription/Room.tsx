@@ -142,7 +142,7 @@ function SubjectContent(props: {
   if (subject.kind === "photo")
     return (
       <PhotoDescriptionSheet
-        key={subject.shownImageSource.id}
+        key={subject.source.id}
         sessionView={sessionView}
         shownImageSource={subject.shownImageSource}
       />

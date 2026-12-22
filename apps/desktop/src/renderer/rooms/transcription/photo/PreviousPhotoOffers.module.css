@@ -1,18 +1,22 @@
-/* The offer below an empty description (`PreviousDescriptionOffer.tsx`): the button and one line of the text. */
+/* The offers below a description (`PreviousPhotoOffers.tsx`): one below the other, a button and one line of text each. */
 @layer app {
-  .previousDescriptionOffer {
+  .previousPhotoOffers {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .offer {
     display: flex;
-    flex: 1;
     gap: var(--space-2);
     align-items: center;
     min-inline-size: 0;
   }
 
-  .takeOver {
+  .button {
     flex: none;
   }
 
-  .previousText {
+  .explanation {
     min-inline-size: 0;
     overflow: hidden;
     color: var(--muted);

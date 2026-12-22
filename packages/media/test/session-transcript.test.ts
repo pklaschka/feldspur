@@ -4,6 +4,7 @@
  */
 import { ProjectStore } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
+import { formatPhotoStack } from "../src/image-description.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 
 const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
@@ -133,6 +134,17 @@ describe("Photos in the session transcript", () => {
     expect(montageId).not.toBe(undescribedMontageId);
     expect(montageId.split("-").slice(0, 3)).toEqual(undescribedMontageId.split("-").slice(0, 3));
     store.close();
+  });
+});
+
+describe("formatPhotoStack", () => {
+  it("names the images below the one on top, and says nothing for a single photo", () => {
+    const furtherImages = [
+      { label: "F-003", fileName: "IMG_3.jpg" },
+      { label: "F-004", fileName: "IMG_4.jpg" },
+    ];
+    expect(formatPhotoStack(furtherImages)).toBe("Stapel aus 3 Bildern, weitere: F-003 IMG_3.jpg, F-004 IMG_4.jpg");
+    expect(formatPhotoStack([])).toBe("");
   });
 });
 
