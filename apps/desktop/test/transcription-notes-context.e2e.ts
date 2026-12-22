@@ -1,0 +1,228 @@
+/**
+ * Walk through the room “Transkription” in the built desktop app, the part without the playback: work notes on a
+ * recording, context items written and put in order by dragging their handle, the way from a diary entry to the time
+ * axis and back, and the place the project opens at after a restart. Needs ffmpeg on the path. Run like
+ * `smoke.e2e.ts`: `vp run e2e` runs all of them.
+ *
+ *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { _electron as electron, type ElectronApplication, type Locator, type Page } from "playwright-core";
+import { step } from "./step.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "feldspur-e2e-notes-context-"));
+const materialDir = join(dir, "Material");
+mkdirSync(materialDir);
+const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
+const env = { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" };
+const logs: string[] = [];
+
+/** Starts the app with the test's project; called again for the restart. */
+async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
+  const startedApp = await electron.launch({
+    args: [".", join(dir, "Test.feldspur"), ...sandbox],
+    cwd: join(import.meta.dirname, ".."),
+    env,
+  });
+  const window = await startedApp.firstWindow();
+  window.on("console", (message) => message.type() === "error" && logs.push(message.text()));
+  window.on("pageerror", (error) => logs.push(String(error)));
+  await window.setViewportSize({ width: 1280, height: 800 });
+  return { app: startedApp, page: window };
+}
+
+/** The day of the recording: the day the session is created, so collecting asks nothing about other days. */
+const TODAY = Temporal.Now.plainDateISO().toString();
+const RECORDING_SECONDS = 30;
+
+/** Runs ffmpeg on a made-up input and gives the path of the file it wrote. */
+function createFile(fileName: string, input: string, more: string[] = []): string {
+  const path = join(materialDir, fileName);
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", input, ...more, path]);
+  return path;
+}
+
+/** A sound recording whose metadata and file date put it on the time axis at half past ten. */
+function createRecording(): string {
+  const start = Temporal.PlainDateTime.from(`${TODAY}T10:30:00`).toZonedDateTime(Temporal.Now.timeZoneId());
+  const path = createFile("ZOOM0001.m4a", `sine=frequency=660:duration=${RECORDING_SECONDS}`, [
+    "-metadata",
+    `creation_time=${start.toInstant().toString()}`,
+    "-c:a",
+    "aac",
+  ]);
+  const endEpochSeconds = start.epochMilliseconds / 1000 + RECORDING_SECONDS;
+  utimesSync(path, endEpochSeconds, endEpochSeconds);
+  return path;
+}
+
+/** Drags with the mouse from the middle of one element to a point, in steps as a hand does. */
+async function drag(window: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
+  await from.hover();
+  const box = (await from.boundingBox())!;
+  await window.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await window.mouse.down();
+  await window.mouse.move(to.x, to.y, { steps: 12 });
+  await window.mouse.up();
+}
+
+const DIARY_TEXT = "Der Aufbau dauert länger als sonst.";
+const getList = (window: Page) => window.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
+const getRooms = (window: Page) => window.getByRole("navigation", { name: "Räume" });
+const getSheet = (window: Page) => window.getByRole("region", { name: /abtippen$/ });
+const getContextRows = (window: Page) => getList(window).locator("[data-context-key]");
+
+/** Waits until the context items stand in this order. */
+async function waitForContextOrder(window: Page, names: readonly string[]): Promise<void> {
+  for (const [rowIndex, name] of names.entries())
+    await getContextRows(window)
+      .nth(rowIndex)
+      .filter({ hasText: `K ${rowIndex + 1}` })
+      .filter({ hasText: name })
+      .waitFor();
+  const rowCount = await getContextRows(window).count();
+  if (rowCount !== names.length) throw new Error(`${rowCount} context items instead of ${names.length}`);
+}
+
+let { app, page } = await launch();
+let failed = false;
+try {
+  await step("A recording and a diary scan are collected, and an entry is framed", async () => {
+    await page.getByRole("textbox", { name: "Name" }).fill("Testmarkt");
+    await page.getByRole("button", { name: "Einsatz anlegen" }).click();
+    await page.getByRole("heading", { name: /^Zieh alles hierher/ }).waitFor();
+    const filePaths = [
+      createRecording(),
+      createFile("Tagebuch_Seite_1.png", "testsrc=size=600x800:duration=1", ["-frames:v", "1"]),
+    ];
+    await app.evaluate(({ dialog }, paths) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: paths });
+    }, filePaths);
+    await page.getByRole("button", { name: "Dateien einsammeln…" }).click();
+    await page.getByText("ZOOM0001.m4a").first().waitFor({ timeout: 30_000 });
+    await getRooms(page).getByRole("link", { name: "Zeitachse" }).click();
+    await page.keyboard.press("2");
+    const scan = page.getByRole("img", { name: "Scan Tagebuch_Seite_1.png" });
+    await scan.waitFor();
+    const box = (await scan.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6, { steps: 8 });
+    await page.mouse.up();
+    const diaryEntry = page.getByRole("article", { name: "Eintrag T-01 · 1" });
+    await diaryEntry.getByRole("textbox", { name: "Notiert um" }).fill("10:30");
+    await page.keyboard.press("Tab");
+    await getRooms(page).getByRole("link", { name: "Transkription" }).click();
+  });
+
+  const notes = page.getByRole("region", { name: "Notizen zur Datei" });
+
+  await step("A work note is written with its start, changed and ticked off", async () => {
+    await getList(page).getByRole("link", { name: /^A-01/ }).click();
+    await notes.getByRole("button", { name: "Notiz, auf Wunsch mit Zeitspanne" }).click();
+    await page.keyboard.type("Rauschen prüfen");
+    await notes.getByRole("button", { name: "Von: hier" }).click();
+    await notes.getByRole("textbox", { name: "Text der Notiz" }).press("Enter");
+    // When its text is clicked, typed on, and a click elsewhere takes the focus away
+    await notes.getByRole("listitem").getByRole("button", { name: "Rauschen prüfen" }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" und filtern");
+    await getList(page).getByRole("searchbox").click();
+    // Then it is stored and stands there to be read
+    await notes.getByRole("button", { name: "Rauschen prüfen und filtern" }).waitFor();
+    await notes.getByRole("checkbox", { name: "Erledigt: Rauschen prüfen und filtern" }).check();
+  });
+
+  const writeContextButton = getList(page).getByRole("button", { name: /^Kontext schreiben, ohne Scan/ });
+
+  await step("Context items are written; one left empty is gone again", async () => {
+    for (const name of ["Wetter", "Lageplan", "Marktordnung"]) {
+      await writeContextButton.click();
+      const title = page.getByRole("textbox", { name: "Titel" });
+      await title.and(page.locator(":focus")).waitFor();
+      await title.fill(name);
+      await getContextRows(page).filter({ hasText: name }).waitFor();
+    }
+    await writeContextButton.click();
+    await getContextRows(page).nth(3).waitFor();
+    await getList(page).getByRole("link", { name: /^T-01/ }).click();
+    await waitForContextOrder(page, ["Wetter", "Lageplan", "Marktordnung"]);
+  });
+
+  await step(
+    "Dragging the handle puts a context item in another place, up and down, and undo brings it back",
+    async () => {
+      const getHandle = (rowIndex: number) => getContextRows(page).nth(rowIndex).locator("[title]").first();
+      const getMiddle = async (rowIndex: number) => {
+        const box = (await getContextRows(page).nth(rowIndex).boundingBox())!;
+        return { x: box.x + box.width / 2, top: box.y + 2, bottom: box.y + box.height - 2 };
+      };
+      // When K 3 is dragged above K 1
+      const first = await getMiddle(0);
+      await drag(page, getHandle(2), { x: first.x, y: first.top });
+      await waitForContextOrder(page, ["Marktordnung", "Wetter", "Lageplan"]);
+      // And K 1 below K 2
+      const second = await getMiddle(1);
+      await drag(page, getHandle(0), { x: second.x, y: second.bottom });
+      await waitForContextOrder(page, ["Wetter", "Marktordnung", "Lageplan"]);
+      // When Esc is pressed during a drag, nothing moves
+      const last = await getMiddle(2);
+      const handleBox = (await getHandle(0).boundingBox())!;
+      await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(last.x, last.bottom, { steps: 6 });
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+      await waitForContextOrder(page, ["Wetter", "Marktordnung", "Lageplan"]);
+      // When the last move is taken back
+      await page.getByRole("button", { name: "Rückgängig" }).first().click();
+      await waitForContextOrder(page, ["Marktordnung", "Wetter", "Lageplan"]);
+    },
+  );
+
+  await step("The diary entry keeps its text on the way to the time axis and back", async () => {
+    await getList(page).getByRole("link", { name: /^T-01/ }).click();
+    await getSheet(page).getByRole("textbox").last().fill(DIARY_TEXT);
+    // At once, before the pause in which the text saves itself
+    await page.getByRole("button", { name: "Auf der Zeitachse ändern" }).click();
+    await page.waitForURL(/\/timeline\/diary/);
+    await page.getByRole("article", { name: "Eintrag T-01 · 1" }).waitFor();
+    await page.getByRole("button", { name: /Zurück zum Abtippen/ }).click();
+    const diaryText = await getSheet(page).getByRole("textbox").last().inputValue();
+    if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the way back: ${diaryText}`);
+  });
+
+  await step("After a restart the project opens at the entry, with context and note as they were left", async () => {
+    await app.close();
+    ({ app, page } = await launch());
+    await getSheet(page).getByRole("textbox").last().waitFor();
+    const diaryText = await getSheet(page).getByRole("textbox").last().inputValue();
+    if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the restart: ${diaryText}`);
+    await waitForContextOrder(page, ["Marktordnung", "Wetter", "Lageplan"]);
+    await getList(page).getByRole("link", { name: /^A-01/ }).click();
+    const noteBox = page.getByRole("checkbox", { name: "Erledigt: Rauschen prüfen und filtern" });
+    await noteBox.waitFor();
+    if (!(await noteBox.isChecked())) throw new Error("The note is not ticked off any more");
+  });
+
+  if (logs.length) throw new Error("Errors in the UI console");
+  console.log("Notizen und Kontext ok");
+} catch (error) {
+  failed = true;
+  console.error(error);
+  if (process.env.FELDSPUR_SCREENSHOT) await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT }).catch(() => {});
+  console.error(
+    await page
+      .locator("main")
+      .ariaSnapshot()
+      .catch(() => ""),
+  );
+} finally {
+  if (logs.length) console.error(`Konsole:\n${logs.join("\n")}`);
+  await app.close();
+  rmSync(dir, { recursive: true, force: true });
+}
+process.exit(failed ? 1 : 0);

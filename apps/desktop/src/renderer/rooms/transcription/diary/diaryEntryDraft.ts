@@ -22,6 +22,13 @@ export const getSavedDiaryEntryDraft = (diaryEntry: DiaryEntryView): DiaryEntryD
   title: diaryEntry.title,
 });
 
+/** Whether two drafts say the same in every field. */
+export const isSameDiaryEntryDraft = (one: DiaryEntryDraft, other: DiaryEntryDraft) =>
+  one.mode === other.mode &&
+  one.title === other.title &&
+  one.shortText === other.shortText &&
+  one.fullText === other.fullText;
+
 /** The form a new entry has before anyone chose: its scan alone. */
 const UNTOUCHED_MODE: DiaryMode = "scan";
 
@@ -86,11 +93,15 @@ export function getDiaryPatch(
 }
 
 /**
- * Whether going on from the entry leaves it typed up once the draft is saved: it is already, the form shown has a
- * text, or it is “Nur Scan” (shown as chosen, so going on confirms it).
+ * Whether going on from the entry leaves it typed up once the draft is saved: the form shown has a text, or it is “Nur
+ * Scan” (shown as chosen, so going on confirms it), or the entry is typed up already and stays in its form (changing
+ * to a form without text takes it back, `shared/diary-transcribed.ts`).
  */
-export function isTranscribedAfterSaving(draft: DiaryEntryDraft, isTranscribed: boolean): boolean {
-  if (isTranscribed) return true;
+export function isTranscribedAfterSaving(
+  draft: DiaryEntryDraft,
+  diaryEntry: Pick<DiaryEntryView, "mode" | "isTranscribed">,
+): boolean {
   const textField = TEXT_FIELD_BY_DIARY_MODE[draft.mode];
-  return textField === null || draft[textField].trim() !== "";
+  if (textField === null || draft[textField].trim() !== "") return true;
+  return diaryEntry.isTranscribed && draft.mode === diaryEntry.mode;
 }

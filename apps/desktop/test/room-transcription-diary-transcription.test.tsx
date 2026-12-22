@@ -290,4 +290,47 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(getMainText()).not.toContain("Auf der Zeitachse ändern");
     expect(getSheet().querySelector<HTMLInputElement>('input[role="switch"]')!.disabled).toBe(true);
   });
+
+  it("shows the sentence in the middle of the window when the scan cannot be drawn, not cut off by the frame", async () => {
+    await openSheet();
+    const sentence = [...getSheet().querySelectorAll("p")].find(
+      (paragraph) => paragraph.textContent === "Diese PDF-Seite lässt sich nicht anzeigen.",
+    )!;
+    expect(sentence.closest<HTMLElement>('[style*="--page-left"]')!.style.getPropertyValue("--page-width")).toBe(
+      "100%",
+    );
+  });
+
+  it("shows the page large as it is turned", async () => {
+    const turned: SessionView = {
+      ...DIARY_TRANSCRIPTION_VIEW,
+      scanPages: DIARY_TRANSCRIPTION_VIEW.scanPages.map((scanPage) => ({ ...scanPage, rotationDegrees: 90 as const })),
+    };
+    await openSheet(OPEN_DIARY_ENTRY_ID, turned);
+    await click(getSheet().querySelector('button[aria-label="Groß ansehen"]'));
+    const largePage = document.querySelector<HTMLElement>("dialog[open] [data-turned-sideways]")!;
+    expect(largePage.style.getPropertyValue("--page-rotation-angle")).toBe("90deg");
+  });
+
+  it("shows an entry framed on a further image of a page", async () => {
+    const [scan] = DIARY_TRANSCRIPTION_VIEW.sources.filter((source) => source.kind === "diary" && !source.isPDF);
+    const withFurtherImage: SessionView = {
+      ...getViewWithChangedDiaryEntries(DIARY_TRANSCRIPTION_VIEW, {
+        [OPEN_DIARY_ENTRY_ID]: {
+          frames: [
+            {
+              ...DIARY_TRANSCRIPTION_VIEW.diaryEntries.find(({ id }) => id === OPEN_DIARY_ENTRY_ID)!.frames[0]!,
+              sourceId: "part",
+              scanPageIndex: 0,
+            },
+          ],
+        },
+      }),
+      sources: [...DIARY_TRANSCRIPTION_VIEW.sources, { ...scan!, id: "part", partOf: scan!.id }],
+    };
+    await openSheet(OPEN_DIARY_ENTRY_ID, withFurtherImage);
+    expect(getSheet().querySelector("img")).not.toBeNull();
+    await click(getSheet().querySelector('input[role="switch"]'));
+    expect(getSheet().textContent).toContain("Weiteres Bild der Seite · der Eintrag ist umrahmt");
+  });
 });

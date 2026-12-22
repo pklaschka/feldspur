@@ -299,6 +299,25 @@ describe("Whether a diary entry counts as typed up", () => {
     expect(isTranscribed()).toBe(false);
   });
 
+  it("is taken back by changing to a form without text, and comes back with a form that has one", () => {
+    const { id, isTranscribed } = seedUntouchedDiaryEntry();
+    // Given: “Nur Scan” was chosen
+    patchDiaryEntry(store, id, { mode: "scan" });
+    // When: “Volltext” is chosen while it is empty
+    patchDiaryEntry(store, id, { mode: "full" });
+    // Then: the entry waits again
+    expect(isTranscribed()).toBe(false);
+    // When: a short form is typed, then “Volltext” and “Kurzform” chosen in turn
+    patchDiaryEntry(store, id, { mode: "short", shortText: "Ankunft" });
+    patchDiaryEntry(store, id, { mode: "full" });
+    expect(isTranscribed()).toBe(false);
+    patchDiaryEntry(store, id, { mode: "short" });
+    expect(isTranscribed()).toBe(true);
+    // And: the title alone decides nothing
+    patchDiaryEntry(store, id, { title: "Ankunft am Tor" });
+    expect(isTranscribed()).toBe(true);
+  });
+
   it("is undone together with the text that set it", () => {
     const { id, isTranscribed } = seedUntouchedDiaryEntry();
     store.history.record("Tagebucheintrag geändert", () => patchDiaryEntry(store, id, { mode: "scan" }));

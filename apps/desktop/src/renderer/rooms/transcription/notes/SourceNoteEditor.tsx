@@ -3,6 +3,7 @@ import type { FocusEvent } from "react";
 import type { SourceNoteView, SourceView } from "../../../../shared/api.ts";
 import { IconButton } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { noteEdits } from "./noteEdits.ts";
 import { SourceNoteFields } from "./SourceNoteFields.tsx";
 import { useSourceNoteEditing } from "./useSourceNoteEditing.ts";
 import styles from "./SourceNoteEditor.module.css";
@@ -16,8 +17,8 @@ interface SourceNoteEditorProps {
   note: SourceNoteView;
   source: SourceView;
   player: RecordingPlayer;
-  /** Called when the note is to be read again; `returnsFocus`: it was closed by key, so the note takes the focus. */
-  onClose: (returnsFocus: boolean) => void;
+  /** The text field takes the focus as it appears: the note was just opened. */
+  takesFocus: boolean;
   /** Called once the note is gone from the project. */
   onDeleted: () => void;
 }
@@ -26,11 +27,11 @@ interface SourceNoteEditorProps {
  * A note as fields, opened by a click on its text. Enter stores text and span in one step and closes, Esc closes
  * without storing. Leaving the fields stores too; they stay open when the focus goes elsewhere in the playback column,
  * so one can play on and set “Bis: hier”. A text emptied altogether counts as not changed: a note is taken away with
- * “Notiz löschen”, which acts at once and can be undone from its message.
+ * “Notiz löschen”, which acts at once and can be undone from its message. While storing fails, the fields stay open.
  */
 export function SourceNoteEditor(props: SourceNoteEditorProps) {
   const { t } = useLingui();
-  const { note, onClose } = props;
+  const { note } = props;
   const { draft, setDraft, saveNote, deleteNote } = useSourceNoteEditing(props.sessionId, note);
   const saveOnLeaving = (event: FocusEvent<HTMLFormElement>) => {
     const nextFocus = event.relatedTarget;
@@ -39,9 +40,7 @@ export function SourceNoteEditor(props: SourceNoteEditorProps) {
     if (nextFocus === null && !document.hasFocus()) return;
     const staysInColumn =
       event.currentTarget.closest(`[${SOURCE_NOTES_ATTRIBUTE}]`)?.parentElement?.contains(nextFocus) ?? false;
-    saveNote(() => {
-      if (!staysInColumn) onClose(false);
-    });
+    saveNote(staysInColumn ? "stay" : "close");
   };
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hears the focus leaving its fields, it is no control itself
@@ -59,9 +58,9 @@ export function SourceNoteEditor(props: SourceNoteEditorProps) {
         player={props.player}
         draft={draft}
         onDraftChange={setDraft}
-        onSubmit={() => saveNote(() => onClose(true))}
-        onCancel={() => onClose(true)}
-        takesFocus
+        onSubmit={() => saveNote("closeWithFocus")}
+        onCancel={() => noteEdits.send({ type: "closeNote", noteId: note.id, returnsFocus: true })}
+        takesFocus={props.takesFocus}
       >
         <IconButton
           className={styles.deleteButton}

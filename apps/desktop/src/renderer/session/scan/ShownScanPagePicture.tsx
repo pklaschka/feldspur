@@ -1,14 +1,15 @@
 /**
- * A scan page in the diary transcription sheet, turned as it is shown on the time axis, as the ground for a crop or for the
- * frames lying on it.
+ * A scan page turned as the project shows it: the ground for a crop, for the frames lying on it, and for the page shown
+ * large.
  */
 import { useState, type ReactNode } from "react";
-import type { ScanPageView, SourceView } from "../../../../../shared/api.ts";
-import { isTurnedSideways, ScanPagePicture } from "../../../../session/index.ts";
-import { toCSSVars } from "../../../../ui/index.ts";
+import type { ScanPageView } from "../../../shared/api.ts";
+import { toCSSVars } from "../../ui/index.ts";
+import { isTurnedSideways } from "./diaryEntryFrameBox.ts";
+import { ScanPagePicture, type ScanPagePictureProps } from "./ScanPagePicture.tsx";
 import styles from "./ShownScanPagePicture.module.css";
 
-/** How many device pixels wide a PDF page is drawn in the sheet. */
+/** How many device pixels wide a PDF page is drawn unless a place asks for more. */
 const PDF_RESOLUTION_WIDTH_PX = 1800;
 
 /** Width by height of a page before its picture has measured itself: one upright page (A-series), or two side by side. */
@@ -32,12 +33,16 @@ export function useShownScanPageAspectRatio(scanPage: Pick<ScanPageView, "isScan
 
 /** Properties of `ShownScanPagePicture`. */
 export interface ShownScanPagePictureProps {
-  scan: Pick<SourceView, "id" | "isPDF" | "fileName">;
+  scan: ScanPagePictureProps["scan"];
   scanPage: Pick<ScanPageView, "scanPageIndex" | "rotationDegrees">;
   /** Width divided by height of the page as shown (`useShownScanPageAspectRatio`). */
   shownAspectRatio: number;
   /** The picture has measured itself: its width divided by its height, as the file holds it. */
   onPictureMeasured: (pictureAspectRatio: number) => void;
+  /** How many device pixels wide a PDF page is drawn; enough for a page as wide as the room by default. */
+  resolutionWidthPx?: number;
+  /** The picture cannot be shown, or is tried once more (`ScanPagePictureProps.onFailureChange`). */
+  onFailureChange?: (isFailed: boolean) => void;
   /** What lies on the page in percent of it, such as the frames of the entries. */
   children?: ReactNode;
 }
@@ -61,8 +66,10 @@ export function ShownScanPagePicture(props: ShownScanPagePictureProps) {
         <ScanPagePicture
           scan={props.scan}
           scanPageIndex={props.scanPage.scanPageIndex}
-          resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX}
+          resolutionWidthPx={props.resolutionWidthPx ?? PDF_RESOLUTION_WIDTH_PX}
           onMeasured={props.onPictureMeasured}
+          onFailureChange={props.onFailureChange}
+          rotationDegrees={rotationDegrees}
         />
       </div>
       {props.children}

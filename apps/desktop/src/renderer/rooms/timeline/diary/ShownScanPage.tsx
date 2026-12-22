@@ -3,13 +3,12 @@
  * `rotationDegrees`, with the frames of its entries lying on it in percent.
  */
 import { useRef } from "react";
-import { Magnifier, toCSSVars } from "../../../ui/index.ts";
+import { Magnifier } from "../../../ui/index.ts";
 import {
   DiaryEntryFrameOutlines,
   getDiaryEntryFramesOnScanPage,
   getShownDiaryEntryFrameBox,
-  isTurnedSideways,
-  ScanPagePicture,
+  ShownScanPagePicture,
   type DiaryEntryFrameBox,
 } from "../../../session/index.ts";
 import { DrawnDiaryEntryFrame } from "./DrawnDiaryEntryFrame.tsx";
@@ -27,9 +26,9 @@ const FINE_RESOLUTION_ZOOM_FACTOR = 1.6;
 /** The middle of a frame, where the magnifier rests while the pointer is elsewhere. */
 const getCenter = (box: DiaryEntryFrameBox) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 
-/** The image or the canvas of a PDF page that the picture holds, which the magnifier enlarges; `null` before it is there. */
-const findDrawnPicture = (picture: HTMLElement | null) =>
-  picture?.querySelector<HTMLImageElement | HTMLCanvasElement>("img, canvas") ?? null;
+/** The image or the canvas of a PDF page that the page holds, which the magnifier enlarges; `null` before it is there. */
+const findDrawnPicture = (shownScanPage: HTMLElement | null) =>
+  shownScanPage?.querySelector<HTMLImageElement | HTMLCanvasElement>("img, canvas") ?? null;
 
 /** Properties of `ShownScanPage`: those of the canvas but the half shown, which the canvas cuts out. */
 export interface ShownScanPageProps extends Omit<ScanPageCanvasProps, "shownSide"> {
@@ -63,44 +62,35 @@ export function ShownScanPage(props: ShownScanPageProps) {
     onSelectDiaryEntry: props.onSelectDiaryEntry,
     onDrawDiaryEntryFrame: props.onDrawDiaryEntryFrame,
   });
-  const picture = useRef<HTMLDivElement>(null);
+  const shownScanPage = useRef<HTMLDivElement>(null);
   const magnifiedFrame = focusedFrame ?? frames.find((frame) => frame.diaryEntry.id === props.selectedDiaryEntryId);
   const magnifiedBox = magnifiedFrame && getShownDiaryEntryFrameBox(magnifiedFrame.frame, rotationDegrees);
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- drawing a frame needs the pointer on the picture itself; everything it does is also offered by the keyboard on the frames' flags (`DiaryEntryFrameOutline`)
-    <div
-      className={styles.shownScanPage}
-      data-turned-sideways={isTurnedSideways(rotationDegrees) || undefined}
-      style={toCSSVars({
-        "shown-aspect-ratio": String(props.shownAspectRatio),
-        "page-rotation-angle": `${rotationDegrees}deg`,
-      })}
-      {...pointerHandlers}
-      {...focusHandlers}
-    >
-      <div ref={picture} className={styles.picture}>
-        <ScanPagePicture
-          scan={props.scan}
-          scanPageIndex={scanPage.scanPageIndex}
-          resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX * (zoomFactor > FINE_RESOLUTION_ZOOM_FACTOR ? 2 : 1)}
-          onMeasured={props.onPictureMeasured}
-        />
-      </div>
-      <DiaryEntryFrameOutlines
-        frames={frames}
-        rotationDegrees={rotationDegrees}
-        editing={{ ...editing, removeDiaryEntryFrame }}
-        selectedDiaryEntryId={props.selectedDiaryEntryId}
-        onSelectDiaryEntry={props.onSelectDiaryEntry}
-      />
-      {props.isMagnifierOn && (
-        <Magnifier
-          getMagnifiedElement={() => findDrawnPicture(picture.current)}
-          restingPoint={magnifiedBox ? getCenter(magnifiedBox) : null}
+    <div ref={shownScanPage} className={styles.shownScanPage} {...pointerHandlers} {...focusHandlers}>
+      <ShownScanPagePicture
+        scan={props.scan}
+        scanPage={scanPage}
+        shownAspectRatio={props.shownAspectRatio}
+        resolutionWidthPx={PDF_RESOLUTION_WIDTH_PX * (zoomFactor > FINE_RESOLUTION_ZOOM_FACTOR ? 2 : 1)}
+        onPictureMeasured={props.onPictureMeasured}
+      >
+        <DiaryEntryFrameOutlines
+          frames={frames}
           rotationDegrees={rotationDegrees}
+          editing={{ ...editing, removeDiaryEntryFrame }}
+          selectedDiaryEntryId={props.selectedDiaryEntryId}
+          onSelectDiaryEntry={props.onSelectDiaryEntry}
         />
-      )}
-      {drawnBox && <DrawnDiaryEntryFrame shownDiaryEntryFrameBox={drawnBox} flagText={props.drawnFlagText} />}
+        {props.isMagnifierOn && (
+          <Magnifier
+            getMagnifiedElement={() => findDrawnPicture(shownScanPage.current)}
+            restingPoint={magnifiedBox ? getCenter(magnifiedBox) : null}
+            rotationDegrees={rotationDegrees}
+          />
+        )}
+        {drawnBox && <DrawnDiaryEntryFrame shownDiaryEntryFrameBox={drawnBox} flagText={props.drawnFlagText} />}
+      </ShownScanPagePicture>
     </div>
   );
 }

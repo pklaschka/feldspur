@@ -15,7 +15,29 @@ import styles from "./DiaryEntryTextFields.module.css";
 /** Properties of `DiaryEntryTextFields`. */
 export interface DiaryEntryTextFieldsProps {
   diaryEntry: DiaryEntryView;
+  /** The entry has its place in the session transcript (`isInSessionTranscript`). */
+  isInSessionTranscript: boolean;
   draftHandle: DiaryEntryDraftHandle;
+}
+
+/** Puts the focus into the fields as the sheet opens; gives the refs for the title and the text field. */
+function useFocusOnOpening(diaryEntry: DiaryEntryView) {
+  const titleRef = useRef<HTMLInputElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened: into the text, cursor at its
+  // end, so one types on where the text stops; into the title of a context text nobody has written yet.
+  useEffect(() => {
+    const isNewContextText =
+      isContextTextWithoutScan(diaryEntry) && diaryEntry.title === "" && diaryEntry.fullText === "";
+    if (isNewContextText) return titleRef.current?.focus();
+    const text = textRef.current;
+    if (!text) return;
+    text.focus();
+    text.setSelectionRange(text.value.length, text.value.length);
+    // Only when the sheet opens: it is mounted anew for every entry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return { titleRef, textRef };
 }
 
 /**
@@ -25,26 +47,14 @@ export interface DiaryEntryTextFieldsProps {
  * Opening puts the focus into the text with the cursor at its end, for a context text that is still empty into its
  * title. Whatever is typed saves itself after a pause and when the field is left.
  */
-export function DiaryEntryTextFields({ diaryEntry, draftHandle }: DiaryEntryTextFieldsProps) {
+export function DiaryEntryTextFields(props: DiaryEntryTextFieldsProps) {
+  const { diaryEntry, draftHandle } = props;
   const { t } = useLingui();
   const { draft } = draftHandle;
   const isContext = isContextDiaryEntry(diaryEntry);
   const isTextOnly = isContextTextWithoutScan(diaryEntry);
   const textField = TEXT_FIELD_BY_DIARY_MODE[isTextOnly ? "full" : draft.mode];
-  const titleRef = useRef<HTMLInputElement>(null);
-  const textRef = useRef<HTMLTextAreaElement>(null);
-  // Syncs the keyboard focus (the page, outside React) with the sheet that just opened: into the text, cursor at its
-  // end, so one types on where the text stops; into the title of a context text nobody has written yet.
-  useEffect(() => {
-    const isNewContextText = isTextOnly && diaryEntry.title === "" && diaryEntry.fullText === "";
-    if (isNewContextText) return titleRef.current?.focus();
-    const text = textRef.current;
-    if (!text) return;
-    text.focus();
-    text.setSelectionRange(text.value.length, text.value.length);
-    // Only when the sheet opens: it is mounted anew for every entry.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const { titleRef, textRef } = useFocusOnOpening(diaryEntry);
   const textLabel = isContext
     ? t({ comment: "Name of the text field of a context item in its sheet, read out only", message: "Text" })
     : t({
@@ -64,7 +74,13 @@ export function DiaryEntryTextFields({ diaryEntry, draftHandle }: DiaryEntryText
           />
         </Field>
       )}
-      {!isTextOnly && <DiaryModeChoice mode={draft.mode} onChoose={draftHandle.chooseMode} />}
+      {!isTextOnly && (
+        <DiaryModeChoice
+          mode={draft.mode}
+          isInSessionTranscript={props.isInSessionTranscript}
+          onChoose={draftHandle.chooseMode}
+        />
+      )}
       {textField === null ? (
         <p className={styles.noText}>
           <Trans comment="In the place of the text field of the diary transcription sheet while “Nur Scan” is chosen">

@@ -4,6 +4,7 @@
  * `apps/desktop/test/room-transcription-list-items.test.ts`.
  */
 import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../../shared/api.ts";
+import { getMainScanId } from "../../../session/index.ts";
 import { getRecordings, type TranscriptionSubject, type TranscriptionSubjectSearch } from "../subject.ts";
 
 /** A recording as a row of the list. */
@@ -108,16 +109,17 @@ const isCountedDiaryEntry = (diaryEntry: DiaryEntryView) => diaryEntry.kind !== 
 
 /**
  * The rows under “Tagebuch”: one per scan that is no further image of a page, in the order of the session, and a last
- * one for entries without a scan if there are any. An entry belongs to the scan of its first frame.
+ * one for entries without a scan if there are any. An entry belongs to the scan of its first frame, also
+ * when that lies on a further image of the page.
  */
 export function getDiaryListItems(
   sessionView: Pick<SessionView, "sources" | "diaryEntries" | "scanPages">,
 ): DiaryListItem[] {
   const countedDiaryEntries = sessionView.diaryEntries.filter(isCountedDiaryEntry);
+  const getScanId = ({ frames: [firstFrame] }: DiaryEntryView) =>
+    firstFrame ? getMainScanId(sessionView.sources, firstFrame.sourceId) : null;
   const createDiaryListItem = (scan: SourceView | null): DiaryListItem => {
-    const diaryEntries = countedDiaryEntries.filter(
-      (diaryEntry) => (diaryEntry.frames[0]?.sourceId ?? null) === (scan?.id ?? null),
-    );
+    const diaryEntries = countedDiaryEntries.filter((diaryEntry) => getScanId(diaryEntry) === (scan?.id ?? null));
     const scanPages = sessionView.scanPages.filter((scanPage) => scanPage.sourceId === scan?.id);
     // A double page is labelled “2–3”: the row names the first and the last single page.
     const diaryPageLabels = scanPages.flatMap((scanPage) => scanPage.diaryPageLabel?.split(/\s*[-–—]\s*/) ?? []);

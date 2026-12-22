@@ -14,6 +14,7 @@ import {
   getDiaryTranscriptionOrder,
   isTranscriptionWorkDone,
 } from "../src/renderer/rooms/transcription/diary/diaryTranscriptionOrder.ts";
+import { getDiaryListItems } from "../src/renderer/rooms/transcription/list/items.ts";
 import type { DiaryEntryView, SessionView } from "../src/shared/api.ts";
 
 const getLabels = (diaryTranscriptionItems: readonly { diaryEntry: DiaryEntryView }[]) =>
@@ -44,6 +45,29 @@ describe("order of typing up", () => {
       "T · 6",
       "K 1",
     ]);
+  });
+
+  it("counts an entry on a further image of a page to the scan of that page", () => {
+    // Given T-01 · 1 framed on an image that was added to the page of T-01 later
+    const firstDiaryEntry = findDiaryEntry("T-01 · 1");
+    const mainScan = TRANSCRIPTION_VIEW.sources.find((source) => source.id === firstDiaryEntry.frames[0]!.sourceId)!;
+    const sources = [...TRANSCRIPTION_VIEW.sources, { ...mainScan, id: "part", partOf: mainScan.id }];
+    const onFurtherImage = { ...firstDiaryEntry, frames: [{ ...firstDiaryEntry.frames[0]!, sourceId: "part" }] };
+    const sessionView = {
+      ...getViewWithDiaryEntries((diaryEntries) =>
+        diaryEntries.map((diaryEntry) => (diaryEntry.id === firstDiaryEntry.id ? onFurtherImage : diaryEntry)),
+      ),
+      sources,
+      scanPages: TRANSCRIPTION_VIEW.scanPages,
+    };
+    // Then it keeps its place in the order, in the list and among the entries of its scan
+    const diaryTranscriptionOrder = getDiaryTranscriptionOrder(sessionView);
+    expect(getLabels(diaryTranscriptionOrder)[0]).toBe("T-01 · 1");
+    expect(getDiaryEntryPlaceOnScan(sources, diaryTranscriptionOrder, onFurtherImage)).toEqual({
+      diaryEntryNumberOnScan: 1,
+      diaryEntryCountOnScan: 1,
+    });
+    expect(getDiaryListItems(sessionView)[0]!.diaryEntries.map(({ label }) => label)).toEqual(["T-01 · 1"]);
   });
 
   it("puts a margin note directly after its entry", () => {
@@ -104,7 +128,9 @@ describe("order of typing up", () => {
 
   it("counts an entry among those of its scan, without context items", () => {
     const diaryTranscriptionOrder = getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW);
-    expect(getDiaryEntryPlaceOnScan(diaryTranscriptionOrder, findDiaryEntry("T-02 · 2"))).toEqual({
+    expect(
+      getDiaryEntryPlaceOnScan(TRANSCRIPTION_VIEW.sources, diaryTranscriptionOrder, findDiaryEntry("T-02 · 2")),
+    ).toEqual({
       diaryEntryNumberOnScan: 2,
       diaryEntryCountOnScan: 3,
     });
@@ -139,12 +165,28 @@ describe("work of the room “Transkription”", () => {
     expect(isTranscriptionWorkDone(sessionView)).toBe(true);
   });
 
+  it("counts entries without a time apart, with the margin notes on them: the session transcript leaves them out", () => {
+    const entry = findDiaryEntry("T-01 · 1");
+    const marginNote = { ...entry, id: "e-margin", kind: "marginNote" as const, marginNoteOfDiaryEntryId: entry.id };
+    const getTallyOf = (notedAtPlainTimeString: string | null) =>
+      getDiaryTranscriptionTally({
+        diaryEntries: [
+          { ...entry, notedAtPlainTimeString },
+          { ...marginNote, notedAtPlainTimeString: null },
+        ],
+        context: [],
+      });
+    expect(getTallyOf("10:12")).toMatchObject({ diaryEntryCount: 2, untimedCount: 0 });
+    expect(getTallyOf(null)).toMatchObject({ diaryEntryCount: 0, untimedCount: 2 });
+  });
+
   it("tallies entries with text and as scan, and context items apart", () => {
     // Given the design's session: three entries with full text, T-02 · 2 as scan, two context items
     expect(getDiaryTranscriptionTally(TRANSCRIPTION_VIEW)).toEqual({
       diaryEntryCount: 4,
       withTextCount: 3,
       scanOnlyCount: 1,
+      untimedCount: 0,
       contextCount: 2,
     });
   });

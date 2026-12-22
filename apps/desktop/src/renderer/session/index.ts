@@ -25,7 +25,6 @@ export { useDraft } from "./useDraft.ts";
 export {
   getFileDiaryEntryFrameBox,
   getShownDiaryEntryFrameBox,
-  isTurnedSideways,
   type DiaryEntryFrameBox,
 } from "./scan/diaryEntryFrameBox.ts";
 export {
@@ -44,6 +43,8 @@ export {
   findScanPageOfDiaryEntryFrame,
   getDiaryEntryFrameFlagText,
   getDiaryEntryFramesOnScanPage,
+  getMainScanId,
   type DiaryEntryFrameOnScanPage,
 } from "./scan/diaryEntryFramesOnScanPage.ts";
-export { ScanPagePicture } from "./scan/ScanPagePicture.tsx";
+export { ScanPagePicture, type ScanPagePictureProps } from "./scan/ScanPagePicture.tsx";
+export { ShownScanPagePicture, useShownScanPageAspectRatio } from "./scan/ShownScanPagePicture.tsx";

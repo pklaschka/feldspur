@@ -3,9 +3,9 @@
  * session transcript without a time. The design shows no screen for it; it follows the diary transcription sheet.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ContextView, SessionView, SourceView } from "../../../../shared/api.ts";
-import { ErrorNote } from "../../../errors/index.ts";
+import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
 import { ScanPagePicture } from "../../../session/index.ts";
 import { IconButton, Lightbox, SavedMark, Sheet } from "../../../ui/index.ts";
@@ -33,8 +33,15 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
   const { t } = useLingui();
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
   const source = sessionView.sources.find((candidate) => candidate.id === context.sourceId);
-  const saveDetails = (details: { title?: string; made?: string }) =>
-    sessionChangeMutation.mutate((platform) => platform.setContextDetails(context.key, details));
+  const showErrorAfterLeaving = useShowErrorAfterLeavingFunction();
+  const saveDetails = async (details: { title?: string; made?: string }) => {
+    try {
+      await sessionChangeMutation.mutateAsync((platform) => platform.setContextDetails(context.key, details));
+    } catch (error) {
+      showErrorAfterLeaving(error);
+      throw error;
+    }
+  };
   return (
     <div className={styles.contextFileSheet}>
       <SheetBar
@@ -78,6 +85,20 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
       </Sheet>
     </div>
   );
+}
+
+/** Gives the function that says in a message why a save failed, once the sheet that would say it is gone. */
+function useShowErrorAfterLeavingFunction(): (error: unknown) => void {
+  const showErrorToast = useErrorToast();
+  const isMountedRef = useRef(false);
+  // Syncs the flag with the sheet being in the page: a save that fails later finds no `ErrorNote` to show it.
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => void (isMountedRef.current = false);
+  }, []);
+  return (error) => {
+    if (!isMountedRef.current) showErrorToast(error);
+  };
 }
 
 /** How many device pixels wide the first page of a PDF is drawn: enough for the lightbox on a large screen. */

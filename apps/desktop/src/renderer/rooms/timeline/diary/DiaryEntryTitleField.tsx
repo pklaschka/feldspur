@@ -11,7 +11,8 @@ import styles from "./DiaryEntryTitleField.module.css";
 /** Properties of `DiaryEntryTitleField`. */
 export interface DiaryEntryTitleFieldProps {
   diaryEntry: DiaryEntryView;
-  onChange: (change: SessionChange) => void;
+  /** Saves a change; the promise is rejected when that fails. */
+  onChange: (change: SessionChange) => Promise<unknown>;
 }
 
 /**

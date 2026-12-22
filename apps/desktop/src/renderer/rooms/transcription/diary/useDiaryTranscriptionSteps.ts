@@ -3,10 +3,12 @@
  * ohne Text”, and the way to the time axis. Every step saves first and does not go on while saving fails.
  */
 import { useLingui } from "@lingui/react/macro";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
+import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
 import { announce, showToast } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import {
@@ -17,7 +19,7 @@ import {
   type DiaryTranscriptionNeighbors,
   type DiaryTranscriptionItem,
 } from "./diaryTranscriptionOrder.ts";
-import { useDiaryTranscriptionTallyText } from "./DiaryTranscriptionTally.tsx";
+import { useFormatDiaryTranscriptionTally } from "./DiaryTranscriptionTally.tsx";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 
 /** The room after “Transkription”, where a second “Fertig” leads. */
@@ -86,6 +88,14 @@ function useShowWrappedToast(): (diaryEntryLabel: string) => void {
     });
 }
 
+/** Gives the session's view as it is now, also in a handler that waited for a save and was made before it. */
+function useGetLatestSessionView(renderedSessionView: SessionView): () => SessionView {
+  const platform = usePlatform();
+  const queryClient = useQueryClient();
+  const { queryKey } = getSessionViewQuery(platform, renderedSessionView.session.id);
+  return () => queryClient.getQueryData(queryKey) ?? renderedSessionView;
+}
+
 /**
  * The steps of the diary transcription sheet for the open entry, and the commands `showNextDiaryEntry` and
  * `showPreviousDiaryEntry` bound to them. At the end of the order “Nächster Eintrag” leads to the first entry that is
@@ -98,7 +108,8 @@ export function useDiaryTranscriptionSteps(
   draftHandle: DiaryEntryDraftHandle,
 ): DiaryTranscriptionSteps {
   const [hasPressedFinish, setHasPressedFinish] = useState(false);
-  const diaryTranscriptionTallyText = useDiaryTranscriptionTallyText(sessionView);
+  const formatDiaryTranscriptionTally = useFormatDiaryTranscriptionTally();
+  const getLatestSessionView = useGetLatestSessionView(sessionView);
   const showWrappedToast = useShowWrappedToast();
   const navigation = useDiaryTranscriptionNavigation(sessionView.session.id, diaryEntry.id, draftHandle);
   const diaryTranscriptionOrder = getDiaryTranscriptionOrder(sessionView);
@@ -117,7 +128,8 @@ export function useDiaryTranscriptionSteps(
     if (!(await draftHandle.saveAndConfirm())) return;
     if (isFinishing) {
       setHasPressedFinish(true);
-      return announce(diaryTranscriptionTallyText);
+      // Counted after the save, which may have given this entry its text.
+      return announce(formatDiaryTranscriptionTally(getLatestSessionView()));
     }
     if (!nextDiaryTranscriptionItem) return;
     if (neighbors.isNextDiaryTranscriptionItemWrapped) showWrappedToast(nextDiaryTranscriptionItem.diaryEntry.label);

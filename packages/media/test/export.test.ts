@@ -199,6 +199,65 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(readdirSync(out).sort()).toEqual([...result.files, "eigene-notiz.txt"].sort());
   });
 
+  it(
+    "writes the forms of diary entries as the room “Transkription” says they appear",
+    { timeout: 180_000 },
+    async () => {
+      // Given: one entry of each form with a scan, one noted without a time
+      const frame = {
+        sourceId: findSource("Tagebuch_S01.jpg").id,
+        scanPageIndex: 0,
+        x: 0,
+        y: 0.5,
+        width: 1,
+        height: 0.2,
+      } as const;
+      const notedAtPlainDateTimeMs = Date.UTC(2026, 8, 14, 10, 13);
+      const texts = { shortText: "Die Kurzfassung", fullText: "Der ganze Wortlaut" };
+      const added = [
+        { mode: "scan", notedAtPlainDateTimeMs },
+        { mode: "short", notedAtPlainDateTimeMs },
+        { mode: "full", notedAtPlainDateTimeMs },
+        { mode: "full", notedAtPlainDateTimeMs: null, fullText: "Nie notiert, wann" },
+      ] as const;
+      const diaryEntries = added.map((entry) =>
+        store.addDiaryEntry({ sessionId, frames: [frame], ...texts, ...entry }),
+      );
+      const countImages = (xml: string) => xml.match(/<pic:pic\b/g)?.length ?? 0;
+      const out = join(dir, "formen");
+      const readDocx = (files: readonly string[]) =>
+        unzip(
+          readFileSync(
+            join(
+              out,
+              files.find((file) => file.endsWith(".docx"))!,
+            ),
+          ),
+        )["word/document.xml"]!;
+      // When: exported as .docx and as viewer
+      const { files } = await exportSession(store, sessionId, out, { format: SMALL, viewer: true });
+      const docx = readDocx(files);
+      const html = readFileSync(
+        join(
+          out,
+          files.find((file) => file.endsWith("Testmarkt.html"))!,
+        ),
+        "utf8",
+      );
+      for (const diaryEntry of diaryEntries) store.deleteDiaryEntry(diaryEntry.id);
+      const docxWithoutThem = readDocx((await exportSession(store, sessionId, out, { video: false })).files);
+      // Then: “Nur Scan” writes no text, even one typed earlier; the other two their text; each has its scan
+      for (const document of [docx, html]) {
+        expect(document).toContain("nur Scan");
+        expect(document.split("Kurzform: Die Kurzfassung")).toHaveLength(2);
+        expect(document.split("Volltext: Der ganze Wortlaut")).toHaveLength(2);
+        // An entry without a time does not appear at all.
+        expect(document).not.toContain("Nie notiert, wann");
+      }
+      expect(countImages(docx) - countImages(docxWithoutThem)).toBe(3);
+    },
+  );
+
   it("reports the files in order, done only once they are in the folder (#199)", async () => {
     const out = join(dir, "liste");
     const seen: { name: string; state: string; there: boolean }[][] = [];

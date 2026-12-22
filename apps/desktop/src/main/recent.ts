@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { app } from "electron";
-import type { ProjectStore } from "@feldspur/core";
+import type { DiaryEntry, ProjectStore, Source } from "@feldspur/core";
 import type { LastPlace, PlaceInProject, RecentProject } from "../shared/api.ts";
 import { formatFolder } from "../shared/folder.ts";
 import { getNowIso } from "@feldspur/core/time";
@@ -94,10 +94,18 @@ function isLastPlace(value: unknown): value is LastPlace {
     ["sessionId", "room", "sessionTitle", "sessionPlainDateString"].every(
       (key) => typeof placeFields[key] === "string",
     ) &&
-    ["task", "sourceId", "sourceLabel"].every(
+    ["task", "sourceId", "diaryEntryId", "sourceLabel"].every(
       (key) => placeFields[key] === undefined || typeof placeFields[key] === "string",
     )
   );
+}
+
+/** The scan a diary entry begins on, by which the start page names it; `undefined` for an entry without a scan. */
+function findScanOfDiaryEntry(store: ProjectStore, diaryEntry: DiaryEntry | undefined): Source | undefined {
+  const firstFrame = diaryEntry?.frames[0];
+  if (!firstFrame) return undefined;
+  const scanFile = store.getSource(firstFrame.sourceId);
+  return scanFile.partOf ? store.getSource(scanFile.partOf) : scanFile;
 }
 
 /**
@@ -112,11 +120,16 @@ function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | n
   const session = store.listSessions().find((candidate) => candidate.id === place.sessionId);
   if (!session) return null;
   const { room } = place;
-  // A file deleted or moved to another session since is left out; the room stays.
+  // A file or entry deleted or moved to another session since is left out; the room stays.
   const source =
     typeof place.sourceId === "string"
       ? store.listSources(session.id).find((candidate) => candidate.id === place.sourceId)
       : undefined;
+  const diaryEntry =
+    typeof place.diaryEntryId === "string"
+      ? store.listDiaryEntries(session.id).find((candidate) => candidate.id === place.diaryEntryId)
+      : undefined;
+  const labelledSource = source ?? findScanOfDiaryEntry(store, diaryEntry);
   return {
     kind: "session",
     sessionId: session.id,
@@ -124,7 +137,9 @@ function getLastPlace(store: ProjectStore, place: PlaceInProject): LastPlace | n
     ...(typeof place.task === "string" && { task: place.task }),
     sessionTitle: session.title,
     sessionPlainDateString: session.date,
-    ...(source && { sourceId: source.id, sourceLabel: source.label }),
+    ...(source && { sourceId: source.id }),
+    ...(diaryEntry && { diaryEntryId: diaryEntry.id }),
+    ...(labelledSource && { sourceLabel: labelledSource.label }),
   };
 }
 

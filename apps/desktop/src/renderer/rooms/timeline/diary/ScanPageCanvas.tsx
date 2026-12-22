@@ -4,16 +4,13 @@
  * turned; the calculation is in `diaryEntryFrameEdit.ts`.
  */
 import { useLingui } from "@lingui/react/macro";
-import { useState, type RefObject } from "react";
+import type { RefObject } from "react";
 import type { DiaryEntryView, ScanPageView, SourceView } from "../../../../shared/api.ts";
 import { toCSSVars } from "../../../ui/index.ts";
-import { isTurnedSideways, type DiaryEntryFrameBox } from "../../../session/index.ts";
+import { useShownScanPageAspectRatio, type DiaryEntryFrameBox } from "../../../session/index.ts";
 import { SCAN_SPREAD_SIDES, type ScanSpreadSide } from "./scanSpreadSides.ts";
 import { ShownScanPage } from "./ShownScanPage.tsx";
 import styles from "./ScanPageCanvas.module.css";
-
-/** Width divided by height of a page whose picture is not measured yet: an upright sheet (1 : √2). */
-const UNMEASURED_ASPECT_RATIO = 0.707;
 
 /** Properties of `ScanPageCanvas`. */
 export interface ScanPageCanvasProps {
@@ -65,9 +62,7 @@ export interface ScanPageCanvasProps {
 export function ScanPageCanvas(props: ScanPageCanvasProps) {
   const { t } = useLingui();
   const { scan, shownSide, zoomFactor, stageRef, ...shownScanPageProps } = props;
-  const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
-  const fileAspectRatio = pictureAspectRatio ?? UNMEASURED_ASPECT_RATIO;
-  const shownAspectRatio = isTurnedSideways(props.scanPage.rotationDegrees) ? 1 / fileAspectRatio : fileAspectRatio;
+  const [shownAspectRatio, setPictureAspectRatio] = useShownScanPageAspectRatio(props.scanPage);
   const sideNote = SCAN_SPREAD_SIDES[shownSide].note;
   if (!scan.previewable && !scan.isPDF) {
     const fileName = scan.fileName;

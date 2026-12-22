@@ -577,6 +577,11 @@ msgstr "{fileName} has no picture."
 msgid "{fileName} hat keine lesbare Uhrzeit"
 msgstr "{fileName} has no readable time of day"
 
+#. In the place of a picture (scan or photo) that could not be loaded; {fileName}: its file name
+#: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
+msgid "{fileName} lässt sich nicht anzeigen."
+msgstr "{fileName} cannot be shown."
+
 #. {fileName}: name of a file that was to be moved into another session
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{fileName} liegt in dem anderen Einsatz schon."
@@ -1112,6 +1117,11 @@ msgstr "{unsavedCount, plural, =1 {The change “{stepLabel}” was not saved.} 
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "{unsyncedCount, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
 msgstr "{unsyncedCount, plural, one {# clock not synced} other {# clocks not synced}}"
+
+#. Sentence after the tally below the diary transcription sheet, only if there are entries without a time of day: these do not appear in the session transcript; begins with a space
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionTally.tsx
+msgid "{untimedCount, plural, one { # Eintrag ohne Uhrzeit fehlt dort.} other { # Einträge ohne Uhrzeit fehlen dort.}}"
+msgstr "{untimedCount, plural, one { # entry without a time is missing there.} other { # entries without a time are missing there.}}"
 
 #. Import dialog, warning; {untimedTranscriptLineCount}: lines of the transcript file whose time is missing or damaged
 #: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
@@ -2815,6 +2825,11 @@ msgstr "The diary scan belongs to another field session."
 msgid "Der Strich ist die notierte Uhrzeit. Der Verlauf davor zeigt, worauf sich der Eintrag bezieht."
 msgstr "The line is the time noted. The gradient before it shows what the entry refers to."
 
+#. First sentence of the message when the typed text of a diary entry could not be saved after its sheet was left; the reason follows; {diaryEntryLabel}: the entry's short label like T-02 · 2
+#: apps/desktop/src/renderer/rooms/transcription/diary/useDiaryEntryDraftSaves.ts
+msgid "Der Text von {diaryEntryLabel} ist nicht gespeichert."
+msgstr "The text of {diaryEntryLabel} is not saved."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Titel darf nicht leer sein."
 msgstr "The title must not be empty."
@@ -3833,6 +3848,11 @@ msgstr "Done: {noteText}"
 #: apps/desktop/src/renderer/rooms/output/openWork.ts
 msgid "Erneut ausgeben"
 msgstr "Output again"
+
+#. Button at the sentence that a picture or a page of a PDF cannot be shown: loads it once more
+#: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
+msgid "Erneut laden"
+msgstr "Load again"
 
 #. Button: asks Zenodo once more for the DOI of this version
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
@@ -6129,6 +6149,11 @@ msgstr "Without a title, every export is named after field session and date."
 msgid "ohne Uhrzeit"
 msgstr "no time of day"
 
+#. Sentence behind the choice “Nur Scan”, “Kurzform”, “Volltext” in the diary transcription sheet, for a diary entry that has no time of day
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
+msgid "Ohne Uhrzeit fehlt der Eintrag im Einsatztranskript."
+msgstr "Without a time, the entry is missing from the session transcript."
+
 #. Researcher: label of the field for the ORCID iD
 #. Researchers: column with the ORCID iD
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
@@ -7936,6 +7961,11 @@ msgstr "Draw another frame"
 msgid "Weiteres"
 msgstr "Other"
 
+#. Caption below a whole scanned diary page in the diary transcription sheet, for an image kept as a further picture of a page
+#: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
+msgid "Weiteres Bild der Seite · der Eintrag ist umrahmt"
+msgstr "Further picture of the page · the entry is framed"
+
 #. Column “Zeitbeleg”: this image shows the same page as another one; {linkedFileLabel}: its short label
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "weiteres Bild zu {linkedFileLabel}"
@@ -8520,6 +8550,11 @@ msgstr "To the next one without text"
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx
 msgid "Zum Start"
 msgstr "Go to the start"
+
+#. Action of the message that a typed text was not saved: opens the diary entry, where the text still stands
+#: apps/desktop/src/renderer/rooms/transcription/diary/useDiaryEntryDraftSaves.ts
+msgid "Zum Text"
+msgstr "Go to text"
 
 #. Button that makes the image a further image of the chosen page
 #. Button that saves who carried the device

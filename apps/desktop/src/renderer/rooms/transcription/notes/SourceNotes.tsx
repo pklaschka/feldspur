@@ -1,13 +1,15 @@
 import { Trans } from "@lingui/react/macro";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { Caption } from "../../../ui/index.ts";
 import { focusByAttribute } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { noteEdits } from "./noteEdits.ts";
 import { getNotesOfSource } from "./noteSpan.ts";
 import { NEW_NOTE_LINK_ATTRIBUTE, NewSourceNote } from "./NewSourceNote.tsx";
 import { SOURCE_NOTES_ATTRIBUTE, SourceNoteEditor } from "./SourceNoteEditor.tsx";
 import { SourceNoteRow } from "./SourceNoteRow.tsx";
+import { getSavedNoteDraft } from "./useSourceNoteEditing.ts";
 import styles from "./SourceNotes.module.css";
 
 /** Properties of `SourceNotes`: fixed for Stufe 6, the room hands exactly these. */
@@ -45,23 +47,14 @@ export function SourceNotes(props: SourceNotesProps): ReactNode {
   );
 }
 
-/** The notes of the recording, each to be read or, one at a time, as fields. */
+/** The notes of the recording, each to be read or as fields. */
 function SourceNoteList({ sessionView, source, player }: SourceNotesProps) {
-  // Which note stands as fields; at most one at a time.
-  const [editedNoteId, setEditedNoteId] = useState<string | null>(null);
-  // The note whose fields were just closed by key: its text takes the focus back.
-  const [refocusedNoteId, setRefocusedNoteId] = useState<string | null>(null);
+  const { editByNoteId, openedNoteId, refocusedNoteId } = noteEdits.useValue((state) => state);
   const sessionId = sessionView.session.id;
-  const notes = getNotesOfSource(sessionView.notes, source.id);
-  const editNote = (noteId: string) => {
-    setRefocusedNoteId(null);
-    setEditedNoteId(noteId);
-  };
-  const closeEditor = (noteId: string, returnsFocus: boolean) => {
-    // Storing one note may end after the next was opened; that one stays.
-    setEditedNoteId((currentNoteId) => (currentNoteId === noteId ? null : currentNoteId));
-    if (returnsFocus) setRefocusedNoteId(noteId);
-  };
+  const sourceId = source.id;
+  const notes = getNotesOfSource(sessionView.notes, sourceId);
+  // Syncs the store of the open fields with the recording being left.
+  useEffect(() => () => noteEdits.send({ type: "leaveRecording" }), [sourceId]);
   /** The deleted note took the focus with it: on to the next box, or without one to the link for a new note. */
   const focusAfterDeletion = (noteId: string) => {
     const noteIndex = notes.findIndex((note) => note.id === noteId);
@@ -74,13 +67,13 @@ function SourceNoteList({ sessionView, source, player }: SourceNotesProps) {
     <ul className={styles.list}>
       {notes.map((note) => (
         <li key={note.id} id={getNoteElementId(note.id)} className={styles.item}>
-          {note.id === editedNoteId ? (
+          {editByNoteId[note.id] ? (
             <SourceNoteEditor
               sessionId={sessionId}
               note={note}
               source={source}
               player={player}
-              onClose={(returnsFocus) => closeEditor(note.id, returnsFocus)}
+              takesFocus={note.id === openedNoteId}
               onDeleted={() => focusAfterDeletion(note.id)}
             />
           ) : (
@@ -90,7 +83,7 @@ function SourceNoteList({ sessionView, source, player }: SourceNotesProps) {
               source={source}
               player={player}
               takesFocus={note.id === refocusedNoteId}
-              onEdit={() => editNote(note.id)}
+              onEdit={() => noteEdits.send({ type: "openNote", noteId: note.id, savedDraft: getSavedNoteDraft(note) })}
             />
           )}
         </li>

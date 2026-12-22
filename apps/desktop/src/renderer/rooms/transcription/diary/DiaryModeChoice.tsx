@@ -53,14 +53,27 @@ const DIARY_MODE_TEXTS = {
   },
 } as const satisfies Record<DiaryMode, DiaryModeTexts>;
 
+/** The sentence for an entry without a time, whatever its form. */
+const UNTIMED_CONSEQUENCE = msg({
+  comment:
+    "Sentence behind the choice “Nur Scan”, “Kurzform”, “Volltext” in the diary transcription sheet, for a diary entry that has no time of day",
+  message: "Ohne Uhrzeit fehlt der Eintrag im Einsatztranskript.",
+});
+
 /**
  * The question “Wie viel tippst du ab?” with the switch [Nur Scan | Kurzform | Volltext] and, behind it, the sentence
  * on what the chosen form puts into the session transcript.
  *
  * @param props.mode The form shown as chosen.
+ * @param props.isInSessionTranscript Whether the entry stands there at all (`isInSessionTranscript`); if not, the
+ *   sentence says why.
  * @param props.onChoose Called with the form clicked; the sheet saves it at once.
  */
-export function DiaryModeChoice(props: { mode: DiaryMode; onChoose: (mode: DiaryMode) => void }) {
+export function DiaryModeChoice(props: {
+  mode: DiaryMode;
+  isInSessionTranscript: boolean;
+  onChoose: (mode: DiaryMode) => void;
+}) {
   const { t } = useLingui();
   const question = t({
     comment:
@@ -82,7 +95,9 @@ export function DiaryModeChoice(props: { mode: DiaryMode; onChoose: (mode: Diary
           label: t(DIARY_MODE_TEXTS[mode].label),
         }))}
       />
-      <span className={styles.consequence}>{t(DIARY_MODE_TEXTS[props.mode].consequence)}</span>
+      <span className={styles.consequence}>
+        {t(props.isInSessionTranscript ? DIARY_MODE_TEXTS[props.mode].consequence : UNTIMED_CONSEQUENCE)}
+      </span>
     </div>
   );
 }

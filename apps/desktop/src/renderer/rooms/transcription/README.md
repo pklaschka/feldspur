@@ -62,14 +62,23 @@ einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der 
 
 ### Notizen zur Datei (`notes/`)
 
-| Datei                                             | Was sie tut                                                                                                                                |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SourceNotes.tsx`                                 | Abschnitt in der Wiedergabespalte: Notizen der offenen Aufnahme, höchstens eine davon als Felder, Link für eine neue, Hinweis              |
-| `SourceNoteRow.tsx`                               | eine Notiz zum Lesen: abhaken, Klick auf die Zeitspanne spult an ihren Anfang, Klick auf den Text öffnet die Felder                        |
-| `SourceNoteEditor.tsx`, `useSourceNoteEditing.ts` | eine Notiz als Felder: Enter speichert, Esc verwirft, Verlassen speichert; offen bleibt sie, solange der Fokus in der Wiedergabespalte ist |
-| `NewSourceNote.tsx`, `newNoteDrafts.ts`           | neue Notiz, auch über den Befehl `addNote` und von der Zeitachse; der Entwurf bleibt je Aufnahme, bis er angelegt oder abgebrochen ist     |
-| `SourceNoteFields.tsx`, `NoteSpanFields.tsx`      | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                    |
-| `noteSpan.ts`                                     | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                           |
+| Datei                                             | Was sie tut                                                                                                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SourceNotes.tsx`                                 | Abschnitt in der Wiedergabespalte: Notizen der offenen Aufnahme, die gerade geänderten als Felder, Link für eine neue, Hinweis                                                        |
+| `SourceNoteRow.tsx`                               | eine Notiz zum Lesen: abhaken, Klick auf die Zeitspanne spult an ihren Anfang, Klick auf den Text öffnet die Felder                                                                   |
+| `SourceNoteEditor.tsx`, `useSourceNoteEditing.ts` | eine Notiz als Felder: Enter speichert, Esc verwirft, Verlassen speichert; offen bleibt sie, solange der Fokus in der Wiedergabespalte ist                                            |
+| `noteEdits.ts`                                    | Store der Notizen, die als Felder stehen: Was getippt ist, bleibt, bis das Projekt es hat, auch wenn das Speichern scheitert und inzwischen eine andere Notiz oder Aufnahme offen ist |
+| `useNoteChangeMutation.ts`                        | Notizen ändern; was danach mit den Feldern geschieht, gehört zur Änderung und läuft auch nach „Erneut versuchen“ des Bands „Nicht gespeichert“                                        |
+| `NewSourceNote.tsx`, `newNoteDrafts.ts`           | neue Notiz, auch über den Befehl `addNote` und von der Zeitachse; der Entwurf bleibt je Aufnahme, bis er angelegt oder abgebrochen ist                                                |
+| `SourceNoteFields.tsx`, `NoteSpanFields.tsx`      | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                                                               |
+| `noteSpan.ts`                                     | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                                                                      |
+
+### Abtippen: kein Text geht verloren (`diary/`)
+
+Das Blatt speichert der Reihe nach (`useSerialSaving.ts`, `useDiaryEntryDraftSaves.ts`). Kommt ein Text beim Verlassen
+nicht an, behält ihn `unsavedDiaryEntryDrafts.ts`, eine Meldung nennt den Eintrag und führt mit „Zum Text“ zurück, und
+das Blatt öffnet mit dem Text und speichert ihn noch einmal. Ein Kontexttext aus „Neuen Kontext schreiben…“, den
+niemand öffnet, verschwindet mit dem Verlassen des Raums (`context/unopenedContextTexts.ts`).
 
 ### Import (`import/`)
 
@@ -169,7 +178,8 @@ Zeiger, Tonquelle, Zustände, Tagesleiste). Jeder Test, der eine Aufnahme im Rau
 `apps/desktop/test/transcription.e2e.ts` (läuft mit `vp run e2e`, braucht ffmpeg): die gebaute App mit echten
 Aufnahmen, die ffmpeg erzeugt: einsammeln, Rahmen ziehen, abspielen, Zeile anlegen, bei Tempo 1,5 den Abstand des
 fremden Tons zum Bild messen (höchstens 0,3 s; gemessen 0,05 bis 0,08 s), SRT importieren, Eintrag abtippen,
-Neustart.
+Neustart. `transcription-notes-context.e2e.ts`: Notiz, Kontext schreiben und am Griff umordnen, Hinweg zur Zeitachse und
+zurück, Neustart am Eintrag.
 
 `room-transcription-transcript-lines.test.ts` und `room-transcription-external-transcript-items.test.ts`: die reine Rechnung der Zeilen.
 `room-transcription-transcript.test.tsx`: die Zeilen im Raum mit Tastatur und Zeiger (anlegen, Reihenfolge, Fehler,

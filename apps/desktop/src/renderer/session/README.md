@@ -20,7 +20,8 @@ Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `se
 | `sounds.ts`                                                           | welche Aufnahmen an einem Zeitpunkt klingen, und ihr Gleichlauf mit der Abspielmarke (`syncSounds`)      |
 | `UnplayableRecordingStatus.tsx`                                       | der Satz „V-03 lässt sich nicht abspielen.“ mit der Folge                                                |
 | `useDraft.ts`                                                         | Entwurf eines Felds, das beim Verlassen speichert                                                        |
-| `scan/ScanPagePicture.tsx`                                            | das Bild einer Scanseite: Bild oder PDF-Seite                                                            |
+| `scan/ScanPagePicture.tsx`                                            | das Bild einer Scanseite: Bild oder PDF-Seite; lädt es nicht, ein Satz und „Erneut laden“                |
+| `scan/ShownScanPagePicture.tsx`                                       | die Scanseite, wie sie gezeigt wird (gedreht); darauf liegen Rahmen oder ein Ausschnitt                  |
 | `scan/DiaryEntryFrameOutline.tsx`, `scan/DiaryEntryFrameOutlines.tsx` | die Rahmen der Einträge auf einer Scanseite, änderbar oder nur gezeigt                                   |
 | `scan/diaryEntryFrameBox.ts`                                          | Rahmen in der Datei ↔ auf der gedreht gezeigten Seite                                                    |
 | `scan/diaryEntryFrameEditModes.ts`                                    | Griffe und Pfeiltasten eines änderbaren Rahmens                                                          |

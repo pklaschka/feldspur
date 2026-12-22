@@ -2,11 +2,15 @@
  * Which frames (“Rahmen”) of the diary entries lie on a scan page, and what stands on their flags. Pure calculation from
  * the session's view, tested in `apps/desktop/test/diary-scan-pages.test.ts`.
  */
-import type { DiaryEntryView, ScanPageView, SessionView } from "../../../shared/api.ts";
+import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../shared/api.ts";
 
 /** Whether a scan page is the one a frame lies on. */
 const isOnScanPage = (frame: { sourceId: string; scanPageIndex?: number }, scanPage: ScanPageView) =>
   frame.sourceId === scanPage.sourceId && (frame.scanPageIndex ?? 0) === scanPage.scanPageIndex;
+
+/** The scan a file belongs to: for a further image of a page (`partOf`) the scan of that page, else the file itself. */
+export const getMainScanId = (sources: readonly Pick<SourceView, "id" | "partOf">[], sourceId: string): string =>
+  sources.find((source) => source.id === sourceId)?.partOf ?? sourceId;
 
 /** The scan page a frame lies on; `undefined` for a frame on a scan page the session's view does not list. */
 export function findScanPageOfDiaryEntryFrame(
