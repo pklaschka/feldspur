@@ -57,6 +57,22 @@
     min-inline-size: var(--control-height-small);
   }
 
+  /* Context open in a frame without room for the design's three widths (`columns.css`): neither head fits one line.
+     Each then breaks at one fixed place instead of wherever the last control falls: the heading stands alone above
+     the controls of the session transcript, and the note “ohne Uhrzeit” goes below the context's heading and “✕”. */
+  @media (860px < width < 1212px) {
+    .app[data-context="open"] {
+      & .bar h2 {
+        flex-basis: 100%;
+      }
+
+      & .context-note {
+        flex-basis: 100%;
+        order: 1;
+      }
+    }
+  }
+
   .search {
     flex: 1 1 140px;
     min-inline-size: 0;

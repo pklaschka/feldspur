@@ -112,6 +112,11 @@
     .kind-diary & .inline-plain-time {
       display: block;
     }
+
+    /* The viewer's line break after the head of a diary entry would leave an empty row below that row. */
+    .kind-diary & br {
+      display: none;
+    }
   }
 
   /* What only frames the talk (a recording begins, a signal, the end) and the gaps between episodes: dimmed. */
