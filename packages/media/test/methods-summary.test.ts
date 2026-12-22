@@ -124,7 +124,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     expect(getSummary().output).toMatchObject({
       lines: sessionTranscript.entries.length,
       durationMs: sessionTranscript.plan.durationMs,
-      mode: "Echtzeit",
+      montageModeLabel: "Echtzeit",
       montageId: sessionTranscript.header.montageId,
       video: true,
     });
