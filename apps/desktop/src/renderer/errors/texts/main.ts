@@ -342,13 +342,6 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     }),
     hint: msg`Bitte erst die Einträge löschen, dann als Foto behandeln.`,
   }),
-  "main/page-images.framedImageAsFurtherImage": ({ label: sourceLabel, count: diaryEntryCount }) => ({
-    title: msg({
-      comment: "{sourceLabel}: short name of an image as assigned by Feldspur, on which diary entries are framed",
-      message: `Auf ${sourceLabel} ${plural(diaryEntryCount, { one: "ist ein Tagebucheintrag", other: "sind # Tagebucheinträge" })} umrahmt.`,
-    }),
-    hint: msg`Als weiteres Bild einer Seite wären die Rahmen auf der Zeitachse nicht mehr zu sehen. Bitte das Bild als eigene Seite lassen oder erst die Einträge löschen.`,
-  }),
   "main/follow-ups.recordingsOtherSessions": { title: msg`Die Aufnahmen gehören zu verschiedenen Einsätzen.` },
   "main/follow-ups.onlyAvFollow": { title: msg`Nur Audio- und Videoaufnahmen können einander fortsetzen.` },
   "main/follow-ups.lengthUnknown": ({ label: sourceLabel }) => ({

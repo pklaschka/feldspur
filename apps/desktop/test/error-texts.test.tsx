@@ -84,14 +84,12 @@ describe("texts for the codes", () => {
   });
 
   it.each`
-    code                                            | values                         | title                                               | note
-    ${"main/session.dateFormat"}                    | ${{ given: "12.3." }}          | ${"Datum bitte als JJJJ-MM-TT, nicht „12.3.“."}     | ${null}
-    ${"main/ipc/sessions.deleteWhileImport"}        | ${{}}                          | ${"In diesen Einsatz wird gerade eingesammelt."}    | ${"Bitte warten oder abbrechen, dann löschen."}
-    ${"main/page-images.hasDiaryEntries"}           | ${{ label: "F3", count: 1 }}   | ${"F3 hat einen Tagebucheintrag."}                  | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
-    ${"main/page-images.hasDiaryEntries"}           | ${{ label: "F3", count: 4 }}   | ${"F3 hat 4 Tagebucheinträge."}                     | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
-    ${"main/page-images.framedImageAsFurtherImage"} | ${{ label: "T-03", count: 1 }} | ${"Auf T-03 ist ein Tagebucheintrag umrahmt."}      | ${"Als weiteres Bild einer Seite wären die Rahmen auf der Zeitachse nicht mehr zu sehen. Bitte das Bild als eigene Seite lassen oder erst die Einträge löschen."}
-    ${"main/page-images.framedImageAsFurtherImage"} | ${{ label: "T-03", count: 2 }} | ${"Auf T-03 sind 2 Tagebucheinträge umrahmt."}      | ${"Als weiteres Bild einer Seite wären die Rahmen auf der Zeitachse nicht mehr zu sehen. Bitte das Bild als eigene Seite lassen oder erst die Einträge löschen."}
-    ${"media/write-check.fileOpenElsewhere"}        | ${{ file: "Tag.docx" }}        | ${/^„Tag.docx“ ist noch in einem anderen Programm/} | ${"Bitte dort schließen und erneut ausgeben."}
+    code                                     | values                       | title                                               | note
+    ${"main/session.dateFormat"}             | ${{ given: "12.3." }}        | ${"Datum bitte als JJJJ-MM-TT, nicht „12.3.“."}     | ${null}
+    ${"main/ipc/sessions.deleteWhileImport"} | ${{}}                        | ${"In diesen Einsatz wird gerade eingesammelt."}    | ${"Bitte warten oder abbrechen, dann löschen."}
+    ${"main/page-images.hasDiaryEntries"}    | ${{ label: "F3", count: 1 }} | ${"F3 hat einen Tagebucheintrag."}                  | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
+    ${"main/page-images.hasDiaryEntries"}    | ${{ label: "F3", count: 4 }} | ${"F3 hat 4 Tagebucheinträge."}                     | ${"Bitte erst die Einträge löschen, dann als Foto behandeln."}
+    ${"media/write-check.fileOpenElsewhere"} | ${{ file: "Tag.docx" }}      | ${/^„Tag.docx“ ist noch in einem anderen Programm/} | ${"Bitte dort schließen und erneut ausgeben."}
   `("$code with $values reads as “$title”", ({ code, values, title, note }) => {
     const shown = getShownError(createFailure(code, "state", values), i18n);
     expect(shown.title).toMatch(title);

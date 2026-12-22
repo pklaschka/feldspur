@@ -21,23 +21,13 @@ const E = defineErrors("main/page-images", {
   onlyImagesSwitch: state(),
   kindFromMainPage: state(),
   hasDiaryEntries: state<{ label: string; count: number }>(),
-  framedImageAsFurtherImage: state<{ label: string; count: number }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type PageImagesErrors = ErrorsOf<typeof E>;
 
-/** How many diary entries have a frame on one of the images. */
-const countDiaryEntriesOnImages = (store: ProjectStore, sessionId: string, imageIds: ReadonlySet<string>) =>
-  store
-    .listDiaryEntries(sessionId)
-    .filter((diaryEntry) => diaryEntry.frames.some((frame) => imageIds.has(frame.sourceId))).length;
-
 /**
  * Attach an image as a further part of a page to a main source (mainId), or detach it (null). If the image itself
  * already has parts, they move along to the new main source.
- *
- * An image with framed diary entries, on itself or on its parts, cannot be attached: the time axis shows only the main
- * image of a page, so the frames could no longer be seen or moved there.
  */
 export function setPartOf(store: ProjectStore, sourceId: string, mainId: string | null): string {
   const source = store.getSource(sourceId);
@@ -53,15 +43,8 @@ export function setPartOf(store: ProjectStore, sourceId: string, mainId: string 
   if (!isImage(source) || !isImage(main)) {
     throw E.onlyImagesJoin();
   }
-  const children = store.listSources(source.sessionId).filter((candidate) => candidate.partOf === sourceId);
-  const diaryEntryCount = countDiaryEntriesOnImages(
-    store,
-    source.sessionId,
-    new Set([sourceId, ...children.map((child) => child.id)]),
-  );
-  if (diaryEntryCount) throw E.framedImageAsFurtherImage({ label: source.label, count: diaryEntryCount });
   store.transaction(() => {
-    for (const child of children) {
+    for (const child of store.listSources(source.sessionId).filter((candidate) => candidate.partOf === sourceId)) {
       store.updateSource(child.id, { partOf: main.id });
     }
     // If the kind changes (photo to diary page), the short label changes too: F-… becomes T-…
@@ -87,7 +70,9 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: Image
   const parts = store.listSources(source.sessionId).filter((candidate) => candidate.partOf === sourceId);
   if (kind === "photo") {
     const ids = new Set([sourceId, ...parts.map((part) => part.id)]);
-    const diaryEntryCountOnPage = countDiaryEntriesOnImages(store, source.sessionId, ids);
+    const diaryEntryCountOnPage = store
+      .listDiaryEntries(source.sessionId)
+      .filter((diaryEntry) => diaryEntry.frames.some((frame) => ids.has(frame.sourceId))).length;
     if (diaryEntryCountOnPage) {
       throw E.hasDiaryEntries({ label: source.label, count: diaryEntryCountOnPage });
     }
