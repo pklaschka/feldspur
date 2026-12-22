@@ -32,7 +32,7 @@ Bildschirme `vorschau` und `vorschau-kontext`).
 
 `embedded-viewer.html` (neben `index.html`) ist eine eigene Seite mit eigenem Einstieg im Build (`vite.config.ts`,
 `vite.gallery.config.ts`). Sie lädt weder React noch die Stores der App: aus anderen Modulen holt sie nur, was ohne
-beides auskommt, über die schmalen Türen `session/montage/index.ts` (Einblendungen zeichnen) und
+beides auskommt, über die schmalen Türen `session/montage/index.ts` (was an einer Stelle der Montage einzublenden ist) und
 `platform/volume/index.ts` (Lautstärke anwenden). Über die großen Türen käme deren CSS in einen geteilten Baustein
 und geriete vor das Blatt der App.
 
@@ -42,9 +42,9 @@ und geriete vor das Blatt der App.
 | `loadEmbeddedViewer.ts`                      | setzt Gerüst und Regeln des Viewers ein, startet sein Skript (`runViewer`) mit dem `MontagePlayer`, hängt Tooltips, Meldungen und Bitten an                           |
 | `viewerStyle.ts`                             | `VIEWER_CSS` als `@layer viewer`; `embeddedViewer.css` (das Aussehen in der App) steht ohne Schicht darüber und gewinnt ohne Blick auf die Spezifität                 |
 | `embeddedViewer.css`                         | wie der Viewer in der App aussieht; Schriften und Tokens kommen aus `renderer/embedded-viewer.css`                                                                    |
-| `montagePlayer.ts`                           | gibt sich dem Skript als sein `<video>` aus (`ViewerHost`): eigene Uhr, führt die Originale nach, zeichnet die Einblendungen                                          |
+| `montagePlayer.ts`                           | gibt sich dem Skript als sein `<video>` aus (`ViewerHost`): eigene Uhr, führt die Originale nach, lässt die Einblendungen setzen                                          |
 | `montageClock.ts`, `montageMoment.ts`        | reine Rechnung: die Stelle der Montage über die Zeit; welche Originale an einer Stelle laufen und wo in ihrer Datei                                                   |
-| `montageMediaElements.ts`, `montageStage.ts` | die `<video>`- und `<audio>`-Elemente der Originale (Kachel, Stelle, Lautstärke, Abweichung nachziehen); das Canvas darüber mit Einblendungen und Hinweisen je Kachel |
+| `montageMediaElements.ts`, `montageStage.ts` | die `<video>`- und `<audio>`-Elemente der Originale (Kachel, Stelle, Lautstärke, Abweichung nachziehen); darüber die Schildchen (`stageTags.css`): Uhrzeit, Montage-ID, Aufnahme und Hinweise je Kachel |
 | `keyForwarding.ts`                           | bietet jeden Tastendruck zuerst der App an; die Regeln, welche Tasten im Rahmen bleiben (Tippen, Knöpfe, Regler, offener Dialog)                                      |
 | `viewReporting.ts`                           | meldet `viewChanged`, sobald sich Stelle, „läuft mit“, oberste Zeile oder Abspielen ändern                                                                            |
 | `lineRequests.ts`                            | Stift, „Uhr abgleichen“ und „Alle Tasten“: hält an, macht die Zeile zur aktuellen, meldet die Ansicht und bittet dann den Raum                                        |
@@ -146,3 +146,17 @@ im Suchfeld, an Knöpfen und Reglern im Rahmen bleibt, steht dort als Regel. Am 
 sondern als gewählter Menüeintrag an; `getMenuAction` (`shell/menu.ts`) schaut dafür in den Rahmen hinein. Die Ziffern
 `1` bis `9` und `0` sind zehn Befehle, stehen im Tastenblatt aber als eine Zeile (`keySheetHint` in `shell/rooms.ts`,
 `isOneOfKeySeries` an den Befehlen).
+
+## Näher am Entwurf als der ausgegebene Viewer
+
+- **Schildchen im Bild** (`montageStage.ts`, `stageTags.css`): Uhrzeit oben links, Montage-ID oben rechts (Tooltip erklärt
+  sie), je Kachel unten links die Aufnahme („V-02 · Kamera Stativ“). Es sind Elemente über dem Bild in fester Lesegröße, auch
+  im Vollbild. Ohne Bild steht in derselben Bildsprache „Nur Ton“, „Keine Aufnahme an dieser Stelle“ oder die Tafel einer
+  übersprungenen Zwischenzeit; ein fehlendes oder nicht abspielbares Original nennt ein Schildchen in seiner Kachel.
+- **Kurze Zeilen** (`packages/media/src/viewer/short-line.ts`, nur mit `app: true`): Kurzzeichen der Quelle farbig an jeder
+  Zeile, „F-010 Foto IMG_0230.jpg“, „T-02 · 2“ mit „notiert 10:56, bezieht sich auf 10:41 – 10:56“, „Ende Episode 1 ·
+  Zwischenzeit bis 11:40“. Was dadurch wegfällt, steht als Tooltip und, unsichtbar, für Vorleseprogramme in der Zeile. Die
+  Kurzzeichen der Tagebucheinträge gibt der Hauptprozess mit (`ViewerOptions.diaryEntryLabelById`). Die ausgegebene
+  HTML-Datei behält ihren ausführlichen Wortlaut.
+- **Rahmen:** `allow="fullscreen *; autoplay *"`, weil die gebaute App ihre Seiten als Dateien lädt und jede Datei eine eigene
+  Herkunft hat.
