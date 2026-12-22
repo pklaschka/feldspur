@@ -104,7 +104,10 @@ export function loadEmbeddedViewer(
     },
   });
   // There is no video file to grant in the app: the player plays the device tracks itself.
-  runViewer(() => Promise.reject(createBugError("rooms/preview", "the embedded viewer has no video file to read")), montagePlayer);
+  runViewer(
+    () => Promise.reject(createBugError("rooms/preview", "the embedded viewer has no video file to read")),
+    montagePlayer,
+  );
   const viewerHandle = getViewerHandle(frameWindow);
   if (message.viewerViewState)
     viewerHandle.restore({

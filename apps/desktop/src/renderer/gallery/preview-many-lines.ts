@@ -70,7 +70,11 @@ export function createManyLinesSessionPreview(sessionPreview: SessionPreview, ad
     addedLine.querySelector(".line-time-button")?.setAttribute("aria-label", `Zu ${plainTimeString} springen`);
     setText(addedLine, ".line-plain-time", plainTimeString);
     setText(addedLine, ".line-video-time", formatHms(montageMs));
-    setText(addedLine, ".line-time-mark", `#${formatHms(montageMs).padStart(8, "0")}-${Math.floor((montageMs % 1000) / 100)}#`);
+    setText(
+      addedLine,
+      ".line-time-mark",
+      `#${formatHms(montageMs).padStart(8, "0")}-${Math.floor((montageMs % 1000) / 100)}#`,
+    );
     setText(addedLine, ".speaker", MADE_UP_SPEAKERS[addedIndex % MADE_UP_SPEAKERS.length]!);
     setText(addedLine, ".body", MADE_UP_SENTENCES[addedIndex % MADE_UP_SENTENCES.length]!);
     addedLine.querySelector(".source")?.remove();

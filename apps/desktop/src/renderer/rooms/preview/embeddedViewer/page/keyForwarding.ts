@@ -36,8 +36,8 @@ export function isKeyOfferedToApp(event: KeyboardEvent): boolean {
   return true;
 }
 
-/** The app's window as far as the forwarding needs it: its document, and its own class of key events. */
-type AppWindow = Pick<Window, "document"> & { KeyboardEvent: typeof KeyboardEvent };
+/** The app's window as far as the forwarding needs it: its document's body, and its own class of key events. */
+type AppWindow = { document: Pick<Document, "body">; KeyboardEvent: typeof KeyboardEvent };
 
 /** The same key event for the app's window: its commands are bound there and judge key, position and modifiers. */
 function toAppKeyEvent(appWindow: AppWindow, event: KeyboardEvent): KeyboardEvent {

@@ -194,40 +194,43 @@ try {
     };
   };
 
-  await step("A time typed into the time of day field goes there; picture and sound play from the originals", async () => {
-    const videoStart = await readRecordingStart("C0002.MP4");
-    const soundStart = await readRecordingStart("ZOOM0001.m4a");
-    // When: the time of day at which the video begins is typed without separators, then Enter
-    await frame.getByRole("textbox", { name: "Uhrzeit" }).fill(videoStart.plainTimeString.replaceAll(":", ""));
-    await frame.getByRole("textbox", { name: "Uhrzeit" }).press("Enter");
-    // Then: the viewer stands where the video begins
-    const jumpedToSeconds = (await readFrame(frame)).positionSeconds;
-    const jumpNote = `at ${jumpedToSeconds} s, the video begins at ${videoStart.montageSeconds} s (${videoStart.plainTimeString})`;
-    expectThat(Math.abs(jumpedToSeconds - videoStart.montageSeconds) < 0.01, `After the jump: ${jumpNote}`);
-    // When: it plays for a while
-    await frame.getByRole("button", { name: "Abspielen" }).click();
-    await frame.getByRole("button", { name: "Anhalten" }).waitFor();
-    await frame.waitForFunction(
-      (fromSeconds) =>
-        (window as unknown as { feldspur: { state: { time: number } } }).feldspur.state.time > fromSeconds + 3,
-      jumpedToSeconds,
-      { timeout: 20_000 },
-    );
-    const reading = await readFrame(frame);
-    const video = reading.runningOriginals.find((original) => original.tagName === "VIDEO");
-    const sound = reading.runningOriginals.find((original) => original.tagName === "AUDIO");
-    // Then: the video's original runs at its place in the file, with a picture
-    expectThat(video !== undefined && video.address.startsWith("feldspur-media:"), "No original plays as video");
-    expectThat(video!.width > 0, "The video has no picture");
-    const videoOffSeconds = video!.currentTime - (reading.positionSeconds - videoStart.montageSeconds);
-    expectThat(Math.abs(videoOffSeconds) < 0.6, `The video is ${videoOffSeconds} s off`);
-    // And: the recorder's original, which began earlier, runs beside it at its own place, and both are to be heard
-    expectThat(sound !== undefined && sound.address.startsWith("feldspur-media:"), "No original plays as sound");
-    const soundOffSeconds = sound!.currentTime - (reading.positionSeconds - soundStart.montageSeconds);
-    expectThat(Math.abs(soundOffSeconds) < 0.6, `The sound is ${soundOffSeconds} s off`);
-    expectThat(soundStart.montageSeconds < videoStart.montageSeconds, "The sound does not begin before the video");
-    expectThat(video!.isAudible && sound!.isAudible, "An original is muted");
-  });
+  await step(
+    "A time typed into the time of day field goes there; picture and sound play from the originals",
+    async () => {
+      const videoStart = await readRecordingStart("C0002.MP4");
+      const soundStart = await readRecordingStart("ZOOM0001.m4a");
+      // When: the time of day at which the video begins is typed without separators, then Enter
+      await frame.getByRole("textbox", { name: "Uhrzeit" }).fill(videoStart.plainTimeString.replaceAll(":", ""));
+      await frame.getByRole("textbox", { name: "Uhrzeit" }).press("Enter");
+      // Then: the viewer stands where the video begins
+      const jumpedToSeconds = (await readFrame(frame)).positionSeconds;
+      const jumpNote = `at ${jumpedToSeconds} s, the video begins at ${videoStart.montageSeconds} s (${videoStart.plainTimeString})`;
+      expectThat(Math.abs(jumpedToSeconds - videoStart.montageSeconds) < 0.01, `After the jump: ${jumpNote}`);
+      // When: it plays for a while
+      await frame.getByRole("button", { name: "Abspielen" }).click();
+      await frame.getByRole("button", { name: "Anhalten" }).waitFor();
+      await frame.waitForFunction(
+        (fromSeconds) =>
+          (window as unknown as { feldspur: { state: { time: number } } }).feldspur.state.time > fromSeconds + 3,
+        jumpedToSeconds,
+        { timeout: 20_000 },
+      );
+      const reading = await readFrame(frame);
+      const video = reading.runningOriginals.find((original) => original.tagName === "VIDEO");
+      const sound = reading.runningOriginals.find((original) => original.tagName === "AUDIO");
+      // Then: the video's original runs at its place in the file, with a picture
+      expectThat(video !== undefined && video.address.startsWith("feldspur-media:"), "No original plays as video");
+      expectThat(video!.width > 0, "The video has no picture");
+      const videoOffSeconds = video!.currentTime - (reading.positionSeconds - videoStart.montageSeconds);
+      expectThat(Math.abs(videoOffSeconds) < 0.6, `The video is ${videoOffSeconds} s off`);
+      // And: the recorder's original, which began earlier, runs beside it at its own place, and both are to be heard
+      expectThat(sound !== undefined && sound.address.startsWith("feldspur-media:"), "No original plays as sound");
+      const soundOffSeconds = sound!.currentTime - (reading.positionSeconds - soundStart.montageSeconds);
+      expectThat(Math.abs(soundOffSeconds) < 0.6, `The sound is ${soundOffSeconds} s off`);
+      expectThat(soundStart.montageSeconds < videoStart.montageSeconds, "The sound does not begin before the video");
+      expectThat(video!.isAudible && sound!.isAudible, "An original is muted");
+    },
+  );
 
   await step("Keys pressed inside the frame reach the app's commands", async () => {
     // Given: the focus is inside the frame, on the session transcript
@@ -265,32 +268,35 @@ try {
     await page.keyboard.press("Escape");
   });
 
-  await step("The pencil leads to where the line is made, and back to the same place with the focus on it", async () => {
-    // Given: the line where the video begins is the current one
-    const videoStartLine = frame.locator("#scroll li.transcript-line", { hasText: "C0002.MP4" }).first();
-    await videoStartLine.locator("button").first().click();
-    const before = await readFrame(frame);
-    // When: its pencil is pressed
-    await videoStartLine.locator(".edit").click();
-    // Then: the time axis shows the recording
-    await page.waitForURL(/\/timeline\/clocks\?/);
-    // When: back
-    await page.goBack();
-    await page.waitForURL(/\/preview\?plainDateTimeMs=/);
-    // Then: the frame shows the same line as the current one, paused, with the focus on it
-    const frameAfterReturn = await getLoadedFrame(page);
-    await frameAfterReturn.waitForFunction(() => document.querySelector('#scroll li[aria-current="true"]') !== null);
-    await frameAfterReturn.waitForFunction(() => document.activeElement?.matches("li[aria-current]") === true);
-    const after = await readFrame(frameAfterReturn);
-    expectThat(after.currentLineIndex === before.currentLineIndex, `Line ${after.currentLineIndex} after return`);
-    expectThat(Math.abs(after.positionSeconds - before.positionSeconds) < 0.5, "Another position after return");
-    expectThat(!after.isPlaying, "Plays after return");
-    expectThat(after.isFocusOnCurrentLine, "The focus is not on the current line after return");
-    // When: E, pressed inside the frame
-    await page.keyboard.press("e");
-    // Then: the same way out
-    await page.waitForURL(/\/timeline\/clocks\?/);
-  });
+  await step(
+    "The pencil leads to where the line is made, and back to the same place with the focus on it",
+    async () => {
+      // Given: the line where the video begins is the current one
+      const videoStartLine = frame.locator("#scroll li.transcript-line", { hasText: "C0002.MP4" }).first();
+      await videoStartLine.locator("button").first().click();
+      const before = await readFrame(frame);
+      // When: its pencil is pressed
+      await videoStartLine.locator(".edit").click();
+      // Then: the time axis shows the recording
+      await page.waitForURL(/\/timeline\/clocks\?/);
+      // When: back
+      await page.goBack();
+      await page.waitForURL(/\/preview\?plainDateTimeMs=/);
+      // Then: the frame shows the same line as the current one, paused, with the focus on it
+      const frameAfterReturn = await getLoadedFrame(page);
+      await frameAfterReturn.waitForFunction(() => document.querySelector('#scroll li[aria-current="true"]') !== null);
+      await frameAfterReturn.waitForFunction(() => document.activeElement?.matches("li[aria-current]") === true);
+      const after = await readFrame(frameAfterReturn);
+      expectThat(after.currentLineIndex === before.currentLineIndex, `Line ${after.currentLineIndex} after return`);
+      expectThat(Math.abs(after.positionSeconds - before.positionSeconds) < 0.5, "Another position after return");
+      expectThat(!after.isPlaying, "Plays after return");
+      expectThat(after.isFocusOnCurrentLine, "The focus is not on the current line after return");
+      // When: E, pressed inside the frame
+      await page.keyboard.press("e");
+      // Then: the same way out
+      await page.waitForURL(/\/timeline\/clocks\?/);
+    },
+  );
 
   if (logs.length) throw new Error("Errors in the UI console");
   console.log("Eingebetteter Viewer ok");
