@@ -21,6 +21,9 @@ export * from "./analyze.ts";
 export * from "./session-transcript.ts";
 export * from "./stills.ts";
 export * from "./docx.ts";
+export * from "./montage-shots.ts";
+export * from "./montage-size.ts";
+export * from "./montage-encoder.ts";
 export * from "./montage-video.ts";
 export * from "./export.ts";
 export * from "./export-steps.ts";
@@ -36,13 +39,8 @@ export * from "./integrity.ts";
 export * from "./export-state.ts";
 export * from "./note-text.ts";
 export * from "./context.ts";
-export {
-  formatSessionTranscriptHtml,
-  getViewerData,
-  getViewerParts,
-  VIEWER_CSP,
-  type ViewerParts,
-} from "./viewer/html.ts";
+export { getViewerData } from "./viewer/viewer-data.ts";
+export { formatSessionTranscriptHtml, getViewerParts, VIEWER_CSP, type ViewerParts } from "./viewer/html.ts";
 export * from "./clip-times.ts";
 export * from "./log.ts";
 export * from "./methods-summary.ts";

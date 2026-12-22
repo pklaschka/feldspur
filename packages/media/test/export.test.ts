@@ -3,6 +3,7 @@
  * collected, aligned and exported; the files in the export folder are checked. The larger part runs only
  * if ffmpeg is available.
  */
+import { getDeviceTracks } from "../src/montage-shots.ts";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,7 +13,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analyze.ts";
 import { exportSession } from "../src/export.ts";
 import { getMontagePreview } from "../src/montage-preview.ts";
-import { getDeviceTracks } from "../src/montage-video.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { createSessionTranscript, formatEntryText, formatTimeMark } from "../src/session-transcript.ts";
 import { unzip } from "./xlsx.test.ts";

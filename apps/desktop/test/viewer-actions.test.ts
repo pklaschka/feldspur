@@ -19,7 +19,7 @@ const HOUR_MS = 3_600_000;
 const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0, day = 14) =>
   Date.UTC(2026, 8, day, hours, minutes, seconds);
 
-/** The data the page carries for its script (`ViewerData` in `viewer/html.ts`). */
+/** The data the page carries for its script (`ViewerData` in `viewer/viewer-data.ts`). */
 type ViewerData = ReturnType<typeof getViewerData>;
 type ViewerSegment = ViewerData["segments"][number];
 /** 09:57:30 – 10:57:30 episode 1, half an hour between, 11:27:30 – 12:27:30 episode 2; the gap plays in real time. */

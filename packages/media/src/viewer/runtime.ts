@@ -16,7 +16,7 @@
  * attributes and CSS variables, the CSS does the rest. Comments inside the function can end up in the exported HTML
  * file, so keep them sparse there.
  */
-import type { ViewerData } from "./html.ts";
+import type { ViewerData } from "./viewer-data.ts";
 import type { Mp4AudioInfo, Mp4AudioTrack, readMp4Audio } from "./mp4-audio.ts";
 
 /**

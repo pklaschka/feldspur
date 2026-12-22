@@ -1,10 +1,10 @@
 /**
- * Choice of the video encoder for the montage video (`pickEncoder` in `packages/media/src/montage-video.ts`, issue
+ * Choice of the video encoder for the montage video (`pickEncoder` in `packages/media/src/montage-encoder.ts`, issue
  * #252),
  * with simulated answers from ffmpeg.
  */
+import { pickEncoder } from "../src/montage-encoder.ts";
 import { describe, expect, it } from "vite-plus/test";
-import { pickEncoder } from "../src/montage-video.ts";
 
 /** Output of `ffmpeg -encoders` with these video encoders. */
 const createEncoderList = (...names: string[]) =>

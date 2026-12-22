@@ -2,6 +2,7 @@
  * Montage video where no video runs (`renderMontage` in `packages/media/src/montage-video.ts`): there is one frame
  * per second instead of the same one 25 times (issue #249). Image track and audio still stay the same length.
  */
+import { planShots } from "../src/montage-shots.ts";
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -11,7 +12,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { DEFAULT_FORMAT } from "../src/layout.ts";
-import { planShots, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
+import { renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 

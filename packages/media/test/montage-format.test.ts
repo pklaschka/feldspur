@@ -3,6 +3,8 @@
  * `packages/media/src/layout.ts`):
  * size and frame timing of the file, overlays in matching size, audio and image the same length, cache per format.
  */
+import { estimateMontageBytes } from "../src/montage-size.ts";
+import { planShots } from "../src/montage-shots.ts";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +13,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { getMontageLayout, type MontageFormat } from "../src/layout.ts";
-import { estimateMontageBytes, planShots, renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
+import { renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
 import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
 

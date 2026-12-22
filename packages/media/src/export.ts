@@ -8,6 +8,7 @@
  * `montage-video.ts`, `fcpxml.ts`, `viewer/html.ts`, `readme.ts`. What the UI has to draw (overlays, PDF pages) comes
  * in as a callback (`overlay`, `renderImage`).
  */
+import { planShots } from "./montage-shots.ts";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -29,13 +30,7 @@ import { createSessionTranscriptDocx } from "./docx.ts";
 import { createMontageFcpxml } from "./fcpxml.ts";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
 import type { ExportStep } from "./export-steps.ts";
-import {
-  planShots,
-  renderMontage,
-  type MontagePosition,
-  type MontageResult,
-  type OverlayRenderer,
-} from "./montage-video.ts";
+import { renderMontage, type MontagePosition, type MontageResult, type OverlayRenderer } from "./montage-video.ts";
 import {
   createSessionTranscript,
   type ImageRef,
