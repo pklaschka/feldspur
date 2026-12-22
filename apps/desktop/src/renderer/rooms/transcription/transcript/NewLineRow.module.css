@@ -1,0 +1,57 @@
+/*
+ * The row for a new line (`NewLineRow.tsx`): time, speaker, text and the button side by side on the sunken ground; a
+ * failure stands above them over the whole width.
+ */
+@layer app {
+  .newLineRow {
+    --time-width: calc(16 * var(--grid));
+    --speaker-width: calc(15 * var(--grid));
+    --field-height: calc(10 * var(--grid));
+    --max-text-lines: 4lh;
+    --field-padding: var(--space-2);
+
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-3) var(--space-5);
+    background-color: var(--panel-2);
+
+    & .error {
+      flex: none;
+      inline-size: 100%;
+    }
+
+    & .time {
+      flex: none;
+      inline-size: var(--time-width);
+      color: var(--muted);
+      font-size: var(--text-small);
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .speaker {
+      flex: none;
+      inline-size: var(--speaker-width);
+      block-size: var(--field-height);
+    }
+
+    & .text {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: var(--field-height);
+      /* Grows with what is typed, up to four lines; then it scrolls. */
+      max-block-size: calc(var(--max-text-lines) + 2 * var(--field-padding));
+      resize: none;
+      font-size: var(--text-title);
+      field-sizing: content;
+    }
+
+    & .create {
+      flex: none;
+      block-size: var(--field-height);
+    }
+  }
+}

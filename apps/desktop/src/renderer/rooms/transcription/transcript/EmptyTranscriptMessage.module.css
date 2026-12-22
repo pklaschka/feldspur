@@ -1,0 +1,19 @@
+/* What stands in the place of the lines of a recording without any (`EmptyTranscriptMessage.tsx`). */
+@layer app {
+  .emptyTranscriptMessage {
+    --message-width: 140 * var(--grid);
+
+    display: grid;
+    gap: var(--space-3);
+    padding-inline: var(--space-6);
+    max-inline-size: calc(var(--message-width));
+    color: var(--ink-2);
+
+    & .heading {
+      color: var(--ink);
+      font-family: var(--font-reading);
+      font-size: var(--text-headline);
+      font-weight: var(--weight-strong);
+    }
+  }
+}

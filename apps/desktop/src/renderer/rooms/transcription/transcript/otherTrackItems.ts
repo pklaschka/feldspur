@@ -25,7 +25,16 @@ export type OtherTrackItem =
 
 /** A row of the list of lines: a line of the open recording or something of another track. */
 export type TranscriptListItem =
-  | { kind: "ownLine"; key: string; atMediaMs: number; line: TranscriptView }
+  | {
+      kind: "ownLine";
+      key: string;
+      atMediaMs: number;
+      line: TranscriptView;
+      /** The line was typed a moment ago and is on its way into the project: shown, not to be changed yet. */
+      isBeingCreated: boolean;
+      /** The next line the project holds for the recording; `null` after the last. */
+      nextLine: TranscriptView | null;
+    }
   | { kind: "otherTrack"; key: string; atMediaMs: number; otherTrackItem: OtherTrackItem };
 
 /**
@@ -77,29 +86,29 @@ const getSameTimeRank = (transcriptListItem: TranscriptListItem) =>
  * The rows of the list of lines: the recording's own lines with what stands in other tracks between them, by their
  * point in the recording; at the very same point the own line comes last.
  *
- * @param lines The lines of the open recording, sorted by their time mark.
+ * @param lines The lines of the open recording as the project holds them, sorted by their time mark.
+ * @param linesBeingCreated Lines typed a moment ago that are on their way into the project; they show at once.
  * @param otherTrackItems What `getOtherTrackItems` found; empty while “Andere Spuren zeigen” is off.
  */
 export function getTranscriptListItems(
   lines: readonly TranscriptView[],
+  linesBeingCreated: readonly TranscriptView[],
   otherTrackItems: readonly OtherTrackItem[],
 ): TranscriptListItem[] {
-  const ownLineItems: TranscriptListItem[] = lines.map((line) => ({
-    kind: "ownLine",
-    key: line.id,
-    atMediaMs: line.atMediaMs,
-    line,
-  }));
-  if (otherTrackItems.length === 0) return ownLineItems;
-  const otherTrackListItems: TranscriptListItem[] = otherTrackItems.map((otherTrackItem) => ({
-    kind: "otherTrack",
-    key: otherTrackItem.key,
-    atMediaMs: otherTrackItem.atMediaMs,
-    otherTrackItem,
-  }));
-  return [...ownLineItems, ...otherTrackListItems].toSorted(
-    (a, b) => a.atMediaMs - b.atMediaMs || getSameTimeRank(a) - getSameTimeRank(b),
-  );
+  const toOwnLineItem = (line: TranscriptView, isBeingCreated: boolean, nextLine: TranscriptView | null) =>
+    ({ kind: "ownLine", key: line.id, atMediaMs: line.atMediaMs, line, isBeingCreated, nextLine }) as const;
+  const findNextLine = (atMediaMs: number) => lines.find((line) => line.atMediaMs > atMediaMs) ?? null;
+  const transcriptListItems: TranscriptListItem[] = [
+    ...lines.map((line, lineIndex) => toOwnLineItem(line, false, lines[lineIndex + 1] ?? null)),
+    ...linesBeingCreated.map((line) => toOwnLineItem(line, true, findNextLine(line.atMediaMs))),
+    ...otherTrackItems.map(
+      (otherTrackItem) =>
+        ({ kind: "otherTrack", key: otherTrackItem.key, atMediaMs: otherTrackItem.atMediaMs, otherTrackItem }) as const,
+    ),
+  ];
+  // Already in order when there is nothing to set between the lines.
+  if (linesBeingCreated.length === 0 && otherTrackItems.length === 0) return transcriptListItems;
+  return transcriptListItems.toSorted((a, b) => a.atMediaMs - b.atMediaMs || getSameTimeRank(a) - getSameTimeRank(b));
 }
 
 /**

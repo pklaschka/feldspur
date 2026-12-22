@@ -21,7 +21,7 @@ export interface FailedLineEdit {
 let saveEditedLine: (() => void) | null = null;
 /** Where the text cursor is to stand in the editor that opens next: an index into the text, `null` for its end. */
 let nextCaret: { lineId: string; caretIndex: number | null } | null = null;
-/** Edits that failed, by the line's id, until the editor that opens again has taken them. */
+/** Edits that failed, by the line's id, until the line that opened again is left. */
 const failedLineEditByLineId = new Map<string, FailedLineEdit>();
 
 /**
@@ -49,6 +49,8 @@ export function editLine(lineId: string | null, caretIndex: number | null = null
  */
 export function showLineEditor(lineId: string | null, caretIndex: number | null = null): void {
   saveEditedLine = null;
+  // Whatever failed before on the line that is left has had its second chance by now.
+  failedLineEditByLineId.clear();
   nextCaret = lineId === null ? null : { lineId, caretIndex };
   transcription.send({ type: "editLine", lineId });
 }
@@ -60,25 +62,21 @@ export function finishLineEdit(): void {
 }
 
 /**
- * Where the text cursor is to stand in the editor of a line as it opens; asked once.
+ * Where the text cursor is to stand in the editor of a line as it opens.
  *
  * @returns An index into the text; `null` for its end.
  */
-export function takeNextCaretIndex(lineId: string): number | null {
-  const caretIndex = nextCaret?.lineId === lineId ? nextCaret.caretIndex : null;
-  nextCaret = null;
-  return caretIndex;
+export function getNextCaretIndex(lineId: string): number | null {
+  return nextCaret?.lineId === lineId ? nextCaret.caretIndex : null;
 }
 
 /** An edit could not be stored: the line opens again with what stood in its fields and the reason. */
 export function reopenFailedLineEdit(lineId: string, failedLineEdit: FailedLineEdit): void {
-  failedLineEditByLineId.set(lineId, failedLineEdit);
   editLine(lineId);
+  failedLineEditByLineId.set(lineId, failedLineEdit);
 }
 
-/** The failed edit of a line, for the editor that opens again; asked once. */
-export function takeFailedLineEdit(lineId: string): FailedLineEdit | null {
-  const failedLineEdit = failedLineEditByLineId.get(lineId) ?? null;
-  failedLineEditByLineId.delete(lineId);
-  return failedLineEdit;
+/** The failed edit of a line, for the editor that opens again; forgotten as the line is left. */
+export function findFailedLineEdit(lineId: string): FailedLineEdit | null {
+  return failedLineEditByLineId.get(lineId) ?? null;
 }

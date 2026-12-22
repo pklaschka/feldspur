@@ -1,0 +1,24 @@
+/* The bar of keys below the row for new lines (`TranscriptKeyBar.tsx`): one quiet line, “Alle Tasten” at its end. */
+@layer app {
+  .transcriptKeyBar {
+    --bar-height: calc(8.5 * var(--grid));
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-4);
+    border-block-start: var(--hairline) solid var(--line);
+    padding: var(--space-1) var(--space-5);
+    min-block-size: var(--bar-height);
+    overflow: hidden;
+    background-color: var(--panel-2);
+    color: var(--muted);
+    font-size: var(--text-label);
+    white-space: nowrap;
+
+    & .allKeys {
+      margin-inline-start: auto;
+      text-decoration: none;
+    }
+  }
+}

@@ -50,8 +50,15 @@ export function getNewLineDraftWithText(
  * The draft after Backspace directly behind a label that has just moved: the label stands in the text again (“B1:”,
  * without the space, so it does not move once more) and the speaker field shows what it showed before.
  */
-export function getNewLineDraftWithSpeakerReturned(newLineDraft: NewLineDraft, movedSpeaker: MovedSpeaker): NewLineDraft {
-  return { ...newLineDraft, speaker: movedSpeaker.previousSpeaker, text: `${movedSpeaker.speaker}:${newLineDraft.text}` };
+export function getNewLineDraftWithSpeakerReturned(
+  newLineDraft: NewLineDraft,
+  movedSpeaker: MovedSpeaker,
+): NewLineDraft {
+  return {
+    ...newLineDraft,
+    speaker: movedSpeaker.previousSpeaker,
+    text: `${movedSpeaker.speaker}:${newLineDraft.text}`,
+  };
 }
 
 /**
