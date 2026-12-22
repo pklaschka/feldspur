@@ -169,8 +169,9 @@ Zeilen so 512 px. Die Spalte der Zeilen ist selbst ein Container (`recording-tra
 Eingabezeile und Tastenleiste enger, der Knopf „Zeile anlegen“ nennt seine Taste nicht mehr, und die Tastenleiste
 lässt „Zeile … in Arbeit“ weg. Hinweise der Tastenleiste, die nicht passen, fallen ganz weg (nie halb), „Alle
 Tasten“ bleibt immer stehen. Galerie: `transcription-transcript-window-1280x800`, `-1280x720`,
-`transcription-transcript-line-editing-window-…`. Unter etwa 1100 px Fensterbreite wird das Textfeld wieder eng;
-dafür gibt es noch keine eigene Aufteilung.
+`transcription-transcript-line-editing-window-…`. Darunter
+ordnet sich der Raum um, bis zur kleinsten Fenstergröße (900 × 560): Das Textfeld steht dann unter Zeit und Sprecher,
+beim Abtippen der Scan über dem Text.
 
 ## Zustände
 
