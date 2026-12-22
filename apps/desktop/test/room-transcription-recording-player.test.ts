@@ -226,6 +226,22 @@ describe("player of the open recording", () => {
       expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 59_000, isPlaying: false });
     });
 
+    it("counts what was heard from the point it was last sent to, across a pause", () => {
+      // Given a player sent to 1:00 that played for five seconds
+      const { player, medium } = createReadyPlayer();
+      player.seek(60_000);
+      player.play();
+      medium.advance(5000);
+      runFrame();
+      // When it is paused and resumed (one second back)
+      player.togglePlayback();
+      player.togglePlayback();
+      // Then the stretch heard still begins at 1:00, and a skip begins a new one
+      expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 64_000, listeningStartMediaMs: 60_000 });
+      player.skip(5000);
+      expect(player.getSnapshot()).toMatchObject({ positionMediaMs: 69_000, listeningStartMediaMs: 69_000 });
+    });
+
     it("does not go back before the start of the file when it resumes there", () => {
       const { player } = createReadyPlayer({ positionMediaMs: 400 });
       player.togglePlayback();

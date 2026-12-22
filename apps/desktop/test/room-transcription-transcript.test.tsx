@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * Room “Transkription”, the lines of a recording: the row for a new line (Enter, order, failure, the speaker label
- * in front), a line being edited (click, Enter, Esc, Alt + arrow, “Zeit hierher”, “Hier teilen”, delete), the rows of
+ * in front), a line being edited (click, Enter, Esc, Alt + arrow, “Zeit hierher”, “Hier teilen”, delete), “Zeit hierher” on closed lines, the rows of
  * other tracks, the mark of imported lines, and a recording whose original is missing.
  */
 import { act } from "react";
@@ -246,13 +246,13 @@ describe("room “Transkription”: the lines of a recording", () => {
   it("steps on from the line that has the focus, also while it is not edited", async () => {
     // Given the focus on the text of the second line, as after an import or after deleting the line before
     await openRecording();
-    getTranscriptLineText("second").focus();
+    await act(async () => getTranscriptLineText("second").focus());
     // When Alt + ↓ is pressed, then the line after it is edited
     await pressKey({ key: "ArrowDown", altKey: true });
     expect(transcription.get().editedTranscriptLineId).toBe("third");
     // And Alt + ↑ leads from a focused line to the one before
     await pressKey({ key: "Escape" });
-    getTranscriptLineText("second").focus();
+    await act(async () => getTranscriptLineText("second").focus());
     await pressKey({ key: "ArrowUp", altKey: true });
     expect(transcription.get().editedTranscriptLineId).toBe("first");
   });
@@ -282,6 +282,46 @@ describe("room “Transkription”: the lines of a recording", () => {
     expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", { atMediaMs: 450_000 });
     expect(transcription.get().editedTranscriptLineId).toBe("second");
     expect(getEditedRow()!.textContent).toContain("10:40:42");
+  });
+
+  it("sets the time mark of a closed line with its icon button and goes on to the next line", async () => {
+    // Given V-02 standing at 7:30, no line in work
+    const backend = await openRecording("v2", createTranscriptLineBackend(), "&at=450000");
+    // When “Zeit hierher” of the first line is clicked, which moves it behind the second one
+    await click(getButton("Zeit hierher, Zeile 10:39:48"));
+    // Then its time mark is stored, no line is taken up, and the second line is the next to be corrected
+    expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("first", { atMediaMs: 450_000 });
+    expect(transcription.get().editedTranscriptLineId).toBeNull();
+    expect(getRowTexts().at(-2)).toBe("10:40:42B1Der Stand muss drei Meter nach links.");
+    expect(document.activeElement).toBe(getButton("Zeit hierher, Zeile 10:40:25"));
+    expect(getTranscript().textContent).toContain("Zeile 10:40:25");
+  });
+
+  it("corrects line after line with the key, passing over corrected ones that moved down", async () => {
+    // Given V-02 standing at 7:30 and the focus on the text of the first line
+    const backend = await openRecording("v2", createTranscriptLineBackend(), "&at=450000");
+    await act(async () => getTranscriptLineText("first").focus());
+    // When Ctrl + T is pressed three times
+    for (let pressCount = 0; pressCount < 3; pressCount++) {
+      await pressKey({ key: "t", code: "KeyT", ctrlKey: true });
+      window.dispatchEvent(new KeyboardEvent("keyup", { key: "t", code: "KeyT" }));
+    }
+    // Then each line got the point heard once, although the first one stands behind the second by then
+    expect(backend.updateTranscriptLine.mock.calls.map(([transcriptLineId]) => transcriptLineId)).toEqual([
+      "first",
+      "second",
+      "third",
+    ]);
+    expect(transcription.get().editedTranscriptLineId).toBeNull();
+  });
+
+  it("corrects another line with its icon button while a line is in work, and leaves that one open", async () => {
+    const backend = await openRecording("v2", createTranscriptLineBackend(), "&at=450000");
+    await click(getTranscriptLineText("third"));
+    await click(getButton("Zeit hierher, Zeile 10:40:25"));
+    expect(backend.updateTranscriptLine).toHaveBeenCalledExactlyOnceWith("second", { atMediaMs: 450_000 });
+    expect(transcription.get().editedTranscriptLineId).toBe("third");
+    expect(document.activeElement).toBe(getEditedTextField());
   });
 
   it("splits a line at the text cursor in one call and edits the second half", async () => {
@@ -467,6 +507,7 @@ describe("room “Transkription”: the lines of a recording", () => {
   it("lets lines be changed but none be created or timed while the original is missing", async () => {
     await openRecording("v4");
     expect(getNewTranscriptLineField().disabled).toBe(true);
+    expect(getButton("Zeit hierher, Zeile 11:45:00")).toBeUndefined();
     await click(getTranscriptLineText("missing-original"));
     expect(getButton("Zeit hierher").disabled).toBe(true);
     expect(getEditedTextField().disabled).toBe(false);

@@ -94,6 +94,19 @@ export const TRANSCRIPTION_TRANSCRIPT_STATES: readonly GalleryState[] = [
     render: SHOW_DESIGN_WITH_LINE_EDITED,
   },
   {
+    id: "transcription-transcript-line-time-correction",
+    group: "rooms/transcription",
+    title:
+      "“Zeit hierher” on closed lines: one was just corrected, the next one has the focus and is named in the key bar",
+    render: showAfterSteps(
+      [{ click: `[data-transcript-line-row="${EDITED_TRANSCRIPT_LINE_ID}"] [data-transcript-line-time-to-position]` }],
+      showRoomWithPlayableRecordings(VIDEO_AT_DESIGN_POINT, {
+        getSession: async () => DESIGN_VIEW,
+        updateTranscriptLine: async () => DESIGN_VIEW,
+      }),
+    ),
+  },
+  {
     id: "transcription-transcript-empty",
     design: "text-leer",
     group: "rooms/transcription",

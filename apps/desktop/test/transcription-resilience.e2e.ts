@@ -161,7 +161,7 @@ try {
     await page.keyboard.type("hört");
     await playback.getByRole("slider", { name: "Stelle in der Aufnahme" }).click();
     await page.keyboard.type(".");
-    await getTranscript(page).getByRole("button", { name: "Zeit hierher" }).waitFor();
+    await getTranscript(page).getByRole("button", { name: "Zeit hierher", exact: true }).waitFor();
     await page.keyboard.press("Escape");
     await getLine(page, "Zwei gehört.").waitFor();
     await playback.getByRole("button", { name: "Anhalten" }).click();

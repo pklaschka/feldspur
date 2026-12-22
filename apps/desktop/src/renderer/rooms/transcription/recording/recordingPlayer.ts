@@ -25,6 +25,11 @@ export interface RecordingPlayerSnapshot {
   sourceId: string;
   /** Where the playback stands (“Stelle”), in ms from the start of the file. */
   positionMediaMs: number;
+  /**
+   * Where the stretch heard up to `positionMediaMs` begins, in ms from the start of the file: the point the playback
+   * was last sent to (`seek`, `skip`). Pausing and resuming do not begin a new stretch.
+   */
+  listeningStartMediaMs: number;
   /** Length of the recording in ms. */
   durationMs: number;
   isPlaying: boolean;

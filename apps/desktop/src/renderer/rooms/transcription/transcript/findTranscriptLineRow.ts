@@ -1,4 +1,4 @@
-import { TRANSCRIPT_LINE_ROW_ATTRIBUTE } from "./TranscriptLineRow.tsx";
+import { TRANSCRIPT_LINE_ROW_ATTRIBUTE } from "../focusTargets.ts";
 
 /** The row of a line in the list, by the line's id. */
 export function findTranscriptLineRow(list: HTMLElement | null, transcriptLineId: string): HTMLElement | null {

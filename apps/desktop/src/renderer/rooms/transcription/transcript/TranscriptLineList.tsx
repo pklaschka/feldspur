@@ -8,6 +8,7 @@ import { ExternalTranscriptItemRow } from "./ExternalTranscriptItemRow.tsx";
 import type { TranscriptListItem } from "./externalTranscriptItems.ts";
 import { TranscriptLineRow } from "./TranscriptLineRow.tsx";
 import { useHeardTranscriptLineFollowing } from "./useHeardTranscriptLineFollowing.ts";
+import { useClosedTranscriptLineTimeToPosition } from "./useTranscriptLineTimeToPosition.ts";
 import { useListScrollToTranscriptLines } from "./useListScrollToTranscriptLines.ts";
 import styles from "./TranscriptLineList.module.css";
 
@@ -43,6 +44,7 @@ export function TranscriptLineList(props: TranscriptLineListProps) {
   const { source, player, transcriptLines, sessionId } = props;
   const listRef = useRef<HTMLDivElement>(null);
   const [isFollowing, setIsFollowing] = useHeardTranscriptLineFollowing(listRef, player, transcriptLines);
+  const setClosedTranscriptLineTime = useClosedTranscriptLineTimeToPosition(sessionId, source, player);
   const isPlaying = useRecordingPlayerValue(player, (snapshot) => snapshot.isPlaying);
   useListScrollToTranscriptLines(listRef, player, transcriptLines, props.lastCreatedTranscriptLineId);
 
@@ -79,6 +81,7 @@ export function TranscriptLineList(props: TranscriptLineListProps) {
             source={source}
             player={player}
             transcriptListItem={transcriptListItem}
+            onSetTimeToPosition={setClosedTranscriptLineTime}
           />
         ))}
       </ul>
@@ -101,6 +104,7 @@ function TranscriptListItemRow(props: {
   source: SourceView;
   player: RecordingPlayer;
   transcriptListItem: TranscriptListItem;
+  onSetTimeToPosition: (transcriptLineId: string) => void;
 }) {
   const { transcriptListItem, sessionId, source } = props;
   if (transcriptListItem.kind === "externalTranscriptItem")
@@ -120,6 +124,7 @@ function TranscriptListItemRow(props: {
       nextTranscriptLineId={transcriptListItem.nextTranscriptLine?.id ?? null}
       nextAtMediaMs={transcriptListItem.nextTranscriptLine?.atMediaMs ?? null}
       isBeingCreated={transcriptListItem.isBeingCreated}
+      onSetTimeToPosition={props.onSetTimeToPosition}
     />
   );
 }

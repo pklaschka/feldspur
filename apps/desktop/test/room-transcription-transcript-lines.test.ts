@@ -24,6 +24,7 @@ import {
   getNewTranscriptLineDraftWithSpeakerReturned,
   getNewTranscriptLineDraftWithText,
 } from "../src/renderer/rooms/transcription/transcript/newTranscriptLineDraft.ts";
+import { getNewTranscriptLineAtMediaMs } from "../src/renderer/rooms/transcription/transcript/newTranscriptLineTime.ts";
 
 describe("speaker label in front of a line", () => {
   it.each([
@@ -272,5 +273,20 @@ describe("the queue of calls", () => {
     // Then they finished in order, and each promise carries its own outcome
     expect(finishedJobs).toEqual(["first", "second", "third"]);
     expect(results.map((result) => result.status)).toEqual(["fulfilled", "rejected", "fulfilled"]);
+  });
+});
+
+describe("time mark of a line begun now", () => {
+  const PREVIOUS_LINE = [{ atMediaMs: 499_500 }, { atMediaMs: 700_000 }];
+  it.each`
+    situation                                          | listeningStartMediaMs | playbackRate | transcriptLines  | atMediaMs
+    ${"a moment before the point heard"}               | ${0}                  | ${1}         | ${[]}            | ${498_500}
+    ${"earlier at a faster tempo"}                     | ${0}                  | ${1.5}       | ${[]}            | ${497_750}
+    ${"not before the point the playback was sent to"} | ${499_400}            | ${1}         | ${[]}            | ${499_400}
+    ${"right at a point one has just jumped to"}       | ${500_000}            | ${1}         | ${[]}            | ${500_000}
+    ${"after the line before"}                         | ${0}                  | ${1}         | ${PREVIOUS_LINE} | ${499_501}
+  `("lies $situation", ({ listeningStartMediaMs, playbackRate, transcriptLines, atMediaMs }) => {
+    const snapshot = { positionMediaMs: 500_000, listeningStartMediaMs, playbackRate };
+    expect(getNewTranscriptLineAtMediaMs(snapshot, transcriptLines)).toBe(atMediaMs);
   });
 });

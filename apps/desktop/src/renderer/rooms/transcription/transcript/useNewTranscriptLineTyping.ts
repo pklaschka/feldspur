@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef, type KeyboardEvent } from "react";
-import type { SourceView } from "../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { announce } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
@@ -15,12 +15,13 @@ import {
   type MovedSpeaker,
   type NewTranscriptLine,
 } from "./newTranscriptLineDraft.ts";
+import { getNewTranscriptLineAtMediaMs } from "./newTranscriptLineTime.ts";
 
 /** What `useNewTranscriptLineTyping` gives the row for a new line. */
 export interface NewTranscriptLineTyping {
   /** The draft of the open recording, from the room's store. */
   newTranscriptLineDraft: NewTranscriptLineDraft;
-  /** The time the line will get, as text: the point heard, frozen once something is typed. */
+  /** The time the line will get, as text: a moment before the point heard, frozen once something is typed. */
   transcriptLineTime: string;
   setSpeaker: (speaker: string) => void;
   /** The text field changed: freezes the time with the first character, moves a label typed in front. */
@@ -56,36 +57,35 @@ function useAnnounceMovedSpeakerFunction(): (speaker: string) => void {
 
 /**
  * The typing in the row for a new line (`NewTranscriptLineRow`): reads and writes the draft of the open recording in
- * the room's store with the rules of `newTranscriptLineDraft.ts`, and reads the point heard from the player at the
+ * the room's store with the rules of `newTranscriptLineDraft.ts`, and takes the time mark from the player at the
  * moment of each key press (the row is not redrawn with the playback, only when the shown second changes).
  */
 export function useNewTranscriptLineTyping(props: {
   source: SourceView;
   player: RecordingPlayer;
+  /** The recording's lines, those on their way into the project included, sorted by their time mark. */
+  transcriptLines: readonly TranscriptLineView[];
   onCreateTranscriptLine: (newTranscriptLine: NewTranscriptLine) => void;
 }): NewTranscriptLineTyping {
-  const { source, player } = props;
+  const { source, player, transcriptLines } = props;
   const announceMovedSpeaker = useAnnounceMovedSpeakerFunction();
   const { newTranscriptLineDraft, setNewTranscriptLineDraft } = useNewTranscriptLineDraft(source.id);
   const frozenAtMediaMs = newTranscriptLineDraft.atMediaMs;
   const transcriptLineTime = useRecordingPlayerValue(player, (snapshot) =>
-    formatTranscriptLineTime(source, frozenAtMediaMs ?? snapshot.positionMediaMs),
+    formatTranscriptLineTime(source, frozenAtMediaMs ?? getNewTranscriptLineAtMediaMs(snapshot, transcriptLines)),
   );
   // The label that moved into the speaker field with the last key press: Backspace right after brings it back.
   const movedSpeakerRef = useRef<MovedSpeaker | null>(null);
 
+  const getNextAtMediaMs = () => getNewTranscriptLineAtMediaMs(player.getSnapshot(), transcriptLines);
   const changeText = (typedText: string) => {
-    const changed = getNewTranscriptLineDraftWithText(
-      newTranscriptLineDraft,
-      typedText,
-      player.getSnapshot().positionMediaMs,
-    );
+    const changed = getNewTranscriptLineDraftWithText(newTranscriptLineDraft, typedText, getNextAtMediaMs());
     movedSpeakerRef.current = changed.movedSpeaker;
     setNewTranscriptLineDraft(changed.newTranscriptLineDraft);
     if (changed.movedSpeaker) announceMovedSpeaker(changed.movedSpeaker.speaker);
   };
   const createTranscriptLine = () => {
-    const newTranscriptLine = getNewTranscriptLine(newTranscriptLineDraft, player.getSnapshot().positionMediaMs);
+    const newTranscriptLine = getNewTranscriptLine(newTranscriptLineDraft, getNextAtMediaMs());
     if (!newTranscriptLine) return;
     movedSpeakerRef.current = null;
     setNewTranscriptLineDraft(

@@ -10,6 +10,8 @@ import type { ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
  * @param sessionId The session whose view the answers replace.
  */
 export function useTranscriptLineChangeFunction(sessionId: string): ChangeTranscriptLines {
-  const sessionChangeMutation = useSessionChangeMutation(sessionId);
-  return (call) => sessionChangeMutation.mutateAsync(call);
+  // Taken out of the mutation, whose object is new with each of its states: so the React Compiler keeps the same function
+  // from one drawing to the next, and the rows that get it (in `memo`) are not drawn anew by a change.
+  const { mutateAsync } = useSessionChangeMutation(sessionId);
+  return (call) => mutateAsync(call);
 }

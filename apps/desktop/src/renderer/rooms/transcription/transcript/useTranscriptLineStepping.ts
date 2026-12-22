@@ -4,7 +4,7 @@ import { useCommand } from "../../../commands/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { transcription } from "../store.ts";
 import { editTranscriptLine, finishTranscriptLineEdit } from "./transcriptLineEdit.ts";
-import { TRANSCRIPT_LINE_ROW_ATTRIBUTE } from "./TranscriptLineRow.tsx";
+import { getFocusedTranscriptLineId } from "./useFocusedTranscriptLineId.ts";
 
 /**
  * Attaches “Vorige Zeile” and “Nächste Zeile” (Alt + ↑/↓) while the keyboard focus is in the transcript: from the row
@@ -17,11 +17,7 @@ export function useTranscriptLineStepping(
   transcriptLines: readonly TranscriptLineView[],
 ): void {
   const getCurrentTranscriptLineIndex = () => {
-    const currentTranscriptLineId =
-      transcription.get().editedTranscriptLineId ??
-      document.activeElement
-        ?.closest(`[${TRANSCRIPT_LINE_ROW_ATTRIBUTE}]`)
-        ?.getAttribute(TRANSCRIPT_LINE_ROW_ATTRIBUTE);
+    const currentTranscriptLineId = transcription.get().editedTranscriptLineId ?? getFocusedTranscriptLineId();
     return transcriptLines.findIndex((transcriptLine) => transcriptLine.id === currentTranscriptLineId);
   };
   const isFocusInTranscript = () => transcriptRef.current?.contains(document.activeElement) === true;

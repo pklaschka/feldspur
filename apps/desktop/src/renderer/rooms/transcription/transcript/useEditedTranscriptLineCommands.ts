@@ -1,13 +1,12 @@
-import { useLingui } from "@lingui/react/macro";
 import type { RefObject } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { useCommand, useEscapeCommand } from "../../../commands/index.ts";
-import { announce } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { splitEditedTranscriptLine, type ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
 import { finishTranscriptLineEdit } from "./transcriptLineEdit.ts";
-import { formatTranscriptLineTime, splitTranscriptLineText } from "./transcriptLines.ts";
+import { splitTranscriptLineText } from "./transcriptLines.ts";
+import { useSetTimeToPositionFunction } from "./useTranscriptLineTimeToPosition.ts";
 
 /** What `useEditedTranscriptLineCommands` needs of the open editor. */
 export interface EditedTranscriptLineCommandsInput {
@@ -35,7 +34,6 @@ export interface EditedTranscriptLineCommandsInput {
  * The point heard is read from the player as a command runs.
  */
 export function useEditedTranscriptLineCommands(input: EditedTranscriptLineCommandsInput): void {
-  const { t } = useLingui();
   const {
     source,
     transcriptLine,
@@ -56,20 +54,7 @@ export function useEditedTranscriptLineCommands(input: EditedTranscriptLineComma
       positionMediaMs: getPositionMediaMs(),
       nextAtMediaMs,
     });
-  const setTimeToPosition = () => {
-    const atMediaMs = Math.round(player.getSnapshot().positionMediaMs);
-    const transcriptLineTime = formatTranscriptLineTime(source, atMediaMs);
-    const timeMarkText = t({
-      comment:
-        "Read out after “Zeit hierher” set the time mark of the edited transcript line; {transcriptLineTime}: the new time, such as 10:40:31",
-      message: `Zeitmarke ${transcriptLineTime}`,
-    });
-    runTranscriptLineChange(
-      changeTranscriptLines((platform) => platform.updateTranscriptLine(transcriptLine.id, { atMediaMs })).then(() =>
-        announce(timeMarkText),
-      ),
-    );
-  };
+  const setTimeToPosition = useSetTimeToPositionFunction(source, player, changeTranscriptLines);
   const splitAtCaret = () => {
     const transcriptLineSplit = getTranscriptLineSplit(textFieldRef.current?.selectionStart ?? caretIndex);
     if (transcriptLineSplit)
@@ -78,6 +63,10 @@ export function useEditedTranscriptLineCommands(input: EditedTranscriptLineComma
       );
   };
   useEscapeCommand(TRANSCRIPTION_COMMANDS.finishTranscriptLineEdit, finishTranscriptLineEdit);
-  useCommand(TRANSCRIPTION_COMMANDS.setTranscriptLineTimeToPosition, setTimeToPosition, !isOriginalMissing);
+  useCommand(
+    TRANSCRIPTION_COMMANDS.setTranscriptLineTimeToPosition,
+    () => runTranscriptLineChange(setTimeToPosition(transcriptLine.id)),
+    !isOriginalMissing,
+  );
   useCommand(TRANSCRIPTION_COMMANDS.splitTranscriptLine, splitAtCaret, getTranscriptLineSplit(caretIndex) !== null);
 }

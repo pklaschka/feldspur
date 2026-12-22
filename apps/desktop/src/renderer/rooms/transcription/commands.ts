@@ -139,11 +139,13 @@ const TRANSCRIPT_LINE_EDIT_COMMANDS = defineCommands("rooms/transcription/lineEd
   setTranscriptLineTimeToPosition: {
     label: msg({
       comment:
-        "Command and button on the transcript line being edited: sets the line's time mark to the point of the recording heard right now",
+        "Command and button on a transcript line, edited or not: sets the line's time mark to the point of the recording heard right now",
       message: "Zeit hierher",
     }),
     keys: ["Mod+T"],
     inInputs: true,
+    // On a closed line the key goes on to the next one: held down, it would run through line after line.
+    ignoresKeyRepeat: true,
   },
   splitTranscriptLine: {
     label: msg({
@@ -177,7 +179,7 @@ const LIST_COMMANDS = defineCommands("rooms/transcription/list", {
 /**
  * All commands of the room: playing and skipping (Esc, F8, F9, F7), stepping through lines (Alt + arrow), the diary
  * transcription sheet (Mod + Enter), the search (Mod + F), import and note; for the line being edited “fertig” (Esc),
- * “Zeit hierher” (Mod + T) and “Hier teilen” (Shift + Enter); for a context item of the list moving it (Alt + arrow).
+ * “Zeit hierher” (Mod + T, also on a closed line that has the focus) and “Hier teilen” (Shift + Enter); for a context item of the list moving it (Alt + arrow).
  * Why they are registered in three scopes: see the head of the file.
  */
 export const TRANSCRIPTION_COMMANDS = { ...ROOM_COMMANDS, ...TRANSCRIPT_LINE_EDIT_COMMANDS, ...LIST_COMMANDS };

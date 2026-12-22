@@ -24,21 +24,21 @@ export interface MovedSpeaker {
 }
 
 /**
- * The draft after its text was typed in. The time mark freezes at the point heard with the first character (not at
+ * The draft after its text was typed in. The time mark freezes with the first character (not at
  * Enter), and runs along again once the text is empty. A speaker label typed in front (“B1: ”) moves into the speaker
  * field.
  *
- * @param positionMediaMs The point heard right now, in ms from the start of the file.
+ * @param nextAtMediaMs The time mark a line begun right now gets (`getNewTranscriptLineAtMediaMs`).
  * @returns The new draft and, if a label has just moved, which (`movedSpeaker`, else `null`).
  */
 export function getNewTranscriptLineDraftWithText(
   newTranscriptLineDraft: NewTranscriptLineDraft,
   typedText: string,
-  positionMediaMs: number,
+  nextAtMediaMs: number,
 ): { newTranscriptLineDraft: NewTranscriptLineDraft; movedSpeaker: MovedSpeaker | null } {
   if (typedText === "")
     return { newTranscriptLineDraft: { ...newTranscriptLineDraft, text: "", atMediaMs: null }, movedSpeaker: null };
-  const atMediaMs = newTranscriptLineDraft.atMediaMs ?? Math.round(positionMediaMs);
+  const atMediaMs = newTranscriptLineDraft.atMediaMs ?? nextAtMediaMs;
   const leadingSpeaker = takeLeadingSpeaker(typedText);
   if (!leadingSpeaker)
     return { newTranscriptLineDraft: { ...newTranscriptLineDraft, text: typedText, atMediaMs }, movedSpeaker: null };
@@ -67,17 +67,17 @@ export function getNewTranscriptLineDraftWithSpeakerReturned(
  * The line Enter creates from the draft: its text as one paragraph without white space around it, its time mark the
  * frozen one.
  *
- * @param positionMediaMs The point heard right now, for a draft whose time mark is not frozen.
+ * @param nextAtMediaMs The time mark a line begun right now gets, for a draft whose time mark is not frozen.
  * @returns `null` while there is no text.
  */
 export function getNewTranscriptLine(
   newTranscriptLineDraft: NewTranscriptLineDraft,
-  positionMediaMs: number,
+  nextAtMediaMs: number,
 ): NewTranscriptLine | null {
   const text = toOneParagraph(newTranscriptLineDraft.text).trim();
   if (!text) return null;
   return {
-    atMediaMs: newTranscriptLineDraft.atMediaMs ?? Math.round(positionMediaMs),
+    atMediaMs: newTranscriptLineDraft.atMediaMs ?? nextAtMediaMs,
     speaker: newTranscriptLineDraft.speaker.trim(),
     text,
   };

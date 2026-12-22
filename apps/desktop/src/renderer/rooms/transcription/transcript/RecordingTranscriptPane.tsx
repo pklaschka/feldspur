@@ -15,7 +15,7 @@ import { NewTranscriptLineRow } from "./NewTranscriptLineRow.tsx";
 import {
   getExternalTranscriptItems,
   getTranscriptListItems,
-  type ExternalTranscriptItem,
+  type TranscriptListItem,
 } from "./externalTranscriptItems.ts";
 import { TranscriptBar } from "./TranscriptBar.tsx";
 import { TranscriptKeyBar } from "./TranscriptKeyBar.tsx";
@@ -54,13 +54,11 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
     transcriptLines,
   );
   const lastCreatedTranscriptLineId = useLastCreatedTranscriptLineId(transcriptLinesBeingCreated);
-  const externalTranscriptItems = useShownExternalTranscriptItems(sessionView, source);
-  const transcriptListItems = getTranscriptListItems(
-    transcriptLines,
-    transcriptLinesBeingCreated,
-    externalTranscriptItems,
+  const transcriptListItems = useTranscriptListItems(sessionView, source, transcriptLines, transcriptLinesBeingCreated);
+  const shownTranscriptLines = getTranscriptLinesOfRecording(
+    [...transcriptLines, ...transcriptLinesBeingCreated],
+    source.id,
   );
-  const transcriptLineCount = transcriptLines.length + transcriptLinesBeingCreated.length;
   useTranscriptLineStepping(transcriptRef, transcriptLines);
   useEditedTranscriptLineOfRecording(source.id, transcriptLines);
   return (
@@ -78,7 +76,7 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
         sessionView={sessionView}
         source={source}
         player={player}
-        transcriptLineCount={transcriptLineCount}
+        transcriptLineCount={shownTranscriptLines.length}
       />
       <UnreadImportBar
         transcriptLines={transcriptLines}
@@ -92,11 +90,12 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
         transcriptListItems={transcriptListItems}
         lastCreatedTranscriptLineId={lastCreatedTranscriptLineId}
       >
-        {transcriptLineCount === 0 && <EmptyTranscriptMessage sourceId={source.id} />}
+        {shownTranscriptLines.length === 0 && <EmptyTranscriptMessage sourceId={source.id} />}
       </TranscriptLineList>
       <NewTranscriptLineRow
         source={source}
         player={player}
+        transcriptLines={shownTranscriptLines}
         onCreateTranscriptLine={createTranscriptLine}
         creationError={creationError}
       />
@@ -106,14 +105,22 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
 }
 
 /**
- * What other tracks hold beside the lines: nothing while the switch is off or the recording is not on the time axis.
+ * The rows of the list: the recording's lines, those on their way, and between them what other tracks hold, unless the
+ * switch is off or the recording is not on the time axis.
  */
-function useShownExternalTranscriptItems(sessionView: SessionView, source: SourceView): ExternalTranscriptItem[] {
+function useTranscriptListItems(
+  sessionView: SessionView,
+  source: SourceView,
+  transcriptLines: readonly TranscriptLineView[],
+  transcriptLinesBeingCreated: readonly TranscriptLineView[],
+): TranscriptListItem[] {
   const isShowingExternalTranscriptItems = transcriptionSettings.useValue(
     (settings) => settings.isShowingExternalTranscriptItems,
   );
   const isOnTimeAxis = source.startPlainDateTimeMs !== null;
-  return isShowingExternalTranscriptItems && isOnTimeAxis ? getExternalTranscriptItems(sessionView, source) : [];
+  const externalTranscriptItems =
+    isShowingExternalTranscriptItems && isOnTimeAxis ? getExternalTranscriptItems(sessionView, source) : [];
+  return getTranscriptListItems(transcriptLines, transcriptLinesBeingCreated, externalTranscriptItems);
 }
 
 /** The id of the line typed last, also once it has reached the project; `null` before the first. */

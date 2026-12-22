@@ -42,6 +42,7 @@
     }
 
     & .time {
+      grid-area: 1 / 1;
       justify-self: start;
       border-radius: var(--radius-row);
       color: var(--muted);
@@ -54,6 +55,37 @@
         text-decoration: underline;
         text-underline-offset: var(--underline-offset);
       }
+    }
+
+    /*
+     * At the end of the time's column, seen only while the pointer or the focus is in the row. Taller than a line of
+     * text, but the row does not grow with it.
+     */
+    & .timeToPosition {
+      --button-size: calc(6 * var(--grid));
+
+      display: grid;
+      grid-area: 1 / 1;
+      place-content: center;
+      align-self: start;
+      justify-self: end;
+      opacity: 0;
+      margin-block: calc((1lh - var(--button-size)) / 2);
+      margin-inline-end: calc(-1 * var(--space-1));
+      border-radius: var(--radius-control);
+      block-size: var(--button-size);
+      inline-size: var(--button-size);
+      color: var(--muted);
+
+      &:hover,
+      &:focus {
+        background-color: var(--accent-soft);
+        color: var(--accent);
+      }
+    }
+
+    &:is(:hover, :focus-within) .timeToPosition {
+      opacity: 1;
     }
 
     & .speaker {

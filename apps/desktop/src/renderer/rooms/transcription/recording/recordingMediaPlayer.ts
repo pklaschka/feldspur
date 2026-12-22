@@ -37,6 +37,8 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   /** Length the medium itself reports, in ms; 0 until it has. */
   #mediaDurationMs = 0;
   #positionMediaMs: number;
+  /** Where the playback was last sent to; `listeningStartMediaMs` of the snapshot. */
+  #listeningStartMediaMs: number;
   #isPlaying = false;
   #playbackRate: number;
   #audioSourceId: string;
@@ -59,6 +61,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     });
     this.#session = options.session;
     this.#positionMediaMs = options.positionMediaMs;
+    this.#listeningStartMediaMs = options.positionMediaMs;
     this.#playbackRate = options.playbackRate;
     this.#audioSourceId = options.audioSourceId;
     this.#snapshot = this.#buildSnapshot();
@@ -88,7 +91,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     const mediaElement = this.#mediaElement;
     if (!mediaElement || this.#snapshot.status !== "ready" || this.#isPlaying) return;
     // At the end of the file there is nothing left to play: it starts a moment before it.
-    if (this.#positionMediaMs >= this.#getDurationMs()) this.seek(this.#getDurationMs() - RESUME_BACK_DURATION_MS);
+    if (this.#positionMediaMs >= this.#getDurationMs()) this.#moveTo(this.#getDurationMs() - RESUME_BACK_DURATION_MS);
     this.#isPlaying = true;
     // A medium that refuses to play (the file went away meanwhile) leaves the playback paused.
     void mediaElement.play().catch(() => {
@@ -109,15 +112,13 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     if (this.#isPlaying) return this.pause();
     if (this.#snapshot.status !== "ready") return;
     // Before the end of the file only: `play` itself steps back from the end.
-    if (this.#positionMediaMs < this.#getDurationMs()) this.seek(this.#positionMediaMs - RESUME_BACK_DURATION_MS);
+    if (this.#positionMediaMs < this.#getDurationMs()) this.#moveTo(this.#positionMediaMs - RESUME_BACK_DURATION_MS);
     this.play();
   };
 
   seek = (positionMediaMs: number): void => {
-    this.#positionMediaMs = this.#clampToRecording(positionMediaMs);
-    if (this.#mediaElement && this.#mediaStatus === "ready")
-      this.#mediaElement.currentTime = this.#positionMediaMs / SECOND_DURATION_MS;
-    this.#refresh();
+    this.#listeningStartMediaMs = this.#clampToRecording(positionMediaMs);
+    this.#moveTo(positionMediaMs);
   };
 
   skip = (deltaDurationMs: number): void => this.seek(this.#positionMediaMs + deltaDurationMs);
@@ -155,6 +156,15 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#refresh();
   };
 
+  /** Goes to a point. The step back on resuming only comes here: what was heard before the pause still counts. */
+  #moveTo(positionMediaMs: number): void {
+    this.#positionMediaMs = this.#clampToRecording(positionMediaMs);
+    this.#listeningStartMediaMs = Math.min(this.#listeningStartMediaMs, this.#positionMediaMs);
+    if (this.#mediaElement && this.#mediaStatus === "ready")
+      this.#mediaElement.currentTime = this.#positionMediaMs / SECOND_DURATION_MS;
+    this.#refresh();
+  }
+
   #getDurationMs(): number {
     return this.#session.durationMs ?? this.#mediaDurationMs;
   }
@@ -183,6 +193,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     return {
       sourceId: this.#options.sourceId,
       positionMediaMs: this.#positionMediaMs,
+      listeningStartMediaMs: Math.min(this.#listeningStartMediaMs, this.#positionMediaMs),
       durationMs: this.#getDurationMs(),
       isPlaying: this.#isPlaying,
       playbackRate: this.#playbackRate,

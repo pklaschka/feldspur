@@ -5,6 +5,7 @@ import { Kbd, LinkButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { transcription } from "../store.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
+import { useFocusedTranscriptLineId } from "./useFocusedTranscriptLineId.ts";
 import styles from "./TranscriptKeyBar.module.css";
 
 /** The key of a command as printed on the person's keyboard, from the register (so ⌘ and a changed key are right). */
@@ -16,7 +17,8 @@ function CommandKey(props: { command: Command }) {
 /**
  * The bar of keys below the row for new lines: the keys one needs while transcribing (Esc plays and pauses, F8 and F9
  * skip, a speaker label typed in front sets who speaks), or, while a line is edited, which line that is and its keys
- * (“Zeit hierher”, “hier teilen”, “fertig”). At the right end “Alle Tasten” opens the sheet with every key. The keys
+ * (“Zeit hierher”, “hier teilen”, “fertig”), or, while a closed line has the focus, how its time mark is
+ * corrected. At the right end “Alle Tasten” opens the sheet with every key. The keys
  * come from the command register, not from fixed texts. Where the bar is too narrow for all hints, the last ones are
  * left out whole; “Alle Tasten” always stays.
  *
@@ -28,6 +30,10 @@ export function TranscriptKeyBar(props: { source: SourceView; transcriptLines: r
   const editedTranscriptLine = props.transcriptLines.find(
     (transcriptLine) => transcriptLine.id === editedTranscriptLineId,
   );
+  const focusedTranscriptLineId = useFocusedTranscriptLineId();
+  const focusedTranscriptLine = props.transcriptLines.find(
+    (transcriptLine) => transcriptLine.id === focusedTranscriptLineId,
+  );
   const allKeys = useCommandInfo(HELP_COMMANDS.keys);
   return (
     <div className={styles.transcriptKeyBar}>
@@ -35,6 +41,10 @@ export function TranscriptKeyBar(props: { source: SourceView; transcriptLines: r
         {editedTranscriptLine ? (
           <EditedTranscriptLineKeys
             transcriptLineTime={formatTranscriptLineTime(props.source, editedTranscriptLine.atMediaMs)}
+          />
+        ) : focusedTranscriptLine && props.source.file !== "missing" ? (
+          <ClosedTranscriptLineKeys
+            transcriptLineTime={formatTranscriptLineTime(props.source, focusedTranscriptLine.atMediaMs)}
           />
         ) : (
           <>
@@ -66,6 +76,38 @@ export function TranscriptKeyBar(props: { source: SourceView; transcriptLines: r
         {allKeys.label} {allKeys.keyParts && <Kbd keys={allKeys.keyParts} />}
       </LinkButton>
     </div>
+  );
+}
+
+/** What the key bar shows while a closed line has the focus: which line, and how to correct one time mark after another. */
+function ClosedTranscriptLineKeys(props: { transcriptLineTime: string }) {
+  const { t } = useLingui();
+  const { transcriptLineTime } = props;
+  return (
+    <>
+      <b>
+        {t({
+          comment:
+            "Key bar below the transcript while a transcript line has the keyboard focus but is not being edited; {transcriptLineTime}: the line's time, such as 10:40:25",
+          message: `Zeile ${transcriptLineTime}`,
+        })}
+      </b>
+      <span>
+        <CommandKey command={TRANSCRIPTION_COMMANDS.setTranscriptLineTimeToPosition} />{" "}
+        {t({
+          comment:
+            "Key bar below the transcript, behind the key that sets the time mark of the line in focus to the point heard and moves the focus on to the next line",
+          message: "Zeit hierher, dann nächste Zeile",
+        })}
+      </span>
+      <span>
+        <CommandKey command={TRANSCRIPTION_COMMANDS.togglePlayback} />{" "}
+        {t({
+          comment: "Key bar below the transcript, behind the key Esc: what it does while transcribing",
+          message: "Abspielen, Anhalten",
+        })}
+      </span>
+    </>
   );
 }
 
