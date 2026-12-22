@@ -15,11 +15,13 @@ const TYPING_TARGET_SELECTOR =
  * with their commands.
  */
 function focusNewTranscriptLineOnTyping(event: KeyboardEvent, room: HTMLElement): void {
-  if (event.defaultPrevented || event.isComposing || isOverlayOpen()) return;
+  if (event.defaultPrevented || event.isComposing) return;
   if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1 || event.key === " ") return;
   if (!(event.target instanceof Element) || event.target.closest(TYPING_TARGET_SELECTOR)) return;
   // Bar and header are no part of the room: a letter on one of their buttons writes nothing.
   if (!room.contains(event.target) && !event.target.contains(room)) return;
+  // Asked last: it looks through the whole page, too much for every key typed beside thousands of lines.
+  if (isOverlayOpen()) return;
   focusByAttribute(NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE);
 }
 
