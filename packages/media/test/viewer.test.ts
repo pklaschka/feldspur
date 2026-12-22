@@ -401,11 +401,16 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     it("gives the script the time each diary entry refers to, and the legend says what the bar means", () => {
       const { sessionTranscript, body } = getFile();
       const data = getViewerData(sessionTranscript, { mediaFileName: "x.mp4" });
-      const referredRanges = sessionTranscript.entries.flatMap((entry) => entry.referredRangeMontageMs ?? []);
+      const entriesWithReferredRange = sessionTranscript.entries.filter((entry) => entry.referredRangeMontageMs);
       expect(data.v).toBe(2);
-      expect(referredRanges.length).toBeGreaterThan(0);
+      expect(entriesWithReferredRange.length).toBeGreaterThan(0);
       expect(data.diaryEntryReferredRanges).toEqual(
-        referredRanges.map(({ from, to }) => ({ m0: Math.round(from), m1: Math.round(to) })),
+        entriesWithReferredRange.map(({ referredRangeMontageMs, referredPlainDateTimeRange }) => ({
+          m0: Math.round(referredRangeMontageMs!.from),
+          m1: Math.round(referredRangeMontageMs!.to),
+          c0: referredPlainDateTimeRange!.startPlainDateTimeMs,
+          c1: referredPlainDateTimeRange!.endPlainDateTimeMs,
+        })),
       );
       expect(body).toContain(
         '<i class="legend-diary-entry-referred-range"></i>Zeit, auf die sich ein Tagebucheintrag bezieht',

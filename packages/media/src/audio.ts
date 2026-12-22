@@ -102,6 +102,25 @@ export function unpackEnvelope(bytes: Uint8Array, rate = ENVELOPE_RATE): Envelop
   return { rate, db };
 }
 
+/** How many different loudness values a stored envelope can hold (0 … 250, see `packEnvelope`). */
+const PACKED_LEVEL_COUNT = 251;
+
+/**
+ * The loudness below which the given fraction of an envelope lies, at the resolution in which envelopes are stored
+ * (0.4 dB). It counts instead of sorting: an envelope of eight hours has almost 3 million values, and the preview asks
+ * for each recording every time it is built, in the main process.
+ */
+export function getStoredPercentile(envelope: Envelope, fraction: number): number {
+  const packedLevels = packEnvelope(envelope);
+  const countByLevel = new Uint32Array(PACKED_LEVEL_COUNT);
+  for (const level of packedLevels) countByLevel[level]!++;
+  const wantedIndex = Math.min(packedLevels.length - 1, Math.floor(fraction * packedLevels.length));
+  let valuesUpToLevel = 0;
+  const wantedLevel = countByLevel.findIndex((count) => (valuesUpToLevel += count) > wantedIndex);
+  return unpackEnvelope(Uint8Array.of(wantedLevel)).db[0]!;
+}
+
+/** As `getStoredPercentile`, but exact, for envelopes just measured; it sorts all values. */
 function getPercentile(values: Float32Array, fraction: number): number {
   if (values.length === 0) return DB_FLOOR;
   const sorted = values.toSorted();

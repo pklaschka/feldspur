@@ -13,8 +13,9 @@
  * embeds runs: `runtime.ts` (behaviour) and `mp4-audio.ts` (reading audio tracks). Look: `style.ts`, fonts: `fonts.ts`.
  * Described for researchers in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer (.html)”).
  */
-import { toPlainTimeString, type Id, type MontagePlan } from "@feldspur/core";
-import type { Envelope } from "../audio.ts";
+import { toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
+import type { Id, MontagePlan } from "@feldspur/core";
+import { getStoredPercentile, type Envelope } from "../audio.ts";
 import { DEFAULT_FORMAT } from "../layout.ts";
 import { getDeviceTracks, planShots } from "../montage-video.ts";
 import {
@@ -130,10 +131,10 @@ export interface ViewerData {
     clips: { label: string; file: string; m0: number; m1: number; w?: string; ws?: number }[];
   }[];
   /**
-   * The time each diary entry refers to (`SessionTranscriptEntry.referredRangeMontageMs`), m0/m1 in ms video time;
-   * only entries that have one. The timeline draws a bar for each in the row “Fotos und Tagebuch”.
+   * The time each diary entry refers to (`SessionTranscriptEntry.referredRangeMontageMs`), m0/m1 in ms video time,
+   * c0/c1 as time of day like in `segments` (`referredPlainDateTimeRange`); only entries that have one. The timeline draws a bar for each in the row “Fotos und Tagebuch”.
    */
-  diaryEntryReferredRanges: { m0: number; m1: number }[];
+  diaryEntryReferredRanges: { m0: number; m1: number; c0: number; c1: number }[];
 }
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -200,6 +201,24 @@ function formatDisplayDate(plainDateString: string): string {
   return year && month && day ? `${day}.${month}.${year}` : plainDateString;
 }
 
+/**
+ * “09:57 – 13:42”: start and end of the montage as time of day. If it runs past midnight, each with its day in front
+ * (“14.09. 22:57 – 15.09. 01:42”); day and time stay on one line.
+ */
+function formatSessionRange(segments: SessionTranscript["plan"]["segments"]): string {
+  const firstSegment = segments[0];
+  const lastSegment = segments.at(-1);
+  if (!firstSegment || !lastSegment) return "";
+  const moments = [firstSegment.startPlainDateTimeMs, lastSegment.endPlainDateTimeMs];
+  const [startDay, endDay] = moments.map((moment) => toPlainDateString(moment));
+  const formatMoment = (moment: number) => {
+    const plainTimeString = toPlainTimeString(moment, { smallestUnit: "minute" });
+    if (startDay === endDay) return plainTimeString;
+    return `${formatDisplayDate(toPlainDateString(moment)).slice(0, "14.09.".length)}\u00a0${plainTimeString}`;
+  };
+  return moments.map(formatMoment).join(" – ");
+}
+
 /** Waveform: at most this many values per recording, not finer than WAVE_STEP_MS. */
 const WAVE_MAX = 4000;
 const WAVE_STEP_MS = 250;
@@ -209,9 +228,7 @@ const WAVE_FLOOR_DB = -60;
 /** Boost in dB so quiet recordings also get a readable waveform (loud parts at about −6 dB). */
 function getWaveBoostDb(envelope: Envelope): number {
   if (!envelope.db.length) return 0;
-  const sorted = envelope.db.toSorted();
-  const loud = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.98))]!;
-  return Math.min(30, Math.max(0, -6 - loud));
+  return Math.min(30, Math.max(0, -6 - getStoredPercentile(envelope, 0.98)));
 }
 
 /** Envelope of a section for the timeline: per value the loudest level, 0 … 255. */
@@ -334,10 +351,18 @@ export function getViewerData(
     })),
     audio: audioTracks.map((audioTrack) => audioTrack.title),
     lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
-    diaryEntryReferredRanges: sessionTranscript.entries.flatMap((entry) =>
-      entry.referredRangeMontageMs
-        ? [{ m0: Math.round(entry.referredRangeMontageMs.from), m1: Math.round(entry.referredRangeMontageMs.to) }]
-        : [],
+    diaryEntryReferredRanges: sessionTranscript.entries.flatMap(
+      ({ referredRangeMontageMs, referredPlainDateTimeRange }) =>
+        referredRangeMontageMs && referredPlainDateTimeRange
+          ? [
+              {
+                m0: Math.round(referredRangeMontageMs.from),
+                m1: Math.round(referredRangeMontageMs.to),
+                c0: referredPlainDateTimeRange.startPlainDateTimeMs,
+                c1: referredPlainDateTimeRange.endPlainDateTimeMs,
+              },
+            ]
+          : [],
     ),
   };
 }
@@ -691,13 +716,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
   const title = `${header.title} · ${date} – Einsatztranskript mit Video`;
   const contextCount = sessionTranscript.context.length;
   const app = options.app ?? false;
-  const firstSegment = sessionTranscript.plan.segments[0];
-  const lastSegment = sessionTranscript.plan.segments.at(-1);
-  // “09:57 – 13:42”: start and end of the montage as time of day.
-  const sessionRange =
-    firstSegment && lastSegment
-      ? `${toPlainTimeString(firstSegment.startPlainDateTimeMs, { smallestUnit: "minute" })} – ${toPlainTimeString(lastSegment.endPlainDateTimeMs, { smallestUnit: "minute" })}`
-      : "";
+  const sessionRange = formatSessionRange(sessionTranscript.plan.segments);
   const hasDiaryEntryReferredRanges = data.diaryEntryReferredRanges.length > 0;
   const mixState = `<span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" hidden>Alle hören</button>`;
 

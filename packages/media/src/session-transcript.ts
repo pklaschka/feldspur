@@ -13,7 +13,7 @@
  *
  * The montage ID is also created here (below: `getMontageId`, `getTextBlock`).
  */
-import type { PlainDateTimeMs } from "@feldspur/core/time";
+import type { PlainDateTimeMs, PlainDateTimeRange } from "@feldspur/core/time";
 import { createHash } from "node:crypto";
 import {
   toPlainTimeString,
@@ -105,6 +105,8 @@ export interface SessionTranscriptEntry {
    * draws it as a bar in its timeline; goes into no document and not into the montage ID.
    */
   referredRangeMontageMs?: { from: number; to: number };
+  /** Diary: the same period as session time, uncut also where the montage skips a part; there exactly if the other is. */
+  referredPlainDateTimeRange?: PlainDateTimeRange;
   /** Origin of the line; missing for cards and at the end. */
   origin?: SessionTranscriptEntryOrigin;
 }
@@ -598,21 +600,26 @@ export function createSessionTranscript(
 }
 
 /**
- * The period a diary entry refers to, as positions in the montage (`SessionTranscriptEntry.referredRangeMontageMs`).
- * What lies before the start or after the end of the montage is cut off.
+ * The period a diary entry refers to, as positions in the montage (`SessionTranscriptEntry.referredRangeMontageMs`)
+ * and as session time (`referredPlainDateTimeRange`). Of the positions, what lies before the start or after the end of
+ * the montage is cut off.
  *
- * @returns No field at all if nothing of the period has a length in the montage.
+ * @returns No fields at all if nothing of the period has a length in the montage.
  */
 function getReferredRange(
   plan: MontagePlan,
   { startPlainDateTimeMs, endPlainDateTimeMs }: Pick<DiaryPlacement, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
-): Pick<SessionTranscriptEntry, "referredRangeMontageMs"> {
+): Pick<SessionTranscriptEntry, "referredRangeMontageMs" | "referredPlainDateTimeRange"> {
   const firstSegment = plan.segments[0];
   const lastSegment = plan.segments.at(-1);
   if (!firstSegment || !lastSegment) return {};
   const from = plan.toMontageMs(Math.max(startPlainDateTimeMs, firstSegment.startPlainDateTimeMs));
   const to = plan.toMontageMs(Math.min(endPlainDateTimeMs, lastSegment.endPlainDateTimeMs));
-  return from === null || to === null || to <= from ? {} : { referredRangeMontageMs: { from, to } };
+  if (from === null || to === null || to <= from) return {};
+  return {
+    referredRangeMontageMs: { from, to },
+    referredPlainDateTimeRange: { startPlainDateTimeMs, endPlainDateTimeMs },
+  };
 }
 
 /** The text of a diary entry as the session transcript writes it: its form, and its text if it is typed up. */

@@ -91,6 +91,14 @@ export const VIEWER_ACTION_NAMES = {
 /** Name of something the viewer's script can do (`VIEWER_ACTION_NAMES`). */
 export type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
 
+/** A view to restore: position `t` (s), following, top line (`t` in s, `dy` in px to the top edge), current line. */
+interface SavedView {
+  t: number;
+  follow: boolean;
+  top?: { t: number; dy: number } | null;
+  line?: number;
+}
+
 /** What `runViewer` hangs on `window.feldspur`, as far as the app's embedded viewer and the tests use it. */
 export interface ViewerHandle {
   /** `time`: position in s of the montage; `currentIndex`: index of the current line (`data-i`), −1 = none. */
@@ -104,10 +112,16 @@ export interface ViewerHandle {
    * @returns `false` if there was nothing to do (e.g. `soloTrack` without a track under the pointer).
    */
   run: (actionName: ViewerActionName, deviceTrackIndex?: number) => boolean;
-  /** Jump to a position (s of the montage); `follow` switches “läuft mit” (follows) back on. */
-  seek: (seconds: number, follow?: boolean) => void;
-  /** Restore a remembered view without animation: position `t` (s), following, top line (`t` in s, `dy` in px). */
-  restore: (saved: { t: number; follow: boolean; top?: { t: number; dy: number } | null }) => void;
+  /**
+   * Jump to a position (s of the montage); `follow` switches “läuft mit” (follows) back on. `lineIndex` (`data-i`): the
+   * line that is meant; without it, of several lines that begin there the last becomes the current one.
+   */
+  seek: (seconds: number, follow?: boolean, lineIndex?: number) => void;
+  /**
+   * Restore a remembered view without animation: position `t` (s), following, top line (`t` in s, `dy` in px), current
+   * line (`line`, as `lineIndex` of `seek`).
+   */
+  restore: (saved: SavedView) => void;
   /** Session time (`PlainDateTimeMs`) at a position (s of the montage). */
   getPlainDateTimeMsAt: (seconds: number) => number;
   /** Position (s of the montage) at a session time; inside a skipped gap the start of what follows it. */
@@ -185,6 +199,16 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   };
   const toPlainTimeString = (plainDateTimeMs: number, withSeconds = true) =>
     new Date(plainDateTimeMs).toISOString().slice(11, withSeconds ? 19 : 16);
+  const DAY_MS = 86_400_000;
+  /** Hours and minutes of the session's first or last moment; the day in front (“14.09. 23:00”) if it runs past midnight. */
+  const formatSessionEdge = (plainDateTimeMs: number) => {
+    const firstDay = Math.floor(viewerData.segments[0]!.c0 / DAY_MS);
+    const lastDay = Math.floor(viewerData.segments[viewerData.segments.length - 1]!.c1 / DAY_MS);
+    const plainTimeString = toPlainTimeString(plainDateTimeMs, false);
+    if (firstDay === lastDay) return plainTimeString;
+    const [, month, day] = new Date(plainDateTimeMs).toISOString().slice(0, 10).split("-");
+    return `${day}.${month}. ${plainTimeString}`;
+  };
   const toPlainTimeStringAt = (seconds: number, withSeconds = true) =>
     toPlainTimeString(getPlainDateTimeMsAt(seconds), withSeconds);
   const formatVideoTime = (seconds: number) => {
@@ -449,17 +473,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const spanElement = createElement("i", "diary-entry-referred-range");
     spanElement.style.left = formatPercent(diaryEntryReferredRange.m0 / 1000);
     spanElement.style.width = formatPercent((diaryEntryReferredRange.m1 - diaryEntryReferredRange.m0) / 1000);
-    // On a card the time of day stands still: a boundary there says nothing about when the period begins or ends.
-    const touchesCard = viewerData.segments.some(
-      (segment) =>
-        segment.k === "c" &&
-        [diaryEntryReferredRange.m0, diaryEntryReferredRange.m1].some(
-          (montageMs) => montageMs >= segment.m0 && montageMs < segment.m1,
-        ),
-    );
-    spanElement.title = touchesCard
-      ? "Zeit, auf die sich ein Tagebucheintrag bezieht"
-      : `Tagebucheintrag bezieht sich auf ${toPlainTimeStringAt(diaryEntryReferredRange.m0 / 1000, false)}–${toPlainTimeStringAt(diaryEntryReferredRange.m1 / 1000, false)}`;
+    // The entry's own times: the edges of the bar may lie on a card, where the time of day stands still.
+    spanElement.title = `Tagebucheintrag bezieht sich auf ${toPlainTimeString(diaryEntryReferredRange.c0, false)}–${toPlainTimeString(diaryEntryReferredRange.c1, false)}`;
     getElement("marks").append(spanElement);
   }
   for (const entry of entries) {
@@ -852,11 +867,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   /**
    * Restore a remembered state (the preview in the app after changing steps): position `t` (s), whether
    * the text follows, and which line was at the top (`top`: position of the line in s, `dy` its distance to the top
-   * edge).
+   * edge), and which one was the current (`line`).
    * Nothing is animated, because one was already there; until the text is in place, it stays invisible.
    */
-  function restore(saved: { t: number; follow: boolean; top?: { t: number; dy: number } | null }) {
+  function restore(saved: SavedView) {
     state.time = clamp(saved.t);
+    chosenLineIndex = saved.line ?? -1;
     if (!state.missing && video.readyState > 0) video.currentTime = state.time;
     keepInView();
     // Determine the current line without following already scrolling.
@@ -1107,7 +1123,6 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const plainTimeInput = getElement<HTMLInputElement>("current-plain-time");
   // Not `document.activeElement`: that stays the field while another window is in front, and the time would stand still.
   let isTypingPlainTime = false;
-  const DAY_MS = 86_400_000;
   function setPlainTimeError(text: string) {
     getElement("current-plain-time-error").textContent = text;
     if (text) {
@@ -1166,9 +1181,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const targetPlainDateTimeMs = findTypedPlainDateTimeMs(typedPlainTime);
     if (targetPlainDateTimeMs === undefined) {
       seek(isNearerToStart(typedPlainTime.fromDayStartMs, first.c0, last.c1) ? 0 : DURATION_SECONDS, true);
-      showToast(
-        `Der Einsatz läuft von ${toPlainTimeString(first.c0, false)} bis ${toPlainTimeString(last.c1, false)}.`,
-      );
+      showToast(`Der Einsatz läuft von ${formatSessionEdge(first.c0)} bis ${formatSessionEdge(last.c1)}.`);
     } else {
       const targetSeconds = getSecondsAtPlainDateTimeMs(targetPlainDateTimeMs);
       // A line may begin within the typed second (a photo named after its second lies in the middle of it): the line

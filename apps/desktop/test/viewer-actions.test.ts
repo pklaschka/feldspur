@@ -102,6 +102,14 @@ const LINE_SECONDS = [0, 60, 450, 3700.5];
 /** The same with three lines that begin together: a recording, a photo and what is said. */
 const LINE_SECONDS_WITH_SAME_TIME = [0, 60, 60, 60, 450];
 
+/** The period a diary entry refers to, 10:07 – 10:22 in real time. */
+const DIARY_ENTRY_REFERRED_RANGE = {
+  m0: 600_000,
+  m1: 1_500_000,
+  c0: getPlainDateTimeMsAt(10, 7, 30),
+  c1: getPlainDateTimeMsAt(10, 22, 30),
+};
+
 /** As much of a `<video>` as the viewer uses: plays and pauses at once, never loads anything. */
 class FakeVideo extends EventTarget {
   currentTime = 0;
@@ -161,7 +169,7 @@ function showViewer(
   cut: keyof typeof SEGMENTS_BY_CUT = "realtime",
   hostOptions: Pick<ViewerHost, "handlesShortcuts"> = {},
   lineSecondsList: readonly number[] = LINE_SECONDS,
-  diaryEntryReferredRanges: ViewerData["diaryEntryReferredRanges"] = [{ m0: 600_000, m1: 1_500_000 }],
+  diaryEntryReferredRanges: ViewerData["diaryEntryReferredRanges"] = [DIARY_ENTRY_REFERRED_RANGE],
 ): ShownViewer {
   document.body.innerHTML = getAppBodyHtml();
   const segments = SEGMENTS_BY_CUT[cut];
@@ -270,15 +278,21 @@ describe("Viewer: buttons « » and the timeline", () => {
     expect(viewer.state.currentIndex).toBe(3);
   });
 
-  it("does not name a time for a period that begins or ends in a skipped gap", () => {
-    // Given: a period inside an episode, with its times
-    showViewer("episodes");
-    expect(document.querySelector<HTMLElement>("#marks .diary-entry-referred-range")!.title).toContain("10:07–10:22");
-    document.body.innerHTML = "";
-    // When: it begins on the card
-    showViewer("odd", {}, LINE_SECONDS, [{ m0: 1097, m1: 20_000 }]);
+  it("restores the current line that was seen, also when others begin at the same time", () => {
+    const { viewer } = showViewer("realtime", {}, LINE_SECONDS_WITH_SAME_TIME);
+    viewer.restore({ t: 60, follow: true, line: 1 });
+    expect(viewer.state.currentIndex).toBe(1);
+    // When: the line lies somewhere else by now, the position counts
+    viewer.restore({ t: 450, follow: true, line: 1 });
+    expect(viewer.state.currentIndex).toBe(4);
+  });
+
+  it("names the entry's own times for the period it refers to, also where the bar ends on the card of a skipped gap", () => {
+    showViewer("odd", {}, LINE_SECONDS, [
+      { m0: 1097, m1: 20_000, c0: getPlainDateTimeMsAt(10, 25), c1: getPlainDateTimeMsAt(11, 0, 16) },
+    ]);
     expect(document.querySelector<HTMLElement>("#marks .diary-entry-referred-range")!.title).toBe(
-      "Zeit, auf die sich ein Tagebucheintrag bezieht",
+      "Tagebucheintrag bezieht sich auf 10:25–11:00",
     );
   });
 
@@ -345,12 +359,12 @@ describe("Viewer: time of day field", () => {
     ${"overnight"} | ${"0030"}     | ${5400}         | ${"00:30:00"}  | ${""}
     ${"overnight"} | ${"2330"}     | ${1800}         | ${"23:30:00"}  | ${""}
     ${"realtime"}  | ${"095700"}   | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
-    ${"overnight"} | ${"0200"}     | ${7200}         | ${"01:00:00"}  | ${"Der Einsatz läuft von 23:00 bis 01:00."}
-    ${"overnight"} | ${"2200"}     | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 23:00 bis 01:00."}
+    ${"overnight"} | ${"0200"}     | ${7200}         | ${"01:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
+    ${"overnight"} | ${"2200"}     | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
     ${"odd"}       | ${"1030"}     | ${4.007}        | ${"11:00:00"}  | ${"10:30 liegt in einer Zwischenzeit. Weiter bei 11:00."}
     ${"twoDays"}   | ${"1115"}     | ${6305}         | ${"11:15:00"}  | ${""}
     ${"twoDays"}   | ${"0900"}     | ${3605}         | ${"10:30:00"}  | ${"09:00 liegt in einer Zwischenzeit. Weiter bei 10:30."}
-    ${"overnight"} | ${"12"}       | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 23:00 bis 01:00."}
+    ${"overnight"} | ${"12"}       | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
   `(
     "$cut: “$typedText” and Enter jumps to $positionSeconds s and shows $shownPlainTime",
     ({ cut, typedText, positionSeconds, shownPlainTime, toastText }) => {
