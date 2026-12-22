@@ -1,15 +1,15 @@
 /**
  * What stands in other tracks while a recording runs, and how it is set between the recording's own lines
- * (`apps/desktop/src/renderer/rooms/transcription/transcript/otherTrackItems.ts`).
+ * (`apps/desktop/src/renderer/rooms/transcription/transcript/externalTranscriptItems.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
 import {
   getConcurrentRecordingLabels,
-  getOtherTrackItems,
+  getExternalTranscriptItems,
   getTranscriptListItems,
-} from "../src/renderer/rooms/transcription/transcript/otherTrackItems.ts";
+} from "../src/renderer/rooms/transcription/transcript/externalTranscriptItems.ts";
 import type { SessionView, TranscriptView } from "../src/shared/api.ts";
 
 const getSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
@@ -36,16 +36,20 @@ describe("other tracks during a recording", () => {
   it("finds lines of other recordings, photos and diary entries inside the recording's time, by time", () => {
     // Given V-02 with a line of the recorder during it, and lines before and after
     // When the other tracks are asked for
-    const otherTrackItems = getOtherTrackItems(VIEW, VIDEO);
+    const externalTranscriptItems = getExternalTranscriptItems(VIEW, VIDEO);
     // Then only what lies inside is there, each at its point in V-02, in order
-    const otherLines = otherTrackItems.filter((otherTrackItem) => otherTrackItem.kind === "line");
-    expect(otherLines.map((otherTrackItem) => otherTrackItem.line.id)).toEqual(["recorder-during"]);
+    const otherLines = externalTranscriptItems.filter(
+      (externalTranscriptItem) => externalTranscriptItem.kind === "externalTranscriptLine",
+    );
+    expect(otherLines.map((externalTranscriptItem) => externalTranscriptItem.transcriptLine.id)).toEqual([
+      "recorder-during",
+    ]);
     expect(otherLines[0]!.atMediaMs).toBe(OWN_LINE.atMediaMs);
-    const photoLabels = otherTrackItems
-      .filter((otherTrackItem) => otherTrackItem.kind === "photo")
-      .map((otherTrackItem) => otherTrackItem.source.label);
+    const photoLabels = externalTranscriptItems
+      .filter((externalTranscriptItem) => externalTranscriptItem.kind === "photo")
+      .map((externalTranscriptItem) => externalTranscriptItem.source.label);
     expect(photoLabels).toEqual(["F-010", "F-011", "F-012", "F-013", "F-015", "F-016", "F-017"]);
-    const pointsInRecording = otherTrackItems.map((otherTrackItem) => otherTrackItem.atMediaMs);
+    const pointsInRecording = externalTranscriptItems.map((externalTranscriptItem) => externalTranscriptItem.atMediaMs);
     expect(pointsInRecording).toEqual(pointsInRecording.toSorted((a, b) => a - b));
     expect(Math.min(...pointsInRecording)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...pointsInRecording)).toBeLessThanOrEqual(VIDEO.durationMs!);
@@ -63,14 +67,18 @@ describe("other tracks during a recording", () => {
       },
     };
     // When the other tracks of V-02 are asked for
-    const otherTrackItems = getOtherTrackItems({ ...VIEW, diaryEntries: [diaryEntry] }, VIDEO);
+    const externalTranscriptItems = getExternalTranscriptItems({ ...VIEW, diaryEntries: [diaryEntry] }, VIDEO);
     // Then the entry stands at 10:45 in the recording
-    const diaryItem = otherTrackItems.find((otherTrackItem) => otherTrackItem.kind === "diaryEntry")!;
+    const diaryItem = externalTranscriptItems.find(
+      (externalTranscriptItem) => externalTranscriptItem.kind === "diaryEntry",
+    )!;
     expect(diaryItem.atMediaMs).toBe(notedAtPlainDateTimeMs - VIDEO.startPlainDateTimeMs!);
   });
 
   it("finds nothing for a recording without a place on the time axis", () => {
-    expect(getOtherTrackItems(VIEW, { ...VIDEO, startPlainDateTimeMs: null, endPlainDateTimeMs: null })).toEqual([]);
+    expect(
+      getExternalTranscriptItems(VIEW, { ...VIDEO, startPlainDateTimeMs: null, endPlainDateTimeMs: null }),
+    ).toEqual([]);
   });
 
   it("names the recordings that run along at a point", () => {
@@ -84,11 +92,15 @@ describe("other tracks during a recording", () => {
 describe("the rows of the list of lines", () => {
   it("puts the own line last among rows at the very same point", () => {
     // Given an own line and a line of the recorder at the same second
-    const transcriptListItems = getTranscriptListItems([OWN_LINE], [], getOtherTrackItems(VIEW, VIDEO));
+    const transcriptListItems = getTranscriptListItems([OWN_LINE], [], getExternalTranscriptItems(VIEW, VIDEO));
     // Then the recorder's line stands right before the own one
-    const ownLineIndex = transcriptListItems.findIndex((transcriptListItem) => transcriptListItem.kind === "ownLine");
-    const rowBefore = transcriptListItems[ownLineIndex - 1]!;
-    expect(rowBefore.kind === "otherTrack" && rowBefore.otherTrackItem.kind).toBe("line");
+    const ownTranscriptLineIndex = transcriptListItems.findIndex(
+      (transcriptListItem) => transcriptListItem.kind === "ownTranscriptLine",
+    );
+    const rowBefore = transcriptListItems[ownTranscriptLineIndex - 1]!;
+    expect(rowBefore.kind === "externalTranscriptItem" && rowBefore.externalTranscriptItem.kind).toBe(
+      "externalTranscriptLine",
+    );
   });
 
   it("tells each own line which line the project holds next, also for a line on its way", () => {
@@ -101,7 +113,7 @@ describe("the rows of the list of lines", () => {
     // Then they stand by time, and each knows the next line of the project
     expect(
       transcriptListItems.map((transcriptListItem) =>
-        transcriptListItem.kind === "ownLine"
+        transcriptListItem.kind === "ownTranscriptLine"
           ? [transcriptListItem.line.id, transcriptListItem.isBeingCreated, transcriptListItem.nextLine?.id ?? null]
           : null,
       ),

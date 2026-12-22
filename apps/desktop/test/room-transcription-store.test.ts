@@ -98,16 +98,22 @@ describe("state of the room “Transkription”", () => {
 describe("settings of the room “Transkription”", () => {
   it("start with 30 s, the recording's own tempo and other tracks shown", () => {
     expect(parseStoredSettings(null)).toEqual(DEFAULT_SETTINGS);
-    expect(DEFAULT_SETTINGS).toEqual({ waveformSpanDurationMs: 30_000, playbackRate: 1, isShowingOtherTracks: true });
+    expect(DEFAULT_SETTINGS).toEqual({
+      waveformSpanDurationMs: 30_000,
+      playbackRate: 1,
+      isShowingExternalTranscriptItems: true,
+    });
   });
 
   it("read what was stored, and fall back per setting on what is damaged or no longer offered", () => {
     expect(
-      parseStoredSettings('{"waveformSpanDurationMs":120000,"playbackRate":0.75,"isShowingOtherTracks":false}'),
-    ).toEqual({ waveformSpanDurationMs: 120_000, playbackRate: 0.75, isShowingOtherTracks: false });
-    expect(parseStoredSettings('{"waveformSpanDurationMs":7,"playbackRate":3,"isShowingOtherTracks":"no"}')).toEqual(
-      DEFAULT_SETTINGS,
-    );
+      parseStoredSettings(
+        '{"waveformSpanDurationMs":120000,"playbackRate":0.75,"isShowingExternalTranscriptItems":false}',
+      ),
+    ).toEqual({ waveformSpanDurationMs: 120_000, playbackRate: 0.75, isShowingExternalTranscriptItems: false });
+    expect(
+      parseStoredSettings('{"waveformSpanDurationMs":7,"playbackRate":3,"isShowingExternalTranscriptItems":"no"}'),
+    ).toEqual(DEFAULT_SETTINGS);
     expect(parseStoredSettings("{broken")).toEqual(DEFAULT_SETTINGS);
     expect(parseStoredSettings("null")).toEqual(DEFAULT_SETTINGS);
   });
@@ -126,6 +132,8 @@ describe("settings of the room “Transkription”", () => {
   });
 
   it("switch “Andere Spuren zeigen”", () => {
-    expect(stepSettings(DEFAULT_SETTINGS, { type: "toggleOtherTracks" }).isShowingOtherTracks).toBe(false);
+    expect(
+      stepSettings(DEFAULT_SETTINGS, { type: "toggleExternalTranscriptItems" }).isShowingExternalTranscriptItems,
+    ).toBe(false);
   });
 });

@@ -201,7 +201,7 @@ export interface TranscriptionSettings {
   /** The tempo of the playback (“Tempo 1,0×”): one of `PLAYBACK_RATES`. */
   playbackRate: number;
   /** “Andere Spuren zeigen” is on: lines of other recordings, photos and diary entries stand between the own lines. */
-  isShowingOtherTracks: boolean;
+  isShowingExternalTranscriptItems: boolean;
 }
 
 /** What can change the settings. */
@@ -211,7 +211,7 @@ export type TranscriptionSettingsEvent =
   /** A tempo was chosen; a value that is not offered changes nothing. */
   | { type: "setPlaybackRate"; playbackRate: number }
   /** “Andere Spuren zeigen” was switched. */
-  | { type: "toggleOtherTracks" };
+  | { type: "toggleExternalTranscriptItems" };
 
 /** Under which name the settings lie in `localStorage`. */
 const SETTINGS_STORAGE_KEY = "feldspur.transcription.settings";
@@ -220,7 +220,7 @@ const SETTINGS_STORAGE_KEY = "feldspur.transcription.settings";
 export const DEFAULT_SETTINGS: TranscriptionSettings = {
   waveformSpanDurationMs: 30_000,
   playbackRate: 1,
-  isShowingOtherTracks: true,
+  isShowingExternalTranscriptItems: true,
 };
 
 /**
@@ -242,10 +242,10 @@ export function parseStoredSettings(storedSettings: string | null): Transcriptio
     playbackRate: PLAYBACK_RATES.includes(stored.playbackRate as number)
       ? (stored.playbackRate as number)
       : DEFAULT_SETTINGS.playbackRate,
-    isShowingOtherTracks:
-      typeof stored.isShowingOtherTracks === "boolean"
-        ? stored.isShowingOtherTracks
-        : DEFAULT_SETTINGS.isShowingOtherTracks,
+    isShowingExternalTranscriptItems:
+      typeof stored.isShowingExternalTranscriptItems === "boolean"
+        ? stored.isShowingExternalTranscriptItems
+        : DEFAULT_SETTINGS.isShowingExternalTranscriptItems,
   };
 }
 
@@ -261,8 +261,8 @@ export function stepSettings(
         : settings;
     case "setPlaybackRate":
       return PLAYBACK_RATES.includes(event.playbackRate) ? { ...settings, playbackRate: event.playbackRate } : settings;
-    case "toggleOtherTracks":
-      return { ...settings, isShowingOtherTracks: !settings.isShowingOtherTracks };
+    case "toggleExternalTranscriptItems":
+      return { ...settings, isShowingExternalTranscriptItems: !settings.isShowingExternalTranscriptItems };
   }
 }
 

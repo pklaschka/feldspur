@@ -1,6 +1,6 @@
 /*
  * One own line of the recording (`TranscriptLineRow.tsx`): time, speaker, text in three columns. The columns are
- * shared with the rows of other tracks (`OtherTrackItemRow.module.css` repeats the measures).
+ * shared with the rows of other tracks (`ExternalTranscriptItemRow.module.css` repeats the measures).
  */
 @layer app {
   .transcriptLineRow {

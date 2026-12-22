@@ -14,15 +14,15 @@ import { EmptyTranscriptMessage } from "./EmptyTranscriptMessage.tsx";
 import { editLine, finishLineEdit, showLineEditor } from "./lineEdit.ts";
 import { getLinesOfRecording } from "./lines.ts";
 import { NewLineRow } from "./NewLineRow.tsx";
-import { getOtherTrackItems, getTranscriptListItems } from "./otherTrackItems.ts";
+import { getExternalTranscriptItems, getTranscriptListItems } from "./externalTranscriptItems.ts";
 import { TranscriptBar } from "./TranscriptBar.tsx";
 import { TranscriptKeyBar } from "./TranscriptKeyBar.tsx";
 import { TranscriptLineList } from "./TranscriptLineList.tsx";
 import { useNewLineCreation } from "./useNewLineCreation.ts";
-import styles from "./RecordingTranscript.module.css";
+import styles from "./RecordingTranscriptPane.module.css";
 
-/** Properties of `RecordingTranscript`: fixed for Stufe 6, the room hands exactly these. */
-export interface RecordingTranscriptProps {
+/** Properties of `RecordingTranscriptPane`: fixed for Stufe 6, the room hands exactly these. */
+export interface RecordingTranscriptPaneProps {
   sessionView: SessionView;
   /** The open recording, into which is written whatever sound is heard. */
   source: SourceView;
@@ -35,22 +35,25 @@ export interface RecordingTranscriptProps {
  * of lines and “Andere Spuren zeigen”, the list of lines aligned to the bottom, the row for a new line and the key bar.
  * It attaches the room's commands on lines.
  */
-export function RecordingTranscript(props: RecordingTranscriptProps): ReactNode {
+export function RecordingTranscriptPane(props: RecordingTranscriptPaneProps): ReactNode {
   // One per recording: drafts of fields, lines on their way and the scroll position belong to the recording.
-  return <OpenRecordingTranscript key={props.source.id} {...props} />;
+  return <OpenRecordingTranscriptPane key={props.source.id} {...props} />;
 }
 
-function OpenRecordingTranscript({ sessionView, source, player }: RecordingTranscriptProps) {
+function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingTranscriptPaneProps) {
   const { t } = useLingui();
   const sessionId = sessionView.session.id;
   const transcriptRef = useRef<HTMLElement>(null);
-  const isShowingOtherTracks = transcriptionSettings.useValue((settings) => settings.isShowingOtherTracks);
+  const isShowingExternalTranscriptItems = transcriptionSettings.useValue(
+    (settings) => settings.isShowingExternalTranscriptItems,
+  );
   const { linesBeingCreated, creationError, createLine } = useNewLineCreation(sessionId, source);
   const [lastCreatedLineId, setLastCreatedLineId] = useState<string | null>(null);
   const lines = getLinesOfRecording(sessionView.transcript, source.id);
   const isOnTimeAxis = source.startPlainDateTimeMs !== null;
-  const otherTrackItems = isShowingOtherTracks && isOnTimeAxis ? getOtherTrackItems(sessionView, source) : [];
-  const transcriptListItems = getTranscriptListItems(lines, linesBeingCreated, otherTrackItems);
+  const externalTranscriptItems =
+    isShowingExternalTranscriptItems && isOnTimeAxis ? getExternalTranscriptItems(sessionView, source) : [];
+  const transcriptListItems = getTranscriptListItems(lines, linesBeingCreated, externalTranscriptItems);
   const lineCount = lines.length + linesBeingCreated.length;
   useLineStepping(transcriptRef, lines);
   useEditedLineOfRecording(lines);
@@ -59,7 +62,7 @@ function OpenRecordingTranscript({ sessionView, source, player }: RecordingTrans
   return (
     <section
       ref={transcriptRef}
-      className={styles.recordingTranscript}
+      className={styles.recordingTranscriptPane}
       aria-label={t({
         context: "column of the lines of a recording",
         comment:

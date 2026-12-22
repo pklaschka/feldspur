@@ -6,7 +6,7 @@ import { Badge, Switch } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { transcriptionSettings } from "../store.ts";
-import { getConcurrentRecordingLabels } from "./otherTrackItems.ts";
+import { getConcurrentRecordingLabels } from "./externalTranscriptItems.ts";
 import styles from "./TranscriptBar.module.css";
 
 /** Properties of `TranscriptBar`. */
@@ -51,7 +51,7 @@ export function TranscriptBar(props: TranscriptBarProps) {
           })}
         </Badge>
       )}
-      <OtherTracksSwitch sessionView={sessionView} source={source} player={player} />
+      <ExternalTranscriptItemsSwitch sessionView={sessionView} source={source} player={player} />
     </header>
   );
 }
@@ -63,9 +63,11 @@ const LABEL_SEPARATOR = "\n";
  * The switch “Andere Spuren zeigen”. Its tooltip says what it shows and which recordings run along at the point heard
  * right now; for a recording without a place on the time axis it is off and disabled, and the tooltip says why.
  */
-function OtherTracksSwitch({ sessionView, source, player }: Omit<TranscriptBarProps, "lineCount">) {
+function ExternalTranscriptItemsSwitch({ sessionView, source, player }: Omit<TranscriptBarProps, "lineCount">) {
   const { t, i18n } = useLingui();
-  const isShowingOtherTracks = transcriptionSettings.useValue((settings) => settings.isShowingOtherTracks);
+  const isShowingExternalTranscriptItems = transcriptionSettings.useValue(
+    (settings) => settings.isShowingExternalTranscriptItems,
+  );
   // One text, so the bar redraws only when another recording begins or ends at the point heard.
   const concurrentLabelsText = useRecordingPlayerValue(player, (snapshot) =>
     getConcurrentRecordingLabels(sessionView.sources, source, snapshot.positionMediaMs).join(LABEL_SEPARATOR),
@@ -95,11 +97,11 @@ function OtherTracksSwitch({ sessionView, source, player }: Omit<TranscriptBarPr
           }),
         })}`;
   return (
-    <span className={styles.otherTracks} title={tooltip}>
+    <span className={styles.externalTranscriptItemsSwitch} title={tooltip}>
       <Switch
-        checked={isShowingOtherTracks && isOnTimeAxis}
+        checked={isShowingExternalTranscriptItems && isOnTimeAxis}
         disabled={!isOnTimeAxis}
-        onChange={() => transcriptionSettings.send({ type: "toggleOtherTracks" })}
+        onChange={() => transcriptionSettings.send({ type: "toggleExternalTranscriptItems" })}
       >
         {t({
           comment:

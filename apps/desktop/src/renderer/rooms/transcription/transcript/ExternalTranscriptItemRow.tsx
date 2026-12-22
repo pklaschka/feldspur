@@ -6,27 +6,33 @@ import type { SourceView } from "../../../../shared/api.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
 import { Lightbox } from "../../../ui/index.ts";
 import { formatLineTime } from "./lines.ts";
-import type { OtherTrackItem } from "./otherTrackItems.ts";
-import styles from "./OtherTrackItemRow.module.css";
+import type { ExternalTranscriptItem } from "./externalTranscriptItems.ts";
+import styles from "./ExternalTranscriptItemRow.module.css";
 
-/** Properties of `OtherTrackItemRow`. */
-export interface OtherTrackItemRowProps {
+/** Properties of `ExternalTranscriptItemRow`. */
+export interface ExternalTranscriptItemRowProps {
   sessionId: string;
   /** The open recording, at whose point the item stands. */
   source: SourceView;
-  otherTrackItem: OtherTrackItem;
+  externalTranscriptItem: ExternalTranscriptItem;
 }
 
 /** Whether two rows show the same thing: the parts of the item are compared, the item itself is built anew each time. */
-function isSameOtherTrackItemRow(before: OtherTrackItemRowProps, after: OtherTrackItemRowProps): boolean {
-  const beforeItem = before.otherTrackItem;
-  const afterItem = after.otherTrackItem;
+function isSameExternalTranscriptItemRow(
+  before: ExternalTranscriptItemRowProps,
+  after: ExternalTranscriptItemRowProps,
+): boolean {
+  const beforeItem = before.externalTranscriptItem;
+  const afterItem = after.externalTranscriptItem;
   if (before.sessionId !== after.sessionId || before.source !== after.source) return false;
   if (beforeItem.kind !== afterItem.kind || beforeItem.atMediaMs !== afterItem.atMediaMs) return false;
   if (beforeItem.kind === "diaryEntry")
     return afterItem.kind === "diaryEntry" && beforeItem.diaryEntry === afterItem.diaryEntry;
   if (beforeItem.source !== (afterItem as typeof beforeItem).source) return false;
-  return beforeItem.kind !== "line" || beforeItem.line === (afterItem as typeof beforeItem).line;
+  return (
+    beforeItem.kind !== "externalTranscriptLine" ||
+    beforeItem.transcriptLine === (afterItem as typeof beforeItem).transcriptLine
+  );
 }
 
 /**
@@ -35,38 +41,47 @@ function isSameOtherTrackItemRow(before: OtherTrackItemRowProps, after: OtherTra
  * label of where it comes from in the place of the speaker, and its text. It cannot be changed here; it leads to where
  * it comes from: the other recording at that line, the diary entry in the diary transcription sheet, the photo shown large.
  */
-export const OtherTrackItemRow = memo(function OtherTrackItemRow(props: OtherTrackItemRowProps) {
-  const { otherTrackItem, source, sessionId } = props;
-  if (otherTrackItem.kind === "photo")
-    return <PhotoRow source={source} photo={otherTrackItem.source} atMediaMs={otherTrackItem.atMediaMs} />;
-  if (otherTrackItem.kind === "diaryEntry")
-    return <DiaryEntryRow sessionId={sessionId} otherTrackItem={otherTrackItem} />;
-  const { line } = otherTrackItem;
+export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow(
+  props: ExternalTranscriptItemRowProps,
+) {
+  const { externalTranscriptItem, source, sessionId } = props;
+  if (externalTranscriptItem.kind === "photo")
+    return (
+      <PhotoRow source={source} photo={externalTranscriptItem.source} atMediaMs={externalTranscriptItem.atMediaMs} />
+    );
+  if (externalTranscriptItem.kind === "diaryEntry")
+    return <DiaryEntryRow sessionId={sessionId} externalTranscriptItem={externalTranscriptItem} />;
+  const { transcriptLine } = externalTranscriptItem;
   return (
-    <li className={styles.otherTrackItemRow}>
+    <li className={styles.externalTranscriptItemRow}>
       <Link
         className={styles.link}
         to="/session/$sessionId/$room"
         params={{ sessionId, room: "transcription" }}
-        search={{ source: otherTrackItem.source.id, at: line.atMediaMs }}
+        search={{ source: externalTranscriptItem.source.id, at: transcriptLine.atMediaMs }}
       >
-        <span className={styles.time}>{formatLineTime(source, otherTrackItem.atMediaMs)}</span>
-        <b className={styles.label} data-kind={otherTrackItem.source.kind}>
-          {otherTrackItem.source.label}
+        <span className={styles.time}>{formatLineTime(source, externalTranscriptItem.atMediaMs)}</span>
+        <b className={styles.label} data-kind={externalTranscriptItem.source.kind}>
+          {externalTranscriptItem.source.label}
         </b>
-        <span className={styles.text}>{line.speaker ? `${line.speaker}: ${line.text}` : line.text}</span>
+        <span className={styles.text}>
+          {transcriptLine.speaker ? `${transcriptLine.speaker}: ${transcriptLine.text}` : transcriptLine.text}
+        </span>
       </Link>
     </li>
   );
-}, isSameOtherTrackItemRow);
+}, isSameExternalTranscriptItemRow);
 
 /** A diary entry noted while the recording runs: the time it was noted, its label, and how its text begins. */
-function DiaryEntryRow(props: { sessionId: string; otherTrackItem: Extract<OtherTrackItem, { kind: "diaryEntry" }> }) {
+function DiaryEntryRow(props: {
+  sessionId: string;
+  externalTranscriptItem: Extract<ExternalTranscriptItem, { kind: "diaryEntry" }>;
+}) {
   const { t } = useLingui();
-  const { diaryEntry } = props.otherTrackItem;
+  const { diaryEntry } = props.externalTranscriptItem;
   const notedAtPlainDateTimeMs = diaryEntry.lookbackRange?.endPlainDateTimeMs;
   return (
-    <li className={styles.otherTrackItemRow}>
+    <li className={styles.externalTranscriptItemRow}>
       <Link
         className={styles.link}
         to="/session/$sessionId/$room"
@@ -103,7 +118,7 @@ function PhotoRow(props: { source: SourceView; photo: SourceView; atMediaMs: num
   const getMediaAddress = useMediaAddress();
   const { fileName } = photo;
   return (
-    <li className={styles.otherTrackItemRow}>
+    <li className={styles.externalTranscriptItemRow}>
       <button type="button" className={styles.link} onClick={() => setIsShownLarge(true)}>
         <span className={styles.time}>{formatLineTime(props.source, props.atMediaMs)}</span>
         <b className={styles.label} data-kind="photo">

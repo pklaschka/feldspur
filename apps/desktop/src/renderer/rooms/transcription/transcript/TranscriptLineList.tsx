@@ -4,8 +4,8 @@ import type { SourceView, TranscriptView } from "../../../../shared/api.ts";
 import { Button } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
-import { OtherTrackItemRow } from "./OtherTrackItemRow.tsx";
-import type { TranscriptListItem } from "./otherTrackItems.ts";
+import { ExternalTranscriptItemRow } from "./ExternalTranscriptItemRow.tsx";
+import type { TranscriptListItem } from "./externalTranscriptItems.ts";
 import { TranscriptLineRow } from "./TranscriptLineRow.tsx";
 import { useHeardLineFollowing, useListScrollToLines } from "./useHeardLineFollowing.ts";
 import styles from "./TranscriptLineList.module.css";
@@ -31,7 +31,7 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set(["PageUp", "PageDown", "Home", 
 
 /**
  * The list of a recording's lines, aligned to the bottom like a chat: a few lines stand right above the row for new
- * lines, many roll. Own lines (`TranscriptLineRow`) and what stands in other tracks (`OtherTrackItemRow`) in one
+ * lines, many roll. Own lines (`TranscriptLineRow`) and what stands in other tracks (`ExternalTranscriptItemRow`) in one
  * list by time. While the recording plays, the line heard is marked and the list rolls along, unless the focus is in
  * the list or the person rolled it themselves; then “Zur Stelle” appears at the lower right and switches following on
  * again. A line just typed always rolls into view. As it opens, the list shows the line at the point of the playback.
@@ -101,9 +101,13 @@ function TranscriptListItemRow(props: {
   transcriptListItem: TranscriptListItem;
 }) {
   const { transcriptListItem, sessionId, source } = props;
-  if (transcriptListItem.kind === "otherTrack")
+  if (transcriptListItem.kind === "externalTranscriptItem")
     return (
-      <OtherTrackItemRow sessionId={sessionId} source={source} otherTrackItem={transcriptListItem.otherTrackItem} />
+      <ExternalTranscriptItemRow
+        sessionId={sessionId}
+        source={source}
+        externalTranscriptItem={transcriptListItem.externalTranscriptItem}
+      />
     );
   return (
     <TranscriptLineRow

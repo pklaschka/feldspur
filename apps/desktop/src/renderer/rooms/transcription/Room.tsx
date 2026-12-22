@@ -24,7 +24,7 @@ import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import { useRecordingPlayer } from "./recording/useRecordingPlayer.ts";
 import { transcription } from "./store.ts";
 import type { TranscriptionSubject } from "./subject.ts";
-import { RecordingTranscript } from "./transcript/RecordingTranscript.tsx";
+import { RecordingTranscriptPane } from "./transcript/RecordingTranscriptPane.tsx";
 import { TranscriptionMinimap } from "./TranscriptionMinimap.tsx";
 import { useArrival, useHighlightEnd } from "./useArrival.ts";
 import { useTranscriptionSubject } from "./useTranscriptionSubject.ts";
@@ -118,7 +118,7 @@ function SubjectContent(props: {
       player && (
         <div className={styles.recording}>
           <RecordingPane sessionView={sessionView} source={subject.source} player={player} />
-          <RecordingTranscript sessionView={sessionView} source={subject.source} player={player} />
+          <RecordingTranscriptPane sessionView={sessionView} source={subject.source} player={player} />
         </div>
       )
     );

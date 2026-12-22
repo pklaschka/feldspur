@@ -192,7 +192,7 @@ export const TRANSCRIPTION_TRANSCRIPT_STATES: readonly GalleryState[] = [
     render: showApp(`${ROOM}?source=v3`, { getSession: async () => DESIGN_VIEW }),
   },
   {
-    id: "transcription-transcript-other-tracks-off",
+    id: "transcription-transcript-external-transcript-items-off",
     group: "rooms/transcription",
     title: "“Andere Spuren zeigen” switched off: only the recording's own lines",
     render: showAfterSteps(

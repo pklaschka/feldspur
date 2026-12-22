@@ -4149,7 +4149,7 @@ msgid "Foto"
 msgstr "Photo"
 
 #. Row between the transcript lines for a photo taken at that time, room “Transkription”; {fileName}: the photo's file
-#: apps/desktop/src/renderer/rooms/transcription/transcript/OtherTrackItemRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/ExternalTranscriptItemRow.tsx
 msgid "Foto {fileName}"
 msgstr "Photo {fileName}"
 
@@ -5470,7 +5470,7 @@ msgid "Mitschrift"
 msgstr "Transcript line"
 
 #. Name of the column of the room “Transkription” with the transcript lines of the open recording, read out only
-#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscript.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscriptPane.tsx
 msgctxt "column of the lines of a recording"
 msgid "Mitschrift"
 msgstr "Transcript"
@@ -7062,7 +7062,7 @@ msgstr "Diary reaches back"
 #. Row between the transcript lines for a diary entry noted at that time that has no text yet, room “Transkription”
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/OtherTrackItemRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/ExternalTranscriptItemRow.tsx
 msgid "Tagebucheintrag"
 msgstr "Diary entry"
 

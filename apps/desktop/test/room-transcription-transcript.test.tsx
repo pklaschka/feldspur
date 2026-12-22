@@ -143,7 +143,8 @@ describe("room “Transkription”: the lines of a recording", () => {
     await settle();
     resetRoomStores();
     showLineEditor(null);
-    if (!transcriptionSettings.get().isShowingOtherTracks) transcriptionSettings.send({ type: "toggleOtherTracks" });
+    if (!transcriptionSettings.get().isShowingExternalTranscriptItems)
+      transcriptionSettings.send({ type: "toggleExternalTranscriptItems" });
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -163,7 +164,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     await openRecording();
     await click(getTranscript().querySelector('header input[role="switch"]'));
     expect(getRows()).toHaveLength(3);
-    expect(transcriptionSettings.get().isShowingOtherTracks).toBe(false);
+    expect(transcriptionSettings.get().isShowingExternalTranscriptItems).toBe(false);
   });
 
   it("creates a line with Enter at the point where typing began, empties the text and keeps the focus", async () => {

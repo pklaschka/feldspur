@@ -1,9 +1,9 @@
 /*
- * A row for something of another track (`OtherTrackItemRow.tsx`): the columns of an own line
+ * A row for something of another track (`ExternalTranscriptItemRow.tsx`): the columns of an own line
  * (`TranscriptLineRow.module.css`), muted and a little smaller, the whole row one link.
  */
 @layer app {
-  .otherTrackItemRow {
+  .externalTranscriptItemRow {
     --time-column-width: calc(18 * var(--grid));
     --speaker-column-width: calc(11 * var(--grid));
     --row-height-guess: calc(9 * var(--grid));
