@@ -21,6 +21,7 @@ import {
 } from "../src/renderer/rooms/timeline/fileInspector.ts";
 import { getTranscriptionOpenTarget } from "../src/renderer/rooms/timeline/open.ts";
 import { click, closeApps, fire, getToasts, openApp, press, settleAfter, type } from "./shell-app.tsx";
+import { standInForPlayersAndWebAudio } from "./stand-in-players.ts";
 import { findMediaMsAtPlayhead } from "../src/renderer/session/placement.ts";
 
 // happy-dom cannot run pdf.js: the first scan page of a PDF scan in the sidebar fails to draw and says so in its place.
@@ -145,6 +146,8 @@ describe("the sidebar of the selected file", () => {
   afterEach(() => {
     closeApps();
     resetRoomStores();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   const getInspector = () => document.querySelector('aside[aria-label="Ausgewählte Datei"]');
@@ -290,7 +293,8 @@ describe("the sidebar of the selected file", () => {
   });
 
   it("opens a recording in “Transkription” with “Mitschreiben” and leads to the file in “Material”", async () => {
-    // Given: the sidebar of the second video, the playhead 12 s into it
+    // Given: the sidebar of the second video, the playhead 12 s into it; “Transkription” will play it and route its sound
+    standInForPlayersAndWebAudio();
     const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
     await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
 
