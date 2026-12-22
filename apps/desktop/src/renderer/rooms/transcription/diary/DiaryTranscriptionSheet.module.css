@@ -52,6 +52,25 @@
     min-inline-size: 0;
   }
 
+  /*
+   * In a window under some 1000 px two halves side by side are too narrow to write in: the scan goes above the text, a
+   * part of it in sight at a time, and the whole column scrolls.
+   */
+  @container transcription-body (inline-size < 800px) {
+    .sheet {
+      flex: none;
+      flex-direction: column;
+    }
+
+    .scan {
+      --scan-height-above-text: calc(60 * var(--grid));
+
+      inline-size: 100%;
+      max-inline-size: none;
+      max-block-size: var(--scan-height-above-text);
+    }
+  }
+
   /* “Verweist auf” with its chips on the left, the state of saving on the right. */
   .belowText {
     display: flex;

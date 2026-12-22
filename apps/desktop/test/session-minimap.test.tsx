@@ -70,14 +70,17 @@ describe("strip with the whole session as a slider", () => {
   });
 
   it.each`
-    key       | minutes
-    ${"Home"} | ${0}
-    ${"End"}  | ${60}
-  `("asks with $key for the time at minute $minutes, an end of the session", async ({ key, minutes }) => {
-    const { onSeek, pressKey } = await mountSeekableMinimap(at(30));
-    await pressKey(key);
-    expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(minutes));
-  });
+    key       | minutes | direction
+    ${"Home"} | ${0}    | ${"later"}
+    ${"End"}  | ${60}   | ${"earlier"}
+  `(
+    "asks with $key for the time at minute $minutes, an end of the session, and $direction from there",
+    async ({ key, minutes, direction }) => {
+      const { onSeek, pressKey } = await mountSeekableMinimap(at(30));
+      await pressKey(key);
+      expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(minutes), direction);
+    },
+  );
 
   it("leaves keys with Alt to the commands and stays inside the session", async () => {
     const { onSeek, pressKey } = await mountSeekableMinimap(at(60));
@@ -122,5 +125,38 @@ describe("from a point of a file to the time axis", () => {
   it("counts from the start of the file, and knows no moment for a file without a position", () => {
     expect(getPlainDateTimeMsAtMediaMs({ startPlainDateTimeMs: at(0) }, 1500)).toBe(at(0) + 1500);
     expect(getPlainDateTimeMsAtMediaMs({ startPlainDateTimeMs: null }, 1500)).toBeNull();
+  });
+});
+
+describe("strip with a session past midnight", () => {
+  it("names the days in front of the times, on the tick at midnight and for the slider", async () => {
+    // Given: a session from 14.09. 12:29 to 15.09. 12:29
+    const mounted = await mount(
+      <Minimap
+        fromPlainDateTimeMs={at(149)}
+        toPlainDateTimeMs={at(149 + 24 * 60)}
+        bars={[]}
+        dots={[]}
+        positionPlainDateTimeMs={at(15 * 60)}
+        onSeek={() => {}}
+      />,
+    );
+    unmount = mounted.unmount;
+    // Then
+    expect(mounted.host.querySelector("p > span:last-child")!.textContent).toBe("14.09. 12:29 – 15.09. 12:29");
+    expect(mounted.host.querySelector("[data-visually-hidden]")!.textContent).toBe(
+      "Der Einsatz reicht von 14.09. 12:29 bis 15.09. 12:29",
+    );
+    expect(mounted.host.querySelector('[role="slider"]')!.getAttribute("aria-valuetext")).toBe("15.09. 01:00");
+    const tickTexts = [...mounted.host.querySelectorAll('[role="slider"] [aria-hidden] > span')].map(
+      (tick) => tick.textContent,
+    );
+    expect(tickTexts).toContain("15.09.");
+    expect(tickTexts).not.toContain("00:00");
+  });
+
+  it("names only times for a session on one day", async () => {
+    const { slider } = await mountSeekableMinimap(at(30));
+    expect(slider.parentElement!.querySelector("p > span:last-child")!.textContent).toBe("10:00 – 11:00");
   });
 });

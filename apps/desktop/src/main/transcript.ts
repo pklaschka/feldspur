@@ -162,7 +162,7 @@ function getTranscriptLinesInsideRecording(
 export function previewTranscriptLines(
   store: ProjectStore,
   sourceId: string,
-  { path, fileName, format, transcriptLines }: TranscriptFile,
+  { path, fileName, format, transcriptLines, untimedTranscriptLineCount }: TranscriptFile,
 ): TranscriptImportPreview {
   const transcriptLinesInside = getTranscriptLinesInsideRecording(getRecording(store, sourceId), transcriptLines);
   return {
@@ -171,6 +171,7 @@ export function previewTranscriptLines(
     format,
     transcriptLineCount: transcriptLinesInside.length,
     droppedTranscriptLineCount: transcriptLines.length - transcriptLinesInside.length,
+    untimedTranscriptLineCount,
     firstAtMediaMs: transcriptLinesInside[0]?.atMediaMs ?? null,
     lastAtMediaMs: transcriptLinesInside.at(-1)?.atMediaMs ?? null,
     hasSpeakers: transcriptLinesInside.some((transcriptLine) => transcriptLine.speaker !== ""),

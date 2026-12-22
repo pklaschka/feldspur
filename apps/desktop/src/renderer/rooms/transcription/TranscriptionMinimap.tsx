@@ -6,7 +6,7 @@ import {
   Minimap,
   getContentRange,
   getMinimapMarks,
-  toHourMinutePlainTimeString,
+  formatMoment,
   type MinimapSeekDirection,
 } from "../../session/index.ts";
 import { announce } from "../../ui/index.ts";
@@ -38,7 +38,7 @@ export interface TranscriptionMinimapProps {
  */
 export function TranscriptionMinimap(props: TranscriptionMinimapProps) {
   const { sessionView, subject, player } = props;
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const navigate = useNavigate();
   const [noRecordingHint, setNoRecordingHint] = useState<string | null>(null);
   // Syncs a timer with the hint: it leaves by itself.
@@ -62,11 +62,11 @@ export function TranscriptionMinimap(props: TranscriptionMinimapProps) {
       // A key that stepped into a stretch without a recording goes on to the next recording that way.
       (direction ? findNextRecordingPoint(sessionView, plainDateTimeMs, direction) : null);
     if (!recordingPoint) {
-      const plainTimeString = toHourMinutePlainTimeString(plainDateTimeMs);
+      const moment = formatMoment(plainDateTimeMs, contentRange, i18n.locale);
       const hint = t({
         comment:
-          "Room “Transkription”, shown for a moment at the strip with the whole session after a click on a time at which nothing was recorded; {plainTimeString}: the time, hh:mm",
-        message: `Um ${plainTimeString} läuft keine Aufnahme.`,
+          "Room “Transkription”, shown for a moment at the strip with the whole session after a click on a time at which nothing was recorded; {moment}: the time like 10:15, with the day in front (14.09. 10:15) if the session lies on several days",
+        message: `Um ${moment} läuft keine Aufnahme.`,
       });
       setNoRecordingHint(hint);
       announce(hint);

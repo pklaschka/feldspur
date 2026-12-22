@@ -9,7 +9,7 @@ import { TranscriptImportForm } from "./TranscriptImportForm.tsx";
 import { UnusableFileMessage } from "./UnusableFileMessage.tsx";
 import { useImportDialog } from "./useImportDialog.ts";
 
-/** Properties of `TranscriptImportDialog`: fixed for Stufe 6, the room hands exactly these. */
+/** Properties of `TranscriptImportDialog`. */
 export interface TranscriptImportDialogProps {
   sessionView: SessionView;
   /** The recording the lines are imported into. */

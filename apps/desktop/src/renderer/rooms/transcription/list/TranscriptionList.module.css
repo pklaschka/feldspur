@@ -18,6 +18,8 @@
       var(--list-width-in-design)
     );
 
+    /* What is only read out stays inside the scrolling list; placed against the page, it would make that one scroll. */
+    position: relative;
     flex: none;
     border-inline-end: var(--hairline) solid var(--line);
     background-color: var(--panel-2);
@@ -25,5 +27,19 @@
     inline-size: var(--list-width);
     overflow-y: auto;
     scrollbar-width: thin;
+
+    /*
+     * In a window under some 1200 px the list goes on giving way, down to what a row can do with in the smallest window
+     * the app allows (900 px wide, the room then 684 px).
+     */
+    @container transcription-body (inline-size < 1000px) {
+      --list-width-in-smallest-window: 194px;
+      --room-width-in-smallest-window: 684px;
+      --list-width: clamp(
+        var(--list-width-in-smallest-window),
+        var(--list-width-in-smallest-window) + (100cqi - var(--room-width-in-smallest-window)) * 0.12,
+        var(--list-width-least)
+      );
+    }
   }
 }

@@ -15,23 +15,37 @@ export interface RecordingPoint {
 }
 
 /**
+ * The recordings that run at a time, each with the point in it. Where none does, those that end at that very moment, at
+ * their end: the end of the session (key End) is the end of its last recording.
+ */
+function getRecordingPoints(recordings: readonly SourceView[], plainDateTimeMs: number): RecordingPoint[] {
+  const runningRecordingPoints = recordings.flatMap((source): RecordingPoint[] => {
+    const atMediaMs = source.startPlainDateTimeMs === null ? null : findMediaMsAtPlayhead(source, plainDateTimeMs);
+    return atMediaMs === null ? [] : [{ source, atMediaMs }];
+  });
+  if (runningRecordingPoints.length > 0) return runningRecordingPoints;
+  return recordings.flatMap((source) =>
+    source.startPlainDateTimeMs !== null && source.endPlainDateTimeMs === plainDateTimeMs
+      ? [{ source, atMediaMs: plainDateTimeMs - source.startPlainDateTimeMs }]
+      : [],
+  );
+}
+
+/**
  * The recording that runs at a time, and the point in it.
  *
  * @param plainDateTimeMs The time asked for, as the time axis counts it.
  * @param openRecording The recording open in the room; `null` while something else is shown.
  * @returns The open recording if it covers the time. Otherwise, of the recordings that cover it, the first of the same
  *   device as the open one, otherwise the one with the most lines (the earlier one if two have as many). `null` when
- *   no recording runs at that time.
+ *   no recording runs or ends at that time.
  */
 export function findRecordingPointAtPlainDateTimeMs(
   sessionView: Pick<SessionView, "sources" | "transcriptLines">,
   plainDateTimeMs: number,
   openRecording: SourceView | null,
 ): RecordingPoint | null {
-  const recordingPoints = getRecordings(sessionView).flatMap((source): RecordingPoint[] => {
-    const atMediaMs = source.startPlainDateTimeMs === null ? null : findMediaMsAtPlayhead(source, plainDateTimeMs);
-    return atMediaMs === null ? [] : [{ source, atMediaMs }];
-  });
+  const recordingPoints = getRecordingPoints(getRecordings(sessionView), plainDateTimeMs);
   const openRecordingPoint = recordingPoints.find((recordingPoint) => recordingPoint.source.id === openRecording?.id);
   if (openRecordingPoint) return openRecordingPoint;
   const sameDeviceRecordingPoint =

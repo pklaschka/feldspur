@@ -38,14 +38,18 @@ const resets: (() => void)[] = [];
 /**
  * Creates a room's store. Events need a `type` field; under that name they appear in the Redux DevTools in development
  * mode, as a log of what happened in the room.
+ *
+ * @param getKeptState What stays when the session switches: text someone typed that the project does not hold yet. By
+ *   default nothing.
  */
 export function createRoomStore<State extends object, Event extends { type: string }>(
   name: string,
   start: State,
   step: (state: Draft<State>, event: Event) => State | void,
+  getKeptState: (state: State) => Partial<State> = () => ({}),
 ): RoomStore<State, Event> {
   const store = createStore<State>()(devtools(() => start, { name: `feldspur/${name}`, enabled: import.meta.env.DEV }));
-  resets.push(() => store.setState(start, true, { type: "reset" }));
+  resets.push(() => store.setState((state) => ({ ...start, ...getKeptState(state) }), true, { type: "reset" }));
   // The transition either changes the draft or returns an entirely new state; then the new one counts.
   const getNextState = (state: State, event: Event): State => {
     const draft = createDraft(state);

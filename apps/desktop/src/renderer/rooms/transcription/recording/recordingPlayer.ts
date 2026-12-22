@@ -1,8 +1,7 @@
 /**
  * The playback of the recording open in the room “Transkription”, outside React (the pattern of `TimelineViewport`:
- * `subscribe`, `getSnapshot`, commands as methods). This file holds the contract the room's parts are built against;
- * package B (Stufe 6) puts the implementation behind it and may turn `RecordingPlayer` into a class of the same name
- * with the same public members.
+ * `subscribe`, `getSnapshot`, commands as methods). This file holds what the room's parts know of it; the
+ * implementation is `recordingMediaPlayer.ts`.
  */
 
 /** In which state the medium of a recording is. */
@@ -61,6 +60,6 @@ export interface RecordingPlayer {
   setPlaybackRate(playbackRate: number): void;
   /** Chooses whose sound is heard; the recording's own id for its own sound. */
   setAudioSource(audioSourceId: string): void;
-  /** Stops and lets go of the medium; the player is not used after this. */
+  /** Stops and lets go of the medium. A medium handed over later (`attach`) makes the player work again. */
   dispose(): void;
 }

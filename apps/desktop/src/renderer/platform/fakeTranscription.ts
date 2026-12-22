@@ -23,6 +23,7 @@ const TRANSCRIPT_IMPORT_PREVIEW: TranscriptImportPreview = {
   format: "srt",
   transcriptLineCount: 212,
   droppedTranscriptLineCount: 0,
+  untimedTranscriptLineCount: 0,
   firstAtMediaMs: 4_000,
   lastAtMediaMs: 1_131_000,
   hasSpeakers: false,

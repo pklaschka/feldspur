@@ -29,6 +29,7 @@ const createPreview = (changed: Partial<TranscriptImportPreview> = {}): Transcri
   format: "srt",
   transcriptLineCount: 212,
   droppedTranscriptLineCount: 0,
+  untimedTranscriptLineCount: 0,
   firstAtMediaMs: 4_000,
   lastAtMediaMs: 1_131_000,
   hasSpeakers: false,
@@ -139,6 +140,13 @@ describe("dialog “Transkript importieren”", () => {
     expect(getImportDialog().textContent).toContain("Das Kürzel hier gilt nur für Zeilen ohne.");
     expect(getImportDialog().textContent).toContain(
       "3 Zeilen liegen hinter dem Ende der Aufnahme (19:04) und werden ausgelassen.",
+    );
+  });
+
+  it("warns of lines whose time cannot be read, which are left out", async () => {
+    await openImport("v2", { previewTranscriptImport: async () => createPreview({ untimedTranscriptLineCount: 2 }) });
+    expect(getImportDialog().textContent).toContain(
+      "2 Zeilen der Datei haben keine lesbare Zeit und werden ausgelassen.",
     );
   });
 

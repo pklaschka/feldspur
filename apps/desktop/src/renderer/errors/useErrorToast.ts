@@ -5,7 +5,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { findChangeNotSavedValues } from "@feldspur/core/save-failure";
 import { use } from "react";
-import { showToast } from "../ui/index.ts";
+import { showToast, type ToastInput } from "../ui/index.ts";
 import { formatErrorLine } from "./describe.ts";
 import { UnsavedChangesBandContext } from "./UnsavedChangesBandContext.ts";
 
@@ -13,6 +13,10 @@ import { UnsavedChangesBandContext } from "./UnsavedChangesBandContext.ts";
 interface ErrorToastOptions {
   /** Stays until closed, for errors that arrive without an action of the person (opening a project from outside). */
   persistent?: boolean;
+  /** A first sentence that is set bold and says what failed, where the error alone does not (“… ist nicht gespeichert.”). */
+  lead?: string;
+  /** One way on, such as to the place where what was typed still stands. */
+  action?: ToastInput["action"];
 }
 
 /**
@@ -24,13 +28,19 @@ interface ErrorToastOptions {
  * @returns `showErrorToast(error)`; `error` is whatever a `catch` or a failed call delivers. It takes nothing else, so
  *   it can stand directly as `onError`.
  */
-export function useErrorToast({ persistent = false }: ErrorToastOptions = {}): (error: unknown) => void {
+export function useErrorToast({ persistent = false, lead, action }: ErrorToastOptions = {}): (error: unknown) => void {
   const { i18n } = useLingui();
   const isReportedInBand = use(UnsavedChangesBandContext);
-  // Depends only on the catalog, the band and `persistent`, so the React Compiler keeps the same function from one render to the
+  // Depends only on the catalog, the band and the options, so the React Compiler keeps the same function from one render to the
   // next and an effect that lists it runs again only when the language changes.
   return (error) => {
     if (isReportedInBand && findChangeNotSavedValues(error)) return;
-    showToast({ tone: "bad", text: formatErrorLine(error, i18n), persistent });
+    showToast({
+      tone: "bad",
+      text: formatErrorLine(error, i18n),
+      persistent,
+      ...(lead && { lead }),
+      ...(action && { action }),
+    });
   };
 }

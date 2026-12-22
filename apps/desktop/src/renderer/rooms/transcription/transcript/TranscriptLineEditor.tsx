@@ -1,10 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
-import { ErrorNote } from "../../../errors/index.ts";
+import { ErrorNote, useErrorToast } from "../../../errors/index.ts";
 import { CommandButton, IconButton, TextArea } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { transcription } from "../store.ts";
 import { deleteEditedTranscriptLine } from "./editedTranscriptLineActions.ts";
 import { editTranscriptLine, finishTranscriptLineEdit, getNextCaretIndex } from "./transcriptLineEdit.ts";
 import { toOneParagraph } from "./transcriptLines.ts";
@@ -67,6 +68,22 @@ function useEditedTranscriptLineFocus(
   }, [transcriptLine.atMediaMs, editorRef, textFieldRef]);
 }
 
+/** Gives the function that runs a change of the edited line and says why it failed: at the line, or once it was left in a message. */
+function useRunTranscriptLineChange(
+  transcriptLineId: string,
+  setError: (error: unknown) => void,
+): (change: Promise<unknown>) => void {
+  const showErrorToast = useErrorToast();
+  return (change) => {
+    setError(null);
+    void change.catch((changeError: unknown) =>
+      transcription.get().editedTranscriptLineId === transcriptLineId
+        ? setError(changeError)
+        : showErrorToast(changeError),
+    );
+  };
+}
+
 /**
  * The fields and buttons of the transcript line being edited (“Zeile in Arbeit”), in the place of its speaker and
  * text: the speaker label, the text with the cursor where the line was clicked, and below them “Zeit hierher” (sets
@@ -80,6 +97,8 @@ export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
   const { transcriptLine, source, nextTranscriptLineId } = props;
   const changeTranscriptLines = useTranscriptLineChangeFunction(props.sessionId);
   const { speaker, setSpeaker, text, setText, error, setError } = useTranscriptLineDraft(
+    props.sessionId,
+    source,
     transcriptLine,
     changeTranscriptLines,
   );
@@ -87,10 +106,7 @@ export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const textFieldRef = useRef<HTMLTextAreaElement>(null);
   useEditedTranscriptLineFocus(transcriptLine, editorRef, textFieldRef);
-  const runTranscriptLineChange = (change: Promise<unknown>) => {
-    setError(null);
-    void change.catch(setError);
-  };
+  const runTranscriptLineChange = useRunTranscriptLineChange(transcriptLine.id, setError);
   useEditedTranscriptLineCommands({
     ...props,
     text,

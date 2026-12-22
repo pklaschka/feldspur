@@ -21,7 +21,7 @@ function findTranscriptLineRow(list: HTMLElement | null, transcriptLineId: strin
  * straight in the document, from the player's reports: no line is drawn anew for it.
  *
  * @param listRef The scrolling element that holds the rows.
- * @param lines The lines of the open recording, sorted by their time mark.
+ * @param transcriptLines The lines of the open recording, sorted by their time mark.
  * @returns Whether the list follows, and the function that switches it.
  */
 export function useHeardTranscriptLineFollowing(

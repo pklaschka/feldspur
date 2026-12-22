@@ -15,6 +15,7 @@ import {
 } from "@tanstack/hotkeys";
 import { isActive, runCommand } from "./active.ts";
 import { getKeysOn, type Command, type KeyPlatform } from "./define.ts";
+import { hideTooltipOnEscape } from "./overlays.ts";
 
 /** The system the app runs on; determines what `Mod` means and what keys are called. */
 export function getCurrentPlatform(): KeyPlatform {
@@ -50,6 +51,8 @@ function isKeyHeldByOverlay(): boolean {
  * while a dialog is open or a menu has the focus. Registration in `define.ts` rules out overlaps.
  */
 export function bindKeys(commands: readonly Command[], platform: KeyPlatform = getCurrentPlatform()): () => void {
+  // First, so it runs before the library's own listener on the window.
+  window.addEventListener("keydown", hideTooltipOnEscape, { capture: true });
   const manager = getHotkeyManager();
   const handles = commands.flatMap((command) =>
     getKeysOn(command, platform).map((key) =>
@@ -68,6 +71,7 @@ export function bindKeys(commands: readonly Command[], platform: KeyPlatform = g
     ),
   );
   return () => {
+    window.removeEventListener("keydown", hideTooltipOnEscape, { capture: true });
     for (const handle of handles) handle.unregister();
   };
 }

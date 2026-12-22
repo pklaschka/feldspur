@@ -70,6 +70,7 @@ Seit sieben.
     expect(parseTranscript(body, fileName)).toEqual({
       format,
       transcriptLines: [{ atMediaMs: 1000, speaker: "", text: "Ja." }],
+      untimedTranscriptLineCount: 0,
     });
   });
 
@@ -97,6 +98,24 @@ Seit sieben.
   `("reads a file $problem", ({ fileName, body, transcriptLineTexts }) => {
     expect(getTranscriptLineTexts(body, fileName)).toEqual(transcriptLineTexts);
   });
+
+  it.each`
+    problem                                               | fileName    | body                                                                                                                             | transcriptLineTexts                            | count
+    ${"a letter in the time"}                             | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\nJa.\n\n2\n00:0O:O3,000 --> 00:00:04,000\nNein.\n\n3\n00:00:05,000 --> 00:00:06,000\nDoch."} | ${["1000 : Ja.", "5000 : Doch."]}              | ${1}
+    ${"no arrow between the times"}                       | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\nJa.\n\n2\n00:00:03,000 - 00:00:04,000\nNein."}                                              | ${["1000 : Ja."]}                              | ${1}
+    ${"no start, without an empty line before the cue"}   | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\nJa.\n2\n--> 00:00:04,000\nNein."}                                                           | ${["1000 : Ja."]}                              | ${1}
+    ${"a time that is none in a named cue"}               | ${"a.vtt"}  | ${"WEBVTT\n\nerster\n00:01.000 --> 00:02.000\nJa.\n\nzweiter\n3 s --> 4 s\nNein."}                                               | ${["1000 : Ja."]}                              | ${1}
+    ${"a broken time but no text"}                        | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\nJa.\n\n2\n--> 00:00:04,000\n"}                                                              | ${["1000 : Ja."]}                              | ${0}
+    ${"spoken arrows and numbers"}                        | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\nVon 3 --> 4.\n\n2\n00:00:03,000 --> 00:00:04,000\nUm 12:30."}                               | ${["1000 : Von 3 --> 4.", "3000 : Um 12:30."]} | ${0}
+    ${"a segment whose start is a text, one without any"} | ${"a.json"} | ${'[{"start":1,"text":"Ja."},{"start":"2","text":"Nein."},{"text":"Doch."},{"text":" "}]'}                                       | ${["1000 : Ja."]}                              | ${2}
+    ${"a header, a row without start and a broken row"}   | ${"a.tsv"}  | ${"start\tend\ttext\n1000\t2000\tJa.\n\t4000\tNein.\nund weiter\n"}                                                              | ${["1000 : Ja."]}                              | ${2}
+  `(
+    "counts the lines without a readable time in a file with $problem",
+    ({ fileName, body, transcriptLineTexts, count }) => {
+      expect(getTranscriptLineTexts(body, fileName)).toEqual(transcriptLineTexts);
+      expect(parseTranscript(body, fileName).untimedTranscriptLineCount).toBe(count);
+    },
+  );
 
   it.each`
     content                      | code

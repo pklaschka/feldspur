@@ -1,11 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import {
-  formatPercent,
-  getPlainDateTimeMsAtAxisFraction,
-  toHourMinutePlainTimeString,
-  type AxisRange,
-} from "../../session/index.ts";
+import { formatPercent, getPlainDateTimeMsAtAxisFraction, formatMoment, type AxisRange } from "../../session/index.ts";
 import type { TimelineViewport } from "./timelineViewport.ts";
 import styles from "./MinimapFrame.module.css";
 
@@ -73,7 +68,7 @@ export function MinimapFrame(props: MinimapFrameProps) {
  * @returns The ref for the frame.
  */
 function useFrameFollowingViewport(viewport: TimelineViewport, axisRange: AxisRange) {
-  const { t } = useLingui();
+  const { i18n, t } = useLingui();
   const frameRef = useRef<HTMLDivElement>(null);
   // Syncs the frame's place, width and value with the zoom and scroll position, which live outside React.
   useEffect(() => {
@@ -90,24 +85,28 @@ function useFrameFollowingViewport(viewport: TimelineViewport, axisRange: AxisRa
       const scrollbarValueNow =
         hiddenAxisFraction <= 0 ? 0 : Math.round((viewportStartAxisFraction / hiddenAxisFraction) * 100);
       frameElement.setAttribute("aria-valuenow", String(scrollbarValueNow));
-      const visibleStartPlainTimeString = toHourMinutePlainTimeString(
+      const visibleStartMoment = formatMoment(
         getPlainDateTimeMsAtAxisFraction(axisRange, viewportStartAxisFraction),
+        axisRange,
+        i18n.locale,
       );
-      const visibleEndPlainTimeString = toHourMinutePlainTimeString(
+      const visibleEndMoment = formatMoment(
         getPlainDateTimeMsAtAxisFraction(
           axisRange,
           Math.min(1, viewportStartAxisFraction + viewportLengthAxisFraction),
         ),
+        axisRange,
+        i18n.locale,
       );
       const scrollbarValueText = t({
         comment:
-          "Read out for the frame on the minimap: which part of the time axis the tracks show; {visibleStartPlainTimeString}, {visibleEndPlainTimeString}: times, hh:mm",
-        message: `Sichtbar von ${visibleStartPlainTimeString} bis ${visibleEndPlainTimeString}`,
+          "Read out for the frame on the minimap: which part of the time axis the tracks show; {visibleStartMoment}, {visibleEndMoment}: times like 10:15, with the day in front (14.09. 10:15) if the session lies on several days",
+        message: `Sichtbar von ${visibleStartMoment} bis ${visibleEndMoment}`,
       });
       frameElement.setAttribute("aria-valuetext", scrollbarValueText);
     };
     writeFrame();
     return viewport.subscribe(writeFrame);
-  }, [viewport, axisRange, t]);
+  }, [viewport, axisRange, i18n, t]);
   return frameRef;
 }

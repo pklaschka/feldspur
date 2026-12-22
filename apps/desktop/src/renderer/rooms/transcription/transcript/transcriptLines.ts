@@ -77,7 +77,7 @@ export function splitTranscriptLineText(
 /**
  * The line heard at a point: the last one whose time mark lies at or before it.
  *
- * @param lines The lines of one recording, sorted by their time mark.
+ * @param transcriptLines The lines of one recording, sorted by their time mark.
  * @param positionMediaMs The point, in ms from the start of the file.
  * @returns `null` before the first line.
  */

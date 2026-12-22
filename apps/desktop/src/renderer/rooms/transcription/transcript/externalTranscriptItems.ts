@@ -118,7 +118,7 @@ const getSameTimeRank = (transcriptListItem: TranscriptListItem) =>
  * The rows of the list of lines: the recording's own lines with what stands in other tracks between them, by their
  * point in the recording; at the very same point the own line comes last.
  *
- * @param lines The lines of the open recording as the project holds them, sorted by their time mark.
+ * @param transcriptLines The lines of the open recording as the project holds them, sorted by their time mark.
  * @param transcriptLinesBeingCreated Lines typed a moment ago that are on their way into the project; they show at once.
  * @param externalTranscriptItems What `getExternalTranscriptItems` found; empty while “Andere Spuren zeigen” is off.
  */

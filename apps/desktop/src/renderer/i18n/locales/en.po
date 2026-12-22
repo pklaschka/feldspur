@@ -113,7 +113,7 @@ msgid "{basisKindName} gilt: Beginn {startText}."
 msgstr "{basisKindName} applies: starts at {startText}."
 
 #. Change log: how many changes one step made, on the line that unfolds them
-#: apps/desktop/src/renderer/project/ChangeLog.tsx
+#: apps/desktop/src/renderer/project/ChangeLogStepChanges.tsx
 msgid "{changeCount, plural, one {# Änderung} other {# Änderungen}}"
 msgstr "{changeCount, plural, one {# change} other {# changes}}"
 
@@ -1112,6 +1112,11 @@ msgstr "{unsavedCount, plural, =1 {The change “{stepLabel}” was not saved.} 
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "{unsyncedCount, plural, one {# Uhr ohne Abgleich} other {# Uhren ohne Abgleich}}"
 msgstr "{unsyncedCount, plural, one {# clock not synced} other {# clocks not synced}}"
+
+#. Import dialog, warning; {untimedTranscriptLineCount}: lines of the transcript file whose time is missing or damaged
+#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+msgid "{untimedTranscriptLineCount, plural, one {# Zeile der Datei hat keine lesbare Zeit und wird ausgelassen.} other {# Zeilen der Datei haben keine lesbare Zeit und werden ausgelassen.}}"
+msgstr "{untimedTranscriptLineCount, plural, one {# line of the file has no readable time and is left out.} other {# lines of the file have no readable time and are left out.}}"
 
 #. Note after collecting, above a list of files with what could not be read about each
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
@@ -2749,10 +2754,10 @@ msgstr "The anchor at {anchorPlainTimeString} will then be exact to two hundredt
 msgid "Der Datenträger ist voll."
 msgstr "The drive is full."
 
-#. Read out for the times in front of the strip with the whole session; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm
+#. Read out for the times in front of the strip with the whole session; {startMoment}, {endMoment}: times like 10:15, with the day in front (14.09. 10:15) if the session lies on several days
 #: apps/desktop/src/renderer/session/Minimap.tsx
-msgid "Der Einsatz reicht von {startPlainTimeString} bis {endPlainTimeString}"
-msgstr "The session runs from {startPlainTimeString} to {endPlainTimeString}"
+msgid "Der Einsatz reicht von {startMoment} bis {endMoment}"
+msgstr "The session runs from {startMoment} to {endMoment}"
 
 #: apps/desktop/src/renderer/project/DeleteSession.tsx
 msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen, Ankern, Tagebucheinträgen, der Transkription und den Notizen. Die Originaldateien und frühere Ausgaben bleiben, wo sie sind. Rückgängig machen lässt es sich, bis du neues Material einsammelst oder analysierst."
@@ -3481,6 +3486,11 @@ msgstr "A diary page lies by the times of its entries."
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 msgstr "A time of day such as 10:15 shows everything in that minute."
+
+#. Start of a message that stays until closed; the reason follows, then the button “Zur Zeile”. {recordingLabel}: short label of the recording like V-02
+#: apps/desktop/src/renderer/rooms/transcription/transcript/useUnsavedTranscriptLineToast.ts
+msgid "Eine Zeile von {recordingLabel} ist nicht gespeichert."
+msgstr "A line of {recordingLabel} is not saved."
 
 #. Sheet “Alle Tasten”, room “Transkription”, in the column of the keys: no key but simply starting to type
 #: apps/desktop/src/renderer/shell/rooms.ts
@@ -6781,10 +6791,10 @@ msgstr "Backups"
 msgid "Sicherungen, neueste zuerst"
 msgstr "Backups, newest first"
 
-#. Read out for the frame on the minimap: which part of the time axis the tracks show; {visibleStartPlainTimeString}, {visibleEndPlainTimeString}: times, hh:mm
+#. Read out for the frame on the minimap: which part of the time axis the tracks show; {visibleStartMoment}, {visibleEndMoment}: times like 10:15, with the day in front (14.09. 10:15) if the session lies on several days
 #: apps/desktop/src/renderer/rooms/timeline/MinimapFrame.tsx
-msgid "Sichtbar von {visibleStartPlainTimeString} bis {visibleEndPlainTimeString}"
-msgstr "Showing {visibleStartPlainTimeString} to {visibleEndPlainTimeString}"
+msgid "Sichtbar von {visibleStartMoment} bis {visibleEndMoment}"
+msgstr "Showing {visibleStartMoment} to {visibleEndMoment}"
 
 #. Name of the frame on the minimap that marks and moves the visible part of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/MinimapFrame.tsx
@@ -7446,15 +7456,15 @@ msgstr "Enter time of day by hand"
 msgid "Uhrzeit von Hand eintragen oder Ansage markieren"
 msgstr "Enter time of day by hand or mark an announcement"
 
+#. Room “Transkription”, shown for a moment at the strip with the whole session after a click on a time at which nothing was recorded; {moment}: the time like 10:15, with the day in front (14.09. 10:15) if the session lies on several days
+#: apps/desktop/src/renderer/rooms/transcription/TranscriptionMinimap.tsx
+msgid "Um {moment} läuft keine Aufnahme."
+msgstr "No recording runs at {moment}."
+
 #. Result of fine alignment after a move by hand; {moveSeconds}: seconds with two decimals
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Um {moveSeconds} s verschoben."
 msgstr "Moved by {moveSeconds} s."
-
-#. Room “Transkription”, shown for a moment at the strip with the whole session after a click on a time at which nothing was recorded; {plainTimeString}: the time, hh:mm
-#: apps/desktop/src/renderer/rooms/transcription/TranscriptionMinimap.tsx
-msgid "Um {plainTimeString} läuft keine Aufnahme."
-msgstr "No recording runs at {plainTimeString}."
 
 #. Search found nothing; {typedPlainTimeString} is the time of day that was typed, such as 10:15
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
@@ -7901,6 +7911,11 @@ msgstr "On to Preview"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Weiter zur Zeitachse"
 msgstr "On to Timeline"
+
+#. Change log, button below the first changes of a step that made very many; {hiddenChangeCount}: how many are not shown yet
+#: apps/desktop/src/renderer/project/ChangeLogStepChanges.tsx
+msgid "Weitere Änderungen zeigen (noch {hiddenChangeCount})"
+msgstr "Show more changes ({hiddenChangeCount} left)"
 
 #. Session details: caption of the group of free extra fields
 #: apps/desktop/src/renderer/project/ExtraFields.tsx
@@ -8538,6 +8553,11 @@ msgstr "To current point"
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx
 msgid "Zur Übersicht"
 msgstr "Go to the overview"
+
+#. Button in the message “Eine Zeile von V-02 ist nicht gespeichert.”: leads to the transcript line, where the typed text still stands
+#: apps/desktop/src/renderer/rooms/transcription/transcript/useUnsavedTranscriptLineToast.ts
+msgid "Zur Zeile"
+msgstr "Go to line"
 
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 msgid "Zur Zeitachse"

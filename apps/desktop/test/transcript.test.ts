@@ -212,6 +212,7 @@ describe("the preview of a transcript import", () => {
       format: "srt",
       transcriptLineCount: 2,
       droppedTranscriptLineCount: 1,
+      untimedTranscriptLineCount: 0,
       firstAtMediaMs: 4_000,
       lastAtMediaMs: 10_500,
       hasSpeakers: true,
@@ -224,6 +225,14 @@ describe("the preview of a transcript import", () => {
     expect(await call(IPC.previewTranscriptImport, recordingId)).toBeNull();
     electron.dialogResult = { canceled: false, filePaths: [srtPath] };
     expect(await call(IPC.previewTranscriptImport, recordingId)).toMatchObject({ path: srtPath });
+  });
+
+  it("counts the lines without a readable time", async () => {
+    writeFileSync(srtPath, "1\n00:00:04,000 --> 00:00:05,000\nJa.\n\n2\n00:0O:06,000 --> 00:00:07,000\nNein.\n");
+    expect(await call(IPC.previewTranscriptImport, recordingId, srtPath)).toMatchObject({
+      transcriptLineCount: 1,
+      untimedTranscriptLineCount: 1,
+    });
   });
 
   it("names no times if every line lies after the end of the recording", async () => {

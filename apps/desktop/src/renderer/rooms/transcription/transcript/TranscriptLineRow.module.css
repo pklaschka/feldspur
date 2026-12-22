@@ -84,5 +84,15 @@
         background-color: var(--accent-soft);
       }
     }
+
+    /* Where the lines are narrow (a window under some 1100 px), the text goes below time and speaker. */
+    @container recording-transcript (inline-size < 420px) {
+      grid-template-columns: var(--time-column-width) minmax(0, 1fr);
+      padding-inline-end: var(--space-3);
+
+      & .text {
+        grid-column: 1 / -1;
+      }
+    }
   }
 }

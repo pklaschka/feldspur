@@ -20,6 +20,8 @@
     );
 
     display: flex;
+    /* What is only read out stays inside the scrolling column; placed against the page, it would make that one scroll. */
+    position: relative;
     flex: none;
     flex-direction: column;
     gap: var(--space-3);
@@ -34,6 +36,20 @@
     overflow-y: auto;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
+
+    /*
+     * In a window under some 1200 px the column goes on giving way (as the list does), down to the smallest window the
+     * app allows (900 px wide, the room then 684 px): the buttons take two lines, the lines keep room to be read.
+     */
+    @container transcription-body (inline-size < 1000px) {
+      --recording-pane-width-in-smallest-window: calc(62 * var(--grid));
+      --room-width-in-smallest-window: 684px;
+      --recording-pane-width: clamp(
+        var(--recording-pane-width-in-smallest-window),
+        var(--recording-pane-width-in-smallest-window) + (100cqi - var(--room-width-in-smallest-window)) * 0.23,
+        var(--recording-pane-width-least)
+      );
+    }
 
     & .header {
       display: flex;

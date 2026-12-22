@@ -2,7 +2,7 @@
  * What the room “Transkription” shows on the right, decided from the address alone: a recording to transcribe, a diary
  * entry (or a context item with an entry) to type up, or a file kept as context. The address carries it in the values
  * every room shares (`?source=`, `?at=`, `?diaryEntry=`); without any of them the room opens what was open last, or
- * the first thing there is to do (`findDefaultSubjectSearch`). Pure functions, tested in `subject.test.ts`.
+ * the first thing there is to do (`findDefaultSubjectSearch`). Pure functions, tested in `apps/desktop/test/room-transcription-subject.test.ts`.
  */
 import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../shared/api.ts";
 import { isRecording } from "../../files/index.ts";

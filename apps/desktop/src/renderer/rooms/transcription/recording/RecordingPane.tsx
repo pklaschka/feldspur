@@ -33,7 +33,7 @@ const WAVEFORM_SPAN_TEXT: Record<number, MessageDescriptor> = {
   // lingui-reset
 };
 
-/** Properties of `RecordingPane`: fixed for Stufe 6, the room hands exactly these. */
+/** Properties of `RecordingPane`. */
 export interface RecordingPaneProps {
   sessionView: SessionView;
   /** The open recording. */

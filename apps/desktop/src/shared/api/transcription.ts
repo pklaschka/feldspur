@@ -59,6 +59,8 @@ export interface TranscriptImportPreview {
   transcriptLineCount: number;
   /** Lines after the end of the recording; `importTranscript` leaves them out. */
   droppedTranscriptLineCount: number;
+  /** Lines with text whose time is missing or cannot be read; `importTranscript` leaves them out. */
+  untimedTranscriptLineCount: number;
   /** Point in the recording of the first line inside it; null without one. */
   firstAtMediaMs: number | null;
   /** Point in the recording of the last line inside it; null without one. */

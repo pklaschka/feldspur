@@ -20,7 +20,7 @@ function CommandKey(props: { command: Command }) {
  * come from the command register, not from fixed texts. Where the bar is too narrow for all hints, the last ones are
  * left out whole; “Alle Tasten” always stays.
  *
- * @param props.lines The lines of the open recording; the bar names the time of the edited one.
+ * @param props.transcriptLines The lines of the open recording; the bar names the time of the edited one.
  */
 export function TranscriptKeyBar(props: { source: SourceView; transcriptLines: readonly TranscriptLineView[] }) {
   const { t } = useLingui();

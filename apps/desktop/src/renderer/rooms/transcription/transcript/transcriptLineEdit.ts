@@ -1,32 +1,35 @@
 /**
  * Which transcript line is being edited (“Zeile in Arbeit”) and how one gets from one to the next. Every way of
- * taking a line up or finishing it goes through `editTranscriptLine`, so the line that was open is stored first. The id of the
- * edited line itself lives in the room's store (`editedTranscriptLineId`); this file holds what belongs to the open editor and
- * is no state to draw from: its way to store, where the text cursor is to stand, and the text of an edit that failed.
+ * taking a line up or finishing it goes through `editTranscriptLine`, so the line that was open is stored first. The id
+ * of the edited line itself lives in the room's store (`editedTranscriptLineId`); this file holds what belongs to the
+ * open editor and is no state to draw from: its draft, and where the text cursor is to stand. Texts that are not
+ * stored yet are in `unsavedTranscriptLineEdits.ts`.
  */
 import { focusByAttribute, NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE } from "../focusTargets.ts";
 import { transcription } from "../store.ts";
 
-/** An edit that could not be stored: what stood in the fields, and why it failed. */
-export interface FailedTranscriptLineEdit {
-  speaker: string;
-  text: string;
-  error: unknown;
+/** What the open editor tells about its draft. */
+interface EditedTranscriptLineDraft {
+  /** Stores what changed; does nothing for an unchanged line. */
+  save: () => void;
+  hasChanges: () => boolean;
 }
 
-/** Stores the draft of the open editor if it changed; `null` while no editor is open. */
-let saveEditedTranscriptLine: (() => void) | null = null;
+/** The draft of the open editor; `null` while none is open, or while a change of the line deals with the draft itself. */
+let editedTranscriptLineDraft: EditedTranscriptLineDraft | null = null;
 /** Where the text cursor is to stand in the editor that opens next: an index into the text, `null` for its end. */
 let nextCaret: { transcriptLineId: string; caretIndex: number | null } | null = null;
-/** Edits that failed, by the line's id, until the line that opened again is left. */
-const failedTranscriptLineEditByTranscriptLineId = new Map<string, FailedTranscriptLineEdit>();
+/** The recording whose lines are on the screen; `null` while the room shows something else, or another room is open. */
+let shownSourceId: string | null = null;
 
-/**
- * The editor that has just opened says how its draft is stored when the line is left. There is one editor at a time;
- * the next one takes the place of this one.
- */
-export function setEditedTranscriptLineSave(save: () => void): void {
-  saveEditedTranscriptLine = save;
+/** The editor that has just opened hands over its draft. There is one editor at a time; the next one replaces it. */
+export function setEditedTranscriptLineDraft(transcriptLineDraft: EditedTranscriptLineDraft): void {
+  editedTranscriptLineDraft = transcriptLineDraft;
+}
+
+/** The lines of a recording are on the screen, or (`null`) no longer. */
+export function setShownRecordingOfTranscriptLines(sourceId: string | null): void {
+  shownSourceId = sourceId;
 }
 
 /**
@@ -36,7 +39,7 @@ export function setEditedTranscriptLineSave(save: () => void): void {
  */
 export function editTranscriptLine(transcriptLineId: string | null, caretIndex: number | null = null): void {
   if (transcriptLineId === transcription.get().editedTranscriptLineId) return;
-  saveEditedTranscriptLine?.();
+  editedTranscriptLineDraft?.save();
   showTranscriptLineEditor(transcriptLineId, caretIndex);
 }
 
@@ -45,11 +48,23 @@ export function editTranscriptLine(transcriptLineId: string | null, caretIndex: 
  * with (the line was split or deleted).
  */
 export function showTranscriptLineEditor(transcriptLineId: string | null, caretIndex: number | null = null): void {
-  saveEditedTranscriptLine = null;
-  // Whatever failed before on the line that is left has had its second chance by now.
-  failedTranscriptLineEditByTranscriptLineId.clear();
+  editedTranscriptLineDraft = null;
   nextCaret = transcriptLineId === null ? null : { transcriptLineId, caretIndex };
   transcription.send({ type: "editTranscriptLine", transcriptLineId });
+}
+
+/**
+ * Opens the editor of a line again whose text could not be stored, if that takes nothing away: the line's recording is
+ * on the screen, and no other line has changes in work.
+ *
+ * @returns Whether the editor is open now; if not, the text has to be pointed to in another way.
+ */
+export function reopenTranscriptLineEditor(sourceId: string, transcriptLineId: string): boolean {
+  if (sourceId !== shownSourceId) return false;
+  if (transcription.get().editedTranscriptLineId === transcriptLineId) return true;
+  if (editedTranscriptLineDraft?.hasChanges()) return false;
+  editTranscriptLine(transcriptLineId);
+  return true;
 }
 
 /** “fertig” (Esc): stores the edited line and puts the focus back into the row for new lines. */
@@ -59,24 +74,30 @@ export function finishTranscriptLineEdit(): void {
 }
 
 /**
+ * Runs a change that deals with the draft of the edited line itself (splitting, deleting): leaving the line meanwhile
+ * must not store the draft over it. If the change fails, the draft is as it was: still in the editor, or stored now if
+ * the line has been left.
+ */
+export async function runWithTranscriptLineDraftHeld<Result>(
+  transcriptLineId: string,
+  change: () => Promise<Result>,
+): Promise<Result> {
+  const heldDraft = editedTranscriptLineDraft;
+  editedTranscriptLineDraft = null;
+  try {
+    return await change();
+  } catch (error) {
+    if (transcription.get().editedTranscriptLineId === transcriptLineId) editedTranscriptLineDraft = heldDraft;
+    else heldDraft?.save();
+    throw error;
+  }
+}
+
+/**
  * Where the text cursor is to stand in the editor of a line as it opens.
  *
  * @returns An index into the text; `null` for its end.
  */
 export function getNextCaretIndex(transcriptLineId: string): number | null {
   return nextCaret?.transcriptLineId === transcriptLineId ? nextCaret.caretIndex : null;
-}
-
-/** An edit could not be stored: the line opens again with what stood in its fields and the reason. */
-export function reopenFailedTranscriptLineEdit(
-  transcriptLineId: string,
-  failedTranscriptLineEdit: FailedTranscriptLineEdit,
-): void {
-  editTranscriptLine(transcriptLineId);
-  failedTranscriptLineEditByTranscriptLineId.set(transcriptLineId, failedTranscriptLineEdit);
-}
-
-/** The failed edit of a line, for the editor that opens again; forgotten as the line is left. */
-export function findFailedTranscriptLineEdit(transcriptLineId: string): FailedTranscriptLineEdit | null {
-  return failedTranscriptLineEditByTranscriptLineId.get(transcriptLineId) ?? null;
 }
