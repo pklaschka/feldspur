@@ -165,3 +165,18 @@ export type FromEmbeddedViewerMessage =
   | { type: "pictureNeeded"; pictureIndex: number }
   /** The original of this source is there but cannot be played. */
   | { type: "unplayable"; sourceId: string };
+
+/**
+ * The origin a message to the other window (room or page) is addressed to. The packed app is loaded from a file,
+ * where Chromium accepts no origin as the target of a message but `*`; the other window is still the only receiver,
+ * since the message is posted to that window alone.
+ */
+export const getMessageTargetOrigin = (): string => (location.protocol === "file:" ? "*" : location.origin);
+
+/**
+ * Whether a message comes from the app's own origin. A page loaded from a file has no origin Chromium would name:
+ * its messages arrive with the origin `"null"`. There the sender's window (`event.source`), which both sides check
+ * as well, is what tells the other side apart.
+ */
+export const isMessageFromOwnOrigin = (event: MessageEvent): boolean =>
+  event.origin === location.origin || (location.protocol === "file:" && event.origin === "null");

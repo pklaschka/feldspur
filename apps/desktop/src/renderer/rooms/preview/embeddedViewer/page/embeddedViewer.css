@@ -1,0 +1,5 @@
+/*
+ * The app's look of the embedded viewer (room “Vorschau”): maps the viewer's variables to the tokens and lays the
+ * skeleton out as the design shows it. The viewer's own rules (`VIEWER_CSS`) stand in the layer `viewer`
+ * (`viewerStyle.ts`), so every rule here wins over them whatever its specificity.
+ */
