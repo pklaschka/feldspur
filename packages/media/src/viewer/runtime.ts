@@ -138,9 +138,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const videoKey = viewerData.montageId.split("-").slice(0, 3).join("-");
   const DURATION_SECONDS = Math.max(0.001, viewerData.durationMs / 1000);
   const clamp = (seconds: number) => Math.min(DURATION_SECONDS, Math.max(0, seconds));
+  /**
+   * Position in whole ms, as the data counts: `m / 1000 * 1000` can come out just below `m`, and the start of an episode
+   * would then still count as the card before it.
+   */
+  const toMontageMs = (seconds: number) => Math.round(seconds * 1000);
   /** Session time (`plainDateTimeMs`) at a position of the video (s); in a card it stands still. */
   const getPlainDateTimeMsAt = (seconds: number) => {
-    const montageMs = seconds * 1000;
+    const montageMs = toMontageMs(seconds);
     const segment =
       viewerData.segments.find((viewerSegment) => montageMs >= viewerSegment.m0 && montageMs < viewerSegment.m1) ??
       viewerData.segments[viewerData.segments.length - 1];
@@ -157,7 +162,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (segment.k === "c") return segment.m1 / 1000;
     return (segment.m0 + Math.min(plainDateTimeMs - segment.c0, segment.m1 - segment.m0)) / 1000;
   };
-  /** “1305”, “130530”, “905”, “13:05”, “13.05.30” → ms since midnight; null: not a time of day. */
+  /**
+   * “1305”, “130530”, “905”, “13:05”, “13.05.30” → its distance from the start of a day and how exactly it was typed (to the
+   * minute or to the second); null: not a time of day.
+   */
   const parsePlainTime = (text: string) => {
     const typed = text.trim();
     let parts: string[];
@@ -170,7 +178,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const minutes = Number(parts[1] ?? 0);
     const seconds = Number(parts[2] ?? 0);
     if (hours > 23 || minutes > 59 || seconds > 59) return null;
-    return ((hours * 60 + minutes) * 60 + seconds) * 1000;
+    return {
+      fromDayStartMs: ((hours * 60 + minutes) * 60 + seconds) * 1000,
+      precisionDurationMs: parts.length > 2 ? 1000 : 60_000,
+    };
   };
   const toPlainTimeString = (plainDateTimeMs: number, withSeconds = true) =>
     new Date(plainDateTimeMs).toISOString().slice(11, withSeconds ? 19 : 16);
@@ -255,7 +266,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // Start of a recording, sync note and card share one toggle (“Beginn, Sync, Leerlauf”).
   const GROUP_OF: Record<string, string> = { start: "tech", sync: "tech", card: "tech" };
   const isVisible = (entry: Entry) => !hiddenKinds.has(GROUP_OF[entry.kind] ?? entry.kind);
-  entries.forEach((entry) =>
+  entries.forEach((entry, entryIndex) =>
     entry.item.addEventListener("click", (event) => {
       const selection = getSelection();
       if (
@@ -263,7 +274,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         (event.target as HTMLElement).closest(".image, .context-ref, .edit, .link-button")
       )
         return;
-      seek(entry.time, true);
+      seek(entry.time, true, entryIndex);
     }),
   );
 
@@ -438,7 +449,15 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const spanElement = createElement("i", "diary-span");
     spanElement.style.left = formatPercent(diarySpan.m0 / 1000);
     spanElement.style.width = formatPercent((diarySpan.m1 - diarySpan.m0) / 1000);
-    spanElement.title = `Tagebucheintrag bezieht sich auf ${toPlainTimeStringAt(diarySpan.m0 / 1000, false)}–${toPlainTimeStringAt(diarySpan.m1 / 1000, false)}`;
+    // On a card the time of day stands still: a boundary there says nothing about when the period begins or ends.
+    const touchesCard = viewerData.segments.some(
+      (segment) =>
+        segment.k === "c" &&
+        [diarySpan.m0, diarySpan.m1].some((montageMs) => montageMs >= segment.m0 && montageMs < segment.m1),
+    );
+    spanElement.title = touchesCard
+      ? "Zeit, auf die sich ein Tagebucheintrag bezieht"
+      : `Tagebucheintrag bezieht sich auf ${toPlainTimeStringAt(diarySpan.m0 / 1000, false)}–${toPlainTimeStringAt(diarySpan.m1 / 1000, false)}`;
     getElement("marks").append(spanElement);
   }
   for (const entry of entries) {
@@ -452,12 +471,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const VIDEO_ICON_PATH =
     "M3 5.5h7.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM11.5 8.2 15 6v6l-3.5-2.2";
   const waves: { path: Element; data: Uint8Array; step: number; startSeconds: number; durationSeconds: number }[] = [];
-  // Device track under the pointer (index in `lanes`), −1 = none: the keys S and M apply to it.
+  // Device track the pointer came to last (index in `lanes`), −1 = none: the keys S and M apply to it. Once the focus
+  // moves into a track, that one counts, until the pointer comes to a track again.
   let hoveredLaneIndex = -1;
   const lanes = viewerData.lanes.map((lane, laneIndex) => {
     const row = createElement("div", `timeline-row lane kind-${lane.kind}`);
     row.dataset.lane = String(laneIndex);
     row.addEventListener("pointerenter", () => (hoveredLaneIndex = laneIndex));
+    row.addEventListener("focusin", () => (hoveredLaneIndex = -1));
     row.addEventListener("pointerleave", () => {
       if (hoveredLaneIndex === laneIndex) hoveredLaneIndex = -1;
     });
@@ -867,9 +888,18 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       updateBackButton();
     });
   }
-  /** Jump to position `seconds`; `follow` switches “Text läuft mit” (text follows) back on. */
-  function seek(seconds: number, follow?: boolean) {
+  /** How far apart (s) two lines may begin and still count as beginning together. */
+  const SAME_TIME_SECONDS = 0.005;
+  // Line someone chose (index in `entries`), −1 = none. Several lines can begin at the same time; the position alone
+  // would always mean the last of them, and « could never get past it.
+  let chosenLineIndex = -1;
+  /**
+   * Jump to position `seconds`; `follow` switches “Text läuft mit” (text follows) back on. `lineIndex`: the line that is
+   * meant, if the jump goes to one.
+   */
+  function seek(seconds: number, follow?: boolean, lineIndex = -1) {
     state.time = clamp(seconds);
+    chosenLineIndex = lineIndex;
     if (!state.missing && video.readyState > 0) video.currentTime = state.time;
     keepInView();
     // First determine the current line, then follow: otherwise the text scrolls to the previous line.
@@ -879,7 +909,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function updateForPosition() {
     // While someone types a time of day, the running one does not overwrite it.
-    if (document.activeElement !== plainTimeInput) plainTimeInput.value = toPlainTimeStringAt(state.time);
+    if (!isTypingPlainTime) plainTimeInput.value = toPlainTimeStringAt(state.time);
     getElement("current-video-time").textContent = formatVideoTime(state.time);
     seekSlider.value = String(Math.floor(state.time));
     seekSlider.setAttribute(
@@ -887,7 +917,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       `Uhrzeit ${toPlainTimeStringAt(state.time)}, Video ${formatVideoTime(state.time)}`,
     );
     placeHead();
-    const montageMs = state.time * 1000;
+    const montageMs = toMontageMs(state.time);
     episodeTrack.querySelectorAll<HTMLElement>(".segment.episode").forEach((episodeElement) => {
       const on = montageMs >= Number(episodeElement.dataset.m0) && montageMs < Number(episodeElement.dataset.m1);
       if (on) episodeElement.setAttribute("aria-current", "true");
@@ -898,11 +928,19 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     let high = entries.length;
     while (low < high) {
       const mid = (low + high) >> 1;
-      if (entries[mid]!.time <= state.time + 0.005) low = mid + 1;
+      if (entries[mid]!.time <= state.time + SAME_TIME_SECONDS) low = mid + 1;
       else high = mid;
     }
     let current = low - 1;
     while (current >= 0 && (entries[current]!.kind === "episode" || !isVisible(entries[current]!))) current--;
+    const chosenLine = entries[chosenLineIndex];
+    if (
+      chosenLine &&
+      isVisible(chosenLine) &&
+      chosenLineIndex < current &&
+      entries[current]!.time - chosenLine.time <= SAME_TIME_SECONDS
+    )
+      current = chosenLineIndex;
     if (current !== state.currentIndex) {
       if (state.currentIndex >= 0) entries[state.currentIndex]?.item.removeAttribute("aria-current");
       state.currentIndex = current;
@@ -953,16 +991,19 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     state.scriptScrollUntil = performance.now() + 900;
     scrollTarget = item;
     scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + top - want), behavior: "smooth" });
+    // Safari before 26.2 never says that scrolling ended; without it the text would no longer keep its place either.
+    if (!("onscrollend" in scroller)) setTimeout(settleScrolling, 900);
   }
   // Lines outside the view have only an estimated height (content-visibility, images load late). If the
   // line is not where it should be after scrolling, adjust once without animation.
   let scrollTarget: HTMLElement | null = null;
-  scroller.addEventListener("scrollend", () => {
+  function settleScrolling() {
     const item = scrollTarget;
     scrollTarget = null;
     if (!item || !state.follow || state.currentIndex < 0 || entries[state.currentIndex]!.item !== item) return;
     if (Math.abs(getOffsetInScroller(item) - getFollowOffset()) >= 24) scrollLineTo(item, getFollowOffset());
-  });
+  }
+  scroller.addEventListener("scrollend", settleScrolling);
   function setFollow(on: boolean, quiet?: boolean) {
     state.follow = on;
     getElement("sheet").dataset.follows = String(on);
@@ -1049,7 +1090,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     do lineIndex += direction;
     while (entries[lineIndex] && (entries[lineIndex]!.kind === "episode" || !isVisible(entries[lineIndex]!)));
     if (!entries[lineIndex]) return false;
-    seek(entries[lineIndex]!.time, true);
+    seek(entries[lineIndex]!.time, true, lineIndex);
     return true;
   }
   getElement("previous-line").addEventListener("click", () => stepLine(-1));
@@ -1057,6 +1098,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
 
   // Time of day field: typing a time and Enter jumps there.
   const plainTimeInput = getElement<HTMLInputElement>("current-plain-time");
+  // Not `document.activeElement`: that stays the field while another window is in front, and the time would stand still.
+  let isTypingPlainTime = false;
   const DAY_MS = 86_400_000;
   function setPlainTimeError(text: string) {
     getElement("current-plain-time-error").textContent = text;
@@ -1069,43 +1112,85 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       plainTimeInput.removeAttribute("aria-describedby");
     }
   }
+  /**
+   * The session time a typed time of day means (`PlainDateTimeMs`): on every day the session touches there can be one,
+   * and the first from the current position on counts, otherwise the first of all. What lies in a skipped gap counts only
+   * if no other day shows this time. A minute typed without seconds also means the session's first one, even if the
+   * session starts some seconds into it.
+   */
+  function findTypedPlainDateTimeMs(typedPlainTime: { fromDayStartMs: number; precisionDurationMs: number }) {
+    const { fromDayStartMs, precisionDurationMs } = typedPlainTime;
+    const segments = viewerData.segments;
+    const startPlainDateTimeMs = segments[0]!.c0;
+    const endPlainDateTimeMs = segments[segments.length - 1]!.c1;
+    const candidates: number[] = [];
+    for (let day = Math.floor(startPlainDateTimeMs / DAY_MS); day <= Math.floor(endPlainDateTimeMs / DAY_MS); day++) {
+      const plainDateTimeMs = day * DAY_MS + fromDayStartMs;
+      if (plainDateTimeMs + precisionDurationMs > startPlainDateTimeMs && plainDateTimeMs <= endPlainDateTimeMs)
+        candidates.push(Math.max(startPlainDateTimeMs, plainDateTimeMs));
+    }
+    const shownCandidates = candidates.filter((candidate) =>
+      segments.some((segment) => segment.k !== "c" && candidate >= segment.c0 && candidate <= segment.c1),
+    );
+    const reachable = shownCandidates.length ? shownCandidates : candidates;
+    // As exactly as typed: the time the field shows means this moment, not the same time on the next day.
+    const now = Math.floor(getPlainDateTimeMsAt(state.time) / precisionDurationMs) * precisionDurationMs;
+    return reachable.find((candidate) => candidate >= now) ?? reachable[0];
+  }
+  /**
+   * Whether a time of day outside the session lies nearer to its start than to its end. Past midnight both are possible:
+   * for a session from 22:00 to 02:00, 21:00 lies before it and 03:00 after it.
+   */
+  function isNearerToStart(fromDayStartMs: number, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
+    const getPlainDateTimeMsOnDayOf = (plainDateTimeMs: number) =>
+      Math.floor(plainDateTimeMs / DAY_MS) * DAY_MS + fromDayStartMs;
+    const beforeStartDurationMs = startPlainDateTimeMs - getPlainDateTimeMsOnDayOf(startPlainDateTimeMs);
+    const afterEndDurationMs = getPlainDateTimeMsOnDayOf(endPlainDateTimeMs) - endPlainDateTimeMs;
+    if (beforeStartDurationMs < 0) return false;
+    return afterEndDurationMs < 0 || beforeStartDurationMs <= afterEndDurationMs;
+  }
   function goToTypedPlainTime() {
-    const timeOfDayMs = parsePlainTime(plainTimeInput.value);
+    const typedPlainTime = parsePlainTime(plainTimeInput.value);
+    if (!typedPlainTime) return setPlainTimeError("Das ist keine Uhrzeit. Tippe etwa 1305.");
+    setPlainTimeError("");
     const first = viewerData.segments[0];
     const last = viewerData.segments[viewerData.segments.length - 1];
-    if (timeOfDayMs === null) return setPlainTimeError("Das ist keine Uhrzeit. Tippe etwa 1305.");
-    setPlainTimeError("");
     if (!first || !last) return;
-    // The time of day on every day the session touches (it may run past midnight). A time typed without seconds
-    // also means the session's first minute, even if the session starts some seconds into it.
-    const sessionTimes: number[] = [];
-    for (let day = Math.floor(first.c0 / DAY_MS); day <= Math.floor(last.c1 / DAY_MS); day++) {
-      const sessionTime = day * DAY_MS + timeOfDayMs;
-      if (sessionTime + 59_999 >= first.c0 && sessionTime <= last.c1)
-        sessionTimes.push(Math.max(first.c0, sessionTime));
-    }
-    const now = getPlainDateTimeMsAt(state.time);
-    const target = sessionTimes.find((sessionTime) => sessionTime >= now) ?? sessionTimes[0];
-    if (target === undefined) {
-      const isBeforeStart = Math.floor(first.c0 / DAY_MS) * DAY_MS + timeOfDayMs < first.c0;
-      seek(isBeforeStart ? 0 : DURATION_SECONDS, true);
+    const targetPlainDateTimeMs = findTypedPlainDateTimeMs(typedPlainTime);
+    if (targetPlainDateTimeMs === undefined) {
+      seek(isNearerToStart(typedPlainTime.fromDayStartMs, first.c0, last.c1) ? 0 : DURATION_SECONDS, true);
       showToast(
         `Der Einsatz läuft von ${toPlainTimeString(first.c0, false)} bis ${toPlainTimeString(last.c1, false)}.`,
       );
     } else {
-      seek(getSecondsAtPlainDateTimeMs(target), true);
-      const reached = getPlainDateTimeMsAt(state.time);
-      if (reached - target >= 1000)
+      seek(getSecondsAtPlainDateTimeMs(targetPlainDateTimeMs), true);
+      const reachedPlainDateTimeMs = getPlainDateTimeMsAt(state.time);
+      if (reachedPlainDateTimeMs - targetPlainDateTimeMs >= 1000)
         showToast(
-          `${toPlainTimeString(target, false)} liegt in einer Zwischenzeit. Weiter bei ${toPlainTimeString(reached, false)}.`,
+          `${toPlainTimeString(targetPlainDateTimeMs, false)} liegt in einer Zwischenzeit. Weiter bei ${toPlainTimeString(reachedPlainDateTimeMs, false)}.`,
         );
     }
     plainTimeInput.value = toPlainTimeStringAt(state.time);
     plainTimeInput.select();
   }
-  plainTimeInput.addEventListener("focus", () => plainTimeInput.select());
-  plainTimeInput.addEventListener("input", () => setPlainTimeError(""));
+  let isFocusFresh = false;
+  plainTimeInput.addEventListener("focus", () => {
+    isTypingPlainTime = true;
+    isFocusFresh = true;
+    plainTimeInput.select();
+  });
+  // Safari takes the selection away again when the mouse button is released (WebKit bug 22691). The field would then be
+  // full, and typing would do nothing.
+  plainTimeInput.addEventListener("click", () => {
+    if (isFocusFresh && plainTimeInput.selectionStart === plainTimeInput.selectionEnd) plainTimeInput.select();
+    isFocusFresh = false;
+  });
+  plainTimeInput.addEventListener("input", () => {
+    isFocusFresh = false;
+    setPlainTimeError("");
+  });
   plainTimeInput.addEventListener("blur", () => {
+    isTypingPlainTime = false;
     setPlainTimeError("");
     plainTimeInput.value = toPlainTimeStringAt(state.time);
   });
@@ -1498,11 +1583,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("mix-reset").addEventListener("click", hearAllTracks);
   /**
    * Solo or mute from the keyboard. With `givenLaneIndex` (digit keys) only that track is heard; without it the key
-   * applies to the device track that has the focus or lies under the pointer.
+   * applies to the device track that has the focus or lies under the pointer, whichever came last.
    */
   function switchTrack(set: Set<number>, givenLaneIndex?: number) {
     const focusedRow = document.activeElement?.closest<HTMLElement>(".lane");
-    const laneIndex = givenLaneIndex ?? (focusedRow ? Number(focusedRow.dataset.lane) : hoveredLaneIndex);
+    const pointedLaneIndex = hoveredLaneIndex < 0 && focusedRow ? Number(focusedRow.dataset.lane) : hoveredLaneIndex;
+    const laneIndex = givenLaneIndex ?? pointedLaneIndex;
     const laneRow = lanes[laneIndex];
     if (!laneRow || laneRow.lane.audio <= 0) return false;
     if (state.trackControl !== "free") {
@@ -1834,7 +1920,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     seek(episodeStart, true);
     return true;
   };
-  // An action returns false if there was nothing to do; the key then stays with the browser.
+  // An action returns false if there was nothing to do; a letter or digit then stays with the browser.
   const VIEWER_ACTIONS: Record<ViewerActionName, (deviceTrackIndex?: number) => boolean | void> = {
     togglePlayback: () => setPlaying(!state.playing),
     skipBack: () => seek(state.time - 5),
@@ -1917,12 +2003,18 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     // A key that belongs to the control with the focus stays there: space on a button, arrows on a slider.
     if (key === " " && target.closest("button, summary, a")) return;
-    if ((key === "ArrowLeft" || key === "ArrowRight") && target.closest("input[type=range]")) return;
+    // Up and down on the position slider step by line, as everywhere on the page.
+    const slider = key.startsWith("Arrow") ? target.closest("input[type=range]") : null;
+    if (slider && (slider !== seekSlider || key === "ArrowLeft" || key === "ArrowRight")) return;
     const isDeviceTrackDigit = /^[1-9]$/.test(key) && (lanes[Number(key) - 1]?.lane.audio ?? 0) > 0;
     const actionName = isDeviceTrackDigit
       ? "soloTrack"
       : ((event.shiftKey ? ACTION_OF_KEY[`Shift+${key}`] : undefined) ?? ACTION_OF_KEY[key]);
-    if (actionName && run(actionName, isDeviceTrackDigit ? Number(key) - 1 : undefined)) event.preventDefault();
+    if (!actionName) return;
+    const isDone = run(actionName, isDeviceTrackDigit ? Number(key) - 1 : undefined);
+    // Named keys never go on to the browser, even with nothing left to do: at the slowest speed F7 would ask about
+    // caret browsing in Firefox, at the last line an arrow would scroll the text away.
+    if (isDone || key.length > 1) event.preventDefault();
   });
 
   // ───── Start ─────

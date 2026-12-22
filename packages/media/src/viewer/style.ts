@@ -135,7 +135,7 @@ svg.no-shrink { flex: none; }
 /* Uhrzeit: ein Feld zum Tippen („1305“, Enter), das wie die laufende Uhrzeit aussieht */
 #current-plain-time { box-sizing: content-box; width: 8ch; padding: 3px 7px; border: 1px solid var(--line-2); border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: inherit; font-family: inherit; font-size: 1.45rem; font-weight: 600; line-height: 1.1; cursor: text; }
 #current-plain-time:hover { border-color: var(--muted); }
-#current-plain-time[aria-invalid="true"] { border-style: dashed; border-color: currentColor; text-decoration: underline wavy; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+#current-plain-time[aria-invalid="true"] { border-style: dashed; border-color: currentColor; text-decoration-line: underline; text-decoration-style: wavy; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 #rate { gap: 0.3em; }
 #current-video-position { color: var(--rail-muted); font-size: 0.9rem; }
 .current-position small { color: var(--rail-muted); font-size: 0.8rem; }
