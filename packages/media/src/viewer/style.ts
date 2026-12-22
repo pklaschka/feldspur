@@ -513,11 +513,11 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 .video-stage { container: video-stage / inline-size; }
 /* Der Vollbild-Knopf braucht Platz: erst wird der Lautstärkeregler kürzer, dann fallen die Beiworte der Uhr weg. */
 #current-plain-time { flex: none; }
-@container video-stage (max-width: 680px) { .volume input { width: 48px; } }
-@container video-stage (max-width: 614px) { .current-position small { display: none; } }
-@container video-stage (max-width: 568px) { #video-duration { display: none; } }
-@container video-stage (max-width: 496px) { #current-video-position { display: none; } }
-@container video-stage (max-width: 406px) { .volume input { display: none; } }
+@container video-stage (max-width: 740px) { .volume input { width: 48px; } }
+@container video-stage (max-width: 674px) { .current-position small { display: none; } }
+@container video-stage (max-width: 628px) { #video-duration { display: none; } }
+@container video-stage (max-width: 556px) { #current-video-position { display: none; } }
+@container video-stage (max-width: 466px) { .volume input { display: none; } }
 @media (max-width: 860px) { .zoom { display: none; } .warn-bar { font-size: 0.8rem; } }
 /* Hochformate (ganze Tagebuchseiten, Handyfotos) nicht über die halbe Spalte ziehen. */
 .image img { width: auto; max-width: 100%; max-height: 320px; }
