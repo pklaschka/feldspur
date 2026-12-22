@@ -27,6 +27,67 @@ export interface ViewerHost {
   video: HTMLVideoElement;
   /** Solo and mute: the audio tracks (index like `ViewerData.audio`) that should be audible; null = all. */
   mix: (tracks: number[] | null) => void;
+  /**
+   * The app runs the actions from its own commands (`ViewerHandle.run`): the viewer then leaves its key table alone.
+   * Fields and dialogs keep their keys (Enter and Esc in the search and the time of day field).
+   */
+  handlesShortcuts?: boolean;
+}
+
+/**
+ * What the viewer can do on a key press, by name. The viewer's own key table (in `runViewer`) and the commands of the
+ * app (room “Vorschau” (preview)) both refer to these names; `ViewerHandle.run` carries one out.
+ */
+export const VIEWER_ACTION_NAMES = [
+  "togglePlayback",
+  "skipBack",
+  "skipForward",
+  "skipFarBack",
+  "skipFarForward",
+  "showPreviousLine",
+  "showNextLine",
+  "showPreviousEpisode",
+  "showNextEpisode",
+  "slowDown",
+  "speedUp",
+  "toggleMute",
+  "soloTrack",
+  "muteTrack",
+  "hearAllTracks",
+  "toggleFullscreen",
+  "toggleFollowing",
+  "toggleContext",
+  "zoomIn",
+  "zoomOut",
+  "focusSearch",
+  "focusPlainTime",
+  "showKeyboardShortcuts",
+] as const;
+export type ViewerActionName = (typeof VIEWER_ACTION_NAMES)[number];
+
+/** What `runViewer` hangs on `window.feldspur`, as far as the app's embedded viewer and the tests use it. */
+export interface ViewerHandle {
+  /** `time`: position in s of the montage; `currentIndex`: index of the current line (`data-i`), −1 = none. */
+  state: { time: number; playing: boolean; follow: boolean; currentIndex: number };
+  /**
+   * Carries out an action.
+   *
+   * @param deviceTrackIndex Only for `soloTrack` and `muteTrack`: the device track of the timeline, counted from 0.
+   *   With it `soloTrack` lets only this track be heard (as the digit keys do). Without it both apply to the track
+   *   that has the focus or lies under the pointer.
+   * @returns `false` if there was nothing to do (e.g. `soloTrack` without a track under the pointer).
+   */
+  run: (actionName: ViewerActionName, deviceTrackIndex?: number) => boolean;
+  /** Jump to a position (s of the montage); `follow` switches “läuft mit” (follows) back on. */
+  seek: (seconds: number, follow?: boolean) => void;
+  /** Restore a remembered view without animation: position `t` (s), following, top line (`t` in s, `dy` in px). */
+  restore: (saved: { t: number; follow: boolean; top?: { t: number; dy: number } | null }) => void;
+  /** Session time (`PlainDateTimeMs`) at a position (s of the montage). */
+  getPlainDateTimeMsAt: (seconds: number) => number;
+  /** Position (s of the montage) at a session time; inside a skipped gap the start of what follows it. */
+  getSecondsAtPlainDateTimeMs: (plainDateTimeMs: number) => number;
+  /** Opens or closes the context column; without argument it toggles. */
+  toggleContext: (shouldOpen?: boolean) => void;
 }
 
 /**
@@ -59,6 +120,31 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       viewerData.segments[viewerData.segments.length - 1];
     if (!segment) return 0;
     return segment.k === "c" ? segment.c0 : segment.c0 + Math.min(montageMs - segment.m0, segment.c1 - segment.c0);
+  };
+  /** Inverse of `getPlainDateTimeMsAt`: position (s) at a session time; in a skipped gap the start of what follows. */
+  const getSecondsAtPlainDateTimeMs = (plainDateTimeMs: number) => {
+    const segments = viewerData.segments;
+    const segmentIndex = segments.findIndex((viewerSegment) => plainDateTimeMs < viewerSegment.c1);
+    const segment = segments[segmentIndex];
+    if (!segment) return DURATION_SECONDS;
+    if (plainDateTimeMs <= segment.c0) return segment.m0 / 1000;
+    if (segment.k === "c") return segment.m1 / 1000;
+    return (segment.m0 + Math.min(plainDateTimeMs - segment.c0, segment.m1 - segment.m0)) / 1000;
+  };
+  /** “1305”, “130530”, “905”, “13:05”, “13.05.30” → ms since midnight; null: not a time of day. */
+  const parsePlainTime = (text: string) => {
+    const typed = text.trim();
+    let parts: string[];
+    if (/^\d{1,6}$/.test(typed)) {
+      const digits = typed.length <= 2 ? `${typed}00` : typed;
+      parts = (digits.length % 2 ? `0${digits}` : digits).match(/\d\d/g) ?? [];
+    } else if (/^\d{1,2}([:.]\d{1,2}){1,2}$/.test(typed)) parts = typed.split(/[:.]/);
+    else return null;
+    const hours = Number(parts[0]);
+    const minutes = Number(parts[1] ?? 0);
+    const seconds = Number(parts[2] ?? 0);
+    if (hours > 23 || minutes > 59 || seconds > 59) return null;
+    return ((hours * 60 + minutes) * 60 + seconds) * 1000;
   };
   const toPlainTimeString = (plainDateTimeMs: number, withSeconds = true) =>
     new Date(plainDateTimeMs).toISOString().slice(11, withSeconds ? 19 : 16);
@@ -146,7 +232,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   entries.forEach((entry) =>
     entry.item.addEventListener("click", (event) => {
       const selection = getSelection();
-      if ((selection && !selection.isCollapsed) || (event.target as HTMLElement).closest(".image, .context-ref, .edit"))
+      if (
+        (selection && !selection.isCollapsed) ||
+        (event.target as HTMLElement).closest(".image, .context-ref, .edit, .link-button")
+      )
         return;
       seek(entry.time, true);
     }),
@@ -243,8 +332,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const item = document.getElementById(id);
     if (!item) return;
     item.scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "auto" : "smooth" });
-    item.classList.add("flash");
-    setTimeout(() => item.classList.remove("flash"), 1600);
+    // The item a reference jumped to stays marked until another one is chosen.
+    for (const contextItem of contextItems) contextItem.li.removeAttribute("aria-current");
+    item.setAttribute("aria-current", "true");
   }
   contextButton?.addEventListener("click", () => toggleContext());
   getElement("context-close").addEventListener("click", () => toggleContext(false));
@@ -284,9 +374,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       if (target === dialog || target.closest("[data-close]")) dialog.close();
     });
   });
-  getElement("keyboard-shortcuts-button").addEventListener("click", () =>
-    getElement<HTMLDialogElement>("keyboard-shortcuts").showModal(),
-  );
+  // The app has no dialog of its own for the keys: it shows its sheet “Alle Tasten” (all keys).
+  const showKeyboardShortcuts = () => {
+    const dialog = document.getElementById("keyboard-shortcuts") as HTMLDialogElement | null;
+    if (!dialog) return false;
+    dialog.showModal();
+    return true;
+  };
+  getElement("keyboard-shortcuts-button").addEventListener("click", showKeyboardShortcuts);
 
   // ───── Zeitleiste ─────
   const timeline = getElement("timeline");
@@ -296,7 +391,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const segmentElement = createElement(
       isEpisode ? "button" : "div",
       `segment ${isEpisode ? "episode" : "gap"}`,
-      isEpisode && segment.n ? `Episode ${segment.n}` : "",
+      isEpisode && segment.n ? `E${segment.n}` : "",
     );
     segmentElement.style.left = formatPercent(segment.m0 / 1000);
     segmentElement.style.width = `calc(${formatPercent((segment.m1 - segment.m0) / 1000)} - 2px)`;
@@ -312,6 +407,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     } else segmentElement.title = `Zwischenzeit ${toPlainTimeString(segment.c0)}–${toPlainTimeString(segment.c1)}`;
     episodeTrack.append(segmentElement);
   }
+  // The time a diary entry refers to, as a bar that fades out towards its start; below the marks.
+  for (const diarySpan of viewerData.diarySpans ?? []) {
+    const spanElement = createElement("i", "diary-span");
+    spanElement.style.left = formatPercent(diarySpan.m0 / 1000);
+    spanElement.style.width = formatPercent((diarySpan.m1 - diarySpan.m0) / 1000);
+    spanElement.title = `Tagebucheintrag bezieht sich auf ${toPlainTimeStringAt(diarySpan.m0 / 1000, false)}–${toPlainTimeStringAt(diarySpan.m1 / 1000, false)}`;
+    getElement("marks").append(spanElement);
+  }
   for (const entry of entries) {
     if (entry.kind !== "photo" && entry.kind !== "diary") continue;
     const tickMark = createElement("i", `tick ${entry.kind}`);
@@ -323,8 +426,15 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const VIDEO_ICON_PATH =
     "M3 5.5h7.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM11.5 8.2 15 6v6l-3.5-2.2";
   const waves: { path: Element; data: Uint8Array; step: number; startSeconds: number; durationSeconds: number }[] = [];
+  // Device track under the pointer (index in `lanes`), −1 = none: the keys S and M apply to it.
+  let hoveredLaneIndex = -1;
   const lanes = viewerData.lanes.map((lane, laneIndex) => {
     const row = createElement("div", `timeline-row lane kind-${lane.kind}`);
+    row.dataset.lane = String(laneIndex);
+    row.addEventListener("pointerenter", () => (hoveredLaneIndex = laneIndex));
+    row.addEventListener("pointerleave", () => {
+      if (hoveredLaneIndex === laneIndex) hoveredLaneIndex = -1;
+    });
     const labelCell = createElement("div", "timeline-label");
     labelCell.insertAdjacentHTML(
       "beforeend",
@@ -333,11 +443,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const name = createElement("span", "name", lane.title);
     name.title = lane.title + (lane.ref ? " (Referenzuhr)" : "");
     labelCell.append(name);
-    if (lane.ref)
-      labelCell.insertAdjacentHTML(
-        "beforeend",
-        '<svg class="context-ref" viewBox="0 0 13 14" role="img" aria-label="Referenzuhr"><title>Referenzuhr</title><path d="M1.5 1v12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1.5 1.2 12 4.2 1.5 7.2Z" fill="currentColor"/></svg>',
-      );
+    if (lane.ref) labelCell.append(createElement("span", "reference-clock-mark", "Referenzuhr"));
     let soloButton: HTMLElement | null = null;
     let muteButton: HTMLElement | null = null;
     // Solo and mute button only if the device has its own audio track in the video (track 0 is the mix).
@@ -348,10 +454,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         (button as HTMLButtonElement).type = "button";
         button.setAttribute("aria-pressed", "false");
       }
-      soloButton.setAttribute("aria-label", `Nur ${lane.title} hören`);
-      soloButton.title = `Nur diese Spur hören (${laneIndex + 1})`;
-      muteButton.setAttribute("aria-label", `${lane.title} stumm`);
-      muteButton.title = "Stumm";
+      soloButton.setAttribute("aria-label", `Solo: nur ${lane.title} hören`);
+      soloButton.title = "Solo: nur diese Spur hören (Taste S)";
+      soloButton.dataset.viewerAction = "soloTrack";
+      muteButton.setAttribute("aria-label", `Stumm: ${lane.title} nicht hören`);
+      muteButton.title = "Stumm: diese Spur nicht hören (Taste M)";
+      muteButton.dataset.viewerAction = "muteTrack";
       soloButton.addEventListener("click", () => {
         toggleSet(state.solo, laneIndex);
         applyMix();
@@ -405,6 +513,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const controllable = lanes.filter((laneRow) => laneRow.lane.audio > 0);
   // Device tracks exist only if the video has them (from two devices with audio).
   getElement("track-control-button").hidden = controllable.length < 2;
+  // In the app “Zu hören: …” stands in the legend; with a single audio track there is nothing to say.
+  if (host) getElement("mix-state").hidden = controllable.length < 2;
 
   const seekSlider = getElement<HTMLInputElement>("seek");
   seekSlider.max = String(Math.floor(DURATION_SECONDS));
@@ -742,7 +852,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function updateForPosition() {
-    getElement("current-plain-time").textContent = toPlainTimeStringAt(state.time);
+    // While someone types a time of day, the running one does not overwrite it.
+    if (document.activeElement !== plainTimeInput) plainTimeInput.value = toPlainTimeStringAt(state.time);
     getElement("current-video-time").textContent = formatVideoTime(state.time);
     seekSlider.value = String(Math.floor(state.time));
     seekSlider.setAttribute(
@@ -906,8 +1017,85 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("video").addEventListener("dblclick", (event) => {
     if (!(event.target as HTMLElement).closest(".video-missing")) toggleFullscreen();
   });
-  getElement("back-5s").addEventListener("click", () => seek(state.time - 5));
-  getElement("forward-5s").addEventListener("click", () => seek(state.time + 5));
+  /** To the line before (−1) or after (1) the current one; episode heads and hidden lines do not count. */
+  function stepLine(direction: number) {
+    let lineIndex = state.currentIndex;
+    do lineIndex += direction;
+    while (entries[lineIndex] && (entries[lineIndex]!.kind === "episode" || !isVisible(entries[lineIndex]!)));
+    if (!entries[lineIndex]) return false;
+    seek(entries[lineIndex]!.time, true);
+    return true;
+  }
+  getElement("previous-line").addEventListener("click", () => stepLine(-1));
+  getElement("next-line").addEventListener("click", () => stepLine(1));
+
+  // Time of day field: typing a time and Enter jumps there.
+  const plainTimeInput = getElement<HTMLInputElement>("current-plain-time");
+  const DAY_MS = 86_400_000;
+  function setPlainTimeError(text: string) {
+    getElement("current-plain-time-error").textContent = text;
+    if (text) {
+      plainTimeInput.setAttribute("aria-invalid", "true");
+      plainTimeInput.setAttribute("aria-describedby", "current-plain-time-error");
+      showToast(text);
+    } else {
+      plainTimeInput.removeAttribute("aria-invalid");
+      plainTimeInput.removeAttribute("aria-describedby");
+    }
+  }
+  function goToTypedPlainTime() {
+    const timeOfDayMs = parsePlainTime(plainTimeInput.value);
+    const first = viewerData.segments[0];
+    const last = viewerData.segments[viewerData.segments.length - 1];
+    if (timeOfDayMs === null) return setPlainTimeError("Das ist keine Uhrzeit. Tippe etwa 1305.");
+    setPlainTimeError("");
+    if (!first || !last) return;
+    // The time of day on every day the session touches (it may run past midnight). A time typed without seconds
+    // also means the session's first minute, even if the session starts some seconds into it.
+    const sessionTimes: number[] = [];
+    for (let day = Math.floor(first.c0 / DAY_MS); day <= Math.floor(last.c1 / DAY_MS); day++) {
+      const sessionTime = day * DAY_MS + timeOfDayMs;
+      if (sessionTime + 59_999 >= first.c0 && sessionTime <= last.c1)
+        sessionTimes.push(Math.max(first.c0, sessionTime));
+    }
+    const now = getPlainDateTimeMsAt(state.time);
+    const target = sessionTimes.find((sessionTime) => sessionTime >= now) ?? sessionTimes[0];
+    if (target === undefined) {
+      const isBeforeStart = Math.floor(first.c0 / DAY_MS) * DAY_MS + timeOfDayMs < first.c0;
+      seek(isBeforeStart ? 0 : DURATION_SECONDS, true);
+      showToast(
+        `Der Einsatz läuft von ${toPlainTimeString(first.c0, false)} bis ${toPlainTimeString(last.c1, false)}.`,
+      );
+    } else {
+      seek(getSecondsAtPlainDateTimeMs(target), true);
+      const reached = getPlainDateTimeMsAt(state.time);
+      if (reached - target >= 1000)
+        showToast(
+          `${toPlainTimeString(target, false)} liegt in einer Zwischenzeit. Weiter bei ${toPlainTimeString(reached, false)}.`,
+        );
+    }
+    plainTimeInput.value = toPlainTimeStringAt(state.time);
+    plainTimeInput.select();
+  }
+  plainTimeInput.addEventListener("focus", () => plainTimeInput.select());
+  plainTimeInput.addEventListener("input", () => setPlainTimeError(""));
+  plainTimeInput.addEventListener("blur", () => {
+    setPlainTimeError("");
+    plainTimeInput.value = toPlainTimeStringAt(state.time);
+  });
+  plainTimeInput.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      goToTypedPlainTime();
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      // Leaving the field puts the running time of day back (`blur`).
+      getElement("play").focus();
+    }
+  });
   let toastTimer = 0;
   function showToast(text: string) {
     const toastElement = getElement("toast");
@@ -933,8 +1121,16 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   function setRate(rate: number) {
     state.rate = rate;
     video.playbackRate = rate;
-    getElement("rate").textContent = `${String(rate).replace(".", ",")}×`;
+    // At least one decimal place: “Tempo 1,0×”, “Tempo 0,75×”.
+    getElement("rate-value").textContent =
+      `${(Number.isInteger(rate * 10) ? rate.toFixed(1) : String(rate)).replace(".", ",")}×`;
   }
+  const stepRate = (direction: number) => {
+    const rate = RATES[RATES.indexOf(state.rate) + direction];
+    if (!rate) return false;
+    setRate(rate);
+    return true;
+  };
   getElement("rate").addEventListener("click", () => setRate(RATES[(RATES.indexOf(state.rate) + 1) % RATES.length]!));
   function applyVolume() {
     // If the viewer plays the device tracks itself, the video stays muted, otherwise the mix would be heard twice.
@@ -944,10 +1140,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (engine) engine.master.gain.value = state.userMuted ? 0 : state.volume;
     getElement("mute").setAttribute("aria-pressed", String(state.userMuted));
   }
-  getElement("mute").addEventListener("click", () => {
+  const toggleMute = () => {
     state.userMuted = !state.userMuted;
     applyVolume();
-  });
+  };
+  getElement("mute").addEventListener("click", toggleMute);
   getElement<HTMLInputElement>("volume").addEventListener("input", (event) => {
     state.volume = Number((event.target as HTMLInputElement).value) / 100;
     applyVolume();
@@ -1267,11 +1464,34 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     applyVolume();
     restartEngine();
   }
-  getElement("mix-reset").addEventListener("click", () => {
+  const hearAllTracks = () => {
     state.solo.clear();
     state.mute.clear();
     applyMix();
-  });
+  };
+  getElement("mix-reset").addEventListener("click", hearAllTracks);
+  /**
+   * Solo or mute from the keyboard. With `givenLaneIndex` (digit keys) only that track is heard; without it the key
+   * applies to the device track that has the focus or lies under the pointer.
+   */
+  function switchTrack(set: Set<number>, givenLaneIndex?: number) {
+    const focusedRow = document.activeElement?.closest<HTMLElement>(".lane");
+    const laneIndex = givenLaneIndex ?? (focusedRow ? Number(focusedRow.dataset.lane) : hoveredLaneIndex);
+    const laneRow = lanes[laneIndex];
+    if (!laneRow || laneRow.lane.audio <= 0) return false;
+    if (state.trackControl !== "free") {
+      showToast("Einzelne Tonspuren gibt es nach der Freigabe: „Erweiterte Tonspurkontrolle“ unter dem Video.");
+      return true;
+    }
+    if (givenLaneIndex === undefined) toggleSet(set, laneIndex);
+    else {
+      const isOnlyOne = set.has(laneIndex) && set.size === 1;
+      set.clear();
+      if (!isOnlyOne) set.add(laneIndex);
+    }
+    applyMix();
+    return true;
+  }
 
   // Assistent „Erweiterte Tonspurkontrolle“
   const trackControlDialog = getElement<HTMLDialogElement>("track-control");
@@ -1506,16 +1726,45 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     });
   }
   const queryInput = getElement<HTMLInputElement>("search-query");
+  // Only in the app: the field is folded away behind the magnifier button and opens in its place.
+  const searchButton = document.getElementById("search-button");
+  const searchField = queryInput.closest<HTMLElement>(".search")!;
+  function setSearchOpen(isOpen: boolean) {
+    if (!searchButton) return;
+    searchField.hidden = !isOpen;
+    searchButton.hidden = isOpen;
+    searchButton.setAttribute("aria-expanded", String(isOpen));
+  }
+  function focusSearch() {
+    setSearchOpen(true);
+    queryInput.focus();
+    queryInput.select();
+  }
+  searchButton?.addEventListener("click", focusSearch);
+  // With text the field stays open; empty it folds away as soon as the focus leaves it.
+  searchField.addEventListener("focusout", (event) => {
+    if (!queryInput.value && !searchField.contains(event.relatedTarget as Node | null)) setSearchOpen(false);
+  });
   queryInput.addEventListener("input", search);
   queryInput.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
     if (event.key === "Enter") {
       event.preventDefault();
       goToHit(event.shiftKey ? -1 : 1);
     }
     if (event.key === "Escape") {
+      event.stopPropagation();
+      if (searchButton && queryInput.value) {
+        // First Esc empties the field, the second one folds it away.
+        queryInput.value = "";
+        search();
+        return;
+      }
       queryInput.value = "";
       search();
-      queryInput.blur();
+      setSearchOpen(false);
+      if (searchButton) searchButton.focus();
+      else queryInput.blur();
     }
   });
   getElement("search-next").addEventListener("click", () => goToHit(1));
@@ -1544,96 +1793,110 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (viewMenu.open && !viewMenu.contains(event.target as Node)) viewMenu.open = false;
   });
 
-  // ───── Tasten (angelehnt an Feldspur: F8/F9 = 5 s, F7 = Tempo) ─────
+  // ───── Actions and keys (following Feldspur: F8/F9 = 5 s, F7 = speed) ─────
+  const getZoomCenter = () =>
+    state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2;
+  const showEpisode = (direction: number) => {
+    const episodeStarts = viewerData.segments
+      .filter((segment) => segment.k === "e")
+      .map((segment) => segment.m0 / 1000);
+    const episodeStart =
+      direction < 0
+        ? episodeStarts.filter((candidate) => candidate < state.time - 2).pop()
+        : episodeStarts.find((candidate) => candidate > state.time + 0.5);
+    if (episodeStart === undefined) return false;
+    seek(episodeStart, true);
+    return true;
+  };
+  // An action returns false if there was nothing to do; the key then stays with the browser.
+  const VIEWER_ACTIONS: Record<ViewerActionName, (deviceTrackIndex?: number) => boolean | void> = {
+    togglePlayback: () => setPlaying(!state.playing),
+    skipBack: () => seek(state.time - 5),
+    skipForward: () => seek(state.time + 5),
+    skipFarBack: () => seek(state.time - 30),
+    skipFarForward: () => seek(state.time + 30),
+    showPreviousLine: () => stepLine(-1),
+    showNextLine: () => stepLine(1),
+    showPreviousEpisode: () => showEpisode(-1),
+    showNextEpisode: () => showEpisode(1),
+    slowDown: () => stepRate(-1),
+    speedUp: () => stepRate(1),
+    toggleMute,
+    soloTrack: (deviceTrackIndex) => switchTrack(state.solo, deviceTrackIndex),
+    // Without a device track under the pointer M switches the whole sound, as it always did.
+    muteTrack: (deviceTrackIndex) => {
+      if (state.trackControl !== "free" || !switchTrack(state.mute, deviceTrackIndex)) toggleMute();
+    },
+    hearAllTracks,
+    toggleFullscreen,
+    toggleFollowing: () => setFollow(!state.follow),
+    toggleContext: () => (contextButton ? toggleContext() : false),
+    zoomIn: () => zoomAt(0.5, getZoomCenter()),
+    zoomOut: () => zoomAt(2, getZoomCenter()),
+    focusSearch,
+    focusPlainTime: () => {
+      plainTimeInput.focus();
+      plainTimeInput.select();
+    },
+    showKeyboardShortcuts,
+  };
+  const run = (actionName: ViewerActionName, deviceTrackIndex?: number) =>
+    !!VIEWER_ACTIONS[actionName] && VIEWER_ACTIONS[actionName](deviceTrackIndex) !== false;
+  // Keys of the viewer on its own (the HTML file); letters in lower case, “Shift+” only where it makes a difference.
+  const ACTION_OF_KEY: Record<string, ViewerActionName> = {
+    " ": "togglePlayback",
+    k: "togglePlayback",
+    ArrowLeft: "skipBack",
+    ArrowRight: "skipForward",
+    F8: "skipBack",
+    F9: "skipForward",
+    j: "skipFarBack",
+    l: "skipFarForward",
+    ArrowUp: "showPreviousLine",
+    ArrowDown: "showNextLine",
+    n: "showNextEpisode",
+    "Shift+n": "showPreviousEpisode",
+    F7: "slowDown",
+    "Shift+F7": "speedUp",
+    s: "soloTrack",
+    m: "muteTrack",
+    "0": "hearAllTracks",
+    f: "toggleFullscreen",
+    t: "toggleFollowing",
+    c: "toggleContext",
+    "+": "zoomIn",
+    "=": "zoomIn",
+    "-": "zoomOut",
+    "/": "focusSearch",
+    g: "focusPlainTime",
+    "?": "showKeyboardShortcuts",
+  };
   document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.isComposing) return;
+    if (host?.handlesShortcuts || event.defaultPrevented || event.isComposing) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
       event.preventDefault();
-      queryInput.focus();
-      queryInput.select();
+      focusSearch();
       return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (document.querySelector("dialog[open]")) return;
     const target = event.target as HTMLElement;
-    const inField = target.closest("input:not([type=range]), textarea, select");
     if (event.key === "Escape") {
       const viewMenu = getElement<HTMLDetailsElement>("view-menu");
       if (viewMenu.open) viewMenu.open = false;
       else if (app.dataset.context === "open") toggleContext(false);
       return;
     }
-    if (inField) return;
+    if (target.closest("input:not([type=range]), textarea, select")) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    const onButton = target.closest("button, summary, a");
-    const stepLine = (direction: number) => {
-      let lineIndex = state.currentIndex;
-      do lineIndex += direction;
-      while (entries[lineIndex] && (entries[lineIndex]!.kind === "episode" || !isVisible(entries[lineIndex]!)));
-      if (entries[lineIndex]) seek(entries[lineIndex]!.time, true);
-    };
-    const getCenter = () =>
-      state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2;
-    const actions: Record<string, () => boolean | void> = {
-      " ": () => {
-        if (onButton) return false;
-        setPlaying(!state.playing);
-      },
-      k: () => setPlaying(!state.playing),
-      ArrowLeft: () => {
-        if (target === seekSlider) return false;
-        seek(state.time - 5);
-      },
-      ArrowRight: () => {
-        if (target === seekSlider) return false;
-        seek(state.time + 5);
-      },
-      F8: () => seek(state.time - 5),
-      F9: () => seek(state.time + 5),
-      j: () => seek(state.time - 30),
-      l: () => seek(state.time + 30),
-      ArrowUp: () => stepLine(-1),
-      ArrowDown: () => stepLine(1),
-      n: () => {
-        const episodeStarts = viewerData.segments
-          .filter((segment) => segment.k === "e")
-          .map((segment) => segment.m0 / 1000);
-        const target = event.shiftKey
-          ? episodeStarts.filter((episodeStart) => episodeStart < state.time - 2).pop()
-          : episodeStarts.find((episodeStart) => episodeStart > state.time + 0.5);
-        if (target !== undefined) seek(target, true);
-      },
-      F7: () => {
-        const rateIndex = RATES.indexOf(state.rate) + (event.shiftKey ? 1 : -1);
-        if (RATES[rateIndex]) setRate(RATES[rateIndex]);
-      },
-      m: () => getElement("mute").click(),
-      f: () => toggleFullscreen(),
-      t: () => setFollow(!state.follow),
-      c: () => toggleContext(),
-      "+": () => zoomAt(0.5, getCenter()),
-      "=": () => zoomAt(0.5, getCenter()),
-      "-": () => zoomAt(2, getCenter()),
-      "/": () => queryInput.focus(),
-      "?": () => getElement<HTMLDialogElement>("keyboard-shortcuts").showModal(),
-      "0": () => getElement("mix-reset").click(),
-    };
-    const action = actions[key];
-    const lane = /^[1-9]$/.test(key) ? lanes[Number(key) - 1] : undefined;
-    if (lane && lane.lane.audio > 0) {
-      event.preventDefault();
-      if (state.trackControl !== "free") {
-        showToast("Einzelne Tonspuren gibt es nach der Freigabe: „Erweiterte Tonspurkontrolle“ unter dem Video.");
-        return;
-      }
-      const laneIndex = lanes.indexOf(lane);
-      const isOnlySolo = state.solo.has(laneIndex) && state.solo.size === 1;
-      state.solo.clear();
-      if (!isOnlySolo) state.solo.add(laneIndex);
-      applyMix();
-      return;
-    }
-    if (action && action() !== false) event.preventDefault();
+    // A key that belongs to the control with the focus stays there: space on a button, arrows on a slider.
+    if (key === " " && target.closest("button, summary, a")) return;
+    if ((key === "ArrowLeft" || key === "ArrowRight") && target.closest("input[type=range]")) return;
+    const isDeviceTrackDigit = /^[1-9]$/.test(key) && (lanes[Number(key) - 1]?.lane.audio ?? 0) > 0;
+    const actionName = isDeviceTrackDigit
+      ? "soloTrack"
+      : ((event.shiftKey ? ACTION_OF_KEY[`Shift+${key}`] : undefined) ?? ACTION_OF_KEY[key]);
+    if (actionName && run(actionName, isDeviceTrackDigit ? Number(key) - 1 : undefined)) event.preventDefault();
   });
 
   // ───── Start ─────
@@ -1669,8 +1932,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   (window as unknown as { feldspur: unknown }).feldspur = {
     state,
     viewerData,
+    run,
     seek,
     restore,
+    getPlainDateTimeMsAt,
+    getSecondsAtPlainDateTimeMs,
+    toggleContext,
     setView,
     mix: applyMix,
     setTrackControl,
