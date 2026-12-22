@@ -15,7 +15,9 @@ interface EditedTranscriptLineDraft {
   hasChanges: () => boolean;
 }
 
-/** The draft of the open editor; `null` while none is open, or while a change of the line deals with the draft itself. */
+/**
+ * The draft of the open editor; `null` while none is open, or while a change of the line deals with the draft itself.
+ */
 let editedTranscriptLineDraft: EditedTranscriptLineDraft | null = null;
 /** Where the text cursor is to stand in the editor that opens next: an index into the text, `null` for its end. */
 let nextCaret: { transcriptLineId: string; caretIndex: number | null } | null = null;

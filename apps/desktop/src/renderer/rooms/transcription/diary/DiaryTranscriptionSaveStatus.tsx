@@ -1,5 +1,6 @@
 /**
- * How the saving of the diary transcription sheet stands, beside “Verweist auf”: “Speichert…”, “✓ Gespeichert”, or the error.
+ * How the saving of the diary transcription sheet stands, beside “Verweist auf”: “Speichert…”, “✓ Gespeichert”, or the
+ * error.
  */
 import { Trans } from "@lingui/react/macro";
 import { ErrorNote } from "../../../errors/index.ts";
@@ -19,10 +20,10 @@ export interface DiaryTranscriptionSaveStatusProps {
 }
 
 /**
- * The state of saving in the diary transcription sheet. While a text waits for the pause or is on its way: “Speichert…”. After
- * it arrived, and for an entry that holds something already: “✓ Gespeichert” (`SavedMark`, settling anew with every
- * save). After a failure it becomes the error with “Noch einmal”; the text stays in the field, and the sheet does not
- * let one go on until it is saved.
+ * The state of saving in the diary transcription sheet. While a text waits for the pause or is on its way:
+ * “Speichert…”. After it arrived, and for an entry that holds something already: “✓ Gespeichert” (`SavedMark`, settling
+ * anew with every save). After a failure it becomes the error with “Noch einmal”; the text stays in the field, and the
+ * sheet does not let one go on until it is saved.
  */
 export function DiaryTranscriptionSaveStatus(props: DiaryTranscriptionSaveStatusProps) {
   const { saving } = props;

@@ -1,5 +1,6 @@
 /**
- * The caption below the scan in the diary transcription sheet: where the shown part lies, and whether the entry goes on.
+ * The caption below the scan in the diary transcription sheet: where the shown part lies, and whether the entry goes
+ * on.
  */
 import { Trans } from "@lingui/react/macro";
 import type { DiaryEntryView, ScanPageView, SessionView } from "../../../../../shared/api.ts";

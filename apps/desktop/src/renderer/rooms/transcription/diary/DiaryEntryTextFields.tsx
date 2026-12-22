@@ -1,6 +1,6 @@
 /**
- * The fields of the right half of the diary transcription sheet: for a context item its title, the choice “Wie viel tippst du
- * ab?”, and the text of the chosen form.
+ * The fields of the right half of the diary transcription sheet: for a context item its title, the choice “Wie viel
+ * tippst du ab?”, and the text of the chosen form.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";

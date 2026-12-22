@@ -1,8 +1,12 @@
 /*
- * The frame on the minimap (`MinimapFrame.tsx`) around the part the tracks show; the strip under it is `Minimap` of `session`.
+ * The frame on the minimap (`MinimapFrame.tsx`) around the part the tracks show; the strip under it is `Minimap` of
+ * `session`.
  */
 @layer app {
-  /* The frame around the part the tracks show; the controller writes `--viewport-start-axis-fraction` and `--viewport-length-axis-fraction`. */
+  /*
+   * The frame around the part the tracks show; the controller writes `--viewport-start-axis-fraction` and
+   * `--viewport-length-axis-fraction`.
+   */
   .minimapFrame {
     --viewport-start-axis-fraction: 0%;
     --viewport-length-axis-fraction: 100%;

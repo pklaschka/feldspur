@@ -42,7 +42,9 @@ const SHOW_DESIGN_WITH_LINE_EDITED = showAfterSteps(
   showRoomWithPlayableRecordings(VIDEO_AT_DESIGN_POINT, { getSession: async () => DESIGN_VIEW }),
 );
 
-/** Sizes of small windows in which the room still has to show every control; the last is the smallest the app allows. */
+/**
+ * Sizes of small windows in which the room still has to show every control; the last is the smallest the app allows.
+ */
 const SMALL_WINDOW_SIZES = [
   { width: 1280, height: 800 },
   { width: 1280, height: 720 },

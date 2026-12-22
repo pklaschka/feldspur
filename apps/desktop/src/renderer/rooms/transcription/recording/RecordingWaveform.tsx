@@ -187,8 +187,8 @@ function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs
 
 /**
  * Keeps the waveform in step with the player without drawing through React: writes where the shown stretch starts,
- * where the mark stands in it and how much of the file is played onto the slider and its strip as CSS variables, now and at every
- * report of the player.
+ * where the mark stands in it and how much of the file is played onto the slider and its strip as CSS variables, now
+ * and at every report of the player.
  *
  * @returns The ref for the slider element.
  */

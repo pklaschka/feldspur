@@ -55,9 +55,9 @@ function useAnnounceMovedSpeaker(): (speaker: string) => void {
 }
 
 /**
- * The typing in the row for a new line (`NewTranscriptLineRow`): reads and writes the draft of the open recording in the room's
- * store with the rules of `newTranscriptLineDraft.ts`, and reads the point heard from the player at the moment of each key
- * press (the row is not redrawn with the playback, only when the shown second changes).
+ * The typing in the row for a new line (`NewTranscriptLineRow`): reads and writes the draft of the open recording in
+ * the room's store with the rules of `newTranscriptLineDraft.ts`, and reads the point heard from the player at the
+ * moment of each key press (the row is not redrawn with the playback, only when the shown second changes).
  */
 export function useNewTranscriptLineTyping(props: {
   source: SourceView;

@@ -1,5 +1,6 @@
 /**
- * “Verweist auf” in the diary transcription sheet: the context items a diary entry refers to, and the menu that adds one.
+ * “Verweist auf” in the diary transcription sheet: the context items a diary entry refers to, and the menu that adds
+ * one.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ContextView, DiaryEntryView, SessionView } from "../../../../shared/api.ts";

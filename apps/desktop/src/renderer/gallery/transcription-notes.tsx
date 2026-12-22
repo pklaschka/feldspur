@@ -1,7 +1,7 @@
 /**
  * States of the gallery for the notes on a file in the playback column of the room “Transkription”: as the design shows
- * them (`text-mitschreiben`), the fields of a new note and of one being changed, and what is there without notes, without
- * the original, with many and long notes, for a recording off the time axis, and when storing fails.
+ * them (`text-mitschreiben`), the fields of a new note and of one being changed, and what is there without notes,
+ * without the original, with many and long notes, for a recording off the time axis, and when storing fails.
  */
 import type { SessionView, SourceNoteView } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";

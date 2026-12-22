@@ -26,7 +26,8 @@ import styles from "./RecordingPane.module.css";
 
 /** The spans “Ausschnitt” offers, by their length in ms, in the words of the choice. */
 const WAVEFORM_SPAN_TEXT: Record<number, MessageDescriptor> = {
-  // lingui-set comment="Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows"
+  // lingui-set comment="Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform
+  // shows"
   10_000: msg`10 s`,
   30_000: msg`30 s`,
   120_000: msg`2 min`,

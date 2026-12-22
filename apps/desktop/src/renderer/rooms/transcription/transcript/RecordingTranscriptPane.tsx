@@ -112,7 +112,9 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
   );
 }
 
-/** What other tracks hold beside the lines: nothing while the switch is off or the recording is not on the time axis. */
+/**
+ * What other tracks hold beside the lines: nothing while the switch is off or the recording is not on the time axis.
+ */
 function useShownExternalTranscriptItems(sessionView: SessionView, source: SourceView): ExternalTranscriptItem[] {
   const isShowingExternalTranscriptItems = transcriptionSettings.useValue(
     (settings) => settings.isShowingExternalTranscriptItems,
@@ -133,8 +135,8 @@ function useLastCreatedTranscriptLineId(transcriptLinesBeingCreated: readonly Tr
 /**
  * Attaches “Vorige Zeile” and “Nächste Zeile” (Alt + ↑/↓) while the keyboard focus is in the transcript: from the row
  * for new lines up into the last line, from a line that is edited or has the focus to the one before or after, and
- * after the last one back into the row for new lines. Rows of other tracks are passed over: only the recording's own lines are stepped
- * through.
+ * after the last one back into the row for new lines. Rows of other tracks are passed over: only the recording's own
+ * lines are stepped through.
  */
 function useTranscriptLineStepping(
   transcriptRef: RefObject<HTMLElement | null>,

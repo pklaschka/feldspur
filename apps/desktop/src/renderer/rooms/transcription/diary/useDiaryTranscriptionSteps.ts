@@ -1,6 +1,6 @@
 /**
- * Going from entry to entry in the diary transcription sheet: “Nächster Eintrag”, “Voriger Eintrag”, “Fertig”, “Zum nächsten
- * ohne Text”, and the way to the time axis. Every step saves first and does not go on while saving fails.
+ * Going from entry to entry in the diary transcription sheet: “Nächster Eintrag”, “Voriger Eintrag”, “Fertig”, “Zum
+ * nächsten ohne Text”, and the way to the time axis. Every step saves first and does not go on while saving fails.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";

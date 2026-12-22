@@ -1,7 +1,7 @@
 /**
  * The order of typing up in the room “Transkription”
- * (`apps/desktop/src/renderer/rooms/transcription/diary/diaryTranscriptionOrder.ts`): which item follows which, where “Nächster
- * Eintrag” leads, when the room's work is done, and the tally after “Fertig”.
+ * (`apps/desktop/src/renderer/rooms/transcription/diary/diaryTranscriptionOrder.ts`): which item follows which, where
+ * “Nächster Eintrag” leads, when the room's work is done, and the tally after “Fertig”.
  */
 import { describe, expect, it } from "vite-plus/test";
 import { DIARY_ENTRY_WITHOUT_SCAN } from "../src/renderer/gallery/timeline-diary-fixture.ts";

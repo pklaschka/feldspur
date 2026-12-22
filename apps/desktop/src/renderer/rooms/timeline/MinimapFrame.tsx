@@ -7,7 +7,9 @@ import styles from "./MinimapFrame.module.css";
 /** The arrow keys move the frame by this fraction of its own length. */
 const KEY_STEP_FRAME_FRACTION = 0.1;
 
-/** The keys on the frame and where each puts its start, from where the frame starts and how long it is (axis fractions). */
+/**
+ * The keys on the frame and where each puts its start, from where the frame starts and how long it is (axis fractions).
+ */
 const FRAME_KEY_TARGETS = {
   ArrowLeft: (startAxisFraction, lengthAxisFraction) =>
     startAxisFraction - lengthAxisFraction * KEY_STEP_FRAME_FRACTION,
@@ -26,9 +28,9 @@ export interface MinimapFrameProps {
 }
 
 /**
- * The frame on the minimap (`TimelineMinimap`) around the part the tracks show. It is the tracks' scrollbar: ← → Home End on it scroll them (dragging it
- * and clicking beside it are heard on the whole line, `startMinimapFrameDrag`). It follows zoom and scrolling without React
- * drawing anew: the controller says so, the element is written to.
+ * The frame on the minimap (`TimelineMinimap`) around the part the tracks show. It is the tracks' scrollbar: ← → Home
+ * End on it scroll them (dragging it and clicking beside it are heard on the whole line, `startMinimapFrameDrag`). It
+ * follows zoom and scrolling without React drawing anew: the controller says so, the element is written to.
  */
 export function MinimapFrame(props: MinimapFrameProps) {
   const { t } = useLingui();

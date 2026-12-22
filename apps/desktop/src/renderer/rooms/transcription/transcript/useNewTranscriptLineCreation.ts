@@ -55,11 +55,11 @@ function useIsShownRef() {
 
 /**
  * Creates the lines typed in the row at the bottom, one call after the other, so lines typed in quick succession keep
- * their order. A line shows at once (`transcriptLinesBeingCreated`) and gives way to the project's own as its call answers. If
- * the call fails, the line's text goes back into the draft of the recording and `creationError` says why; when the
- * recording was left meanwhile, a message says so and leads back to it. The band “Nicht gespeichert” can run the call
- * again (“Erneut versuchen”): the text then leaves the draft, and if it is no longer there, because it was sent again or
- * deleted, nothing is created, so no line comes twice.
+ * their order. A line shows at once (`transcriptLinesBeingCreated`) and gives way to the project's own as its call
+ * answers. If the call fails, the line's text goes back into the draft of the recording and `creationError` says why;
+ * when the recording was left meanwhile, a message says so and leads back to it. The band “Nicht gespeichert” can run
+ * the call again (“Erneut versuchen”): the text then leaves the draft, and if it is no longer there, because it was
+ * sent again or deleted, nothing is created, so no line comes twice.
  *
  * @param sessionId The session of the recording.
  * @param source The open recording; hold one hook per open recording (a `key` on the component).

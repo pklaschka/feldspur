@@ -1,4 +1,6 @@
-/* The left half of the diary transcription sheet (`DiaryEntryScan.tsx`): the scan and its caption, scrolling by itself. */
+/*
+ * The left half of the diary transcription sheet (`DiaryEntryScan.tsx`): the scan and its caption, scrolling by itself.
+ */
 @layer app {
   .diaryEntryScan {
     display: flex;

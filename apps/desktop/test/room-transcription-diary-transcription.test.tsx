@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Room “Transkription”, the diary transcription sheet of a diary entry: what is typed saves itself, the form of the text, the
- * steps to the next and the previous entry by button and by key, the tally after “Fertig”, the references to context
- * items, the whole scan page, and the way to the timeline's diary task and back.
+ * Room “Transkription”, the diary transcription sheet of a diary entry: what is typed saves itself, the form of the
+ * text, the steps to the next and the previous entry by button and by key, the tally after “Fertig”, the references to
+ * context items, the whole scan page, and the way to the timeline's diary task and back.
  */
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";

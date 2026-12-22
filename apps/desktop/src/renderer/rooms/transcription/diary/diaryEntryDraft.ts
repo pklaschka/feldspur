@@ -1,6 +1,6 @@
 /**
- * What is typed in the diary transcription sheet and not saved yet, and the change that saves it. Pure calculation, tested in
- * `apps/desktop/test/room-transcription-diary-draft.test.ts`.
+ * What is typed in the diary transcription sheet and not saved yet, and the change that saves it. Pure calculation,
+ * tested in `apps/desktop/test/room-transcription-diary-draft.test.ts`.
  */
 import type { DiaryEntryView, DiaryMode, DiaryPatch } from "../../../../shared/api.ts";
 

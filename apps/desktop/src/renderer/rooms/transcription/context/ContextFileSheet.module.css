@@ -1,6 +1,6 @@
 /*
- * The sheet of a file kept as context (`ContextFileSheet.tsx`): laid out like the diary transcription sheet, the picture on the
- * left, the details on the right.
+ * The sheet of a file kept as context (`ContextFileSheet.tsx`): laid out like the diary transcription sheet, the
+ * picture on the left, the details on the right.
  */
 @layer app {
   .contextFileSheet {

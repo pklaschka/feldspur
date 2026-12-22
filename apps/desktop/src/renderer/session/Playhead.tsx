@@ -4,12 +4,12 @@ import { getAxisFraction, formatPercent, type AxisRange } from "./axisRange.ts";
 import styles from "./Playhead.module.css";
 
 /**
- * The playhead: a line at the moment the shared playback stands at, over whatever it is laid on (the tracks, the
- * strip with the whole session). It moves up to 60 times per second, so it follows the playback store directly and writes
- * its place to its own element; React does not draw anew. Hidden while the playback stands nowhere or outside
- * `axisRange`, and, with `onlyWhilePlaying`, while nothing plays (fine alignment, where the line only says where one
- * listens). With `positionPlainDateTimeMs` it stands at that moment instead of the playback's (`null`: hidden), as for a
- * diary entry that is open while nothing plays.
+ * The playhead: a line at the moment the shared playback stands at, over whatever it is laid on (the tracks, the strip
+ * with the whole session). It moves up to 60 times per second, so it follows the playback store directly and writes its
+ * place to its own element; React does not draw anew. Hidden while the playback stands nowhere or outside `axisRange`,
+ * and, with `onlyWhilePlaying`, while nothing plays (fine alignment, where the line only says where one listens). With
+ * `positionPlainDateTimeMs` it stands at that moment instead of the playback's (`null`: hidden), as for a diary entry
+ * that is open while nothing plays.
  */
 export function Playhead(props: {
   axisRange: AxisRange;
@@ -21,8 +21,8 @@ export function Playhead(props: {
   const { startPlainDateTimeMs, endPlainDateTimeMs } = props.axisRange;
   const isPlaying = usePlayback((state) => state.playing);
   const isShown = isPlaying || !props.onlyWhilePlaying;
-  // Syncs the line with the position given or, without one, with every change of the shared playback, which lives outside
-  // React.
+  // Syncs the line with the position given or, without one, with every change of the shared playback, which lives
+  // outside React.
   useEffect(() => {
     const element = playheadLine.current;
     if (!element) return;

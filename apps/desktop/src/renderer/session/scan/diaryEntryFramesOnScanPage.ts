@@ -1,6 +1,6 @@
 /**
- * Which frames (“Rahmen”) of the diary entries lie on a scan page, and what stands on their flags. Pure calculation from
- * the session's view, tested in `apps/desktop/test/diary-scan-pages.test.ts`.
+ * Which frames (“Rahmen”) of the diary entries lie on a scan page, and what stands on their flags. Pure calculation
+ * from the session's view, tested in `apps/desktop/test/diary-scan-pages.test.ts`.
  */
 import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../../../shared/api.ts";
 

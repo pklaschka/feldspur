@@ -1,6 +1,6 @@
 /**
- * The left half of the diary transcription sheet: the scan of the open entry, as the part framed for it or as the whole scan
- * page, with its caption; or the sentence why there is none.
+ * The left half of the diary transcription sheet: the scan of the open entry, as the part framed for it or as the whole
+ * scan page, with its caption; or the sentence why there is none.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
@@ -31,11 +31,11 @@ export interface DiaryEntryScanProps {
 }
 
 /**
- * The scan of the open diary entry in the diary transcription sheet. Off “Ganze Scanseite zeigen” it is the part framed for the
- * entry, turned and cut as it was framed; on, the whole scan page with every frame on it, the entry's own marked. An
- * entry with several frames shows one at a time (“Fortsetzung zeigen”, “Anfang zeigen”). A click on the scan or
- * “Groß ansehen” shows the scan page large with a magnifier. Frames cannot be changed here. Without a scan it says so
- * (“Zu diesem Eintrag gibt es keinen Scan.”, for a context text “Text ohne Scan.”); with the scan's original missing
+ * The scan of the open diary entry in the diary transcription sheet. Off “Ganze Scanseite zeigen” it is the part framed
+ * for the entry, turned and cut as it was framed; on, the whole scan page with every frame on it, the entry's own
+ * marked. An entry with several frames shows one at a time (“Fortsetzung zeigen”, “Anfang zeigen”). A click on the scan
+ * or “Groß ansehen” shows the scan page large with a magnifier. Frames cannot be changed here. Without a scan it says
+ * so (“Zu diesem Eintrag gibt es keinen Scan.”, for a context text “Text ohne Scan.”); with the scan's original missing
  * it says that and leads to “Material”. How far the scan was scrolled is kept per entry in the room's store.
  */
 export function DiaryEntryScan(props: DiaryEntryScanProps) {

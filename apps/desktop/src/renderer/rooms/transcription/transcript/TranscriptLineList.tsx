@@ -31,10 +31,11 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set(["PageUp", "PageDown", "Home", 
 
 /**
  * The list of a recording's lines, aligned to the bottom like a chat: a few lines stand right above the row for new
- * lines, many roll. Own lines (`TranscriptLineRow`) and what stands in other tracks (`ExternalTranscriptItemRow`) in one
- * list by time. While the recording plays, the line heard is marked and the list rolls along, unless the focus is in
- * the list or the person rolled it themselves; then “Zur Stelle” appears at the lower right and switches following on
- * again. A line just typed always rolls into view. As it opens, the list shows the line at the point of the playback.
+ * lines, many roll. Own lines (`TranscriptLineRow`) and what stands in other tracks (`ExternalTranscriptItemRow`) in
+ * one list by time. While the recording plays, the line heard is marked and the list rolls along, unless the focus is
+ * in the list or the person rolled it themselves; then “Zur Stelle” appears at the lower right and switches following
+ * on again. A line just typed always rolls into view. As it opens, the list shows the line at the point of the
+ * playback.
  */
 export function TranscriptLineList(props: TranscriptLineListProps) {
   const { t } = useLingui();

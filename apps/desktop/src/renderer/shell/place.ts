@@ -63,7 +63,8 @@ export function findPlace(address: AddressInFrame, project: ProjectInfo): Place 
     return isTimelineTaskId(taskId) ? { to: TIMELINE_TASKS[taskId].to, params: { sessionId }, search: {} } : null;
   }
   if (task !== undefined) return null;
-  // Only a room that works on one file (or on an entry of the diary) keeps it; elsewhere `?source=` marks something inside the place.
+  // Only a room that works on one file (or on an entry of the diary) keeps it; elsewhere `?source=` marks something
+  // inside the place.
   const keptSearch = roomEntry.labelWithFile
     ? {
         ...(typeof search.source === "string" && { source: search.source }),

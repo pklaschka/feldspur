@@ -1,4 +1,7 @@
-/* The line below the diary transcription sheet (`DiaryTranscriptionFooter.tsx`): what comes next on the left, the way to the time axis on the right. */
+/*
+ * The line below the diary transcription sheet (`DiaryTranscriptionFooter.tsx`): what comes next on the left, the way
+ * to the time axis on the right.
+ */
 @layer app {
   .diaryTranscriptionFooter {
     display: flex;

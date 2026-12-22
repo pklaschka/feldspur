@@ -1,8 +1,9 @@
 /**
  * What the room “Transkription” shows on the right, decided from the address alone: a recording to transcribe, a diary
  * entry (or a context item with an entry) to type up, or a file kept as context. The address carries it in the values
- * every room shares (`?source=`, `?at=`, `?diaryEntry=`); without any of them the room opens what was open last, or
- * the first thing there is to do (`findDefaultSubjectSearch`). Pure functions, tested in `apps/desktop/test/room-transcription-subject.test.ts`.
+ * every room shares (`?source=`, `?at=`, `?diaryEntry=`); without any of them the room opens what was open last, or the
+ * first thing there is to do (`findDefaultSubjectSearch`). Pure functions, tested in
+ * `apps/desktop/test/room-transcription-subject.test.ts`.
  */
 import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../shared/api.ts";
 import { isRecording } from "../../files/index.ts";
@@ -21,10 +22,10 @@ export interface TranscriptionSubjectSearch {
 }
 
 /**
- * What the room shows on the right (no word of the UI).
- * `recording`: a sound or video recording, to transcribe. `diaryEntry`: a diary entry or a context item with an entry,
- * in the diary transcription sheet. `contextFile`: a file kept as context (a photo, a PDF, a scan). `missing`: the address
- * names something the session does not hold (any more). `none`: the address names nothing.
+ * What the room shows on the right (no word of the UI). `recording`: a sound or video recording, to transcribe.
+ * `diaryEntry`: a diary entry or a context item with an entry, in the diary transcription sheet. `contextFile`: a file
+ * kept as context (a photo, a PDF, a scan). `missing`: the address names something the session does not hold (any
+ * more). `none`: the address names nothing.
  */
 export type TranscriptionSubject =
   | { kind: "recording"; source: SourceView }
@@ -63,8 +64,8 @@ export function getTranscriptionSubject(
 
 /**
  * Where the room opens when its address names nothing: what was open last in this session if it is still there,
- * otherwise the first recording without lines whose original is there, otherwise the first recording, otherwise the first diary entry (a
- * context item with an entry is one), otherwise the first file kept as context.
+ * otherwise the first recording without lines whose original is there, otherwise the first recording, otherwise the
+ * first diary entry (a context item with an entry is one), otherwise the first file kept as context.
  *
  * @param lastSubjectSearch What the room showed last (from its store); `null` before anything was open.
  * @returns The values for the address, or `null` in a session that holds nothing to transcribe or type up.

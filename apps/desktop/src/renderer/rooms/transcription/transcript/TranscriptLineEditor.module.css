@@ -40,7 +40,9 @@
       max-inline-size: var(--text-measure);
     }
 
-    /* Where the lines are narrow, text and buttons take the whole row below time and speaker, as the text to be read. */
+    /*
+     * Where the lines are narrow, text and buttons take the whole row below time and speaker, as the text to be read.
+     */
     @container recording-transcript (inline-size < 420px) {
       display: contents;
 

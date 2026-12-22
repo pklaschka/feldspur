@@ -1,5 +1,6 @@
 /**
- * “Wie viel tippst du ab?” in the diary transcription sheet: the three forms of a diary entry in the session transcript.
+ * “Wie viel tippst du ab?” in the diary transcription sheet: the three forms of a diary entry in the session
+ * transcript.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";

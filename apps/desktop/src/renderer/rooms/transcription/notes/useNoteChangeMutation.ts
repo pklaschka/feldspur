@@ -23,7 +23,8 @@ export function useNoteChangeMutation(sessionId: string) {
     sessionChangeMutation
       .mutateAsync(async (platform) => {
         const sessionView = await call(platform);
-        // The page hears of a new reply a moment later; `onStored` runs right behind it, and the next change after both.
+        // The page hears of a new reply a moment later; `onStored` runs right behind it, and the next change after
+        // both.
         await new Promise<void>((resolve) =>
           notifyManager.batch(() => {
             setSessionView(queryClient, sessionId, sessionView);

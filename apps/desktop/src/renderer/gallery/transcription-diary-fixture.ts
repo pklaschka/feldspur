@@ -1,6 +1,6 @@
 /**
- * The session of the gallery as the designs of the diary transcription sheet show it (`text-tagebuch`): T-02 · 2 open, typed up
- * in full, going on on S. 4 and referring to K 2; T-02 · 3 still waiting. Built on `TRANSCRIPTION_VIEW`, with
+ * The session of the gallery as the designs of the diary transcription sheet show it (`text-tagebuch`): T-02 · 2 open,
+ * typed up in full, going on on S. 4 and referring to K 2; T-02 · 3 still waiting. Built on `TRANSCRIPTION_VIEW`, with
  * stand-ins for the calls the sheet makes, so a state or a test sees the result without a main process. All made up.
  */
 import type { ContextView, DiaryEntryView, SessionView } from "../../shared/api.ts";
@@ -161,9 +161,9 @@ export const VIEW_WITH_CONTEXT_FILE: SessionView = {
 };
 
 /**
- * Stand-ins for the calls of the diary transcription sheet and the context sheets, to be spread into `createFakePlatform` or
- * handed to `showApp`. Each call works on what the one before it answered and answers the session after the change;
- * the rule for “abgetippt” is the one of the main process (`shared/diary-transcribed.ts`).
+ * Stand-ins for the calls of the diary transcription sheet and the context sheets, to be spread into
+ * `createFakePlatform` or handed to `showApp`. Each call works on what the one before it answered and answers the
+ * session after the change; the rule for “abgetippt” is the one of the main process (`shared/diary-transcribed.ts`).
  */
 export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIns {
   let currentSessionView = startSessionView;

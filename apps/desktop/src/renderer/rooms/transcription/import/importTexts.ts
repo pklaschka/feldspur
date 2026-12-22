@@ -35,10 +35,11 @@ export function formatFileSummary(preview: TranscriptImportPreview, i18n: I18n):
 }
 
 /**
- * What the main button of the dialog says: the number of lines that are put in, or, before a replacement asks back,
- * of those that go.
+ * What the main button of the dialog says: the number of lines that are put in, or, before a replacement asks back, of
+ * those that go.
  *
- * @param existingTranscriptLineCount How many lines the recording has now; with none there is nothing to put them between.
+ * @param existingTranscriptLineCount How many lines the recording has now; with none there is nothing to put them
+ *   between.
  */
 export function formatSubmitLabel(
   mode: TranscriptImportMode,
@@ -78,7 +79,10 @@ function formatImportedSentence(
   existingTranscriptLineCount: number,
   i18n: I18n,
 ): string {
-  /* lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before" */
+  /*
+   * lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were
+   * imported, {existingTranscriptLineCount}: lines the recording had before"
+   */
   if (existingTranscriptLineCount === 0)
     return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} übernommen.`);
   if (mode === "replace")

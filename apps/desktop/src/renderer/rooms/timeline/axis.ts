@@ -1,8 +1,8 @@
 /**
  * The arithmetic of zooming and scrolling the time axis: how far one can zoom and where a zoom leaves the visible
- * stretch. Which stretch of time the axis spans and where a moment lies on it is in `session` (`axisRange.ts`), which the
- * strip with the whole session shares. Pure functions without React or DOM. Moments are `PlainDateTimeMs` (date and time
- * at the session's place), lengths on screen are CSS pixels, and the zoom is counted in pixels per minute.
+ * stretch. Which stretch of time the axis spans and where a moment lies on it is in `session` (`axisRange.ts`), which
+ * the strip with the whole session shares. Pure functions without React or DOM. Moments are `PlainDateTimeMs` (date and
+ * time at the session's place), lengths on screen are CSS pixels, and the zoom is counted in pixels per minute.
  */
 import { addDays, MINUTE_DURATION_MS, toPlainDateTime, toPlainDateTimeMs } from "@feldspur/core/time";
 import { getAxisDurationMs, type AxisRange } from "../../session/index.ts";

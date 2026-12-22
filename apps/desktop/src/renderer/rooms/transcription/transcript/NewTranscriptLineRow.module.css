@@ -1,6 +1,6 @@
 /*
- * The row for a new line (`NewTranscriptLineRow.tsx`): time, speaker, text and the button side by side on the sunken ground; a
- * failure stands above them over the whole width.
+ * The row for a new line (`NewTranscriptLineRow.tsx`): time, speaker, text and the button side by side on the sunken
+ * ground; a failure stands above them over the whole width.
  */
 @layer app {
   .newTranscriptLineRow {

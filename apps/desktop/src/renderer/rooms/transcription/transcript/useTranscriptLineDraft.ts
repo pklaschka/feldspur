@@ -79,7 +79,8 @@ export function useTranscriptLineDraft(
   useEffect(() => {
     setEditedTranscriptLineDraft({ save: () => saveDraft(), hasChanges: () => hasChanges() });
   }, [transcriptLine.id]);
-  // “Erneut versuchen” in the band stored the refused edit meanwhile: the project holds it, the reason no longer applies.
+  // “Erneut versuchen” in the band stored the refused edit meanwhile: the project holds it, the reason no longer
+  // applies.
   const isRefusedEditStored =
     unsavedEdit !== null && error === unsavedEdit.error && !getTranscriptLinePatch(transcriptLine, unsavedEdit);
   return { speaker, setSpeaker, text, setText, error: isRefusedEditStored ? null : error, setError };

@@ -1,6 +1,6 @@
 /**
- * The draft of the diary transcription sheet: what is typed stays in the sheet and saves itself after a pause, when a field is
- * left and before the sheet is left.
+ * The draft of the diary transcription sheet: what is typed stays in the sheet and saves itself after a pause, when a
+ * field is left and before the sheet is left.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
@@ -93,9 +93,10 @@ function useProjectChangeAdoption(
 }
 
 /**
- * The draft of one diary entry in the diary transcription sheet. The sheet is mounted per entry (`key`), so the draft starts
- * from the project (or from what was typed here before and never arrived) and lives as long as the entry is open; a
- * change from elsewhere (“Rückgängig”) replaces it. What was typed within the last pause is saved as the sheet is left.
+ * The draft of one diary entry in the diary transcription sheet. The sheet is mounted per entry (`key`), so the draft
+ * starts from the project (or from what was typed here before and never arrived) and lives as long as the entry is
+ * open; a change from elsewhere (“Rückgängig”) replaces it. What was typed within the last pause is saved as the sheet
+ * is left.
  */
 export function useDiaryEntryDraft(sessionId: string, diaryEntry: DiaryEntryView): DiaryEntryDraftHandle {
   const saving = useSerialSaving(sessionId);

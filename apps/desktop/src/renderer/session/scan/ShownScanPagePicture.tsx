@@ -12,7 +12,9 @@ import styles from "./ShownScanPagePicture.module.css";
 /** How many device pixels wide a PDF page is drawn unless a place asks for more. */
 const PDF_RESOLUTION_WIDTH_PX = 1800;
 
-/** Width by height of a page before its picture has measured itself: one upright page (A-series), or two side by side. */
+/**
+ * Width by height of a page before its picture has measured itself: one upright page (A-series), or two side by side.
+ */
 const ESTIMATED_PAGE_ASPECT_RATIO = 0.707;
 const ESTIMATED_SCAN_SPREAD_ASPECT_RATIO = 1.414;
 

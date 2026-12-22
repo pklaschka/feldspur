@@ -32,9 +32,9 @@ export interface DiaryEntryFrameOutlinesProps {
 
 /**
  * One `DiaryEntryFrameOutline` per frame on the scan page, on the page as shown: where it is saved, or, while it is
- * dragged or nudged, where it goes. A click on a flag selects the entry. With `editing`, the frame of the selected entry
- * carries the handles, the arrow keys on a flag move or resize its frame, and Delete removes it. Render it inside the
- * page as shown; its pointer handling, where frames are edited, finds flag and handles by their attributes.
+ * dragged or nudged, where it goes. A click on a flag selects the entry. With `editing`, the frame of the selected
+ * entry carries the handles, the arrow keys on a flag move or resize its frame, and Delete removes it. Render it inside
+ * the page as shown; its pointer handling, where frames are edited, finds flag and handles by their attributes.
  */
 export function DiaryEntryFrameOutlines(props: DiaryEntryFrameOutlinesProps) {
   const { editing } = props;

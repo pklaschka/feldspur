@@ -1,4 +1,6 @@
-/* “Wie viel tippst du ab?” (`DiaryModeChoice.tsx`): question, switch and the sentence behind it, wrapping when narrow. */
+/*
+ * “Wie viel tippst du ab?” (`DiaryModeChoice.tsx`): question, switch and the sentence behind it, wrapping when narrow.
+ */
 @layer app {
   .diaryModeChoice {
     display: flex;

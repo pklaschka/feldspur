@@ -22,7 +22,9 @@ export const MAX_SEARCH_HIT_COUNT = 200;
 export interface TranscriptionSearchHit {
   /** Unique among the hits. */
   id: string;
-  /** Short label of what was found in: the recording (“V-02”), the diary entry (“T-02 · 2”), the context item (“K 1”). */
+  /**
+   * Short label of what was found in: the recording (“V-02”), the diary entry (“T-02 · 2”), the context item (“K 1”).
+   */
   label: string;
   /** Where the hit lies on the time axis; `null` without a time (context, a recording without a place). */
   plainDateTimeMs: number | null;

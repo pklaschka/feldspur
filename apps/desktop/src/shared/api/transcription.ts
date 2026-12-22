@@ -46,7 +46,9 @@ const TRANSCRIPT_IMPORT_MODES = {
 /** How an imported transcript joins the existing lines: a key of `TRANSCRIPT_IMPORT_MODES`. */
 export type TranscriptImportMode = keyof typeof TRANSCRIPT_IMPORT_MODES;
 
-/** Format of a transcript file that can be imported (“srt”, “vtt”, “json” or “tsv”); the list is in the import itself. */
+/**
+ * Format of a transcript file that can be imported (“srt”, “vtt”, “json” or “tsv”); the list is in the import itself.
+ */
 export type { TranscriptImportFormat } from "@feldspur/media";
 
 /** What a transcript file holds for one recording, before anything is imported (`previewTranscriptImport`). */

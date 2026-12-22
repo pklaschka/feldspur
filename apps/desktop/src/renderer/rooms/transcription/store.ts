@@ -64,11 +64,16 @@ export interface TranscriptionState {
   audioSourceIdBySourceId: Record<string, string>;
   /** The list on the left shows only recordings without lines (“2 noch ohne Zeilen” is pressed). */
   isShowingRecordingsWithoutTranscriptLinesOnly: boolean;
-  /** The diary transcription sheet shows the whole scan page instead of the entry's frame (“Ganze Scanseite zeigen”). */
+  /**
+   * The diary transcription sheet shows the whole scan page instead of the entry's frame (“Ganze Scanseite zeigen”).
+   */
   isShowingWholeScanPage: boolean;
   /** What stands in the field “Im Transkript suchen”; from two characters on the list shows hits. */
   listSearchText: string;
-  /** The draft in the row at the bottom, by the recording's id; no entry: speaker and text empty. Survives a session switch. */
+  /**
+   * The draft in the row at the bottom, by the recording's id; no entry: speaker and text empty. Survives a session
+   * switch.
+   */
   newTranscriptLineDraftBySourceId: Record<string, NewTranscriptLineDraft>;
   /** The recording the dialog “Transkript importieren” is open for; `null`: closed. */
   transcriptImportSourceId: string | null;
@@ -81,7 +86,10 @@ export interface TranscriptionState {
    * the time axis led here); `null`: none asked for. The notes take it once (`takeNewNoteRequest`).
    */
   newNoteRequestSourceId: string | null;
-  /** How far the scan in the diary transcription sheet was scrolled, in px, by the diary entry's id; kept for the way back. */
+  /**
+   * How far the scan in the diary transcription sheet was scrolled, in px, by the diary entry's id; kept for the way
+   * back.
+   */
   scanScrollTopByDiaryEntryId: Record<string, number>;
 }
 

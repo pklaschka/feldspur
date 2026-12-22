@@ -295,7 +295,8 @@ describe("the sidebar of the selected file", () => {
   });
 
   it("opens a recording in “Transkription” with “Mitschreiben” and leads to the file in “Material”", async () => {
-    // Given: the sidebar of the second video, the playhead 12 s into it; “Transkription” will play it and route its sound
+    // Given: the sidebar of the second video, the playhead 12 s into it; “Transkription” will play it and route its
+    // sound
     standInForPlayersAndWebAudio();
     const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
     await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));
@@ -310,7 +311,8 @@ describe("the sidebar of the selected file", () => {
   });
 
   it("opens a new work note in “Transkription” at the playhead with “Notiz”", async () => {
-    // Given: the sidebar of the second video, the playhead 12 s into it; “Transkription” will load it and route its sound
+    // Given: the sidebar of the second video, the playhead 12 s into it; “Transkription” will load it and route its
+    // sound
     standInForPlayersAndWebAudio();
     const { history } = await openApp(`${ROOM}?source=v2`, PROJECT, { getSession });
     await settleAfter(() => playback.tick(VIDEO.startPlainDateTimeMs! + 12_000));

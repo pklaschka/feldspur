@@ -1,7 +1,7 @@
 /**
- * States of the gallery for the room “Transkription”: context items opened. A text without a scan and a frame on a
- * scan open in the diary transcription sheet, a file kept as context in its own sheet. The design shows no screen for them; they
- * follow `text-tagebuch`. The session is `DIARY_TRANSCRIPTION_VIEW` (`transcription-diary-fixture.ts`).
+ * States of the gallery for the room “Transkription”: context items opened. A text without a scan and a frame on a scan
+ * open in the diary transcription sheet, a file kept as context in its own sheet. The design shows no screen for them;
+ * they follow `text-tagebuch`. The session is `DIARY_TRANSCRIPTION_VIEW` (`transcription-diary-fixture.ts`).
  */
 import type { SessionView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";

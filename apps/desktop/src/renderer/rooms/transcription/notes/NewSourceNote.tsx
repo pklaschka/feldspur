@@ -15,10 +15,11 @@ import styles from "./NewSourceNote.module.css";
 export const NEW_NOTE_LINK_ATTRIBUTE = "data-new-note-link";
 
 /**
- * “+ Notiz, auf Wunsch mit Zeitspanne” below the notes of a recording. The link gives way to the fields of the new note:
- * the text field with the focus, the span, “Anlegen” (Enter) and “Abbrechen” (Esc); afterwards the link is back and has
- * the focus. The command `addNote` does the same, and so does a new note asked for from outside (`newNoteRequestSourceId`
- * in the room's store), which starts at the point the playback stands at. If storing fails, the text stays.
+ * “+ Notiz, auf Wunsch mit Zeitspanne” below the notes of a recording. The link gives way to the fields of the new
+ * note: the text field with the focus, the span, “Anlegen” (Enter) and “Abbrechen” (Esc); afterwards the link is back
+ * and has the focus. The command `addNote` does the same, and so does a new note asked for from outside
+ * (`newNoteRequestSourceId` in the room's store), which starts at the point the playback stands at. If storing fails,
+ * the text stays.
  */
 export function NewSourceNote(props: { sessionId: string; source: SourceView; player: RecordingPlayer }) {
   const { source, player } = props;
