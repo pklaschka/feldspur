@@ -18,6 +18,12 @@
  */
 import type Database from "better-sqlite3";
 import { createBugError } from "../errors.ts";
+import {
+  getGroupSql,
+  groupInverseStatements,
+  type InverseStatement,
+  parseInverseStatement,
+} from "./inverse-statements.ts";
 import { getStepError } from "./save-failure.ts";
 
 /**
@@ -82,11 +88,6 @@ export interface TouchedRow {
   table: string;
   row: Record<string, unknown>;
 }
-
-// Read table and rowid back from a logged inverse statement, to be able to show the affected row
-// (`getLastTouchedRows`). The statements have exactly the form the triggers below produce.
-const STMT = /^(?:DELETE FROM|UPDATE|INSERT INTO) main\."((?:[^"]|"")+)"/;
-const ROWID = /(?:rowid=(\d+)$|VALUES\((\d+),)/;
 
 // Quote a name as an SQL identifier, or a text as an SQL string literal, safely.
 const toSqlIdentifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
@@ -418,7 +419,8 @@ export class History {
           .prepare("SELECT sql FROM temp.undolog WHERE seq BETWEEN ? AND ? ORDER BY seq DESC")
           .pluck()
           .all(step.from, step.to) as string[];
-        for (const statement of statements) this.sqlite.exec(statement);
+        for (const group of groupInverseStatements(statements.map(parseInverseStatement)))
+          this.sqlite.exec(getGroupSql(group));
         result = read();
         throw rollbackSignal;
       })();
@@ -447,24 +449,34 @@ export class History {
       const logFrom = this.maxLogId();
       // Rows with foreign keys come back in reverse order: check only at the end.
       this.sqlite.pragma("defer_foreign_keys = ON");
-      const rows = this.sqlite
-        .prepare("SELECT seq, sql FROM temp.undolog WHERE seq BETWEEN ? AND ? ORDER BY seq DESC")
-        .all(step.from, step.to) as { seq: number; sql: string }[];
+      const statements = this.sqlite
+        .prepare("SELECT sql FROM temp.undolog WHERE seq BETWEEN ? AND ? ORDER BY seq DESC")
+        .pluck()
+        .all(step.from, step.to) as string[];
       this.sqlite.prepare("DELETE FROM temp.undolog WHERE seq BETWEEN ? AND ?").run(step.from, step.to);
       const from = this.maxSeq() + 1;
       const touched: TouchedRow[] = [];
-      const findRow = (table: string, rowId: number) =>
-        this.sqlite.prepare(`SELECT * FROM main.${toSqlIdentifier(table)} WHERE rowid = ?`).get(rowId) as
+      // Prepared once per table: a step can hold thousands of rows of one table.
+      const queryBySql = new Map<string, Database.Statement>();
+      const prepareOnce = (sql: string) => {
+        const query = queryBySql.get(sql) ?? this.sqlite.prepare(sql);
+        queryBySql.set(sql, query);
+        return query;
+      };
+      const findRow = ({ table, rowId }: InverseStatement) =>
+        prepareOnce(`SELECT * FROM main.${toSqlIdentifier(table)} WHERE rowid = ?`).get(rowId) as
           | Record<string, unknown>
           | undefined;
-      for (const logged of rows) {
-        const table = STMT.exec(logged.sql)?.[1]?.replace(/""/g, '"');
-        const rowIdMatch = ROWID.exec(logged.sql);
-        const rowId = rowIdMatch ? Number(rowIdMatch[1] ?? rowIdMatch[2]) : NaN;
-        const before = table && Number.isFinite(rowId) ? findRow(table, rowId) : undefined;
-        this.sqlite.exec(logged.sql);
-        const row = before ?? (table && Number.isFinite(rowId) ? findRow(table, rowId) : undefined);
-        if (table && row) touched.push({ table, row });
+      for (const group of groupInverseStatements(statements.map(parseInverseStatement))) {
+        // A row that comes back is read once it is there, any other as it stood before.
+        const rowBefore = findRow(group[0]!);
+        if (group[0]!.operation === "DELETE")
+          prepareOnce(`DELETE FROM main.${toSqlIdentifier(group[0]!.table)} WHERE rowid = ?`).run(group[0]!.rowId);
+        else this.sqlite.exec(getGroupSql(group));
+        for (const statement of group) {
+          const row = rowBefore ?? findRow(statement);
+          if (row) touched.push({ table: statement.table, row });
+        }
       }
       // Executed backwards: reverse, so the order of the original action applies.
       this.touched = touched.reverse();

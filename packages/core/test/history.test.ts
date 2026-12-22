@@ -38,6 +38,45 @@ function setup() {
   return { store, session, device, source };
 }
 
+describe("a step over many rows", () => {
+  it("is undone and redone row for row, whatever stands in the texts", () => {
+    // Given: more lines than one statement brings back, one with a text that looks like a logged statement
+    const { store, source } = setup();
+    const createLines = (firstText: string) =>
+      [firstText, ...Array.from({ length: 1200 }, (_unused, index) => `Zeile ${index}`)].map((text, index) => ({
+        sourceId: source.id,
+        atMediaMs: index * 10,
+        speaker: "",
+        text,
+      }));
+    const getTexts = () => store.listTranscript(source.sessionId).map((line) => line.text);
+    store.addTranscriptLines(createLines("Ein ' und VALUES(1, 2), VALUES(3,'x'); rowid=7"));
+    const textsBefore = getTexts();
+    // When: they are replaced in one step
+    store.history.record("Zeilen ersetzt", () => {
+      store.deleteTranscriptLinesOfSource(source.id);
+      store.addTranscriptLines(createLines("Neu: rowid=1").slice(0, 700));
+    });
+    const textsAfter = getTexts();
+    // Then: undo brings back every line, redo the new ones
+    store.history.undo();
+    expect(getTexts()).toEqual(textsBefore);
+    expect(store.history.getLastTouchedRows()).toHaveLength(1201 + 700);
+    store.history.redo();
+    expect(getTexts()).toEqual(textsAfter);
+    store.history.undo();
+    expect(getTexts()).toEqual(textsBefore);
+  });
+
+  it("reports the row an undone change was about, also when its text looks like another row", () => {
+    const { store, source } = setup();
+    const line = store.addTranscriptLine({ sourceId: source.id, atMediaMs: 0, text: "VALUES(99, rowid=99" });
+    store.history.record("Zeile geändert", () => store.updateTranscriptLine(line.id, { text: "Neu" }));
+    store.history.undo();
+    expect(store.history.getLastTouchedRows()).toMatchObject([{ table: "transcript_lines", row: { id: line.id } }]);
+  });
+});
+
 describe("work state (whether an imported line was read)", () => {
   /** A project with an imported line whose text was corrected in one step, the line still marked as unread. */
   function setupWithCorrectedLine() {
