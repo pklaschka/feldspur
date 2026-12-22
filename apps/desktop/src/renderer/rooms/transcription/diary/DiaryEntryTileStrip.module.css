@@ -4,6 +4,10 @@
  */
 @layer app {
   .diaryEntryTileStrip {
+    --tile-gap: 3px;
+    /* The column of the numbers in front of narrow tiles: room for four digits of the small text used there. */
+    --row-start-width: 4ch;
+
     display: flex;
     flex: none;
     flex-wrap: wrap;
@@ -15,7 +19,6 @@
   /* Up to three rows; more scroll. */
   .tiles {
     --tile-size: calc(6 * var(--grid));
-    --tile-gap: 3px;
     /* Room for the focus ring, which the scrolling list would cut off. */
     --ring-room: calc(var(--focus-width) + var(--focus-offset));
 
@@ -38,8 +41,9 @@
 
     display: grid;
     flex: 1 1 100%;
-    grid-template-columns: auto repeat(50, minmax(0, 1fr));
+    grid-template-columns: var(--row-start-width) repeat(50, minmax(0, 1fr));
     align-items: center;
+    font-size: var(--text-label);
     max-block-size: calc(6 * var(--tile-block-size) + 5 * var(--tile-gap) + 2 * var(--ring-room));
 
     & > li {
@@ -135,6 +139,11 @@
     color: var(--muted);
     font-size: var(--text-label);
     list-style: none;
+
+    /* Below narrow tiles it begins where they do, not at the numbers. */
+    .tiles[data-narrow] + & {
+      margin-inline-start: calc(var(--row-start-width) + var(--tile-gap));
+    }
   }
 
   .legendItem {
