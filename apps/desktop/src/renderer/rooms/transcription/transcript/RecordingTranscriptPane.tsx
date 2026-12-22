@@ -4,21 +4,25 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import type { SessionView, SourceView, TranscriptView } from "../../../../shared/api.ts";
+import type { SessionView, SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { UnreadImportBar } from "../import/UnreadImportBar.tsx";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
 import { EmptyTranscriptMessage } from "./EmptyTranscriptMessage.tsx";
-import { editLine, finishLineEdit, showLineEditor } from "./lineEdit.ts";
-import { getLinesOfRecording } from "./lines.ts";
-import { NewLineRow } from "./NewLineRow.tsx";
-import { getExternalTranscriptItems, getTranscriptListItems } from "./externalTranscriptItems.ts";
+import { editTranscriptLine, finishTranscriptLineEdit, showTranscriptLineEditor } from "./transcriptLineEdit.ts";
+import { getTranscriptLinesOfRecording } from "./transcriptLines.ts";
+import { NewTranscriptLineRow } from "./NewTranscriptLineRow.tsx";
+import {
+  getExternalTranscriptItems,
+  getTranscriptListItems,
+  type ExternalTranscriptItem,
+} from "./externalTranscriptItems.ts";
 import { TranscriptBar } from "./TranscriptBar.tsx";
 import { TranscriptKeyBar } from "./TranscriptKeyBar.tsx";
 import { TranscriptLineList } from "./TranscriptLineList.tsx";
-import { useNewLineCreation } from "./useNewLineCreation.ts";
+import { useNewTranscriptLineCreation } from "./useNewTranscriptLineCreation.ts";
 import styles from "./RecordingTranscriptPane.module.css";
 
 /** Properties of `RecordingTranscriptPane`: fixed for Stufe 6, the room hands exactly these. */
@@ -44,21 +48,21 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
   const { t } = useLingui();
   const sessionId = sessionView.session.id;
   const transcriptRef = useRef<HTMLElement>(null);
-  const isShowingExternalTranscriptItems = transcriptionSettings.useValue(
-    (settings) => settings.isShowingExternalTranscriptItems,
+  const { transcriptLinesBeingCreated, creationError, createTranscriptLine } = useNewTranscriptLineCreation(
+    sessionId,
+    source,
   );
-  const { linesBeingCreated, creationError, createLine } = useNewLineCreation(sessionId, source);
-  const [lastCreatedLineId, setLastCreatedLineId] = useState<string | null>(null);
-  const lines = getLinesOfRecording(sessionView.transcript, source.id);
-  const isOnTimeAxis = source.startPlainDateTimeMs !== null;
-  const externalTranscriptItems =
-    isShowingExternalTranscriptItems && isOnTimeAxis ? getExternalTranscriptItems(sessionView, source) : [];
-  const transcriptListItems = getTranscriptListItems(lines, linesBeingCreated, externalTranscriptItems);
-  const lineCount = lines.length + linesBeingCreated.length;
-  useLineStepping(transcriptRef, lines);
-  useEditedLineOfRecording(lines);
-  if (linesBeingCreated.length > 0 && linesBeingCreated.at(-1)!.id !== lastCreatedLineId)
-    setLastCreatedLineId(linesBeingCreated.at(-1)!.id);
+  const lastCreatedTranscriptLineId = useLastCreatedTranscriptLineId(transcriptLinesBeingCreated);
+  const transcriptLines = getTranscriptLinesOfRecording(sessionView.transcriptLines, source.id);
+  const externalTranscriptItems = useShownExternalTranscriptItems(sessionView, source);
+  const transcriptListItems = getTranscriptListItems(
+    transcriptLines,
+    transcriptLinesBeingCreated,
+    externalTranscriptItems,
+  );
+  const transcriptLineCount = transcriptLines.length + transcriptLinesBeingCreated.length;
+  useTranscriptLineStepping(transcriptRef, transcriptLines);
+  useEditedTranscriptLineOfRecording(transcriptLines);
   return (
     <section
       ref={transcriptRef}
@@ -70,22 +74,53 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
         message: "Mitschrift",
       })}
     >
-      <TranscriptBar sessionView={sessionView} source={source} player={player} lineCount={lineCount} />
-      <UnreadImportBar lines={lines} onShowLine={(lineId) => editLine(lineId)} />
+      <TranscriptBar
+        sessionView={sessionView}
+        source={source}
+        player={player}
+        transcriptLineCount={transcriptLineCount}
+      />
+      <UnreadImportBar
+        transcriptLines={transcriptLines}
+        onShowTranscriptLine={(transcriptLineId) => editTranscriptLine(transcriptLineId)}
+      />
       <TranscriptLineList
         sessionId={sessionId}
         source={source}
         player={player}
-        lines={lines}
+        transcriptLines={transcriptLines}
         transcriptListItems={transcriptListItems}
-        lastCreatedLineId={lastCreatedLineId}
+        lastCreatedTranscriptLineId={lastCreatedTranscriptLineId}
       >
-        {lineCount === 0 && <EmptyTranscriptMessage sourceId={source.id} />}
+        {transcriptLineCount === 0 && <EmptyTranscriptMessage sourceId={source.id} />}
       </TranscriptLineList>
-      <NewLineRow source={source} player={player} onCreateLine={createLine} creationError={creationError} />
-      <TranscriptKeyBar source={source} lines={lines} />
+      <NewTranscriptLineRow
+        source={source}
+        player={player}
+        onCreateTranscriptLine={createTranscriptLine}
+        creationError={creationError}
+      />
+      <TranscriptKeyBar source={source} transcriptLines={transcriptLines} />
     </section>
   );
+}
+
+/** What other tracks hold beside the lines: nothing while the switch is off or the recording is not on the time axis. */
+function useShownExternalTranscriptItems(sessionView: SessionView, source: SourceView): ExternalTranscriptItem[] {
+  const isShowingExternalTranscriptItems = transcriptionSettings.useValue(
+    (settings) => settings.isShowingExternalTranscriptItems,
+  );
+  const isOnTimeAxis = source.startPlainDateTimeMs !== null;
+  return isShowingExternalTranscriptItems && isOnTimeAxis ? getExternalTranscriptItems(sessionView, source) : [];
+}
+
+/** The id of the line typed last, also once it has reached the project; `null` before the first. */
+function useLastCreatedTranscriptLineId(transcriptLinesBeingCreated: readonly TranscriptLineView[]): string | null {
+  const [lastCreatedTranscriptLineId, setLastCreatedTranscriptLineId] = useState<string | null>(null);
+  const newestTranscriptLineId = transcriptLinesBeingCreated.at(-1)?.id;
+  if (newestTranscriptLineId !== undefined && newestTranscriptLineId !== lastCreatedTranscriptLineId)
+    setLastCreatedTranscriptLineId(newestTranscriptLineId);
+  return lastCreatedTranscriptLineId;
 }
 
 /**
@@ -94,22 +129,27 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
  * into the row for new lines. Rows of other tracks are passed over: only the recording's own lines are stepped
  * through.
  */
-function useLineStepping(transcriptRef: RefObject<HTMLElement | null>, lines: readonly TranscriptView[]): void {
-  const getEditedLineIndex = () => lines.findIndex((line) => line.id === transcription.get().editedLineId);
+function useTranscriptLineStepping(
+  transcriptRef: RefObject<HTMLElement | null>,
+  transcriptLines: readonly TranscriptLineView[],
+): void {
+  const getEditedTranscriptLineIndex = () =>
+    transcriptLines.findIndex((transcriptLine) => transcriptLine.id === transcription.get().editedTranscriptLineId);
   const isFocusInTranscript = () => transcriptRef.current?.contains(document.activeElement) === true;
-  useCommand(TRANSCRIPTION_COMMANDS.showPreviousLine, () => {
+  useCommand(TRANSCRIPTION_COMMANDS.showPreviousTranscriptLine, () => {
     if (!isFocusInTranscript()) return;
-    const editedLineIndex = getEditedLineIndex();
-    const previousLine = editedLineIndex === -1 ? lines.at(-1) : lines[editedLineIndex - 1];
-    if (previousLine) editLine(previousLine.id);
+    const editedTranscriptLineIndex = getEditedTranscriptLineIndex();
+    const previousTranscriptLine =
+      editedTranscriptLineIndex === -1 ? transcriptLines.at(-1) : transcriptLines[editedTranscriptLineIndex - 1];
+    if (previousTranscriptLine) editTranscriptLine(previousTranscriptLine.id);
   });
-  useCommand(TRANSCRIPTION_COMMANDS.showNextLine, () => {
+  useCommand(TRANSCRIPTION_COMMANDS.showNextTranscriptLine, () => {
     if (!isFocusInTranscript()) return;
-    const editedLineIndex = getEditedLineIndex();
-    if (editedLineIndex === -1) return;
-    const nextLine = lines[editedLineIndex + 1];
-    if (nextLine) editLine(nextLine.id);
-    else finishLineEdit();
+    const editedTranscriptLineIndex = getEditedTranscriptLineIndex();
+    if (editedTranscriptLineIndex === -1) return;
+    const nextTranscriptLine = transcriptLines[editedTranscriptLineIndex + 1];
+    if (nextTranscriptLine) editTranscriptLine(nextTranscriptLine.id);
+    else finishTranscriptLineEdit();
   });
 }
 
@@ -118,14 +158,18 @@ function useLineStepping(transcriptRef: RefObject<HTMLElement | null>, lines: re
  * the edited line, and a line that is gone (deleted elsewhere, or by “Rückgängig”) is no longer edited. Otherwise Esc
  * would go on finishing a line nobody sees instead of playing.
  */
-function useEditedLineOfRecording(lines: readonly TranscriptView[]): void {
+function useEditedTranscriptLineOfRecording(transcriptLines: readonly TranscriptLineView[]): void {
   // Syncs the edited line in the room's store with the lines the recording really has: a line that is gone (deleted,
   // undone) is no longer edited. Looked at only as the lines change, so a line that was just made (the second half of
   // a split) can be taken up before the list has it.
   useEffect(() => {
-    const { editedLineId } = transcription.get();
-    if (editedLineId !== null && !lines.some((line) => line.id === editedLineId)) showLineEditor(null);
-  }, [lines]);
+    const { editedTranscriptLineId } = transcription.get();
+    if (
+      editedTranscriptLineId !== null &&
+      !transcriptLines.some((transcriptLine) => transcriptLine.id === editedTranscriptLineId)
+    )
+      showTranscriptLineEditor(null);
+  }, [transcriptLines]);
   // Syncs the edited line in the room's store with the recording being left: it is stored and no longer edited.
-  useEffect(() => () => editLine(null), []);
+  useEffect(() => () => editTranscriptLine(null), []);
 }

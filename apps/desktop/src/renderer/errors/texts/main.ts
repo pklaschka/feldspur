@@ -373,7 +373,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       message: `${sourceLabel} ist keine Ton- oder Videoaufnahme.`,
     }),
   }),
-  "main/transcript.splitOutsideLine": () => ({
+  "main/transcript.splitOutsideTranscriptLine": () => ({
     title: msg({
       comment: "Error when splitting a line of a transcript into two at the cursor",
       message: "Hier lässt sich die Zeile nicht teilen.",

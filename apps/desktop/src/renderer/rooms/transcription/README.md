@@ -26,7 +26,7 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 | `store.ts`                                                             | `transcription` (je Einsatz: Stellen, Filter, Suchtext, Entwürfe, Hervorhebung) und `transcriptionSettings` (bleibt über Neustarts) |
 | `commands.ts`                                                          | Befehle in drei Geltungsbereichen: Raum, Zeile in Arbeit, Liste (dieselbe Taste darf je Bereich nur einmal vorkommen)               |
 | `TranscriptionMinimap.tsx`, `minimapSeek.ts`                           | Tagesleiste aus `session`; ein Klick führt in die offene Aufnahme, sonst in eine, die zu der Uhrzeit läuft, sonst steht ein Hinweis |
-| `focusTargets.ts`, `newLineTyping.ts`                                  | Marken der Felder, in die Befehle den Fokus setzen; ein Buchstabe ohne Fokus in einem Feld springt in die neue Zeile                |
+| `focusTargets.ts`, `newTranscriptLineTyping.ts`                        | Marken der Felder, in die Befehle den Fokus setzen; ein Buchstabe ohne Fokus in einem Feld springt in die neue Zeile                |
 | `list/`                                                                | Liste links, siehe unten                                                                                                            |
 | `recording/`, `transcript/`, `notes/`, `import/`, `diary/`, `context/` | Wiedergabe, Zeilen, Notizen, Import, Abtippen, Kontext: je ein Paket der Stufe 6                                                    |
 
@@ -83,7 +83,7 @@ abgebrochen, ist er wieder weg. Gelesen wird die Datei zweimal: für die Vorscha
 | `useTranscriptFile.ts`                                 | Datei erfragen und ihre Vorschau lesen, auch „Andere Datei…“                                                                                    |
 | `TranscriptImportForm.tsx`, `UnusableFileMessage.tsx`  | Inhalt mit einer brauchbaren Datei; warum eine Datei nichts zu importieren hat                                                                  |
 | `ImportDialogActions.tsx`, `TranscriptFormatsHelp.tsx` | Fuß mit Hauptknopf und „Welche Formate gehen?“                                                                                                  |
-| `ReplaceLinesDialog.tsx`                               | Rückfrage vor dem Ersetzen, über dem Dialog                                                                                                     |
+| `ReplaceTranscriptLinesDialog.tsx`                     | Rückfrage vor dem Ersetzen, über dem Dialog                                                                                                     |
 | `useTranscriptImportMutation.ts`, `importTexts.ts`     | der Import als ein Schritt; Texte aus Zahlen, auch die Meldung mit „Rückgängig“; hebt die erste neue Zeile hervor, die danach den Fokus bekommt |
 | `UnreadImportBar.tsx`, `unreadImport.ts`               | Leiste über den Zeilen, solange importierte ungelesen sind: „Zur nächsten“, „Alle als gelesen markieren“                                        |
 
@@ -92,25 +92,25 @@ abgebrochen, ist er wieder weg. Gelesen wird die Datei zweimal: für die Vorscha
 `RecordingTranscriptPane` bekommt vom Raum `sessionView`, `source` und `player` und sonst nichts. Je Aufnahme entsteht es
 neu (`key`), damit Entwürfe, Zeilen auf dem Weg ins Projekt und die Rollposition zur Aufnahme gehören.
 
-| Datei                                                                     | Was sie tut                                                                                                                              |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `RecordingTranscriptPane.tsx`                                             | Leiste, Leiste der ungelesenen Importzeilen (`import/`), Liste, Eingabezeile, Tastenleiste; Alt + ↑/↓ durch die eigenen Zeilen           |
-| `TranscriptBar.tsx`                                                       | Kürzel, „38 Zeilen“, Marke „Ton von A-01“, Schalter „Andere Spuren zeigen“ (aus ohne Platz auf der Zeitachse)                            |
-| `TranscriptLineList.tsx`, `useHeardLineFollowing.ts`                      | Liste, unten ausgerichtet; läuft der Wiedergabe nach, bis man selbst rollt („Zur Stelle“ schaltet es wieder ein)                         |
-| `TranscriptLineRow.tsx`                                                   | eine eigene Zeile: Zeit (Knopf, spult), Sprecher, Text (Klick nimmt sie in Arbeit), Streifen einer ungelesenen Importzeile               |
-| `TranscriptLineEditor.tsx`, `useLineDraft.ts`, `useEditedLineCommands.ts` | Zeile in Arbeit: Felder, „Zeit hierher“, „Hier teilen“, „Zeile löschen“; gespeichert wird beim Verlassen, nur was sich geändert hat      |
-| `lineEdit.ts`, `editedLineActions.ts`                                     | welche Zeile in Arbeit ist und wie man zur nächsten kommt (außerhalb von React, jeder Weg speichert zuerst); Teilen und Löschen          |
-| `NewLineRow.tsx`, `useNewLineTyping.ts`, `newLineDraft.ts`                | Eingabezeile: Zeit friert beim ersten Zeichen ein, „B1: “ wandert ins Sprecherfeld (Rücktaste holt es zurück), Entwurf liegt im Store    |
-| `useNewLineCreation.ts`, `lineQueue.ts`                                   | Enter zeigt die Zeile sofort und legt sie der Reihe nach an; schlägt es fehl, steht der Text wieder im Feld und der Grund über der Zeile |
-| `ExternalTranscriptItemRow.tsx`, `externalTranscriptItems.ts`             | was zur selben Zeit woanders steht (Zeilen anderer Aufnahmen, Fotos, Tagebuch), als Link dorthin; ein Foto öffnet die Großansicht        |
-| `TranscriptKeyBar.tsx`, `EmptyTranscriptMessage.tsx`                      | Tastenleiste (Tasten aus dem Befehlsregister, wechselt bei einer Zeile in Arbeit); Aufnahme ohne Zeilen                                  |
-| `lines.ts`, `useLineChangeFunction.ts`                                    | reine Rechnung (Sprecher vorweg, Teilen mit geschätzter Zeitmarke, Zeile an einer Stelle); Änderung mit Antwort als Promise              |
+| Datei                                                                                                                      | Was sie tut                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `RecordingTranscriptPane.tsx`                                                                                              | Leiste, Leiste der ungelesenen Importzeilen (`import/`), Liste, Eingabezeile, Tastenleiste; Alt + ↑/↓ durch die eigenen Zeilen           |
+| `TranscriptBar.tsx`                                                                                                        | Kürzel, „38 Zeilen“, Marke „Ton von A-01“, Schalter „Andere Spuren zeigen“ (aus ohne Platz auf der Zeitachse)                            |
+| `TranscriptLineList.tsx`, `useHeardTranscriptLineFollowing.ts`                                                             | Liste, unten ausgerichtet; läuft der Wiedergabe nach, bis man selbst rollt („Zur Stelle“ schaltet es wieder ein)                         |
+| `TranscriptLineRow.tsx`                                                                                                    | eine eigene Zeile: Zeit (Knopf, spult), Sprecher, Text (Klick nimmt sie in Arbeit), Streifen einer ungelesenen Importzeile               |
+| `TranscriptLineEditor.tsx`, `useTranscriptLineDraft.ts`, `useEditedTranscriptLineCommands.ts`                              | Zeile in Arbeit: Felder, „Zeit hierher“, „Hier teilen“, „Zeile löschen“; gespeichert wird beim Verlassen, nur was sich geändert hat      |
+| `transcriptLineEdit.ts`, `editedTranscriptLineActions.ts`                                                                  | welche Zeile in Arbeit ist und wie man zur nächsten kommt (außerhalb von React, jeder Weg speichert zuerst); Teilen und Löschen          |
+| `NewTranscriptLineRow.tsx`, `TranscriptLineSpeakerInput.tsx`, `useNewTranscriptLineTyping.ts`, `newTranscriptLineDraft.ts` | Eingabezeile: Zeit friert beim ersten Zeichen ein, „B1: “ wandert ins Sprecherfeld (Rücktaste holt es zurück), Entwurf liegt im Store    |
+| `useNewTranscriptLineCreation.ts`, `transcriptLineQueue.ts`                                                                | Enter zeigt die Zeile sofort und legt sie der Reihe nach an; schlägt es fehl, steht der Text wieder im Feld und der Grund über der Zeile |
+| `ExternalTranscriptItemRow.tsx`, `externalTranscriptItems.ts`                                                              | was zur selben Zeit woanders steht (Zeilen anderer Aufnahmen, Fotos, Tagebuch), als Link dorthin; ein Foto öffnet die Großansicht        |
+| `TranscriptKeyBar.tsx`, `EmptyTranscriptMessage.tsx`                                                                       | Tastenleiste (Tasten aus dem Befehlsregister, wechselt bei einer Zeile in Arbeit); Aufnahme ohne Zeilen                                  |
+| `transcriptLines.ts`, `useTranscriptLineChangeFunction.ts`                                                                 | reine Rechnung (Sprecher vorweg, Teilen mit geschätzter Zeitmarke, Zeile an einer Stelle); Änderung mit Antwort als Promise              |
 
 **Viele Zeilen.** Die Liste zeichnet alle Zeilen (kein virtuelles Rollen); Zeilen außer Sicht überspringt der Browser
 (`content-visibility: auto`). Was sie schnell hält, darf nicht verloren gehen:
 
 - Eine Zeile zeichnet nur neu, wenn sich ihre Zeile ändert (`memo`). Die gerade gehörte Zeile setzt
-  `useHeardLineFollowing` als Attribut `data-heard` am Element, ohne React.
+  `useHeardTranscriptLineFollowing` als Attribut `data-heard` am Element, ohne React.
 - Die Liste ist ein Block und keine Flex-Spalte, und ob sie leer ist, sagt `data-without-rows` statt `:empty`.
   Mit `:empty` gestaltet der Browser bei jeder neuen Zeile alle Zeilen neu.
 - Kein `querySelector` über die ganze Seite je Tastendruck (`commands/binding.ts` fragt die Dialogliste des Browsers).
@@ -145,6 +145,6 @@ Wiedergabe: `room-transcription-recording-player.test.ts` (Spieler an einem Ersa
 Zeiger, Tonquelle, Zustände, Tagesleiste). Jeder Test, der eine Aufnahme im Raum öffnet, ruft vorher
 `standInForPlayersAndWebAudio()`: happy-dom hat kein Web Audio, und ohne `readyState` bliebe der Spieler bei „lädt“.
 
-`room-transcription-lines.test.ts` und `room-transcription-external-transcript-items.test.ts`: die reine Rechnung der Zeilen.
+`room-transcription-transcript-lines.test.ts` und `room-transcription-external-transcript-items.test.ts`: die reine Rechnung der Zeilen.
 `room-transcription-transcript.test.tsx`: die Zeilen im Raum mit Tastatur und Zeiger (anlegen, Reihenfolge, Fehler,
 in Arbeit nehmen, Enter, Esc, Alt + Pfeil, „Zeit hierher“, teilen, löschen, gelesen markieren, Original fehlt).

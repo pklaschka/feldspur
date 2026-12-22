@@ -45,7 +45,7 @@ const VIEW_WITHOUT_FILES: SessionView = {
   devices: [],
   anchors: [],
   proposals: [],
-  transcript: [],
+  transcriptLines: [],
   diaryEntries: [],
 };
 

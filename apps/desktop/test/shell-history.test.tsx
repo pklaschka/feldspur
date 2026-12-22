@@ -228,10 +228,10 @@ describe("history without React", () => {
   });
 
   it.each`
-    kind        | room
-    ${"line"}   | ${"transcription"}
-    ${"note"}   | ${"transcription"}
-    ${"source"} | ${"material"}
+    kind                | room
+    ${"transcriptLine"} | ${"transcription"}
+    ${"note"}           | ${"transcription"}
+    ${"source"}         | ${"material"}
   `("shows a change of kind “$kind” in the room “$room”", ({ kind, room }) => {
     expect(findShownPlace({ kind, sourceId: "a1" }, sessionView)).toEqual({ room, search: { source: "a1" } });
   });

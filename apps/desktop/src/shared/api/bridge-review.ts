@@ -14,7 +14,7 @@ import type {
   TranscriptImportInput,
   TranscriptImportPreview,
   TranscriptLineSplit,
-  TranscriptPatch,
+  TranscriptLinePatch,
 } from "./transcription.ts";
 import type { EpisodeEdge } from "./timeline.ts";
 
@@ -104,20 +104,20 @@ export interface TranscriptionApi {
   /** New transcript line; also returns the id. */
   addTranscriptLine(
     sourceId: string,
-    line: { atMediaMs: number; speaker: string; text: string },
-  ): Promise<{ sessionView: SessionView; lineId: string }>;
-  updateTranscriptLine(lineId: string, patch: TranscriptPatch): Promise<SessionView>;
-  deleteTranscriptLine(lineId: string): Promise<SessionView>;
+    transcriptLine: { atMediaMs: number; speaker: string; text: string },
+  ): Promise<{ sessionView: SessionView; transcriptLineId: string }>;
+  updateTranscriptLine(transcriptLineId: string, patch: TranscriptLinePatch): Promise<SessionView>;
+  deleteTranscriptLine(transcriptLineId: string): Promise<SessionView>;
   /**
    * Split a line into two (= „Hier teilen“) in one undo step; both keep the speaker. Also returns the id of the second.
-   * Fails with `main/transcript.splitOutsideLine` if the second does not begin after the first or a half has no text.
+   * Fails with `main/transcript.splitOutsideTranscriptLine` if the second does not begin after the first or a half has no text.
    */
   splitTranscriptLine(
-    lineId: string,
+    transcriptLineId: string,
     split: TranscriptLineSplit,
-  ): Promise<{ sessionView: SessionView; secondLineId: string }>;
+  ): Promise<{ sessionView: SessionView; secondTranscriptLineId: string }>;
   /** Mark imported lines as read. Work state: no undo step, and undoing earlier steps leaves the marks alone. */
-  markTranscriptLinesRead(lineIds: string[]): Promise<SessionView>;
+  markTranscriptLinesRead(transcriptLineIds: string[]): Promise<SessionView>;
   /** Create, change, delete a work note on a file or a point in it. */
   addSourceNote(sourceId: string, note: SourceNoteInput): Promise<SessionView>;
   updateSourceNote(noteId: string, patch: SourceNoteInput): Promise<SessionView>;

@@ -102,8 +102,11 @@ describe("where the room “Transkription” opens without a subject in the addr
   });
 
   it("opens the first recording when every recording has lines", () => {
-    const transcript = getRecordings(VIEW).map((recording) => ({ ...VIEW.transcript[0]!, sourceId: recording.id }));
-    expect(findDefaultSubjectSearch({ ...VIEW, transcript }, null)).toEqual({ source: "a1" });
+    const transcriptLines = getRecordings(VIEW).map((recording) => ({
+      ...VIEW.transcriptLines[0]!,
+      sourceId: recording.id,
+    }));
+    expect(findDefaultSubjectSearch({ ...VIEW, transcriptLines }, null)).toEqual({ source: "a1" });
   });
 
   it("opens the first diary entry in a session without recordings", () => {

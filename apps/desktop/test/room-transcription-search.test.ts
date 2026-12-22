@@ -44,12 +44,13 @@ describe("search of the room “Transkription”", () => {
     // Then every such line is a hit that leads to its point in its recording
     expect(hitCount).toBeGreaterThan(0);
     const firstHit = hits[0]!;
-    const line = TRANSCRIPTION_VIEW.transcript.find(
-      (candidate) => firstHit.highlight?.kind === "line" && candidate.id === firstHit.highlight.lineId,
+    const transcriptLine = TRANSCRIPTION_VIEW.transcriptLines.find(
+      (candidate) =>
+        firstHit.highlight?.kind === "transcriptLine" && candidate.id === firstHit.highlight.transcriptLineId,
     )!;
     expect(firstHit).toMatchObject({
-      subjectSearch: { source: line.sourceId, at: line.atMediaMs },
-      plainDateTimeMs: line.plainDateTimeMs,
+      subjectSearch: { source: transcriptLine.sourceId, at: transcriptLine.atMediaMs },
+      plainDateTimeMs: transcriptLine.plainDateTimeMs,
     });
     expect(hits.every((hit) => hit.text.includes("Kisten"))).toBe(true);
   });
@@ -90,13 +91,13 @@ describe("search of the room “Transkription”", () => {
 
   it("stays fast in a session with 5 000 lines", () => {
     // Given a transcript of 5 000 lines
-    const line = TRANSCRIPTION_VIEW.transcript[0]!;
-    const transcript = Array.from({ length: 5000 }, (_, lineIndex) => ({
-      ...line,
-      id: `many-${lineIndex}`,
-      text: `${line.text} Nummer ${lineIndex}`,
+    const transcriptLine = TRANSCRIPTION_VIEW.transcriptLines[0]!;
+    const transcriptLines = Array.from({ length: 5000 }, (_, transcriptLineIndex) => ({
+      ...transcriptLine,
+      id: `many-${transcriptLineIndex}`,
+      text: `${transcriptLine.text} Nummer ${transcriptLineIndex}`,
     }));
-    const sessionView = { ...TRANSCRIPTION_VIEW, transcript };
+    const sessionView = { ...TRANSCRIPTION_VIEW, transcriptLines };
     searchTranscription(sessionView, "warm up");
     // When it is searched
     const startedAt = performance.now();

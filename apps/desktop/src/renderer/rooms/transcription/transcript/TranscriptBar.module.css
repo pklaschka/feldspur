@@ -27,7 +27,7 @@
       }
     }
 
-    & .lineCount {
+    & .transcriptLineCount {
       color: var(--muted);
       font-size: var(--text-small);
       white-space: nowrap;

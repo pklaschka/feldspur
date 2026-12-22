@@ -10,9 +10,9 @@ import { getRecordings, type TranscriptionSubject, type TranscriptionSubjectSear
 export interface RecordingListItem {
   source: SourceView;
   /** How many transcript lines the recording has. */
-  lineCount: number;
+  transcriptLineCount: number;
   /** How many of them were imported and not read yet. */
-  unreadImportLineCount: number;
+  unreadImportTranscriptLineCount: number;
   /** How many notes on the file are not ticked off. */
   openNoteCount: number;
   /** The original file is not at its place: the row says “Original fehlt” instead of the count. */
@@ -21,36 +21,42 @@ export interface RecordingListItem {
    * The count is written with its word (“360 Zeilen”): only for the first recording with lines, as in the design; the
    * ones after it show the bare number.
    */
-  hasLineWord: boolean;
+  hasTranscriptLineWord: boolean;
 }
 
 /** The session's recordings as rows, in the order of “Material” and the time axis. */
 export function getRecordingListItems(
-  sessionView: Pick<SessionView, "sources" | "transcript" | "notes">,
+  sessionView: Pick<SessionView, "sources" | "transcriptLines" | "notes">,
 ): RecordingListItem[] {
-  const lineCountBySourceId = new Map<string, number>();
-  const unreadImportLineCountBySourceId = new Map<string, number>();
-  for (const line of sessionView.transcript) {
-    lineCountBySourceId.set(line.sourceId, (lineCountBySourceId.get(line.sourceId) ?? 0) + 1);
-    if (line.isUnreadImport)
-      unreadImportLineCountBySourceId.set(line.sourceId, (unreadImportLineCountBySourceId.get(line.sourceId) ?? 0) + 1);
+  const transcriptLineCountBySourceId = new Map<string, number>();
+  const unreadImportTranscriptLineCountBySourceId = new Map<string, number>();
+  for (const transcriptLine of sessionView.transcriptLines) {
+    transcriptLineCountBySourceId.set(
+      transcriptLine.sourceId,
+      (transcriptLineCountBySourceId.get(transcriptLine.sourceId) ?? 0) + 1,
+    );
+    if (transcriptLine.isUnreadImport)
+      unreadImportTranscriptLineCountBySourceId.set(
+        transcriptLine.sourceId,
+        (unreadImportTranscriptLineCountBySourceId.get(transcriptLine.sourceId) ?? 0) + 1,
+      );
   }
   const openNoteCountBySourceId = new Map<string, number>();
   for (const note of sessionView.notes)
     if (!note.done) openNoteCountBySourceId.set(note.sourceId, (openNoteCountBySourceId.get(note.sourceId) ?? 0) + 1);
-  let isLineWordGiven = false;
+  let isTranscriptLineWordGiven = false;
   return getRecordings(sessionView).map((source) => {
-    const lineCount = lineCountBySourceId.get(source.id) ?? 0;
+    const transcriptLineCount = transcriptLineCountBySourceId.get(source.id) ?? 0;
     const isOriginalMissing = source.file === "missing";
-    const hasLineWord = lineCount > 0 && !isOriginalMissing && !isLineWordGiven;
-    isLineWordGiven ||= hasLineWord;
+    const hasTranscriptLineWord = transcriptLineCount > 0 && !isOriginalMissing && !isTranscriptLineWordGiven;
+    isTranscriptLineWordGiven ||= hasTranscriptLineWord;
     return {
       source,
-      lineCount,
-      unreadImportLineCount: unreadImportLineCountBySourceId.get(source.id) ?? 0,
+      transcriptLineCount,
+      unreadImportTranscriptLineCount: unreadImportTranscriptLineCountBySourceId.get(source.id) ?? 0,
       openNoteCount: openNoteCountBySourceId.get(source.id) ?? 0,
       isOriginalMissing,
-      hasLineWord,
+      hasTranscriptLineWord,
     };
   });
 }
@@ -59,12 +65,12 @@ export function getRecordingListItems(
  * Whether a recording still waits for its first line: it has none and its original is there. A recording whose
  * original is missing says “Original fehlt” instead and is not counted, as in the design.
  */
-const isWithoutLines = (recordingListItem: RecordingListItem) =>
-  recordingListItem.lineCount === 0 && !recordingListItem.isOriginalMissing;
+const isWithoutTranscriptLines = (recordingListItem: RecordingListItem) =>
+  recordingListItem.transcriptLineCount === 0 && !recordingListItem.isOriginalMissing;
 
 /** How many recordings have no line yet (“2 noch ohne Zeilen”). */
-export const countRecordingsWithoutLines = (recordingListItems: readonly RecordingListItem[]) =>
-  recordingListItems.filter(isWithoutLines).length;
+export const countRecordingsWithoutTranscriptLines = (recordingListItems: readonly RecordingListItem[]) =>
+  recordingListItems.filter(isWithoutTranscriptLines).length;
 
 /**
  * The rows under “Aufnahmen”: all, or only those without lines while the filter is on. The open recording stays in
@@ -74,12 +80,12 @@ export const countRecordingsWithoutLines = (recordingListItems: readonly Recordi
  */
 export function filterRecordingListItems(
   recordingListItems: readonly RecordingListItem[],
-  isShowingRecordingsWithoutLinesOnly: boolean,
+  isShowingRecordingsWithoutTranscriptLinesOnly: boolean,
   openSourceId: string | null,
 ): readonly RecordingListItem[] {
-  if (!isShowingRecordingsWithoutLinesOnly) return recordingListItems;
+  if (!isShowingRecordingsWithoutTranscriptLinesOnly) return recordingListItems;
   return recordingListItems.filter(
-    (recordingListItem) => isWithoutLines(recordingListItem) || recordingListItem.source.id === openSourceId,
+    (recordingListItem) => isWithoutTranscriptLines(recordingListItem) || recordingListItem.source.id === openSourceId,
   );
 }
 

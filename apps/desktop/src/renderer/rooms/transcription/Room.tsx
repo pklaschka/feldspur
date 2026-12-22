@@ -18,7 +18,7 @@ import { TranscriptImportDialog } from "./import/TranscriptImportDialog.tsx";
 import { getContextLabel } from "./list/items.ts";
 import { TranscriptionList } from "./list/TranscriptionList.tsx";
 import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
-import { focusNewLineOnTyping } from "./newLineTyping.ts";
+import { focusNewTranscriptLineOnTyping } from "./newTranscriptLineTyping.ts";
 import { RecordingPane } from "./recording/RecordingPane.tsx";
 import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import { useRecordingPlayer } from "./recording/useRecordingPlayer.ts";
@@ -54,7 +54,7 @@ export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
   const headingId = useId();
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hears keys that bubble up from anywhere in the room (“Einfach lostippen”), it is no control itself
-    <div className={styles.room} onKeyDown={subject.kind === "recording" ? focusNewLineOnTyping : undefined}>
+    <div className={styles.room} onKeyDown={subject.kind === "recording" ? focusNewTranscriptLineOnTyping : undefined}>
       <TranscriptionMinimap sessionView={sessionView} subject={subject} player={player} />
       <div className={styles.body}>
         <TranscriptionList sessionView={sessionView} subject={subject} />

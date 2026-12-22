@@ -1,22 +1,22 @@
 /**
  * What is written about the session's recordings, in its view (`view.ts`): the transcript lines, each placed on the
- * timeline once its file is (`TranscriptView`), and the work notes on the files (`SourceNoteView`).
+ * timeline once its file is (`TranscriptLineView`), and the work notes on the files (`SourceNoteView`).
  */
-import type { SourceNoteView, TranscriptView } from "../shared/api.ts";
+import type { SourceNoteView, TranscriptLineView } from "../shared/api.ts";
 import type { SessionViewBasis } from "./view-basis.ts";
 
 /** The transcript of all audio and video files, each line with its point on the timeline. */
-export function getTranscriptViews(basis: SessionViewBasis): TranscriptView[] {
-  return basis.store.listTranscript(basis.sessionId).map((line) => {
-    const placement = basis.resolvedTimeline.placements.get(line.sourceId);
+export function getTranscriptLineViews(basis: SessionViewBasis): TranscriptLineView[] {
+  return basis.store.listTranscript(basis.sessionId).map((transcriptLine) => {
+    const placement = basis.resolvedTimeline.placements.get(transcriptLine.sourceId);
     return {
-      id: line.id,
-      sourceId: line.sourceId,
-      atMediaMs: line.atMediaMs,
-      plainDateTimeMs: placement ? placement.startPlainDateTimeMs + line.atMediaMs : null,
-      speaker: line.speaker,
-      text: line.text,
-      isUnreadImport: line.isUnreadImport,
+      id: transcriptLine.id,
+      sourceId: transcriptLine.sourceId,
+      atMediaMs: transcriptLine.atMediaMs,
+      plainDateTimeMs: placement ? placement.startPlainDateTimeMs + transcriptLine.atMediaMs : null,
+      speaker: transcriptLine.speaker,
+      text: transcriptLine.text,
+      isUnreadImport: transcriptLine.isUnreadImport,
     };
   });
 }

@@ -31,7 +31,7 @@ interface HitBase {
  */
 interface PointsAt {
   /** The source of the line and the point in it, in ms from the start of the file. */
-  line: { source: string; atMediaMs: number };
+  transcriptLine: { source: string; atMediaMs: number };
   /** The source of the note and, for a note at a point, that point in ms from the start of the file. */
   note: { source: string; atMediaMs?: number };
   /** The diary entry itself, so that its page and its text can be found. */
@@ -89,15 +89,15 @@ interface Lookup {
 
 /** Per kind, how its entries are read out of a session's view. A new kind of jump target needs its finder here. */
 const HIT_FINDERS: { [K in JumpTargetKind]: (sessionView: SessionView, lookup: Lookup) => HitOf<K>[] } = {
-  line: (sessionView, { labelBySourceId }) =>
-    sessionView.transcript.map((line) => ({
-      kind: "line",
-      source: line.sourceId,
-      atMediaMs: line.atMediaMs,
-      plainDateTimeMs: line.plainDateTimeMs,
-      label: labelBySourceId.get(line.sourceId) ?? "?",
-      speaker: line.speaker || undefined,
-      text: line.text,
+  transcriptLine: (sessionView, { labelBySourceId }) =>
+    sessionView.transcriptLines.map((transcriptLine) => ({
+      kind: "transcriptLine",
+      source: transcriptLine.sourceId,
+      atMediaMs: transcriptLine.atMediaMs,
+      plainDateTimeMs: transcriptLine.plainDateTimeMs,
+      label: labelBySourceId.get(transcriptLine.sourceId) ?? "?",
+      speaker: transcriptLine.speaker || undefined,
+      text: transcriptLine.text,
     })),
   note: (sessionView, { labelBySourceId, startBySourceId, searchWords }) =>
     sessionView.notes.map((note) => {

@@ -4,10 +4,10 @@
  */
 
 /**
- * Marks the text field of the row for new lines (`NewLineRow`): a printable character typed while no field has the
+ * Marks the text field of the row for new lines (`NewTranscriptLineRow`): a printable character typed while no field has the
  * focus goes there (“Einfach lostippen”), and “fertig” on an edited line leads back to it.
  */
-export const NEW_LINE_TEXT_FIELD_ATTRIBUTE = "data-new-line-text-field";
+export const NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE = "data-new-transcript-line-text-field";
 
 /** Marks the field “Im Transkript suchen” above the list on the left; `focusSearch` (Mod + F) leads to it. */
 export const LIST_SEARCH_FIELD_ATTRIBUTE = "data-list-search-field";
@@ -16,7 +16,7 @@ export const LIST_SEARCH_FIELD_ATTRIBUTE = "data-list-search-field";
  * Marks the text of each own line in the list by the line's id: the focus goes there after the line before was deleted,
  * and to the first line of an import.
  */
-export const LINE_TEXT_ATTRIBUTE = "data-line-text";
+export const TRANSCRIPT_LINE_TEXT_ATTRIBUTE = "data-transcript-line-text";
 
 /**
  * Puts the keyboard focus on the element that carries `attribute`, if the room shows one.

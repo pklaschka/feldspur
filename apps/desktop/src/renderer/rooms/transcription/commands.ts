@@ -60,7 +60,7 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
     keys: ["Shift+F7"],
     inInputs: true,
   },
-  showPreviousLine: {
+  showPreviousTranscriptLine: {
     label: msg({
       comment:
         "Command in the room “Transkription”: takes the transcript line before the one being edited up for editing",
@@ -69,7 +69,7 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
     keys: ["Alt+ArrowUp"],
     inInputs: true,
   },
-  showNextLine: {
+  showNextTranscriptLine: {
     label: msg({
       comment:
         "Command in the room “Transkription”: takes the transcript line after the one being edited up for editing; after the last one the focus goes back to the row for new lines",
@@ -126,8 +126,8 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
   },
 });
 
-const LINE_EDIT_COMMANDS = defineCommands("rooms/transcription/lineEdit", {
-  finishLineEdit: {
+const TRANSCRIPT_LINE_EDIT_COMMANDS = defineCommands("rooms/transcription/lineEdit", {
+  finishTranscriptLineEdit: {
     label: msg({
       comment:
         "Command in the room “Transkription”, shown in the key bar as “[Esc] fertig”: stores the transcript line being edited and puts the focus back into the row for new lines",
@@ -136,7 +136,7 @@ const LINE_EDIT_COMMANDS = defineCommands("rooms/transcription/lineEdit", {
     keys: ["Escape"],
     inInputs: true,
   },
-  setLineTimeToPosition: {
+  setTranscriptLineTimeToPosition: {
     label: msg({
       comment:
         "Command and button on the transcript line being edited: sets the line's time mark to the point of the recording heard right now",
@@ -145,7 +145,7 @@ const LINE_EDIT_COMMANDS = defineCommands("rooms/transcription/lineEdit", {
     keys: ["Mod+T"],
     inInputs: true,
   },
-  splitLine: {
+  splitTranscriptLine: {
     label: msg({
       comment: "Command and button on the transcript line being edited: splits the line in two at the text cursor",
       message: "Hier teilen",
@@ -180,4 +180,4 @@ const LIST_COMMANDS = defineCommands("rooms/transcription/list", {
  * (Mod + T) and “Hier teilen” (Shift + Enter); for a context item of the list moving it (Alt + arrow). Why they are
  * registered in three scopes: see the head of the file.
  */
-export const TRANSCRIPTION_COMMANDS = { ...ROOM_COMMANDS, ...LINE_EDIT_COMMANDS, ...LIST_COMMANDS };
+export const TRANSCRIPTION_COMMANDS = { ...ROOM_COMMANDS, ...TRANSCRIPT_LINE_EDIT_COMMANDS, ...LIST_COMMANDS };

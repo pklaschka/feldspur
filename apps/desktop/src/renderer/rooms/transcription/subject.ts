@@ -70,7 +70,7 @@ export function getTranscriptionSubject(
  * @returns The values for the address, or `null` in a session that holds nothing to transcribe or type up.
  */
 export function findDefaultSubjectSearch(
-  sessionView: Pick<SessionView, "sources" | "diaryEntries" | "context" | "transcript">,
+  sessionView: Pick<SessionView, "sources" | "diaryEntries" | "context" | "transcriptLines">,
   lastSubjectSearch: TranscriptionSubjectSearch | null,
 ): TranscriptionSubjectSearch | null {
   if (lastSubjectSearch) {
@@ -78,10 +78,12 @@ export function findDefaultSubjectSearch(
     if (lastSubjectKind !== "missing" && lastSubjectKind !== "none") return lastSubjectSearch;
   }
   const recordings = getRecordings(sessionView);
-  const sourceIdsWithLines = new Set(sessionView.transcript.map((line) => line.sourceId));
+  const sourceIdsWithTranscriptLines = new Set(
+    sessionView.transcriptLines.map((transcriptLine) => transcriptLine.sourceId),
+  );
   // As the list counts “noch ohne Zeilen”: a recording whose original is missing does not wait for lines.
   const firstRecording =
-    recordings.find((recording) => !sourceIdsWithLines.has(recording.id) && recording.file !== "missing") ??
+    recordings.find((recording) => !sourceIdsWithTranscriptLines.has(recording.id) && recording.file !== "missing") ??
     recordings[0];
   if (firstRecording) return { source: firstRecording.id };
   const firstDiaryEntry = sessionView.diaryEntries[0];

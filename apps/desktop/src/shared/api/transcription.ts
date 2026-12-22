@@ -39,7 +39,7 @@ export type { DiaryEntryKind } from "@feldspur/core/model";
 const TRANSCRIPT_IMPORT_MODES = {
   /** The imported lines join the existing ones in the order of their time (= „Dazwischen einordnen“). */
   append: true,
-  /** The imported lines take the place of the existing ones (= „Zeilen ersetzt“). */
+  /** The imported lines take the place of the existing ones (= „Mitschrift ersetzt“). */
   replace: true,
 } as const satisfies Record<string, true>;
 
@@ -56,9 +56,9 @@ export interface TranscriptImportPreview {
   fileName: string;
   format: TranscriptImportFormat;
   /** Lines inside the recording: as many as `importTranscript` adds. */
-  lineCount: number;
+  transcriptLineCount: number;
   /** Lines after the end of the recording; `importTranscript` leaves them out. */
-  droppedLineCount: number;
+  droppedTranscriptLineCount: number;
   /** Point in the recording of the first line inside it; null without one. */
   firstAtMediaMs: number | null;
   /** Point in the recording of the last line inside it; null without one. */
@@ -139,7 +139,7 @@ export interface DiaryEntryContinuation {
  * A transcript line; `plainDateTimeMs`: where it lies on the timeline (date and time of day), once the source is
  * placed.
  */
-export interface TranscriptView {
+export interface TranscriptLineView {
   id: string;
   sourceId: string;
   /** Point in the recording */
@@ -170,7 +170,7 @@ export interface SourceNoteInput {
 }
 
 /** Change a transcript line; only fields that are set are taken over. */
-export interface TranscriptPatch {
+export interface TranscriptLinePatch {
   atMediaMs?: number;
   speaker?: string;
   text?: string;

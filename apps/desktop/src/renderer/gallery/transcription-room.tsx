@@ -29,7 +29,7 @@ export const TRANSCRIPTION_ROOM_STATES: readonly GalleryState[] = [
     group: "rooms/transcription",
     title: "Room “Transkription” of a session without recordings, diary and context",
     render: showApp(ROOM, {
-      getSession: async () => ({ ...VIEW, sources: [], transcript: [], diaryEntries: [], scanPages: [] }),
+      getSession: async () => ({ ...VIEW, sources: [], transcriptLines: [], diaryEntries: [], scanPages: [] }),
     }),
   },
   {

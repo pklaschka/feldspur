@@ -5,7 +5,7 @@ import type { SessionView } from "../../../../shared/api.ts";
 import { Badge, cx, Icon, LinkButton } from "../../../ui/index.ts";
 import { transcription } from "../store.ts";
 import {
-  countRecordingsWithoutLines,
+  countRecordingsWithoutTranscriptLines,
   filterRecordingListItems,
   getRecordingListItems,
   type RecordingListItem,
@@ -29,15 +29,15 @@ const getFileNameWithoutExtension = (fileName: string) => fileName.replace(/\.[^
 export function RecordingSection(props: { sessionView: SessionView; openSourceId: string | null }) {
   const { t } = useLingui();
   const headingId = useId();
-  const isShowingRecordingsWithoutLinesOnly = transcription.useValue(
-    (state) => state.isShowingRecordingsWithoutLinesOnly,
+  const isShowingRecordingsWithoutTranscriptLinesOnly = transcription.useValue(
+    (state) => state.isShowingRecordingsWithoutTranscriptLinesOnly,
   );
   const recordingListItems = getRecordingListItems(props.sessionView);
   if (recordingListItems.length === 0) return null;
-  const withoutLinesCount = countRecordingsWithoutLines(recordingListItems);
+  const withoutTranscriptLinesCount = countRecordingsWithoutTranscriptLines(recordingListItems);
   const shownRecordingListItems = filterRecordingListItems(
     recordingListItems,
-    isShowingRecordingsWithoutLinesOnly,
+    isShowingRecordingsWithoutTranscriptLinesOnly,
     props.openSourceId,
   );
   return (
@@ -46,8 +46,11 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
         id={headingId}
         title={t({ comment: "Heading in the list of the room “Transkription”", message: "Aufnahmen" })}
       >
-        {(withoutLinesCount > 0 || isShowingRecordingsWithoutLinesOnly) && (
-          <WithoutLinesSwitch withoutLinesCount={withoutLinesCount} isOn={isShowingRecordingsWithoutLinesOnly} />
+        {(withoutTranscriptLinesCount > 0 || isShowingRecordingsWithoutTranscriptLinesOnly) && (
+          <WithoutTranscriptLinesSwitch
+            withoutTranscriptLinesCount={withoutTranscriptLinesCount}
+            isOn={isShowingRecordingsWithoutTranscriptLinesOnly}
+          />
         )}
       </ListSectionHeader>
       {shownRecordingListItems.map((recordingListItem) => (
@@ -76,9 +79,9 @@ export function RecordingSection(props: { sessionView: SessionView; openSourceId
  * The switch in the heading of “Aufnahmen”: “2 noch ohne Zeilen” narrows the rows to recordings without lines; while
  * it is on (`aria-pressed`) it reads “Alle zeigen”.
  */
-function WithoutLinesSwitch(props: { withoutLinesCount: number; isOn: boolean }) {
+function WithoutTranscriptLinesSwitch(props: { withoutTranscriptLinesCount: number; isOn: boolean }) {
   const { t } = useLingui();
-  const { withoutLinesCount } = props;
+  const { withoutTranscriptLinesCount } = props;
   return (
     <LinkButton
       aria-pressed={props.isOn}
@@ -97,7 +100,7 @@ function WithoutLinesSwitch(props: { withoutLinesCount: number; isOn: boolean })
       ) : (
         <Plural
           comment="Switch above the recordings in the room “Transkription”; #: how many recordings have no transcript line yet. Pressing it shows only those"
-          value={withoutLinesCount}
+          value={withoutTranscriptLinesCount}
           one="# noch ohne Zeilen"
           other="# noch ohne Zeilen"
         />
@@ -113,7 +116,7 @@ function WithoutLinesSwitch(props: { withoutLinesCount: number; isOn: boolean })
  */
 function RecordingState({ recordingListItem }: { recordingListItem: RecordingListItem }) {
   const { t, i18n } = useLingui();
-  const { lineCount, unreadImportLineCount, openNoteCount } = recordingListItem;
+  const { transcriptLineCount, unreadImportTranscriptLineCount, openNoteCount } = recordingListItem;
   if (recordingListItem.isOriginalMissing)
     return (
       <Badge tone="bad" className={styles.state}>
@@ -124,33 +127,33 @@ function RecordingState({ recordingListItem }: { recordingListItem: RecordingLis
         })}
       </Badge>
     );
-  const lineCountText = t({
+  const transcriptLineCountText = t({
     comment:
-      "State of a recording in the list of the room “Transkription”; {lineCount}: how many transcript lines it has",
-    message: plural(lineCount, { one: "# Zeile", other: "# Zeilen" }),
+      "State of a recording in the list of the room “Transkription”; {transcriptLineCount}: how many transcript lines it has",
+    message: plural(transcriptLineCount, { one: "# Zeile", other: "# Zeilen" }),
   });
   return (
     <span className={styles.state}>
-      {lineCount === 0 ? (
+      {transcriptLineCount === 0 ? (
         t({
           comment: "State of a recording in the list of the room “Transkription” that has no transcript line yet",
           message: "noch nichts",
         })
-      ) : recordingListItem.hasLineWord ? (
-        lineCountText
+      ) : recordingListItem.hasTranscriptLineWord ? (
+        transcriptLineCountText
       ) : (
-        <span title={lineCountText}>
-          <span aria-hidden="true">{i18n.number(lineCount)}</span>
-          <span data-visually-hidden>{lineCountText}</span>
+        <span title={transcriptLineCountText}>
+          <span aria-hidden="true">{i18n.number(transcriptLineCount)}</span>
+          <span data-visually-hidden>{transcriptLineCountText}</span>
         </span>
       )}
-      {unreadImportLineCount > 0 && (
+      {unreadImportTranscriptLineCount > 0 && (
         <StateMark
           look="unreadImport"
           text={t({
             comment:
-              "Tooltip of the dot behind a recording's state in the list of the room “Transkription”; {unreadImportLineCount}: how many of its imported transcript lines were not read yet",
-            message: plural(unreadImportLineCount, {
+              "Tooltip of the dot behind a recording's state in the list of the room “Transkription”; {unreadImportTranscriptLineCount}: how many of its imported transcript lines were not read yet",
+            message: plural(unreadImportTranscriptLineCount, {
               one: "# importierte Zeile noch nicht gelesen",
               other: "# importierte Zeilen noch nicht gelesen",
             }),

@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { SourceView, TranscriptView } from "../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { HELP_COMMANDS, useCommandInfo, type Command } from "../../../commands/index.ts";
 import { Kbd, LinkButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { transcription } from "../store.ts";
-import { formatLineTime } from "./lines.ts";
+import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import styles from "./TranscriptKeyBar.module.css";
 
 /** The key of a command as printed on the person's keyboard, from the register (so ⌘ and a changed key are right). */
@@ -21,15 +21,19 @@ function CommandKey(props: { command: Command }) {
  *
  * @param props.lines The lines of the open recording; the bar names the time of the edited one.
  */
-export function TranscriptKeyBar(props: { source: SourceView; lines: readonly TranscriptView[] }) {
+export function TranscriptKeyBar(props: { source: SourceView; transcriptLines: readonly TranscriptLineView[] }) {
   const { t } = useLingui();
-  const editedLineId = transcription.useValue((state) => state.editedLineId);
-  const editedLine = props.lines.find((line) => line.id === editedLineId);
+  const editedTranscriptLineId = transcription.useValue((state) => state.editedTranscriptLineId);
+  const editedTranscriptLine = props.transcriptLines.find(
+    (transcriptLine) => transcriptLine.id === editedTranscriptLineId,
+  );
   const allKeys = useCommandInfo(HELP_COMMANDS.keys);
   return (
     <div className={styles.transcriptKeyBar}>
-      {editedLine ? (
-        <EditedLineKeys lineTime={formatLineTime(props.source, editedLine.atMediaMs)} />
+      {editedTranscriptLine ? (
+        <EditedTranscriptLineKeys
+          transcriptLineTime={formatTranscriptLineTime(props.source, editedTranscriptLine.atMediaMs)}
+        />
       ) : (
         <>
           <span>
@@ -63,20 +67,20 @@ export function TranscriptKeyBar(props: { source: SourceView; lines: readonly Tr
 }
 
 /** What the key bar shows while a line is edited: which line, and the keys that act on it. */
-function EditedLineKeys(props: { lineTime: string }) {
+function EditedTranscriptLineKeys(props: { transcriptLineTime: string }) {
   const { t } = useLingui();
-  const { lineTime } = props;
+  const { transcriptLineTime } = props;
   return (
     <>
       <b>
         {t({
           comment:
-            "Key bar below the transcript while a transcript line is being edited; {lineTime}: the line's time, such as 10:40:25",
-          message: `Zeile ${lineTime} in Arbeit`,
+            "Key bar below the transcript while a transcript line is being edited; {transcriptLineTime}: the line's time, such as 10:40:25",
+          message: `Zeile ${transcriptLineTime} in Arbeit`,
         })}
       </b>
       <span>
-        <CommandKey command={TRANSCRIPTION_COMMANDS.setLineTimeToPosition} />{" "}
+        <CommandKey command={TRANSCRIPTION_COMMANDS.setTranscriptLineTimeToPosition} />{" "}
         {t({
           comment:
             "Key bar below the transcript, behind the key that sets the edited line's time mark to the point heard",
@@ -84,14 +88,14 @@ function EditedLineKeys(props: { lineTime: string }) {
         })}
       </span>
       <span>
-        <CommandKey command={TRANSCRIPTION_COMMANDS.splitLine} />{" "}
+        <CommandKey command={TRANSCRIPTION_COMMANDS.splitTranscriptLine} />{" "}
         {t({
           comment: "Key bar below the transcript, behind the key that splits the edited line at the text cursor",
           message: "hier teilen",
         })}
       </span>
       <span>
-        <CommandKey command={TRANSCRIPTION_COMMANDS.finishLineEdit} />{" "}
+        <CommandKey command={TRANSCRIPTION_COMMANDS.finishTranscriptLineEdit} />{" "}
         {t({
           comment:
             "Key bar below the transcript, behind the key Esc while a line is edited: stores the line and ends editing",

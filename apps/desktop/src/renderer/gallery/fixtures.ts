@@ -91,7 +91,7 @@ export const VIEW: SessionView = {
   proposals: PROPOSALS,
   conflictGroups: [],
   context: [],
-  transcript: [
+  transcriptLines: [
     {
       id: "line-v2-1",
       sourceId: "v2",

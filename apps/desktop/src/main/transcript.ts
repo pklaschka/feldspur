@@ -10,17 +10,17 @@ import { basename } from "node:path";
 import type { ProjectStore, Source, TranscriptLine } from "@feldspur/core";
 import { createBugError, defineErrors, type ErrorsOf, input, state } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
-import { type ImportedLine, parseTranscript } from "@feldspur/media";
+import { type ImportedTranscriptLine, parseTranscript } from "@feldspur/media";
 import type {
   TranscriptImportMode,
   TranscriptImportPreview,
   TranscriptLineSplit,
-  TranscriptPatch,
+  TranscriptLinePatch,
 } from "../shared/api.ts";
 
 const E = defineErrors("main/transcript", {
   notAv: state<{ label: string }>(),
-  splitOutsideLine: input(),
+  splitOutsideTranscriptLine: input(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type TranscriptErrors = ErrorsOf<typeof E>;
@@ -44,18 +44,18 @@ function getRecording(store: ProjectStore, sourceId: string): Source {
 }
 
 /** New line at a point in the recording; speaker and text without surrounding whitespace. */
-export function addLine(
+export function addTranscriptLine(
   store: ProjectStore,
   sourceId: string,
-  line: { atMediaMs: number; speaker: string; text: string; isUnreadImport?: boolean },
+  transcriptLine: { atMediaMs: number; speaker: string; text: string; isUnreadImport?: boolean },
 ): TranscriptLine {
   getRecording(store, sourceId);
   return store.addTranscriptLine({
     sourceId,
-    atMediaMs: clampAt(store, sourceId, line.atMediaMs),
-    speaker: line.speaker.trim(),
-    text: line.text.trim(),
-    isUnreadImport: line.isUnreadImport ?? false,
+    atMediaMs: clampAt(store, sourceId, transcriptLine.atMediaMs),
+    speaker: transcriptLine.speaker.trim(),
+    text: transcriptLine.text.trim(),
+    isUnreadImport: transcriptLine.isUnreadImport ?? false,
   });
 }
 
@@ -63,23 +63,30 @@ export function addLine(
  * Change a line; only the fields given. Whoever changes the text or the speaker of an imported line has read it; a
  * change of its time alone leaves the mark. Returns the session id.
  */
-export function updateLine(store: ProjectStore, lineId: string, patch: TranscriptPatch): string {
-  const line = store.getTranscriptLine(lineId);
+export function updateTranscriptLine(
+  store: ProjectStore,
+  transcriptLineId: string,
+  patch: TranscriptLinePatch,
+): string {
+  const transcriptLine = store.getTranscriptLine(transcriptLineId);
   const next: Partial<TranscriptLine> = {};
-  if (patch.atMediaMs !== undefined) next.atMediaMs = clampAt(store, line.sourceId, patch.atMediaMs);
+  if (patch.atMediaMs !== undefined) next.atMediaMs = clampAt(store, transcriptLine.sourceId, patch.atMediaMs);
   if (patch.speaker !== undefined) next.speaker = patch.speaker.trim();
   if (patch.text !== undefined) next.text = patch.text.trim();
-  if ((next.speaker ?? line.speaker) !== line.speaker || (next.text ?? line.text) !== line.text)
+  if (
+    (next.speaker ?? transcriptLine.speaker) !== transcriptLine.speaker ||
+    (next.text ?? transcriptLine.text) !== transcriptLine.text
+  )
     next.isUnreadImport = false;
-  store.updateTranscriptLine(lineId, next);
-  return store.getSource(line.sourceId).sessionId;
+  store.updateTranscriptLine(transcriptLineId, next);
+  return store.getSource(transcriptLine.sourceId).sessionId;
 }
 
 /** Returns the session id. */
-export function deleteLine(store: ProjectStore, lineId: string): string {
-  const line = store.getTranscriptLine(lineId);
-  store.deleteTranscriptLine(lineId);
-  return store.getSource(line.sourceId).sessionId;
+export function deleteTranscriptLine(store: ProjectStore, transcriptLineId: string): string {
+  const transcriptLine = store.getTranscriptLine(transcriptLineId);
+  store.deleteTranscriptLine(transcriptLineId);
+  return store.getSource(transcriptLine.sourceId).sessionId;
 }
 
 /**
@@ -87,29 +94,32 @@ export function deleteLine(store: ProjectStore, lineId: string): string {
  * text at `secondAtMediaMs`, with the same speaker and the same mark for unread imports. A second point that falls on
  * the first only by rounding moves on by 1 ms.
  *
- * @throws `splitOutsideLine` if the second point does not lie after the first or one of the texts is empty.
+ * @throws `splitOutsideTranscriptLine` if the second point does not lie after the first or one of the texts is empty.
  */
-export function splitLine(
+export function splitTranscriptLine(
   store: ProjectStore,
-  lineId: string,
+  transcriptLineId: string,
   split: TranscriptLineSplit,
-): { sessionId: string; secondLineId: string } {
-  const line = store.getTranscriptLine(lineId);
+): { sessionId: string; secondTranscriptLineId: string } {
+  const transcriptLine = store.getTranscriptLine(transcriptLineId);
   const firstText = split.firstText.trim();
   const secondText = split.secondText.trim();
-  const secondAtMediaMs = clampAt(store, line.sourceId, split.secondAtMediaMs);
-  if (secondAtMediaMs < line.atMediaMs || !firstText || !secondText) throw E.splitOutsideLine();
+  const secondAtMediaMs = clampAt(store, transcriptLine.sourceId, split.secondAtMediaMs);
+  if (secondAtMediaMs < transcriptLine.atMediaMs || !firstText || !secondText) throw E.splitOutsideTranscriptLine();
   return store.transaction(() => {
-    store.updateTranscriptLine(lineId, { text: firstText });
-    const secondLine = store.addTranscriptLine({
-      sourceId: line.sourceId,
+    store.updateTranscriptLine(transcriptLineId, { text: firstText });
+    const secondTranscriptLine = store.addTranscriptLine({
+      sourceId: transcriptLine.sourceId,
       // Not clamped again: a line at the very end of the recording can be split too, 1 ms past the end.
-      atMediaMs: Math.max(secondAtMediaMs, line.atMediaMs + 1),
-      speaker: line.speaker,
+      atMediaMs: Math.max(secondAtMediaMs, transcriptLine.atMediaMs + 1),
+      speaker: transcriptLine.speaker,
       text: secondText,
-      isUnreadImport: line.isUnreadImport,
+      isUnreadImport: transcriptLine.isUnreadImport,
     });
-    return { sessionId: store.getSource(line.sourceId).sessionId, secondLineId: secondLine.id };
+    return {
+      sessionId: store.getSource(transcriptLine.sourceId).sessionId,
+      secondTranscriptLineId: secondTranscriptLine.id,
+    };
   });
 }
 
@@ -130,29 +140,32 @@ interface TranscriptFile extends ReturnType<typeof parseTranscript> {
 const IMPORT_END_TOLERANCE_DURATION_MS = toMilliseconds({ seconds: 1 });
 
 /** The lines of a transcript file that lie inside the recording. */
-function getLinesInsideRecording(recording: Source, lines: readonly ImportedLine[]): ImportedLine[] {
+function getTranscriptLinesInsideRecording(
+  recording: Source,
+  transcriptLines: readonly ImportedTranscriptLine[],
+): ImportedTranscriptLine[] {
   const endMediaMs = recording.durationMs ?? Number.MAX_SAFE_INTEGER;
-  return lines
-    .filter((line) => line.atMediaMs <= endMediaMs + IMPORT_END_TOLERANCE_DURATION_MS)
-    .map((line) => ({ ...line, atMediaMs: Math.min(line.atMediaMs, endMediaMs) }));
+  return transcriptLines
+    .filter((transcriptLine) => transcriptLine.atMediaMs <= endMediaMs + IMPORT_END_TOLERANCE_DURATION_MS)
+    .map((transcriptLine) => ({ ...transcriptLine, atMediaMs: Math.min(transcriptLine.atMediaMs, endMediaMs) }));
 }
 
 /** What importing a transcript file into a recording would bring; changes nothing. */
-export function previewLines(
+export function previewTranscriptLines(
   store: ProjectStore,
   sourceId: string,
-  { path, fileName, format, lines }: TranscriptFile,
+  { path, fileName, format, transcriptLines }: TranscriptFile,
 ): TranscriptImportPreview {
-  const linesInside = getLinesInsideRecording(getRecording(store, sourceId), lines);
+  const transcriptLinesInside = getTranscriptLinesInsideRecording(getRecording(store, sourceId), transcriptLines);
   return {
     path,
     fileName,
     format,
-    lineCount: linesInside.length,
-    droppedLineCount: lines.length - linesInside.length,
-    firstAtMediaMs: linesInside[0]?.atMediaMs ?? null,
-    lastAtMediaMs: linesInside.at(-1)?.atMediaMs ?? null,
-    hasSpeakers: linesInside.some((line) => line.speaker !== ""),
+    transcriptLineCount: transcriptLinesInside.length,
+    droppedTranscriptLineCount: transcriptLines.length - transcriptLinesInside.length,
+    firstAtMediaMs: transcriptLinesInside[0]?.atMediaMs ?? null,
+    lastAtMediaMs: transcriptLinesInside.at(-1)?.atMediaMs ?? null,
+    hasSpeakers: transcriptLinesInside.some((transcriptLine) => transcriptLine.speaker !== ""),
   };
 }
 
@@ -162,22 +175,30 @@ export function previewLines(
  *
  * @param options.speaker Speaker for the lines whose speaker the file does not name; empty = none.
  */
-export function importLines(
+export function importTranscriptLines(
   store: ProjectStore,
   sourceId: string,
-  lines: readonly ImportedLine[],
+  transcriptLines: readonly ImportedTranscriptLine[],
   options: { mode: TranscriptImportMode; speaker: string },
 ): { sessionId: string; count: number; dropped: number } {
   const recording = getRecording(store, sourceId);
-  const linesInside = getLinesInsideRecording(recording, lines);
+  const transcriptLinesInside = getTranscriptLinesInsideRecording(recording, transcriptLines);
   store.transaction(() => {
     if (options.mode === "replace")
-      for (const line of store.listTranscript(recording.sessionId))
-        if (line.sourceId === sourceId) store.deleteTranscriptLine(line.id);
-    for (const line of linesInside)
-      addLine(store, sourceId, { ...line, speaker: line.speaker || options.speaker, isUnreadImport: true });
+      for (const transcriptLine of store.listTranscript(recording.sessionId))
+        if (transcriptLine.sourceId === sourceId) store.deleteTranscriptLine(transcriptLine.id);
+    for (const transcriptLine of transcriptLinesInside)
+      addTranscriptLine(store, sourceId, {
+        ...transcriptLine,
+        speaker: transcriptLine.speaker || options.speaker,
+        isUnreadImport: true,
+      });
   });
-  return { sessionId: recording.sessionId, count: linesInside.length, dropped: lines.length - linesInside.length };
+  return {
+    sessionId: recording.sessionId,
+    count: transcriptLinesInside.length,
+    dropped: transcriptLines.length - transcriptLinesInside.length,
+  };
 }
 
 /**
@@ -185,9 +206,10 @@ export function importLines(
  * reading; if none is left, it fails like any call on a line that is gone. Work state, so it needs no undo step
  * (`WORK_STATE_COLUMNS` in `packages/core/src/db/history.ts`). Returns the session id.
  */
-export function markLinesRead(store: ProjectStore, lineIds: readonly string[]): string {
-  const firstLineId = lineIds[0];
-  if (firstLineId === undefined) throw createBugError("main/transcript", "no lines to mark as read");
-  const sourceId = store.markTranscriptLinesRead(lineIds)[0] ?? store.getTranscriptLine(firstLineId).sourceId;
+export function markTranscriptLinesRead(store: ProjectStore, transcriptLineIds: readonly string[]): string {
+  const firstTranscriptLineId = transcriptLineIds[0];
+  if (firstTranscriptLineId === undefined) throw createBugError("main/transcript", "no lines to mark as read");
+  const sourceId =
+    store.markTranscriptLinesRead(transcriptLineIds)[0] ?? store.getTranscriptLine(firstTranscriptLineId).sourceId;
   return store.getSource(sourceId).sessionId;
 }

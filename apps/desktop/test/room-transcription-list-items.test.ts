@@ -9,7 +9,7 @@ import {
   TRANSCRIPTION_VIEW_WITHOUT_CONTEXT,
 } from "../src/renderer/gallery/transcription-fixture.ts";
 import {
-  countRecordingsWithoutLines,
+  countRecordingsWithoutTranscriptLines,
   filterRecordingListItems,
   findDiaryEntryToOpen,
   findMovedContextPosition,
@@ -27,11 +27,14 @@ describe("recordings in the list of the room “Transkription”", () => {
   it("lists sound and video recordings in the order of the session with their line counts", () => {
     // Given the session of the design
     // When its recordings are listed
-    const lineCountByLabel = Object.fromEntries(
-      RECORDING_LIST_ITEMS.map((recordingListItem) => [recordingListItem.source.label, recordingListItem.lineCount]),
+    const transcriptLineCountByLabel = Object.fromEntries(
+      RECORDING_LIST_ITEMS.map((recordingListItem) => [
+        recordingListItem.source.label,
+        recordingListItem.transcriptLineCount,
+      ]),
     );
     // Then every recording is there with its count, and nothing else
-    expect(lineCountByLabel).toEqual({
+    expect(transcriptLineCountByLabel).toEqual({
       "A-01": 360,
       "V-01": 14,
       "V-03": 0,
@@ -43,8 +46,8 @@ describe("recordings in the list of the room “Transkription”", () => {
   });
 
   it("writes the word “Zeilen” only for the first recording with lines", () => {
-    expect(RECORDING_LIST_ITEMS.filter((recordingListItem) => recordingListItem.hasLineWord)).toHaveLength(1);
-    expect(RECORDING_LIST_ITEMS[0]).toMatchObject({ hasLineWord: true, lineCount: 360 });
+    expect(RECORDING_LIST_ITEMS.filter((recordingListItem) => recordingListItem.hasTranscriptLineWord)).toHaveLength(1);
+    expect(RECORDING_LIST_ITEMS[0]).toMatchObject({ hasTranscriptLineWord: true, transcriptLineCount: 360 });
   });
 
   it("marks recordings whose original is missing and does not count them as waiting for lines", () => {
@@ -54,7 +57,7 @@ describe("recordings in the list of the room “Transkription”", () => {
       "V-04",
       "V-05",
     ]);
-    expect(countRecordingsWithoutLines(RECORDING_LIST_ITEMS)).toBe(2);
+    expect(countRecordingsWithoutTranscriptLines(RECORDING_LIST_ITEMS)).toBe(2);
   });
 
   it("counts open notes and unread imported lines per recording", () => {
@@ -65,14 +68,16 @@ describe("recordings in the list of the room “Transkription”", () => {
         { id: "n1", sourceId: "v2", fromMediaMs: null, toMediaMs: null, text: "prüfen", done: false },
         { id: "n2", sourceId: "v2", fromMediaMs: null, toMediaMs: null, text: "erledigt", done: true },
       ],
-      transcript: TRANSCRIPTION_VIEW.transcript.map((line, lineIndex) =>
-        line.sourceId === "v1" && lineIndex % 5 === 0 ? { ...line, isUnreadImport: true } : line,
+      transcriptLines: TRANSCRIPTION_VIEW.transcriptLines.map((transcriptLine, transcriptLineIndex) =>
+        transcriptLine.sourceId === "v1" && transcriptLineIndex % 5 === 0
+          ? { ...transcriptLine, isUnreadImport: true }
+          : transcriptLine,
       ),
     });
     // Then each row carries its own counts
     const findItem = (id: string) => recordingListItems.find((recordingListItem) => recordingListItem.source.id === id);
-    expect(findItem("v2")).toMatchObject({ openNoteCount: 1, unreadImportLineCount: 0 });
-    expect(findItem("v1")!.unreadImportLineCount).toBeGreaterThan(0);
+    expect(findItem("v2")).toMatchObject({ openNoteCount: 1, unreadImportTranscriptLineCount: 0 });
+    expect(findItem("v1")!.unreadImportTranscriptLineCount).toBeGreaterThan(0);
     expect(findItem("a1")).toMatchObject({ openNoteCount: 0 });
   });
 

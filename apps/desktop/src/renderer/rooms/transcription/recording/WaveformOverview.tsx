@@ -71,5 +71,6 @@ function paintOverviewMarks(
     context.fillRect(toColumnPx(noteBand.fromMediaMs), 0, bandWidthPx, heightPx);
   }
   context.globalAlpha = 1;
-  for (const atMediaMs of waveformMarks.lineAtMediaMsList) context.fillRect(toColumnPx(atMediaMs), 0, 1, heightPx);
+  for (const atMediaMs of waveformMarks.transcriptLineAtMediaMsList)
+    context.fillRect(toColumnPx(atMediaMs), 0, 1, heightPx);
 }

@@ -5,7 +5,7 @@ import { memo, useState } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { useMediaAddress } from "../../../platform/index.ts";
 import { Lightbox } from "../../../ui/index.ts";
-import { formatLineTime } from "./lines.ts";
+import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import type { ExternalTranscriptItem } from "./externalTranscriptItems.ts";
 import styles from "./ExternalTranscriptItemRow.module.css";
 
@@ -60,7 +60,7 @@ export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow
         params={{ sessionId, room: "transcription" }}
         search={{ source: externalTranscriptItem.source.id, at: transcriptLine.atMediaMs }}
       >
-        <span className={styles.time}>{formatLineTime(source, externalTranscriptItem.atMediaMs)}</span>
+        <span className={styles.time}>{formatTranscriptLineTime(source, externalTranscriptItem.atMediaMs)}</span>
         <b className={styles.label} data-kind={externalTranscriptItem.source.kind}>
           {externalTranscriptItem.source.label}
         </b>
@@ -120,7 +120,7 @@ function PhotoRow(props: { source: SourceView; photo: SourceView; atMediaMs: num
   return (
     <li className={styles.externalTranscriptItemRow}>
       <button type="button" className={styles.link} onClick={() => setIsShownLarge(true)}>
-        <span className={styles.time}>{formatLineTime(props.source, props.atMediaMs)}</span>
+        <span className={styles.time}>{formatTranscriptLineTime(props.source, props.atMediaMs)}</span>
         <b className={styles.label} data-kind="photo">
           {photo.label}
         </b>

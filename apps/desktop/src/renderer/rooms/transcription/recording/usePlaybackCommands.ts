@@ -14,8 +14,8 @@ import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 export function usePlaybackCommands(player: RecordingPlayer): void {
   const { i18n } = useLingui();
   const isReady = useRecordingPlayerValue(player, (snapshot) => snapshot.status === "ready");
-  const isEditingLine = transcription.useValue((state) => state.editedLineId !== null);
-  useEscapeCommand(TRANSCRIPTION_COMMANDS.togglePlayback, player.togglePlayback, isReady && !isEditingLine);
+  const isEditingTranscriptLine = transcription.useValue((state) => state.editedTranscriptLineId !== null);
+  useEscapeCommand(TRANSCRIPTION_COMMANDS.togglePlayback, player.togglePlayback, isReady && !isEditingTranscriptLine);
   useCommand(TRANSCRIPTION_COMMANDS.skipBack, () => player.skip(-SKIP_DURATION_MS), isReady);
   useCommand(TRANSCRIPTION_COMMANDS.skipForward, () => player.skip(SKIP_DURATION_MS), isReady);
   useCommand(TRANSCRIPTION_COMMANDS.slowDown, () => stepPlaybackRate(player, "slower", i18n), isReady);

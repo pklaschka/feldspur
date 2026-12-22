@@ -151,7 +151,7 @@ function useSliderValue(player: RecordingPlayer) {
 function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs: number }) {
   const { t } = useLingui();
   const { waveformMarks, spanDurationMs } = props;
-  const lineTitle = t({
+  const transcriptLineTitle = t({
     comment:
       "Title of a small stroke in the waveform of the room “Transkription”: a transcript line stands at this point",
     message: "Zeile",
@@ -172,12 +172,12 @@ function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs
           })}
         />
       ))}
-      {waveformMarks.lineAtMediaMsList.map((atMediaMs, lineIndex) => (
+      {waveformMarks.transcriptLineAtMediaMsList.map((atMediaMs, transcriptLineIndex) => (
         <i
           // Two lines may stand at the same point.
-          key={`${atMediaMs} ${lineIndex}`}
-          className={styles.lineMark}
-          title={lineTitle}
+          key={`${atMediaMs} ${transcriptLineIndex}`}
+          className={styles.transcriptLineMark}
+          title={transcriptLineTitle}
           style={toCSSVars({ "mark-start-spans": String(atMediaMs / spanDurationMs) })}
         />
       ))}

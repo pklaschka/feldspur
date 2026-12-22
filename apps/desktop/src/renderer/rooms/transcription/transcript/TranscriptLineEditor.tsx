@@ -1,16 +1,17 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
-import type { SourceView, TranscriptView } from "../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
-import { CommandButton, IconButton, TextArea, TextInput } from "../../../ui/index.ts";
+import { CommandButton, IconButton, TextArea } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { deleteEditedLine } from "./editedLineActions.ts";
-import { editLine, finishLineEdit, getNextCaretIndex } from "./lineEdit.ts";
-import { toOneParagraph } from "./lines.ts";
-import { useEditedLineCommands } from "./useEditedLineCommands.ts";
-import { useLineChangeFunction } from "./useLineChangeFunction.ts";
-import { useLineDraft } from "./useLineDraft.ts";
+import { deleteEditedTranscriptLine } from "./editedTranscriptLineActions.ts";
+import { editTranscriptLine, finishTranscriptLineEdit, getNextCaretIndex } from "./transcriptLineEdit.ts";
+import { toOneParagraph } from "./transcriptLines.ts";
+import { useEditedTranscriptLineCommands } from "./useEditedTranscriptLineCommands.ts";
+import { useTranscriptLineChangeFunction } from "./useTranscriptLineChangeFunction.ts";
+import { useTranscriptLineDraft } from "./useTranscriptLineDraft.ts";
+import { TranscriptLineSpeakerInput } from "./TranscriptLineSpeakerInput.tsx";
 import styles from "./TranscriptLineEditor.module.css";
 
 /** Properties of `TranscriptLineEditor`. */
@@ -19,51 +20,51 @@ export interface TranscriptLineEditorProps {
   /** The open recording. */
   source: SourceView;
   /** The line being edited. */
-  line: TranscriptView;
+  transcriptLine: TranscriptLineView;
   player: RecordingPlayer;
   /** Id of the recording's next line, which Enter moves on to; `null` after the last. */
-  nextLineId: string | null;
+  nextTranscriptLineId: string | null;
   /** Time mark of the recording's next line, in ms from the start of the file; `null` after the last. */
   nextAtMediaMs: number | null;
 }
 
 /** Enter in one of the line's fields moves on to the next line, after the last one into the row for new lines. */
-function moveOnWithEnter(event: KeyboardEvent<HTMLElement>, nextLineId: string | null): void {
+function moveOnWithEnter(event: KeyboardEvent<HTMLElement>, nextTranscriptLineId: string | null): void {
   const isInField = event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement;
   if (!isInField || event.key !== "Enter") return;
   if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
   event.preventDefault();
   // Enter that confirms a composed character (IME) is not Enter on the line.
   if (event.nativeEvent.isComposing) return;
-  if (nextLineId) editLine(nextLineId);
-  else finishLineEdit();
+  if (nextTranscriptLineId) editTranscriptLine(nextTranscriptLineId);
+  else finishTranscriptLineEdit();
 }
 
 /** A click elsewhere finishes the line: the focus left the row, and not because the window lost it. */
 function finishWhenFocusLeavesRow(event: FocusEvent<HTMLElement>): void {
   // The row's time is a button too: pressing it moves the playback and keeps the line in work.
   if (event.currentTarget.closest("li")?.contains(event.relatedTarget) || !document.hasFocus()) return;
-  editLine(null);
+  editTranscriptLine(null);
 }
 
 /** Keeps the keyboard focus in the text of the edited line: as it is taken up, and when the row moves in the list. */
-function useEditedLineFocus(
-  line: TranscriptView,
+function useEditedTranscriptLineFocus(
+  transcriptLine: TranscriptLineView,
   editorRef: RefObject<HTMLElement | null>,
   textFieldRef: RefObject<HTMLTextAreaElement | null>,
 ): void {
   // Syncs the keyboard focus with the line taken up: into its text, the cursor where the line was clicked (at the end
   // by keyboard).
   useEffect(() => {
-    const startCaretIndex = getNextCaretIndex(line.id) ?? textFieldRef.current?.value.length ?? 0;
+    const startCaretIndex = getNextCaretIndex(transcriptLine.id) ?? textFieldRef.current?.value.length ?? 0;
     textFieldRef.current?.focus();
     textFieldRef.current?.setSelectionRange(startCaretIndex, startCaretIndex);
-  }, [line.id, textFieldRef]);
+  }, [transcriptLine.id, textFieldRef]);
   // Syncs the keyboard focus with the row's place in the list: “Zeit hierher” moves the row, and a moved element can
   // lose the focus it had.
   useEffect(() => {
     if (!editorRef.current?.contains(document.activeElement)) textFieldRef.current?.focus();
-  }, [line.atMediaMs, editorRef, textFieldRef]);
+  }, [transcriptLine.atMediaMs, editorRef, textFieldRef]);
 }
 
 /**
@@ -76,38 +77,38 @@ function useEditedLineFocus(
  */
 export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
   const { t } = useLingui();
-  const { line, source, nextLineId } = props;
-  const changeLines = useLineChangeFunction(props.sessionId);
-  const { speaker, setSpeaker, text, setText, error, setError } = useLineDraft(line, changeLines);
-  const [caretIndex, setCaretIndex] = useState(() => getNextCaretIndex(line.id) ?? text.length);
+  const { transcriptLine, source, nextTranscriptLineId } = props;
+  const changeTranscriptLines = useTranscriptLineChangeFunction(props.sessionId);
+  const { speaker, setSpeaker, text, setText, error, setError } = useTranscriptLineDraft(
+    transcriptLine,
+    changeTranscriptLines,
+  );
+  const [caretIndex, setCaretIndex] = useState(() => getNextCaretIndex(transcriptLine.id) ?? text.length);
   const editorRef = useRef<HTMLDivElement>(null);
   const textFieldRef = useRef<HTMLTextAreaElement>(null);
-  const isOriginalMissing = source.file === "missing";
-  useEditedLineFocus(line, editorRef, textFieldRef);
-  const runLineChange = (change: Promise<unknown>) => {
+  useEditedTranscriptLineFocus(transcriptLine, editorRef, textFieldRef);
+  const runTranscriptLineChange = (change: Promise<unknown>) => {
     setError(null);
     void change.catch(setError);
   };
-  useEditedLineCommands({ ...props, text, speaker, caretIndex, textFieldRef, changeLines, runLineChange });
-  const speakerLabel = t({
-    comment: "Name and tooltip of the field for who speaks, at a transcript line",
-    message: "Sprecherkürzel",
+  useEditedTranscriptLineCommands({
+    ...props,
+    text,
+    speaker,
+    caretIndex,
+    textFieldRef,
+    changeTranscriptLines,
+    runTranscriptLineChange,
   });
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hears Enter and the focus leaving from the fields inside, it is no control itself
     <div
       ref={editorRef}
       className={styles.transcriptLineEditor}
-      onKeyDown={(event) => moveOnWithEnter(event, nextLineId)}
+      onKeyDown={(event) => moveOnWithEnter(event, nextTranscriptLineId)}
       onBlur={finishWhenFocusLeavesRow}
     >
-      <TextInput
-        className={styles.speaker}
-        value={speaker}
-        aria-label={speakerLabel}
-        title={speakerLabel}
-        onChange={(event) => setSpeaker(event.target.value)}
-      />
+      <TranscriptLineSpeakerInput className={styles.speaker} speaker={speaker} setSpeaker={setSpeaker} />
       <TextArea
         ref={textFieldRef}
         className={styles.text}
@@ -123,28 +124,31 @@ export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
         }}
         onSelect={(event) => setCaretIndex(event.currentTarget.selectionStart)}
       />
-      <div className={styles.actions}>
-        {error !== null && <ErrorNote error={error} />}
-        <EditedLineButtons
-          isOriginalMissing={isOriginalMissing}
-          onDelete={() => runLineChange(deleteEditedLine(changeLines, line.id, nextLineId))}
-        />
-      </div>
+      <EditedTranscriptLineButtons
+        error={error}
+        isOriginalMissing={source.file === "missing"}
+        onDelete={() =>
+          runTranscriptLineChange(
+            deleteEditedTranscriptLine(changeTranscriptLines, transcriptLine.id, nextTranscriptLineId),
+          )
+        }
+      />
     </div>
   );
 }
 
 /**
- * The buttons below the edited line: “Zeit hierher” and “Hier teilen”, each with what it does and its key in the
+ * Why the last change failed, if it did, and the buttons below the edited line: “Zeit hierher” and “Hier teilen”, each with what it does and its key in the
  * tooltip, and the icon button “Zeile löschen”.
  */
-function EditedLineButtons(props: { isOriginalMissing: boolean; onDelete: () => void }) {
+function EditedTranscriptLineButtons(props: { error: unknown; isOriginalMissing: boolean; onDelete: () => void }) {
   const { t } = useLingui();
   return (
-    <>
+    <div className={styles.actions}>
+      {props.error !== null && <ErrorNote error={props.error} />}
       <CommandButton
         size="sm"
-        command={TRANSCRIPTION_COMMANDS.setLineTimeToPosition}
+        command={TRANSCRIPTION_COMMANDS.setTranscriptLineTimeToPosition}
         detail={
           props.isOriginalMissing
             ? t({
@@ -160,7 +164,7 @@ function EditedLineButtons(props: { isOriginalMissing: boolean; onDelete: () => 
       />
       <CommandButton
         size="sm"
-        command={TRANSCRIPTION_COMMANDS.splitLine}
+        command={TRANSCRIPTION_COMMANDS.splitTranscriptLine}
         detail={t({
           comment: "Tooltip of the button “Hier teilen” at the transcript line being edited; the key follows",
           message: "Teilt die Zeile an der Schreibmarke",
@@ -176,6 +180,6 @@ function EditedLineButtons(props: { isOriginalMissing: boolean; onDelete: () => 
         })}
         onClick={props.onDelete}
       />
-    </>
+    </div>
   );
 }

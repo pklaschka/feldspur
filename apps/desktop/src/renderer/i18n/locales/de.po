@@ -308,20 +308,20 @@ msgstr "{draggedCount, plural, one {# Datei} other {# Dateien}}"
 msgid "{draggedCount, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 msgstr "{draggedCount, plural, one {Loslassen legt # Datei zu diesem Gerät. Sie bekommt seine Uhr.} other {Loslassen legt # Dateien zu diesem Gerät. Sie bekommen seine Uhr.}}"
 
-#. Second sentence of the message after importing a transcript file; {droppedLineCount}: lines of the file that were not imported
+#. Second sentence of the message after importing a transcript file; {droppedTranscriptLineCount}: lines of the file that were not imported
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{droppedLineCount, plural, one {# lag hinter dem Ende der Aufnahme und fehlt.} other {# lagen hinter dem Ende der Aufnahme und fehlen.}}"
-msgstr "{droppedLineCount, plural, one {# lag hinter dem Ende der Aufnahme und fehlt.} other {# lagen hinter dem Ende der Aufnahme und fehlen.}}"
+msgid "{droppedTranscriptLineCount, plural, one {# lag hinter dem Ende der Aufnahme und fehlt.} other {# lagen hinter dem Ende der Aufnahme und fehlen.}}"
+msgstr "{droppedTranscriptLineCount, plural, one {# lag hinter dem Ende der Aufnahme und fehlt.} other {# lagen hinter dem Ende der Aufnahme und fehlen.}}"
 
-#. Import dialog, warning; {droppedLineCount}: lines of the file that begin after the recording's end, {recordingLength}: its length like 19:04
+#. Import dialog, warning; {droppedTranscriptLineCount}: lines of the file that begin after the recording's end, {recordingLength}: its length like 19:04
 #: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
-msgid "{droppedLineCount, plural, one {# Zeile liegt hinter dem Ende der Aufnahme ({recordingLength}) und wird ausgelassen.} other {# Zeilen liegen hinter dem Ende der Aufnahme ({recordingLength}) und werden ausgelassen.}} Passt die Datei zu dieser Aufnahme?"
-msgstr "{droppedLineCount, plural, one {# Zeile liegt hinter dem Ende der Aufnahme ({recordingLength}) und wird ausgelassen.} other {# Zeilen liegen hinter dem Ende der Aufnahme ({recordingLength}) und werden ausgelassen.}} Passt die Datei zu dieser Aufnahme?"
+msgid "{droppedTranscriptLineCount, plural, one {# Zeile liegt hinter dem Ende der Aufnahme ({recordingLength}) und wird ausgelassen.} other {# Zeilen liegen hinter dem Ende der Aufnahme ({recordingLength}) und werden ausgelassen.}} Passt die Datei zu dieser Aufnahme?"
+msgstr "{droppedTranscriptLineCount, plural, one {# Zeile liegt hinter dem Ende der Aufnahme ({recordingLength}) und wird ausgelassen.} other {# Zeilen liegen hinter dem Ende der Aufnahme ({recordingLength}) und werden ausgelassen.}} Passt die Datei zu dieser Aufnahme?"
 
-#. Import dialog, why nothing can be imported; {droppedLineCount}: lines of the file, {recordingLength}: length of the recording like 19:04
+#. Import dialog, why nothing can be imported; {droppedTranscriptLineCount}: lines of the file, {recordingLength}: length of the recording like 19:04
 #: apps/desktop/src/renderer/rooms/transcription/import/UnusableFileMessage.tsx
-msgid "{droppedLineCount, plural, one {Ihre einzige Zeile liegt} other {Alle # Zeilen liegen}} hinter dem Ende der Aufnahme ({recordingLength}). Gehört die Datei zu einer anderen Aufnahme?"
-msgstr "{droppedLineCount, plural, one {Ihre einzige Zeile liegt} other {Alle # Zeilen liegen}} hinter dem Ende der Aufnahme ({recordingLength}). Gehört die Datei zu einer anderen Aufnahme?"
+msgid "{droppedTranscriptLineCount, plural, one {Ihre einzige Zeile liegt} other {Alle # Zeilen liegen}} hinter dem Ende der Aufnahme ({recordingLength}). Gehört die Datei zu einer anderen Aufnahme?"
+msgstr "{droppedTranscriptLineCount, plural, one {Ihre einzige Zeile liegt} other {Alle # Zeilen liegen}} hinter dem Ende der Aufnahme ({recordingLength}). Gehört die Datei zu einer anderen Aufnahme?"
 
 #. Message after collecting: files that are in the session already and were not added again
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
@@ -348,25 +348,25 @@ msgstr "{episodeEditCount} von Hand"
 msgid "{existingFilePath} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen."
 msgstr "{existingFilePath} bleibt, wie es ist. Wähl mit „Speicherort ändern…“ einen anderen Namen."
 
-#. Main button of the import dialog when the recording's lines are to be replaced, asks back first; {existingLineCount}: lines the recording has now
+#. Main button of the import dialog when the recording's lines are to be replaced, asks back first; {existingTranscriptLineCount}: lines the recording has now
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{existingLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
-msgstr "{existingLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
+msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
+msgstr "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
 
-#. Message after importing a transcript file; {importedLineCount}: lines that were imported, {existingLineCount}: lines the recording had before
+#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{existingLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
-msgstr "{existingLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
+msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
+msgstr "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
 
-#. Question before an import replaces the lines of a recording; {existingLineCount}: lines it has now, {recordingLabel}: its short label like V-02
-#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceLinesDialog.tsx
-msgid "{existingLineCount, plural, one {# Zeile} other {# Zeilen}} von {recordingLabel} ersetzen?"
-msgstr "{existingLineCount, plural, one {# Zeile} other {# Zeilen}} von {recordingLabel} ersetzen?"
+#. Question before an import replaces the lines of a recording; {existingTranscriptLineCount}: lines it has now, {recordingLabel}: its short label like V-02
+#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceTranscriptLinesDialog.tsx
+msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} von {recordingLabel} ersetzen?"
+msgstr "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} von {recordingLabel} ersetzen?"
 
-#. Import dialog, choice: the lines of the file take the place of those the recording has; {existingLineCount}: how many it has
+#. Import dialog, choice: the lines of the file take the place of those the recording has; {existingTranscriptLineCount}: how many it has
 #: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
-msgid "{existingLineCount, plural, one {Meine # Zeile} other {Meine # Zeilen}} ersetzen…"
-msgstr "{existingLineCount, plural, one {Meine # Zeile} other {Meine # Zeilen}} ersetzen…"
+msgid "{existingTranscriptLineCount, plural, one {Meine # Zeile} other {Meine # Zeilen}} ersetzen…"
+msgstr "{existingTranscriptLineCount, plural, one {Meine # Zeile} other {Meine # Zeilen}} ersetzen…"
 
 #. Aggregate error after “Alle Dateien messen”; below it, one sentence of its own per recording
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -651,10 +651,10 @@ msgstr "{folderPath}: Ordner suchen…"
 msgid "{followingLabel} setzt {followedLabel} schon fort."
 msgstr "{followingLabel} setzt {followedLabel} schon fort."
 
-#. Below the name of a transcript file to import; {formatName}: its format like SubRip, {lineCount}: lines it holds, {firstPoint} and {lastPoint}: points in the recording of the first and the last one, like 0:04
+#. Below the name of a transcript file to import; {formatName}: its format like SubRip, {transcriptLineCount}: lines it holds, {firstPoint} and {lastPoint}: points in the recording of the first and the last one, like 0:04
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{formatName}, {lineCount, plural, one {# Zeile} other {# Zeilen}}, {firstPoint} bis {lastPoint}"
-msgstr "{formatName}, {lineCount, plural, one {# Zeile} other {# Zeilen}}, {firstPoint} bis {lastPoint}"
+msgid "{formatName}, {transcriptLineCount, plural, one {# Zeile} other {# Zeilen}}, {firstPoint} bis {lastPoint}"
+msgstr "{formatName}, {transcriptLineCount, plural, one {# Zeile} other {# Zeilen}}, {firstPoint} bis {lastPoint}"
 
 #. Table of folders with originals: {foundCount} of {fileCount} files are found
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
@@ -681,25 +681,25 @@ msgstr "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
 msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 
-#. Message after importing a transcript file; {importedLineCount}: lines that were imported, {existingLineCount}: lines the recording had before
+#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
-msgstr "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
+msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
+msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
 
-#. Main button of the import dialog when the lines join those the recording has, in the order of time; {importedLineCount}: lines in the file
+#. Main button of the import dialog when the lines join those the recording has, in the order of time; {importedTranscriptLineCount}: lines in the file
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} einordnen"
-msgstr "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} einordnen"
+msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} einordnen"
+msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} einordnen"
 
-#. Main button of the import dialog for a recording without lines; {importedLineCount}: lines in the file
+#. Main button of the import dialog for a recording without lines; {importedTranscriptLineCount}: lines in the file
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
-msgstr "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
+msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
+msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
 
-#. Message after importing a transcript file; {importedLineCount}: lines that were imported, {existingLineCount}: lines the recording had before
+#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
-msgid "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
-msgstr "{importedLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
+msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
+msgstr "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
 
 #. Sidebar of a contradiction to look at anew: a piece of evidence deviates differently than at the decision; {kindName}: like “Metadaten”; {currentText}, {decidedText}: like 7:28 Min.
 #: apps/desktop/src/renderer/rooms/timeline/decisions/StaleDecisionNote.tsx
@@ -717,10 +717,7 @@ msgid "{label} {fileName} mitschreiben"
 msgstr "{label} {fileName} mitschreiben"
 
 #. Field calendar, facts of a session: how many lines its session transcript has
-#. State of a recording in the list of the room “Transkription”; {lineCount}: how many transcript lines it has
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
-#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
 msgid "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 
@@ -861,8 +858,8 @@ msgstr "{recordingCount, plural, =0 {Keine Aufnahme auf der Achse.} one {# Aufna
 
 #. Import dialog, label in front of the choice between putting lines in between and replacing them; {recordingLabel}: short label of the recording like V-02
 #: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
-msgid "{recordingLabel} hat schon {existingLineCount, plural, one {# Zeile} other {# Zeilen}}"
-msgstr "{recordingLabel} hat schon {existingLineCount, plural, one {# Zeile} other {# Zeilen}}"
+msgid "{recordingLabel} hat schon {existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}}"
+msgstr "{recordingLabel} hat schon {existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}}"
 
 #. Where two recordings sound together, when a file cannot be played; {recordingLabel}: short name of the recording, such as V-03. A second sentence follows.
 #: apps/desktop/src/renderer/session/UnplayableRecordingStatus.tsx
@@ -1075,6 +1072,12 @@ msgstr "{totalCount, plural, one {{missingCount} von # Originaldatei} other {{mi
 msgid "{transcribedDiaryEntryCount} von {diaryEntryCount} abgetippt"
 msgstr "{transcribedDiaryEntryCount} von {diaryEntryCount} abgetippt"
 
+#. State of a recording in the list of the room “Transkription”; {transcriptLineCount}: how many transcript lines it has
+#: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
+msgid "{transcriptLineCount, plural, one {# Zeile} other {# Zeilen}}"
+msgstr "{transcriptLineCount, plural, one {# Zeile} other {# Zeilen}}"
+
 #. Screen reader: {typedTag} is the tag just entered
 #: apps/desktop/src/renderer/ui/TagInput.tsx
 msgid "{typedTag} hinzugefügt"
@@ -1085,14 +1088,14 @@ msgstr "{typedTag} hinzugefügt"
 msgid "{uncertaintySeconds} s"
 msgstr "{uncertaintySeconds} s"
 
-#. Tooltip of the dot behind a recording's state in the list of the room “Transkription”; {unreadImportLineCount}: how many of its imported transcript lines were not read yet
+#. Tooltip of the dot behind a recording's state in the list of the room “Transkription”; {unreadImportTranscriptLineCount}: how many of its imported transcript lines were not read yet
 #: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
-msgid "{unreadImportLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
-msgstr "{unreadImportLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
+msgid "{unreadImportTranscriptLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
+msgstr "{unreadImportTranscriptLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
 
 #: apps/desktop/src/renderer/rooms/transcription/import/UnreadImportBar.tsx
-msgid "{unreadLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
-msgstr "{unreadLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
+msgid "{unreadTranscriptLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
+msgstr "{unreadTranscriptLineCount, plural, one {# importierte Zeile noch nicht gelesen} other {# importierte Zeilen noch nicht gelesen}}"
 
 #. Bold start of the band when changes could not be written into the project file; {stepLabel}: name of the only change as the history names it, in German
 #: apps/desktop/src/renderer/shell/useUnsavedChanges.ts
@@ -1111,8 +1114,8 @@ msgstr "{warnedFileCount, plural, one {Bei # Datei fehlt noch etwas.} other {Bei
 
 #. Switch above the recordings in the room “Transkription”; #: how many recordings have no transcript line yet. Pressing it shows only those
 #: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
-msgid "{withoutLinesCount, plural, one {# noch ohne Zeilen} other {# noch ohne Zeilen}}"
-msgstr "{withoutLinesCount, plural, one {# noch ohne Zeilen} other {# noch ohne Zeilen}}"
+msgid "{withoutTranscriptLinesCount, plural, one {# noch ohne Zeilen} other {# noch ohne Zeilen}}"
+msgstr "{withoutTranscriptLinesCount, plural, one {# noch ohne Zeilen} other {# noch ohne Zeilen}}"
 
 #. Second part of the tally below the diary transcription sheet: how many diary entries stand in the session transcript with a typed text and how many as their scan alone
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionTally.tsx
@@ -1351,7 +1354,7 @@ msgstr "5 s zurück, vor"
 #: apps/desktop/src/renderer/rooms/timeline/SpokenTimeEntry.tsx
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextTextRemoval.tsx
 #: apps/desktop/src/renderer/rooms/transcription/import/ImportDialogActions.tsx
-#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceLinesDialog.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceTranscriptLinesDialog.tsx
 #: apps/desktop/src/renderer/rooms/transcription/notes/NewSourceNote.tsx
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Abbrechen"
@@ -1710,10 +1713,10 @@ msgstr "An diesem Eintrag kann keine Randnotiz hängen."
 msgid "An dieser Stelle läuft keine Aufnahme."
 msgstr "An dieser Stelle läuft keine Aufnahme."
 
-#. Below the question before an import replaces the lines of a recording; {importedLineCount}: lines that come, {fileName}: the file they come from
-#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceLinesDialog.tsx
-msgid "An ihre Stelle {importedLineCount, plural, one {tritt die # Zeile} other {treten die # Zeilen}} aus {fileName}. Das lässt sich rückgängig machen."
-msgstr "An ihre Stelle {importedLineCount, plural, one {tritt die # Zeile} other {treten die # Zeilen}} aus {fileName}. Das lässt sich rückgängig machen."
+#. Below the question before an import replaces the lines of a recording; {importedTranscriptLineCount}: lines that come, {fileName}: the file they come from
+#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceTranscriptLinesDialog.tsx
+msgid "An ihre Stelle {importedTranscriptLineCount, plural, one {tritt die # Zeile} other {treten die # Zeilen}} aus {fileName}. Das lässt sich rückgängig machen."
+msgstr "An ihre Stelle {importedTranscriptLineCount, plural, one {tritt die # Zeile} other {treten die # Zeilen}} aus {fileName}. Das lässt sich rückgängig machen."
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -3654,7 +3657,7 @@ msgstr "Ende von Episode {episodeNumber}"
 #. Name of the Enter key, shown on the button it presses
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/NewTranscriptLineRow.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Enter"
 msgstr "Enter"
@@ -3820,7 +3823,7 @@ msgid "Erschienen"
 msgstr "Erschienen"
 
 #. Button in the question before an import replaces the lines of a recording
-#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceLinesDialog.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/ReplaceTranscriptLinesDialog.tsx
 msgid "Ersetzen"
 msgstr "Ersetzen"
 
@@ -5610,7 +5613,7 @@ msgid "Neue Notiz"
 msgstr "Neue Notiz"
 
 #. Name of the text field of the row for a new transcript line in the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/NewTranscriptLineRow.tsx
 msgid "Neue Zeile"
 msgstr "Neue Zeile"
 
@@ -6880,16 +6883,14 @@ msgid "Sprache"
 msgstr "Sprache"
 
 #. Read out when a speaker label typed in front of a new transcript line (“B1: ”) moved into the speaker field; {speaker}: the label
-#: apps/desktop/src/renderer/rooms/transcription/transcript/useNewLineTyping.ts
+#: apps/desktop/src/renderer/rooms/transcription/transcript/useNewTranscriptLineTyping.ts
 msgid "Sprecher {speaker}"
 msgstr "Sprecher {speaker}"
 
 #. Import dialog, label of the field for the short label of the speaker (B1, I)
 #. Name and tooltip of the field for who speaks, at a transcript line
-#. Name and tooltip of the field for who speaks, at a transcript line
 #: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewLineRow.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineEditor.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineSpeakerInput.tsx
 msgid "Sprecherkürzel"
 msgstr "Sprecherkürzel"
 
@@ -7918,7 +7919,7 @@ msgid "Wenn ein anderes Gerät besser zu verstehen ist, hörst du dessen Ton zu 
 msgstr "Wenn ein anderes Gerät besser zu verstehen ist, hörst du dessen Ton zu diesem Bild"
 
 #. Placeholder of the narrow field for the speaker label at a new transcript line: who speaks
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/NewTranscriptLineRow.tsx
 msgid "Wer"
 msgstr "Wer"
 
@@ -8126,13 +8127,13 @@ msgstr "Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht."
 msgid "Zeile"
 msgstr "Zeile"
 
-#. Key bar below the transcript while a transcript line is being edited; {lineTime}: the line's time, such as 10:40:25
+#. Key bar below the transcript while a transcript line is being edited; {transcriptLineTime}: the line's time, such as 10:40:25
 #: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
-msgid "Zeile {lineTime} in Arbeit"
-msgstr "Zeile {lineTime} in Arbeit"
+msgid "Zeile {transcriptLineTime} in Arbeit"
+msgstr "Zeile {transcriptLineTime} in Arbeit"
 
 #. Button of the row for a new transcript line in the room “Transkription”; the key Enter follows
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/NewTranscriptLineRow.tsx
 msgid "Zeile anlegen"
 msgstr "Zeile anlegen"
 
@@ -8229,13 +8230,13 @@ msgstr "Zeitbelege neu lesen"
 msgid "Zeiten und Mitschrift bleiben, wie sie sind."
 msgstr "Zeiten und Mitschrift bleiben, wie sie sind."
 
-#. Read out after “Zeit hierher” set the time mark of the edited transcript line; {lineTime}: the new time, such as 10:40:31
-#: apps/desktop/src/renderer/rooms/transcription/transcript/useEditedLineCommands.ts
-msgid "Zeitmarke {lineTime}"
-msgstr "Zeitmarke {lineTime}"
+#. Read out after “Zeit hierher” set the time mark of the edited transcript line; {transcriptLineTime}: the new time, such as 10:40:31
+#: apps/desktop/src/renderer/rooms/transcription/transcript/useEditedTranscriptLineCommands.ts
+msgid "Zeitmarke {transcriptLineTime}"
+msgstr "Zeitmarke {transcriptLineTime}"
 
 #. Tooltip of the time in front of the row for a new transcript line in the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/NewTranscriptLineRow.tsx
 msgid "Zeitmarke der neuen Zeile: die Stelle, die du gerade hörst"
 msgstr "Zeitmarke der neuen Zeile: die Stelle, die du gerade hörst"
 

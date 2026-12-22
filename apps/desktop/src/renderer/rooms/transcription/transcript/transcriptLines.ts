@@ -1,10 +1,10 @@
 /**
  * Pure rules for the lines of a recording in the room “Transkription”: the speaker label typed in front of a sentence,
  * one paragraph per line, where a line is split and which time mark the second half gets, which line is heard at a
- * point, and how a line's time reads. Tested in `apps/desktop/test/room-transcription-lines.test.ts`.
+ * point, and how a line's time reads. Tested in `apps/desktop/test/room-transcription-transcript-lines.test.ts`.
  */
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { SourceView, TranscriptLineSplit, TranscriptView } from "../../../../shared/api.ts";
+import type { SourceView, TranscriptLineSplit, TranscriptLineView } from "../../../../shared/api.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
 
 /**
@@ -32,8 +32,8 @@ export function toOneParagraph(text: string): string {
 /** How long a typed character takes to say, for guessing a time mark: about 15 characters a second. */
 const SPOKEN_CHARACTER_DURATION_MS = 65;
 
-/** What `splitLineText` needs to know besides the line. */
-export interface LineSplitSurroundings {
+/** What `splitTranscriptLineText` needs to know besides the line. */
+export interface TranscriptLineSplitSurroundings {
   /**
    * The point heard right now, in ms from the start of the file; `null` when there is none to go by (the original is
    * missing), so the time mark is always guessed.
@@ -52,25 +52,25 @@ export interface LineSplitSurroundings {
  * @param caretIndex Where the text cursor stands, as an index into `line.text`.
  * @returns What `splitTranscriptLine` takes; `null` when one half would be empty (cursor at the start or the end).
  */
-export function splitLineText(
-  line: Pick<TranscriptView, "atMediaMs" | "text">,
+export function splitTranscriptLineText(
+  transcriptLine: Pick<TranscriptLineView, "atMediaMs" | "text">,
   caretIndex: number,
-  { positionMediaMs, nextAtMediaMs }: LineSplitSurroundings,
+  { positionMediaMs, nextAtMediaMs }: TranscriptLineSplitSurroundings,
 ): TranscriptLineSplit | null {
-  const firstText = line.text.slice(0, caretIndex).trim();
-  const secondText = line.text.slice(caretIndex).trim();
+  const firstText = transcriptLine.text.slice(0, caretIndex).trim();
+  const secondText = transcriptLine.text.slice(caretIndex).trim();
   if (!firstText || !secondText) return null;
-  const isPositionInsideLine =
+  const isPositionInsideTranscriptLine =
     positionMediaMs !== null &&
-    positionMediaMs > line.atMediaMs &&
+    positionMediaMs > transcriptLine.atMediaMs &&
     (nextAtMediaMs === null || positionMediaMs < nextAtMediaMs);
-  if (isPositionInsideLine) return { firstText, secondText, secondAtMediaMs: Math.round(positionMediaMs) };
-  const guessedAtMediaMs = line.atMediaMs + firstText.length * SPOKEN_CHARACTER_DURATION_MS;
+  if (isPositionInsideTranscriptLine) return { firstText, secondText, secondAtMediaMs: Math.round(positionMediaMs) };
+  const guessedAtMediaMs = transcriptLine.atMediaMs + firstText.length * SPOKEN_CHARACTER_DURATION_MS;
   const latestAtMediaMs = nextAtMediaMs === null ? guessedAtMediaMs : nextAtMediaMs - 1;
   return {
     firstText,
     secondText,
-    secondAtMediaMs: Math.max(line.atMediaMs + 1, Math.min(guessedAtMediaMs, latestAtMediaMs)),
+    secondAtMediaMs: Math.max(transcriptLine.atMediaMs + 1, Math.min(guessedAtMediaMs, latestAtMediaMs)),
   };
 }
 
@@ -81,22 +81,22 @@ export function splitLineText(
  * @param positionMediaMs The point, in ms from the start of the file.
  * @returns `null` before the first line.
  */
-export function findLineAtPosition<Line extends Pick<TranscriptView, "atMediaMs">>(
-  lines: readonly Line[],
+export function findTranscriptLineAtPosition<TranscriptLine extends Pick<TranscriptLineView, "atMediaMs">>(
+  transcriptLines: readonly TranscriptLine[],
   positionMediaMs: number,
-): Line | null {
+): TranscriptLine | null {
   let lowIndex = 0;
-  let highIndex = lines.length - 1;
-  let foundLine: Line | null = null;
+  let highIndex = transcriptLines.length - 1;
+  let foundTranscriptLine: TranscriptLine | null = null;
   while (lowIndex <= highIndex) {
     const middleIndex = (lowIndex + highIndex) >> 1;
-    const middleLine = lines[middleIndex]!;
-    if (middleLine.atMediaMs <= positionMediaMs) {
-      foundLine = middleLine;
+    const middleTranscriptLine = transcriptLines[middleIndex]!;
+    if (middleTranscriptLine.atMediaMs <= positionMediaMs) {
+      foundTranscriptLine = middleTranscriptLine;
       lowIndex = middleIndex + 1;
     } else highIndex = middleIndex - 1;
   }
-  return foundLine;
+  return foundTranscriptLine;
 }
 
 /**
@@ -105,15 +105,20 @@ export function findLineAtPosition<Line extends Pick<TranscriptView, "atMediaMs"
  *
  * @param atMediaMs The point, in ms from the start of the file.
  */
-export function formatLineTime(source: Pick<SourceView, "startPlainDateTimeMs">, atMediaMs: number): string {
+export function formatTranscriptLineTime(source: Pick<SourceView, "startPlainDateTimeMs">, atMediaMs: number): string {
   return source.startPlainDateTimeMs === null
     ? formatDurationDigits(atMediaMs)
     : toPlainTimeString(source.startPlainDateTimeMs + atMediaMs);
 }
 
 /** The lines of one recording out of all lines of the session, sorted by their time mark. */
-export function getLinesOfRecording(transcript: readonly TranscriptView[], sourceId: string): TranscriptView[] {
-  return transcript.filter((line) => line.sourceId === sourceId).toSorted((a, b) => a.atMediaMs - b.atMediaMs);
+export function getTranscriptLinesOfRecording(
+  transcript: readonly TranscriptLineView[],
+  sourceId: string,
+): TranscriptLineView[] {
+  return transcript
+    .filter((transcriptLine) => transcriptLine.sourceId === sourceId)
+    .toSorted((a, b) => a.atMediaMs - b.atMediaMs);
 }
 
 /**
@@ -124,14 +129,14 @@ export function getLinesOfRecording(transcript: readonly TranscriptView[], sourc
  * @param draft Speaker and text as they stand in the fields.
  * @returns `null` when nothing is to be stored.
  */
-export function getLinePatch(
-  line: Pick<TranscriptView, "speaker" | "text">,
+export function getTranscriptLinePatch(
+  transcriptLine: Pick<TranscriptLineView, "speaker" | "text">,
   draft: { speaker: string; text: string },
 ): { speaker?: string; text?: string } | null {
   const speaker = draft.speaker.trim();
   const text = toOneParagraph(draft.text).trim();
   const patch: { speaker?: string; text?: string } = {};
-  if (speaker !== line.speaker) patch.speaker = speaker;
-  if (text !== "" && text !== line.text) patch.text = text;
+  if (speaker !== transcriptLine.speaker) patch.speaker = speaker;
+  if (text !== "" && text !== transcriptLine.text) patch.text = text;
   return Object.keys(patch).length > 0 ? patch : null;
 }

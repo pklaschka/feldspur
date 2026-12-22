@@ -1,13 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import type { SourceView, TranscriptView } from "../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { Button } from "../../../ui/index.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { ExternalTranscriptItemRow } from "./ExternalTranscriptItemRow.tsx";
 import type { TranscriptListItem } from "./externalTranscriptItems.ts";
 import { TranscriptLineRow } from "./TranscriptLineRow.tsx";
-import { useHeardLineFollowing, useListScrollToLines } from "./useHeardLineFollowing.ts";
+import { useHeardTranscriptLineFollowing, useListScrollToTranscriptLines } from "./useHeardTranscriptLineFollowing.ts";
 import styles from "./TranscriptLineList.module.css";
 
 /** Properties of `TranscriptLineList`. */
@@ -17,11 +17,11 @@ export interface TranscriptLineListProps {
   source: SourceView;
   player: RecordingPlayer;
   /** The recording's lines as the project holds them, sorted by their time mark. */
-  lines: readonly TranscriptView[];
+  transcriptLines: readonly TranscriptLineView[];
   /** The rows to show: the lines, those typed a moment ago, and what stands in other tracks between them. */
   transcriptListItems: readonly TranscriptListItem[];
   /** Id of the line typed last, while it is on its way into the project: the list rolls to it. `null` for none. */
-  lastCreatedLineId: string | null;
+  lastCreatedTranscriptLineId: string | null;
   /** What stands above the rows, such as the message of a recording without lines. */
   children?: ReactNode;
 }
@@ -38,11 +38,11 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set(["PageUp", "PageDown", "Home", 
  */
 export function TranscriptLineList(props: TranscriptLineListProps) {
   const { t } = useLingui();
-  const { source, player, lines, sessionId } = props;
+  const { source, player, transcriptLines, sessionId } = props;
   const listRef = useRef<HTMLDivElement>(null);
-  const [isFollowing, setIsFollowing] = useHeardLineFollowing(listRef, player, lines);
+  const [isFollowing, setIsFollowing] = useHeardTranscriptLineFollowing(listRef, player, transcriptLines);
   const isPlaying = useRecordingPlayerValue(player, (snapshot) => snapshot.isPlaying);
-  useListScrollToLines(listRef, player, lines, props.lastCreatedLineId);
+  useListScrollToTranscriptLines(listRef, player, transcriptLines, props.lastCreatedTranscriptLineId);
 
   const stopFollowingOnScrollKey = (event: KeyboardEvent<HTMLElement>) => {
     const isInField = event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement;
@@ -81,7 +81,7 @@ export function TranscriptLineList(props: TranscriptLineListProps) {
         ))}
       </ul>
       {isPlaying && !isFollowing && (
-        <Button size="sm" className={styles.toHeardLine} onClick={() => setIsFollowing(true)}>
+        <Button size="sm" className={styles.toHeardTranscriptLine} onClick={() => setIsFollowing(true)}>
           {t({
             comment:
               "Button at the lower right of the transcript lines while the recording plays and the list no longer rolls along: rolls to the line heard right now and follows again",
@@ -113,10 +113,10 @@ function TranscriptListItemRow(props: {
     <TranscriptLineRow
       sessionId={sessionId}
       source={source}
-      line={transcriptListItem.line}
+      transcriptLine={transcriptListItem.transcriptLine}
       player={props.player}
-      nextLineId={transcriptListItem.nextLine?.id ?? null}
-      nextAtMediaMs={transcriptListItem.nextLine?.atMediaMs ?? null}
+      nextTranscriptLineId={transcriptListItem.nextTranscriptLine?.id ?? null}
+      nextAtMediaMs={transcriptListItem.nextTranscriptLine?.atMediaMs ?? null}
       isBeingCreated={transcriptListItem.isBeingCreated}
     />
   );

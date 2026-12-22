@@ -41,7 +41,7 @@ export type RoomPlace =
  */
 const ROOM_PLACE_BY_JUMP_TARGET_KIND = {
   /** A line of a transcript. */
-  line: { room: "transcription" },
+  transcriptLine: { room: "transcription" },
   /** A work note on a source, at a point in a recording or on the source as a whole. */
   note: { room: "transcription" },
   /** An entry of the field diary: in the task “Tagebuch” of the time axis, where its frame and time are set. */

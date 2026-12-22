@@ -26,7 +26,7 @@ export const PLAYBACK_RATES: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5];
 export const HIGHLIGHT_DURATION_MS = 2000;
 
 /** The line being written in the row at the bottom (“Eingabezeile”), kept so it survives leaving the recording. */
-export interface NewLineDraft {
+export interface NewTranscriptLineDraft {
   /** Speaker label (“B1”); stays for the next line. */
   speaker: string;
   text: string;
@@ -41,7 +41,9 @@ export interface NewLineDraft {
  * What a jump led to and the room points out for a moment (`HIGHLIGHT_DURATION_MS`): a transcript line (`line`,
  * rolled to the middle of the list) or a note on the file (`sourceNote`, the focus goes to its checkbox).
  */
-export type TranscriptionHighlight = { kind: "line"; lineId: string } | { kind: "sourceNote"; sourceNoteId: string };
+export type TranscriptionHighlight =
+  | { kind: "transcriptLine"; transcriptLineId: string }
+  | { kind: "sourceNote"; sourceNoteId: string };
 
 /** What the room remembers while a session is open. */
 export interface TranscriptionState {
@@ -61,17 +63,17 @@ export interface TranscriptionState {
    */
   audioSourceIdBySourceId: Record<string, string>;
   /** The list on the left shows only recordings without lines (“2 noch ohne Zeilen” is pressed). */
-  isShowingRecordingsWithoutLinesOnly: boolean;
+  isShowingRecordingsWithoutTranscriptLinesOnly: boolean;
   /** The diary transcription sheet shows the whole scan page instead of the entry's frame (“Ganze Scanseite zeigen”). */
   isShowingWholeScanPage: boolean;
   /** What stands in the field “Im Transkript suchen”; from two characters on the list shows hits. */
   listSearchText: string;
   /** The draft in the row at the bottom, by the recording's id; no entry: speaker and text empty. */
-  newLineDraftBySourceId: Record<string, NewLineDraft>;
+  newTranscriptLineDraftBySourceId: Record<string, NewTranscriptLineDraft>;
   /** The recording the dialog “Transkript importieren” is open for; `null`: closed. */
   transcriptImportSourceId: string | null;
   /** The transcript line being edited (“Zeile in Arbeit”); `null`: none. Esc then finishes it before it plays. */
-  editedLineId: string | null;
+  editedTranscriptLineId: string | null;
   /** What is pointed out for a moment; `null`: nothing. */
   highlight: TranscriptionHighlight | null;
   /**
@@ -98,13 +100,13 @@ export type TranscriptionEvent =
   /** The search field of the list changed; the empty text ends the search. */
   | { type: "setListSearchText"; listSearchText: string }
   /** The draft of a recording's new line changed; `null`: the line was created or emptied (the speaker is kept). */
-  | { type: "setNewLineDraft"; sourceId: string; newLineDraft: NewLineDraft | null }
+  | { type: "setNewTranscriptLineDraft"; sourceId: string; newTranscriptLineDraft: NewTranscriptLineDraft | null }
   /** “Transkript importieren…” for a recording: opens the dialog. */
   | { type: "openTranscriptImport"; sourceId: string }
   /** The import dialog is closed. */
   | { type: "closeTranscriptImport" }
   /** A line is taken up for editing, or (`null`) the line being edited is finished. */
-  | { type: "editLine"; lineId: string | null }
+  | { type: "editTranscriptLine"; transcriptLineId: string | null }
   /** A jump led to something that is to be pointed out. */
   | { type: "showHighlight"; highlight: TranscriptionHighlight }
   /** The moment of pointing out is over. */
@@ -120,12 +122,12 @@ const START: TranscriptionState = {
   lastSubjectSearch: null,
   positionMediaMsBySourceId: {},
   audioSourceIdBySourceId: {},
-  isShowingRecordingsWithoutLinesOnly: false,
+  isShowingRecordingsWithoutTranscriptLinesOnly: false,
   isShowingWholeScanPage: false,
   listSearchText: "",
-  newLineDraftBySourceId: {},
+  newTranscriptLineDraftBySourceId: {},
   transcriptImportSourceId: null,
-  editedLineId: null,
+  editedTranscriptLineId: null,
   highlight: null,
   newNoteRequestSourceId: null,
   scanScrollTopByDiaryEntryId: {},
@@ -144,9 +146,10 @@ function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): v
       if (event.audioSourceId === event.sourceId) delete state.audioSourceIdBySourceId[event.sourceId];
       else state.audioSourceIdBySourceId[event.sourceId] = event.audioSourceId;
       break;
-    case "setNewLineDraft":
-      if (event.newLineDraft) state.newLineDraftBySourceId[event.sourceId] = event.newLineDraft;
-      else delete state.newLineDraftBySourceId[event.sourceId];
+    case "setNewTranscriptLineDraft":
+      if (event.newTranscriptLineDraft)
+        state.newTranscriptLineDraftBySourceId[event.sourceId] = event.newTranscriptLineDraft;
+      else delete state.newTranscriptLineDraftBySourceId[event.sourceId];
       break;
     case "rememberScanScroll":
       state.scanScrollTopByDiaryEntryId[event.diaryEntryId] = event.scrollTop;
@@ -157,7 +160,7 @@ function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): v
 export function step(state: TranscriptionState, event: TranscriptionEvent): void {
   switch (event.type) {
     case "toggleRecordingsWithoutLinesOnly":
-      state.isShowingRecordingsWithoutLinesOnly = !state.isShowingRecordingsWithoutLinesOnly;
+      state.isShowingRecordingsWithoutTranscriptLinesOnly = !state.isShowingRecordingsWithoutTranscriptLinesOnly;
       break;
     case "toggleWholeScanPage":
       state.isShowingWholeScanPage = !state.isShowingWholeScanPage;
@@ -171,8 +174,8 @@ export function step(state: TranscriptionState, event: TranscriptionEvent): void
     case "closeTranscriptImport":
       state.transcriptImportSourceId = null;
       break;
-    case "editLine":
-      state.editedLineId = event.lineId;
+    case "editTranscriptLine":
+      state.editedTranscriptLineId = event.transcriptLineId;
       break;
     case "showHighlight":
       state.highlight = event.highlight;

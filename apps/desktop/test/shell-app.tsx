@@ -60,7 +60,7 @@ export function createSessionView(sessionId: string, more: Partial<SessionView> 
     diaryEntries: [],
     scanPages: [],
     context: [],
-    transcript: [],
+    transcriptLines: [],
     notes: [],
     diaryLookbackMinutes: 15,
     episodes: null,

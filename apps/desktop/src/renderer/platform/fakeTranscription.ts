@@ -3,7 +3,7 @@
  * They answer with the session as it is after the change, so a case shows the result without a main process. The rules
  * of the main process (`apps/desktop/src/main/transcript.ts`) are not repeated here: nothing fails, nothing is trimmed.
  */
-import type { SessionView, TranscriptImportPreview, TranscriptView } from "../../shared/api.ts";
+import type { SessionView, TranscriptImportPreview, TranscriptLineView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
 /** The calls `createTranscriptionStandIns` answers. */
@@ -21,37 +21,41 @@ const TRANSCRIPT_IMPORT_PREVIEW: TranscriptImportPreview = {
   path: "/Aufnahmen/C0002_whisper.srt",
   fileName: "C0002_whisper.srt",
   format: "srt",
-  lineCount: 212,
-  droppedLineCount: 0,
+  transcriptLineCount: 212,
+  droppedTranscriptLineCount: 0,
   firstAtMediaMs: 4_000,
   lastAtMediaMs: 1_131_000,
   hasSpeakers: false,
 };
 
 /** The lines a stand-in import adds: as many as the preview says, evenly between its first and last point. */
-function createImportedLines(sessionView: SessionView, sourceId: string, speaker: string): TranscriptView[] {
-  const { lineCount, firstAtMediaMs, lastAtMediaMs } = TRANSCRIPT_IMPORT_PREVIEW;
+function createImportedTranscriptLines(
+  sessionView: SessionView,
+  sourceId: string,
+  speaker: string,
+): TranscriptLineView[] {
+  const { transcriptLineCount, firstAtMediaMs, lastAtMediaMs } = TRANSCRIPT_IMPORT_PREVIEW;
   const firstMediaMs = firstAtMediaMs ?? 0;
-  const stepDurationMs = ((lastAtMediaMs ?? firstMediaMs) - firstMediaMs) / Math.max(1, lineCount - 1);
+  const stepDurationMs = ((lastAtMediaMs ?? firstMediaMs) - firstMediaMs) / Math.max(1, transcriptLineCount - 1);
   const startPlainDateTimeMs =
     sessionView.sources.find((source) => source.id === sourceId)?.startPlainDateTimeMs ?? null;
-  return Array.from({ length: lineCount }, (_, lineIndex) => {
-    const atMediaMs = Math.round(firstMediaMs + lineIndex * stepDurationMs);
+  return Array.from({ length: transcriptLineCount }, (_, transcriptLineIndex) => {
+    const atMediaMs = Math.round(firstMediaMs + transcriptLineIndex * stepDurationMs);
     return {
-      id: `imported-line-${lineIndex + 1}`,
+      id: `imported-line-${transcriptLineIndex + 1}`,
       sourceId,
       atMediaMs,
       plainDateTimeMs: startPlainDateTimeMs === null ? null : startPlainDateTimeMs + atMediaMs,
       speaker,
-      text: `Importierte Zeile ${lineIndex + 1}`,
+      text: `Importierte Zeile ${transcriptLineIndex + 1}`,
       isUnreadImport: true,
     };
   });
 }
 
 /** Lines as the main process sends them: per recording by their point in it. */
-const sortLines = (lines: TranscriptView[]) =>
-  lines.toSorted((a, b) => a.sourceId.localeCompare(b.sourceId) || a.atMediaMs - b.atMediaMs);
+const sortTranscriptLines = (transcriptLines: TranscriptLineView[]) =>
+  transcriptLines.toSorted((a, b) => a.sourceId.localeCompare(b.sourceId) || a.atMediaMs - b.atMediaMs);
 
 /**
  * Builds the stand-ins on a session, to be spread into `createFakePlatform`:
@@ -69,42 +73,48 @@ export function createTranscriptionStandIns(getSession: () => Promise<SessionVie
     return currentSessionView;
   };
   return {
-    splitTranscriptLine: async (lineId, split) => {
+    splitTranscriptLine: async (transcriptLineId, split) => {
       splitCount++;
-      const secondLineId = `split-line-${splitCount}`;
-      const sessionView = await changeSession(({ transcript }) => ({
-        transcript: sortLines(
-          transcript.flatMap((line) => {
-            if (line.id !== lineId) return [line];
+      const secondTranscriptLineId = `split-line-${splitCount}`;
+      const sessionView = await changeSession(({ transcriptLines }) => ({
+        transcriptLines: sortTranscriptLines(
+          transcriptLines.flatMap((transcriptLine) => {
+            if (transcriptLine.id !== transcriptLineId) return [transcriptLine];
             const secondPlainDateTimeMs =
-              line.plainDateTimeMs === null ? null : line.plainDateTimeMs + split.secondAtMediaMs - line.atMediaMs;
-            const secondLine: TranscriptView = {
-              ...line,
-              id: secondLineId,
+              transcriptLine.plainDateTimeMs === null
+                ? null
+                : transcriptLine.plainDateTimeMs + split.secondAtMediaMs - transcriptLine.atMediaMs;
+            const secondTranscriptLine: TranscriptLineView = {
+              ...transcriptLine,
+              id: secondTranscriptLineId,
               atMediaMs: split.secondAtMediaMs,
               plainDateTimeMs: secondPlainDateTimeMs,
               text: split.secondText,
             };
-            return [{ ...line, text: split.firstText }, secondLine];
+            return [{ ...transcriptLine, text: split.firstText }, secondTranscriptLine];
           }),
         ),
       }));
-      return { sessionView, secondLineId };
+      return { sessionView, secondTranscriptLineId };
     },
     previewTranscriptImport: async () => TRANSCRIPT_IMPORT_PREVIEW,
     importTranscript: async (sourceId, { mode, speaker }) => {
       const sessionView = await changeSession((session) => ({
-        transcript: sortLines([
-          ...session.transcript.filter((line) => mode === "append" || line.sourceId !== sourceId),
-          ...createImportedLines(session, sourceId, speaker),
+        transcriptLines: sortTranscriptLines([
+          ...session.transcriptLines.filter(
+            (transcriptLine) => mode === "append" || transcriptLine.sourceId !== sourceId,
+          ),
+          ...createImportedTranscriptLines(session, sourceId, speaker),
         ]),
       }));
-      const { lineCount, droppedLineCount } = TRANSCRIPT_IMPORT_PREVIEW;
-      return { sessionView, count: lineCount, dropped: droppedLineCount };
+      const { transcriptLineCount, droppedTranscriptLineCount } = TRANSCRIPT_IMPORT_PREVIEW;
+      return { sessionView, count: transcriptLineCount, dropped: droppedTranscriptLineCount };
     },
-    markTranscriptLinesRead: (lineIds) =>
-      changeSession(({ transcript }) => ({
-        transcript: transcript.map((line) => (lineIds.includes(line.id) ? { ...line, isUnreadImport: false } : line)),
+    markTranscriptLinesRead: (transcriptLineIds) =>
+      changeSession(({ transcriptLines }) => ({
+        transcriptLines: transcriptLines.map((transcriptLine) =>
+          transcriptLineIds.includes(transcriptLine.id) ? { ...transcriptLine, isUnreadImport: false } : transcriptLine,
+        ),
       })),
     setDiaryEntryTranscribed: (diaryEntryId, isTranscribed) =>
       changeSession(({ diaryEntries }) => ({

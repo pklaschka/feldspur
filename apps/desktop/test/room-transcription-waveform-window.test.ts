@@ -84,7 +84,7 @@ describe("point under a place of the waveform", () => {
 });
 
 describe("marks of the waveform", () => {
-  const line = (id: string, sourceId: string, atMediaMs: number) => ({
+  const transcriptLine = (id: string, sourceId: string, atMediaMs: number) => ({
     id,
     sourceId,
     atMediaMs,
@@ -102,13 +102,17 @@ describe("marks of the waveform", () => {
     done,
   });
   const sessionView = {
-    transcript: [line("l2", "v2", 40_000), line("l1", "v2", 5000), line("other", "a1", 7000)],
+    transcriptLines: [
+      transcriptLine("l2", "v2", 40_000),
+      transcriptLine("l1", "v2", 5000),
+      transcriptLine("other", "a1", 7000),
+    ],
     notes: [note("span", 10_000, 25_000), note("point", 50_000, null, true), note("whole", null, null)],
   };
 
   it("takes the lines of the recording in order and its notes with a span; a note on one point has no length", () => {
     expect(getWaveformMarks(sessionView, "v2")).toEqual({
-      lineAtMediaMsList: [5000, 40_000],
+      transcriptLineAtMediaMsList: [5000, 40_000],
       noteBands: [
         { sourceNoteId: "span", fromMediaMs: 10_000, toMediaMs: 25_000, isDone: false, text: "note span" },
         { sourceNoteId: "point", fromMediaMs: 50_000, toMediaMs: 50_000, isDone: true, text: "note point" },
@@ -118,7 +122,7 @@ describe("marks of the waveform", () => {
 
   it("keeps the marks of a stretch, a band as soon as a part of it lies inside", () => {
     const marksBetween = getWaveformMarksBetween(getWaveformMarks(sessionView, "v2"), 20_000, 45_000);
-    expect(marksBetween.lineAtMediaMsList).toEqual([40_000]);
+    expect(marksBetween.transcriptLineAtMediaMsList).toEqual([40_000]);
     expect(marksBetween.noteBands.map((noteBand) => noteBand.sourceNoteId)).toEqual(["span"]);
   });
 });

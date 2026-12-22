@@ -47,8 +47,8 @@ const readFile = (changed: Partial<TranscriptImportPreview>): Partial<Platform> 
     path: "/Aufnahmen/C0002_whisper.srt",
     fileName: "C0002_whisper.srt",
     format: "srt",
-    lineCount: 212,
-    droppedLineCount: 0,
+    transcriptLineCount: 212,
+    droppedTranscriptLineCount: 0,
     firstAtMediaMs: 4_000,
     lastAtMediaMs: 1_131_000,
     hasSpeakers: false,
@@ -88,7 +88,7 @@ export const TRANSCRIPTION_IMPORT_STATES: readonly GalleryState[] = [
     id: "transcription-import-dropped",
     group: "rooms/transcription",
     title: "Import dialog, some lines lie behind the end of the recording",
-    render: showImportDialog("v2", readFile({ lineCount: 209, droppedLineCount: 3 })),
+    render: showImportDialog("v2", readFile({ transcriptLineCount: 209, droppedTranscriptLineCount: 3 })),
   },
   {
     id: "transcription-import-formats",
@@ -110,7 +110,7 @@ export const TRANSCRIPTION_IMPORT_STATES: readonly GalleryState[] = [
     title: "Import dialog, all lines of the file lie behind the end of the recording",
     render: showImportDialog(
       "v2",
-      readFile({ lineCount: 0, droppedLineCount: 212, firstAtMediaMs: null, lastAtMediaMs: null }),
+      readFile({ transcriptLineCount: 0, droppedTranscriptLineCount: 212, firstAtMediaMs: null, lastAtMediaMs: null }),
     ),
   },
   {

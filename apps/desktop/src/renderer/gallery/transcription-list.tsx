@@ -14,7 +14,7 @@ import { TRANSCRIPTION_VIEW, TRANSCRIPTION_VIEW_WITHOUT_CONTEXT } from "./transc
 const ROOM_WITH_RECORDING = `/session/${SESSION_ID}/transcription?source=v2`;
 
 /** The switch “2 noch ohne Zeilen” in the heading of “Aufnahmen”: the one toggle button of the list. */
-const WITHOUT_LINES_SWITCH_SELECTOR = "main nav button[aria-pressed]";
+const WITHOUT_TRANSCRIPT_LINES_SWITCH_SELECTOR = "main nav button[aria-pressed]";
 
 /** The search field above the list. */
 const SEARCH_FIELD_SELECTOR = 'main nav input[type="search"]';
@@ -35,7 +35,7 @@ export const TRANSCRIPTION_LIST_STATES: readonly GalleryState[] = [
     id: "transcription-list-filtered",
     group: "rooms/transcription",
     title: "List narrowed to recordings without lines: the switch reads “Alle zeigen”, the open recording stays",
-    render: showAfterSteps([{ click: WITHOUT_LINES_SWITCH_SELECTOR }], showRoom()),
+    render: showAfterSteps([{ click: WITHOUT_TRANSCRIPT_LINES_SWITCH_SELECTOR }], showRoom()),
   },
   {
     id: "transcription-list-search",

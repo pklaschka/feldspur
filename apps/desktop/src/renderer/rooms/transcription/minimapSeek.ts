@@ -24,7 +24,7 @@ export interface RecordingPoint {
  *   no recording runs at that time.
  */
 export function findRecordingPointAtPlainDateTimeMs(
-  sessionView: Pick<SessionView, "sources" | "transcript">,
+  sessionView: Pick<SessionView, "sources" | "transcriptLines">,
   plainDateTimeMs: number,
   openRecording: SourceView | null,
 ): RecordingPoint | null {
@@ -39,14 +39,15 @@ export function findRecordingPointAtPlainDateTimeMs(
       ? recordingPoints.find((recordingPoint) => recordingPoint.source.deviceId === openRecording.deviceId)
       : undefined;
   if (sameDeviceRecordingPoint) return sameDeviceRecordingPoint;
-  const countLines = (sourceId: string) => sessionView.transcript.filter((line) => line.sourceId === sourceId).length;
+  const countTranscriptLines = (sourceId: string) =>
+    sessionView.transcriptLines.filter((transcriptLine) => transcriptLine.sourceId === sourceId).length;
   let bestRecordingPoint: RecordingPoint | null = null;
-  let bestLineCount = -1;
+  let bestTranscriptLineCount = -1;
   for (const recordingPoint of recordingPoints) {
-    const lineCount = countLines(recordingPoint.source.id);
-    if (lineCount > bestLineCount) {
+    const transcriptLineCount = countTranscriptLines(recordingPoint.source.id);
+    if (transcriptLineCount > bestTranscriptLineCount) {
       bestRecordingPoint = recordingPoint;
-      bestLineCount = lineCount;
+      bestTranscriptLineCount = transcriptLineCount;
     }
   }
   return bestRecordingPoint;

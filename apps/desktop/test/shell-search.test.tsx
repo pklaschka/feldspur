@@ -46,7 +46,7 @@ const sessionView = createSessionView("s2", {
       startPlainDateTimeMs: null,
     }),
   ],
-  transcript: [
+  transcriptLines: [
     {
       id: "l1",
       sourceId: "a1",
@@ -113,7 +113,7 @@ const indexLines = (...texts: string[]) =>
       notes: [],
       diaryEntries: [],
       episodes: [],
-      transcript: texts.map((text) => ({ ...sessionView.transcript[0]!, text })),
+      transcriptLines: texts.map((text) => ({ ...sessionView.transcriptLines[0]!, text })),
     },
     WORDS,
   );
@@ -125,7 +125,7 @@ describe("what a search finds", () => {
   it("finds transcript and diary regardless of case, and names where each hit points", () => {
     const { hits } = search(items, "brunnen", 60);
     expect(hits.map((hit) => [hit.kind, hit.label])).toEqual([
-      ["line", "A-01"],
+      ["transcriptLine", "A-01"],
       ["diaryEntry", "T-01 · 2"],
     ]);
     expect(toJumpTargetSearch(hits[0]!)).toEqual({ source: "a1", at: 5_000 });
@@ -168,7 +168,7 @@ describe("what a search finds", () => {
         notes: [],
         diaryEntries: [],
         episodes: [],
-        transcript: [{ ...sessionView.transcript[0]!, plainDateTimeMs: getPlainDateTimeMsAt(hh, mm, ss) }],
+        transcriptLines: [{ ...sessionView.transcriptLines[0]!, plainDateTimeMs: getPlainDateTimeMsAt(hh, mm, ss) }],
       },
       WORDS,
     );
@@ -235,7 +235,7 @@ const project: ProjectInfo = {
 const otherSessionView: SessionView = {
   ...sessionView,
   session: { ...sessionView.session, id: "s1" },
-  transcript: [{ ...sessionView.transcript[0]!, text: "Der Brunnen war letzte Woche trocken." }],
+  transcriptLines: [{ ...sessionView.transcriptLines[0]!, text: "Der Brunnen war letzte Woche trocken." }],
 };
 
 describe("search dialog", () => {

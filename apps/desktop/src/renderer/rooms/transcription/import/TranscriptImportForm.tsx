@@ -16,7 +16,7 @@ export interface TranscriptImportFormProps {
   /** What the chosen file holds. */
   preview: TranscriptImportPreview;
   /** How many lines the recording has now; without any there is nothing to choose between. */
-  existingLineCount: number;
+  existingTranscriptLineCount: number;
   mode: TranscriptImportMode;
   onModeChange: (mode: TranscriptImportMode) => void;
   speaker: string;
@@ -44,9 +44,9 @@ export function TranscriptImportForm(props: TranscriptImportFormProps) {
     <form id={props.id} className={styles.transcriptImportForm} onSubmit={submitForm}>
       <ChosenFile preview={preview} isBusy={isBusy} onChooseFile={props.onChooseFile} />
       <TargetRecording source={source} />
-      {props.existingLineCount > 0 && <ModeChoice {...props} />}
+      {props.existingTranscriptLineCount > 0 && <ModeChoice {...props} />}
       <SpeakerField {...props} />
-      {preview.droppedLineCount > 0 && <DroppedLinesNote preview={preview} source={source} />}
+      {preview.droppedTranscriptLineCount > 0 && <DroppedTranscriptLinesNote preview={preview} source={source} />}
       <Note>
         <p>
           <Trans>
@@ -99,12 +99,12 @@ function TargetRecording({ source }: { source: SourceView }) {
 /** Whether the lines of the file join those the recording has or take their place. */
 function ModeChoice(props: TranscriptImportFormProps) {
   const { t } = useLingui();
-  const { existingLineCount, isBusy } = props;
+  const { existingTranscriptLineCount, isBusy } = props;
   const recordingLabel = props.source.label;
   const question = t({
     comment:
       "Import dialog, label in front of the choice between putting lines in between and replacing them; {recordingLabel}: short label of the recording like V-02",
-    message: `${recordingLabel} hat schon ${plural(existingLineCount, { one: "# Zeile", other: "# Zeilen" })}`,
+    message: `${recordingLabel} hat schon ${plural(existingTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })}`,
   });
   return (
     <FieldGroup
@@ -137,8 +137,8 @@ function ModeChoice(props: TranscriptImportFormProps) {
             value: "replace",
             label: t({
               comment:
-                "Import dialog, choice: the lines of the file take the place of those the recording has; {existingLineCount}: how many it has",
-              message: `${plural(existingLineCount, { one: "Meine # Zeile", other: "Meine # Zeilen" })} ersetzen…`,
+                "Import dialog, choice: the lines of the file take the place of those the recording has; {existingTranscriptLineCount}: how many it has",
+              message: `${plural(existingTranscriptLineCount, { one: "Meine # Zeile", other: "Meine # Zeilen" })} ersetzen…`,
             }),
             disabled: isBusy,
           },
@@ -183,17 +183,17 @@ function SpeakerField(props: TranscriptImportFormProps) {
 }
 
 /** Warns that some lines lie behind the end of the recording: a sign that the file belongs to another one. */
-function DroppedLinesNote(props: { preview: TranscriptImportPreview; source: SourceView }) {
+function DroppedTranscriptLinesNote(props: { preview: TranscriptImportPreview; source: SourceView }) {
   const { t } = useLingui();
-  const { droppedLineCount } = props.preview;
+  const { droppedTranscriptLineCount } = props.preview;
   const recordingLength = formatDurationDigits(props.source.durationMs ?? 0);
   return (
     <Note tone="warn">
       <p>
         {t({
           comment:
-            "Import dialog, warning; {droppedLineCount}: lines of the file that begin after the recording's end, {recordingLength}: its length like 19:04",
-          message: `${plural(droppedLineCount, { one: `# Zeile liegt hinter dem Ende der Aufnahme (${recordingLength}) und wird ausgelassen.`, other: `# Zeilen liegen hinter dem Ende der Aufnahme (${recordingLength}) und werden ausgelassen.` })} Passt die Datei zu dieser Aufnahme?`,
+            "Import dialog, warning; {droppedTranscriptLineCount}: lines of the file that begin after the recording's end, {recordingLength}: its length like 19:04",
+          message: `${plural(droppedTranscriptLineCount, { one: `# Zeile liegt hinter dem Ende der Aufnahme (${recordingLength}) und wird ausgelassen.`, other: `# Zeilen liegen hinter dem Ende der Aufnahme (${recordingLength}) und werden ausgelassen.` })} Passt die Datei zu dieser Aufnahme?`,
         })}
       </p>
     </Note>

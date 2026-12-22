@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import type { SessionView, SourceView, TranscriptImportMode } from "../../../../shared/api.ts";
-import { focusByAttribute, LINE_TEXT_ATTRIBUTE } from "../focusTargets.ts";
+import { focusByAttribute, TRANSCRIPT_LINE_TEXT_ATTRIBUTE } from "../focusTargets.ts";
 import { useTranscriptFile, type TranscriptFileOutcome } from "./useTranscriptFile.ts";
 import { useTranscriptImportMutation } from "./useTranscriptImportMutation.ts";
 
 /** What the chosen file holds, if it holds a line for the recording; `null` while there is nothing to import. */
 const getImportablePreview = (fileOutcome: TranscriptFileOutcome | null) =>
-  fileOutcome?.kind === "readable" && fileOutcome.preview.lineCount > 0 ? fileOutcome.preview : null;
+  fileOutcome?.kind === "readable" && fileOutcome.preview.transcriptLineCount > 0 ? fileOutcome.preview : null;
 
 /**
  * Closes the dialog in two steps: first its element is closed (`open` false), so the browser gives the focus back to
@@ -16,18 +16,19 @@ const getImportablePreview = (fileOutcome: TranscriptFileOutcome | null) =>
  * @param onClosed Takes the dialog away.
  */
 function useCloseAfterFocusReturn(onClosed: () => void) {
-  const [closing, setClosing] = useState<{ firstImportedLineId: string | null } | null>(null);
+  const [closing, setClosing] = useState<{ firstImportedTranscriptLineId: string | null } | null>(null);
   // Syncs the room's store and the keyboard focus with the dialog element, which the effect of `Dialog` has closed
   // just before this one.
   useEffect(() => {
     if (!closing) return;
     onClosed();
-    if (closing.firstImportedLineId !== null) focusByAttribute(LINE_TEXT_ATTRIBUTE, closing.firstImportedLineId);
+    if (closing.firstImportedTranscriptLineId !== null)
+      focusByAttribute(TRANSCRIPT_LINE_TEXT_ATTRIBUTE, closing.firstImportedTranscriptLineId);
   }, [closing, onClosed]);
   return {
     isClosing: closing !== null,
-    closeDialog: () => setClosing({ firstImportedLineId: null }),
-    closeAfterImport: (firstImportedLineId: string | null) => setClosing({ firstImportedLineId }),
+    closeDialog: () => setClosing({ firstImportedTranscriptLineId: null }),
+    closeAfterImport: (firstImportedTranscriptLineId: string | null) => setClosing({ firstImportedTranscriptLineId }),
   };
 }
 
@@ -47,7 +48,9 @@ export function useImportDialog(sessionView: SessionView, source: SourceView, on
   const [speaker, setSpeaker] = useState("");
   const [isAskingBeforeReplacing, setIsAskingBeforeReplacing] = useState(false);
   const preview = getImportablePreview(fileOutcome);
-  const existingLineCount = sessionView.transcript.filter((line) => line.sourceId === source.id).length;
+  const existingTranscriptLineCount = sessionView.transcriptLines.filter(
+    (transcriptLine) => transcriptLine.sourceId === source.id,
+  ).length;
   const isBusy = isChoosing || importMutation.isPending;
   const importFile = () => {
     setIsAskingBeforeReplacing(false);
@@ -63,14 +66,14 @@ export function useImportDialog(sessionView: SessionView, source: SourceView, on
     isBusy,
     isImporting: importMutation.isPending,
     importError: importMutation.error,
-    existingLineCount,
+    existingTranscriptLineCount,
     mode,
     setMode,
     speaker,
     setSpeaker,
     /** The main button: asks back before lines go, otherwise imports at once. */
     submitForm: () => {
-      if (mode === "replace" && existingLineCount > 0) setIsAskingBeforeReplacing(true);
+      if (mode === "replace" && existingTranscriptLineCount > 0) setIsAskingBeforeReplacing(true);
       else importFile();
     },
     isAskingBeforeReplacing,

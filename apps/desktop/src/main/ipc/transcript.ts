@@ -11,20 +11,20 @@ import {
   type TranscriptImportInput,
   type TranscriptImportMode,
   type TranscriptLineSplit,
-  type TranscriptPatch,
+  type TranscriptLinePatch,
 } from "../../shared/api.ts";
 import { NOTIFYING_STEP, ROOM_ANNOUNCED_STEP } from "../../shared/steps.ts";
 import { getNativeText } from "../native-texts.ts";
 import { getParentWindow, requireStore, requireStillOpen } from "../state.ts";
 import {
-  addLine,
-  deleteLine,
-  importLines,
-  markLinesRead,
-  previewLines,
+  addTranscriptLine,
+  deleteTranscriptLine,
+  importTranscriptLines,
+  markTranscriptLinesRead,
+  previewTranscriptLines,
   readTranscriptFile,
-  splitLine,
-  updateLine,
+  splitTranscriptLine,
+  updateTranscriptLine,
 } from "../transcript.ts";
 import { getSessionView } from "../view.ts";
 import { handle } from "./handle.ts";
@@ -50,7 +50,7 @@ async function previewTranscriptImport(
   if (chosenPath === null) return null;
   const transcriptFile = await readTranscriptFile(chosenPath);
   requireStillOpen(store);
-  return previewLines(store, sourceId, transcriptFile);
+  return previewTranscriptLines(store, sourceId, transcriptFile);
 }
 
 /**
@@ -62,10 +62,10 @@ async function importTranscript(
   input: TranscriptImportInput,
 ): ReturnType<FeldspurApi["importTranscript"]> {
   const store = requireStore();
-  const { lines } = await readTranscriptFile(input.path);
+  const { transcriptLines } = await readTranscriptFile(input.path);
   requireStillOpen(store);
   const imported = store.history.record(TRANSCRIPT_IMPORT_STEP_LABEL[input.mode], () =>
-    importLines(store, sourceId, lines, input),
+    importTranscriptLines(store, sourceId, transcriptLines, input),
   );
   return { sessionView: getSessionView(store, imported.sessionId), count: imported.count, dropped: imported.dropped };
 }
@@ -73,7 +73,7 @@ async function importTranscript(
 /** The labels of the steps that import a transcript, by how it joins the existing lines. */
 const TRANSCRIPT_IMPORT_STEP_LABEL = {
   append: ROOM_ANNOUNCED_STEP.transcriptImported,
-  replace: ROOM_ANNOUNCED_STEP.transcriptLinesReplaced,
+  replace: ROOM_ANNOUNCED_STEP.transcriptReplaced,
 } as const satisfies Record<TranscriptImportMode, string>;
 
 /** Registers the calls for transcript lines. */
@@ -81,33 +81,43 @@ export function registerTranscriptIpc(): void {
   handleUndoableChange(
     IPC.addTranscriptLine,
     "Zeile angelegt",
-    (_event, sourceId: string, line: { atMediaMs: number; speaker: string; text: string }) => {
+    (_event, sourceId: string, transcriptLine: { atMediaMs: number; speaker: string; text: string }) => {
       const store = requireStore();
-      const addedLine = addLine(store, sourceId, line);
-      return { sessionView: getSessionView(store, store.getSource(sourceId).sessionId), lineId: addedLine.id };
+      const addedTranscriptLine = addTranscriptLine(store, sourceId, transcriptLine);
+      return {
+        sessionView: getSessionView(store, store.getSource(sourceId).sessionId),
+        transcriptLineId: addedTranscriptLine.id,
+      };
     },
   );
-  handleSessionChange(IPC.updateTranscriptLine, "Zeile geändert", (store, lineId: string, patch: TranscriptPatch) =>
-    updateLine(store, lineId, patch),
+  handleSessionChange(
+    IPC.updateTranscriptLine,
+    "Zeile geändert",
+    (store, transcriptLineId: string, patch: TranscriptLinePatch) =>
+      updateTranscriptLine(store, transcriptLineId, patch),
   );
-  handleSessionChange(IPC.deleteTranscriptLine, NOTIFYING_STEP.transcriptLineDeleted, (store, lineId: string) =>
-    deleteLine(store, lineId),
+  handleSessionChange(
+    IPC.deleteTranscriptLine,
+    NOTIFYING_STEP.transcriptLineDeleted,
+    (store, transcriptLineId: string) => deleteTranscriptLine(store, transcriptLineId),
   );
   handleUndoableChange(
     IPC.splitTranscriptLine,
     "Zeile geteilt",
-    (_event, lineId: string, split: TranscriptLineSplit) => {
+    (_event, transcriptLineId: string, split: TranscriptLineSplit) => {
       const store = requireStore();
-      const { sessionId, secondLineId } = splitLine(store, lineId, split);
-      return { sessionView: getSessionView(store, sessionId), secondLineId };
+      const { sessionId, secondTranscriptLineId } = splitTranscriptLine(store, transcriptLineId, split);
+      return { sessionView: getSessionView(store, sessionId), secondTranscriptLineId };
     },
   );
   // Work state, no undo step: earlier steps stay undoable and leave the marks alone (`History.saveWorkState`).
-  handle(IPC.markTranscriptLinesRead, (_event, lineIds: string[]) => {
+  handle(IPC.markTranscriptLinesRead, (_event, transcriptLineIds: string[]) => {
     const store = requireStore();
     return getSessionView(
       store,
-      store.history.saveWorkState("Zeilen als gelesen markiert", () => markLinesRead(store, lineIds)),
+      store.history.saveWorkState("Zeilen als gelesen markiert", () =>
+        markTranscriptLinesRead(store, transcriptLineIds),
+      ),
     );
   });
 

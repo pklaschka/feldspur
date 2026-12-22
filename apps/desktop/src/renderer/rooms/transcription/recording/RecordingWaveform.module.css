@@ -12,8 +12,8 @@
     --mark-length-spans: 0;
     --waveform-height: calc(18 * var(--grid));
     --playback-mark-width: 2px;
-    --line-mark-width: 2px;
-    --line-mark-height: calc(2 * var(--grid));
+    --transcript-line-mark-width: 2px;
+    --transcript-line-mark-height: calc(2 * var(--grid));
     --note-band-height: calc(1.5 * var(--grid));
 
     flex: none;
@@ -62,13 +62,13 @@
       pointer-events: none;
     }
 
-    & .lineMark {
+    & .transcriptLineMark {
       position: absolute;
       inset-block-end: 0;
       inset-inline-start: calc(var(--mark-start-spans) * 100%);
       background-color: var(--ink-2);
-      inline-size: var(--line-mark-width);
-      block-size: var(--line-mark-height);
+      inline-size: var(--transcript-line-mark-width);
+      block-size: var(--transcript-line-mark-height);
     }
 
     & .noteBand {

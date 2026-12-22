@@ -39,13 +39,13 @@ describe("state of the room “Transkription”", () => {
   });
 
   it("keeps the draft of a new line per recording until the line is created", () => {
-    const newLineDraft = { speaker: "B1", text: "Die kennt hier jeden beim Vor", atMediaMs: 502_000 };
-    const withDraft = getStateAfter({ type: "setNewLineDraft", sourceId: "v2", newLineDraft });
-    expect(withDraft.newLineDraftBySourceId).toEqual({ v2: newLineDraft });
+    const newTranscriptLineDraft = { speaker: "B1", text: "Die kennt hier jeden beim Vor", atMediaMs: 502_000 };
+    const withDraft = getStateAfter({ type: "setNewTranscriptLineDraft", sourceId: "v2", newTranscriptLineDraft });
+    expect(withDraft.newTranscriptLineDraftBySourceId).toEqual({ v2: newTranscriptLineDraft });
     const created = produce(withDraft, (draft) =>
-      step(draft, { type: "setNewLineDraft", sourceId: "v2", newLineDraft: null }),
+      step(draft, { type: "setNewTranscriptLineDraft", sourceId: "v2", newTranscriptLineDraft: null }),
     );
-    expect(created.newLineDraftBySourceId).toEqual({});
+    expect(created.newTranscriptLineDraftBySourceId).toEqual({});
   });
 
   it("opens the import dialog for a recording and closes it", () => {
@@ -62,33 +62,33 @@ describe("state of the room “Transkription”", () => {
       { type: "toggleWholeScanPage" },
       { type: "setListSearchText", listSearchText: "Feuerwehr" },
     );
-    expect(state.isShowingRecordingsWithoutLinesOnly).toBe(true);
+    expect(state.isShowingRecordingsWithoutTranscriptLinesOnly).toBe(true);
     expect(state.isShowingWholeScanPage).toBe(true);
     expect(state.listSearchText).toBe("Feuerwehr");
   });
 
   it("names the line being edited, what is pointed out and the note asked for, each until it is over", () => {
     const state = getStateAfter(
-      { type: "editLine", lineId: "line-1" },
-      { type: "showHighlight", highlight: { kind: "line", lineId: "line-2" } },
+      { type: "editTranscriptLine", transcriptLineId: "line-1" },
+      { type: "showHighlight", highlight: { kind: "transcriptLine", transcriptLineId: "line-2" } },
       { type: "requestNewNote", sourceId: "v2" },
       { type: "rememberScanScroll", diaryEntryId: "e2", scrollTop: 140 },
       { type: "rememberSubject", subjectSearch: { source: "v2" } },
     );
     expect(state).toMatchObject({
-      editedLineId: "line-1",
-      highlight: { kind: "line", lineId: "line-2" },
+      editedTranscriptLineId: "line-1",
+      highlight: { kind: "transcriptLine", transcriptLineId: "line-2" },
       newNoteRequestSourceId: "v2",
       scanScrollTopByDiaryEntryId: { e2: 140 },
       lastSubjectSearch: { source: "v2" },
     });
     const over = [
-      { type: "editLine", lineId: null },
+      { type: "editTranscriptLine", transcriptLineId: null },
       { type: "endHighlight" },
       { type: "takeNewNoteRequest" },
     ] as const;
     expect(over.reduce((before, event) => produce(before, (draft) => step(draft, event)), state)).toMatchObject({
-      editedLineId: null,
+      editedTranscriptLineId: null,
       highlight: null,
       newNoteRequestSourceId: null,
     });

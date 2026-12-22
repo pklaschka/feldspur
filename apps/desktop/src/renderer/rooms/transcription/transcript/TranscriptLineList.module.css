@@ -33,7 +33,7 @@
     }
 
     /* “Zur Stelle”: stays at the lower right of what is seen while the list is rolled away from the line heard. */
-    & .toHeardLine {
+    & .toHeardTranscriptLine {
       position: sticky;
       inset-block-end: var(--space-2);
       flex: none;

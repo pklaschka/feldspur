@@ -21,15 +21,15 @@ const FORMAT_NAME = {
 /** What a transcript file holds for the recording, in one line: “SubRip, 212 Zeilen, 0:04 bis 18:51”. */
 export function formatFileSummary(preview: TranscriptImportPreview, i18n: I18n): string {
   const formatName = i18n._(FORMAT_NAME[preview.format]);
-  const { lineCount, firstAtMediaMs, lastAtMediaMs } = preview;
+  const { transcriptLineCount, firstAtMediaMs, lastAtMediaMs } = preview;
   if (firstAtMediaMs === null || lastAtMediaMs === null) return formatName;
   const firstPoint = formatDurationDigits(firstAtMediaMs);
   const lastPoint = formatDurationDigits(lastAtMediaMs);
   return i18n._(
     msg({
       comment:
-        "Below the name of a transcript file to import; {formatName}: its format like SubRip, {lineCount}: lines it holds, {firstPoint} and {lastPoint}: points in the recording of the first and the last one, like 0:04",
-      message: `${formatName}, ${plural(lineCount, { one: "# Zeile", other: "# Zeilen" })}, ${firstPoint} bis ${lastPoint}`,
+        "Below the name of a transcript file to import; {formatName}: its format like SubRip, {transcriptLineCount}: lines it holds, {firstPoint} and {lastPoint}: points in the recording of the first and the last one, like 0:04",
+      message: `${formatName}, ${plural(transcriptLineCount, { one: "# Zeile", other: "# Zeilen" })}, ${firstPoint} bis ${lastPoint}`,
     }),
   );
 }
@@ -38,35 +38,35 @@ export function formatFileSummary(preview: TranscriptImportPreview, i18n: I18n):
  * What the main button of the dialog says: the number of lines that are put in, or, before a replacement asks back,
  * of those that go.
  *
- * @param existingLineCount How many lines the recording has now; with none there is nothing to put them between.
+ * @param existingTranscriptLineCount How many lines the recording has now; with none there is nothing to put them between.
  */
 export function formatSubmitLabel(
   mode: TranscriptImportMode,
-  importedLineCount: number,
-  existingLineCount: number,
+  importedTranscriptLineCount: number,
+  existingTranscriptLineCount: number,
   i18n: I18n,
 ): string {
-  if (existingLineCount === 0)
+  if (existingTranscriptLineCount === 0)
     return i18n._(
       msg({
         comment:
-          "Main button of the import dialog for a recording without lines; {importedLineCount}: lines in the file",
-        message: `${plural(importedLineCount, { one: "# Zeile", other: "# Zeilen" })} übernehmen`,
+          "Main button of the import dialog for a recording without lines; {importedTranscriptLineCount}: lines in the file",
+        message: `${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} übernehmen`,
       }),
     );
   if (mode === "replace")
     return i18n._(
       msg({
         comment:
-          "Main button of the import dialog when the recording's lines are to be replaced, asks back first; {existingLineCount}: lines the recording has now",
-        message: `${plural(existingLineCount, { one: "# Zeile", other: "# Zeilen" })} ersetzen…`,
+          "Main button of the import dialog when the recording's lines are to be replaced, asks back first; {existingTranscriptLineCount}: lines the recording has now",
+        message: `${plural(existingTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} ersetzen…`,
       }),
     );
   return i18n._(
     msg({
       comment:
-        "Main button of the import dialog when the lines join those the recording has, in the order of time; {importedLineCount}: lines in the file",
-      message: `${plural(importedLineCount, { one: "# Zeile", other: "# Zeilen" })} einordnen`,
+        "Main button of the import dialog when the lines join those the recording has, in the order of time; {importedTranscriptLineCount}: lines in the file",
+      message: `${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} einordnen`,
     }),
   );
 }
@@ -74,16 +74,16 @@ export function formatSubmitLabel(
 /** The first sentence of the message after an import: “212 Zeilen eingeordnet.” */
 function formatImportedSentence(
   mode: TranscriptImportMode,
-  importedLineCount: number,
-  existingLineCount: number,
+  importedTranscriptLineCount: number,
+  existingTranscriptLineCount: number,
   i18n: I18n,
 ): string {
-  /* lingui-set comment="Message after importing a transcript file; {importedLineCount}: lines that were imported, {existingLineCount}: lines the recording had before" */
-  if (existingLineCount === 0)
-    return i18n._(msg`${plural(importedLineCount, { one: "# Zeile", other: "# Zeilen" })} übernommen.`);
+  /* lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before" */
+  if (existingTranscriptLineCount === 0)
+    return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} übernommen.`);
   if (mode === "replace")
-    return i18n._(msg`${plural(existingLineCount, { one: "# Zeile", other: "# Zeilen" })} ersetzt.`);
-  return i18n._(msg`${plural(importedLineCount, { one: "# Zeile", other: "# Zeilen" })} eingeordnet.`);
+    return i18n._(msg`${plural(existingTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} ersetzt.`);
+  return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} eingeordnet.`);
   /* lingui-reset */
 }
 
@@ -94,21 +94,21 @@ function formatImportedSentence(
  */
 export function getImportUndoMessageText(
   mode: TranscriptImportMode,
-  result: { count: number; dropped: number; existingLineCount: number },
+  result: { count: number; dropped: number; existingTranscriptLineCount: number },
   i18n: I18n,
 ): UndoMessageText {
-  const droppedLineCount = result.dropped;
+  const droppedTranscriptLineCount = result.dropped;
   return {
-    stepName: mode === "replace" ? ROOM_ANNOUNCED_STEP.transcriptLinesReplaced : ROOM_ANNOUNCED_STEP.transcriptImported,
-    lead: formatImportedSentence(mode, result.count, result.existingLineCount, i18n),
+    stepName: mode === "replace" ? ROOM_ANNOUNCED_STEP.transcriptReplaced : ROOM_ANNOUNCED_STEP.transcriptImported,
+    lead: formatImportedSentence(mode, result.count, result.existingTranscriptLineCount, i18n),
     text:
-      droppedLineCount === 0
+      droppedTranscriptLineCount === 0
         ? ""
         : i18n._(
             msg({
               comment:
-                "Second sentence of the message after importing a transcript file; {droppedLineCount}: lines of the file that were not imported",
-              message: `${plural(droppedLineCount, { one: "# lag hinter dem Ende der Aufnahme und fehlt.", other: "# lagen hinter dem Ende der Aufnahme und fehlen." })}`,
+                "Second sentence of the message after importing a transcript file; {droppedTranscriptLineCount}: lines of the file that were not imported",
+              message: `${plural(droppedTranscriptLineCount, { one: "# lag hinter dem Ende der Aufnahme und fehlt.", other: "# lagen hinter dem Ende der Aufnahme und fehlen." })}`,
             }),
           ),
   };

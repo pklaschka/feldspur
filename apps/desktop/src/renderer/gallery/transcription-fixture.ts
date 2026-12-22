@@ -4,7 +4,7 @@
  * missing, the diary of `timeline-diary-fixture.ts` with T-01 typed up and two of three entries of T-02, and the context
  * items K 1 “Zwischenstand” (a text without a scan) and K 2 “Lageplan” (a frame on S. 2). All made up.
  */
-import type { ContextView, SessionView, TranscriptView } from "../../shared/api.ts";
+import type { ContextView, SessionView, TranscriptLineView } from "../../shared/api.ts";
 import {
   CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
   DIARY_ENTRY_ON_IMAGE,
@@ -25,27 +25,27 @@ const SPOKEN_TEXTS = [
 const SPEAKERS = ["TB", "B1", "B2"];
 
 /** Evenly spread lines of one recording, the same for every run. */
-function createLines(
+function createTranscriptLines(
   source: { id: string; startPlainDateTimeMs: number | null; durationMs: number | null },
-  lineCount: number,
-): TranscriptView[] {
-  const gapMediaMs = (source.durationMs ?? 0) / (lineCount + 1);
-  return Array.from({ length: lineCount }, (_, lineIndex) => {
-    const atMediaMs = Math.round(gapMediaMs * (lineIndex + 1));
+  transcriptLineCount: number,
+): TranscriptLineView[] {
+  const gapMediaMs = (source.durationMs ?? 0) / (transcriptLineCount + 1);
+  return Array.from({ length: transcriptLineCount }, (_, transcriptLineIndex) => {
+    const atMediaMs = Math.round(gapMediaMs * (transcriptLineIndex + 1));
     return {
-      id: `line-${source.id}-${lineIndex}`,
+      id: `line-${source.id}-${transcriptLineIndex}`,
       sourceId: source.id,
       atMediaMs,
       plainDateTimeMs: (source.startPlainDateTimeMs ?? 0) + atMediaMs,
-      speaker: SPEAKERS[lineIndex % SPEAKERS.length]!,
-      text: SPOKEN_TEXTS[lineIndex % SPOKEN_TEXTS.length]!,
+      speaker: SPEAKERS[transcriptLineIndex % SPEAKERS.length]!,
+      text: SPOKEN_TEXTS[transcriptLineIndex % SPOKEN_TEXTS.length]!,
       isUnreadImport: false,
     };
   });
 }
 
 /** How many lines each recording of the design has. */
-const LINE_COUNT_BY_SOURCE_ID: Record<string, number> = { a1: 360, v1: 14, v2: 38 };
+const TRANSCRIPT_LINE_COUNT_BY_SOURCE_ID: Record<string, number> = { a1: 360, v1: 14, v2: 38 };
 
 /** The entry that becomes K 1: a text written without a scan. */
 const CONTEXT_TEXT_ID = "e-context-text";
@@ -102,7 +102,9 @@ const TRANSCRIBED_DIARY_ENTRY_IDS = new Set([
 /** The session as the designs of the room “Transkription” show it. */
 export const TRANSCRIPTION_VIEW: SessionView = {
   ...DIARY_VIEW,
-  transcript: DIARY_VIEW.sources.flatMap((source) => createLines(source, LINE_COUNT_BY_SOURCE_ID[source.id] ?? 0)),
+  transcriptLines: DIARY_VIEW.sources.flatMap((source) =>
+    createTranscriptLines(source, TRANSCRIPT_LINE_COUNT_BY_SOURCE_ID[source.id] ?? 0),
+  ),
   diaryEntries: [
     ...DIARY_VIEW.diaryEntries.map((diaryEntry) =>
       TRANSCRIBED_DIARY_ENTRY_IDS.has(diaryEntry.id)

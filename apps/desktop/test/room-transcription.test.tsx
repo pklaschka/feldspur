@@ -27,7 +27,7 @@ const getRowTexts = () => getRows().map(getSeenText);
 const findRow = (start: string) => getRows().find((row) => row.textContent.startsWith(start))!;
 const getOpenRow = () => getList().querySelector('a[aria-current="true"]');
 const getSearchField = () => getList().querySelector<HTMLInputElement>('input[type="search"]')!;
-const getWithoutLinesSwitch = () => getList().querySelector<HTMLButtonElement>("button[aria-pressed]")!;
+const getWithoutTranscriptLinesSwitch = () => getList().querySelector<HTMLButtonElement>("button[aria-pressed]")!;
 
 /** The text of a row as it is seen: without what only screen readers get. */
 const getSeenText = (row: Element) => {
@@ -115,18 +115,18 @@ describe("room “Transkription”: address and list", () => {
   it("narrows the recordings to those without lines and back, keeping the open one", async () => {
     // Given the list with V-02 (38 lines) open
     await openRoom(`${ROOM}?source=v2`);
-    expect(getWithoutLinesSwitch().textContent).toBe("2 noch ohne Zeilen");
+    expect(getWithoutTranscriptLinesSwitch().textContent).toBe("2 noch ohne Zeilen");
     // When the switch in the heading is pressed
-    await click(getWithoutLinesSwitch());
+    await click(getWithoutTranscriptLinesSwitch());
     // Then only recordings without lines and the open one remain, and the switch offers the way back
     expect(getRowTexts().filter((text) => /^[AV]-/.test(text))).toEqual([
       "V-03PXL_20260914_102412noch nichts",
       "V-02C000238",
       "A-02ZOOM0002noch nichts",
     ]);
-    expect(getWithoutLinesSwitch().getAttribute("aria-pressed")).toBe("true");
-    expect(getWithoutLinesSwitch().textContent).toBe("Alle zeigen");
-    await click(getWithoutLinesSwitch());
+    expect(getWithoutTranscriptLinesSwitch().getAttribute("aria-pressed")).toBe("true");
+    expect(getWithoutTranscriptLinesSwitch().textContent).toBe("Alle zeigen");
+    await click(getWithoutTranscriptLinesSwitch());
     expect(getRows()).toHaveLength(11);
   });
 
@@ -151,7 +151,7 @@ describe("room “Transkription”: address and list", () => {
     await click(getRows()[0]);
     // Then the room stands at that line and points it out
     expect(history.location.search).toMatch(/^\?source=a1&at=\d+$/);
-    expect(transcription.get().highlight).toMatchObject({ kind: "line" });
+    expect(transcription.get().highlight).toMatchObject({ kind: "transcriptLine" });
   });
 
   it("says when a search finds nothing, and Esc in the field brings the sections back", async () => {

@@ -18,7 +18,7 @@ const E = defineErrors("media/transcript-import", {
 export type TranscriptImportErrors = ErrorsOf<typeof E>;
 
 /** A line read in, not yet related to a source. */
-export interface ImportedLine {
+export interface ImportedTranscriptLine {
   /** Start of the line in ms from the start of the recording. */
   atMediaMs: number;
   /** Speaker, empty if the file names none. */
@@ -68,8 +68,8 @@ const clean = (text: string) =>
     .trim();
 
 /** SRT and VTT: blocks with “start --> end” and text. */
-function parseCues(text: string): ImportedLine[] {
-  const out: ImportedLine[] = [];
+function parseCues(text: string): ImportedTranscriptLine[] {
+  const out: ImportedTranscriptLine[] = [];
   for (const block of text.replace(/\r/g, "").split(/\n{2,}/)) {
     const lines = block.split("\n");
     const arrowIndex = lines.findIndex((line) => line.includes("-->"));
@@ -91,7 +91,7 @@ interface WhisperSegment {
 }
 
 /** Whisper/WhisperX JSON: { segments: [{ start (s), text, speaker? }] } or an array directly. */
-function parseJson(text: string): ImportedLine[] {
+function parseJson(text: string): ImportedTranscriptLine[] {
   const data = JSON.parse(text) as { segments?: WhisperSegment[] } | WhisperSegment[];
   const segs = Array.isArray(data) ? data : (data.segments ?? []);
   if (!Array.isArray(segs) || !segs.length) throw E.noSegments();
@@ -108,7 +108,7 @@ function parseJson(text: string): ImportedLine[] {
 }
 
 /** Whisper TSV: “start	end	text” in milliseconds, with header line. */
-function parseTsv(text: string): ImportedLine[] {
+function parseTsv(text: string): ImportedTranscriptLine[] {
   return text
     .replace(/\r/g, "")
     .split("\n")
@@ -131,7 +131,7 @@ const TRANSCRIPT_IMPORT_FORMATS = {
   json: parseJson,
   /** Table with start, end and text, as Whisper writes it. */
   tsv: parseTsv,
-} as const satisfies Record<string, (text: string) => ImportedLine[]>;
+} as const satisfies Record<string, (text: string) => ImportedTranscriptLine[]>;
 
 /** Format of a transcript file: a key of `TRANSCRIPT_IMPORT_FORMATS`, which is also its extension. */
 export type TranscriptImportFormat = keyof typeof TRANSCRIPT_IMPORT_FORMATS;
@@ -161,10 +161,10 @@ function getTranscriptImportFormat(body: string, fileName: string): TranscriptIm
 export function parseTranscript(
   text: string,
   fileName: string,
-): { format: TranscriptImportFormat; lines: ImportedLine[] } {
+): { format: TranscriptImportFormat; transcriptLines: ImportedTranscriptLine[] } {
   const body = text.replace(/^\uFEFF/, "");
   const format = getTranscriptImportFormat(body, fileName);
-  const lines = TRANSCRIPT_IMPORT_FORMATS[format](body);
-  if (!lines.length) throw E.noTimedLines();
-  return { format, lines: lines.sort((a, b) => a.atMediaMs - b.atMediaMs) };
+  const transcriptLines = TRANSCRIPT_IMPORT_FORMATS[format](body);
+  if (!transcriptLines.length) throw E.noTimedLines();
+  return { format, transcriptLines: transcriptLines.sort((a, b) => a.atMediaMs - b.atMediaMs) };
 }

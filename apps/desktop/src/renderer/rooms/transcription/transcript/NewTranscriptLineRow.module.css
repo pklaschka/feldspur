@@ -1,9 +1,9 @@
 /*
- * The row for a new line (`NewLineRow.tsx`): time, speaker, text and the button side by side on the sunken ground; a
+ * The row for a new line (`NewTranscriptLineRow.tsx`): time, speaker, text and the button side by side on the sunken ground; a
  * failure stands above them over the whole width.
  */
 @layer app {
-  .newLineRow {
+  .newTranscriptLineRow {
     --time-width: calc(16 * var(--grid));
     --speaker-width: calc(15 * var(--grid));
     --field-height: calc(10 * var(--grid));

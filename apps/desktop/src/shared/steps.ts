@@ -49,5 +49,5 @@ export const ROOM_ANNOUNCED_STEP = {
   /** The lines of a transcript file joined those of a recording, or are its first. */
   transcriptImported: "Transkript importiert",
   /** The lines of a transcript file took the place of those a recording had. */
-  transcriptLinesReplaced: "Zeilen ersetzt",
+  transcriptReplaced: "Mitschrift ersetzt",
 } as const;

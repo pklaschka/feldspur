@@ -16,7 +16,7 @@ export interface TranscriptBarProps {
   source: SourceView;
   player: RecordingPlayer;
   /** How many lines the recording has, those on their way into the project included. */
-  lineCount: number;
+  transcriptLineCount: number;
 }
 
 /**
@@ -26,7 +26,7 @@ export interface TranscriptBarProps {
  */
 export function TranscriptBar(props: TranscriptBarProps) {
   const { t } = useLingui();
-  const { sessionView, source, player, lineCount } = props;
+  const { sessionView, source, player, transcriptLineCount } = props;
   const audioSourceId = useRecordingPlayerValue(player, (snapshot) => snapshot.audioSourceId);
   const audioSource = audioSourceId === source.id ? null : sessionView.sources.find(({ id }) => id === audioSourceId);
   const audioSourceLabel = audioSource?.label;
@@ -35,11 +35,11 @@ export function TranscriptBar(props: TranscriptBarProps) {
       <b className={styles.label} data-kind={source.kind}>
         {source.label}
       </b>
-      <span className={styles.lineCount}>
-        {lineCount === 0 ? (
+      <span className={styles.transcriptLineCount}>
+        {transcriptLineCount === 0 ? (
           t({ comment: "Bar above the transcript lines of a recording that has none yet", message: "Noch keine Zeile" })
         ) : (
-          <Plural value={lineCount} one="# Zeile" other="# Zeilen" />
+          <Plural value={transcriptLineCount} one="# Zeile" other="# Zeilen" />
         )}
       </span>
       {audioSourceLabel !== undefined && (
@@ -63,7 +63,11 @@ const LABEL_SEPARATOR = "\n";
  * The switch “Andere Spuren zeigen”. Its tooltip says what it shows and which recordings run along at the point heard
  * right now; for a recording without a place on the time axis it is off and disabled, and the tooltip says why.
  */
-function ExternalTranscriptItemsSwitch({ sessionView, source, player }: Omit<TranscriptBarProps, "lineCount">) {
+function ExternalTranscriptItemsSwitch({
+  sessionView,
+  source,
+  player,
+}: Omit<TranscriptBarProps, "transcriptLineCount">) {
   const { t, i18n } = useLingui();
   const isShowingExternalTranscriptItems = transcriptionSettings.useValue(
     (settings) => settings.isShowingExternalTranscriptItems,

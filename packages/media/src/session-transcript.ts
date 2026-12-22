@@ -478,23 +478,28 @@ export function createSessionTranscript(
   const transcript = store.listTranscript(sessionId);
   const transcribed = new Set(transcript.map((line) => line.sourceId));
   for (const line of transcript) {
-    const linePlacement = resolvedTimeline.placements.get(line.sourceId);
-    if (!linePlacement) continue;
-    const linePlainDateTimeMs = linePlacement.startPlainDateTimeMs + line.atMediaMs;
-    const at = plan.toMontageMs(linePlainDateTimeMs);
+    const transcriptLinePlacement = resolvedTimeline.placements.get(line.sourceId);
+    if (!transcriptLinePlacement) continue;
+    const transcriptLinePlainDateTimeMs = transcriptLinePlacement.startPlainDateTimeMs + line.atMediaMs;
+    const at = plan.toMontageMs(transcriptLinePlainDateTimeMs);
     if (at === null) continue;
     const speaker = line.speaker ? `${line.speaker}: ` : "";
     push(
       {
         montageMs: at,
         kind: "line",
-        plainTimeString: toPlainTimeString(linePlainDateTimeMs),
+        plainTimeString: toPlainTimeString(transcriptLinePlainDateTimeMs),
         head: transcribed.size > 1 ? getSourceLabel(line.sourceId) : "",
         body: `${speaker}${line.text}`,
         ...(line.speaker ? { speaker: line.speaker } : {}),
-        origin: { kind: "line", id: line.sourceId, atMediaMs: line.atMediaMs, plainDateTimeMs: linePlainDateTimeMs },
+        origin: {
+          kind: "line",
+          id: line.sourceId,
+          atMediaMs: line.atMediaMs,
+          plainDateTimeMs: transcriptLinePlainDateTimeMs,
+        },
       },
-      linePlainDateTimeMs,
+      transcriptLinePlainDateTimeMs,
     );
   }
 

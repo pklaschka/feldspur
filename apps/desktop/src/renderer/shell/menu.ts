@@ -182,9 +182,9 @@ function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
 /** What changes something in the room “Transkription”: the line being edited, a note, the order of the context. */
 function getTranscriptionEditEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
   return [
-    toCommandEntry(TRANSCRIPTION_COMMANDS.finishLineEdit),
-    toCommandEntry(TRANSCRIPTION_COMMANDS.setLineTimeToPosition),
-    toCommandEntry(TRANSCRIPTION_COMMANDS.splitLine),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.finishTranscriptLineEdit),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.setTranscriptLineTimeToPosition),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.splitTranscriptLine),
     toCommandEntry(TRANSCRIPTION_COMMANDS.addNote),
     toCommandEntry(TRANSCRIPTION_COMMANDS.moveContextUp),
     toCommandEntry(TRANSCRIPTION_COMMANDS.moveContextDown),
@@ -199,8 +199,8 @@ function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEn
     toCommandEntry(TRANSCRIPTION_COMMANDS.skipForward),
     toCommandEntry(TRANSCRIPTION_COMMANDS.slowDown),
     toCommandEntry(TRANSCRIPTION_COMMANDS.speedUp),
-    toCommandEntry(TRANSCRIPTION_COMMANDS.showPreviousLine),
-    toCommandEntry(TRANSCRIPTION_COMMANDS.showNextLine),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.showPreviousTranscriptLine),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.showNextTranscriptLine),
     toCommandEntry(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry),
     toCommandEntry(TRANSCRIPTION_COMMANDS.showNextDiaryEntry),
   ];

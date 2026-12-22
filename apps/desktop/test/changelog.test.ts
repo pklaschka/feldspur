@@ -10,7 +10,7 @@ import { type BackupInfo, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { formatSessionChangeLogCsv, getBackupChangeSummaries, getChangeLogSteps } from "../src/main/changelog.ts";
 import { MIGRATIONS } from "../../../packages/core/src/db/migrations.ts";
-import { addLine } from "../src/main/transcript.ts";
+import { addTranscriptLine } from "../src/main/transcript.ts";
 import { formatStepLabel, TABLE_LABEL } from "../src/shared/changelog.ts";
 
 let dir: string;
@@ -55,10 +55,10 @@ describe("change log in a session's output folder", () => {
     const weeklyMarket = seed("Wochenmarkt", "1");
     const fleaMarket = seed("Flohmarkt", "2");
     store.history.record("Zeile angelegt", () =>
-      addLine(store, weeklyMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Äpfel" }),
+      addTranscriptLine(store, weeklyMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Äpfel" }),
     );
     store.history.record("Zeile angelegt", () =>
-      addLine(store, fleaMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Teller" }),
+      addTranscriptLine(store, fleaMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Teller" }),
     );
     // And: the source of the first session is deleted afterwards
     store.history.record("Quelle entfernt", () => store.deleteSource(weeklyMarket.audio.id));
@@ -81,10 +81,10 @@ describe("change log in the UI", () => {
     const weeklyMarket = seed("Wochenmarkt", "1");
     const fleaMarket = seed("Flohmarkt", "2");
     store.history.record("Zeile angelegt", () =>
-      addLine(store, weeklyMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Äpfel" }),
+      addTranscriptLine(store, weeklyMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Äpfel" }),
     );
     store.history.record("Zeile angelegt", () =>
-      addLine(store, fleaMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Teller" }),
+      addTranscriptLine(store, fleaMarket.audio.id, { atMediaMs: 1_000, speaker: "", text: "Teller" }),
     );
     store.history.record("Quelle entfernt", () => store.deleteSource(weeklyMarket.audio.id));
     store.history.record("Person hinzugefügt", () => store.addPerson({ name: "Testperson A" }));
@@ -161,7 +161,9 @@ describe("newest changes per backup", () => {
     const audio = store.listSources(store.listSessions()[0]!.id)[0]!;
     for (const text of ["Äpfel", "Birnen"]) {
       await waitForNextMoment();
-      store.history.record("Zeile angelegt", () => addLine(store, audio.id, { atMediaMs: 1_000, speaker: "", text }));
+      store.history.record("Zeile angelegt", () =>
+        addTranscriptLine(store, audio.id, { atMediaMs: 1_000, speaker: "", text }),
+      );
     }
     await waitForNextMoment();
     store.history.record("Person hinzugefügt", () => store.addPerson({ name: "Testperson A" }));

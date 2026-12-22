@@ -8,29 +8,35 @@ import { createFakePlatform, createTranscriptionStandIns } from "../src/renderer
 
 it("answer with the session as it is after each change", async () => {
   const platform = createFakePlatform(createTranscriptionStandIns(async () => VIEW));
-  const line = VIEW.transcript[0]!;
+  const transcriptLine = VIEW.transcriptLines[0]!;
   const diaryEntry = VIEW.diaryEntries[0]!;
 
   // When: a line is split, then the halves lie apart in the recording and on the timeline
-  const split = { firstText: "Drei Meter.", secondText: "Ja.", secondAtMediaMs: line.atMediaMs + 1_000 };
-  const { sessionView, secondLineId } = await platform.splitTranscriptLine(line.id, split);
-  expect(sessionView.transcript.find((shownLine) => shownLine.id === secondLineId)).toMatchObject({
+  const split = { firstText: "Drei Meter.", secondText: "Ja.", secondAtMediaMs: transcriptLine.atMediaMs + 1_000 };
+  const { sessionView, secondTranscriptLineId } = await platform.splitTranscriptLine(transcriptLine.id, split);
+  expect(
+    sessionView.transcriptLines.find((shownTranscriptLine) => shownTranscriptLine.id === secondTranscriptLineId),
+  ).toMatchObject({
     text: "Ja.",
-    speaker: line.speaker,
-    plainDateTimeMs: line.plainDateTimeMs! + 1_000,
+    speaker: transcriptLine.speaker,
+    plainDateTimeMs: transcriptLine.plainDateTimeMs! + 1_000,
   });
 
   // When: a transcript replaces them, then as many unread lines are there as the preview says
-  const preview = await platform.previewTranscriptImport(line.sourceId);
+  const preview = await platform.previewTranscriptImport(transcriptLine.sourceId);
   const importInput = { mode: "replace", path: preview!.path, speaker: "B1" } as const;
-  const imported = await platform.importTranscript(line.sourceId, importInput);
-  const importedLines = imported.sessionView.transcript.filter((shownLine) => shownLine.sourceId === line.sourceId);
-  expect(importedLines).toHaveLength(preview!.lineCount);
-  expect(importedLines.every((importedLine) => importedLine.isUnreadImport)).toBe(true);
+  const imported = await platform.importTranscript(transcriptLine.sourceId, importInput);
+  const importedTranscriptLines = imported.sessionView.transcriptLines.filter(
+    (shownTranscriptLine) => shownTranscriptLine.sourceId === transcriptLine.sourceId,
+  );
+  expect(importedTranscriptLines).toHaveLength(preview!.transcriptLineCount);
+  expect(importedTranscriptLines.every((importedTranscriptLine) => importedTranscriptLine.isUnreadImport)).toBe(true);
 
   // When: one is read, then only that one loses its mark
-  const readView = await platform.markTranscriptLinesRead([importedLines[0]!.id]);
-  expect(readView.transcript.filter((shownLine) => shownLine.isUnreadImport)).toHaveLength(preview!.lineCount - 1);
+  const readView = await platform.markTranscriptLinesRead([importedTranscriptLines[0]!.id]);
+  expect(readView.transcriptLines.filter((shownTranscriptLine) => shownTranscriptLine.isUnreadImport)).toHaveLength(
+    preview!.transcriptLineCount - 1,
+  );
 
   // And: the entry counts as typed up
   const transcribedDiaryView = await platform.setDiaryEntryTranscribed(diaryEntry.id, true);

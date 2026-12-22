@@ -143,7 +143,7 @@ describe("room “Transkription”: playback column", () => {
 
     it("leaves Esc to the line while one is being edited", async () => {
       await openRoom("source=v2&at=502000");
-      await settleAfter(() => transcription.send({ type: "editLine", lineId: "line-v2-0" }));
+      await settleAfter(() => transcription.send({ type: "editTranscriptLine", transcriptLineId: "line-v2-0" }));
       await pressKey("Escape");
       expect(players.isPlaying(getMedium())).toBe(false);
     });

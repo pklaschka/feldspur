@@ -20,7 +20,7 @@ interface WaveformNoteBand {
 /** What the waveform marks for one recording. */
 export interface WaveformMarks {
   /** The points of the recording's transcript lines, in ms from the start of the file, in order. */
-  lineAtMediaMsList: number[];
+  transcriptLineAtMediaMsList: number[];
   noteBands: WaveformNoteBand[];
 }
 
@@ -39,13 +39,13 @@ const toNoteBand = (sourceNote: SourceNoteView): WaveformNoteBand[] =>
 
 /** The marks of a recording: its lines and its notes with a span of time (a note on the whole file has none). */
 export function getWaveformMarks(
-  sessionView: Pick<SessionView, "transcript" | "notes">,
+  sessionView: Pick<SessionView, "transcriptLines" | "notes">,
   sourceId: string,
 ): WaveformMarks {
   return {
-    lineAtMediaMsList: sessionView.transcript
-      .filter((line) => line.sourceId === sourceId)
-      .map((line) => line.atMediaMs)
+    transcriptLineAtMediaMsList: sessionView.transcriptLines
+      .filter((transcriptLine) => transcriptLine.sourceId === sourceId)
+      .map((transcriptLine) => transcriptLine.atMediaMs)
       .toSorted((a, b) => a - b),
     noteBands: sessionView.notes.filter((sourceNote) => sourceNote.sourceId === sourceId).flatMap(toNoteBand),
   };
@@ -62,7 +62,7 @@ export function getWaveformMarksBetween(
   toMediaMs: number,
 ): WaveformMarks {
   return {
-    lineAtMediaMsList: waveformMarks.lineAtMediaMsList.filter(
+    transcriptLineAtMediaMsList: waveformMarks.transcriptLineAtMediaMsList.filter(
       (atMediaMs) => atMediaMs >= fromMediaMs && atMediaMs <= toMediaMs,
     ),
     noteBands: waveformMarks.noteBands.filter(

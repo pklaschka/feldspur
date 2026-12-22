@@ -12,8 +12,13 @@ sollen dasselbe Wort benutzen.
 | ------------------------ | -------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Einsatz                  | field session              | `FieldSession`                | nicht „deployment“ oder „mission“                                                                             |
 | Einsatztranskript        | session transcript         | `SessionTranscript`           | das kombinierte Transkript eines Einsatzes                                                                    |
-| Transkript               | transcript                 | `Transcript`                  | Mitschrift einer einzelnen Aufnahme                                                                           |
+| Transkript               | transcript                 | `Transcript`                  | die Datei mit dem fertigen Text einer Aufnahme, die man importiert; ihr Text wird zur Mitschrift              |
+| Mitschrift               | transcript                 | `transcriptLines`             | alle Zeilen einer Aufnahme zusammen: „Mitschrift ersetzt“                                                     |
+| Zeile (Mitschrift)       | line                       | `TranscriptLine`              | eine Zeile der Mitschrift; im Code immer das ganze Wort, nie `Line` allein                                    |
 | Mitschreiben             | transcribing               | `RecordingTranscription…`     | Tätigkeit, von Hand                                                                                           |
+| Zeile anderer Spuren     | line of another track      | `ExternalTranscriptLine`      | zur selben Zeit in einer anderen Aufnahme; mit Fotos und Tagebuch zusammen `ExternalTranscriptItem`           |
+| Ton hören von            | play sound from            | `audioSourceId`               | die Aufnahme, deren Ton beim Mitschreiben zu hören ist                                                        |
+| Tagesleiste              | minimap                    | `Minimap`                     | schmale Leiste mit dem ganzen Tag; Fassungen `TimelineMinimap` und `TranscriptionMinimap`                     |
 | Quelle                   | source                     | `Source`                      | eine Originaldatei                                                                                            |
 | Gerät                    | device                     | `Device`                      | alles mit eigener Uhr, auch das Tagebuch                                                                      |
 | Referenzuhr              | reference clock            |                               |                                                                                                               |

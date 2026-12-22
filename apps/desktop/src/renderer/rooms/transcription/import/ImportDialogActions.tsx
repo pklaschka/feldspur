@@ -27,7 +27,12 @@ export function ImportDialogActions({ formId, importDialog }: ImportDialogAction
       </Button>
       {preview ? (
         <Button variant="primary" type="submit" form={formId} disabled={isBusy}>
-          {formatSubmitLabel(importDialog.mode, preview.lineCount, importDialog.existingLineCount, i18n)}
+          {formatSubmitLabel(
+            importDialog.mode,
+            preview.transcriptLineCount,
+            importDialog.existingTranscriptLineCount,
+            i18n,
+          )}
         </Button>
       ) : (
         <Button variant="primary" disabled={isBusy} onClick={importDialog.chooseFile}>

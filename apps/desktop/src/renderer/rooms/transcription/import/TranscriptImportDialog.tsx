@@ -4,7 +4,7 @@ import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { Dialog, Progress } from "../../../ui/index.ts";
 import { ImportDialogActions } from "./ImportDialogActions.tsx";
-import { ReplaceLinesDialog } from "./ReplaceLinesDialog.tsx";
+import { ReplaceTranscriptLinesDialog } from "./ReplaceTranscriptLinesDialog.tsx";
 import { TranscriptImportForm } from "./TranscriptImportForm.tsx";
 import { UnusableFileMessage } from "./UnusableFileMessage.tsx";
 import { useImportDialog } from "./useImportDialog.ts";
@@ -29,8 +29,8 @@ export function TranscriptImportDialog({ sessionView, source, onClose }: Transcr
   const { t } = useLingui();
   const formId = useId();
   const importDialog = useImportDialog(sessionView, source, onClose);
-  const { preview, fileOutcome, existingLineCount, mode, isBusy } = importDialog;
-  const importedLineCount = preview?.lineCount ?? 0;
+  const { preview, fileOutcome, existingTranscriptLineCount, mode, isBusy } = importDialog;
+  const importedTranscriptLineCount = preview?.transcriptLineCount ?? 0;
   return (
     <>
       <Dialog
@@ -51,7 +51,7 @@ export function TranscriptImportDialog({ sessionView, source, onClose }: Transcr
             id={formId}
             source={source}
             preview={preview}
-            existingLineCount={existingLineCount}
+            existingTranscriptLineCount={existingTranscriptLineCount}
             mode={mode}
             onModeChange={importDialog.setMode}
             speaker={importDialog.speaker}
@@ -69,11 +69,11 @@ export function TranscriptImportDialog({ sessionView, source, onClose }: Transcr
         )}
         {importDialog.importError && <ErrorNote error={importDialog.importError} />}
       </Dialog>
-      <ReplaceLinesDialog
+      <ReplaceTranscriptLinesDialog
         open={importDialog.isAskingBeforeReplacing}
         recordingLabel={source.label}
-        existingLineCount={existingLineCount}
-        importedLineCount={importedLineCount}
+        existingTranscriptLineCount={existingTranscriptLineCount}
+        importedTranscriptLineCount={importedTranscriptLineCount}
         fileName={preview?.fileName ?? ""}
         onCancel={importDialog.cancelReplacing}
         onConfirm={importDialog.importFile}

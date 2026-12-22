@@ -55,22 +55,25 @@ interface SearchCandidate {
   searchedText: string;
 }
 
-type SearchedSessionView = Pick<SessionView, "sources" | "transcript" | "diaryEntries" | "context" | "notes">;
+type SearchedSessionView = Pick<SessionView, "sources" | "transcriptLines" | "diaryEntries" | "context" | "notes">;
 
 /** The transcript lines of all recordings; a line is found by its text and its speaker label. */
-function getLineCandidates(sessionView: SearchedSessionView, labelBySourceId: Map<string, string>): SearchCandidate[] {
-  return sessionView.transcript.map((line) => ({
+function getTranscriptLineCandidates(
+  sessionView: SearchedSessionView,
+  labelBySourceId: Map<string, string>,
+): SearchCandidate[] {
+  return sessionView.transcriptLines.map((transcriptLine) => ({
     hit: {
-      id: `line:${line.id}`,
-      label: labelBySourceId.get(line.sourceId) ?? "",
-      plainDateTimeMs: line.plainDateTimeMs,
-      atMediaMs: line.atMediaMs,
-      speaker: line.speaker,
-      text: line.text,
-      subjectSearch: { source: line.sourceId, at: line.atMediaMs },
-      highlight: { kind: "line", lineId: line.id },
+      id: `line:${transcriptLine.id}`,
+      label: labelBySourceId.get(transcriptLine.sourceId) ?? "",
+      plainDateTimeMs: transcriptLine.plainDateTimeMs,
+      atMediaMs: transcriptLine.atMediaMs,
+      speaker: transcriptLine.speaker,
+      text: transcriptLine.text,
+      subjectSearch: { source: transcriptLine.sourceId, at: transcriptLine.atMediaMs },
+      highlight: { kind: "transcriptLine", transcriptLineId: transcriptLine.id },
     },
-    searchedText: `${line.speaker} ${line.text}`,
+    searchedText: `${transcriptLine.speaker} ${transcriptLine.text}`,
   }));
 }
 
@@ -147,7 +150,7 @@ function getContextCandidates(sessionView: SearchedSessionView): SearchCandidate
 function getSearchCandidates(sessionView: SearchedSessionView): SearchCandidate[] {
   const labelBySourceId = new Map(sessionView.sources.map((source) => [source.id, source.label]));
   return [
-    ...getLineCandidates(sessionView, labelBySourceId),
+    ...getTranscriptLineCandidates(sessionView, labelBySourceId),
     ...getSourceNoteCandidates(sessionView, labelBySourceId),
     ...getDiaryEntryCandidates(sessionView),
     ...getContextCandidates(sessionView),

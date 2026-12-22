@@ -10,7 +10,7 @@ import type { Platform } from "../../../platform/index.ts";
  *
  * @param sessionId The session whose view the answers replace.
  */
-export function useLineChangeFunction(
+export function useTranscriptLineChangeFunction(
   sessionId: string,
 ): (call: (platform: Platform) => Promise<SessionView>) => Promise<SessionView> {
   const sessionChangeMutation = useSessionChangeMutation(sessionId);

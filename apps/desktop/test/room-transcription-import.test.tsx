@@ -27,8 +27,8 @@ const createPreview = (changed: Partial<TranscriptImportPreview> = {}): Transcri
   path: "/Aufnahmen/C0002_whisper.srt",
   fileName: "C0002_whisper.srt",
   format: "srt",
-  lineCount: 212,
-  droppedLineCount: 0,
+  transcriptLineCount: 212,
+  droppedTranscriptLineCount: 0,
   firstAtMediaMs: 4_000,
   lastAtMediaMs: 1_131_000,
   hasSpeakers: false,
@@ -96,9 +96,9 @@ describe("dialog “Transkript importieren”", () => {
       speaker: "B1",
     });
     expect(getOpenDialogs()).toHaveLength(0);
-    expect(transcription.get().highlight).toEqual({ kind: "line", lineId: "imported-line-1" });
+    expect(transcription.get().highlight).toEqual({ kind: "transcriptLine", transcriptLineId: "imported-line-1" });
     // And the focus is on that line, not back on the button that opened the dialog
-    expect(document.activeElement!.getAttribute("data-line-text")).toBe("imported-line-1");
+    expect(document.activeElement!.getAttribute("data-transcript-line-text")).toBe("imported-line-1");
     expect(takePendingUndoMessageText(ROOM_ANNOUNCED_STEP.transcriptImported)?.lead).toBe("212 Zeilen eingeordnet.");
   });
 
@@ -133,7 +133,8 @@ describe("dialog “Transkript importieren”", () => {
 
   it("says when the file names speakers, and warns of lines behind the end", async () => {
     await openImport("v2", {
-      previewTranscriptImport: async () => createPreview({ hasSpeakers: true, lineCount: 209, droppedLineCount: 3 }),
+      previewTranscriptImport: async () =>
+        createPreview({ hasSpeakers: true, transcriptLineCount: 209, droppedTranscriptLineCount: 3 }),
     });
     expect(getImportDialog().textContent).toContain("Das Kürzel hier gilt nur für Zeilen ohne.");
     expect(getImportDialog().textContent).toContain(
@@ -167,7 +168,12 @@ describe("dialog “Transkript importieren”", () => {
   it("offers nothing to import when all lines lie behind the end", async () => {
     await openImport("v2", {
       previewTranscriptImport: async () =>
-        createPreview({ lineCount: 0, droppedLineCount: 212, firstAtMediaMs: null, lastAtMediaMs: null }),
+        createPreview({
+          transcriptLineCount: 0,
+          droppedTranscriptLineCount: 212,
+          firstAtMediaMs: null,
+          lastAtMediaMs: null,
+        }),
     });
     expect(getOpenDialogs()[0]!.textContent).toContain("In C0002_whisper.srt steht keine Zeile für V-02.");
     expect(document.querySelector("dialog[open] button[type=submit]")).toBeNull();
@@ -195,14 +201,17 @@ describe("dialog “Transkript importieren”", () => {
 
 describe("the message after an import", () => {
   it.each`
-    mode         | existingLineCount | dropped | lead                         | text
-    ${"append"}  | ${0}              | ${0}    | ${"212 Zeilen übernommen."}  | ${""}
-    ${"append"}  | ${38}             | ${1}    | ${"212 Zeilen eingeordnet."} | ${"1 lag hinter dem Ende der Aufnahme und fehlt."}
-    ${"replace"} | ${38}             | ${3}    | ${"38 Zeilen ersetzt."}      | ${"3 lagen hinter dem Ende der Aufnahme und fehlen."}
-  `("$mode over $existingLineCount lines says “$lead”", ({ mode, existingLineCount, dropped, lead, text }) => {
-    expect(getImportUndoMessageText(mode, { count: 212, dropped, existingLineCount }, i18n)).toMatchObject({
-      lead,
-      text,
-    });
-  });
+    mode         | existingTranscriptLineCount | dropped | lead                         | text
+    ${"append"}  | ${0}                        | ${0}    | ${"212 Zeilen übernommen."}  | ${""}
+    ${"append"}  | ${38}                       | ${1}    | ${"212 Zeilen eingeordnet."} | ${"1 lag hinter dem Ende der Aufnahme und fehlt."}
+    ${"replace"} | ${38}                       | ${3}    | ${"38 Zeilen ersetzt."}      | ${"3 lagen hinter dem Ende der Aufnahme und fehlen."}
+  `(
+    "$mode over $existingTranscriptLineCount lines says “$lead”",
+    ({ mode, existingTranscriptLineCount, dropped, lead, text }) => {
+      expect(getImportUndoMessageText(mode, { count: 212, dropped, existingTranscriptLineCount }, i18n)).toMatchObject({
+        lead,
+        text,
+      });
+    },
+  );
 });

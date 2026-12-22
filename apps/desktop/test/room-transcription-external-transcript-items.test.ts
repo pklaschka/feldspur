@@ -10,25 +10,33 @@ import {
   getExternalTranscriptItems,
   getTranscriptListItems,
 } from "../src/renderer/rooms/transcription/transcript/externalTranscriptItems.ts";
-import type { SessionView, TranscriptView } from "../src/shared/api.ts";
+import type { SessionView, TranscriptLineView } from "../src/shared/api.ts";
 
 const getSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
 /** V-02 runs 10:33:12 to 10:52:16; the recorder A-01 runs all the while, V-03 has ended before. */
 const VIDEO = getSource("v2");
 
-function createLine(sourceId: string, lineId: string, plainDateTimeMs: number): TranscriptView {
+function createTranscriptLine(sourceId: string, transcriptLineId: string, plainDateTimeMs: number): TranscriptLineView {
   const atMediaMs = plainDateTimeMs - getSource(sourceId).startPlainDateTimeMs!;
-  return { id: lineId, sourceId, atMediaMs, plainDateTimeMs, speaker: "B1", text: lineId, isUnreadImport: false };
+  return {
+    id: transcriptLineId,
+    sourceId,
+    atMediaMs,
+    plainDateTimeMs,
+    speaker: "B1",
+    text: transcriptLineId,
+    isUnreadImport: false,
+  };
 }
 
-const OWN_LINE = createLine("v2", "own", getSessionPlainDateTimeMs(10, 40, 11));
+const OWN_TRANSCRIPT_LINE = createTranscriptLine("v2", "own", getSessionPlainDateTimeMs(10, 40, 11));
 const VIEW: SessionView = {
   ...TRANSCRIPTION_VIEW,
-  transcript: [
-    OWN_LINE,
-    createLine("a1", "recorder-during", getSessionPlainDateTimeMs(10, 40, 11)),
-    createLine("a1", "recorder-before", getSessionPlainDateTimeMs(10, 20)),
-    createLine("a1", "recorder-after", getSessionPlainDateTimeMs(11, 30)),
+  transcriptLines: [
+    OWN_TRANSCRIPT_LINE,
+    createTranscriptLine("a1", "recorder-during", getSessionPlainDateTimeMs(10, 40, 11)),
+    createTranscriptLine("a1", "recorder-before", getSessionPlainDateTimeMs(10, 20)),
+    createTranscriptLine("a1", "recorder-after", getSessionPlainDateTimeMs(11, 30)),
   ],
 };
 
@@ -38,13 +46,13 @@ describe("other tracks during a recording", () => {
     // When the other tracks are asked for
     const externalTranscriptItems = getExternalTranscriptItems(VIEW, VIDEO);
     // Then only what lies inside is there, each at its point in V-02, in order
-    const otherLines = externalTranscriptItems.filter(
+    const otherTranscriptLines = externalTranscriptItems.filter(
       (externalTranscriptItem) => externalTranscriptItem.kind === "externalTranscriptLine",
     );
-    expect(otherLines.map((externalTranscriptItem) => externalTranscriptItem.transcriptLine.id)).toEqual([
+    expect(otherTranscriptLines.map((externalTranscriptItem) => externalTranscriptItem.transcriptLine.id)).toEqual([
       "recorder-during",
     ]);
-    expect(otherLines[0]!.atMediaMs).toBe(OWN_LINE.atMediaMs);
+    expect(otherTranscriptLines[0]!.atMediaMs).toBe(OWN_TRANSCRIPT_LINE.atMediaMs);
     const photoLabels = externalTranscriptItems
       .filter((externalTranscriptItem) => externalTranscriptItem.kind === "photo")
       .map((externalTranscriptItem) => externalTranscriptItem.source.label);
@@ -92,7 +100,11 @@ describe("other tracks during a recording", () => {
 describe("the rows of the list of lines", () => {
   it("puts the own line last among rows at the very same point", () => {
     // Given an own line and a line of the recorder at the same second
-    const transcriptListItems = getTranscriptListItems([OWN_LINE], [], getExternalTranscriptItems(VIEW, VIDEO));
+    const transcriptListItems = getTranscriptListItems(
+      [OWN_TRANSCRIPT_LINE],
+      [],
+      getExternalTranscriptItems(VIEW, VIDEO),
+    );
     // Then the recorder's line stands right before the own one
     const ownTranscriptLineIndex = transcriptListItems.findIndex(
       (transcriptListItem) => transcriptListItem.kind === "ownTranscriptLine",
@@ -105,16 +117,20 @@ describe("the rows of the list of lines", () => {
 
   it("tells each own line which line the project holds next, also for a line on its way", () => {
     // Given two lines of the project and one typed a moment ago between them
-    const first = createLine("v2", "first", getSessionPlainDateTimeMs(10, 35));
-    const second = createLine("v2", "second", getSessionPlainDateTimeMs(10, 37));
-    const beingCreated = createLine("v2", "being-created", getSessionPlainDateTimeMs(10, 36));
+    const first = createTranscriptLine("v2", "first", getSessionPlainDateTimeMs(10, 35));
+    const second = createTranscriptLine("v2", "second", getSessionPlainDateTimeMs(10, 37));
+    const beingCreated = createTranscriptLine("v2", "being-created", getSessionPlainDateTimeMs(10, 36));
     // When the rows are built
     const transcriptListItems = getTranscriptListItems([first, second], [beingCreated], []);
     // Then they stand by time, and each knows the next line of the project
     expect(
       transcriptListItems.map((transcriptListItem) =>
         transcriptListItem.kind === "ownTranscriptLine"
-          ? [transcriptListItem.line.id, transcriptListItem.isBeingCreated, transcriptListItem.nextLine?.id ?? null]
+          ? [
+              transcriptListItem.transcriptLine.id,
+              transcriptListItem.isBeingCreated,
+              transcriptListItem.nextTranscriptLine?.id ?? null,
+            ]
           : null,
       ),
     ).toEqual([

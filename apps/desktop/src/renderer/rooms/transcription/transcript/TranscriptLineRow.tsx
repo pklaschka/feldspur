@@ -1,28 +1,28 @@
 import { useLingui } from "@lingui/react/macro";
 import { memo, useEffect, useRef, type MouseEvent } from "react";
-import type { SourceView, TranscriptView } from "../../../../shared/api.ts";
+import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { useErrorToast } from "../../../errors/index.ts";
-import { LINE_TEXT_ATTRIBUTE } from "../focusTargets.ts";
+import { TRANSCRIPT_LINE_TEXT_ATTRIBUTE } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcription } from "../store.ts";
-import { editLine } from "./lineEdit.ts";
-import { formatLineTime } from "./lines.ts";
+import { editTranscriptLine } from "./transcriptLineEdit.ts";
+import { formatTranscriptLineTime } from "./transcriptLines.ts";
 import { TranscriptLineEditor } from "./TranscriptLineEditor.tsx";
-import { useLineChangeFunction } from "./useLineChangeFunction.ts";
+import { useTranscriptLineChangeFunction } from "./useTranscriptLineChangeFunction.ts";
 import styles from "./TranscriptLineRow.module.css";
 
 /** Marks each own line in the list by its id: the list finds the line heard right now by it. */
-export const LINE_ROW_ATTRIBUTE = "data-line-row";
+export const TRANSCRIPT_LINE_ROW_ATTRIBUTE = "data-transcript-line-row";
 
 /** Properties of `TranscriptLineRow`. All compare by `===` from one drawing to the next, so `memo` holds. */
 export interface TranscriptLineRowProps {
   sessionId: string;
   /** The open recording. */
   source: SourceView;
-  line: TranscriptView;
+  transcriptLine: TranscriptLineView;
   player: RecordingPlayer;
   /** Id of the recording's next line, which Enter on the edited line moves on to; `null` after the last. */
-  nextLineId: string | null;
+  nextTranscriptLineId: string | null;
   /** Time mark of the recording's next line, in ms from the start of the file; `null` after the last. */
   nextAtMediaMs: number | null;
   /** The line was typed a moment ago and is on its way into the project: shown, not to be changed yet. */
@@ -46,51 +46,60 @@ function findClickedCaretIndex(event: MouseEvent<HTMLElement>): number | null {
  * concerned redraw.
  */
 export const TranscriptLineRow = memo(function TranscriptLineRow(props: TranscriptLineRowProps) {
-  const { line, source, player } = props;
-  const isEdited = transcription.useValue((state) => state.editedLineId === line.id);
+  const { transcriptLine, source, player } = props;
+  const isEdited = transcription.useValue((state) => state.editedTranscriptLineId === transcriptLine.id);
   const isHighlighted = transcription.useValue(
-    (state) => state.highlight?.kind === "line" && state.highlight.lineId === line.id,
+    (state) => state.highlight?.kind === "transcriptLine" && state.highlight.transcriptLineId === transcriptLine.id,
   );
   const rowRef = useRef<HTMLLIElement>(null);
-  const lineTime = formatLineTime(source, line.atMediaMs);
+  const transcriptLineTime = formatTranscriptLineTime(source, transcriptLine.atMediaMs);
   // Syncs the scroll position of the list with the highlight in the store: a line a jump led to (a search hit) rolls
   // to the middle. The edited line stays in view when “Zeit hierher” moves it to another place.
   useEffect(() => {
     if (isHighlighted) rowRef.current?.scrollIntoView({ block: "center" });
     else if (isEdited) rowRef.current?.scrollIntoView({ block: "nearest" });
-  }, [isHighlighted, isEdited, line.atMediaMs]);
+  }, [isHighlighted, isEdited, transcriptLine.atMediaMs]);
   return (
     <li
       ref={rowRef}
       className={styles.transcriptLineRow}
-      {...{ [LINE_ROW_ATTRIBUTE]: line.id }}
+      {...{ [TRANSCRIPT_LINE_ROW_ATTRIBUTE]: transcriptLine.id }}
       data-edited={isEdited || undefined}
       data-highlighted={isHighlighted || undefined}
       data-being-created={props.isBeingCreated || undefined}
-      aria-label={line.speaker ? `${lineTime}, ${line.speaker}: ${line.text}` : `${lineTime}, ${line.text}`}
+      aria-label={
+        transcriptLine.speaker
+          ? `${transcriptLineTime}, ${transcriptLine.speaker}: ${transcriptLine.text}`
+          : `${transcriptLineTime}, ${transcriptLine.text}`
+      }
     >
-      {line.isUnreadImport && <UnreadImportMark sessionId={props.sessionId} lineId={line.id} />}
-      <LineTimeButton lineTime={lineTime} onSeek={() => player.seek(line.atMediaMs)} />
+      {transcriptLine.isUnreadImport && (
+        <UnreadImportMark sessionId={props.sessionId} transcriptLineId={transcriptLine.id} />
+      )}
+      <TranscriptLineTimeButton
+        transcriptLineTime={transcriptLineTime}
+        onSeek={() => player.seek(transcriptLine.atMediaMs)}
+      />
       {isEdited ? (
         <TranscriptLineEditor
           sessionId={props.sessionId}
           source={source}
-          line={line}
+          transcriptLine={transcriptLine}
           player={player}
-          nextLineId={props.nextLineId}
+          nextTranscriptLineId={props.nextTranscriptLineId}
           nextAtMediaMs={props.nextAtMediaMs}
         />
       ) : (
         <>
-          <span className={styles.speaker}>{line.speaker}</span>
+          <span className={styles.speaker}>{transcriptLine.speaker}</span>
           <button
             type="button"
             className={styles.text}
-            {...{ [LINE_TEXT_ATTRIBUTE]: line.id }}
+            {...{ [TRANSCRIPT_LINE_TEXT_ATTRIBUTE]: transcriptLine.id }}
             disabled={props.isBeingCreated}
-            onClick={(event) => editLine(line.id, findClickedCaretIndex(event))}
+            onClick={(event) => editTranscriptLine(transcriptLine.id, findClickedCaretIndex(event))}
           >
-            {line.text}
+            {transcriptLine.text}
           </button>
         </>
       )}
@@ -99,7 +108,7 @@ export const TranscriptLineRow = memo(function TranscriptLineRow(props: Transcri
 });
 
 /** The time in front of a line, a button: moves the playback to the line's point without starting it. */
-function LineTimeButton(props: { lineTime: string; onSeek: () => void }) {
+function TranscriptLineTimeButton(props: { transcriptLineTime: string; onSeek: () => void }) {
   const { t } = useLingui();
   return (
     <button
@@ -111,7 +120,7 @@ function LineTimeButton(props: { lineTime: string; onSeek: () => void }) {
       })}
       onClick={props.onSeek}
     >
-      {props.lineTime}
+      {props.transcriptLineTime}
     </button>
   );
 }
@@ -120,9 +129,9 @@ function LineTimeButton(props: { lineTime: string; onSeek: () => void }) {
  * The stripe at the left edge of an imported line that is not read yet: a button that marks the line as read. For
  * screen readers the line says “importiert, noch nicht gelesen”.
  */
-function UnreadImportMark(props: { sessionId: string; lineId: string }) {
+function UnreadImportMark(props: { sessionId: string; transcriptLineId: string }) {
   const { t } = useLingui();
-  const changeLines = useLineChangeFunction(props.sessionId);
+  const changeTranscriptLines = useTranscriptLineChangeFunction(props.sessionId);
   const showErrorToast = useErrorToast();
   return (
     <>
@@ -145,7 +154,9 @@ function UnreadImportMark(props: { sessionId: string; lineId: string }) {
           message: "Importiert, noch nicht gelesen. Klick: als gelesen markieren",
         })}
         onClick={() =>
-          void changeLines((platform) => platform.markTranscriptLinesRead([props.lineId])).catch(showErrorToast)
+          void changeTranscriptLines((platform) => platform.markTranscriptLinesRead([props.transcriptLineId])).catch(
+            showErrorToast,
+          )
         }
       />
     </>

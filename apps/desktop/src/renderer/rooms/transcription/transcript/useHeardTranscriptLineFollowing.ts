@@ -1,15 +1,17 @@
 import { useEffect, useEffectEvent, useState, type RefObject } from "react";
-import type { TranscriptView } from "../../../../shared/api.ts";
+import type { TranscriptLineView } from "../../../../shared/api.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { findLineAtPosition } from "./lines.ts";
-import { LINE_ROW_ATTRIBUTE } from "./TranscriptLineRow.tsx";
+import { findTranscriptLineAtPosition } from "./transcriptLines.ts";
+import { TRANSCRIPT_LINE_ROW_ATTRIBUTE } from "./TranscriptLineRow.tsx";
 
 /** Marks the row of the line heard right now, set while the recording plays. */
-const HEARD_LINE_ATTRIBUTE = "data-heard";
+const HEARD_TRANSCRIPT_LINE_ATTRIBUTE = "data-heard";
 
 /** The row of a line in the list, by the line's id. */
-function findLineRow(list: HTMLElement | null, lineId: string): HTMLElement | null {
-  return list?.querySelector<HTMLElement>(`[${LINE_ROW_ATTRIBUTE}="${CSS.escape(lineId)}"]`) ?? null;
+function findTranscriptLineRow(list: HTMLElement | null, transcriptLineId: string): HTMLElement | null {
+  return (
+    list?.querySelector<HTMLElement>(`[${TRANSCRIPT_LINE_ROW_ATTRIBUTE}="${CSS.escape(transcriptLineId)}"]`) ?? null
+  );
 }
 
 /**
@@ -22,10 +24,10 @@ function findLineRow(list: HTMLElement | null, lineId: string): HTMLElement | nu
  * @param lines The lines of the open recording, sorted by their time mark.
  * @returns Whether the list follows, and the function that switches it.
  */
-export function useHeardLineFollowing(
+export function useHeardTranscriptLineFollowing(
   listRef: RefObject<HTMLElement | null>,
   player: RecordingPlayer,
-  lines: readonly TranscriptView[],
+  transcriptLines: readonly TranscriptLineView[],
 ): [isFollowing: boolean, setIsFollowing: (isFollowing: boolean) => void] {
   const [isFollowing, setIsFollowing] = useState(true);
   // Syncs the mark on the heard line's row and the scroll position of the list (both outside React's drawing) with
@@ -33,25 +35,28 @@ export function useHeardLineFollowing(
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    let heardLineId: string | null = null;
-    const showHeardLine = () => {
+    let heardTranscriptLineId: string | null = null;
+    const showHeardTranscriptLine = () => {
       const { isPlaying, positionMediaMs } = player.getSnapshot();
-      const heardLine = isPlaying ? findLineAtPosition(lines, positionMediaMs) : null;
-      if ((heardLine?.id ?? null) === heardLineId) return;
-      if (heardLineId !== null) findLineRow(list, heardLineId)?.removeAttribute(HEARD_LINE_ATTRIBUTE);
-      heardLineId = heardLine?.id ?? null;
-      if (heardLineId === null) return;
-      const heardLineRow = findLineRow(list, heardLineId);
-      heardLineRow?.setAttribute(HEARD_LINE_ATTRIBUTE, "");
-      if (isFollowing && !list.contains(document.activeElement)) heardLineRow?.scrollIntoView({ block: "nearest" });
+      const heardTranscriptLine = isPlaying ? findTranscriptLineAtPosition(transcriptLines, positionMediaMs) : null;
+      if ((heardTranscriptLine?.id ?? null) === heardTranscriptLineId) return;
+      if (heardTranscriptLineId !== null)
+        findTranscriptLineRow(list, heardTranscriptLineId)?.removeAttribute(HEARD_TRANSCRIPT_LINE_ATTRIBUTE);
+      heardTranscriptLineId = heardTranscriptLine?.id ?? null;
+      if (heardTranscriptLineId === null) return;
+      const heardTranscriptLineRow = findTranscriptLineRow(list, heardTranscriptLineId);
+      heardTranscriptLineRow?.setAttribute(HEARD_TRANSCRIPT_LINE_ATTRIBUTE, "");
+      if (isFollowing && !list.contains(document.activeElement))
+        heardTranscriptLineRow?.scrollIntoView({ block: "nearest" });
     };
-    showHeardLine();
-    const unsubscribe = player.subscribe(showHeardLine);
+    showHeardTranscriptLine();
+    const unsubscribe = player.subscribe(showHeardTranscriptLine);
     return () => {
       unsubscribe();
-      if (heardLineId !== null) findLineRow(list, heardLineId)?.removeAttribute(HEARD_LINE_ATTRIBUTE);
+      if (heardTranscriptLineId !== null)
+        findTranscriptLineRow(list, heardTranscriptLineId)?.removeAttribute(HEARD_TRANSCRIPT_LINE_ATTRIBUTE);
     };
-  }, [listRef, player, lines, isFollowing]);
+  }, [listRef, player, transcriptLines, isFollowing]);
   return [isFollowing, setIsFollowing];
 }
 
@@ -59,33 +64,33 @@ export function useHeardLineFollowing(
  * Rolls the list of lines to where one looks: as it opens, to the line at the point of the playback, which then stands
  * at the lower edge right above the row for new lines; and to each line just typed, wherever its time mark puts it.
  *
- * @param lastCreatedLineId Id of the line typed last while it is on its way into the project; `null` for none.
+ * @param lastCreatedTranscriptLineId Id of the line typed last while it is on its way into the project; `null` for none.
  */
-export function useListScrollToLines(
+export function useListScrollToTranscriptLines(
   listRef: RefObject<HTMLElement | null>,
   player: RecordingPlayer,
-  lines: readonly TranscriptView[],
-  lastCreatedLineId: string | null,
+  transcriptLines: readonly TranscriptLineView[],
+  lastCreatedTranscriptLineId: string | null,
 ): void {
   // Syncs the scroll position of the list with the point of the playback while it stands: as the list opens, the line
   // there is put at the lower edge (one frame later, once an arrival has set the point); after that a jump (the
-  // waveform, the minimap, a search hit) rolls the line there into view. While it plays, `useHeardLineFollowing`
+  // waveform, the minimap, a search hit) rolls the line there into view. While it plays, `useHeardTranscriptLineFollowing`
   // rolls.
-  const showLineAtPosition = useEffectEvent((block: ScrollLogicalPosition) => {
+  const showTranscriptLineAtPosition = useEffectEvent((block: ScrollLogicalPosition) => {
     const list = listRef.current;
     const { isPlaying, positionMediaMs } = player.getSnapshot();
     if (!list || isPlaying || list.contains(document.activeElement)) return;
-    const lineAtPosition = findLineAtPosition(lines, positionMediaMs);
-    if (lineAtPosition) findLineRow(list, lineAtPosition.id)?.scrollIntoView({ block });
+    const transcriptLineAtPosition = findTranscriptLineAtPosition(transcriptLines, positionMediaMs);
+    if (transcriptLineAtPosition) findTranscriptLineRow(list, transcriptLineAtPosition.id)?.scrollIntoView({ block });
   });
   useEffect(() => {
     let shownPositionMediaMs = player.getSnapshot().positionMediaMs;
-    const openingFrame = requestAnimationFrame(() => showLineAtPosition("end"));
+    const openingFrame = requestAnimationFrame(() => showTranscriptLineAtPosition("end"));
     const unsubscribe = player.subscribe(() => {
       const { positionMediaMs } = player.getSnapshot();
       if (positionMediaMs === shownPositionMediaMs) return;
       shownPositionMediaMs = positionMediaMs;
-      showLineAtPosition("nearest");
+      showTranscriptLineAtPosition("nearest");
     });
     return () => {
       cancelAnimationFrame(openingFrame);
@@ -94,7 +99,7 @@ export function useListScrollToLines(
   }, [listRef, player]);
   // Syncs the scroll position of the list with the line typed last: one's own new line always rolls into view.
   useEffect(() => {
-    if (lastCreatedLineId !== null)
-      findLineRow(listRef.current, lastCreatedLineId)?.scrollIntoView({ block: "nearest" });
-  }, [listRef, lastCreatedLineId]);
+    if (lastCreatedTranscriptLineId !== null)
+      findTranscriptLineRow(listRef.current, lastCreatedTranscriptLineId)?.scrollIntoView({ block: "nearest" });
+  }, [listRef, lastCreatedTranscriptLineId]);
 }
