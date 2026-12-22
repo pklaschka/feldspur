@@ -133,7 +133,9 @@ try {
     await getList(page).getByRole("searchbox").click();
     // Then it is stored and stands there to be read
     await notes.getByRole("button", { name: "Rauschen prüfen und filtern" }).waitFor();
-    await notes.getByRole("checkbox", { name: "Erledigt: Rauschen prüfen und filtern" }).check();
+    // Not `check()`: that wants the tick at once, and it comes with the project's reply
+    await notes.getByRole("checkbox", { name: "Erledigt: Rauschen prüfen und filtern" }).click();
+    await notes.getByRole("checkbox", { name: "Erledigt: Rauschen prüfen und filtern", checked: true }).waitFor();
   });
 
   const writeContextButton = getList(page).getByRole("button", { name: /^Kontext schreiben, ohne Scan/ });
