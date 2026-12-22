@@ -13,23 +13,23 @@
     overflow-y: auto;
 
     /* Whatever comes first takes the free height above it, so the rows end at the lower edge. A message in the place
-       of the rows stands in the middle; with rows of other tracks below it, at the top. */
+       of the rows stands in the middle; with rows of other tracks below it, at the top. Whether there are rows is an
+       attribute and not `:empty`: that would have every row styled anew whenever one is added. */
     & > :first-child {
       margin-block-start: auto;
     }
 
-    & > :first-child:not(.rows):has(+ .rows:empty) {
+    &[data-without-rows] > :first-child:not(.rows) {
       margin-block: auto;
     }
 
-    & > :first-child:not(.rows):has(+ .rows:not(:empty)) {
+    &:not([data-without-rows]) > :first-child:not(.rows) {
       margin-block: var(--space-6);
     }
 
+    /* A plain block, not a flex column: with thousands of rows a change in one row is then laid out alone. */
     & .rows {
-      display: flex;
       flex: none;
-      flex-direction: column;
     }
 
     /* “Zur Stelle”: stays at the lower right of what is seen while the list is rolled away from the line heard. */

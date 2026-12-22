@@ -57,6 +57,7 @@ export function TranscriptLineList(props: TranscriptLineListProps) {
     <div
       ref={listRef}
       className={styles.transcriptLineList}
+      data-without-rows={props.transcriptListItems.length === 0 || undefined}
       onWheel={() => setIsFollowing(false)}
       onPointerDown={stopFollowingOnScrollBar}
       onKeyDown={stopFollowingOnScrollKey}
