@@ -52,6 +52,10 @@ release. Add a tool name to select part of the graph. For example, run
 - IPC-Aufrufe, die Daten ändern, mit `handleUndoableChange(…, "Beschriftung", …)` anmelden (Rückgängig, `packages/core/src/db/history.ts`);
   liefert die Änderung nur den Einsatz für die neue Ansicht, mit `handleSessionChange`.
   Schreibt etwas außerhalb davon in die Projektdatei, leert das den Verlauf.
+  Einzige Ausnahme ist Arbeitsstand: Spalten, die nur sagen, wie weit jemand ist (wie eine Rollposition; bisher
+  `transcript_lines.is_unread_import`). Sie stehen in `WORK_STATE_COLUMNS` (`history.ts`) und werden mit
+  `History.saveWorkState` gespeichert: kein Schritt, kein Eintrag im Änderungsprotokoll, der Verlauf bleibt, und
+  Rückgängig lässt sie, wie sie sind. Was jemand festgehalten hat oder was die Ausgabe ändert, gehört nicht dazu.
 - ffmpeg/ffprobe nur über `runTool` (`packages/media/src/process.ts`) starten und das `signal` immer durchreichen; eine
   Lint-Regel sperrt `node:child_process` in `src`. Keine eigenen Promise-Hüllen um Prozesse und kein Effect
   (bewusst entschieden am 20.11.2026, Issue #134).

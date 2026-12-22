@@ -28,6 +28,11 @@ msgstr "“{fileName}” is a folder, not a file."
 msgid "„{fileName}“ ist noch in einem anderen Programm geöffnet (z. B. Word, Excel oder MAXQDA)."
 msgstr "“{fileName}” is still open in another program (e.g. Word, Excel or MAXQDA)."
 
+#. {fileName}: name of the transcript file to be imported
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "„{fileName}“ lässt sich nicht lesen."
+msgstr "“{fileName}” cannot be read."
+
 #. {fileName}: name of the file
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "„{fileName}“ lässt sich nicht öffnen."
@@ -2916,6 +2921,10 @@ msgid "Die Datei fehlt oder ist kein lesbares PDF."
 msgstr "The file is missing or is not a readable PDF."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Datei fehlt, oder Feldspur darf sie nicht öffnen."
+msgstr "The file is missing, or Feldspur is not allowed to open it."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Datei gehört zu keinem Gerät."
 msgstr "The file belongs to no device."
 
@@ -3186,6 +3195,10 @@ msgstr "This file has no time from the device clock to read the offset from."
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntriesWithoutScanNote.tsx
 msgid "Diese Einträge haben keinen Rahmen auf einem Scan. Trag rechts ein, wann sie notiert wurden; den Text tippst du später in der Transkription."
 msgstr "These entries have no frame on a scan. Enter at the right when they were noted; you type up the text later in the transcription."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Diese JSON-Datei lässt sich nicht lesen."
+msgstr "This JSON file cannot be read."
 
 #: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
 msgid "Diese PDF-Seite lässt sich nicht anzeigen."
@@ -3864,6 +3877,10 @@ msgstr "An output is already running."
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Es macht nachvollziehbar, wie aus dem Rohmaterial das Einsatztranskript wurde: welche Uhr wann korrigiert, welcher Widerspruch wie entschieden wurde."
 msgstr "It makes it traceable how the raw material became the session transcript: which clock was corrected when, which contradiction was decided how."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Es wurde nichts geändert. Passt die Datei zu dieser Aufnahme?"
+msgstr "Nothing was changed. Does the file belong to this recording?"
 
 #. Label of the Escape key, as printed on the keyboard
 #. Name of a key as printed on the keyboard
@@ -4994,6 +5011,11 @@ msgstr "No time of day found. Enter it on the timeline or keep the file as conte
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "keine weiteren Belege"
 msgstr "no other time evidence"
+
+#. Error when importing a transcript file; {sourceLabel}: short name of a recording as assigned by Feldspur
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Keine Zeile der Datei liegt innerhalb von {sourceLabel}."
+msgstr "No line of the file lies within {sourceLabel}."
 
 #. Heading of the key figures on the project overview
 #: apps/desktop/src/renderer/project/Metrics.tsx
@@ -6782,6 +6804,10 @@ msgstr "They belong to the field sessions {sessionsText}."
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Sie hat Schema {fileSchemaNumber}, diese Version liest bis Schema {supportedSchemaNumber}."
 msgstr "It has schema {fileSchemaNumber}; this version reads up to schema {supportedSchemaNumber}."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Sie ist leer, beschädigt oder unvollständig gespeichert."
+msgstr "It is empty, damaged or was not saved completely."
 
 #. Page “Originaldateien”: a file counts as changed, the reason is not known
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
