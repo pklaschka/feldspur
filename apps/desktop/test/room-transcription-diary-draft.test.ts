@@ -1,0 +1,78 @@
+/**
+ * The draft of the typing-up sheet (`diaryEntryDraft.ts`): which form an entry opens with, what is sent to bring the
+ * project to the draft, and when going on leaves an entry typed up.
+ */
+import { describe, expect, it } from "vite-plus/test";
+import { DIARY_ENTRY_ON_IMAGE } from "../src/renderer/gallery/timeline-diary-fixture.ts";
+import {
+  getDiaryPatch,
+  getShownDiaryMode,
+  isTypedUpAfterSaving,
+  type DiaryEntryDraft,
+} from "../src/renderer/rooms/transcription/diary/diaryEntryDraft.ts";
+import type { DiaryMode } from "../src/shared/api.ts";
+
+const SAVED: DiaryEntryDraft = { mode: "scan", shortText: "", fullText: "", title: "" };
+
+describe("the form a diary entry opens with", () => {
+  it.each`
+    isTypedUp | mode       | shortText | fullText  | shownMode
+    ${false}  | ${"scan"}  | ${""}     | ${""}     | ${"full"}
+    ${true}   | ${"scan"}  | ${""}     | ${""}     | ${"scan"}
+    ${false}  | ${"scan"}  | ${""}     | ${"Text"} | ${"scan"}
+    ${false}  | ${"short"} | ${""}     | ${""}     | ${"short"}
+    ${true}   | ${"full"}  | ${""}     | ${"Text"} | ${"full"}
+  `(
+    "typed up: $isTypedUp, saved as $mode with “$shortText”/“$fullText” opens as $shownMode",
+    ({ shownMode, ...fields }: { shownMode: DiaryMode; isTypedUp: boolean; mode: DiaryMode }) => {
+      expect(getShownDiaryMode({ ...DIARY_ENTRY_ON_IMAGE, ...fields })).toBe(shownMode);
+    },
+  );
+});
+
+describe("the change that saves a draft", () => {
+  it("sends nothing when the project already holds the draft", () => {
+    expect(getDiaryPatch(SAVED, SAVED, false, false)).toBeNull();
+  });
+
+  it("sends nothing for the form an untouched entry is merely shown with", () => {
+    expect(getDiaryPatch({ ...SAVED, mode: "full" }, SAVED, false, false)).toBeNull();
+  });
+
+  it("sends a changed text together with its form", () => {
+    expect(getDiaryPatch({ ...SAVED, mode: "full", fullText: "Text" }, SAVED, false, false)).toEqual({
+      mode: "full",
+      fullText: "Text",
+    });
+  });
+
+  it("sends a form chosen by a click", () => {
+    expect(getDiaryPatch({ ...SAVED, mode: "short" }, SAVED, true, false)).toEqual({ mode: "short" });
+  });
+
+  it("sends “Nur Scan” chosen by a click even where the project says so already, until the entry is typed up", () => {
+    expect(getDiaryPatch(SAVED, SAVED, true, false)).toEqual({ mode: "scan" });
+    expect(getDiaryPatch(SAVED, SAVED, true, true)).toBeNull();
+  });
+
+  it("sends a changed title alone, without the form", () => {
+    expect(getDiaryPatch({ ...SAVED, title: "Lageplan" }, SAVED, false, true)).toEqual({ title: "Lageplan" });
+  });
+});
+
+describe("whether going on leaves an entry typed up", () => {
+  it.each`
+    isTypedUp | mode       | fullText  | isTypedUpAfterwards
+    ${true}   | ${"full"}  | ${""}     | ${true}
+    ${false}  | ${"full"}  | ${""}     | ${false}
+    ${false}  | ${"full"}  | ${"   "}  | ${false}
+    ${false}  | ${"full"}  | ${"Text"} | ${true}
+    ${false}  | ${"short"} | ${"Text"} | ${false}
+    ${false}  | ${"scan"}  | ${""}     | ${true}
+  `(
+    "typed up before: $isTypedUp, $mode with full text “$fullText” gives $isTypedUpAfterwards",
+    ({ isTypedUp, mode, fullText, isTypedUpAfterwards }) => {
+      expect(isTypedUpAfterSaving({ ...SAVED, mode, fullText }, isTypedUp)).toBe(isTypedUpAfterwards);
+    },
+  );
+});

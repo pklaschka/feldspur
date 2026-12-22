@@ -1,0 +1,230 @@
+/**
+ * The session of the gallery as the designs of the typing-up sheet show it (`text-tagebuch`): T-02 · 2 open, typed up
+ * in full, going on on S. 4 and referring to K 2; T-02 · 3 still waiting. Built on `TRANSCRIPTION_VIEW`, with
+ * stand-ins for the calls the sheet makes, so a state or a test sees the result without a main process. All made up.
+ */
+import type { ContextView, DiaryEntryView, DiaryPatch, SessionView } from "../../shared/api.ts";
+import type { Platform } from "../platform/index.ts";
+import {
+  CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
+  DIARY_ENTRY_REACHING_EDGE,
+  PDF_SCAN_ID,
+} from "./timeline-diary-fixture.ts";
+import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
+
+/** The entry the designs show open: T-02 · 2. */
+export const OPEN_DIARY_ENTRY_ID = DIARY_ENTRY_REACHING_EDGE.id;
+/** The entry after it, T-02 · 3, which still waits in the designs. */
+export const WAITING_DIARY_ENTRY_ID = "e-spread-3";
+/** The context item framed on S. 2: K 2 “Lageplan”. */
+export const FRAMED_CONTEXT_DIARY_ENTRY_ID = CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD.id;
+/** The context item that is a text without a scan: K 1 “Zwischenstand”. */
+export const CONTEXT_TEXT_DIARY_ENTRY_ID = "e-context-text";
+/** The key of K 2 as a reference. */
+const FRAMED_CONTEXT_KEY = `entry:${FRAMED_CONTEXT_DIARY_ENTRY_ID}`;
+
+/** The text of T-02 · 2 as the design shows it. */
+export const OPEN_DIARY_ENTRY_FULL_TEXT =
+  "Gespräch mit Testperson B über den neuen Standplan. Sie zeigt auf die Ecke am Brunnen, dort stand früher der Blumenstand. „Seit die Zufahrt frei bleiben muss, ist alles enger.“";
+
+/** The second frame of T-02 · 2: the top of S. 4, where the entry goes on. */
+const CONTINUATION_FRAME: DiaryEntryView["frames"][number] = {
+  sourceId: PDF_SCAN_ID,
+  scanPageIndex: 1,
+  diaryPageNumber: null,
+  diaryPageLabel: "4",
+  x: 0.066,
+  y: 0.119,
+  width: 0.4,
+  height: 0.25,
+};
+
+/** A view with some of its diary entries changed. */
+export function getViewWithChangedDiaryEntries(
+  sessionView: SessionView,
+  changeByDiaryEntryId: Record<string, Partial<DiaryEntryView>>,
+): SessionView {
+  return {
+    ...sessionView,
+    diaryEntries: sessionView.diaryEntries.map((diaryEntry) => ({
+      ...diaryEntry,
+      ...changeByDiaryEntryId[diaryEntry.id],
+    })),
+  };
+}
+
+/** The session as `text-tagebuch` shows it. */
+export const TYPING_UP_VIEW: SessionView = {
+  ...getViewWithChangedDiaryEntries(TRANSCRIPTION_VIEW, {
+    [OPEN_DIARY_ENTRY_ID]: {
+      mode: "full",
+      fullText: OPEN_DIARY_ENTRY_FULL_TEXT,
+      isTypedUp: true,
+      continuation: null,
+      frames: [...DIARY_ENTRY_REACHING_EDGE.frames, CONTINUATION_FRAME],
+      refs: [FRAMED_CONTEXT_KEY],
+    },
+    [WAITING_DIARY_ENTRY_ID]: {
+      mode: "scan",
+      fullText: "",
+      isTypedUp: false,
+      notedAtPlainTimeString: "11:52",
+    },
+  }),
+  context: TRANSCRIPTION_VIEW.context.map((context) =>
+    context.key === FRAMED_CONTEXT_KEY
+      ? {
+          ...context,
+          mentionedBy: [
+            { diaryEntryId: OPEN_DIARY_ENTRY_ID, number: 4, notedAtPlainTimeString: "10:56", scanId: PDF_SCAN_ID },
+          ],
+        }
+      : context,
+  ),
+};
+
+/** The same session once every entry and the framed context item are typed up (`text-abgetippt`). */
+export const TYPED_UP_VIEW: SessionView = getViewWithChangedDiaryEntries(TYPING_UP_VIEW, {
+  [WAITING_DIARY_ENTRY_ID]: { isTypedUp: true },
+  [FRAMED_CONTEXT_DIARY_ENTRY_ID]: { isTypedUp: true },
+});
+
+/** The calls `createDiaryStandIns` answers. */
+type DiaryStandIns = Pick<
+  Platform,
+  | "patchDiaryEntry"
+  | "setDiaryEntryTypedUp"
+  | "setDiaryEntryRefs"
+  | "createContextText"
+  | "deleteDiaryEntry"
+  | "setContextDetails"
+>;
+
+/** Whether an entry counts as typed up after a change of form or text, as the main process decides it. */
+function isTypedUpAfterPatch(diaryEntry: DiaryEntryView, patch: DiaryPatch): boolean {
+  const changesFormOrText = patch.mode !== undefined || patch.shortText !== undefined || patch.fullText !== undefined;
+  if (!changesFormOrText) return diaryEntry.isTypedUp;
+  const patched = { ...diaryEntry, ...patch };
+  if (patched.mode === "scan") return patch.mode === "scan" || diaryEntry.isTypedUp;
+  const text = patched.mode === "short" ? patched.shortText : patched.fullText;
+  return diaryEntry.isTypedUp || text.trim() !== "";
+}
+
+/** A context text as `createContextText` makes it, at the end of the context items. */
+function createContextTextEntry(sessionView: SessionView, diaryEntryId: string, title: string, text: string) {
+  const position = sessionView.context.length + 1;
+  const diaryEntry: DiaryEntryView = {
+    ...CONTEXT_DIARY_ENTRY_ON_SCAN_SPREAD,
+    id: diaryEntryId,
+    number: sessionView.diaryEntries.length + 1,
+    label: `K ${position}`,
+    title,
+    contextPosition: position,
+    mode: "full",
+    fullText: text,
+    isTypedUp: true,
+    frames: [],
+  };
+  const context: ContextView = {
+    ...sessionView.context[0]!,
+    key: `entry:${diaryEntryId}`,
+    position,
+    diaryEntryId,
+    sourceId: null,
+    title,
+    mode: "full",
+    text,
+    textEditable: true,
+    canReturn: false,
+    thumbnail: null,
+    mentionedBy: [],
+  };
+  return { diaryEntry, context };
+}
+
+/** The photo kept as context in these states: F-001. */
+export const CONTEXT_PHOTO_ID = "f1";
+
+/** K 3: the photo, with a title, “Entstanden” and a mention. */
+const PHOTO_CONTEXT: ContextView = {
+  ...TYPING_UP_VIEW.context[0]!,
+  key: `source:${CONTEXT_PHOTO_ID}`,
+  position: 3,
+  diaryEntryId: null,
+  sourceId: CONTEXT_PHOTO_ID,
+  kind: "photo",
+  title: "Aushang am Eingang",
+  mode: "scan",
+  text: "",
+  textEditable: false,
+  made: "hängt seit dem Frühjahr, fotografiert beim ersten Besuch",
+  canReturn: true,
+  mentionedBy: [{ diaryEntryId: OPEN_DIARY_ENTRY_ID, number: 4, notedAtPlainTimeString: "10:56", scanId: null }],
+  thumbnail: { sourceId: CONTEXT_PHOTO_ID, frame: null, previewable: true, isPDF: false },
+};
+
+/** The session with the photo F-001 kept as context. */
+export const VIEW_WITH_CONTEXT_FILE: SessionView = {
+  ...TYPING_UP_VIEW,
+  context: [...TYPING_UP_VIEW.context, PHOTO_CONTEXT],
+};
+
+/**
+ * Stand-ins for the calls of the typing-up sheet and the context sheets, to be spread into `createFakePlatform` or
+ * handed to `showApp`. Each call works on what the one before it answered and answers the session after the change;
+ * the rule for “abgetippt” follows the main process (`apps/desktop/src/main/diary-typed-up.ts`).
+ */
+export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIns {
+  let currentSessionView = startSessionView;
+  let createdCount = 0;
+  const change = (getChanged: (sessionView: SessionView) => SessionView) => {
+    currentSessionView = getChanged(currentSessionView);
+    return currentSessionView;
+  };
+  const changeDiaryEntry = (diaryEntryId: string, getChange: (diaryEntry: DiaryEntryView) => Partial<DiaryEntryView>) =>
+    change((sessionView) => ({
+      ...sessionView,
+      diaryEntries: sessionView.diaryEntries.map((diaryEntry) =>
+        diaryEntry.id === diaryEntryId ? { ...diaryEntry, ...getChange(diaryEntry) } : diaryEntry,
+      ),
+    }));
+  return {
+    patchDiaryEntry: async (diaryEntryId, patch) => {
+      changeDiaryEntry(diaryEntryId, (diaryEntry) => ({
+        ...(patch as Partial<DiaryEntryView>),
+        isTypedUp: isTypedUpAfterPatch(diaryEntry, patch),
+      }));
+      // The context item of the entry shows the same title.
+      const { title } = patch;
+      if (title === undefined) return currentSessionView;
+      return change((sessionView) => ({
+        ...sessionView,
+        context: sessionView.context.map((context) =>
+          context.diaryEntryId === diaryEntryId ? { ...context, title } : context,
+        ),
+      }));
+    },
+    setDiaryEntryTypedUp: async (diaryEntryId, isTypedUp) => changeDiaryEntry(diaryEntryId, () => ({ isTypedUp })),
+    setDiaryEntryRefs: async (diaryEntryId, refs) => changeDiaryEntry(diaryEntryId, () => ({ refs })),
+    createContextText: async (_sessionId, { title, text }) => {
+      createdCount++;
+      const diaryEntryId = `e-new-context-${createdCount}`;
+      const sessionView = change((view) => {
+        const { diaryEntry, context } = createContextTextEntry(view, diaryEntryId, title, text);
+        return { ...view, diaryEntries: [...view.diaryEntries, diaryEntry], context: [...view.context, context] };
+      });
+      return { sessionView, key: `entry:${diaryEntryId}` };
+    },
+    deleteDiaryEntry: async (diaryEntryId) =>
+      change((sessionView) => ({
+        ...sessionView,
+        diaryEntries: sessionView.diaryEntries.filter((diaryEntry) => diaryEntry.id !== diaryEntryId),
+        context: sessionView.context.filter((context) => context.diaryEntryId !== diaryEntryId),
+      })),
+    setContextDetails: async (key, details) =>
+      change((sessionView) => ({
+        ...sessionView,
+        context: sessionView.context.map((context) => (context.key === key ? { ...context, ...details } : context)),
+      })),
+  };
+}

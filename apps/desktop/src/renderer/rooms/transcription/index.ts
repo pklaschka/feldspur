@@ -4,3 +4,4 @@
  */
 export { TranscriptionRoom } from "./Room.tsx";
 export { TRANSCRIPTION_COMMANDS } from "./commands.ts";
+export { isTranscriptionWorkDone } from "./diary/typingUpOrder.ts";
