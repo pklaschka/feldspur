@@ -12,12 +12,8 @@ import { DiaryEntryTextFields } from "./DiaryEntryTextFields.tsx";
 import { DiaryTranscriptionBar } from "./DiaryTranscriptionBar.tsx";
 import { MentionedBy } from "./ReferenceLine.tsx";
 import { DiaryEntryScan } from "./scan/DiaryEntryScan.tsx";
-import {
-  getDiaryEntryPlaceOnScan,
-  isContextDiaryEntry,
-  isContextTextWithoutScan,
-  isInSessionTranscript,
-} from "./diaryTranscriptionOrder.ts";
+import { getDiaryEntryPlaceOnScan, isContextDiaryEntry, isContextTextWithoutScan } from "./diaryTranscriptionOrder.ts";
+import { isInSessionTranscript } from "./diaryTranscriptionTally.ts";
 import { DiaryTranscriptionFooter } from "./DiaryTranscriptionFooter.tsx";
 import { DiaryTranscriptionSaveStatus } from "./DiaryTranscriptionSaveStatus.tsx";
 import { DiaryTranscriptionStepButtons } from "./DiaryTranscriptionStepButtons.tsx";
@@ -26,7 +22,7 @@ import type { SerialSaving } from "./useSerialSaving.ts";
 import { useDiaryTranscriptionSteps, type DiaryTranscriptionSteps } from "./useDiaryTranscriptionSteps.ts";
 import styles from "./DiaryTranscriptionSheet.module.css";
 
-/** Properties of `DiaryTranscriptionSheet`: fixed for Stufe 6, the room hands exactly these. */
+/** Properties of `DiaryTranscriptionSheet`. */
 export interface DiaryTranscriptionSheetProps {
   sessionView: SessionView;
   /** The open diary entry, or the entry of a context item (with a frame, or a text without a scan). */
@@ -34,13 +30,13 @@ export interface DiaryTranscriptionSheetProps {
 }
 
 /**
- * The diary transcription sheet over the whole width right of the list. Above it the bar (“T-02 Eintrag 2 von 3”, when it was
- * noted, “Ganze Scanseite zeigen”); on the sheet the scan of the entry on the left and its text on the right (“Nur
- * Scan”, “Kurzform”, “Volltext”, the text field, “Verweist auf”, the state of saving, “Voriger” and “Nächster
+ * The diary transcription sheet over the whole width right of the list. Above it the bar (“T-02 Eintrag 2 von 3”, when
+ * it was noted, “Ganze Scanseite zeigen”); on the sheet the scan of the entry on the left and its text on the right
+ * (“Nur Scan”, “Kurzform”, “Volltext”, the text field, “Verweist auf”, the state of saving, “Voriger” and “Nächster
  * Eintrag”); below it what comes after (“Danach:”) and the way to the time axis. The text saves itself; every step on
- * saves first. A context item shows its title above the text and “Erwähnt in” instead of “Verweist auf”; a context
- * text without a scan can be deleted here and vanishes when it is left empty. The room gives the sheet a `key` per
- * entry, so it starts fresh with each.
+ * saves first. A context item shows its title above the text and “Erwähnt in” instead of “Verweist auf”; a context text
+ * without a scan can be deleted here and vanishes when it is left empty. The room gives the sheet a `key` per entry, so
+ * it starts fresh with each.
  */
 export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTranscriptionSheetProps): ReactNode {
   const sessionId = sessionView.session.id;
@@ -64,7 +60,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
             onOpenDiaryEntry={steps.openDiaryEntry}
           />
         </div>
-        <TextHalf sessionView={sessionView} diaryEntry={diaryEntry} draftHandle={draftHandle} steps={steps} />
+        <DiaryEntryTextHalf sessionView={sessionView} diaryEntry={diaryEntry} draftHandle={draftHandle} steps={steps} />
       </Sheet>
       <DiaryTranscriptionFooter
         sessionView={sessionView}
@@ -80,7 +76,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
  * The right half of the sheet: the fields, below them the references and the state of saving, and at the bottom the
  * buttons that lead on. A context text without a scan can be deleted here and vanishes when it is left empty.
  */
-function TextHalf(props: {
+function DiaryEntryTextHalf(props: {
   sessionView: SessionView;
   diaryEntry: DiaryEntryView;
   draftHandle: DiaryEntryDraftHandle;
@@ -98,7 +94,7 @@ function TextHalf(props: {
         draftHandle={draftHandle}
       />
       <div className={styles.belowText}>
-        <References sessionView={sessionView} diaryEntry={diaryEntry} saving={saving} />
+        <DiaryEntryReferences sessionView={sessionView} diaryEntry={diaryEntry} saving={saving} />
         <DiaryTranscriptionSaveStatus
           saving={saving}
           hasUnsavedChange={draftHandle.hasUnsavedChange}
@@ -124,7 +120,7 @@ function TextHalf(props: {
  * The line of chips below the text: for a diary entry “Verweist auf” with the context items it refers to, for a
  * context item “Erwähnt in” with the entries that refer to it.
  */
-function References(props: { sessionView: SessionView; diaryEntry: DiaryEntryView; saving: SerialSaving }) {
+function DiaryEntryReferences(props: { sessionView: SessionView; diaryEntry: DiaryEntryView; saving: SerialSaving }) {
   const { sessionView, diaryEntry } = props;
   if (!isContextDiaryEntry(diaryEntry))
     return <DiaryEntryRefs sessionView={sessionView} diaryEntry={diaryEntry} saving={props.saving} />;

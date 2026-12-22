@@ -14,7 +14,7 @@
       list-style: none;
     }
 
-    & .item {
+    & .sourceNoteItem {
       border-block-start: var(--hairline) solid var(--line);
     }
 

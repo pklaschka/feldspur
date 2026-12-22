@@ -1,6 +1,6 @@
 /**
- * The line below the diary transcription sheet: what comes after the open entry, or the tally once everything is typed up, and
- * the way to the time axis.
+ * The line below the diary transcription sheet: what comes after the open entry, or the tally once everything is typed
+ * up, and the way to the time axis.
  */
 import { Trans } from "@lingui/react/macro";
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";

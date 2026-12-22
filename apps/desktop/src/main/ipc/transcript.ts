@@ -64,10 +64,10 @@ async function importTranscript(
   const store = requireStore();
   const { transcriptLines } = await readTranscriptFile(input.path);
   requireStillOpen(store);
-  const imported = store.history.record(TRANSCRIPT_IMPORT_STEP_LABEL[input.mode], () =>
+  const { sessionId, ...importedCounts } = store.history.record(TRANSCRIPT_IMPORT_STEP_LABEL[input.mode], () =>
     importTranscriptLines(store, sourceId, transcriptLines, input),
   );
-  return { sessionView: getSessionView(store, imported.sessionId), count: imported.count, dropped: imported.dropped };
+  return { sessionView: getSessionView(store, sessionId), ...importedCounts };
 }
 
 /** The labels of the steps that import a transcript, by how it joins the existing lines. */

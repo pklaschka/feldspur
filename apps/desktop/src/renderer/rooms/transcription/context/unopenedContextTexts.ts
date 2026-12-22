@@ -4,9 +4,9 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useEffectEvent, useRef } from "react";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
 import { createRoomStore, getSessionViewQuery, setSessionView, usePlatform } from "../../../platform/index.ts";
+import { useAfterLeaving } from "../leaving.ts";
 import { isContextTextWithoutScan } from "../diary/diaryTranscriptionOrder.ts";
 
 /** What can happen to the texts. */
@@ -40,10 +40,9 @@ export function useUnopenedContextTextRemoval(sessionId: string): void {
   const queryClient = useQueryClient();
   const router = useRouter();
   const diaryEntryIds = unopenedContextTexts.useValue((state) => state.diaryEntryIds);
-  const isMountedRef = useRef(false);
-  const removeUnopened = useEffectEvent(() => {
+  useAfterLeaving(() => {
     const { returnTo } = router.state.location.search as { returnTo?: string };
-    if (isMountedRef.current || returnTo === "transcription") return;
+    if (returnTo === "transcription") return;
     const sessionView = queryClient.getQueryData(getSessionViewQuery(platform, sessionId).queryKey);
     for (const diaryEntryId of diaryEntryIds) {
       unopenedContextTexts.send({ type: "forgetContextText", diaryEntryId });
@@ -57,13 +56,4 @@ export function useUnopenedContextTextRemoval(sessionId: string): void {
       );
     }
   });
-  // Syncs the project with the room being left. The check runs a moment after the cleanup, because React's strict mode
-  // unmounts and mounts every component once right after its first mount.
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      queueMicrotask(removeUnopened);
-    };
-  }, []);
 }

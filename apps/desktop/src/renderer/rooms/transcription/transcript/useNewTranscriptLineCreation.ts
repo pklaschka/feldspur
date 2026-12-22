@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { SourceView, TranscriptLineView } from "../../../../shared/api.ts";
 import { transcription, type NewTranscriptLineDraft } from "../store.ts";
-import { createSerialQueue } from "./transcriptLineQueue.ts";
+import { useIsMountedRef } from "../leaving.ts";
+import { createSerialQueue } from "../serialQueue.ts";
 import {
   EMPTY_NEW_TRANSCRIPT_LINE_DRAFT,
   getNewTranscriptLineDraftWithFailedTranscriptLine,
@@ -23,7 +24,7 @@ export interface NewTranscriptLineCreation {
 }
 
 /** Ids of lines on their way begin with this, so none can be mistaken for a line of the project. */
-const TRANSCRIPT_LINE_BEING_CREATED_ID_PREFIX = "line-being-created-";
+const TRANSCRIPT_LINE_BEING_CREATED_ID_PREFIX = "transcript-line-being-created-";
 
 /** Changes the draft of a recording's new line in the room's store, from what it holds at that moment. */
 function changeNewTranscriptLineDraft(
@@ -39,19 +40,6 @@ function changeNewTranscriptLineDraft(
 
 const getNewTranscriptLineDraftOfRecording = (sourceId: string) =>
   transcription.get().newTranscriptLineDraftBySourceId[sourceId] ?? EMPTY_NEW_TRANSCRIPT_LINE_DRAFT;
-
-/** Tells whether the component is still there, for a call that comes back after the recording was left. */
-function useIsShownRef() {
-  const isShownRef = useRef(false);
-  // Syncs the ref with the component being in the document.
-  useEffect(() => {
-    isShownRef.current = true;
-    return () => {
-      isShownRef.current = false;
-    };
-  }, []);
-  return isShownRef;
-}
 
 /**
  * The texts of lines that could not be created, in the draft of the recording: gives them back in the order they were
@@ -87,11 +75,11 @@ function useFailedTranscriptLineTexts(sourceId: string) {
 
 /**
  * Creates the lines typed in the row at the bottom, one call after the other, so lines typed in quick succession keep
- * their order. A line shows at once (`transcriptLinesBeingCreated`) and gives way to the project's own as its call answers. If
- * the call fails, the line's text goes back into the draft of the recording and `creationError` says why; when the
- * recording was left meanwhile, a message says so and leads back to it. The band “Nicht gespeichert” can run the call
- * again (“Erneut versuchen”): the text then leaves the draft, and if it is no longer there, because it was sent again or
- * deleted, nothing is created, so no line comes twice.
+ * their order. A line shows at once (`transcriptLinesBeingCreated`) and gives way to the project's own as its call
+ * answers. If the call fails, the line's text goes back into the draft of the recording and `creationError` says why;
+ * when the recording was left meanwhile, a message says so and leads back to it. The band “Nicht gespeichert” can run
+ * the call again (“Erneut versuchen”): the text then leaves the draft, and if it is no longer there, because it was
+ * sent again or deleted, nothing is created, so no line comes twice.
  *
  * @param sessionId The session of the recording.
  * @param source The open recording; hold one hook per open recording (a `key` on the component).
@@ -105,7 +93,7 @@ export function useNewTranscriptLineCreation(
   const [transcriptLinesBeingCreated, setTranscriptLinesBeingCreated] = useState<readonly TranscriptLineView[]>([]);
   const [creationError, setCreationError] = useState<unknown>(null);
   const [createdTranscriptLineCount, setCreatedTranscriptLineCount] = useState(0);
-  const isShownRef = useIsShownRef();
+  const isMountedRef = useIsMountedRef();
   const failedTexts = useFailedTranscriptLineTexts(source.id);
   const showUnsavedTranscriptLineToast = useUnsavedTranscriptLineToast(sessionId, source, null);
   const createTranscriptLine = (newTranscriptLine: NewTranscriptLine) => {
@@ -146,7 +134,7 @@ export function useNewTranscriptLineCreation(
         setCreationError(error);
         isTextBackInDraft = true;
         failedTexts.giveTextBack(newTranscriptLine);
-        if (!isShownRef.current) showUnsavedTranscriptLineToast(error);
+        if (!isMountedRef.current) showUnsavedTranscriptLineToast(error);
       });
   };
   return { transcriptLinesBeingCreated, creationError, createTranscriptLine };

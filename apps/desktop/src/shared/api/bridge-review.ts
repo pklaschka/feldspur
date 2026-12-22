@@ -95,13 +95,14 @@ export interface TranscriptionApi {
   previewTranscriptImport(sourceId: string, path?: string): Promise<TranscriptImportPreview | null>;
   /**
    * Attach a finished transcript to a recording, as one undo step. Every imported line is marked as not read yet.
-   * `count`: lines imported; `dropped`: lines left out because they lie after the end of the recording. Fails without
-   * changing anything if no line lies inside it (`main/transcript.noTranscriptLinesInside`).
+   * `transcriptLineCount`: lines imported; `droppedTranscriptLineCount`: lines left out because they lie after the end
+   * of the recording. Fails without changing anything if no line lies inside it
+   * (`main/transcript.noTranscriptLinesInside`).
    */
   importTranscript(
     sourceId: string,
     input: TranscriptImportInput,
-  ): Promise<{ sessionView: SessionView; count: number; dropped: number }>;
+  ): Promise<{ sessionView: SessionView; transcriptLineCount: number; droppedTranscriptLineCount: number }>;
   /** New transcript line; also returns the id. */
   addTranscriptLine(
     sourceId: string,

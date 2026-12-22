@@ -18,35 +18,39 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 
 ## Aufbau
 
-| Datei                                                                  | Was sie tut                                                                                                                         |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `Room.tsx`, `EmptyRoomMessage.tsx`, `MissingSubjectMessage.tsx`        | Tagesleiste oben, Liste links, rechts der Gegenstand; Einsatz ohne alles; Gegenstand, den es nicht mehr gibt                        |
-| `subject.ts`, `useTranscriptionSubject.ts`                             | reine Rechnung: Gegenstand aus der Adresse, Vorgabe ohne Suchwert; der Hook ersetzt die Adresse und merkt sich den Gegenstand       |
-| `useArrival.ts`                                                        | Ankunft: Wiedergabe an die Stelle der Adresse, Wünsche aus dem `state` des Routers, Ende der Hervorhebung nach 2 s                  |
-| `store.ts`                                                             | `transcription` (je Einsatz: Stellen, Filter, Suchtext, Entwürfe, Hervorhebung) und `transcriptionSettings` (bleibt über Neustarts) |
-| `commands.ts`                                                          | Befehle in drei Geltungsbereichen: Raum, Zeile in Arbeit, Liste (dieselbe Taste darf je Bereich nur einmal vorkommen)               |
-| `TranscriptionMinimap.tsx`, `minimapSeek.ts`                           | Tagesleiste aus `session`; ein Klick führt in die offene Aufnahme, sonst in eine, die zu der Uhrzeit läuft, sonst steht ein Hinweis |
-| `focusTargets.ts`, `newTranscriptLineTyping.ts`                        | Marken der Felder, in die Befehle den Fokus setzen; ein Buchstabe ohne Fokus in einem Feld springt in die neue Zeile                |
-| `list/`                                                                | Liste links, siehe unten                                                                                                            |
-| `recording/`, `transcript/`, `notes/`, `import/`, `diary/`, `context/` | Wiedergabe, Zeilen, Notizen, Import, Abtippen, Kontext: je ein Paket der Stufe 6                                                    |
+| Datei                                                                  | Was sie tut                                                                                                                                                       |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Room.tsx`, `EmptyRoomMessage.tsx`, `MissingSubjectMessage.tsx`        | Tagesleiste oben, Liste links, rechts der Gegenstand; Einsatz ohne alles; Gegenstand, den es nicht mehr gibt                                                      |
+| `subject.ts`, `useTranscriptionSubject.ts`                             | reine Rechnung: Gegenstand aus der Adresse, Vorgabe ohne Suchwert; der Hook ersetzt die Adresse und merkt sich den Gegenstand                                     |
+| `useArrival.ts`                                                        | Ankunft: Wiedergabe an die Stelle der Adresse, Wünsche aus dem `state` des Routers, Ende der Hervorhebung nach 2 s                                                |
+| `store.ts`                                                             | `transcription` (je Einsatz: Stellen, Filter, Suchtext, Entwürfe, Hervorhebung) und `transcriptionSettings` (bleibt über Neustarts)                               |
+| `commands.ts`                                                          | Befehle in drei Geltungsbereichen: Raum, Zeile in Arbeit, Liste (dieselbe Taste darf je Bereich nur einmal vorkommen)                                             |
+| `TranscriptionMinimap.tsx`, `minimapSeek.ts`                           | Tagesleiste aus `session`; ein Klick führt in die offene Aufnahme, sonst in eine, die zu der Uhrzeit läuft, sonst steht ein Hinweis                               |
+| `focusTargets.ts`, `newTranscriptLineTyping.ts`                        | Marken der Felder, in die Befehle den Fokus setzen; ein Buchstabe ohne Fokus in einem Feld springt in die neue Zeile                                              |
+| `list/`                                                                | Liste links, siehe unten                                                                                                                                          |
+| `transcriptionSettings.ts`                                             | reine Rechnung zu `transcriptionSettings`: angebotene Ausschnitte und Tempi, Vorgaben, Lesen des Gespeicherten                                                    |
+| `serialQueue.ts`, `leaving.ts`, `useShowSubjectFunction.ts`            | Änderungen der Reihe nach ausführen; ob ein Teil des Raums noch da ist und was nach dem Verlassen geschieht; einen Gegenstand öffnen, auch aus einem anderen Raum |
+| `EnlargeablePicture.tsx`, `MissingOriginalNote.tsx`                    | für Tagebuch, Kontext und Wiedergabe: ein Bild mit „Groß ansehen“; Original fehlt: Hinweis und „Im Material zeigen“                                               |
+| `recording/`, `notes/`, `diary/`, `context/`, `import/`, `transcript/` | Wiedergabe, Notizen, Abtippen, Kontext, Import, Zeilen: siehe unten                                                                                               |
 
 ### Liste links (`list/`)
 
-| Datei                                                           | Was sie tut                                                                                                              |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `TranscriptionList.tsx`                                         | Suchfeld und die vier Abschnitte; ↑ und ↓ wandern durch alle Zeilen; ab zwei Zeichen im Suchfeld stehen dort die Treffer |
-| `items.ts`                                                      | reine Rechnung: Zeilen je Aufnahme und Scan, Filter „noch ohne Zeilen“, Zählung der Fotos, Ziel beim Umordnen            |
-| `RecordingSection.tsx`, `DiarySection.tsx`, `PhotoSection.tsx`  | Abschnitte „Aufnahmen“ (mit Umschalter „2 noch ohne Zeilen“), „Tagebuch“, „Fotos“                                        |
-| `ContextSection.tsx`, `useContextOrder.ts`, `useContextDrag.ts` | „Kontext“: ordnen durch Ziehen am Griff, Alt + ↑/↓ auf der Zeile und „Nach Seite ordnen“; „Kontext schreiben, ohne Scan“ |
-| `ListRowLink.tsx`, `ListSectionHeader.tsx`, `KindMark.tsx`      | eine Zeile als Link (`aria-current` für die offene), Überschrift eines Abschnitts, Symbol der Art                        |
-| `ListSearchField.tsx`, `search.ts`, `SearchHitList.tsx`         | „Im Transkript suchen“: Zeilen, Einträge, Kontext und Notizen; ein Treffer öffnet seine Stelle und hebt sie hervor       |
+| Datei                                                                | Was sie tut                                                                                                              |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `TranscriptionList.tsx`                                              | Suchfeld und die vier Abschnitte; ↑ und ↓ wandern durch alle Zeilen; ab zwei Zeichen im Suchfeld stehen dort die Treffer |
+| `transcriptionListItems.ts`, `contextPositions.ts`                   | reine Rechnung: Zeilen je Aufnahme und Scan, Filter „noch ohne Zeilen“, Zählung der Fotos; Ziel beim Umordnen            |
+| `RecordingSection.tsx`, `DiarySection.tsx`, `PhotoSection.tsx`       | Abschnitte „Aufnahmen“ (mit Umschalter „2 noch ohne Zeilen“), „Tagebuch“, „Fotos“                                        |
+| `ContextSection.tsx`, `useContextOrder.ts`, `useContextDrag.ts`      | „Kontext“: ordnen durch Ziehen am Griff, Alt + ↑/↓ auf der Zeile und „Nach Seite ordnen“; „Kontext schreiben, ohne Scan“ |
+| `ListRowLink.tsx`, `ListSectionHeader.tsx`, `KindMark.tsx`           | eine Zeile als Link (`aria-current` für die offene), Überschrift eines Abschnitts, Symbol der Art                        |
+| `ListSearchField.tsx`, `transcriptionSearch.ts`, `SearchHitList.tsx` | „Im Transkript suchen“: Zeilen, Einträge, Kontext und Notizen; ein Treffer öffnet seine Stelle und hebt sie hervor       |
 
 ### Wiedergabe (`recording/`)
 
 | Datei                                                                 | Was sie tut                                                                                                                      |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `recordingPlayer.ts`                                                  | der Vertrag: was Zeilen, Notizen und Abtippen vom Spieler wissen dürfen                                                          |
-| `recordingMediaPlayer.ts`                                             | der Spieler außerhalb von React: Stelle, Tempo, fremder Ton, Ende der Datei; eine Sekunde zurück beim Weiterspielen              |
+| `recordingPlayer.ts`                                                  | was Zeilen, Notizen und Abtippen vom Spieler wissen dürfen                                                                       |
+| `recordingMediaPlayer.ts`, `recordingMediaPlayerOptions.ts`           | der Spieler außerhalb von React: Stelle, Tempo, Ende der Datei; eine Sekunde zurück beim Weiterspielen; was er dafür braucht     |
+| `audioSourcePlayer.ts`                                                | der fremde Ton („Ton hören von“), im Gleichlauf mit dem Bild                                                                     |
 | `useRecordingPlayer.ts`, `useRecordingPlayerValue.ts`                 | ein Spieler je offener Aufnahme, merkt Stelle, Tempo und Tonquelle im Store; ein Wert daraus, ohne bei jeder Meldung zu zeichnen |
 | `RecordingPane.tsx`                                                   | die Spalte: Kopf, Bild, „Ausschnitt“, „Leises anheben“, Wellenform, Tasten, „Ton hören von“, Notizen, Import                     |
 | `RecordingPicture.tsx`                                                | Bild oder Mikrofon, Marke „10:41:34 · Stelle 8:22“; ein Klick spielt und hält an                                                 |
@@ -55,30 +59,48 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 | `PlaybackControls.tsx`, `usePlaybackCommands.ts`, `playbackRate.ts`   | „Abspielen“, „− 5 s“, „+ 5 s“, „Tempo“ und ihre Tasten (Esc, F8, F9, F7, Umschalt F7)                                            |
 | `AudioSourceChoice.tsx`, `audioSources.ts`                            | „Ton hören von“: Aufnahmen, die sich mit der offenen überschneiden; läuft die gewählte gerade nicht, sagt es eine Zeile          |
 | `QuietPartsSwitch.tsx`                                                | „Leises anheben“: der gespeicherte Kompressor der gehörten Aufnahme, die einzige Stelle, an der das entschieden ist              |
-| `MissingOriginalNote.tsx`                                             | Original fehlt: Hinweis und „Im Material zeigen“ statt Bild und Wellenform                                                       |
 
 Die Stelle meldet der Spieler dem gemeinsamen Abspielstand (`playback`), daher folgt die Marke der Tagesleiste. Auf
 einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der Richtung (`findNextRecordingPoint`).
 
 ### Notizen zur Datei (`notes/`)
 
-| Datei                                             | Was sie tut                                                                                                                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SourceNotes.tsx`                                 | Abschnitt in der Wiedergabespalte: Notizen der offenen Aufnahme, die gerade geänderten als Felder, Link für eine neue, Hinweis                                                        |
-| `SourceNoteRow.tsx`                               | eine Notiz zum Lesen: abhaken, Klick auf die Zeitspanne spult an ihren Anfang, Klick auf den Text öffnet die Felder                                                                   |
-| `SourceNoteEditor.tsx`, `useSourceNoteEditing.ts` | eine Notiz als Felder: Enter speichert, Esc verwirft, Verlassen speichert; offen bleibt sie, solange der Fokus in der Wiedergabespalte ist                                            |
-| `noteEdits.ts`                                    | Store der Notizen, die als Felder stehen: Was getippt ist, bleibt, bis das Projekt es hat, auch wenn das Speichern scheitert und inzwischen eine andere Notiz oder Aufnahme offen ist |
-| `useNoteChangeMutation.ts`                        | Notizen ändern; was danach mit den Feldern geschieht, gehört zur Änderung und läuft auch nach „Erneut versuchen“ des Bands „Nicht gespeichert“                                        |
-| `NewSourceNote.tsx`, `newNoteDrafts.ts`           | neue Notiz, auch über den Befehl `addNote` und von der Zeitachse; der Entwurf bleibt je Aufnahme, bis er angelegt oder abgebrochen ist                                                |
-| `SourceNoteFields.tsx`, `NoteSpanFields.tsx`      | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                                                               |
-| `noteSpan.ts`                                     | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                                                                      |
+| Datei                                              | Was sie tut                                                                                                                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SourceNotes.tsx`                                  | Abschnitt in der Wiedergabespalte: Notizen der offenen Aufnahme, die gerade geänderten als Felder, Link für eine neue, Hinweis                                                        |
+| `SourceNoteRow.tsx`                                | eine Notiz zum Lesen: abhaken, Klick auf die Zeitspanne spult an ihren Anfang, Klick auf den Text öffnet die Felder                                                                   |
+| `SourceNoteEditor.tsx`, `useSourceNoteEditing.ts`  | eine Notiz als Felder: Enter speichert, Esc verwirft, Verlassen speichert; offen bleibt sie, solange der Fokus in der Wiedergabespalte ist                                            |
+| `sourceNoteEdits.ts`                               | Store der Notizen, die als Felder stehen: Was getippt ist, bleibt, bis das Projekt es hat, auch wenn das Speichern scheitert und inzwischen eine andere Notiz oder Aufnahme offen ist |
+| `useSourceNoteChange.ts`                           | Notizen ändern; was danach mit den Feldern geschieht, gehört zur Änderung und läuft auch nach „Erneut versuchen“ des Bands „Nicht gespeichert“                                        |
+| `NewSourceNote.tsx`, `newSourceNoteDrafts.ts`      | neue Notiz, auch über den Befehl `addNote` und von der Zeitachse; der Entwurf bleibt je Aufnahme, bis er angelegt oder abgebrochen ist                                                |
+| `SourceNoteFields.tsx`, `SourceNoteSpanFields.tsx` | die gemeinsamen Felder: Text, „Von: hier“, „Bis: hier“. Esc im Text bricht ab, auf den Knöpfen spielt es ab wie überall                                                               |
+| `sourceNoteSpan.ts`                                | reine Rechnung: Zeitspanne setzen und tauschen, Uhrzeit oder Stelle, Reihenfolge                                                                                                      |
 
-### Abtippen: kein Text geht verloren (`diary/`)
+### Abtippen (`diary/`)
 
-Das Blatt speichert der Reihe nach (`useSerialSaving.ts`, `useDiaryEntryDraftSaves.ts`). Kommt ein Text beim Verlassen
+| Datei                                                                                                                                 | Was sie tut                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DiaryTranscriptionSheet.tsx`, `SheetBar.tsx`, `DiaryTranscriptionBar.tsx`                                                            | das Blatt eines Eintrags: links der Scan, rechts der Text; darüber, welcher Eintrag offen ist, und „Ganze Scanseite zeigen“                        |
+| `scan/`                                                                                                                               | linke Hälfte: der Ausschnitt des Rahmens (`DiaryEntryFrameCrop.tsx`) oder die ganze Scanseite (`WholeScanPage.tsx`), Bildunterschrift, Großansicht |
+| `DiaryEntryTextFields.tsx`, `DiaryModeChoice.tsx`                                                                                     | rechte Hälfte: Titel eines Kontexts, „Wie viel tippst du ab?“, Text                                                                                |
+| `DiaryEntryRefs.tsx`, `useDiaryEntryRefChanges.ts`, `ReferenceLine.tsx`, `SubjectLink.tsx`                                            | „Verweist auf“ mit Menü, „Erwähnt in“; Links zu anderen Gegenständen                                                                               |
+| `DiaryTranscriptionFooter.tsx`, `DiaryTranscriptionTally.tsx`, `diaryTranscriptionTally.ts`                                           | „Danach:“, „Das Tagebuch ist abgetippt.“ mit Zählung, Weg zur Zeitachse                                                                            |
+| `DiaryTranscriptionStepButtons.tsx`, `useDiaryTranscriptionSteps.ts`, `diaryTranscriptionOrder.ts`                                    | „Voriger“ und „Nächster Eintrag“, „Fertig“; die Reihenfolge als reine Rechnung                                                                     |
+| `useDiaryEntryDraft.ts`, `diaryEntryDraft.ts`, `useDiaryEntryDraftSaves.ts`, `useSerialSaving.ts`, `DiaryTranscriptionSaveStatus.tsx` | der getippte Text, sein Speichern und „Speichert…“, „✓ Gespeichert“ oder der Fehler                                                                |
+
+**Kein Text geht verloren.** Das Blatt speichert der Reihe nach (`useSerialSaving.ts`, `useDiaryEntryDraftSaves.ts`). Kommt ein Text beim Verlassen
 nicht an, behält ihn `unsavedDiaryEntryDrafts.ts`, eine Meldung nennt den Eintrag und führt mit „Zum Text“ zurück, und
 das Blatt öffnet mit dem Text und speichert ihn noch einmal. Ein Kontexttext aus „Neuen Kontext schreiben…“, den
 niemand öffnet, verschwindet mit dem Verlassen des Raums (`context/unopenedContextTexts.ts`).
+
+### Kontext (`context/`)
+
+| Datei                                               | Was sie tut                                                                        |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `ContextFileSheet.tsx`, `ContextDetailField.tsx`    | Blatt einer Datei, die Kontext ist (Foto, PDF, Scan), mit „Titel“ und „Entstanden“ |
+| `ContextTextRemoval.tsx`, `unopenedContextTexts.ts` | „Text löschen…“; leere Kontexttexte verschwinden von selbst                        |
+
+Kontext mit einem Eintrag (umrahmt auf einem Scan, oder Text ohne Scan) öffnet das Blatt aus `diary/`.
 
 ### Import (`import/`)
 
@@ -111,7 +133,7 @@ neu (`key`), damit Entwürfe, Zeilen auf dem Weg ins Projekt und die Rollpositio
 | `transcriptLineEdit.ts`, `editedTranscriptLineActions.ts`                                                                  | welche Zeile in Arbeit ist und wie man zur nächsten kommt (außerhalb von React, jeder Weg speichert zuerst); Teilen und Löschen                                    |
 | `unsavedTranscriptLineEdits.ts`, `useUnsavedTranscriptLineToast.ts`                                                        | getippter Text, den das Projekt (noch) nicht hat: überlebt das Verlassen der Aufnahme; scheitert das Speichern woanders, führt eine Meldung mit „Zur Zeile“ zurück |
 | `NewTranscriptLineRow.tsx`, `TranscriptLineSpeakerInput.tsx`, `useNewTranscriptLineTyping.ts`, `newTranscriptLineDraft.ts` | Eingabezeile: Zeit friert beim ersten Zeichen ein, „B1: “ wandert ins Sprecherfeld (Rücktaste holt es zurück), Entwurf liegt im Store                              |
-| `useNewTranscriptLineCreation.ts`, `transcriptLineQueue.ts`                                                                | Enter zeigt die Zeile sofort und legt sie der Reihe nach an; schlägt es fehl, steht der Text wieder im Feld und der Grund über der Zeile                           |
+| `useNewTranscriptLineCreation.ts`                                                                                          | Enter zeigt die Zeile sofort und legt sie der Reihe nach an; schlägt es fehl, steht der Text wieder im Feld und der Grund über der Zeile                           |
 | `ExternalTranscriptItemRow.tsx`, `externalTranscriptItems.ts`                                                              | was zur selben Zeit woanders steht (Zeilen anderer Aufnahmen, Fotos, Tagebuch), als Link dorthin; ein Foto öffnet die Großansicht                                  |
 | `TranscriptKeyBar.tsx`, `EmptyTranscriptMessage.tsx`                                                                       | Tastenleiste (Tasten aus dem Befehlsregister, wechselt bei einer Zeile in Arbeit); Aufnahme ohne Zeilen                                                            |
 | `transcriptLines.ts`, `useTranscriptLineChangeFunction.ts`                                                                 | reine Rechnung (Sprecher vorweg, Teilen mit geschätzter Zeitmarke, Zeile an einer Stelle); Änderung mit Antwort als Promise                                        |
@@ -159,7 +181,6 @@ In der Galerie unter `rooms/transcription`: `transcription-room-loading`, `-erro
 `transcription-import-default` (Entwurf `text-import`), `-first-lines`, `-with-speakers`, `-dropped`, `-formats`,
 `-error`, `-no-line-inside`, `-running`, `-confirm-replace`.
 
-`transcription-list-default` (Entwurf `text-mitschreiben`), `-filtered`, `-search`, `-search-empty`, `-no-context`.
 `transcription-transcript-default` (Entwurf `text-mitschreiben`), `-line-editing` (`text-zeile`), `-empty` (`text-leer`),
 `-external-transcript-items-off`, `-unread-import`, `-many-lines` (3000 Zeilen), `-missing-original`, `-error`.
 Laden und Fehler des Einsatzes zeigt die Route in `shell`, wie in jedem Raum.
@@ -171,7 +192,7 @@ Wiedergabespalte: `transcription-recording-video` (Entwurf `text-mitschreiben`),
 `apps/desktop/test/room-transcription*.test.ts(x)`: Gegenstand und Vorgabe, Store, Zeilen der Liste, Suche,
 Tagesleiste, Notizen, und der Raum im Ganzen (Ankunft, ersetzte Adresse, Filter, Suche, Umordnen mit der Tastatur).
 Wiedergabe: `room-transcription-recording-player.test.ts` (Spieler an einem Ersatzmedium),
-`-waveform-window`, `-audio-sources` (reine Rechnung), `room-transcription-recording.test.tsx` (Spalte im Raum: Tasten,
+`-waveform-window`, `-audio-sources`, `-settings`, `-minimap-seek`, `-context-positions` (reine Rechnung), `room-transcription-recording.test.tsx` (Spalte im Raum: Tasten,
 Zeiger, Tonquelle, Zustände, Tagesleiste). Jeder Test, der eine Aufnahme im Raum öffnet, ruft vorher
 `standInForPlayersAndWebAudio()`: happy-dom hat kein Web Audio, und ohne `readyState` bliebe der Spieler bei „lädt“.
 

@@ -1,6 +1,6 @@
 /**
- * A link inside the diary transcription sheet that opens another subject of the room: the next entries after “Danach:”, the
- * context items an entry refers to, the entries a context item is mentioned in.
+ * A link inside the diary transcription sheet that opens another subject of the room: the next entries after “Danach:”,
+ * the context items an entry refers to, the entries a context item is mentioned in.
  */
 import { createLink } from "@tanstack/react-router";
 import type { ComponentPropsWithRef } from "react";

@@ -13,7 +13,9 @@ import { transcription } from "../store.ts";
 import { runWithTranscriptLineDraftHeld, showTranscriptLineEditor } from "./transcriptLineEdit.ts";
 import { forgetUnsavedTranscriptLineEdit } from "./unsavedTranscriptLineEdits.ts";
 
-/** Makes a call that answers with the session's new view and puts it into the cache (`useTranscriptLineChangeFunction`). */
+/**
+ * Makes a call that answers with the session's new view and puts it into the cache (`useTranscriptLineChangeFunction`).
+ */
 export type ChangeTranscriptLines = (call: (platform: Platform) => Promise<SessionView>) => Promise<SessionView>;
 
 /**

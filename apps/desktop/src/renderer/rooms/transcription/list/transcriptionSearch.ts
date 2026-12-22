@@ -10,7 +10,7 @@ import type { SessionView } from "../../../../shared/api.ts";
 import { normalizeForComparing, splitNormalizedWords } from "../../../platform/index.ts";
 import type { TranscriptionHighlight } from "../store.ts";
 import type { TranscriptionSubjectSearch } from "../subject.ts";
-import { getContextLabel, getContextSubjectSearch } from "./items.ts";
+import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
 
 /** From how many characters on the field searches; below, the list shows its sections. */
 const MIN_SEARCH_TEXT_LENGTH = 2;
@@ -22,7 +22,9 @@ export const MAX_SEARCH_HIT_COUNT = 200;
 export interface TranscriptionSearchHit {
   /** Unique among the hits. */
   id: string;
-  /** Short label of what was found in: the recording (“V-02”), the diary entry (“T-02 · 2”), the context item (“K 1”). */
+  /**
+   * Short label of what was found in: the recording (“V-02”), the diary entry (“T-02 · 2”), the context item (“K 1”).
+   */
   label: string;
   /** Where the hit lies on the time axis; `null` without a time (context, a recording without a place). */
   plainDateTimeMs: number | null;
@@ -64,7 +66,7 @@ function getTranscriptLineCandidates(
 ): SearchCandidate[] {
   return sessionView.transcriptLines.map((transcriptLine) => ({
     hit: {
-      id: `line:${transcriptLine.id}`,
+      id: `transcriptLine:${transcriptLine.id}`,
       label: labelBySourceId.get(transcriptLine.sourceId) ?? "",
       plainDateTimeMs: transcriptLine.plainDateTimeMs,
       atMediaMs: transcriptLine.atMediaMs,
@@ -85,21 +87,24 @@ function getSourceNoteCandidates(
   const startPlainDateTimeMsBySourceId = new Map(
     sessionView.sources.map((source) => [source.id, source.startPlainDateTimeMs]),
   );
-  return sessionView.notes.map((note) => {
-    const sourceStartPlainDateTimeMs = startPlainDateTimeMsBySourceId.get(note.sourceId) ?? null;
-    const hasPlainDateTime = sourceStartPlainDateTimeMs !== null && note.fromMediaMs !== null;
+  return sessionView.notes.map((sourceNote) => {
+    const sourceStartPlainDateTimeMs = startPlainDateTimeMsBySourceId.get(sourceNote.sourceId) ?? null;
+    const hasPlainDateTime = sourceStartPlainDateTimeMs !== null && sourceNote.fromMediaMs !== null;
     return {
       hit: {
-        id: `sourceNote:${note.id}`,
-        label: labelBySourceId.get(note.sourceId) ?? "",
-        plainDateTimeMs: hasPlainDateTime ? sourceStartPlainDateTimeMs + note.fromMediaMs! : null,
-        atMediaMs: note.fromMediaMs,
+        id: `sourceNote:${sourceNote.id}`,
+        label: labelBySourceId.get(sourceNote.sourceId) ?? "",
+        plainDateTimeMs: hasPlainDateTime ? sourceStartPlainDateTimeMs + sourceNote.fromMediaMs! : null,
+        atMediaMs: sourceNote.fromMediaMs,
         speaker: "",
-        text: note.text,
-        subjectSearch: { source: note.sourceId, ...(note.fromMediaMs === null ? undefined : { at: note.fromMediaMs }) },
-        highlight: { kind: "sourceNote", sourceNoteId: note.id },
+        text: sourceNote.text,
+        subjectSearch: {
+          source: sourceNote.sourceId,
+          ...(sourceNote.fromMediaMs === null ? undefined : { at: sourceNote.fromMediaMs }),
+        },
+        highlight: { kind: "sourceNote", sourceNoteId: sourceNote.id },
       },
-      searchedText: note.text,
+      searchedText: sourceNote.text,
     };
   });
 }

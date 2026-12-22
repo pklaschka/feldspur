@@ -18,10 +18,6 @@ export interface QuietPartsSwitchProps {
  * setting as in the sidebar of the time axis: it also holds in the preview and the montage video, and changing it can
  * be undone. Greyed out while the recording's volume is left unchanged (“unverändert” on the time axis), where the
  * compressor does not apply.
- *
- * What the switch means is decided here alone (concept of stage 6, question 3). Should it become a setting of the
- * room that only holds while transcribing, this component is the one place to change: read and write the room's
- * store instead of the recording's setting, and have the player apply it.
  */
 export function QuietPartsSwitch({ sessionView, player }: QuietPartsSwitchProps) {
   const showErrorToast = useErrorToast();

@@ -1,11 +1,11 @@
 /**
  * The pure rules for the lines of a recording in the room “Transkription”
- * (`apps/desktop/src/renderer/rooms/transcription/transcript/transcriptLines.ts`, `newTranscriptLineDraft.ts`, `transcriptLineQueue.ts`): the
- * speaker label in front, splitting with its guessed time mark, the line heard, what leaving a line stores, the draft
- * of a new line, and the order of queued calls.
+ * (`apps/desktop/src/renderer/rooms/transcription/transcript/transcriptLines.ts`, `newTranscriptLineDraft.ts`,
+ * `transcriptLineQueue.ts`): the speaker label in front, splitting with its guessed time mark, the line heard, what
+ * leaving a line stores, the draft of a new line, and the order of queued calls.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { createSerialQueue } from "../src/renderer/rooms/transcription/transcript/transcriptLineQueue.ts";
+import { createSerialQueue } from "../src/renderer/rooms/transcription/serialQueue.ts";
 import {
   findTranscriptLineAtPosition,
   formatTranscriptLineTime,

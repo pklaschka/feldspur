@@ -29,7 +29,7 @@ export function TranscriptImportDialog({ sessionView, source, onClose }: Transcr
   const { t } = useLingui();
   const formId = useId();
   const importDialog = useImportDialog(sessionView, source, onClose);
-  const { preview, fileOutcome, existingTranscriptLineCount, mode, isBusy } = importDialog;
+  const { preview, fileOutcome, existingTranscriptLineCount } = importDialog;
   const importedTranscriptLineCount = preview?.transcriptLineCount ?? 0;
   return (
     <>
@@ -46,21 +46,7 @@ export function TranscriptImportDialog({ sessionView, source, onClose }: Transcr
         })}
         actions={<ImportDialogActions formId={formId} importDialog={importDialog} />}
       >
-        {preview && (
-          <TranscriptImportForm
-            id={formId}
-            source={source}
-            preview={preview}
-            existingTranscriptLineCount={existingTranscriptLineCount}
-            mode={mode}
-            onModeChange={importDialog.setMode}
-            speaker={importDialog.speaker}
-            onSpeakerChange={importDialog.setSpeaker}
-            isBusy={isBusy}
-            onChooseFile={importDialog.chooseFile}
-            onSubmit={importDialog.submitForm}
-          />
-        )}
+        {preview && <TranscriptImportForm id={formId} source={source} preview={preview} importDialog={importDialog} />}
         {!preview && fileOutcome && <UnusableFileMessage fileOutcome={fileOutcome} source={source} />}
         {importDialog.isImporting && (
           <Progress

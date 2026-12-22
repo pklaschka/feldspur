@@ -40,10 +40,10 @@ export {
 } from "./scan/DiaryEntryFrameOutline.tsx";
 export { DiaryEntryFrameOutlines, type DiaryEntryFrameOutlinesEditing } from "./scan/DiaryEntryFrameOutlines.tsx";
 export {
+  findMainScanIdOfDiaryEntry,
   findScanPageOfDiaryEntryFrame,
   getDiaryEntryFrameFlagText,
   getDiaryEntryFramesOnScanPage,
-  getMainScanId,
   type DiaryEntryFrameOnScanPage,
 } from "./scan/diaryEntryFramesOnScanPage.ts";
 export { ScanPagePicture, type ScanPagePictureProps } from "./scan/ScanPagePicture.tsx";

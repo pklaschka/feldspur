@@ -35,10 +35,11 @@ export function formatFileSummary(preview: TranscriptImportPreview, i18n: I18n):
 }
 
 /**
- * What the main button of the dialog says: the number of lines that are put in, or, before a replacement asks back,
- * of those that go.
+ * What the main button of the dialog says: the number of lines that are put in, or, before a replacement asks back, of
+ * those that go.
  *
- * @param existingTranscriptLineCount How many lines the recording has now; with none there is nothing to put them between.
+ * @param existingTranscriptLineCount How many lines the recording has now; with none there is nothing to put them
+ *   between.
  */
 export function formatSubmitLabel(
   mode: TranscriptImportMode,
@@ -78,7 +79,10 @@ function formatImportedSentence(
   existingTranscriptLineCount: number,
   i18n: I18n,
 ): string {
-  /* lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before" */
+  /*
+   * lingui-set comment="Message after importing a transcript file; {importedTranscriptLineCount}: lines that were
+   * imported, {existingTranscriptLineCount}: lines the recording had before"
+   */
   if (existingTranscriptLineCount === 0)
     return i18n._(msg`${plural(importedTranscriptLineCount, { one: "# Zeile", other: "# Zeilen" })} übernommen.`);
   if (mode === "replace")
@@ -90,17 +94,18 @@ function formatImportedSentence(
 /**
  * What the message with “Rückgängig” says after an import: what became of the lines, and how many were left out.
  *
- * @param result The numbers the main process answered (`count`, `dropped`) and how many lines there were before.
+ * @param result The numbers the main process answered (`transcriptLineCount`, `droppedTranscriptLineCount`) and how
+ *   many lines there were before.
  */
 export function getImportUndoMessageText(
   mode: TranscriptImportMode,
-  result: { count: number; dropped: number; existingTranscriptLineCount: number },
+  result: { transcriptLineCount: number; droppedTranscriptLineCount: number; existingTranscriptLineCount: number },
   i18n: I18n,
 ): UndoMessageText {
-  const droppedTranscriptLineCount = result.dropped;
+  const { droppedTranscriptLineCount } = result;
   return {
     stepName: mode === "replace" ? ROOM_ANNOUNCED_STEP.transcriptReplaced : ROOM_ANNOUNCED_STEP.transcriptImported,
-    lead: formatImportedSentence(mode, result.count, result.existingTranscriptLineCount, i18n),
+    lead: formatImportedSentence(mode, result.transcriptLineCount, result.existingTranscriptLineCount, i18n),
     text:
       droppedTranscriptLineCount === 0
         ? ""

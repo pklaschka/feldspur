@@ -1,5 +1,5 @@
 import { useEffect, useState, type PointerEvent, type RefObject } from "react";
-import { getDroppedContextPosition } from "./items.ts";
+import { getDroppedContextPosition } from "./contextPositions.ts";
 
 /** Marks the row of a context item with its key, so drag and keyboard find the rows in the page. */
 export const CONTEXT_KEY_ATTRIBUTE = "data-context-key";
@@ -24,11 +24,12 @@ export interface ContextDragHandleProps {
 }
 
 /**
- * The gap under the pointer, from the rows' own layout: before the first row whose middle lies below the pointer,
- * after the last row otherwise.
+ * The gap under the pointer, from the rows' own layout: before the first row whose middle lies below the pointer, after
+ * the last row otherwise.
  *
  * @param clientY Where the pointer is, in px from the top of the window.
- * @returns The gap (0 before the first row, n after the last of n) and where its line is drawn, in px from the top of `rowsElement`.
+ * @returns The gap (0 before the first row, n after the last of n) and where its line is drawn, in px from the top of
+ *   `rowsElement`.
  */
 function findDropSlot(rowsElement: HTMLElement, clientY: number): { dropSlotIndex: number; dropMarkerTop: number } {
   const rowsTop = rowsElement.getBoundingClientRect().top;

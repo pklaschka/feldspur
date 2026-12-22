@@ -13,7 +13,10 @@ import { UnsavedChangesBandContext } from "./UnsavedChangesBandContext.ts";
 interface ErrorToastOptions {
   /** Stays until closed, for errors that arrive without an action of the person (opening a project from outside). */
   persistent?: boolean;
-  /** A first sentence that is set bold and says what failed, where the error alone does not (“… ist nicht gespeichert.”). */
+  /**
+   * A first sentence that is set bold and says what failed, where the error alone does not (“… ist nicht
+   * gespeichert.”).
+   */
   lead?: string;
   /** One way on, such as to the place where what was typed still stands. */
   action?: ToastInput["action"];
@@ -31,8 +34,8 @@ interface ErrorToastOptions {
 export function useErrorToast({ persistent = false, lead, action }: ErrorToastOptions = {}): (error: unknown) => void {
   const { i18n } = useLingui();
   const isReportedInBand = use(UnsavedChangesBandContext);
-  // Depends only on the catalog, the band and the options, so the React Compiler keeps the same function from one render to the
-  // next and an effect that lists it runs again only when the language changes.
+  // Depends only on the catalog, the band and the options, so the React Compiler keeps the same function from one
+  // render to the next and an effect that lists it runs again only when the language changes.
   return (error) => {
     if (isReportedInBand && findChangeNotSavedValues(error)) return;
     showToast({

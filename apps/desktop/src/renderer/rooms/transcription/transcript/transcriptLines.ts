@@ -49,7 +49,7 @@ export interface TranscriptLineSplitSurroundings {
  * guessed from the length of the first half, `SPOKEN_CHARACTER_DURATION_MS` per character, and stays at least 1 ms
  * after this line and 1 ms before the next.
  *
- * @param caretIndex Where the text cursor stands, as an index into `line.text`.
+ * @param caretIndex Where the text cursor stands, as an index into the line's text.
  * @returns What `splitTranscriptLine` takes; `null` when one half would be empty (cursor at the start or the end).
  */
 export function splitTranscriptLineText(
@@ -113,10 +113,10 @@ export function formatTranscriptLineTime(source: Pick<SourceView, "startPlainDat
 
 /** The lines of one recording out of all lines of the session, sorted by their time mark. */
 export function getTranscriptLinesOfRecording(
-  transcript: readonly TranscriptLineView[],
+  transcriptLines: readonly TranscriptLineView[],
   sourceId: string,
 ): TranscriptLineView[] {
-  return transcript
+  return transcriptLines
     .filter((transcriptLine) => transcriptLine.sourceId === sourceId)
     .toSorted((a, b) => a.atMediaMs - b.atMediaMs);
 }

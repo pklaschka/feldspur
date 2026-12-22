@@ -2,14 +2,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "../../../ui/index.ts";
 import { formatSubmitLabel } from "./importTexts.ts";
 import { TranscriptFormatsHelp } from "./TranscriptFormatsHelp.tsx";
-import type { useImportDialog } from "./useImportDialog.ts";
+import type { ImportDialogState } from "./useImportDialog.ts";
 
 /** Properties of `ImportDialogActions`. */
 export interface ImportDialogActionsProps {
   /** Id of the form the main button sends. */
   formId: string;
   /** State and handlers of the dialog whose foot this is. */
-  importDialog: ReturnType<typeof useImportDialog>;
+  importDialog: ImportDialogState;
 }
 
 /**

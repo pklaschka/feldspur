@@ -1,7 +1,7 @@
 /**
  * The ways the frame (“Rahmen”) of a diary entry can be edited, as far as the drawn frame (`DiaryEntryFrameOutline`)
- * offers them: its handles and the arrow keys on its flag. What an edit does to the frame is worked out where frames are
- * edited, in the task “Tagebuch” of the room “Zeitachse” (`diaryEntryFrameEdit.ts` there).
+ * offers them: its handles and the arrow keys on its flag. What an edit does to the frame is worked out where frames
+ * are edited, in the task “Tagebuch” of the room “Zeitachse” (`diaryEntryFrameEdit.ts` there).
  */
 
 /**

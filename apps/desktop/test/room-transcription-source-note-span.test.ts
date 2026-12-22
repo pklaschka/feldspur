@@ -1,15 +1,15 @@
 /**
- * Room “Transkription”: the span of time of a work note (`notes/noteSpan.ts`): setting its ends by ear, its words, and
- * the order of the notes.
+ * Room “Transkription”: the span of time of a work note (`notes/sourceNoteSpan.ts`): setting its ends by ear, its
+ * words, and the order of the notes.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
-  formatNoteSpanEnds,
-  getNotesOfSource,
-  setNoteSpanEnd,
-  setNoteSpanStart,
+  formatSourceNoteSpanEnds,
+  getSourceNotesOfRecording,
+  setSourceNoteSpanEnd,
+  setSourceNoteSpanStart,
   WHOLE_FILE_SPAN,
-} from "../src/renderer/rooms/transcription/notes/noteSpan.ts";
+} from "../src/renderer/rooms/transcription/notes/sourceNoteSpan.ts";
 import type { SourceNoteView } from "../src/shared/api.ts";
 
 const START_PLAIN_DATE_TIME_MS = Date.UTC(2026, 8, 14, 10, 33, 12);
@@ -18,15 +18,15 @@ const ON_AXIS = { startPlainDateTimeMs: START_PLAIN_DATE_TIME_MS };
 describe("span of a note", () => {
   it("starts and ends where the playback stood, in whichever order that was", () => {
     // Given a start
-    const point = setNoteSpanStart(WHOLE_FILE_SPAN, 9_000);
+    const point = setSourceNoteSpanStart(WHOLE_FILE_SPAN, 9_000);
     expect(point).toEqual({ fromMediaMs: 9_000, toMediaMs: null });
     // When the end lies behind it, before it, or on it
     // Then the earlier point is the start, and the same point twice is a single point
-    expect(setNoteSpanEnd(point, 12_000)).toEqual({ fromMediaMs: 9_000, toMediaMs: 12_000 });
-    expect(setNoteSpanEnd(point, 4_000)).toEqual({ fromMediaMs: 4_000, toMediaMs: 9_000 });
-    expect(setNoteSpanEnd(point, 9_000)).toEqual({ fromMediaMs: 9_000, toMediaMs: null });
+    expect(setSourceNoteSpanEnd(point, 12_000)).toEqual({ fromMediaMs: 9_000, toMediaMs: 12_000 });
+    expect(setSourceNoteSpanEnd(point, 4_000)).toEqual({ fromMediaMs: 4_000, toMediaMs: 9_000 });
+    expect(setSourceNoteSpanEnd(point, 9_000)).toEqual({ fromMediaMs: 9_000, toMediaMs: null });
     // And a start set anew behind the end changes places with it
-    expect(setNoteSpanStart({ fromMediaMs: 1_000, toMediaMs: 5_000 }, 8_000)).toEqual({
+    expect(setSourceNoteSpanStart({ fromMediaMs: 1_000, toMediaMs: 5_000 }, 8_000)).toEqual({
       fromMediaMs: 5_000,
       toMediaMs: 8_000,
     });
@@ -40,12 +40,12 @@ describe("span of a note", () => {
     ${{ startPlainDateTimeMs: null }} | ${502_000}  | ${550_000} | ${"8:22"}     | ${"9:10"}
     ${ON_AXIS}                        | ${null}     | ${null}    | ${null}       | ${null}
   `("reads $from – $to", ({ source, fromMediaMs, toMediaMs, from, to }) => {
-    expect(formatNoteSpanEnds(source, { fromMediaMs, toMediaMs })).toEqual({ from, to });
+    expect(formatSourceNoteSpanEnds(source, { fromMediaMs, toMediaMs })).toEqual({ from, to });
   });
 
   it("puts the notes of a recording by their start, those on the whole file last, done or not", () => {
     // Given notes in the order they were written
-    const createNote = (id: string, fromMediaMs: number | null, more: Partial<SourceNoteView> = {}) => ({
+    const createSourceNote = (id: string, fromMediaMs: number | null, more: Partial<SourceNoteView> = {}) => ({
       id,
       sourceId: "v2",
       fromMediaMs,
@@ -54,13 +54,17 @@ describe("span of a note", () => {
       done: false,
       ...more,
     });
-    const notes = [
-      createNote("whole", null),
-      createNote("late", 9_000),
-      createNote("other", 0, { sourceId: "a1" }),
-      createNote("early", 0, { done: true }),
+    const sourceNotes = [
+      createSourceNote("whole", null),
+      createSourceNote("late", 9_000),
+      createSourceNote("other", 0, { sourceId: "a1" }),
+      createSourceNote("early", 0, { done: true }),
     ];
     // Then
-    expect(getNotesOfSource(notes, "v2").map((note) => note.id)).toEqual(["early", "late", "whole"]);
+    expect(getSourceNotesOfRecording(sourceNotes, "v2").map((sourceNote) => sourceNote.id)).toEqual([
+      "early",
+      "late",
+      "whole",
+    ]);
   });
 });

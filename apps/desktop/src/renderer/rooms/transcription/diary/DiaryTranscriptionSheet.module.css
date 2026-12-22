@@ -1,6 +1,6 @@
 /*
- * The diary transcription sheet (`DiaryTranscriptionSheet.tsx`): bar, sheet and the line below it in one column on the room's
- * ground, not wider than reads well; the sheet holds the scan on the left and the text on the right.
+ * The diary transcription sheet (`DiaryTranscriptionSheet.tsx`): bar, sheet and the line below it in one column on the
+ * room's ground, not wider than reads well; the sheet holds the scan on the left and the text on the right.
  */
 @layer app {
   .diaryTranscriptionSheet {

@@ -4,8 +4,8 @@
  */
 
 /**
- * Marks the text field of the row for new lines (`NewTranscriptLineRow`): a printable character typed while no field has the
- * focus goes there (“Einfach lostippen”), and “fertig” on an edited line leads back to it.
+ * Marks the text field of the row for new lines (`NewTranscriptLineRow`): a printable character typed while no field
+ * has the focus goes there (“Einfach lostippen”), and “fertig” on an edited line leads back to it.
  */
 export const NEW_TRANSCRIPT_LINE_TEXT_FIELD_ATTRIBUTE = "data-new-transcript-line-text-field";
 

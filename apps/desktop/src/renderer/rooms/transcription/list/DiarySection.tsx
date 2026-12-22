@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
-import { findDiaryEntryToOpen, getDiaryListItems, type DiaryListItem } from "./items.ts";
+import { findDiaryEntryToOpen, getDiaryListItems, type DiaryListItem } from "./transcriptionListItems.ts";
 import { KindMark } from "./KindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";

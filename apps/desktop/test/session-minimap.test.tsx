@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * The strip with the whole session (`apps/desktop/src/renderer/session`): its marks, and the strip as a slider that
- * asks for a time (without `onSeek` it is the minimap, tested in `room-timeline.test.tsx`). Also the way from a point of
- * a file to the time axis.
+ * asks for a time (without `onSeek` it is the minimap, tested in `room-timeline.test.tsx`). Also the way from a point
+ * of a file to the time axis.
  */
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import { act } from "react";

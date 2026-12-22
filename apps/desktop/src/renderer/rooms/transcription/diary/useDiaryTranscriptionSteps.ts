@@ -1,6 +1,6 @@
 /**
- * Going from entry to entry in the diary transcription sheet: “Nächster Eintrag”, “Voriger Eintrag”, “Fertig”, “Zum nächsten
- * ohne Text”, and the way to the time axis. Every step saves first and does not go on while saving fails.
+ * Going from entry to entry in the diary transcription sheet: “Nächster Eintrag”, “Voriger Eintrag”, “Fertig”, “Zum
+ * nächsten ohne Text”, and the way to the time axis. Every step saves first and does not go on while saving fails.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import { useCommand } from "../../../commands/index.ts";
 import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
 import { announce, showToast } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
+import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 import {
   getOpenDiaryTranscriptionItems,
   getDiaryTranscriptionNeighbors,
@@ -19,7 +20,7 @@ import {
   type DiaryTranscriptionNeighbors,
   type DiaryTranscriptionItem,
 } from "./diaryTranscriptionOrder.ts";
-import { useFormatDiaryTranscriptionTally } from "./DiaryTranscriptionTally.tsx";
+import { useFormatDiaryTranscriptionTallyFunction } from "./DiaryTranscriptionTally.tsx";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
 
 /** The room after “Transkription”, where a second “Fertig” leads. */
@@ -50,12 +51,8 @@ export interface DiaryTranscriptionSteps {
 /** The ways out of the open entry, each saving the draft first and staying while saving fails. */
 function useDiaryTranscriptionNavigation(sessionId: string, diaryEntryId: string, draftHandle: DiaryEntryDraftHandle) {
   const navigate = useNavigate();
-  const openDiaryEntry = (openedDiaryEntryId: string) =>
-    void navigate({
-      to: "/session/$sessionId/$room",
-      params: { sessionId, room: "transcription" },
-      search: { diaryEntry: openedDiaryEntryId },
-    });
+  const showSubject = useShowSubjectFunction(sessionId);
+  const openDiaryEntry = (openedDiaryEntryId: string) => showSubject({ diaryEntry: openedDiaryEntryId });
   return {
     /** Opens another entry without saving here (the caller has saved). */
     openDiaryEntry,
@@ -76,7 +73,7 @@ function useDiaryTranscriptionNavigation(sessionId: string, diaryEntryId: string
 }
 
 /** Says in a toast that “Nächster Eintrag” led back from the end to the first entry that is not typed up. */
-function useShowWrappedToast(): (diaryEntryLabel: string) => void {
+function useShowWrappedToastFunction(): (diaryEntryLabel: string) => void {
   const { t } = useLingui();
   return (diaryEntryLabel) =>
     showToast({
@@ -89,7 +86,7 @@ function useShowWrappedToast(): (diaryEntryLabel: string) => void {
 }
 
 /** Gives the session's view as it is now, also in a handler that waited for a save and was made before it. */
-function useGetLatestSessionView(renderedSessionView: SessionView): () => SessionView {
+function useGetLatestSessionViewFunction(renderedSessionView: SessionView): () => SessionView {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const { queryKey } = getSessionViewQuery(platform, renderedSessionView.session.id);
@@ -108,9 +105,9 @@ export function useDiaryTranscriptionSteps(
   draftHandle: DiaryEntryDraftHandle,
 ): DiaryTranscriptionSteps {
   const [hasPressedFinish, setHasPressedFinish] = useState(false);
-  const formatDiaryTranscriptionTally = useFormatDiaryTranscriptionTally();
-  const getLatestSessionView = useGetLatestSessionView(sessionView);
-  const showWrappedToast = useShowWrappedToast();
+  const formatDiaryTranscriptionTally = useFormatDiaryTranscriptionTallyFunction();
+  const getLatestSessionView = useGetLatestSessionViewFunction(sessionView);
+  const showWrappedToast = useShowWrappedToastFunction();
   const navigation = useDiaryTranscriptionNavigation(sessionView.session.id, diaryEntry.id, draftHandle);
   const diaryTranscriptionOrder = getDiaryTranscriptionOrder(sessionView);
   const neighbors = getDiaryTranscriptionNeighbors(diaryTranscriptionOrder, diaryEntry.id);

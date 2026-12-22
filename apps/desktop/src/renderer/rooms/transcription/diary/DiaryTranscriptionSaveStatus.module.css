@@ -1,4 +1,7 @@
-/* The state of saving in the diary transcription sheet (`DiaryTranscriptionSaveStatus.tsx`): “Speichert…”, or the error. */
+/*
+ * The state of saving in the diary transcription sheet (`DiaryTranscriptionSaveStatus.tsx`): “Speichert…”, or the
+ * error.
+ */
 @layer app {
   .diaryTranscriptionSaveStatus {
     color: var(--muted);

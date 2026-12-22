@@ -3,12 +3,12 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import type { ContextView, DiaryEntryView } from "../../../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
 import { unopenedContextTexts } from "../context/unopenedContextTexts.ts";
-import { getContextLabel, getContextSubjectSearch } from "../list/items.ts";
+import { getContextLabel, getContextSubjectSearch } from "../subject.ts";
+import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 import type { SerialSaving } from "./useSerialSaving.ts";
 
 /**
@@ -21,7 +21,7 @@ import type { SerialSaving } from "./useSerialSaving.ts";
 export function useDiaryEntryRefChanges(sessionId: string, diaryEntry: DiaryEntryView, saving: SerialSaving) {
   const { t } = useLingui();
   const platform = usePlatform();
-  const navigate = useNavigate();
+  const showSubject = useShowSubjectFunction(sessionId);
   const queryClient = useQueryClient();
   /** The references as they are once it is a change's turn: a change made right before it has arrived by then. */
   const getLatestRefs = () => {
@@ -41,12 +41,7 @@ export function useDiaryEntryRefChanges(sessionId: string, diaryEntry: DiaryEntr
       }),
       action: {
         label: t({ comment: "Action of the toast after a new context item was made: opens it", message: "Öffnen" }),
-        run: () =>
-          void navigate({
-            to: "/session/$sessionId/$room",
-            params: { sessionId, room: "transcription" },
-            search: getContextSubjectSearch(newContext),
-          }),
+        run: () => showSubject(getContextSubjectSearch(newContext)),
       },
     });
   };

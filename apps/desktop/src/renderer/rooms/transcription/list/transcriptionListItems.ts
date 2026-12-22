@@ -1,11 +1,12 @@
 /**
  * What the list on the left of the room “Transkription” shows, computed from the session's view: recordings with the
- * state of their lines, the diary per scan, the context items, and the tally of photos. Pure, tested in
+ * state of their lines, the diary per scan, and the tally of photos. Pure, tested in
  * `apps/desktop/test/room-transcription-list-items.test.ts`.
  */
-import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../../shared/api.ts";
-import { getMainScanId } from "../../../session/index.ts";
-import { getRecordings, type TranscriptionSubject, type TranscriptionSubjectSearch } from "../subject.ts";
+import type { DiaryEntryView, SessionView, SourceView } from "../../../../shared/api.ts";
+import { findMainScanIdOfDiaryEntry } from "../../../session/index.ts";
+import { isContextDiaryEntry } from "../diary/diaryTranscriptionOrder.ts";
+import { getRecordings } from "../subject.ts";
 
 /** A recording as a row of the list. */
 export interface RecordingListItem {
@@ -43,8 +44,9 @@ export function getRecordingListItems(
       );
   }
   const openNoteCountBySourceId = new Map<string, number>();
-  for (const note of sessionView.notes)
-    if (!note.done) openNoteCountBySourceId.set(note.sourceId, (openNoteCountBySourceId.get(note.sourceId) ?? 0) + 1);
+  for (const sourceNote of sessionView.notes)
+    if (!sourceNote.done)
+      openNoteCountBySourceId.set(sourceNote.sourceId, (openNoteCountBySourceId.get(sourceNote.sourceId) ?? 0) + 1);
   let isTranscriptLineWordGiven = false;
   return getRecordings(sessionView).map((source) => {
     const transcriptLineCount = transcriptLineCountBySourceId.get(source.id) ?? 0;
@@ -104,9 +106,6 @@ export interface DiaryListItem {
   transcribedDiaryEntryCount: number;
 }
 
-/** Whether an entry is typed up in the list's sense; context items have their own section. */
-const isCountedDiaryEntry = (diaryEntry: DiaryEntryView) => diaryEntry.kind !== "context";
-
 /**
  * The rows under “Tagebuch”: one per scan that is no further image of a page, in the order of the session, and a last
  * one for entries without a scan if there are any. An entry belongs to the scan of its first frame, also
@@ -115,11 +114,12 @@ const isCountedDiaryEntry = (diaryEntry: DiaryEntryView) => diaryEntry.kind !== 
 export function getDiaryListItems(
   sessionView: Pick<SessionView, "sources" | "diaryEntries" | "scanPages">,
 ): DiaryListItem[] {
-  const countedDiaryEntries = sessionView.diaryEntries.filter(isCountedDiaryEntry);
-  const getScanId = ({ frames: [firstFrame] }: DiaryEntryView) =>
-    firstFrame ? getMainScanId(sessionView.sources, firstFrame.sourceId) : null;
+  // Context items have their own section.
+  const countedDiaryEntries = sessionView.diaryEntries.filter((diaryEntry) => !isContextDiaryEntry(diaryEntry));
   const createDiaryListItem = (scan: SourceView | null): DiaryListItem => {
-    const diaryEntries = countedDiaryEntries.filter((diaryEntry) => getScanId(diaryEntry) === (scan?.id ?? null));
+    const diaryEntries = countedDiaryEntries.filter(
+      (diaryEntry) => findMainScanIdOfDiaryEntry(sessionView.sources, diaryEntry) === (scan?.id ?? null),
+    );
     const scanPages = sessionView.scanPages.filter((scanPage) => scanPage.sourceId === scan?.id);
     // A double page is labelled “2–3”: the row names the first and the last single page.
     const diaryPageLabels = scanPages.flatMap((scanPage) => scanPage.diaryPageLabel?.split(/\s*[-–—]\s*/) ?? []);
@@ -149,21 +149,6 @@ export function findDiaryEntryToOpen(diaryListItem: DiaryListItem): DiaryEntryVi
   );
 }
 
-/** The short label of a context item by its place in the session transcript (“K 2”); the same in every language. */
-export const getContextLabel = (context: Pick<ContextView, "position">) => `K ${context.position}`;
-
-/** The address values under which a context item opens: its entry in the diary transcription sheet, or its file. */
-export function getContextSubjectSearch(context: ContextView): TranscriptionSubjectSearch {
-  if (context.diaryEntryId !== null) return { diaryEntry: context.diaryEntryId };
-  return { source: context.sourceId ?? undefined };
-}
-
-/** Whether a context item is what the room shows. */
-export function isOpenContext(context: ContextView, subject: TranscriptionSubject): boolean {
-  if (subject.kind === "diaryEntry") return context.diaryEntryId === subject.diaryEntry.id;
-  return subject.kind === "contextFile" && subject.context.key === context.key;
-}
-
 /**
  * How many photos of the session have a time, and how many have none (“13 Fotos mit Uhrzeit, 1 ohne”). Photos kept as
  * context do not count: they need no time and stand under “Kontext”.
@@ -178,43 +163,4 @@ export function getPhotoTally(sessionView: Pick<SessionView, "sources" | "contex
   );
   const timedCount = photos.filter((photo) => photo.startPlainDateTimeMs !== null).length;
   return { timedCount, untimedCount: photos.length - timedCount };
-}
-
-/**
- * The position a context item moves to with Alt + arrow.
- *
- * @param position Where it stands now (1 … n).
- * @param contextCount How many context items there are.
- * @returns The new position, or `null` at the end of the list in that direction.
- */
-export function findMovedContextPosition(
-  position: number,
-  contextMoveDirection: ContextMoveDirection,
-  contextCount: number,
-): number | null {
-  const movedPosition = position + CONTEXT_MOVE_DIRECTIONS[contextMoveDirection];
-  return movedPosition >= 1 && movedPosition <= contextCount ? movedPosition : null;
-}
-
-/** The directions a context item can be moved in with the keyboard, each with the step in positions. */
-const CONTEXT_MOVE_DIRECTIONS = {
-  /** Earlier in the session transcript: K 2 becomes K 1. */
-  up: -1,
-  /** Later in the session transcript. */
-  down: 1,
-} as const satisfies Record<string, 1 | -1>;
-
-/** A direction to move a context item in: a key of `CONTEXT_MOVE_DIRECTIONS`. */
-export type ContextMoveDirection = keyof typeof CONTEXT_MOVE_DIRECTIONS;
-
-/**
- * The position a dragged context item lands on.
- *
- * @param draggedIndex Where the item stands among the context items, from 0.
- * @param dropSlotIndex The gap it was dropped into: 0 before the first item, n after the last of n.
- * @returns The new position (1 … n), or `null` when the gap is one of the two beside the item itself.
- */
-export function getDroppedContextPosition(draggedIndex: number, dropSlotIndex: number): number | null {
-  if (dropSlotIndex === draggedIndex || dropSlotIndex === draggedIndex + 1) return null;
-  return dropSlotIndex > draggedIndex ? dropSlotIndex : dropSlotIndex + 1;
 }

@@ -3,9 +3,10 @@
  * (“Speichert…”, “✓ Gespeichert”, or the error with “Noch einmal”).
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
 import { setSessionView } from "../../../platform/index.ts";
+import { createSerialQueue } from "../serialQueue.ts";
 
 /** How the last save of the sheet stands. */
 const SAVING_STATUSES = {
@@ -34,7 +35,7 @@ export interface SerialSaving {
    *
    * @param change Makes the call and resolves with the session's new view, or with `null` when it finds nothing to
    *   save once it is its turn.
-   * @returns Whether the change (and nothing before it) failed: `true` when the project holds it now.
+   * @returns Whether the project holds the change now; whether a change before it arrived plays no part.
    */
   run: (change: () => Promise<SessionView | null>) => Promise<boolean>;
 }
@@ -51,10 +52,9 @@ export function useSerialSaving(sessionId: string): SerialSaving {
     savedAt: 0,
     error: null,
   });
-  // The last change asked for; the next one waits for it.
-  const lastChangeRef = useRef<Promise<boolean>>(Promise.resolve(true));
-  const run = (change: () => Promise<SessionView | null>): Promise<boolean> => {
-    const thisChange = lastChangeRef.current.then(async () => {
+  const [serialQueue] = useState(createSerialQueue);
+  const run = (change: () => Promise<SessionView | null>): Promise<boolean> =>
+    serialQueue.run(async () => {
       const sentAt = Date.now();
       try {
         const pendingSessionView = change();
@@ -73,8 +73,5 @@ export function useSerialSaving(sessionId: string): SerialSaving {
         return false;
       }
     });
-    lastChangeRef.current = thisChange;
-    return thisChange;
-  };
   return { ...state, run };
 }

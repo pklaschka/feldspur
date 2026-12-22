@@ -4,19 +4,19 @@
  * instead of the link “Notiz, auf Wunsch mit Zeitspanne”.
  */
 import { createRoomStore } from "../../../platform/index.ts";
-import { WHOLE_FILE_SPAN, type NoteSpan } from "./noteSpan.ts";
+import { WHOLE_FILE_SPAN, type SourceNoteSpan } from "./sourceNoteSpan.ts";
 
 /** What is typed and set for a note but not stored yet. */
-export interface SourceNoteDraft extends NoteSpan {
+export interface SourceNoteDraft extends SourceNoteSpan {
   text: string;
 }
 
 /** Whether two drafts have the same text and the same span. */
-export const isSameNoteDraft = (one: SourceNoteDraft, other: SourceNoteDraft): boolean =>
+export const isSameSourceNoteDraft = (one: SourceNoteDraft, other: SourceNoteDraft): boolean =>
   one.text === other.text && one.fromMediaMs === other.fromMediaMs && one.toMediaMs === other.toMediaMs;
 
 /** The new notes being written. */
-interface NewNoteDraftsState {
+interface NewSourceNoteDraftsState {
   /** The draft by the recording's id; no entry: no new note is open there. */
   draftBySourceId: Record<string, SourceNoteDraft>;
   /**
@@ -27,47 +27,47 @@ interface NewNoteDraftsState {
 }
 
 /** What can happen to them. */
-type NewNoteDraftsEvent =
+type NewSourceNoteDraftsEvent =
   /**
    * A new note is opened, starting at `fromMediaMs` (`null`: no start set). If one is open there already, its text
    * stays and only a start that is given is taken over.
    */
-  | { type: "openNewNote"; sourceId: string; fromMediaMs: number | null }
+  | { type: "openNewSourceNote"; sourceId: string; fromMediaMs: number | null }
   /** Text or span of the new note changed. */
-  | { type: "changeNewNote"; sourceId: string; draft: SourceNoteDraft }
+  | { type: "changeNewSourceNote"; sourceId: string; draft: SourceNoteDraft }
   /** The new note was given up. */
-  | { type: "closeNewNote"; sourceId: string }
+  | { type: "closeNewSourceNote"; sourceId: string }
   /**
    * The new note was stored. A text typed on meanwhile stays; `isShown`: the fields still stand on the page, so the
    * link that comes back takes the focus.
    */
-  | { type: "newNoteStored"; sourceId: string; storedDraft: SourceNoteDraft; isShown: boolean }
+  | { type: "newSourceNoteStored"; sourceId: string; storedDraft: SourceNoteDraft; isShown: boolean }
   /** The recording was left: nothing that appears later takes the focus on this account. */
   | { type: "releaseFocus" };
 
 /** The store of the new notes being written; cleared when the session switches. */
-export const newNoteDrafts = createRoomStore<NewNoteDraftsState, NewNoteDraftsEvent>(
-  "transcription/newNoteDrafts",
+export const newSourceNoteDrafts = createRoomStore<NewSourceNoteDraftsState, NewSourceNoteDraftsEvent>(
+  "transcription/newSourceNoteDrafts",
   { draftBySourceId: {}, takesFocus: false },
   (state, event) => {
     switch (event.type) {
-      case "openNewNote": {
+      case "openNewSourceNote": {
         const openDraft = state.draftBySourceId[event.sourceId] ?? { ...WHOLE_FILE_SPAN, text: "" };
         if (event.fromMediaMs !== null) Object.assign(openDraft, { fromMediaMs: event.fromMediaMs, toMediaMs: null });
         state.draftBySourceId[event.sourceId] = openDraft;
         state.takesFocus = true;
         break;
       }
-      case "changeNewNote":
+      case "changeNewSourceNote":
         state.draftBySourceId[event.sourceId] = event.draft;
         break;
-      case "closeNewNote":
+      case "closeNewSourceNote":
         delete state.draftBySourceId[event.sourceId];
         state.takesFocus = true;
         break;
-      case "newNoteStored": {
+      case "newSourceNoteStored": {
         const openDraft = state.draftBySourceId[event.sourceId];
-        if (!openDraft || !isSameNoteDraft(openDraft, event.storedDraft)) break;
+        if (!openDraft || !isSameSourceNoteDraft(openDraft, event.storedDraft)) break;
         delete state.draftBySourceId[event.sourceId];
         state.takesFocus = event.isShown;
         break;

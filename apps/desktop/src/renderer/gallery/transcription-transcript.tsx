@@ -1,6 +1,6 @@
 /**
- * States of the gallery for the lines of a recording in the room “Transkription” (package C of Stufe 6): the list with
- * the row for a new line as the design shows it, a line being edited, a recording without lines, “Andere Spuren” off,
+ * States of the gallery for the lines of a recording in the room “Transkription”: the list with the
+ * row for a new line as the design shows it, a line being edited, a recording without lines, “Andere Spuren” off,
  * imported lines not read yet, very many lines, a recording whose original is missing, and a line that could not be
  * created; at the end the design's two screens in small windows. The sample data is in
  * `transcription-transcript-fixture.ts`.
@@ -42,7 +42,9 @@ const SHOW_DESIGN_WITH_LINE_EDITED = showAfterSteps(
   showRoomWithPlayableRecordings(VIDEO_AT_DESIGN_POINT, { getSession: async () => DESIGN_VIEW }),
 );
 
-/** Sizes of small windows in which the room still has to show every control; the last is the smallest the app allows. */
+/**
+ * Sizes of small windows in which the room still has to show every control; the last is the smallest the app allows.
+ */
 const SMALL_WINDOW_SIZES = [
   { width: 1280, height: 800 },
   { width: 1280, height: 720 },

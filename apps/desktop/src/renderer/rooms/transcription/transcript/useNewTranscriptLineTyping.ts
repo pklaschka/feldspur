@@ -42,7 +42,7 @@ function useNewTranscriptLineDraft(sourceId: string) {
 }
 
 /** Reads out that a speaker label typed in front of the text moved into its own field. */
-function useAnnounceMovedSpeaker(): (speaker: string) => void {
+function useAnnounceMovedSpeakerFunction(): (speaker: string) => void {
   const { t } = useLingui();
   return (speaker) =>
     announce(
@@ -55,9 +55,9 @@ function useAnnounceMovedSpeaker(): (speaker: string) => void {
 }
 
 /**
- * The typing in the row for a new line (`NewTranscriptLineRow`): reads and writes the draft of the open recording in the room's
- * store with the rules of `newTranscriptLineDraft.ts`, and reads the point heard from the player at the moment of each key
- * press (the row is not redrawn with the playback, only when the shown second changes).
+ * The typing in the row for a new line (`NewTranscriptLineRow`): reads and writes the draft of the open recording in
+ * the room's store with the rules of `newTranscriptLineDraft.ts`, and reads the point heard from the player at the
+ * moment of each key press (the row is not redrawn with the playback, only when the shown second changes).
  */
 export function useNewTranscriptLineTyping(props: {
   source: SourceView;
@@ -65,7 +65,7 @@ export function useNewTranscriptLineTyping(props: {
   onCreateTranscriptLine: (newTranscriptLine: NewTranscriptLine) => void;
 }): NewTranscriptLineTyping {
   const { source, player } = props;
-  const announceMovedSpeaker = useAnnounceMovedSpeaker();
+  const announceMovedSpeaker = useAnnounceMovedSpeakerFunction();
   const { newTranscriptLineDraft, setNewTranscriptLineDraft } = useNewTranscriptLineDraft(source.id);
   const frozenAtMediaMs = newTranscriptLineDraft.atMediaMs;
   const transcriptLineTime = useRecordingPlayerValue(player, (snapshot) =>

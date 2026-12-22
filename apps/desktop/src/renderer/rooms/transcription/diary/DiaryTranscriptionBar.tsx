@@ -1,5 +1,6 @@
 /**
- * The bar above the diary transcription sheet: which entry is open, when it was noted, and the switch “Ganze Scanseite zeigen”.
+ * The bar above the diary transcription sheet: which entry is open, when it was noted, and the switch “Ganze Scanseite
+ * zeigen”.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DiaryEntryView } from "../../../../shared/api.ts";
@@ -45,9 +46,9 @@ export interface DiaryTranscriptionBarProps {
 }
 
 /**
- * The bar above the diary transcription sheet: the scan's short label (“T-02”) and “Eintrag 2 von 3” (for a context item “K 2”
- * and “Kontext”), when the entry was noted, the link “Zum nächsten ohne Text” while the open entry is typed up and
- * others wait, and the switch “Ganze Scanseite zeigen”, which is off the table for an entry without a scan.
+ * The bar above the diary transcription sheet: the scan's short label (“T-02”) and “Eintrag 2 von 3” (for a context
+ * item “K 2” and “Kontext”), when the entry was noted, the link “Zum nächsten ohne Text” while the open entry is typed
+ * up and others wait, and the switch “Ganze Scanseite zeigen”, which is off the table for an entry without a scan.
  */
 export function DiaryTranscriptionBar(props: DiaryTranscriptionBarProps) {
   const { t } = useLingui();

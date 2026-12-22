@@ -1,6 +1,6 @@
 /**
- * The draft of the diary transcription sheet (`diaryEntryDraft.ts`): which form an entry opens with, what is sent to bring the
- * project to the draft, and when going on leaves an entry typed up.
+ * The draft of the diary transcription sheet (`diaryEntryDraft.ts`): which form an entry opens with, what is sent to
+ * bring the project to the draft, and when going on leaves an entry typed up.
  */
 import { describe, expect, it } from "vite-plus/test";
 import { DIARY_ENTRY_ON_IMAGE } from "../src/renderer/gallery/timeline-diary-fixture.ts";

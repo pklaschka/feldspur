@@ -15,7 +15,7 @@ import { ContextFileSheet } from "./context/ContextFileSheet.tsx";
 import { DiaryTranscriptionSheet } from "./diary/DiaryTranscriptionSheet.tsx";
 import { EmptyRoomMessage } from "./EmptyRoomMessage.tsx";
 import { TranscriptImportDialog } from "./import/TranscriptImportDialog.tsx";
-import { getContextLabel } from "./list/items.ts";
+import { getContextLabel } from "./subject.ts";
 import { TranscriptionList } from "./list/TranscriptionList.tsx";
 import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
 import { useTypingIntoNewTranscriptLine } from "./newTranscriptLineTyping.ts";
@@ -33,8 +33,8 @@ import styles from "./Room.module.css";
 /**
  * The room “Transkription” of a session: at the top the minimap with the whole session, below it the list of
  * recordings, diary, context and photos on the left, and on the right the subject the address names: a recording with
- * its playback column and its lines, a diary entry in the diary transcription sheet, or a file kept as context. An address
- * without a subject opens what was open last. Reads the session's view itself; the route has loaded it.
+ * its playback column and its lines, a diary entry in the diary transcription sheet, or a file kept as context. An
+ * address without a subject opens what was open last. Reads the session's view itself; the route has loaded it.
  */
 export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();

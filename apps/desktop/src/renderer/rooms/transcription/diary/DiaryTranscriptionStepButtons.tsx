@@ -1,5 +1,6 @@
 /**
- * “← Voriger Eintrag” and the main button “Nächster Eintrag →” (or “Fertig →”) at the bottom of the diary transcription sheet.
+ * “← Voriger Eintrag” and the main button “Nächster Eintrag →” (or “Fertig →”) at the bottom of the diary transcription
+ * sheet.
  */
 import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";

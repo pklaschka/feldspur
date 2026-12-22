@@ -55,13 +55,13 @@ export interface DiaryEntryFrameOutlineProps {
 }
 
 /**
- * A frame around a diary entry on a scan page: a border at its place, with the entry's number as a flag at the top
- * left (“2”, for context “K 2” and a dashed border) and, where the entry goes on, a flag at the bottom right (“↪ S. 4?”
- * while that is asked, “↪ weiter auf S. 4” once it does). The flag is the frame's button: it selects the entry. With `editing` it is
- * also the grip that moves the frame and takes the keys (arrows move, with Shift they resize, Delete removes), and the
- * frame of the selected entry has handles at corners and edges. The area inside catches no pointer, so further frames can be
- * drawn in it; dragging itself is handled by the canvas, which finds flag and handles by their attributes
- * (`DIARY_ENTRY_FRAME_KEY_ATTRIBUTE`, `DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE`).
+ * A frame around a diary entry on a scan page: a border at its place, with the entry's number as a flag at the top left
+ * (“2”, for context “K 2” and a dashed border) and, where the entry goes on, a flag at the bottom right (“↪ S. 4?”
+ * while that is asked, “↪ weiter auf S. 4” once it does). The flag is the frame's button: it selects the entry. With
+ * `editing` it is also the grip that moves the frame and takes the keys (arrows move, with Shift they resize, Delete
+ * removes), and the frame of the selected entry has handles at corners and edges. The area inside catches no pointer,
+ * so further frames can be drawn in it; dragging itself is handled by the canvas, which finds flag and handles by their
+ * attributes (`DIARY_ENTRY_FRAME_KEY_ATTRIBUTE`, `DIARY_ENTRY_FRAME_EDIT_ATTRIBUTE`).
  */
 export function DiaryEntryFrameOutline(props: DiaryEntryFrameOutlineProps) {
   const { t } = useLingui();

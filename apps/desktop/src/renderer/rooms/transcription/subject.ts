@@ -1,8 +1,9 @@
 /**
  * What the room “Transkription” shows on the right, decided from the address alone: a recording to transcribe, a diary
  * entry (or a context item with an entry) to type up, or a file kept as context. The address carries it in the values
- * every room shares (`?source=`, `?at=`, `?diaryEntry=`); without any of them the room opens what was open last, or
- * the first thing there is to do (`findDefaultSubjectSearch`). Pure functions, tested in `apps/desktop/test/room-transcription-subject.test.ts`.
+ * every room shares (`?source=`, `?at=`, `?diaryEntry=`); without any of them the room opens what was open last, or the
+ * first thing there is to do (`findDefaultSubjectSearch`). Pure functions, tested in
+ * `apps/desktop/test/room-transcription-subject.test.ts`.
  */
 import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../shared/api.ts";
 import { isRecording } from "../../files/index.ts";
@@ -21,10 +22,10 @@ export interface TranscriptionSubjectSearch {
 }
 
 /**
- * What the room shows on the right (no word of the UI).
- * `recording`: a sound or video recording, to transcribe. `diaryEntry`: a diary entry or a context item with an entry,
- * in the diary transcription sheet. `contextFile`: a file kept as context (a photo, a PDF, a scan). `missing`: the address
- * names something the session does not hold (any more). `none`: the address names nothing.
+ * What the room shows on the right (no word of the UI). `recording`: a sound or video recording, to transcribe.
+ * `diaryEntry`: a diary entry or a context item with an entry, in the diary transcription sheet. `contextFile`: a file
+ * kept as context (a photo, a PDF, a scan). `missing`: the address names something the session does not hold (any
+ * more). `none`: the address names nothing.
  */
 export type TranscriptionSubject =
   | { kind: "recording"; source: SourceView }
@@ -63,8 +64,8 @@ export function getTranscriptionSubject(
 
 /**
  * Where the room opens when its address names nothing: what was open last in this session if it is still there,
- * otherwise the first recording without lines whose original is there, otherwise the first recording, otherwise the first diary entry (a
- * context item with an entry is one), otherwise the first file kept as context.
+ * otherwise the first recording without lines whose original is there, otherwise the first recording, otherwise the
+ * first diary entry (a context item with an entry is one), otherwise the first file kept as context.
  *
  * @param lastSubjectSearch What the room showed last (from its store); `null` before anything was open.
  * @returns The values for the address, or `null` in a session that holds nothing to transcribe or type up.
@@ -98,4 +99,19 @@ export function getSubjectSearch(subject: TranscriptionSubject): TranscriptionSu
   if (subject.kind === "diaryEntry") return { diaryEntry: subject.diaryEntry.id };
   if (subject.kind === "contextFile" && subject.context.sourceId) return { source: subject.context.sourceId };
   return null;
+}
+
+/** The short label of a context item by its place in the session transcript (“K 2”); the same in every language. */
+export const getContextLabel = (context: Pick<ContextView, "position">) => `K ${context.position}`;
+
+/** The address values under which a context item opens: its entry in the diary transcription sheet, or its file. */
+export function getContextSubjectSearch(context: ContextView): TranscriptionSubjectSearch {
+  if (context.diaryEntryId !== null) return { diaryEntry: context.diaryEntryId };
+  return { source: context.sourceId ?? undefined };
+}
+
+/** Whether a context item is what the room shows. */
+export function isOpenContext(context: ContextView, subject: TranscriptionSubject): boolean {
+  if (subject.kind === "diaryEntry") return context.diaryEntryId === subject.diaryEntry.id;
+  return subject.kind === "contextFile" && subject.context.key === context.key;
 }

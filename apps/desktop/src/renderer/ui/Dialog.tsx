@@ -44,7 +44,10 @@ export interface DialogProps {
    * `none`: only the buttons, for a step that must be answered.
    */
   dismiss?: DialogDismiss;
-  /** Width: `sm` for a question, `md` for a form, `wide` for one with its labels beside the fields, `lg` for something to look through. */
+  /**
+   * Width: `sm` for a question, `md` for a form, `wide` for one with its labels beside the fields, `lg` for something
+   * to look through.
+   */
   size?: keyof typeof SIZES;
   /**
    * For a dialog that is one control, such as the search: no visible heading, no cross, no padding, and it sits in

@@ -1,4 +1,6 @@
-/* The fields of a work note (`SourceNoteFields.tsx`): the text over the whole width, then the span, then the buttons. */
+/*
+ * The fields of a work note (`SourceNoteFields.tsx`): the text over the whole width, then the span, then the buttons.
+ */
 @layer app {
   .sourceNoteFields {
     display: flex;

@@ -99,7 +99,9 @@ function getExternalTranscriptLines(
   return externalTranscriptLines;
 }
 
-/** Which of two rows at the very same point stands first: diary and photos, then lines of other tracks, own lines last. */
+/**
+ * Which of two rows at the very same point stands first: diary and photos, then lines of other tracks, own lines last.
+ */
 const SAME_TIME_RANKS = {
   diaryEntry: 0,
   photo: 0,
@@ -119,7 +121,8 @@ const getSameTimeRank = (transcriptListItem: TranscriptListItem) =>
  * point in the recording; at the very same point the own line comes last.
  *
  * @param transcriptLines The lines of the open recording as the project holds them, sorted by their time mark.
- * @param transcriptLinesBeingCreated Lines typed a moment ago that are on their way into the project; they show at once.
+ * @param transcriptLinesBeingCreated Lines typed a moment ago that are on their way into the project; they show at
+ *   once.
  * @param externalTranscriptItems What `getExternalTranscriptItems` found; empty while “Andere Spuren zeigen” is off.
  */
 export function getTranscriptListItems(

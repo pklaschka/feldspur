@@ -4,15 +4,15 @@ import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { Caption } from "../../../ui/index.ts";
 import { focusByAttribute } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
-import { noteEdits } from "./noteEdits.ts";
-import { getNotesOfSource } from "./noteSpan.ts";
-import { NEW_NOTE_LINK_ATTRIBUTE, NewSourceNote } from "./NewSourceNote.tsx";
+import { sourceNoteEdits } from "./sourceNoteEdits.ts";
+import { getSourceNotesOfRecording } from "./sourceNoteSpan.ts";
+import { NEW_SOURCE_NOTE_LINK_ATTRIBUTE, NewSourceNote } from "./NewSourceNote.tsx";
 import { SOURCE_NOTES_ATTRIBUTE, SourceNoteEditor } from "./SourceNoteEditor.tsx";
 import { SourceNoteRow } from "./SourceNoteRow.tsx";
-import { getSavedNoteDraft } from "./useSourceNoteEditing.ts";
+import { getSavedSourceNoteDraft } from "./useSourceNoteEditing.ts";
 import styles from "./SourceNotes.module.css";
 
-/** Properties of `SourceNotes`: fixed for Stufe 6, the room hands exactly these. */
+/** Properties of `SourceNotes`. */
 export interface SourceNotesProps {
   sessionView: SessionView;
   /** The recording whose notes are shown. */
@@ -49,41 +49,48 @@ export function SourceNotes(props: SourceNotesProps): ReactNode {
 
 /** The notes of the recording, each to be read or as fields. */
 function SourceNoteList({ sessionView, source, player }: SourceNotesProps) {
-  const { editByNoteId, openedNoteId, refocusedNoteId } = noteEdits.useValue((state) => state);
+  const { editBySourceNoteId, openedSourceNoteId, refocusedSourceNoteId } = sourceNoteEdits.useValue((state) => state);
   const sessionId = sessionView.session.id;
   const sourceId = source.id;
-  const notes = getNotesOfSource(sessionView.notes, sourceId);
+  const sourceNotes = getSourceNotesOfRecording(sessionView.notes, sourceId);
   // Syncs the store of the open fields with the recording being left.
-  useEffect(() => () => noteEdits.send({ type: "leaveRecording" }), [sourceId]);
+  useEffect(() => () => sourceNoteEdits.send({ type: "leaveRecording" }), [sourceId]);
   /** The deleted note took the focus with it: on to the next box, or without one to the link for a new note. */
-  const focusAfterDeletion = (noteId: string) => {
-    const noteIndex = notes.findIndex((note) => note.id === noteId);
-    const nextNote = notes[noteIndex + 1] ?? notes[noteIndex - 1];
-    if (nextNote) document.getElementById(getNoteElementId(nextNote.id))?.querySelector("input")?.focus();
-    else focusByAttribute(NEW_NOTE_LINK_ATTRIBUTE);
+  const focusAfterDeletion = (sourceNoteId: string) => {
+    const sourceNoteIndex = sourceNotes.findIndex((sourceNote) => sourceNote.id === sourceNoteId);
+    const nextSourceNote = sourceNotes[sourceNoteIndex + 1] ?? sourceNotes[sourceNoteIndex - 1];
+    if (nextSourceNote)
+      document.getElementById(getSourceNoteElementId(nextSourceNote.id))?.querySelector("input")?.focus();
+    else focusByAttribute(NEW_SOURCE_NOTE_LINK_ATTRIBUTE);
   };
-  if (notes.length === 0) return null;
+  if (sourceNotes.length === 0) return null;
   return (
     <ul className={styles.list}>
-      {notes.map((note) => (
-        <li key={note.id} id={getNoteElementId(note.id)} className={styles.item}>
-          {editByNoteId[note.id] ? (
+      {sourceNotes.map((sourceNote) => (
+        <li key={sourceNote.id} id={getSourceNoteElementId(sourceNote.id)} className={styles.sourceNoteItem}>
+          {editBySourceNoteId[sourceNote.id] ? (
             <SourceNoteEditor
               sessionId={sessionId}
-              note={note}
+              sourceNote={sourceNote}
               source={source}
               player={player}
-              takesFocus={note.id === openedNoteId}
-              onDeleted={() => focusAfterDeletion(note.id)}
+              takesFocus={sourceNote.id === openedSourceNoteId}
+              onDeleted={() => focusAfterDeletion(sourceNote.id)}
             />
           ) : (
             <SourceNoteRow
               sessionId={sessionId}
-              note={note}
+              sourceNote={sourceNote}
               source={source}
               player={player}
-              takesFocus={note.id === refocusedNoteId}
-              onEdit={() => noteEdits.send({ type: "openNote", noteId: note.id, savedDraft: getSavedNoteDraft(note) })}
+              takesFocus={sourceNote.id === refocusedSourceNoteId}
+              onEdit={() =>
+                sourceNoteEdits.send({
+                  type: "openSourceNote",
+                  sourceNoteId: sourceNote.id,
+                  savedDraft: getSavedSourceNoteDraft(sourceNote),
+                })
+              }
             />
           )}
         </li>
@@ -93,4 +100,4 @@ function SourceNoteList({ sessionView, source, player }: SourceNotesProps) {
 }
 
 /** The id of a note's element in the list. */
-const getNoteElementId = (noteId: string) => `source-note-${noteId}`;
+const getSourceNoteElementId = (sourceNoteId: string) => `source-note-${sourceNoteId}`;

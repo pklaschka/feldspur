@@ -1,7 +1,7 @@
 /**
  * What the list on the left of the room “Transkription” shows
- * (`apps/desktop/src/renderer/rooms/transcription/list/items.ts`): recordings with the state of their lines, the diary
- * per scan, the tally of photos, and where a moved context item lands.
+ * (`apps/desktop/src/renderer/rooms/transcription/list/transcriptionListItems.ts`): recordings with the state of their
+ * lines, the diary per scan, the tally of photos, and where a moved context item lands.
  */
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -12,12 +12,10 @@ import {
   countRecordingsWithoutTranscriptLines,
   filterRecordingListItems,
   findDiaryEntryToOpen,
-  findMovedContextPosition,
   getDiaryListItems,
-  getDroppedContextPosition,
   getPhotoTally,
   getRecordingListItems,
-} from "../src/renderer/rooms/transcription/list/items.ts";
+} from "../src/renderer/rooms/transcription/list/transcriptionListItems.ts";
 
 const RECORDING_LIST_ITEMS = getRecordingListItems(TRANSCRIPTION_VIEW);
 const getLabels = (recordingListItems: typeof RECORDING_LIST_ITEMS) =>
@@ -134,7 +132,7 @@ describe("diary in the list of the room “Transkription”", () => {
   });
 });
 
-describe("photos and context in the list of the room “Transkription”", () => {
+describe("photos in the list of the room “Transkription”", () => {
   it("tallies photos with and without a time", () => {
     expect(getPhotoTally(TRANSCRIPTION_VIEW)).toEqual({ timedCount: 13, untimedCount: 1 });
   });
@@ -148,33 +146,4 @@ describe("photos and context in the list of the room “Transkription”", () =>
     // When, Then
     expect(getPhotoTally({ ...TRANSCRIPTION_VIEW, context })).toEqual({ timedCount: 13, untimedCount: 0 });
   });
-
-  it.each`
-    position | contextMoveDirection | contextCount | movedPosition
-    ${2}     | ${"up"}              | ${2}         | ${1}
-    ${1}     | ${"down"}            | ${2}         | ${2}
-    ${1}     | ${"up"}              | ${2}         | ${null}
-    ${2}     | ${"down"}            | ${2}         | ${null}
-  `(
-    "moves position $position $contextMoveDirection to $movedPosition",
-    ({ position, contextMoveDirection, contextCount, movedPosition }) => {
-      expect(findMovedContextPosition(position, contextMoveDirection, contextCount)).toBe(movedPosition);
-    },
-  );
-
-  it.each`
-    draggedIndex | dropSlotIndex | droppedPosition
-    ${0}         | ${0}          | ${null}
-    ${0}         | ${1}          | ${null}
-    ${0}         | ${2}          | ${2}
-    ${0}         | ${3}          | ${3}
-    ${2}         | ${0}          | ${1}
-    ${2}         | ${1}          | ${2}
-    ${2}         | ${3}          | ${null}
-  `(
-    "drops the item at index $draggedIndex into gap $dropSlotIndex at position $droppedPosition",
-    ({ draggedIndex, dropSlotIndex, droppedPosition }) => {
-      expect(getDroppedContextPosition(draggedIndex, dropSlotIndex)).toBe(droppedPosition);
-    },
-  );
 });

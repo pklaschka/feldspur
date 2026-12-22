@@ -1,13 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { useId, useRef } from "react";
 import type { ContextView, SessionView } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { setSessionView, usePlatform } from "../../../platform/index.ts";
 import { Icon, LinkButton, toCSSVars } from "../../../ui/index.ts";
 import type { TranscriptionSubject } from "../subject.ts";
-import { getContextLabel, getContextSubjectSearch, isOpenContext } from "./items.ts";
+import { getContextLabel, getContextSubjectSearch, isOpenContext } from "../subject.ts";
+import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 import { KindMark } from "./KindMark.tsx";
 import { ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
@@ -19,7 +19,7 @@ import styles from "./ContextSection.module.css";
 const DIARY_ENTRY_CONTEXT_KEY_PREFIX = "entry:";
 
 /** How a context item is called in its row: its title, for a file without one its file name, else “ohne Titel”. */
-export function useGetContextName(sessionView: SessionView): (context: ContextView) => string {
+export function useGetContextNameFunction(sessionView: SessionView): (context: ContextView) => string {
   const { t } = useLingui();
   return (context) =>
     context.title ||
@@ -43,7 +43,7 @@ export function ContextSection(props: { sessionView: SessionView; subject: Trans
   const headingId = useId();
   const sessionId = props.sessionView.session.id;
   const contextItems = props.sessionView.context;
-  const getContextName = useGetContextName(props.sessionView);
+  const getContextName = useGetContextNameFunction(props.sessionView);
   const { moveContextTo, sortContextByPage, sessionChangeMutation } = useContextOrder(
     sessionId,
     contextItems,
@@ -156,16 +156,12 @@ function ContextRows(props: {
 function NewContextTextLink(props: { sessionId: string }) {
   const platform = usePlatform();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const showSubject = useShowSubjectFunction(props.sessionId);
   const createMutation = useMutation({
     mutationFn: () => platform.createContextText(props.sessionId, { title: "", text: "" }),
     onSuccess: ({ sessionView, key }) => {
       setSessionView(queryClient, props.sessionId, sessionView);
-      void navigate({
-        to: "/session/$sessionId/$room",
-        params: { sessionId: props.sessionId, room: "transcription" },
-        search: { diaryEntry: key.slice(DIARY_ENTRY_CONTEXT_KEY_PREFIX.length) },
-      });
+      showSubject({ diaryEntry: key.slice(DIARY_ENTRY_CONTEXT_KEY_PREFIX.length) });
     },
   });
   return (

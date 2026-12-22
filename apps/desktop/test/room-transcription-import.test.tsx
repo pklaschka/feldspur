@@ -209,14 +209,20 @@ describe("dialog “Transkript importieren”", () => {
 
 describe("the message after an import", () => {
   it.each`
-    mode         | existingTranscriptLineCount | dropped | lead                         | text
-    ${"append"}  | ${0}                        | ${0}    | ${"212 Zeilen übernommen."}  | ${""}
-    ${"append"}  | ${38}                       | ${1}    | ${"212 Zeilen eingeordnet."} | ${"1 lag hinter dem Ende der Aufnahme und fehlt."}
-    ${"replace"} | ${38}                       | ${3}    | ${"38 Zeilen ersetzt."}      | ${"3 lagen hinter dem Ende der Aufnahme und fehlen."}
+    mode         | existingTranscriptLineCount | droppedTranscriptLineCount | lead                         | text
+    ${"append"}  | ${0}                        | ${0}                       | ${"212 Zeilen übernommen."}  | ${""}
+    ${"append"}  | ${38}                       | ${1}                       | ${"212 Zeilen eingeordnet."} | ${"1 lag hinter dem Ende der Aufnahme und fehlt."}
+    ${"replace"} | ${38}                       | ${3}                       | ${"38 Zeilen ersetzt."}      | ${"3 lagen hinter dem Ende der Aufnahme und fehlen."}
   `(
     "$mode over $existingTranscriptLineCount lines says “$lead”",
-    ({ mode, existingTranscriptLineCount, dropped, lead, text }) => {
-      expect(getImportUndoMessageText(mode, { count: 212, dropped, existingTranscriptLineCount }, i18n)).toMatchObject({
+    ({ mode, existingTranscriptLineCount, droppedTranscriptLineCount, lead, text }) => {
+      expect(
+        getImportUndoMessageText(
+          mode,
+          { transcriptLineCount: 212, droppedTranscriptLineCount, existingTranscriptLineCount },
+          i18n,
+        ),
+      ).toMatchObject({
         lead,
         text,
       });

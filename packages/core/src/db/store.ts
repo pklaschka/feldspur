@@ -792,7 +792,9 @@ export class ProjectStore {
     return line;
   }
 
-  /** Adds many lines at once, in the order given: a long transcript has thousands, so the statement is prepared once. */
+  /**
+   * Adds many lines at once, in the order given: a long transcript has thousands, so the statement is prepared once.
+   */
   addTranscriptLines(inputs: readonly WithOptionalId<In<typeof TranscriptLine>>[]): void {
     const insertStatement = this.db
       .insert(schema.transcriptLines)

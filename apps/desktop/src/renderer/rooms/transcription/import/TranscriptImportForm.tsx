@@ -5,6 +5,7 @@ import type { SourceView, TranscriptImportMode, TranscriptImportPreview } from "
 import { formatDurationDigits, formatDurationWithUnit } from "../../../i18n/index.ts";
 import { Button, Field, FieldGroup, Icon, Note, Segmented, TextInput } from "../../../ui/index.ts";
 import { formatFileSummary } from "./importTexts.ts";
+import type { ImportDialogState } from "./useImportDialog.ts";
 import styles from "./TranscriptImportForm.module.css";
 
 /** Properties of `TranscriptImportForm`. */
@@ -15,18 +16,8 @@ export interface TranscriptImportFormProps {
   source: SourceView;
   /** What the chosen file holds. */
   preview: TranscriptImportPreview;
-  /** How many lines the recording has now; without any there is nothing to choose between. */
-  existingTranscriptLineCount: number;
-  mode: TranscriptImportMode;
-  onModeChange: (mode: TranscriptImportMode) => void;
-  speaker: string;
-  onSpeakerChange: (speaker: string) => void;
-  /** A file is being chosen or the import runs: nothing can be changed. */
-  isBusy: boolean;
-  /** “Andere Datei…” */
-  onChooseFile: () => void;
-  /** The form was sent (main button or Enter in the field). */
-  onSubmit: () => void;
+  /** State and handlers of the dialog. */
+  importDialog: ImportDialogState;
 }
 
 /**
@@ -35,17 +26,17 @@ export interface TranscriptImportFormProps {
  * to know about imported lines.
  */
 export function TranscriptImportForm(props: TranscriptImportFormProps) {
-  const { source, preview, isBusy } = props;
+  const { source, preview, importDialog } = props;
   const submitForm = (event: FormEvent) => {
     event.preventDefault();
-    props.onSubmit();
+    importDialog.submitForm();
   };
   return (
     <form id={props.id} className={styles.transcriptImportForm} onSubmit={submitForm}>
-      <ChosenFile preview={preview} isBusy={isBusy} onChooseFile={props.onChooseFile} />
+      <ChosenFile preview={preview} isBusy={importDialog.isBusy} onChooseFile={importDialog.chooseFile} />
       <TargetRecording source={source} />
-      {props.existingTranscriptLineCount > 0 && <ModeChoice {...props} />}
-      <SpeakerField {...props} />
+      {importDialog.existingTranscriptLineCount > 0 && <ModeChoice source={source} importDialog={importDialog} />}
+      <SpeakerField hasSpeakers={preview.hasSpeakers} importDialog={importDialog} />
       {preview.droppedTranscriptLineCount > 0 && <DroppedTranscriptLinesNote preview={preview} source={source} />}
       {preview.untimedTranscriptLineCount > 0 && <UntimedTranscriptLinesNote preview={preview} />}
       <Note>
@@ -98,9 +89,9 @@ function TargetRecording({ source }: { source: SourceView }) {
 }
 
 /** Whether the lines of the file join those the recording has or take their place. */
-function ModeChoice(props: TranscriptImportFormProps) {
+function ModeChoice(props: Pick<TranscriptImportFormProps, "source" | "importDialog">) {
   const { t } = useLingui();
-  const { existingTranscriptLineCount, isBusy } = props;
+  const { existingTranscriptLineCount, isBusy, mode, setMode } = props.importDialog;
   const recordingLabel = props.source.label;
   const question = t({
     comment:
@@ -122,8 +113,8 @@ function ModeChoice(props: TranscriptImportFormProps) {
       <Segmented<TranscriptImportMode>
         size="sm"
         label={question}
-        value={props.mode}
-        onChange={props.onModeChange}
+        value={mode}
+        onChange={setMode}
         className={styles.modeChoice}
         options={[
           {
@@ -150,8 +141,9 @@ function ModeChoice(props: TranscriptImportFormProps) {
 }
 
 /** The speaker for all lines the file names none for; may stay empty. */
-function SpeakerField(props: TranscriptImportFormProps) {
+function SpeakerField(props: { hasSpeakers: boolean; importDialog: ImportDialogState }) {
   const { t } = useLingui();
+  const { speaker, setSpeaker, isBusy } = props.importDialog;
   return (
     <Field
       layout="row"
@@ -161,7 +153,7 @@ function SpeakerField(props: TranscriptImportFormProps) {
         message: "Sprecherkürzel",
       })}
       hint={
-        props.preview.hasSpeakers ? (
+        props.hasSpeakers ? (
           <Trans>Die Datei nennt Sprecher. Das Kürzel hier gilt nur für Zeilen ohne.</Trans>
         ) : (
           <Trans comment="Import dialog, below the field for the speaker's short label; “sie”: the speakers">
@@ -175,9 +167,9 @@ function SpeakerField(props: TranscriptImportFormProps) {
         placeholder="?"
         autoComplete="off"
         spellCheck={false}
-        disabled={props.isBusy}
-        value={props.speaker}
-        onChange={(event) => props.onSpeakerChange(event.target.value)}
+        disabled={isBusy}
+        value={speaker}
+        onChange={(event) => setSpeaker(event.target.value)}
       />
     </Field>
   );

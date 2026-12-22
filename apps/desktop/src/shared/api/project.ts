@@ -81,9 +81,9 @@ export type PlaceInProject =
 
 /**
  * The place last open in a project, as the start page names it without opening the project: a session's place also
- * carries the session's name and day, and the short label of its file (“V-02”; for a diary entry that of its scan) if it names one, all taken from the
- * project by the main process. `sourceLabel` is missing without a file and in entries kept by older versions; `task` is
- * missing in a room without tasks and in entries kept by older versions.
+ * carries the session's name and day, and the short label of its file (“V-02”; for a diary entry that of its scan) if
+ * it names one, all taken from the project by the main process. `sourceLabel` is missing without a file and in entries
+ * kept by older versions; `task` is missing in a room without tasks and in entries kept by older versions.
  */
 export type LastPlace =
   | Exclude<PlaceInProject, { kind: "session" }>

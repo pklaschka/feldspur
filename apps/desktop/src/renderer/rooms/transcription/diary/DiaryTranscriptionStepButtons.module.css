@@ -1,4 +1,7 @@
-/* The buttons at the bottom of the diary transcription sheet (`DiaryTranscriptionStepButtons.tsx`); they wrap when the text half is narrow. */
+/*
+ * The buttons at the bottom of the diary transcription sheet (`DiaryTranscriptionStepButtons.tsx`); they wrap when the
+ * text half is narrow.
+ */
 @layer app {
   .diaryTranscriptionStepButtons {
     display: flex;

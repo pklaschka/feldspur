@@ -1,6 +1,6 @@
 /**
- * The frame of a diary entry cut out of its scan page: what the diary transcription sheet shows on the left while “Ganze
- * Scanseite zeigen” is off.
+ * The frame of a diary entry cut out of its scan page: what the diary transcription sheet shows on the left while
+ * “Ganze Scanseite zeigen” is off.
  */
 import type { DiaryEntryFrame, ScanPageView } from "../../../../../shared/api.ts";
 import {
@@ -24,7 +24,7 @@ export interface DiaryEntryFrameCropProps {
 }
 
 /** The window while the page cannot be shown: all of it, so the sentence in its middle is seen. */
-const WHOLE_PAGE_BOX: DiaryEntryFrameBox = { x: 0, y: 0, width: 1, height: 1 };
+const WHOLE_SCAN_PAGE_BOX: DiaryEntryFrameBox = { x: 0, y: 0, width: 1, height: 1 };
 
 /**
  * Only the part of a scan page that a frame encloses, turned as the page is shown and as wide as its parent: the page
@@ -36,19 +36,19 @@ export function DiaryEntryFrameCrop(props: DiaryEntryFrameCropProps) {
   const [shownAspectRatio, setPictureAspectRatio] = useShownScanPageAspectRatio(props.scanPage);
   const [isFailed, setIsFailed] = useState(false);
   const shownBox = isFailed
-    ? WHOLE_PAGE_BOX
+    ? WHOLE_SCAN_PAGE_BOX
     : getShownDiaryEntryFrameBox(props.diaryEntryFrame, props.scanPage.rotationDegrees);
   return (
     <div
       className={styles.diaryEntryFrameCrop}
       style={toCSSVars({
         "crop-aspect-ratio": String((shownBox.width * shownAspectRatio) / shownBox.height),
-        "page-width": formatPercent(1 / shownBox.width),
-        "page-left": formatPercent(-shownBox.x / shownBox.width),
-        "page-top": formatPercent(-shownBox.y / shownBox.height),
+        "scan-page-width": formatPercent(1 / shownBox.width),
+        "scan-page-left": formatPercent(-shownBox.x / shownBox.width),
+        "scan-page-top": formatPercent(-shownBox.y / shownBox.height),
       })}
     >
-      <div className={styles.page}>
+      <div className={styles.scanPage}>
         <ShownScanPagePicture
           scan={props.scan}
           scanPage={props.scanPage}

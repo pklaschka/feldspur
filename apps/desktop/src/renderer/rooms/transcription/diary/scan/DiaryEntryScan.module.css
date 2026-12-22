@@ -1,4 +1,6 @@
-/* The left half of the diary transcription sheet (`DiaryEntryScan.tsx`): the scan and its caption, scrolling by itself. */
+/*
+ * The left half of the diary transcription sheet (`DiaryEntryScan.tsx`): the scan and its caption, scrolling by itself.
+ */
 @layer app {
   .diaryEntryScan {
     display: flex;
@@ -17,25 +19,7 @@
     text-align: center;
   }
 
-  /* The picture; a click shows it large. */
-  .enlargeableScan {
-    position: relative;
+  .scanPicture {
     flex: none;
-    cursor: zoom-in;
-  }
-
-  .enlargeButton {
-    position: absolute;
-    inset-block-start: var(--space-1);
-    inset-inline-end: var(--space-1);
-    background: var(--panel);
-    /* Appears with the pointer over the scan or with the focus: the scan itself stays free to read. */
-    opacity: 0;
-    transition: opacity var(--motion-fast);
-
-    .enlargeableScan:hover > &,
-    &:focus-visible {
-      opacity: 1;
-    }
   }
 }

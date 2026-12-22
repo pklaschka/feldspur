@@ -30,7 +30,9 @@ export interface ImportedTranscriptLine {
 /** What a transcript file holds, as each format's parser finds it. */
 interface ParsedTranscript {
   transcriptLines: ImportedTranscriptLine[];
-  /** Lines with text whose time is missing or cannot be read; they are left out, since no one knows where they belong. */
+  /**
+   * Lines with text whose time is missing or cannot be read; they are left out, since no one knows where they belong.
+   */
   untimedTranscriptLineCount: number;
 }
 

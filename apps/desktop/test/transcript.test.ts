@@ -285,18 +285,18 @@ describe("importing a transcript", () => {
   it("takes 33,000 lines, marks them all as read at once, and undoes the import in one step", async () => {
     // Given: a line of one's own and a file with more lines than SQLite takes parameters (32,766)
     await addTranscriptLine(8_000, "I", "Wie breit?");
-    const transcriptLineCount = 33_000;
-    const rows = Array.from({ length: transcriptLineCount }, (_, rowIndex) => `${rowIndex}\t${rowIndex + 1}\tJa.`);
+    const rowCount = 33_000;
+    const rows = Array.from({ length: rowCount }, (_, rowIndex) => `${rowIndex}\t${rowIndex + 1}\tJa.`);
     const tsvPath = join(dir, "lang.tsv");
     writeFileSync(tsvPath, rows.join("\n"));
 
     // When: it replaces the line, and all lines are marked as read
-    const { sessionView, count } = await call(IPC.importTranscript, recordingId, {
+    const { sessionView, transcriptLineCount } = await call(IPC.importTranscript, recordingId, {
       mode: "replace",
       path: tsvPath,
       speaker: "",
     });
-    expect(count).toBe(transcriptLineCount);
+    expect(transcriptLineCount).toBe(transcriptLineCount);
     const readSessionView = await call(
       IPC.markTranscriptLinesRead,
       sessionView.transcriptLines.map((transcriptLine) => transcriptLine.id),
@@ -316,7 +316,7 @@ describe("importing a transcript", () => {
     const imported = await call(IPC.importTranscript, recordingId, { mode: "append", path: srtPath, speaker: " B1 " });
 
     // Then: the lines stand in the order of their time, only the imported ones are marked
-    expect(imported).toMatchObject({ count: 2, dropped: 1 });
+    expect(imported).toMatchObject({ transcriptLineCount: 2, droppedTranscriptLineCount: 1 });
     expect(getTranscriptLineRows(imported.sessionView)).toEqual([
       [4_000, "B1", "Drei Meter.", true],
       [8_000, "I", "Wie breit?", false],

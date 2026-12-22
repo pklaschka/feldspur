@@ -15,7 +15,7 @@ import {
  * what was open last, or of the first thing there is to do (`findDefaultSubjectSearch`); replaced, not pushed, so
  * “Zurück” does not land on the bare address and loop. Every subject shown is remembered in the room's store.
  *
- * @returns The subject, and `at`: the point of the recording the address names, in ms from the start of the file
+ * @returns The subject, and `atMediaMs`: the point of the recording the address names, in ms from the start of the file
  *   (`undefined` for none). `{ kind: "none" }` only in a session that holds nothing to transcribe or type up (or for
  *   the moment before the address is replaced).
  */

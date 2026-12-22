@@ -1,6 +1,6 @@
 /**
- * The fields of the right half of the diary transcription sheet: for a context item its title, the choice “Wie viel tippst du
- * ab?”, and the text of the chosen form.
+ * The fields of the right half of the diary transcription sheet: for a context item its title, the choice “Wie viel
+ * tippst du ab?”, and the text of the chosen form.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
@@ -34,8 +34,7 @@ function useFocusOnOpening(diaryEntry: DiaryEntryView) {
     if (!text) return;
     text.focus();
     text.setSelectionRange(text.value.length, text.value.length);
-    // Only when the sheet opens: it is mounted anew for every entry.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the sheet opens: it is mounted anew for every entry
   }, []);
   return { titleRef, textRef };
 }

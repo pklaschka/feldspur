@@ -1,8 +1,9 @@
 /**
  * States of the gallery for the notes on a file in the playback column of the room “Transkription”: as the design shows
- * them (`text-mitschreiben`), the fields of a new note and of one being changed, and what is there without notes, without
- * the original, with many and long notes, for a recording off the time axis, and when storing fails.
+ * them (`text-mitschreiben`), the fields of a new note and of one being changed, and what is there without notes,
+ * without the original, with many and long notes, for a recording off the time axis, and when storing fails.
  */
+import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceNoteView } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { showAfterSteps, showApp, type Step } from "./acting.tsx";
@@ -11,8 +12,6 @@ import { SESSION_ID } from "./fixtures.ts";
 import type { GalleryState } from "./states.tsx";
 import { createPeaksWithLoudMoment, withPlayableRecordings } from "./timeline-media.tsx";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
-
-const MINUTE_MS = 60_000;
 
 /** The two notes of the design on V-02, and one on another recording that must not show. */
 const NOTES: SourceNoteView[] = [
@@ -27,8 +26,8 @@ const NOTES: SourceNoteView[] = [
   {
     id: "note-move",
     sourceId: "v2",
-    fromMediaMs: 14 * MINUTE_MS,
-    toMediaMs: 18.9 * MINUTE_MS,
+    fromMediaMs: 14 * MINUTE_DURATION_MS,
+    toMediaMs: 18.9 * MINUTE_DURATION_MS,
     text: "noch mitschreiben, Händlerin erzählt vom Umzug",
     done: false,
   },
@@ -41,8 +40,8 @@ const MANY_NOTES: SourceNoteView[] = [
   ...Array.from({ length: 8 }, (_, noteIndex) => ({
     id: `note-many-${noteIndex}`,
     sourceId: "v2",
-    fromMediaMs: noteIndex * MINUTE_MS + 5_000,
-    toMediaMs: noteIndex % 2 === 0 ? null : noteIndex * MINUTE_MS + 40_000,
+    fromMediaMs: noteIndex * MINUTE_DURATION_MS + 5_000,
+    toMediaMs: noteIndex % 2 === 0 ? null : noteIndex * MINUTE_DURATION_MS + 40_000,
     text:
       noteIndex % 3 === 0
         ? "Hier reden zwei gleichzeitig, B2 ist kaum zu verstehen; mit der Aufnahme des Rekorders vergleichen, dort steht das Mikrofon näher, und danach die Sprecherkürzel der ganzen Stelle prüfen"

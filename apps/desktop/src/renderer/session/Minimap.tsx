@@ -30,8 +30,8 @@ interface MinimapContentProps {
   /** One dot per thing at a single moment, such as a photo (`getMinimapMarks`). */
   dots: readonly MinimapDot[];
   /**
-   * Where the playhead stands, `null` for nowhere. Left out, the playhead follows the shared playback by itself, without
-   * React drawing anew at every step; that is the way while something can play.
+   * Where the playhead stands, `null` for nowhere. Left out, the playhead follows the shared playback by itself,
+   * without React drawing anew at every step; that is the way while something can play.
    */
   positionPlainDateTimeMs?: number | null;
 }
@@ -50,7 +50,9 @@ export type MinimapProps = MinimapContentProps &
       }
     | {
         onSeek?: undefined;
-        /** What lies over the marks, such as the frame around the part the time axis shows; placed in axis fractions. */
+        /**
+         * What lies over the marks, such as the frame around the part the time axis shows; placed in axis fractions.
+         */
         children: ReactNode;
         /** A press anywhere on the line, on `children` too. */
         onLinePointerDown: (event: PointerEvent<HTMLDivElement>) => void;
@@ -59,9 +61,10 @@ export type MinimapProps = MinimapContentProps &
 
 /**
  * The strip with the whole session in one narrow line: a thin bar per recording and a diamond per photo, the hours as
- * ticks, the playhead and, in front, from when to when the session reaches (with the days, if it goes past midnight). It spans the same stretch of time as the
- * time axis (`getAxisRange`). With `onSeek` the strip is a slider: a click or the arrow keys set the time. Without it,
- * `children` lie over the marks and the caller handles the pointer, as the frame on the minimap of the room “Zeitachse”.
+ * ticks, the playhead and, in front, from when to when the session reaches (with the days, if it goes past midnight).
+ * It spans the same stretch of time as the time axis (`getAxisRange`). With `onSeek` the strip is a slider: a click or
+ * the arrow keys set the time. Without it, `children` lie over the marks and the caller handles the pointer, as the
+ * frame on the minimap of the room “Zeitachse”.
  */
 export function Minimap(props: MinimapProps) {
   const { i18n, t } = useLingui();

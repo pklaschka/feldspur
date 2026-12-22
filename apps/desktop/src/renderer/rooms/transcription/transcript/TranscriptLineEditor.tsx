@@ -69,8 +69,11 @@ function useEditedTranscriptLineFocus(
   }, [transcriptLine.atMediaMs, editorRef, textFieldRef]);
 }
 
-/** Gives the function that runs a change of the edited line and says why it failed: at the line, or once it was left in a message. */
-function useRunTranscriptLineChange(
+/**
+ * Gives the function that runs a change of the edited line and says why it failed: at the line, or once it was left in
+ * a message.
+ */
+function useRunTranscriptLineChangeFunction(
   transcriptLineId: string,
   setError: (error: unknown) => void,
 ): (change: Promise<unknown>) => void {
@@ -108,7 +111,7 @@ export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
   const textFieldRef = useRef<HTMLTextAreaElement>(null);
   useEditedTranscriptLineFocus(transcriptLine, editorRef, textFieldRef);
   useSaveBeforeWindowCloses(() => editTranscriptLine(null));
-  const runTranscriptLineChange = useRunTranscriptLineChange(transcriptLine.id, setError);
+  const runTranscriptLineChange = useRunTranscriptLineChangeFunction(transcriptLine.id, setError);
   useEditedTranscriptLineCommands({
     ...props,
     text,
@@ -156,8 +159,8 @@ export function TranscriptLineEditor(props: TranscriptLineEditorProps) {
 }
 
 /**
- * Why the last change failed, if it did, and the buttons below the edited line: “Zeit hierher” and “Hier teilen”, each with what it does and its key in the
- * tooltip, and the icon button “Zeile löschen”.
+ * Why the last change failed, if it did, and the buttons below the edited line: “Zeit hierher” and “Hier teilen”, each
+ * with what it does and its key in the tooltip, and the icon button “Zeile löschen”.
  */
 function EditedTranscriptLineButtons(props: { error: unknown; isOriginalMissing: boolean; onDelete: () => void }) {
   const { t } = useLingui();

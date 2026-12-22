@@ -109,7 +109,7 @@ export function createTranscriptionStandIns(getSession: () => Promise<SessionVie
         ]),
       }));
       const { transcriptLineCount, droppedTranscriptLineCount } = TRANSCRIPT_IMPORT_PREVIEW;
-      return { sessionView, count: transcriptLineCount, dropped: droppedTranscriptLineCount };
+      return { sessionView, transcriptLineCount, droppedTranscriptLineCount };
     },
     markTranscriptLinesRead: (transcriptLineIds) =>
       changeSession(({ transcriptLines }) => ({

@@ -20,7 +20,9 @@
     );
 
     display: flex;
-    /* What is only read out stays inside the scrolling column; placed against the page, it would make that one scroll. */
+    /*
+     * What is only read out stays inside the scrolling column; placed against the page, it would make that one scroll.
+     */
     position: relative;
     flex: none;
     flex-direction: column;

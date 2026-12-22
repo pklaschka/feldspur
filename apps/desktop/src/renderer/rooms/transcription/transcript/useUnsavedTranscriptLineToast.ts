@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { useNavigate } from "@tanstack/react-router";
 import type { SourceView } from "../../../../shared/api.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { editTranscriptLine, reopenTranscriptLineEditor } from "./transcriptLineEdit.ts";
+import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 
 /**
  * Gives the function that says a line of a recording could not be stored while one is somewhere else: which recording,
@@ -19,7 +19,7 @@ export function useUnsavedTranscriptLineToast(
   transcriptLineId: string | null,
 ): (error: unknown) => void {
   const { t } = useLingui();
-  const navigate = useNavigate();
+  const showSubject = useShowSubjectFunction(sessionId);
   const { id: sourceId, label: recordingLabel } = source;
   const showTranscriptLine = () => {
     if (transcriptLineId !== null) {
@@ -28,11 +28,7 @@ export function useUnsavedTranscriptLineToast(
       editTranscriptLine(null);
       if (reopenTranscriptLineEditor(sourceId, transcriptLineId)) return;
     }
-    void navigate({
-      to: "/session/$sessionId/$room",
-      params: { sessionId, room: "transcription" },
-      search: { source: sourceId },
-    });
+    showSubject({ source: sourceId });
   };
   return useErrorToast({
     persistent: true,

@@ -4,7 +4,7 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { SessionView } from "../../../../shared/api.ts";
-import { getDiaryTranscriptionTally } from "./diaryTranscriptionOrder.ts";
+import { getDiaryTranscriptionTally } from "./diaryTranscriptionTally.ts";
 import styles from "./DiaryTranscriptionTally.module.css";
 
 /** What the tally is counted from. */
@@ -62,7 +62,7 @@ function useDoneHeadline(): string {
 }
 
 /** Gives headline and tally of a session's view as one text, for the announcement after “Fertig”. */
-export function useFormatDiaryTranscriptionTally(): (sessionView: TalliedSessionView) => string {
+export function useFormatDiaryTranscriptionTallyFunction(): (sessionView: TalliedSessionView) => string {
   const doneHeadline = useDoneHeadline();
   const formatTallySentence = useFormatTallySentence();
   return (sessionView) => `${doneHeadline} ${formatTallySentence(sessionView)}`;

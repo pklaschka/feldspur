@@ -10,7 +10,7 @@ import { LIST_ROW_ATTRIBUTE } from "./ListRowLink.tsx";
 import { ListSearchField } from "./ListSearchField.tsx";
 import { PhotoSection } from "./PhotoSection.tsx";
 import { RecordingSection } from "./RecordingSection.tsx";
-import { isSearching } from "./search.ts";
+import { isSearching } from "./transcriptionSearch.ts";
 import { SearchHitList } from "./SearchHitList.tsx";
 import styles from "./TranscriptionList.module.css";
 

@@ -5,12 +5,12 @@
  * element and for the second player that lends another recording's sound.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  RecordingMediaPlayer,
-  type AudioSourceSound,
-  type RecordingMediaPlayerOptions,
-  type RecordingPlayerSession,
-} from "../src/renderer/rooms/transcription/recording/recordingMediaPlayer.ts";
+import type { AudioSourceSound } from "../src/renderer/rooms/transcription/recording/audioSourcePlayer.ts";
+import { RecordingMediaPlayer } from "../src/renderer/rooms/transcription/recording/recordingMediaPlayer.ts";
+import type {
+  RecordingMediaPlayerOptions,
+  RecordingPlayerSession,
+} from "../src/renderer/rooms/transcription/recording/recordingMediaPlayerOptions.ts";
 import type { PlayableRecording } from "../src/renderer/session/index.ts";
 
 /** The open recording: ten minutes, starting at second 1000 of the time axis. */

@@ -6,7 +6,7 @@ import { formatDurationDigits } from "../../../i18n/index.ts";
 import { getHighlightedParts } from "../../../platform/index.ts";
 import { transcription } from "../store.ts";
 import { ListRowLink } from "./ListRowLink.tsx";
-import { MAX_SEARCH_HIT_COUNT, searchTranscription, type TranscriptionSearchHit } from "./search.ts";
+import { MAX_SEARCH_HIT_COUNT, searchTranscription, type TranscriptionSearchHit } from "./transcriptionSearch.ts";
 import styles from "./SearchHitList.module.css";
 
 /**

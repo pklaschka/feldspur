@@ -1,6 +1,6 @@
 /*
- * The sheet of a file kept as context (`ContextFileSheet.tsx`): laid out like the diary transcription sheet, the picture on the
- * left, the details on the right.
+ * The sheet of a file kept as context (`ContextFileSheet.tsx`): laid out like the diary transcription sheet, the
+ * picture on the left, the details on the right.
  */
 @layer app {
   .contextFileSheet {
@@ -27,27 +27,10 @@
     max-inline-size: 50%;
   }
 
-  .enlargeablePicture {
-    position: relative;
+  .framedPicture {
     border: var(--hairline) solid var(--line-2);
     border-radius: var(--radius-row);
     overflow: clip;
-    cursor: zoom-in;
-  }
-
-  .enlargeButton {
-    position: absolute;
-    inset-block-start: var(--space-1);
-    inset-inline-end: var(--space-1);
-    background: var(--panel);
-    /* Appears with the pointer over the picture or with the focus. */
-    opacity: 0;
-    transition: opacity var(--motion-fast);
-
-    .enlargeablePicture:hover > &,
-    &:focus-visible {
-      opacity: 1;
-    }
   }
 
   .noPicture {

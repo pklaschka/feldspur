@@ -359,7 +359,6 @@ msgstr "{existingFilePath} stays as it is. Choose another name with “Change lo
 msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzen…"
 msgstr "Replace {existingTranscriptLineCount, plural, one {# line} other {# lines}}…"
 
-#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} ersetzt."
 msgstr "{existingTranscriptLineCount, plural, one {# line} other {# lines}} replaced."
@@ -692,7 +691,6 @@ msgstr "{hitCount, plural, one {# hit.} other {# hits.}}"
 msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{hitCount, plural, one {# hit} other {# hits}}"
 
-#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
 msgstr "{importedTranscriptLineCount, plural, one {# line} other {# lines}} put in between."
@@ -707,7 +705,6 @@ msgstr "Put {importedTranscriptLineCount, plural, one {# line} other {# lines}} 
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernehmen"
 msgstr "Import {importedTranscriptLineCount, plural, one {# line} other {# lines}}"
 
-#. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} übernommen."
 msgstr "{importedTranscriptLineCount, plural, one {# line} other {# lines}} imported."
@@ -1026,6 +1023,16 @@ msgstr "{sourceLabel} is not an audio or video recording."
 msgid "{sourceLabel}: Diese Datei ist nicht das Original."
 msgstr "{sourceLabel}: This file is not the original."
 
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in minutes
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "{spanMinutes} min"
+msgstr "{spanMinutes} min"
+
+#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows, in seconds
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
+msgid "{spanSeconds} s"
+msgstr "{spanSeconds} s"
+
 #. A range on the timeline; {startPlainTimeString}, {endPlainTimeString}: times of day as hh:mm:ss
 #. Head of the ruler while the task “Tagebuch” is open: the stretch of time in sight on the axis, as “10:00 – 11:00”
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
@@ -1288,25 +1295,13 @@ msgstr "0.2 s"
 msgid "1 s"
 msgstr "1 s"
 
-#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
-msgid "10 s"
-msgstr "10 s"
-
 #. Next to the title “Zur Kontrolle anhören”: the red line is the playhead of the time axis
 #: apps/desktop/src/renderer/rooms/timeline/StereoPairCheck.tsx
 msgid "2 Aufnahmen an der roten Linie"
 msgstr "2 recordings at the red line"
 
-#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
-msgid "2 min"
-msgstr "2 min"
-
 #. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
-#. Choice “Ausschnitt” above the waveform in the room “Transkription”: how much time the waveform shows
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
-#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
 msgid "30 s"
 msgstr "30 s"
 
@@ -2035,7 +2030,7 @@ msgid "Auf der Zeitachse ändern"
 msgstr "Change on the timeline"
 
 #. Tooltip of “Von 10:47” and “Bis 10:52” at a work note: pressing sets the point again
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Auf die gehörte Stelle setzen"
 msgstr "Set to the point being heard"
 
@@ -2355,12 +2350,12 @@ msgid "Bild auf"
 msgstr "Page Up"
 
 #. Button at a work note: until when the note applies; {toText}: 10:52, or a point like 9:10
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Bis {toText}"
 msgstr "To {toText}"
 
 #. Button at a work note: the note's span ends at the point of the recording heard right now
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Bis: hier"
 msgstr "To: here"
 
@@ -2582,7 +2577,7 @@ msgid "Das Original fehlt. Abtippen geht erst wieder, wenn die Datei da ist."
 msgstr "The original is missing. Typing up works again once the file is there."
 
 #. Playback column of the room “Transkription”, in place of picture and waveform, when the original file of the open recording is missing
-#: apps/desktop/src/renderer/rooms/transcription/recording/MissingOriginalNote.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/RecordingPane.tsx
 msgid "Das Original fehlt. Die Zeilen kannst du lesen und ändern, abspielen geht erst wieder, wenn die Datei da ist."
 msgstr "The original is missing. You can read and change the lines; playing works again once the file is back."
 
@@ -3694,7 +3689,7 @@ msgid "Ende"
 msgstr "End"
 
 #. Name of the button × behind “Bis 10:52”: the note then applies to a single point
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Ende der Zeitspanne entfernen"
 msgstr "Remove end of time span"
 
@@ -3848,10 +3843,10 @@ msgstr "found: the start"
 msgid "erledigt"
 msgstr "done"
 
-#. Name of the box at a work note on a recording, read out only; {noteText}: the note's text
+#. Name of the box at a work note on a recording, read out only; {sourceNoteText}: the note's text
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteRow.tsx
-msgid "Erledigt: {noteText}"
-msgstr "Done: {noteText}"
+msgid "Erledigt: {sourceNoteText}"
+msgstr "Done: {sourceNoteText}"
 
 #. Link at an open work item in the list “Offen”: leads to the room “Ausgabe”
 #: apps/desktop/src/renderer/rooms/output/openWork.ts
@@ -4538,11 +4533,9 @@ msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in d
 msgstr "Applies to all times of this field session: timestamps in UTC are shown in this local time."
 
 #. Button in the corner of a file's picture in its sidebar: shows the photo, scan or video large
-#. Button in the corner of the picture in the sheet of a file kept as context: shows it large
-#. Button in the corner of the scan in the diary transcription sheet: shows the scanned page large
+#. Button in the corner of a picture (the scan of a diary entry, a file kept as context) in the room “Transkription”: shows it large
 #: apps/desktop/src/renderer/rooms/timeline/FilePreview.tsx
-#: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
-#: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
+#: apps/desktop/src/renderer/rooms/transcription/EnlargeablePicture.tsx
 msgid "Groß ansehen"
 msgstr "View large"
 
@@ -4745,12 +4738,10 @@ msgstr "in the left ear"
 
 #. Entry in the menu “⋯” in the sidebar of a file on the time axis
 #. Link from the page “Originaldateien” to the first file not found in the room “Material”
-#. Link in the note “Das Original fehlt.” of the diary transcription sheet: opens the room “Material” at the scan
-#. Link in the playback column of the room “Transkription” when the original of the open recording is missing: leads to the file in the room “Material”
+#. Link in the room “Transkription” when the original of the open recording or scan is missing: leads to the file in the room “Material”
 #: apps/desktop/src/renderer/project/OriginalsAtRisk.tsx
 #: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
-#: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScan.tsx
-#: apps/desktop/src/renderer/rooms/transcription/recording/MissingOriginalNote.tsx
+#: apps/desktop/src/renderer/rooms/transcription/MissingOriginalNote.tsx
 msgid "Im Material zeigen"
 msgstr "Show in Material"
 
@@ -6097,7 +6088,7 @@ msgid "Ohne beide Aufnahmen lässt sich nichts anhören. Die Wellen kannst du tr
 msgstr "Without both recordings there is nothing to listen to. You can still lay the waveforms over each other."
 
 #. Below the two switched-off buttons “Von: hier” and “Bis: hier” of a work note, while the recording's original file is missing
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Ohne das Original gibt es keine Stelle zu hören."
 msgstr "Without the original there is no point to hear."
 
@@ -7691,7 +7682,7 @@ msgid "von {deviceLabel}: {otherKindName} und {usedKindName} nennen verschiedene
 msgstr "from {deviceLabel}: {otherKindName} and {usedKindName} name different times"
 
 #. Button at a work note: from when on the note applies; {fromText}: 10:47, or a point like 8:22
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Von {fromText}"
 msgstr "From {fromText}"
 
@@ -7736,7 +7727,7 @@ msgid "Von Seite {linkedFileLabel} lösen"
 msgstr "Detach from page {linkedFileLabel}"
 
 #. Button at a work note: the note's span starts at the point of the recording heard right now
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Von: hier"
 msgstr "From: here"
 
@@ -8332,12 +8323,12 @@ msgid "Zeitmarke der neuen Zeile: die Stelle, die du gerade hörst"
 msgstr "Time mark of the new line: the point you are hearing right now"
 
 #. Label in front of the two buttons that set from where to where in the recording a work note applies
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Zeitspanne"
 msgstr "Time span"
 
 #. Name of the button × behind “Von 10:47”: the note then applies to the whole file
-#: apps/desktop/src/renderer/rooms/transcription/notes/NoteSpanFields.tsx
+#: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
 msgid "Zeitspanne entfernen"
 msgstr "Remove time span"
 
