@@ -4,6 +4,7 @@
  * `apps/desktop/test/room-transcription-diary-transcription-order.test.ts`.
  */
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
+import { getMainScanId } from "../../../session/index.ts";
 
 /** One item on the way through typing up: a diary entry, or a context item that has an entry. */
 export interface DiaryTranscriptionItem {
@@ -61,7 +62,7 @@ export function getDiaryTranscriptionOrder(
     const firstFrame = placeGivingDiaryEntry.frames[0];
     return [
       DIARY_TRANSCRIPTION_GROUPS[getDiaryTranscriptionGroup(placeGivingDiaryEntry)].rank,
-      firstFrame ? (scanIndexBySourceId.get(firstFrame.sourceId) ?? Infinity) : 0,
+      firstFrame ? (scanIndexBySourceId.get(getMainScanId(sessionView.sources, firstFrame.sourceId)) ?? Infinity) : 0,
       firstFrame?.scanPageIndex ?? 0,
       // The running number follows scan page and place on it.
       placeGivingDiaryEntry.number,
@@ -179,13 +180,16 @@ export function getDiaryTranscriptionTally(
 
 /** Where an entry stands among the entries of its scan (“Eintrag 2 von 3”), counted as the list on the left does. */
 export function getDiaryEntryPlaceOnScan(
+  sources: SessionView["sources"],
   diaryTranscriptionOrder: readonly DiaryTranscriptionItem[],
   diaryEntry: DiaryEntryView,
 ): { diaryEntryNumberOnScan: number; diaryEntryCountOnScan: number } {
-  const scanId = diaryEntry.frames[0]?.sourceId ?? null;
+  const getScanId = ({ frames: [firstFrame] }: DiaryEntryView) =>
+    firstFrame ? getMainScanId(sources, firstFrame.sourceId) : null;
+  const scanId = getScanId(diaryEntry);
   const diaryEntriesOfScan = diaryTranscriptionOrder
     .map((diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry)
-    .filter((candidate) => !isContextDiaryEntry(candidate) && (candidate.frames[0]?.sourceId ?? null) === scanId);
+    .filter((candidate) => !isContextDiaryEntry(candidate) && getScanId(candidate) === scanId);
   return {
     diaryEntryNumberOnScan: diaryEntriesOfScan.findIndex((candidate) => candidate.id === diaryEntry.id) + 1,
     diaryEntryCountOnScan: diaryEntriesOfScan.length,

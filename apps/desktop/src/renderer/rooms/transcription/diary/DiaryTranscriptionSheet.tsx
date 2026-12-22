@@ -50,7 +50,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
     <div className={styles.diaryTranscriptionSheet} data-wide={(hasScan && isShowingWholeScanPage) || undefined}>
       <DiaryTranscriptionBar
         diaryEntry={diaryEntry}
-        {...getDiaryEntryPlaceOnScan(steps.diaryTranscriptionOrder, diaryEntry)}
+        {...getDiaryEntryPlaceOnScan(sessionView.sources, steps.diaryTranscriptionOrder, diaryEntry)}
         onShowNextOpenDiaryTranscriptionItem={steps.showNextOpenDiaryTranscriptionItem}
       />
       <Sheet className={styles.sheet}>

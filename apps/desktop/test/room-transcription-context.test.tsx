@@ -202,6 +202,14 @@ describe("room “Transkription”: dragging a context item by its handle", () =
     expect(moveContext).toHaveBeenCalledExactlyOnceWith(firstContextKey, 2);
   });
 
+  it("goes by where the pointer is let go, also when no move came before", async () => {
+    const { moveContext, firstContextKey } = await openListWithContext();
+    const handle = getHandle(getContextRows()[0]!);
+    await firePointer(handle, "pointerdown", 20);
+    await firePointer(handle, "pointerup", 2 * ROW_HEIGHT_PX - 5);
+    expect(moveContext).toHaveBeenCalledExactlyOnceWith(firstContextKey, 2);
+  });
+
   it("moves nothing when the item is dropped where it was, or the drag is cancelled with Esc", async () => {
     const { moveContext } = await openListWithContext();
     const handle = getHandle(getContextRows()[0]!);

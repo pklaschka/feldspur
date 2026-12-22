@@ -577,6 +577,11 @@ msgstr "{fileName} has no picture."
 msgid "{fileName} hat keine lesbare Uhrzeit"
 msgstr "{fileName} has no readable time of day"
 
+#. In the place of a picture (scan or photo) that could not be loaded; {fileName}: its file name
+#: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
+msgid "{fileName} lässt sich nicht anzeigen."
+msgstr "{fileName} cannot be shown."
+
 #. {fileName}: name of a file that was to be moved into another session
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "{fileName} liegt in dem anderen Einsatz schon."
@@ -3828,6 +3833,11 @@ msgstr "Done: {noteText}"
 #: apps/desktop/src/renderer/rooms/output/openWork.ts
 msgid "Erneut ausgeben"
 msgstr "Output again"
+
+#. Button at the sentence that a picture or a page of a PDF cannot be shown: loads it once more
+#: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
+msgid "Erneut laden"
+msgstr "Load again"
 
 #. Button: asks Zenodo once more for the DOI of this version
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
@@ -7925,6 +7935,11 @@ msgstr "Draw another frame"
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Weiteres"
 msgstr "Other"
+
+#. Caption below a whole scanned diary page in the diary transcription sheet, for an image kept as a further picture of a page
+#: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
+msgid "Weiteres Bild der Seite · der Eintrag ist umrahmt"
+msgstr "Further picture of the page · the entry is framed"
 
 #. Column “Zeitbeleg”: this image shows the same page as another one; {linkedFileLabel}: its short label
 #: apps/desktop/src/renderer/rooms/material/basisText.ts

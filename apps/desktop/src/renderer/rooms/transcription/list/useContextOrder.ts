@@ -59,6 +59,10 @@ export function useContextOrder(
             message: `${contextLabel} ${contextName}, jetzt an Stelle ${position} von ${contextCount}`,
           }),
         ),
+      // Nothing moved: a later change of the order (undo, a drop) must not pull the focus to this row.
+      onError: () => {
+        contextKeyToFocus.current = null;
+      },
     });
   };
   const moveFocusedContext = (contextMoveDirection: ContextMoveDirection) => {

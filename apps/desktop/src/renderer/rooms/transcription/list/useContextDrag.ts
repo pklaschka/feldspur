@@ -10,8 +10,6 @@ interface ContextDrag {
   contextKey: string;
   /** The pointer that started the drag; others are ignored. */
   pointerId: number;
-  /** The gap the item would be dropped into: 0 before the first row, n after the last of n. */
-  dropSlotIndex: number;
   /** Where the insertion line is drawn, in px from the top of the rows; `null` while the drop would change nothing. */
   dropMarkerTop: number | null;
 }
@@ -30,7 +28,7 @@ export interface ContextDragHandleProps {
  * after the last row otherwise.
  *
  * @param clientY Where the pointer is, in px from the top of the window.
- * @returns The gap (0 … n) and where its line is drawn, in px from the top of `rowsElement`.
+ * @returns The gap (0 before the first row, n after the last of n) and where its line is drawn, in px from the top of `rowsElement`.
  */
 function findDropSlot(rowsElement: HTMLElement, clientY: number): { dropSlotIndex: number; dropMarkerTop: number } {
   const rowsTop = rowsElement.getBoundingClientRect().top;
@@ -91,18 +89,19 @@ export function useContextDrag(
       // No text selection and no focus change from the press.
       event.preventDefault();
       event.currentTarget.setPointerCapture(event.pointerId);
-      const dropSlotIndex = contextKeys.indexOf(contextKey);
-      setContextDrag({ contextKey, pointerId: event.pointerId, dropSlotIndex, dropMarkerTop: null });
+      setContextDrag({ contextKey, pointerId: event.pointerId, dropMarkerTop: null });
     },
     onPointerMove(event) {
       if (!contextDrag || event.pointerId !== contextDrag.pointerId || !rowsRef.current) return;
       const { dropSlotIndex, dropMarkerTop } = findDropSlot(rowsRef.current, event.clientY);
       const changesOrder = getDroppedPosition(contextDrag, dropSlotIndex) !== null;
-      setContextDrag({ ...contextDrag, dropSlotIndex, dropMarkerTop: changesOrder ? dropMarkerTop : null });
+      setContextDrag({ ...contextDrag, dropMarkerTop: changesOrder ? dropMarkerTop : null });
     },
     onPointerUp(event) {
-      if (!contextDrag || event.pointerId !== contextDrag.pointerId) return;
-      const position = getDroppedPosition(contextDrag, contextDrag.dropSlotIndex);
+      if (!contextDrag || event.pointerId !== contextDrag.pointerId || !rowsRef.current) return;
+      // From where the pointer was let go: a quick drag may end there without a move having been drawn before.
+      const { dropSlotIndex } = findDropSlot(rowsRef.current, event.clientY);
+      const position = getDroppedPosition(contextDrag, dropSlotIndex);
       setContextDrag(null);
       if (position !== null) onMove(contextDrag.contextKey, position);
     },

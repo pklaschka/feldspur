@@ -10,14 +10,14 @@ import {
   DiaryEntryFrameOutlines,
   findScanPageOfDiaryEntryFrame,
   getDiaryEntryFramesOnScanPage,
-  ScanPagePicture,
+  ShownScanPagePicture,
+  useShownScanPageAspectRatio,
 } from "../../../../session/index.ts";
 import { IconButton, Lightbox, LinkButton, Note } from "../../../../ui/index.ts";
 import { transcription } from "../../store.ts";
 import { isContextDiaryEntry } from "../diaryTranscriptionOrder.ts";
 import { DiaryEntryFrameCrop } from "./DiaryEntryFrameCrop.tsx";
 import { DiaryEntryScanCaption } from "./DiaryEntryScanCaption.tsx";
-import { ShownScanPagePicture, useShownScanPageAspectRatio } from "./ShownScanPagePicture.tsx";
 import styles from "./DiaryEntryScan.module.css";
 
 /** Properties of `DiaryEntryScan`. */
@@ -43,7 +43,10 @@ export function DiaryEntryScan(props: DiaryEntryScanProps) {
   const [shownFrameIndex, setShownFrameIndex] = useState(0);
   const diaryEntryFrame = diaryEntry.frames[shownFrameIndex] ?? diaryEntry.frames[0];
   const scan = sessionView.sources.find((source) => source.id === diaryEntryFrame?.sourceId);
-  const scanPage = diaryEntryFrame && findScanPageOfDiaryEntryFrame(sessionView, diaryEntryFrame);
+  const scanPage =
+    diaryEntryFrame &&
+    (findScanPageOfDiaryEntryFrame(sessionView, diaryEntryFrame) ??
+      (scan?.partOf ? getFurtherImagePage(scan) : undefined));
   const scrollRef = useRememberedScanScroll(diaryEntry.id);
   if (!diaryEntryFrame || !scan || !scanPage)
     return (
@@ -79,7 +82,12 @@ export function DiaryEntryScan(props: DiaryEntryScanProps) {
             onOpenDiaryEntry={props.onOpenDiaryEntry}
           />
         ) : (
-          <DiaryEntryFrameCrop scan={scan} scanPage={scanPage} diaryEntryFrame={diaryEntryFrame} />
+          <DiaryEntryFrameCrop
+            key={`${scan.id}#${scanPage.scanPageIndex}`}
+            scan={scan}
+            scanPage={scanPage}
+            diaryEntryFrame={diaryEntryFrame}
+          />
         )}
       </EnlargeableScan>
       <DiaryEntryScanCaption
@@ -93,6 +101,20 @@ export function DiaryEntryScan(props: DiaryEntryScanProps) {
     </div>
   );
 }
+
+/** A further image of a scan page, shown as a page of its own: upright, as the session lists none for it. */
+const getFurtherImagePage = (furtherImage: SourceView): ScanPageView => ({
+  sourceId: furtherImage.id,
+  scanPageIndex: 0,
+  diaryPageLabel: null,
+  ownDiaryPageLabel: null,
+  isScanSpread: false,
+  rotationDegrees: 0,
+  hasNoDiaryEntry: false,
+  diaryEntryIds: [],
+  continuedDiaryEntryIds: [],
+  state: "done",
+});
 
 /** The sentence in the scan's place for an entry without one; a context item is then a text of its own. */
 function NoScanMessage({ isContext }: { isContext: boolean }) {
@@ -160,8 +182,8 @@ const OWN_CLICK_SELECTOR = "button";
 
 /**
  * The scan as shown in the sheet, with the way to see its scan page large: a click on the picture, or the button
- * “Groß ansehen” in its corner for the keyboard. Large, it lies under the magnifier of the lightbox, as the file
- * holds it.
+ * “Groß ansehen” in its corner for the keyboard. Large, it lies under the magnifier of the lightbox, turned as in
+ * the sheet.
  */
 function EnlargeableScan(props: {
   diaryEntry: DiaryEntryView;
@@ -196,18 +218,14 @@ function EnlargeableScan(props: {
         open={isLarge}
         onClose={() => setIsLarge(false)}
         isMagnifiable
+        rotationDegrees={scanPage.rotationDegrees}
         title={
           <Trans comment="Heading of a diary scan shown large from the diary transcription sheet: the entry's short label like T-02 · 2 and the scan's file name">
             {diaryEntryLabel} · {fileName}
           </Trans>
         }
       >
-        <ScanPagePicture
-          scan={scan}
-          scanPageIndex={scanPage.scanPageIndex}
-          resolutionWidthPx={LARGE_PDF_RESOLUTION_WIDTH_PX}
-          onMeasured={ignoreMeasured}
-        />
+        <LargeScanPage scan={scan} scanPage={scanPage} />
       </Lightbox>
     </div>
   );
@@ -216,8 +234,18 @@ function EnlargeableScan(props: {
 /** How many device pixels wide a PDF page is drawn when shown large. */
 const LARGE_PDF_RESOLUTION_WIDTH_PX = 2400;
 
-/** The lightbox measures the picture itself. */
-const ignoreMeasured = () => {};
+/** The scan page as the lightbox shows it. */
+function LargeScanPage(props: { scan: SourceView; scanPage: ScanPageView }) {
+  const [shownAspectRatio, setPictureAspectRatio] = useShownScanPageAspectRatio(props.scanPage);
+  return (
+    <ShownScanPagePicture
+      {...props}
+      shownAspectRatio={shownAspectRatio}
+      onPictureMeasured={setPictureAspectRatio}
+      resolutionWidthPx={LARGE_PDF_RESOLUTION_WIDTH_PX}
+    />
+  );
+}
 
 /**
  * The whole scan page with the frames of all its entries (`DiaryEntryFrameOutlines` without editing): the open

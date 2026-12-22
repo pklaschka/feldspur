@@ -28,7 +28,7 @@ export function FilePreview({ source }: { source: SourceView }) {
     <div className={styles.filePreview}>
       <div className={styles.picture} aria-hidden="true">
         {kind !== null ? (
-          <FileMedia source={source} kind={kind} />
+          <FileMedia source={source} kind={kind} offersRetry={false} />
         ) : (
           <Icon name={source.kind === "audio" ? "mic" : "file"} />
         )}
@@ -58,7 +58,7 @@ export function FilePreview({ source }: { source: SourceView }) {
               </Trans>
             }
           >
-            <FileMedia source={source} kind={kind} />
+            <FileMedia source={source} kind={kind} offersRetry />
           </Lightbox>
         </>
       )}
@@ -85,10 +85,8 @@ function togglePlaybackOnSpaceKeyDownInLightbox(event: KeyboardEvent<HTMLDialogE
 
 /** How a file's picture is shown in its sidebar; `null` for a file without one (sound, a document). */
 const FILE_MEDIA_KINDS = {
-  /** A photo or an image scan: the image itself. */
+  /** A photo or an image scan, or a PDF scan of the diary: the image itself, or its first scan page. */
   picture: "picture",
-  /** A PDF scan of the diary: its first scan page, drawn by pdf.js. */
-  pdfScan: "pdfScan",
   /** A video, at the frame under the playhead. */
   video: "video",
 } as const satisfies Record<string, string>;
@@ -98,7 +96,7 @@ type FileMediaKind = keyof typeof FILE_MEDIA_KINDS;
 
 /** How the picture of a file is shown in its sidebar; `null` when it has none. */
 function getFileMediaKind(source: SourceView): FileMediaKind | null {
-  if (source.isPDF) return source.kind === "diary" ? "pdfScan" : null;
+  if (source.isPDF) return source.kind === "diary" ? "picture" : null;
   if (source.previewable) return "picture";
   return source.kind === "video" ? "video" : null;
 }
@@ -108,8 +106,11 @@ const PDF_SCAN_RESOLUTION_WIDTH_PX = 1800;
 
 /**
  * The photo or scan as an image, a PDF scan's first page drawn into a canvas, or the video in step with the playhead.
+ *
+ * @param props.offersRetry Whether a picture that cannot be shown offers to try again: only where it is not hidden from
+ *   screen readers.
  */
-function FileMedia({ source, kind }: { source: SourceView; kind: FileMediaKind }) {
+function FileMedia({ source, kind, offersRetry }: { source: SourceView; kind: FileMediaKind; offersRetry: boolean }) {
   const getMediaAddress = useMediaAddress();
   const mediaAddress = getMediaAddress(source.id);
   const video = useRef<HTMLVideoElement>(null);
@@ -120,21 +121,18 @@ function FileMedia({ source, kind }: { source: SourceView; kind: FileMediaKind }
       ? { startPlainDateTimeMs, endPlainDateTimeMs }
       : null,
   );
-  if (kind === "pdfScan") {
+  if (kind === "picture") {
     return (
       <ScanPagePicture
         scan={source}
         scanPageIndex={0}
         resolutionWidthPx={PDF_SCAN_RESOLUTION_WIDTH_PX}
-        // The canvas keeps its proportions by itself (`object-fit`); the lightbox reads them from it.
+        // The picture keeps its proportions by itself (`object-fit`); the lightbox reads them from it.
         onMeasured={() => undefined}
+        offersRetry={offersRetry}
       />
     );
   }
   // Without `autoplay` and `controls`: the playhead leads, the video follows (`useVideoAtPlayhead`).
-  return kind === "video" ? (
-    <video ref={video} src={mediaAddress} preload="metadata" muted playsInline />
-  ) : (
-    <img src={mediaAddress} alt="" />
-  );
+  return <video ref={video} src={mediaAddress} preload="metadata" muted playsInline />;
 }

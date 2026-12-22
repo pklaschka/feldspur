@@ -90,6 +90,30 @@ describe("where work stopped", () => {
     expect(getLastPlace()).toEqual(expect.objectContaining({ room: "transcription" }));
   });
 
+  it("keeps the diary entry typed up with the short label of its scan, and forgets one that was deleted", () => {
+    const session = addSession("Wochenmarkt");
+    const scan = addVideo(session.id);
+    const diaryEntry = store.addDiaryEntry({
+      sessionId: session.id,
+      frames: [{ sourceId: scan.id, scanPageIndex: 0, x: 0, y: 0, width: 1, height: 1 }],
+      notedAtPlainDateTimeMs: null,
+    });
+    const place = {
+      kind: "session",
+      sessionId: session.id,
+      room: "transcription",
+      diaryEntryId: diaryEntry.id,
+    } as const;
+    rememberLastPlace(store, store.path, place);
+    expect(getLastPlace()).toEqual(expect.objectContaining({ ...place, sourceLabel: scan.label }));
+    expect(getLastPlace()).not.toHaveProperty("sourceId");
+    // When the entry is deleted and the project closes
+    store.deleteDiaryEntry(diaryEntry.id);
+    refreshLastPlace(store);
+    expect(getLastPlace()).not.toHaveProperty("diaryEntryId");
+    expect(getLastPlace()).toEqual(expect.objectContaining({ room: "transcription" }));
+  });
+
   it("keeps the task of the timeline the work stopped in", () => {
     // Given
     const session = addSession("Wochenmarkt");

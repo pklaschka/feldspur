@@ -35,6 +35,11 @@ export interface LightboxProps {
    * for a single `<img>` or `<canvas>` (a drawn PDF page) in `children`, which it magnifies.
    */
   isMagnifiable?: boolean;
+  /**
+   * How far the caller has turned the picture in `children`, in degrees clockwise: 0 (default), 90, 180 or 270. The
+   * lightbox gives it room in the proportions of the turned picture, and the lens shows it turned as well.
+   */
+  rotationDegrees?: number;
   /** Controls for what is shown, in the heading before “Lupe” and the cross: such as the button that plays a video. */
   controls?: ReactNode;
   /**
@@ -104,7 +109,9 @@ export function Lightbox(props: LightboxProps) {
       {open && (
         <div className={styles.content}>
           {isMagnifiable ? (
-            <MagnifiedArea isMagnifierOn={isMagnifierOn}>{props.children}</MagnifiedArea>
+            <MagnifiedArea isMagnifierOn={isMagnifierOn} rotationDegrees={props.rotationDegrees ?? 0}>
+              {props.children}
+            </MagnifiedArea>
           ) : (
             props.children
           )}
@@ -122,9 +129,11 @@ const MAGNIFIED_PICTURE_SELECTOR = "img, canvas";
  * picture, so the lens lies over the picture and maps the pointer to the right spot of it (`Magnifier` relies on it).
  * The proportions are read from the picture once it has loaded (an image) or been drawn (a canvas).
  */
-function MagnifiedArea(props: { isMagnifierOn: boolean; children: ReactNode }) {
+function MagnifiedArea(props: { isMagnifierOn: boolean; rotationDegrees: number; children: ReactNode }) {
   const magnifiedArea = useRef<HTMLDivElement>(null);
   const [pictureAspectRatio, setPictureAspectRatio] = useState<number | null>(null);
+  const isSideways = props.rotationDegrees % 180 !== 0;
+  const shownAspectRatio = pictureAspectRatio !== null && isSideways ? 1 / pictureAspectRatio : pictureAspectRatio;
   const getMagnifiedPicture = () =>
     magnifiedArea.current?.querySelector<HTMLImageElement | HTMLCanvasElement>(MAGNIFIED_PICTURE_SELECTOR) ?? null;
   // Syncs the area's proportions with the picture in it: measured now, again when an image loads or a canvas gets
@@ -155,11 +164,17 @@ function MagnifiedArea(props: { isMagnifierOn: boolean; children: ReactNode }) {
       ref={magnifiedArea}
       className={styles.magnifiedArea}
       style={toCSSVars({
-        "picture-aspect-ratio": pictureAspectRatio === null ? undefined : String(pictureAspectRatio),
+        "picture-aspect-ratio": shownAspectRatio === null ? undefined : String(shownAspectRatio),
       })}
     >
       {props.children}
-      {props.isMagnifierOn && <Magnifier getMagnifiedElement={getMagnifiedPicture} restingPoint={PICTURE_MIDDLE} />}
+      {props.isMagnifierOn && (
+        <Magnifier
+          getMagnifiedElement={getMagnifiedPicture}
+          restingPoint={PICTURE_MIDDLE}
+          rotationDegrees={props.rotationDegrees}
+        />
+      )}
     </div>
   );
 }

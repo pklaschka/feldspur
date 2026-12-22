@@ -85,7 +85,10 @@ function FramePlace({ diaryPageLabel }: { diaryPageLabel: string | null }) {
   );
 }
 
-/** “Scanseite 1 von 5 · der Eintrag ist umrahmt”, counted among the scan pages of the same scan. */
+/**
+ * “Scanseite 1 von 5 · der Eintrag ist umrahmt”, counted among the scan pages of the same scan; a further image of a
+ * page is no scan page of its own and says so.
+ */
 function WholeScanPagePlace(props: { sessionView: Pick<SessionView, "scanPages">; scanPage: ScanPageView }) {
   const scanPagesOfScan = props.sessionView.scanPages.filter(
     (candidate) => candidate.sourceId === props.scanPage.sourceId,
@@ -93,6 +96,12 @@ function WholeScanPagePlace(props: { sessionView: Pick<SessionView, "scanPages">
   const scanPageNumber =
     scanPagesOfScan.findIndex((candidate) => candidate.scanPageIndex === props.scanPage.scanPageIndex) + 1;
   const scanPageCount = scanPagesOfScan.length;
+  if (scanPageNumber === 0)
+    return (
+      <Trans comment="Caption below a whole scanned diary page in the diary transcription sheet, for an image kept as a further picture of a page">
+        Weiteres Bild der Seite · der Eintrag ist umrahmt
+      </Trans>
+    );
   return (
     <Trans comment="Caption below a whole scanned diary page in the diary transcription sheet; {scanPageNumber} of {scanPageCount}: which image or PDF page of the scan it is">
       Scanseite {scanPageNumber} von {scanPageCount} · der Eintrag ist umrahmt
