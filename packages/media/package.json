@@ -12,7 +12,8 @@
     "./methods-table": "./src/methods-table.ts",
     "./field-calendar": "./src/field-calendar.ts",
     "./dataset": "./src/dataset.ts",
-    "./viewer-runtime": "./src/viewer/runtime.ts"
+    "./viewer-runtime": "./src/viewer/runtime.ts",
+    "./viewer-style": "./src/viewer/style.ts"
   },
   "dependencies": {
     "@feldspur/core": "workspace:*",

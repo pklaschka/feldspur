@@ -14,7 +14,13 @@ import { getEmbeddedViewerSources } from "../embeddedViewerLoad.ts";
 import { getViewAtPlainDateTimeMs, toRememberedPreviewView, toViewerViewState } from "../rememberedPreviewView.ts";
 import { preview } from "../store.ts";
 import { useLeaveToEditFunction } from "../useLeaveToEditFunction.ts";
-import type { EmbeddedViewerActionName, FromEmbeddedViewerMessage, ToEmbeddedViewerMessage } from "./messages.ts";
+import {
+  getMessageTargetOrigin,
+  isMessageFromOwnOrigin,
+  type EmbeddedViewerActionName,
+  type FromEmbeddedViewerMessage,
+  type ToEmbeddedViewerMessage,
+} from "./messages.ts";
 
 /**
  * How wide a picture of the session transcript is drawn at most, in px: the column of the session transcript at its
@@ -22,13 +28,6 @@ import type { EmbeddedViewerActionName, FromEmbeddedViewerMessage, ToEmbeddedVie
  * enlarges the same picture.
  */
 const PICTURE_MAX_WIDTH_PX = 2000;
-
-/**
- * The origin messages to the frame are addressed to. The packed app is loaded from a file, where Chromium accepts no
- * origin as the target of a message but `*`; the frame is still the only receiver, since the message is posted to its
- * window alone.
- */
-const getFrameTargetOrigin = () => (location.protocol === "file:" ? "*" : location.origin);
 
 /** What the room gives the connection. */
 export interface EmbeddedViewerConnectionInput {
@@ -75,7 +74,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   });
 
   const sendToEmbeddedViewer = (message: ToEmbeddedViewerMessage, transfer: Transferable[] = []) =>
-    frameRef.current?.contentWindow?.postMessage(message, getFrameTargetOrigin(), transfer);
+    frameRef.current?.contentWindow?.postMessage(message, getMessageTargetOrigin(), transfer);
 
   /** Hands the waiting frame a preview, at the view remembered for the session. */
   const loadIntoFrame = (loadedSessionPreview: SessionPreview) => {
@@ -178,7 +177,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   // the app. Only what the frame's own window sends from the app's origin counts.
   useEffect(() => {
     const handleWindowMessage = (event: MessageEvent<FromEmbeddedViewerMessage>) => {
-      if (event.source !== frameRef.current?.contentWindow || event.origin !== location.origin) return;
+      if (event.source !== frameRef.current?.contentWindow || !isMessageFromOwnOrigin(event)) return;
       handleMessage(event.data);
     };
     window.addEventListener("message", handleWindowMessage);
