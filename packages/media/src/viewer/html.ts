@@ -28,6 +28,7 @@ import {
 import type { Still } from "../stills.ts";
 import { VIEWER_FONTS } from "./fonts.ts";
 import { readMp4Audio } from "./mp4-audio.ts";
+import { getShortLine, type ShortLine } from "./short-line.ts";
 import { runViewer } from "./runtime.ts";
 import { VIEWER_CSS } from "./style.ts";
 
@@ -65,6 +66,12 @@ export interface ViewerOptions {
    * photo and start lines say so and offer the way to the clock of their device.
    */
   uncertainSourceIds?: ReadonlySet<Id>;
+  /**
+   * Only with `app`: the label of each diary entry as the app writes it elsewhere (“T-02 · 2”: the second entry on the
+   * scan T-02), by the entry's id. The app's lines are short (`short-line.ts`); an entry without a label here keeps the
+   * full wording.
+   */
+  diaryEntryLabelById?: ReadonlyMap<Id, string>;
 }
 
 /**
@@ -381,6 +388,7 @@ function formatImagesHtml(
  * text. The script reads `data-m` (ms video time) and the class `k-<kind>` to match the line to the video.
  * `contextLookup`: context items that can be referred to (key → element ID or name).
  * `lastSourceName`: most recently named recording across the lines, so its name only appears when it changes.
+ * `lazy`, `uncertainSourceIds`, `diaryEntryLabelById`: only in the app, see `ViewerOptions`.
  */
 function formatEntryHtml(
   sessionTranscript: SessionTranscript,
@@ -391,8 +399,11 @@ function formatEntryHtml(
   lastSourceName: { name: string },
   lazy?: ImageRef[],
   uncertainSourceIds?: ReadonlySet<Id>,
+  diaryEntryLabelById?: ReadonlyMap<Id, string>,
 ): string {
   const plainDateTimeMs = getPlainDateTimeMsAtMontage(sessionTranscript.plan, entry.montageMs);
+  // Only in the app: the line in its short form, as the design writes it.
+  const shortLine = lazy ? getShortLine(sessionTranscript, entry, diaryEntryLabelById ?? new Map()) : null;
   const gutter =
     entry.kind === "diary"
       ? entry.plainTimeString.slice(0, 5)
@@ -422,35 +433,38 @@ function formatEntryHtml(
         return `<i class="${className}" style="flex:${Math.max(1, Math.round((segment.endPlainDateTimeMs - segment.startPlainDateTimeMs) / 1000))} 1 0"></i>`;
       })
       .join("");
-    textHtml = `<h2>${escapeHtml(entry.head)}</h2><span class="body tabular-digits">${escapeHtml(entry.body)}</span><span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${position}</span>`;
+    const episodeRange = shortLine
+      ? `<span class="body tabular-digits" title="${escapeHtml(shortLine.details)}">${escapeHtml(shortLine.title)}</span>${formatShortLineDetailsHtml(shortLine)}`
+      : `<span class="body tabular-digits">${escapeHtml(entry.body)}</span>`;
+    textHtml = `<h2>${escapeHtml(entry.head)}</h2>${episodeRange}<span class="where" title="Episode ${episodeNumber} von ${episodeCount}">${position}</span>`;
   } else {
-    let body = entry.body;
-    if (entry.kind === "line") {
+    let body = shortLine ? shortLine.body : entry.body;
+    if (shortLine) textHtml += formatShortLineHeadHtml(shortLine, entry.kind);
+    else if (entry.kind === "line") {
       if (entry.head && entry.head !== lastSourceName.name)
         textHtml += `<span class="source" title="Mitschrift aus ${escapeHtml(entry.head)}">${escapeHtml(entry.head)}</span> `;
       if (entry.head) lastSourceName.name = entry.head;
-      if (entry.speaker && body.startsWith(`${entry.speaker}: `)) {
-        textHtml += `<span class="speaker">${escapeHtml(entry.speaker)}: </span>`;
-        body = body.slice(entry.speaker.length + 2);
-      }
-    } else {
+    } else
       textHtml += `<span class="line-title">${escapeHtml(entry.head)}${entry.kind === "diary" || entry.kind === "card" ? "" : ": "}</span>`;
-      // Only in the app: Feldspur only assumes where this file lies. The button reports, the room leads to the clock.
-      if (
-        lazy &&
-        (entry.kind === "photo" || entry.kind === "start") &&
-        entry.origin?.kind === "source" &&
-        uncertainSourceIds?.has(entry.origin.id)
-      )
-        textHtml += `<span class="uncertain-mark">Lage unsicher</span> <button class="link-button" type="button" data-action="sync-device-clock">Uhr abgleichen</button> `;
+    if (entry.kind === "line" && entry.speaker && body.startsWith(`${entry.speaker}: `)) {
+      textHtml += `<span class="speaker">${escapeHtml(entry.speaker)}: </span>`;
+      body = body.slice(entry.speaker.length + 2);
     }
+    // Only in the app: Feldspur only assumes where this file lies. The button reports, the room leads to the clock.
+    if (
+      lazy &&
+      (entry.kind === "photo" || entry.kind === "start") &&
+      entry.origin?.kind === "source" &&
+      uncertainSourceIds?.has(entry.origin.id)
+    )
+      textHtml += `<span class="uncertain-mark">Lage unsicher</span> <button class="link-button" type="button" data-action="sync-device-clock">Uhr abgleichen</button> `;
     if (entry.kind === "diary") {
       const rest = entry.plainTimeString.replace(/^\S+ \(/, "").replace(/\)$/, "");
-      if (rest !== entry.plainTimeString)
+      if (!shortLine && rest !== entry.plainTimeString)
         textHtml += `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(rest)}</span>`;
       textHtml += "<br>";
     }
-    if (entry.kind === "card" && entry.plainTimeString)
+    if (!shortLine && entry.kind === "card" && entry.plainTimeString)
       textHtml += `<span class="inline-plain-time tabular-digits"> · ${escapeHtml(entry.plainTimeString)} · </span>`;
     // The reference to context items is in the text at the end of the entry's own text (that is how the .docx needs
     // it; margin notes may follow on lines of their own). Here it is cut out and replaced by buttons that open the
@@ -461,12 +475,13 @@ function formatEntryHtml(
     const refTextIndex = refs.length ? body.lastIndexOf(refText) : -1;
     const ownText = refTextIndex >= 0 ? body.slice(0, refTextIndex) : body;
     const textAfterRefs = refTextIndex >= 0 ? body.slice(refTextIndex + refText.length) : "";
-    textHtml += `<span class="body">${escapeHtml(ownText)}</span>`;
+    // A short line whose text is all in its title has no text of its own.
+    if (ownText || !shortLine) textHtml += `<span class="body">${escapeHtml(ownText)}</span>`;
     if (refTextIndex >= 0)
       textHtml += `<span class="context-refs"> ${refs
         .map(
           (contextRef) =>
-            `<button class="context-ref" type="button" data-ctx="${contextLookup.keyToId.get(contextRef)}" aria-label="Kontext zeigen: ${escapeHtml(contextLookup.names.get(contextRef)!)}"><span class="context-mark" aria-hidden="true">→K</span>${escapeHtml(contextLookup.names.get(contextRef)!)}</button>`,
+            `<button class="context-ref" type="button" data-ctx="${contextLookup.keyToId.get(contextRef)}" aria-label="Kontext zeigen: ${escapeHtml(contextLookup.names.get(contextRef)!)}"><span class="context-mark" aria-hidden="true">→ K ${contextLookup.keyToId.get(contextRef)!.replace(/^ctx-/, "")}</span>${escapeHtml(contextLookup.names.get(contextRef)!)}</button>`,
         )
         .join(" ")}</span>`;
     if (textAfterRefs) textHtml += `<span class="body">${escapeHtml(textAfterRefs)}</span>`;
@@ -484,6 +499,30 @@ function formatEntryHtml(
     ? `<button class="edit" type="button" title="${escapeHtml(editHint)} (Taste E)" aria-label="${escapeHtml(editHint)}">${formatSvg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}</button>`
     : "";
   return `<li class="transcript-line kind-${entry.kind}" data-i="${entryIndex}" data-m="${Math.round(entry.montageMs)}">${timeButton}${glyphSpan}<div class="line-content">${textHtml}</div>${edit}</li>`;
+}
+
+/**
+ * What a short line leaves out, for those who do not see its tooltip: the same words, read out after the short form.
+ */
+const formatShortLineDetailsHtml = (shortLine: ShortLine) =>
+  shortLine.details ? `<span class="visually-hidden"> (${escapeHtml(shortLine.details)}) </span>` : "";
+
+/**
+ * The front of a short line (only in the app): the short label in the colour of its kind, then the few words of the
+ * title. What the short form leaves out is the tooltip, and stands hidden behind it for screen readers. A transcript
+ * line carries only the label (nothing of it is left out, the tooltip names recording, device and file); at a diary
+ * entry the times stand small behind the label, as the design shows them.
+ */
+function formatShortLineHeadHtml(shortLine: ShortLine, kind: SessionTranscriptEntry["kind"]): string {
+  const details = escapeHtml(shortLine.details);
+  const label = shortLine.shortLabel
+    ? `<span class="source source-${shortLine.shortLabel.kind}">${escapeHtml(shortLine.shortLabel.text)}</span>`
+    : "";
+  if (kind === "line")
+    return `<span class="source source-${shortLine.shortLabel?.kind ?? ""}" title="${details}">${escapeHtml(shortLine.shortLabel?.text ?? "")}</span> `;
+  if (kind === "diary")
+    return `<span class="line-title" title="${details}">${label}</span> <span class="inline-plain-time tabular-digits">${escapeHtml(shortLine.title)}</span>${formatShortLineDetailsHtml(shortLine)}`;
+  return `<span class="line-title" title="${details}">${label}${label ? " " : ""}${escapeHtml(shortLine.title)}</span>${formatShortLineDetailsHtml(shortLine)} `;
 }
 
 /**
@@ -604,6 +643,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
         lastSourceName,
         lazy,
         options.uncertainSourceIds,
+        options.diaryEntryLabelById,
       ),
     )
     .join("\n");

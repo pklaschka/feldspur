@@ -1,0 +1,144 @@
+/**
+ * The short form of a line of the session transcript, as the app's preview shows it (design `vorschau`: “V-02” at
+ * every transcript line, “F-010 Foto IMG_0230.jpg”, “T-02 · 2 notiert 10:56, bezieht sich auf 10:41 – 10:56”,
+ * “Episode 1 · 10:02 – 10:58”, “Ende Episode 1 · Zwischenzeit bis 11:40”). The exported viewer keeps the full wording
+ * of the session transcript; what the short form leaves out (list of sources, person, where the time comes from) stays
+ * within reach as `details`.
+ *
+ * Built from the line's origin and the session's sources, not by taking the full wording apart: only the two time
+ * texts that exist as text alone are read back (`getDiaryTimesText`).
+ */
+import type { Id } from "@feldspur/core";
+import { toPlainTimeString } from "@feldspur/core";
+import type { SessionTranscript, SessionTranscriptEntry } from "../session-transcript.ts";
+
+/** The kinds of things a short label names; the app colours the label by it (`.source-<kind>`). */
+export const SHORT_LABEL_KINDS = {
+  /** An audio recording, “A-01”. */
+  audio: "audio",
+  /** A video recording, “V-02”. */
+  video: "video",
+  /** A photo, “F-010”. */
+  photo: "photo",
+  /** A diary entry, “T-02 · 2”. */
+  diary: "diary",
+} as const satisfies Record<string, string>;
+/** What a short label names (`SHORT_LABEL_KINDS`). */
+export type ShortLabelKind = keyof typeof SHORT_LABEL_KINDS;
+
+/** A line of the session transcript in its short form. */
+export interface ShortLine {
+  /** The short label at the front, with what it names; `null`: the line has none (episode, gap). */
+  shortLabel: { text: string; kind: ShortLabelKind } | null;
+  /** What stands behind the label in a few words, “Foto IMG_0230.jpg”; empty at a transcript line. */
+  title: string;
+  /** What the short form leaves out, in the wording of the session transcript; empty: nothing is left out. */
+  details: string;
+  /** The text of the line that stays as it is. */
+  body: string;
+}
+
+/** A time of day to the minute, “10:41”. */
+const toMinuteString = (plainDateTimeMs: number) => toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" });
+
+/**
+ * “notiert 10:56, bezieht sich auf 10:41 – 10:56” from the time text of a diary line (“10:56 (notiert, bezieht sich
+ * auf ca. 10:41–10:56)”); the text as it is where it reads otherwise.
+ */
+function getDiaryTimesText(plainTimeString: string): string {
+  const match = /^(\S+) \(notiert, bezieht sich auf ca\. (\S+)–(\S+)\)$/.exec(plainTimeString);
+  return match ? `notiert ${match[1]}, bezieht sich auf ${match[2]} – ${match[3]}` : plainTimeString;
+}
+
+/**
+ * “Ende Episode 1 · Zwischenzeit bis 11:40” for the line of a gap: which episode ended, and until when nothing
+ * follows. Before the first episode and after the last there is nothing to end or to wait for, so the words differ.
+ */
+function getGapTitle({ plan }: SessionTranscript, entry: SessionTranscriptEntry): string {
+  const segmentIndex = plan.segments.findIndex(
+    (segment) => segment.kind === "card" && segment.montageStartMs === entry.montageMs,
+  );
+  const gapSegment = plan.segments[segmentIndex];
+  if (!gapSegment || gapSegment.endPlainDateTimeMs <= gapSegment.startPlainDateTimeMs) return entry.head;
+  const episodeBefore = plan.segments.slice(0, segmentIndex).findLast((segment) => segment.kind === "episode");
+  const hasEpisodeAfter = plan.segments.slice(segmentIndex + 1).some((segment) => segment.kind === "episode");
+  // “Leerlauf”: the session forms no episodes, the line then says only that a recording ran on.
+  const gapWord =
+    entry.head === "Leerlauf" ? entry.head : !episodeBefore ? "Vorlauf" : hasEpisodeAfter ? "Zwischenzeit" : "Nachlauf";
+  const until = `${gapWord} bis ${toMinuteString(gapSegment.endPlainDateTimeMs)}`;
+  return episodeBefore?.kind === "episode" && entry.head !== "Leerlauf"
+    ? `Ende Episode ${episodeBefore.episode.index} · ${until}`
+    : until;
+}
+
+/**
+ * The short form of a line.
+ *
+ * @param diaryEntryLabelById The label of each diary entry as the app writes it (“T-02 · 2”), by the entry's id.
+ * @returns `null` for a line that stays in its full wording: a sync signal, the end, a diary entry without a label.
+ */
+export function getShortLine(
+  sessionTranscript: SessionTranscript,
+  entry: SessionTranscriptEntry,
+  diaryEntryLabelById: ReadonlyMap<Id, string>,
+): ShortLine | null {
+  const { origin } = entry;
+  if (entry.kind === "card")
+    return {
+      shortLabel: null,
+      title: getGapTitle(sessionTranscript, entry),
+      details: [entry.head, entry.plainTimeString, entry.body].filter(Boolean).join(" · "),
+      body: "",
+    };
+  if (entry.kind === "episode" && origin?.kind === "episode")
+    return {
+      shortLabel: null,
+      title: `${toMinuteString(origin.plainDateTimeMs)} – ${toMinuteString(origin.endPlainDateTimeMs)}`,
+      details: entry.body,
+      body: "",
+    };
+  if (entry.kind === "diary" && origin?.kind === "diary") {
+    const diaryEntryLabel = diaryEntryLabelById.get(origin.id);
+    return diaryEntryLabel
+      ? {
+          shortLabel: { text: diaryEntryLabel, kind: SHORT_LABEL_KINDS.diary },
+          title: getDiaryTimesText(entry.plainTimeString),
+          details: entry.head,
+          body: entry.body,
+        }
+      : null;
+  }
+  const source =
+    origin && origin.kind !== "episode"
+      ? sessionTranscript.input.sources.find(({ id }) => id === origin.id)
+      : undefined;
+  if (!source || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) return null;
+  const shortLabel = { text: source.label, kind: SHORT_LABEL_KINDS[source.kind] };
+  if (entry.kind === "line") {
+    const deviceLabel = sessionTranscript.input.devices.find((device) => device.id === source.deviceId)?.label;
+    return {
+      shortLabel,
+      title: "",
+      details: `Mitschrift aus ${[source.label, deviceLabel].filter(Boolean).join(" · ")}, ${source.fileName}`,
+      body: entry.body,
+    };
+  }
+  if (entry.kind === "photo") {
+    // The first line of the text names file, person and where the time comes from; photo stack and description follow.
+    const [fileAndTimeBasis = "", ...furtherLines] = entry.body.split("\n");
+    return {
+      shortLabel,
+      title: `Foto ${source.fileName}`,
+      details: fileAndTimeBasis,
+      body: furtherLines.join("\n"),
+    };
+  }
+  if (entry.kind === "start")
+    return {
+      shortLabel,
+      title: `${source.kind === "video" ? "Video" : "Audio"} ${source.fileName} beginnt`,
+      details: entry.body,
+      body: "",
+    };
+  return null;
+}
