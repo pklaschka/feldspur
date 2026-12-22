@@ -37,6 +37,10 @@ Kontext
   Einsatztranskript vor der Chronologie, ohne Zeitmarke (@sec-kontext). Ein einzelnes Stück heißt
   **Kontextstück**.
 
+Mitschrift
+: Alle Zeilen, die zu einer Aufnahme geschrieben oder importiert sind, je mit Zeitmarke und Sprecherkürzel. Eine
+  einzelne heißt "Zeile".
+
 Montage-ID
 : Kennung wie `FS-XXXX-XXXX-XXXX`, die Montagevideo und Einsatztranskript einander zuordnet und die Fassung
   festlegt. Feldspur errechnet sie: die ersten beiden Blöcke aus dem Einsatz, der Art der Montage und der Lage
@@ -78,9 +82,12 @@ Tagebucheintrag
 : Ein Stück im Tagebuch mit einer Notierzeit: ein Rahmen auf einer Scanseite, bei einer Fortsetzung mehrere. Seine
   Art ist "Mit Uhrzeit", "Kontext" oder "Randnotiz". In der Aufgabe "Tagebuch" heißt er kurz "Eintrag".
 
+Tagesleiste
+: Die schmale Leiste, die den ganzen Einsatz in einer Zeile zeigt.
+
 Transkript
-: Mitschrift einer einzelnen Aufnahme, im Tool getippt oder importiert (etwa aus Whisper). Alle Transkripte eines
-  Einsatzes stehen zusammen im Einsatztranskript.
+: Datei mit dem fertigen Text einer Aufnahme, etwa aus Whisper. Beim Import wird ihr Text zu Zeilen der Mitschrift.
+  Die Mitschriften aller Aufnahmen stehen zusammen im Einsatztranskript.
 
 Widerspruch
 : Zwei Zeitbelege einer Quelle nennen verschiedene Uhrzeiten und liegen weiter auseinander, als ihre Genauigkeit
