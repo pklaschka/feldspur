@@ -2,7 +2,8 @@
  * The playback column of the open recording (`RecordingPane.tsx`): a column left of the lines, its parts one below
  * the other, scrolling as a whole where the window is low. As wide as the design draws it where the room has that
  * much room, narrower in a small window, so the lines keep theirs (`cqi` is a hundredth of the room's width below the
- * minimap, see `Room.module.css`).
+ * minimap, see `Room.module.css`). In a larger window most of the additional width goes to the column, so a video is
+ * shown large, but only as large as leaves the waveform and the buttons below it in sight.
  */
 @layer app {
   .recordingPane {
@@ -17,6 +18,16 @@
       var(--recording-pane-width-least),
       var(--recording-pane-width-in-design) - (var(--room-width-in-design) - 100cqi) * var(--give-way-share),
       var(--recording-pane-width-in-design)
+    );
+    /* Of every pixel the room is wider than in the design, the column gets this share. */
+    --growing-share: 0.75;
+    /* What stands above and below the picture: head, waveform, buttons and the beginning of the notes. */
+    --height-beside-picture: calc(100 * var(--grid));
+    --recording-pane-width-most: calc((100cqb - var(--height-beside-picture)) * 16 / 9);
+    --recording-pane-growth: clamp(
+      0px,
+      (100cqi - var(--room-width-in-design)) * var(--growing-share),
+      max(0px, var(--recording-pane-width-most) - var(--recording-pane-width-in-design))
     );
 
     display: flex;
@@ -34,10 +45,15 @@
      * column scrolls or not, and “Ausschnitt” and “Leises anheben” stay on one line as in the design.
      */
     padding-inline-end: var(--space-2);
-    inline-size: var(--recording-pane-width);
+    inline-size: calc(var(--recording-pane-width) + var(--recording-pane-growth));
     overflow-y: auto;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
+
+    /* A sound recording has no picture that gains from the width; its waveform does up to here. */
+    &[data-kind="audio"] {
+      --recording-pane-width-most: calc(160 * var(--grid));
+    }
 
     /*
      * In a window under some 1200 px the column goes on giving way (as the list does), down to the smallest window the
@@ -76,7 +92,7 @@
     & .fileName {
       flex: 0 1 auto;
       margin: 0;
-      min-inline-size: 30%;
+      min-inline-size: calc(26 * var(--grid));
       overflow: hidden;
       font-weight: var(--weight-strong);
       white-space: nowrap;

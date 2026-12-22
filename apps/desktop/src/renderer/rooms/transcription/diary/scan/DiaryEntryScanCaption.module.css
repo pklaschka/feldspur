@@ -10,6 +10,8 @@
     position: sticky;
     inset-block-end: 0;
     background-color: var(--panel);
+    /* As wide as the scan, whatever the caption says. */
+    contain: inline-size;
     font-size: var(--text-small);
   }
 

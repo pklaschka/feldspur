@@ -45,29 +45,36 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
   const isShowingWholeScanPage = transcription.useValue((state) => state.isShowingWholeScanPage);
   const hasScan = diaryEntry.frames.length > 0;
   return (
-    <div className={styles.diaryTranscriptionSheet} data-wide={(hasScan && isShowingWholeScanPage) || undefined}>
-      <DiaryTranscriptionBar
-        diaryEntry={diaryEntry}
-        {...getDiaryEntryPlaceOnScan(sessionView, diaryEntry)}
-        onShowNextUntranscribedDiaryEntry={steps.showNextUntranscribedDiaryEntry}
-      />
-      <Sheet className={styles.sheet}>
-        <div className={styles.scan}>
-          <DiaryEntryScan
+    <div className={styles.diaryTranscriptionSheet}>
+      <div className={styles.column}>
+        <DiaryTranscriptionBar
+          diaryEntry={diaryEntry}
+          {...getDiaryEntryPlaceOnScan(sessionView, diaryEntry)}
+          onShowNextUntranscribedDiaryEntry={steps.showNextUntranscribedDiaryEntry}
+        />
+        <Sheet className={styles.sheet}>
+          <div className={styles.scan} data-wide={(hasScan && isShowingWholeScanPage) || undefined}>
+            <DiaryEntryScan
+              sessionView={sessionView}
+              diaryEntry={diaryEntry}
+              isShowingWholeScanPage={isShowingWholeScanPage}
+              onOpenDiaryEntry={steps.openDiaryEntry}
+            />
+          </div>
+          <DiaryEntryTextHalf
             sessionView={sessionView}
             diaryEntry={diaryEntry}
-            isShowingWholeScanPage={isShowingWholeScanPage}
-            onOpenDiaryEntry={steps.openDiaryEntry}
+            draftHandle={draftHandle}
+            steps={steps}
           />
-        </div>
-        <DiaryEntryTextHalf sessionView={sessionView} diaryEntry={diaryEntry} draftHandle={draftHandle} steps={steps} />
-      </Sheet>
-      <DiaryTranscriptionFooter
-        sessionView={sessionView}
-        upcomingDiaryEntries={steps.neighbors.upcomingDiaryEntries}
-        isDoneShown={steps.isDoneShown}
-        onEditOnTimeline={hasScan ? steps.editOnTimeline : undefined}
-      />
+        </Sheet>
+        <DiaryTranscriptionFooter
+          sessionView={sessionView}
+          upcomingDiaryEntries={steps.neighbors.upcomingDiaryEntries}
+          isDoneShown={steps.isDoneShown}
+          onEditOnTimeline={hasScan ? steps.editOnTimeline : undefined}
+        />
+      </div>
     </div>
   );
 }

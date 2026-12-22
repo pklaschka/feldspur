@@ -177,6 +177,15 @@ Tasten“ bleibt immer stehen. Galerie: `transcription-transcript-window-1280x80
 ordnet sich der Raum um, bis zur kleinsten Fenstergröße (900 × 560): Das Textfeld steht dann unter Zeit und Sprecher,
 beim Abtippen der Scan über dem Text.
 
+## Große Fenster
+
+Was breiter ist als im Entwurf, kommt vor allem dem Bild zugute. Die Wiedergabespalte bekommt drei Viertel der
+zusätzlichen Breite, höchstens so viel, dass Wellenform und Knöpfe unter dem Video sichtbar bleiben
+(`RecordingPane.module.css`); bei einer Tonaufnahme endet sie bei 640 px. Der Scan beim Abtippen wird so groß, wie er in
+die Höhe des Fensters passt, mindestens 42 % des Blatts, und lässt dem Text 560 px (`DiaryTranscriptionSheet.module.css`).
+Bei 2560 × 1340 ist das Video so 1185 px breit (im Entwurf 345), ein hoher Ausschnitt 841 px (im Entwurf 400). Galerie:
+`transcription-recording-video-window-2560x1340`, `transcription-diary-window-2560x1340`.
+
 ## Zustände
 
 In der Galerie unter `rooms/transcription`: `transcription-room-loading`, `-error`, `-empty`, `-missing`;

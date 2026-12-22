@@ -8,7 +8,7 @@
     flex: 1;
     flex-direction: column;
     gap: var(--space-3);
-    max-inline-size: calc(280 * var(--grid));
+    max-inline-size: calc(440 * var(--grid));
     min-block-size: 0;
     padding: var(--space-3) var(--space-5) var(--space-4);
     overflow-y: auto;
@@ -23,7 +23,8 @@
 
   .picture {
     flex: none;
-    inline-size: calc(100 * var(--grid));
+    /* As wide as in the design, and wider in a large window. */
+    inline-size: max(100 * var(--grid), 45%);
     max-inline-size: 50%;
   }
 

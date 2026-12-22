@@ -9,6 +9,7 @@ import type { SessionView, SourceNoteView } from "../../shared/api.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
+import { WindowFrame } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 import { withPlayableRecordings } from "./timeline-media.tsx";
 import { TRANSCRIPTION_VIEW } from "./transcription-fixture.ts";
@@ -91,6 +92,8 @@ function withMediaReportsHeldBack(heldBackReports: readonly string[], render: ()
   return () => <HoldingBack />;
 }
 
+const SHOW_VIDEO = showRecording("source=v2&at=502000");
+
 /** The states of the playback column, in the order of the overview. */
 export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
   {
@@ -98,7 +101,17 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
     design: "text-mitschreiben",
     group: "rooms/transcription",
     title: "Playback column of a video: picture with time and point, span, waveform with marks, buttons, heard source",
-    render: showRecording("source=v2&at=502000"),
+    render: SHOW_VIDEO,
+  },
+  {
+    id: "transcription-recording-video-window-2560x1340",
+    group: "rooms/transcription",
+    title: "Playback column of a video in a large window: the picture grows with it",
+    render: () => (
+      <WindowFrame width={2560} height={1340}>
+        {SHOW_VIDEO()}
+      </WindowFrame>
+    ),
   },
   {
     id: "transcription-recording-audio",

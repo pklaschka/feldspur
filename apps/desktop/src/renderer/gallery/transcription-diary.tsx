@@ -8,6 +8,7 @@ import { PDFPagePainterProvider } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
+import { WindowFrame } from "./stage/index.ts";
 import type { GalleryState } from "./states.tsx";
 import { DIARY_ENTRY_WITHOUT_SCAN, PDF_SCAN_ID } from "./timeline-diary-fixture.ts";
 import { withScanPictures } from "./timeline-diary.tsx";
@@ -99,6 +100,8 @@ const VIEW_WITH_MANY_REFS: SessionView = (() => {
   };
 })();
 
+const SHOW_DEFAULT_SHEET = showSheet();
+
 /** The states of this part of the room “Transkription”, in the order of the overview. */
 export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
   {
@@ -116,6 +119,16 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     title:
       "Diary transcription sheet with “Ganze Scanseite zeigen” on: the double page with all frames, the open one marked",
     render: showAfterSteps([{ click: WHOLE_SCAN_PAGE_SWITCH_SELECTOR }], showSheet()),
+  },
+  {
+    id: "transcription-diary-window-2560x1340",
+    group: "rooms/transcription",
+    title: "Diary transcription sheet in a large window: the framed part as large as fits into the height",
+    render: () => (
+      <WindowFrame width={2560} height={1340}>
+        {SHOW_DEFAULT_SHEET()}
+      </WindowFrame>
+    ),
   },
   {
     id: "transcription-diary-done",

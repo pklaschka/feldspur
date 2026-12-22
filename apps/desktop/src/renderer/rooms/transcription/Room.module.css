@@ -17,9 +17,10 @@
     min-block-size: 0;
     /*
      * The list and the playback column measure themselves against this width (`cqi`): in a window narrower than the
-     * design's they give way, so the lines keep room for the text field.
+     * design's they give way, so the lines keep room for the text field; in a larger one the playback column grows, as
+     * far as the height (`cqb`) lets the video.
      */
-    container: transcription-body / inline-size;
+    container: transcription-body / size;
   }
 
   /* The right part: whatever the address names, over the rest of the width. */

@@ -33,7 +33,7 @@ export interface RecordingPaneProps {
 }
 
 /**
- * The playback column of the open recording (380 px, left of the lines): head with label, file name and device, the
+ * The playback column of the open recording (left of the lines, 380 px wide in the design's window and wider in a larger one): head with label, file name and device, the
  * picture with the mark of time and point, “Ausschnitt” and “Leises anheben”, the waveform, “Abspielen”, “− 5 s”,
  * “+ 5 s”, “Tempo”, “Ton hören von”, then the notes on the file (`SourceNotes`) and “Transkript importieren…”. While
  * the original is missing, a note stands in place of picture and waveform and nothing plays. It attaches the room's
@@ -47,6 +47,7 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
   return (
     <section
       className={styles.recordingPane}
+      data-kind={source.kind}
       aria-label={t({
         comment: "Name of the column of the room “Transkription” that plays the open recording, read out only",
         message: "Wiedergabe",
