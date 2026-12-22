@@ -296,7 +296,7 @@ describe("importing a transcript", () => {
       path: tsvPath,
       speaker: "",
     });
-    expect(transcriptLineCount).toBe(transcriptLineCount);
+    expect(transcriptLineCount).toBe(rowCount);
     const readSessionView = await call(
       IPC.markTranscriptLinesRead,
       sessionView.transcriptLines.map((transcriptLine) => transcriptLine.id),
