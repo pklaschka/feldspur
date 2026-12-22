@@ -1,0 +1,80 @@
+/**
+ * Which stretch of a recording the waveform of the room “Transkription” shows around the point of the playback, and
+ * in which tiles its peaks are fetched. Pure, tested in `apps/desktop/test/room-transcription-waveform-window.test.ts`.
+ */
+
+/** Where in the waveform the mark of the playback stands while the recording reaches beyond both edges. */
+export const WAVEFORM_MARK_FRACTION = 0.25;
+
+/** The stretch of a recording the waveform shows, and where the mark of the playback stands in it. */
+export interface WaveformWindow {
+  /** The left edge, in ms from the start of the file. */
+  fromMediaMs: number;
+  /** The right edge, in ms from the start of the file; always `spanDurationMs` after the left one. */
+  toMediaMs: number;
+  /** Where the mark stands between the left edge (0) and the right one (1). */
+  markFraction: number;
+}
+
+/**
+ * The stretch the waveform shows: the mark of the playback stands at a quarter of the width and the sound runs through
+ * below it. Near the start and the end of the file the stretch stops at the file's edge and the mark wanders instead.
+ * A recording shorter than the span starts at the left edge and leaves the rest empty.
+ *
+ * @param positionMediaMs Where the playback stands, in ms from the start of the file.
+ * @param spanDurationMs How much time the waveform shows (“Ausschnitt”).
+ * @param durationMs Length of the recording.
+ */
+export function getWaveformWindow(positionMediaMs: number, spanDurationMs: number, durationMs: number): WaveformWindow {
+  const latestFromMediaMs = Math.max(0, durationMs - spanDurationMs);
+  const fromMediaMs = Math.min(
+    latestFromMediaMs,
+    Math.max(0, positionMediaMs - WAVEFORM_MARK_FRACTION * spanDurationMs),
+  );
+  return {
+    fromMediaMs,
+    toMediaMs: fromMediaMs + spanDurationMs,
+    markFraction: Math.min(1, Math.max(0, (positionMediaMs - fromMediaMs) / spanDurationMs)),
+  };
+}
+
+/**
+ * The tiles whose peaks the waveform holds for a stretch: a tile is one span long and the tiles lie edge to edge from
+ * the start of the file, so their peaks are fetched once and found again. Besides the tiles the stretch touches, the
+ * neighbour on each side is named too, so its peaks are there before the playback reaches it.
+ *
+ * @returns The tiles' numbers, counted from 0 at the start of the file, in order; none lies beyond the file's end.
+ */
+export function getWaveformTileIndexes(
+  waveformWindow: Pick<WaveformWindow, "fromMediaMs" | "toMediaMs">,
+  spanDurationMs: number,
+  durationMs: number,
+): number[] {
+  const lastTileIndex = Math.max(0, Math.ceil(durationMs / spanDurationMs) - 1);
+  const firstShownTileIndex = Math.floor(waveformWindow.fromMediaMs / spanDurationMs);
+  const lastShownTileIndex = Math.ceil(waveformWindow.toMediaMs / spanDurationMs) - 1;
+  const tileIndexes: number[] = [];
+  for (
+    let tileIndex = Math.max(0, firstShownTileIndex - 1);
+    tileIndex <= Math.min(lastTileIndex, lastShownTileIndex + 1);
+    tileIndex++
+  )
+    tileIndexes.push(tileIndex);
+  return tileIndexes;
+}
+
+/**
+ * The point of the recording under a place of the waveform.
+ *
+ * @param waveformFraction The place between the left edge (0) and the right one (1); beyond them counts as the edge.
+ * @returns The point in ms from the start of the file, inside the recording.
+ */
+export function getMediaMsAtWaveformFraction(
+  waveformWindow: Pick<WaveformWindow, "fromMediaMs" | "toMediaMs">,
+  waveformFraction: number,
+  durationMs: number,
+): number {
+  const fraction = Math.min(1, Math.max(0, waveformFraction));
+  const mediaMs = waveformWindow.fromMediaMs + fraction * (waveformWindow.toMediaMs - waveformWindow.fromMediaMs);
+  return Math.round(Math.min(durationMs, Math.max(0, mediaMs)));
+}
