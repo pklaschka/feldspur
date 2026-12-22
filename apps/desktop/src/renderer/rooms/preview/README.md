@@ -1,10 +1,115 @@
 # Raum „Vorschau“
 
-**Wofür:** Die Montage ansehen, wie sie später im Viewer steht.
+**Wofür:** die Montage ansehen, wie sie später im Viewer steht: Bild und Ton aus den Originalen, daneben das
+Einsatztranskript und der Kontext. Der Raum zeigt dafür den Viewer selbst (dasselbe Gerüst und Skript wie die
+exportierte HTML-Datei) in einem Rahmen; er baut ihn nicht nach. Vorlage ist der Entwurf (`docs/redesign/entwurf`,
+Bildschirme `vorschau` und `vorschau-kontext`).
 
-**Nach außen** (`index.ts`): die Raum-Komponente `PreviewRoom`. Befehle und offene Aufgaben kommen dazu, sobald der Raum
-gebaut wird.
+**Nach außen** (`index.ts`): die Raum-Komponente `PreviewRoom` und die Befehle `PREVIEW_COMMANDS`.
 
-**Zustände:** keine; der Raum ist nicht gebaut und zeigt einen Platzhalter (`Placeholder`).
+## Aufbau
 
-**Vor dem Bau:** den eigenen Abschnitt in `docs/redesign/bestandsliste.md` an der laufenden v0.5.0 gegenprüfen.
+| Datei                                                           | Was sie tut                                                                                                                                                            |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Room.tsx`                                                      | liest die Ansicht des Einsatzes und die Vorschau (`getSessionPreviewQuery`), setzt Kopfzeile und Rahmen zusammen, zeigt an Stelle des Rahmens Platzhalter oder Meldung |
+| `PreviewLead.tsx`                                               | Kopfzeile: „Hier kommt alles zusammen.“, der Satz zum Viewer, Hinweis auf unsichere Dateien, Schalter „Zwischenzeiten überspringen“                                    |
+| `UncertainPlacementNote.tsx`, `uncertainPlacements.ts`          | „9 Fotos liegen noch unsicher“ mit „Uhr abgleichen“ oder „Auf der Zeitachse prüfen“; die reine Rechnung, welche Dateien zählen und welche Uhr der Grund ist            |
+| `PreviewSkeleton.tsx`, `PreviewError.tsx`, `PreviewMessage.tsx` | was an Stelle des Rahmens steht: Platzhalter beim Aufbau, Fehler mit „Erneut versuchen“, „Noch nichts zu sehen.“, „Noch liegt nichts auf der Zeitachse.“               |
+| `embeddedViewer/EmbeddedViewer.tsx`                             | der Rahmen (`<iframe src="./embedded-viewer.html">`), hängt Verbindung, Befehle und Tooltips an                                                                        |
+| `embeddedViewer/messages.ts`                                    | die Nachrichten zwischen Raum und Seite im Rahmen, beide Richtungen; die einzige Datei, die Raum und Seite teilen                                                      |
+| `embeddedViewer/useEmbeddedViewerConnection.ts`                 | die Verbindung: schickt `load` nach `ready`, lädt den Rahmen bei neuem Inhalt neu, merkt sich die gemeldete Ansicht, führt aus, worum die Seite bittet                 |
+| `embeddedViewer/page/`                                          | die Seite im Rahmen (eigener Einstieg `embedded-viewer.html`); kennt vom Raum nur `messages.ts`                                                                        |
+| `embeddedViewerLoad.ts`                                         | reine Rechnung: Adressen der Originale, Lautstärken und fehlende Originale für `load`                                                                                  |
+| `montagePosition.ts`                                            | reine Rechnung: Stelle der Montage in Uhrzeit des Einsatzes und zurück                                                                                                 |
+| `rememberedPreviewView.ts`                                      | reine Rechnung: die gemerkte Ansicht in Uhrzeit (`RememberedPreviewView`) und die Ansicht des Viewers in Sekunden (`ViewerViewState`), in beide Richtungen             |
+| `editAddress.ts`                                                | reine Rechnung: wohin der Stift an einer Zeile führt, je nach ihrer Herkunft; die Adressen von „Uhr abgleichen“, „Zu entscheiden“, Material und Zeitachse              |
+| `useLeaveToEditFunction.ts`                                     | der Weg hinaus: schreibt die gesehene Stelle in die Adresse des Raums (ersetzend) und geht dann zum Ziel, damit „Zurück“ dieselbe Stelle findet                        |
+| `store.ts`                                                      | Zustand des Raums (`preview`): gemerkte Ansicht je Einsatz, „Zwischenzeiten überspringen“ und „Kontext“ über Einsätze und Neustart hinweg                              |
+| `commands.ts`, `usePreviewViewerCommands.ts`                    | die Befehle des Raums mit ihren Tasten und welche Aktion des Viewers jeder auslöst                                                                                     |
+| `useViewerTooltips.ts`                                          | die Tooltips der Knöpfe im Viewer, die Befehle sind, mit den Tasten aus der Registry                                                                                   |
+
+## Wer was weiß
+
+Der Raum rechnet in Uhrzeit des Einsatzes (`PlainDateTimeMs`), der Viewer in Sekunden der Montage. Übersetzt wird nur
+im Raum (`montagePosition.ts`, `rememberedPreviewView.ts`); die Seite im Rahmen bekommt und meldet Sekunden, außer bei
+`seek`, das eine Uhrzeit nennt (die Seite kennt die Montage und findet die Stelle selbst).
+
+Die gemerkte Ansicht steht in Uhrzeit, damit sie den Wechsel von „Zwischenzeiten überspringen“ übersteht: die andere
+Montage hat andere Sekunden, aber dieselben Uhrzeiten.
+
+## Nachrichten
+
+Alle über `postMessage`, Typen in `embeddedViewer/messages.ts`. Der Raum nimmt nur an, was vom Fenster seines Rahmens
+und von der eigenen Herkunft kommt.
+
+| Richtung     | Nachricht                   | Wann, und was daraufhin geschieht                                                                                                                        |
+| ------------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seite → Raum | `ready`                     | die Seite kann Nachrichten annehmen; der Raum schickt `load` und, ob der Kontext offen ist                                                               |
+| Raum → Seite | `load`                      | die Vorschau, die Ansicht zum Öffnen (oder keine: Anfang), Adressen und Lautstärken der Originale, fehlende Originale, Tooltips mit Tasten               |
+| Seite → Raum | `viewChanged`               | einmal gleich nach `load`, dann bei jeder Änderung von Stelle, „läuft mit“ oder oberster Zeile; der Raum merkt sie sich und zeigt den Rahmen als geladen |
+| Raum → Seite | `runAction`                 | ein Befehl des Raums wurde ausgelöst (Taste, Menü, Suche); `trackIndex` bei den Ziffern                                                                  |
+| Raum → Seite | `seek`                      | die Adresse des Raums nennt eine andere Uhrzeit, während der Rahmen schon steht                                                                          |
+| Raum → Seite | `showContext`               | Spalte „Kontext“ öffnen oder schließen (nach `load`, bei Esc)                                                                                            |
+| Seite → Raum | `contextShown`              | die Spalte „Kontext“ wurde geöffnet oder geschlossen; der Raum merkt es sich                                                                             |
+| Seite → Raum | `editRequested`             | Stift an einer Zeile; der Raum schlägt ihre Herkunft nach (`lineOrigins`) und geht dorthin                                                               |
+| Seite → Raum | `deviceClockSyncRequested`  | „Uhr abgleichen“ an einer Zeile; der Raum geht zur Aufgabe „Uhren“ der Zeitachse                                                                         |
+| Seite → Raum | `missingOriginalsRequested` | „Im Material zeigen“ am Hinweis auf fehlende Originale; der Raum geht ins Material                                                                       |
+| Seite → Raum | `keySheetRequested`         | „Alle Tasten“; der Raum öffnet das Tastenblatt des Raums                                                                                                 |
+| Seite → Raum | `pictureNeeded`             | ein Bild kommt in Sicht; der Raum rendert es (`renderImageRefJPEG`) und antwortet mit `picture`                                                          |
+| Raum → Seite | `picture`                   | die Bytes eines Bildes als JPEG, oder `null`, wenn es sich nicht zeichnen lässt                                                                          |
+| Seite → Raum | `unplayable`                | ein Original lässt sich nicht abspielen; die Seite zeigt es selbst, der Raum tut nichts                                                                  |
+| Raum → Seite | `pause`                     | der Raum wird verlassen                                                                                                                                  |
+
+Ob der Rahmen neu geladen wird, entscheidet `contentKey` der Vorschau: gleicher Schlüssel, nichts geschieht; neuer
+Schlüssel, der Rahmen lädt neu, meldet `ready` und bekommt `load` mit der gemerkten Ansicht.
+
+## Datenfluss
+
+```mermaid
+flowchart TD
+  main["Hauptprozess: getSessionPreview"] -->|SessionPreview| query["getSessionPreviewQuery (platform)"]
+  view["Ansicht des Einsatzes (SessionView)"] --> room["Room.tsx"]
+  query --> room
+  room --> lead["PreviewLead: Hinweis, Schalter"]
+  lead -->|switchGapSkipping| store["store.ts (preview)"]
+  store -->|isSkippingGaps| query
+  room --> viewer["EmbeddedViewer.tsx"]
+  viewer --> connection["useEmbeddedViewerConnection"]
+  address["Adresse ?plainDateTimeMs="] --> connection
+  store -->|rememberedPreviewView, isShowingContext| connection
+  load["embeddedViewerLoad.ts"] --> connection
+  tooltips["useViewerTooltips"] --> connection
+  connection -->|"load, seek, showContext, picture, pause"| page["Seite im Rahmen (embeddedViewer/page)"]
+  commands["usePreviewViewerCommands (Tasten, Menü)"] -->|runAction| page
+  page -->|"ready, viewChanged, contextShown"| connection
+  connection -->|rememberView, showContext, hideContext| store
+  connection -->|tick| playback["playback (platform)"]
+  page -->|"editRequested, deviceClockSyncRequested"| leave["useLeaveToEditFunction + editAddress.ts"]
+  leave -->|"Stelle in die Adresse, dann Ziel"| router["Router"]
+  page -->|pictureNeeded| pictures["renderImageRefJPEG (platform)"]
+  pictures -->|picture| page
+  page -->|keySheetRequested| keySheet["Tastenblatt (commands)"]
+```
+
+## Zustände
+
+| Zustand                            | Was der Raum zeigt                                                                                 |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Vorschau wird aufgebaut            | Kopfzeile, darunter der Platzhalter (`PreviewSkeleton`); der Rahmen ist da, aber versteckt         |
+| Vorschau lässt sich nicht aufbauen | Kopfzeile, „Die Vorschau lässt sich nicht aufbauen.“ mit dem Fehler und „Erneut versuchen“         |
+| Einsatz ohne Dateien               | „Noch nichts zu sehen.“ mit Link „Zum Material“                                                    |
+| keine Datei hat eine Uhrzeit       | „Noch liegt nichts auf der Zeitachse.“ mit Link „Zur Zeitachse“                                    |
+| Vorschau da                        | der Rahmen über den Rest des Raums; die Vorschau bleibt stehen, während eine neue geholt wird      |
+| Dateien liegen unsicher            | Hinweis in der Kopfzeile: Zahl und Art (Foto, Aufnahme, Datei), dazu der Weg, es zu klären         |
+| Einsatz ohne Episoden              | Schalter „Zwischenzeiten überspringen“ gesperrt, mit Erklärung                                     |
+| Original fehlt                     | der Raum nennt der Seite die fehlenden Originale (`missingSourceIds`); den Hinweis zeigt die Seite |
+
+Die Vorschau wird nicht über Suspense gelesen: der Rahmen muss stehen bleiben, während sie geholt wird, sonst fingen
+Wiedergabe und Ansicht jedes Mal von vorn an.
+
+## Tasten
+
+Die Tasten gehören den Befehlen des Raums (`commands.ts`), nicht der Seite: die Registry bindet sie, der Raum schickt
+`runAction`. Hat die Seite im Rahmen den Fokus, bietet sie jeden Tastendruck zuerst der App an (`page/keyForwarding.ts`). Die Ziffern
+`1` bis `9` und `0` sind zehn Befehle, stehen im Tastenblatt aber als eine Zeile (`keySheetHint` in `shell/rooms.ts`,
+`isLeftOffKeySheet` an den Befehlen).

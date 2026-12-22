@@ -21,8 +21,6 @@ export interface RememberedPreviewView {
   topLine: { plainDateTimeMs: PlainDateTimeMs; offsetFromTopPx: number } | null;
 }
 
-
-
 /**
  * What the viewer reports as seen, as session times of the montage it shows.
  *

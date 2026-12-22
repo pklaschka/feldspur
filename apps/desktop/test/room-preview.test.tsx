@@ -22,6 +22,11 @@ import {
   PREVIEW_VIEW_WITH_MISSING_ORIGINALS,
 } from "../src/renderer/gallery/preview-view-fixture.ts";
 import { playback, resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
+import { VIEWER_ACTION_BY_COMMAND } from "../src/renderer/rooms/preview/commands.ts";
+import {
+  EMBEDDED_VIEWER_PAGE_ACTION_NAMES,
+  VIEWER_ACTION_NAMES,
+} from "../src/renderer/rooms/preview/embeddedViewer/messages.ts";
 import type {
   FromEmbeddedViewerMessage,
   LoadEmbeddedViewerMessage,
@@ -500,5 +505,21 @@ describe("room “Vorschau”: the pencil and the way back", () => {
     expect(keySheet.querySelector("h1, h2")!.textContent).toBe("Alle Tasten: Vorschau");
     expect(keySheet.textContent).toContain("Nur diese Spur hören; 0: alle hören");
     expect(keySheet.textContent).not.toContain("Nur Spur 1 hören");
+  });
+});
+
+describe("room “Vorschau”: the names of the actions", () => {
+  it("gives every name to either the viewer's script or the page, never both", () => {
+    const pageActionNames = Object.keys(EMBEDDED_VIEWER_PAGE_ACTION_NAMES);
+    expect(pageActionNames.filter((name) => name in VIEWER_ACTION_NAMES)).toEqual([]);
+  });
+
+  it("passes every action on from exactly one command, but those only a control of the viewer triggers", () => {
+    const actionNames = [...Object.keys(VIEWER_ACTION_NAMES), ...Object.keys(EMBEDDED_VIEWER_PAGE_ACTION_NAMES)];
+    const passedOnActionNames: string[] = VIEWER_ACTION_BY_COMMAND.map(([, actionName]) => actionName);
+    // Then: no action hangs on two commands
+    expect(new Set(passedOnActionNames).size).toBe(passedOnActionNames.length);
+    // And: only the loudspeaker button has no command of its own
+    expect(actionNames.filter((name) => !passedOnActionNames.includes(name))).toEqual(["toggleMute"]);
   });
 });

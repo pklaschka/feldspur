@@ -63,7 +63,7 @@ export const VIEWER_ACTION_NAMES = {
 } as const satisfies Record<string, string>;
 
 /** Name of something the viewer's script can do (`VIEWER_ACTION_NAMES`). */
-export type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
+type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
 
 /**
  * What the page of the embedded viewer does itself under a name, because the viewer's script has no action for it.

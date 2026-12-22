@@ -36,7 +36,10 @@ export function getPlainDateTimeMsAtMontageMs(
  * @returns In ms from the start of the montage. Inside a skipped gap the start of its card, before the first shot 0,
  *   after the last shot its end; 0 for a montage without shots.
  */
-export function getMontageMsAtPlainDateTimeMs(montagePreview: MontagePreview, plainDateTimeMs: PlainDateTimeMs): number {
+export function getMontageMsAtPlainDateTimeMs(
+  montagePreview: MontagePreview,
+  plainDateTimeMs: PlainDateTimeMs,
+): number {
   const { shots } = montagePreview;
   for (const [shotIndex, previewShot] of shots.entries()) {
     const isLastShot = shotIndex === shots.length - 1;

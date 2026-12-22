@@ -1,5 +1,12 @@
-/* The note on uncertain files (`UncertainPlacementNote.tsx`): only the link beside the badge needs a look of its own. */
+/* The note on uncertain files (`UncertainPlacementNote.tsx`): the badge with the count and the link beside it. */
 @layer app {
+  /* Badge and link stay together when the lead wraps. */
+  .uncertainPlacementNote {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
   /* “Uhr abgleichen”: a link in the accent color and the small size of the lead's sentence, never broken in two. */
   .wayToSettle {
     color: var(--accent);

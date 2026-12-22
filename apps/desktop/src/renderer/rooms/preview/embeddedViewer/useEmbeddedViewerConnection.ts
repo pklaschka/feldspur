@@ -161,8 +161,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
       frameState.current = { shownSessionPreview: null, isWaitingForLoad: true };
       if (sessionPreview) loadIntoFrame(sessionPreview);
     } else if (message.type === "viewChanged") rememberView(message);
-    else if (message.type === "contextShown")
-      preview.send({ type: message.isShowing ? "showContext" : "hideContext" });
+    else if (message.type === "contextShown") preview.send({ type: message.isShowing ? "showContext" : "hideContext" });
     else if (message.type === "editRequested") {
       const origin = shownSessionPreview?.lineOrigins[message.lineIndex];
       if (origin) leaveToEdit(getEditAddress(sessionId, origin));

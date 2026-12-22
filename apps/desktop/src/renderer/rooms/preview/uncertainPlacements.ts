@@ -9,7 +9,7 @@ import { findUnsyncedDeviceOf, isPlacementUncertain } from "../../session/index.
 /**
  * What the uncertain files of a session are, for the wording of the note; each entry says what is counted under it.
  */
-export const UNCERTAIN_FILE_KINDS = {
+const UNCERTAIN_FILE_KINDS = {
   /** Every uncertain file is a photo. */
   photos: "photos",
   /** Every uncertain file is a recording (sound or video). */
@@ -19,7 +19,7 @@ export const UNCERTAIN_FILE_KINDS = {
 } as const satisfies Record<string, string>;
 
 /** What the uncertain files of a session are: only photos, only recordings, or files of several kinds. */
-export type UncertainFileKind = keyof typeof UNCERTAIN_FILE_KINDS;
+type UncertainFileKind = keyof typeof UNCERTAIN_FILE_KINDS;
 
 /** The files of a session whose place is only assumed, as the note in the room's header tells of them. */
 export interface UncertainPlacements {
@@ -41,7 +41,7 @@ export interface UncertainPlacements {
  * count (their entries carry the time), nor do the further images of a photo stack (they follow their main image and
  * have no line of their own).
  */
-export const countsAsUncertainFile = (source: SourceView): boolean =>
+const countsAsUncertainFile = (source: SourceView): boolean =>
   isPlacementUncertain(source) && source.kind !== "diary" && source.mainImageId === null;
 
 const isRecording = (source: SourceView) => source.kind === "audio" || source.kind === "video";

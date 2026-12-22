@@ -16,7 +16,8 @@ import {
 } from "../src/renderer/rooms/preview/rememberedPreviewView.ts";
 import type { MontagePreview, PreviewShot } from "../src/shared/api.ts";
 
-const getSessionTime = (plainTimeString: string): PlainDateTimeMs => toPlainDateTimeMs(Temporal.PlainDateTime.from(`2026-09-14T${plainTimeString}`));
+const getSessionTime = (plainTimeString: string): PlainDateTimeMs =>
+  toPlainDateTimeMs(Temporal.PlainDateTime.from(`2026-09-14T${plainTimeString}`));
 const MINUTE_DURATION_MS = toMilliseconds({ minutes: 1 });
 const CARD_DURATION_MS = toMilliseconds({ seconds: 3 });
 const TWO_SECONDS_DURATION_MS = toMilliseconds({ seconds: 2 });
@@ -68,14 +69,14 @@ const MONTAGES = { realTime: REAL_TIME_MONTAGE, skippingGaps: MONTAGE_SKIPPING_G
 
 describe("the session time at a position of the montage", () => {
   it.each`
-    montage           | montageMs                                    | plainTime     | case
-    ${"realTime"}     | ${0}                                         | ${"10:00:00"} | ${"the start"}
-    ${"realTime"}     | ${4 * MINUTE_DURATION_MS}                    | ${"10:04:00"} | ${"inside the first episode"}
-    ${"realTime"}     | ${15 * MINUTE_DURATION_MS}                   | ${"10:15:00"} | ${"inside a gap that plays in real time"}
-    ${"realTime"}     | ${-FIVE_SECONDS_DURATION_MS}                                     | ${"10:00:00"} | ${"before the start"}
-    ${"realTime"}     | ${90 * MINUTE_DURATION_MS}                   | ${"10:40:00"} | ${"after the end"}
-    ${"skippingGaps"} | ${10 * MINUTE_DURATION_MS + TWO_SECONDS_DURATION_MS}            | ${"10:10:00"} | ${"inside a card: the start of the gap"}
-    ${"skippingGaps"} | ${11 * MINUTE_DURATION_MS + CARD_DURATION_MS} | ${"10:31:00"} | ${"inside the episode after a card"}
+    montage           | montageMs                                            | plainTime     | case
+    ${"realTime"}     | ${0}                                                 | ${"10:00:00"} | ${"the start"}
+    ${"realTime"}     | ${4 * MINUTE_DURATION_MS}                            | ${"10:04:00"} | ${"inside the first episode"}
+    ${"realTime"}     | ${15 * MINUTE_DURATION_MS}                           | ${"10:15:00"} | ${"inside a gap that plays in real time"}
+    ${"realTime"}     | ${-FIVE_SECONDS_DURATION_MS}                         | ${"10:00:00"} | ${"before the start"}
+    ${"realTime"}     | ${90 * MINUTE_DURATION_MS}                           | ${"10:40:00"} | ${"after the end"}
+    ${"skippingGaps"} | ${10 * MINUTE_DURATION_MS + TWO_SECONDS_DURATION_MS} | ${"10:10:00"} | ${"inside a card: the start of the gap"}
+    ${"skippingGaps"} | ${11 * MINUTE_DURATION_MS + CARD_DURATION_MS}        | ${"10:31:00"} | ${"inside the episode after a card"}
   `("is $plainTime $case", ({ montage, montageMs, plainTime }) => {
     expect(getPlainDateTimeMsAtMontageMs(MONTAGES[montage as keyof typeof MONTAGES], montageMs)).toBe(
       getSessionTime(plainTime),
@@ -142,9 +143,7 @@ describe("what was last seen in the room “Vorschau”", () => {
   });
 
   it("is nothing to remember for a montage without shots", () => {
-    expect(
-      toRememberedPreviewView(EMPTY_MONTAGE, { positionSeconds: 0, isFollowing: true, topLine: null }),
-    ).toBeNull();
+    expect(toRememberedPreviewView(EMPTY_MONTAGE, { positionSeconds: 0, isFollowing: true, topLine: null })).toBeNull();
   });
 
   it("at a session time someone was led to follows along and names no line at the top", () => {

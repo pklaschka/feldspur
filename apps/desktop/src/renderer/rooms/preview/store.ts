@@ -42,7 +42,7 @@ const CONTEXT_STORAGE_KEY = "feldspur.preview.isShowingContext";
 const STORED_TRUE = "true";
 
 /** The next state of the room after an event. */
-export function stepPreview(state: PreviewState, event: PreviewEvent): PreviewState {
+function stepPreview(state: PreviewState, event: PreviewEvent): PreviewState {
   if (event.type === "rememberView") return { ...state, rememberedPreviewView: event.rememberedPreviewView };
   if (event.type === "switchGapSkipping") return { ...state, isSkippingGaps: event.isSkippingGaps };
   if (event.type === "showContext") return { ...state, isShowingContext: true };

@@ -32,7 +32,7 @@ export function UncertainPlacementNote(props: { sessionView: SessionView }) {
     leaveToEdit(address);
   };
   return (
-    <>
+    <span className={styles.uncertainPlacementNote}>
       <Badge tone="warn">
         <UncertainCountSentence uncertainPlacements={uncertainPlacements} />
       </Badge>
@@ -63,7 +63,7 @@ export function UncertainPlacementNote(props: { sessionView: SessionView }) {
           </Trans>
         </Link>
       )}
-    </>
+    </span>
   );
 }
 
