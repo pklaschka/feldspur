@@ -33,7 +33,7 @@ export function DiaryTranscriptionStepButtons(props: DiaryTranscriptionStepButto
     <div className={styles.diaryTranscriptionStepButtons}>
       <Button
         icon="back"
-        disabled={steps.neighbors.previousDiaryTranscriptionItem === null || props.isBlocked}
+        disabled={steps.neighbors.previousDiaryEntry === null || props.isBlocked}
         onClick={previousInfo.run}
       >
         {previousInfo.label}

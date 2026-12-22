@@ -49,7 +49,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
       <DiaryTranscriptionBar
         diaryEntry={diaryEntry}
         {...getDiaryEntryPlaceOnScan(sessionView, diaryEntry)}
-        onShowNextOpenDiaryTranscriptionItem={steps.showNextOpenDiaryTranscriptionItem}
+        onShowNextUntranscribedDiaryEntry={steps.showNextUntranscribedDiaryEntry}
       />
       <Sheet className={styles.sheet}>
         <div className={styles.scan}>
@@ -64,7 +64,7 @@ export function DiaryTranscriptionSheet({ sessionView, diaryEntry }: DiaryTransc
       </Sheet>
       <DiaryTranscriptionFooter
         sessionView={sessionView}
-        upcomingDiaryTranscriptionItems={steps.neighbors.upcomingDiaryTranscriptionItems}
+        upcomingDiaryEntries={steps.neighbors.upcomingDiaryEntries}
         isDoneShown={steps.isDoneShown}
         onEditOnTimeline={hasScan ? steps.editOnTimeline : undefined}
       />

@@ -13,12 +13,11 @@ import { announce, showToast } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { useShowSubjectFunction } from "../useShowSubjectFunction.ts";
 import {
-  getOpenDiaryTranscriptionItems,
+  getUntranscribedDiaryEntries,
   getDiaryTranscriptionNeighbors,
   getDiaryTranscriptionOrder,
   isContextTextWithoutScan,
   type DiaryTranscriptionNeighbors,
-  type DiaryTranscriptionItem,
 } from "./diaryTranscriptionOrder.ts";
 import { useFormatDiaryTranscriptionTallyFunction } from "./DiaryTranscriptionTally.tsx";
 import type { DiaryEntryDraftHandle } from "./useDiaryEntryDraft.ts";
@@ -28,7 +27,7 @@ const ROOM_AFTER_DIARY_TRANSCRIPTION = "preview";
 
 /** What `useDiaryTranscriptionSteps` gives the sheet. */
 export interface DiaryTranscriptionSteps {
-  diaryTranscriptionOrder: DiaryTranscriptionItem[];
+  diaryTranscriptionOrder: DiaryEntryView[];
   neighbors: DiaryTranscriptionNeighbors;
   /** The main button reads “Fertig”: once this entry is saved, nothing waits to be typed up any more. */
   isFinishing: boolean;
@@ -41,7 +40,7 @@ export interface DiaryTranscriptionSteps {
   /** “Voriger Eintrag”; also Mod + Shift + Enter. */
   showPrevious: () => void;
   /** “Zum nächsten ohne Text”; `null` while the open entry is not typed up or nothing else waits. */
-  showNextOpenDiaryTranscriptionItem: (() => void) | null;
+  showNextUntranscribedDiaryEntry: (() => void) | null;
   /** “Auf der Zeitachse ändern”: saves and opens the entry in the task “Tagebuch”, which leads back here. */
   editOnTimeline: () => void;
   /** Saves and opens another entry (a flag on the whole scan page). */
@@ -111,15 +110,15 @@ export function useDiaryTranscriptionSteps(
   const navigation = useDiaryTranscriptionNavigation(sessionView.session.id, diaryEntry.id, draftHandle);
   const diaryTranscriptionOrder = getDiaryTranscriptionOrder(sessionView);
   const neighbors = getDiaryTranscriptionNeighbors(diaryTranscriptionOrder, diaryEntry.id);
-  const otherOpenDiaryTranscriptionItems = getOpenDiaryTranscriptionItems(diaryTranscriptionOrder).filter(
-    (diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry.id !== diaryEntry.id,
+  const otherUntranscribedDiaryEntries = getUntranscribedDiaryEntries(diaryTranscriptionOrder).filter(
+    (candidate) => candidate.id !== diaryEntry.id,
   );
   const isFinishing =
-    hasCountedDiaryTranscriptionItem(diaryTranscriptionOrder) &&
-    otherOpenDiaryTranscriptionItems.length === 0 &&
+    hasCountedDiaryEntry(diaryTranscriptionOrder) &&
+    otherUntranscribedDiaryEntries.length === 0 &&
     (isContextTextWithoutScan(diaryEntry) || draftHandle.isTranscribedAfterSaving);
   const isDoneShown = isFinishing && hasPressedFinish;
-  const { nextDiaryTranscriptionItem, previousDiaryTranscriptionItem } = neighbors;
+  const { nextDiaryEntry, previousDiaryEntry } = neighbors;
   const showNext = async () => {
     if (isDoneShown) return navigation.showRoomAfterDiaryTranscription();
     if (!(await draftHandle.saveAndConfirm())) return;
@@ -128,22 +127,21 @@ export function useDiaryTranscriptionSteps(
       // Counted after the save, which may have given this entry its text.
       return announce(formatDiaryTranscriptionTally(getLatestSessionView()));
     }
-    if (!nextDiaryTranscriptionItem) return;
-    if (neighbors.isNextDiaryTranscriptionItemWrapped) showWrappedToast(nextDiaryTranscriptionItem.diaryEntry.label);
-    navigation.openDiaryEntry(nextDiaryTranscriptionItem.diaryEntry.id);
+    if (!nextDiaryEntry) return;
+    if (neighbors.isNextDiaryEntryWrapped) showWrappedToast(nextDiaryEntry.label);
+    navigation.openDiaryEntry(nextDiaryEntry.id);
   };
   const showPrevious = () => {
-    if (previousDiaryTranscriptionItem)
-      void navigation.openDiaryEntryAfterSaving(previousDiaryTranscriptionItem.diaryEntry.id);
+    if (previousDiaryEntry) void navigation.openDiaryEntryAfterSaving(previousDiaryEntry.id);
   };
-  const nextOpenDiaryTranscriptionItem = findNextOpenDiaryTranscriptionItem(
+  const nextUntranscribedDiaryEntry = findNextUntranscribedDiaryEntry(
     diaryTranscriptionOrder,
-    otherOpenDiaryTranscriptionItems,
+    otherUntranscribedDiaryEntries,
     diaryEntry.id,
   );
-  const canShowNext = isFinishing || nextDiaryTranscriptionItem !== null;
+  const canShowNext = isFinishing || nextDiaryEntry !== null;
   useCommand(TRANSCRIPTION_COMMANDS.showNextDiaryEntry, () => void showNext(), canShowNext);
-  useCommand(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry, showPrevious, previousDiaryTranscriptionItem !== null);
+  useCommand(TRANSCRIPTION_COMMANDS.showPreviousDiaryEntry, showPrevious, previousDiaryEntry !== null);
   return {
     diaryTranscriptionOrder,
     neighbors,
@@ -152,9 +150,9 @@ export function useDiaryTranscriptionSteps(
     canShowNext,
     showNext: () => void showNext(),
     showPrevious,
-    showNextOpenDiaryTranscriptionItem:
-      diaryEntry.isTranscribed && nextOpenDiaryTranscriptionItem
-        ? () => void navigation.openDiaryEntryAfterSaving(nextOpenDiaryTranscriptionItem.diaryEntry.id)
+    showNextUntranscribedDiaryEntry:
+      diaryEntry.isTranscribed && nextUntranscribedDiaryEntry
+        ? () => void navigation.openDiaryEntryAfterSaving(nextUntranscribedDiaryEntry.id)
         : null,
     editOnTimeline: () => void navigation.editOnTimeline(),
     openDiaryEntry: (diaryEntryId) => void navigation.openDiaryEntryAfterSaving(diaryEntryId),
@@ -162,26 +160,20 @@ export function useDiaryTranscriptionSteps(
 }
 
 /** Whether the tally counts anything at all; context texts without a scan do not count. */
-function hasCountedDiaryTranscriptionItem(diaryTranscriptionOrder: readonly DiaryTranscriptionItem[]): boolean {
-  return diaryTranscriptionOrder.some(
-    (diaryTranscriptionItem) => !isContextTextWithoutScan(diaryTranscriptionItem.diaryEntry),
-  );
+function hasCountedDiaryEntry(diaryTranscriptionOrder: readonly DiaryEntryView[]): boolean {
+  return diaryTranscriptionOrder.some((candidate) => !isContextTextWithoutScan(candidate));
 }
 
 /** The first item not typed up after the open entry in the order; none after it: the first one before it. */
-function findNextOpenDiaryTranscriptionItem(
-  diaryTranscriptionOrder: readonly DiaryTranscriptionItem[],
-  otherOpenDiaryTranscriptionItems: readonly DiaryTranscriptionItem[],
+function findNextUntranscribedDiaryEntry(
+  diaryTranscriptionOrder: readonly DiaryEntryView[],
+  otherUntranscribedDiaryEntries: readonly DiaryEntryView[],
   diaryEntryId: string,
-): DiaryTranscriptionItem | null {
-  const diaryTranscriptionItemIndex = diaryTranscriptionOrder.findIndex(
-    (diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry.id === diaryEntryId,
-  );
+): DiaryEntryView | null {
+  const diaryEntryIndex = diaryTranscriptionOrder.findIndex((candidate) => candidate.id === diaryEntryId);
   return (
-    otherOpenDiaryTranscriptionItems.find(
-      (diaryTranscriptionItem) => diaryTranscriptionOrder.indexOf(diaryTranscriptionItem) > diaryTranscriptionItemIndex,
-    ) ??
-    otherOpenDiaryTranscriptionItems[0] ??
+    otherUntranscribedDiaryEntries.find((candidate) => diaryTranscriptionOrder.indexOf(candidate) > diaryEntryIndex) ??
+    otherUntranscribedDiaryEntries[0] ??
     null
   );
 }

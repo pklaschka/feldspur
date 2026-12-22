@@ -7,14 +7,14 @@ import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { LinkButton } from "../../../ui/index.ts";
 import { SubjectLink } from "./SubjectLink.tsx";
 import { DiaryTranscriptionTally } from "./DiaryTranscriptionTally.tsx";
-import { isContextDiaryEntry, type DiaryTranscriptionItem } from "./diaryTranscriptionOrder.ts";
+import { isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
 import styles from "./DiaryTranscriptionFooter.module.css";
 
 /** Properties of `DiaryTranscriptionFooter`. */
 export interface DiaryTranscriptionFooterProps {
   sessionView: SessionView;
   /** The two items after the open entry. */
-  upcomingDiaryTranscriptionItems: readonly DiaryTranscriptionItem[];
+  upcomingDiaryEntries: readonly DiaryEntryView[];
   /** “Fertig” was pressed: the tally stands in the place of “Danach:”. */
   isDoneShown: boolean;
   /** “Auf der Zeitachse ändern”; left out for an entry without a scan, which has no frame to change there. */
@@ -33,25 +33,25 @@ export function DiaryTranscriptionFooter(props: DiaryTranscriptionFooterProps) {
       {props.isDoneShown ? (
         <DiaryTranscriptionTally sessionView={props.sessionView} />
       ) : (
-        props.upcomingDiaryTranscriptionItems.length > 0 && (
+        props.upcomingDiaryEntries.length > 0 && (
           <p className={styles.upcoming}>
             <span className={styles.muted}>
               <Trans comment="Label below the diary transcription sheet, before the next two diary entries or context items in the order of typing up">
                 Danach:
               </Trans>
             </span>
-            {props.upcomingDiaryTranscriptionItems.map(({ diaryEntry }) => (
+            {props.upcomingDiaryEntries.map((diaryEntry) => (
               <SubjectLink
                 key={diaryEntry.id}
                 to="/session/$sessionId/$room"
                 params={{ sessionId, room: "transcription" }}
                 search={{ diaryEntry: diaryEntry.id }}
-                className={styles.upcomingDiaryTranscriptionItem}
+                className={styles.upcomingDiaryEntry}
               >
                 <b className={styles.label} data-context={isContextDiaryEntry(diaryEntry) || undefined}>
                   {diaryEntry.label}
                 </b>{" "}
-                <UpcomingDiaryTranscriptionItemDetail diaryEntry={diaryEntry} />
+                <UpcomingDiaryEntryDetail diaryEntry={diaryEntry} />
               </SubjectLink>
             ))}
           </p>
@@ -76,7 +76,7 @@ export function DiaryTranscriptionFooter(props: DiaryTranscriptionFooterProps) {
 }
 
 /** What stands behind the short label of an upcoming item: “auf S. 5, notiert 11:52”, “Lageplan, ohne Uhrzeit”. */
-function UpcomingDiaryTranscriptionItemDetail({ diaryEntry }: { diaryEntry: DiaryEntryView }) {
+function UpcomingDiaryEntryDetail({ diaryEntry }: { diaryEntry: DiaryEntryView }) {
   const notedAtPlainTimeString = diaryEntry.notedAtPlainTimeString;
   const diaryPageLabel = diaryEntry.frames[0]?.diaryPageLabel ?? null;
   const title = diaryEntry.title;

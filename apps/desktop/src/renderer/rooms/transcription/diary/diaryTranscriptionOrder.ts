@@ -6,11 +6,6 @@
 import type { DiaryEntryView, SessionView } from "../../../../shared/api.ts";
 import { findMainScanIdOfDiaryEntry } from "../../../session/index.ts";
 
-/** One item on the way through typing up: a diary entry, or a context item that has an entry. */
-export interface DiaryTranscriptionItem {
-  diaryEntry: DiaryEntryView;
-}
-
 /**
  * The groups the items come in, each with its place in the order. The design (`text-tagebuch`, “Danach: T-02 · 3 …,
  * K 2 Lageplan”) leads through the entries first and reaches the context items after them; within a group the
@@ -48,7 +43,7 @@ function getDiaryTranscriptionGroup(diaryEntry: DiaryEntryView): DiaryTranscript
  * in reading order (scan, scan page, then place on it; a margin note directly after its entry), the context items
  * framed on scans in the same order, then entries without a scan, then context texts without a scan.
  */
-export function getDiaryTranscriptionOrder(sessionView: Pick<SessionView, "diaryEntries">): DiaryTranscriptionItem[] {
+export function getDiaryTranscriptionOrder(sessionView: Pick<SessionView, "diaryEntries">): DiaryEntryView[] {
   const diaryEntryById = new Map(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
   /** The entry whose place in the reading order an item takes: for a margin note the entry it belongs to. */
   const getPlaceGivingDiaryEntry = (diaryEntry: DiaryEntryView) =>
@@ -72,7 +67,7 @@ export function getDiaryTranscriptionOrder(sessionView: Pick<SessionView, "diary
   return sessionView.diaryEntries
     .map((diaryEntry) => ({ diaryEntry, sortKey: getSortKey(diaryEntry) }))
     .toSorted((a, b) => compareSortKeys(a.sortKey, b.sortKey))
-    .map(({ diaryEntry }) => ({ diaryEntry }));
+    .map(({ diaryEntry }) => diaryEntry);
 }
 
 /**
@@ -82,10 +77,8 @@ export function getDiaryTranscriptionOrder(sessionView: Pick<SessionView, "diary
 const isCountedForDone = (diaryEntry: DiaryEntryView) => !isContextTextWithoutScan(diaryEntry);
 
 /** The items that still wait to be typed up, in order. */
-export function getOpenDiaryTranscriptionItems(
-  diaryTranscriptionOrder: readonly DiaryTranscriptionItem[],
-): DiaryTranscriptionItem[] {
-  return diaryTranscriptionOrder.filter(({ diaryEntry }) => isCountedForDone(diaryEntry) && !diaryEntry.isTranscribed);
+export function getUntranscribedDiaryEntries(diaryTranscriptionOrder: readonly DiaryEntryView[]): DiaryEntryView[] {
+  return diaryTranscriptionOrder.filter((diaryEntry) => isCountedForDone(diaryEntry) && !diaryEntry.isTranscribed);
 }
 
 /**
@@ -100,49 +93,37 @@ export function isTranscriptionWorkDone(sessionView: Pick<SessionView, "diaryEnt
 
 /** The items before and after one, and where “Nächster Eintrag” leads from it. */
 export interface DiaryTranscriptionNeighbors {
-  previousDiaryTranscriptionItem: DiaryTranscriptionItem | null;
+  previousDiaryEntry: DiaryEntryView | null;
   /** The item after it in the order; `null` at the end. */
-  followingDiaryTranscriptionItem: DiaryTranscriptionItem | null;
+  followingDiaryEntry: DiaryEntryView | null;
   /**
    * Where “Nächster Eintrag” leads: the item after it, at the end of the order the first item not typed up; `null`
    * when there is no other item to go to.
    */
-  nextDiaryTranscriptionItem: DiaryTranscriptionItem | null;
+  nextDiaryEntry: DiaryEntryView | null;
   /** “Nächster Eintrag” leads back from the end of the order to the first item not typed up. */
-  isNextDiaryTranscriptionItemWrapped: boolean;
+  isNextDiaryEntryWrapped: boolean;
   /** The two items after it (“Danach:”). */
-  upcomingDiaryTranscriptionItems: DiaryTranscriptionItem[];
+  upcomingDiaryEntries: DiaryEntryView[];
 }
 
 /** The neighbours of an entry in the order; an entry that is not part of it has none. */
 export function getDiaryTranscriptionNeighbors(
-  diaryTranscriptionOrder: readonly DiaryTranscriptionItem[],
+  diaryTranscriptionOrder: readonly DiaryEntryView[],
   diaryEntryId: string,
 ): DiaryTranscriptionNeighbors {
-  const diaryTranscriptionItemIndex = diaryTranscriptionOrder.findIndex(
-    (diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry.id === diaryEntryId,
-  );
-  const followingDiaryTranscriptionItem = diaryTranscriptionOrder[diaryTranscriptionItemIndex + 1] ?? null;
-  const firstOtherOpenDiaryTranscriptionItem =
-    getOpenDiaryTranscriptionItems(diaryTranscriptionOrder).find(
-      (diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry.id !== diaryEntryId,
-    ) ?? null;
+  const diaryEntryIndex = diaryTranscriptionOrder.findIndex((candidate) => candidate.id === diaryEntryId);
+  const followingDiaryEntry = diaryTranscriptionOrder[diaryEntryIndex + 1] ?? null;
+  const firstOtherUntranscribedDiaryEntry =
+    getUntranscribedDiaryEntries(diaryTranscriptionOrder).find((candidate) => candidate.id !== diaryEntryId) ?? null;
   return {
-    previousDiaryTranscriptionItem:
-      diaryTranscriptionItemIndex > 0 ? diaryTranscriptionOrder[diaryTranscriptionItemIndex - 1]! : null,
-    followingDiaryTranscriptionItem: diaryTranscriptionItemIndex < 0 ? null : followingDiaryTranscriptionItem,
-    nextDiaryTranscriptionItem:
-      diaryTranscriptionItemIndex < 0
-        ? null
-        : (followingDiaryTranscriptionItem ?? firstOtherOpenDiaryTranscriptionItem),
-    isNextDiaryTranscriptionItemWrapped:
-      diaryTranscriptionItemIndex >= 0 &&
-      followingDiaryTranscriptionItem === null &&
-      firstOtherOpenDiaryTranscriptionItem !== null,
-    upcomingDiaryTranscriptionItems:
-      diaryTranscriptionItemIndex < 0
-        ? []
-        : diaryTranscriptionOrder.slice(diaryTranscriptionItemIndex + 1, diaryTranscriptionItemIndex + 3),
+    previousDiaryEntry: diaryEntryIndex > 0 ? diaryTranscriptionOrder[diaryEntryIndex - 1]! : null,
+    followingDiaryEntry: diaryEntryIndex < 0 ? null : followingDiaryEntry,
+    nextDiaryEntry: diaryEntryIndex < 0 ? null : (followingDiaryEntry ?? firstOtherUntranscribedDiaryEntry),
+    isNextDiaryEntryWrapped:
+      diaryEntryIndex >= 0 && followingDiaryEntry === null && firstOtherUntranscribedDiaryEntry !== null,
+    upcomingDiaryEntries:
+      diaryEntryIndex < 0 ? [] : diaryTranscriptionOrder.slice(diaryEntryIndex + 1, diaryEntryIndex + 3),
   };
 }
 

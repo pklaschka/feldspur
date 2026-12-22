@@ -31,7 +31,7 @@
     color: var(--muted);
   }
 
-  .upcomingDiaryTranscriptionItem {
+  .upcomingDiaryEntry {
     white-space: nowrap;
   }
 

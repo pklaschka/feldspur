@@ -8,7 +8,7 @@ import { DIARY_ENTRY_WITHOUT_SCAN } from "../src/renderer/gallery/timeline-diary
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
 import {
   getDiaryEntryPlaceOnScan,
-  getOpenDiaryTranscriptionItems,
+  getUntranscribedDiaryEntries,
   getDiaryTranscriptionNeighbors,
   getDiaryTranscriptionOrder,
   isTranscriptionWorkDone,
@@ -17,8 +17,7 @@ import { getDiaryTranscriptionTally } from "../src/renderer/rooms/transcription/
 import { getDiaryListItems } from "../src/renderer/rooms/transcription/list/transcriptionListItems.ts";
 import type { DiaryEntryView, SessionView } from "../src/shared/api.ts";
 
-const getLabels = (diaryTranscriptionItems: readonly { diaryEntry: DiaryEntryView }[]) =>
-  diaryTranscriptionItems.map((diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry.label);
+const getLabels = (diaryEntries: readonly DiaryEntryView[]) => diaryEntries.map((diaryEntry) => diaryEntry.label);
 const findDiaryEntry = (label: string) =>
   TRANSCRIPTION_VIEW.diaryEntries.find((diaryEntry) => diaryEntry.label === label)!;
 
@@ -93,24 +92,21 @@ describe("order of typing up", () => {
   it("names the items around an entry and the two after it", () => {
     const diaryTranscriptionOrder = getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW);
     const neighbors = getDiaryTranscriptionNeighbors(diaryTranscriptionOrder, findDiaryEntry("T-02 · 2").id);
-    expect(neighbors.previousDiaryTranscriptionItem?.diaryEntry.label).toBe("T-02 · 1");
-    expect(neighbors.nextDiaryTranscriptionItem?.diaryEntry.label).toBe("T-02 · 3");
-    expect(neighbors.isNextDiaryTranscriptionItemWrapped).toBe(false);
-    expect(getLabels(neighbors.upcomingDiaryTranscriptionItems)).toEqual(["T-02 · 3", "K 2"]);
+    expect(neighbors.previousDiaryEntry?.label).toBe("T-02 · 1");
+    expect(neighbors.nextDiaryEntry?.label).toBe("T-02 · 3");
+    expect(neighbors.isNextDiaryEntryWrapped).toBe(false);
+    expect(getLabels(neighbors.upcomingDiaryEntries)).toEqual(["T-02 · 3", "K 2"]);
   });
 
   it("leads from the end of the order back to the first item that is not typed up", () => {
     // Given the last item of the order, with T-02 · 2 and K 2 still open
     const diaryTranscriptionOrder = getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW);
-    const neighbors = getDiaryTranscriptionNeighbors(
-      diaryTranscriptionOrder,
-      diaryTranscriptionOrder.at(-1)!.diaryEntry.id,
-    );
+    const neighbors = getDiaryTranscriptionNeighbors(diaryTranscriptionOrder, diaryTranscriptionOrder.at(-1)!.id);
     // Then “Nächster Eintrag” wraps to T-02 · 2, and nothing comes after
-    expect(neighbors.followingDiaryTranscriptionItem).toBeNull();
-    expect(neighbors.nextDiaryTranscriptionItem?.diaryEntry.label).toBe("T-02 · 2");
-    expect(neighbors.isNextDiaryTranscriptionItemWrapped).toBe(true);
-    expect(neighbors.upcomingDiaryTranscriptionItems).toEqual([]);
+    expect(neighbors.followingDiaryEntry).toBeNull();
+    expect(neighbors.nextDiaryEntry?.label).toBe("T-02 · 2");
+    expect(neighbors.isNextDiaryEntryWrapped).toBe(true);
+    expect(neighbors.upcomingDiaryEntries).toEqual([]);
   });
 
   it("has no next item for the only item there is, and none before the first", () => {
@@ -120,9 +116,9 @@ describe("order of typing up", () => {
       sessionView.diaryEntries[0]!.id,
     );
     expect(neighbors).toMatchObject({
-      previousDiaryTranscriptionItem: null,
-      nextDiaryTranscriptionItem: null,
-      isNextDiaryTranscriptionItemWrapped: false,
+      previousDiaryEntry: null,
+      nextDiaryEntry: null,
+      isNextDiaryEntryWrapped: false,
     });
   });
 
@@ -136,7 +132,7 @@ describe("order of typing up", () => {
 
 describe("work of the room “Transkription”", () => {
   it("is not done while an entry or a framed context item waits", () => {
-    expect(getLabels(getOpenDiaryTranscriptionItems(getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW)))).toEqual([
+    expect(getLabels(getUntranscribedDiaryEntries(getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW)))).toEqual([
       "T-02 · 2",
       "K 2",
     ]);

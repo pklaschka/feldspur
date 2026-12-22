@@ -42,7 +42,7 @@ export interface DiaryTranscriptionBarProps {
   diaryEntryNumberOnScan: number;
   diaryEntryCountOnScan: number;
   /** Leads to the next entry that is not typed up; `null` while the link is not offered. */
-  onShowNextOpenDiaryTranscriptionItem: (() => void) | null;
+  onShowNextUntranscribedDiaryEntry: (() => void) | null;
 }
 
 /**
@@ -76,8 +76,8 @@ export function DiaryTranscriptionBar(props: DiaryTranscriptionBarProps) {
       }
       detail={<NotedAtDetail diaryEntry={diaryEntry} />}
     >
-      {props.onShowNextOpenDiaryTranscriptionItem && (
-        <LinkButton onClick={props.onShowNextOpenDiaryTranscriptionItem}>
+      {props.onShowNextUntranscribedDiaryEntry && (
+        <LinkButton onClick={props.onShowNextUntranscribedDiaryEntry}>
           <Trans comment="Link in the bar above the diary transcription sheet: saves and opens the next diary entry that is not typed up yet">
             Zum nächsten ohne Text
           </Trans>
