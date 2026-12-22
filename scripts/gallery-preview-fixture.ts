@@ -59,6 +59,32 @@ function createOneDeviceStore(): ProjectStore {
   return store;
 }
 
+/** The videos of `createParallelVideosStore`: id, file name, device, its label, start and end. */
+const PARALLEL_VIDEOS = [
+  ["v1", "C0001.MP4", "tripod", null, "23:40", "00:20+1"],
+  ["v2", "PXL_20260914_234100.mp4", "phone", null, "23:42", "00:15+1"],
+  ["v3", "C0101.MP4", "entranceCamera", "Kamera Eingang", "23:50", "00:10+1"],
+  ["v4", "C0201.MP4", "fountainCamera", "Kamera Brunnen", "23:50", "00:10+1"],
+  ["v5", "PXL_20260914_235000.mp4", "otherPhone", "Handy Testperson B", "23:50", "00:10+1"],
+] as const;
+
+/**
+ * A session past midnight with videos at the same time: two from 23:42 on, five from 23:50 on, one more than the
+ * picture has cells.
+ */
+function createParallelVideosStore(): ProjectStore {
+  const store = createMarketStore(false);
+  addDevices(store);
+  const recorder = { id: "a1", label: "A-01", kind: "audio", fileName: "ZOOM0001.WAV", deviceId: "recorder" } as const;
+  addRecording(store, recorder, "23:30", "00:30+1");
+  for (const [id, fileName, deviceId, deviceLabel, start, end] of PARALLEL_VIDEOS) {
+    if (deviceLabel)
+      store.addDevice({ sessionId: SESSION_ID, id: deviceId, label: deviceLabel, offsetBasis: "manual" });
+    addRecording(store, { id, label: id.replace("v", "V-0"), kind: "video", fileName, deviceId }, start, end);
+  }
+  return store;
+}
+
 /** What `getAnswer` makes of a project, which is closed afterwards. */
 function withStore<T>(store: ProjectStore, getAnswer: (store: ProjectStore) => T): T {
   try {
@@ -79,6 +105,9 @@ export function createSessionPreviewFixtures(): Record<string, SessionPreview> {
       getSessionPreview(store, SESSION_ID, "realtime"),
     ),
     "preview-fixture-one-device.json": withStore(createOneDeviceStore(), (store) =>
+      getSessionPreview(store, SESSION_ID, "realtime"),
+    ),
+    "preview-fixture-parallel-videos.json": withStore(createParallelVideosStore(), (store) =>
       getSessionPreview(store, SESSION_ID, "realtime"),
     ),
   };

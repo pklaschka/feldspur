@@ -99,7 +99,8 @@ verloren, wenn gleich nach dem Sprung der Raum oder die Montage wechselt.
 ## Viele Aufnahmen zugleich
 
 Im Bild stehen höchstens vier Videos (`MAX_TILES`), wie im Montagevideo. Zu hören sind alle Aufnahmen, auch das fünfte
-Video; die `<audio>`-Elemente dafür entstehen erst bei Bedarf.
+Video; die `<audio>`-Elemente dafür entstehen erst bei Bedarf. Welche Videos keinen Platz im Bild haben, sagt ein Schildchen
+in der Bildmitte. Das Montagevideo sagt es nicht.
 
 ## Große Einsätze
 
@@ -137,16 +138,18 @@ flowchart TD
 
 ## Zustände
 
-| Zustand                            | Was der Raum zeigt                                                                                 |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Vorschau wird aufgebaut            | Kopfzeile, darunter der Platzhalter (`PreviewSkeleton`); der Rahmen ist da, aber versteckt         |
-| Vorschau lässt sich nicht aufbauen | Kopfzeile, „Die Vorschau lässt sich nicht aufbauen.“ mit dem Fehler und „Erneut versuchen“         |
-| Einsatz ohne Dateien               | „Noch nichts zu sehen.“ mit Link „Zum Material“                                                    |
-| keine Datei hat eine Uhrzeit       | „Noch liegt nichts auf der Zeitachse.“ mit Link „Zur Zeitachse“                                    |
-| Vorschau da                        | der Rahmen über den Rest des Raums; die Vorschau bleibt stehen, während eine neue geholt wird      |
-| Dateien liegen unsicher            | Hinweis in der Kopfzeile: Zahl und Art (Foto, Aufnahme, Datei), dazu der Weg, es zu klären         |
-| Einsatz ohne Episoden              | Schalter „Zwischenzeiten überspringen“ gesperrt, mit Erklärung                                     |
-| Original fehlt                     | der Raum nennt der Seite die fehlenden Originale (`missingSourceIds`); den Hinweis zeigt die Seite |
+| Zustand                            | Was der Raum zeigt                                                                                                                                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vorschau wird aufgebaut            | Kopfzeile, darunter der Platzhalter (`PreviewSkeleton`); der Rahmen ist da, aber versteckt                                                                                                                  |
+| Vorschau lässt sich nicht aufbauen | Kopfzeile, „Die Vorschau lässt sich nicht aufbauen.“ mit dem Fehler und „Erneut versuchen“                                                                                                                  |
+| Neubau scheitert                   | die Vorschau davor bleibt stehen, darüber ein Hinweis mit dem Fehler und „Erneut versuchen“                                                                                                                 |
+| Tonspuren nicht ausgewertet        | Marke „Episoden vorläufig …“: Leerlauf in Aufnahmen kürzt oder teilt Episoden erst nach der Tonanalyse; bis dahin schneidet die Vorschau wie die Ausgabe nach den Aufnahmen, die Zeitachse zeigt noch keine |
+| Einsatz ohne Dateien               | „Noch nichts zu sehen.“ mit Link „Zum Material“                                                                                                                                                             |
+| keine Datei hat eine Uhrzeit       | „Noch liegt nichts auf der Zeitachse.“ mit Link „Zur Zeitachse“                                                                                                                                             |
+| Vorschau da                        | der Rahmen über den Rest des Raums; die Vorschau bleibt stehen, während eine neue geholt wird                                                                                                               |
+| Dateien liegen unsicher            | Hinweis in der Kopfzeile: Zahl und Art (Foto, Aufnahme, Datei), dazu der Weg, es zu klären                                                                                                                  |
+| Einsatz ohne Episoden              | Schalter „Zwischenzeiten überspringen“ gesperrt, mit Erklärung                                                                                                                                              |
+| Original fehlt                     | der Raum nennt der Seite die fehlenden Originale (`missingSourceIds`); den Hinweis zeigt die Seite                                                                                                          |
 
 Die Vorschau wird nicht über Suspense gelesen: der Rahmen muss stehen bleiben, während sie geholt wird, sonst fingen
 Wiedergabe und Ansicht jedes Mal von vorn an.
@@ -166,10 +169,12 @@ sondern als gewählter Menüeintrag an; `getMenuAction` (`shell/menu.ts`) schaut
 - **Schildchen im Bild** (`montageStage.ts`, `stageTags.css`): Uhrzeit oben links, Montage-ID oben rechts (Tooltip erklärt
   sie), je Kachel unten links die Aufnahme („V-02 · Kamera Stativ“). Es sind Elemente über dem Bild in fester Lesegröße, auch
   im Vollbild. Ohne Bild steht in derselben Bildsprache „Nur Ton“, „Keine Aufnahme an dieser Stelle“ oder die Tafel einer
-  übersprungenen Zwischenzeit; ein fehlendes oder nicht abspielbares Original nennt ein Schildchen in seiner Kachel.
+  übersprungenen Zwischenzeit; laufen mehr als vier Videos zugleich, nennt ein Schildchen in der Bildmitte die übrigen
+  („Nicht im Bild: V-05“), von denen nur der Ton läuft; ein fehlendes oder nicht abspielbares Original nennt ein Schildchen in seiner Kachel.
 - **Kurze Zeilen** (`packages/media/src/viewer/short-line.ts`, nur mit `app: true`): Kurzzeichen der Quelle farbig an jeder
   Zeile, „F-010 Foto IMG_0230.jpg“, „T-02 · 2“ mit „notiert 10:56, bezieht sich auf 10:41 – 10:56“, „Ende Episode 1 ·
   Zwischenzeit bis 11:40“. Was dadurch wegfällt, steht als Tooltip und, unsichtbar, für Vorleseprogramme in der Zeile. Die
+  Tagebuch und Kontext stehen ohne „Volltext:“ da, „Kurzform:“ und „Randnotiz:“ bleiben. Die
   Kurzzeichen der Tagebucheinträge gibt der Hauptprozess mit (`ViewerOptions.diaryEntryLabelById`). Die ausgegebene
   HTML-Datei behält ihren ausführlichen Wortlaut.
 - **Rahmen:** `allow="fullscreen *; autoplay *"`, weil die gebaute App ihre Seiten als Dateien lädt und jede Datei eine eigene

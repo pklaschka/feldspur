@@ -1,6 +1,6 @@
 /**
  * The lead of the room “Vorschau”: the line above the embedded viewer that says what the room is, notes files that
- * still lie uncertain, and holds the switch “Zwischenzeiten überspringen”.
+ * still lie uncertain and episodes that may still change, and holds the switch “Zwischenzeiten überspringen”.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
@@ -8,13 +8,14 @@ import type { SessionView } from "../../../shared/api.ts";
 import { useCommand } from "../../commands/index.ts";
 import { Switch } from "../../ui/index.ts";
 import { PREVIEW_COMMANDS } from "./commands.ts";
+import { ProvisionalEpisodesNote } from "./ProvisionalEpisodesNote.tsx";
 import { preview } from "./store.ts";
 import { UncertainPlacementNote } from "./UncertainPlacementNote.tsx";
 import styles from "./PreviewLead.module.css";
 
 /**
  * The line at the top of the room “Vorschau”: the room's heading “Hier kommt alles zusammen.”, the sentence that
- * others get this same view as the viewer, the note on files whose place is uncertain, and at the end the switch
+ * others get this same view as the viewer, the notes on files whose place is uncertain and on provisional episodes, and at the end the switch
  * “Zwischenzeiten überspringen”, which shows the montage cut by episodes (only here, not in the export). A session
  * that forms no episodes has nothing to skip: the switch is then locked and says so. The line wraps in a narrow window
  * instead of cutting anything off. The heading is where the focus lands when the room opens.
@@ -51,6 +52,7 @@ export function PreviewLead(props: { sessionView: SessionView; headingId: string
         </Trans>
       </p>
       <UncertainPlacementNote sessionView={props.sessionView} />
+      <ProvisionalEpisodesNote sessionView={props.sessionView} />
       <Switch
         className={styles.gapSwitch}
         checked={isSkippingGaps}

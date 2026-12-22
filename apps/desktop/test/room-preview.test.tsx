@@ -4,9 +4,8 @@
  * frame. The page inside the frame is not loaded here; a stand-in takes its place: the test says what the frame would
  * say (`sayFromFrame`) and reads what the room sent it (`getSentMessages`).
  */
-import type { IBrowserSettings } from "happy-dom";
 import { act } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createFailure } from "../src/renderer/gallery/errors.tsx";
 import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
@@ -101,13 +100,6 @@ const getGapSwitch = () => getLead().querySelector<HTMLInputElement>('input[role
 const getLeadLinks = () => [...getLead().querySelectorAll("a")].map((link) => link.textContent);
 const getHeadings = () => [...document.querySelectorAll("main h2")].map((heading) => heading.textContent);
 
-// The room's frame finds an empty page. Without one, happy-dom writes an error into the output for every frame.
-beforeAll(() => {
-  const { settings } = (window as unknown as { happyDOM: { settings: IBrowserSettings } }).happyDOM;
-  settings.disableIframePageLoading = false;
-  settings.enableIframePageLoading = true;
-  settings.fetch.interceptor = { beforeAsyncRequest: async (request) => new request.window.Response("") };
-});
 afterEach(() => {
   closeApps();
   resetRoomStores();
@@ -205,6 +197,16 @@ describe("room “Vorschau”: the lead", () => {
     expect(getGapSwitch().disabled).toBe(false);
   });
 
+  it.each`
+    sessionView                            | isShown  | what
+    ${{ ...PREVIEW_VIEW, episodes: null }} | ${true}  | ${"before the audio analysis"}
+    ${PREVIEW_VIEW}                        | ${false} | ${"after it"}
+    ${PREVIEW_VIEW_WITHOUT_EPISODES}       | ${false} | ${"in a session without episodes"}
+  `("says $what whether the episodes are provisional: $isShown", async ({ sessionView, isShown }) => {
+    await openRoomWithFrame(ROOM, {}, sessionView as SessionView);
+    expect(getLead().textContent!.includes("Episoden vorläufig, bis die Tonspuren ausgewertet sind")).toBe(isShown);
+  });
+
   it("locks “Zwischenzeiten überspringen” in a session without episodes and says why", async () => {
     await openRoomWithFrame(ROOM, {}, PREVIEW_VIEW_WITHOUT_EPISODES);
     expect(getGapSwitch().disabled).toBe(true);
@@ -248,6 +250,31 @@ describe("room “Vorschau”: what stands in the viewer's place", () => {
     // Then: the frame takes the place of the message
     expect(getHeadings()).toEqual(["Hier kommt alles zusammen."]);
     expect(getFrame().hidden).toBe(false);
+  });
+
+  it("keeps the previous state when it cannot be built anew, and says so until it can", async () => {
+    // Given: the frame shows the preview; the next two answers fail
+    const getSessionPreview = vi.fn<Platform["getSessionPreview"]>().mockResolvedValue(SESSION_PREVIEW);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { frameStandIn } = await openRoomWithFrame(ROOM, { getSessionPreview });
+    await click(getGapSwitch());
+    getSessionPreview.mockRejectedValue(createFailure("main/state.cannotOpen", "outside"));
+    // When: the cut in real time is asked for again
+    await click(getGapSwitch());
+    // Then: the viewer stays, with the note above it
+    expect(document.querySelector("main")!.textContent).toContain("Die Vorschau zeigt noch den vorigen Stand");
+    expect(document.querySelector("main [data-error-code]")!.getAttribute("data-error-code")).toBe(
+      "main/state.cannotOpen",
+    );
+    expect(getFrame().hidden).toBe(false);
+    expect(frameStandIn.location.reload).not.toHaveBeenCalled();
+    // When: “Erneut versuchen” succeeds
+    getSessionPreview.mockResolvedValue(SESSION_PREVIEW);
+    await click(
+      [...document.querySelectorAll("main button")].find((button) => button.textContent === "Erneut versuchen"),
+    );
+    // Then: the note is gone
+    expect(document.querySelector("main")!.textContent).not.toContain("vorigen Stand");
   });
 
   it("says that there is nothing to see in a session without files", async () => {

@@ -11,6 +11,7 @@ import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SessionView } from "../../../shared/api.ts";
 import { getSessionPreviewQuery, getSessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { EmbeddedViewer } from "./embeddedViewer/EmbeddedViewer.tsx";
+import { OutdatedPreviewNote } from "./OutdatedPreviewNote.tsx";
 import { PreviewError } from "./PreviewError.tsx";
 import { PreviewLead } from "./PreviewLead.tsx";
 import { NoMaterialMessage, NothingTimedMessage } from "./PreviewMessage.tsx";
@@ -22,7 +23,7 @@ import styles from "./Room.module.css";
  * The room “Vorschau” of a session: at the top the lead (“Hier kommt alles zusammen.”, the note on uncertain files,
  * the switch “Zwischenzeiten überspringen”), below it the embedded viewer over the rest of the room. While the preview
  * is being built, could not be built, or has nothing to show, a placeholder or message stands in the viewer's place;
- * the lead stays. An address with `?plainDateTimeMs=` opens at that session time, otherwise the room opens where it
+ * the lead stays. A preview that could not be built anew stays with a note above it. An address with `?plainDateTimeMs=` opens at that session time, otherwise the room opens where it
  * was last seen. Reads the session's view itself; the route has loaded it.
  */
 export function PreviewRoom({ sessionId }: { sessionId: string }) {
@@ -54,21 +55,26 @@ function PreviewStage({ sessionView }: { sessionView: SessionView }) {
   const sessionPreview = sessionPreviewQuery.data ?? null;
   const hasMaterial = sessionView.sources.length > 0;
   const hasMontage = sessionPreview !== null && sessionPreview.montagePreview.durationMs > 0;
-  const error = sessionPreview === null ? sessionPreviewQuery.error : null;
+  const { error } = sessionPreviewQuery;
+  const retry = {
+    onRetry: () => void sessionPreviewQuery.refetch(),
+    isRetrying: sessionPreviewQuery.isFetching,
+  };
   return (
     <>
       {!hasMaterial ? (
         <NoMaterialMessage sessionId={sessionId} />
-      ) : error ? (
-        <PreviewError
-          error={error}
-          onRetry={() => void sessionPreviewQuery.refetch()}
-          isRetrying={sessionPreviewQuery.isFetching}
-        />
       ) : sessionPreview === null ? (
-        <PreviewSkeleton />
+        error ? (
+          <PreviewError error={error} {...retry} />
+        ) : (
+          <PreviewSkeleton />
+        )
       ) : (
-        !hasMontage && <NothingTimedMessage sessionId={sessionId} />
+        <>
+          {error && <OutdatedPreviewNote error={error} {...retry} />}
+          {!hasMontage && <NothingTimedMessage sessionId={sessionId} />}
+        </>
       )}
       <EmbeddedViewer
         sessionView={sessionView}

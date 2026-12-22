@@ -11,9 +11,13 @@ import { ENVELOPE_RATE, packEnvelope } from "@feldspur/media";
 export const SESSION_ID = "session-1";
 const SESSION_DAY = Temporal.PlainDate.from("2026-09-14");
 
-/** A time of day on the day of the session, “10:41:07”, as `PlainDateTimeMs`. */
-const at = (plainTimeString: string) =>
-  toPlainDateTimeMs(SESSION_DAY.toPlainDateTime(Temporal.PlainTime.from(plainTimeString)));
+/** A time of day on the day of the session, “10:41:07”, as `PlainDateTimeMs`; “00:20+1” on the day after. */
+const at = (plainTimeString: string) => {
+  const [plainTime = "", daysLater = "0"] = plainTimeString.split("+");
+  return toPlainDateTimeMs(
+    SESSION_DAY.add({ days: Number(daysLater) }).toPlainDateTime(Temporal.PlainTime.from(plainTime)),
+  );
+};
 
 /** How far the clocks of the devices run ahead (`clockOffsetMs`); the camera's (`camera`) is not synced. */
 const CLOCK_OFFSET_MS = {
@@ -21,6 +25,10 @@ const CLOCK_OFFSET_MS = {
   tripod: toMilliseconds({ minutes: 2, seconds: 47 }),
   phone: toMilliseconds({ seconds: 12 }),
   camera: 0,
+  // Only in the session with videos at the same time.
+  entranceCamera: 0,
+  fountainCamera: 0,
+  otherPhone: 0,
 } as const satisfies Record<string, number>;
 
 type DeviceId = keyof typeof CLOCK_OFFSET_MS;

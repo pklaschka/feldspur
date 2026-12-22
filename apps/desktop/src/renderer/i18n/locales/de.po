@@ -3368,6 +3368,11 @@ msgstr "Die Vorschau lässt sich nicht aufbauen."
 msgid "Die Vorschau wird aufgebaut."
 msgstr "Die Vorschau wird aufgebaut."
 
+#. Room “Vorschau”, above the viewer: after a change the preview could not be built again, so the viewer below still shows what it showed before the change; the error itself follows
+#: apps/desktop/src/renderer/rooms/preview/OutdatedPreviewNote.tsx
+msgid "Die Vorschau zeigt noch den vorigen Stand, sie lässt sich gerade nicht neu aufbauen."
+msgstr "Die Vorschau zeigt noch den vorigen Stand, sie lässt sich gerade nicht neu aufbauen."
+
 #. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Die Wellen decken sich."
@@ -4021,6 +4026,11 @@ msgstr "Episoden"
 msgid "Episoden entstehen, sobald die Tonspuren ausgewertet sind."
 msgstr "Episoden entstehen, sobald die Tonspuren ausgewertet sind."
 
+#. Badge in the room “Vorschau”: the episodes shown may still change, because quiet stretches inside the recordings are only found when the sound tracks are analysed (room “Zeitachse”)
+#: apps/desktop/src/renderer/rooms/preview/ProvisionalEpisodesNote.tsx
+msgid "Episoden vorläufig, bis die Tonspuren ausgewertet sind"
+msgstr "Episoden vorläufig, bis die Tonspuren ausgewertet sind"
+
 #. Switch above the time axis: on, the session forms episodes (the stretches in which something was recorded) and shows them as a row above the tracks
 #: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
 msgid "Episoden zeigen"
@@ -4080,8 +4090,10 @@ msgstr "Erneut nachschlagen"
 
 #. Button in the band: writes the changes that were not saved into the project file again
 #. Button in the room “Vorschau” below an error: asks for the preview again
+#. Button in the room “Vorschau” beside the sentence that the preview still shows the previous state: asks for the preview again
 #. Link behind a skipped file: collects this file again
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
+#: apps/desktop/src/renderer/rooms/preview/OutdatedPreviewNote.tsx
 #: apps/desktop/src/renderer/rooms/preview/PreviewError.tsx
 #: apps/desktop/src/renderer/shell/UnsavedChangesBand.tsx
 msgid "Erneut versuchen"

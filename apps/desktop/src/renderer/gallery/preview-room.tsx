@@ -15,6 +15,7 @@ import { createSourceView, getSessionPlainDateTimeMs } from "./material-fixture.
 import { createManyLinesSessionPreview } from "./preview-many-lines.ts";
 import {
   ONE_DEVICE_SESSION_PREVIEW,
+  PARALLEL_VIDEOS_SESSION_PREVIEW,
   SESSION_PREVIEW,
   SESSION_PREVIEW_STAND_INS,
   UNDATED_SESSION_PREVIEW,
@@ -125,6 +126,41 @@ const runContextCommand: Platform["onMenuCommand"] = (runCommand) => {
   return () => clearInterval(timer);
 };
 
+/**
+ * The answers of a main process that can build the preview once in real time, and then no more. The preview is asked for
+ * again when “Zwischenzeiten überspringen” goes on and off: `onMenuCommand` does that as soon as the viewer is loaded.
+ */
+function createFailingRebuildStandIns(): Pick<Platform, "getSessionPreview" | "onMenuCommand"> {
+  let realtimeAnswerCount = 0;
+  return {
+    getSessionPreview: async (sessionId, montageMode) => {
+      if (montageMode === "realtime" && ++realtimeAnswerCount > 1)
+        throw createFailure("main/state.cannotOpen", "outside");
+      return SESSION_PREVIEW_STAND_INS.getSessionPreview(sessionId, montageMode);
+    },
+    onMenuCommand: (runCommand) => {
+      let isSkippingGaps = false;
+      const timer = setInterval(() => {
+        if (!document.querySelector("main iframe[data-loaded]")) return;
+        const gapSwitch = document.querySelector<HTMLInputElement>('main input[role="switch"]');
+        if (gapSwitch?.checked !== isSkippingGaps) return;
+        runCommand(PREVIEW_COMMANDS.switchMontageMode.id);
+        if (isSkippingGaps) clearInterval(timer);
+        isSkippingGaps = true;
+      }, LOOK_DURATION_MS);
+      return () => clearInterval(timer);
+    },
+  };
+}
+
+/** The room with videos at the same time, opened at this time of day. */
+const showParallelVideosRoom = (hours: number, minutes: number) =>
+  showPreviewRoom(
+    { ...PREVIEW_VIEW_WITHOUT_EPISODES },
+    { getSessionPreview: async () => PARALLEL_VIDEOS_SESSION_PREVIEW },
+    `${ROOM}?plainDateTimeMs=${getSessionPlainDateTimeMs(hours, minutes)}`,
+  );
+
 /** A file whose place follows the unsynced clock of “Fotos Marktstand”, so it lies uncertain. */
 const createUncertainSource = (given: Pick<SourceView, "id" | "label" | "kind" | "fileName">) =>
   createSourceView({
@@ -193,6 +229,30 @@ export const PREVIEW_ROOM_STATES: GalleryState[] = [
     render: showPreviewRoom(PREVIEW_VIEW, {
       getSessionPreview: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
     }),
+  },
+  {
+    id: "preview-rebuild-failed",
+    group: "rooms/preview",
+    title: "Preview could not be built anew: note above the viewer, which still shows the previous state",
+    render: showPreviewRoom(PREVIEW_VIEW_ALL_CERTAIN, createFailingRebuildStandIns()),
+  },
+  {
+    id: "preview-two-videos",
+    group: "rooms/preview",
+    title: "Two videos at the same time, side by side with their tags; the session runs past midnight",
+    render: showParallelVideosRoom(23, 45),
+  },
+  {
+    id: "preview-five-videos",
+    group: "rooms/preview",
+    title: "Five videos at the same time: four cells, and a tag that names the fifth",
+    render: showParallelVideosRoom(23, 55),
+  },
+  {
+    id: "preview-episodes-provisional",
+    group: "rooms/preview",
+    title: "Lead: no sound track is analysed yet, so the episodes are provisional",
+    render: showPreviewRoom({ ...PREVIEW_VIEW, episodes: null, analyzedCount: 0 }),
   },
   {
     id: "preview-no-material",
