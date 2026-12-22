@@ -60,7 +60,7 @@ describe("Excel file", () => {
 });
 
 describe("Document variables for MAXQDA", () => {
-  const transcript = {
+  const sessionTranscript = {
     header: {
       title: "Testmarkt",
       date: "2026-09-14",
@@ -90,7 +90,7 @@ describe("Document variables for MAXQDA", () => {
 
   it("starts with document group and document name, then one column per variable", () => {
     // When: the variables for the document “Feldtag_2026-09-14_Testmarkt” are formed
-    const [head, row] = getDocumentVariables(transcript, "Feldtag_2026-09-14_Testmarkt");
+    const [head, row] = getDocumentVariables(sessionTranscript, "Feldtag_2026-09-14_Testmarkt");
     // Then: first group and name, then the details; a duplicate name gets “(Einsatz)”, an empty one is dropped
     expect(head!.slice(0, 2)).toEqual(["Dokumentgruppe", "Dokumentname"]);
     expect(row!.slice(0, 2)).toEqual(["", "Feldtag_2026-09-14_Testmarkt"]);

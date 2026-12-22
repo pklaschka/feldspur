@@ -19,7 +19,7 @@
       }
     }
 
-    /* Below the rest of the bar where one line cannot hold both (`TranscriptBar.module.css` lets it wrap there). */
+    /* Below the rest of the bar where one line cannot hold both (`RecordingTranscriptBar.module.css` lets it wrap there). */
     @container recording-transcript (inline-size < 620px) {
       order: 1;
       inline-size: 100%;

@@ -82,7 +82,7 @@ export interface TranscriptionState {
    */
   newTranscriptLineDraftBySourceId: Record<string, NewTranscriptLineDraft>;
   /** The recording the dialog “Transkript importieren” is open for; `null`: closed. */
-  transcriptImportSourceId: string | null;
+  recordingTranscriptImportSourceId: string | null;
   /** The transcript line being edited (“Zeile in Arbeit”); `null`: none. Esc then finishes it before it plays. */
   editedTranscriptLineId: string | null;
   /**
@@ -125,9 +125,9 @@ export type TranscriptionEvent =
   /** The draft of a recording's new line changed; `null`: the line was created or emptied (the speaker is kept). */
   | { type: "setNewTranscriptLineDraft"; sourceId: string; newTranscriptLineDraft: NewTranscriptLineDraft | null }
   /** “Transkript importieren…” for a recording: opens the dialog. */
-  | { type: "openTranscriptImport"; sourceId: string }
+  | { type: "openRecordingTranscriptImport"; sourceId: string }
   /** The import dialog is closed. */
-  | { type: "closeTranscriptImport" }
+  | { type: "closeRecordingTranscriptImport" }
   /** A line is taken up for editing, or (`null`) the line being edited is finished. */
   | { type: "editTranscriptLine"; transcriptLineId: string | null }
   /** A jump leads away from a recording: the way back to it is offered at the target. */
@@ -155,7 +155,7 @@ const START_STATE: TranscriptionState = {
   isPhotoSectionExpanded: false,
   listSearchText: "",
   newTranscriptLineDraftBySourceId: readNewTranscriptLineDrafts(),
-  transcriptImportSourceId: null,
+  recordingTranscriptImportSourceId: null,
   editedTranscriptLineId: null,
   jumpOriginSourceId: null,
   highlight: null,
@@ -206,11 +206,11 @@ export function step(state: TranscriptionState, event: TranscriptionEvent): void
     case "setListSearchText":
       state.listSearchText = event.listSearchText;
       break;
-    case "openTranscriptImport":
-      state.transcriptImportSourceId = event.sourceId;
+    case "openRecordingTranscriptImport":
+      state.recordingTranscriptImportSourceId = event.sourceId;
       break;
-    case "closeTranscriptImport":
-      state.transcriptImportSourceId = null;
+    case "closeRecordingTranscriptImport":
+      state.recordingTranscriptImportSourceId = null;
       break;
     case "editTranscriptLine":
       state.editedTranscriptLineId = event.transcriptLineId;

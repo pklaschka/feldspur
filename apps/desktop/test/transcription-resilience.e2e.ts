@@ -64,10 +64,10 @@ function createRecording(): string {
 const getList = (window: Page) => window.getByRole("navigation", { name: "Aufnahmen, Tagebuch und Kontext" });
 const getRooms = (window: Page) => window.getByRole("navigation", { name: "Räume" });
 const getSheet = (window: Page) => window.getByRole("region", { name: /abtippen$/ });
-const getTranscript = (window: Page) => window.getByRole("region", { name: "Mitschrift" });
-const getNewLineField = (window: Page) => getTranscript(window).getByRole("textbox", { name: "Neue Zeile" });
+const getRecordingTranscript = (window: Page) => window.getByRole("region", { name: "Mitschrift" });
+const getNewLineField = (window: Page) => getRecordingTranscript(window).getByRole("textbox", { name: "Neue Zeile" });
 const getLine = (window: Page, text: string) =>
-  getTranscript(window).getByRole("listitem").getByRole("button", { name: text, exact: true });
+  getRecordingTranscript(window).getByRole("listitem").getByRole("button", { name: text, exact: true });
 
 /** Fails unless `found` is `expected`. */
 function expectEqual(found: unknown, expected: unknown, what: string): void {
@@ -121,7 +121,7 @@ try {
     await getNewLineField(page).click();
     const lineTexts = ["Eins", "Zwei", "Drei", "Vier", "Fünf"];
     // Every state the list goes through: a line must not be gone for a moment as the project takes it over.
-    await getTranscript(page).evaluate((transcript) => {
+    await getRecordingTranscript(page).evaluate((transcript) => {
       const lineCounts: number[] = [];
       Object.assign(globalThis, { lineCounts });
       const countLines = () => lineCounts.push(transcript.querySelectorAll("[data-transcript-line-text]").length);
@@ -132,7 +132,7 @@ try {
       await page.keyboard.press("Enter");
     }
     await getLine(page, "Fünf").waitFor();
-    const shownTexts = await getTranscript(page).locator("[data-transcript-line-text]").allTextContents();
+    const shownTexts = await getRecordingTranscript(page).locator("[data-transcript-line-text]").allTextContents();
     expectEqual(shownTexts, lineTexts, "Lines");
     await page.waitForTimeout(500);
     const lineCounts = await page.evaluate(() => (globalThis as unknown as { lineCounts: number[] }).lineCounts);
@@ -143,7 +143,7 @@ try {
 
   await step("“Rückgängig” in a message goes once another step is the last one", async () => {
     await getLine(page, "Drei").click();
-    await getTranscript(page).getByRole("button", { name: "Zeile löschen" }).click();
+    await getRecordingTranscript(page).getByRole("button", { name: "Zeile löschen" }).click();
     const message = page.locator("[data-toast]").filter({ hasText: "Zeile gelöscht" });
     await message.waitFor();
     await getNewLineField(page).fill("Sechs");
@@ -161,7 +161,7 @@ try {
     await page.keyboard.type("hört");
     await playback.getByRole("slider", { name: "Stelle in der Aufnahme" }).click();
     await page.keyboard.type(".");
-    await getTranscript(page).getByRole("button", { name: "Zeit hierher", exact: true }).waitFor();
+    await getRecordingTranscript(page).getByRole("button", { name: "Zeit hierher", exact: true }).waitFor();
     await page.keyboard.press("Escape");
     await getLine(page, "Zwei gehört.").waitFor();
     await playback.getByRole("button", { name: "Anhalten" }).click();

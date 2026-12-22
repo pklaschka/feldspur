@@ -4,19 +4,19 @@
  * Each line keeps its position in the recording; the time of day follows from the alignment as for a transcription.
  *
  * Context: “Mitschreiben” (transcribe) step. The main process lets the user choose a file, reads it and calls
- * `decodeTranscriptFile` and `parseTranscript` (`apps/desktop/src/main/transcript.ts`). Only the content is taken apart
+ * `decodeRecordingTranscriptFile` and `parseRecordingTranscript` (`apps/desktop/src/main/recording-transcript.ts`). Only the content is taken apart
  * here: no file access, no access to the project.
  */
 import { defineErrors, type ErrorsOf, input } from "@feldspur/core/errors";
 
-const E = defineErrors("media/transcript-import", {
+const E = defineErrors("media/recording-transcript-import", {
   jsonUnreadable: input(),
   noSegments: input(),
   unknownFormat: input(),
   noTimedLines: input(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
-export type TranscriptImportErrors = ErrorsOf<typeof E>;
+export type RecordingTranscriptImportErrors = ErrorsOf<typeof E>;
 
 /** A line read in, not yet related to a source. */
 export interface ImportedTranscriptLine {
@@ -28,7 +28,7 @@ export interface ImportedTranscriptLine {
 }
 
 /** What a transcript file holds, as each format's parser finds it. */
-interface ParsedTranscript {
+interface ParsedRecordingTranscript {
   transcriptLines: ImportedTranscriptLine[];
   /**
    * Lines with text whose time is missing or cannot be read; they are left out, since no one knows where they belong.
@@ -41,7 +41,7 @@ interface ParsedTranscript {
  * is UTF-16; bytes that are no valid UTF-8 come from an older Windows program (Windows-1252), whose umlauts would
  * otherwise be lost.
  */
-export function decodeTranscriptFile(bytes: Uint8Array): string {
+export function decodeRecordingTranscriptFile(bytes: Uint8Array): string {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
   try {
@@ -121,17 +121,19 @@ const clean = (text: string) =>
     .trim();
 
 /** A line as it stands in the file, its time `null` if it cannot be read. */
-interface TranscriptFileLine {
+interface RecordingTranscriptFileLine {
   atMediaMs: number | null;
   speaker: string;
   text: string;
 }
 
 /** The lines of a file with clean text; those without text are nothing, those without a time are only counted. */
-function getParsedTranscript(transcriptFileLines: readonly TranscriptFileLine[]): ParsedTranscript {
+function getParsedRecordingTranscript(
+  recordingTranscriptFileLines: readonly RecordingTranscriptFileLine[],
+): ParsedRecordingTranscript {
   const transcriptLines: ImportedTranscriptLine[] = [];
   let untimedTranscriptLineCount = 0;
-  for (const { atMediaMs, speaker, text } of transcriptFileLines) {
+  for (const { atMediaMs, speaker, text } of recordingTranscriptFileLines) {
     const cleaned = clean(text);
     if (!cleaned) continue;
     if (atMediaMs === null) untimedTranscriptLineCount++;
@@ -174,13 +176,13 @@ function isUnreadableCueTime(textLines: readonly string[], textLineIndex: number
 function parseCues(
   text: string,
   getCueTextLines: (textLines: string[]) => string[] = (textLines) => textLines,
-): ParsedTranscript {
+): ParsedRecordingTranscript {
   const textLines = splitTextLines(text);
   const cues = textLines.flatMap((textLine, textLineIndex) => {
     const atMediaMs = findCueStartMediaMs(textLine);
     return atMediaMs === null && !isUnreadableCueTime(textLines, textLineIndex) ? [] : [{ atMediaMs, textLineIndex }];
   });
-  const transcriptFileLines = cues.flatMap(({ atMediaMs, textLineIndex }, cueIndex) => {
+  const recordingTranscriptFileLines = cues.flatMap(({ atMediaMs, textLineIndex }, cueIndex) => {
     const nextCue = cues[cueIndex + 1];
     const cueTextLines = textLines.slice(textLineIndex + 1, nextCue?.textLineIndex);
     if (nextCue && isCueNumber(cueTextLines.at(-1))) cueTextLines.pop();
@@ -189,7 +191,7 @@ function parseCues(
       .split(/(?=<v[\s.])/)
       .map((spokenText) => ({ atMediaMs, ...splitSpeaker(spokenText) }));
   });
-  return getParsedTranscript(transcriptFileLines);
+  return getParsedRecordingTranscript(recordingTranscriptFileLines);
 }
 
 /** VTT: an empty line ends a cue; what follows it may be a note, a style or the name of the next cue. */
@@ -219,11 +221,11 @@ function parseJsonText(text: string): unknown {
 }
 
 /** Whisper/WhisperX JSON: { segments: [{ start (s), text, speaker? }] } or an array directly. */
-function parseJson(text: string): ParsedTranscript {
+function parseJson(text: string): ParsedRecordingTranscript {
   const content = parseJsonText(text) as { segments?: unknown } | unknown[] | null;
   const segments = Array.isArray(content) ? content : content?.segments;
   if (!Array.isArray(segments) || !segments.length) throw E.noSegments();
-  const transcriptFileLines = (segments as (WhisperSegment | null)[]).flatMap((segment) => {
+  const recordingTranscriptFileLines = (segments as (WhisperSegment | null)[]).flatMap((segment) => {
     if (typeof segment?.text !== "string") return [];
     const speakerAndText =
       typeof segment.speaker === "string" && segment.speaker
@@ -232,24 +234,24 @@ function parseJson(text: string): ParsedTranscript {
     const atMediaMs = typeof segment.start === "number" ? Math.round(segment.start * 1000) : null;
     return [{ atMediaMs, ...speakerAndText }];
   });
-  return getParsedTranscript(transcriptFileLines);
+  return getParsedRecordingTranscript(recordingTranscriptFileLines);
 }
 
 /** Whisper TSV: “start	end	text” in milliseconds, with header line. */
-function parseTsv(text: string): ParsedTranscript {
+function parseTsv(text: string): ParsedRecordingTranscript {
   const rows = splitTextLines(text).map((row) => row.split("\t"));
   if (rows[0]?.[0]?.trim().toLowerCase() === "start") rows.shift();
-  const transcriptFileLines = rows.map(([start = "", end = "", ...rest]) =>
+  const recordingTranscriptFileLines = rows.map(([start = "", end = "", ...rest]) =>
     /^\d+$/.test(start)
       ? { atMediaMs: Number(start), ...splitSpeaker(rest.join("\t")) }
       : // Without columns for times the whole row is text, such as the second half of a line broken in two.
         { atMediaMs: null, speaker: "", text: rest.length ? rest.join("\t") : `${start} ${end}` },
   );
-  return getParsedTranscript(transcriptFileLines);
+  return getParsedRecordingTranscript(recordingTranscriptFileLines);
 }
 
 /** Formats of a transcript file by their extension, each with what splits its content into lines. */
-const TRANSCRIPT_IMPORT_FORMATS = {
+const RECORDING_TRANSCRIPT_IMPORT_FORMATS = {
   /** SubRip. */
   srt: parseSrt,
   /** WebVTT. */
@@ -258,39 +260,42 @@ const TRANSCRIPT_IMPORT_FORMATS = {
   json: parseJson,
   /** Table with start, end and text, as Whisper writes it. */
   tsv: parseTsv,
-} as const satisfies Record<string, (text: string) => ParsedTranscript>;
+} as const satisfies Record<string, (text: string) => ParsedRecordingTranscript>;
 
-/** Format of a transcript file: a key of `TRANSCRIPT_IMPORT_FORMATS`, which is also its extension. */
-export type TranscriptImportFormat = keyof typeof TRANSCRIPT_IMPORT_FORMATS;
+/** Format of a transcript file: a key of `RECORDING_TRANSCRIPT_IMPORT_FORMATS`, which is also its extension. */
+export type RecordingTranscriptImportFormat = keyof typeof RECORDING_TRANSCRIPT_IMPORT_FORMATS;
 
 /** Extensions for the file dialog. */
-export const TRANSCRIPT_EXTENSIONS = Object.keys(TRANSCRIPT_IMPORT_FORMATS);
+export const RECORDING_TRANSCRIPT_EXTENSIONS = Object.keys(RECORDING_TRANSCRIPT_IMPORT_FORMATS);
 
-const isTranscriptImportFormat = (extension: string): extension is TranscriptImportFormat =>
-  Object.hasOwn(TRANSCRIPT_IMPORT_FORMATS, extension);
+const isRecordingTranscriptImportFormat = (extension: string): extension is RecordingTranscriptImportFormat =>
+  Object.hasOwn(RECORDING_TRANSCRIPT_IMPORT_FORMATS, extension);
 
 /**
  * The format of a transcript file, from the extension of `fileName`; with another extension, content with “-->” counts
  * as WebVTT if it says so at its start, otherwise as SubRip.
  */
-function getTranscriptImportFormat(body: string, fileName: string): TranscriptImportFormat {
+function getRecordingTranscriptImportFormat(body: string, fileName: string): RecordingTranscriptImportFormat {
   const extension = fileName.toLowerCase().split(".").pop() ?? "";
-  if (isTranscriptImportFormat(extension)) return extension;
+  if (isRecordingTranscriptImportFormat(extension)) return extension;
   if (body.includes("-->")) return body.startsWith("WEBVTT") ? "vtt" : "srt";
   throw E.unknownFormat();
 }
 
 /**
  * Splits the content of a transcript file into lines, sorted by their position, and says which format it has
- * (`getTranscriptImportFormat`). A line whose speaker the file does not name has an empty `speaker`; lines without a
+ * (`getRecordingTranscriptImportFormat`). A line whose speaker the file does not name has an empty `speaker`; lines without a
  * readable time are left out and counted.
  *
  * @throws `unknownFormat`; `jsonUnreadable` or `noSegments` for a JSON file; `noTimedLines` if no line has a time.
  */
-export function parseTranscript(text: string, fileName: string): ParsedTranscript & { format: TranscriptImportFormat } {
+export function parseRecordingTranscript(
+  text: string,
+  fileName: string,
+): ParsedRecordingTranscript & { format: RecordingTranscriptImportFormat } {
   const body = text.replace(/^\uFEFF/, "");
-  const format = getTranscriptImportFormat(body, fileName);
-  const { transcriptLines, untimedTranscriptLineCount } = TRANSCRIPT_IMPORT_FORMATS[format](body);
+  const format = getRecordingTranscriptImportFormat(body, fileName);
+  const { transcriptLines, untimedTranscriptLineCount } = RECORDING_TRANSCRIPT_IMPORT_FORMATS[format](body);
   if (!transcriptLines.length) throw E.noTimedLines();
   return {
     format,

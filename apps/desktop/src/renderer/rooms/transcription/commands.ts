@@ -123,7 +123,7 @@ const ROOM_COMMANDS = defineCommands("rooms/transcription", {
     keys: ["Mod+F"],
     inInputs: true,
   },
-  importTranscript: {
+  importRecordingTranscript: {
     label: msg({
       comment:
         "Command and button in the room “Transkription”: opens the dialog that takes a finished transcript file (SRT, VTT, JSON, TSV) over as lines of the open recording",

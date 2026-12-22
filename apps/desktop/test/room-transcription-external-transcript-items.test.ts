@@ -1,6 +1,6 @@
 /**
  * What stands in other tracks while a recording runs, and how it is set between the recording's own lines
- * (`apps/desktop/src/renderer/rooms/transcription/transcript/externalTranscriptItems.ts`).
+ * (`apps/desktop/src/renderer/rooms/transcription/recordingTranscript/externalTranscriptItems.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
@@ -10,7 +10,7 @@ import {
   getSameMomentAtMediaMs,
   getExternalTranscriptItems,
   getTranscriptListItems,
-} from "../src/renderer/rooms/transcription/transcript/externalTranscriptItems.ts";
+} from "../src/renderer/rooms/transcription/recordingTranscript/externalTranscriptItems.ts";
 import type { SessionView, TranscriptLineView } from "../src/shared/api.ts";
 
 const getSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;

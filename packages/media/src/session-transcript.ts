@@ -484,9 +484,9 @@ export function createSessionTranscript(
   }
 
   // Mitschrift.
-  const transcript = store.listTranscript(sessionId);
-  const transcribed = new Set(transcript.map((line) => line.sourceId));
-  for (const line of transcript) {
+  const transcriptLines = store.listTranscriptLines(sessionId);
+  const transcribed = new Set(transcriptLines.map((transcriptLine) => transcriptLine.sourceId));
+  for (const line of transcriptLines) {
     const transcriptLinePlacement = resolvedTimeline.placements.get(line.sourceId);
     if (!transcriptLinePlacement) continue;
     const transcriptLinePlainDateTimeMs = transcriptLinePlacement.startPlainDateTimeMs + line.atMediaMs;

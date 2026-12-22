@@ -64,8 +64,8 @@ export const isNearDay = (plainDateString: string, plainDateTimeMs: PlainDateTim
 };
 
 /** Sources on the timeline that lie far from the session's date (diary entries count with their page). */
-export function countFarFromDate(transcript: SessionTranscript): number {
-  const { input, resolvedTimeline } = transcript;
+export function countFarFromDate(sessionTranscript: SessionTranscript): number {
+  const { input, resolvedTimeline } = sessionTranscript;
   const date = input.session.date;
   let farCount = 0;
   for (const source of input.sources) {
@@ -85,8 +85,8 @@ export function countFarFromDate(transcript: SessionTranscript): number {
  * Marks of a session. Diary entries stand at the noted-at time, as shown in the session transcript. What lies far from
  * the date (see `countFarFromDate`) stays outside; ranges reaching across the edge are clipped there.
  */
-export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] {
-  const { input, resolvedTimeline } = transcript;
+export function getCalendarMarks(sessionTranscript: SessionTranscript): CalendarMark[] {
+  const { input, resolvedTimeline } = sessionTranscript;
   const date = input.session.date;
   const from = getDayStart(date) + NEAR_FROM;
   const to = getDayStart(date) + NEAR_TO;

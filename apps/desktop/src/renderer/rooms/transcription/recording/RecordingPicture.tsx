@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SourceView } from "../../../../shared/api.ts";
 import { KIND_ICON, useMediaAddress } from "../../../platform/index.ts";
 import { Icon, Progress } from "../../../ui/index.ts";
-import { keepTranscriptLineInWorkOnPress } from "../transcript/transcriptLineEdit.ts";
+import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";
 import styles from "./RecordingPicture.module.css";

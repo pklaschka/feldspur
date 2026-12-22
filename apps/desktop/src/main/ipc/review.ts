@@ -1,6 +1,6 @@
 /**
  * IPC calls for reviewing and transcribing: episodes, notes, diary and context, with the transcript lines from
- * `transcript.ts` next to it.
+ * `recording-transcript.ts` next to it.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): episodes and waveforms in the room “Zeitachse”
  * (`rooms/timeline/EpisodeTrack.tsx`, `WaveformStrip.tsx`); work notes, diary and context in the room
@@ -55,7 +55,7 @@ import { setDiaryEntryTranscribed } from "../diary-transcribed.ts";
 import { getSessionView } from "../view.ts";
 import { requireStore } from "../state.ts";
 import { NOTIFYING_STEP } from "../../shared/steps.ts";
-import { registerTranscriptIpc } from "./transcript.ts";
+import { registerRecordingTranscriptIpc } from "./recording-transcript.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 import { defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
 
@@ -68,7 +68,7 @@ export type ReviewIpcErrors = ErrorsOf<typeof E>;
 /** Registers the calls for reviewing and transcribing, one group after the other. */
 export function registerReviewIpc(): void {
   registerEpisodeIpc();
-  registerTranscriptIpc();
+  registerRecordingTranscriptIpc();
   registerNoteAndWaveformIpc();
   registerDiaryIpc();
   registerContextIpc();

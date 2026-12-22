@@ -9,7 +9,7 @@ import { UnreadImportBar } from "../import/UnreadImportBar.tsx";
 import { JumpOriginBar } from "../JumpOriginBar.tsx";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcriptionSettings } from "../store.ts";
-import { EmptyTranscriptMessage } from "./EmptyTranscriptMessage.tsx";
+import { EmptyRecordingTranscriptMessage } from "./EmptyRecordingTranscriptMessage.tsx";
 import { editTranscriptLine } from "./transcriptLineEdit.ts";
 import { getTranscriptLinesOfRecording } from "./transcriptLines.ts";
 import { NewTranscriptLineRow } from "./NewTranscriptLineRow.tsx";
@@ -18,8 +18,8 @@ import {
   getTranscriptListItems,
   type TranscriptListItem,
 } from "./externalTranscriptItems.ts";
-import { TranscriptBar } from "./TranscriptBar.tsx";
-import { TranscriptKeyBar } from "./TranscriptKeyBar.tsx";
+import { RecordingTranscriptBar } from "./RecordingTranscriptBar.tsx";
+import { RecordingTranscriptKeyBar } from "./RecordingTranscriptKeyBar.tsx";
 import { TranscriptLineList } from "./TranscriptLineList.tsx";
 import { useEditedTranscriptLineOfRecording } from "./useEditedTranscriptLineOfRecording.ts";
 import { useNewTranscriptLineCreation } from "./useNewTranscriptLineCreation.ts";
@@ -73,7 +73,7 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
         message: "Mitschrift",
       })}
     >
-      <TranscriptBar
+      <RecordingTranscriptBar
         sessionView={sessionView}
         source={source}
         player={player}
@@ -92,7 +92,7 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
         transcriptListItems={transcriptListItems}
         lastCreatedTranscriptLineId={lastCreatedTranscriptLineId}
       >
-        {shownTranscriptLines.length === 0 && <EmptyTranscriptMessage sourceId={source.id} />}
+        {shownTranscriptLines.length === 0 && <EmptyRecordingTranscriptMessage sourceId={source.id} />}
       </TranscriptLineList>
       <NewTranscriptLineRow
         source={source}
@@ -101,7 +101,7 @@ function OpenRecordingTranscriptPane({ sessionView, source, player }: RecordingT
         onCreateTranscriptLine={createTranscriptLine}
         creationError={creationError}
       />
-      <TranscriptKeyBar source={source} transcriptLines={transcriptLines} />
+      <RecordingTranscriptKeyBar source={source} transcriptLines={transcriptLines} />
     </section>
   );
 }

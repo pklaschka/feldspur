@@ -1,20 +1,20 @@
 import { Trans } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { LinkButton } from "../../../ui/index.ts";
-import styles from "./TranscriptFormatsHelp.module.css";
+import styles from "./RecordingTranscriptFormatsHelp.module.css";
 
 /**
  * “Welche Formate gehen?” at the start of the import dialog's foot: a link that unfolds the answer in a line of its
  * own below the buttons. Set it as the first of the dialog's `actions`: it takes the room left of the buttons, and the
  * answer the full width under them.
  */
-export function TranscriptFormatsHelp() {
+export function RecordingTranscriptFormatsHelp() {
   const [isUnfolded, setIsUnfolded] = useState(false);
   const answerId = useId();
   return (
     <>
       <LinkButton
-        className={styles.transcriptFormatsHelp}
+        className={styles.recordingTranscriptFormatsHelp}
         aria-expanded={isUnfolded}
         aria-controls={answerId}
         onClick={() => setIsUnfolded(!isUnfolded)}

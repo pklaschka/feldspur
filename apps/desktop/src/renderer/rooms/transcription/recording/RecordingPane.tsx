@@ -92,14 +92,14 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
         <div className={styles.notes}>
           <SourceNotes sessionView={sessionView} source={source} player={player} />
         </div>
-        <TranscriptImportOffer />
+        <RecordingTranscriptImportOffer />
       </div>
     </section>
   );
 }
 
 /** “Fertiges Transkript?” with the button “Transkript importieren…”. */
-function TranscriptImportOffer() {
+function RecordingTranscriptImportOffer() {
   return (
     <div>
       <h3 className={styles.sectionHeading}>
@@ -107,7 +107,7 @@ function TranscriptImportOffer() {
           Fertiges Transkript?
         </Trans>
       </h3>
-      <CommandButton size="sm" command={TRANSCRIPTION_COMMANDS.importTranscript} />
+      <CommandButton size="sm" command={TRANSCRIPTION_COMMANDS.importRecordingTranscript} />
     </div>
   );
 }

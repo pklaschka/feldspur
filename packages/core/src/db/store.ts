@@ -814,7 +814,7 @@ export class ProjectStore {
   }
 
   /** All lines of a session's sources, sorted by position per source; at the same position in order of creation. */
-  listTranscript(sessionId: Id): TranscriptLine[] {
+  listTranscriptLines(sessionId: Id): TranscriptLine[] {
     return this.db
       .select({ l: schema.transcriptLines })
       .from(schema.transcriptLines)

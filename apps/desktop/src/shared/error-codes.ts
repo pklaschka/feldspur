@@ -38,7 +38,7 @@ import type { SessionErrors } from "../main/session.ts";
 import type { SessionMoveErrors } from "../main/session-move.ts";
 import type { SourcesErrors } from "../main/sources.ts";
 import type { StateErrors } from "../main/state.ts";
-import type { TranscriptErrors } from "../main/transcript.ts";
+import type { RecordingTranscriptErrors } from "../main/recording-transcript.ts";
 import type { TypedTimesErrors } from "../main/typed-times.ts";
 import type { SharedCitationErrors } from "./citation.ts";
 
@@ -73,7 +73,7 @@ export type MainErrors = AnchorsErrors &
   SessionMoveErrors &
   SourcesErrors &
   StateErrors &
-  TranscriptErrors &
+  RecordingTranscriptErrors &
   TypedTimesErrors &
   SharedCitationErrors;
 

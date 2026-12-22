@@ -10,7 +10,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { SourceKind } from "@feldspur/core";
-import type { TranscriptImportFormat } from "@feldspur/media";
+import type { RecordingTranscriptImportFormat } from "@feldspur/media";
 import type { DiaryEntryKind, DiaryMode, RotationDegrees, Role } from "@feldspur/core/model";
 
 /** Frame on a scanned page, relative 0 … 1. */
@@ -35,33 +35,33 @@ export type { DiaryMode } from "@feldspur/core/model";
  */
 export type { DiaryEntryKind } from "@feldspur/core/model";
 
-/** How an imported transcript (`importTranscript`) joins the lines a recording already has. */
-const TRANSCRIPT_IMPORT_MODES = {
+/** How an imported transcript (`importRecordingTranscript`) joins the lines a recording already has. */
+const RECORDING_TRANSCRIPT_IMPORT_MODES = {
   /** The imported lines join the existing ones in the order of their time (= „Dazwischen einordnen“). */
   append: true,
   /** The imported lines take the place of the existing ones (= „Mitschrift ersetzt“). */
   replace: true,
 } as const satisfies Record<string, true>;
 
-/** How an imported transcript joins the existing lines: a key of `TRANSCRIPT_IMPORT_MODES`. */
-export type TranscriptImportMode = keyof typeof TRANSCRIPT_IMPORT_MODES;
+/** How an imported transcript joins the existing lines: a key of `RECORDING_TRANSCRIPT_IMPORT_MODES`. */
+export type RecordingTranscriptImportMode = keyof typeof RECORDING_TRANSCRIPT_IMPORT_MODES;
 
 /**
  * Format of a transcript file that can be imported (“srt”, “vtt”, “json” or “tsv”); the list is in the import itself.
  */
-export type { TranscriptImportFormat } from "@feldspur/media";
+export type { RecordingTranscriptImportFormat } from "@feldspur/media";
 
-/** What a transcript file holds for one recording, before anything is imported (`previewTranscriptImport`). */
-export interface TranscriptImportPreview {
+/** What a transcript file holds for one recording, before anything is imported (`previewRecordingTranscriptImport`). */
+export interface RecordingTranscriptImportPreview {
   path: string;
   /** Name of the file without its folder (“C0002_whisper.srt”). */
   fileName: string;
-  format: TranscriptImportFormat;
-  /** Lines inside the recording: as many as `importTranscript` adds. */
+  format: RecordingTranscriptImportFormat;
+  /** Lines inside the recording: as many as `importRecordingTranscript` adds. */
   transcriptLineCount: number;
-  /** Lines after the end of the recording; `importTranscript` leaves them out. */
+  /** Lines after the end of the recording; `importRecordingTranscript` leaves them out. */
   droppedTranscriptLineCount: number;
-  /** Lines with text whose time is missing or cannot be read; `importTranscript` leaves them out. */
+  /** Lines with text whose time is missing or cannot be read; `importRecordingTranscript` leaves them out. */
   untimedTranscriptLineCount: number;
   /** Point in the recording of the first line inside it; null without one. */
   firstAtMediaMs: number | null;
@@ -71,9 +71,9 @@ export interface TranscriptImportPreview {
   hasSpeakers: boolean;
 }
 
-/** How a transcript file is imported (`importTranscript`). */
-export interface TranscriptImportInput {
-  mode: TranscriptImportMode;
+/** How a transcript file is imported (`importRecordingTranscript`). */
+export interface RecordingTranscriptImportInput {
+  mode: RecordingTranscriptImportMode;
   /** The file, as the preview named it. */
   path: string;
   /** Speaker abbreviation for the lines whose speaker the file does not name; empty = those stay without one. */

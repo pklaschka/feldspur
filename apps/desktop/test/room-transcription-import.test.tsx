@@ -17,13 +17,13 @@ import {
 } from "../src/renderer/platform/index.ts";
 import { getImportUndoMessageText } from "../src/renderer/rooms/transcription/import/importTexts.ts";
 import { transcription } from "../src/renderer/rooms/transcription/store.ts";
-import type { TranscriptImportPreview } from "../src/shared/api.ts";
+import type { RecordingTranscriptImportPreview } from "../src/shared/api.ts";
 import { ROOM_ANNOUNCED_STEP } from "../src/shared/steps.ts";
 import { click, closeApps, fire, openApp, settle, type } from "./shell-app.tsx";
 
 const STAND_INS = createTranscriptionStandIns(async () => TRANSCRIPTION_VIEW);
 
-const createPreview = (changed: Partial<TranscriptImportPreview> = {}): TranscriptImportPreview => ({
+const createPreview = (changed: Partial<RecordingTranscriptImportPreview> = {}): RecordingTranscriptImportPreview => ({
   path: "/Aufnahmen/C0002_whisper.srt",
   fileName: "C0002_whisper.srt",
   format: "srt",
@@ -48,18 +48,18 @@ const submitForm = () =>
 
 /** Opens the room at a recording and asks for the import, as the button and the command do. */
 async function openImport(sourceId: string, calls: Partial<Platform> = {}) {
-  const importTranscript = vi.fn(STAND_INS.importTranscript);
+  const importRecordingTranscript = vi.fn(STAND_INS.importRecordingTranscript);
   await openApp(`/session/${SESSION_ID}/transcription?source=${sourceId}`, PROJECT, {
     getSession: async () => TRANSCRIPTION_VIEW,
-    previewTranscriptImport: async () => createPreview(),
-    importTranscript,
+    previewRecordingTranscriptImport: async () => createPreview(),
+    importRecordingTranscript,
     ...calls,
   });
   await act(async () => {
-    transcription.send({ type: "openTranscriptImport", sourceId });
+    transcription.send({ type: "openRecordingTranscriptImport", sourceId });
     await settle();
   });
-  return { importTranscript };
+  return { importRecordingTranscript };
 }
 
 describe("dialog “Transkript importieren”", () => {
@@ -71,16 +71,16 @@ describe("dialog “Transkript importieren”", () => {
   });
 
   it("asks for the file once and closes unseen when that is cancelled", async () => {
-    const previewTranscriptImport = vi.fn(async () => null);
-    await openImport("v2", { previewTranscriptImport });
-    expect(previewTranscriptImport).toHaveBeenCalledExactlyOnceWith("v2");
+    const previewRecordingTranscriptImport = vi.fn(async () => null);
+    await openImport("v2", { previewRecordingTranscriptImport });
+    expect(previewRecordingTranscriptImport).toHaveBeenCalledExactlyOnceWith("v2");
     expect(getOpenDialogs()).toHaveLength(0);
-    expect(transcription.get().transcriptImportSourceId).toBeNull();
+    expect(transcription.get().recordingTranscriptImportSourceId).toBeNull();
   });
 
   it("says what the file holds and puts its lines between those of the recording", async () => {
     // Given V-02 with 38 lines and a file without speakers
-    const { importTranscript } = await openImport("v2");
+    const { importRecordingTranscript } = await openImport("v2");
     const dialogText = getImportDialog().textContent;
     expect(dialogText).toContain("SubRip, 212 Zeilen, 0:04 bis 18:51");
     expect(dialogText).toContain("V-02 hat schon 38 Zeilen");
@@ -91,7 +91,7 @@ describe("dialog “Transkript importieren”", () => {
     await type(getSpeakerField(), " B1 ");
     await submitForm();
     // Then the lines join, the dialog is gone and the first imported line is pointed out
-    expect(importTranscript).toHaveBeenCalledExactlyOnceWith("v2", {
+    expect(importRecordingTranscript).toHaveBeenCalledExactlyOnceWith("v2", {
       mode: "append",
       path: "/Aufnahmen/C0002_whisper.srt",
       speaker: "B1",
@@ -100,7 +100,9 @@ describe("dialog “Transkript importieren”", () => {
     expect(transcription.get().highlight).toEqual({ kind: "transcriptLine", transcriptLineId: "imported-line-1" });
     // And the focus is on that line, not back on the button that opened the dialog
     expect(document.activeElement!.getAttribute("data-transcript-line-text")).toBe("imported-line-1");
-    expect(takePendingUndoMessageText(ROOM_ANNOUNCED_STEP.transcriptImported)?.lead).toBe("212 Zeilen eingeordnet.");
+    expect(takePendingUndoMessageText(ROOM_ANNOUNCED_STEP.recordingTranscriptImported)?.lead).toBe(
+      "212 Zeilen eingeordnet.",
+    );
   });
 
   it("offers no choice for a recording without lines", async () => {
@@ -112,7 +114,7 @@ describe("dialog “Transkript importieren”", () => {
 
   it("asks back before it replaces lines, and goes back to the dialog on “Abbrechen”", async () => {
     // Given “ersetzen” is chosen
-    const { importTranscript } = await openImport("v2");
+    const { importRecordingTranscript } = await openImport("v2");
     await click(getImportDialog().querySelectorAll("input[type=radio]")[1]);
     expect(getSubmitButton().textContent).toBe("38 Zeilen ersetzen…");
     // When the form is sent, then a question lies above the dialog and nothing is imported yet
@@ -124,17 +126,17 @@ describe("dialog “Transkript importieren”", () => {
     // When it is left, then the dialog is still there
     await click(findButton("Abbrechen", question));
     expect(getOpenDialogs()).toHaveLength(1);
-    expect(importTranscript).not.toHaveBeenCalled();
+    expect(importRecordingTranscript).not.toHaveBeenCalled();
     // When it is confirmed the next time, then the lines are replaced
     await submitForm();
     await click(findButton("Ersetzen", getOpenDialogs().at(-1)));
-    expect(importTranscript.mock.calls[0]![1].mode).toBe("replace");
+    expect(importRecordingTranscript.mock.calls[0]![1].mode).toBe("replace");
     expect(getOpenDialogs()).toHaveLength(0);
   });
 
   it("says when the file names speakers, and warns of lines behind the end", async () => {
     await openImport("v2", {
-      previewTranscriptImport: async () =>
+      previewRecordingTranscriptImport: async () =>
         createPreview({ hasSpeakers: true, transcriptLineCount: 209, droppedTranscriptLineCount: 3 }),
     });
     expect(getImportDialog().textContent).toContain("Das Kürzel hier gilt nur für Zeilen ohne.");
@@ -144,7 +146,9 @@ describe("dialog “Transkript importieren”", () => {
   });
 
   it("warns of lines whose time cannot be read, which are left out", async () => {
-    await openImport("v2", { previewTranscriptImport: async () => createPreview({ untimedTranscriptLineCount: 2 }) });
+    await openImport("v2", {
+      previewRecordingTranscriptImport: async () => createPreview({ untimedTranscriptLineCount: 2 }),
+    });
     expect(getImportDialog().textContent).toContain(
       "2 Zeilen der Datei haben keine lesbare Zeit und werden ausgelassen.",
     );
@@ -152,10 +156,10 @@ describe("dialog “Transkript importieren”", () => {
 
   it("shows why a file cannot be used and goes on with another one", async () => {
     // Given a file in an unknown format
-    const previewTranscriptImport = vi
+    const previewRecordingTranscriptImport = vi
       .fn(async () => createPreview())
-      .mockRejectedValueOnce(createFailure("media/transcript-import.unknownFormat", "input"));
-    await openImport("v2", { previewTranscriptImport });
+      .mockRejectedValueOnce(createFailure("media/recording-transcript-import.unknownFormat", "input"));
+    await openImport("v2", { previewRecordingTranscriptImport });
     expect(getOpenDialogs()[0]!.textContent).toContain("Dieses Format kennt Feldspur nicht.");
     expect(document.querySelector("dialog[open] form")).toBeNull();
     // When another one is chosen
@@ -165,17 +169,17 @@ describe("dialog “Transkript importieren”", () => {
   });
 
   it("keeps the file when “Andere Datei…” is cancelled", async () => {
-    const previewTranscriptImport = vi
-      .fn(async (): Promise<TranscriptImportPreview | null> => null)
+    const previewRecordingTranscriptImport = vi
+      .fn(async (): Promise<RecordingTranscriptImportPreview | null> => null)
       .mockResolvedValueOnce(createPreview());
-    await openImport("v2", { previewTranscriptImport });
+    await openImport("v2", { previewRecordingTranscriptImport });
     await click(findButton("Andere Datei…"));
     expect(getImportDialog().textContent).toContain("C0002_whisper.srt");
   });
 
   it("offers nothing to import when all lines lie behind the end", async () => {
     await openImport("v2", {
-      previewTranscriptImport: async () =>
+      previewRecordingTranscriptImport: async () =>
         createPreview({
           transcriptLineCount: 0,
           droppedTranscriptLineCount: 212,
@@ -189,7 +193,7 @@ describe("dialog “Transkript importieren”", () => {
 
   it("stays open with what was typed when the import fails", async () => {
     await openImport("v2", {
-      importTranscript: () => Promise.reject(createFailure("main/state.projectSwitched", "state")),
+      importRecordingTranscript: () => Promise.reject(createFailure("main/state.projectSwitched", "state")),
     });
     await type(getSpeakerField(), "B1");
     await submitForm();
@@ -198,7 +202,7 @@ describe("dialog “Transkript importieren”", () => {
   });
 
   it("cannot be left or changed while the import runs", async () => {
-    await openImport("v2", { importTranscript: () => new Promise(() => {}) });
+    await openImport("v2", { importRecordingTranscript: () => new Promise(() => {}) });
     await submitForm();
     expect(getImportDialog().getAttribute("closedby")).toBe("none");
     expect(getSubmitButton().disabled).toBe(true);

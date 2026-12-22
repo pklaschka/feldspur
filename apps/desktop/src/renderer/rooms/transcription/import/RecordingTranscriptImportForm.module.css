@@ -1,6 +1,6 @@
-/* The content of the dialog “Transkript importieren” (`TranscriptImportForm.tsx`): the file, below it the form. */
+/* The content of the dialog “Transkript importieren” (`RecordingTranscriptImportForm.tsx`): the file, below it the form. */
 @layer app {
-  .transcriptImportForm {
+  .recordingTranscriptImportForm {
     /* The column of the labels: a little narrower than usual, so the choice beside it fits on one line. */
     --import-label-width: 9.5rem;
 

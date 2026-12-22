@@ -60,7 +60,7 @@ describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on 
 
   it("cancels the running segment and reports the first error", { timeout: 120_000 }, async () => {
     // Given: a 150 s video, three segments; the second fails on its overlays
-    const transcript = createSessionTranscript(store, sessionId);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
     const renderOverlay: OverlayRenderer = async (_h, frames) => {
       if (frames[0]!.montageMs >= 60_000) {
         await new Promise((resolve) => setTimeout(resolve, 800));
@@ -71,7 +71,7 @@ describe.skipIf(!hasFFmpeg() || process.platform === "win32")("Montage video on 
     const cacheDir = join(dir, "zwischenspeicher");
     // When: the montage runs with two segments at the same time, then the first error comes back
     await expect(
-      renderMontage(transcript, join(dir, "montage.mp4"), {
+      renderMontage(sessionTranscript, join(dir, "montage.mp4"), {
         workDir: join(dir, "arbeit"),
         cacheDir,
         overlay: renderOverlay,

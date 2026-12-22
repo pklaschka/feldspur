@@ -1,21 +1,25 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { FormEvent } from "react";
-import type { SourceView, TranscriptImportMode, TranscriptImportPreview } from "../../../../shared/api.ts";
+import type {
+  SourceView,
+  RecordingTranscriptImportMode,
+  RecordingTranscriptImportPreview,
+} from "../../../../shared/api.ts";
 import { formatDurationDigits, formatDurationWithUnit } from "../../../i18n/index.ts";
 import { Button, Field, FieldGroup, Icon, Note, Segmented, TextInput } from "../../../ui/index.ts";
 import { formatFileSummary } from "./importTexts.ts";
 import type { ImportDialogState } from "./useImportDialog.ts";
-import styles from "./TranscriptImportForm.module.css";
+import styles from "./RecordingTranscriptImportForm.module.css";
 
-/** Properties of `TranscriptImportForm`. */
-export interface TranscriptImportFormProps {
+/** Properties of `RecordingTranscriptImportForm`. */
+export interface RecordingTranscriptImportFormProps {
   /** Id of the form, for the button that sends it from the dialog's foot. */
   id: string;
   /** The recording the lines are for. */
   source: SourceView;
   /** What the chosen file holds. */
-  preview: TranscriptImportPreview;
+  preview: RecordingTranscriptImportPreview;
   /** State and handlers of the dialog. */
   importDialog: ImportDialogState;
 }
@@ -25,14 +29,14 @@ export interface TranscriptImportFormProps {
  * recording it is for, whether its lines join or replace those there are, the speaker for lines without one, and what
  * to know about imported lines.
  */
-export function TranscriptImportForm(props: TranscriptImportFormProps) {
+export function RecordingTranscriptImportForm(props: RecordingTranscriptImportFormProps) {
   const { source, preview, importDialog } = props;
   const submitForm = (event: FormEvent) => {
     event.preventDefault();
     importDialog.submitForm();
   };
   return (
-    <form id={props.id} className={styles.transcriptImportForm} onSubmit={submitForm}>
+    <form id={props.id} className={styles.recordingTranscriptImportForm} onSubmit={submitForm}>
       <ChosenFile preview={preview} isBusy={importDialog.isBusy} onChooseFile={importDialog.chooseFile} />
       <TargetRecording source={source} />
       {importDialog.existingTranscriptLineCount > 0 && <ModeChoice source={source} importDialog={importDialog} />}
@@ -51,7 +55,7 @@ export function TranscriptImportForm(props: TranscriptImportFormProps) {
 }
 
 /** The chosen file with its format, number of lines and span, and the button for another one. */
-function ChosenFile(props: { preview: TranscriptImportPreview; isBusy: boolean; onChooseFile: () => void }) {
+function ChosenFile(props: { preview: RecordingTranscriptImportPreview; isBusy: boolean; onChooseFile: () => void }) {
   const { i18n } = useLingui();
   return (
     <div className={styles.chosenFile}>
@@ -89,7 +93,7 @@ function TargetRecording({ source }: { source: SourceView }) {
 }
 
 /** Whether the lines of the file join those the recording has or take their place. */
-function ModeChoice(props: Pick<TranscriptImportFormProps, "source" | "importDialog">) {
+function ModeChoice(props: Pick<RecordingTranscriptImportFormProps, "source" | "importDialog">) {
   const { t } = useLingui();
   const { existingTranscriptLineCount, isBusy, mode, setMode } = props.importDialog;
   const recordingLabel = props.source.label;
@@ -110,7 +114,7 @@ function ModeChoice(props: Pick<TranscriptImportFormProps, "source" | "importDia
         </Trans>
       }
     >
-      <Segmented<TranscriptImportMode>
+      <Segmented<RecordingTranscriptImportMode>
         size="sm"
         label={question}
         value={mode}
@@ -176,7 +180,7 @@ function SpeakerField(props: { hasSpeakers: boolean; importDialog: ImportDialogS
 }
 
 /** Warns that some lines have no time that can be read: a sign that the file was damaged or edited by hand. */
-function UntimedTranscriptLinesNote(props: { preview: TranscriptImportPreview }) {
+function UntimedTranscriptLinesNote(props: { preview: RecordingTranscriptImportPreview }) {
   const { t } = useLingui();
   const { untimedTranscriptLineCount } = props.preview;
   return (
@@ -196,7 +200,7 @@ function UntimedTranscriptLinesNote(props: { preview: TranscriptImportPreview })
 }
 
 /** Warns that some lines lie behind the end of the recording: a sign that the file belongs to another one. */
-function DroppedTranscriptLinesNote(props: { preview: TranscriptImportPreview; source: SourceView }) {
+function DroppedTranscriptLinesNote(props: { preview: RecordingTranscriptImportPreview; source: SourceView }) {
   const { t } = useLingui();
   const { droppedTranscriptLineCount } = props.preview;
   const recordingLength = formatDurationDigits(props.source.durationMs ?? 0);

@@ -1,6 +1,6 @@
-/* The bar above the lines (`TranscriptBar.tsx`): label, count, and the switch at the right end. */
+/* The bar above the lines (`RecordingTranscriptBar.tsx`): label, count, and the switch at the right end. */
 @layer app {
-  .transcriptBar {
+  .recordingTranscriptBar {
     --bar-height: calc(13 * var(--grid));
 
     display: flex;

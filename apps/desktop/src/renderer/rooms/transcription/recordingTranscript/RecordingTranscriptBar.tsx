@@ -5,10 +5,10 @@ import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { useRecordingPlayerValue } from "../recording/useRecordingPlayerValue.ts";
 import { transcriptionSettings } from "../store.ts";
 import { ConcurrentRecordings } from "./ConcurrentRecordings.tsx";
-import styles from "./TranscriptBar.module.css";
+import styles from "./RecordingTranscriptBar.module.css";
 
-/** Properties of `TranscriptBar`. */
-export interface TranscriptBarProps {
+/** Properties of `RecordingTranscriptBar`. */
+export interface RecordingTranscriptBarProps {
   sessionView: SessionView;
   /** The open recording. */
   source: SourceView;
@@ -22,14 +22,14 @@ export interface TranscriptBarProps {
  * recording's sound is heard (“Ton von A-01”; what is written still goes into the open recording), the recordings that
  * run at the same time (`ConcurrentRecordings`), and at the right end the switch “Andere Spuren zeigen”.
  */
-export function TranscriptBar(props: TranscriptBarProps) {
+export function RecordingTranscriptBar(props: RecordingTranscriptBarProps) {
   const { t } = useLingui();
   const { sessionView, source, player, transcriptLineCount } = props;
   const audioSourceId = useRecordingPlayerValue(player, (snapshot) => snapshot.audioSourceId);
   const audioSource = audioSourceId === source.id ? null : sessionView.sources.find(({ id }) => id === audioSourceId);
   const audioSourceLabel = audioSource?.label;
   return (
-    <header className={styles.transcriptBar}>
+    <header className={styles.recordingTranscriptBar}>
       <b className={styles.label} data-kind={source.kind}>
         {source.label}
       </b>

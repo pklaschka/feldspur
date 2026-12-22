@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import type { SessionView, SourceView, TranscriptImportMode } from "../../../../shared/api.ts";
+import type { SessionView, SourceView, RecordingTranscriptImportMode } from "../../../../shared/api.ts";
 import { focusByAttribute, TRANSCRIPT_LINE_TEXT_ATTRIBUTE } from "../focusTargets.ts";
-import { getTranscriptLinesOfRecording } from "../transcript/transcriptLines.ts";
-import { useTranscriptFile, type TranscriptFileOutcome } from "./useTranscriptFile.ts";
-import { useTranscriptImportMutation } from "./useTranscriptImportMutation.ts";
+import { getTranscriptLinesOfRecording } from "../recordingTranscript/transcriptLines.ts";
+import { useRecordingTranscriptFile, type RecordingTranscriptFileOutcome } from "./useRecordingTranscriptFile.ts";
+import { useRecordingTranscriptImportMutation } from "./useRecordingTranscriptImportMutation.ts";
 
 /** What the chosen file holds, if it holds a line for the recording; `null` while there is nothing to import. */
-const getImportablePreview = (fileOutcome: TranscriptFileOutcome | null) =>
+const getImportablePreview = (fileOutcome: RecordingTranscriptFileOutcome | null) =>
   fileOutcome?.kind === "readable" && fileOutcome.preview.transcriptLineCount > 0 ? fileOutcome.preview : null;
 
 /**
@@ -43,9 +43,9 @@ function useCloseAfterFocusReturn(onClosed: () => void) {
  */
 export function useImportDialog(sessionView: SessionView, source: SourceView, onClose: () => void) {
   const { isClosing, closeDialog, closeAfterImport } = useCloseAfterFocusReturn(onClose);
-  const { fileOutcome, chooseFile, isChoosing } = useTranscriptFile(source.id, onClose);
-  const importMutation = useTranscriptImportMutation(sessionView, source.id, closeAfterImport);
-  const [mode, setMode] = useState<TranscriptImportMode>("append");
+  const { fileOutcome, chooseFile, isChoosing } = useRecordingTranscriptFile(source.id, onClose);
+  const importMutation = useRecordingTranscriptImportMutation(sessionView, source.id, closeAfterImport);
+  const [mode, setMode] = useState<RecordingTranscriptImportMode>("append");
   const [speaker, setSpeaker] = useState("");
   const [isAskingBeforeReplacing, setIsAskingBeforeReplacing] = useState(false);
   const preview = getImportablePreview(fileOutcome);

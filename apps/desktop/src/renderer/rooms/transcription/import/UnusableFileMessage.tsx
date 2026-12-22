@@ -1,23 +1,29 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { SourceView, TranscriptImportPreview } from "../../../../shared/api.ts";
+import type { SourceView, RecordingTranscriptImportPreview } from "../../../../shared/api.ts";
 import { ErrorNote } from "../../../errors/index.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
 import { Note } from "../../../ui/index.ts";
-import type { TranscriptFileOutcome } from "./useTranscriptFile.ts";
+import type { RecordingTranscriptFileOutcome } from "./useRecordingTranscriptFile.ts";
 
 /**
  * What stands in the import dialog in place of the form when the chosen file has nothing to import: why it could not
  * be read, or that none of its lines lies inside the recording.
  */
-export function UnusableFileMessage(props: { fileOutcome: TranscriptFileOutcome; source: SourceView }) {
+export function UnusableFileMessage(props: { fileOutcome: RecordingTranscriptFileOutcome; source: SourceView }) {
   const { fileOutcome, source } = props;
   if (fileOutcome.kind === "unreadable") return <ErrorNote error={fileOutcome.error} />;
   return <NoTranscriptLineInsideNote preview={fileOutcome.preview} source={source} />;
 }
 
 /** Says that a readable file has no line for this recording, and why: all behind its end, or none at all. */
-function NoTranscriptLineInsideNote({ preview, source }: { preview: TranscriptImportPreview; source: SourceView }) {
+function NoTranscriptLineInsideNote({
+  preview,
+  source,
+}: {
+  preview: RecordingTranscriptImportPreview;
+  source: SourceView;
+}) {
   const { t } = useLingui();
   const { fileName, droppedTranscriptLineCount } = preview;
   const recordingLabel = source.label;

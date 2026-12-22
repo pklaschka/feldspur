@@ -12,7 +12,7 @@ import type { OriginalsCopyErrors } from "./originals-copy.ts";
 import type { PDFPagesErrors } from "./pdf-pages.ts";
 import type { ProcessErrors } from "./process.ts";
 import type { StillsErrors } from "./stills.ts";
-import type { TranscriptImportErrors } from "./transcript-import.ts";
+import type { RecordingTranscriptImportErrors } from "./recording-transcript-import.ts";
 import type { WriteCheckErrors } from "./write-check.ts";
 
 export type MediaErrors = AnalyzeErrors &
@@ -22,5 +22,5 @@ export type MediaErrors = AnalyzeErrors &
   PDFPagesErrors &
   ProcessErrors &
   StillsErrors &
-  TranscriptImportErrors &
+  RecordingTranscriptImportErrors &
   WriteCheckErrors;

@@ -152,7 +152,7 @@ function getFileEntries({ toCommandEntry }: MenuEntryMaker): MenuEntry[] {
     toCommandEntry(MATERIAL_COMMANDS.collectFolders),
     toCommandEntry(MATERIAL_COMMANDS.checkOriginals),
     toCommandEntry(MATERIAL_COMMANDS.searchOriginals),
-    toCommandEntry(TRANSCRIPTION_COMMANDS.importTranscript),
+    toCommandEntry(TRANSCRIPTION_COMMANDS.importRecordingTranscript),
     SEPARATOR,
     toCommandEntry(PROJECT_COMMANDS.openBackup),
   ];

@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "../../../ui/index.ts";
 import { formatSubmitLabel } from "./importTexts.ts";
-import { TranscriptFormatsHelp } from "./TranscriptFormatsHelp.tsx";
+import { RecordingTranscriptFormatsHelp } from "./RecordingTranscriptFormatsHelp.tsx";
 import type { ImportDialogState } from "./useImportDialog.ts";
 
 /** Properties of `ImportDialogActions`. */
@@ -21,7 +21,7 @@ export function ImportDialogActions({ formId, importDialog }: ImportDialogAction
   const { preview, isBusy } = importDialog;
   return (
     <>
-      <TranscriptFormatsHelp />
+      <RecordingTranscriptFormatsHelp />
       <Button disabled={isBusy} onClick={importDialog.closeDialog}>
         <Trans comment="Button that leaves a dialog without doing anything">Abbrechen</Trans>
       </Button>

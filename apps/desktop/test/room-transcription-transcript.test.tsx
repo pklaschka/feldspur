@@ -22,7 +22,7 @@ import {
   getNewTranscriptLineSpeakerField,
   getRowTexts,
   getRows,
-  getTranscript,
+  getRecordingTranscript,
   getTranscriptLineText,
   openRecording,
   pressKey,
@@ -51,12 +51,12 @@ describe("room “Transkription”: the lines of a recording", () => {
       "10:40:25B1Das war kein Thema. Da standen wir.",
       "10:40:51IWer entscheidet das denn?",
     ]);
-    expect(getTranscript().querySelector("header")!.textContent).toContain("3 Zeilen");
+    expect(getRecordingTranscript().querySelector("header")!.textContent).toContain("3 Zeilen");
   });
 
   it("hides the other tracks when the switch is off, and keeps it off", async () => {
     await openRecording();
-    await click(getTranscript().querySelector('header input[role="switch"]'));
+    await click(getRecordingTranscript().querySelector('header input[role="switch"]'));
     expect(getRows()).toHaveLength(3);
     expect(transcriptionSettings.get().isShowingExternalTranscriptItems).toBe(false);
   });
@@ -140,26 +140,26 @@ describe("room “Transkription”: the lines of a recording", () => {
     // Given V-02 at 8:22 with a line of the recorder between its own
     await openRecording("v2", createTranscriptLineBackend(), "&at=502000");
     // When the recorder's line is opened
-    await click(getTranscript().querySelector("li > a"));
+    await click(getRecordingTranscript().querySelector("li > a"));
     // Then the recorder is open, says what runs beside it and offers the way back
-    expect(getTranscript().querySelector("header")!.textContent).toContain("A-01");
-    expect(getTranscript().querySelector("header")!.textContent).toContain("Läuft gleichzeitig:V-02");
+    expect(getRecordingTranscript().querySelector("header")!.textContent).toContain("A-01");
+    expect(getRecordingTranscript().querySelector("header")!.textContent).toContain("Läuft gleichzeitig:V-02");
     await click(getButton("Zurück zu V-02 bei 10:41:34"));
     // And back in V-02 there is nothing to go back to
-    expect(getTranscript().querySelector("header")!.textContent).toContain("V-02");
-    expect(getTranscript().textContent).not.toContain("Zurück zu");
+    expect(getRecordingTranscript().querySelector("header")!.textContent).toContain("V-02");
+    expect(getRecordingTranscript().textContent).not.toContain("Zurück zu");
   });
 
   it("opens a recording that runs at the same time at the same moment, and hides the way back on demand", async () => {
     await openRecording("v2", createTranscriptLineBackend(), "&at=502000");
-    await click(getTranscript().querySelector("header button"));
+    await click(getRecordingTranscript().querySelector("header button"));
     const recorder = VIEW.sources.find((source) => source.id === "a1")!;
     const video = VIEW.sources.find((source) => source.id === "v2")!;
     expect(transcription.get().positionMediaMsBySourceId.a1).toBe(
       video.startPlainDateTimeMs! + 502_000 - recorder.startPlainDateTimeMs!,
     );
     await click(document.querySelector('button[aria-label="Rückweg ausblenden"]'));
-    expect(getTranscript().textContent).not.toContain("Zurück zu");
+    expect(getRecordingTranscript().textContent).not.toContain("Zurück zu");
   });
 
   it("brings a label that has just moved back into the text with Backspace", async () => {
@@ -231,7 +231,7 @@ describe("room “Transkription”: the lines of a recording", () => {
     await click(getTranscriptLineText("second"));
     expect(getEditedRow()!.textContent).toContain("10:40:25");
     expect(document.activeElement).toBe(getEditedTextField());
-    expect(getTranscript().textContent).toContain("Zeile 10:40:25 in Arbeit");
+    expect(getRecordingTranscript().textContent).toContain("Zeile 10:40:25 in Arbeit");
     await type(getEditedTextField(), "Das war nie ein Thema.");
     await pressKey({ key: "Escape" });
     // Then exactly the text is stored, no line is edited, and the focus is in the row for new lines
@@ -562,11 +562,11 @@ describe("room “Transkription”: the lines of a recording", () => {
 
   it("shows how transcribing works for a recording without lines", async () => {
     await openRecording("v3");
-    expect(getTranscript().textContent).toContain("Zu dieser Aufnahme steht noch nichts.");
-    expect(getTranscript().textContent).toContain("Feldspur selbst transkribiert nicht.");
-    expect(getTranscript().querySelector("header")!.textContent).toContain("Noch keine Zeile");
+    expect(getRecordingTranscript().textContent).toContain("Zu dieser Aufnahme steht noch nichts.");
+    expect(getRecordingTranscript().textContent).toContain("Feldspur selbst transkribiert nicht.");
+    expect(getRecordingTranscript().querySelector("header")!.textContent).toContain("Noch keine Zeile");
     await click(getButton("Transkript importieren…"));
-    expect(transcription.get().transcriptImportSourceId).toBe("v3");
+    expect(transcription.get().recordingTranscriptImportSourceId).toBe("v3");
   });
 
   it("lets lines be changed but none be created or timed while the original is missing", async () => {

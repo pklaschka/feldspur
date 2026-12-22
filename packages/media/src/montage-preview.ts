@@ -76,9 +76,14 @@ const toPreview = (shot: MontageShot, fps: number): PreviewShot => ({
 
 /** Preview from a finished session transcript; reads no file and starts no ffmpeg. */
 export function getMontagePreview(
-  transcript: SessionTranscript,
+  sessionTranscript: SessionTranscript,
   format: MontageFormat = DEFAULT_FORMAT,
 ): MontagePreview {
-  const shots = planShots(transcript, format.fps).map((shot) => toPreview(shot, format.fps));
-  return { durationMs: shots.at(-1)?.toMontageMs ?? 0, format, header: getOverlayHeader(transcript), shots: shots };
+  const shots = planShots(sessionTranscript, format.fps).map((shot) => toPreview(shot, format.fps));
+  return {
+    durationMs: shots.at(-1)?.toMontageMs ?? 0,
+    format,
+    header: getOverlayHeader(sessionTranscript),
+    shots: shots,
+  };
 }

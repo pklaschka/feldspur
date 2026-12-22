@@ -76,11 +76,11 @@ const NATIVE_TEXT = {
     comment: "Title of the system's open dialog that collects whole folders into the session",
     message: "Ordner einsammeln",
   }),
-  importTranscript: msg({
+  importRecordingTranscript: msg({
     comment: "Title of the system's open dialog that imports a transcript",
     message: "Transkript importieren",
   }),
-  transcriptFiles: msg({
+  recordingTranscriptFiles: msg({
     comment: "File filter in the system's open dialog: transcript files from Whisper and other tools",
     message: "Transkript (Whisper u. a.)",
   }),

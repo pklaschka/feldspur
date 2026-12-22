@@ -3,7 +3,7 @@
  * as the design shows it (`text-import`), and what changes with the file: a recording without lines, a file that names
  * its speakers, lines behind the end of the recording, a file that cannot be used, and the question before replacing.
  */
-import type { TranscriptImportPreview } from "../../shared/api.ts";
+import type { RecordingTranscriptImportPreview } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
 import { showAfterSteps, type Step } from "./acting.tsx";
@@ -23,7 +23,7 @@ const runImportCommand: Platform["onMenuCommand"] = (runCommand) => {
   const timer = setInterval(() => {
     if (!document.querySelector('nav a[aria-current="true"]')) return;
     clearInterval(timer);
-    runCommand(TRANSCRIPTION_COMMANDS.importTranscript.id);
+    runCommand(TRANSCRIPTION_COMMANDS.importRecordingTranscript.id);
   }, LOOK_DURATION_MS);
   return () => clearInterval(timer);
 };
@@ -43,8 +43,8 @@ const showImportDialog = (sourceId: string, calls: Partial<Platform> = {}, steps
   );
 
 /** The file of the design with other contents. */
-const readFile = (changed: Partial<TranscriptImportPreview>): Partial<Platform> => ({
-  previewTranscriptImport: async () => ({
+const readFile = (changed: Partial<RecordingTranscriptImportPreview>): Partial<Platform> => ({
+  previewRecordingTranscriptImport: async () => ({
     path: "/Aufnahmen/C0002_whisper.srt",
     fileName: "C0002_whisper.srt",
     format: "srt",
@@ -106,7 +106,8 @@ export const TRANSCRIPTION_IMPORT_STATES: readonly GalleryState[] = [
     group: "rooms/transcription",
     title: "Import dialog, the chosen file cannot be read as a transcript",
     render: showImportDialog("v2", {
-      previewTranscriptImport: () => Promise.reject(createFailure("media/transcript-import.unknownFormat", "input")),
+      previewRecordingTranscriptImport: () =>
+        Promise.reject(createFailure("media/recording-transcript-import.unknownFormat", "input")),
     }),
   },
   {
@@ -122,7 +123,7 @@ export const TRANSCRIPTION_IMPORT_STATES: readonly GalleryState[] = [
     id: "transcription-import-running",
     group: "rooms/transcription",
     title: "Import dialog while the import runs",
-    render: showImportDialog("v2", { importTranscript: () => new Promise(() => {}) }, [
+    render: showImportDialog("v2", { importRecordingTranscript: () => new Promise(() => {}) }, [
       { click: "dialog[open] button[type=submit]" },
       { click: "dialog[open] progress" },
     ]),

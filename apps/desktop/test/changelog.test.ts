@@ -10,7 +10,7 @@ import { type BackupInfo, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { formatSessionChangeLogCsv, getBackupChangeSummaries, getChangeLogSteps } from "../src/main/changelog.ts";
 import { MIGRATIONS } from "../../../packages/core/src/db/migrations.ts";
-import { addTranscriptLine } from "../src/main/transcript.ts";
+import { addTranscriptLine } from "../src/main/recording-transcript.ts";
 import { formatStepLabel, TABLE_LABEL } from "../src/shared/changelog.ts";
 
 let dir: string;

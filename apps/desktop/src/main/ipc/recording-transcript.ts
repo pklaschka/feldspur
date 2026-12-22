@@ -1,15 +1,15 @@
 /**
  * IPC calls for the transcript lines of a recording: create, change, split, delete, mark as read, and import a finished
  * transcript with its preview. Registered with the other calls for transcribing (`review.ts`). The rules live in
- * `../transcript.ts`; the counterpart in the UI is the room “Transkription” (`rooms/transcription/`).
+ * `../recording-transcript.ts`; the counterpart in the UI is the room “Transkription” (`rooms/transcription/`).
  */
 import { dialog } from "electron";
-import { TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
+import { RECORDING_TRANSCRIPT_EXTENSIONS } from "@feldspur/media";
 import {
   IPC,
   type FeldspurApi,
-  type TranscriptImportInput,
-  type TranscriptImportMode,
+  type RecordingTranscriptImportInput,
+  type RecordingTranscriptImportMode,
   type TranscriptLineSplit,
   type TranscriptLinePatch,
 } from "../../shared/api.ts";
@@ -22,62 +22,63 @@ import {
   importTranscriptLines,
   markTranscriptLinesRead,
   previewTranscriptLines,
-  readTranscriptFile,
+  readRecordingTranscriptFile,
   splitTranscriptLine,
   updateTranscriptLine,
-} from "../transcript.ts";
+} from "../recording-transcript.ts";
 import { getSessionView } from "../view.ts";
 import { handle } from "./handle.ts";
 import { handleUndoableChange, handleSessionChange } from "./undoable.ts";
 
 /** Asks for a transcript file with the system's dialog; null if it was cancelled. */
-async function chooseTranscriptPath(): Promise<string | null> {
+async function chooseRecordingTranscriptPath(): Promise<string | null> {
   const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-    title: getNativeText("importTranscript"),
+    title: getNativeText("importRecordingTranscript"),
     properties: ["openFile"],
-    filters: [{ name: getNativeText("transcriptFiles"), extensions: TRANSCRIPT_EXTENSIONS }],
+    filters: [{ name: getNativeText("recordingTranscriptFiles"), extensions: RECORDING_TRANSCRIPT_EXTENSIONS }],
   });
   return dialogResult.canceled ? null : (dialogResult.filePaths[0] ?? null);
 }
 
 /** What a transcript file holds for a recording; without a path, the file is asked first. Imports nothing. */
-async function previewTranscriptImport(
+async function previewRecordingTranscriptImport(
   sourceId: string,
   path?: string,
-): ReturnType<FeldspurApi["previewTranscriptImport"]> {
+): ReturnType<FeldspurApi["previewRecordingTranscriptImport"]> {
   const store = requireStore();
-  const chosenPath = path ?? (await chooseTranscriptPath());
+  const chosenPath = path ?? (await chooseRecordingTranscriptPath());
   if (chosenPath === null) return null;
-  const transcriptFile = await readTranscriptFile(chosenPath);
+  const recordingTranscriptFile = await readRecordingTranscriptFile(chosenPath);
   requireStillOpen(store);
-  return previewTranscriptLines(store, sourceId, transcriptFile);
+  return previewTranscriptLines(store, sourceId, recordingTranscriptFile);
 }
 
 /**
  * Imports a transcript file into a recording. The file is read again, so what is imported is what it holds now; only
  * the writing part is an undo step.
  */
-async function importTranscript(
+async function importRecordingTranscript(
   sourceId: string,
-  input: TranscriptImportInput,
-): ReturnType<FeldspurApi["importTranscript"]> {
+  input: RecordingTranscriptImportInput,
+): ReturnType<FeldspurApi["importRecordingTranscript"]> {
   const store = requireStore();
-  const { transcriptLines } = await readTranscriptFile(input.path);
+  const { transcriptLines } = await readRecordingTranscriptFile(input.path);
   requireStillOpen(store);
-  const { sessionId, ...importedCounts } = store.history.record(TRANSCRIPT_IMPORT_STEP_LABEL[input.mode], () =>
-    importTranscriptLines(store, sourceId, transcriptLines, input),
+  const { sessionId, ...importedCounts } = store.history.record(
+    RECORDING_TRANSCRIPT_IMPORT_STEP_LABEL[input.mode],
+    () => importTranscriptLines(store, sourceId, transcriptLines, input),
   );
   return { sessionView: getSessionView(store, sessionId), ...importedCounts };
 }
 
 /** The labels of the steps that import a transcript, by how it joins the existing lines. */
-const TRANSCRIPT_IMPORT_STEP_LABEL = {
-  append: ROOM_ANNOUNCED_STEP.transcriptImported,
-  replace: ROOM_ANNOUNCED_STEP.transcriptReplaced,
-} as const satisfies Record<TranscriptImportMode, string>;
+const RECORDING_TRANSCRIPT_IMPORT_STEP_LABEL = {
+  append: ROOM_ANNOUNCED_STEP.recordingTranscriptImported,
+  replace: ROOM_ANNOUNCED_STEP.recordingTranscriptReplaced,
+} as const satisfies Record<RecordingTranscriptImportMode, string>;
 
 /** Registers the calls for transcript lines. */
-export function registerTranscriptIpc(): void {
+export function registerRecordingTranscriptIpc(): void {
   handleUndoableChange(
     IPC.addTranscriptLine,
     "Zeile angelegt",
@@ -121,10 +122,10 @@ export function registerTranscriptIpc(): void {
     );
   });
 
-  handle(IPC.previewTranscriptImport, (_event, sourceId: string, path?: string) =>
-    previewTranscriptImport(sourceId, path),
+  handle(IPC.previewRecordingTranscriptImport, (_event, sourceId: string, path?: string) =>
+    previewRecordingTranscriptImport(sourceId, path),
   );
-  handle(IPC.importTranscript, (_event, sourceId: string, input: TranscriptImportInput) =>
-    importTranscript(sourceId, input),
+  handle(IPC.importRecordingTranscript, (_event, sourceId: string, input: RecordingTranscriptImportInput) =>
+    importRecordingTranscript(sourceId, input),
   );
 }

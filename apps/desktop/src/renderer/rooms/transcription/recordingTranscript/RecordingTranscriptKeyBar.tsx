@@ -5,7 +5,7 @@ import { Kbd, LinkButton } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { transcription } from "../store.ts";
 import { formatTranscriptLineTime } from "./transcriptLines.ts";
-import styles from "./TranscriptKeyBar.module.css";
+import styles from "./RecordingTranscriptKeyBar.module.css";
 
 /** The key of a command as printed on the person's keyboard, from the register (so ⌘ and a changed key are right). */
 function CommandKey(props: { command: Command }) {
@@ -22,7 +22,10 @@ function CommandKey(props: { command: Command }) {
  *
  * @param props.transcriptLines The lines of the open recording; the bar names the time of the edited one.
  */
-export function TranscriptKeyBar(props: { source: SourceView; transcriptLines: readonly TranscriptLineView[] }) {
+export function RecordingTranscriptKeyBar(props: {
+  source: SourceView;
+  transcriptLines: readonly TranscriptLineView[];
+}) {
   const { t } = useLingui();
   const editedTranscriptLineId = transcription.useValue((state) => state.editedTranscriptLineId);
   const editedTranscriptLine = props.transcriptLines.find(
@@ -30,7 +33,7 @@ export function TranscriptKeyBar(props: { source: SourceView; transcriptLines: r
   );
   const allKeys = useCommandInfo(HELP_COMMANDS.keys);
   return (
-    <div className={styles.transcriptKeyBar}>
+    <div className={styles.recordingTranscriptKeyBar}>
       <div className={styles.keys}>
         {editedTranscriptLine ? (
           <EditedTranscriptLineKeys

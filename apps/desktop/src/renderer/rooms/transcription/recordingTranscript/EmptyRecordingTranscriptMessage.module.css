@@ -1,6 +1,6 @@
-/* What stands in the place of the lines of a recording without any (`EmptyTranscriptMessage.tsx`). */
+/* What stands in the place of the lines of a recording without any (`EmptyRecordingTranscriptMessage.tsx`). */
 @layer app {
-  .emptyTranscriptMessage {
+  .emptyRecordingTranscriptMessage {
     --message-width: 140 * var(--grid);
 
     display: grid;

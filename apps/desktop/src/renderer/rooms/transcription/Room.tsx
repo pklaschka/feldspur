@@ -14,7 +14,7 @@ import { TRANSCRIPTION_COMMANDS } from "./commands.ts";
 import { ContextFileSheet } from "./context/ContextFileSheet.tsx";
 import { DiaryTranscriptionSheet } from "./diary/DiaryTranscriptionSheet.tsx";
 import { EmptyRoomMessage } from "./EmptyRoomMessage.tsx";
-import { TranscriptImportDialog } from "./import/TranscriptImportDialog.tsx";
+import { RecordingTranscriptImportDialog } from "./import/RecordingTranscriptImportDialog.tsx";
 import { getContextLabel } from "./subject.ts";
 import { TranscriptionList } from "./list/TranscriptionList.tsx";
 import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
@@ -25,7 +25,7 @@ import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import { useRecordingPlayer } from "./recording/useRecordingPlayer.ts";
 import { transcription } from "./store.ts";
 import type { TranscriptionSubject } from "./subject.ts";
-import { RecordingTranscriptPane } from "./transcript/RecordingTranscriptPane.tsx";
+import { RecordingTranscriptPane } from "./recordingTranscript/RecordingTranscriptPane.tsx";
 import { TranscriptionMinimap } from "./TranscriptionMinimap.tsx";
 import { useArrival, useHighlightEnd } from "./useArrival.ts";
 import { useTranscriptionSubject } from "./useTranscriptionSubject.ts";
@@ -46,10 +46,10 @@ export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
   useArrival(player, atMediaMs);
   useHighlightEnd();
   useCommand(
-    TRANSCRIPTION_COMMANDS.importTranscript,
+    TRANSCRIPTION_COMMANDS.importRecordingTranscript,
     () => {
       if (subject.kind === "recording")
-        transcription.send({ type: "openTranscriptImport", sourceId: subject.source.id });
+        transcription.send({ type: "openRecordingTranscriptImport", sourceId: subject.source.id });
     },
     subject.kind === "recording",
   );
@@ -153,14 +153,14 @@ function SubjectContent(props: {
 
 /** The dialog “Transkript importieren”, while the room's store names the recording it is for. */
 function ImportDialog(props: { sessionView: SessionView }) {
-  const importSourceId = transcription.useValue((state) => state.transcriptImportSourceId);
+  const importSourceId = transcription.useValue((state) => state.recordingTranscriptImportSourceId);
   const importSource = props.sessionView.sources.find((source) => source.id === importSourceId);
   if (!importSource) return null;
   return (
-    <TranscriptImportDialog
+    <RecordingTranscriptImportDialog
       sessionView={props.sessionView}
       source={importSource}
-      onClose={() => transcription.send({ type: "closeTranscriptImport" })}
+      onClose={() => transcription.send({ type: "closeRecordingTranscriptImport" })}
     />
   );
 }

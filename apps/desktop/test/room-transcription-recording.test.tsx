@@ -188,7 +188,7 @@ describe("room “Transkription”: playback column", () => {
     it("opens the import dialog for the open recording", async () => {
       await openRoom("source=v2");
       await click(getButton("Transkript importieren…"));
-      expect(transcription.get().transcriptImportSourceId).toBe("v2");
+      expect(transcription.get().recordingTranscriptImportSourceId).toBe("v2");
     });
   });
 

@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { SessionView, TranscriptImportInput, TranscriptLineView } from "../../../../shared/api.ts";
+import type { SessionView, RecordingTranscriptImportInput, TranscriptLineView } from "../../../../shared/api.ts";
 import { setPendingUndoMessageText, setSessionView, usePlatform } from "../../../platform/index.ts";
 import { transcription } from "../store.ts";
-import { getTranscriptLinesOfRecording } from "../transcript/transcriptLines.ts";
+import { getTranscriptLinesOfRecording } from "../recordingTranscript/transcriptLines.ts";
 import { getImportUndoMessageText } from "./importTexts.ts";
 
 /** The first line of a recording, in the order of time, that was not there before the import. */
@@ -28,9 +28,9 @@ function findFirstImportedTranscriptLine(
  *
  * @param sessionView The session before the import.
  * @param onDone Called once the lines are there, with the id of the first imported line (`null` if none came).
- * @returns A mutation whose `mutate` takes mode, path and speaker, as `importTranscript` does.
+ * @returns A mutation whose `mutate` takes mode, path and speaker, as `importRecordingTranscript` does.
  */
-export function useTranscriptImportMutation(
+export function useRecordingTranscriptImportMutation(
   sessionView: SessionView,
   sourceId: string,
   onDone: (firstImportedTranscriptLineId: string | null) => void,
@@ -39,7 +39,7 @@ export function useTranscriptImportMutation(
   const platform = usePlatform();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: TranscriptImportInput) => platform.importTranscript(sourceId, input),
+    mutationFn: (input: RecordingTranscriptImportInput) => platform.importRecordingTranscript(sourceId, input),
     onSuccess: ({ sessionView: nextSessionView, transcriptLineCount, droppedTranscriptLineCount }, { mode }) => {
       const existingTranscriptLineCount = getTranscriptLinesOfRecording(sessionView.transcriptLines, sourceId).length;
       setPendingUndoMessageText(

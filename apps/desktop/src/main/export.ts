@@ -235,12 +235,12 @@ export async function runExport(
     // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
     const settings = getExportSettings(store, sessionId, options);
     const fingerprint = exportFingerprint(store, sessionId, settings);
-    const transcriptForName = createSessionTranscript(
+    const sessionTranscriptForName = createSessionTranscript(
       store,
       sessionId,
       getExportMode(store, sessionId, options.realtime),
     );
-    const dir = getExportDir(store, sessionId, parentDir, getBaseName(transcriptForName));
+    const dir = getExportDir(store, sessionId, parentDir, getBaseName(sessionTranscriptForName));
     const writtenExport = await writeExportFiles(
       store,
       webContents,

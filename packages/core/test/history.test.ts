@@ -49,7 +49,7 @@ describe("a step over many rows", () => {
         speaker: "",
         text,
       }));
-    const getTexts = () => store.listTranscript(source.sessionId).map((line) => line.text);
+    const getTexts = () => store.listTranscriptLines(source.sessionId).map((line) => line.text);
     store.addTranscriptLines(createLines("Ein ' und VALUES(1, 2), VALUES(3,'x'); rowid=7"));
     const textsBefore = getTexts();
     // When: they are replaced in one step
@@ -483,7 +483,7 @@ describe("deleting a session", () => {
       evidence: store.listEvidence(sessionId),
       anchors: store.listAnchors(sessionId),
       diary: store.listDiaryEntries(sessionId),
-      transcript: store.listTranscript(sessionId),
+      transcript: store.listTranscriptLines(sessionId),
       notes: store.listSourceNotes(sessionId),
       edits: store.listEpisodeEdits(sessionId),
       analyses: store.listAudioAnalyses(sessionId),

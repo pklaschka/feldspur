@@ -29,7 +29,7 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * - `sync.ts` (syncing): `audio:`, `anchor:`, `evidence:`, `volume-setting:`, `volume-level:`
  * - `device-clock.ts` (syncing, device clocks): the remaining `device:`
  * - `review.ts` (reviewing, diary, context, notes): `episodes:`, `waveform:`, `note:`, `diary:`, `context:`
- * - `transcript.ts` (transcript lines and their import): `transcript:`
+ * - `recording-transcript.ts` (transcript lines and their import): `recording-transcript:`
  * - `export.ts` (exporting, originals of a session): `export:`, `originals:`, `shell:`
  * - `originals.ts` (originals of the whole project, taking a new version): `originals:project`,
  *   `originals:check-project`, `originals:search-project`, `originals:accept-version`
@@ -104,13 +104,13 @@ export const IPC = {
   setSourceKind: "source:kind",
   setImageDescription: "source:image-description",
   setFollows: "source:follows",
-  addTranscriptLine: "transcript:add",
-  previewTranscriptImport: "transcript:preview-import",
-  importTranscript: "transcript:import",
-  updateTranscriptLine: "transcript:update",
-  deleteTranscriptLine: "transcript:delete",
-  splitTranscriptLine: "transcript:split",
-  markTranscriptLinesRead: "transcript:mark-read",
+  addTranscriptLine: "recording-transcript:add",
+  previewRecordingTranscriptImport: "recording-transcript:preview-import",
+  importRecordingTranscript: "recording-transcript:import",
+  updateTranscriptLine: "recording-transcript:update",
+  deleteTranscriptLine: "recording-transcript:delete",
+  splitTranscriptLine: "recording-transcript:split",
+  markTranscriptLinesRead: "recording-transcript:mark-read",
   getWaveformPeaks: "waveform:peaks",
   addSourceNote: "note:add",
   updateSourceNote: "note:update",

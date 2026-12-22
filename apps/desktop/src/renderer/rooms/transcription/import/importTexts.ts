@@ -5,7 +5,11 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import type { TranscriptImportFormat, TranscriptImportMode, TranscriptImportPreview } from "../../../../shared/api.ts";
+import type {
+  RecordingTranscriptImportFormat,
+  RecordingTranscriptImportMode,
+  RecordingTranscriptImportPreview,
+} from "../../../../shared/api.ts";
 import { ROOM_ANNOUNCED_STEP } from "../../../../shared/steps.ts";
 import { formatDurationDigits } from "../../../i18n/index.ts";
 import type { UndoMessageText } from "../../../platform/index.ts";
@@ -16,10 +20,10 @@ const FORMAT_NAME = {
   vtt: msg({ comment: "Name of the format of a transcript file (.vtt); a proper name", message: "WebVTT" }),
   json: msg({ comment: "Name of the format of a transcript file: the JSON Whisper writes", message: "Whisper-JSON" }),
   tsv: msg({ comment: "Name of the format of a transcript file: a table with tabs (.tsv)", message: "Tabelle" }),
-} as const satisfies Record<TranscriptImportFormat, MessageDescriptor>;
+} as const satisfies Record<RecordingTranscriptImportFormat, MessageDescriptor>;
 
 /** What a transcript file holds for the recording, in one line: “SubRip, 212 Zeilen, 0:04 bis 18:51”. */
-export function formatFileSummary(preview: TranscriptImportPreview, i18n: I18n): string {
+export function formatFileSummary(preview: RecordingTranscriptImportPreview, i18n: I18n): string {
   const formatName = i18n._(FORMAT_NAME[preview.format]);
   const { transcriptLineCount, firstAtMediaMs, lastAtMediaMs } = preview;
   if (firstAtMediaMs === null || lastAtMediaMs === null) return formatName;
@@ -42,7 +46,7 @@ export function formatFileSummary(preview: TranscriptImportPreview, i18n: I18n):
  *   between.
  */
 export function formatSubmitLabel(
-  mode: TranscriptImportMode,
+  mode: RecordingTranscriptImportMode,
   importedTranscriptLineCount: number,
   existingTranscriptLineCount: number,
   i18n: I18n,
@@ -74,7 +78,7 @@ export function formatSubmitLabel(
 
 /** The first sentence of the message after an import: “212 Zeilen eingeordnet.” */
 function formatImportedSentence(
-  mode: TranscriptImportMode,
+  mode: RecordingTranscriptImportMode,
   importedTranscriptLineCount: number,
   existingTranscriptLineCount: number,
   i18n: I18n,
@@ -95,13 +99,16 @@ function formatImportedSentence(
  *   many lines there were before.
  */
 export function getImportUndoMessageText(
-  mode: TranscriptImportMode,
+  mode: RecordingTranscriptImportMode,
   result: { transcriptLineCount: number; droppedTranscriptLineCount: number; existingTranscriptLineCount: number },
   i18n: I18n,
 ): UndoMessageText {
   const { droppedTranscriptLineCount } = result;
   return {
-    stepName: mode === "replace" ? ROOM_ANNOUNCED_STEP.transcriptReplaced : ROOM_ANNOUNCED_STEP.transcriptImported,
+    stepName:
+      mode === "replace"
+        ? ROOM_ANNOUNCED_STEP.recordingTranscriptReplaced
+        : ROOM_ANNOUNCED_STEP.recordingTranscriptImported,
     lead: formatImportedSentence(mode, result.transcriptLineCount, result.existingTranscriptLineCount, i18n),
     text:
       droppedTranscriptLineCount === 0

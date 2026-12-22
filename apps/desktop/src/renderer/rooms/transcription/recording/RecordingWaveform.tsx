@@ -6,7 +6,7 @@ import { ErrorNote } from "../../../errors/index.ts";
 import { getWaveformPeaksQuery, usePlatform } from "../../../platform/index.ts";
 import { toCSSVars } from "../../../ui/index.ts";
 import { transcriptionSettings } from "../store.ts";
-import { keepTranscriptLineInWorkOnPress } from "../transcript/transcriptLineEdit.ts";
+import { keepTranscriptLineInWorkOnPress } from "../recordingTranscript/transcriptLineEdit.ts";
 import { NewTranscriptLineMark } from "./NewTranscriptLineMark.tsx";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 import { useRecordingPlayerValue } from "./useRecordingPlayerValue.ts";

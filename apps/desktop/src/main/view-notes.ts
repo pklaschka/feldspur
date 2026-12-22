@@ -7,7 +7,7 @@ import type { SessionViewBasis } from "./view-basis.ts";
 
 /** The transcript of all audio and video files, each line with its point on the timeline. */
 export function getTranscriptLineViews(basis: SessionViewBasis): TranscriptLineView[] {
-  return basis.store.listTranscript(basis.sessionId).map((transcriptLine) => {
+  return basis.store.listTranscriptLines(basis.sessionId).map((transcriptLine) => {
     const placement = basis.resolvedTimeline.placements.get(transcriptLine.sourceId);
     return {
       id: transcriptLine.id,

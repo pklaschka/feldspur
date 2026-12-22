@@ -1,9 +1,9 @@
 /*
- * “Welche Formate gehen?” in the foot of the import dialog (`TranscriptFormatsHelp.tsx`). Question and answer are
+ * “Welche Formate gehen?” in the foot of the import dialog (`RecordingTranscriptFormatsHelp.tsx`). Question and answer are
  * items of the foot itself, a wrapping row: the question pushes the buttons to the end, the answer fills a line below.
  */
 @layer app {
-  .transcriptFormatsHelp {
+  .recordingTranscriptFormatsHelp {
     margin-inline-end: auto;
   }
 

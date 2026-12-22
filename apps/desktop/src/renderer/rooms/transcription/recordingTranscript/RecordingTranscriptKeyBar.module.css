@@ -1,9 +1,9 @@
 /*
- * The bar of keys below the row for new lines (`TranscriptKeyBar.tsx`): one quiet line, “Alle Tasten” at its end.
+ * The bar of keys below the row for new lines (`RecordingTranscriptKeyBar.tsx`): one quiet line, “Alle Tasten” at its end.
  * Hints that do not fit wrap onto a second line that is cut off, so a hint shows whole or not at all.
  */
 @layer app {
-  .transcriptKeyBar {
+  .recordingTranscriptKeyBar {
     --bar-height: calc(8.5 * var(--grid));
     --keys-height: calc(var(--bar-height) - 2 * var(--space-1));
 

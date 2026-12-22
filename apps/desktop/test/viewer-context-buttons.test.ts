@@ -15,7 +15,7 @@ const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, 
 const getPlainDateTimeMsAt = (hours: number, minutes: number) => Date.UTC(2026, 8, 14, hours, minutes);
 
 /** A session with a diary entry that mentions a context item and has a margin note “Regen am Nachmittag”. */
-function createDiaryTranscript() {
+function createDiarySessionTranscript() {
   const store = ProjectStore.open(":memory:");
   const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
   const device = store.addDevice({ sessionId, label: "Tagebuch" });
@@ -56,15 +56,15 @@ function createDiaryTranscript() {
     shortText: "Regen am Nachmittag",
     marginNoteOfDiaryEntryId: diaryEntry.id,
   });
-  const transcript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+  const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
   store.close();
-  return transcript;
+  return sessionTranscript;
 }
 
 /** The viewer's page in the document, with its script started as in the app. */
 function showViewer(): HTMLElement {
-  const transcript = createDiaryTranscript();
-  const parts = getViewerParts(transcript, { mediaFileName: "montage.mp4", stills: new Map(), app: true });
+  const sessionTranscript = createDiarySessionTranscript();
+  const parts = getViewerParts(sessionTranscript, { mediaFileName: "montage.mp4", stills: new Map(), app: true });
   document.body.innerHTML = parts.body;
   runViewer(readMp4Audio, { video: document.createElement("video"), mix: () => {} });
   return document.querySelector<HTMLElement>(".transcript-line.kind-diary")!;

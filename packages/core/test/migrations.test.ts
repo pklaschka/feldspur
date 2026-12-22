@@ -200,7 +200,7 @@ describe("migrations of the project file", () => {
         },
         { sourceId: "page", scanPageIndex: 1, x: 0, y: 0, width: 1, height: 1 },
       ]);
-      expect(store.listTranscript("s1").map((line) => line.atMediaMs)).toEqual([61000]);
+      expect(store.listTranscriptLines("s1").map((line) => line.atMediaMs)).toEqual([61000]);
       expect(store.getSourceNote("n1")).toMatchObject({ fromMediaMs: 120000, toMediaMs: 180000 });
       expect(store.listEpisodeEdits("s1")).toMatchObject([{ fromMediaMs: 300000, toMediaMs: 360000 }]);
       expect(store.listAudioAnalyses("s1")).toMatchObject([

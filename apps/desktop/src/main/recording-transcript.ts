@@ -1,6 +1,6 @@
 /**
  * Transcript (= „Mitschrift“): create, change, split, delete and import lines for audio and video sources. Called from
- * `ipc/transcript.ts` (channels `transcript:…`), for the room “Transkription” (`src/renderer/rooms/transcription/`).
+ * `ipc/recording-transcript.ts` (channels `recording-transcript:…`), for the room “Transkription” (`src/renderer/rooms/transcription/`).
  *
  * A line is attached to a point in the recording (ms from the start of the file), never to a time of day: the time of
  * day only follows from the source's position and moves along when the sync changes.
@@ -10,29 +10,29 @@ import { basename } from "node:path";
 import type { ProjectStore, Source, TranscriptLine } from "@feldspur/core";
 import { createBugError, defineErrors, type ErrorsOf, input, outside, state } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
-import { decodeTranscriptFile, type ImportedTranscriptLine, parseTranscript } from "@feldspur/media";
+import { decodeRecordingTranscriptFile, type ImportedTranscriptLine, parseRecordingTranscript } from "@feldspur/media";
 import type {
-  TranscriptImportMode,
-  TranscriptImportPreview,
+  RecordingTranscriptImportMode,
+  RecordingTranscriptImportPreview,
   TranscriptLineSplit,
   TranscriptLinePatch,
 } from "../shared/api.ts";
 
-const E = defineErrors("main/transcript", {
+const E = defineErrors("main/recording-transcript", {
   notAv: state<{ label: string }>(),
   splitOutsideTranscriptLine: input(),
   fileUnreadable: outside<{ fileName: string }>(),
   noTranscriptLinesInside: input<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
-export type TranscriptErrors = ErrorsOf<typeof E>;
+export type RecordingTranscriptErrors = ErrorsOf<typeof E>;
 
 const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
 
 /** Clamp a point to the length of the recording. */
 function clampAt(store: ProjectStore, sourceId: string, atMediaMs: number): number {
   if (!Number.isFinite(atMediaMs))
-    throw createBugError("main/transcript", "point in the recording is not a finite number");
+    throw createBugError("main/recording-transcript", "point in the recording is not a finite number");
   const source = store.getSource(sourceId);
   const max = source.durationMs ?? Number.MAX_SAFE_INTEGER;
   return Math.min(Math.max(0, Math.round(atMediaMs)), max);
@@ -94,7 +94,7 @@ export function deleteTranscriptLine(store: ProjectStore, transcriptLineId: stri
  * Split a line into two (= „Hier teilen“): the line keeps its point and the first text, a second line gets the other
  * text at `secondAtMediaMs`, with the same speaker and the same mark for unread imports. A second point that falls on
  * the first only by rounding moves on by 1 ms, except at the end of the recording: a line past the end would lie in no
- * episode and be missing from the export. There both keep the same point, and the first stays first (`listTranscript`).
+ * episode and be missing from the export. There both keep the same point, and the first stays first (`listTranscriptLines`).
  *
  * @throws `splitOutsideTranscriptLine` if the second point does not lie after the first or one of the texts is empty.
  */
@@ -127,18 +127,18 @@ export function splitTranscriptLine(
 /**
  * Reads a transcript file and splits it into lines, for the preview and the import alike.
  *
- * @throws `fileUnreadable` if the file is gone or cannot be read; the errors of `parseTranscript` for its content.
+ * @throws `fileUnreadable` if the file is gone or cannot be read; the errors of `parseRecordingTranscript` for its content.
  */
-export async function readTranscriptFile(path: string): Promise<TranscriptFile> {
+export async function readRecordingTranscriptFile(path: string): Promise<RecordingTranscriptFile> {
   const fileName = basename(path);
   const bytes = await readFile(path).catch((thrown: unknown) => {
     throw E.fileUnreadable({ fileName }, { cause: thrown });
   });
-  return { path, fileName, ...parseTranscript(decodeTranscriptFile(bytes), fileName) };
+  return { path, fileName, ...parseRecordingTranscript(decodeRecordingTranscriptFile(bytes), fileName) };
 }
 
-/** A transcript file as `readTranscriptFile` returns it. */
-interface TranscriptFile extends ReturnType<typeof parseTranscript> {
+/** A transcript file as `readRecordingTranscriptFile` returns it. */
+interface RecordingTranscriptFile extends ReturnType<typeof parseRecordingTranscript> {
   path: string;
   /** Name of the file without its folder. */
   fileName: string;
@@ -162,8 +162,8 @@ function getTranscriptLinesInsideRecording(
 export function previewTranscriptLines(
   store: ProjectStore,
   sourceId: string,
-  { path, fileName, format, transcriptLines, untimedTranscriptLineCount }: TranscriptFile,
-): TranscriptImportPreview {
+  { path, fileName, format, transcriptLines, untimedTranscriptLineCount }: RecordingTranscriptFile,
+): RecordingTranscriptImportPreview {
   const transcriptLinesInside = getTranscriptLinesInsideRecording(getRecording(store, sourceId), transcriptLines);
   return {
     path,
@@ -190,7 +190,7 @@ export function importTranscriptLines(
   store: ProjectStore,
   sourceId: string,
   transcriptLines: readonly ImportedTranscriptLine[],
-  options: { mode: TranscriptImportMode; speaker: string },
+  options: { mode: RecordingTranscriptImportMode; speaker: string },
 ): { sessionId: string; transcriptLineCount: number; droppedTranscriptLineCount: number } {
   const recording = getRecording(store, sourceId);
   const transcriptLinesInside = getTranscriptLinesInsideRecording(recording, transcriptLines);
@@ -221,7 +221,8 @@ export function importTranscriptLines(
  */
 export function markTranscriptLinesRead(store: ProjectStore, transcriptLineIds: readonly string[]): string {
   const firstTranscriptLineId = transcriptLineIds[0];
-  if (firstTranscriptLineId === undefined) throw createBugError("main/transcript", "no lines to mark as read");
+  if (firstTranscriptLineId === undefined)
+    throw createBugError("main/recording-transcript", "no lines to mark as read");
   const sourceId =
     store.markTranscriptLinesRead(transcriptLineIds)[0] ?? store.getTranscriptLine(firstTranscriptLineId).sourceId;
   return store.getSource(sourceId).sessionId;

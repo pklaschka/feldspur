@@ -8,8 +8,8 @@ import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
 import type { Platform } from "../src/renderer/platform/index.ts";
-import { forgetUnsavedTranscriptLineEdit } from "../src/renderer/rooms/transcription/transcript/unsavedTranscriptLineEdits.ts";
-import { showTranscriptLineEditor } from "../src/renderer/rooms/transcription/transcript/transcriptLineEdit.ts";
+import { forgetUnsavedTranscriptLineEdit } from "../src/renderer/rooms/transcription/recordingTranscript/unsavedTranscriptLineEdits.ts";
+import { showTranscriptLineEditor } from "../src/renderer/rooms/transcription/recordingTranscript/transcriptLineEdit.ts";
 import { transcription } from "../src/renderer/rooms/transcription/store.ts";
 import type { SessionView, TranscriptLineView } from "../src/shared/api.ts";
 import { openApp, settle } from "./shell-app.tsx";
@@ -126,27 +126,27 @@ export function createTranscriptLineBackend(startView: SessionView = VIEW) {
 }
 
 /** The column with the lines. */
-export const getTranscript = () => document.querySelector('main section[aria-label="Mitschrift"]')!;
+export const getRecordingTranscript = () => document.querySelector('main section[aria-label="Mitschrift"]')!;
 /** The rows of the list, other tracks included. */
-export const getRows = () => [...getTranscript().querySelectorAll("ul > li")];
+export const getRows = () => [...getRecordingTranscript().querySelectorAll("ul > li")];
 /** The rows as text. */
 export const getRowTexts = () => getRows().map((row) => row.textContent);
 /** The text of an own line, which a click takes up. */
 export const getTranscriptLineText = (transcriptLineId: string) =>
-  getTranscript().querySelector<HTMLButtonElement>(`[data-transcript-line-text="${transcriptLineId}"]`)!;
+  getRecordingTranscript().querySelector<HTMLButtonElement>(`[data-transcript-line-text="${transcriptLineId}"]`)!;
 /** The text field of the row for new lines. */
 export const getNewTranscriptLineField = () =>
-  getTranscript().querySelector<HTMLTextAreaElement>("[data-new-transcript-line-text-field]")!;
+  getRecordingTranscript().querySelector<HTMLTextAreaElement>("[data-new-transcript-line-text-field]")!;
 /** The speaker field of the row for new lines. */
 export const getNewTranscriptLineSpeakerField = () =>
   getNewTranscriptLineField().parentElement!.querySelector<HTMLInputElement>("input")!;
 /** The row being edited, `null` for none. */
-export const getEditedRow = () => getTranscript().querySelector("li[data-edited]");
+export const getEditedRow = () => getRecordingTranscript().querySelector("li[data-edited]");
 /** The text field of the row being edited. */
 export const getEditedTextField = () => getEditedRow()!.querySelector("textarea")!;
 /** A button of the column by its text or name. */
 export const getButton = (name: string) =>
-  [...getTranscript().querySelectorAll("button")].find(
+  [...getRecordingTranscript().querySelectorAll("button")].find(
     (button) => button.textContent === name || button.getAttribute("aria-label") === name,
   )!;
 

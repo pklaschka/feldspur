@@ -1,9 +1,9 @@
 /**
  * Read finished transcripts from Whisper and related tools
- * (`packages/media/src/transcript-import.ts`).
+ * (`packages/media/src/recording-transcript-import.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
-import { decodeTranscriptFile, parseTranscript } from "../src/transcript-import.ts";
+import { decodeRecordingTranscriptFile, parseRecordingTranscript } from "../src/recording-transcript-import.ts";
 
 // Invented examples in the formats that Whisper and related tools write.
 describe("reading automatic transcripts", () => {
@@ -16,7 +16,7 @@ describe("reading automatic transcripts", () => {
 00:01:02,040 --> 00:01:05,000
 [SPEAKER_01]: Ja, gleich neben dem Käsestand.
 `;
-    expect(parseTranscript(srt, "a.srt").transcriptLines).toEqual([
+    expect(parseRecordingTranscript(srt, "a.srt").transcriptLines).toEqual([
       { atMediaMs: 1500, speaker: "S1", text: "Guten Morgen, ist hier noch frei?" },
       { atMediaMs: 62_040, speaker: "S2", text: "Ja, gleich neben dem Käsestand." },
     ]);
@@ -31,7 +31,7 @@ describe("reading automatic transcripts", () => {
 01:02:03.500 --> 01:02:05.000
 Seit sieben.
 `;
-    expect(parseTranscript(vtt, "a.vtt").transcriptLines).toEqual([
+    expect(parseRecordingTranscript(vtt, "a.vtt").transcriptLines).toEqual([
       { atMediaMs: 250, speaker: "Interviewer", text: "Wie lange stehen Sie schon hier?" },
       { atMediaMs: 3_723_500, speaker: "", text: "Seit sieben." },
     ]);
@@ -45,7 +45,7 @@ Seit sieben.
         { id: 1, start: 2.1, end: 4, text: " Zweites.", speaker: "SPEAKER_02" },
       ],
     });
-    expect(parseTranscript(json, "a.json").transcriptLines).toEqual([
+    expect(parseRecordingTranscript(json, "a.json").transcriptLines).toEqual([
       { atMediaMs: 0, speaker: "", text: "Erstes Segment." },
       { atMediaMs: 2100, speaker: "S3", text: "Zweites." },
     ]);
@@ -53,9 +53,9 @@ Seit sieben.
 
   it("reads Whisper TSV with times in milliseconds", () => {
     const tsv = "start\tend\ttext\n0\t1800\tHallo.\n1800\t4000\tNoch was.\n";
-    expect(parseTranscript(tsv, "a.tsv").transcriptLines.map((transcriptLine) => transcriptLine.atMediaMs)).toEqual([
-      0, 1800,
-    ]);
+    expect(
+      parseRecordingTranscript(tsv, "a.tsv").transcriptLines.map((transcriptLine) => transcriptLine.atMediaMs),
+    ).toEqual([0, 1800]);
   });
 
   it.each`
@@ -67,7 +67,7 @@ Seit sieben.
     ${"a.txt"}    | ${"\uFEFFWEBVTT\n\n00:01.000 --> 00:02.000\nJa."} | ${"vtt"}
     ${"untitled"} | ${"1\n00:00:01,000 --> 00:00:02,000\nJa."}        | ${"srt"}
   `("says that $fileName is $format", ({ fileName, body, format }) => {
-    expect(parseTranscript(body, fileName)).toEqual({
+    expect(parseRecordingTranscript(body, fileName)).toEqual({
       format,
       transcriptLines: [{ atMediaMs: 1000, speaker: "", text: "Ja." }],
       untimedTranscriptLineCount: 0,
@@ -76,7 +76,7 @@ Seit sieben.
 
   /** The lines of a file as “time speaker: text”, to compare them at a glance. */
   const getTranscriptLineTexts = (body: string, fileName: string) =>
-    parseTranscript(body, fileName).transcriptLines.map(
+    parseRecordingTranscript(body, fileName).transcriptLines.map(
       ({ atMediaMs, speaker, text }) => `${atMediaMs} ${speaker}: ${text}`,
     );
 
@@ -113,7 +113,7 @@ Seit sieben.
     "counts the lines without a readable time in a file with $problem",
     ({ fileName, body, transcriptLineTexts, count }) => {
       expect(getTranscriptLineTexts(body, fileName)).toEqual(transcriptLineTexts);
-      expect(parseTranscript(body, fileName).untimedTranscriptLineCount).toBe(count);
+      expect(parseRecordingTranscript(body, fileName).untimedTranscriptLineCount).toBe(count);
     },
   );
 
@@ -124,7 +124,7 @@ Seit sieben.
     ${"null"}                    | ${"noSegments"}
     ${'{"segments":{}}'}         | ${"noSegments"}
   `("reports the JSON file “$content” as $code", ({ content, code }) => {
-    expect(() => parseTranscript(content, "a.json")).toThrow(`media/transcript-import.${code}`);
+    expect(() => parseRecordingTranscript(content, "a.json")).toThrow(`media/recording-transcript-import.${code}`);
   });
 
   it.each`
@@ -135,11 +135,15 @@ Seit sieben.
     ${"UTF-16BE"}     | ${Buffer.from("\uFEFFKäse – „süß“", "utf16le").swap16()}
     ${"Windows-1252"} | ${Buffer.from("K\xe4se \x96 \x84s\xfc\xdf\x93", "latin1")}
   `("reads umlauts, dash and quotation marks in $encoding", ({ bytes }) => {
-    expect(decodeTranscriptFile(bytes)).toBe("Käse – „süß“");
+    expect(decodeRecordingTranscriptFile(bytes)).toBe("Käse – „süß“");
   });
 
   it("reports an unknown format and an empty file", () => {
-    expect(() => parseTranscript("nur Text", "a.txt")).toThrow("media/transcript-import.unknownFormat");
-    expect(() => parseTranscript("WEBVTT\n\n", "a.vtt")).toThrow("media/transcript-import.noTimedLines");
+    expect(() => parseRecordingTranscript("nur Text", "a.txt")).toThrow(
+      "media/recording-transcript-import.unknownFormat",
+    );
+    expect(() => parseRecordingTranscript("WEBVTT\n\n", "a.vtt")).toThrow(
+      "media/recording-transcript-import.noTimedLines",
+    );
   });
 });

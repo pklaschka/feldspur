@@ -338,6 +338,10 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   sagen, worauf (`ScanPagePoint`, `AnchorPoint`). Das gilt auch für lokale Namen, Props, Testhilfen, Testnamen,
   Kennungen der Galerie und Kommentare. Was gespeichert ist, behält seinen alten Namen und sagt am Code, warum
   (Kontextschlüssel `entry:<id>` in `contextKey`). (#413)
+- **Ein Transkript sagt, wovon.** Das Ganze einer Aufnahme ist `RecordingTranscript…` (`importRecordingTranscript`,
+  `RecordingTranscriptPane`), das eines Einsatzes `SessionTranscript`, das Abtippen `DiaryTranscription…`; das gilt auch
+  für Variablen (`sessionTranscript`, nicht `transcript`). Die Teile bleiben kurz, denn Zeilen hat nur das einer
+  Aufnahme: `TranscriptLine`, `ExternalTranscriptItem`. (Zuri, #415)
 - **Eine Nummer sagt, was sie zählt und worin.** `number` allein sagt nichts: `diaryEntryNumberOnScan`,
   `diaryEntryNumberInSession`, `photoNumber`. Das gilt auch für Parameter und lokale Namen. (#415)
 - **Millisekunden sagen, worauf sie sich beziehen.** Übersicht aller Skalen mit Diagramm: `packages/core/README.md`. `…Ms` allein lässt offen, ob ein Zeitpunkt, eine Dauer oder eine

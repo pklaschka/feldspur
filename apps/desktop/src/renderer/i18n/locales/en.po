@@ -158,7 +158,7 @@ msgid "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
 msgstr "{chosenCount, plural, one {# file chosen} other {# files chosen}}"
 
 #. Tooltip and name of a recording's short label behind “Läuft gleichzeitig:” above the transcript lines: a click opens that recording at the moment heard right now; {concurrentLabel}: the label like A-01
-#: apps/desktop/src/renderer/rooms/transcription/transcript/ConcurrentRecordings.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/ConcurrentRecordings.tsx
 msgid "{concurrentLabel} an derselben Stelle öffnen"
 msgstr "Open {concurrentLabel} at the same moment"
 
@@ -320,7 +320,7 @@ msgid "{droppedTranscriptLineCount, plural, one {# lag hinter dem Ende der Aufna
 msgstr "{droppedTranscriptLineCount, plural, one {# was after the end of the recording and is missing.} other {# were after the end of the recording and are missing.}}"
 
 #. Import dialog, warning; {droppedTranscriptLineCount}: lines of the file that begin after the recording's end, {recordingLength}: its length like 19:04
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "{droppedTranscriptLineCount, plural, one {# Zeile liegt hinter dem Ende der Aufnahme ({recordingLength}) und wird ausgelassen.} other {# Zeilen liegen hinter dem Ende der Aufnahme ({recordingLength}) und werden ausgelassen.}} Passt die Datei zu dieser Aufnahme?"
 msgstr "{droppedTranscriptLineCount, plural, one {# line is after the end of the recording ({recordingLength}) and is left out.} other {# lines are after the end of the recording ({recordingLength}) and are left out.}} Does the file belong to this recording?"
 
@@ -370,7 +370,7 @@ msgid "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} von
 msgstr "Replace {existingTranscriptLineCount, plural, one {# line} other {# lines}} of {recordingLabel}?"
 
 #. Import dialog, choice: the lines of the file take the place of those the recording has; {existingTranscriptLineCount}: how many it has
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "{existingTranscriptLineCount, plural, one {Meine Zeile} other {Meine # Zeilen}} ersetzen…"
 msgstr "Replace {existingTranscriptLineCount, plural, one {my line} other {my # lines}}…"
 
@@ -890,7 +890,7 @@ msgid "{recordingCount, plural, =0 {Keine Aufnahme auf der Achse.} one {# Aufnah
 msgstr "{recordingCount, plural, =0 {No recording on the axis.} one {# recording lies on the axis, shown only for comparison.} other {# recordings lie on the axis, shown only for comparison.}}"
 
 #. Import dialog, label in front of the choice between putting lines in between and replacing them; {recordingLabel}: short label of the recording like V-02
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "{recordingLabel} hat schon {existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{recordingLabel} already has {existingTranscriptLineCount, plural, one {# line} other {# lines}}"
 
@@ -1112,7 +1112,7 @@ msgstr "{transcribedDiaryEntryCount} of {diaryEntryCount} typed up"
 
 #. State of a recording in the list of the room “Transkription”; {transcriptLineCount}: how many transcript lines it has
 #: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptBar.tsx
 msgid "{transcriptLineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{transcriptLineCount, plural, one {# line} other {# lines}}"
 
@@ -1151,7 +1151,7 @@ msgid "{untimedCount, plural, one { # Eintrag ohne Uhrzeit fehlt dort.} other { 
 msgstr "{untimedCount, plural, one { # entry without a time is missing there.} other { # entries without a time are missing there.}}"
 
 #. Import dialog, warning; {untimedTranscriptLineCount}: lines of the transcript file whose time is missing or damaged
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "{untimedTranscriptLineCount, plural, one {# Zeile der Datei hat keine lesbare Zeit und wird ausgelassen.} other {# Zeilen der Datei haben keine lesbare Zeit und werden ausgelassen.}}"
 msgstr "{untimedTranscriptLineCount, plural, one {# line of the file has no readable time and is left out.} other {# lines of the file have no readable time and are left out.}}"
 
@@ -1211,7 +1211,7 @@ msgid "± {seconds} s"
 msgstr "± {seconds} s"
 
 #. Key bar below the transcript, behind “B1: vorweg tippen setzt, wer spricht”: a colon and a space alone, typed in front of a sentence, empty the speaker field, for a noise say
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "<0>:</0> allein: niemand spricht"
 msgstr "<0>:</0> alone: nobody speaks"
 
@@ -1241,7 +1241,7 @@ msgid "<0>1 Widerspruch</0>, {fileCountText} von {deviceLabel}"
 msgstr "<0>1 conflict</0>, {fileCountText} from {deviceLabel}"
 
 #. Key bar below the transcript; “B1:” stands for any speaker label typed in front of a sentence, shown like a key
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "<0>B1:</0> vorweg tippen setzt, wer spricht"
 msgstr "typing <0>B1:</0> in front sets who speaks"
 
@@ -1346,7 +1346,7 @@ msgid "5 s zurück"
 msgstr "5 s back"
 
 #. Key bar below the transcript, behind the keys F8 and F9: they move the playback 5 seconds back and on
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "5 s zurück, vor"
 msgstr "5 s back, forward"
 
@@ -1443,7 +1443,7 @@ msgstr "Play or pause"
 #. Command in the room “Transkription” and line of the key bar below the transcript: starts playing the open recording, or pauses it
 #. Key bar below the transcript, behind the key Esc: what it does while transcribing
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "Abspielen, Anhalten"
 msgstr "Play, pause"
 
@@ -1652,7 +1652,7 @@ msgid "Als Fotos führen"
 msgstr "Treat as photos"
 
 #. Name of the stripe at the left edge of an imported transcript line, a button: takes the mark “not read yet” off this line
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineRow.tsx
 msgid "Als gelesen markieren"
 msgstr "Mark as read"
 
@@ -1746,7 +1746,7 @@ msgid "Am Fähnchen ziehen verschiebt den Rahmen, die Griffe ändern die Größe
 msgstr "Dragging the flag moves the frame, the handles change its size. With the keyboard: arrow keys move it, with Shift they change its size, Del removes it."
 
 #. Tooltip of the time in front of a transcript line, a button, in the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineRow.tsx
 msgid "An diese Stelle springen"
 msgstr "Jump to this point"
 
@@ -1771,7 +1771,7 @@ msgstr "Hide Others"
 #. Button in the import dialog: asks for another transcript file
 #. Button in the import dialog: asks for another transcript file
 #: apps/desktop/src/renderer/rooms/transcription/import/ImportDialogActions.tsx
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "Andere Datei…"
 msgstr "Another file…"
 
@@ -1781,7 +1781,7 @@ msgid "Andere Person eintragen"
 msgstr "Enter someone else"
 
 #. Switch above the transcript lines: shows the starts and lines of other recordings, photos and diary entries of the same time between the own lines
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptBar.tsx
 msgid "Andere Spuren zeigen"
 msgstr "Show other tracks"
 
@@ -2135,7 +2135,7 @@ msgid "Aufnahme {fileNumber} von {totalCount} · <0>{fileName}</0>"
 msgstr "Recording {fileNumber} of {totalCount} · <0>{fileName}</0>"
 
 #. Row between the transcript lines at the time another recording (sound or video) begins, behind its short label like V-01, room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/transcript/ExternalTranscriptItemRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/ExternalTranscriptItemRow.tsx
 msgid "Aufnahme beginnt"
 msgstr "Recording begins"
 
@@ -2820,7 +2820,7 @@ msgid "Davor liegt {beforeLabel} um {beforeTime}, danach nichts mehr von diesem 
 msgstr "Before it comes {beforeLabel} at {beforeTime}; nothing more from this device after it."
 
 #. Import dialog, choice: the lines of the file join those the recording has, by time
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "Dazwischen einordnen"
 msgstr "Put in between"
 
@@ -3058,11 +3058,11 @@ msgid "Die Datei lässt sich nicht lesen. Vielleicht fehlen die Rechte, oder das
 msgstr "The file cannot be read. Permissions may be missing, or the drive is no longer there."
 
 #. Import dialog, below the field for the speaker's short label; “sie”: the speakers
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "Die Datei nennt keine Sprecher. Du trägst sie beim Durchlesen nach."
 msgstr "The file names no speakers. You add them as you read through."
 
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "Die Datei nennt Sprecher. Das Kürzel hier gilt nur für Zeilen ohne."
 msgstr "The file names speakers. The label here only applies to lines without one."
 
@@ -3307,7 +3307,7 @@ msgid "Die Zeitbelege stimmen schon mit den Dateien überein."
 msgstr "The time evidence already matches the files."
 
 #. Tooltip of the disabled switch “Andere Spuren zeigen” above the transcript lines of a recording without a time of day
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptBar.tsx
 msgid "Diese Aufnahme hat noch keinen Platz auf der Zeitachse."
 msgstr "This recording has no place on the timeline yet."
 
@@ -3607,7 +3607,7 @@ msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
 msgstr "A time of day such as 10:15 shows everything in that minute."
 
 #. Start of a message that stays until closed; the reason follows, then the button “Zur Zeile”. {recordingLabel}: short label of the recording like V-02
-#: apps/desktop/src/renderer/rooms/transcription/transcript/useUnsavedTranscriptLineToast.ts
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useUnsavedTranscriptLineToast.ts
 msgid "Eine Zeile von {recordingLabel} ist nicht gespeichert."
 msgstr "A line of {recordingLabel} is not saved."
 
@@ -3621,7 +3621,7 @@ msgstr "Just start typing"
 msgid "Einfügen"
 msgstr "Paste"
 
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "Eingeordnet wird nach der Zeit in der Aufnahme. Deine Zeilen bleiben, wie sie sind. Ersetzen fragt vorher nach und lässt sich rückgängig machen."
 msgstr "Lines are put in by their time in the recording. Your lines stay as they are. Replacing asks first and can be undone."
 
@@ -3820,7 +3820,7 @@ msgstr "End of episode {episodeNumber}"
 #. Name of the Enter key, shown on the button it presses
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockOffsetRow.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewTranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/NewTranscriptLineRow.tsx
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Enter"
 msgstr "Enter"
@@ -4176,7 +4176,7 @@ msgstr "Feldspur is already collecting."
 msgid "Feldspur schlägt bei Zenodo nach …"
 msgstr "Feldspur is asking Zenodo …"
 
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "Feldspur selbst transkribiert nicht. Importierte Zeilen sind am Rand markiert, bis du sie gelesen hast."
 msgstr "Feldspur does not transcribe by itself. Imported lines are marked at the edge until you have read them."
 
@@ -4238,7 +4238,7 @@ msgid "Fenster schließen"
 msgstr "Close Window"
 
 #. Key bar below the transcript, behind the key Esc while a line is edited: stores the line and ends editing
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "fertig"
 msgstr "done"
 
@@ -4325,7 +4325,7 @@ msgid "Foto"
 msgstr "Photo"
 
 #. Row between the transcript lines for a photo taken at that time that has no description in words, room “Transkription”; {fileName}: the photo's file
-#: apps/desktop/src/renderer/rooms/transcription/transcript/ExternalTranscriptItemRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/ExternalTranscriptItemRow.tsx
 msgid "Foto {fileName}"
 msgstr "Photo {fileName}"
 
@@ -4376,7 +4376,7 @@ msgid "Frühere Einträge zeigen"
 msgstr "Show earlier entries"
 
 #. Import dialog, label in front of the recording the transcript file is for
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "Für"
 msgstr "For"
 
@@ -4744,7 +4744,7 @@ msgid "Hast du Material mit Feldspur aufbereitet, nenne das Programm mit der Ver
 msgstr "If you prepared material with Feldspur, name the program together with the version you used."
 
 #. Second paragraph where a recording has no transcript lines yet; the link opens the import of a finished transcript file. Whisper is a transcription program, SRT and VTT are file formats
-#: apps/desktop/src/renderer/rooms/transcription/transcript/EmptyTranscriptMessage.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/EmptyRecordingTranscriptMessage.tsx
 msgid "Hast du schon ein Transkript, etwa aus Whisper (SRT, VTT)? <0>Transkript importieren…</0> Feldspur selbst transkribiert nicht."
 msgstr "Do you already have a transcript, for example from Whisper (SRT, VTT)? <0>Import transcript…</0> Feldspur itself does not transcribe."
 
@@ -4809,7 +4809,7 @@ msgid "Hier suchen"
 msgstr "Search here"
 
 #. Key bar below the transcript, behind the key that splits the edited line at the text cursor
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "hier teilen"
 msgstr "split here"
 
@@ -4942,17 +4942,17 @@ msgid "Immer den Anfang der Aufnahme"
 msgstr "Always the start of the recording"
 
 #. Name of the bar while a transcript file is being imported
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportDialog.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportDialog.tsx
 msgid "Import"
 msgstr "Import"
 
 #. Read out on a transcript line that came from an imported file and was not looked at yet
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineRow.tsx
 msgid "importiert, noch nicht gelesen"
 msgstr "imported, not read yet"
 
 #. Tooltip of the stripe at the left edge of an imported transcript line that was not looked at yet
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineRow.tsx
 msgid "Importiert, noch nicht gelesen. Klick: als gelesen markieren"
 msgstr "Imported, not read yet. Click: mark as read"
 
@@ -5388,7 +5388,7 @@ msgid "Lässt sich jederzeit zurücknehmen. Festhalten mit <0/>, nächster Punkt
 msgstr "Can be taken back at any time. Record with <0/>, next point with <1/>, back with <2/>"
 
 #. Bar above the transcript lines, in front of the short labels (A-01, V-02) of the other recordings that run at the point heard right now
-#: apps/desktop/src/renderer/rooms/transcription/transcript/ConcurrentRecordings.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/ConcurrentRecordings.tsx
 msgid "Läuft gleichzeitig:"
 msgstr "Running at the same time:"
 
@@ -5692,7 +5692,7 @@ msgid "Mitschrift"
 msgstr "Transcript line"
 
 #. Name of the column of the room “Transkription” with the transcript lines of the open recording, read out only
-#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscriptPane.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptPane.tsx
 msgctxt "column of the lines of a recording"
 msgid "Mitschrift"
 msgstr "Transcript"
@@ -5853,7 +5853,7 @@ msgid "Neue Notiz"
 msgstr "New note"
 
 #. Name of the text field of the row for a new transcript line in the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewTranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/NewTranscriptLineRow.tsx
 msgid "Neue Zeile"
 msgstr "New line"
 
@@ -6044,7 +6044,7 @@ msgid "Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen oder
 msgstr "No backups yet. The first one is written on the next closing or after 30 minutes of work."
 
 #. Bar above the transcript lines of a recording that has none yet
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptBar.tsx
 msgid "Noch keine Zeile"
 msgstr "No line yet"
 
@@ -6294,7 +6294,7 @@ msgid "Ohne das Original gibt es keine Stelle zu hören."
 msgstr "Without the original there is no point to hear."
 
 #. Tooltip of the disabled button “Zeit hierher” at a transcript line while the recording's original file is missing
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineEditor.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineEditor.tsx
 msgid "Ohne das Original gibt es keine Stelle, die du gerade hörst."
 msgstr "Without the original there is no point you are hearing right now."
 
@@ -6324,7 +6324,7 @@ msgid "Ohne Scan"
 msgstr "Without scan"
 
 #. Read out when a colon typed in front of a new transcript line (“: ”) emptied the speaker field: nobody speaks, a noise say
-#: apps/desktop/src/renderer/rooms/transcription/transcript/useNewTranscriptLineTyping.ts
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useNewTranscriptLineTyping.ts
 msgid "Ohne Sprecher"
 msgstr "No speaker"
 
@@ -6980,7 +6980,7 @@ msgid "setzt {linkedFileLabel} fort"
 msgstr "continues {linkedFileLabel}"
 
 #. Tooltip of the button “Zeit hierher” at the transcript line being edited
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineEditor.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineEditor.tsx
 msgid "Setzt die Zeitmarke dieser Zeile auf die Stelle, die du gerade hörst"
 msgstr "Sets this line's time mark to the point you are hearing right now"
 
@@ -7170,7 +7170,7 @@ msgid "Speichert…"
 msgstr "Saving…"
 
 #. Below the heading “Zu dieser Aufnahme steht noch nichts.”: how transcribing works. “B1:” is an example of a speaker label, keep it as it is
-#: apps/desktop/src/renderer/rooms/transcription/transcript/EmptyTranscriptMessage.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/EmptyRecordingTranscriptMessage.tsx
 msgid "Spiel sie ab und schreib unten mit. Enter legt die Zeile an. Ihre Zeitmarke liegt kurz vor der Stelle, an der du zu tippen beginnst; die gestrichelte Linie in der Wellenform zeigt sie. Esc hält die Wiedergabe an und startet sie wieder. Wer spricht, tippst du vorweg: B1: und dann den Satz. Ein Doppelpunkt allein steht für niemanden, etwa bei einem Geräusch."
 msgstr "Play it and write along below. Enter creates the line. Its time mark lies just before the point where you begin to type; the dashed line in the waveform shows it. Esc pauses the playback and starts it again. Type who speaks in front: B1: and then the sentence. A colon alone stands for nobody, for a noise say."
 
@@ -7180,14 +7180,14 @@ msgid "Sprache"
 msgstr "Language"
 
 #. Read out when a speaker label typed in front of a new transcript line (“B1: ”) moved into the speaker field; {speaker}: the label
-#: apps/desktop/src/renderer/rooms/transcription/transcript/useNewTranscriptLineTyping.ts
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useNewTranscriptLineTyping.ts
 msgid "Sprecher {speaker}"
 msgstr "Speaker {speaker}"
 
 #. Import dialog, label of the field for the short label of the speaker (B1, I)
 #. Name and tooltip of the field for who speaks, at a transcript line
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineSpeakerInput.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineSpeakerInput.tsx
 msgid "Sprecherkürzel"
 msgstr "Speaker label"
 
@@ -7201,7 +7201,7 @@ msgstr "jumps to the spot"
 msgid "SQLite kann die Projektdatei nicht öffnen."
 msgstr "SQLite cannot open the project file."
 
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptFormatsHelp.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptFormatsHelp.tsx
 msgid "SRT und VTT (Untertitel), JSON aus Whisper, TSV mit Start, Ende, Text. Zeiten zählen ab dem Anfang der Aufnahme."
 msgstr "SRT and VTT (subtitles), JSON from Whisper, TSV with start, end, text. Times count from the start of the recording."
 
@@ -7371,7 +7371,7 @@ msgstr "Diary reaches back"
 #. Row between the transcript lines for a diary entry noted at that time that has no text yet, room “Transkription”
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/ExternalTranscriptItemRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/ExternalTranscriptItemRow.tsx
 msgid "Tagebucheintrag"
 msgstr "Diary entry"
 
@@ -7390,7 +7390,7 @@ msgid "Teile der Seite"
 msgstr "Parts of the page"
 
 #. Tooltip of the button “Hier teilen” at the transcript line being edited; the key follows
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineEditor.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineEditor.tsx
 msgid "Teilt die Zeile an der Schreibmarke"
 msgstr "Splits the line at the text cursor"
 
@@ -7412,7 +7412,7 @@ msgid "Text der Notiz"
 msgstr "Text of the note"
 
 #. Name of the text field of the transcript line being edited in the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineEditor.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineEditor.tsx
 msgid "Text der Zeile"
 msgstr "Text of the line"
 
@@ -7469,7 +7469,7 @@ msgstr "Audio and video cannot be context."
 #. Mark in the bar above the transcript lines while the sound of another recording is heard with this one's picture; {audioSourceLabel}: its short label like A-01
 #. Read out after “Ton hören von” was chosen in the room “Transkription”; {audioSourceLabel}: short label of the recording now heard, like A-01
 #: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptBar.tsx
 msgid "Ton von {audioSourceLabel}"
 msgstr "Sound of {audioSourceLabel}"
 
@@ -7532,7 +7532,7 @@ msgstr "Transcript (Whisper and others)"
 
 #. Heading of the dialog that imports a transcript file
 #. Title of the system's open dialog that imports a transcript
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportDialog.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportDialog.tsx
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Transkript importieren"
 msgstr "Import transcript"
@@ -8244,7 +8244,7 @@ msgstr "further image of {linkedFileLabel}"
 #. Link: opens the handbook's list of file formats in the browser
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
 #: apps/desktop/src/renderer/rooms/material/Empty.tsx
-#: apps/desktop/src/renderer/rooms/transcription/import/TranscriptFormatsHelp.tsx
+#: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptFormatsHelp.tsx
 msgid "Welche Formate gehen?"
 msgstr "Which formats work?"
 
@@ -8269,7 +8269,7 @@ msgid "Wenn ein anderes Gerät besser zu verstehen ist, hörst du dessen Ton zu 
 msgstr "If another device is easier to understand, you hear its sound with this picture"
 
 #. Placeholder of the narrow field for the speaker label at a new transcript line: who speaks
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewTranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/NewTranscriptLineRow.tsx
 msgid "Wer"
 msgstr "Who"
 
@@ -8473,7 +8473,7 @@ msgid "zeigt sie in der Vorschau"
 msgstr "shows it in the preview"
 
 #. Tooltip of the switch “Andere Spuren zeigen” above the transcript lines
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptBar.tsx
 msgid "Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht."
 msgstr "Shows what other recordings and the diary hold at the same time."
 
@@ -8483,12 +8483,12 @@ msgid "Zeile"
 msgstr "Line"
 
 #. Key bar below the transcript while a transcript line is being edited; {transcriptLineTime}: the line's time, such as 10:40:25
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "Zeile {transcriptLineTime} in Arbeit"
 msgstr "Editing line {transcriptLineTime}"
 
 #. Button of the row for a new transcript line in the room “Transkription”; the key Enter follows
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewTranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/NewTranscriptLineRow.tsx
 msgid "Zeile anlegen"
 msgstr "Create line"
 
@@ -8498,12 +8498,12 @@ msgid "Zeile fertig"
 msgstr "Finish line"
 
 #. Name of the icon button at the transcript line being edited that removes the line at once; a message with “Rückgängig” follows
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineEditor.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineEditor.tsx
 msgid "Zeile löschen"
 msgstr "Delete line"
 
 #. Name of the list of transcript lines of the open recording in the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineList.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineList.tsx
 msgid "Zeilen"
 msgstr "Lines"
 
@@ -8523,12 +8523,12 @@ msgid "Zeit hierher"
 msgstr "Time to here"
 
 #. Name of the icon button beside the time of a transcript line that is not being edited: sets its time mark to the point of the recording heard right now; {transcriptLineTime}: the line's time so far, such as 10:40:25
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineRow.tsx
 msgid "Zeit hierher, Zeile {transcriptLineTime}"
 msgstr "Time to here, line {transcriptLineTime}"
 
 #. Tooltip of the icon button beside the time of a transcript line that is not being edited
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineRow.tsx
 msgid "Zeit hierher: setzt die Zeitmarke dieser Zeile auf die Stelle, die du gerade hörst"
 msgstr "Time to here: sets this line's time mark to the point you are hearing right now"
 
@@ -8594,12 +8594,12 @@ msgid "Zeiten und Mitschrift bleiben, wie sie sind."
 msgstr "Times and transcript stay as they are."
 
 #. Read out after “Zeit hierher” set the time mark of a transcript line; {transcriptLineTime}: the new time, such as 10:40:31
-#: apps/desktop/src/renderer/rooms/transcription/transcript/useSetTranscriptLineTimeToPosition.ts
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useSetTranscriptLineTimeToPosition.ts
 msgid "Zeitmarke {transcriptLineTime}"
 msgstr "Time mark {transcriptLineTime}"
 
 #. Tooltip of the time in front of the row for a new transcript line in the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewTranscriptLineRow.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/NewTranscriptLineRow.tsx
 msgid "Zeitmarke der neuen Zeile: kurz vor der Stelle, die du gerade hörst"
 msgstr "Time mark of the new line: just before the point you are hearing right now"
 
@@ -8737,7 +8737,7 @@ msgid "Zu diesem Filter passt gerade keine Datei."
 msgstr "No file matches this filter right now."
 
 #. Heading in the place of the transcript lines while a recording has none, room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/transcript/EmptyTranscriptMessage.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/EmptyRecordingTranscriptMessage.tsx
 msgid "Zu dieser Aufnahme steht noch nichts."
 msgstr "Nothing is written for this recording yet."
 
@@ -8873,7 +8873,7 @@ msgid "Zur nächsten"
 msgstr "To the next one"
 
 #. Button at the lower right of the transcript lines while the recording plays and the list no longer rolls along: rolls to the line heard right now and follows again
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineList.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineList.tsx
 msgid "Zur Stelle"
 msgstr "To current point"
 
@@ -8883,7 +8883,7 @@ msgid "Zur Übersicht"
 msgstr "Go to the overview"
 
 #. Button in the message “Eine Zeile von V-02 ist nicht gespeichert.”: leads to the transcript line, where the typed text still stands
-#: apps/desktop/src/renderer/rooms/transcription/transcript/useUnsavedTranscriptLineToast.ts
+#: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useUnsavedTranscriptLineToast.ts
 msgid "Zur Zeile"
 msgstr "Go to line"
 

@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { LinkButton } from "../../../ui/index.ts";
 import { transcription } from "../store.ts";
-import styles from "./EmptyTranscriptMessage.module.css";
+import styles from "./EmptyRecordingTranscriptMessage.module.css";
 
 /**
  * What stands in the place of the lines while a recording has none (design `text-leer`): that nothing is written yet,
@@ -10,10 +10,10 @@ import styles from "./EmptyTranscriptMessage.module.css";
  *
  * @param props.sourceId The open recording, for which “Transkript importieren…” opens.
  */
-export function EmptyTranscriptMessage(props: { sourceId: string }) {
-  const openImport = () => transcription.send({ type: "openTranscriptImport", sourceId: props.sourceId });
+export function EmptyRecordingTranscriptMessage(props: { sourceId: string }) {
+  const openImport = () => transcription.send({ type: "openRecordingTranscriptImport", sourceId: props.sourceId });
   return (
-    <div className={styles.emptyTranscriptMessage}>
+    <div className={styles.emptyRecordingTranscriptMessage}>
       <h3 className={styles.heading}>
         <Trans comment="Heading in the place of the transcript lines while a recording has none, room “Transkription”">
           Zu dieser Aufnahme steht noch nichts.

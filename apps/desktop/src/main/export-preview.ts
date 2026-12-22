@@ -30,13 +30,13 @@ import { estimateMontageSize } from "./montage-size.ts";
  * waveforms come from the audio analysis, as far as it is available.
  */
 export function getWatchPreview(store: ProjectStore, sessionId: string, realtime?: boolean): WatchPreview {
-  const transcript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
+  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
   const format = getProjectFormat(store);
   // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
   // audio.
-  const deviceTracks = getDeviceTracks(transcript, planShots(transcript, format.fps));
+  const deviceTracks = getDeviceTracks(sessionTranscript, planShots(sessionTranscript, format.fps));
   const audioTracks = [{ title: formatMixTrackTitle() }, ...(deviceTracks.length >= 2 ? deviceTracks : [])];
-  const viewerParts = getViewerParts(transcript, {
+  const viewerParts = getViewerParts(sessionTranscript, {
     app: true,
     mediaFileName: "",
     stills: new Map(),
@@ -48,7 +48,7 @@ export function getWatchPreview(store: ProjectStore, sessionId: string, realtime
         .map((analysis) => [analysis.sourceId, unpackEnvelope(analysis.envelope, analysis.envelopeRate)]),
     ),
   });
-  const sourceById = new Map(transcript.input.sources.map((source) => [source.id, source]));
+  const sourceById = new Map(sessionTranscript.input.sources.map((source) => [source.id, source]));
   const trackIndexByDeviceId = new Map(
     audioTracks.flatMap((audioTrack, trackIndex) =>
       "deviceId" in audioTrack ? [[audioTrack.deviceId, trackIndex] as const] : [],
@@ -57,11 +57,11 @@ export function getWatchPreview(store: ProjectStore, sessionId: string, realtime
   return {
     css: viewerParts.css,
     body: viewerParts.body,
-    plan: getMontagePreview(transcript, format),
+    plan: getMontagePreview(sessionTranscript, format),
     images: viewerParts.images.map((image) => ({ ...image, pdf: !canRenderStill(sourceById.get(image.sourceId)!) })),
     origins: viewerParts.origins,
     tracks: Object.fromEntries(
-      transcript.input.sources.flatMap((source) =>
+      sessionTranscript.input.sources.flatMap((source) =>
         source.deviceId && trackIndexByDeviceId.has(source.deviceId)
           ? [[source.id, trackIndexByDeviceId.get(source.deviceId)!]]
           : [],
@@ -79,27 +79,27 @@ export function getSessionTranscriptPreview(
   sessionId: string,
   realtime?: boolean,
 ): SessionTranscriptPreview {
-  const transcript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
+  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
   return {
-    fileNamePrefix: getBaseName(transcript),
-    durationMs: transcript.plan.durationMs,
-    episodeCount: transcript.episodes
-      ? transcript.plan.segments.filter((segment) => segment.kind === "episode").length
+    fileNamePrefix: getBaseName(sessionTranscript),
+    durationMs: sessionTranscript.plan.durationMs,
+    episodeCount: sessionTranscript.episodes
+      ? sessionTranscript.plan.segments.filter((segment) => segment.kind === "episode").length
       : 0,
-    cardCount: transcript.episodes
-      ? getSessionSegments(transcript.plan).filter((segment) => segment.kind === "card").length
+    cardCount: sessionTranscript.episodes
+      ? getSessionSegments(sessionTranscript.plan).filter((segment) => segment.kind === "card").length
       : 0,
-    videoBytes: estimateMontageSize(transcript, getProjectFormat(store)),
-    originalsBytes: countOriginalsBytes(transcript.input.sources),
-    lines: transcript.entries.map(formatEntryText),
-    entries: transcript.entries.map((entry) => ({
+    videoBytes: estimateMontageSize(sessionTranscript, getProjectFormat(store)),
+    originalsBytes: countOriginalsBytes(sessionTranscript.input.sources),
+    lines: sessionTranscript.entries.map(formatEntryText),
+    entries: sessionTranscript.entries.map((entry) => ({
       kind: entry.kind,
       timestamp: formatTimeMark(entry.montageMs),
       plainTimeString: entry.plainTimeString,
       head: entry.head,
       body: entry.body,
     })),
-    context: transcript.context.map((contextItem) => ({
+    context: sessionTranscript.context.map((contextItem) => ({
       key: contextItem.key,
       head: contextItem.head,
       details: contextItem.details,
@@ -119,13 +119,13 @@ export function getExportCard(
 ): ExportCard {
   const settings = getExportSettings(store, sessionId, options);
   const session = store.getSession(sessionId);
-  const transcript = createSessionTranscript(store, sessionId, {
+  const sessionTranscript = createSessionTranscript(store, sessionId, {
     mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
     episodes: session.episodes,
   });
-  const { input } = transcript;
+  const { input } = sessionTranscript;
   // Without tail: the end is the end of the session, not of the video.
-  const segments = getSessionSegments(transcript.plan);
+  const segments = getSessionSegments(sessionTranscript.plan);
   return {
     title: session.title,
     plainDateString: session.date,
@@ -141,7 +141,7 @@ export function getExportCard(
     deviceCount: new Set(
       input.sources.filter((source) => source.kind !== "diary" && source.deviceId).map((source) => source.deviceId),
     ).size,
-    lineCount: transcript.entries.length,
-    montageId: transcript.header.montageId,
+    lineCount: sessionTranscript.entries.length,
+    montageId: sessionTranscript.header.montageId,
   };
 }

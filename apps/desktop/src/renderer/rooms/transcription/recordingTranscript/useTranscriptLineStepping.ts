@@ -25,16 +25,16 @@ export function useTranscriptLineStepping(
     const currentTranscriptLineId = transcription.get().editedTranscriptLineId ?? getFocusedTranscriptLineId();
     return transcriptLines.findIndex((transcriptLine) => transcriptLine.id === currentTranscriptLineId);
   };
-  const isFocusInTranscript = () => transcriptRef.current?.contains(document.activeElement) === true;
+  const isFocusInRecordingTranscript = () => transcriptRef.current?.contains(document.activeElement) === true;
   useCommand(TRANSCRIPTION_COMMANDS.showPreviousTranscriptLine, () => {
-    if (!isFocusInTranscript()) return;
+    if (!isFocusInRecordingTranscript()) return;
     const currentTranscriptLineIndex = getCurrentTranscriptLineIndex();
     const previousTranscriptLine =
       currentTranscriptLineIndex === -1 ? transcriptLines.at(-1) : transcriptLines[currentTranscriptLineIndex - 1];
     if (previousTranscriptLine) editTranscriptLine(previousTranscriptLine.id);
   });
   useCommand(TRANSCRIPTION_COMMANDS.showNextTranscriptLine, () => {
-    if (!isFocusInTranscript()) return;
+    if (!isFocusInRecordingTranscript()) return;
     const currentTranscriptLineIndex = getCurrentTranscriptLineIndex();
     if (currentTranscriptLineIndex === -1) return;
     const nextTranscriptLine = transcriptLines[currentTranscriptLineIndex + 1];

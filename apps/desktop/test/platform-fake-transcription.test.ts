@@ -23,9 +23,9 @@ it("answer with the session as it is after each change", async () => {
   });
 
   // When: a transcript replaces them, then as many unread lines are there as the preview says
-  const preview = await platform.previewTranscriptImport(transcriptLine.sourceId);
+  const preview = await platform.previewRecordingTranscriptImport(transcriptLine.sourceId);
   const importInput = { mode: "replace", path: preview!.path, speaker: "B1" } as const;
-  const imported = await platform.importTranscript(transcriptLine.sourceId, importInput);
+  const imported = await platform.importRecordingTranscript(transcriptLine.sourceId, importInput);
   const importedTranscriptLines = imported.sessionView.transcriptLines.filter(
     (shownTranscriptLine) => shownTranscriptLine.sourceId === transcriptLine.sourceId,
   );

@@ -74,11 +74,14 @@ exec ${quoteShell(before.ffmpeg)} "$@"
 
   it("reports the actual error and keeps hardware decoding", { timeout: 120_000 }, async () => {
     // Given: the segment fails with and without hardware decoding
-    const transcript = createSessionTranscript(store, sessionId);
+    const sessionTranscript = createSessionTranscript(store, sessionId);
     writeFileSync(broken, "");
     // When: the montage video is rendered, then the error of the run without hardware decoding comes back
     await expect(
-      renderMontage(transcript, join(dir, "kaputt.mp4"), { workDir: join(dir, "a0"), cacheDir: join(dir, "c0") }),
+      renderMontage(sessionTranscript, join(dir, "kaputt.mp4"), {
+        workDir: join(dir, "a0"),
+        cacheDir: join(dir, "c0"),
+      }),
     ).rejects.toThrow("Abschnitt kaputt");
     rmSync(broken);
     // Then: there was one attempt with hardware decoding; the next test shows that it stayed switched on
@@ -91,17 +94,17 @@ exec ${quoteShell(before.ffmpeg)} "$@"
     { timeout: 120_000 },
     async () => {
       // Given: an ffmpeg that crashes on -hwaccel, and no successful run without yet
-      const transcript = createSessionTranscript(store, sessionId);
+      const sessionTranscript = createSessionTranscript(store, sessionId);
       const out = join(dir, "montage.mp4");
       const progress: number[] = [];
       // When: the montage video is rendered twice (the second time without cache)
-      await renderMontage(transcript, out, {
+      await renderMontage(sessionTranscript, out, {
         workDir: join(dir, "a1"),
         cacheDir: join(dir, "c1"),
         onProgress: (done) => progress.push(done),
       });
       const first = getHwCalls(calls);
-      await renderMontage(transcript, join(dir, "again.mp4"), {
+      await renderMontage(sessionTranscript, join(dir, "again.mp4"), {
         workDir: join(dir, "a2"),
         cacheDir: join(dir, "c2"),
       });

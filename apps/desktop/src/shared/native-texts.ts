@@ -42,9 +42,9 @@ export const NATIVE_TEXT_KEYS = {
   /** Open dialog for collecting whole folders. */
   collectFolders: "dialog title",
   /** Open dialog that imports a transcript. */
-  importTranscript: "dialog title",
+  importRecordingTranscript: "dialog title",
   /** File filter for transcripts. */
-  transcriptFiles: "filter",
+  recordingTranscriptFiles: "filter",
   /** Question before closing while an export runs. */
   exportRunningMessage: "message box",
   /** What closing then does. */

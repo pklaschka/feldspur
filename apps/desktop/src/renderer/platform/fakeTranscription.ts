@@ -1,24 +1,24 @@
 /**
  * Stand-ins for the calls of the room “Transkription” that split, import and mark, for tests and the state gallery.
  * They answer with the session as it is after the change, so a case shows the result without a main process. The rules
- * of the main process (`apps/desktop/src/main/transcript.ts`) are not repeated here: nothing fails, nothing is trimmed.
+ * of the main process (`apps/desktop/src/main/recording-transcript.ts`) are not repeated here: nothing fails, nothing is trimmed.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { SessionView, TranscriptImportPreview, TranscriptLineView } from "../../shared/api.ts";
+import type { SessionView, RecordingTranscriptImportPreview, TranscriptLineView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
 
 /** The calls `createTranscriptionStandIns` answers. */
 type TranscriptionStandIns = Pick<
   Platform,
   | "splitTranscriptLine"
-  | "previewTranscriptImport"
-  | "importTranscript"
+  | "previewRecordingTranscriptImport"
+  | "importRecordingTranscript"
   | "markTranscriptLinesRead"
   | "setDiaryEntryTranscribed"
 >;
 
 /** What the transcript file of the mockup (`text-import`) holds: 212 lines, no speakers. */
-const TRANSCRIPT_IMPORT_PREVIEW: TranscriptImportPreview = {
+const RECORDING_TRANSCRIPT_IMPORT_PREVIEW: RecordingTranscriptImportPreview = {
   path: "/Aufnahmen/C0002_whisper.srt",
   fileName: "C0002_whisper.srt",
   format: "srt",
@@ -36,7 +36,7 @@ function createImportedTranscriptLines(
   sourceId: string,
   speaker: string,
 ): TranscriptLineView[] {
-  const { transcriptLineCount, firstAtMediaMs, lastAtMediaMs } = TRANSCRIPT_IMPORT_PREVIEW;
+  const { transcriptLineCount, firstAtMediaMs, lastAtMediaMs } = RECORDING_TRANSCRIPT_IMPORT_PREVIEW;
   const firstMediaMs = firstAtMediaMs ?? 0;
   const stepDurationMs = ((lastAtMediaMs ?? firstMediaMs) - firstMediaMs) / Math.max(1, transcriptLineCount - 1);
   const startPlainDateTimeMs =
@@ -99,8 +99,8 @@ export function createTranscriptionStandIns(getSession: () => Promise<SessionVie
       }));
       return { sessionView, secondTranscriptLineId };
     },
-    previewTranscriptImport: async () => TRANSCRIPT_IMPORT_PREVIEW,
-    importTranscript: async (sourceId, { mode, speaker }) => {
+    previewRecordingTranscriptImport: async () => RECORDING_TRANSCRIPT_IMPORT_PREVIEW,
+    importRecordingTranscript: async (sourceId, { mode, speaker }) => {
       const sessionView = await changeSession((session) => ({
         transcriptLines: sortTranscriptLines([
           ...session.transcriptLines.filter(
@@ -109,7 +109,7 @@ export function createTranscriptionStandIns(getSession: () => Promise<SessionVie
           ...createImportedTranscriptLines(session, sourceId, speaker),
         ]),
       }));
-      const { transcriptLineCount, droppedTranscriptLineCount } = TRANSCRIPT_IMPORT_PREVIEW;
+      const { transcriptLineCount, droppedTranscriptLineCount } = RECORDING_TRANSCRIPT_IMPORT_PREVIEW;
       return { sessionView, transcriptLineCount, droppedTranscriptLineCount };
     },
     markTranscriptLinesRead: (transcriptLineIds) =>

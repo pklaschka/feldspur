@@ -19,9 +19,13 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;
-  const createTranscript = () => createSessionTranscript(store, sessionId);
+  const createTestSessionTranscript = () => createSessionTranscript(store, sessionId);
   const formatHtml = (video = false, software?: string) =>
-    exportReadmeHtml(createTranscript(), { files: ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"], video, software });
+    exportReadmeHtml(createTestSessionTranscript(), {
+      files: ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"],
+      video,
+      software,
+    });
 
   // Given: a session “Markt <Ost> & West” with two photos whose time of day is in the file name
   beforeAll(async () => {
@@ -42,7 +46,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
   it("names session, date and the whole montage ID", () => {
     const text = formatHtml();
     expect(text).toContain("<h1>Markt &lt;Ost&gt; &amp; West · 14.09.2026</h1>");
-    expect(text).toContain(createTranscript().header.montageId);
+    expect(text).toContain(createTestSessionTranscript().header.montageId);
     expect(text).not.toContain("<Ost>");
   });
 
@@ -59,7 +63,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
     expect(text).toContain('<td class="nw">Fotos</td>');
     expect(text).toContain('<td class="nw">Dateiname</td>');
     expect(text).toContain('<p class="cap" id="ausgabe">Ausgabe: Einsatztranskript und Montagevideo je Einsatz</p>');
-    expect(text).toContain(`<td class="nw">${createTranscript().header.montageId}</td>`);
+    expect(text).toContain(`<td class="nw">${createTestSessionTranscript().header.montageId}</td>`);
     expect(text).toContain("https://purl.archive.org/feldspur#sec-methodenteil");
   });
 
@@ -75,7 +79,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
 
   it("names resolution and frame rate after the montage video", () => {
     const formatReadme = (format?: { height: number; fps: number }) =>
-      exportReadmeHtml(createTranscript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });
+      exportReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });
     expect(formatReadme()).toMatch(/<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<]*\(1280 × 720, 25 Bilder\/s\)<\/dd>/);
     expect(formatReadme({ height: 360, fps: 10 })).toContain("(640 × 360, 10 Bilder/s)</dd>");
   });

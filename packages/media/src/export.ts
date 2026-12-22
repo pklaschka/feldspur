@@ -196,22 +196,24 @@ export function toSafeName(text: string): string {
  * name, then one column per variable. The document name is the name MAXQDA assigns when importing the session
  * transcript (file name without extension); the group stays empty and can be filled in in Excel.
  */
-export function getDocumentVariables(transcript: SessionTranscript, documentName: string): Cell[][] {
-  const header = transcript.header;
+export function getDocumentVariables(sessionTranscript: SessionTranscript, documentName: string): Cell[][] {
+  const header = sessionTranscript.header;
   const placed = new Set(
-    transcript.input.sources
-      .filter((source) => transcript.resolvedTimeline.placements.has(source.id))
+    sessionTranscript.input.sources
+      .filter((source) => sessionTranscript.resolvedTimeline.placements.has(source.id))
       .map((source) => source.deviceId),
   );
-  const devices = transcript.input.devices.filter((device) => placed.has(device.id)).map((device) => device.label);
+  const devices = sessionTranscript.input.devices
+    .filter((device) => placed.has(device.id))
+    .map((device) => device.label);
   // Start and end of the session, not of the video: the tail after the last event does not count.
-  const first = getSessionSegments(transcript.plan)[0];
-  const last = getSessionSegments(transcript.plan).at(-1);
+  const first = getSessionSegments(sessionTranscript.plan)[0];
+  const last = getSessionSegments(sessionTranscript.plan).at(-1);
   const vars: [string, Cell][] = [
     ["Einsatz", header.title],
     ["Datum", header.date],
     ["Ort", header.place],
-    ["Zeitzone", transcript.input.session.timeZone],
+    ["Zeitzone", sessionTranscript.input.session.timeZone],
     ["Forschende", header.researchers.join(", ")],
     ["Geräte", devices.join(", ")],
     ["Referenzuhr", header.reference ?? ""],
@@ -220,7 +222,7 @@ export function getDocumentVariables(transcript: SessionTranscript, documentName
     ...(header.contextCount ? [["Kontextstücke", header.contextCount] as [string, Cell]] : []),
     ["Beginn", first ? toPlainTimeString(first.startPlainDateTimeMs) : ""],
     ["Ende", last ? toPlainTimeString(last.endPlainDateTimeMs) : ""],
-    ["Videolänge (Min.)", Math.round(transcript.plan.durationMs / 6000) / 10],
+    ["Videolänge (Min.)", Math.round(sessionTranscript.plan.durationMs / 6000) / 10],
     ["Montage", header.modeLabel],
     ["Montage-ID", header.montageId],
   ];
@@ -239,9 +241,9 @@ export function getDocumentVariables(transcript: SessionTranscript, documentName
  * Common name prefix of all files of an export: “Feldtag_{date}_{title}”, with “_Episoden” when cut by episodes. Is
  * also the document name in MAXQDA (see `getDocumentVariables`).
  */
-export function getBaseName(transcript: SessionTranscript): string {
-  const base = `Feldtag_${transcript.header.date}_${toSafeName(transcript.header.title)}`;
-  return transcript.plan.mode === "episodes" ? `${base}_Episoden` : base;
+export function getBaseName(sessionTranscript: SessionTranscript): string {
+  const base = `Feldtag_${sessionTranscript.header.date}_${toSafeName(sessionTranscript.header.title)}`;
+  return sessionTranscript.plan.mode === "episodes" ? `${base}_Episoden` : base;
 }
 
 /**
@@ -251,10 +253,10 @@ export function getBaseName(transcript: SessionTranscript): string {
  */
 export function formatProtocolCsv(
   store: ProjectStore,
-  transcript: SessionTranscript,
+  sessionTranscript: SessionTranscript,
   appliedVolumes: Map<Id, AppliedVolume | null> = new Map(),
 ): string {
-  const { input, resolvedTimeline } = transcript;
+  const { input, resolvedTimeline } = sessionTranscript;
   const devices = new Map(input.devices.map((device) => [device.id, device]));
   const persons = new Map(store.listPersons().map((person) => [person.id, person.name]));
   const head = [
@@ -276,8 +278,8 @@ export function formatProtocolCsv(
     "Lautstärke im Montagevideo",
   ];
   // Context (issue #108): columns of its own only if there is context.
-  const withContext = transcript.context.length > 0;
-  const shots = new Map(transcript.context.map((contextItem) => [contextItem.key, contextItem]));
+  const withContext = sessionTranscript.context.length > 0;
+  const shots = new Map(sessionTranscript.context.map((contextItem) => [contextItem.key, contextItem]));
   const getDiaryEntries = (source: Source) => {
     const imageIds = new Set([
       source.id,
@@ -323,7 +325,7 @@ export function formatProtocolCsv(
     };
   };
   const contextResting = new Map(
-    transcript.resolvedTimeline.context.map((contextItem) => [
+    sessionTranscript.resolvedTimeline.context.map((contextItem) => [
       contextItem.sourceId ?? "",
       contextItem.wouldStartPlainDateTimeMs,
     ]),
@@ -333,7 +335,7 @@ export function formatProtocolCsv(
   const rows = input.sources.map((source) => {
     const placement = resolvedTimeline.placements.get(source.id);
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
-    const at = placement ? transcript.plan.toMontageMs(placement.startPlainDateTimeMs, source.id) : null;
+    const at = placement ? sessionTranscript.plan.toMontageMs(placement.startPlainDateTimeMs, source.id) : null;
     return [
       source.label,
       source.kind,
@@ -425,13 +427,19 @@ export async function exportSession(
 ): Promise<ExportResult> {
   const { signal } = options;
   signal?.throwIfAborted();
-  const transcript = createSessionTranscript(store, sessionId, { mode: options.mode, episodes: options.episodes });
-  if (transcript.plan.durationMs <= 0) throw transcript.context.length ? E.onlyContext() : E.nothingTimed();
-  const base = getBaseName(transcript);
+  const sessionTranscript = createSessionTranscript(store, sessionId, {
+    mode: options.mode,
+    episodes: options.episodes,
+  });
+  if (sessionTranscript.plan.durationMs <= 0)
+    throw sessionTranscript.context.length ? E.onlyContext() : E.nothingTimed();
+  const base = getBaseName(sessionTranscript);
   // planned: what this export writes. possible: what an export with other settings would have written here.
   // leftover: what of it (or of the last export) is not created this time and is therefore removed.
   // Copies of the originals (issue #208): all sources of the session, as in the companion log.
-  const copies = options.originals ? planOriginals(transcript.input.sources, transcript.input.devices) : [];
+  const copies = options.originals
+    ? planOriginals(sessionTranscript.input.sources, sessionTranscript.input.devices)
+    : [];
   // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
   const project = options.originals && options.projectFile !== false ? getProjectFileName(store) : null;
   const planned = [
@@ -464,7 +472,7 @@ export async function exportSession(
   const started = performance.now();
   log(
     "export",
-    `starts ${base} to ${outDir} (montage video ${options.video !== false ? "yes" : "no"}, viewer ${options.viewer ? "yes" : "no"}, originals ${options.originals ? `yes (${copies.length})` : "no"}, LIESMICH ${options.readme ? "yes" : "no"}, metadata ${options.roCrate ? "yes" : "no"}, change log ${options.changeLog !== undefined ? "yes" : "no"}, checksums ${options.manifest ? "yes" : "no"}, edit list ${options.resolve ? "yes" : "no"}, ${transcript.entries.length} entries, ${formatDuration(transcript.plan.durationMs)})`,
+    `starts ${base} to ${outDir} (montage video ${options.video !== false ? "yes" : "no"}, viewer ${options.viewer ? "yes" : "no"}, originals ${options.originals ? `yes (${copies.length})` : "no"}, LIESMICH ${options.readme ? "yes" : "no"}, metadata ${options.roCrate ? "yes" : "no"}, change log ${options.changeLog !== undefined ? "yes" : "no"}, checksums ${options.manifest ? "yes" : "no"}, edit list ${options.resolve ? "yes" : "no"}, ${sessionTranscript.entries.length} entries, ${formatDuration(sessionTranscript.plan.durationMs)})`,
   );
   try {
     await mkdir(outDir, { recursive: true });
@@ -527,7 +535,7 @@ export async function exportSession(
   try {
     // What lies in the folder can itself be an original (project opened from the export folder, copies linked as
     // originals): the export never removes such files, even if they do not belong to it this time.
-    const originals = new Set(transcript.input.sources.map((source) => resolve(source.originalPath)));
+    const originals = new Set(sessionTranscript.input.sources.map((source) => resolve(source.originalPath)));
     for (const fileName of leftover) {
       const path = getOutPath(outDir, fileName);
       if (!existsSync(path)) continue;
@@ -558,8 +566,8 @@ export async function exportSession(
       const allKept = copied.files.length > 0 && copied.kept.length === copied.files.length;
       setFileState(`${ORIGINALS_DIR}/`, allKept ? "kept" : "done");
     }
-    const sources = new Map(transcript.input.sources.map((source) => [source.id, source]));
-    const withImages = transcript.entries.filter((entry) => entry.images.length);
+    const sources = new Map(sessionTranscript.input.sources.map((source) => [source.id, source]));
+    const withImages = sessionTranscript.entries.filter((entry) => entry.images.length);
     const stills = new Map<SessionTranscriptEntry, (Still | null)[]>();
     let stillCount = 0;
     for (const [index, entry] of withImages.entries()) {
@@ -573,7 +581,7 @@ export async function exportSession(
       stills.set(entry, list);
     }
     const contextStills = new Map<SessionTranscriptContext, (Still | null)[]>();
-    for (const context of transcript.context) {
+    for (const context of sessionTranscript.context) {
       signal?.throwIfAborted();
       const list: (Still | null)[] = [];
       for (const ref of context.images) {
@@ -597,7 +605,7 @@ export async function exportSession(
     let montage: MontageResult | null = null;
     if (options.video !== false) {
       setFileState(media, "active");
-      montage = await renderMontage(transcript, getOutPath(outDir, media), {
+      montage = await renderMontage(sessionTranscript, getOutPath(outDir, media), {
         workDir: work,
         overlay: options.overlay,
         cacheDir: options.cacheDir,
@@ -615,7 +623,7 @@ export async function exportSession(
     if (options.resolve) {
       setFileState(`${base}_Resolve.fcpxml`, "active");
       const format = options.format ?? DEFAULT_FORMAT;
-      const xml = createMontageFcpxml(transcript, planShots(transcript, format.fps), {
+      const xml = createMontageFcpxml(sessionTranscript, planShots(sessionTranscript, format.fps), {
         projectName: base,
         audioMix: options.audioMix,
         format,
@@ -628,12 +636,12 @@ export async function exportSession(
     options.onProgress?.("sessionTranscript", 0, 1);
     setFileState(`${base}.docx`, "active");
     inSequence = true;
-    const docx = await createSessionTranscriptDocx(transcript, { mediaFileName: media, stills, contextStills });
+    const docx = await createSessionTranscriptDocx(sessionTranscript, { mediaFileName: media, stills, contextStills });
     await writeOut(getOutPath(outDir, `${base}.docx`), docx, "session transcript");
     markFileWritten(`${base}.docx`);
     if (montage && options.viewer) {
       options.onProgress?.("viewer", 0, 1);
-      const html = formatSessionTranscriptHtml(transcript, {
+      const html = formatSessionTranscriptHtml(sessionTranscript, {
         mediaFileName: media,
         stills,
         contextStills,
@@ -651,13 +659,13 @@ export async function exportSession(
     }
     await writeOut(
       getOutPath(outDir, `${base}_Variablen.xlsx`),
-      createXlsx(getDocumentVariables(transcript, base), "Dokumentvariablen"),
+      createXlsx(getDocumentVariables(sessionTranscript, base), "Dokumentvariablen"),
       "document variables",
     );
     markFileWritten(`${base}_Variablen.xlsx`);
     await writeOut(
       getOutPath(outDir, `${base}_Begleitprotokoll.csv`),
-      formatProtocolCsv(store, transcript, appliedVolumes),
+      formatProtocolCsv(store, sessionTranscript, appliedVolumes),
       "companion log",
     );
     markFileWritten(`${base}_Begleitprotokoll.csv`);
@@ -676,7 +684,7 @@ export async function exportSession(
     const copyOf = new Map(
       copies.filter((copy) => copied.files.includes(copy.path)).map((copy) => [copy.source.id, copy.path] as const),
     );
-    const description = getExportDescription(transcript, {
+    const description = getExportDescription(sessionTranscript, {
       copies: copyOf,
       dataset: options.dataset,
       persons: store.listPersons(),
@@ -684,7 +692,7 @@ export async function exportSession(
       format: options.format,
     });
     if (options.readme) {
-      const html = exportReadmeHtml(transcript, {
+      const html = exportReadmeHtml(sessionTranscript, {
         files: [
           ...files,
           README_NAME,
@@ -729,7 +737,7 @@ export async function exportSession(
     }
     options.onProgress?.("finished", 1, 1);
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
-    return { dir: outDir, files, durationMs: transcript.plan.durationMs };
+    return { dir: outDir, files, durationMs: sessionTranscript.plan.durationMs };
   } catch (exportError) {
     log(
       "export",

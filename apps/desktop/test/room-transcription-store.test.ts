@@ -40,10 +40,14 @@ describe("state of the room “Transkription”", () => {
   });
 
   it("opens the import dialog for a recording and closes it", () => {
-    expect(getStateAfter({ type: "openTranscriptImport", sourceId: "v2" }).transcriptImportSourceId).toBe("v2");
     expect(
-      getStateAfter({ type: "openTranscriptImport", sourceId: "v2" }, { type: "closeTranscriptImport" })
-        .transcriptImportSourceId,
+      getStateAfter({ type: "openRecordingTranscriptImport", sourceId: "v2" }).recordingTranscriptImportSourceId,
+    ).toBe("v2");
+    expect(
+      getStateAfter(
+        { type: "openRecordingTranscriptImport", sourceId: "v2" },
+        { type: "closeRecordingTranscriptImport" },
+      ).recordingTranscriptImportSourceId,
     ).toBeNull();
   });
 

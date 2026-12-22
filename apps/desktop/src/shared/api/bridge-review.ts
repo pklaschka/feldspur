@@ -11,8 +11,8 @@ import type {
   DiaryEntryFrame,
   ScanPageLabelInput,
   SourceNoteInput,
-  TranscriptImportInput,
-  TranscriptImportPreview,
+  RecordingTranscriptImportInput,
+  RecordingTranscriptImportPreview,
   TranscriptLineSplit,
   TranscriptLinePatch,
 } from "./transcription.ts";
@@ -92,16 +92,16 @@ export interface TranscriptionApi {
    * Read a finished transcript (.srt, .vtt, .json, .tsv, e.g. Whisper) for a recording without importing anything.
    * Without `path`, the app asks for the file with the system's dialog. null = that dialog was cancelled.
    */
-  previewTranscriptImport(sourceId: string, path?: string): Promise<TranscriptImportPreview | null>;
+  previewRecordingTranscriptImport(sourceId: string, path?: string): Promise<RecordingTranscriptImportPreview | null>;
   /**
    * Attach a finished transcript to a recording, as one undo step. Every imported line is marked as not read yet.
    * `transcriptLineCount`: lines imported; `droppedTranscriptLineCount`: lines left out because they lie after the end
    * of the recording. Fails without changing anything if no line lies inside it
-   * (`main/transcript.noTranscriptLinesInside`).
+   * (`main/recording-transcript.noTranscriptLinesInside`).
    */
-  importTranscript(
+  importRecordingTranscript(
     sourceId: string,
-    input: TranscriptImportInput,
+    input: RecordingTranscriptImportInput,
   ): Promise<{ sessionView: SessionView; transcriptLineCount: number; droppedTranscriptLineCount: number }>;
   /** New transcript line; also returns the id. */
   addTranscriptLine(
@@ -112,7 +112,7 @@ export interface TranscriptionApi {
   deleteTranscriptLine(transcriptLineId: string): Promise<SessionView>;
   /**
    * Split a line into two (= „Hier teilen“) in one undo step; both keep the speaker. Also returns the id of the second.
-   * Fails with `main/transcript.splitOutsideTranscriptLine` if the second begins before the first or a half has no
+   * Fails with `main/recording-transcript.splitOutsideTranscriptLine` if the second begins before the first or a half has no
    * text.
    */
   splitTranscriptLine(

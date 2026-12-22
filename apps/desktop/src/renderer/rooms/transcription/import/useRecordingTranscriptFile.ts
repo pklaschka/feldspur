@@ -1,11 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import type { TranscriptImportPreview } from "../../../../shared/api.ts";
+import type { RecordingTranscriptImportPreview } from "../../../../shared/api.ts";
 import { usePlatform } from "../../../platform/index.ts";
 
 /** What came of the transcript file chosen last: what it holds, or why it cannot be read. */
-export type TranscriptFileOutcome =
-  | { kind: "readable"; preview: TranscriptImportPreview }
+export type RecordingTranscriptFileOutcome =
+  | { kind: "readable"; preview: RecordingTranscriptImportPreview }
   | { kind: "unreadable"; error: Error };
 
 /**
@@ -17,11 +17,11 @@ export type TranscriptFileOutcome =
  * @returns `fileOutcome` is `null` until the first file was chosen; `isChoosing` is true while the system's dialog is
  *   open or the file is being read.
  */
-export function useTranscriptFile(sourceId: string, onCancel: () => void) {
+export function useRecordingTranscriptFile(sourceId: string, onCancel: () => void) {
   const platform = usePlatform();
-  const [fileOutcome, setFileOutcome] = useState<TranscriptFileOutcome | null>(null);
+  const [fileOutcome, setFileOutcome] = useState<RecordingTranscriptFileOutcome | null>(null);
   const { mutate, isPending } = useMutation({
-    mutationFn: () => platform.previewTranscriptImport(sourceId),
+    mutationFn: () => platform.previewRecordingTranscriptImport(sourceId),
     onSuccess: (preview) => {
       if (preview) setFileOutcome({ kind: "readable", preview });
       else if (fileOutcome === null) onCancel();

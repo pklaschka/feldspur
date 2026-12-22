@@ -6,7 +6,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { SessionView } from "../../../shared/api.ts";
 import { Button, Icon, LinkButton } from "../../ui/index.ts";
 import { transcription } from "./store.ts";
-import { formatTranscriptLineTime } from "./transcript/transcriptLines.ts";
+import { formatTranscriptLineTime } from "./recordingTranscript/transcriptLines.ts";
 import { useShowSubjectFunction } from "./useShowSubjectFunction.ts";
 import styles from "./JumpOriginBar.module.css";
 
