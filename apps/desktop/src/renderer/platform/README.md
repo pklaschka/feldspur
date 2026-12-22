@@ -61,6 +61,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `usePDFPagePainter()`, `PDFPagePainterProvider`: zeichnet eine Seite eines PDF-Scans auf ein Canvas (`PaintPDFPage`). In
   der App macht das pdf.js aus dem Original (`pdfPages.tsx`, erst beim ersten PDF nachgeladen, Worker als `?url`);
   Zustandsgalerie und Tests setzen dort ein Ersatzbild ein.
+- `renderImageRefJPEG()`: ein Bild des Einsatztranskripts (`ImageRef`: Foto, Scan oder umrahmter Ausschnitt, auch aus
+  einer PDF-Seite) als JPEG, für die Bilder im eingebetteten Viewer der Vorschau. Adresse und PDF-Zeichner reicht der
+  Aufrufer herein (`useMediaAddress()`, `usePDFPagePainter()`), damit die Zustandsgalerie auch hier Ersatz bekommt.
 - `applyVolume()`, `releaseVolume()`: geben einem Player beim Anhören die Lautstärke, die die Aufnahme im Montagevideo
   hat (Web Audio), und nehmen ihn aus dem Graphen, solange er nicht gebraucht wird (ein späteres `applyVolume()`
   verbindet ihn wieder, denn Web Audio nimmt ein Medienelement nur einmal an); `getAppliedVolumeOfSource()` liest sie aus der Ansicht, `createVolumeRouting()` baut die Kette für

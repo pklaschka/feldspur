@@ -4,6 +4,7 @@
  * and the list “Offen” of the session. Pure functions over the session's view (after v0.5 `inspector/status.ts`).
  */
 import type { ConflictGroupView, DeviceView, SessionView, SourceView } from "../../../../shared/api.ts";
+import { findUnsyncedDeviceOf, isPlacementUncertain } from "../../../session/index.ts";
 import type { DecisionPointFilter } from "./decisionsTaskSearch.ts";
 
 /**
@@ -61,16 +62,6 @@ const hasOpenConflict = (source: SourceView): boolean =>
 /** Files the task is about at all: diary scans belong to the task “Tagebuch”, further images follow their page. */
 const isDecidable = (source: SourceView): boolean => source.kind !== "diary" && !source.mainImageId;
 
-/**
- * The device whose unsynced clock keeps a file's place uncertain: the place follows the device's clock, and that clock
- * has neither an offset nor is it the reference. `null` when the file's uncertainty has another reason.
- */
-function findUnsyncedDeviceOf(source: SourceView, sessionView: SessionView): DeviceView | null {
-  if (source.placementClock !== "device") return null;
-  const device = sessionView.devices.find((candidate) => candidate.id === source.deviceId);
-  return device && !device.isReference && device.offsetMs === null ? device : null;
-}
-
 function getConflictDecisionPoints(sources: readonly SourceView[], sessionView: SessionView): DecisionPoint[] {
   const conflictSources = sources.filter(hasOpenConflict);
   const decisionPointBySourceId = new Map<string, DecisionPoint>();
@@ -120,7 +111,7 @@ function compareByLabel(a: DecisionPoint, b: DecisionPoint): number {
 function getWaitingDecisionPoints(sources: readonly SourceView[], sessionView: SessionView): DecisionPoint[] {
   const sourcesByDevice = new Map<DeviceView, SourceView[]>();
   for (const source of sources) {
-    if (source.status !== "check" || hasOpenConflict(source)) continue;
+    if (!isPlacementUncertain(source) || hasOpenConflict(source)) continue;
     const device = findUnsyncedDeviceOf(source, sessionView);
     if (!device) continue;
     sourcesByDevice.set(device, [...(sourcesByDevice.get(device) ?? []), source]);
@@ -149,7 +140,7 @@ export function getDecisionPoints(sessionView: SessionView): DecisionPoint[] {
   const uncertainDecisionPoints: DecisionPoint[] = sources
     .filter(
       (source) =>
-        source.status === "check" &&
+        isPlacementUncertain(source) &&
         !hasOpenConflict(source) &&
         source.startPlainDateTimeMs !== null &&
         !findUnsyncedDeviceOf(source, sessionView),
