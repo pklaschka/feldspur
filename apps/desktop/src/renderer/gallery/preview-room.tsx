@@ -4,14 +4,21 @@
  * nothing uncertain, one device), and the note in the lead in each of its wordings. The main process's answers are the
  * real ones of `previewFixture.ts`; the page in the frame is the viewer itself. Listed by `states.tsx`.
  */
+import type { ReactNode } from "react";
 import type { SessionView, SourceView } from "../../shared/api.ts";
-import type { Platform } from "../platform/index.ts";
+import { MediaAddressProvider, PDFPagePainterProvider, type PaintPDFPage, type Platform } from "../platform/index.ts";
 import { PREVIEW_COMMANDS } from "../rooms/preview/index.ts";
 import { showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import { createSourceView, getSessionPlainDateTimeMs } from "./material-fixture.ts";
-import { ONE_DEVICE_SESSION_PREVIEW, SESSION_PREVIEW_STAND_INS, UNDATED_SESSION_PREVIEW } from "./previewFixture.ts";
+import { createManyLinesSessionPreview } from "./preview-many-lines.ts";
+import {
+  ONE_DEVICE_SESSION_PREVIEW,
+  SESSION_PREVIEW,
+  SESSION_PREVIEW_STAND_INS,
+  UNDATED_SESSION_PREVIEW,
+} from "./previewFixture.ts";
 import {
   PREVIEW_VIEW,
   PREVIEW_VIEW_ALL_CERTAIN,
@@ -19,13 +26,60 @@ import {
   PREVIEW_VIEW_WITHOUT_EPISODES,
 } from "./preview-view-fixture.ts";
 import type { GalleryState } from "./states.tsx";
+import { getSilentRecordingAddress } from "./timeline-media.tsx";
 
 const ROOM = `/session/${SESSION_ID}/preview`;
 
-/** The room “Vorschau” with a session's view and the answers of the main process that go with it. */
-function showPreviewRoom(sessionView: SessionView, calls: Partial<Platform> = SESSION_PREVIEW_STAND_INS) {
-  return showApp(ROOM, { getSession: async () => sessionView, ...calls });
+/** The gallery's picture, in place of every photo and scan. */
+const PICTURE_ADDRESS = new URL("./picture.svg", import.meta.url).href;
+/** The recordings of the session of the designs: the embedded viewer plays them, so they need something playable. */
+const RECORDING_IDS = new Set(
+  PREVIEW_VIEW.sources.filter((source) => source.kind === "audio" || source.kind === "video").map(({ id }) => id),
+);
+/** A silent recording in place of every recording (a video then shows no picture), the gallery's picture otherwise. */
+const getAddress = (sourceId: string) => (RECORDING_IDS.has(sourceId) ? getSilentRecordingAddress() : PICTURE_ADDRESS);
+
+/** A drawn diary page, in place of every page of a PDF scan. */
+const DIARY_PAGE_PICTURE_ADDRESS = new URL("./diary-page.svg", import.meta.url).href;
+
+/** Paints the drawn diary page in place of a PDF page: the gallery has neither the file nor the worker of pdf.js. */
+const paintDiaryPagePicture: PaintPDFPage = async (canvas, _pdfPage, widthPx, signal) => {
+  const picture = new Image();
+  picture.src = DIARY_PAGE_PICTURE_ADDRESS;
+  await picture.decode();
+  signal.throwIfAborted();
+  canvas.width = widthPx;
+  canvas.height = Math.round((widthPx * picture.naturalHeight) / picture.naturalWidth);
+  canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
+};
+
+/**
+ * The room “Vorschau” with a session's view and the answers of the main process that go with it.
+ *
+ * @param address Where the room opens; the designs stand at 10:41:07 (`ROOM_AT_DESIGN_TIME`).
+ */
+function showPreviewRoom(
+  sessionView: SessionView,
+  calls: Partial<Platform> = SESSION_PREVIEW_STAND_INS,
+  address = ROOM,
+): () => ReactNode {
+  const render = showApp(address, { getSession: async () => sessionView, ...calls });
+  return () => (
+    <MediaAddressProvider value={getAddress}>
+      <PDFPagePainterProvider value={paintDiaryPagePicture}>{render()}</PDFPagePainterProvider>
+    </MediaAddressProvider>
+  );
 }
+
+/** The room at the moment the designs show: 10:41:07, which is 0:44:07 of the montage. */
+const ROOM_AT_DESIGN_TIME = `${ROOM}?plainDateTimeMs=${getSessionPlainDateTimeMs(10, 41, 7)}`;
+
+/** How many transcript lines the state “very many lines” adds to the session of the designs. */
+const MANY_LINES_COUNT = 3000;
+/** The preview with very many lines, made when the state is first shown. */
+let manyLinesSessionPreview: Promise<typeof SESSION_PREVIEW> | null = null;
+const getManyLinesSessionPreview = () =>
+  (manyLinesSessionPreview ??= Promise.resolve(createManyLinesSessionPreview(SESSION_PREVIEW, MANY_LINES_COUNT)));
 
 /** How often the gallery looks whether the embedded viewer shows the preview, in ms. */
 const LOOK_DURATION_MS = 20;
@@ -82,14 +136,18 @@ export const PREVIEW_ROOM_STATES: GalleryState[] = [
     design: "vorschau",
     group: "rooms/preview",
     title: "Room “Vorschau” as it opens: lead with nine uncertain photos, the embedded viewer below",
-    render: showPreviewRoom(PREVIEW_VIEW),
+    render: showPreviewRoom(PREVIEW_VIEW, SESSION_PREVIEW_STAND_INS, ROOM_AT_DESIGN_TIME),
   },
   {
     id: "preview-room-context",
     design: "vorschau-kontext",
     group: "rooms/preview",
     title: "Room “Vorschau” with the column “Kontext” open",
-    render: showPreviewRoom(PREVIEW_VIEW, { ...SESSION_PREVIEW_STAND_INS, onMenuCommand: runContextCommand }),
+    render: showPreviewRoom(
+      PREVIEW_VIEW,
+      { ...SESSION_PREVIEW_STAND_INS, onMenuCommand: runContextCommand },
+      ROOM_AT_DESIGN_TIME,
+    ),
   },
   {
     id: "preview-loading",
@@ -139,6 +197,12 @@ export const PREVIEW_ROOM_STATES: GalleryState[] = [
     render: showPreviewRoom(PREVIEW_VIEW_WITHOUT_EPISODES, {
       getSessionPreview: async () => ONE_DEVICE_SESSION_PREVIEW,
     }),
+  },
+  {
+    id: "preview-many-lines",
+    group: "rooms/preview",
+    title: "Very many lines: three thousand transcript lines more in one recording",
+    render: showPreviewRoom(PREVIEW_VIEW, { getSessionPreview: getManyLinesSessionPreview }, ROOM_AT_DESIGN_TIME),
   },
   {
     id: "preview-lead-one-photo",
