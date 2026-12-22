@@ -8,6 +8,7 @@
     /* Measures of the design that only this part knows. */
     --line-padding-block: 7px;
     --line-time-width: 60px;
+    --line-time-narrow-width: 52px;
     --line-icon-width: var(--icon-size);
     --line-leading: 1.5em;
     --edit-width: calc(7 * var(--grid));
@@ -36,6 +37,20 @@
       & .line-time-button {
         color: var(--muted);
         font-weight: var(--weight-normal);
+      }
+    }
+  }
+
+  /* A narrow sheet (context open in a small window): the text keeps its width, the margins give way. */
+  @container (inline-size < 340px) {
+    .transcript-line {
+      --time-column-width: var(--line-time-narrow-width);
+
+      column-gap: var(--space-1);
+      padding-inline: var(--space-3) calc(var(--space-2) + var(--edit-width));
+
+      & .edit {
+        inset-inline-end: var(--space-1);
       }
     }
   }
