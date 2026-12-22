@@ -24,13 +24,15 @@ export function splitEditedLine(
   speaker: string,
   split: TranscriptLineSplit,
 ): Promise<unknown> {
+  let secondLineId: string | null = null;
   return changeLines(async (platform) => {
     if (speaker.trim() !== line.speaker) await platform.updateTranscriptLine(line.id, { speaker: speaker.trim() });
-    const { sessionView, secondLineId } = await platform.splitTranscriptLine(line.id, split);
-    // The draft is dealt with by the split, so it is not stored once more.
-    showLineEditor(secondLineId, 0);
-    return sessionView;
-  });
+    const lineSplit = await platform.splitTranscriptLine(line.id, split);
+    secondLineId = lineSplit.secondLineId;
+    return lineSplit.sessionView;
+    // Only once the list knows the second half: a line it does not have is never the edited one. The draft is dealt
+    // with by the split, so it is not stored once more.
+  }).then(() => showLineEditor(secondLineId, 0));
 }
 
 /**

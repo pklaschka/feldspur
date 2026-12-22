@@ -105,14 +105,13 @@ function useLineStepping(transcriptRef: RefObject<HTMLElement | null>, lines: re
  * would go on finishing a line nobody sees instead of playing.
  */
 function useEditedLineOfRecording(lines: readonly TranscriptView[]): void {
-  const lineIds = new Set(lines.map((line) => line.id));
-  const isEditedLineGone = transcription.useValue(
-    (state) => state.editedLineId !== null && !lineIds.has(state.editedLineId),
-  );
-  // Syncs the edited line in the room's store with the lines the recording really has.
+  // Syncs the edited line in the room's store with the lines the recording really has: a line that is gone (deleted,
+  // undone) is no longer edited. Looked at only as the lines change, so a line that was just made (the second half of
+  // a split) can be taken up before the list has it.
   useEffect(() => {
-    if (isEditedLineGone) showLineEditor(null);
-  }, [isEditedLineGone]);
+    const { editedLineId } = transcription.get();
+    if (editedLineId !== null && !lines.some((line) => line.id === editedLineId)) showLineEditor(null);
+  }, [lines]);
   // Syncs the edited line in the room's store with the recording being left: it is stored and no longer edited.
   useEffect(() => () => editLine(null), []);
 }
