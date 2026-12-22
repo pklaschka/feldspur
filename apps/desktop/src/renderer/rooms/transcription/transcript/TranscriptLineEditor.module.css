@@ -23,6 +23,8 @@
     & .text {
       inline-size: 100%;
       max-inline-size: var(--text-measure);
+      /* As high as its text, one line at least: the field in `ui` starts at two. */
+      min-block-size: 0;
       max-block-size: var(--max-text-lines);
       resize: none;
       field-sizing: content;

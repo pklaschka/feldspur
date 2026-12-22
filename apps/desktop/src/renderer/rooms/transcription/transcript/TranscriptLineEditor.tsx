@@ -58,12 +58,12 @@ function useEditedLineFocus(
     const startCaretIndex = getNextCaretIndex(line.id) ?? textFieldRef.current?.value.length ?? 0;
     textFieldRef.current?.focus();
     textFieldRef.current?.setSelectionRange(startCaretIndex, startCaretIndex);
-  }, [line.id]);
+  }, [line.id, textFieldRef]);
   // Syncs the keyboard focus with the row's place in the list: “Zeit hierher” moves the row, and a moved element can
   // lose the focus it had.
   useEffect(() => {
     if (!editorRef.current?.contains(document.activeElement)) textFieldRef.current?.focus();
-  }, [line.atMediaMs]);
+  }, [line.atMediaMs, editorRef, textFieldRef]);
 }
 
 /**

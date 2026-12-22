@@ -1,0 +1,111 @@
+/**
+ * What stands in other tracks while a recording runs, and how it is set between the recording's own lines
+ * (`apps/desktop/src/renderer/rooms/transcription/transcript/otherTrackItems.ts`).
+ */
+import { describe, expect, it } from "vite-plus/test";
+import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
+import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
+import {
+  getConcurrentRecordingLabels,
+  getOtherTrackItems,
+  getTranscriptListItems,
+} from "../src/renderer/rooms/transcription/transcript/otherTrackItems.ts";
+import type { SessionView, TranscriptView } from "../src/shared/api.ts";
+
+const getSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
+/** V-02 runs 10:33:12 to 10:52:16; the recorder A-01 runs all the while, V-03 has ended before. */
+const VIDEO = getSource("v2");
+
+function createLine(sourceId: string, lineId: string, plainDateTimeMs: number): TranscriptView {
+  const atMediaMs = plainDateTimeMs - getSource(sourceId).startPlainDateTimeMs!;
+  return { id: lineId, sourceId, atMediaMs, plainDateTimeMs, speaker: "B1", text: lineId, isUnreadImport: false };
+}
+
+const OWN_LINE = createLine("v2", "own", getSessionPlainDateTimeMs(10, 40, 11));
+const VIEW: SessionView = {
+  ...TRANSCRIPTION_VIEW,
+  transcript: [
+    OWN_LINE,
+    createLine("a1", "recorder-during", getSessionPlainDateTimeMs(10, 40, 11)),
+    createLine("a1", "recorder-before", getSessionPlainDateTimeMs(10, 20)),
+    createLine("a1", "recorder-after", getSessionPlainDateTimeMs(11, 30)),
+  ],
+};
+
+describe("other tracks during a recording", () => {
+  it("finds lines of other recordings, photos and diary entries inside the recording's time, by time", () => {
+    // Given V-02 with a line of the recorder during it, and lines before and after
+    // When the other tracks are asked for
+    const otherTrackItems = getOtherTrackItems(VIEW, VIDEO);
+    // Then only what lies inside is there, each at its point in V-02, in order
+    const otherLines = otherTrackItems.filter((otherTrackItem) => otherTrackItem.kind === "line");
+    expect(otherLines.map((otherTrackItem) => otherTrackItem.line.id)).toEqual(["recorder-during"]);
+    expect(otherLines[0]!.atMediaMs).toBe(OWN_LINE.atMediaMs);
+    const photoLabels = otherTrackItems
+      .filter((otherTrackItem) => otherTrackItem.kind === "photo")
+      .map((otherTrackItem) => otherTrackItem.source.label);
+    expect(photoLabels).toEqual(["F-010", "F-011", "F-012", "F-013", "F-015", "F-016", "F-017"]);
+    const pointsInRecording = otherTrackItems.map((otherTrackItem) => otherTrackItem.atMediaMs);
+    expect(pointsInRecording).toEqual(pointsInRecording.toSorted((a, b) => a - b));
+    expect(Math.min(...pointsInRecording)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...pointsInRecording)).toBeLessThanOrEqual(VIDEO.durationMs!);
+  });
+
+  it("includes a diary entry noted while the recording runs, at the time it was noted", () => {
+    // Given an entry noted at 10:45 that looks back on the quarter hour before
+    const notedAtPlainDateTimeMs = getSessionPlainDateTimeMs(10, 45);
+    const diaryEntry = {
+      ...TRANSCRIPTION_VIEW.diaryEntries[0]!,
+      id: "noted-during",
+      lookbackRange: { startPlainDateTimeMs: notedAtPlainDateTimeMs - 900_000, endPlainDateTimeMs: notedAtPlainDateTimeMs },
+    };
+    // When the other tracks of V-02 are asked for
+    const otherTrackItems = getOtherTrackItems({ ...VIEW, diaryEntries: [diaryEntry] }, VIDEO);
+    // Then the entry stands at 10:45 in the recording
+    const diaryItem = otherTrackItems.find((otherTrackItem) => otherTrackItem.kind === "diaryEntry")!;
+    expect(diaryItem.atMediaMs).toBe(notedAtPlainDateTimeMs - VIDEO.startPlainDateTimeMs!);
+  });
+
+  it("finds nothing for a recording without a place on the time axis", () => {
+    expect(getOtherTrackItems(VIEW, { ...VIDEO, startPlainDateTimeMs: null, endPlainDateTimeMs: null })).toEqual([]);
+  });
+
+  it("names the recordings that run along at a point", () => {
+    // Given V-02 at 8:22, while only the recorder runs
+    expect(getConcurrentRecordingLabels(VIEW.sources, VIDEO, 502_000)).toEqual(["A-01"]);
+    // And none for a recording that is nowhere on the axis
+    expect(getConcurrentRecordingLabels(VIEW.sources, { ...VIDEO, startPlainDateTimeMs: null }, 502_000)).toEqual([]);
+  });
+});
+
+describe("the rows of the list of lines", () => {
+  it("puts the own line last among rows at the very same point", () => {
+    // Given an own line and a line of the recorder at the same second
+    const transcriptListItems = getTranscriptListItems([OWN_LINE], [], getOtherTrackItems(VIEW, VIDEO));
+    // Then the recorder's line stands right before the own one
+    const ownLineIndex = transcriptListItems.findIndex((transcriptListItem) => transcriptListItem.kind === "ownLine");
+    const rowBefore = transcriptListItems[ownLineIndex - 1]!;
+    expect(rowBefore.kind === "otherTrack" && rowBefore.otherTrackItem.kind).toBe("line");
+  });
+
+  it("tells each own line which line the project holds next, also for a line on its way", () => {
+    // Given two lines of the project and one typed a moment ago between them
+    const first = createLine("v2", "first", getSessionPlainDateTimeMs(10, 35));
+    const second = createLine("v2", "second", getSessionPlainDateTimeMs(10, 37));
+    const beingCreated = createLine("v2", "being-created", getSessionPlainDateTimeMs(10, 36));
+    // When the rows are built
+    const transcriptListItems = getTranscriptListItems([first, second], [beingCreated], []);
+    // Then they stand by time, and each knows the next line of the project
+    expect(
+      transcriptListItems.map((transcriptListItem) =>
+        transcriptListItem.kind === "ownLine"
+          ? [transcriptListItem.line.id, transcriptListItem.isBeingCreated, transcriptListItem.nextLine?.id ?? null]
+          : null,
+      ),
+    ).toEqual([
+      ["first", false, "second"],
+      ["being-created", true, "second"],
+      ["second", false, null],
+    ]);
+  });
+});
