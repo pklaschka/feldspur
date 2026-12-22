@@ -29,7 +29,7 @@ import {
 import type { Still } from "../stills.ts";
 import { VIEWER_FONTS } from "./fonts.ts";
 import { readMp4Audio } from "./mp4-audio.ts";
-import { getShortLine, type ShortLine } from "./short-line.ts";
+import { getShortLine, omitFullTextLabel, type ShortLine } from "./short-line.ts";
 import { runViewer } from "./runtime.ts";
 import { VIEWER_CSS } from "./style.ts";
 
@@ -582,9 +582,10 @@ function formatContextDetailsHtml(details: string, mentions: number[]): string {
     .join(", ")}`;
 }
 
-/** A context item for the “Kontext” (context) window. `mentions`: video times (ms) of the references. */
+/** A context item for the “Kontext” (context) window: its text, and `mentions`, the video times (ms) of the references. */
 function formatContextHtml(
   contextItem: SessionTranscriptContext,
+  body: string,
   id: string,
   stills: (Still | null)[],
   mentions: number[],
@@ -593,7 +594,7 @@ function formatContextHtml(
   const name = contextItem.head.replace(/^Kontext · /, "");
   // “K 2”: the number is the item's place in the order, as in the element ID (`ctx-2`).
   const contextNumber = `K ${id.replace(/^ctx-/, "")}`;
-  return `<li class="context-item" id="${id}"><h3><span class="context-number">${contextNumber}</span> ${escapeHtml(name)}</h3>${contextItem.details ? `<p class="context-details">${formatContextDetailsHtml(contextItem.details, mentions)}</p>` : ""}${formatImagesHtml(contextItem.images, stills, `Kontext · ${name}`, false, lazy)}${contextItem.body ? `<p class="body">${escapeHtml(contextItem.body)}</p>` : ""}</li>`;
+  return `<li class="context-item" id="${id}"><h3><span class="context-number">${contextNumber}</span> ${escapeHtml(name)}</h3>${contextItem.details ? `<p class="context-details">${formatContextDetailsHtml(contextItem.details, mentions)}</p>` : ""}${formatImagesHtml(contextItem.images, stills, `Kontext · ${name}`, false, lazy)}${body ? `<p class="body">${escapeHtml(body)}</p>` : ""}</li>`;
 }
 
 /** `@font-face` rules with the fonts from `packages/media/src/viewer/fonts.ts` as `data:` addresses. */
@@ -678,6 +679,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
     .map((contextItem) =>
       formatContextHtml(
         contextItem,
+        options.app ? omitFullTextLabel(contextItem.body) : contextItem.body,
         keyToId.get(contextItem.key)!,
         options.contextStills?.get(contextItem) ?? [],
         sessionTranscript.entries

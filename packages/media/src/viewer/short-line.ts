@@ -34,7 +34,7 @@ export interface ShortLine {
   title: string;
   /** What the short form leaves out, in the wording of the session transcript; empty: nothing is left out. */
   details: string;
-  /** The text of the line that stays as it is. */
+  /** The text of the line that stays as it is (a diary entry's without “Volltext: ”). */
   body: string;
 }
 
@@ -49,6 +49,13 @@ function getDiaryTimesText(plainTimeString: string): string {
   const match = /^(\S+) \(notiert, bezieht sich auf ca\. (\S+)–(\S+)\)$/.exec(plainTimeString);
   return match ? `notiert ${match[1]}, bezieht sich auf ${match[2]} – ${match[3]}` : plainTimeString;
 }
+
+/**
+ * The text of a diary line or a context item without the word “Volltext: ”: the full text is what one expects, so only what differs is
+ * said (“Kurzform: …”, “nur Scan”, “Randnotiz: …”). Every entry and margin note begins its own line with its form.
+ */
+export const omitFullTextLabel = (body: string): string =>
+  body.replace(/^Volltext: /, "").replace(/^(Randnotiz: )Volltext: /gm, "$1");
 
 /**
  * “Ende Episode 1 · Zwischenzeit bis 11:40” for the line of a gap: which episode ended, and until when nothing
@@ -106,7 +113,7 @@ export function getShortLine(
           shortLabel: { text: diaryEntryLabel, kind: SHORT_LABEL_KINDS.diary },
           title: getDiaryTimesText(entry.plainTimeString),
           details: entry.head,
-          body: entry.body,
+          body: omitFullTextLabel(entry.body),
         }
       : null;
   }

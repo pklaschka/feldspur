@@ -265,7 +265,7 @@ try {
     // And: the photo stands for its stack and says in words what it shows; the margin note stands with its entry
     await photoLine.getByText(PHOTO_DESCRIPTION).waitFor();
     await photoLine.getByText("Stapel aus 2 Fotos").waitFor();
-    await diaryLine.getByText(`Randnotiz: Volltext: ${MARGIN_NOTE_TEXT}`).waitFor();
+    await diaryLine.getByText(`Randnotiz: ${MARGIN_NOTE_TEXT}`).waitFor();
     // And: neither lies over the video as well
     expectThat((await frame.locator("#video img").count()) === 0, "A picture lies in the video");
   });
