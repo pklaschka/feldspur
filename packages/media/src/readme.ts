@@ -172,7 +172,7 @@ export function exportReadmeHtml(sessionTranscript: SessionTranscript, options: 
 <body>
 <main>
 <h1>${esc(title)}</h1>
-<p class="sub">Ausgabe eines Feldeinsatzes${header.place ? ` (${esc(header.place)})` : ""}, Montage-ID <span class="id">${esc(header.montageId)}</span>, ${esc(header.modeLabel)}</p>
+<p class="sub">Ausgabe eines Feldeinsatzes${header.place ? ` (${esc(header.place)})` : ""}, Montage-ID <span class="id">${esc(header.montageId)}</span>, ${esc(header.montageModeLabel)}</p>
 
 ${formatDatasetHtml(description, files.includes(RO_CRATE_NAME))}
 <h2>Was in diesem Ordner liegt</h2>

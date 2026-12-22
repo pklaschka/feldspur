@@ -4,7 +4,7 @@
  * from the audio analysis, as far as it is available. `ipc/export.ts` answers the UI's call.
  */
 import { createHash } from "node:crypto";
-import type { Id, ProjectStore } from "@feldspur/core";
+import type { Id, MontageMode, ProjectStore } from "@feldspur/core";
 import {
   canRenderStill,
   createSessionTranscript,
@@ -31,10 +31,10 @@ interface MontageAudioTrack {
 /**
  * The viewer and the montage of a session for the room “Vorschau” (preview).
  *
- * @param isSkippingGaps Cut by episodes instead of real time; without effect if the session forms no episodes.
+ * @param montageMode In real time or cut by episodes; a session that forms no episodes always plays in real time.
  */
-export function getSessionPreview(store: ProjectStore, sessionId: Id, isSkippingGaps: boolean): SessionPreview {
-  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, !isSkippingGaps));
+export function getSessionPreview(store: ProjectStore, sessionId: Id, montageMode: MontageMode): SessionPreview {
+  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, montageMode));
   const format = getProjectFormat(store);
   // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
   // audio.

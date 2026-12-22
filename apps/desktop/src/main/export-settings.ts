@@ -3,7 +3,7 @@
  * (`getExportSettings`), whether the last export is still current (`getExportStatus`) and the key figures per session
  * for the project overview (`getOverviewSessions`). Read-only; the export itself runs in `export.ts`.
  */
-import type { ExportSettings, ProjectStore } from "@feldspur/core";
+import type { ExportSettings, MontageMode, ProjectStore } from "@feldspur/core";
 import {
   compareExport,
   getMethodsSummary,
@@ -19,13 +19,19 @@ export const getMontageFormat = (settings: ExportSettings): MontageFormat =>
   toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps });
 
 /**
- * Real time is the default. Cutting by episodes only happens if the session forms episodes and realtime === false is
- * explicitly requested.
+ * How the montage of a session is made: cut by episodes only if the session forms episodes, otherwise in real time.
+ *
+ * @param montageMode The kind asked for; real time by default.
+ * @returns The options `createSessionTranscript` takes.
  */
-export function getExportMode(store: ProjectStore, sessionId: string, realtime?: boolean) {
+export function getExportMode(store: ProjectStore, sessionId: string, montageMode: MontageMode = "realtime") {
   const episodes = store.getSession(sessionId).episodes;
-  return { mode: episodes && realtime === false ? ("episodes" as const) : ("realtime" as const), episodes };
+  return { montageMode: episodes ? montageMode : "realtime", episodes } as const;
 }
+
+/** The kind of montage an export choice names (`ExportChoices.realtime`): real time unless it was switched off. */
+export const getChosenMontageMode = (options: Pick<ExportChoices, "realtime">): MontageMode =>
+  options.realtime === false ? "episodes" : "realtime";
 
 /** Settings as they determine the result (episode cut only if the session forms episodes). */
 export function getExportSettings(store: ProjectStore, sessionId: string, options: ExportChoices): ExportSettings {
@@ -39,7 +45,7 @@ export function getExportSettings(store: ProjectStore, sessionId: string, option
     video: options.video,
     resolve: options.resolve === true,
     mixAudio: options.mixAudio !== false,
-    realtime: getExportMode(store, sessionId, options.realtime).mode === "realtime",
+    realtime: getExportMode(store, sessionId, getChosenMontageMode(options)).montageMode === "realtime",
     // Without video there are no audio tracks: then the setting does not matter.
     deviceTracks: options.video && options.deviceTracks !== false,
     // The viewer belongs to the video.

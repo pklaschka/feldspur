@@ -44,7 +44,10 @@ describe("tail after the last event", () => {
   });
 
   it("measures in the video for episodes: the photo's card gets a minute of tail, the clock stands still", () => {
-    const plan = planMontage(ep, getItemPlainDateTimeMs, { mode: "episodes", lastEventPlainDateTimeMs: 640 * MIN });
+    const plan = planMontage(ep, getItemPlainDateTimeMs, {
+      montageMode: "episodes",
+      lastEventPlainDateTimeMs: 640 * MIN,
+    });
     // Episode 30 min + card 3 s + tail up to one minute after the start of the card.
     expect(plan.toMontageMs(640 * MIN, "foto")).toBe(30 * MIN);
     expect(plan.durationMs).toBe(31 * MIN);

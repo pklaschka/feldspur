@@ -50,14 +50,14 @@ const createMontagePreview = (shots: MontagePreviewShot[]): MontagePreview => ({
 });
 
 /** Episode 1 from 10:00 to 10:10, a gap until 10:30, episode 2 until 10:40: everything runs as long as it lasted. */
-const REAL_TIME_MONTAGE = createMontagePreview([
+const MONTAGE_IN_REAL_TIME = createMontagePreview([
   createMontagePreviewShot("episode", 0, 10 * MINUTE_DURATION_MS, "10:00:00"),
   createMontagePreviewShot("gap", 10 * MINUTE_DURATION_MS, 20 * MINUTE_DURATION_MS, "10:10:00"),
   createMontagePreviewShot("episode", 30 * MINUTE_DURATION_MS, 10 * MINUTE_DURATION_MS, "10:30:00"),
 ]);
 
 /** The same session with the gap skipped: a card of three seconds stands for the twenty minutes. */
-const MONTAGE_SKIPPING_GAPS = createMontagePreview([
+const MONTAGE_BY_EPISODES = createMontagePreview([
   createMontagePreviewShot("episode", 0, 10 * MINUTE_DURATION_MS, "10:00:00"),
   createMontagePreviewShot("card", 10 * MINUTE_DURATION_MS, CARD_DURATION_MS, "10:10:00"),
   createMontagePreviewShot("episode", 10 * MINUTE_DURATION_MS + CARD_DURATION_MS, 10 * MINUTE_DURATION_MS, "10:30:00"),
@@ -65,18 +65,18 @@ const MONTAGE_SKIPPING_GAPS = createMontagePreview([
 
 const EMPTY_MONTAGE = createMontagePreview([]);
 
-const MONTAGES = { realTime: REAL_TIME_MONTAGE, skippingGaps: MONTAGE_SKIPPING_GAPS, empty: EMPTY_MONTAGE };
+const MONTAGES = { realtime: MONTAGE_IN_REAL_TIME, episodes: MONTAGE_BY_EPISODES, empty: EMPTY_MONTAGE };
 
 describe("the session time at a position of the montage", () => {
   it.each`
-    montage           | montageMs                                            | plainTime     | case
-    ${"realTime"}     | ${0}                                                 | ${"10:00:00"} | ${"the start"}
-    ${"realTime"}     | ${4 * MINUTE_DURATION_MS}                            | ${"10:04:00"} | ${"inside the first episode"}
-    ${"realTime"}     | ${15 * MINUTE_DURATION_MS}                           | ${"10:15:00"} | ${"inside a gap that plays in real time"}
-    ${"realTime"}     | ${-FIVE_SECONDS_DURATION_MS}                         | ${"10:00:00"} | ${"before the start"}
-    ${"realTime"}     | ${90 * MINUTE_DURATION_MS}                           | ${"10:40:00"} | ${"after the end"}
-    ${"skippingGaps"} | ${10 * MINUTE_DURATION_MS + TWO_SECONDS_DURATION_MS} | ${"10:10:00"} | ${"inside a card: the start of the gap"}
-    ${"skippingGaps"} | ${11 * MINUTE_DURATION_MS + CARD_DURATION_MS}        | ${"10:31:00"} | ${"inside the episode after a card"}
+    montage       | montageMs                                            | plainTime     | case
+    ${"realtime"} | ${0}                                                 | ${"10:00:00"} | ${"the start"}
+    ${"realtime"} | ${4 * MINUTE_DURATION_MS}                            | ${"10:04:00"} | ${"inside the first episode"}
+    ${"realtime"} | ${15 * MINUTE_DURATION_MS}                           | ${"10:15:00"} | ${"inside a gap that plays in real time"}
+    ${"realtime"} | ${-FIVE_SECONDS_DURATION_MS}                         | ${"10:00:00"} | ${"before the start"}
+    ${"realtime"} | ${90 * MINUTE_DURATION_MS}                           | ${"10:40:00"} | ${"after the end"}
+    ${"episodes"} | ${10 * MINUTE_DURATION_MS + TWO_SECONDS_DURATION_MS} | ${"10:10:00"} | ${"inside a card: the start of the gap"}
+    ${"episodes"} | ${11 * MINUTE_DURATION_MS + CARD_DURATION_MS}        | ${"10:31:00"} | ${"inside the episode after a card"}
   `("is $plainTime $case", ({ montage, montageMs, plainTime }) => {
     expect(getPlainDateTimeMsAtMontageMs(MONTAGES[montage as keyof typeof MONTAGES], montageMs)).toBe(
       getSessionTime(plainTime),
@@ -90,15 +90,15 @@ describe("the session time at a position of the montage", () => {
 
 describe("the position of the montage at a session time", () => {
   it.each`
-    montage           | plainTime     | montageMs                                     | case
-    ${"realTime"}     | ${"10:04:00"} | ${4 * MINUTE_DURATION_MS}                     | ${"inside the first episode"}
-    ${"realTime"}     | ${"10:15:00"} | ${15 * MINUTE_DURATION_MS}                    | ${"inside a gap that plays in real time"}
-    ${"realTime"}     | ${"09:00:00"} | ${0}                                          | ${"before the start: the start"}
-    ${"realTime"}     | ${"12:00:00"} | ${40 * MINUTE_DURATION_MS}                    | ${"after the end: the end"}
-    ${"skippingGaps"} | ${"10:15:00"} | ${10 * MINUTE_DURATION_MS}                    | ${"inside a skipped gap: the start of its card"}
-    ${"skippingGaps"} | ${"10:31:00"} | ${11 * MINUTE_DURATION_MS + CARD_DURATION_MS} | ${"inside the episode after a card"}
-    ${"skippingGaps"} | ${"09:00:00"} | ${0}                                          | ${"before the start: the start"}
-    ${"empty"}        | ${"10:00:00"} | ${0}                                          | ${"without shots: 0"}
+    montage       | plainTime     | montageMs                                     | case
+    ${"realtime"} | ${"10:04:00"} | ${4 * MINUTE_DURATION_MS}                     | ${"inside the first episode"}
+    ${"realtime"} | ${"10:15:00"} | ${15 * MINUTE_DURATION_MS}                    | ${"inside a gap that plays in real time"}
+    ${"realtime"} | ${"09:00:00"} | ${0}                                          | ${"before the start: the start"}
+    ${"realtime"} | ${"12:00:00"} | ${40 * MINUTE_DURATION_MS}                    | ${"after the end: the end"}
+    ${"episodes"} | ${"10:15:00"} | ${10 * MINUTE_DURATION_MS}                    | ${"inside a skipped gap: the start of its card"}
+    ${"episodes"} | ${"10:31:00"} | ${11 * MINUTE_DURATION_MS + CARD_DURATION_MS} | ${"inside the episode after a card"}
+    ${"episodes"} | ${"09:00:00"} | ${0}                                          | ${"before the start: the start"}
+    ${"empty"}    | ${"10:00:00"} | ${0}                                          | ${"without shots: 0"}
   `("at $plainTime is $montageMs ms $case", ({ montage, plainTime, montageMs }) => {
     expect(getMontageMsAtPlainDateTimeMs(MONTAGES[montage as keyof typeof MONTAGES], getSessionTime(plainTime))).toBe(
       montageMs,
@@ -107,8 +107,8 @@ describe("the position of the montage at a session time", () => {
 
   it.each`
     montage
-    ${"realTime"}
-    ${"skippingGaps"}
+    ${"realtime"}
+    ${"episodes"}
   `("leads back to the same session time ($montage)", ({ montage }) => {
     const montagePreview = MONTAGES[montage as keyof typeof MONTAGES];
     for (const plainTime of ["10:00:00", "10:07:30", "10:30:00", "10:39:59"]) {
@@ -127,7 +127,7 @@ describe("what was last seen in the room “Vorschau”", () => {
       topLine: { positionSeconds: 32 * 60, offsetFromTopPx: 12 },
     };
     // When: the room remembers it
-    const rememberedPreviewView = toRememberedPreviewView(REAL_TIME_MONTAGE, viewerViewState);
+    const rememberedPreviewView = toRememberedPreviewView(MONTAGE_IN_REAL_TIME, viewerViewState);
     // Then: it holds session times
     expect(rememberedPreviewView).toEqual({
       positionPlainDateTimeMs: getSessionTime("10:34:00"),
@@ -135,7 +135,7 @@ describe("what was last seen in the room “Vorschau”", () => {
       topLine: { plainDateTimeMs: getSessionTime("10:32:00"), offsetFromTopPx: 12 },
     });
     // And: in the montage that skips the gap the same moments lie twenty minutes less three seconds earlier
-    expect(toViewerViewState(MONTAGE_SKIPPING_GAPS, rememberedPreviewView!)).toEqual({
+    expect(toViewerViewState(MONTAGE_BY_EPISODES, rememberedPreviewView!)).toEqual({
       positionSeconds: 14 * 60 + 3,
       isFollowing: false,
       topLine: { positionSeconds: 12 * 60 + 3, offsetFromTopPx: 12 },

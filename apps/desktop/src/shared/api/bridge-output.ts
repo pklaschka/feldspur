@@ -1,4 +1,5 @@
 /** The part of `FeldspurApi` (`bridge.ts`) for the rooms “Vorschau” (preview) and “Ausgabe” (output). */
+import type { MontageMode } from "@feldspur/core/montage";
 import type { ExportStatus, MontageFormat } from "@feldspur/media";
 import type {
   ExportChoices,
@@ -18,10 +19,11 @@ import type { SessionView } from "./session.ts";
 /** Rooms “Vorschau” (preview) and “Ausgabe” (output): watch the montage, export session and project. */
 export interface OutputApi {
   /**
-   * Session transcript without images and video, as it will appear in the document. realtime (default): everything in
-   * real time; false = by episodes, only if the session forms episodes.
+   * Session transcript without images and video, as it will appear in the document.
+   *
+   * @param montageMode Real time by default; cut by episodes only if the session forms episodes.
    */
-  getSessionTranscriptPreview(sessionId: string, realtime?: boolean): Promise<SessionTranscriptPreview>;
+  getSessionTranscriptPreview(sessionId: string, montageMode?: MontageMode): Promise<SessionTranscriptPreview>;
   /**
    * Last export compared with the current state and the chosen settings; null = never exported. Settings left out
    * count as on (`ExportChoices`).
@@ -38,10 +40,9 @@ export interface OutputApi {
    * What the room “Vorschau” (preview) shows of a session: the viewer and the montage for playing from the originals,
    * without rendering anything.
    *
-   * @param isSkippingGaps The montage cut by episodes instead of in real time; without effect if the session forms no
-   *   episodes.
+   * @param montageMode In real time or cut by episodes; a session that forms no episodes always plays in real time.
    */
-  getSessionPreview(sessionId: string, isSkippingGaps: boolean): Promise<SessionPreview>;
+  getSessionPreview(sessionId: string, montageMode: MontageMode): Promise<SessionPreview>;
   /**
    * Choose resolution and frame rate of the montage video for the whole project (issue #250); an undo step. Reply: the
    * new view of `sessionId` (with `montageFormat`).

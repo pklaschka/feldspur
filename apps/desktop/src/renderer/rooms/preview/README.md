@@ -115,8 +115,8 @@ flowchart TD
   view["Ansicht des Einsatzes (SessionView)"] --> room["Room.tsx"]
   query --> room
   room --> lead["PreviewLead: Hinweis, Schalter"]
-  lead -->|switchGapSkipping| store["store.ts (preview)"]
-  store -->|isSkippingGaps| query
+  lead -->|switchMontageMode| store["store.ts (preview)"]
+  store -->|montageMode| query
   room --> viewer["EmbeddedViewer.tsx"]
   viewer --> connection["useEmbeddedViewerConnection"]
   address["Adresse ?plainDateTimeMs="] --> connection

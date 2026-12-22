@@ -93,7 +93,7 @@ export function createEmptyOverview(project: ProjectInfo | null): ProjectOvervie
         lines: 0,
         context: 0,
         durationMs: 0,
-        mode: "Echtzeit",
+        montageModeLabel: "Echtzeit",
         montageId: "",
         montageVideoId: "",
         video: false,

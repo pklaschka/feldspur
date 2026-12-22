@@ -9,6 +9,7 @@
  * LIESMICH (`packages/media/src/readme.ts`) inserts them for a single session.
  */
 import type { SourceKind } from "@feldspur/core";
+import { MONTAGE_MODES } from "@feldspur/core/montage";
 import type { MethodsBasis, MethodsMaterialRow, MethodsSessionSummary } from "./methods-summary.ts";
 import { escapeHtml } from "./xml.ts";
 
@@ -183,11 +184,11 @@ export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
     // If something lies far from the date, the real-time montage bridges the gap; a length with five-digit hours would
     // not be an honest statement (#226). Cut by episodes the gap is only a card.
     const far =
-      output.farFromDate && output.mode === "Echtzeit"
+      output.farFromDate && output.montageModeLabel === MONTAGE_MODES.realtime
         ? `Länge unklar, ${count(output.farFromDate, "Quelle", "Quellen")} weit weg vom Datum`
         : "";
     if (output.video)
-      rows.push(["", "Montagevideo", ".mp4", `${far || formatHms(output.durationMs)}, ${output.mode}`, ""]);
+      rows.push(["", "Montagevideo", ".mp4", `${far || formatHms(output.durationMs)}, ${output.montageModeLabel}`, ""]);
   }
   return {
     caption: "Ausgabe: Einsatztranskript und Montagevideo je Einsatz",

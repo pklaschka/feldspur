@@ -176,7 +176,7 @@ export async function createSessionTranscriptDocx(
     `Feldtag: ${day}.${month}.${year}${header.place ? `, ${header.place}` : ""}`,
     header.researchers.length ? `Forschende: ${header.researchers.join(", ")}` : "",
     header.reference ? `Referenzuhr: ${header.reference}` : "",
-    `Mediendatei: ${options.mediaFileName} (Montage-ID ${header.montageId}, ${header.modeLabel})`,
+    `Mediendatei: ${options.mediaFileName} (Montage-ID ${header.montageId}, ${header.montageModeLabel})`,
     header.sources.length ? `Quellen: ${header.sources.join(", ")}` : "",
     ...Object.entries(header.extra)
       .filter(([, value]) => value.trim())

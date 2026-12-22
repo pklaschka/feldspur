@@ -31,8 +31,8 @@ import { createSessionTranscript, formatEntryText, type SessionTranscript } from
  * (migration 26); a diary scan's numbering now lives in its scan pages and reaches an export only through the page
  * labels in the entries' text, so the hashed sources differ from 3 even where nothing exported changed. The devices'
  * `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before `page`, migration 26), the
- * images' `diaryEntryFrame` (before `region`, #413) and the sources' `mainImageId` (before `partOf`, migration 29) joined
- * 4 while it was unreleased.
+ * images' `diaryEntryFrame` (before `region`, #413), the sources' `mainImageId` (before `partOf`, migration 29) and the
+ * header's `montageModeLabel` (before `modeLabel`) joined 4 while it was unreleased.
  */
 export const FINGERPRINT_VERSION = 4;
 
@@ -111,7 +111,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
 export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: ExportSettings): ExportFingerprint {
   const episodes = store.getSession(sessionId).episodes;
   const sessionTranscript = createSessionTranscript(store, sessionId, {
-    mode: episodes && !settings.realtime ? "episodes" : "realtime",
+    montageMode: episodes && !settings.realtime ? "episodes" : "realtime",
     episodes,
   });
   const originals: Record<string, string> = {};

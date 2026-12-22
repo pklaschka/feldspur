@@ -117,7 +117,7 @@ const RECORDER = createMontagePreviewMedia("a1", "audio", 0);
 const MONTAGE_PREVIEW: MontagePreview = {
   durationMs: 43_000,
   format: { height: 720, fps: 25 },
-  header: { title: "Test", date: "2026-09-14", montageId: "FS-AAAA-BBBB", modeLabel: "Echtzeit" },
+  header: { title: "Test", date: "2026-09-14", montageId: "FS-AAAA-BBBB", montageModeLabel: "Echtzeit" },
   shots: [
     createShot(0, 10_000, { audios: [RECORDER] }),
     createShot(10_000, 30_000, {

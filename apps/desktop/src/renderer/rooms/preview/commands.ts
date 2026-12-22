@@ -36,7 +36,7 @@ export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
   zoomOut: { label: msg`Zeitachse verkleinern`, keys: ["[Minus]"] },
   focusSearch: { label: msg`Im Einsatztranskript suchen`, keys: ["Mod+F"], inInputs: true },
   toggleFullscreen: { label: msg`Vollbild an, aus`, keys: ["[KeyF]"] },
-  switchGapSkipping: { label: msg`Zwischenzeiten überspringen`, keys: [] },
+  switchMontageMode: { label: msg`Zwischenzeiten überspringen`, keys: [] },
   hearAllTracks: { label: msg`Alle Spuren hören`, keys: ["[Digit0]"], isOneOfKeySeries: true },
   // lingui-reset
   // lingui-set comment="Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard"
@@ -54,7 +54,7 @@ export const PREVIEW_COMMANDS = defineCommands("rooms/preview", {
 
 /**
  * The commands that only ask the embedded viewer to do something, each with the action it sends (`runAction`). The
- * commands missing here do more than that or something else: `hideContext` and `switchGapSkipping` change the room's
+ * commands missing here do more than that or something else: `hideContext` and `switchMontageMode` change the room's
  * state, the digits name a track (`SOLO_TRACK_COMMANDS`).
  */
 export const VIEWER_ACTION_BY_COMMAND = [

@@ -281,7 +281,14 @@ export interface ExportDescription {
   license: { name: string; url: string | null } | null;
   access: string | null;
   partOf: string | null;
-  session: { title: string; date: string; place: string; timeZone: string; montageId: string; modeLabel: string };
+  session: {
+    title: string;
+    date: string;
+    place: string;
+    timeZone: string;
+    montageId: string;
+    montageModeLabel: string;
+  };
   /** Start and end of the montage as UTC (ISO 8601); null if nothing lies on the timeline. */
   start: string | null;
   end: string | null;
@@ -393,7 +400,7 @@ export function getExportDescription(
       place: header.place,
       timeZone,
       montageId: header.montageId,
-      modeLabel: header.modeLabel,
+      montageModeLabel: header.montageModeLabel,
     },
     start: segments.length ? toIsoInstant(segments[0]!.startPlainDateTimeMs) : null,
     end: segments.length ? toIsoInstant(segments.at(-1)!.endPlainDateTimeMs) : null,

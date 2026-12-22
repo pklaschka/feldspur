@@ -44,7 +44,7 @@ const createSession = (dayNumber: number, patch: Partial<MethodsSessionSummary> 
     lines: 100 * dayNumber,
     context: 0,
     durationMs: 5_400_000,
-    mode: "Echtzeit",
+    montageModeLabel: "Echtzeit",
     montageId: `FS-AAA${dayNumber}-BBB${dayNumber}-CCC${dayNumber}`,
     montageVideoId: `FS-AAA${dayNumber}-BBB${dayNumber}`,
     farFromDate: 0,
@@ -157,7 +157,7 @@ describe("output per session", () => {
   `("names for sources far from the date in $montage: $scope (#226)", ({ montage, scope }) => {
     // Given: two sources lie far from the session's date
     const summary = createSession(1);
-    const far = { ...summary, output: { ...summary.output, farFromDate: 2, mode: montage } };
+    const far = { ...summary, output: { ...summary.output, farFromDate: 2, montageModeLabel: montage } };
     // Then: in real time no length is given (the montage bridges the gap), by episodes it is
     expect(getOutputTable([far]).rows[1]).toEqual(["", "Montagevideo", ".mp4", scope, ""]);
   });

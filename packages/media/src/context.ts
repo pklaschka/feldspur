@@ -163,6 +163,7 @@ export function formatContextHeadDetails(contextItem: LabelledContextItem): stri
 export function formatContextBody(contextItem: LabelledContextItem): string {
   if (contextItem.source?.imageDescription) return formatImageDescription(contextItem.source);
   if (contextItem.source) return contextItem.text ? `Volltext: ${contextItem.text}` : "";
-  const modeLabel = contextItem.mode === "full" ? "Volltext" : contextItem.mode === "short" ? "Kurzform" : "nur Scan";
-  return contextItem.text ? `${modeLabel}: ${contextItem.text}` : modeLabel;
+  const diaryModeLabel =
+    contextItem.mode === "full" ? "Volltext" : contextItem.mode === "short" ? "Kurzform" : "nur Scan";
+  return contextItem.text ? `${diaryModeLabel}: ${contextItem.text}` : diaryModeLabel;
 }

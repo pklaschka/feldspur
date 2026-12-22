@@ -29,7 +29,7 @@ const SESSION_PREVIEW: SessionPreview = {
   montagePreview: {
     durationMs: 0,
     format: { height: 720, fps: 25 },
-    header: { title: "", date: "", montageId: "", modeLabel: "" },
+    header: { title: "", date: "", montageId: "", montageModeLabel: "" },
     shots: [],
   },
   imageRefs: [],
@@ -78,14 +78,14 @@ describe("the cached preview of a session", () => {
     step                                   | takeStep
     ${"a change of the session"}           | ${(client: QueryClient) => setSessionView(client, "s1", createSessionView("s1"))}
     ${"an audio analysis (new waveforms)"} | ${(client: QueryClient) => invalidateEnvelopes(client, "s1")}
-  `("is out of date after $step, with and without skipped gaps", async ({ takeStep }) => {
+  `("is out of date after $step, in real time and cut by episodes", async ({ takeStep }) => {
     // Given: both previews of the session and one of another session, and the note about its last collecting run
     const client = createQueryClient();
     const platform = createFakePlatform({ getSessionPreview: () => Promise.resolve(SESSION_PREVIEW) });
     const previewQueries = [
-      getSessionPreviewQuery(platform, "s1", false),
-      getSessionPreviewQuery(platform, "s1", true),
-      getSessionPreviewQuery(platform, "s2", false),
+      getSessionPreviewQuery(platform, "s1", "realtime"),
+      getSessionPreviewQuery(platform, "s1", "episodes"),
+      getSessionPreviewQuery(platform, "s2", "realtime"),
     ];
     for (const previewQuery of previewQueries) await client.fetchQuery(previewQuery);
     setCollected(client, "s1", { kind: "cancelled", read: 2, total: 5 });

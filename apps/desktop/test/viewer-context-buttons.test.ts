@@ -56,7 +56,7 @@ function createDiarySessionTranscript() {
     shortText: "Regen am Nachmittag",
     marginNoteOfDiaryEntryId: diaryEntry.id,
   });
-  const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
   store.close();
   return sessionTranscript;
 }

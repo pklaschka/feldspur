@@ -6,6 +6,7 @@
  * change inserts its reply directly (`setProject`); Query keeps unchanged parts of the old view (structural sharing),
  * so only what really changed re-renders.
  */
+import type { MontageMode } from "@feldspur/core/montage";
 import { infiniteQueryOptions, MutationCache, QueryClient, queryOptions } from "@tanstack/react-query";
 import type { ProjectInfo, ProjectOriginals, ResearcherView, SessionView } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
@@ -240,12 +241,12 @@ const getSessionPreviewKey = (sessionId: string) => [SESSION_KEY, sessionId, "pr
  * dataset), so whoever shows it asks anew each time (`staleTime: 0`) and meanwhile shows the last answer. Whether
  * anything changed says `contentKey`.
  *
- * @param isSkippingGaps The montage cut by episodes instead of in real time; each has its own answer.
+ * @param montageMode In real time or cut by episodes; each has its own answer.
  */
-export function getSessionPreviewQuery(platform: Platform, sessionId: string, isSkippingGaps: boolean) {
+export function getSessionPreviewQuery(platform: Platform, sessionId: string, montageMode: MontageMode) {
   return queryOptions({
-    queryKey: [...getSessionPreviewKey(sessionId), isSkippingGaps],
-    queryFn: () => platform.getSessionPreview(sessionId, isSkippingGaps),
+    queryKey: [...getSessionPreviewKey(sessionId), montageMode],
+    queryFn: () => platform.getSessionPreview(sessionId, montageMode),
     staleTime: 0,
     // The other cut of the same session stays until this one is there. Never another session's preview: it would stand
     // under this session's name, and what is seen in it would be remembered for this session.

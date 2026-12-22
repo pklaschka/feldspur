@@ -7,7 +7,7 @@
 import type { SessionPreview } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";
 import oneDeviceSessionPreview from "./preview-fixture-one-device.json" with { type: "json" };
-import sessionPreviewSkippingGaps from "./preview-fixture-skipping-gaps.json" with { type: "json" };
+import sessionPreviewByEpisodes from "./preview-fixture-by-episodes.json" with { type: "json" };
 import undatedSessionPreview from "./preview-fixture-undated.json" with { type: "json" };
 import sessionPreview from "./preview-fixture.json" with { type: "json" };
 
@@ -18,7 +18,7 @@ import sessionPreview from "./preview-fixture.json" with { type: "json" };
 export const SESSION_PREVIEW = sessionPreview as SessionPreview;
 
 /** The same session with “Zwischenzeiten überspringen”: the gaps are cards of three seconds. */
-export const SESSION_PREVIEW_SKIPPING_GAPS = sessionPreviewSkippingGaps as SessionPreview;
+export const SESSION_PREVIEW_BY_EPISODES = sessionPreviewByEpisodes as SessionPreview;
 
 /** A session whose files have no time of day: no shots, and the session transcript has only its end. */
 export const UNDATED_SESSION_PREVIEW = undatedSessionPreview as SessionPreview;
@@ -28,6 +28,6 @@ export const ONE_DEVICE_SESSION_PREVIEW = oneDeviceSessionPreview as SessionPrev
 
 /** Answers `getSessionPreview` with the session of the designs, cut as asked; for `createFakePlatform({ … })`. */
 export const SESSION_PREVIEW_STAND_INS: Pick<Platform, "getSessionPreview"> = {
-  getSessionPreview: (_sessionId, isSkippingGaps) =>
-    Promise.resolve(isSkippingGaps ? SESSION_PREVIEW_SKIPPING_GAPS : SESSION_PREVIEW),
+  getSessionPreview: (_sessionId, montageMode) =>
+    Promise.resolve(montageMode === "episodes" ? SESSION_PREVIEW_BY_EPISODES : SESSION_PREVIEW),
 };

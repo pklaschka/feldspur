@@ -120,7 +120,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
   });
 
   it("describes the export like the session transcript: lines, length and montage ID", () => {
-    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     expect(getSummary().output).toMatchObject({
       lines: sessionTranscript.entries.length,
       durationMs: sessionTranscript.plan.durationMs,

@@ -12,7 +12,7 @@ import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
 import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
 import {
   SESSION_PREVIEW,
-  SESSION_PREVIEW_SKIPPING_GAPS,
+  SESSION_PREVIEW_BY_EPISODES,
   SESSION_PREVIEW_STAND_INS,
   UNDATED_SESSION_PREVIEW,
 } from "../src/renderer/gallery/previewFixture.ts";
@@ -110,7 +110,7 @@ beforeAll(() => {
 afterEach(() => {
   closeApps();
   resetRoomStores();
-  preview.send({ type: "switchGapSkipping", isSkippingGaps: false });
+  preview.send({ type: "switchMontageMode", montageMode: "realtime" });
   preview.send({ type: "hideContext" });
   vi.restoreAllMocks();
 });
@@ -367,8 +367,8 @@ describe("room “Vorschau”: the embedded viewer", () => {
     await sayFromFrame(frameStandIn, { type: "ready" });
     // Then: it gets the montage that skips the gaps, at the same session time
     const loadMessage = getLoadMessages(frameStandIn).at(-1)!;
-    expect(loadMessage.sessionPreview).toBe(SESSION_PREVIEW_SKIPPING_GAPS);
-    expect(getSessionTimeAt(SESSION_PREVIEW_SKIPPING_GAPS, loadMessage.viewerViewState!.positionSeconds)).toBe(
+    expect(loadMessage.sessionPreview).toBe(SESSION_PREVIEW_BY_EPISODES);
+    expect(getSessionTimeAt(SESSION_PREVIEW_BY_EPISODES, loadMessage.viewerViewState!.positionSeconds)).toBe(
       positionPlainDateTimeMs,
     );
   });

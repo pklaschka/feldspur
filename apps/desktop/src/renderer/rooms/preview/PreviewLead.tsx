@@ -26,10 +26,10 @@ export function PreviewLead(props: { sessionView: SessionView; headingId: string
   // The session's own setting, not `sessionView.episodes`: those are the bars of the time axis and wait for the audio
   // analysis, while the montage is cut by the recordings from the start.
   const hasEpisodes = props.sessionView.session.episodes;
-  const isSkippingGaps = preview.useValue((state) => state.isSkippingGaps) && hasEpisodes;
-  const switchGapSkipping = (isSkipping: boolean) =>
-    preview.send({ type: "switchGapSkipping", isSkippingGaps: isSkipping });
-  useCommand(PREVIEW_COMMANDS.switchGapSkipping, () => switchGapSkipping(!isSkippingGaps), hasEpisodes);
+  const isSkippingGaps = preview.useValue((state) => state.montageMode) === "episodes" && hasEpisodes;
+  const switchMontageMode = (isNowSkippingGaps: boolean) =>
+    preview.send({ type: "switchMontageMode", montageMode: isNowSkippingGaps ? "episodes" : "realtime" });
+  useCommand(PREVIEW_COMMANDS.switchMontageMode, () => switchMontageMode(!isSkippingGaps), hasEpisodes);
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Opening the room has one fixed landing spot, its heading: when the focus went away with the place that was left
   // (a room left with its key), it lands here. Coming back from the pencil, the embedded viewer takes the focus at the
@@ -55,14 +55,14 @@ export function PreviewLead(props: { sessionView: SessionView; headingId: string
         className={styles.gapSwitch}
         checked={isSkippingGaps}
         disabled={!hasEpisodes}
-        onChange={switchGapSkipping}
+        onChange={switchMontageMode}
         explanation={
           hasEpisodes
             ? t`Überspringt hier die Zwischenzeiten. Fürs Montagevideo stellst du den Schnitt in der Ausgabe ein.`
             : t`Dieser Einsatz hat keine Episoden, es gibt nichts zu überspringen.`
         }
       >
-        {t(PREVIEW_COMMANDS.switchGapSkipping.label)}
+        {t(PREVIEW_COMMANDS.switchMontageMode.label)}
       </Switch>
     </header>
   );

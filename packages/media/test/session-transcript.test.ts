@@ -51,7 +51,7 @@ describe("Session transcript by episodes", () => {
       shortText: "Ankunft",
     });
     // When: the session transcript is built by episodes
-    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "episodes" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "episodes" });
     // Then: both are on the interval card, the earlier entry first
     const kinds = sessionTranscript.entries.filter((entry) => entry.montageMs === 0).map((entry) => entry.kind);
     expect(kinds[0]).toBe("card");
@@ -189,7 +189,7 @@ describe("Diary entries in the session transcript", () => {
       shortText: "Nachgetragen",
     });
     // When: the session transcript is built
-    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     // Then: the margin note stands below its entry with its frame, and is no line of its own
     const diaryLines = sessionTranscript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
     expect(diaryLines.map((diaryLine) => [diaryLine.head, diaryLine.body])).toEqual([
@@ -232,7 +232,7 @@ describe("Diary entries in the session transcript", () => {
     addDiaryEntry("Zweite Randnotiz", 0.3, null, top.id);
     addDiaryEntry("Erste Randnotiz", 0.15, null, top.id);
     // When: the session transcript is built
-    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     // Then: the margin notes and the entries noted at the same time stand from top to bottom, as the task lists them
     const diaryBodies = sessionTranscript.entries
       .filter((transcriptEntry) => transcriptEntry.kind === "diary")
@@ -251,7 +251,11 @@ describe("The period a diary entry refers to", () => {
    * Its position in the montage of recordings 10:00–10:10 and 11:00–11:10, for one entry with the given noted-at time
    * and lookback.
    */
-  function getReferredRange(mode: MontageMode, notedAt: [hours: number, minutes: number], lookbackMinutes: number) {
+  function getReferredRange(
+    montageMode: MontageMode,
+    notedAt: [hours: number, minutes: number],
+    lookbackMinutes: number,
+  ) {
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
     const deviceId = store.addDevice({ sessionId, label: "Rekorder" }).id;
@@ -280,23 +284,23 @@ describe("The period a diary entry refers to", () => {
       notedAtPlainDateTimeMs: getPlainDateTimeMsAt(...notedAt),
       lookbackMs: lookbackMinutes * 60_000,
     });
-    const sessionTranscript = createSessionTranscript(store, sessionId, { mode });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode });
     store.close();
     return sessionTranscript.entries.find((entry) => entry.kind === "diary")!.referredRangeMontageMs;
   }
 
   // With episodes the gap 10:10–11:00 is a card of three seconds: the second recording begins at 603 000 ms.
   it.each`
-    mode          | notedAt     | lookbackMinutes | range                                 | what
+    montageMode   | notedAt     | lookbackMinutes | range                                 | what
     ${"realtime"} | ${[10, 8]}  | ${5}            | ${{ from: 180_000, to: 480_000 }}     | ${"inside a recording"}
     ${"realtime"} | ${[10, 8]}  | ${30}           | ${{ from: 0, to: 480_000 }}           | ${"from before the montage on, cut off"}
     ${"realtime"} | ${[11, 5]}  | ${30}           | ${{ from: 2_100_000, to: 3_900_000 }} | ${"across the gap in real time"}
     ${"episodes"} | ${[11, 5]}  | ${30}           | ${{ from: 600_000, to: 903_000 }}     | ${"from inside a skipped gap on: from its card"}
     ${"episodes"} | ${[10, 40]} | ${15}           | ${undefined}                          | ${"all inside a skipped gap: no length"}
     ${"realtime"} | ${[10, 8]}  | ${0}            | ${undefined}                          | ${"without a lookback: none"}
-  `("$mode: $what", ({ mode, notedAt, lookbackMinutes, range }) => {
-    expect(getReferredRange(mode as MontageMode, notedAt as [number, number], lookbackMinutes as number)).toEqual(
-      range,
-    );
+  `("$montageMode: $what", ({ montageMode, notedAt, lookbackMinutes, range }) => {
+    expect(
+      getReferredRange(montageMode as MontageMode, notedAt as [number, number], lookbackMinutes as number),
+    ).toEqual(range);
   });
 });

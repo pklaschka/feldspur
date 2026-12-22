@@ -105,7 +105,7 @@ export interface ViewerData {
   montageId: string;
   mediaFile: string;
   durationMs: number;
-  /** Montage in real time (`MontagePlan.mode === "realtime"`): the time of day keeps running between recordings too. */
+  /** Montage in real time (`MontagePlan.montageMode === "realtime"`): the time of day keeps running between recordings too. */
   realtime: boolean;
   /**
    * Sections of the montage (`MontagePlan.segments`, `packages/core/src/montage.ts`).
@@ -158,7 +158,7 @@ export function getPlainDateTimeMsAtMontage(plan: MontagePlan, montageMs: number
         montageMs >= planSegment.montageStartMs && montageMs < planSegment.montageStartMs + planSegment.montageMs,
     ) ?? plan.segments.at(-1);
   if (!segment) return 0;
-  const linear = segment.kind === "episode" || plan.mode === "realtime";
+  const linear = segment.kind === "episode" || plan.montageMode === "realtime";
   return linear
     ? segment.startPlainDateTimeMs +
         Math.min(montageMs - segment.montageStartMs, segment.endPlainDateTimeMs - segment.startPlainDateTimeMs)
@@ -323,9 +323,9 @@ export function getViewerData(
     montageId: header.montageId,
     mediaFile: options.mediaFileName,
     durationMs: Math.round(plan.durationMs),
-    realtime: plan.mode === "realtime",
+    realtime: plan.montageMode === "realtime",
     segments: plan.segments.map((segment) => ({
-      k: segment.kind === "episode" ? "e" : plan.mode === "realtime" ? "g" : "c",
+      k: segment.kind === "episode" ? "e" : plan.montageMode === "realtime" ? "g" : "c",
       ...(segment.kind === "episode" && sessionTranscript.episodes ? { n: segment.episode.index } : {}),
       m0: Math.round(segment.montageStartMs),
       m1: Math.round(segment.montageStartMs + segment.montageMs),
@@ -669,7 +669,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
     ...(options.app ? [] : [["Mediendatei", options.mediaFileName] as [string, string]]),
     [
       "Montage",
-      `${header.montageId} · ${header.modeLabel}${options.app ? " · im Bild stehen die ersten beiden Blöcke" : ""}`,
+      `${header.montageId} · ${header.montageModeLabel}${options.app ? " · im Bild stehen die ersten beiden Blöcke" : ""}`,
     ],
     ...(header.sources.length ? [["Quellen", header.sources.join(", ")] as [string, string]] : []),
     ...extra,

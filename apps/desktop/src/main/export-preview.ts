@@ -3,7 +3,7 @@
  * before an export and the receipt card after it. The export itself runs in `export.ts`, the room “Vorschau” (preview)
  * gets its content from `session-preview.ts`; `ipc/export.ts` answers the UI's calls.
  */
-import { getSessionSegments, type ProjectStore } from "@feldspur/core";
+import { getSessionSegments, type MontageMode, type ProjectStore } from "@feldspur/core";
 import {
   countOriginalsBytes,
   createSessionTranscript,
@@ -24,9 +24,9 @@ import { estimateMontageSize } from "./montage-size.ts";
 export function getSessionTranscriptPreview(
   store: ProjectStore,
   sessionId: string,
-  realtime?: boolean,
+  montageMode?: MontageMode,
 ): SessionTranscriptPreview {
-  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
+  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, montageMode));
   return {
     fileNamePrefix: getBaseName(sessionTranscript),
     durationMs: sessionTranscript.plan.durationMs,
@@ -67,7 +67,7 @@ export function getExportCard(
   const settings = getExportSettings(store, sessionId, options);
   const session = store.getSession(sessionId);
   const sessionTranscript = createSessionTranscript(store, sessionId, {
-    mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
+    montageMode: session.episodes && !settings.realtime ? "episodes" : "realtime",
     episodes: session.episodes,
   });
   const { input } = sessionTranscript;

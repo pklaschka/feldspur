@@ -138,7 +138,7 @@ function getAppBodyHtml(): string {
     mode: "short",
     shortText: "Plan des Markts",
   });
-  const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
   store.close();
   return getViewerParts(sessionTranscript, { mediaFileName: "", stills: new Map(), app: true }).body;
 }

@@ -21,6 +21,7 @@ import {
   planMontage,
   resolveTimeline,
   type Id,
+  MONTAGE_MODES,
   type MontageMode,
   type DiaryPlacement,
   type MontagePlan,
@@ -135,7 +136,7 @@ export interface SessionTranscriptHeader {
    */
   montageVideoId: string;
   /** “Episoden” or “Echtzeit” (episodes or real time). */
-  modeLabel: string;
+  montageModeLabel: string;
   /**
    * Dataset details (issue #206), as far as entered: project, above it the session. Per field label and
    * value in one line. Missing if nothing is entered; then head and montage ID stay as before.
@@ -208,9 +209,9 @@ export function formatTimeMark(montageMs: number): string {
 
 export interface SessionTranscriptOptions {
   /** Everything in real time (default) or episodes with short cards in between. */
-  mode?: MontageMode;
+  montageMode?: MontageMode;
   /**
-   * Name episodes in the session transcript and video. Only on request; always with mode "episodes".
+   * Name episodes in the session transcript and video. Only on request; always with `montageMode` "episodes".
    * Without them the real-time montage stays the same length, only without episode and interval lines.
    */
   episodes?: boolean;
@@ -250,9 +251,9 @@ export function createSessionTranscript(
           ? resolvedTimeline.placements.get(id)?.startPlainDateTimeMs
           : undefined
         : resolvedTimeline.diary.get(id)?.notedAtPlainDateTimeMs,
-    { mode: options.mode, lastEventPlainDateTimeMs: events.length ? Math.max(...events) : undefined },
+    { montageMode: options.montageMode, lastEventPlainDateTimeMs: events.length ? Math.max(...events) : undefined },
   );
-  const named = plan.mode === "episodes" || options.episodes === true;
+  const named = plan.montageMode === "episodes" || options.episodes === true;
 
   const sourceById = new Map(input.sources.map((source) => [source.id, source]));
   const devices = new Map(input.devices.map((device) => [device.id, device]));
@@ -335,7 +336,7 @@ export function createSessionTranscript(
         gapDurationMs > 0
           ? `${toPlainTimeString(seg.startPlainDateTimeMs)}–${toPlainTimeString(seg.endPlainDateTimeMs)}`
           : toPlainTimeString(seg.startPlainDateTimeMs),
-      head: !named ? "Leerlauf" : plan.mode === "realtime" ? "Zwischenzeit" : "Zwischentafel",
+      head: !named ? "Leerlauf" : plan.montageMode === "realtime" ? "Zwischenzeit" : "Zwischentafel",
       body: parts.join(". "),
     });
   }
@@ -584,7 +585,7 @@ export function createSessionTranscript(
       ...stated,
       montageId: `${montageVideoId}-${text}`,
       montageVideoId,
-      modeLabel: plan.mode === "realtime" ? "Echtzeit" : "Episoden",
+      montageModeLabel: MONTAGE_MODES[plan.montageMode],
       ...(context.length ? { contextCount: context.length } : {}),
     },
     plan,
@@ -618,8 +619,9 @@ function getReferredRange(
 function formatDiaryEntryText(diaryEntry: DiaryEntry): string {
   const text =
     diaryEntry.mode === "full" ? diaryEntry.fullText : diaryEntry.mode === "short" ? diaryEntry.shortText : "";
-  const modeLabel = diaryEntry.mode === "full" ? "Volltext" : diaryEntry.mode === "short" ? "Kurzform" : "nur Scan";
-  return text ? `${modeLabel}: ${text}` : modeLabel;
+  const diaryModeLabel =
+    diaryEntry.mode === "full" ? "Volltext" : diaryEntry.mode === "short" ? "Kurzform" : "nur Scan";
+  return text ? `${diaryModeLabel}: ${text}` : diaryModeLabel;
 }
 
 /** One line of the session transcript as text (without images), as it appears in the document. */
@@ -684,9 +686,9 @@ function getMontageId(
   const id = toIdChars(
     {
       sessionId,
-      mode: plan.mode,
+      mode: plan.montageMode,
       // Real time with named episodes as before; without episodes it is a different montage.
-      ...(plan.mode === "realtime" && !named ? { episodes: false } : {}),
+      ...(plan.montageMode === "realtime" && !named ? { episodes: false } : {}),
       durationMs: Math.round(plan.durationMs),
       sources: sources
         .filter((source) => resolvedTimeline.placements.has(source.id))

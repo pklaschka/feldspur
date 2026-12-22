@@ -60,7 +60,7 @@ export interface MethodsSessionSummary {
     /** Length of the montage video. */
     durationMs: number;
     /** “Echtzeit” (real time) or “Episoden” (episodes). */
-    mode: string;
+    montageModeLabel: string;
     montageId: string;
     montageVideoId: string;
     /** Is the montage video exported too? */
@@ -158,7 +158,7 @@ export function getMethodsNumbers(
       lines: sessionTranscript.entries.length,
       context: sessionTranscript.context.length,
       durationMs: sessionTranscript.plan.durationMs,
-      mode: sessionTranscript.header.modeLabel,
+      montageModeLabel: sessionTranscript.header.montageModeLabel,
       montageId: sessionTranscript.header.montageId,
       montageVideoId: sessionTranscript.header.montageVideoId,
       video,
@@ -174,7 +174,7 @@ export function getMethodsNumbers(
 export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
   const session = store.getSession(sessionId);
   const sessionTranscript = createSessionTranscript(store, sessionId, {
-    mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
+    montageMode: session.episodes && !settings.realtime ? "episodes" : "realtime",
     episodes: session.episodes,
   });
   const exportRecord = store.getExportRecord(sessionId);

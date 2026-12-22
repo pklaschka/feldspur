@@ -4,6 +4,7 @@
  * session's preview itself is project state (TanStack Query), a place someone is led to is the address
  * (`?plainDateTimeMs=`), the running playback lives in the frame.
  */
+import { isMontageMode, type MontageMode } from "@feldspur/core/montage";
 import { createRoomStore, readStored, writeStored } from "../../platform/index.ts";
 import type { RememberedPreviewView } from "./rememberedPreviewView.ts";
 
@@ -11,8 +12,8 @@ import type { RememberedPreviewView } from "./rememberedPreviewView.ts";
 export interface PreviewState {
   /** What was last seen, as session times; `null` until something was shown. */
   rememberedPreviewView: RememberedPreviewView | null;
-  /** “Zwischenzeiten überspringen”: the montage is shown cut by episodes instead of in real time. */
-  isSkippingGaps: boolean;
+  /** In real time, or cut by episodes (“Zwischenzeiten überspringen” is on). */
+  montageMode: MontageMode;
   /** The column “Kontext” is open. */
   isShowingContext: boolean;
   /**
@@ -27,7 +28,7 @@ export type PreviewEvent =
   /** The frame reported what is seen, or a jump target named where to open. */
   | { type: "rememberView"; rememberedPreviewView: RememberedPreviewView }
   /** The switch “Zwischenzeiten überspringen” was turned. */
-  | { type: "switchGapSkipping"; isSkippingGaps: boolean }
+  | { type: "switchMontageMode"; montageMode: MontageMode }
   /** The column “Kontext” was opened. */
   | { type: "showContext" }
   /** The column “Kontext” was closed. */
@@ -37,14 +38,20 @@ export type PreviewEvent =
   /** The room is open again and has shown the line that was left. */
   | { type: "returnFromEditing" };
 
-const GAP_SKIPPING_STORAGE_KEY = "feldspur.preview.isSkippingGaps";
+const MONTAGE_MODE_STORAGE_KEY = "feldspur.preview.montageMode";
 const CONTEXT_STORAGE_KEY = "feldspur.preview.isShowingContext";
 const STORED_TRUE = "true";
+
+/** The kind of montage chosen last on this machine; real time when nothing (known) is stored. */
+function getStoredMontageMode(): MontageMode {
+  const storedMontageMode = readStored(MONTAGE_MODE_STORAGE_KEY);
+  return storedMontageMode !== null && isMontageMode(storedMontageMode) ? storedMontageMode : "realtime";
+}
 
 /** The next state of the room after an event. */
 function stepPreview(state: PreviewState, event: PreviewEvent): PreviewState {
   if (event.type === "rememberView") return { ...state, rememberedPreviewView: event.rememberedPreviewView };
-  if (event.type === "switchGapSkipping") return { ...state, isSkippingGaps: event.isSkippingGaps };
+  if (event.type === "switchMontageMode") return { ...state, montageMode: event.montageMode };
   if (event.type === "showContext") return { ...state, isShowingContext: true };
   if (event.type === "hideContext") return { ...state, isShowingContext: false };
   if (event.type === "leaveToEdit") return { ...state, isAwayEditing: true };
@@ -56,18 +63,17 @@ export const preview = createRoomStore<PreviewState, PreviewEvent>(
   "preview",
   {
     rememberedPreviewView: null,
-    isSkippingGaps: readStored(GAP_SKIPPING_STORAGE_KEY) === STORED_TRUE,
+    montageMode: getStoredMontageMode(),
     isShowingContext: readStored(CONTEXT_STORAGE_KEY) === STORED_TRUE,
     isAwayEditing: false,
   },
   stepPreview,
-  ({ isSkippingGaps, isShowingContext }) => ({ isSkippingGaps, isShowingContext }),
+  ({ montageMode, isShowingContext }) => ({ montageMode, isShowingContext }),
 );
 
 // The two settings of the view are for this machine: written whenever one of them changes.
 preview.subscribe((state, previousState) => {
-  if (state.isSkippingGaps !== previousState.isSkippingGaps)
-    writeStored(GAP_SKIPPING_STORAGE_KEY, String(state.isSkippingGaps));
+  if (state.montageMode !== previousState.montageMode) writeStored(MONTAGE_MODE_STORAGE_KEY, state.montageMode);
   if (state.isShowingContext !== previousState.isShowingContext)
     writeStored(CONTEXT_STORAGE_KEY, String(state.isShowingContext));
 });

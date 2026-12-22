@@ -221,7 +221,7 @@ export function createRoCrateJson(description: ExportDescription, options: RoCra
   add({
     "@id": "#ausgabe",
     "@type": "CreateAction",
-    name: `Ausgabe mit Feldspur, Montage-ID ${session.montageId} (${session.modeLabel})`,
+    name: `Ausgabe mit Feldspur, Montage-ID ${session.montageId} (${session.montageModeLabel})`,
     instrument: software,
     endTime: options.exportedAt,
     object: [...sourceRef.values()],

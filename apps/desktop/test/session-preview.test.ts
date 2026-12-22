@@ -3,7 +3,7 @@
  * that says whether something changed, where each line comes from, and what plays from which audio track.
  */
 import { createHash } from "node:crypto";
-import { ProjectStore } from "@feldspur/core";
+import { ProjectStore, type MontageMode } from "@feldspur/core";
 import { toMilliseconds, toPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { getSessionPreview } from "../src/main/session-preview.ts";
@@ -78,13 +78,13 @@ afterEach(() => store.close());
 
 describe("The answer for the room “Vorschau”", () => {
   it("keeps its key as long as nothing changed, and changes it with the text and with a frame", () => {
-    const before = getSessionPreview(store, sessionId, false);
+    const before = getSessionPreview(store, sessionId, "realtime");
     // Then: asked again without a change, the same key
-    expect(getSessionPreview(store, sessionId, false).contentKey).toBe(before.contentKey);
+    expect(getSessionPreview(store, sessionId, "realtime").contentKey).toBe(before.contentKey);
 
     // When: a line is corrected
     store.updateTranscriptLine(store.listTranscriptLines(sessionId)[0]!.id, { text: "Guten Tag" });
-    const withNewText = getSessionPreview(store, sessionId, false);
+    const withNewText = getSessionPreview(store, sessionId, "realtime");
     // Then
     expect(withNewText.contentKey).not.toBe(before.contentKey);
 
@@ -92,13 +92,13 @@ describe("The answer for the room “Vorschau”", () => {
     store.updateDiaryEntry("e1", {
       frames: [{ sourceId: "t1", scanPageIndex: 0, x: 0.2, y: 0, width: 0.5, height: 1 }],
     });
-    const withMovedFrame = getSessionPreview(store, sessionId, false);
+    const withMovedFrame = getSessionPreview(store, sessionId, "realtime");
     // Then: the picture is another one, so the key is too
     expect(withMovedFrame.contentKey).not.toBe(withNewText.contentKey);
   });
 
   it("says for every line where it comes from", () => {
-    const { sessionTranscriptEntryOrigins } = getSessionPreview(store, sessionId, false);
+    const { sessionTranscriptEntryOrigins } = getSessionPreview(store, sessionId, "realtime");
     expect(sessionTranscriptEntryOrigins).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ kind: "episode", episodeNumber: 1, plainDateTimeMs: at("10:00") }),
@@ -115,12 +115,12 @@ describe("The answer for the room “Vorschau”", () => {
   });
 
   it("changes its key when only where a line comes from changed", () => {
-    const before = getSessionPreview(store, sessionId, false);
+    const before = getSessionPreview(store, sessionId, "realtime");
     // When: the entry without a scan is deleted and written again word for word
     const { id: _, ...diaryEntry } = store.listDiaryEntries(sessionId).find((candidate) => candidate.id === "e2")!;
     store.deleteDiaryEntry("e2");
     store.addDiaryEntry({ ...diaryEntry, id: "e3" });
-    const after = getSessionPreview(store, sessionId, false);
+    const after = getSessionPreview(store, sessionId, "realtime");
     // Then: it reads the same, but the pencil leads to another entry, so the room must take the new answer
     expect(after.bodyHtml).toBe(before.bodyHtml);
     expect(after.contentKey).not.toBe(before.contentKey);
@@ -133,7 +133,7 @@ describe("The answer for the room “Vorschau”", () => {
     addSource("a3", "audio", "unsicher.wav", { deviceId: "d3", plainTimeString: "10:03", clock: "device" });
     addSource("t3", "diary", "seite.jpg", { deviceId: "d3", plainTimeString: "10:04", clock: "device" });
     const getMarkedSourceIds = () => {
-      const { bodyHtml, sessionTranscriptEntryOrigins } = getSessionPreview(store, sessionId, false);
+      const { bodyHtml, sessionTranscriptEntryOrigins } = getSessionPreview(store, sessionId, "realtime");
       return bodyHtml
         .split('<li class="transcript-line ')
         .slice(1)
@@ -152,7 +152,7 @@ describe("The answer for the room “Vorschau”", () => {
   });
 
   it("tells pages of a PDF from imageRefs, and which audio track a recording is heard in", () => {
-    const { imageRefs, audioTrackIndexBySourceId } = getSessionPreview(store, sessionId, false);
+    const { imageRefs, audioTrackIndexBySourceId } = getSessionPreview(store, sessionId, "realtime");
     expect(imageRefs.map(({ sourceId, isPDF }) => [sourceId, isPDF])).toEqual([
       ["f1", false],
       ["t1", true],
@@ -164,13 +164,13 @@ describe("The answer for the room “Vorschau”", () => {
   it("cuts by episodes only if the session forms episodes", () => {
     // Given: a photo an hour after the recordings
     addSource("f2", "photo", "spaet.jpg", { plainTimeString: "11:20" });
-    const getDurationMs = (isSkippingGaps: boolean) =>
-      getSessionPreview(store, sessionId, isSkippingGaps).montagePreview.durationMs;
-    expect(getDurationMs(true)).toBeLessThan(getDurationMs(false));
+    const getDurationMs = (montageMode: MontageMode) =>
+      getSessionPreview(store, sessionId, montageMode).montagePreview.durationMs;
+    expect(getDurationMs("episodes")).toBeLessThan(getDurationMs("realtime"));
 
     // When: the session forms no episodes
     store.updateSession(sessionId, { episodes: false });
     // Then: there are no gaps to skip
-    expect(getDurationMs(true)).toBe(getDurationMs(false));
+    expect(getDurationMs("episodes")).toBe(getDurationMs("realtime"));
   });
 });

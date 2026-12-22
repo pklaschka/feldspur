@@ -74,7 +74,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
 
   it("orders card, episodes, transcription and photos by time of day", () => {
     // When: the session transcript is built by episodes
-    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "episodes" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "episodes" });
     // Then: card with diary at the front, transcription and photo at their time of day in the episode
     expect(sessionTranscript.episodes).toBe(true);
     const lines = sessionTranscript.entries.map(formatEntryText);
@@ -98,9 +98,9 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     // When: the session transcript is built without any request
     const sessionTranscript = createSessionTranscript(store, sessionId);
     // Then: real time without episodes, video time follows the time of day
-    expect(sessionTranscript.plan.mode).toBe("realtime");
+    expect(sessionTranscript.plan.montageMode).toBe("realtime");
     expect(sessionTranscript.episodes).toBe(false);
-    expect(sessionTranscript.header.modeLabel).toBe("Echtzeit");
+    expect(sessionTranscript.header.montageModeLabel).toBe("Echtzeit");
     const lines = sessionTranscript.entries.map(formatEntryText);
     expect(lines.some((textLine) => /Episode|Zwischentafel|Zwischenzeit/.test(textLine))).toBe(false);
     // Video time = time of day from the first event (diary 10:12, noted).
@@ -347,7 +347,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   it("writes an edit list for DaVinci Resolve", async () => {
     // When: only the edit list for Resolve is exported by episodes
     const out = join(dir, "resolve");
-    const result = await exportSession(store, sessionId, out, { video: false, resolve: true, mode: "episodes" });
+    const result = await exportSession(store, sessionId, out, { video: false, resolve: true, montageMode: "episodes" });
     // Then: gapless main track, transcription as markers, episodes as chapters, no stills
     expect(result.files).toContain("Feldtag_2026-09-14_Testmarkt_Episoden.docx");
     const name = result.files.find((file) => file.endsWith(".fcpxml"))!;
@@ -403,7 +403,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
   // This is how the handbook puts it (section “Montage-ID”): blocks 1 and 2 depend on the time structure, block 3 on
   // the text.
   it("montage ID: text changes only the third block, position and sources also the first two", () => {
-    const getHeader = (mode?: "episodes") => createSessionTranscript(store, sessionId, { mode }).header;
+    const getHeader = (montageMode?: "episodes") => createSessionTranscript(store, sessionId, { montageMode }).header;
     // Given: the session's ID, it stays the same when computed again
     const before = getHeader();
     expect(getHeader().montageId).toBe(before.montageId);

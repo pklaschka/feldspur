@@ -100,7 +100,7 @@ export interface ExportOptions {
   /** Cache for finished video segments (one folder of its own per session). */
   cacheDir?: string;
   /** Everything in real time (default) or episodes with short cards in between. */
-  mode?: MontageMode;
+  montageMode?: MontageMode;
   /** Name episodes in real time too (see SessionTranscriptOptions.episodes). */
   episodes?: boolean;
   /** Audio of all running devices on top of each other (default) or only the main source. */
@@ -223,7 +223,7 @@ export function getDocumentVariables(sessionTranscript: SessionTranscript, docum
     ["Beginn", first ? toPlainTimeString(first.startPlainDateTimeMs) : ""],
     ["Ende", last ? toPlainTimeString(last.endPlainDateTimeMs) : ""],
     ["Videolänge (Min.)", Math.round(sessionTranscript.plan.durationMs / 6000) / 10],
-    ["Montage", header.modeLabel],
+    ["Montage", header.montageModeLabel],
     ["Montage-ID", header.montageId],
   ];
   for (const [key, value] of Object.entries(header.extra)) {
@@ -243,7 +243,7 @@ export function getDocumentVariables(sessionTranscript: SessionTranscript, docum
  */
 export function getBaseName(sessionTranscript: SessionTranscript): string {
   const base = `Feldtag_${sessionTranscript.header.date}_${toSafeName(sessionTranscript.header.title)}`;
-  return sessionTranscript.plan.mode === "episodes" ? `${base}_Episoden` : base;
+  return sessionTranscript.plan.montageMode === "episodes" ? `${base}_Episoden` : base;
 }
 
 /**
@@ -428,7 +428,7 @@ export async function exportSession(
   const { signal } = options;
   signal?.throwIfAborted();
   const sessionTranscript = createSessionTranscript(store, sessionId, {
-    mode: options.mode,
+    montageMode: options.montageMode,
     episodes: options.episodes,
   });
   if (sessionTranscript.plan.durationMs <= 0)

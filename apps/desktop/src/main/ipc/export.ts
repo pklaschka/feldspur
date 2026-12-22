@@ -8,6 +8,7 @@
  */
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { MontageMode } from "@feldspur/core";
 import { dialog, shell, type WebContents } from "electron";
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
@@ -89,8 +90,8 @@ async function exportSessionIntoFolder(
 
 /** One session: preview, state and card of its export, the export itself, its files and the montage format. */
 function registerSessionExportIpc(): void {
-  handle(IPC.getSessionTranscriptPreview, (_event, sessionId: string, realtime?: boolean) =>
-    getSessionTranscriptPreview(requireStore(), sessionId, realtime),
+  handle(IPC.getSessionTranscriptPreview, (_event, sessionId: string, montageMode?: MontageMode) =>
+    getSessionTranscriptPreview(requireStore(), sessionId, montageMode),
   );
   handle(IPC.getExportStatus, (_event, sessionId: string, exportRequest: ExportRequest) =>
     getExportStatus(requireStore(), sessionId, exportRequest),
@@ -106,8 +107,8 @@ function registerSessionExportIpc(): void {
     if (!existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });
-  handle(IPC.getSessionPreview, (_event, sessionId: string, isSkippingGaps: boolean) =>
-    getSessionPreview(requireStore(), sessionId, isSkippingGaps),
+  handle(IPC.getSessionPreview, (_event, sessionId: string, montageMode: MontageMode) =>
+    getSessionPreview(requireStore(), sessionId, montageMode),
   );
   // Resolution and frame rate apply to the whole project and are stored in the project file: an undo step.
   handleSessionChange(

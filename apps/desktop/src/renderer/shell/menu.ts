@@ -240,7 +240,7 @@ function getPreviewViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"])
     toCommandEntry(PREVIEW_COMMANDS.zoomIn),
     toCommandEntry(PREVIEW_COMMANDS.zoomOut),
     toCommandEntry(PREVIEW_COMMANDS.toggleFullscreen),
-    toCommandEntry(PREVIEW_COMMANDS.switchGapSkipping),
+    toCommandEntry(PREVIEW_COMMANDS.switchMontageMode),
   ];
 }
 

@@ -72,14 +72,14 @@ function withStore<T>(store: ProjectStore, getAnswer: (store: ProjectStore) => T
 export function createSessionPreviewFixtures(): Record<string, SessionPreview> {
   return {
     ...withStore(createDesignStore(), (store) => ({
-      "preview-fixture.json": getSessionPreview(store, SESSION_ID, false),
-      "preview-fixture-skipping-gaps.json": getSessionPreview(store, SESSION_ID, true),
+      "preview-fixture.json": getSessionPreview(store, SESSION_ID, "realtime"),
+      "preview-fixture-by-episodes.json": getSessionPreview(store, SESSION_ID, "episodes"),
     })),
     "preview-fixture-undated.json": withStore(createUndatedStore(), (store) =>
-      getSessionPreview(store, SESSION_ID, false),
+      getSessionPreview(store, SESSION_ID, "realtime"),
     ),
     "preview-fixture-one-device.json": withStore(createOneDeviceStore(), (store) =>
-      getSessionPreview(store, SESSION_ID, false),
+      getSessionPreview(store, SESSION_ID, "realtime"),
     ),
   };
 }

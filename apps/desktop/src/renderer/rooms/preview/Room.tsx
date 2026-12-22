@@ -44,12 +44,13 @@ export function PreviewRoom({ sessionId }: { sessionId: string }) {
 function PreviewStage({ sessionView }: { sessionView: SessionView }) {
   const platform = usePlatform();
   const sessionId = sessionView.session.id;
-  const isSkippingGaps = preview.useValue((state) => state.isSkippingGaps) && sessionView.session.episodes;
+  const chosenMontageMode = preview.useValue((state) => state.montageMode);
+  const montageMode = sessionView.session.episodes ? chosenMontageMode : "realtime";
   const arrival: { plainDateTimeMs?: PlainDateTimeMs } = useSearch({ strict: false });
   // Not through Suspense: the frame below must stay mounted while the preview is asked for (the first time, again
   // after a change of the session, and for the other cut), or its playback and view would start over each time. The
   // last answer stays while the next one is on its way, also across the switch “Zwischenzeiten überspringen”.
-  const sessionPreviewQuery = useQuery(getSessionPreviewQuery(platform, sessionId, isSkippingGaps));
+  const sessionPreviewQuery = useQuery(getSessionPreviewQuery(platform, sessionId, montageMode));
   const sessionPreview = sessionPreviewQuery.data ?? null;
   const hasMaterial = sessionView.sources.length > 0;
   const hasMontage = sessionPreview !== null && sessionPreview.montagePreview.durationMs > 0;

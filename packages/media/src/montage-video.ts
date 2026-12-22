@@ -76,7 +76,7 @@ export interface OverlayHeader {
    * Matches video and session transcript to each other: the first two blocks of the montage ID, e.g. “FS-7KQ2-M9XD”.
    */
   montageId: string;
-  modeLabel: string;
+  montageModeLabel: string;
 }
 
 /** Origin of a running file at one position: for finding it again in the original. */
@@ -371,7 +371,7 @@ export function planShots(sessionTranscript: SessionTranscript, fps: number = DE
   const shots: MontageShot[] = [];
   for (const seg of plan.segments) {
     // Short card for a skipped interval.
-    if (seg.kind === "card" && plan.mode !== "realtime") {
+    if (seg.kind === "card" && plan.montageMode !== "realtime") {
       const card = sessionTranscript.entries.find(
         (entry) => entry.kind === "card" && entry.montageMs === seg.montageStartMs,
       );
@@ -493,7 +493,12 @@ export function formatMixTrackTitle(audioMix: "all" | "main" = "all"): string {
 /** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
 export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayHeader {
   const header = sessionTranscript.header;
-  return { title: header.title, date: header.date, montageId: header.montageVideoId, modeLabel: header.modeLabel };
+  return {
+    title: header.title,
+    date: header.date,
+    montageId: header.montageVideoId,
+    montageModeLabel: header.montageModeLabel,
+  };
 }
 
 /** Overlay at a position in a shot (ms from the start of the shot); `fps` as when planning the shots. */

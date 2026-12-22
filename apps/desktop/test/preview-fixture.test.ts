@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   ONE_DEVICE_SESSION_PREVIEW,
   SESSION_PREVIEW,
-  SESSION_PREVIEW_SKIPPING_GAPS,
+  SESSION_PREVIEW_BY_EPISODES,
   SESSION_PREVIEW_STAND_INS,
   UNDATED_SESSION_PREVIEW,
 } from "../src/renderer/gallery/previewFixture.ts";
@@ -16,11 +16,11 @@ const currentFixtures = createSessionPreviewFixtures();
 
 describe("The preview in the gallery", () => {
   it.each`
-    fileName                                | sessionPreview
-    ${"preview-fixture.json"}               | ${SESSION_PREVIEW}
-    ${"preview-fixture-skipping-gaps.json"} | ${SESSION_PREVIEW_SKIPPING_GAPS}
-    ${"preview-fixture-undated.json"}       | ${UNDATED_SESSION_PREVIEW}
-    ${"preview-fixture-one-device.json"}    | ${ONE_DEVICE_SESSION_PREVIEW}
+    fileName                              | sessionPreview
+    ${"preview-fixture.json"}             | ${SESSION_PREVIEW}
+    ${"preview-fixture-by-episodes.json"} | ${SESSION_PREVIEW_BY_EPISODES}
+    ${"preview-fixture-undated.json"}     | ${UNDATED_SESSION_PREVIEW}
+    ${"preview-fixture-one-device.json"}  | ${ONE_DEVICE_SESSION_PREVIEW}
   `("$fileName is up to date (otherwise: vpx scripts/gallery-preview-fixture.ts)", ({ fileName, sessionPreview }) => {
     expect(sessionPreview).toEqual(currentFixtures[fileName as string]);
   });
@@ -33,7 +33,7 @@ describe("The preview in the gallery", () => {
 
   it("answers the room with the cut it asks for", async () => {
     const { getSessionPreview } = SESSION_PREVIEW_STAND_INS;
-    expect(await getSessionPreview("session-1", false)).toBe(SESSION_PREVIEW);
-    expect(await getSessionPreview("session-1", true)).toBe(SESSION_PREVIEW_SKIPPING_GAPS);
+    expect(await getSessionPreview("session-1", "realtime")).toBe(SESSION_PREVIEW);
+    expect(await getSessionPreview("session-1", "episodes")).toBe(SESSION_PREVIEW_BY_EPISODES);
   });
 });
