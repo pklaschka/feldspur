@@ -65,5 +65,18 @@
       max-inline-size: var(--text-measure);
       overflow-wrap: anywhere;
     }
+
+    /* As the own lines: the text below time and label where the lines are narrow. */
+    @container recording-transcript (inline-size < 420px) {
+      & .link {
+        grid-template-columns: var(--time-column-width) minmax(0, 1fr);
+        row-gap: var(--space-1);
+        padding-inline-end: var(--space-3);
+      }
+
+      & .text {
+        grid-column: 1 / -1;
+      }
+    }
   }
 }

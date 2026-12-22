@@ -220,8 +220,8 @@ try {
       );
       await page.waitForTimeout(150);
     }
-    // Esc belongs to the tooltip of the button just clicked first; in the text field it pauses at once.
-    await transcript.getByRole("textbox", { name: "Neue Zeile" }).click();
+    // When: Esc, with the pointer still on the button and its tooltip open; then the first press pauses
+    await page.locator('[popover="hint"]:popover-open').waitFor();
     await page.keyboard.press("Escape");
     await playback.getByRole("button", { name: "Abspielen" }).waitFor();
     // Then: the sound runs at the same tempo, the video's own sound is silent, and the two never drift apart
@@ -238,6 +238,43 @@ try {
     await playback.getByRole("combobox", { name: "Ton hören von" }).selectOption({ label: "dieser Aufnahme" });
   });
 
+  await step("F8 and F9 go five seconds back and forth, also while typing", async () => {
+    const readPositionSeconds = () => page.evaluate(() => document.querySelector("video")!.currentTime);
+    await transcript.getByRole("textbox", { name: "Neue Zeile" }).click();
+    const startSeconds = await readPositionSeconds();
+    // When: F9, then the picture stands five seconds later; when F8, then where it was
+    for (const [key, expectedSeconds] of [
+      ["F9", startSeconds + 5],
+      ["F8", startSeconds],
+    ] as const) {
+      await page.keyboard.press(key);
+      await page.waitForFunction(
+        (seconds) => Math.abs(document.querySelector("video")!.currentTime - seconds) < 0.1,
+        expectedSeconds,
+        { timeout: 5000 },
+      );
+    }
+  });
+
+  await step("A line is split at the text cursor, and undo joins it again", async () => {
+    // Given: the line typed before is being edited, the cursor behind “Guten Morgen”
+    await transcript.getByRole("button", { name: "Guten Morgen am Stand." }).click();
+    await page.keyboard.press("Home");
+    for (let index = 0; index < "Guten Morgen".length; index++) await page.keyboard.press("ArrowRight");
+    // When: Shift + Enter
+    await page.keyboard.press("Shift+Enter");
+    // Then: two lines of the same speaker, the second one being edited from its start
+    await transcript.getByText("2 Zeilen", { exact: true }).waitFor();
+    await transcript.getByRole("listitem", { name: /B1: Guten Morgen$/ }).waitFor();
+    const secondHalf = await transcript.getByRole("textbox", { name: "Text der Zeile" }).inputValue();
+    if (secondHalf !== "am Stand.") throw new Error(`The second half reads “${secondHalf}”`);
+    // When: it is finished and the split undone, then it is one line again
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+z");
+    await transcript.getByRole("listitem", { name: /B1: Guten Morgen am Stand\.$/ }).waitFor();
+    await transcript.getByText("1 Zeile", { exact: true }).waitFor();
+  });
+
   await step("An SRT file is imported between the lines; what lies behind the end is left out", async () => {
     await answerFileDialogWith(app, [createSRT("C0002_whisper.srt")]);
     await playback.getByRole("button", { name: "Transkript importieren…" }).click();
@@ -249,6 +286,25 @@ try {
     await transcript.getByText("3 Zeilen", { exact: true }).waitFor();
     await transcript.getByRole("listitem", { name: /Was kosten die Tomaten\?/ }).waitFor();
     await transcript.getByText(/2 importierte Zeilen noch nicht gelesen/).waitFor();
+  });
+
+  await step("An import can replace all lines, and one undo brings them back", async () => {
+    await answerFileDialogWith(app, [createSRT("C0002_whisper.srt")]);
+    await playback.getByRole("button", { name: "Transkript importieren…" }).click();
+    const importDialog = page.getByRole("dialog", { name: "Transkript importieren" });
+    await importDialog.getByText("Meine 3 Zeilen ersetzen…").click();
+    await importDialog
+      .getByRole("button", { name: /ersetzen/ })
+      .last()
+      .click();
+    // When: the question before it is confirmed
+    await page.getByRole("dialog").last().getByRole("button", { name: "Ersetzen", exact: true }).click();
+    // Then: only the lines of the file are left
+    await transcript.getByText("2 Zeilen", { exact: true }).waitFor();
+    // When: undone, then the typed line and the imported ones are there as before
+    await page.keyboard.press("ControlOrMeta+z");
+    await transcript.getByText("3 Zeilen", { exact: true }).waitFor();
+    await transcript.getByRole("listitem", { name: /B1: Guten Morgen am Stand\.$/ }).waitFor();
   });
 
   await step("The diary entry is typed up; “Fertig” says the diary is done", async () => {

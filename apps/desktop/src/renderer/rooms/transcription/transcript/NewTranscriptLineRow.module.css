@@ -66,5 +66,27 @@
         display: none;
       }
     }
+
+    /* Narrower still (a window under some 1100 px): the text field has a line of its own below the others. */
+    @container recording-transcript (inline-size < 420px) {
+      & .time {
+        inline-size: auto;
+      }
+
+      & .speaker {
+        flex: 1;
+        min-inline-size: 0;
+      }
+
+      /* Last to the eye; with Tab it still follows the speaker. */
+      & .text {
+        flex-basis: 100%;
+        order: 1;
+      }
+
+      & .create {
+        padding-inline: var(--space-2);
+      }
+    }
   }
 }

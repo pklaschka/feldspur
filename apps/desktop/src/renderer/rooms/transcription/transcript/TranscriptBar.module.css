@@ -36,5 +36,17 @@
     & .externalTranscriptItemsSwitch {
       margin-inline-start: auto;
     }
+
+    /* Where the lines are narrow, the switch goes below label and count instead of breaking within its words. */
+    @container recording-transcript (inline-size < 420px) {
+      flex-wrap: wrap;
+      gap: 0 var(--space-4);
+      padding-inline: var(--space-3);
+
+      & .externalTranscriptItemsSwitch {
+        margin-inline-start: 0;
+        white-space: nowrap;
+      }
+    }
   }
 }
