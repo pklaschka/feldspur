@@ -15,6 +15,10 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Mutation neu gefragt, weil keine Antwort es mitbringt. `getSessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
   Die Ansicht ist immer die letzte Antwort: was sich an ihr gegenüber früher geändert hat (`placementsBeforeChange`),
   sagt der Hauptprozess selbst; niemand vergleicht dafür mit einer älteren Ansicht aus dem Zwischenspeicher.
+- `getSessionPreviewQuery()`: was der Raum „Vorschau“ von einem Einsatz zeigt (Viewer und Montage zum Abspielen aus den
+  Originalen), je eine Antwort mit und ohne Zwischenzeiten. Veraltet mit jeder neuen Ansicht des Einsatzes
+  (`setSessionView()`) und mit neuen Hüllkurven (`invalidateEnvelopes()`); solange neu gefragt wird, bleibt die alte
+  Antwort stehen. Ob sich etwas geändert hat, sagt ihr `contentKey`.
 - `invalidateOtherSessionViews()`: nach einem Schritt, der über den offenen Einsatz hinausreicht (Dateien in einen anderen
   Einsatz, Rückgängig), gelten die Ansichten der anderen Einsätze als veraltet.
 - `removeSessionQueries()`: nach dem Löschen eines Einsatzes fällt alles unter seinem Schlüssel weg, auch die Hinweise,
@@ -61,6 +65,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `usePDFPagePainter()`, `PDFPagePainterProvider`: zeichnet eine Seite eines PDF-Scans auf ein Canvas (`PaintPDFPage`). In
   der App macht das pdf.js aus dem Original (`pdfPages.tsx`, erst beim ersten PDF nachgeladen, Worker als `?url`);
   Zustandsgalerie und Tests setzen dort ein Ersatzbild ein.
+- `renderImageRefJPEG()`: ein Bild des Einsatztranskripts (`ImageRef`: Foto, Scan oder umrahmter Ausschnitt, auch aus
+  einer PDF-Seite) als JPEG, für die Bilder im eingebetteten Viewer der Vorschau. Adresse und PDF-Zeichner reicht der
+  Aufrufer herein (`useMediaAddress()`, `usePDFPagePainter()`), damit die Zustandsgalerie auch hier Ersatz bekommt.
 - `applyVolume()`, `releaseVolume()`: geben einem Player beim Anhören die Lautstärke, die die Aufnahme im Montagevideo
   hat (Web Audio), und nehmen ihn aus dem Graphen, solange er nicht gebraucht wird (ein späteres `applyVolume()`
   verbindet ihn wieder, denn Web Audio nimmt ein Medienelement nur einmal an); `getAppliedVolumeOfSource()` liest sie aus der Ansicht, `createVolumeRouting()` baut die Kette für

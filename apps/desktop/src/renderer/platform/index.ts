@@ -14,6 +14,7 @@ export { PlatformProvider, usePlatform } from "./context.tsx";
 export { findAnchoredDevice, findDeviceProposal, getDeviceClockState } from "./device-clock.ts";
 export { createFakePlatform } from "./fake.ts";
 export { createTranscriptionStandIns } from "./fakeTranscription.ts";
+export { renderImageRefJPEG } from "./imageRefPicture.ts";
 export { KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
 export { PDFPagePainterProvider, usePDFPagePainter, type PaintPDFPage } from "./pdfPages.tsx";
@@ -41,6 +42,7 @@ export {
   getProjectQuery,
   getRecentProjectsQuery,
   getResearchersQuery,
+  getSessionPreviewQuery,
   getSessionViewQuery,
   getWaveformPeaksQuery,
   setProject,

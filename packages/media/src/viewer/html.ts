@@ -19,11 +19,11 @@ import { DEFAULT_FORMAT } from "../layout.ts";
 import { getDeviceTracks, planShots } from "../montage-video.ts";
 import {
   formatTimeMark,
-  type EntryOrigin,
   type ImageRef,
   type SessionTranscript,
   type SessionTranscriptContext,
   type SessionTranscriptEntry,
+  type SessionTranscriptEntryOrigin,
 } from "../session-transcript.ts";
 import type { Still } from "../stills.ts";
 import { VIEWER_FONTS } from "./fonts.ts";
@@ -59,6 +59,11 @@ export interface ViewerOptions {
    * is dropped, because citing happens only from the export.
    */
   app?: boolean;
+  /**
+   * Only with `app`: sources whose position Feldspur only assumes (status “prüfen”, `PlacementStatus` "check"). Their
+   * photo and start lines say so and offer the way to the clock of their device.
+   */
+  uncertainSourceIds?: ReadonlySet<Id>;
 }
 
 /**
@@ -75,7 +80,7 @@ export interface ViewerParts {
   /** Only in the app: images in the order of the `data-img` numbers; the app renders them when they come into view. */
   images: ImageRef[];
   /** Only in the app: origin per line (index like `data-i`), null = nothing to edit. */
-  origins: (EntryOrigin | null)[];
+  origins: (SessionTranscriptEntryOrigin | null)[];
 }
 
 /**
@@ -462,14 +467,14 @@ function formatEntryHtml(
 }
 
 /** Label of “Bearbeiten” (edit) per origin of the line: the button names the place it leads to. */
-const EDIT_LABEL: Record<EntryOrigin["kind"], string> = {
+const EDIT_LABEL: Record<SessionTranscriptEntryOrigin["kind"], string> = {
   line: "Mitschreiben",
   diary: "Tagebuch",
   source: "Durchsehen",
   episode: "Durchsehen",
   sync: "Abgleichen",
 };
-const EDIT_HINT: Record<EntryOrigin["kind"], string> = {
+const EDIT_HINT: Record<SessionTranscriptEntryOrigin["kind"], string> = {
   line: "Diese Zeile in „Mitschreiben“ bearbeiten",
   diary: "Diesen Eintrag im Tagebuch bearbeiten",
   source: "Diese Quelle in „Durchsehen“ zeigen",

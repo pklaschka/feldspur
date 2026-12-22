@@ -84,8 +84,8 @@ export interface OverlayMedia {
   /** Short label and device, e.g. “V-01 Kamera Stativ”. */
   label: string;
   fileName: string;
-  /** Position in the original file. */
-  plainDateTimeMs: PlainDateTimeMs;
+  /** Position in the original file, in ms from its start. */
+  atMediaMs: number;
 }
 
 /** What can be seen in one second of montage. */
@@ -501,7 +501,7 @@ function getOverlayFrameAt(shot: MontageShot, offsetMs: number, fps: number): Ov
   const toOverlayMedia = (mediaRef: MediaRef): OverlayMedia => ({
     label: mediaRef.label,
     fileName: mediaRef.source.fileName,
-    plainDateTimeMs: mediaRef.fromMediaMs + offsetMs,
+    atMediaMs: mediaRef.fromMediaMs + offsetMs,
   });
   const shown = new Set(shot.videos.map((video) => video.source.id));
   return {

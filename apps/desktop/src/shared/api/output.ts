@@ -7,12 +7,12 @@
  */
 import type { WireError } from "@feldspur/core/errors";
 import type {
-  EntryOrigin,
   ExportFileProgress,
   ExportStep,
   ImageRef,
   MontagePosition,
   MontagePreview,
+  SessionTranscriptEntryOrigin,
   SessionTranscriptKind,
 } from "@feldspur/media";
 import type { OriginalsCheck } from "./originals.ts";
@@ -198,26 +198,33 @@ export interface ExportProgress {
 
 export type { ExportFileProgress } from "@feldspur/media";
 
-/** Session transcript without video, for the preview in the “Ausgeben” (export) step. */
-export type { EntryOrigin, MontagePreview, PreviewMedia, PreviewShot } from "@feldspur/media";
+/** The montage for playing from the originals, and where a line of the session transcript comes from. */
+export type { SessionTranscriptEntryOrigin, MontagePreview, PreviewMedia, PreviewShot } from "@feldspur/media";
 
 /**
- * What the “Vorschau” (preview) step shows (issue #131): the viewer page in its app version and the montage's playlist
- * for playing from the originals. Built by `getWatchPreview` (`apps/desktop/src/main/export-preview.ts`), shown in its
- * own frame by the room “Vorschau” (`apps/desktop/src/renderer/rooms/preview/`).
+ * What the room “Vorschau” (preview) shows of a session (issue #131): the viewer in its app version and the montage for
+ * playing from the originals. Built by `getSessionPreview` (`apps/desktop/src/main/session-preview.ts`), shown in a frame
+ * of its own (`apps/desktop/src/renderer/rooms/preview/`).
  */
-export interface WatchPreview {
-  /** Look and content of the page (`ViewerParts` from `packages/media/src/viewer/html.ts`). */
-  css: string;
-  body: string;
+export interface SessionPreview {
+  /** Checksum over everything the embedded viewer shows or plays; equal key: nothing to reload. */
+  contentKey: string;
+  /** Content of `<body>` of the viewer in its app version, data included. Fonts and look come from the app. */
+  bodyHtml: string;
   /** Playlist of the montage: shots with their videos and audio sources. */
-  plan: MontagePreview;
-  /** Images of the page in the order of their `data-img` numbers; `pdf`: page of a PDF scan. */
-  images: (ImageRef & { pdf: boolean })[];
-  /** Origin per line (index as `data-i`), null = nothing to edit. */
-  origins: (EntryOrigin | null)[];
-  /** Audio track per source (index as the page's device tracks); sources without a track of their own are missing. */
-  tracks: Record<string, number>;
+  montagePreview: MontagePreview;
+  /** Pictures in the order of the `data-img` numbers; `isPDF`: FFmpeg cannot read it, pdf.js draws it. */
+  pictures: SessionPreviewPicture[];
+  /** Origin per line of the session transcript (index like `data-i`); `null`: nothing to edit. */
+  lineOrigins: (SessionTranscriptEntryOrigin | null)[];
+  /** Audio track per source, for solo and mute at the device tracks; sources without a track of their own are missing. */
+  audioTrackIndexBySourceId: Record<string, number>;
+}
+
+/** A picture the embedded viewer needs: a photo or a frame on a scan page. */
+export interface SessionPreviewPicture extends ImageRef {
+  /** Page of a PDF scan: FFmpeg cannot read it, pdf.js draws it. */
+  isPDF: boolean;
 }
 
 /** A preview line, in parts, so it can be coloured as in the .docx. */

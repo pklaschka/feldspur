@@ -1,0 +1,54 @@
+/*
+ * The placeholder of the room “Vorschau” (`PreviewSkeleton.tsx`): the columns of the embedded viewer as the design
+ * draws them (`.vgrid`), filled with muted surfaces.
+ */
+@layer app {
+  .previewSkeleton {
+    /* The session transcript takes this share of the width, but never less than its narrowest readable column. */
+    --session-transcript-width: minmax(430px, 36%);
+    --playback-bar-height: var(--control-height);
+
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) var(--session-transcript-width);
+    gap: var(--space-4);
+    min-block-size: 0;
+    padding: 0 var(--space-6) var(--space-4);
+  }
+
+  .montageColumn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-block-size: 0;
+  }
+
+  /* The picture of the montage: 16:9, as wide as the column and as high as the room leaves. */
+  .picture {
+    align-self: center;
+    aspect-ratio: 16 / 9;
+    max-inline-size: 100%;
+    min-block-size: 0;
+    max-block-size: 60%;
+    border-radius: var(--radius-control);
+    background: var(--sunken);
+    flex: 1 1 auto;
+  }
+
+  .playbackBar {
+    flex: none;
+    block-size: var(--playback-bar-height);
+    border-radius: var(--radius-control);
+    background: var(--sunken);
+  }
+
+  /* A sheet still without its content: the time line on the left, the session transcript on the right. */
+  .sheet {
+    flex: 1;
+    min-block-size: 0;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-surface);
+    background: var(--panel);
+    box-shadow: var(--shadow-sheet);
+  }
+}

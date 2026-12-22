@@ -1,7 +1,8 @@
 /**
  * Check run of the state gallery: opens each state from `src/renderer/gallery/states.tsx` individually, light and dark,
  * German and English, and runs axe over it (WCAG 2.2, levels A and AA). A finding aborts the run with rule, location
- * and state.
+ * and state. A state with the embedded viewer (room “Vorschau”) is checked once the page in its frame shows the
+ * preview, and axe looks into that frame too.
  *
  *   vp run gallery                                 (Linux without a display: xvfb-run -a …)
  *   FELDSPUR_GALLERY_ONLY=material-,project- …     only states whose id starts with one of these
@@ -109,6 +110,7 @@ async function compareWithDesign(page: Page, base: string, { id, design }: View)
   await page.locator("#root > *").first().waitFor();
   const stuckStep = await findStuckStep(page);
   if (stuckStep !== null) findings.push(`${id}: step never found its element: ${stuckStep}`);
+  if (!(await waitForEmbeddedViewer(page))) findings.push(`${id}: the embedded viewer never showed the preview`);
   await page.waitForTimeout(150);
   const right = (await page.screenshot()).toString("base64");
   const caption = (text: string) => `<p style="margin:0 0 8px;font:600 20px sans-serif;color:#fff">${text}</p>`;
@@ -143,6 +145,25 @@ async function findStuckStep(page: Page): Promise<string | null> {
   }
 }
 
+/** How long the embedded viewer may take to show the preview before the state counts as not reached. */
+const EMBEDDED_VIEWER_TIMEOUT_MS = 10_000;
+
+/**
+ * Waits until the embedded viewer of the room “Vorschau”, if the state shows one, has taken in the preview: the room
+ * marks its frame with `data-loaded` once the page in it reports its view.
+ *
+ * @returns Whether the state can be checked: it shows no embedded viewer, or the viewer is loaded.
+ */
+async function waitForEmbeddedViewer(page: Page): Promise<boolean> {
+  if ((await page.locator("main iframe:not([hidden])").count()) === 0) return true;
+  try {
+    await page.locator("main iframe[data-loaded]").waitFor({ timeout: EMBEDDED_VIEWER_TIMEOUT_MS });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Opens one view in `page`, runs axe over it and notes its findings. */
 async function check(page: Page, base: string, { id, lang, scheme }: View): Promise<void> {
   const name = `${id || "uebersicht"}-${lang}-${scheme}`;
@@ -158,8 +179,10 @@ async function check(page: Page, base: string, { id, lang, scheme }: View): Prom
   if (id === "start-loading") await page.locator("main").waitFor();
   const stuckStep = await findStuckStep(page);
   if (stuckStep !== null) findings.push(`${name}: step never found its element: ${stuckStep}`);
+  if (!(await waitForEmbeddedViewer(page))) findings.push(`${name}: the embedded viewer never showed the preview`);
   await page.waitForTimeout(150);
-  await page.evaluate(axeSource);
+  // In every frame, so axe run from the page reaches into the embedded viewer; it skips a frame it is not loaded in.
+  for (const frame of page.frames()) await frame.evaluate(axeSource);
   const violations = await page.evaluate(async () => {
     const result = await (window as unknown as AxeWindow).axe.run({
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },

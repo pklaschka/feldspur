@@ -2,7 +2,8 @@
 /**
  * Layout table for keyboard shortcuts: every registered command of the app is actually pressed on eight keyboard
  * layouts and three systems (as a keyboard event through the binding in `commands/binding.ts`). The test fails if a
- * command is unreachable on a layout or a key triggers two commands at once.
+ * command is unreachable on a layout or a key triggers two commands at once. Two rooms may take the same key, as both
+ * are never open at once (`findConflicts`); so commands of another room that a key triggers too do not count.
  *
  * The layouts are given as the keyboard's four rows without Shift; nothing more is needed because the registration
  * (`commands/define.ts`) allows only letters as characters and requires everything else as a position. The rows match
@@ -76,6 +77,15 @@ function findKeyCombination(binding: string, layout: string): KeyCombination | n
   return { code: at >= 0 ? CODES[at]! : latin ? "" : CODES[LAYOUTS.US!.indexOf(key.toLowerCase())]!, ...mods };
 }
 
+const SCOPE_BY_COMMAND_ID = new Map(ALL_COMMANDS.map((command) => [command.id, command.scope]));
+
+/** Whether two commands can apply at once: they are in the same scope, or one of them applies everywhere. */
+function canApplyTogether(commandId: string, otherCommandId: string): boolean {
+  const scope = SCOPE_BY_COMMAND_ID.get(commandId);
+  const otherScope = SCOPE_BY_COMMAND_ID.get(otherCommandId);
+  return scope === otherScope || scope === "app" || otherScope === "app";
+}
+
 describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
   const fired: string[] = [];
   const undo: (() => void)[] = [];
@@ -94,7 +104,8 @@ describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
     const target = findKeyCombination(key, layout);
     if (!target) return;
     expect(target.code, `${key} is not reachable on ${layout}`).not.toBe("");
-    expect(press(layout, platform, target, fired)).toEqual([command.id]);
+    const firedTogether = press(layout, platform, target, fired).filter((id) => canApplyTogether(id, command.id));
+    expect(firedTogether).toEqual([command.id]);
   });
 
   it.each(Object.keys(LAYOUTS))("%s: no key triggers two commands", (layout) => {
@@ -106,7 +117,9 @@ describe.each(PLATFORMS)("keyboard shortcuts on %s", (platform) => {
     ];
     const double = CODES.flatMap((code) =>
       combos.map((combo) => ({ code, ...combo, ids: press(layout, platform, { code, ...combo }, fired) })),
-    ).filter((result) => result.ids.length > 1);
+    ).filter((result) =>
+      result.ids.some((id, index) => result.ids.slice(index + 1).some((other) => canApplyTogether(id, other))),
+    );
     expect(double).toEqual([]);
   });
 });

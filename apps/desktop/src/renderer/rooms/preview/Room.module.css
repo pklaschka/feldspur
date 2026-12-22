@@ -1,0 +1,10 @@
+/* The room “Vorschau” (`Room.tsx`): the lead, and below it the embedded viewer over the rest of the height. */
+@layer app {
+  .room {
+    display: flex;
+    flex-direction: column;
+    /* As high as the window leaves: the embedded viewer scrolls inside itself. */
+    block-size: 100%;
+    min-block-size: 0;
+  }
+}

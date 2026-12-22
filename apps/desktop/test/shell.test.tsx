@@ -141,9 +141,8 @@ describe("UI shell", () => {
   });
 
   it.each`
-    room         | title
-    ${"preview"} | ${"Vorschau"}
-    ${"output"}  | ${"Ausgabe"}
+    room        | title
+    ${"output"} | ${"Ausgabe"}
   `("names the room “$title” in its place as long as it is not built", async ({ room, title }) => {
     const { host } = await openShell(`/session/s1/${room}`);
     expect(host.querySelector("main h2")?.textContent).toBe(title);

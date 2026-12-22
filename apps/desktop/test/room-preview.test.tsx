@@ -1,0 +1,530 @@
+// @vitest-environment happy-dom
+/**
+ * Room “Vorschau” (preview): the lead, the states that stand in the embedded viewer's place, and the connection to the
+ * frame. The page inside the frame is not loaded here; a stand-in takes its place: the test says what the frame would
+ * say (`sayFromFrame`) and reads what the room sent it (`getSentMessages`).
+ */
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createFailure } from "../src/renderer/gallery/errors.tsx";
+import { PROJECT, SESSION_ID } from "../src/renderer/gallery/fixtures.ts";
+import { createSourceView } from "../src/renderer/gallery/material-fixture.ts";
+import {
+  SESSION_PREVIEW,
+  SESSION_PREVIEW_SKIPPING_GAPS,
+  SESSION_PREVIEW_STAND_INS,
+  UNDATED_SESSION_PREVIEW,
+} from "../src/renderer/gallery/previewFixture.ts";
+import {
+  PREVIEW_VIEW,
+  PREVIEW_VIEW_ALL_CERTAIN,
+  PREVIEW_VIEW_WITHOUT_EPISODES,
+  PREVIEW_VIEW_WITH_MISSING_ORIGINALS,
+} from "../src/renderer/gallery/preview-view-fixture.ts";
+import { playback, resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
+import { VIEWER_ACTION_BY_COMMAND } from "../src/renderer/rooms/preview/commands.ts";
+import {
+  EMBEDDED_VIEWER_PAGE_ACTION_NAMES,
+  VIEWER_ACTION_NAMES,
+} from "../src/renderer/rooms/preview/embeddedViewer/messages.ts";
+import type {
+  FromEmbeddedViewerMessage,
+  LoadEmbeddedViewerMessage,
+  ToEmbeddedViewerMessage,
+  ViewerViewState,
+} from "../src/renderer/rooms/preview/embeddedViewer/messages.ts";
+import { getPlainDateTimeMsAtMontageMs } from "../src/renderer/rooms/preview/montagePosition.ts";
+import { preview } from "../src/renderer/rooms/preview/store.ts";
+import type { SessionPreview, SessionView } from "../src/shared/api.ts";
+import { click, closeApps, createSessionView, openApp, press, settle } from "./shell-app.tsx";
+
+const ROOM = `/session/${SESSION_ID}/preview`;
+
+/** What the room finds where the frame's window would be: it notes the messages and how often it was reloaded. */
+interface FrameStandIn {
+  postMessage: ReturnType<typeof vi.fn<(message: ToEmbeddedViewerMessage) => void>>;
+  location: { reload: ReturnType<typeof vi.fn<() => void>> };
+}
+
+const getFrame = () => document.querySelector<HTMLIFrameElement>("main iframe")!;
+
+/** Puts a stand-in in the place of the frame's window, as happy-dom loads no page into it. */
+function putFrameStandIn(): FrameStandIn {
+  const frameStandIn: FrameStandIn = { postMessage: vi.fn(), location: { reload: vi.fn() } };
+  Object.defineProperty(getFrame(), "contentWindow", { value: frameStandIn, configurable: true });
+  return frameStandIn;
+}
+
+/** Lets the frame say something to the room, as its page would with `postMessage`. */
+async function sayFromFrame(frameStandIn: FrameStandIn, message: FromEmbeddedViewerMessage): Promise<void> {
+  await act(async () => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: message,
+        origin: location.origin,
+        source: frameStandIn as unknown as MessageEventSource,
+      }),
+    );
+    await settle();
+  });
+}
+
+const getSentMessages = (frameStandIn: FrameStandIn) => frameStandIn.postMessage.mock.calls.map(([message]) => message);
+const getSentMessageTypes = (frameStandIn: FrameStandIn) => getSentMessages(frameStandIn).map(({ type }) => type);
+const getLoadMessages = (frameStandIn: FrameStandIn) =>
+  getSentMessages(frameStandIn).filter((message): message is LoadEmbeddedViewerMessage => message.type === "load");
+
+/** The view the frame reports at a position of the montage, following along. */
+const createViewerViewState = (positionSeconds: number): ViewerViewState => ({
+  positionSeconds,
+  isFollowing: true,
+  topLine: null,
+});
+
+const getSessionTimeAt = (sessionPreview: SessionPreview, positionSeconds: number) =>
+  getPlainDateTimeMsAtMontageMs(sessionPreview.montagePreview, positionSeconds * 1000)!;
+
+/** Opens the room with the session of the designs and a frame that has said `ready`. */
+async function openRoomWithFrame(at = ROOM, calls: Partial<Platform> = {}, sessionView: SessionView = PREVIEW_VIEW) {
+  const app = await openApp(at, PROJECT, {
+    getSession: async () => sessionView,
+    ...SESSION_PREVIEW_STAND_INS,
+    ...calls,
+  });
+  const frameStandIn = putFrameStandIn();
+  await sayFromFrame(frameStandIn, { type: "ready" });
+  return { ...app, frameStandIn };
+}
+
+const getLead = () => document.querySelector("main header")!;
+const getGapSwitch = () => getLead().querySelector<HTMLInputElement>('input[role="switch"]')!;
+const getLeadLinks = () => [...getLead().querySelectorAll("a")].map((link) => link.textContent);
+const getHeadings = () => [...document.querySelectorAll("main h2")].map((heading) => heading.textContent);
+
+afterEach(() => {
+  closeApps();
+  resetRoomStores();
+  preview.send({ type: "switchGapSkipping", isSkippingGaps: false });
+  preview.send({ type: "hideContext" });
+  vi.restoreAllMocks();
+});
+
+describe("room “Vorschau”: the lead", () => {
+  it("says what the room is and that others get the same view", async () => {
+    await openRoomWithFrame();
+    expect(getHeadings()).toEqual(["Hier kommt alles zusammen."]);
+    expect(getLead().textContent).toContain("Dieselbe Ansicht bekommen andere später als Viewer.");
+    expect(getFrame().title).toBe("Montage und Einsatztranskript");
+  });
+
+  it("puts the focus on the heading when the room opens", async () => {
+    await openRoomWithFrame();
+    expect(document.activeElement?.textContent).toBe("Hier kommt alles zusammen.");
+  });
+
+  it.each<{ files: string; sources: Parameters<typeof createSourceView>[0][]; badge: string }>([
+    {
+      files: "one photo",
+      sources: [{ id: "f1", label: "F-01", kind: "photo", fileName: "1.jpg" }],
+      badge: "1 Foto liegt noch unsicher",
+    },
+    {
+      files: "two recordings",
+      sources: [
+        { id: "v1", label: "V-01", kind: "video", fileName: "1.mp4" },
+        { id: "a1", label: "A-01", kind: "audio", fileName: "1.wav" },
+      ],
+      badge: "2 Aufnahmen liegen noch unsicher",
+    },
+    {
+      files: "a photo and a recording",
+      sources: [
+        { id: "f1", label: "F-01", kind: "photo", fileName: "1.jpg" },
+        { id: "v1", label: "V-01", kind: "video", fileName: "1.mp4" },
+      ],
+      badge: "2 Dateien liegen noch unsicher",
+    },
+  ])("notes $files that lie uncertain", async ({ sources, badge }) => {
+    // Given: files whose place follows the unsynced clock of “Fotos Marktstand”
+    const uncertainSources = sources.map((source) =>
+      createSourceView({ ...source, deviceId: "camera", startPlainDateTimeMs: 1000, status: "check" }),
+    );
+    await openRoomWithFrame(ROOM, {}, { ...PREVIEW_VIEW_ALL_CERTAIN, sources: uncertainSources });
+    // Then: the badge counts them, and the link leads to the clock
+    expect(getLead().textContent).toContain(badge);
+    expect(getLeadLinks()).toEqual(["Uhr abgleichen"]);
+  });
+
+  it("counts the nine photos of the design and says whose clock is the reason", async () => {
+    await openRoomWithFrame();
+    expect(getLead().textContent).toContain("9 Fotos liegen noch unsicher");
+    expect(getLead().querySelector('[role="tooltip"]')!.textContent).toBe(
+      "Die Fotos liegen unsicher, weil die Uhr von Fotos Marktstand nicht abgeglichen ist",
+    );
+  });
+
+  it("shows no note when every file lies certain", async () => {
+    await openRoomWithFrame(ROOM, {}, PREVIEW_VIEW_ALL_CERTAIN);
+    expect(getLead().textContent).not.toContain("unsicher");
+    expect(getLeadLinks()).toEqual([]);
+  });
+
+  it("offers “Auf der Zeitachse prüfen” when no device's clock is the reason", async () => {
+    // Given: an uncertain recording whose place rests on a time that is reference time already
+    const uncertainRecording = createSourceView({
+      id: "a9",
+      label: "A-09",
+      kind: "audio",
+      fileName: "9.wav",
+      deviceId: "recorder",
+      startPlainDateTimeMs: 1000,
+      placementClock: "reference",
+      status: "check",
+    });
+    const { history } = await openRoomWithFrame(
+      ROOM,
+      {},
+      { ...PREVIEW_VIEW_ALL_CERTAIN, sources: [uncertainRecording] },
+    );
+    expect(getLeadLinks()).toEqual(["Auf der Zeitachse prüfen"]);
+    // When: the link is followed
+    await click(getLead().querySelector("a"));
+    // Then: the task “Zu entscheiden” of the time axis opens
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/decisions`);
+  });
+
+  it("locks “Zwischenzeiten überspringen” in a session without episodes and says why", async () => {
+    await openRoomWithFrame(ROOM, {}, PREVIEW_VIEW_WITHOUT_EPISODES);
+    expect(getGapSwitch().disabled).toBe(true);
+    expect(getGapSwitch().getAttribute("aria-description")).toBe(
+      "Dieser Einsatz hat keine Episoden, es gibt nichts zu überspringen.",
+    );
+  });
+});
+
+describe("room “Vorschau”: what stands in the viewer's place", () => {
+  it("shows a placeholder while the preview is being built, and no frame", async () => {
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => PREVIEW_VIEW,
+      getSessionPreview: () => new Promise(() => {}),
+    });
+    expect(document.querySelector('main [role="status"]')!.getAttribute("aria-label")).toBe(
+      "Die Vorschau wird aufgebaut.",
+    );
+    expect(getFrame().hidden).toBe(true);
+    expect(getHeadings()).toEqual(["Hier kommt alles zusammen."]);
+  });
+
+  it("shows the error with “Erneut versuchen”, which asks again", async () => {
+    // Given: the preview cannot be built at first
+    const getSessionPreview = vi
+      .fn<Platform["getSessionPreview"]>()
+      .mockRejectedValueOnce(createFailure("main/state.cannotOpen", "outside"))
+      .mockResolvedValue(SESSION_PREVIEW);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await openApp(ROOM, PROJECT, { getSession: async () => PREVIEW_VIEW, getSessionPreview });
+    // Then: the lead stays, and the message says so
+    expect(getHeadings()).toEqual(["Hier kommt alles zusammen.", "Die Vorschau lässt sich nicht aufbauen."]);
+    expect(document.querySelector("main [data-error-code]")!.getAttribute("data-error-code")).toBe(
+      "main/state.cannotOpen",
+    );
+    // When: “Erneut versuchen” is pressed
+    const retryButton = [...document.querySelectorAll("main button")].find(
+      (button) => button.textContent === "Erneut versuchen",
+    );
+    await click(retryButton);
+    // Then: the frame takes the place of the message
+    expect(getHeadings()).toEqual(["Hier kommt alles zusammen."]);
+    expect(getFrame().hidden).toBe(false);
+  });
+
+  it("says that there is nothing to see in a session without files", async () => {
+    await openApp(ROOM, PROJECT, {
+      getSession: async (sessionId) => createSessionView(sessionId),
+      getSessionPreview: async () => UNDATED_SESSION_PREVIEW,
+    });
+    expect(getHeadings()).toContain("Noch nichts zu sehen.");
+    expect(document.querySelector("main p a")!.textContent).toBe("Zum Material");
+    expect(getFrame().hidden).toBe(true);
+  });
+
+  it("says that nothing lies on the time axis when no file has a time, and loads nothing into the frame", async () => {
+    const { frameStandIn } = await openRoomWithFrame(ROOM, { getSessionPreview: async () => UNDATED_SESSION_PREVIEW });
+    expect(getHeadings()).toContain("Noch liegt nichts auf der Zeitachse.");
+    expect(document.querySelector("main p a")!.textContent).toBe("Zur Zeitachse");
+    expect(getFrame().hidden).toBe(true);
+    expect(getSentMessageTypes(frameStandIn)).toEqual([]);
+  });
+});
+
+describe("room “Vorschau”: the embedded viewer", () => {
+  it("gets the preview once it is ready, at the start, with the originals and the volume of each", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    // Then: one `load` with the preview, no remembered view, and whether the context is open
+    expect(getSentMessageTypes(frameStandIn)).toEqual(["load", "showContext"]);
+    const loadMessage = getLoadMessages(frameStandIn)[0]!;
+    expect(loadMessage.sessionPreview).toBe(SESSION_PREVIEW);
+    expect(loadMessage.viewerViewState).toBeNull();
+    expect(loadMessage.takesFocusAtCurrentLine).toBe(false);
+    // And: an address for every recording of the montage
+    expect(Object.keys(loadMessage.mediaAddressBySourceId).toSorted()).toEqual([
+      "a1",
+      "a2",
+      "v1",
+      "v2",
+      "v3",
+      "v4",
+      "v5",
+    ]);
+    expect(loadMessage.missingSourceIds).toEqual([]);
+    // And: the tooltips of the controls that are commands, with their keys
+    expect(loadMessage.tooltipByViewerAction.showPreviousLine).toBe("Zur vorigen Zeile (↑)");
+    expect(loadMessage.tooltipByViewerAction.soloTrack).toBe("Solo: nur diese Spur hören (S)");
+  });
+
+  it("names the recordings whose original is not at its place", async () => {
+    const { frameStandIn } = await openRoomWithFrame(ROOM, {}, PREVIEW_VIEW_WITH_MISSING_ORIGINALS);
+    expect(getLoadMessages(frameStandIn)[0]!.missingSourceIds).toEqual(["v4", "v5"]);
+  });
+
+  it("opens at the session time the address names, following along", async () => {
+    // Given: an address that names 10:41:07 of the session, which is 0:44:07 of the montage
+    const plainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 44 * 60 + 7);
+    const { frameStandIn } = await openRoomWithFrame(`${ROOM}?plainDateTimeMs=${plainDateTimeMs}`);
+    // Then: the frame opens there
+    expect(getLoadMessages(frameStandIn)[0]!.viewerViewState).toEqual(createViewerViewState(44 * 60 + 7));
+  });
+
+  it("remembers what the frame reports and marks the frame as loaded", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    expect(getFrame().hasAttribute("data-loaded")).toBe(false);
+    // When: the frame reports its view
+    await sayFromFrame(frameStandIn, {
+      type: "viewChanged",
+      viewerViewState: createViewerViewState(600),
+      isPlaying: true,
+    });
+    // Then: the room remembers it as session time, and the shared playback stands there without playing
+    const positionPlainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 600);
+    expect(preview.get().rememberedPreviewView).toEqual({ positionPlainDateTimeMs, isFollowing: true, topLine: null });
+    expect(playback.get()).toEqual({ positionPlainDateTimeMs, playing: false });
+    expect(getFrame().hasAttribute("data-loaded")).toBe(true);
+  });
+
+  it("ignores messages that do not come from its frame", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    // When: another window says `viewChanged`
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "viewChanged", viewerViewState: createViewerViewState(600), isPlaying: false },
+          origin: location.origin,
+          source: window,
+        }),
+      );
+      await settle();
+    });
+    // And: the frame's window says it from another origin
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "viewChanged", viewerViewState: createViewerViewState(600), isPlaying: false },
+          origin: "https://example.org",
+          source: frameStandIn as unknown as MessageEventSource,
+        }),
+      );
+      await settle();
+    });
+    // Then: nothing is remembered
+    expect(preview.get().rememberedPreviewView).toBeNull();
+  });
+
+  it("switches to the montage that skips the gaps and keeps the session time", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    // Given: the frame stands at 0:44:07 of the montage in real time
+    await sayFromFrame(frameStandIn, {
+      type: "viewChanged",
+      viewerViewState: createViewerViewState(44 * 60 + 7),
+      isPlaying: false,
+    });
+    const positionPlainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 44 * 60 + 7);
+    // When: “Zwischenzeiten überspringen” is turned on
+    await click(getGapSwitch());
+    // Then: the frame is started anew, since the other montage has another content
+    expect(frameStandIn.location.reload).toHaveBeenCalledTimes(1);
+    // When: the new frame is ready
+    await sayFromFrame(frameStandIn, { type: "ready" });
+    // Then: it gets the montage that skips the gaps, at the same session time
+    const loadMessage = getLoadMessages(frameStandIn).at(-1)!;
+    expect(loadMessage.sessionPreview).toBe(SESSION_PREVIEW_SKIPPING_GAPS);
+    expect(getSessionTimeAt(SESSION_PREVIEW_SKIPPING_GAPS, loadMessage.viewerViewState!.positionSeconds)).toBe(
+      positionPlainDateTimeMs,
+    );
+  });
+
+  it("leaves the frame alone when the preview is asked for again and its content is the same", async () => {
+    // Given: both cuts answer with the same content
+    const { frameStandIn } = await openRoomWithFrame(ROOM, { getSessionPreview: async () => ({ ...SESSION_PREVIEW }) });
+    // When: the other cut is asked for
+    await click(getGapSwitch());
+    // Then: the frame is neither reloaded nor loaded again
+    expect(frameStandIn.location.reload).not.toHaveBeenCalled();
+    expect(getLoadMessages(frameStandIn)).toHaveLength(1);
+  });
+
+  it("follows the column “Kontext” as the frame opens and closes it, and closes it on Esc", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    await sayFromFrame(frameStandIn, {
+      type: "viewChanged",
+      viewerViewState: createViewerViewState(0),
+      isPlaying: false,
+    });
+    // When: the frame says that the context is open
+    await sayFromFrame(frameStandIn, { type: "contextShown", isShowing: true });
+    expect(preview.get().isShowingContext).toBe(true);
+    // When: Esc is pressed in the app
+    await press({ key: "Escape", code: "Escape" });
+    // Then: the room asks the frame to close the column
+    expect(getSentMessages(frameStandIn).at(-1)).toEqual({ type: "showContext", isShowing: false });
+    // When: the frame says that it is closed
+    await sayFromFrame(frameStandIn, { type: "contextShown", isShowing: false });
+    expect(preview.get().isShowingContext).toBe(false);
+  });
+
+  it("passes the keys of its commands on to the frame as actions", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    await sayFromFrame(frameStandIn, {
+      type: "viewChanged",
+      viewerViewState: createViewerViewState(0),
+      isPlaying: false,
+    });
+    // When: E, the down arrow and the digit 2 are pressed in the app
+    await press({ key: "e", code: "KeyE" });
+    await press({ key: "ArrowDown", code: "ArrowDown" });
+    await press({ key: "2", code: "Digit2" });
+    // Then: the frame is asked for the pencil at the current line, the next line and the second track alone
+    expect(getSentMessages(frameStandIn).slice(-3)).toEqual([
+      { type: "runAction", action: "editCurrentLine" },
+      { type: "runAction", action: "showNextLine" },
+      { type: "runAction", action: "soloTrack", trackIndex: 1 },
+    ]);
+  });
+
+  it("pauses the playback in the frame when the room is left", async () => {
+    const { frameStandIn, history } = await openRoomWithFrame();
+    // When: another room opens
+    await act(async () => {
+      history.push(`/session/${SESSION_ID}/material`);
+      await settle();
+    });
+    // Then: the last thing the frame heard is `pause`
+    expect(getSentMessages(frameStandIn).at(-1)).toEqual({ type: "pause" });
+  });
+});
+
+describe("room “Vorschau”: the pencil and the way back", () => {
+  /** The index of the first line of the session transcript with an origin of this kind. */
+  const findLineIndex = (kind: string, isPhoto?: boolean) =>
+    SESSION_PREVIEW.lineOrigins.findIndex(
+      (origin) =>
+        origin?.kind === kind && (isPhoto === undefined || (origin.kind === "source" && origin.isPhoto === isPhoto)),
+    );
+
+  it.each`
+    line                          | kind         | isPhoto      | pathname
+    ${"a transcript line"}        | ${"line"}    | ${undefined} | ${"transcription"}
+    ${"a diary entry"}            | ${"diary"}   | ${undefined} | ${"transcription"}
+    ${"a photo"}                  | ${"source"}  | ${true}      | ${"transcription"}
+    ${"the start of a recording"} | ${"source"}  | ${false}     | ${"timeline/clocks"}
+    ${"the head of an episode"}   | ${"episode"} | ${undefined} | ${"timeline/clocks"}
+  `("at $line leads to $pathname", async ({ kind, isPhoto, pathname }) => {
+    const { frameStandIn, history } = await openRoomWithFrame(ROOM, {
+      getSession: async () => PREVIEW_VIEW,
+      getEnvelopes: async () => ({}),
+    });
+    await sayFromFrame(frameStandIn, {
+      type: "viewChanged",
+      viewerViewState: createViewerViewState(600),
+      isPlaying: false,
+    });
+    // When: the pencil at such a line is pressed in the frame
+    await sayFromFrame(frameStandIn, { type: "editRequested", lineIndex: findLineIndex(kind, isPhoto) });
+    // Then: the place where the line is edited opens
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/${pathname}`);
+  });
+
+  it("writes the place into the room's address before leaving, so going back finds it", async () => {
+    const { frameStandIn, history } = await openRoomWithFrame();
+    // Given: the frame stands at 0:10:00 and has reported it
+    await sayFromFrame(frameStandIn, {
+      type: "viewChanged",
+      viewerViewState: createViewerViewState(600),
+      isPlaying: false,
+    });
+    const positionPlainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 600);
+    // When: the pencil at a transcript line is pressed
+    const lineIndex = findLineIndex("line");
+    await sayFromFrame(frameStandIn, { type: "editRequested", lineIndex });
+    // Then: the transcription is open at that line
+    const origin = SESSION_PREVIEW.lineOrigins[lineIndex]!;
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/transcription`);
+    expect(history.location.search).toContain(`source=${origin.kind === "line" ? origin.id : ""}`);
+    // When: going back in the history
+    await act(async () => {
+      history.back();
+      await settle();
+    });
+    // Then: the room's address names the place that was seen
+    expect(history.location.pathname).toBe(ROOM);
+    expect(history.location.search).toBe(`?plainDateTimeMs=${positionPlainDateTimeMs}`);
+    // When: the new frame is ready
+    const frameStandInAfterReturn = putFrameStandIn();
+    await sayFromFrame(frameStandInAfterReturn, { type: "ready" });
+    // Then: it opens there, and the focus goes to the current line
+    const loadMessage = getLoadMessages(frameStandInAfterReturn)[0]!;
+    expect(loadMessage.viewerViewState).toEqual(createViewerViewState(600));
+    expect(loadMessage.takesFocusAtCurrentLine).toBe(true);
+  });
+
+  it("leads from “Uhr abgleichen” at a line to the file in the task “Uhren”", async () => {
+    const { frameStandIn, history } = await openRoomWithFrame(ROOM, { getEnvelopes: async () => ({}) });
+    const lineIndex = findLineIndex("source", true);
+    const origin = SESSION_PREVIEW.lineOrigins[lineIndex]!;
+    // When: “Uhr abgleichen” at a photo's line is pressed in the frame
+    await sayFromFrame(frameStandIn, { type: "deviceClockSyncRequested", lineIndex });
+    // Then: the time axis shows that photo in its task “Uhren”
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/clocks`);
+    expect(history.location.search).toBe(`?source=${origin.kind === "source" ? origin.id : ""}`);
+  });
+
+  it("leads from “Im Material zeigen” to the room “Material”", async () => {
+    const { frameStandIn, history } = await openRoomWithFrame();
+    await sayFromFrame(frameStandIn, { type: "missingOriginalsRequested" });
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/material`);
+  });
+
+  it("opens the sheet “Alle Tasten: Vorschau” from the frame's button, with one row for the digits", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    await sayFromFrame(frameStandIn, { type: "keySheetRequested" });
+    const keySheet = document.querySelector("dialog[open]")!;
+    expect(keySheet.querySelector("h1, h2")!.textContent).toBe("Alle Tasten: Vorschau");
+    expect(keySheet.textContent).toContain("Nur diese Spur hören; 0: alle hören");
+    expect(keySheet.textContent).not.toContain("Nur Spur 1 hören");
+  });
+});
+
+describe("room “Vorschau”: the names of the actions", () => {
+  it("gives every name to either the viewer's script or the page, never both", () => {
+    const pageActionNames = Object.keys(EMBEDDED_VIEWER_PAGE_ACTION_NAMES);
+    expect(pageActionNames.filter((name) => name in VIEWER_ACTION_NAMES)).toEqual([]);
+  });
+
+  it("passes every action on from exactly one command, but those only a control of the viewer triggers", () => {
+    const actionNames = [...Object.keys(VIEWER_ACTION_NAMES), ...Object.keys(EMBEDDED_VIEWER_PAGE_ACTION_NAMES)];
+    const passedOnActionNames: string[] = VIEWER_ACTION_BY_COMMAND.map(([, actionName]) => actionName);
+    // Then: no action hangs on two commands
+    expect(new Set(passedOnActionNames).size).toBe(passedOnActionNames.length);
+    // And: only the loudspeaker button has no command of its own
+    expect(actionNames.filter((name) => !passedOnActionNames.includes(name))).toEqual(["toggleMute"]);
+  });
+});

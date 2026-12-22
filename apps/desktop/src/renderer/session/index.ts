@@ -1,6 +1,6 @@
 /**
  * Door of the `session` module: what more than one room shows of the whole session (the strip with the whole session,
- * scan pages with their frames, recordings that play along the time). See `README.md`.
+ * scan pages with their frames, recordings that play along the time, the overlays of the montage). See `README.md`.
  */
 export {
   formatPercent,
@@ -17,7 +17,10 @@ export { Minimap } from "./Minimap.tsx";
 export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 export { formatMoment } from "./moment.ts";
 export { getMinimapMarks } from "./minimapMarks.ts";
+export { drawMontageOverlay, getMontageIdBox } from "./montage/montageOverlay.ts";
+export { findShotIndexAt, getOverlayFrameAt } from "./montage/overlayFrameAt.ts";
 export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
+export { findUnsyncedDeviceOf, isPlacementUncertain } from "./placementCertainty.ts";
 export { Playhead } from "./Playhead.tsx";
 export { getPlayableRecordings, stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
 export { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";

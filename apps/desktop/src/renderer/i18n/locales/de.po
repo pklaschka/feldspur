@@ -181,10 +181,55 @@ msgstr "{contextLabel} ist angelegt und verwiesen."
 msgid "{contextLabel} löschen?"
 msgstr "{contextLabel} löschen?"
 
+#. Badge in the room “Vorschau”: this many recordings (sound or video) have a place on the time axis that Feldspur only assumes
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {# Aufnahme liegt noch unsicher} other {# Aufnahmen liegen noch unsicher}}"
+msgstr "{count, plural, one {# Aufnahme liegt noch unsicher} other {# Aufnahmen liegen noch unsicher}}"
+
+#. Badge in the room “Vorschau”: this many files of several kinds have a place on the time axis that Feldspur only assumes
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {# Datei liegt noch unsicher} other {# Dateien liegen noch unsicher}}"
+msgstr "{count, plural, one {# Datei liegt noch unsicher} other {# Dateien liegen noch unsicher}}"
+
 #. How many diary entries a scan page (or the group of entries without a scan) holds; {count} is that number
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageList.tsx
 msgid "{count, plural, one {# Eintrag} other {# Einträge}}"
 msgstr "{count, plural, one {# Eintrag} other {# Einträge}}"
+
+#. Badge in the room “Vorschau”: this many photos have a place on the time axis that Feldspur only assumes
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {# Foto liegt noch unsicher} other {# Fotos liegen noch unsicher}}"
+msgstr "{count, plural, one {# Foto liegt noch unsicher} other {# Fotos liegen noch unsicher}}"
+
+#. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceCount}: number of devices whose clock is not synced, always more than one
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {Das Foto liegt unsicher, weil {deviceCount} Uhren nicht abgeglichen sind} other {Die Fotos liegen unsicher, weil {deviceCount} Uhren nicht abgeglichen sind}}"
+msgstr "{count, plural, one {Das Foto liegt unsicher, weil {deviceCount} Uhren nicht abgeglichen sind} other {Die Fotos liegen unsicher, weil {deviceCount} Uhren nicht abgeglichen sind}}"
+
+#. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceName}: name of the device whose clock is not synced, such as “Fotos Marktstand”
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {Das Foto liegt unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist} other {Die Fotos liegen unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist}}"
+msgstr "{count, plural, one {Das Foto liegt unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist} other {Die Fotos liegen unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist}}"
+
+#. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceCount}: number of devices whose clock is not synced, always more than one
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {Die Aufnahme liegt unsicher, weil {deviceCount} Uhren nicht abgeglichen sind} other {Die Aufnahmen liegen unsicher, weil {deviceCount} Uhren nicht abgeglichen sind}}"
+msgstr "{count, plural, one {Die Aufnahme liegt unsicher, weil {deviceCount} Uhren nicht abgeglichen sind} other {Die Aufnahmen liegen unsicher, weil {deviceCount} Uhren nicht abgeglichen sind}}"
+
+#. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceName}: name of the device whose clock is not synced, such as “Kamera Stativ”
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {Die Aufnahme liegt unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist} other {Die Aufnahmen liegen unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist}}"
+msgstr "{count, plural, one {Die Aufnahme liegt unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist} other {Die Aufnahmen liegen unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist}}"
+
+#. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceCount}: number of devices whose clock is not synced, always more than one
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {Die Datei liegt unsicher, weil {deviceCount} Uhren nicht abgeglichen sind} other {Die Dateien liegen unsicher, weil {deviceCount} Uhren nicht abgeglichen sind}}"
+msgstr "{count, plural, one {Die Datei liegt unsicher, weil {deviceCount} Uhren nicht abgeglichen sind} other {Die Dateien liegen unsicher, weil {deviceCount} Uhren nicht abgeglichen sind}}"
+
+#. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceName}: name of the device whose clock is not synced
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "{count, plural, one {Die Datei liegt unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist} other {Die Dateien liegen unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist}}"
+msgstr "{count, plural, one {Die Datei liegt unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist} other {Die Dateien liegen unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist}}"
 
 #. Change log: a moment in UTC, like 2026-09-14 08:40:50
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
@@ -727,6 +772,11 @@ msgstr "{kindName} weicht jetzt um {currentText} ab statt um {decidedText}."
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictChoiceLabel.tsx
 msgid "{kindName}: Beginn {timeText}"
 msgstr "{kindName}: Beginn {timeText}"
+
+#. Tooltip of a control in the room “Vorschau”; {label}: what it does, such as “Zur vorigen Zeile”; {keys}: its key as printed on the keyboard, such as “↑” or “S”
+#: apps/desktop/src/renderer/rooms/preview/useViewerTooltips.ts
+msgid "{label} ({keys})"
+msgstr "{label} ({keys})"
 
 #. Heading of the right part of the room “Transkription”, read out only: a recording is open to be transcribed; {label}: its short label like V-02, {fileName}: its file
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
@@ -1314,6 +1364,11 @@ msgstr "− 5 s"
 msgid "0,2 s"
 msgstr "0,2 s"
 
+#. Sheet “Alle Tasten”, room “Vorschau”, in the column of the keys: the digit keys 1 to 9 and the digit 0
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "1 … 9, 0"
+msgstr "1 … 9, 0"
+
 #. Choice of “Ausschnitt” in fine alignment: how many seconds the waveforms show
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "1 s"
@@ -1348,6 +1403,16 @@ msgstr "5 s zurück"
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptKeyBar.tsx
 msgid "5 s zurück, vor"
 msgstr "5 s zurück, vor"
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "5 Sekunden vor"
+msgstr "5 Sekunden vor"
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "5 Sekunden zurück"
+msgstr "5 Sekunden zurück"
 
 #. Button below the fields of a new work note: closes them without storing anything
 #. Button in fine alignment that leaves without changing the anchor
@@ -1434,7 +1499,9 @@ msgstr "Abgleich"
 msgid "Abspielen"
 msgstr "Abspielen"
 
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
 #. Command in the room “Zeitachse”: starts playing all recordings under the playhead, or stops when they play
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Abspielen oder anhalten"
 msgstr "Abspielen oder anhalten"
@@ -1503,6 +1570,11 @@ msgstr "Aktion verfügbar"
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockTable.tsx
 msgid "Aktionen"
 msgstr "Aktionen"
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Aktuelle Zeile bearbeiten"
+msgstr "Aktuelle Zeile bearbeiten"
 
 #. Filter above the list of a session's files; a count follows the word
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
@@ -1599,6 +1671,11 @@ msgstr "Alle Pegel gemessen."
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "Alle Prüfsummen prüfen"
 msgstr "Alle Prüfsummen prüfen"
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Alle Spuren hören"
+msgstr "Alle Spuren hören"
 
 #. Command, entry in the help menu and heading of the sheet that lists all keyboard shortcuts
 #: apps/desktop/src/renderer/commands/help.ts
@@ -2055,6 +2132,11 @@ msgstr "Auf der Seite stehen datierte Einträge."
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
 msgid "Auf der Zeitachse ändern"
 msgstr "Auf der Zeitachse ändern"
+
+#. Link in the room “Vorschau” behind “3 Dateien liegen noch unsicher”, when no device clock is the reason: leads to the task “Zu entscheiden” of the time axis
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "Auf der Zeitachse prüfen"
+msgstr "Auf der Zeitachse prüfen"
 
 #. Tooltip of “Von 10:47” and “Bis 10:52” at a work note: pressing sets the point again
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
@@ -3276,6 +3358,16 @@ msgstr "Die Uhrzeit steht in den Metadaten der Datei."
 msgid "Die Uhrzeit wurde in der Aufnahme angesagt oder gezeigt."
 msgstr "Die Uhrzeit wurde in der Aufnahme angesagt oder gezeigt."
 
+#. Heading in the room “Vorschau” when the preview of the session could not be built; the error itself follows below
+#: apps/desktop/src/renderer/rooms/preview/PreviewError.tsx
+msgid "Die Vorschau lässt sich nicht aufbauen."
+msgstr "Die Vorschau lässt sich nicht aufbauen."
+
+#. Room “Vorschau”, read out only, while the preview of the session is being built
+#: apps/desktop/src/renderer/rooms/preview/PreviewSkeleton.tsx
+msgid "Die Vorschau wird aufgebaut."
+msgstr "Die Vorschau wird aufgebaut."
+
 #. Result of fine alignment, said as the lower waveform is moved
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Die Wellen decken sich."
@@ -3335,6 +3427,11 @@ msgstr "Diese Scanseite gibt es nicht."
 msgid "Diese Sicherung lässt sich nicht öffnen."
 msgstr "Diese Sicherung lässt sich nicht öffnen."
 
+#. Room “Vorschau”, after the heading “Hier kommt alles zusammen.”: the exported viewer (an HTML file for other people) shows this same view
+#: apps/desktop/src/renderer/rooms/preview/PreviewLead.tsx
+msgid "Dieselbe Ansicht bekommen andere später als Viewer."
+msgstr "Dieselbe Ansicht bekommen andere später als Viewer."
+
 #. Button of the system's folder dialog: check this export folder
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Diesen Ordner prüfen"
@@ -3357,6 +3454,10 @@ msgstr "dieser Aufnahme"
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Dieser Einsatz"
 msgstr "Dieser Einsatz"
+
+#: apps/desktop/src/renderer/rooms/preview/PreviewLead.tsx
+msgid "Dieser Einsatz hat keine Episoden, es gibt nichts zu überspringen."
+msgstr "Dieser Einsatz hat keine Episoden, es gibt nichts zu überspringen."
 
 #. In the task “Uhren” in place of the table of clocks, while the session has no file and so no device with a clock
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockTable.tsx
@@ -3978,8 +4079,10 @@ msgid "Erneut nachschlagen"
 msgstr "Erneut nachschlagen"
 
 #. Button in the band: writes the changes that were not saved into the project file again
+#. Button in the room “Vorschau” below an error: asks for the preview again
 #. Link behind a skipped file: collects this file again
 #: apps/desktop/src/renderer/rooms/material/Collected.tsx
+#: apps/desktop/src/renderer/rooms/preview/PreviewError.tsx
 #: apps/desktop/src/renderer/shell/UnsavedChangesBand.tsx
 msgid "Erneut versuchen"
 msgstr "Erneut versuchen"
@@ -4773,11 +4876,6 @@ msgid "Hier endet die Spur"
 msgstr "Hier endet die Spur"
 
 #. Placeholder of a room not built yet; {sessionId}: internal id of the session
-#: apps/desktop/src/renderer/rooms/preview/Room.tsx
-msgid "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {sessionId}."
-msgstr "Hier entsteht: die Montage ansehen, wie sie später im Viewer steht. Einsatz {sessionId}."
-
-#. Placeholder of a room not built yet; {sessionId}: internal id of the session
 #: apps/desktop/src/renderer/rooms/output/Room.tsx
 msgid "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {sessionId}."
 msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz {sessionId}."
@@ -4786,6 +4884,11 @@ msgstr "Hier entsteht: Ordner, Videoeinstellungen, Verlauf und Zitieren. Einsatz
 #: apps/desktop/src/renderer/rooms/transcription/EmptyRoomMessage.tsx
 msgid "Hier gibt es noch nichts zum Mitschreiben oder Abtippen."
 msgstr "Hier gibt es noch nichts zum Mitschreiben oder Abtippen."
+
+#. Heading of the room “Vorschau” (preview): montage, session transcript and context are shown together here
+#: apps/desktop/src/renderer/rooms/preview/PreviewLead.tsx
+msgid "Hier kommt alles zusammen."
+msgstr "Hier kommt alles zusammen."
 
 #. Button in the note about files of another day: they stay, the note goes
 #: apps/desktop/src/renderer/rooms/material/OtherDays.tsx
@@ -4847,6 +4950,11 @@ msgstr "Hol zuerst Aufnahmen oder Tagebuchseiten ins Material."
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Im Einsatztranskript steht nur der Scan."
 msgstr "Im Einsatztranskript steht nur der Scan."
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Im Einsatztranskript suchen"
+msgstr "Im Einsatztranskript suchen"
 
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Im Einsatztranskript und im Begleitprotokoll steht zu jedem Gerät, wer es geführt hat."
@@ -5218,6 +5326,16 @@ msgstr "Kontext {contextLabel}"
 msgid "Kontext allein ergibt kein Einsatztranskript."
 msgstr "Kontext allein ergibt kein Einsatztranskript."
 
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Kontext ausblenden"
+msgstr "Kontext ausblenden"
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Kontext ein- oder ausblenden"
+msgstr "Kontext ein- oder ausblenden"
+
 #. Name of the strip of context items above the diary transcription sheet, read out only
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTileStrip.tsx
 msgid "Kontext mit Text"
@@ -5372,6 +5490,8 @@ msgid "Länge"
 msgstr "Länge"
 
 #. Command in the room “Transkription”: plays the open recording one step slower (down to 0.5×)
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "Langsamer"
 msgstr "Langsamer"
@@ -5390,6 +5510,11 @@ msgstr "Lässt sich jederzeit zurücknehmen. Festhalten mit <0/>, nächster Punk
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/ConcurrentRecordings.tsx
 msgid "Läuft gleichzeitig:"
 msgstr "Läuft gleichzeitig:"
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Läuft mit: an, aus"
+msgstr "Läuft mit: an, aus"
 
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -5705,6 +5830,11 @@ msgstr "Mitwirkende"
 msgid "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 
+#. Name of the frame in the room “Vorschau” that holds the viewer: the montage playing and the session transcript beside it
+#: apps/desktop/src/renderer/rooms/preview/embeddedViewer/EmbeddedViewer.tsx
+msgid "Montage und Einsatztranskript"
+msgstr "Montage und Einsatztranskript"
+
 #. Progress of an export: name of the work step running right now
 #: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 msgid "Montagevideo"
@@ -5753,6 +5883,11 @@ msgstr "Nach Seite ordnen"
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
 msgstr "Nachgeschlagen am {checkedDayText}. Feldspur merkt sie sich und fragt Zenodo nicht noch einmal."
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Nächste Episode"
+msgstr "Nächste Episode"
 
 #. Command in the task “Tagebuch” and name of the button › above the scan: shows the scan page after this one
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
@@ -6047,7 +6182,9 @@ msgstr "Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen ode
 msgid "Noch keine Zeile"
 msgstr "Noch keine Zeile"
 
+#. Heading in the room “Vorschau” of a session whose files have no time of day yet
 #. Heading of the room “Zeitachse” while nothing can be shown on the time axis
+#: apps/desktop/src/renderer/rooms/preview/PreviewMessage.tsx
 #: apps/desktop/src/renderer/rooms/timeline/EmptyTimelineMessage.tsx
 msgid "Noch liegt nichts auf der Zeitachse."
 msgstr "Noch liegt nichts auf der Zeitachse."
@@ -6076,6 +6213,11 @@ msgstr "Noch nichts auf der Zeitachse"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementResult.tsx
 msgid "Noch nichts verschoben. Zieh die untere Welle oder lass sie automatisch ausrichten."
 msgstr "Noch nichts verschoben. Zieh die untere Welle oder lass sie automatisch ausrichten."
+
+#. Heading in the room “Vorschau” of a session that holds no files yet
+#: apps/desktop/src/renderer/rooms/preview/PreviewMessage.tsx
+msgid "Noch nichts zu sehen."
+msgstr "Noch nichts zu sehen."
 
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "Noch niemand eingetragen. Feldspur kommt auch ohne Namen aus; mit ihnen steht an jedem Gerät, wer es geführt hat."
@@ -6197,6 +6339,11 @@ msgstr "Nur Aufnahmen, deren Uhr schon abgeglichen ist"
 msgid "Nur der Name ist nötig. Alles hier kannst du später ändern."
 msgstr "Nur der Name ist nötig. Alles hier kannst du später ändern."
 
+#. Sheet “Alle Tasten”, room “Vorschau”, after “1 … 9, 0”: a digit lets only the device track with that number be heard, 0 all of them again
+#: apps/desktop/src/renderer/shell/rooms.ts
+msgid "Nur diese Spur hören; 0: alle hören"
+msgstr "Nur diese Spur hören; 0: alle hören"
+
 #. Link in the note about originals: narrows the list to the files concerned
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Nur diese zeigen"
@@ -6239,6 +6386,51 @@ msgstr "Nur nötig, wenn dieser Einsatz etwas anderes sagen soll als das Projekt
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Nur Scan"
 msgstr "Nur Scan"
+
+#. Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Nur Spur 1 hören"
+msgstr "Nur Spur 1 hören"
+
+#. Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Nur Spur 2 hören"
+msgstr "Nur Spur 2 hören"
+
+#. Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Nur Spur 3 hören"
+msgstr "Nur Spur 3 hören"
+
+#. Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Nur Spur 4 hören"
+msgstr "Nur Spur 4 hören"
+
+#. Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Nur Spur 5 hören"
+msgstr "Nur Spur 5 hören"
+
+#. Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Nur Spur 6 hören"
+msgstr "Nur Spur 6 hören"
+
+#. Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Nur Spur 7 hören"
+msgstr "Nur Spur 7 hören"
+
+#. Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Nur Spur 8 hören"
+msgstr "Nur Spur 8 hören"
+
+#. Command in the room “Vorschau” (preview): only the device track with this number (counted from the top of the time line) is heard
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Nur Spur 9 hören"
+msgstr "Nur Spur 9 hören"
 
 #. Dataset details: heading of the group about licence and access
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
@@ -6811,6 +7003,11 @@ msgstr "S. {firstDiaryPageLabel}"
 msgid "S. {firstDiaryPageLabel}–{lastDiaryPageLabel}"
 msgstr "S. {firstDiaryPageLabel}–{lastDiaryPageLabel}"
 
+#. Room “Vorschau” of a session without files, below the heading “Noch nichts zu sehen.”
+#: apps/desktop/src/renderer/rooms/preview/PreviewMessage.tsx
+msgid "Sammle zuerst die Dateien des Tages ein."
+msgstr "Sammle zuerst die Dateien des Tages ein."
+
 #. Name of the picture of a scanned diary page for screen readers; {fileName} is the scan's file name
 #: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx
 msgid "Scan {fileName}"
@@ -6889,6 +7086,8 @@ msgid "Schließen"
 msgstr "Schließen"
 
 #. Command in the room “Transkription”: plays the open recording one step faster (up to 2×)
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
 msgid "Schneller"
 msgstr "Schneller"
@@ -7141,6 +7340,11 @@ msgstr "So viele Minuten vor der notierten Uhrzeit beginnt, worauf sich ein Eint
 msgid "So zeigt es die Geräteuhr, nichts wird verschoben."
 msgstr "So zeigt es die Geräteuhr, nichts wird verschoben."
 
+#. Room “Vorschau” of a session whose files have no time yet, below the heading “Noch liegt nichts auf der Zeitachse.”
+#: apps/desktop/src/renderer/rooms/preview/PreviewMessage.tsx
+msgid "Sobald Aufnahmen eine Uhrzeit haben, siehst du sie hier."
+msgstr "Sobald Aufnahmen eine Uhrzeit haben, siehst du sie hier."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Sobald das fertig ist, geht es weiter."
 msgstr "Sobald das fertig ist, geht es weiter."
@@ -7152,6 +7356,11 @@ msgstr "Sobald der Einsatz Dateien hat, liegen sie hier nach ihrer Uhrzeit neben
 #: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
 msgstr "Soll ein Einsatz etwas anderes sagen, trägst du es in seinen Einsatzdaten ein."
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Solo: nur diese Spur hören"
+msgstr "Solo: nur diese Spur hören"
 
 #. Button that saves the changed researcher
 #: apps/desktop/src/renderer/project/ResearcherDialog.tsx
@@ -7305,6 +7514,11 @@ msgstr "Stimmt es so? Dann ausgeben"
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Strg"
 msgstr "Strg"
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Stumm: diese Spur nicht hören"
+msgstr "Stumm: diese Spur nicht hören"
 
 #. Name of the format of a transcript file (.srt); a proper name
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
@@ -7611,10 +7825,19 @@ msgstr "Übernimmt jeden Vorschlag, dessen Tonspur deutlich passt. Schwache Vors
 msgid "Übersicht"
 msgstr "Übersicht"
 
+#: apps/desktop/src/renderer/rooms/preview/PreviewLead.tsx
+msgid "Überspringt hier die Zwischenzeiten. Fürs Montagevideo stellst du den Schnitt in der Ausgabe ein."
+msgstr "Überspringt hier die Zwischenzeiten. Fürs Montagevideo stellst du den Schnitt in der Ausgabe ein."
+
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Uhr"
 msgstr "Uhr"
+
+#. Link in the room “Vorschau” behind “9 Fotos liegen noch unsicher”: leads to the time axis, where the device's clock is synced
+#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+msgid "Uhr abgleichen"
+msgstr "Uhr abgleichen"
 
 #. Badge on a device whose clock has not been compared with the reference clock yet
 #: apps/desktop/src/renderer/ui/DeviceClockStatus.tsx
@@ -7917,6 +8140,11 @@ msgstr "Viewer"
 msgid "Vollbild"
 msgstr "Vollbild"
 
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Vollbild an, aus"
+msgstr "Vollbild an, aus"
+
 #. Choice under “Wie viel tippst du ab?” in the diary transcription sheet: the whole diary entry is typed up
 #. Strip of diary entries above the diary transcription sheet, state of an entry: typed up as its whole text
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryEntryTileStrip.tsx
@@ -7984,6 +8212,11 @@ msgstr "Von: hier"
 msgid "vor neuer Version"
 msgstr "vor neuer Version"
 
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Vorige Episode"
+msgstr "Vorige Episode"
+
 #. Command in the task “Tagebuch” and name of the button ‹ above the scan: shows the scan page before this one
 #: apps/desktop/src/renderer/rooms/timeline/commands.ts
 msgid "Vorige Scanseite"
@@ -8010,7 +8243,6 @@ msgid "Voriges Motiv"
 msgstr "Voriges Motiv"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
-#: apps/desktop/src/renderer/rooms/preview/Room.tsx
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Vorschau"
 msgstr "Vorschau"
@@ -8559,10 +8791,17 @@ msgstr "Zeitachse · Uhren"
 msgid "Zeitachse · Zu entscheiden"
 msgstr "Zeitachse · Zu entscheiden"
 
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
 #. Name of the slider above the time axis that sets how closely one looks at it
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
 #: apps/desktop/src/renderer/rooms/timeline/TimelineToolbar.tsx
 msgid "Zeitachse vergrößern"
 msgstr "Zeitachse vergrößern"
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Zeitachse verkleinern"
+msgstr "Zeitachse verkleinern"
 
 #. Change log: name of the area of the project a change was made in
 #. Column heading in the table of a device's files
@@ -8744,6 +8983,11 @@ msgstr "Zu dieser Aufnahme steht noch nichts."
 msgid "Zu dieser ORCID iD fehlt der Name."
 msgstr "Zu dieser ORCID iD fehlt der Name."
 
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Zu einer Uhrzeit springen"
+msgstr "Zu einer Uhrzeit springen"
+
 #. Tab in the task panel of the room “Zeitachse”: one of its tasks
 #: apps/desktop/src/renderer/rooms/timeline/tasks.ts
 msgid "Zu entscheiden"
@@ -8815,7 +9059,9 @@ msgid "Zum Inhalt springen"
 msgstr "Zum Inhalt springen"
 
 #. Link in the empty room “Transkription”: leads to the room “Material”
+#. Link in the empty room “Vorschau”: leads to the room “Material”
 #. Link in the empty room “Zeitachse”: leads to the room “Material”
+#: apps/desktop/src/renderer/rooms/preview/PreviewMessage.tsx
 #: apps/desktop/src/renderer/rooms/timeline/EmptyTimelineMessage.tsx
 #: apps/desktop/src/renderer/rooms/transcription/EmptyRoomMessage.tsx
 msgid "Zum Material"
@@ -8871,6 +9117,11 @@ msgstr "Zur Kontrolle anhören"
 msgid "Zur nächsten"
 msgstr "Zur nächsten"
 
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Zur nächsten Zeile"
+msgstr "Zur nächsten Zeile"
+
 #. Button at the lower right of the transcript lines while the recording plays and the list no longer rolls along: rolls to the line heard right now and follows again
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/TranscriptLineList.tsx
 msgid "Zur Stelle"
@@ -8881,12 +9132,19 @@ msgstr "Zur Stelle"
 msgid "Zur Übersicht"
 msgstr "Zur Übersicht"
 
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Zur vorigen Zeile"
+msgstr "Zur vorigen Zeile"
+
 #. Button in the message “Eine Zeile von V-02 ist nicht gespeichert.”: leads to the transcript line, where the typed text still stands
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/useUnsavedTranscriptLineToast.ts
 msgid "Zur Zeile"
 msgstr "Zur Zeile"
 
+#. Link in the room “Vorschau” of a session without timed files: leads to the room “Zeitachse”
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
+#: apps/desktop/src/renderer/rooms/preview/PreviewMessage.tsx
 msgid "Zur Zeitachse"
 msgstr "Zur Zeitachse"
 
@@ -8929,3 +9187,8 @@ msgstr "Zustand"
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 msgid "Zwischen zwei Episoden war es kurz laut. Ein Klick legt dort eine Mini-Episode an."
 msgstr "Zwischen zwei Episoden war es kurz laut. Ein Klick legt dort eine Mini-Episode an."
+
+#. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
+#: apps/desktop/src/renderer/rooms/preview/commands.ts
+msgid "Zwischenzeiten überspringen"
+msgstr "Zwischenzeiten überspringen"
