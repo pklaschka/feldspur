@@ -21,12 +21,10 @@ import {
   PREVIEW_VIEW_WITHOUT_EPISODES,
   PREVIEW_VIEW_WITH_MISSING_ORIGINALS,
 } from "../src/renderer/gallery/preview-view-fixture.ts";
+import { VIEWER_ACTION_NAMES } from "@feldspur/media/viewer-runtime";
 import { playback, resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import { VIEWER_ACTION_BY_COMMAND } from "../src/renderer/rooms/preview/commands.ts";
-import {
-  EMBEDDED_VIEWER_PAGE_ACTION_NAMES,
-  VIEWER_ACTION_NAMES,
-} from "../src/renderer/rooms/preview/embeddedViewer/messages.ts";
+import { EMBEDDED_VIEWER_PAGE_ACTION_NAMES } from "../src/renderer/rooms/preview/embeddedViewer/messages.ts";
 import type {
   FromEmbeddedViewerMessage,
   LoadEmbeddedViewerMessage,
@@ -524,7 +522,12 @@ describe("room “Vorschau”: the names of the actions", () => {
     const passedOnActionNames: string[] = VIEWER_ACTION_BY_COMMAND.map(([, actionName]) => actionName);
     // Then: no action hangs on two commands
     expect(new Set(passedOnActionNames).size).toBe(passedOnActionNames.length);
-    // And: only the loudspeaker button has no command of its own
-    expect(actionNames.filter((name) => !passedOnActionNames.includes(name))).toEqual(["toggleMute"]);
+    // And: without a command are only the loudspeaker button and what only the exported file has keys for
+    expect(actionNames.filter((name) => !passedOnActionNames.includes(name))).toEqual([
+      "skipFarBack",
+      "skipFarForward",
+      "toggleMute",
+      "showKeyboardShortcuts",
+    ]);
   });
 });
