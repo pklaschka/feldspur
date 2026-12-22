@@ -6,6 +6,9 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 
 **Nach außen** (`index.ts`):
 
+Daneben die schmale Tür `volume/index.ts` (`applyVolume`) für die Seite des eingebetteten Viewers
+(`rooms/preview/embeddedViewer/page`): sie läuft in einem eigenen Rahmen und darf weder React noch Stores laden.
+
 - `bridge()`: die echte Schnittstelle, für `main.tsx`.
 - `PlatformProvider`, `usePlatform()`: stellt sie bereit und holt sie.
 - `createFakePlatform(aufrufe)`: Attrappe für Tests und die Zustandsgalerie. Ein nicht vorgesehener Aufruf wirft.
