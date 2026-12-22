@@ -138,7 +138,7 @@ function ModeChoice(props: TranscriptImportFormProps) {
             label: t({
               comment:
                 "Import dialog, choice: the lines of the file take the place of those the recording has; {existingTranscriptLineCount}: how many it has",
-              message: `${plural(existingTranscriptLineCount, { one: "Meine # Zeile", other: "Meine # Zeilen" })} ersetzen…`,
+              message: `${plural(existingTranscriptLineCount, { one: "Meine Zeile", other: "Meine # Zeilen" })} ersetzen…`,
             }),
             disabled: isBusy,
           },

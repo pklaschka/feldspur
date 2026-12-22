@@ -21,10 +21,15 @@
     }
   }
 
+  /*
+   * Not higher than the window leaves between the bar and the line “Danach”, which so stays in sight: a scan higher
+   * than that scrolls in its half. Below its least height the whole column scrolls instead.
+   */
   .sheet {
     display: flex;
-    flex: none;
+    flex: 0 1 auto;
     gap: var(--space-5);
+    min-block-size: calc(100 * var(--grid));
     padding: var(--space-4) var(--space-5);
   }
 
@@ -36,6 +41,7 @@
     /* In a narrow window the text keeps at least half of the sheet. */
     max-inline-size: 60%;
     min-inline-size: 0;
+    min-block-size: 0;
   }
 
   .text {
@@ -51,7 +57,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    align-items: center;
+    /* Where the chips need a second line, the state of saving stays on the first. */
+    align-items: flex-start;
     justify-content: space-between;
   }
 }

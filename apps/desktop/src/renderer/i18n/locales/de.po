@@ -365,8 +365,8 @@ msgstr "{existingTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} vo
 
 #. Import dialog, choice: the lines of the file take the place of those the recording has; {existingTranscriptLineCount}: how many it has
 #: apps/desktop/src/renderer/rooms/transcription/import/TranscriptImportForm.tsx
-msgid "{existingTranscriptLineCount, plural, one {Meine # Zeile} other {Meine # Zeilen}} ersetzen…"
-msgstr "{existingTranscriptLineCount, plural, one {Meine # Zeile} other {Meine # Zeilen}} ersetzen…"
+msgid "{existingTranscriptLineCount, plural, one {Meine Zeile} other {Meine # Zeilen}} ersetzen…"
+msgstr "{existingTranscriptLineCount, plural, one {Meine Zeile} other {Meine # Zeilen}} ersetzen…"
 
 #. Aggregate error after “Alle Dateien messen”; below it, one sentence of its own per recording
 #: apps/desktop/src/renderer/errors/texts/main.ts
