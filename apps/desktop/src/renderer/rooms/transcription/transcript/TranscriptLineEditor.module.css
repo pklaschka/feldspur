@@ -1,0 +1,43 @@
+/*
+ * The fields of the edited line (`TranscriptLineEditor.tsx`), in the row's columns for speaker and text; the buttons
+ * stand below the text at its right end.
+ */
+@layer app {
+  .transcriptLineEditor {
+    --text-measure: 72ch;
+    --max-text-lines: 8lh;
+
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 2 / -1;
+    align-items: start;
+    gap: var(--space-2) var(--space-3);
+
+    & .speaker {
+      padding-inline: var(--space-1);
+      min-inline-size: 0;
+      inline-size: 100%;
+      font-weight: var(--weight-strong);
+    }
+
+    & .text {
+      inline-size: 100%;
+      max-inline-size: var(--text-measure);
+      /* As high as its text, one line at least: the field in `ui` starts at two. */
+      min-block-size: 0;
+      max-block-size: var(--max-text-lines);
+      resize: none;
+      field-sizing: content;
+    }
+
+    & .actions {
+      display: flex;
+      grid-column: 2;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: var(--space-2);
+      max-inline-size: var(--text-measure);
+    }
+  }
+}

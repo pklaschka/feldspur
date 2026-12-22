@@ -1,0 +1,15 @@
+/*
+ * The lines of the open recording (`RecordingTranscript.tsx`): the bar, the list that takes the height left, and at
+ * the bottom the row for a new line and the key bar.
+ */
+@layer app {
+  .recordingTranscript {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    border-inline-start: var(--hairline) solid var(--line);
+    background-color: var(--panel);
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+}

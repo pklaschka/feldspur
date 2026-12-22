@@ -1,0 +1,130 @@
+import { toPlainTimeString } from "@feldspur/core/time";
+import { useLingui } from "@lingui/react/macro";
+import { Link } from "@tanstack/react-router";
+import { memo, useState } from "react";
+import type { SourceView } from "../../../../shared/api.ts";
+import { useMediaAddress } from "../../../platform/index.ts";
+import { Lightbox } from "../../../ui/index.ts";
+import { formatLineTime } from "./lines.ts";
+import type { OtherTrackItem } from "./otherTrackItems.ts";
+import styles from "./OtherTrackItemRow.module.css";
+
+/** Properties of `OtherTrackItemRow`. */
+export interface OtherTrackItemRowProps {
+  sessionId: string;
+  /** The open recording, at whose point the item stands. */
+  source: SourceView;
+  otherTrackItem: OtherTrackItem;
+}
+
+/** Whether two rows show the same thing: the parts of the item are compared, the item itself is built anew each time. */
+function isSameOtherTrackItemRow(before: OtherTrackItemRowProps, after: OtherTrackItemRowProps): boolean {
+  const beforeItem = before.otherTrackItem;
+  const afterItem = after.otherTrackItem;
+  if (before.sessionId !== after.sessionId || before.source !== after.source) return false;
+  if (beforeItem.kind !== afterItem.kind || beforeItem.atMediaMs !== afterItem.atMediaMs) return false;
+  if (beforeItem.kind === "diaryEntry")
+    return afterItem.kind === "diaryEntry" && beforeItem.diaryEntry === afterItem.diaryEntry;
+  if (beforeItem.source !== (afterItem as typeof beforeItem).source) return false;
+  return beforeItem.kind !== "line" || beforeItem.line === (afterItem as typeof beforeItem).line;
+}
+
+/**
+ * A row of the list of lines for something of another track (“Andere Spuren”), set between the recording's own lines
+ * and drawn muted: a line of a recording running at the same time, a photo, or a diary entry, with its time, the short
+ * label of where it comes from in the place of the speaker, and its text. It cannot be changed here; it leads to where
+ * it comes from: the other recording at that line, the diary entry in the typing-up sheet, the photo shown large.
+ */
+export const OtherTrackItemRow = memo(function OtherTrackItemRow(props: OtherTrackItemRowProps) {
+  const { otherTrackItem, source, sessionId } = props;
+  if (otherTrackItem.kind === "photo")
+    return <PhotoRow source={source} photo={otherTrackItem.source} atMediaMs={otherTrackItem.atMediaMs} />;
+  if (otherTrackItem.kind === "diaryEntry")
+    return <DiaryEntryRow sessionId={sessionId} otherTrackItem={otherTrackItem} />;
+  const { line } = otherTrackItem;
+  return (
+    <li className={styles.otherTrackItemRow}>
+      <Link
+        className={styles.link}
+        to="/session/$sessionId/$room"
+        params={{ sessionId, room: "transcription" }}
+        search={{ source: otherTrackItem.source.id, at: line.atMediaMs }}
+      >
+        <span className={styles.time}>{formatLineTime(source, otherTrackItem.atMediaMs)}</span>
+        <b className={styles.label} data-kind={otherTrackItem.source.kind}>
+          {otherTrackItem.source.label}
+        </b>
+        <span className={styles.text}>{line.speaker ? `${line.speaker}: ${line.text}` : line.text}</span>
+      </Link>
+    </li>
+  );
+}, isSameOtherTrackItemRow);
+
+/** A diary entry noted while the recording runs: the time it was noted, its label, and how its text begins. */
+function DiaryEntryRow(props: { sessionId: string; otherTrackItem: Extract<OtherTrackItem, { kind: "diaryEntry" }> }) {
+  const { t } = useLingui();
+  const { diaryEntry } = props.otherTrackItem;
+  const notedAtPlainDateTimeMs = diaryEntry.lookbackRange?.endPlainDateTimeMs;
+  return (
+    <li className={styles.otherTrackItemRow}>
+      <Link
+        className={styles.link}
+        to="/session/$sessionId/$room"
+        params={{ sessionId: props.sessionId, room: "transcription" }}
+        search={{ diaryEntry: diaryEntry.id }}
+      >
+        <span className={styles.time}>
+          {notedAtPlainDateTimeMs === undefined
+            ? ""
+            : toPlainTimeString(notedAtPlainDateTimeMs, { smallestUnit: "minute" })}
+        </span>
+        <b className={styles.label} data-kind="diary">
+          {diaryEntry.label}
+        </b>
+        <span className={styles.text}>
+          {diaryEntry.shortText ||
+            diaryEntry.fullText ||
+            t({
+              comment:
+                "Row between the transcript lines for a diary entry noted at that time that has no text yet, room “Transkription”",
+              message: "Tagebucheintrag",
+            })}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** A photo taken while the recording runs: its time, label and file name; a click shows it large. */
+function PhotoRow(props: { source: SourceView; photo: SourceView; atMediaMs: number }) {
+  const { t } = useLingui();
+  const { photo } = props;
+  const [isShownLarge, setIsShownLarge] = useState(false);
+  const getMediaAddress = useMediaAddress();
+  const { fileName } = photo;
+  return (
+    <li className={styles.otherTrackItemRow}>
+      <button type="button" className={styles.link} onClick={() => setIsShownLarge(true)}>
+        <span className={styles.time}>{formatLineTime(props.source, props.atMediaMs)}</span>
+        <b className={styles.label} data-kind="photo">
+          {photo.label}
+        </b>
+        <span className={styles.text}>
+          {t({
+            comment:
+              "Row between the transcript lines for a photo taken at that time, room “Transkription”; {fileName}: the photo's file",
+            message: `Foto ${fileName}`,
+          })}
+        </span>
+      </button>
+      <Lightbox
+        open={isShownLarge}
+        onClose={() => setIsShownLarge(false)}
+        title={`${photo.label} ${fileName}`}
+        isMagnifiable
+      >
+        <img src={getMediaAddress(photo.id)} alt="" />
+      </Lightbox>
+    </li>
+  );
+}

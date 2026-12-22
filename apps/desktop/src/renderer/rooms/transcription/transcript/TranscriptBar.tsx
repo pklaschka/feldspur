@@ -1,0 +1,112 @@
+import { plural } from "@lingui/core/macro";
+import { Plural, useLingui } from "@lingui/react/macro";
+import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import { formatLabelList } from "../../../i18n/index.ts";
+import { Badge, Switch } from "../../../ui/index.ts";
+import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
+import { transcriptionSettings } from "../store.ts";
+import { getConcurrentRecordingLabels } from "./otherTrackItems.ts";
+import { usePlayerValue } from "./usePlayerValue.ts";
+import styles from "./TranscriptBar.module.css";
+
+/** Properties of `TranscriptBar`. */
+export interface TranscriptBarProps {
+  sessionView: SessionView;
+  /** The open recording. */
+  source: SourceView;
+  player: RecordingPlayer;
+  /** How many lines the recording has, those on their way into the project included. */
+  lineCount: number;
+}
+
+/**
+ * The bar above the lines of the open recording: its short label, how many lines it has, a mark while another
+ * recording's sound is heard (“Ton von A-01”; what is written still goes into the open recording), and at the right
+ * end the switch “Andere Spuren zeigen”.
+ */
+export function TranscriptBar(props: TranscriptBarProps) {
+  const { t } = useLingui();
+  const { sessionView, source, player, lineCount } = props;
+  const heardSourceId = usePlayerValue(player, (snapshot) => snapshot.heardSourceId);
+  const heardSource = heardSourceId === source.id ? null : sessionView.sources.find(({ id }) => id === heardSourceId);
+  const heardSourceLabel = heardSource?.label;
+  return (
+    <header className={styles.transcriptBar}>
+      <b className={styles.label} data-kind={source.kind}>
+        {source.label}
+      </b>
+      <span className={styles.lineCount}>
+        {lineCount === 0 ? (
+          t({ comment: "Bar above the transcript lines of a recording that has none yet", message: "Noch keine Zeile" })
+        ) : (
+          <Plural value={lineCount} one="# Zeile" other="# Zeilen" />
+        )}
+      </span>
+      {heardSourceLabel !== undefined && (
+        <Badge>
+          {t({
+            comment:
+              "Mark in the bar above the transcript lines while the sound of another recording is heard with this one's picture; {heardSourceLabel}: its short label like A-01",
+            message: `Ton von ${heardSourceLabel}`,
+          })}
+        </Badge>
+      )}
+      <OtherTracksSwitch sessionView={sessionView} source={source} player={player} />
+    </header>
+  );
+}
+
+/** Joins short labels into one text; no label contains it. */
+const LABEL_SEPARATOR = "\n";
+
+/**
+ * The switch “Andere Spuren zeigen”. Its tooltip says what it shows and which recordings run along at the point heard
+ * right now; for a recording without a place on the time axis it is off and disabled, and the tooltip says why.
+ */
+function OtherTracksSwitch({ sessionView, source, player }: Omit<TranscriptBarProps, "lineCount">) {
+  const { t, i18n } = useLingui();
+  const isShowingOtherTracks = transcriptionSettings.useValue((settings) => settings.isShowingOtherTracks);
+  // One text, so the bar redraws only when another recording begins or ends at the point heard.
+  const concurrentLabelsText = usePlayerValue(player, (snapshot) =>
+    getConcurrentRecordingLabels(sessionView.sources, source, snapshot.positionMediaMs).join(LABEL_SEPARATOR),
+  );
+  const concurrentLabels = concurrentLabelsText === "" ? [] : concurrentLabelsText.split(LABEL_SEPARATOR);
+  const concurrentLabelCount = concurrentLabels.length;
+  const concurrentLabelList = formatLabelList(concurrentLabels, i18n.locale);
+  const isOnTimeAxis = source.startPlainDateTimeMs !== null;
+  const whatItShows = t({
+    comment: "Tooltip of the switch “Andere Spuren zeigen” above the transcript lines, first sentence",
+    message: "Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht.",
+  });
+  const tooltip = !isOnTimeAxis
+    ? t({
+        comment:
+          "Tooltip of the disabled switch “Andere Spuren zeigen” above the transcript lines of a recording without a time of day",
+        message: "Diese Aufnahme hat noch keinen Platz auf der Zeitachse.",
+      })
+    : concurrentLabelCount === 0
+      ? whatItShows
+      : `${whatItShows} ${t({
+          comment:
+            "Tooltip of the switch “Andere Spuren zeigen”, second sentence; {concurrentLabelList}: the short labels of the other recordings that run at the point heard, such as “A-01 und A-02”; {concurrentLabelCount}: how many they are",
+          message: plural(concurrentLabelCount, {
+            one: `Gerade läuft ${concurrentLabelList} mit.`,
+            other: `Gerade laufen ${concurrentLabelList} mit.`,
+          }),
+        })}`;
+  return (
+    <span className={styles.otherTracks} title={tooltip}>
+      <Switch
+        checked={isShowingOtherTracks && isOnTimeAxis}
+        disabled={!isOnTimeAxis}
+        onChange={() => transcriptionSettings.send({ type: "toggleOtherTracks" })}
+      >
+        {t({
+          comment:
+            "Switch above the transcript lines: shows lines of other recordings, photos and diary entries of the same time between the own lines",
+          message: "Andere Spuren zeigen",
+        })}
+      </Switch>
+    </span>
+  );
+}

@@ -21,10 +21,19 @@ export function getCurrentPlatform(): KeyPlatform {
   return detectPlatform() === "mac" ? "mac" : detectPlatform() === "windows" ? "windows" : "linux";
 }
 
-/** An open dialog makes the page behind it unreachable: the page's commands wait. */
-const OPEN_DIALOG_SELECTOR = "dialog[open]";
 /** A menu has keys of its own while the focus is in it. */
 const MENU_SELECTOR = "[role='menu']";
+
+/**
+ * Whether a dialog is open: it makes the page behind it unreachable, so the page's commands wait. Asked through the
+ * list of dialogs the browser keeps, not through a selector: one key press asks once per bound key, and a selector
+ * walks the whole page each time. With thousands of rows on it (a long transcript) that took longer than a frame per
+ * typed character.
+ */
+function isDialogOpen(): boolean {
+  for (const dialog of document.getElementsByTagName("dialog")) if (dialog.open) return true;
+  return false;
+}
 
 /**
  * Whether a dialog is open or a menu has the focus, so the commands' keys wait. Keys within text fields, on buttons
@@ -32,9 +41,7 @@ const MENU_SELECTOR = "[role='menu']";
  * `useEscapeCommand`.
  */
 function isKeyHeldByOverlay(): boolean {
-  return (
-    document.querySelector(OPEN_DIALOG_SELECTOR) !== null || document.activeElement?.closest(MENU_SELECTOR) != null
-  );
+  return isDialogOpen() || document.activeElement?.closest(MENU_SELECTOR) != null;
 }
 
 /**

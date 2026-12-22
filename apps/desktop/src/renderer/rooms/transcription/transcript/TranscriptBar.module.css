@@ -1,0 +1,40 @@
+/* The bar above the lines (`TranscriptBar.tsx`): label, count, and the switch at the right end. */
+@layer app {
+  .transcriptBar {
+    --bar-height: calc(13 * var(--grid));
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    border-block-end: var(--hairline) solid var(--line);
+    padding: var(--space-2) var(--space-5);
+    min-block-size: var(--bar-height);
+
+    & .label {
+      --kind-color: var(--kind-other);
+
+      color: var(--kind-color);
+      font-size: var(--text-small);
+      white-space: nowrap;
+
+      &[data-kind="video"] {
+        --kind-color: var(--kind-video);
+      }
+
+      &[data-kind="audio"] {
+        --kind-color: var(--kind-audio);
+      }
+    }
+
+    & .lineCount {
+      color: var(--muted);
+      font-size: var(--text-small);
+      white-space: nowrap;
+    }
+
+    & .otherTracks {
+      margin-inline-start: auto;
+    }
+  }
+}

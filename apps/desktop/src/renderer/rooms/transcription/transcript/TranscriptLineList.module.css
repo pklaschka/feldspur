@@ -1,0 +1,45 @@
+/*
+ * The list of lines (`TranscriptLineList.tsx`): it scrolls by itself, and its rows stand at the bottom like a chat
+ * while they do not fill the height.
+ */
+@layer app {
+  .transcriptLineList {
+    display: flex;
+    position: relative;
+    flex: 1;
+    flex-direction: column;
+    padding-block-end: var(--space-2);
+    min-block-size: 0;
+    overflow-y: auto;
+
+    /* Whatever comes first takes the free height above it, so the rows end at the lower edge. A message in the place
+       of the rows stands in the middle; with rows of other tracks below it, at the top. Whether there are rows is an
+       attribute and not `:empty`: that would have every row styled anew whenever one is added. */
+    & > :first-child {
+      margin-block-start: auto;
+    }
+
+    &[data-without-rows] > :first-child:not(.rows) {
+      margin-block: auto;
+    }
+
+    &:not([data-without-rows]) > :first-child:not(.rows) {
+      margin-block: var(--space-6);
+    }
+
+    /* A plain block, not a flex column: with thousands of rows a change in one row is then laid out alone. */
+    & .rows {
+      flex: none;
+    }
+
+    /* “Zur Stelle”: stays at the lower right of what is seen while the list is rolled away from the line heard. */
+    & .toHeardLine {
+      position: sticky;
+      inset-block-end: var(--space-2);
+      flex: none;
+      align-self: flex-end;
+      margin-inline-end: var(--space-4);
+      box-shadow: var(--shadow-floating);
+    }
+  }
+}
