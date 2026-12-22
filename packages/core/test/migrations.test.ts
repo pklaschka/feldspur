@@ -602,7 +602,7 @@ describe("migrations of the project file", () => {
       INSERT INTO transcript_lines (id, source_id, at_media_ms, text) VALUES ('l1', 'q1', 61000, 'Guten Morgen');
       INSERT INTO diary_entries (id, session_id, mode, short_text, full_text) VALUES
         ('short', 's1', 'short', 'Ankunft', ''),
-        ('shortEmpty', 's1', 'short', '  ', 'Ankunft am Stand'),
+        ('shortEmpty', 's1', 'short', ' ' || char(10), 'Ankunft am Stand'),
         ('full', 's1', 'full', '', 'Ankunft am Stand'),
         ('fullEmpty', 's1', 'full', 'Ankunft', ''),
         ('scan', 's1', 'scan', 'Ankunft', '');

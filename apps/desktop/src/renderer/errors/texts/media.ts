@@ -92,6 +92,10 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
       message: `Aus ${fileName} ließ sich kein Standbild lesen.`,
     }),
   }),
+  "media/transcript-import.jsonUnreadable": {
+    title: msg`Diese JSON-Datei lässt sich nicht lesen.`,
+    hint: msg`Sie ist leer, beschädigt oder unvollständig gespeichert.`,
+  },
   "media/transcript-import.noSegments": { title: msg`Im JSON wurden keine Segmente gefunden.` },
   "media/transcript-import.unknownFormat": {
     title: msg`Dieses Format kennt Feldspur nicht.`,

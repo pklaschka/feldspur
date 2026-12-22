@@ -3,7 +3,7 @@
  * (`packages/media/src/transcript-import.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
-import { parseTranscript } from "../src/transcript-import.ts";
+import { decodeTranscriptFile, parseTranscript } from "../src/transcript-import.ts";
 
 // Invented examples in the formats that Whisper and related tools write.
 describe("reading automatic transcripts", () => {
@@ -71,6 +71,52 @@ Seit sieben.
       format,
       transcriptLines: [{ atMediaMs: 1000, speaker: "", text: "Ja." }],
     });
+  });
+
+  /** The lines of a file as “time speaker: text”, to compare them at a glance. */
+  const getTranscriptLineTexts = (body: string, fileName: string) =>
+    parseTranscript(body, fileName).transcriptLines.map(
+      ({ atMediaMs, speaker, text }) => `${atMediaMs} ${speaker}: ${text}`,
+    );
+
+  it.each`
+    problem                                              | fileName    | body                                                                                                           | transcriptLineTexts
+    ${"written on Windows"}                              | ${"a.srt"}  | ${"1\r\n00:00:01,000 --> 00:00:02,000\r\nJa.\r\nNein.\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nDoch."}     | ${["1000 : Ja. Nein.", "3000 : Doch."]}
+    ${"written on an old Mac"}                           | ${"a.srt"}  | ${"1\r00:00:01,000 --> 00:00:02,000\rJa.\r\r2\r00:00:03,000 --> 00:00:04,000\rDoch."}                          | ${["1000 : Ja.", "3000 : Doch."]}
+    ${"without an empty line between two cues"}          | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\nJa.\n2\n00:00:03,000 --> 00:00:04,000\nDoch."}                            | ${["1000 : Ja.", "3000 : Doch."]}
+    ${"with a space in the empty line between two cues"} | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\nJa.\n \n2\n00:00:03,000 --> 00:00:04,000\nDoch."}                         | ${["1000 : Ja.", "3000 : Doch."]}
+    ${"with an empty line inside a cue"}                 | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\nJa.\n\nNein.\n\n2\n00:00:03,000 --> 00:00:04,000\nDoch."}                 | ${["1000 : Ja. Nein.", "3000 : Doch."]}
+    ${"without a fraction of the second"}                | ${"a.srt"}  | ${"1\n00:01:02 --> 00:01:04\nJa."}                                                                             | ${["62000 : Ja."]}
+    ${"with an arrow in the spoken text"}                | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\nHier --> dort."}                                                          | ${["1000 : Hier --> dort."]}
+    ${"with a note and a named cue"}                     | ${"a.vtt"}  | ${"WEBVTT\n\nNOTE geprüft\n\nerster\n00:01.000 --> 00:02.000\nJa.\n\nzweiter\n00:03.000 --> 00:04.000\nDoch."} | ${["1000 : Ja.", "3000 : Doch."]}
+    ${"with two voices in a cue"}                        | ${"a.vtt"}  | ${"WEBVTT\n\n00:01.000 --> 00:02.000\n<v Anna>Ja.</v>\n<v Ben>Nein.</v>"}                                      | ${["1000 Anna: Ja.", "1000 Ben: Nein."]}
+    ${"with markup and entities"}                        | ${"a.vtt"}  | ${"WEBVTT\n\n00:01.000 --> 00:02.000\n<c.gelb>Obst</c> <00:01.500>&amp;&nbsp;Gemüse"}                          | ${["1000 : Obst & Gemüse"]}
+    ${"with a font colour"}                              | ${"a.srt"}  | ${'1\n00:00:01,000 --> 00:00:02,000\n<font color="#ff0000">Ja.</font>'}                                        | ${["1000 : Ja."]}
+    ${"with a sound in brackets"}                        | ${"a.srt"}  | ${"1\n00:00:01,000 --> 00:00:02,000\n[Musik]\n\n2\n00:00:03,000 --> 00:00:04,000\n[lacht] Doch."}              | ${["1000 : [Musik]", "3000 : [lacht] Doch."]}
+    ${"with other values between the segments"}          | ${"a.json"} | ${'[null,{"start":"1","text":"a"},{"start":-0.02,"text":"Ja.","speaker":null}]'}                               | ${["0 : Ja."]}
+  `("reads a file $problem", ({ fileName, body, transcriptLineTexts }) => {
+    expect(getTranscriptLineTexts(body, fileName)).toEqual(transcriptLineTexts);
+  });
+
+  it.each`
+    content                      | code
+    ${'{"segments":[{"start":1'} | ${"jsonUnreadable"}
+    ${""}                        | ${"jsonUnreadable"}
+    ${"null"}                    | ${"noSegments"}
+    ${'{"segments":{}}'}         | ${"noSegments"}
+  `("reports the JSON file “$content” as $code", ({ content, code }) => {
+    expect(() => parseTranscript(content, "a.json")).toThrow(`media/transcript-import.${code}`);
+  });
+
+  it.each`
+    encoding          | bytes
+    ${"UTF-8"}        | ${Buffer.from("Käse – „süß“")}
+    ${"UTF-8 (BOM)"}  | ${Buffer.from("\uFEFFKäse – „süß“")}
+    ${"UTF-16LE"}     | ${Buffer.from("\uFEFFKäse – „süß“", "utf16le")}
+    ${"UTF-16BE"}     | ${Buffer.from("\uFEFFKäse – „süß“", "utf16le").swap16()}
+    ${"Windows-1252"} | ${Buffer.from("K\xe4se \x96 \x84s\xfc\xdf\x93", "latin1")}
+  `("reads umlauts, dash and quotation marks in $encoding", ({ bytes }) => {
+    expect(decodeTranscriptFile(bytes)).toBe("Käse – „süß“");
   });
 
   it("reports an unknown format and an empty file", () => {

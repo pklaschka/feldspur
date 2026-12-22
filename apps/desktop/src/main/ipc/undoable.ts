@@ -1,7 +1,8 @@
 /**
  * Registering IPC calls that change data: every call is an undo step and a row in the change log
  * (`packages/core/src/db/history.ts`). The files in this folder use this instead of `ipcMain.handle` as soon as a call
- * writes to the project; the one exception is work state, which is no step (`History.saveWorkState`). Like `handle`, both are typed by their channel against `FeldspurApi`.
+ * writes to the project; the one exception is work state, which is no step (`History.saveWorkState`). Like `handle`,
+ * both are typed by their channel against `FeldspurApi`.
  */
 import { resolveTimeline, type Id, type PlainDateTimeMs, type ProjectStore } from "@feldspur/core";
 import { handle } from "./handle.ts";

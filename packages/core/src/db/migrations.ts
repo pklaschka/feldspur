@@ -531,6 +531,7 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE transcript_lines ADD COLUMN is_unread_import INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE diary_entries ADD COLUMN is_transcribed INTEGER NOT NULL DEFAULT 0;
   UPDATE diary_entries SET is_transcribed = 1
-    WHERE (mode = 'short' AND trim(short_text) <> '') OR (mode = 'full' AND trim(full_text) <> '');
+    WHERE (mode = 'short' AND trim(short_text, ' ' || char(9, 10, 13)) <> '')
+      OR (mode = 'full' AND trim(full_text, ' ' || char(9, 10, 13)) <> '');
   `,
 ];

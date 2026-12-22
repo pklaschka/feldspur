@@ -792,14 +792,37 @@ export class ProjectStore {
     return line;
   }
 
-  /** All lines of a session's sources, sorted by position per source. */
+  /** Adds many lines at once, in the order given: a long transcript has thousands, so the statement is prepared once. */
+  addTranscriptLines(inputs: readonly WithOptionalId<In<typeof TranscriptLine>>[]): void {
+    const insertStatement = this.db
+      .insert(schema.transcriptLines)
+      .values({
+        id: sql.placeholder("id"),
+        sourceId: sql.placeholder("sourceId"),
+        atMediaMs: sql.placeholder("atMediaMs"),
+        speaker: sql.placeholder("speaker"),
+        text: sql.placeholder("text"),
+        isUnreadImport: sql.placeholder("isUnreadImport"),
+      })
+      .prepare();
+    this.transaction(() => {
+      for (const input of inputs)
+        insertStatement.run(TranscriptLine.parse({ ...input, id: input.id ?? randomUUID() }));
+    });
+  }
+
+  /** All lines of a session's sources, sorted by position per source; at the same position in order of creation. */
   listTranscript(sessionId: Id): TranscriptLine[] {
     return this.db
       .select({ l: schema.transcriptLines })
       .from(schema.transcriptLines)
       .innerJoin(schema.sources, eq(schema.sources.id, schema.transcriptLines.sourceId))
       .where(eq(schema.sources.sessionId, sessionId))
-      .orderBy(asc(schema.transcriptLines.sourceId), asc(schema.transcriptLines.atMediaMs))
+      .orderBy(
+        asc(schema.transcriptLines.sourceId),
+        asc(schema.transcriptLines.atMediaMs),
+        sql`${schema.transcriptLines}.rowid`,
+      )
       .all()
       .map(({ l: line }) => TranscriptLine.parse(line));
   }
@@ -818,10 +841,11 @@ export class ProjectStore {
 
   /** Marks lines as read (`TranscriptLine.isUnreadImport`); returns the recordings of the lines that exist. */
   markTranscriptLinesRead(ids: readonly Id[]): Id[] {
+    // As one JSON value: SQLite takes at most 32,766 parameters, and “all lines” of a session can be more.
     return this.db
       .update(schema.transcriptLines)
       .set({ isUnreadImport: false })
-      .where(inArray(schema.transcriptLines.id, [...ids]))
+      .where(sql`${schema.transcriptLines.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`)
       .returning({ sourceId: schema.transcriptLines.sourceId })
       .all()
       .map((line) => line.sourceId);
@@ -829,6 +853,11 @@ export class ProjectStore {
 
   deleteTranscriptLine(id: Id): void {
     this.db.delete(schema.transcriptLines).where(eq(schema.transcriptLines.id, id)).run();
+  }
+
+  /** Deletes the whole transcript of a recording. */
+  deleteTranscriptLinesOfSource(sourceId: Id): void {
+    this.db.delete(schema.transcriptLines).where(eq(schema.transcriptLines.sourceId, sourceId)).run();
   }
 
   // ── Notes on files ──────────────────────────────────────────────────────

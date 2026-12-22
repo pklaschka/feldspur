@@ -373,6 +373,21 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       message: `${sourceLabel} ist keine Ton- oder Videoaufnahme.`,
     }),
   }),
+  "main/transcript.fileUnreadable": ({ fileName }) => ({
+    title: msg({
+      comment: "{fileName}: name of the transcript file to be imported",
+      message: `„${fileName}“ lässt sich nicht lesen.`,
+    }),
+    hint: msg`Die Datei fehlt, oder Feldspur darf sie nicht öffnen.`,
+  }),
+  "main/transcript.noTranscriptLinesInside": ({ label: sourceLabel }) => ({
+    title: msg({
+      comment:
+        "Error when importing a transcript file; {sourceLabel}: short name of a recording as assigned by Feldspur",
+      message: `Keine Zeile der Datei liegt innerhalb von ${sourceLabel}.`,
+    }),
+    hint: msg`Es wurde nichts geändert. Passt die Datei zu dieser Aufnahme?`,
+  }),
   "main/transcript.splitOutsideTranscriptLine": () => ({
     title: msg({
       comment: "Error when splitting a line of a transcript into two at the cursor",

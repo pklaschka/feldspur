@@ -95,7 +95,8 @@ export interface TranscriptionApi {
   previewTranscriptImport(sourceId: string, path?: string): Promise<TranscriptImportPreview | null>;
   /**
    * Attach a finished transcript to a recording, as one undo step. Every imported line is marked as not read yet.
-   * `count`: lines imported; `dropped`: lines left out because they lie after the end of the recording.
+   * `count`: lines imported; `dropped`: lines left out because they lie after the end of the recording. Fails without
+   * changing anything if no line lies inside it (`main/transcript.noTranscriptLinesInside`).
    */
   importTranscript(
     sourceId: string,
@@ -110,7 +111,8 @@ export interface TranscriptionApi {
   deleteTranscriptLine(transcriptLineId: string): Promise<SessionView>;
   /**
    * Split a line into two (= „Hier teilen“) in one undo step; both keep the speaker. Also returns the id of the second.
-   * Fails with `main/transcript.splitOutsideTranscriptLine` if the second does not begin after the first or a half has no text.
+   * Fails with `main/transcript.splitOutsideTranscriptLine` if the second begins before the first or a half has no
+   * text.
    */
   splitTranscriptLine(
     transcriptLineId: string,
