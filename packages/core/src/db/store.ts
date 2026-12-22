@@ -806,8 +806,7 @@ export class ProjectStore {
       })
       .prepare();
     this.transaction(() => {
-      for (const input of inputs)
-        insertStatement.run(TranscriptLine.parse({ ...input, id: input.id ?? randomUUID() }));
+      for (const input of inputs) insertStatement.run(TranscriptLine.parse({ ...input, id: input.id ?? randomUUID() }));
     });
   }
 

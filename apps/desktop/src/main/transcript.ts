@@ -112,11 +112,7 @@ export function splitTranscriptLine(
     store.updateTranscriptLine(transcriptLineId, { text: firstText });
     const secondTranscriptLine = store.addTranscriptLine({
       sourceId: transcriptLine.sourceId,
-      atMediaMs: clampAt(
-        store,
-        transcriptLine.sourceId,
-        Math.max(split.secondAtMediaMs, transcriptLine.atMediaMs + 1),
-      ),
+      atMediaMs: clampAt(store, transcriptLine.sourceId, Math.max(split.secondAtMediaMs, transcriptLine.atMediaMs + 1)),
       speaker: transcriptLine.speaker,
       text: secondText,
       isUnreadImport: transcriptLine.isUnreadImport,

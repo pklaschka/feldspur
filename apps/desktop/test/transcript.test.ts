@@ -273,15 +273,13 @@ describe("importing a transcript", () => {
     expect(getStoredTranscriptLineRows()).toEqual([[1_000, "", "Früh um fünf.", true]]);
   });
 
-  it("takes 40,000 lines, reads them all as read, and undoes the import in one step", async () => {
-    // Given: a line of one's own and a file with far more lines than SQLite takes parameters
+  it("takes 33,000 lines, marks them all as read at once, and undoes the import in one step", async () => {
+    // Given: a line of one's own and a file with more lines than SQLite takes parameters (32,766)
     await addTranscriptLine(8_000, "I", "Wie breit?");
-    const transcriptLineCount = 40_000;
+    const transcriptLineCount = 33_000;
     const rows = Array.from({ length: transcriptLineCount }, (_, rowIndex) => `${rowIndex}\t${rowIndex + 1}\tJa.`);
     const tsvPath = join(dir, "lang.tsv");
     writeFileSync(tsvPath, rows.join("\n"));
-    const startedAt = performance.now();
-    const lap = (name: string) => console.info(name, Math.round(performance.now() - startedAt));
 
     // When: it replaces the line, and all lines are marked as read
     const { sessionView, count } = await call(IPC.importTranscript, recordingId, {
@@ -289,21 +287,16 @@ describe("importing a transcript", () => {
       path: tsvPath,
       speaker: "",
     });
-    lap("import");
     expect(count).toBe(transcriptLineCount);
     const readSessionView = await call(
       IPC.markTranscriptLinesRead,
       sessionView.transcriptLines.map((transcriptLine) => transcriptLine.id),
     );
-    lap("read");
     expect(readSessionView.transcriptLines.some((transcriptLine) => transcriptLine.isUnreadImport)).toBe(false);
 
     // Then: one step brings the own line back
     expect(requireStore().history.undo()).toBe("Mitschrift ersetzt");
-    lap("undo");
     expect(getStoredTranscriptLineRows()).toEqual([[8_000, "I", "Wie breit?", false]]);
-    requireStore().history.redo();
-    lap("redo");
   });
 
   it("adds the lines between the existing ones, with the speaker only where the file names none", async () => {
@@ -393,6 +386,21 @@ describe("the mark for unread imported lines", () => {
     expect(getStoredTranscriptLineRows()).toEqual([]);
     requireStore().history.redo();
     expect(getStoredTranscriptLineRows().map(([, , , isUnreadImport]) => isUnreadImport)).toEqual([false, false]);
+  });
+
+  it("is kept when the project is opened again, where the history starts anew", async () => {
+    // Given: two imported lines, one of them read
+    const transcriptLineIds = await importTranscriptLineIds();
+    await call(IPC.markTranscriptLinesRead, [transcriptLineIds[0]!]);
+
+    // When: the project is closed and opened again
+    const path = requireStore().path;
+    closeStore();
+    openStore(path, { create: false });
+
+    // Then: each line has its mark, and there is nothing to undo
+    expect(getStoredTranscriptLineRows().map(([, , , isUnreadImport]) => isUnreadImport)).toEqual([false, true]);
+    expect(requireStore().history.getState()).toMatchObject({ undo: null, redo: null });
   });
 
   it("passes over lines that are gone, and fails if none is left", async () => {
