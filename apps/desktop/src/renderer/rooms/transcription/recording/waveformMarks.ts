@@ -5,7 +5,7 @@
 import type { SessionView, SourceNoteView } from "../../../../shared/api.ts";
 
 /** A work note as the waveform marks it. */
-export interface WaveformNoteBand {
+interface WaveformNoteBand {
   sourceNoteId: string;
   /** Where the note starts, in ms from the start of the file. */
   fromMediaMs: number;

@@ -62,17 +62,7 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
         message: "Wiedergabe",
       })}
     >
-      <header className={styles.header}>
-        <strong className={styles.label} data-kind={source.kind}>
-          {source.label}
-        </strong>
-        <h3 className={styles.fileName} title={source.fileName}>
-          {source.fileName}
-        </h3>
-        <span className={styles.device} title={source.deviceLabel}>
-          {source.deviceLabel}
-        </span>
-      </header>
+      <RecordingPaneHeader source={source} />
       {status === "missing" ? (
         <MissingOriginalNote sessionId={sessionView.session.id} sourceId={source.id} />
       ) : (
@@ -109,6 +99,23 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
         <CommandButton size="sm" command={TRANSCRIPTION_COMMANDS.importTranscript} />
       </div>
     </section>
+  );
+}
+
+/** Head of the column: label, file name and device on one line; what does not fit is cut and stands in the tooltip. */
+function RecordingPaneHeader({ source }: { source: SourceView }) {
+  return (
+    <header className={styles.header}>
+      <strong className={styles.label} data-kind={source.kind}>
+        {source.label}
+      </strong>
+      <h3 className={styles.fileName} title={source.fileName}>
+        {source.fileName}
+      </h3>
+      <span className={styles.device} title={source.deviceLabel}>
+        {source.deviceLabel}
+      </span>
+    </header>
   );
 }
 

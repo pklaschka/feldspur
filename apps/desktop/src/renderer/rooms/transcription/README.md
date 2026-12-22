@@ -41,13 +41,38 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 | `ListRowLink.tsx`, `ListSectionHeader.tsx`, `KindMark.tsx`      | eine Zeile als Link (`aria-current` für die offene), Überschrift eines Abschnitts, Symbol der Art                        |
 | `ListSearchField.tsx`, `search.ts`, `SearchHitList.tsx`         | „Im Transkript suchen“: Zeilen, Einträge, Kontext und Notizen; ein Treffer öffnet seine Stelle und hebt sie hervor       |
 
+### Wiedergabe (`recording/`)
+
+| Datei                                                                 | Was sie tut                                                                                                                      |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `recordingPlayer.ts`                                                  | der Vertrag: was Zeilen, Notizen und Abtippen vom Spieler wissen dürfen                                                          |
+| `recordingMediaPlayer.ts`                                             | der Spieler außerhalb von React: Stelle, Tempo, fremder Ton, Ende der Datei; eine Sekunde zurück beim Weiterspielen              |
+| `useRecordingPlayer.ts`, `useRecordingPlayerValue.ts`                 | ein Spieler je offener Aufnahme, merkt Stelle, Tempo und Tonquelle im Store; ein Wert daraus, ohne bei jeder Meldung zu zeichnen |
+| `RecordingPane.tsx`                                                   | die Spalte: Kopf, Bild, „Ausschnitt“, „Leises anheben“, Wellenform, Tasten, „Ton hören von“, Notizen, Import                     |
+| `RecordingPicture.tsx`                                                | Bild oder Mikrofon, Marke „10:41:34 · Stelle 8:22“; ein Klick spielt und hält an                                                 |
+| `RecordingWaveform.tsx`, `useWaveformSeeking.ts`, `waveformWindow.ts` | Wellenform als Regler: Marke bei einem Viertel, der Ausschnitt wandert; Zeiger, ← → (1 s, mit Umschalt 5 s), Pos1, Ende          |
+| `WaveformTilePicture.tsx`, `WaveformOverview.tsx`, `waveformMarks.ts` | Kacheln von je einem Ausschnitt, Leiste über die ganze Aufnahme, Striche der Zeilen und Bänder der Notizen                       |
+| `PlaybackControls.tsx`, `usePlaybackCommands.ts`, `playbackRate.ts`   | „Abspielen“, „− 5 s“, „+ 5 s“, „Tempo“ und ihre Tasten (Esc, F8, F9, F7, Umschalt F7)                                            |
+| `HeardSourceChoice.tsx`, `heardSources.ts`                            | „Ton hören von“: Aufnahmen, die sich mit der offenen überschneiden; läuft die gewählte gerade nicht, sagt es eine Zeile          |
+| `QuietPartsSwitch.tsx`                                                | „Leises anheben“: der gespeicherte Kompressor der gehörten Aufnahme, die einzige Stelle, an der das entschieden ist              |
+| `MissingOriginalNote.tsx`                                             | Original fehlt: Hinweis und „Im Material zeigen“ statt Bild und Wellenform                                                       |
+
+Die Stelle meldet der Spieler dem gemeinsamen Abspielstand (`playback`), daher folgt die Marke der Tagesleiste. Auf
+einer Lücke springen ← und → der Tagesleiste zur nächsten Aufnahme in der Richtung (`findNextRecordingPoint`).
+
 ## Zustände
 
 In der Galerie unter `rooms/transcription`: `transcription-room-loading`, `-error`, `-empty`, `-missing`;
 `transcription-list-default` (Entwurf `text-mitschreiben`), `-filtered`, `-search`, `-search-empty`, `-no-context`.
 Laden und Fehler des Einsatzes zeigt die Route in `shell`, wie in jedem Raum.
+Wiedergabespalte: `transcription-recording-video` (Entwurf `text-mitschreiben`), `-audio`, `-playing`, `-other-sound`,
+`-missing-original`, `-unplayable`, `-loading`, `-waveform-error`, `-long-names`.
 
 ## Tests
 
 `apps/desktop/test/room-transcription*.test.ts(x)`: Gegenstand und Vorgabe, Store, Zeilen der Liste, Suche,
 Tagesleiste, und der Raum im Ganzen (Ankunft, ersetzte Adresse, Filter, Suche, Umordnen mit der Tastatur).
+Wiedergabe: `room-transcription-recording-player.test.ts` (Spieler an einem Ersatzmedium),
+`-waveform-window`, `-heard-sources` (reine Rechnung), `room-transcription-recording.test.tsx` (Spalte im Raum: Tasten,
+Zeiger, Tonquelle, Zustände, Tagesleiste). In happy-dom braucht ein Medium `readyState` 1, sonst bleibt der Spieler
+bei „lädt“.

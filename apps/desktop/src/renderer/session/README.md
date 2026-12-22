@@ -30,6 +30,7 @@ Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `se
 - Mit `onSeek` ist sie ein Regler (`role="slider"`): Klick, ← → (eine Minute), Bild auf/ab (zehn), Pos1 und Ende fragen
   nach einer Uhrzeit. Sie fragt nur; wo sie steht, sagt allein die Stelle. Nimmt der Raum die Uhrzeit nicht an (dort
   läuft keine Aufnahme), bleibt die Marke stehen, und die nächste Pfeiltaste zählt wieder von dort.
+  ← und → nennen dazu die Richtung (`DayStripSeekDirection`), damit der Raum über eine Lücke springen kann.
 - Ohne `onSeek` liegt auf ihr, was als `children` kommt, und `onLinePointerDown` hört jeden Druck auf die Zeile. So legt
   die Zeitachse ihren Fensterrahmen darauf (`rooms/timeline/Minimap.tsx`).
 

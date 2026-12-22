@@ -4,7 +4,7 @@
  */
 
 /** Where in the waveform the mark of the playback stands while the recording reaches beyond both edges. */
-export const WAVEFORM_MARK_FRACTION = 0.25;
+const WAVEFORM_MARK_FRACTION = 0.25;
 
 /** The stretch of a recording the waveform shows, and where the mark of the playback stands in it. */
 export interface WaveformWindow {

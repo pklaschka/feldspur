@@ -74,7 +74,7 @@
     }
 
     & .sectionHeading {
-      margin: var(--space-1) 0 0;
+      margin: var(--space-2) 0 0;
       color: var(--muted);
       font-weight: var(--weight-strong);
       font-size: var(--text-label);

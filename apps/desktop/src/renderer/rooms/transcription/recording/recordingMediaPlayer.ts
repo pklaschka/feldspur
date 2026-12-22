@@ -11,7 +11,7 @@ import { isRecordingCovering } from "./heardSources.ts";
 import type { RecordingPlayer, RecordingPlayerSnapshot, RecordingPlayerStatus } from "./recordingPlayer.ts";
 
 /** How far resuming goes back first, so the last words before the pause are heard again. */
-export const RESUME_BACK_DURATION_MS = 1000;
+const RESUME_BACK_DURATION_MS = 1000;
 
 /**
  * `HTMLMediaElement.readyState` from which a medium knows its length and can be sought (`HAVE_METADATA`); written
