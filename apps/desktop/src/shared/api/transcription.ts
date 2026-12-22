@@ -213,8 +213,8 @@ export interface DiaryEntryView {
   /** It is decided how much of the entry stands as text (= „abgetippt“): scan only, short form or full text. */
   isTranscribed: boolean;
   /**
-   * Short label as on the time axis: scan and number on it (“T-02 · 2”), for context “K” and its position (“K 2”),
-   * without a scan “T” and the running number (“T · 3”).
+   * Short label as on the time axis: scan and which of its entries this is in reading order (“T-02 · 2”), for context
+   * “K” and its position (“K 2”), without a scan “T” and which of the entries without a scan (“T · 1”).
    */
   label: string;
   /**

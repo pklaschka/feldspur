@@ -63,7 +63,7 @@ describe("order of typing up", () => {
     // Then it keeps its place in the order, in the list and among the entries of its scan
     const diaryTranscriptionOrder = getDiaryTranscriptionOrder(sessionView);
     expect(getLabels(diaryTranscriptionOrder)[0]).toBe("T-01 · 1");
-    expect(getDiaryEntryPlaceOnScan(sources, diaryTranscriptionOrder, onFurtherImage)).toEqual({
+    expect(getDiaryEntryPlaceOnScan(sessionView, onFurtherImage)).toEqual({
       diaryEntryNumberOnScan: 1,
       diaryEntryCountOnScan: 1,
     });
@@ -127,10 +127,7 @@ describe("order of typing up", () => {
   });
 
   it("counts an entry among those of its scan, without context items", () => {
-    const diaryTranscriptionOrder = getDiaryTranscriptionOrder(TRANSCRIPTION_VIEW);
-    expect(
-      getDiaryEntryPlaceOnScan(TRANSCRIPTION_VIEW.sources, diaryTranscriptionOrder, findDiaryEntry("T-02 · 2")),
-    ).toEqual({
+    expect(getDiaryEntryPlaceOnScan(TRANSCRIPTION_VIEW, findDiaryEntry("T-02 · 2"))).toEqual({
       diaryEntryNumberOnScan: 2,
       diaryEntryCountOnScan: 3,
     });

@@ -164,6 +164,25 @@ describe("Margin notes", () => {
   });
 });
 
+describe("Label of a diary entry", () => {
+  it("counts the entries of each scan from 1, in reading order and without context", () => {
+    const { session, p1, p2 } = seed();
+    const frameBase = { x: 0.1, width: 0.8, height: 0.1 };
+    // Given: on the first scan an entry below a context text, on the second two entries, created bottom first
+    const contextDiaryEntry = createDiaryEntry(store, p1.id, { ...frameBase, y: 0.1 }).diaryEntry;
+    setDiaryEntryKind(store, contextDiaryEntry.id, "context");
+    const onFirstScan = createDiaryEntry(store, p1.id, { ...frameBase, y: 0.5 }).diaryEntry;
+    const lowerOnSecondScan = createDiaryEntry(store, p2.id, { ...frameBase, y: 0.6 }).diaryEntry;
+    const upperOnSecondScan = createDiaryEntry(store, p2.id, { ...frameBase, y: 0.2 }).diaryEntry;
+    // When, Then
+    const scanLabel = (sourceId: string) => store.getSource(sourceId).label;
+    expect(getDiaryEntryView(session.id, onFirstScan.id).label).toBe(`${scanLabel(p1.id)} · 1`);
+    expect(getDiaryEntryView(session.id, upperOnSecondScan.id).label).toBe(`${scanLabel(p2.id)} · 1`);
+    expect(getDiaryEntryView(session.id, lowerOnSecondScan.id).label).toBe(`${scanLabel(p2.id)} · 2`);
+    expect(getDiaryEntryView(session.id, contextDiaryEntry.id).label).toMatch(/^K /);
+  });
+});
+
 describe("Diary entries without a scan", () => {
   it("a diary entry without a scan has no frame, is labelled by its number and lies on the axis by its time", () => {
     const { session } = seed();

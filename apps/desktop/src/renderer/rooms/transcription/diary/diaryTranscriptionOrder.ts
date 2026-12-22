@@ -48,10 +48,7 @@ function getDiaryTranscriptionGroup(diaryEntry: DiaryEntryView): DiaryTranscript
  * in reading order (scan, scan page, then place on it; a margin note directly after its entry), the context items
  * framed on scans in the same order, then entries without a scan, then context texts without a scan.
  */
-export function getDiaryTranscriptionOrder(
-  sessionView: Pick<SessionView, "sources" | "diaryEntries">,
-): DiaryTranscriptionItem[] {
-  const scanIndexBySourceId = new Map(sessionView.sources.map((source, sourceIndex) => [source.id, sourceIndex]));
+export function getDiaryTranscriptionOrder(sessionView: Pick<SessionView, "diaryEntries">): DiaryTranscriptionItem[] {
   const diaryEntryById = new Map(sessionView.diaryEntries.map((diaryEntry) => [diaryEntry.id, diaryEntry]));
   /** The entry whose place in the reading order an item takes: for a margin note the entry it belongs to. */
   const getPlaceGivingDiaryEntry = (diaryEntry: DiaryEntryView) =>
@@ -59,12 +56,9 @@ export function getDiaryTranscriptionOrder(
     diaryEntry;
   const getSortKey = (diaryEntry: DiaryEntryView) => {
     const placeGivingDiaryEntry = getPlaceGivingDiaryEntry(diaryEntry);
-    const scanId = findMainScanIdOfDiaryEntry(sessionView.sources, placeGivingDiaryEntry);
     return [
       DIARY_TRANSCRIPTION_GROUPS[getDiaryTranscriptionGroup(placeGivingDiaryEntry)].rank,
-      scanId === null ? 0 : (scanIndexBySourceId.get(scanId) ?? Infinity),
-      placeGivingDiaryEntry.frames[0]?.scanPageIndex ?? 0,
-      // The running number follows scan page and place on it.
+      // The running number follows the reading order: scan, scan page and place on it.
       placeGivingDiaryEntry.number,
       // A margin note after its entry, several in their own order.
       placeGivingDiaryEntry === diaryEntry ? 0 : 1,
@@ -152,18 +146,19 @@ export function getDiaryTranscriptionNeighbors(
   };
 }
 
-/** Where an entry stands among the entries of its scan (“Eintrag 2 von 3”), counted as the list on the left does. */
+/**
+ * Which of the entries of its scan an entry is (“Eintrag 2 von 3”), by the same count as its label (“T-02 · 2”): in
+ * reading order, without context items. A margin note keeps the number of its place on the scan page, though typing up
+ * leads to it right after its entry.
+ */
 export function getDiaryEntryPlaceOnScan(
-  sources: SessionView["sources"],
-  diaryTranscriptionOrder: readonly DiaryTranscriptionItem[],
+  { sources, diaryEntries }: Pick<SessionView, "sources" | "diaryEntries">,
   diaryEntry: DiaryEntryView,
 ): { diaryEntryNumberOnScan: number; diaryEntryCountOnScan: number } {
   const scanId = findMainScanIdOfDiaryEntry(sources, diaryEntry);
-  const diaryEntriesOfScan = diaryTranscriptionOrder
-    .map((diaryTranscriptionItem) => diaryTranscriptionItem.diaryEntry)
-    .filter(
-      (candidate) => !isContextDiaryEntry(candidate) && findMainScanIdOfDiaryEntry(sources, candidate) === scanId,
-    );
+  const diaryEntriesOfScan = diaryEntries.filter(
+    (candidate) => !isContextDiaryEntry(candidate) && findMainScanIdOfDiaryEntry(sources, candidate) === scanId,
+  );
   return {
     diaryEntryNumberOnScan: diaryEntriesOfScan.findIndex((candidate) => candidate.id === diaryEntry.id) + 1,
     diaryEntryCountOnScan: diaryEntriesOfScan.length,
