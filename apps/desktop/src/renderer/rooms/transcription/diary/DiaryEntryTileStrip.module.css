@@ -51,9 +51,10 @@
       block-size: var(--tile-block-size);
       padding: 0;
 
-      /* So narrow, the edge alone is not found: the open one is filled with ink. */
+      /* The edge goes outwards too: without a number it is all that tells the open one. */
       &[aria-current] {
-        background: var(--ink);
+        border-style: solid;
+        box-shadow: 0 0 0 var(--hairline) var(--ink);
       }
     }
   }
