@@ -8,8 +8,8 @@ import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { playback } from "../src/renderer/platform/index.ts";
-import { DayStrip } from "../src/renderer/session/DayStrip.tsx";
-import { getDayStripMarks } from "../src/renderer/session/dayStripMarks.ts";
+import { Minimap } from "../src/renderer/session/Minimap.tsx";
+import { getMinimapMarks } from "../src/renderer/session/minimapMarks.ts";
 import { getPlainDateTimeMsAtMediaMs } from "../src/renderer/session/placement.ts";
 import { interact, mount } from "./ui-render.tsx";
 
@@ -23,10 +23,10 @@ afterEach(() => {
 });
 
 /** The strip of a session from 10:00 to 11:00 as a slider; the axis spans 9:55 to 11:05. */
-async function mountSeekableDayStrip(positionPlainDateTimeMs?: number | null) {
+async function mountSeekableMinimap(positionPlainDateTimeMs?: number | null) {
   const onSeek = vi.fn();
   const mounted = await mount(
-    <DayStrip
+    <Minimap
       fromPlainDateTimeMs={at(0)}
       toPlainDateTimeMs={at(60)}
       bars={[]}
@@ -44,7 +44,7 @@ async function mountSeekableDayStrip(positionPlainDateTimeMs?: number | null) {
 
 describe("marks of the strip with the whole session", () => {
   it("draws a bar for a file with a length and a dot for one at a moment, and leaves out the rest", () => {
-    const { bars, dots } = getDayStripMarks([
+    const { bars, dots } = getMinimapMarks([
       { id: "sound", kind: "audio", startPlainDateTimeMs: at(0), endPlainDateTimeMs: at(5) },
       { id: "photo", kind: "photo", startPlainDateTimeMs: at(1), endPlainDateTimeMs: null },
       { id: "empty", kind: "video", startPlainDateTimeMs: at(2), endPlainDateTimeMs: at(2) },
@@ -64,7 +64,7 @@ describe("strip with the whole session as a slider", () => {
     ${"PageDown"}   | ${20}   | ${"earlier"}
     ${"PageUp"}     | ${40}   | ${"later"}
   `("asks with $key for the time at minute $minutes, stepping $direction", async ({ key, minutes, direction }) => {
-    const { onSeek, pressKey } = await mountSeekableDayStrip(at(30));
+    const { onSeek, pressKey } = await mountSeekableMinimap(at(30));
     await pressKey(key);
     expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(minutes), direction);
   });
@@ -74,13 +74,13 @@ describe("strip with the whole session as a slider", () => {
     ${"Home"} | ${0}
     ${"End"}  | ${60}
   `("asks with $key for the time at minute $minutes, an end of the session", async ({ key, minutes }) => {
-    const { onSeek, pressKey } = await mountSeekableDayStrip(at(30));
+    const { onSeek, pressKey } = await mountSeekableMinimap(at(30));
     await pressKey(key);
     expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(minutes));
   });
 
   it("leaves keys with Alt to the commands and stays inside the session", async () => {
-    const { onSeek, pressKey } = await mountSeekableDayStrip(at(60));
+    const { onSeek, pressKey } = await mountSeekableMinimap(at(60));
     await pressKey("ArrowLeft", { altKey: true });
     expect(onSeek).not.toHaveBeenCalled();
     await pressKey("ArrowRight");
@@ -93,7 +93,7 @@ describe("strip with the whole session as a slider", () => {
     ${0}    | ${0}    | ${"before the session"}
     ${700}  | ${60}   | ${"after the session"}
   `("asks with a click $place for the time there", async ({ clientX, minutes }) => {
-    const { slider, onSeek } = await mountSeekableDayStrip(null);
+    const { slider, onSeek } = await mountSeekableMinimap(null);
     // 70 minutes on 700 pixels.
     slider.getBoundingClientRect = () => new DOMRect(0, 0, 700, 40);
     await interact(() => slider.dispatchEvent(new MouseEvent("click", { clientX, bubbles: true })));
@@ -101,7 +101,7 @@ describe("strip with the whole session as a slider", () => {
   });
 
   it("follows the shared playback without a position of its own", async () => {
-    const { slider, playhead } = await mountSeekableDayStrip();
+    const { slider, playhead } = await mountSeekableMinimap();
     expect(playhead.hidden).toBe(true);
     expect(slider.getAttribute("aria-valuetext")).toBe("keine Uhrzeit");
     act(() => playback.seek(at(30)));
@@ -111,7 +111,7 @@ describe("strip with the whole session as a slider", () => {
   });
 
   it("stands at the position given, whatever the playback does", async () => {
-    const { slider, playhead } = await mountSeekableDayStrip(at(15));
+    const { slider, playhead } = await mountSeekableMinimap(at(15));
     act(() => playback.seek(at(30)));
     expect(slider.getAttribute("aria-valuetext")).toBe("10:15");
     expect(playhead.style.getPropertyValue("--axis-fraction")).toBe("28.5714%");

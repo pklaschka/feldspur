@@ -1,8 +1,8 @@
 /*
- * The strip with the whole session (`DayStrip.tsx`): one narrow line on the second paper tone, with its marks.
+ * The strip with the whole session (`Minimap.tsx`): one narrow line on the second paper tone, with its marks.
  */
 @layer app {
-  .dayStrip {
+  .minimap {
     /* Height of the line and of the marks in it. */
     --strip-line-height: calc(10 * var(--grid));
     --bar-height: var(--grid);

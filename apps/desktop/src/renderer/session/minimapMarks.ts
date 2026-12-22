@@ -1,11 +1,11 @@
 /**
- * What the strip with the whole session (`DayStrip`) draws of the files: a bar per recording, a dot per file at one
- * moment. Pure calculation, tested in `apps/desktop/test/session-day-strip.test.tsx`.
+ * What the strip with the whole session (`Minimap`) draws of the files: a bar per recording, a dot per file at one
+ * moment. Pure calculation, tested in `apps/desktop/test/session-minimap.test.tsx`.
  */
 import type { SourceView } from "../../shared/api.ts";
 
 /** A thing with a length on the strip. */
-export interface DayStripBar {
+export interface MinimapBar {
   /** Unique among the bars, such as the id of the file. */
   id: string;
   /** Decides row and colour. */
@@ -15,7 +15,7 @@ export interface DayStripBar {
 }
 
 /** A thing at one moment on the strip. */
-export interface DayStripDot {
+export interface MinimapDot {
   /** Unique among the dots, such as the id of the file. */
   id: string;
   plainDateTimeMs: number;
@@ -26,11 +26,11 @@ export interface DayStripDot {
  * moment. Files without a position and diary scans have none; whoever wants the entries of a diary on the strip adds
  * dots for them.
  */
-export function getDayStripMarks(
+export function getMinimapMarks(
   sources: readonly Pick<SourceView, "id" | "kind" | "startPlainDateTimeMs" | "endPlainDateTimeMs">[],
-): { bars: DayStripBar[]; dots: DayStripDot[] } {
-  const bars: DayStripBar[] = [];
-  const dots: DayStripDot[] = [];
+): { bars: MinimapBar[]; dots: MinimapDot[] } {
+  const bars: MinimapBar[] = [];
+  const dots: MinimapDot[] = [];
   for (const { id, kind, startPlainDateTimeMs, endPlainDateTimeMs } of sources) {
     if (startPlainDateTimeMs === null || kind === "diary") continue;
     if (endPlainDateTimeMs !== null && endPlainDateTimeMs > startPlainDateTimeMs) {

@@ -1,6 +1,6 @@
 /**
  * The search of the room “Transkription” (`apps/desktop/src/renderer/rooms/transcription/list/search.ts`) and where a
- * time asked for on the day strip leads (`dayStripSeek.ts`).
+ * time asked for on the minimap leads (`minimapSeek.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
@@ -8,7 +8,7 @@ import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixt
 import {
   findNextRecordingPoint,
   findRecordingPointAtPlainDateTimeMs,
-} from "../src/renderer/rooms/transcription/dayStripSeek.ts";
+} from "../src/renderer/rooms/transcription/minimapSeek.ts";
 import {
   isSearching,
   MAX_SEARCH_HIT_COUNT,
@@ -108,7 +108,7 @@ describe("search of the room “Transkription”", () => {
   });
 });
 
-describe("a time asked for on the day strip of the room “Transkription”", () => {
+describe("a time asked for on the minimap of the room “Transkription”", () => {
   const findSource = (id: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === id)!;
   const AT_10_40 = getSessionPlainDateTimeMs(10, 40);
 

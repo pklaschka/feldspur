@@ -2742,7 +2742,7 @@ msgid "Der Datenträger ist voll."
 msgstr "The drive is full."
 
 #. Read out for the times in front of the strip with the whole session; {startPlainTimeString}, {endPlainTimeString}: times, hh:mm
-#: apps/desktop/src/renderer/session/DayStrip.tsx
+#: apps/desktop/src/renderer/session/Minimap.tsx
 msgid "Der Einsatz reicht von {startPlainTimeString} bis {endPlainTimeString}"
 msgstr "The session runs from {startPlainTimeString} to {endPlainTimeString}"
 
@@ -2751,7 +2751,7 @@ msgid "Der Einsatz verschwindet aus dem Projekt, mit seinen Quellen, Zeitbelegen
 msgstr "The field session disappears from the project, with its sources, time evidence, anchors, diary entries, transcription and notes. The original files and earlier outputs stay where they are. You can undo this until you collect or analyse new material."
 
 #. Tooltip of the times in front of the strip that shows the whole session in one line
-#: apps/desktop/src/renderer/session/DayStrip.tsx
+#: apps/desktop/src/renderer/session/Minimap.tsx
 msgid "Der ganze Einsatz. Ein Klick springt an die Uhrzeit."
 msgstr "The whole session. A click jumps to that time."
 
@@ -4974,7 +4974,7 @@ msgid "Keine Schreibrechte im Ordner „{folderPath}“."
 msgstr "No permission to write in the folder “{folderPath}”."
 
 #. Read out for the slider on the strip with the whole session while it stands at no time
-#: apps/desktop/src/renderer/session/SeekableDayStripLine.tsx
+#: apps/desktop/src/renderer/session/SeekableMinimapLine.tsx
 msgid "keine Uhrzeit"
 msgstr "no time"
 
@@ -7393,7 +7393,7 @@ msgid "Uhrzeit für {fileLabel} eintragen"
 msgstr "Enter time of day for {fileLabel}"
 
 #. Name of the slider on the strip with the whole session: the time of day one is at
-#: apps/desktop/src/renderer/session/SeekableDayStripLine.tsx
+#: apps/desktop/src/renderer/session/SeekableMinimapLine.tsx
 msgid "Uhrzeit im Einsatz"
 msgstr "Time in the session"
 
@@ -7418,7 +7418,7 @@ msgid "Um {moveSeconds} s verschoben."
 msgstr "Moved by {moveSeconds} s."
 
 #. Room “Transkription”, shown for a moment at the strip with the whole session after a click on a time at which nothing was recorded; {plainTimeString}: the time, hh:mm
-#: apps/desktop/src/renderer/rooms/transcription/TranscriptionDayStrip.tsx
+#: apps/desktop/src/renderer/rooms/transcription/TranscriptionMinimap.tsx
 msgid "Um {plainTimeString} läuft keine Aufnahme."
 msgstr "No recording runs at {plainTimeString}."
 

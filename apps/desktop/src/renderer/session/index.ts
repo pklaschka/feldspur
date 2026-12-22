@@ -13,9 +13,9 @@ export {
   toHourMinutePlainTimeString,
   type AxisRange,
 } from "./axisRange.ts";
-export { DayStrip } from "./DayStrip.tsx";
-export type { DayStripSeekDirection } from "./SeekableDayStripLine.tsx";
-export { getDayStripMarks } from "./dayStripMarks.ts";
+export { Minimap } from "./Minimap.tsx";
+export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
+export { getMinimapMarks } from "./minimapMarks.ts";
 export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
 export { Playhead } from "./Playhead.tsx";
 export { getPlayableRecordings, stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";

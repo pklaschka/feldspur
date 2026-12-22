@@ -8,7 +8,7 @@ import { getPlainDateTimeMsAtAxisFraction, toHourMinutePlainTimeString, type Axi
 const LARGE_STEP_DURATION_MS = 10 * MINUTE_DURATION_MS;
 
 /** Which way a key on the strip steps through the session. */
-const DAY_STRIP_SEEK_DIRECTIONS = {
+const MINIMAP_SEEK_DIRECTIONS = {
   /** Towards the start of the session (←, ↓, Page Down). */
   earlier: -1,
   /** Towards its end (→, ↑, Page Up). */
@@ -16,10 +16,10 @@ const DAY_STRIP_SEEK_DIRECTIONS = {
 } as const satisfies Record<string, 1 | -1>;
 
 /**
- * Which way a key on the strip steps: a key of `DAY_STRIP_SEEK_DIRECTIONS`. Whoever hears `onSeek` can go on in that
+ * Which way a key on the strip steps: a key of `MINIMAP_SEEK_DIRECTIONS`. Whoever hears `onSeek` can go on in that
  * direction where the time asked for is not one it takes (a stretch in which nothing was recorded).
  */
-export type DayStripSeekDirection = keyof typeof DAY_STRIP_SEEK_DIRECTIONS;
+export type MinimapSeekDirection = keyof typeof MINIMAP_SEEK_DIRECTIONS;
 
 /** The keys that step from the time the strip stands at: how far, and which way. */
 const STEP_KEYS = {
@@ -29,7 +29,7 @@ const STEP_KEYS = {
   ArrowUp: { stepDurationMs: MINUTE_DURATION_MS, direction: "later" },
   PageDown: { stepDurationMs: LARGE_STEP_DURATION_MS, direction: "earlier" },
   PageUp: { stepDurationMs: LARGE_STEP_DURATION_MS, direction: "later" },
-} as const satisfies Record<string, { stepDurationMs: number; direction: DayStripSeekDirection }>;
+} as const satisfies Record<string, { stepDurationMs: number; direction: MinimapSeekDirection }>;
 
 /** The keys that go to an end of the session's content, whatever the strip stands at. */
 const END_KEYS = {
@@ -40,27 +40,27 @@ const END_KEYS = {
 const clampToRange = (range: AxisRange, plainDateTimeMs: number) =>
   Math.min(range.endPlainDateTimeMs, Math.max(range.startPlainDateTimeMs, plainDateTimeMs));
 
-/** Properties of `SeekableDayStripLine`. */
-export interface SeekableDayStripLineProps {
+/** Properties of `SeekableMinimapLine`. */
+export interface SeekableMinimapLineProps {
   className: string;
   /** The stretch of time the line spans from edge to edge. */
   axisRange: AxisRange;
   /** From when to when the session's content reaches; a click beside it counts as its nearer end. */
   contentRange: AxisRange;
-  /** As in `DayStrip`: the time it stands at, `null` for none; left out, it follows the shared playback. */
+  /** As in `Minimap`: the time it stands at, `null` for none; left out, it follows the shared playback. */
   positionPlainDateTimeMs: number | null | undefined;
-  /** As in `DayStrip`: the time asked for, and for a key that steps, which way it stepped. */
-  onSeek: (plainDateTimeMs: number, direction?: DayStripSeekDirection) => void;
+  /** As in `Minimap`: the time asked for, and for a key that steps, which way it stepped. */
+  onSeek: (plainDateTimeMs: number, direction?: MinimapSeekDirection) => void;
   children: ReactNode;
 }
 
 /**
- * The line of the `DayStrip` as a slider over the times of the session: a click asks for the time under the pointer, ←
+ * The line of the `Minimap` as a slider over the times of the session: a click asks for the time under the pointer, ←
  * and → go a minute, Page Up and Page Down ten, Home and End to the ends of the session. It only asks (`onSeek`); where
  * it stands is said by the position alone. A key that steps also says which way, so whoever answers can carry on across
  * a stretch it does not take.
  */
-export function SeekableDayStripLine(props: SeekableDayStripLineProps) {
+export function SeekableMinimapLine(props: SeekableMinimapLineProps) {
   const { t } = useLingui();
   const { axisRange, contentRange, positionPlainDateTimeMs, onSeek } = props;
   const lineRef = useSliderValueFollowingPosition(contentRange, positionPlainDateTimeMs);
@@ -83,7 +83,7 @@ export function SeekableDayStripLine(props: SeekableDayStripLineProps) {
     const currentPlainDateTimeMs =
       (positionPlainDateTimeMs === undefined ? playback.get().positionPlainDateTimeMs : positionPlainDateTimeMs) ??
       contentRange.startPlainDateTimeMs;
-    const steppedPlainDateTimeMs = currentPlainDateTimeMs + DAY_STRIP_SEEK_DIRECTIONS[direction] * stepDurationMs;
+    const steppedPlainDateTimeMs = currentPlainDateTimeMs + MINIMAP_SEEK_DIRECTIONS[direction] * stepDurationMs;
     onSeek(clampToRange(contentRange, steppedPlainDateTimeMs), direction);
   };
   return (

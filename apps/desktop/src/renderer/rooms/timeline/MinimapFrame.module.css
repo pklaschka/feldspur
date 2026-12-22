@@ -1,5 +1,5 @@
 /*
- * The frame on the minimap (`MinimapFrame.tsx`) around the part the tracks show; the strip under it is `DayStrip` of `session`.
+ * The frame on the minimap (`MinimapFrame.tsx`) around the part the tracks show; the strip under it is `Minimap` of `session`.
  */
 @layer app {
   /* The frame around the part the tracks show; the controller writes `--viewport-start-axis-fraction` and `--viewport-length-axis-fraction`. */

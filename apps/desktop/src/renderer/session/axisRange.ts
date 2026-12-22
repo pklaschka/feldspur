@@ -1,6 +1,6 @@
 /**
  * The stretch of time a session's axis spans and where a moment lies on it, as every place needs it that draws the
- * session along the time: the time axis of the room “Zeitachse” and the strip with the whole session (`DayStrip`). Pure
+ * session along the time: the time axis of the room “Zeitachse” and the strip with the whole session (`Minimap`). Pure
  * functions without React or DOM. Moments are `PlainDateTimeMs` (date and time at the session's place).
  */
 import { MINUTE_DURATION_MS, toMilliseconds, toPlainTimeString } from "@feldspur/core/time";
@@ -89,7 +89,7 @@ const OVERVIEW_TICK_COUNT = 8;
 const OVERVIEW_TICK_STEPS_MINUTES = [15, 30, 60, 120, 240, 480, 1440] as const;
 
 /**
- * The distance between two times on the strip with the whole session (`DayStrip`), which always shows the whole axis:
+ * The distance between two times on the strip with the whole session (`Minimap`), which always shows the whole axis:
  * the smallest round step that names no more than a handful of times.
  */
 export function getOverviewTickStepDurationMs(axisRange: AxisRange): number {

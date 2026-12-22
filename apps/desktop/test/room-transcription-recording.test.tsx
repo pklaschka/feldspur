@@ -2,7 +2,7 @@
 /**
  * Room “Transkription”, the playback column of an open recording: arrival at the point the address names in the real
  * player, the buttons and their keys (also from inside a text field), the waveform as a slider with keys and pointer,
- * “Ausschnitt”, “Ton hören von”, “Leises anheben”, the states without a playable medium, and the day strip that
+ * “Ausschnitt”, “Ton hören von”, “Leises anheben”, the states without a playable medium, and the minimap that
  * follows the player and steps across a stretch without recordings.
  */
 import type { VolumeSetting } from "@feldspur/core/volume";
@@ -40,7 +40,7 @@ const getButton = (text: string) =>
 const getWaveform = () => getPane().querySelector<HTMLElement>('[role="slider"]')!;
 const getHeardSourceSelect = () => getPane().querySelector<HTMLSelectElement>("select")!;
 const getQuietPartsSwitch = () => getPane().querySelector<HTMLInputElement>('input[role="switch"]')!;
-const getDayStrip = () => document.querySelector<HTMLElement>('main [role="slider"]')!;
+const getMinimap = () => document.querySelector<HTMLElement>('main [role="slider"]')!;
 const getPositionMediaMs = () => Math.round(getMedium().currentTime * 1000);
 
 const getWaveformPeaks = vi.fn<Platform["getWaveformPeaks"]>(
@@ -98,9 +98,9 @@ describe("room “Transkription”: playback column", () => {
       // And the head and the tag on the picture say what is open and where it stands
       expect(getPane().querySelector("header")!.textContent).toBe("V-02C0002.MP4Kamera Stativ");
       expect(getPane().querySelector("figcaption")!.textContent).toBe("10:41:34 · Stelle 8:22");
-      // And the playhead of the day strip stands at that time
+      // And the playhead of the minimap stands at that time
       expect(playback.get().positionPlainDateTimeMs).toBe(V2_START_PLAIN_DATE_TIME_MS + 502_000);
-      expect(getDayStrip().getAttribute("aria-valuetext")).toBe("10:41");
+      expect(getMinimap().getAttribute("aria-valuetext")).toBe("10:41");
     });
 
     it("opens a recording again where it was left", async () => {
@@ -381,10 +381,10 @@ describe("room “Transkription”: playback column", () => {
     });
   });
 
-  describe("day strip", () => {
+  describe("minimap", () => {
     it("moves the open recording to a time it runs at", async () => {
       await openRoom("source=v2&at=502000");
-      await fire(getDayStrip(), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      await fire(getMinimap(), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
       expect(getPositionMediaMs()).toBe(562_000);
       expect(playback.get().positionPlainDateTimeMs).toBe(V2_START_PLAIN_DATE_TIME_MS + 562_000);
     });
@@ -393,12 +393,12 @@ describe("room “Transkription”: playback column", () => {
       // Given A-01 open half a minute before its end at 12:31; nothing runs until A-02 starts at 13:05
       const { history } = await openRoom("source=a1&at=8910000");
       // When → asks for a minute later
-      await fire(getDayStrip(), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      await fire(getMinimap(), new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
       await settle();
       // Then A-02 is open at its start
       expect(history.location.search).toBe("?source=a2&at=0");
       // When ← steps back from there
-      await fire(getDayStrip(), new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+      await fire(getMinimap(), new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
       await settle();
       // Then A-01 is open a minute before its end
       expect(history.location.search).toBe("?source=a1&at=8880000");

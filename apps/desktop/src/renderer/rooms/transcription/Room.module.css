@@ -1,5 +1,5 @@
 /*
- * The room “Transkription” (`Room.tsx`): the day strip from edge to edge, below it the list on the left and the
+ * The room “Transkription” (`Room.tsx`): the minimap from edge to edge, below it the list on the left and the
  * subject on the right, each scrolling by itself.
  */
 @layer app {

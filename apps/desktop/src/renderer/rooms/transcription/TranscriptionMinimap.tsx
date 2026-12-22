@@ -3,23 +3,23 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
 import {
-  DayStrip,
+  Minimap,
   getContentRange,
-  getDayStripMarks,
+  getMinimapMarks,
   toHourMinutePlainTimeString,
-  type DayStripSeekDirection,
+  type MinimapSeekDirection,
 } from "../../session/index.ts";
 import { announce } from "../../ui/index.ts";
-import { findNextRecordingPoint, findRecordingPointAtPlainDateTimeMs } from "./dayStripSeek.ts";
+import { findNextRecordingPoint, findRecordingPointAtPlainDateTimeMs } from "./minimapSeek.ts";
 import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import type { TranscriptionSubject } from "./subject.ts";
-import styles from "./TranscriptionDayStrip.module.css";
+import styles from "./TranscriptionMinimap.module.css";
 
 /** How long “Um 12:10 läuft keine Aufnahme.” stays at the strip. */
 const NO_RECORDING_HINT_DURATION_MS = 4000;
 
-/** Properties of `TranscriptionDayStrip`. */
-export interface TranscriptionDayStripProps {
+/** Properties of `TranscriptionMinimap`. */
+export interface TranscriptionMinimapProps {
   sessionView: SessionView;
   /** What the room shows; decides where the playhead stands and which recording a time is looked for in first. */
   subject: TranscriptionSubject;
@@ -28,7 +28,7 @@ export interface TranscriptionDayStripProps {
 }
 
 /**
- * The day strip of the room “Transkription”: the whole session in one line, a bar per recording, a dot per photo and
+ * The minimap of the room “Transkription”: the whole session in one line, a bar per recording, a dot per photo and
  * per diary entry with a time, and the playhead. A click or the arrow keys on it set the time: the open recording goes
  * there if it runs then, otherwise the recording that does is opened at that point, and when none runs the strip says
  * so for a moment; an arrow key that steps into a stretch without a recording goes on to the next recording that way.
@@ -36,7 +36,7 @@ export interface TranscriptionDayStripProps {
  * open, the playhead marks the start of the time it refers to. Nothing is drawn for a session in which nothing has a
  * time yet.
  */
-export function TranscriptionDayStrip(props: TranscriptionDayStripProps) {
+export function TranscriptionMinimap(props: TranscriptionMinimapProps) {
   const { sessionView, subject, player } = props;
   const { t } = useLingui();
   const navigate = useNavigate();
@@ -49,14 +49,14 @@ export function TranscriptionDayStrip(props: TranscriptionDayStripProps) {
   }, [noRecordingHint]);
   const contentRange = getContentRange(sessionView);
   if (!contentRange) return null;
-  const { bars, dots } = getDayStripMarks(sessionView.sources);
+  const { bars, dots } = getMinimapMarks(sessionView.sources);
   const diaryEntryDots = sessionView.diaryEntries.flatMap((diaryEntry) =>
     diaryEntry.lookbackRange
       ? [{ id: `diaryEntry:${diaryEntry.id}`, plainDateTimeMs: diaryEntry.lookbackRange.endPlainDateTimeMs }]
       : [],
   );
   const openRecording = subject.kind === "recording" ? subject.source : null;
-  const seek = (plainDateTimeMs: number, direction?: DayStripSeekDirection) => {
+  const seek = (plainDateTimeMs: number, direction?: MinimapSeekDirection) => {
     const recordingPoint =
       findRecordingPointAtPlainDateTimeMs(sessionView, plainDateTimeMs, openRecording) ??
       // A key that stepped into a stretch without a recording goes on to the next recording that way.
@@ -80,8 +80,8 @@ export function TranscriptionDayStrip(props: TranscriptionDayStripProps) {
     });
   };
   return (
-    <div className={styles.transcriptionDayStrip}>
-      <DayStrip
+    <div className={styles.transcriptionMinimap}>
+      <Minimap
         fromPlainDateTimeMs={contentRange.startPlainDateTimeMs}
         toPlainDateTimeMs={contentRange.endPlainDateTimeMs}
         bars={bars}

@@ -1,6 +1,6 @@
 /**
  * Room “Transkription” (transcription): recordings are transcribed, the diary is typed up, transcripts are imported
- * and notes are taken. The frame of the room: the day strip from edge to edge, the list on the left, and on the right
+ * and notes are taken. The frame of the room: the minimap from edge to edge, the list on the left, and on the right
  * whatever the address names (`subject.ts`). What the old UI did well here in the small is listed in
  * `docs/redesign/bestandsliste.md`.
  */
@@ -25,13 +25,13 @@ import { useRecordingPlayer } from "./recording/useRecordingPlayer.ts";
 import { transcription } from "./store.ts";
 import type { TranscriptionSubject } from "./subject.ts";
 import { RecordingTranscript } from "./transcript/RecordingTranscript.tsx";
-import { TranscriptionDayStrip } from "./TranscriptionDayStrip.tsx";
+import { TranscriptionMinimap } from "./TranscriptionMinimap.tsx";
 import { useArrival, useHighlightEnd } from "./useArrival.ts";
 import { useTranscriptionSubject } from "./useTranscriptionSubject.ts";
 import styles from "./Room.module.css";
 
 /**
- * The room “Transkription” of a session: at the top the day strip with the whole session, below it the list of
+ * The room “Transkription” of a session: at the top the minimap with the whole session, below it the list of
  * recordings, diary, context and photos on the left, and on the right the subject the address names: a recording with
  * its playback column and its lines, a diary entry in the typing-up sheet, or a file kept as context. An address
  * without a subject opens what was open last. Reads the session's view itself; the route has loaded it.
@@ -55,7 +55,7 @@ export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- hears keys that bubble up from anywhere in the room (“Einfach lostippen”), it is no control itself
     <div className={styles.room} onKeyDown={subject.kind === "recording" ? focusNewLineOnTyping : undefined}>
-      <TranscriptionDayStrip sessionView={sessionView} subject={subject} player={player} />
+      <TranscriptionMinimap sessionView={sessionView} subject={subject} player={player} />
       <div className={styles.body}>
         <TranscriptionList sessionView={sessionView} subject={subject} />
         <section className={styles.subject} aria-labelledby={headingId}>

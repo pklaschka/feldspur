@@ -1,9 +1,9 @@
 /*
- * The day strip of the room “Transkription” (`TranscriptionDayStrip.tsx`): the strip itself comes from `session`; here
+ * The minimap of the room “Transkription” (`TranscriptionMinimap.tsx`): the strip itself comes from `session`; here
  * only the hint that no recording runs at the time asked for, laid over the strip's right end.
  */
 @layer app {
-  .transcriptionDayStrip {
+  .transcriptionMinimap {
     position: relative;
     flex: none;
 

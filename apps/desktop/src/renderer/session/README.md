@@ -11,8 +11,8 @@ Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `se
 
 | Datei                                                                 | Aufgabe                                                                                                  |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `DayStrip.tsx`, `SeekableDayStripLine.tsx`                            | die Tagesleiste: der ganze Einsatz in einer Zeile                                                        |
-| `dayStripMarks.ts`                                                    | Balken und Punkte der Leiste aus Dateien des Einsatzes (`getDayStripMarks`)                              |
+| `Minimap.tsx`, `SeekableMinimapLine.tsx`                              | die Tagesleiste: der ganze Einsatz in einer Zeile                                                        |
+| `minimapMarks.ts`                                                     | Balken und Punkte der Leiste aus Dateien des Einsatzes (`getMinimapMarks`)                               |
 | `axisRange.ts`                                                        | welchen Zeitraum die Achse umspannt, wo ein Zeitpunkt darauf liegt (`axisFraction`), die Uhrzeiten daran |
 | `Playhead.tsx`                                                        | die Abspielmarke; folgt der geteilten Wiedergabe oder steht an einem festen Zeitpunkt                    |
 | `placement.ts`                                                        | Stelle in der Datei ↔ Uhrzeit (`findMediaMsAtPlayhead`, `getPlainDateTimeMsAtMediaMs`)                   |
@@ -25,14 +25,14 @@ Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `se
 | `scan/diaryEntryFrameEditModes.ts`                                    | Griffe und Pfeiltasten eines änderbaren Rahmens                                                          |
 | `scan/diaryEntryFramesOnScanPage.ts`                                  | welche Rahmen auf einer Scanseite liegen, Text am Fähnchen                                               |
 
-**Die Tagesleiste** (`DayStrip`) umspannt denselben Zeitraum wie die Zeitachse (`getAxisRange`) und gibt es in zwei Formen:
+**Die Tagesleiste** (`Minimap`) umspannt denselben Zeitraum wie die Zeitachse (`getAxisRange`) und gibt es in zwei Formen:
 
 - Mit `onSeek` ist sie ein Regler (`role="slider"`): Klick, ← → (eine Minute), Bild auf/ab (zehn), Pos1 und Ende fragen
   nach einer Uhrzeit. Sie fragt nur; wo sie steht, sagt allein die Stelle. Nimmt der Raum die Uhrzeit nicht an (dort
   läuft keine Aufnahme), bleibt die Marke stehen, und die nächste Pfeiltaste zählt wieder von dort.
-  ← und → nennen dazu die Richtung (`DayStripSeekDirection`), damit der Raum über eine Lücke springen kann.
+  ← und → nennen dazu die Richtung (`MinimapSeekDirection`), damit der Raum über eine Lücke springen kann.
 - Ohne `onSeek` liegt auf ihr, was als `children` kommt, und `onLinePointerDown` hört jeden Druck auf die Zeile. So legt
-  die Zeitachse ihren Fensterrahmen darauf (`rooms/timeline/Minimap.tsx`).
+  die Zeitachse ihren Fensterrahmen darauf (`rooms/timeline/TimelineMinimap.tsx`).
 
 Ohne `positionPlainDateTimeMs` folgt die Marke der Wiedergabe selbst, ohne dass React neu zeichnet. Eine feste Stelle
 (etwa die Bezugszeit eines Eintrags, `null` für keine) nur übergeben, solange nichts spielt: Eine Stelle, die sich

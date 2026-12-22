@@ -10,20 +10,20 @@ import {
   toHourMinutePlainTimeString,
   type AxisRange,
 } from "./axisRange.ts";
-import type { DayStripBar, DayStripDot } from "./dayStripMarks.ts";
+import type { MinimapBar, MinimapDot } from "./minimapMarks.ts";
 import { Playhead } from "./Playhead.tsx";
-import { SeekableDayStripLine, type DayStripSeekDirection } from "./SeekableDayStripLine.tsx";
-import styles from "./DayStrip.module.css";
+import { SeekableMinimapLine, type MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
+import styles from "./Minimap.module.css";
 
-/** Properties of `DayStrip` in every use. */
-interface DayStripContentProps {
+/** Properties of `Minimap` in every use. */
+interface MinimapContentProps {
   /** From when to when the session's content reaches (`getContentRange`): the times in front of the strip. */
   fromPlainDateTimeMs: number;
   toPlainDateTimeMs: number;
-  /** One bar per recording (`getDayStripMarks`). */
-  bars: readonly DayStripBar[];
-  /** One dot per thing at a single moment, such as a photo (`getDayStripMarks`). */
-  dots: readonly DayStripDot[];
+  /** One bar per recording (`getMinimapMarks`). */
+  bars: readonly MinimapBar[];
+  /** One dot per thing at a single moment, such as a photo (`getMinimapMarks`). */
+  dots: readonly MinimapDot[];
   /**
    * Where the playhead stands, `null` for nowhere. Left out, the playhead follows the shared playback by itself, without
    * React drawing anew at every step; that is the way while something can play.
@@ -31,15 +31,15 @@ interface DayStripContentProps {
   positionPlainDateTimeMs?: number | null;
 }
 
-/** Properties of `DayStrip`: either a click on the strip sets the time, or what lies on the strip takes the pointer. */
-export type DayStripProps = DayStripContentProps &
+/** Properties of `Minimap`: either a click on the strip sets the time, or what lies on the strip takes the pointer. */
+export type MinimapProps = MinimapContentProps &
   (
     | {
         /**
          * Hears the time a click, or a key on the strip, asks for; it may lie where nothing was recorded. A key that
          * steps from where the strip stands (the arrows, Page Up and Page Down) also says which way it stepped.
          */
-        onSeek: (plainDateTimeMs: number, direction?: DayStripSeekDirection) => void;
+        onSeek: (plainDateTimeMs: number, direction?: MinimapSeekDirection) => void;
         children?: undefined;
         onLinePointerDown?: undefined;
       }
@@ -58,7 +58,7 @@ export type DayStripProps = DayStripContentProps &
  * time axis (`getAxisRange`). With `onSeek` the strip is a slider: a click or the arrow keys set the time. Without it,
  * `children` lie over the marks and the caller handles the pointer, as the frame on the minimap of the room “Zeitachse”.
  */
-export function DayStrip(props: DayStripProps) {
+export function Minimap(props: MinimapProps) {
   const { t } = useLingui();
   const { fromPlainDateTimeMs, toPlainDateTimeMs, bars, dots, positionPlainDateTimeMs, onSeek } = props;
   const contentRange = { startPlainDateTimeMs: fromPlainDateTimeMs, endPlainDateTimeMs: toPlainDateTimeMs };
@@ -67,7 +67,7 @@ export function DayStrip(props: DayStripProps) {
   const endPlainTimeString = toHourMinutePlainTimeString(toPlainDateTimeMs);
   const marksAndPlayhead = (
     <>
-      <DayStripMarks bars={bars} dots={dots} axisRange={axisRange} />
+      <MinimapMarks bars={bars} dots={dots} axisRange={axisRange} />
       <Playhead axisRange={axisRange} positionPlainDateTimeMs={positionPlainDateTimeMs} />
     </>
   );
@@ -76,7 +76,7 @@ export function DayStrip(props: DayStripProps) {
     message: "Der ganze Einsatz. Ein Klick springt an die Uhrzeit.",
   });
   return (
-    <div className={styles.dayStrip}>
+    <div className={styles.minimap}>
       <p className={styles.sessionTimes} title={onSeek && seekTitle}>
         <Icon name="clock" />
         <span data-visually-hidden>
@@ -91,7 +91,7 @@ export function DayStrip(props: DayStripProps) {
         </span>
       </p>
       {onSeek ? (
-        <SeekableDayStripLine
+        <SeekableMinimapLine
           className={styles.line}
           axisRange={axisRange}
           contentRange={contentRange}
@@ -99,7 +99,7 @@ export function DayStrip(props: DayStripProps) {
           onSeek={onSeek}
         >
           {marksAndPlayhead}
-        </SeekableDayStripLine>
+        </SeekableMinimapLine>
       ) : (
         <div className={styles.line} onPointerDown={props.onLinePointerDown}>
           {marksAndPlayhead}
@@ -114,11 +114,11 @@ export function DayStrip(props: DayStripProps) {
  * What the strip draws of the session: the hours and one mark per file. Kept apart and in `memo`, so that nothing of it
  * is drawn anew while the playhead or what lies on the strip moves.
  */
-const DayStripMarks = memo(function DayStripMarks({
+const MinimapMarks = memo(function MinimapMarks({
   bars,
   dots,
   axisRange,
-}: Pick<DayStripContentProps, "bars" | "dots"> & { axisRange: AxisRange }) {
+}: Pick<MinimapContentProps, "bars" | "dots"> & { axisRange: AxisRange }) {
   return (
     <div className={styles.marks} aria-hidden="true">
       {getTickPlainDateTimeMsList(axisRange, getOverviewTickStepDurationMs(axisRange)).map((tickPlainDateTimeMs) => (
