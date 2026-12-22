@@ -6,9 +6,6 @@ import { MAX_TILES } from "@feldspur/media/layout";
 import type { MontagePreview, PreviewMedia } from "../../../../../shared/api.ts";
 import { findShotIndexAt } from "../../../../session/montage/index.ts";
 
-/** At most this many audio sources sound at once beside the videos. */
-export const MAX_SOUNDS = 4;
-
 /** An original running at a moment of the montage. */
 export interface RunningOriginal {
   sourceId: string;
@@ -23,7 +20,10 @@ export interface MontageMoment {
   shotIndex: number;
   /** The videos in the order of their cells (`getVideoTiles`), at most `MAX_TILES`. Each sounds from its own cell. */
   videos: RunningOriginal[];
-  /** The audio sources that do not run as a video already, main source first, at most `MAX_SOUNDS`. */
+  /**
+   * The audio sources that do not run as a video already, main source first. All of them, as in the mix of the montage video: a
+   * fifth video has no cell, but it is heard.
+   */
   sounds: RunningOriginal[];
 }
 
@@ -50,7 +50,6 @@ export function getMontageMomentAt(montagePreview: MontagePreview, montageMs: nu
     videos: videos.map(toRunningOriginal),
     sounds: previewShot.audios
       .filter((audio) => !videoSourceIds.has(audio.sourceId))
-      .slice(0, MAX_SOUNDS)
       .map(toRunningOriginal),
   };
 }

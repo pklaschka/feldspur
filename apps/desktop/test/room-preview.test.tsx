@@ -370,6 +370,46 @@ describe("room “Vorschau”: the embedded viewer", () => {
     expect(getLoadMessages(frameStandIn)).toHaveLength(1);
   });
 
+  it("starts the frame anew when the volume of a recording changes while the preview's content stays", async () => {
+    // Given: a session whose first recording is raised by hand, open in the room
+    const createViewWithGain = (manualGainDb: number): SessionView => ({
+      ...PREVIEW_VIEW,
+      sources: PREVIEW_VIEW.sources.map((source) =>
+        source.id === "a1"
+          ? {
+              ...source,
+              volume: {
+                setting: { mode: "manual", manualGainDb, isCompressed: false },
+                volumeLevelDb: null,
+                isVolumeLevelMeasured: false,
+                appliedGainDb: manualGainDb,
+              },
+            }
+          : source,
+      ),
+    });
+    const { frameStandIn } = await openRoomWithFrame(
+      ROOM,
+      {
+        getHistoryState: async () => ({ undo: "Lautstärke geändert", redo: null, serial: 1 }),
+        undo: async () => ({
+          label: "Lautstärke geändert",
+          project: PROJECT,
+          sessionView: createViewWithGain(6),
+          target: null,
+        }),
+      },
+      createViewWithGain(12),
+    );
+    expect(getLoadMessages(frameStandIn)[0]!.appliedVolumeBySourceId.a1).toEqual({ gainDb: 12, isCompressed: false });
+    // When: undo brings another gain back
+    await press({ key: "z", code: "KeyZ", ctrlKey: true });
+    await sayFromFrame(frameStandIn, { type: "ready" });
+    // Then: the frame is loaded again with it
+    expect(frameStandIn.location.reload).toHaveBeenCalledTimes(1);
+    expect(getLoadMessages(frameStandIn).at(-1)!.appliedVolumeBySourceId.a1!.gainDb).toBe(6);
+  });
+
   it("follows the column “Kontext” as the frame opens and closes it, and closes it on Esc", async () => {
     const { frameStandIn } = await openRoomWithFrame();
     await sayFromFrame(frameStandIn, {
