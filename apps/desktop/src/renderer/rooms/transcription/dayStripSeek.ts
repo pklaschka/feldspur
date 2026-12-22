@@ -1,10 +1,11 @@
 /**
  * Where a time asked for on the day strip leads in the room “Transkription”: to a point of the open recording, into
- * another recording that runs at that time, or nowhere. Pure, tested in
- * `apps/desktop/test/room-transcription-day-strip.test.ts`.
+ * another recording that runs at that time, or nowhere; and, for a key that stepped into a stretch without a
+ * recording, on to the next recording that way. Pure, tested in `apps/desktop/test/room-transcription-search.test.ts`.
  */
+import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import type { SessionView, SourceView } from "../../../shared/api.ts";
-import { findMediaMsAtPlayhead } from "../../session/index.ts";
+import { findMediaMsAtPlayhead, type DayStripSeekDirection } from "../../session/index.ts";
 import { getRecordings } from "./subject.ts";
 
 /** A recording and the point in it, in ms from the start of the file, at which it stands at a time. */
@@ -49,4 +50,37 @@ export function findRecordingPointAtPlainDateTimeMs(
     }
   }
   return bestRecordingPoint;
+}
+
+/**
+ * Where a key on the day strip leads that stepped to a time at which no recording runs: on to the nearest recording in
+ * the direction of the step, so the arrow keys get across a stretch without recordings. Stepping later lands at the
+ * start of the next recording, stepping earlier a minute (one step of the arrow keys) before the end of the one
+ * before, or at its start if it is shorter.
+ *
+ * @param plainDateTimeMs The time the key asked for, at which nothing runs.
+ * @returns `null` when no recording lies in that direction.
+ */
+export function findNextRecordingPoint(
+  sessionView: Pick<SessionView, "sources">,
+  plainDateTimeMs: number,
+  direction: DayStripSeekDirection,
+): RecordingPoint | null {
+  const placedRecordings = getRecordings(sessionView).flatMap((source) =>
+    source.startPlainDateTimeMs === null || source.endPlainDateTimeMs === null
+      ? []
+      : [{ source, startPlainDateTimeMs: source.startPlainDateTimeMs, endPlainDateTimeMs: source.endPlainDateTimeMs }],
+  );
+  if (direction === "later") {
+    const nextRecording = placedRecordings
+      .filter((recording) => recording.startPlainDateTimeMs > plainDateTimeMs)
+      .toSorted((a, b) => a.startPlainDateTimeMs - b.startPlainDateTimeMs)[0];
+    return nextRecording ? { source: nextRecording.source, atMediaMs: 0 } : null;
+  }
+  const previousRecording = placedRecordings
+    .filter((recording) => recording.endPlainDateTimeMs <= plainDateTimeMs)
+    .toSorted((a, b) => b.endPlainDateTimeMs - a.endPlainDateTimeMs)[0];
+  if (!previousRecording) return null;
+  const durationMs = previousRecording.endPlainDateTimeMs - previousRecording.startPlainDateTimeMs;
+  return { source: previousRecording.source, atMediaMs: Math.max(0, durationMs - MINUTE_DURATION_MS) };
 }

@@ -14,6 +14,7 @@ export {
   type AxisRange,
 } from "./axisRange.ts";
 export { DayStrip } from "./DayStrip.tsx";
+export type { DayStripSeekDirection } from "./SeekableDayStripLine.tsx";
 export { getDayStripMarks } from "./dayStripMarks.ts";
 export { findMediaMsAtPlayhead } from "./placement.ts";
 export { Playhead } from "./Playhead.tsx";

@@ -12,7 +12,7 @@ import {
 } from "./axisRange.ts";
 import type { DayStripBar, DayStripDot } from "./dayStripMarks.ts";
 import { Playhead } from "./Playhead.tsx";
-import { SeekableDayStripLine } from "./SeekableDayStripLine.tsx";
+import { SeekableDayStripLine, type DayStripSeekDirection } from "./SeekableDayStripLine.tsx";
 import styles from "./DayStrip.module.css";
 
 /** Properties of `DayStrip` in every use. */
@@ -35,8 +35,11 @@ interface DayStripContentProps {
 export type DayStripProps = DayStripContentProps &
   (
     | {
-        /** Hears the time a click, or a key on the strip, asks for; it may lie where nothing was recorded. */
-        onSeek: (plainDateTimeMs: number) => void;
+        /**
+         * Hears the time a click, or a key on the strip, asks for; it may lie where nothing was recorded. A key that
+         * steps from where the strip stands (the arrows, Page Up and Page Down) also says which way it stepped.
+         */
+        onSeek: (plainDateTimeMs: number, direction?: DayStripSeekDirection) => void;
         children?: undefined;
         onLinePointerDown?: undefined;
       }

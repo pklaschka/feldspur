@@ -58,14 +58,22 @@ describe("marks of the strip with the whole session", () => {
 
 describe("strip with the whole session as a slider", () => {
   it.each`
-    key             | minutes
-    ${"ArrowLeft"}  | ${29}
-    ${"ArrowRight"} | ${31}
-    ${"PageDown"}   | ${20}
-    ${"PageUp"}     | ${40}
-    ${"Home"}       | ${0}
-    ${"End"}        | ${60}
-  `("asks with $key for the time at minute $minutes", async ({ key, minutes }) => {
+    key             | minutes | direction
+    ${"ArrowLeft"}  | ${29}   | ${"earlier"}
+    ${"ArrowRight"} | ${31}   | ${"later"}
+    ${"PageDown"}   | ${20}   | ${"earlier"}
+    ${"PageUp"}     | ${40}   | ${"later"}
+  `("asks with $key for the time at minute $minutes, stepping $direction", async ({ key, minutes, direction }) => {
+    const { onSeek, pressKey } = await mountSeekableDayStrip(at(30));
+    await pressKey(key);
+    expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(minutes), direction);
+  });
+
+  it.each`
+    key       | minutes
+    ${"Home"} | ${0}
+    ${"End"}  | ${60}
+  `("asks with $key for the time at minute $minutes, an end of the session", async ({ key, minutes }) => {
     const { onSeek, pressKey } = await mountSeekableDayStrip(at(30));
     await pressKey(key);
     expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(minutes));
@@ -76,7 +84,7 @@ describe("strip with the whole session as a slider", () => {
     await pressKey("ArrowLeft", { altKey: true });
     expect(onSeek).not.toHaveBeenCalled();
     await pressKey("ArrowRight");
-    expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(60));
+    expect(onSeek).toHaveBeenCalledExactlyOnceWith(at(60), "later");
   });
 
   it.each`

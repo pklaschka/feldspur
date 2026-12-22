@@ -2,10 +2,15 @@ import { useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { SessionView } from "../../../shared/api.ts";
-import { playback } from "../../platform/index.ts";
-import { DayStrip, getContentRange, getDayStripMarks, toHourMinutePlainTimeString } from "../../session/index.ts";
+import {
+  DayStrip,
+  getContentRange,
+  getDayStripMarks,
+  toHourMinutePlainTimeString,
+  type DayStripSeekDirection,
+} from "../../session/index.ts";
 import { announce } from "../../ui/index.ts";
-import { findRecordingPointAtPlainDateTimeMs } from "./dayStripSeek.ts";
+import { findNextRecordingPoint, findRecordingPointAtPlainDateTimeMs } from "./dayStripSeek.ts";
 import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import type { TranscriptionSubject } from "./subject.ts";
 import styles from "./TranscriptionDayStrip.module.css";
@@ -26,8 +31,10 @@ export interface TranscriptionDayStripProps {
  * The day strip of the room “Transkription”: the whole session in one line, a bar per recording, a dot per photo and
  * per diary entry with a time, and the playhead. A click or the arrow keys on it set the time: the open recording goes
  * there if it runs then, otherwise the recording that does is opened at that point, and when none runs the strip says
- * so for a moment. While a diary entry is open, the playhead marks the start of the time it refers to. Nothing is
- * drawn for a session in which nothing has a time yet.
+ * so for a moment; an arrow key that steps into a stretch without a recording goes on to the next recording that way.
+ * The playhead of an open recording follows its player, which reports to the shared playback. While a diary entry is
+ * open, the playhead marks the start of the time it refers to. Nothing is drawn for a session in which nothing has a
+ * time yet.
  */
 export function TranscriptionDayStrip(props: TranscriptionDayStripProps) {
   const { sessionView, subject, player } = props;
@@ -49,8 +56,11 @@ export function TranscriptionDayStrip(props: TranscriptionDayStripProps) {
       : [],
   );
   const openRecording = subject.kind === "recording" ? subject.source : null;
-  const seek = (plainDateTimeMs: number) => {
-    const recordingPoint = findRecordingPointAtPlainDateTimeMs(sessionView, plainDateTimeMs, openRecording);
+  const seek = (plainDateTimeMs: number, direction?: DayStripSeekDirection) => {
+    const recordingPoint =
+      findRecordingPointAtPlainDateTimeMs(sessionView, plainDateTimeMs, openRecording) ??
+      // A key that stepped into a stretch without a recording goes on to the next recording that way.
+      (direction ? findNextRecordingPoint(sessionView, plainDateTimeMs, direction) : null);
     if (!recordingPoint) {
       const plainTimeString = toHourMinutePlainTimeString(plainDateTimeMs);
       const hint = t({
@@ -63,11 +73,7 @@ export function TranscriptionDayStrip(props: TranscriptionDayStripProps) {
       return;
     }
     setNoRecordingHint(null);
-    if (recordingPoint.source.id === openRecording?.id) {
-      player?.seek(recordingPoint.atMediaMs);
-      playback.seek(plainDateTimeMs);
-      return;
-    }
+    if (recordingPoint.source.id === openRecording?.id) return player?.seek(recordingPoint.atMediaMs);
     void navigate({
       to: ".",
       search: { source: recordingPoint.source.id, at: recordingPoint.atMediaMs },

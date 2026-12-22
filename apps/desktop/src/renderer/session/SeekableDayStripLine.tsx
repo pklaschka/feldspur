@@ -7,17 +7,35 @@ import { getPlainDateTimeMsAtAxisFraction, toHourMinutePlainTimeString, type Axi
 /** How far Page Up and Page Down go. */
 const LARGE_STEP_DURATION_MS = 10 * MINUTE_DURATION_MS;
 
-/** The keys on the strip and the time each asks for, from the time it stands at and the stretch the content reaches. */
-const SEEK_KEY_TARGETS = {
-  ArrowLeft: (positionPlainDateTimeMs) => positionPlainDateTimeMs - MINUTE_DURATION_MS,
-  ArrowDown: (positionPlainDateTimeMs) => positionPlainDateTimeMs - MINUTE_DURATION_MS,
-  ArrowRight: (positionPlainDateTimeMs) => positionPlainDateTimeMs + MINUTE_DURATION_MS,
-  ArrowUp: (positionPlainDateTimeMs) => positionPlainDateTimeMs + MINUTE_DURATION_MS,
-  PageDown: (positionPlainDateTimeMs) => positionPlainDateTimeMs - LARGE_STEP_DURATION_MS,
-  PageUp: (positionPlainDateTimeMs) => positionPlainDateTimeMs + LARGE_STEP_DURATION_MS,
-  Home: (_positionPlainDateTimeMs, contentRange) => contentRange.startPlainDateTimeMs,
-  End: (_positionPlainDateTimeMs, contentRange) => contentRange.endPlainDateTimeMs,
-} as const satisfies Record<string, (positionPlainDateTimeMs: number, contentRange: AxisRange) => number>;
+/** Which way a key on the strip steps through the session. */
+const DAY_STRIP_SEEK_DIRECTIONS = {
+  /** Towards the start of the session (←, ↓, Page Down). */
+  earlier: -1,
+  /** Towards its end (→, ↑, Page Up). */
+  later: 1,
+} as const satisfies Record<string, 1 | -1>;
+
+/**
+ * Which way a key on the strip steps: a key of `DAY_STRIP_SEEK_DIRECTIONS`. Whoever hears `onSeek` can go on in that
+ * direction where the time asked for is not one it takes (a stretch in which nothing was recorded).
+ */
+export type DayStripSeekDirection = keyof typeof DAY_STRIP_SEEK_DIRECTIONS;
+
+/** The keys that step from the time the strip stands at: how far, and which way. */
+const STEP_KEYS = {
+  ArrowLeft: { stepDurationMs: MINUTE_DURATION_MS, direction: "earlier" },
+  ArrowDown: { stepDurationMs: MINUTE_DURATION_MS, direction: "earlier" },
+  ArrowRight: { stepDurationMs: MINUTE_DURATION_MS, direction: "later" },
+  ArrowUp: { stepDurationMs: MINUTE_DURATION_MS, direction: "later" },
+  PageDown: { stepDurationMs: LARGE_STEP_DURATION_MS, direction: "earlier" },
+  PageUp: { stepDurationMs: LARGE_STEP_DURATION_MS, direction: "later" },
+} as const satisfies Record<string, { stepDurationMs: number; direction: DayStripSeekDirection }>;
+
+/** The keys that go to an end of the session's content, whatever the strip stands at. */
+const END_KEYS = {
+  Home: (contentRange) => contentRange.startPlainDateTimeMs,
+  End: (contentRange) => contentRange.endPlainDateTimeMs,
+} as const satisfies Record<string, (contentRange: AxisRange) => number>;
 
 const clampToRange = (range: AxisRange, plainDateTimeMs: number) =>
   Math.min(range.endPlainDateTimeMs, Math.max(range.startPlainDateTimeMs, plainDateTimeMs));
@@ -31,14 +49,16 @@ export interface SeekableDayStripLineProps {
   contentRange: AxisRange;
   /** As in `DayStrip`: the time it stands at, `null` for none; left out, it follows the shared playback. */
   positionPlainDateTimeMs: number | null | undefined;
-  onSeek: (plainDateTimeMs: number) => void;
+  /** As in `DayStrip`: the time asked for, and for a key that steps, which way it stepped. */
+  onSeek: (plainDateTimeMs: number, direction?: DayStripSeekDirection) => void;
   children: ReactNode;
 }
 
 /**
  * The line of the `DayStrip` as a slider over the times of the session: a click asks for the time under the pointer, ←
  * and → go a minute, Page Up and Page Down ten, Home and End to the ends of the session. It only asks (`onSeek`); where
- * it stands is said by the position alone.
+ * it stands is said by the position alone. A key that steps also says which way, so whoever answers can carry on across
+ * a stretch it does not take.
  */
 export function SeekableDayStripLine(props: SeekableDayStripLineProps) {
   const { t } = useLingui();
@@ -52,17 +72,19 @@ export function SeekableDayStripLine(props: SeekableDayStripLineProps) {
   };
   const seekWithKey = (event: KeyboardEvent<HTMLDivElement>) => {
     // With Alt, Ctrl or ⌘ the keys belong to commands (Alt and ← goes back).
-    if (event.altKey || event.ctrlKey || event.metaKey || !Object.hasOwn(SEEK_KEY_TARGETS, event.key)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (Object.hasOwn(END_KEYS, event.key)) {
+      event.preventDefault();
+      return onSeek(END_KEYS[event.key as keyof typeof END_KEYS](contentRange));
+    }
+    if (!Object.hasOwn(STEP_KEYS, event.key)) return;
     event.preventDefault();
+    const { stepDurationMs, direction } = STEP_KEYS[event.key as keyof typeof STEP_KEYS];
     const currentPlainDateTimeMs =
-      positionPlainDateTimeMs === undefined ? playback.get().positionPlainDateTimeMs : positionPlainDateTimeMs;
-    const getTargetPlainDateTimeMs = SEEK_KEY_TARGETS[event.key as keyof typeof SEEK_KEY_TARGETS];
-    onSeek(
-      clampToRange(
-        contentRange,
-        getTargetPlainDateTimeMs(currentPlainDateTimeMs ?? contentRange.startPlainDateTimeMs, contentRange),
-      ),
-    );
+      (positionPlainDateTimeMs === undefined ? playback.get().positionPlainDateTimeMs : positionPlainDateTimeMs) ??
+      contentRange.startPlainDateTimeMs;
+    const steppedPlainDateTimeMs = currentPlainDateTimeMs + DAY_STRIP_SEEK_DIRECTIONS[direction] * stepDurationMs;
+    onSeek(clampToRange(contentRange, steppedPlainDateTimeMs), direction);
   };
   return (
     <div

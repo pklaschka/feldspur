@@ -5,7 +5,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
 import { getSessionPlainDateTimeMs } from "../src/renderer/gallery/material-fixture.ts";
-import { findRecordingPointAtPlainDateTimeMs } from "../src/renderer/rooms/transcription/dayStripSeek.ts";
+import {
+  findNextRecordingPoint,
+  findRecordingPointAtPlainDateTimeMs,
+} from "../src/renderer/rooms/transcription/dayStripSeek.ts";
 import {
   isSearching,
   MAX_SEARCH_HIT_COUNT,
@@ -126,5 +129,42 @@ describe("a time asked for on the day strip of the room “Transkription”", ()
     expect(
       findRecordingPointAtPlainDateTimeMs(TRANSCRIPTION_VIEW, getSessionPlainDateTimeMs(12, 50), findSource("v2")),
     ).toBeNull();
+  });
+
+  describe("a key that stepped into a stretch without a recording (12:31 to 13:05)", () => {
+    const IN_THE_GAP = getSessionPlainDateTimeMs(12, 50);
+
+    it("goes on to the start of the next recording when it stepped later", () => {
+      expect(findNextRecordingPoint(TRANSCRIPTION_VIEW, IN_THE_GAP, "later")).toMatchObject({
+        source: { id: "a2" },
+        atMediaMs: 0,
+      });
+    });
+
+    it("goes back to a minute before the end of the recording before when it stepped earlier", () => {
+      // A-01 runs until 12:31 and is 2 h 29 min long.
+      expect(findNextRecordingPoint(TRANSCRIPTION_VIEW, IN_THE_GAP, "earlier")).toMatchObject({
+        source: { id: "a1" },
+        atMediaMs: 148 * 60_000,
+      });
+    });
+
+    it("leads nowhere when no recording lies that way", () => {
+      expect(findNextRecordingPoint(TRANSCRIPTION_VIEW, getSessionPlainDateTimeMs(13, 50), "later")).toBeNull();
+      expect(findNextRecordingPoint(TRANSCRIPTION_VIEW, getSessionPlainDateTimeMs(9, 0), "earlier")).toBeNull();
+    });
+
+    it("lands at the start of a recording shorter than a minute when it stepped earlier", () => {
+      const shortRecording = {
+        ...findSource("a2"),
+        id: "short",
+        endPlainDateTimeMs: getSessionPlainDateTimeMs(13, 5) + 20_000,
+      };
+      const sessionView = { sources: [shortRecording] };
+      expect(findNextRecordingPoint(sessionView, getSessionPlainDateTimeMs(13, 30), "earlier")).toMatchObject({
+        source: { id: "short" },
+        atMediaMs: 0,
+      });
+    });
   });
 });
