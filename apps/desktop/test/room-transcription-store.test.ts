@@ -30,12 +30,12 @@ describe("state of the room “Transkription”", () => {
   });
 
   it("keeps the other recording heard with a recording, and forgets it when its own sound is chosen again", () => {
-    const heardOther = getStateAfter({ type: "setHeardSource", sourceId: "v2", heardSourceId: "a1" });
-    expect(heardOther.heardSourceIdBySourceId).toEqual({ v2: "a1" });
-    const heardOwn = produce(heardOther, (draft) =>
-      step(draft, { type: "setHeardSource", sourceId: "v2", heardSourceId: "v2" }),
+    const stateWithOtherAudioSource = getStateAfter({ type: "setAudioSource", sourceId: "v2", audioSourceId: "a1" });
+    expect(stateWithOtherAudioSource.audioSourceIdBySourceId).toEqual({ v2: "a1" });
+    const stateWithOwnAudioSource = produce(stateWithOtherAudioSource, (draft) =>
+      step(draft, { type: "setAudioSource", sourceId: "v2", audioSourceId: "v2" }),
     );
-    expect(heardOwn.heardSourceIdBySourceId).toEqual({});
+    expect(stateWithOwnAudioSource.audioSourceIdBySourceId).toEqual({});
   });
 
   it("keeps the draft of a new line per recording until the line is created", () => {

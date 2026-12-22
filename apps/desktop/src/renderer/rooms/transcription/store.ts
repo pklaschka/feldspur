@@ -59,7 +59,7 @@ export interface TranscriptionState {
    * For a recording, by its id: the id of the other recording whose sound is heard with its picture (“Ton hören
    * von”). No entry: its own sound.
    */
-  heardSourceIdBySourceId: Record<string, string>;
+  audioSourceIdBySourceId: Record<string, string>;
   /** The list on the left shows only recordings without lines (“2 noch ohne Zeilen” is pressed). */
   isShowingRecordingsWithoutLinesOnly: boolean;
   /** The typing-up sheet shows the whole scan page instead of the entry's frame (“Ganze Scanseite zeigen”). */
@@ -89,8 +89,8 @@ export type TranscriptionEvent =
   | { type: "rememberSubject"; subjectSearch: TranscriptionSubjectSearch }
   /** The playback of a recording stood here as it was left, or is to start here when it opens. */
   | { type: "rememberPosition"; sourceId: string; positionMediaMs: number }
-  /** Another recording's sound is chosen for a recording; `heardSourceId` equal to `sourceId`: its own again. */
-  | { type: "setHeardSource"; sourceId: string; heardSourceId: string }
+  /** Another recording's sound is chosen for a recording; `audioSourceId` equal to `sourceId`: its own again. */
+  | { type: "setAudioSource"; sourceId: string; audioSourceId: string }
   /** “N noch ohne Zeilen” / “Alle zeigen” above the recordings. */
   | { type: "toggleRecordingsWithoutLinesOnly" }
   /** “Ganze Scanseite zeigen” in the typing-up sheet. */
@@ -119,7 +119,7 @@ export type TranscriptionEvent =
 const START: TranscriptionState = {
   lastSubjectSearch: null,
   positionMediaMsBySourceId: {},
-  heardSourceIdBySourceId: {},
+  audioSourceIdBySourceId: {},
   isShowingRecordingsWithoutLinesOnly: false,
   isShowingWholeScanPage: false,
   listSearchText: "",
@@ -140,9 +140,9 @@ function stepRemembered(state: TranscriptionState, event: TranscriptionEvent): v
     case "rememberPosition":
       state.positionMediaMsBySourceId[event.sourceId] = event.positionMediaMs;
       break;
-    case "setHeardSource":
-      if (event.heardSourceId === event.sourceId) delete state.heardSourceIdBySourceId[event.sourceId];
-      else state.heardSourceIdBySourceId[event.sourceId] = event.heardSourceId;
+    case "setAudioSource":
+      if (event.audioSourceId === event.sourceId) delete state.audioSourceIdBySourceId[event.sourceId];
+      else state.audioSourceIdBySourceId[event.sourceId] = event.audioSourceId;
       break;
     case "setNewLineDraft":
       if (event.newLineDraft) state.newLineDraftBySourceId[event.sourceId] = event.newLineDraft;

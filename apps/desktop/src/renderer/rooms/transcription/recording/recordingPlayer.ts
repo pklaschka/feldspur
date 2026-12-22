@@ -32,9 +32,9 @@ export interface RecordingPlayerSnapshot {
   /** Tempo: one of `PLAYBACK_RATES` (`store.ts`). */
   playbackRate: number;
   /** The recording whose sound is heard; equal to `sourceId` for its own sound. */
-  heardSourceId: string;
+  audioSourceId: string;
   /** False while the other recording's sound does not cover the point, so the own sound plays. */
-  isHeardSourceCovering: boolean;
+  isAudioSourceCovering: boolean;
   status: RecordingPlayerStatus;
 }
 
@@ -60,7 +60,7 @@ export interface RecordingPlayer {
   skip(deltaDurationMs: number): void;
   setPlaybackRate(playbackRate: number): void;
   /** Chooses whose sound is heard; the recording's own id for its own sound. */
-  setHeardSource(heardSourceId: string): void;
+  setAudioSource(audioSourceId: string): void;
   /** Stops and lets go of the medium; the player is not used after this. */
   dispose(): void;
 }

@@ -7,7 +7,7 @@
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { stopSounds, syncSounds, type PlayableRecording } from "../../../session/index.ts";
-import { isRecordingCovering } from "./heardSources.ts";
+import { isRecordingCovering } from "./audioSources.ts";
 import type { RecordingPlayer, RecordingPlayerSnapshot, RecordingPlayerStatus } from "./recordingPlayer.ts";
 
 /** How far resuming goes back first, so the last words before the pause are heard again. */
@@ -29,12 +29,12 @@ export interface RecordingPlayerSession {
   isOriginalMissing: boolean;
   /** What is done to the open recording's own sound; `null`: it sounds as in the file. */
   appliedVolume: AppliedVolume | null;
-  /** The other recordings whose sound can be chosen (`getHeardSourceCandidates`). */
-  heardSourceCandidates: readonly PlayableRecording[];
+  /** The other recordings whose sound can be chosen (`getAudioSourceCandidates`). */
+  audioSourceCandidates: readonly PlayableRecording[];
 }
 
 /** What the player needs of the second player that lends another recording's sound. */
-export type HeardSound = Pick<
+export type AudioSourceSound = Pick<
   HTMLMediaElement,
   "currentTime" | "paused" | "play" | "pause" | "removeAttribute" | "load" | "playbackRate" | "addEventListener"
 >;
@@ -48,13 +48,13 @@ export interface RecordingMediaPlayerOptions {
   /** The tempo it starts with. */
   playbackRate: number;
   /** Whose sound is heard at the start; the recording's own id for its own. */
-  heardSourceId: string;
+  audioSourceId: string;
   /** Makes the player for another recording's sound, loaded and with its volume applied. */
-  createHeardSound: (recording: PlayableRecording) => HeardSound;
+  createAudioSourceSound: (recording: PlayableRecording) => AudioSourceSound;
   /** Lets a player sound with the volume that applies to it (`applyVolume` of `platform`). */
-  applyVolume: (player: HTMLMediaElement | HeardSound, appliedVolume: AppliedVolume | null) => void;
+  applyVolume: (player: HTMLMediaElement | AudioSourceSound, appliedVolume: AppliedVolume | null) => void;
   /** Takes a player out of the audio graph as it goes (`releaseVolume` of `platform`). */
-  releaseVolume: (player: HTMLMediaElement | HeardSound) => void;
+  releaseVolume: (player: HTMLMediaElement | AudioSourceSound) => void;
   /**
    * Told the moment on the time axis the playback stands at, at every change, for the shared playhead; not called
    * for a recording without a place there.
@@ -71,7 +71,7 @@ export interface RecordingMediaPlayerOptions {
 export class RecordingMediaPlayer implements RecordingPlayer {
   readonly #options: RecordingMediaPlayerOptions;
   readonly #listeners = new Set<() => void>();
-  readonly #heardSounds = new Map<string, HeardSound>();
+  readonly #audioSourceSounds = new Map<string, AudioSourceSound>();
   #session: RecordingPlayerSession;
   #mediaElement: HTMLMediaElement | null = null;
   #mediaListening: AbortController | null = null;
@@ -81,9 +81,9 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   #positionMediaMs: number;
   #isPlaying = false;
   #playbackRate: number;
-  #heardSourceId: string;
+  #audioSourceId: string;
   /** The other recording whose player reported that it cannot play; its sound counts as not there. */
-  #failedHeardSourceId: string | null = null;
+  #failedAudioSourceId: string | null = null;
   #frame = 0;
   #snapshot: RecordingPlayerSnapshot;
 
@@ -92,7 +92,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#session = options.session;
     this.#positionMediaMs = options.positionMediaMs;
     this.#playbackRate = options.playbackRate;
-    this.#heardSourceId = options.heardSourceId;
+    this.#audioSourceId = options.audioSourceId;
     this.#snapshot = this.#buildSnapshot();
   }
 
@@ -157,16 +157,16 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   setPlaybackRate = (playbackRate: number): void => {
     this.#playbackRate = playbackRate;
     if (this.#mediaElement) this.#mediaElement.playbackRate = playbackRate;
-    for (const heardSound of this.#heardSounds.values()) heardSound.playbackRate = playbackRate;
+    for (const audioSourceSound of this.#audioSourceSounds.values()) audioSourceSound.playbackRate = playbackRate;
     this.#refresh();
   };
 
-  setHeardSource = (heardSourceId: string): void => {
-    const isCandidate = this.#session.heardSourceCandidates.some((recording) => recording.sourceId === heardSourceId);
-    this.#heardSourceId = isCandidate ? heardSourceId : this.#options.sourceId;
-    this.#failedHeardSourceId = null;
+  setAudioSource = (audioSourceId: string): void => {
+    const isCandidate = this.#session.audioSourceCandidates.some((recording) => recording.sourceId === audioSourceId);
+    this.#audioSourceId = isCandidate ? audioSourceId : this.#options.sourceId;
+    this.#failedAudioSourceId = null;
     // The sound of the recording heard so far stops; the refresh starts the new one.
-    stopSounds(this.#heardSounds, this.#options.releaseVolume);
+    stopSounds(this.#audioSourceSounds, this.#options.releaseVolume);
     this.#refresh();
   };
 
@@ -175,9 +175,9 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     this.#session = session;
     if (session.isOriginalMissing) this.#stopPlaying();
     if (this.#mediaElement) this.#options.applyVolume(this.#mediaElement, session.appliedVolume);
-    for (const recording of session.heardSourceCandidates) {
-      const heardSound = this.#heardSounds.get(recording.sourceId);
-      if (heardSound) this.#options.applyVolume(heardSound, recording.appliedVolume);
+    for (const recording of session.audioSourceCandidates) {
+      const audioSourceSound = this.#audioSourceSounds.get(recording.sourceId);
+      if (audioSourceSound) this.#options.applyVolume(audioSourceSound, recording.appliedVolume);
     }
     this.#positionMediaMs = this.#clampToRecording(this.#positionMediaMs);
     this.#refresh();
@@ -186,7 +186,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
 
   dispose = (): void => {
     this.#detach();
-    stopSounds(this.#heardSounds, this.#options.releaseVolume);
+    stopSounds(this.#audioSourceSounds, this.#options.releaseVolume);
     this.#refresh();
   };
 
@@ -206,25 +206,26 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   }
 
   /** The other recording whose sound is chosen and can play; `undefined` for the own sound. */
-  #findHeardRecording(): PlayableRecording | undefined {
-    if (this.#heardSourceId === this.#options.sourceId || this.#heardSourceId === this.#failedHeardSourceId)
+  #findAudioSourceRecording(): PlayableRecording | undefined {
+    if (this.#audioSourceId === this.#options.sourceId || this.#audioSourceId === this.#failedAudioSourceId)
       return undefined;
-    return this.#session.heardSourceCandidates.find((recording) => recording.sourceId === this.#heardSourceId);
+    return this.#session.audioSourceCandidates.find((recording) => recording.sourceId === this.#audioSourceId);
   }
 
   #buildSnapshot(): RecordingPlayerSnapshot {
-    const heardRecording = this.#findHeardRecording();
-    const isOwnSoundChosen = this.#heardSourceId === this.#options.sourceId;
+    const audioSourceRecording = this.#findAudioSourceRecording();
+    const isOwnSoundChosen = this.#audioSourceId === this.#options.sourceId;
     return {
       sourceId: this.#options.sourceId,
       positionMediaMs: this.#positionMediaMs,
       durationMs: this.#getDurationMs(),
       isPlaying: this.#isPlaying,
       playbackRate: this.#playbackRate,
-      heardSourceId: this.#heardSourceId,
-      isHeardSourceCovering:
+      audioSourceId: this.#audioSourceId,
+      isAudioSourceCovering:
         isOwnSoundChosen ||
-        (heardRecording !== undefined && isRecordingCovering(heardRecording, this.#getPositionPlainDateTimeMs())),
+        (audioSourceRecording !== undefined &&
+          isRecordingCovering(audioSourceRecording, this.#getPositionPlainDateTimeMs())),
       status: this.#session.isOriginalMissing ? "missing" : this.#mediaStatus,
     };
   }
@@ -237,7 +238,7 @@ export class RecordingMediaPlayer implements RecordingPlayer {
     );
     const hasMoved = nextSnapshot.positionMediaMs !== this.#snapshot.positionMediaMs;
     if (hasChanged) this.#snapshot = nextSnapshot;
-    this.#syncHeardSound();
+    this.#syncAudioSourceSound();
     if (hasMoved) this.#reportPosition();
     if (hasChanged) for (const listener of this.#listeners) listener();
   }
@@ -248,33 +249,33 @@ export class RecordingMediaPlayer implements RecordingPlayer {
   }
 
   /** Brings the other recording's sound in step with the point, or stops it where it does not belong. */
-  #syncHeardSound(): void {
-    const heardRecording = this.#findHeardRecording();
+  #syncAudioSourceSound(): void {
+    const audioSourceRecording = this.#findAudioSourceRecording();
     const positionPlainDateTimeMs = this.#getPositionPlainDateTimeMs();
-    if (!this.#isPlaying || !heardRecording || positionPlainDateTimeMs === null)
-      stopSounds(this.#heardSounds, this.#options.releaseVolume);
+    if (!this.#isPlaying || !audioSourceRecording || positionPlainDateTimeMs === null)
+      stopSounds(this.#audioSourceSounds, this.#options.releaseVolume);
     else
       syncSounds(
-        this.#heardSounds,
-        [heardRecording],
+        this.#audioSourceSounds,
+        [audioSourceRecording],
         positionPlainDateTimeMs,
-        this.#createHeardSound,
+        this.#createAudioSourceSound,
         this.#options.releaseVolume,
       );
     // The own sound is silent exactly while the other one is heard.
     if (this.#mediaElement)
-      this.#mediaElement.muted = this.#heardSourceId !== this.#options.sourceId && this.#snapshot.isHeardSourceCovering;
+      this.#mediaElement.muted = this.#audioSourceId !== this.#options.sourceId && this.#snapshot.isAudioSourceCovering;
   }
 
-  #createHeardSound = (recording: PlayableRecording): HeardSound => {
-    const heardSound = this.#options.createHeardSound(recording);
-    heardSound.playbackRate = this.#playbackRate;
+  #createAudioSourceSound = (recording: PlayableRecording): AudioSourceSound => {
+    const audioSourceSound = this.#options.createAudioSourceSound(recording);
+    audioSourceSound.playbackRate = this.#playbackRate;
     // A sound that cannot play (its original is missing) gives way to the own sound.
-    heardSound.addEventListener("error", () => {
-      this.#failedHeardSourceId = recording.sourceId;
+    audioSourceSound.addEventListener("error", () => {
+      this.#failedAudioSourceId = recording.sourceId;
       this.#refresh();
     });
-    return heardSound;
+    return audioSourceSound;
   };
 
   #stopPlaying(): void {

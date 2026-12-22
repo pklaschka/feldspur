@@ -38,7 +38,7 @@ const getMedium = () => getPane().querySelector<HTMLMediaElement>("video, audio"
 const getButton = (text: string) =>
   [...getPane().querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent.includes(text))!;
 const getWaveform = () => getPane().querySelector<HTMLElement>('[role="slider"]')!;
-const getHeardSourceSelect = () => getPane().querySelector<HTMLSelectElement>("select")!;
+const getAudioSourceSelect = () => getPane().querySelector<HTMLSelectElement>("select")!;
 const getQuietPartsSwitch = () => getPane().querySelector<HTMLInputElement>('input[role="switch"]')!;
 const getMinimap = () => document.querySelector<HTMLElement>('main [role="slider"]')!;
 const getPositionMediaMs = () => Math.round(getMedium().currentTime * 1000);
@@ -297,11 +297,11 @@ describe("room “Transkription”: playback column", () => {
   describe("“Ton hören von”", () => {
     it("offers the recordings that run at the same time and lets the chosen one sound in place of the own", async () => {
       await openRoom("source=v2&at=502000");
-      const select = getHeardSourceSelect();
+      const select = getAudioSourceSelect();
       expect([...select.options].map((option) => option.textContent)).toEqual(["dieser Aufnahme", "A-01 ZOOM0001"]);
       // When the recorder is chosen and the video plays
       await type(select, "a1");
-      expect(transcription.get().heardSourceIdBySourceId).toEqual({ v2: "a1" });
+      expect(transcription.get().audioSourceIdBySourceId).toEqual({ v2: "a1" });
       await click(getButton("Abspielen"));
       // Then the video is silent and a second player sounds
       expect(getMedium().muted).toBe(true);
@@ -309,19 +309,19 @@ describe("room “Transkription”: playback column", () => {
       // When the own sound is chosen again
       await type(select, "v2");
       expect(getMedium().muted).toBe(false);
-      expect(transcription.get().heardSourceIdBySourceId).toEqual({});
+      expect(transcription.get().audioSourceIdBySourceId).toEqual({});
     });
 
     it("is greyed out for a recording that runs alone", async () => {
       await openRoom("source=a2");
-      expect(getHeardSourceSelect().disabled).toBe(true);
+      expect(getAudioSourceSelect().disabled).toBe(true);
       expect(getPane().textContent).toContain("Keine andere Aufnahme läuft zur selben Zeit.");
     });
 
     it("says whose sound plays where the chosen recording does not run", async () => {
       // Given A-01 open (10:02 to 12:31) with the sound of V-02 chosen, which starts at 10:33
       await openRoom("source=a1&at=60000");
-      await type(getHeardSourceSelect(), "v2");
+      await type(getAudioSourceSelect(), "v2");
       const statusTexts = [...getPane().querySelectorAll('p[role="status"]')].map((status) => status.textContent);
       expect(statusTexts).toContain("V-02 läuft hier nicht. Du hörst A-01.");
     });

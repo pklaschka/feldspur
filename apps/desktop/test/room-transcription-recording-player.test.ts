@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   RecordingMediaPlayer,
-  type HeardSound,
+  type AudioSourceSound,
   type RecordingMediaPlayerOptions,
   type RecordingPlayerSession,
 } from "../src/renderer/rooms/transcription/recording/recordingMediaPlayer.ts";
@@ -28,7 +28,7 @@ const SESSION: RecordingPlayerSession = {
   startPlainDateTimeMs: START_PLAIN_DATE_TIME_MS,
   isOriginalMissing: false,
   appliedVolume: null,
-  heardSourceCandidates: [OTHER_RECORDING],
+  audioSourceCandidates: [OTHER_RECORDING],
 };
 
 /** `readyState` of a medium that has read its header. */
@@ -77,18 +77,18 @@ function runFrame(): void {
 }
 
 function createPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
-  const heardSounds: StandInMedium[] = [];
+  const audioSourceSounds: StandInMedium[] = [];
   const reportPlainDateTimeMs = vi.fn();
   const player = new RecordingMediaPlayer({
     sourceId: "open",
     session: SESSION,
     positionMediaMs: 0,
     playbackRate: 1,
-    heardSourceId: "open",
-    createHeardSound: () => {
-      const heardSound = new StandInMedium();
-      heardSounds.push(heardSound);
-      return heardSound as unknown as HeardSound;
+    audioSourceId: "open",
+    createAudioSourceSound: () => {
+      const audioSourceSound = new StandInMedium();
+      audioSourceSounds.push(audioSourceSound);
+      return audioSourceSound as unknown as AudioSourceSound;
     },
     applyVolume: vi.fn(),
     releaseVolume: vi.fn(),
@@ -96,7 +96,7 @@ function createPlayer(options: Partial<RecordingMediaPlayerOptions> = {}) {
     ...options,
   });
   const medium = new StandInMedium();
-  return { player, medium, heardSounds, reportPlainDateTimeMs };
+  return { player, medium, audioSourceSounds, reportPlainDateTimeMs };
 }
 
 /** A player whose medium is attached and ready. */
@@ -338,81 +338,96 @@ describe("player of the open recording", () => {
   describe("sound of another recording", () => {
     it("lets the other recording sound at the matching point and mutes the own sound", () => {
       // Given the open recording at minute 3, with the other recording chosen (it starts at minute 2)
-      const { player, medium, heardSounds } = createReadyPlayer({ positionMediaMs: 180_000, heardSourceId: "other" });
-      expect(player.getSnapshot()).toMatchObject({ heardSourceId: "other", isHeardSourceCovering: true });
+      const { player, medium, audioSourceSounds } = createReadyPlayer({
+        positionMediaMs: 180_000,
+        audioSourceId: "other",
+      });
+      expect(player.getSnapshot()).toMatchObject({ audioSourceId: "other", isAudioSourceCovering: true });
       // When it plays
       player.play();
       // Then the other sound plays from its minute 1 and the own sound is silent
-      expect(heardSounds).toHaveLength(1);
-      expect(heardSounds[0]!.currentTime).toBe(60);
-      expect(heardSounds[0]!.play).toHaveBeenCalled();
+      expect(audioSourceSounds).toHaveLength(1);
+      expect(audioSourceSounds[0]!.currentTime).toBe(60);
+      expect(audioSourceSounds[0]!.play).toHaveBeenCalled();
       expect(medium.muted).toBe(true);
       // And pausing stops and lets go of it
       player.pause();
-      expect(heardSounds[0]!.pause).toHaveBeenCalled();
-      expect(heardSounds[0]!.load).toHaveBeenCalled();
+      expect(audioSourceSounds[0]!.pause).toHaveBeenCalled();
+      expect(audioSourceSounds[0]!.load).toHaveBeenCalled();
     });
 
     it("plays the own sound where the other recording does not run, and says so", () => {
-      const { player, medium, heardSounds } = createReadyPlayer({ positionMediaMs: 60_000, heardSourceId: "other" });
-      expect(player.getSnapshot().isHeardSourceCovering).toBe(false);
+      const { player, medium, audioSourceSounds } = createReadyPlayer({
+        positionMediaMs: 60_000,
+        audioSourceId: "other",
+      });
+      expect(player.getSnapshot().isAudioSourceCovering).toBe(false);
       player.play();
-      expect(heardSounds).toHaveLength(0);
+      expect(audioSourceSounds).toHaveLength(0);
       expect(medium.muted).toBe(false);
       // When the playback reaches the other recording
       medium.currentTime = 121;
       runFrame();
       // Then its sound takes over
-      expect(player.getSnapshot().isHeardSourceCovering).toBe(true);
-      expect(heardSounds).toHaveLength(1);
+      expect(player.getSnapshot().isAudioSourceCovering).toBe(true);
+      expect(audioSourceSounds).toHaveLength(1);
       expect(medium.muted).toBe(true);
     });
 
     it("sets a drifted sound anew after a seek while playing, and keeps the tempo on both", () => {
-      const { player, heardSounds } = createReadyPlayer({
+      const { player, audioSourceSounds } = createReadyPlayer({
         positionMediaMs: 180_000,
-        heardSourceId: "other",
+        audioSourceId: "other",
         playbackRate: 0.75,
       });
       player.play();
-      heardSounds[0]!.paused = false;
-      expect(heardSounds[0]!.playbackRate).toBe(0.75);
+      audioSourceSounds[0]!.paused = false;
+      expect(audioSourceSounds[0]!.playbackRate).toBe(0.75);
       player.seek(240_000);
-      expect(heardSounds[0]!.currentTime).toBe(120);
+      expect(audioSourceSounds[0]!.currentTime).toBe(120);
       player.setPlaybackRate(1.25);
-      expect(heardSounds[0]!.playbackRate).toBe(1.25);
+      expect(audioSourceSounds[0]!.playbackRate).toBe(1.25);
     });
 
     it("goes back to the own sound when it is chosen again", () => {
-      const { player, medium, heardSounds } = createReadyPlayer({ positionMediaMs: 180_000, heardSourceId: "other" });
+      const { player, medium, audioSourceSounds } = createReadyPlayer({
+        positionMediaMs: 180_000,
+        audioSourceId: "other",
+      });
       player.play();
-      player.setHeardSource("open");
-      expect(heardSounds[0]!.pause).toHaveBeenCalled();
+      player.setAudioSource("open");
+      expect(audioSourceSounds[0]!.pause).toHaveBeenCalled();
       expect(medium.muted).toBe(false);
-      expect(player.getSnapshot()).toMatchObject({ heardSourceId: "open", isHeardSourceCovering: true });
+      expect(player.getSnapshot()).toMatchObject({ audioSourceId: "open", isAudioSourceCovering: true });
     });
 
     it("takes a recording that cannot be chosen as the own sound", () => {
       const { player } = createReadyPlayer();
-      player.setHeardSource("unknown");
-      expect(player.getSnapshot().heardSourceId).toBe("open");
+      player.setAudioSource("unknown");
+      expect(player.getSnapshot().audioSourceId).toBe("open");
     });
 
     it("falls back to the own sound when the other recording's file cannot play", () => {
-      const { player, medium, heardSounds } = createReadyPlayer({ positionMediaMs: 180_000, heardSourceId: "other" });
+      const { player, medium, audioSourceSounds } = createReadyPlayer({
+        positionMediaMs: 180_000,
+        audioSourceId: "other",
+      });
       player.play();
-      heardSounds[0]!.dispatchEvent(new Event("error"));
-      expect(player.getSnapshot().isHeardSourceCovering).toBe(false);
+      audioSourceSounds[0]!.dispatchEvent(new Event("error"));
+      expect(player.getSnapshot().isAudioSourceCovering).toBe(false);
       expect(medium.muted).toBe(false);
     });
   });
 
   it("stops everything when it is disposed of, and keeps its point", () => {
-    const { player, medium, heardSounds } = createReadyPlayer({ positionMediaMs: 180_000, heardSourceId: "other" });
+    const { player, medium, audioSourceSounds } = createReadyPlayer({
+      positionMediaMs: 180_000,
+      audioSourceId: "other",
+    });
     player.play();
     player.dispose();
     expect(medium.paused).toBe(true);
-    expect(heardSounds[0]!.pause).toHaveBeenCalled();
+    expect(audioSourceSounds[0]!.pause).toHaveBeenCalled();
     expect(player.getSnapshot()).toMatchObject({ isPlaying: false, positionMediaMs: 180_000 });
   });
 });

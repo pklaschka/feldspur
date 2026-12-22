@@ -12,7 +12,7 @@ import { CommandButton, Segmented } from "../../../ui/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../commands.ts";
 import { SourceNotes } from "../notes/SourceNotes.tsx";
 import { transcriptionSettings, WAVEFORM_SPAN_DURATIONS_MS } from "../store.ts";
-import { HeardSourceChoice } from "./HeardSourceChoice.tsx";
+import { AudioSourceChoice } from "./AudioSourceChoice.tsx";
 import { MissingOriginalNote } from "./MissingOriginalNote.tsx";
 import { PlaybackControls } from "./PlaybackControls.tsx";
 import { QuietPartsSwitch } from "./QuietPartsSwitch.tsx";
@@ -88,7 +88,7 @@ export function RecordingPane({ sessionView, source, player }: RecordingPaneProp
         </>
       )}
       <PlaybackControls player={player} />
-      <HeardSourceChoice sessionView={sessionView} source={source} player={player} />
+      <AudioSourceChoice sessionView={sessionView} source={source} player={player} />
       <SourceNotes sessionView={sessionView} source={source} player={player} />
       <h3 className={styles.sectionHeading}>
         <Trans comment="Heading in the playback column of the room “Transkription”, above the button “Transkript importieren…”">

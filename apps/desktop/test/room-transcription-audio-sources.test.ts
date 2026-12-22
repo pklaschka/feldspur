@@ -1,20 +1,20 @@
 /**
  * “Ton hören von” in the room “Transkription”: which recordings can lend their sound, and whether one runs at a
- * moment (`apps/desktop/src/renderer/rooms/transcription/recording/heardSources.ts`).
+ * moment (`apps/desktop/src/renderer/rooms/transcription/recording/audioSources.ts`).
  */
 import { describe, expect, it } from "vite-plus/test";
 import { TRANSCRIPTION_VIEW } from "../src/renderer/gallery/transcription-fixture.ts";
 import {
-  getHeardSourceCandidates,
-  getHeardSourceCandidatesOfSession,
+  getAudioSourceCandidates,
+  getAudioSourceCandidatesOfSession,
   isRecordingCovering,
-} from "../src/renderer/rooms/transcription/recording/heardSources.ts";
+} from "../src/renderer/rooms/transcription/recording/audioSources.ts";
 import { getPlayableRecordings } from "../src/renderer/session/index.ts";
 
 const PLAYABLE_RECORDINGS = getPlayableRecordings(TRANSCRIPTION_VIEW);
 const findSource = (sourceId: string) => TRANSCRIPTION_VIEW.sources.find((source) => source.id === sourceId)!;
 const getCandidateIds = (sourceId: string) =>
-  getHeardSourceCandidatesOfSession(TRANSCRIPTION_VIEW, findSource(sourceId)).map((recording) => recording.sourceId);
+  getAudioSourceCandidatesOfSession(TRANSCRIPTION_VIEW, findSource(sourceId)).map((recording) => recording.sourceId);
 
 describe("recordings whose sound can be heard with the open one", () => {
   it.each`
@@ -28,7 +28,7 @@ describe("recordings whose sound can be heard with the open one", () => {
 
   it("offers nothing for a recording without a place on the time axis", () => {
     const unplacedSource = { ...findSource("v2"), startPlainDateTimeMs: null, endPlainDateTimeMs: null };
-    expect(getHeardSourceCandidates(unplacedSource, PLAYABLE_RECORDINGS)).toEqual([]);
+    expect(getAudioSourceCandidates(unplacedSource, PLAYABLE_RECORDINGS)).toEqual([]);
   });
 
   it("does not offer a recording that only touches the open one at its edge", () => {
@@ -39,7 +39,7 @@ describe("recordings whose sound can be heard with the open one", () => {
       endPlainDateTimeMs: 3000,
       appliedVolume: null,
     };
-    expect(getHeardSourceCandidates(openSource, [touching])).toEqual([]);
+    expect(getAudioSourceCandidates(openSource, [touching])).toEqual([]);
   });
 });
 

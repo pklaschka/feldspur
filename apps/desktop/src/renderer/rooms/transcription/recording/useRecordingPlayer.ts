@@ -9,8 +9,8 @@ import {
 } from "../../../platform/index.ts";
 import type { PlayableRecording } from "../../../session/index.ts";
 import { transcription, transcriptionSettings } from "../store.ts";
-import { getHeardSourceCandidatesOfSession } from "./heardSources.ts";
-import { RecordingMediaPlayer, type HeardSound, type RecordingPlayerSession } from "./recordingMediaPlayer.ts";
+import { getAudioSourceCandidatesOfSession } from "./audioSources.ts";
+import { RecordingMediaPlayer, type AudioSourceSound, type RecordingPlayerSession } from "./recordingMediaPlayer.ts";
 import type { RecordingPlayer } from "./recordingPlayer.ts";
 
 /** What the player needs of the session, from its view. */
@@ -20,7 +20,7 @@ function getRecordingPlayerSession(sessionView: SessionView, source: SourceView)
     startPlainDateTimeMs: source.startPlainDateTimeMs,
     isOriginalMissing: source.file === "missing",
     appliedVolume: getAppliedVolumeOfSource(source),
-    heardSourceCandidates: getHeardSourceCandidatesOfSession(sessionView, source),
+    audioSourceCandidates: getAudioSourceCandidatesOfSession(sessionView, source),
   };
 }
 
@@ -39,21 +39,21 @@ export function useRecordingPlayer(sessionView: SessionView, source: SourceView 
   const [held, setHeld] = useState<{ sourceId: string; player: RecordingMediaPlayer } | null>(null);
   let player = held?.sourceId === source?.id ? (held?.player ?? null) : null;
   if (source && !player) {
-    const createHeardSound = (recording: PlayableRecording): HeardSound => {
-      const heardSound = new Audio();
+    const createAudioSourceSound = (recording: PlayableRecording): AudioSourceSound => {
+      const audioSourceSound = new Audio();
       // Before the address: only a player loaded this way can be given its volume (`applyVolume`).
-      heardSound.crossOrigin = "anonymous";
-      heardSound.src = getMediaAddress(recording.sourceId);
-      applyVolume(heardSound, recording.appliedVolume);
-      return heardSound;
+      audioSourceSound.crossOrigin = "anonymous";
+      audioSourceSound.src = getMediaAddress(recording.sourceId);
+      applyVolume(audioSourceSound, recording.appliedVolume);
+      return audioSourceSound;
     };
     player = new RecordingMediaPlayer({
       sourceId: source.id,
       session: getRecordingPlayerSession(sessionView, source),
       positionMediaMs: transcription.get().positionMediaMsBySourceId[source.id] ?? 0,
       playbackRate: transcriptionSettings.get().playbackRate,
-      heardSourceId: transcription.get().heardSourceIdBySourceId[source.id] ?? source.id,
-      createHeardSound,
+      audioSourceId: transcription.get().audioSourceIdBySourceId[source.id] ?? source.id,
+      createAudioSourceSound,
       applyVolume: (mediaPlayer, appliedVolume) => applyVolume(mediaPlayer as HTMLMediaElement, appliedVolume),
       releaseVolume: (mediaPlayer) => releaseVolume(mediaPlayer as HTMLMediaElement),
       reportPlainDateTimeMs: playback.tick,
@@ -80,13 +80,13 @@ export function useRecordingPlayer(sessionView: SessionView, source: SourceView 
 
 /** Writes what the player stands at into the room's stores, where it differs from what they hold. */
 function rememberPlayerState(player: RecordingPlayer): void {
-  const { sourceId, positionMediaMs, isPlaying, playbackRate, heardSourceId } = player.getSnapshot();
+  const { sourceId, positionMediaMs, isPlaying, playbackRate, audioSourceId } = player.getSnapshot();
   const remembered = transcription.get();
   // Not while it plays: the point changes 60 times a second then, and the pause stores where it came to stand.
   if (!isPlaying && remembered.positionMediaMsBySourceId[sourceId] !== positionMediaMs)
     transcription.send({ type: "rememberPosition", sourceId, positionMediaMs });
-  if ((remembered.heardSourceIdBySourceId[sourceId] ?? sourceId) !== heardSourceId)
-    transcription.send({ type: "setHeardSource", sourceId, heardSourceId });
+  if ((remembered.audioSourceIdBySourceId[sourceId] ?? sourceId) !== audioSourceId)
+    transcription.send({ type: "setAudioSource", sourceId, audioSourceId });
   if (transcriptionSettings.get().playbackRate !== playbackRate)
     transcriptionSettings.send({ type: "setPlaybackRate", playbackRate });
 }

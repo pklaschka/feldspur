@@ -21,7 +21,7 @@ const RECORDING_PANE_SELECTOR = "main section section";
 /** “Abspielen”: the first button of the column that runs a command with a key. */
 const PLAYBACK_BUTTON_SELECTOR = `${RECORDING_PANE_SELECTOR} button[aria-keyshortcuts]:not(:disabled, [aria-disabled="true"])`;
 /** The choice “Ton hören von”. */
-const HEARD_SOURCE_SELECT_SELECTOR = `${RECORDING_PANE_SELECTOR} select`;
+const AUDIO_SOURCE_SELECT_SELECTOR = `${RECORDING_PANE_SELECTOR} select`;
 
 /**
  * Waveform peaks in place of a real sound track: stretches of speech of uneven loudness with pauses between them,
@@ -153,7 +153,7 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
     id: "transcription-recording-other-sound",
     group: "rooms/transcription",
     title: "Playback column with the recorder's sound chosen for the video's picture",
-    render: showAfterSteps([{ type: "a1", into: HEARD_SOURCE_SELECT_SELECTOR }], showRecording("source=v2&at=502000")),
+    render: showAfterSteps([{ type: "a1", into: AUDIO_SOURCE_SELECT_SELECTOR }], showRecording("source=v2&at=502000")),
   },
   {
     id: "transcription-recording-missing-original",

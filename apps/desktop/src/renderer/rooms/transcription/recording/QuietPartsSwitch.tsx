@@ -26,15 +26,15 @@ export interface QuietPartsSwitchProps {
 export function QuietPartsSwitch({ sessionView, player }: QuietPartsSwitchProps) {
   const showErrorToast = useErrorToast();
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
-  const heardSourceId = useRecordingPlayerValue(player, (snapshot) =>
-    snapshot.isHeardSourceCovering ? snapshot.heardSourceId : snapshot.sourceId,
+  const audibleSourceId = useRecordingPlayerValue(player, (snapshot) =>
+    snapshot.isAudioSourceCovering ? snapshot.audioSourceId : snapshot.sourceId,
   );
-  const volumeSetting = sessionView.sources.find((source) => source.id === heardSourceId)?.volume?.setting;
+  const volumeSetting = sessionView.sources.find((source) => source.id === audibleSourceId)?.volume?.setting;
   const setIsCompressed = (isCompressed: boolean) => {
     // A second change while the first is on its way would start from the setting as it was and undo the first.
     if (!volumeSetting || sessionChangeMutation.isPending) return;
     sessionChangeMutation.mutate(
-      (platform) => platform.setVolumeSetting(heardSourceId, { ...volumeSetting, isCompressed }),
+      (platform) => platform.setVolumeSetting(audibleSourceId, { ...volumeSetting, isCompressed }),
       { onError: showErrorToast },
     );
   };

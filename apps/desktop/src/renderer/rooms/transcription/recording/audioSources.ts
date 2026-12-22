@@ -1,6 +1,6 @@
 /**
  * “Ton hören von”: which other recordings can lend their sound to the picture of the open one, and whether the chosen
- * one runs at a point. Pure, tested in `apps/desktop/test/room-transcription-heard-sources.test.ts`.
+ * one runs at a point. Pure, tested in `apps/desktop/test/room-transcription-audio-sources.test.ts`.
  */
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { getPlayableRecordings, type PlayableRecording } from "../../../session/index.ts";
@@ -15,7 +15,7 @@ type RecordingRange = Pick<PlayableRecording, "startPlainDateTimeMs" | "endPlain
  * @param source The open recording; without a place on the time axis nothing runs “at the same time”.
  * @param playableRecordings The session's recordings that can sound (`getPlayableRecordings`).
  */
-export function getHeardSourceCandidates(
+export function getAudioSourceCandidates(
   source: Pick<SourceView, "id" | "startPlainDateTimeMs" | "endPlainDateTimeMs">,
   playableRecordings: readonly PlayableRecording[],
 ): PlayableRecording[] {
@@ -31,16 +31,16 @@ export function getHeardSourceCandidates(
 
 /**
  * The recordings of a session whose sound can be heard with the open one: those that run at the same time
- * (`getHeardSourceCandidates`) and whose original is at its place, since a missing file cannot sound.
+ * (`getAudioSourceCandidates`) and whose original is at its place, since a missing file cannot sound.
  */
-export function getHeardSourceCandidatesOfSession(
+export function getAudioSourceCandidatesOfSession(
   sessionView: Pick<SessionView, "sources">,
   source: Pick<SourceView, "id" | "startPlainDateTimeMs" | "endPlainDateTimeMs">,
 ): PlayableRecording[] {
   const missingSourceIds = new Set(
     sessionView.sources.filter((candidate) => candidate.file === "missing").map((candidate) => candidate.id),
   );
-  return getHeardSourceCandidates(source, getPlayableRecordings(sessionView)).filter(
+  return getAudioSourceCandidates(source, getPlayableRecordings(sessionView)).filter(
     (recording) => !missingSourceIds.has(recording.sourceId),
   );
 }

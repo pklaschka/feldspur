@@ -27,9 +27,9 @@ export interface TranscriptBarProps {
 export function TranscriptBar(props: TranscriptBarProps) {
   const { t } = useLingui();
   const { sessionView, source, player, lineCount } = props;
-  const heardSourceId = useRecordingPlayerValue(player, (snapshot) => snapshot.heardSourceId);
-  const heardSource = heardSourceId === source.id ? null : sessionView.sources.find(({ id }) => id === heardSourceId);
-  const heardSourceLabel = heardSource?.label;
+  const audioSourceId = useRecordingPlayerValue(player, (snapshot) => snapshot.audioSourceId);
+  const audioSource = audioSourceId === source.id ? null : sessionView.sources.find(({ id }) => id === audioSourceId);
+  const audioSourceLabel = audioSource?.label;
   return (
     <header className={styles.transcriptBar}>
       <b className={styles.label} data-kind={source.kind}>
@@ -42,12 +42,12 @@ export function TranscriptBar(props: TranscriptBarProps) {
           <Plural value={lineCount} one="# Zeile" other="# Zeilen" />
         )}
       </span>
-      {heardSourceLabel !== undefined && (
+      {audioSourceLabel !== undefined && (
         <Badge>
           {t({
             comment:
-              "Mark in the bar above the transcript lines while the sound of another recording is heard with this one's picture; {heardSourceLabel}: its short label like A-01",
-            message: `Ton von ${heardSourceLabel}`,
+              "Mark in the bar above the transcript lines while the sound of another recording is heard with this one's picture; {audioSourceLabel}: its short label like A-01",
+            message: `Ton von ${audioSourceLabel}`,
           })}
         </Badge>
       )}

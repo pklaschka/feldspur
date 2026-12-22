@@ -53,7 +53,7 @@ Was eine Navigation außer der Adresse mitgeben kann, steht im `state` des Route
 | `RecordingWaveform.tsx`, `useWaveformSeeking.ts`, `waveformWindow.ts` | Wellenform als Regler: Marke bei einem Viertel, der Ausschnitt wandert; Zeiger, ← → (1 s, mit Umschalt 5 s), Pos1, Ende          |
 | `WaveformTilePicture.tsx`, `WaveformOverview.tsx`, `waveformMarks.ts` | Kacheln von je einem Ausschnitt, Leiste über die ganze Aufnahme, Striche der Zeilen und Bänder der Notizen                       |
 | `PlaybackControls.tsx`, `usePlaybackCommands.ts`, `playbackRate.ts`   | „Abspielen“, „− 5 s“, „+ 5 s“, „Tempo“ und ihre Tasten (Esc, F8, F9, F7, Umschalt F7)                                            |
-| `HeardSourceChoice.tsx`, `heardSources.ts`                            | „Ton hören von“: Aufnahmen, die sich mit der offenen überschneiden; läuft die gewählte gerade nicht, sagt es eine Zeile          |
+| `AudioSourceChoice.tsx`, `audioSources.ts`                            | „Ton hören von“: Aufnahmen, die sich mit der offenen überschneiden; läuft die gewählte gerade nicht, sagt es eine Zeile          |
 | `QuietPartsSwitch.tsx`                                                | „Leises anheben“: der gespeicherte Kompressor der gehörten Aufnahme, die einzige Stelle, an der das entschieden ist              |
 | `MissingOriginalNote.tsx`                                             | Original fehlt: Hinweis und „Im Material zeigen“ statt Bild und Wellenform                                                       |
 
@@ -141,7 +141,7 @@ Wiedergabespalte: `transcription-recording-video` (Entwurf `text-mitschreiben`),
 `apps/desktop/test/room-transcription*.test.ts(x)`: Gegenstand und Vorgabe, Store, Zeilen der Liste, Suche,
 Tagesleiste, Notizen, und der Raum im Ganzen (Ankunft, ersetzte Adresse, Filter, Suche, Umordnen mit der Tastatur).
 Wiedergabe: `room-transcription-recording-player.test.ts` (Spieler an einem Ersatzmedium),
-`-waveform-window`, `-heard-sources` (reine Rechnung), `room-transcription-recording.test.tsx` (Spalte im Raum: Tasten,
+`-waveform-window`, `-audio-sources` (reine Rechnung), `room-transcription-recording.test.tsx` (Spalte im Raum: Tasten,
 Zeiger, Tonquelle, Zustände, Tagesleiste). Jeder Test, der eine Aufnahme im Raum öffnet, ruft vorher
 `standInForPlayersAndWebAudio()`: happy-dom hat kein Web Audio, und ohne `readyState` bliebe der Spieler bei „lädt“.
 

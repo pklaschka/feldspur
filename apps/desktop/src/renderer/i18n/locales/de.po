@@ -91,6 +91,11 @@ msgstr "{appName} legt alles nach Uhrzeit auf die Zeitachse. Dort gleichst du di
 msgid "{atMediaDigits} von {durationDigits}"
 msgstr "{atMediaDigits} von {durationDigits}"
 
+#. Below “Ton hören von” in the room “Transkription”, while the chosen other recording does not run at the point heard; {audioSourceLabel}: its short label, like A-01; {ownLabel}: short label of the open recording, like V-02
+#: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
+msgid "{audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}."
+msgstr "{audioSourceLabel} läuft hier nicht. Du hörst {ownLabel}."
+
 #. Row of a decided decision point, after the file's short label; {basisKindName}: kind of time evidence like “Dateiname”
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/DecidedRow.tsx
 msgid "{basisKindName} gilt"
@@ -665,11 +670,6 @@ msgstr "{fromText} – {toText}"
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
 msgid "{groupHitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{groupHitCount, plural, one {# Treffer} other {# Treffer}}"
-
-#. Below “Ton hören von” in the room “Transkription”, while the chosen other recording does not run at the point heard; {heardLabel}: its short label, like A-01; {ownLabel}: short label of the open recording, like V-02
-#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
-msgid "{heardLabel} läuft hier nicht. Du hörst {ownLabel}."
-msgstr "{heardLabel} läuft hier nicht. Du hörst {ownLabel}."
 
 #. Search, for screen readers below the list: how many hits were found
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
@@ -3209,7 +3209,7 @@ msgid "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 msgstr "Diesen Zeitbeleg gibt es bei der Quelle nicht."
 
 #. Choice after “Ton hören von” in the room “Transkription”: the open recording's own sound
-#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
 msgid "dieser Aufnahme"
 msgstr "dieser Aufnahme"
 
@@ -4946,7 +4946,7 @@ msgid "kein Vorschlag"
 msgstr "kein Vorschlag"
 
 #. Tooltip of the greyed-out choice “Ton hören von” in the room “Transkription”, when no other recording overlaps the open one in time
-#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
 msgid "Keine andere Aufnahme läuft zur selben Zeit."
 msgstr "Keine andere Aufnahme läuft zur selben Zeit."
 
@@ -7148,7 +7148,7 @@ msgid "Ton"
 msgstr "Ton"
 
 #. Label of the choice in the room “Transkription” of whose sound runs with the picture of the open recording; the choice follows, like “dieser Aufnahme” or “A-01 ZOOM0001”
-#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
 msgid "Ton hören von"
 msgstr "Ton hören von"
 
@@ -7156,15 +7156,12 @@ msgstr "Ton hören von"
 msgid "Ton und Video können kein Kontext sein."
 msgstr "Ton und Video können kein Kontext sein."
 
-#. Read out after “Ton hören von” was chosen in the room “Transkription”; {heardLabel}: short label of the recording now heard, like A-01
-#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
-msgid "Ton von {heardLabel}"
-msgstr "Ton von {heardLabel}"
-
-#. Mark in the bar above the transcript lines while the sound of another recording is heard with this one's picture; {heardSourceLabel}: its short label like A-01
+#. Mark in the bar above the transcript lines while the sound of another recording is heard with this one's picture; {audioSourceLabel}: its short label like A-01
+#. Read out after “Ton hören von” was chosen in the room “Transkription”; {audioSourceLabel}: short label of the recording now heard, like A-01
+#: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
 #: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
-msgid "Ton von {heardSourceLabel}"
-msgstr "Ton von {heardSourceLabel}"
+msgid "Ton von {audioSourceLabel}"
+msgstr "Ton von {audioSourceLabel}"
 
 #. While the audio tracks are compared; {trackNumber}: the audio track in hand, counted from 1; {totalCount}: all audio tracks of the session; {fileName}: the file in hand
 #: apps/desktop/src/renderer/rooms/timeline/AnalysisSearch.tsx
@@ -7916,7 +7913,7 @@ msgid "Weniger zeigen"
 msgstr "Weniger zeigen"
 
 #. Tooltip of the choice “Ton hören von” in the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/recording/HeardSourceChoice.tsx
+#: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
 msgid "Wenn ein anderes Gerät besser zu verstehen ist, hörst du dessen Ton zu diesem Bild"
 msgstr "Wenn ein anderes Gerät besser zu verstehen ist, hörst du dessen Ton zu diesem Bild"
 
