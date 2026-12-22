@@ -1690,6 +1690,10 @@ msgstr "Als Tagebuchseite führen"
 msgid "Als Tagebuchseiten führen"
 msgstr "Als Tagebuchseiten führen"
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Als weiteres Bild einer Seite wären die Rahmen auf der Zeitachse nicht mehr zu sehen. Bitte das Bild als eigene Seite lassen oder erst die Einträge löschen."
+msgstr "Als weiteres Bild einer Seite wären die Rahmen auf der Zeitachse nicht mehr zu sehen. Bitte das Bild als eigene Seite lassen oder erst die Einträge löschen."
+
 #. Heading of the dialog that makes an image a further image of a page
 #: apps/desktop/src/renderer/rooms/material/FileDialogs.tsx
 msgid "Als weiteres Bild zu einer Seite"
@@ -2004,6 +2008,11 @@ msgstr "Art"
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryKindChoice.tsx
 msgid "Art des Eintrags"
 msgstr "Art des Eintrags"
+
+#. {sourceLabel}: short name of an image as assigned by Feldspur, on which diary entries are framed
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Auf {sourceLabel} {diaryEntryCount, plural, one {ist ein Tagebucheintrag} other {sind # Tagebucheinträge}} umrahmt."
+msgstr "Auf {sourceLabel} {diaryEntryCount, plural, one {ist ein Tagebucheintrag} other {sind # Tagebucheinträge}} umrahmt."
 
 #. A choice of how exactly a time is known (“Wie genau?”); {uncertainty}: a length with its unit, like “1 s” or “5 Min.”
 #: apps/desktop/src/renderer/i18n/uncertainty.ts
