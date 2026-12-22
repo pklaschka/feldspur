@@ -149,9 +149,15 @@ export function loadEmbeddedViewer(
 
 /**
  * Puts the keyboard focus on the current line of the session transcript, without scrolling: the room was left through
- * this line and is open again. The line is no control, so it takes the focus only this way, not with Tab.
+ * this line and is open again. The line is no control, so it takes the focus only this way, not with Tab. While the
+ * viewer still restores the view, the list is invisible and nothing in it can hold the focus: the focus waits for it.
  */
 function focusCurrentLine(frameWindow: Window): void {
+  const scroller = frameWindow.document.getElementById("scroll");
+  if (scroller?.style.visibility === "hidden") {
+    frameWindow.requestAnimationFrame(() => focusCurrentLine(frameWindow));
+    return;
+  }
   const currentLine = findCurrentTranscriptLine(frameWindow.document);
   if (!currentLine) return;
   currentLine.tabIndex = -1;
