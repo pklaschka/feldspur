@@ -61,6 +61,18 @@
     pointer-events: auto;
   }
 
+  /*
+   * In the middle, where the four cells meet: there it covers no tag of a cell, however small the picture is. Explains
+   * itself like the montage ID.
+   */
+  .stage-videos-without-cell-tag {
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    cursor: help;
+    pointer-events: auto;
+    translate: -50% -50%;
+  }
+
   /* A cell of the picture: the page places it in shares of the stage, as it places the video beneath. */
   .stage-cell {
     position: absolute;

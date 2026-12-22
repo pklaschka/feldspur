@@ -128,6 +128,9 @@
       margin-inline-start: var(--space-1);
       color: var(--muted);
       font-size: var(--text-label);
+      line-height: var(--leading-tight);
+      /* With the days of a session past midnight it is long: in a narrow column it breaks at the dash. */
+      white-space: normal;
     }
   }
 

@@ -1,14 +1,15 @@
 /**
  * The stage of the montage player: the cells the videos run in, and the tags over the picture (design: `.frame .tag`):
  * the time of day at the top left, the montage ID at the top right, and at the bottom left of each cell the recording
- * that runs there. Where no picture runs, the stage says why in the same words everywhere: only sound, the card of a
+ * that runs there. Videos beyond the last cell, which are only heard, are named where the cells meet. Where no picture
+ * runs, the stage says why in the same words everywhere: only sound, the card of a
  * skipped gap, an original that is not at its place or does not play.
  *
  * The tags are elements of the page, not part of the picture: they keep one size for reading, however large the
  * picture is, also in full screen. Their look stands in `stageTags.css`.
  */
 import { toPlainTimeString } from "@feldspur/core/time";
-import { getMontageLayout, getVideoTiles, type Box, type MontageLayout } from "@feldspur/media/layout";
+import { getMontageLayout, getVideoTiles, MAX_TILES, type Box, type MontageLayout } from "@feldspur/media/layout";
 import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../../../../../shared/api.ts";
 import { getOverlayFrameAt } from "../../../../montage/index.ts";
 import { ORIGINAL_PROBLEMS, type OriginalProblem, type StageCell } from "./montageMediaElements.ts";
@@ -17,6 +18,9 @@ import type { MontageMoment } from "./montageMoment.ts";
 /** What the tag of the montage ID explains (design: its `title`). */
 const MONTAGE_ID_EXPLANATION =
   "Die ersten beiden Blöcke der Montage-ID stehen in jedem Bild des Videos. Der dritte Block gehört zum Text des Einsatztranskripts.";
+
+/** What the tag of the videos without a cell explains. */
+const VIDEOS_WITHOUT_CELL_EXPLANATION = `Das Bild zeigt höchstens ${MAX_TILES} Videos zugleich. Von den übrigen läuft nur der Ton.`;
 
 /** The notice in the cell of a video that cannot be shown, with the name of its file. */
 const formatOriginalProblem = (originalProblem: OriginalProblem, fileName: string) =>
@@ -68,9 +72,7 @@ export class MontageStage {
       "stage-tag stage-montage-id-tag tabular-digits",
       montagePreview.header.montageId,
     );
-    montageIdTagElement.title = MONTAGE_ID_EXPLANATION;
-    montageIdTagElement.setAttribute("role", "note");
-    montageIdTagElement.setAttribute("aria-description", MONTAGE_ID_EXPLANATION);
+    this.#explain(montageIdTagElement, MONTAGE_ID_EXPLANATION);
     this.#shotElement = this.#createElement(stageElement.ownerDocument, "div", "stage-shot");
     stageTagsElement.append(this.#shotElement, this.#plainTimeTagElement, montageIdTagElement);
     stageElement.append(stageTagsElement);
@@ -81,6 +83,13 @@ export class MontageStage {
     element.className = className;
     element.textContent = text;
     return element;
+  }
+
+  /** Gives a tag its explanation: under the pointer, and for screen readers. */
+  #explain(tagElement: HTMLElement, explanation: string): void {
+    tagElement.title = explanation;
+    tagElement.setAttribute("role", "note");
+    tagElement.setAttribute("aria-description", explanation);
   }
 
   /** The cells of `videoCount` videos running side by side, in percent of the stage. */
@@ -129,7 +138,10 @@ export class MontageStage {
     const videos = montagePreviewShot.videos.slice(0, montageMoment.videos.length);
     this.#shotElement.replaceChildren(
       ...(videos.length > 0
-        ? this.#createCellElements(videos, noticeByCell)
+        ? [
+            ...this.#createCellElements(videos, noticeByCell),
+            ...this.#createVideosWithoutCellElements(montagePreviewShot, videos),
+          ]
         : this.#createElementsWithoutPicture(montagePreviewShot, overlayFrame.sounds)),
     );
   }
@@ -154,6 +166,27 @@ export class MontageStage {
       );
       return [cellElement];
     });
+  }
+
+  /** Names the videos that run without a cell of their own (“Nicht im Bild: V-05, V-06”); nothing if there are none. */
+  #createVideosWithoutCellElements(
+    montagePreviewShot: MontagePreviewShot,
+    shownVideos: readonly MontagePreviewMedia[],
+  ): HTMLElement[] {
+    // The montage lists only the videos that have a cell; among what sounds it lists every recording.
+    const videosWithoutCell = montagePreviewShot.audios.filter(
+      ({ kind, sourceId }) => kind === "video" && !shownVideos.some((video) => video.sourceId === sourceId),
+    );
+    if (videosWithoutCell.length === 0) return [];
+    const shortLabels = videosWithoutCell.map((video) => video.label.split(" ")[0]);
+    const tagElement = this.#createElement(
+      this.#shotElement.ownerDocument,
+      "span",
+      "stage-tag stage-videos-without-cell-tag",
+      `Nicht im Bild: ${shortLabels.join(", ")}`,
+    );
+    this.#explain(tagElement, VIDEOS_WITHOUT_CELL_EXPLANATION);
+    return [tagElement];
   }
 
   /**

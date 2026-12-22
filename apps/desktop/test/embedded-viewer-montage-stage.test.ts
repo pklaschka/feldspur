@@ -25,6 +25,12 @@ const createMontagePreviewMedia = (
 
 const STAND_CAMERA = createMontagePreviewMedia("C0002", "V-02 Kamera Stativ", "video");
 const PHONE = createMontagePreviewMedia("PXL_1", "V-03 Handy Testperson A", "video");
+/** Three more videos at the same time as the two above: the fifth has no cell any more. */
+const FURTHER_VIDEOS = [
+  createMontagePreviewMedia("C0101", "V-04 Kamera Eingang", "video"),
+  createMontagePreviewMedia("C0102", "V-05 Kamera Brunnen", "video"),
+  createMontagePreviewMedia("C0103", "V-06 Handy Testperson B", "video"),
+];
 const RECORDER = createMontagePreviewMedia("ZOOM0001", "A-01 Audiorekorder ZOOM", "audio");
 
 const createShot = (
@@ -39,10 +45,10 @@ const createShot = (
   ...shot,
 });
 
-/** One video, then two side by side, then only sound, then the card of a skipped gap, then nothing at all. */
+/** One video, then two side by side, then only sound, then the card of a skipped gap, then nothing at all, then five videos. */
 const MONTAGE_PREVIEW: MontagePreview = {
   format: DEFAULT_FORMAT,
-  durationMs: 50_000,
+  durationMs: 60_000,
   header: { title: "Wochenmarkt", date: "2026-09-14", montageId: "FS-53SQ-NM6H", montageModeLabel: "Episoden" },
   shots: [
     createShot({ fromMontageMs: 0, toMontageMs: 10_000, videos: [STAND_CAMERA], audios: [RECORDER, STAND_CAMERA] }),
@@ -57,6 +63,12 @@ const MONTAGE_PREVIEW: MontagePreview = {
       startPlainDateTimeMs: toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-09-14T10:58:00")),
     }),
     createShot({ fromMontageMs: 33_000, toMontageMs: 50_000, kind: "gap" }),
+    createShot({
+      fromMontageMs: 50_000,
+      toMontageMs: 60_000,
+      videos: [STAND_CAMERA, PHONE, ...FURTHER_VIDEOS.slice(0, 2)],
+      audios: [RECORDER, STAND_CAMERA, PHONE, ...FURTHER_VIDEOS],
+    }),
   ],
 };
 
@@ -128,6 +140,17 @@ describe("tags over the picture of the preview", () => {
     expect(cells[0]!.querySelector(".stage-notice")).toBeNull();
     expect(cells[1]!.querySelector(".stage-notice")!.textContent).toBe("Original fehlt: PXL_1.MP4");
     expect(cells[1]!.querySelector(".stage-recording-tag")!.textContent).toBe("V-03 · Handy Testperson A");
+  });
+
+  it("names the videos that find no cell, and only while there are some", () => {
+    const montageStage = showStageAt(55_000);
+    expect(document.querySelectorAll(".stage-cell")).toHaveLength(4);
+    expect(getTexts(".stage-videos-without-cell-tag")).toEqual(["Nicht im Bild: V-06"]);
+    expect(document.querySelector(".stage-videos-without-cell-tag")!.getAttribute("aria-description")).toBe(
+      "Das Bild zeigt höchstens 4 Videos zugleich. Von den übrigen läuft nur der Ton.",
+    );
+    showStageAt(12_000, montageStage);
+    expect(document.querySelector(".stage-videos-without-cell-tag")).toBeNull();
   });
 
   it("says “Nur Ton” while only sound runs, with the recordings that sound", () => {
