@@ -1,0 +1,23 @@
+/* The offer below an empty description (`PreviousDescriptionOffer.tsx`): the button and one line of the text. */
+@layer app {
+  .previousDescriptionOffer {
+    display: flex;
+    flex: 1;
+    gap: var(--space-2);
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .takeOver {
+    flex: none;
+  }
+
+  .previousText {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

@@ -48,7 +48,8 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
   {
     id: "transcription-photo-empty",
     group: "rooms/transcription",
-    title: "Photo sheet: a photo without a description, the cursor in the field",
+    title:
+      "Photo sheet: a photo without a description, the cursor in the field, the one of the photo before offered below it",
     render: showPhoto(UNDESCRIBED_PHOTO_ID),
   },
   {

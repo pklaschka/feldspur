@@ -102,13 +102,13 @@ Das Foto-Blatt (`?source=<Foto>`) ist das Abtipp-Blatt mit weniger Teilen: Bild 
 Beschreiben ist freiwillig, nichts davon steht in „Offen“. Der Text steht im Einsatztranskript beim Bild, ist dort der
 Alternativtext und wird in beiden Suchen gefunden.
 
-| Datei                                                                                                 | Was                                                                                                          |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `PhotoDescriptionSheet.tsx`                                                                           | das Blatt; darin Leiste (`…Bar`), Bild (`PhotoPicture`), Knöpfe (`…StepButtons`), Zeile darunter (`…Footer`) |
-| `PhotoImageTileStrip.tsx`                                                                             | Kacheln für ein Foto mit weiteren Bildern, jedes mit eigener Beschreibung                                    |
-| `photoDescriptionOrder.ts`, `usePhotoDescriptionSteps.ts`                                             | Reihenfolge (nach Uhrzeit, ohne Uhrzeit zuletzt); „Nächstes Foto“, „Zum nächsten ohne Beschreibung“          |
-| `ImageDescriptionField.tsx`                                                                           | das Feld, auch im Blatt eines Bilds, das Kontext ist                                                         |
-| `useImageDescriptionDraft.ts`, `useImageDescriptionDraftSaves.ts`, `unsavedImageDescriptionDrafts.ts` | Entwurf und Speichern wie beim Abtippen; ein Text, der nicht ankam, bleibt erhalten                          |
+| Datei                                                                                                 | Was                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `PhotoDescriptionSheet.tsx`                                                                           | das Blatt; darin Leiste (`…Bar`), Bild (`PhotoPicture`), Knöpfe (`…StepButtons`), Zeile darunter (`…Footer`)                             |
+| `PhotoImageTileStrip.tsx`                                                                             | Kacheln für ein Foto mit weiteren Bildern, jedes mit eigener Beschreibung                                                                |
+| `photoDescriptionOrder.ts`, `usePhotoDescriptionSteps.ts`                                             | Reihenfolge (nach Uhrzeit, ohne Uhrzeit zuletzt); „Nächstes Foto“, „Zum nächsten ohne Beschreibung“                                      |
+| `ImageDescriptionField.tsx`, `PreviousDescriptionOffer.tsx`                                           | das Feld, auch im Blatt eines Bilds, das Kontext ist; solange es leer ist, darunter „Beschreibung von F-002 übernehmen“ (das Foto davor) |
+| `useImageDescriptionDraft.ts`, `useImageDescriptionDraftSaves.ts`, `unsavedImageDescriptionDrafts.ts` | Entwurf und Speichern wie beim Abtippen; ein Text, der nicht ankam, bleibt erhalten                                                      |
 
 ### Kontext (`context/`)
 

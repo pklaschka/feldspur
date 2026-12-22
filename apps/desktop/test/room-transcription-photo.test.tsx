@@ -135,6 +135,31 @@ describe("room “Transkription”: photo sheet", () => {
     expect(history.location.search).toBe(`?source=${DESCRIBED_PHOTO_ID}`);
   });
 
+  it("takes over the description of the photo before into the empty field", async () => {
+    const { setImageDescription, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    await click(findButton("Beschreibung von F-002 übernehmen", getSheet()));
+    // Then the text stands in the field, ready to be changed, and the offer is gone
+    expect(getField().value).toBe(PHOTO_DESCRIPTION);
+    expect(document.activeElement).toBe(getField());
+    expect(findButton("Beschreibung von", getSheet())).toBeUndefined();
+    // And going on saves it and offers it for the next photo
+    await press({ key: "Enter", code: "Enter", ctrlKey: true });
+    await act(settle);
+    expect(setImageDescription).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, PHOTO_DESCRIPTION);
+    expect(history.location.search).not.toBe(`?source=${UNDESCRIBED_PHOTO_ID}`);
+    expect(findButton("Beschreibung von F-003 übernehmen", getSheet())).toBeDefined();
+  });
+
+  it("offers nothing to take over beside a text of one's own or after a photo without a description", async () => {
+    const { goTo } = await openRoom(`source=${DESCRIBED_PHOTO_ID}`);
+    await press({ key: "PageDown", code: "PageDown" });
+    await act(settle);
+    await type(getField(), "Zwei Kinder");
+    expect(findButton("Beschreibung von", getSheet())).toBeUndefined();
+    await goTo(`${ROOM}?source=f1`);
+    expect(findButton("Beschreibung von", getSheet())).toBeUndefined();
+  });
+
   it("stays while saving fails and goes on once it worked", async () => {
     const { setImageDescription, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
     setImageDescription.mockRejectedValueOnce(createFailure("core/db.notFound", "input"));

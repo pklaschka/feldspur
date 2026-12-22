@@ -61,6 +61,7 @@ function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; 
             <ImageDescriptionField
               draftHandle={draftHandle}
               isFocusedOnOpening
+              previousImage={steps.neighbors.previousPlace?.image ?? null}
               hasSavedDescription={hasImageDescription(image)}
               hint={
                 <Trans comment="Hint below the field “Bildbeschreibung” of a photo in the room “Transkription”">

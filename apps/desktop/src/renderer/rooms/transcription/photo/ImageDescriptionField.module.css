@@ -13,9 +13,16 @@
     line-height: var(--leading-body);
   }
 
-  /* As high as its line also while it says nothing, so nothing below it moves. */
+  /* As high as the offer also while it holds nothing, so nothing below it moves. */
+  .belowText {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    min-block-size: var(--control-height-small);
+  }
+
   .status {
-    align-self: flex-end;
-    min-block-size: calc(5 * var(--grid));
+    flex: none;
+    margin-inline-start: auto;
   }
 }

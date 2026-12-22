@@ -2347,6 +2347,11 @@ msgstr "corrected"
 msgid "Beschreibung"
 msgstr "Description"
 
+#. Button below the empty field “Bildbeschreibung” of a photo: copies the description of the photo before it into the field; {previousLabel}: that photo's short label, like F-002
+#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousDescriptionOffer.tsx
+msgid "Beschreibung von {previousLabel} übernehmen"
+msgstr "Use the description of {previousLabel}"
+
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/project/changeLogTexts.ts
 msgid "Beschriftung"
