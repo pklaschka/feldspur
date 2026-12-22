@@ -880,6 +880,10 @@
     }
   }
 
+  .bar .button.icon {
+    min-inline-size: var(--control-height-small);
+  }
+
   .search {
     flex: 1 1 140px;
     min-inline-size: 0;
@@ -902,8 +906,9 @@
   }
 
   .switch {
+    gap: var(--label-gap);
     border-color: transparent;
-    padding: 0 var(--space-1);
+    padding: 0;
 
     &:hover {
       background: none;
@@ -1245,7 +1250,7 @@
   }
 
   .image img {
-    max-inline-size: min(100%, var(--picture-width));
+    max-inline-size: var(--picture-width);
     max-block-size: var(--picture-height);
 
     /* Until the app has drawn the picture: its room. */
@@ -1325,7 +1330,7 @@
 
   /* A reference to a context item: a link that opens the context at that item. */
   .context-ref {
-    gap: var(--space-1);
+    display: inline;
     border-radius: var(--radius-row);
     color: var(--accent);
     font-family: var(--font-ui);
@@ -1340,6 +1345,8 @@
     & .context-mark {
       block-size: auto;
       min-inline-size: 0;
+      display: inline;
+      margin-inline-end: var(--space-1);
       border: 0;
       padding: 0;
       font-weight: var(--weight-strong);
