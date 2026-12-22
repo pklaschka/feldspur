@@ -1,0 +1,101 @@
+/**
+ * What the room “Vorschau” (preview, issue #131, `rooms/preview/` in the UI) shows of a session: the viewer in its app
+ * version and the montage for playing from the originals. No video is rendered and no file is read; the waveforms come
+ * from the audio analysis, as far as it is available. `ipc/export.ts` answers the UI's call.
+ */
+import { createHash } from "node:crypto";
+import type { Id, ProjectStore } from "@feldspur/core";
+import {
+  canRenderStill,
+  createSessionTranscript,
+  formatMixTrackTitle,
+  getDeviceTracks,
+  getMontagePreview,
+  getViewerParts,
+  planShots,
+  unpackEnvelope,
+  type SessionTranscript,
+} from "@feldspur/media";
+import type { SessionPreview } from "../shared/api.ts";
+import { getExportMode } from "./export-settings.ts";
+import { getProjectFormat } from "./montage-format.ts";
+
+/** An audio track of the montage: the mix (without `deviceId`) or the track of one device. */
+interface MontageAudioTrack {
+  title: string;
+  deviceId?: Id;
+}
+
+/**
+ * The viewer and the montage of a session for the room “Vorschau” (preview).
+ *
+ * @param isSkippingGaps Cut by episodes instead of real time; without effect if the session forms no episodes.
+ */
+export function getSessionPreview(store: ProjectStore, sessionId: Id, isSkippingGaps: boolean): SessionPreview {
+  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, !isSkippingGaps));
+  const format = getProjectFormat(store);
+  // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
+  // audio.
+  const deviceTracks = getDeviceTracks(sessionTranscript, planShots(sessionTranscript, format.fps));
+  const audioTracks: MontageAudioTrack[] = [
+    { title: formatMixTrackTitle() },
+    ...(deviceTracks.length >= 2 ? deviceTracks : []),
+  ];
+  const viewerParts = getViewerParts(sessionTranscript, {
+    app: true,
+    uncertainSourceIds: getUncertainSourceIds(sessionTranscript),
+    mediaFileName: "",
+    stills: new Map(),
+    audioTracks,
+    fps: format.fps,
+    envelopes: new Map(
+      store
+        .listAudioAnalyses(sessionId)
+        .map((analysis) => [analysis.sourceId, unpackEnvelope(analysis.envelope, analysis.envelopeRate)]),
+    ),
+  });
+  const sourceById = new Map(sessionTranscript.input.sources.map((source) => [source.id, source]));
+  const shown = {
+    bodyHtml: viewerParts.body,
+    montagePreview: getMontagePreview(sessionTranscript, format),
+    pictures: viewerParts.images.map((imageRef) => ({
+      ...imageRef,
+      isPDF: !canRenderStill(sourceById.get(imageRef.sourceId)!),
+    })),
+    audioTrackIndexBySourceId: getAudioTrackIndexBySourceId(sessionTranscript, audioTracks),
+  };
+  return {
+    ...shown,
+    // Without `lineOrigins`: the room reads them, the embedded viewer shows nothing of them.
+    contentKey: createHash("sha1").update(JSON.stringify(shown)).digest("hex"),
+    lineOrigins: viewerParts.origins,
+  };
+}
+
+/**
+ * The files whose position Feldspur only assumes (status “prüfen”). Diary scans do not count: their entries stand in
+ * the session transcript, not they themselves.
+ */
+function getUncertainSourceIds({ input, resolvedTimeline }: SessionTranscript): Set<Id> {
+  return new Set(
+    input.sources
+      .filter((source) => source.kind !== "diary" && resolvedTimeline.placements.get(source.id)?.status === "check")
+      .map((source) => source.id),
+  );
+}
+
+/** Which audio track of the montage a source is heard in; sources of devices without a track of their own are missing. */
+function getAudioTrackIndexBySourceId(
+  { input }: SessionTranscript,
+  audioTracks: MontageAudioTrack[],
+): Record<Id, number> {
+  const trackIndexByDeviceId = new Map(
+    audioTracks.flatMap(({ deviceId }, trackIndex) => (deviceId ? [[deviceId, trackIndex] as const] : [])),
+  );
+  return Object.fromEntries(
+    input.sources.flatMap(({ id, deviceId }) => {
+      const trackIndex = deviceId ? trackIndexByDeviceId.get(deviceId) : undefined;
+      return trackIndex === undefined ? [] : [[id, trackIndex] as const];
+    }),
+  );
+}

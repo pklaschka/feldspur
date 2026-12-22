@@ -22,6 +22,7 @@ import {
   resolveTimeline,
   type Id,
   type MontageMode,
+  type DiaryPlacement,
   type MontagePlan,
   type ProjectStore,
   type ResolveInput,
@@ -61,23 +62,23 @@ export interface ImageRef {
 }
 
 /**
- * Where a line comes from, so the app can jump from it to editing (“Vorschau” (preview) step, issue #131).
- * Goes into no export and not into the montage ID.
+ * Where a line comes from, so the app can jump from it to editing (room “Vorschau” (preview), issue #131).
+ * Goes into no export and not into the montage ID. `plainDateTimeMs` is the point on the timeline at the line.
  */
-export interface EntryOrigin {
-  /** source: start of a recording or photo · line: transcription line · diary: diary entry · sync: clap. */
-  kind: "source" | "line" | "diary" | "sync" | "episode";
-  /** Source (source, line, sync), diary entry (diary; the app opens its page) or empty (episode). */
-  id: Id;
-  /** Position in the recording in ms (line, sync). */
-  atMediaMs?: number;
-  /**
-   * Point on the timeline at the position (`PlainDateTimeMs`); for episodes their start,
-   * `endPlainDateTimeMs` their end.
-   */
-  plainDateTimeMs: PlainDateTimeMs;
-  endPlainDateTimeMs?: PlainDateTimeMs;
-}
+export type SessionTranscriptEntryOrigin =
+  /** Start of a recording, or a photo; `id`: the source. */
+  | { kind: "source"; id: Id; isPhoto: boolean; plainDateTimeMs: PlainDateTimeMs }
+  /** Transcript line, or a confirmed clap (sync); `id`: the source, `atMediaMs`: the position in it. */
+  | { kind: "line" | "sync"; id: Id; atMediaMs: number; plainDateTimeMs: PlainDateTimeMs }
+  /** `id`: the diary entry, not its source: only the entry says which place on a scan is meant. */
+  | { kind: "diary"; id: Id; plainDateTimeMs: PlainDateTimeMs }
+  /** Head of an episode; `plainDateTimeMs` is its start. `episodeNumber` counts from 1, in order of time. */
+  | {
+      kind: "episode";
+      episodeNumber: number;
+      plainDateTimeMs: PlainDateTimeMs;
+      endPlainDateTimeMs: PlainDateTimeMs;
+    };
 
 /** A line of the chronology: in the document a paragraph with time mark. */
 export interface SessionTranscriptEntry {
@@ -97,8 +98,14 @@ export interface SessionTranscriptEntry {
   speaker?: string;
   /** Diary: keys of the context items the entry refers to (also at the end of body). */
   contextRefs?: string[];
+  /**
+   * Diary: the period the entry refers to, as positions in the montage video. With episodes, a boundary inside a
+   * skipped gap lies at the start of its card. Missing if the period has no length in the video. For the viewer, which
+   * draws it as a bar in its timeline; goes into no document and not into the montage ID.
+   */
+  referredRangeMontageMs?: { from: number; to: number };
   /** Origin of the line; missing for cards and at the end. */
-  origin?: EntryOrigin;
+  origin?: SessionTranscriptEntryOrigin;
 }
 
 /** Head of the session transcript: details of the session (`FieldSession`) and the identifier of this version. */
@@ -281,7 +288,7 @@ export function createSessionTranscript(
         body: `${toPlainTimeString(seg.startPlainDateTimeMs)}–${toPlainTimeString(seg.endPlainDateTimeMs)}, Quellen: ${names.join(", ")}`,
         origin: {
           kind: "episode",
-          id: "",
+          episodeNumber: seg.episode.index,
           plainDateTimeMs: seg.startPlainDateTimeMs,
           endPlainDateTimeMs: seg.endPlainDateTimeMs,
         },
@@ -349,7 +356,7 @@ export function createSessionTranscript(
           plainTimeString: toPlainTimeString(filePlacement.startPlainDateTimeMs),
           head: `${what} ${file.label} beginnt`,
           body: `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}${continuationText}. Zeit: ${getBasisText(file)}`,
-          origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startPlainDateTimeMs },
+          origin: { kind: "source", id: file.id, isPhoto: false, plainDateTimeMs: filePlacement.startPlainDateTimeMs },
         },
         filePlacement.startPlainDateTimeMs,
       );
@@ -371,7 +378,7 @@ export function createSessionTranscript(
             .filter(Boolean)
             .join("\n"),
           images: [toImageRef(file)],
-          origin: { kind: "source", id: file.id, plainDateTimeMs: filePlacement.startPlainDateTimeMs },
+          origin: { kind: "source", id: file.id, isPhoto: true, plainDateTimeMs: filePlacement.startPlainDateTimeMs },
         },
         filePlacement.startPlainDateTimeMs,
       );
@@ -443,15 +450,8 @@ export function createSessionTranscript(
           })),
         ),
         ...(refKeys.length ? { contextRefs: refKeys } : {}),
-        ...(page
-          ? {
-              origin: {
-                kind: "diary" as const,
-                id: diaryEntry.id,
-                plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs,
-              },
-            }
-          : {}),
+        ...getReferredRange(plan, diaryPlacement),
+        origin: { kind: "diary", id: diaryEntry.id, plainDateTimeMs: diaryPlacement.notedAtPlainDateTimeMs },
       },
       diaryPlacement.notedAtPlainDateTimeMs,
     );
@@ -594,6 +594,24 @@ export function createSessionTranscript(
     input,
     resolvedTimeline,
   };
+}
+
+/**
+ * The period a diary entry refers to, as positions in the montage (`SessionTranscriptEntry.referredRangeMontageMs`).
+ * What lies before the start or after the end of the montage is cut off.
+ *
+ * @returns No field at all if nothing of the period has a length in the montage.
+ */
+function getReferredRange(
+  plan: MontagePlan,
+  { startPlainDateTimeMs, endPlainDateTimeMs }: Pick<DiaryPlacement, "startPlainDateTimeMs" | "endPlainDateTimeMs">,
+): Pick<SessionTranscriptEntry, "referredRangeMontageMs"> {
+  const firstSegment = plan.segments[0];
+  const lastSegment = plan.segments.at(-1);
+  if (!firstSegment || !lastSegment) return {};
+  const from = plan.toMontageMs(Math.max(startPlainDateTimeMs, firstSegment.startPlainDateTimeMs));
+  const to = plan.toMontageMs(Math.min(endPlainDateTimeMs, lastSegment.endPlainDateTimeMs));
+  return from === null || to === null || to <= from ? {} : { referredRangeMontageMs: { from, to } };
 }
 
 /** The text of a diary entry as the session transcript writes it: its form, and its text if it is typed up. */
