@@ -5,7 +5,18 @@
  */
 @layer app {
   .transcriptionList {
-    --list-width: clamp(232px, 50cqi - 350px, 262px);
+    /* The width in the design, and the least the rows can do with. */
+    --list-width-in-design: 262px;
+    --list-width-least: 232px;
+    /* How wide the room is below the minimap in the design's window of 1440 px. */
+    --room-width-in-design: 1224px;
+    /* Of every pixel the room is narrower than in the design, the list gives up this share. */
+    --give-way-share: 0.5;
+    --list-width: clamp(
+      var(--list-width-least),
+      var(--list-width-in-design) - (var(--room-width-in-design) - 100cqi) * var(--give-way-share),
+      var(--list-width-in-design)
+    );
 
     flex: none;
     border-inline-end: var(--hairline) solid var(--line);

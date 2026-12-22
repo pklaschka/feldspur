@@ -6,7 +6,18 @@
  */
 @layer app {
   .recordingPane {
-    --recording-pane-width: clamp(calc(80 * var(--grid)), 60cqi - 354px, calc(95 * var(--grid)));
+    /* The width in the design, and the least the buttons can do with. */
+    --recording-pane-width-in-design: calc(95 * var(--grid));
+    --recording-pane-width-least: calc(80 * var(--grid));
+    /* How wide the room is below the minimap in the design's window of 1440 px. */
+    --room-width-in-design: 1224px;
+    /* Of every pixel the room is narrower than in the design, the column gives up this share. */
+    --give-way-share: 0.6;
+    --recording-pane-width: clamp(
+      var(--recording-pane-width-least),
+      var(--recording-pane-width-in-design) - (var(--room-width-in-design) - 100cqi) * var(--give-way-share),
+      var(--recording-pane-width-in-design)
+    );
 
     display: flex;
     flex: none;
