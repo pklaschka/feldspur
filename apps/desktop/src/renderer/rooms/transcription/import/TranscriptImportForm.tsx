@@ -39,7 +39,7 @@ export function TranscriptImportForm(props: TranscriptImportFormProps) {
       <SpeakerField hasSpeakers={preview.hasSpeakers} importDialog={importDialog} />
       {preview.droppedTranscriptLineCount > 0 && <DroppedTranscriptLinesNote preview={preview} source={source} />}
       {preview.untimedTranscriptLineCount > 0 && <UntimedTranscriptLinesNote preview={preview} />}
-      <Note>
+      <Note tone="warn">
         <p>
           <Trans>
             Feldspur selbst transkribiert nicht. Importierte Zeilen sind am Rand markiert, bis du sie gelesen hast.
