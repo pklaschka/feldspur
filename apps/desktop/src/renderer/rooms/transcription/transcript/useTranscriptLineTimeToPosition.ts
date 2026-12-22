@@ -1,4 +1,5 @@
-import { useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
 import type { SourceView } from "../../../../shared/api.ts";
 import { useCommand } from "../../../commands/index.ts";
 import { useErrorToast } from "../../../errors/index.ts";
@@ -21,17 +22,20 @@ export function useSetTimeToPositionFunction(
   player: RecordingPlayer,
   changeTranscriptLines: ChangeTranscriptLines,
 ): (transcriptLineId: string) => Promise<void> {
-  const { t } = useLingui();
+  // Not `t` of the macro: with it the React Compiler leaves this function out, and each drawing makes a new one.
+  const { i18n } = useLingui();
   return async (transcriptLineId) => {
     const atMediaMs = Math.round(player.getSnapshot().positionMediaMs);
     const transcriptLineTime = formatTranscriptLineTime(source, atMediaMs);
     await changeTranscriptLines((platform) => platform.updateTranscriptLine(transcriptLineId, { atMediaMs }));
     announce(
-      t({
-        comment:
-          "Read out after “Zeit hierher” set the time mark of a transcript line; {transcriptLineTime}: the new time, such as 10:40:31",
-        message: `Zeitmarke ${transcriptLineTime}`,
-      }),
+      i18n._(
+        msg({
+          comment:
+            "Read out after “Zeit hierher” set the time mark of a transcript line; {transcriptLineTime}: the new time, such as 10:40:31",
+          message: `Zeitmarke ${transcriptLineTime}`,
+        }),
+      ),
     );
   };
 }

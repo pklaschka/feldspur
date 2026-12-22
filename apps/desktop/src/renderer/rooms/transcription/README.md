@@ -144,6 +144,9 @@ neu (`key`), damit Entwürfe, Zeilen auf dem Weg ins Projekt und die Rollpositio
 
 - Eine Zeile zeichnet nur neu, wenn sich ihre Zeile ändert (`memo`). Die gerade gehörte Zeile setzt
   `useHeardTranscriptLineFollowing` als Attribut `data-heard` am Element, ohne React.
+- Auch die Funktionen, die eine Zeile bekommt (`onSetTimeToPosition`), müssen von Zeichnung zu Zeichnung dieselben
+  bleiben, sonst zeichnet jeder Wechsel des Fokus alle Zeilen neu (gemessen: 170 statt 50 ms). Der React Compiler
+  übergeht still manche Funktion, etwa mit Vorgabewerten im zerlegten Parameter; bei Zweifel nachmessen.
 - Die Liste ist ein Block und keine Flex-Spalte, und ob sie leer ist, sagt `data-without-rows` statt `:empty`.
   Mit `:empty` gestaltet der Browser bei jeder neuen Zeile alle Zeilen neu.
 - Kein `querySelector` über die ganze Seite je Tastendruck (`commands/binding.ts` fragt die Dialogliste des Browsers).

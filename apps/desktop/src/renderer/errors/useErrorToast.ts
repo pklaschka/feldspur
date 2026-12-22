@@ -2,7 +2,7 @@
  * The short message for an action that failed: everywhere the same tone and the same line from `formatErrorLine`, so no
  * caller assembles it again.
  */
-import { useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react";
 import { findChangeNotSavedValues } from "@feldspur/core/save-failure";
 import { use } from "react";
 import { showToast, type ToastInput } from "../ui/index.ts";
@@ -31,7 +31,10 @@ interface ErrorToastOptions {
  * @returns `showErrorToast(error)`; `error` is whatever a `catch` or a failed call delivers. It takes nothing else, so
  *   it can stand directly as `onError`.
  */
-export function useErrorToast({ persistent = false, lead, action }: ErrorToastOptions = {}): (error: unknown) => void {
+export function useErrorToast(options: ErrorToastOptions = {}): (error: unknown) => void {
+  // Not taken apart in the parameter with a default value: the React Compiler leaves such a function out.
+  const { lead, action } = options;
+  const persistent = options.persistent ?? false;
   const { i18n } = useLingui();
   const isReportedInBand = use(UnsavedChangesBandContext);
   // Depends only on the catalog, the band and the options, so the React Compiler keeps the same function from one
