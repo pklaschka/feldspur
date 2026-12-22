@@ -35,11 +35,13 @@ function useTallySentence(sessionView: Pick<SessionView, "diaryEntries" | "conte
 }
 
 /** The headline of the tally. */
-const useDoneHeadline = () =>
-  useLingui().t({
+function useDoneHeadline(): string {
+  const { t } = useLingui();
+  return t({
     comment: "Headline below the typing-up sheet after “Fertig”: every diary entry is typed up",
     message: "Das Tagebuch ist abgetippt.",
   });
+}
 
 /** Headline and tally as one text, for the announcement after “Fertig”. */
 export function useTypedUpTallyText(sessionView: Pick<SessionView, "diaryEntries" | "context">): string {

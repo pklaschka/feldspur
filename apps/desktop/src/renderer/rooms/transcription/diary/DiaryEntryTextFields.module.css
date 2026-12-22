@@ -8,9 +8,13 @@
     min-inline-size: 0;
   }
 
+  /* A field of fixed size that fills the half, instead of one that grows with its text up to a third of the window. */
   .text {
+    --text-area-max: none;
+
     flex: 1;
     min-block-size: calc(40 * var(--grid));
+    field-sizing: fixed;
     resize: none;
     font-size: var(--text-title);
     line-height: var(--leading-body);

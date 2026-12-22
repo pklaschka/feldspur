@@ -14,8 +14,6 @@
 
   /* The key on the main button: outlined in the button's own ink. */
   .key {
-    opacity: 0.8;
-
     &,
     & kbd {
       border-color: currentcolor;

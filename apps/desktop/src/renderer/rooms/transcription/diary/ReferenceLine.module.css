@@ -37,12 +37,8 @@
     white-space: nowrap;
   }
 
+  /* In the chip's own ink: the colours of the kinds do not carry on the chip's ground. */
   .chipLabel {
-    color: var(--kind-diary);
     font-weight: var(--weight-strong);
-
-    &[data-context] {
-      color: var(--kind-other);
-    }
   }
 }

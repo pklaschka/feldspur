@@ -30,8 +30,6 @@ interface ReferenceChipProps {
   label: string;
   /** What it is called, after the label (“Lageplan der Stände”, “notiert 10:56”). */
   name: string;
-  /** Whether it leads to a context item: the label then has the colour of context. */
-  isContext?: boolean;
   /** A control at the chip's end, such as the cross that removes a reference. */
   children?: ReactNode;
 }
@@ -41,7 +39,7 @@ interface ReferenceChipProps {
  * whole in the tooltip), and behind the link an optional control of its own.
  */
 export function ReferenceChip(props: ReferenceChipProps) {
-  const { label, name, isContext, children } = props;
+  const { label, name, children } = props;
   return (
     <span className={styles.chip}>
       <SubjectLink
@@ -51,10 +49,7 @@ export function ReferenceChip(props: ReferenceChipProps) {
         className={styles.chipLink}
         title={`${label} ${name}`}
       >
-        <b className={styles.chipLabel} data-context={isContext || undefined}>
-          {label}
-        </b>{" "}
-        {name}
+        <b className={styles.chipLabel}>{label}</b> {name}
       </SubjectLink>
       {children}
     </span>
