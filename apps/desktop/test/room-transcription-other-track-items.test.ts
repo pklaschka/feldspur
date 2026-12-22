@@ -57,7 +57,10 @@ describe("other tracks during a recording", () => {
     const diaryEntry = {
       ...TRANSCRIPTION_VIEW.diaryEntries[0]!,
       id: "noted-during",
-      lookbackRange: { startPlainDateTimeMs: notedAtPlainDateTimeMs - 900_000, endPlainDateTimeMs: notedAtPlainDateTimeMs },
+      lookbackRange: {
+        startPlainDateTimeMs: notedAtPlainDateTimeMs - 900_000,
+        endPlainDateTimeMs: notedAtPlainDateTimeMs,
+      },
     };
     // When the other tracks of V-02 are asked for
     const otherTrackItems = getOtherTrackItems({ ...VIEW, diaryEntries: [diaryEntry] }, VIDEO);

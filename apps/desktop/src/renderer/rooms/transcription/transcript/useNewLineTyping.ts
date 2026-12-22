@@ -58,14 +58,16 @@ export function useNewLineTyping(props: {
     const changed = getNewLineDraftWithText(newLineDraft, typedText, player.getSnapshot().positionMediaMs);
     movedSpeakerRef.current = changed.movedSpeaker;
     setNewLineDraft(changed.newLineDraft);
-    if (changed.movedSpeaker)
+    if (changed.movedSpeaker) {
+      const { speaker } = changed.movedSpeaker;
       announce(
         t({
           comment:
             "Read out when a speaker label typed in front of a new transcript line (“B1: ”) moved into the speaker field; {speaker}: the label",
-          message: `Sprecher ${changed.movedSpeaker.speaker}`,
+          message: `Sprecher ${speaker}`,
         }),
       );
+    }
   };
   const createLine = () => {
     const newLine = getNewLine(newLineDraft, player.getSnapshot().positionMediaMs);

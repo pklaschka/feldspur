@@ -53,7 +53,10 @@ function createLineBackend(startView: SessionView = VIEW) {
       const lineId = `created-${++createdLineCount}`;
       const startPlainDateTimeMs = getSource(sourceId).startPlainDateTimeMs!;
       const createdLine = { ...line, id: lineId, sourceId, plainDateTimeMs: startPlainDateTimeMs + line.atMediaMs };
-      return { sessionView: changeTranscript((transcript) => [...transcript, { ...createdLine, isUnreadImport: false }]), lineId };
+      return {
+        sessionView: changeTranscript((transcript) => [...transcript, { ...createdLine, isUnreadImport: false }]),
+        lineId,
+      };
     }),
     updateTranscriptLine: vi.fn<Platform["updateTranscriptLine"]>(async (lineId, patch) =>
       changeTranscript((transcript) => transcript.map((line) => (line.id === lineId ? { ...line, ...patch } : line))),
@@ -86,7 +89,8 @@ function createLineBackend(startView: SessionView = VIEW) {
 const getTranscript = () => document.querySelector("main section section")!;
 const getRows = () => [...getTranscript().querySelectorAll("ul > li")];
 const getRowTexts = () => getRows().map((row) => row.textContent);
-const getLineText = (lineId: string) => getTranscript().querySelector<HTMLButtonElement>(`[data-line-text="${lineId}"]`)!;
+const getLineText = (lineId: string) =>
+  getTranscript().querySelector<HTMLButtonElement>(`[data-line-text="${lineId}"]`)!;
 const getNewLineField = () => getTranscript().querySelector<HTMLTextAreaElement>("[data-new-line-text-field]")!;
 const getNewLineSpeakerField = () => getNewLineField().parentElement!.querySelector<HTMLInputElement>("input")!;
 const getEditedRow = () => getTranscript().querySelector("li[data-edited]");
@@ -186,7 +190,10 @@ describe("room “Transkription”: the lines of a recording", () => {
     await type(getNewLineField(), "Die ist ganz in Ordnung.");
     await pressKey({ key: "Enter" });
     // Then the line has the speaker, and the field still shows it
-    expect(backend.addTranscriptLine.mock.calls[0]![1]).toMatchObject({ speaker: "B2", text: "Die ist ganz in Ordnung." });
+    expect(backend.addTranscriptLine.mock.calls[0]![1]).toMatchObject({
+      speaker: "B2",
+      text: "Die ist ganz in Ordnung.",
+    });
     expect(getNewLineSpeakerField().value).toBe("B2");
   });
 
@@ -228,7 +235,9 @@ describe("room “Transkription”: the lines of a recording", () => {
   it("puts the text back into the field and says why when a line could not be created", async () => {
     // Given a main process that refuses the line
     const backend = createLineBackend();
-    backend.addTranscriptLine.mockRejectedValue(Object.assign(new Error("refused"), { code: "main/state.projectSwitched" }));
+    backend.addTranscriptLine.mockRejectedValue(
+      Object.assign(new Error("refused"), { code: "main/state.projectSwitched" }),
+    );
     await openRecording("v2", backend);
     // When a line is created
     await type(getNewLineField(), "Die kennt hier jeden.");
@@ -362,7 +371,9 @@ describe("room “Transkription”: the lines of a recording", () => {
   it("opens the line again with its text when storing it failed", async () => {
     // Given a main process that refuses the change
     const backend = createLineBackend();
-    backend.updateTranscriptLine.mockRejectedValue(Object.assign(new Error("refused"), { code: "main/state.projectSwitched" }));
+    backend.updateTranscriptLine.mockRejectedValue(
+      Object.assign(new Error("refused"), { code: "main/state.projectSwitched" }),
+    );
     await openRecording("v2", backend);
     // When a line is changed and left
     await click(getLineText("second"));

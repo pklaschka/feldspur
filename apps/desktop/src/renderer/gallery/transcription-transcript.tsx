@@ -29,20 +29,25 @@ function createLineAt(
 }
 
 /** The last lines of V-02 as the design shows them: time of day, who speaks, what is said. */
-const DESIGN_LINES: readonly (readonly [hour: number, minute: number, second: number, speaker: string, text: string])[] =
-  [
-    [10, 37, 58, "B1", "Kommen Sie ruhig näher, das Gerät stört mich nicht."],
-    [10, 38, 20, "I", "Und wie lange stehen Sie schon an diesem Platz?"],
-    [10, 38, 31, "B1", "Seit vierzehn Jahren. Erst mit meinem Vater, dann allein."],
-    [10, 38, 55, "B1", "Der Platz hier vorn war immer unserer. Bis zum Frühjahr."],
-    [10, 39, 20, "I", "Was ist im Frühjahr passiert?"],
-    [10, 39, 48, "B1", "Und dann hat sie gesagt, der Stand muss drei Meter weiter nach links."],
-    [10, 40, 2, "B2", "Drei Meter. Wegen der Feuerwehrzufahrt, ja."],
-    [10, 40, 25, "B1", "Das war letztes Jahr noch kein Thema. Da standen wir immer bis an die Ecke."],
-    [10, 40, 51, "I", "Wer entscheidet das denn?"],
-    [10, 41, 3, "B1", "Die Marktaufsicht. Also offiziell das Ordnungsamt, aber hier kommt immer dieselbe Frau."],
-    [10, 41, 30, "B2", "Die ist eigentlich ganz in Ordnung."],
-  ];
+const DESIGN_LINES: readonly (readonly [
+  hour: number,
+  minute: number,
+  second: number,
+  speaker: string,
+  text: string,
+])[] = [
+  [10, 37, 58, "B1", "Kommen Sie ruhig näher, das Gerät stört mich nicht."],
+  [10, 38, 20, "I", "Und wie lange stehen Sie schon an diesem Platz?"],
+  [10, 38, 31, "B1", "Seit vierzehn Jahren. Erst mit meinem Vater, dann allein."],
+  [10, 38, 55, "B1", "Der Platz hier vorn war immer unserer. Bis zum Frühjahr."],
+  [10, 39, 20, "I", "Was ist im Frühjahr passiert?"],
+  [10, 39, 48, "B1", "Und dann hat sie gesagt, der Stand muss drei Meter weiter nach links."],
+  [10, 40, 2, "B2", "Drei Meter. Wegen der Feuerwehrzufahrt, ja."],
+  [10, 40, 25, "B1", "Das war letztes Jahr noch kein Thema. Da standen wir immer bis an die Ecke."],
+  [10, 40, 51, "I", "Wer entscheidet das denn?"],
+  [10, 41, 3, "B1", "Die Marktaufsicht. Also offiziell das Ordnungsamt, aber hier kommt immer dieselbe Frau."],
+  [10, 41, 30, "B2", "Die ist eigentlich ganz in Ordnung."],
+];
 
 /** How many lines V-02 has in the design; those before the ones it shows are made up evenly. */
 const VIDEO_LINE_COUNT = 38;

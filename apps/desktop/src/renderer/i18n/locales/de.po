@@ -146,10 +146,10 @@ msgstr "{choiceCount, plural, =2 {Zwei Zeitbelege nennen verschiedene Uhrzeiten.
 msgid "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
 msgstr "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
 
-#. Tooltip of the switch “Andere Spuren zeigen” above the transcript lines; {concurrentLabelList}: the short labels of the other recordings that run at the point heard, such as “A-01 und A-02”; {concurrentLabelCount}: how many they are
-#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscript.tsx
-msgid "{concurrentLabelCount, plural, one {Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht. Gerade läuft {concurrentLabelList} mit.} other {Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht. Gerade laufen {concurrentLabelList} mit.}}"
-msgstr "{concurrentLabelCount, plural, one {Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht. Gerade läuft {concurrentLabelList} mit.} other {Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht. Gerade laufen {concurrentLabelList} mit.}}"
+#. Tooltip of the switch “Andere Spuren zeigen”, second sentence; {concurrentLabelList}: the short labels of the other recordings that run at the point heard, such as “A-01 und A-02”; {concurrentLabelCount}: how many they are
+#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
+msgid "{concurrentLabelCount, plural, one {Gerade läuft {concurrentLabelList} mit.} other {Gerade laufen {concurrentLabelList} mit.}}"
+msgstr "{concurrentLabelCount, plural, one {Gerade läuft {concurrentLabelList} mit.} other {Gerade laufen {concurrentLabelList} mit.}}"
 
 #. Read out after a context item was moved in the list of the room “Transkription”; {contextLabel}: its short label before the move, like K 2, {contextName}: its title, {position}: its new place, {contextCount}: how many context items there are
 #: apps/desktop/src/renderer/rooms/transcription/list/useContextOrder.ts
@@ -620,7 +620,7 @@ msgstr "{label} {fileName} mitschreiben"
 #. State of a recording in the list of the room “Transkription”; {lineCount}: how many transcript lines it has
 #: apps/desktop/src/renderer/project/CalendarSessionFacts.tsx
 #: apps/desktop/src/renderer/rooms/transcription/list/RecordingSection.tsx
-#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscript.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
 msgid "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 
@@ -1554,7 +1554,7 @@ msgid "Andere Person eintragen"
 msgstr "Andere Person eintragen"
 
 #. Switch above the transcript lines: shows lines of other recordings, photos and diary entries of the same time between the own lines
-#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscript.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
 msgid "Andere Spuren zeigen"
 msgstr "Andere Spuren zeigen"
 
@@ -2883,7 +2883,7 @@ msgid "Die Zeitbelege stimmen schon mit den Dateien überein."
 msgstr "Die Zeitbelege stimmen schon mit den Dateien überein."
 
 #. Tooltip of the disabled switch “Andere Spuren zeigen” above the transcript lines of a recording without a time of day
-#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscript.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
 msgid "Diese Aufnahme hat noch keinen Platz auf der Zeitachse."
 msgstr "Diese Aufnahme hat noch keinen Platz auf der Zeitachse."
 
@@ -5372,7 +5372,7 @@ msgid "Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen oder
 msgstr "Noch keine Sicherungen. Die erste entsteht beim nächsten Schließen oder nach 30 Minuten Arbeit."
 
 #. Bar above the transcript lines of a recording that has none yet
-#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscript.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
 msgid "Noch keine Zeile"
 msgstr "Noch keine Zeile"
 
@@ -6364,12 +6364,10 @@ msgid "Sprache"
 msgstr "Sprache"
 
 #. Read out when a speaker label typed in front of a new transcript line (“B1: ”) moved into the speaker field; {speaker}: the label
-#. placeholder {0}: changed.movedSpeaker.speaker
-#: apps/desktop/src/renderer/rooms/transcription/transcript/NewLineRow.tsx
-msgid "Sprecher {0}"
-msgstr "Sprecher {0}"
+#: apps/desktop/src/renderer/rooms/transcription/transcript/useNewLineTyping.ts
+msgid "Sprecher {speaker}"
+msgstr "Sprecher {speaker}"
 
-#. Name and tooltip of the field for who speaks, at a transcript line
 #. Name and tooltip of the field for who speaks, at a transcript line
 #. Name and tooltip of the field for who speaks, at a transcript line
 #: apps/desktop/src/renderer/rooms/transcription/transcript/NewLineRow.tsx
@@ -6561,7 +6559,7 @@ msgid "Ton und Video können kein Kontext sein."
 msgstr "Ton und Video können kein Kontext sein."
 
 #. Mark in the bar above the transcript lines while the sound of another recording is heard with this one's picture; {heardSourceLabel}: its short label like A-01
-#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscript.tsx
+#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
 msgid "Ton von {heardSourceLabel}"
 msgstr "Ton von {heardSourceLabel}"
 
@@ -7444,8 +7442,8 @@ msgstr "Zeigt die Stelle unter dem Zeiger doppelt so groß"
 msgid "zeigt sie in der Vorschau"
 msgstr "zeigt sie in der Vorschau"
 
-#. Tooltip of the switch “Andere Spuren zeigen” above the transcript lines
-#: apps/desktop/src/renderer/rooms/transcription/transcript/RecordingTranscript.tsx
+#. Tooltip of the switch “Andere Spuren zeigen” above the transcript lines, first sentence
+#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptBar.tsx
 msgid "Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht."
 msgstr "Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht."
 
@@ -7453,11 +7451,6 @@ msgstr "Zeigt, was zur selben Zeit in anderen Aufnahmen und im Tagebuch steht."
 #: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptKeyBar.tsx
 msgid "Zeile {lineTime} in Arbeit"
 msgstr "Zeile {lineTime} in Arbeit"
-
-#. Read out on the text of a transcript line in the room “Transkription”, a button: what pressing it does
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineRow.tsx
-msgid "Zeile ändern"
-msgstr "Zeile ändern"
 
 #. Button of the row for a new transcript line in the room “Transkription”; the key Enter follows
 #: apps/desktop/src/renderer/rooms/transcription/transcript/NewLineRow.tsx
@@ -7558,10 +7551,9 @@ msgid "Zeiten und Mitschrift bleiben, wie sie sind."
 msgstr "Zeiten und Mitschrift bleiben, wie sie sind."
 
 #. Read out after “Zeit hierher” set the time mark of the edited transcript line; {lineTime}: the new time, such as 10:40:31
-#. placeholder {0}: formatLineTime(source, atMediaMs)
-#: apps/desktop/src/renderer/rooms/transcription/transcript/TranscriptLineEditor.tsx
-msgid "Zeitmarke {0}"
-msgstr "Zeitmarke {0}"
+#: apps/desktop/src/renderer/rooms/transcription/transcript/useEditedLineCommands.ts
+msgid "Zeitmarke {lineTime}"
+msgstr "Zeitmarke {lineTime}"
 
 #. Tooltip of the time in front of the row for a new transcript line in the room “Transkription”
 #: apps/desktop/src/renderer/rooms/transcription/transcript/NewLineRow.tsx
