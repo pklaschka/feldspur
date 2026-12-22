@@ -128,7 +128,7 @@ export const sources = sqliteTable(
       .notNull()
       .default(sql`'{}'`),
     importedAt: text("imported_at").notNull(),
-    partOf: text("part_of").references((): AnySQLiteColumn => sources.id, { onDelete: "set null" }),
+    mainImageId: text("main_image_id").references((): AnySQLiteColumn => sources.id, { onDelete: "set null" }),
     continuesSourceId: text("continues_source_id").references((): AnySQLiteColumn => sources.id, {
       onDelete: "set null",
     }),

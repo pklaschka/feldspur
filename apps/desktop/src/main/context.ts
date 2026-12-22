@@ -44,14 +44,14 @@ const AUDIO_VIDEO_KINDS = new Set(["audio", "video"]);
 type ContextTarget = { kind: "source"; source: Source } | { kind: "diaryEntry"; diaryEntry: DiaryEntry };
 
 /**
- * Resolve “source:<id>” or “entry:<id>”. Further images of a scan stand for their main source. The prefix “entry” stays
+ * Resolve “source:<id>” or “entry:<id>”. Further images of a scan stand for their main image. The prefix “entry” stays
  * although the code says `diaryEntry`: keys are stored in project files (`DiaryEntry.contextRefs`, see `contextKey`).
  */
 function parseContextKey(store: ProjectStore, key: string): ContextTarget {
   const [kind, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
   if (kind === "source") {
     let source = store.getSource(id);
-    if (source.partOf) source = store.getSource(source.partOf);
+    if (source.mainImageId) source = store.getSource(source.mainImageId);
     return { kind: "source", source };
   }
   if (kind === "entry") return { kind: "diaryEntry", diaryEntry: store.getDiaryEntry(id) };
@@ -113,7 +113,7 @@ function getDiaryEntryLocation(store: ProjectStore, diaryEntry: DiaryEntry): str
     });
   const numberOnScanPage =
     diaryEntriesOnScanPage.findIndex((otherDiaryEntry) => otherDiaryEntry.id === diaryEntry.id) + 1;
-  const scan = source.partOf ? store.getSource(source.partOf) : source;
+  const scan = source.mainImageId ? store.getSource(source.mainImageId) : source;
   const scanAndDiaryPageLabel = getScanAndDiaryPageLabel(
     getLabelledScan(scan, store.listScanPages(diaryEntry.sessionId)),
     firstFrame,
@@ -201,7 +201,7 @@ function findDiaryEntriesOnScan(store: ProjectStore, scan: Source): DiaryEntry[]
     scan.id,
     ...store
       .listSources(scan.sessionId)
-      .filter((source) => source.partOf === scan.id)
+      .filter((source) => source.mainImageId === scan.id)
       .map((source) => source.id),
   ]);
   return store
@@ -215,7 +215,7 @@ function findDiaryEntriesOnScan(store: ProjectStore, scan: Source): DiaryEntry[]
  */
 function makeScanContext(store: ProjectStore, sourceId: Id): Id {
   let scan = store.getSource(sourceId);
-  if (scan.partOf) scan = store.getSource(scan.partOf);
+  if (scan.mainImageId) scan = store.getSource(scan.mainImageId);
   if (scan.kind !== "diary") throw E.notDiaryScan();
   const diaryEntries = findDiaryEntriesOnScan(store, scan);
   if (diaryEntries.some((diaryEntry) => diaryEntry.role === "timeline" && diaryEntry.notedAtPlainDateTimeMs !== null))
@@ -280,7 +280,7 @@ export function getContextPosition(store: ProjectStore, key: string): number {
   );
 }
 
-/** Key in the notation of @feldspur/core (for further images of a scan, that of the main source). */
+/** Key in the notation of @feldspur/core (for further images of a scan, that of the main image). */
 function toCanonicalKey(target: ContextTarget): string {
   return target.kind === "source" ? contextKey.source(target.source.id) : contextKey.diaryEntry(target.diaryEntry.id);
 }

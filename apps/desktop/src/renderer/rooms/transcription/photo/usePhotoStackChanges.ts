@@ -1,33 +1,34 @@
-/** Stacking photos that show the same on the photo sheet, and undoing or rearranging a stack. */
+/** Stacking photos that show the same on the photo subject sheet, and undoing or rearranging a stack. */
 import type { SessionView, SourceView } from "../../../../shared/api.ts";
 import { useErrorToast } from "../../../errors/index.ts";
 import { useSessionChangeMutation } from "../../../files/index.ts";
-import type { PhotoImagePlace } from "./photoDescriptionOrder.ts";
+import type { PhotoPlace } from "./photoSubjectOrder.ts";
 import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts";
 
 /** What `usePhotoStackChanges` gives the sheet. */
 export interface PhotoStackChanges {
   /**
-   * Stacks the open photo with the one before; `null` where that is not offered: for a further image, for the first
-   * photo, and when the two come from different devices (a stacked image takes over the device of its photo).
+   * Stacks the open photo with the subject before; `null` where that is not offered: for a photo below another one, for
+   * the first subject, and when the two come from different devices (a stacked photo takes over the device of the one
+   * on top).
    */
-  stackWithPreviousPhoto: (() => void) | null;
-  /** Makes the image shown the one on top. */
-  putImageOnTop: () => void;
-  /** Makes the image shown a photo of its own again. */
-  takeImageOut: () => void;
+  stackWithPreviousPhotoSubject: (() => void) | null;
+  /** Makes the photo shown the one on top. */
+  putPhotoOnTop: () => void;
+  /** Makes the photo shown a subject of its own again. */
+  takePhotoOut: () => void;
   /** Saving the text failed or a change is under way: no further change for now. */
   isBlocked: boolean;
 }
 
 /**
- * The changes of the stack for the image shown. Each saves the text first and does nothing while that fails; the image
+ * The changes of the stack for the photo shown. Each saves the text first and does nothing while that fails; the photo
  * stays open, and the sheet then shows the description of the stack it belongs to.
  */
 export function usePhotoStackChanges(
   sessionView: SessionView,
-  { photo, image }: PhotoImagePlace,
-  previousPhoto: SourceView | null,
+  { photoSubject, photo }: PhotoPlace,
+  previousPhotoSubject: SourceView | null,
   draftHandle: ImageDescriptionDraftHandle,
 ): PhotoStackChanges {
   const sessionChangeMutation = useSessionChangeMutation(sessionView.session.id);
@@ -35,13 +36,16 @@ export function usePhotoStackChanges(
   const saveAndChange = async (sessionChange: Parameters<typeof sessionChangeMutation.mutate>[0]) => {
     if (await draftHandle.saveNow()) sessionChangeMutation.mutate(sessionChange, { onError: showErrorToast });
   };
-  const isStackable = previousPhoto !== null && image.id === photo.id && previousPhoto.deviceId === photo.deviceId;
+  const isStackable =
+    previousPhotoSubject !== null &&
+    photo.id === photoSubject.id &&
+    previousPhotoSubject.deviceId === photoSubject.deviceId;
   return {
-    stackWithPreviousPhoto: isStackable
-      ? () => void saveAndChange((platform) => platform.setPartOf(photo.id, previousPhoto.id))
+    stackWithPreviousPhotoSubject: isStackable
+      ? () => void saveAndChange((platform) => platform.setMainImage(photoSubject.id, previousPhotoSubject.id))
       : null,
-    putImageOnTop: () => void saveAndChange((platform) => platform.setPhotoStackTopImage(image.id)),
-    takeImageOut: () => void saveAndChange((platform) => platform.setPartOf(image.id, null)),
+    putPhotoOnTop: () => void saveAndChange((platform) => platform.setPhotoStackMainImage(photo.id)),
+    takePhotoOut: () => void saveAndChange((platform) => platform.setMainImage(photo.id, null)),
     isBlocked: draftHandle.saving.status === "failed" || sessionChangeMutation.isPending,
   };
 }

@@ -1,9 +1,9 @@
 /*
- * The photo sheet (`PhotoDescriptionSheet.tsx`): bar, sheet and the line below it in one column, laid out like the
+ * The photo subject sheet (`PhotoSubjectSheet.tsx`): bar, sheet and the line below it in one column, laid out like the
  * diary transcription sheet.
  */
 @layer app {
-  .photoDescriptionSheet {
+  .photoSubjectSheet {
     flex: 1;
     min-block-size: 0;
     padding: var(--space-3) var(--space-5) var(--space-4);
@@ -19,7 +19,7 @@
     max-inline-size: calc(390 * var(--grid));
   }
 
-  /* The tiles of a stack, and beside them what can be done with the image shown; as high with the buttons as without. */
+  /* The tiles of a stack, and beside them what can be done with the photo shown; as high with the buttons as without. */
   .stack {
     display: flex;
     flex-wrap: wrap;

@@ -19,7 +19,7 @@ import { getContextLabel } from "./subject.ts";
 import { TranscriptionList } from "./list/TranscriptionList.tsx";
 import { MissingSubjectMessage } from "./MissingSubjectMessage.tsx";
 import { useTypingIntoNewTranscriptLine } from "./newTranscriptLineTyping.ts";
-import { PhotoDescriptionSheet } from "./photo/PhotoDescriptionSheet.tsx";
+import { PhotoSubjectSheet } from "./photo/PhotoSubjectSheet.tsx";
 import { RecordingPane } from "./recording/RecordingPane.tsx";
 import type { RecordingPlayer } from "./recording/recordingPlayer.ts";
 import { useRecordingPlayer } from "./recording/useRecordingPlayer.ts";
@@ -34,9 +34,9 @@ import styles from "./Room.module.css";
 /**
  * The room “Transkription” of a session: at the top the minimap with the whole session, below it the list of
  * recordings, diary, context and photos on the left, and on the right the subject the address names: a recording with
- * its playback column and its lines, a diary entry in the diary transcription sheet, a photo to describe, or a file kept as
- * context. An
- * address without a subject opens what was open last. Reads the session's view itself; the route has loaded it.
+ * its playback column and its lines, a diary entry in the diary transcription sheet, a photo to describe, or a file
+ * kept as context. An address without a subject opens what was open last. Reads the session's view itself; the route
+ * has loaded it.
  */
 export function TranscriptionRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -103,12 +103,12 @@ function SubjectHeading({ subject }: { subject: TranscriptionSubject }) {
       message: `Kontext ${contextLabel}`,
     });
   }
-  if (subject.kind === "photo") {
-    const imageLabel = subject.shownImageSource.label;
+  if (subject.kind === "photoSubject") {
+    const photoLabel = subject.shownPhotoSource.label;
     return t({
       comment:
-        "Heading of the right part of the room “Transkription”, read out only: a photo is open to be described in words; {imageLabel}: its short label like F-003",
-      message: `${imageLabel} beschreiben`,
+        "Heading of the right part of the room “Transkription”, read out only: a photo is open to be described in words; {photoLabel}: its short label like F-003",
+      message: `${photoLabel} beschreiben`,
     });
   }
   return t({
@@ -139,12 +139,12 @@ function SubjectContent(props: {
     );
   if (subject.kind === "contextFile")
     return <ContextFileSheet key={subject.context.key} sessionView={sessionView} context={subject.context} />;
-  if (subject.kind === "photo")
+  if (subject.kind === "photoSubject")
     return (
-      <PhotoDescriptionSheet
+      <PhotoSubjectSheet
         key={subject.source.id}
         sessionView={sessionView}
-        shownImageSource={subject.shownImageSource}
+        shownPhotoSource={subject.shownPhotoSource}
       />
     );
   if (subject.kind === "missing") return <MissingSubjectMessage />;

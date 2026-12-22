@@ -30,8 +30,9 @@ import { createSessionTranscript, formatEntryText, type SessionTranscript } from
  * 3 while it was unreleased: no published version wrote a 3 without them. 4: the sources lost `firstPage`/`pageSpread`
  * (migration 26); a diary scan's numbering now lives in its scan pages and reaches an export only through the page
  * labels in the entries' text, so the hashed sources differ from 3 even where nothing exported changed. The devices'
- * `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before `page`, migration 26) and
- * the images' `diaryEntryFrame` (before `region`, #413) joined 4 while it was unreleased.
+ * `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before `page`, migration 26), the
+ * images' `diaryEntryFrame` (before `region`, #413) and the sources' `mainImageId` (before `partOf`, migration 29) joined
+ * 4 while it was unreleased.
  */
 export const FINGERPRINT_VERSION = 4;
 

@@ -67,10 +67,10 @@ function requireDiaryScanFile(store: ProjectStore, sourceId: Id) {
  */
 function clearNoDiaryEntryMark(
   store: ProjectStore,
-  source: { id: Id; partOf: Id | null },
+  source: { id: Id; mainImageId: Id | null },
   scanPageIndex: number,
 ): void {
-  const scanId = source.partOf ?? source.id;
+  const scanId = source.mainImageId ?? source.id;
   if (store.getScanPage(scanId, scanPageIndex).hasNoDiaryEntry)
     store.updateScanPage(scanId, scanPageIndex, { hasNoDiaryEntry: false });
 }

@@ -1,6 +1,6 @@
 /*
- * The left half of the photo sheet (`PhotoPicture.tsx`): a tray that always fills it, with the whole picture in its
- * middle.
+ * The left half of the photo subject sheet (`PhotoPicture.tsx`): a tray that always fills it, with the whole picture in
+ * its middle.
  */
 @layer app {
   /* The picture measures itself against its size (`cqi`, `cqb`). */

@@ -169,21 +169,21 @@ const TRANSCRIPT_LINE_EDIT_COMMANDS = defineCommands("rooms/transcription/lineEd
 });
 
 const PHOTO_COMMANDS = defineCommands("rooms/transcription/photo", {
-  showNextPhoto: {
+  showNextPhotoSubject: {
     label: msg({
       comment:
-        "Command and main button of the photo sheet in the room “Transkription”: stores the description and goes on to the next photo",
-      message: "Nächstes Foto",
+        "Command and main button of the photo subject sheet in the room “Transkription”: stores the description and goes on to the next photo subject; a subject (= “Motiv”) is a single photo or a stack of photos that show the same",
+      message: "Nächstes Motiv",
     }),
     keys: ["Mod+Enter", "PageDown"],
     inInputs: true,
     ignoresKeyRepeat: true,
   },
-  showPreviousPhoto: {
+  showPreviousPhotoSubject: {
     label: msg({
       comment:
-        "Command and button of the photo sheet in the room “Transkription”: stores the description and goes back to the photo before",
-      message: "Voriges Foto",
+        "Command and button of the photo subject sheet in the room “Transkription”: stores the description and goes back to the photo subject before; a subject (= “Motiv”) is a single photo or a stack of photos that show the same",
+      message: "Voriges Motiv",
     }),
     keys: ["Mod+Shift+Enter", "PageUp"],
     inInputs: true,
@@ -212,11 +212,10 @@ const LIST_COMMANDS = defineCommands("rooms/transcription/list", {
 
 /**
  * All commands of the room: playing and skipping (Esc, F8, F9, F7), stepping through lines (Alt + arrow), the diary
- * transcription sheet (Mod + Enter, Page Up and Page Down), the search (Mod + F), import and note; for the line being edited “fertig” (Esc),
- * “Hier teilen” (Shift + Enter) and, without a key, “Zeit hierher”; for a context item of the list moving it
- * (Alt + arrow).
- * On the photo sheet the keys of the diary transcription sheet lead from photo to photo.
- * Why they are registered in four scopes: see the head of the file.
+ * transcription sheet (Mod + Enter, Page Up and Page Down), the search (Mod + F), import and note; for the line being
+ * edited “fertig” (Esc), “Hier teilen” (Shift + Enter) and, without a key, “Zeit hierher”; for a context item of the
+ * list moving it (Alt + arrow). On the photo subject sheet the keys of the diary transcription sheet lead from photo to
+ * photo. Why they are registered in four scopes: see the head of the file.
  */
 export const TRANSCRIPTION_COMMANDS = {
   ...ROOM_COMMANDS,

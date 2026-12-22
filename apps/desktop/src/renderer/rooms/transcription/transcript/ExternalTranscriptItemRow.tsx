@@ -44,8 +44,8 @@ function isSameExternalTranscriptItemRow(
  * A row of the list of lines for something of another track (“Andere Spuren”), set between the recording's own lines
  * and drawn muted: another recording that begins, a line of it, a photo, or a diary entry, with its time, the short
  * label of where it comes from in the place of the speaker, and its text. It cannot be changed here; it leads to where
- * it comes from: the other recording at its start or at that line, the diary entry in the diary transcription sheet, the photo on the
- * photo sheet. The target offers the way back.
+ * it comes from: the other recording at its start or at that line, the diary entry in the diary transcription sheet,
+ * the photo on the photo subject sheet. The target offers the way back.
  */
 export const ExternalTranscriptItemRow = memo(function ExternalTranscriptItemRow(
   props: ExternalTranscriptItemRowProps,
@@ -185,7 +185,7 @@ function DiaryEntryRow(props: {
   );
 }
 
-/** A photo taken while the recording runs: its time, label, and what it shows; a click opens it on the photo sheet. */
+/** A photo taken while the recording runs: its time, label, and what it shows; a click opens it on the photo subject sheet. */
 function PhotoRow(props: { sessionId: string; source: SourceView; photo: SourceView; atMediaMs: number }) {
   const { t } = useLingui();
   const { photo } = props;

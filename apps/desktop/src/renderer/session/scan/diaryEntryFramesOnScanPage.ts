@@ -8,13 +8,13 @@ import type { DiaryEntryView, ScanPageView, SessionView, SourceView } from "../.
 const isOnScanPage = (frame: { sourceId: string; scanPageIndex?: number }, scanPage: ScanPageView) =>
   frame.sourceId === scanPage.sourceId && (frame.scanPageIndex ?? 0) === scanPage.scanPageIndex;
 
-/** The scan a file belongs to: for a further image of a page (`partOf`) the scan of that page, else the file itself. */
-const getMainScanId = (sources: readonly Pick<SourceView, "id" | "partOf">[], sourceId: string): string =>
-  sources.find((source) => source.id === sourceId)?.partOf ?? sourceId;
+/** The scan a file belongs to: for a further image of a page (`mainImageId`) the scan of that page, else the file itself. */
+const getMainScanId = (sources: readonly Pick<SourceView, "id" | "mainImageId">[], sourceId: string): string =>
+  sources.find((source) => source.id === sourceId)?.mainImageId ?? sourceId;
 
 /** The scan a diary entry begins on (`getMainScanId` of its first frame); `null` for an entry without a scan. */
 export function findMainScanIdOfDiaryEntry(
-  sources: readonly Pick<SourceView, "id" | "partOf">[],
+  sources: readonly Pick<SourceView, "id" | "mainImageId">[],
   { frames: [firstFrame] }: Pick<DiaryEntryView, "frames">,
 ): string | null {
   return firstFrame ? getMainScanId(sources, firstFrame.sourceId) : null;

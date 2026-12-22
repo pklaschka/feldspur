@@ -224,7 +224,7 @@ export function createSessionTranscript(
   const loud = new Map(analyses.map((analysis) => [analysis.sourceId, analysis.loudInIdle]));
   const episodes = getSessionEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
   const photos = new Set(
-    input.sources.filter((source) => source.kind === "photo" && !source.partOf).map((source) => source.id),
+    input.sources.filter((source) => source.kind === "photo" && !source.mainImageId).map((source) => source.id),
   );
   // Last event (photos, scans, diary entries by their noted-at time, as in `computeEpisodes`): after it
   // the video runs one more minute, so its position surely lies in the video.
@@ -336,7 +336,7 @@ export function createSessionTranscript(
   // Sources: start of audio/video, photos.
   for (const file of input.sources) {
     const filePlacement = resolvedTimeline.placements.get(file.id);
-    if (!filePlacement || file.partOf) continue;
+    if (!filePlacement || file.mainImageId) continue;
     if (file.kind === "audio" || file.kind === "video") {
       const at = plan.toMontageMs(filePlacement.startPlainDateTimeMs);
       if (at === null) continue;
@@ -365,7 +365,7 @@ export function createSessionTranscript(
           head: `Foto ${file.label}`,
           body: [
             `${file.fileName}${getPersonName(file) ? `, ${getPersonName(file)}` : ""}. Zeit: ${getBasisText(file)}`,
-            formatPhotoStack(input.sources.filter((source) => source.partOf === file.id)),
+            formatPhotoStack(input.sources.filter((source) => source.mainImageId === file.id)),
             formatImageDescription(file),
           ]
             .filter(Boolean)
@@ -415,9 +415,9 @@ export function createSessionTranscript(
     if (!diaryPlacement) continue;
     const at = plan.toMontageMs(diaryPlacement.notedAtPlainDateTimeMs, diaryEntry.id);
     if (at === null) continue;
-    // The first frame determines under which page the entry is listed; parts of a page count toward the page.
+    // The first frame determines under which page the entry is listed; further images of a page count toward the page.
     const first = diaryEntry.frames[0] ? sourceById.get(diaryEntry.frames[0].sourceId) : undefined;
-    const page = first?.partOf ? sourceById.get(first.partOf) : first;
+    const page = first?.mainImageId ? sourceById.get(first.mainImageId) : first;
     // References to context items in the same paragraph, so no second time mark is needed. Resting ones are missing.
     const refKeys = [...new Set(diaryEntry.contextRefs)].filter((contextRef) => labelledItemByKey.has(contextRef));
     const refs = refKeys.map((refKey) => labelledItemByKey.get(refKey)!.name);
@@ -530,7 +530,7 @@ export function createSessionTranscript(
   for (const contextItem of labelledItems) {
     if (contextItem.source) contextSources.add(contextItem.source.id);
     for (const diaryEntryFrame of contextItem.diaryEntry?.frames ?? [])
-      contextSources.add(sourceById.get(diaryEntryFrame.sourceId)?.partOf ?? diaryEntryFrame.sourceId);
+      contextSources.add(sourceById.get(diaryEntryFrame.sourceId)?.mainImageId ?? diaryEntryFrame.sourceId);
   }
   const isContextSource = (id: Id) => contextSources.has(id);
 
@@ -550,7 +550,9 @@ export function createSessionTranscript(
     researchers,
     reference: ref ? ref.label : null,
     sources: input.sources
-      .filter((source) => !source.partOf && (resolvedTimeline.placements.has(source.id) || isContextSource(source.id)))
+      .filter(
+        (source) => !source.mainImageId && (resolvedTimeline.placements.has(source.id) || isContextSource(source.id)),
+      )
       .map((source) => source.label),
     extra: input.session.extra,
     ...(dataset.length ? { dataset } : {}),

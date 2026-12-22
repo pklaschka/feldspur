@@ -107,7 +107,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/anchors.diaryTimeFromNote": DIARY_TIME,
   "main/edits.positionPastEnd": { title: msg`Die Stelle liegt hinter dem Ende der Aufnahme.` },
   "main/edits.spokenTimeNeedsSound": { title: msg`Angesagte Uhrzeiten gibt es nur in Audio und Video.` },
-  "main/decisions.timeFromMainPage": { title: msg`Die Zeit kommt von der Hauptseite.` },
+  "main/decisions.timeFromMainImage": { title: msg`Die Zeit kommt von der Hauptseite.` },
   "main/decisions.notOnTimeline": { title: msg`Die Quelle liegt noch nicht auf der Zeitachse.` },
   "main/decisions.placementChanged": {
     title: msg`Die Lage hat sich inzwischen geändert.`,
@@ -328,13 +328,13 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/sources.deviceNameMissing": { title: msg`Bitte einen Namen für das neue Gerät angeben.` },
   "main/devices.mergeWithSelf": { title: msg`Ein Gerät lässt sich nicht mit sich selbst zusammenlegen.` },
   "main/devices.devicesOtherSessions": { title: msg`Die Geräte gehören zu verschiedenen Einsätzen.` },
-  "main/page-images.partOfSelf": { title: msg`Ein Bild kann nicht Teil von sich selbst sein.` },
+  "main/page-images.mainImageOfSelf": { title: msg`Ein Bild kann nicht Teil von sich selbst sein.` },
   "main/page-images.imagesOtherSessions": { title: msg`Die Bilder gehören zu verschiedenen Einsätzen.` },
   "main/page-images.onlyImagesJoin": {
     title: msg`Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden.`,
   },
   "main/page-images.onlyImagesSwitch": { title: msg`Nur Fotos und Tagebuchseiten lassen sich umstellen.` },
-  "main/page-images.kindFromMainPage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
+  "main/page-images.kindFromMainImage": { title: msg`Weitere Bilder einer Seite haben die Art ihrer Hauptseite.` },
   "main/page-images.hasDiaryEntries": ({ label: sourceLabel, count: diaryEntryCount }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",
@@ -350,12 +350,12 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: msg`Im Stapel wären die Rahmen auf der Zeitachse nicht mehr zu sehen. Bitte das Foto für sich lassen oder erst die Einträge löschen.`,
   }),
   "main/page-images.onlyPhotosStack": { title: msg`Nur Fotos lassen sich stapeln.` },
-  "main/page-images.topImageHasOwnTime": ({ label: sourceLabel }) => ({
+  "main/page-images.mainImageHasOwnTime": ({ label: sourceLabel }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of the photo that lies on top of a stack of photos",
       message: `${sourceLabel} hat eine Uhrzeit, die du selbst festgelegt hast.`,
     }),
-    hint: msg`Für den Stapel würde sie nicht mehr gelten. Lass das Bild oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück.`,
+    hint: msg`Für den Stapel würde sie nicht mehr gelten. Lass das Foto oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück.`,
   }),
   "main/page-images.framedImageAsFurtherImage": ({ label: sourceLabel, count: diaryEntryCount }) => ({
     title: msg({

@@ -88,7 +88,7 @@ export function createTestMarket() {
     durationMs,
     metadata: {},
     importedAt: "2026-11-12T00:00:00.000Z",
-    partOf: null,
+    mainImageId: null,
     continuesSourceId: null,
     volumeMode: "auto",
     volumeManualGainDb: 0,

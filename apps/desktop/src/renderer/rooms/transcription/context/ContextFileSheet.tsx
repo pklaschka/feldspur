@@ -14,7 +14,7 @@ import { EnlargeablePicture } from "../EnlargeablePicture.tsx";
 import { useIsMountedRef } from "../leaving.ts";
 import { MentionedBy } from "../diary/ReferenceLine.tsx";
 import { ImageDescriptionField } from "../photo/ImageDescriptionField.tsx";
-import { hasImageDescription } from "../photo/photoDescriptionOrder.ts";
+import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import { useImageDescriptionDraft } from "../photo/useImageDescriptionDraft.ts";
 import { getContextLabel } from "../subject.ts";
 import { ContextDetailField } from "./ContextDetailField.tsx";
@@ -31,8 +31,8 @@ export interface ContextFileSheetProps {
  * The sheet of a file kept as context (a photo, a PDF, a scan) over the whole width right of the list. Above it the
  * bar (“K 3”, “Kontext”, “ohne Uhrzeit”); on the sheet the picture on the left (a click or “Groß ansehen” shows it
  * large) and on the right “Titel” and “Entstanden”, which save when they are left, “Bildbeschreibung” for an image
- * or the text of a text file (read only: it is the content of the file), and “Erwähnt in” with the diary entries that refer to it. The room
- * gives it a `key` per item.
+ * or the text of a text file (read only: it is the content of the file), and “Erwähnt in” with the diary entries that
+ * refer to it. The room gives it a `key` per item.
  */
 export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps): ReactNode {
   const { t } = useLingui();
@@ -100,7 +100,7 @@ function ContextFileText(props: { sessionId: string; source: SourceView | undefi
   return props.text === "" ? null : <p className={styles.text}>{props.text}</p>;
 }
 
-/** “Bildbeschreibung” of an image kept as context, as on the photo sheet; it saves by itself. */
+/** “Bildbeschreibung” of an image kept as context, as on the photo subject sheet; it saves by itself. */
 function ContextImageDescription({ sessionId, image }: { sessionId: string; image: SourceView }) {
   return (
     <ImageDescriptionField

@@ -1,6 +1,6 @@
-/* The tiles above the photo sheet (`PhotoImageTileStrip.tsx`), as those above the diary transcription sheet. */
+/* The tiles above the photo subject sheet (`PhotoTileStrip.tsx`), as those above the diary transcription sheet. */
 @layer app {
-  .photoImageTileStrip {
+  .photoTileStrip {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);

@@ -1,0 +1,120 @@
+/**
+ * The sheet for describing a photo in words in the room “Transkription”. The design shows no screen for it; it is the
+ * diary transcription sheet with fewer parts. Describing is optional: nothing here waits or counts as open.
+ */
+import { Trans } from "@lingui/react/macro";
+import type { ReactNode } from "react";
+import type { SessionView, SourceView } from "../../../../shared/api.ts";
+import { Sheet } from "../../../ui/index.ts";
+import { JumpOriginBar } from "../JumpOriginBar.tsx";
+import { ImageDescriptionField } from "./ImageDescriptionField.tsx";
+import { PhotoSubjectBar } from "./PhotoSubjectBar.tsx";
+import { PhotoSubjectFooter } from "./PhotoSubjectFooter.tsx";
+import { PhotoSubjectStepButtons } from "./PhotoSubjectStepButtons.tsx";
+import { PhotoTileStrip } from "./PhotoTileStrip.tsx";
+import { PhotoPicture } from "./PhotoPicture.tsx";
+import { PhotoStackActions } from "./PhotoStackActions.tsx";
+import { findPhotoPlace, getPhotosOfSubject, hasImageDescription } from "./photoSubjectOrder.ts";
+import type { PhotoPlace } from "./photoSubjectOrder.ts";
+import { useImageDescriptionDraft } from "./useImageDescriptionDraft.ts";
+import { usePhotoSubjectSteps } from "./usePhotoSubjectSteps.ts";
+import { usePhotoStackChanges } from "./usePhotoStackChanges.ts";
+import styles from "./PhotoSubjectSheet.module.css";
+
+/** Properties of `PhotoSubjectSheet`. */
+export interface PhotoSubjectSheetProps {
+  sessionView: SessionView;
+  /** The photo shown: the one on top of a subject, or one below it in its stack. */
+  shownPhotoSource: SourceView;
+}
+
+/**
+ * The photo subject sheet over the whole width right of the list. Above it the bar (when the photo was taken, “Motiv 3
+ * von 14”) and, for a stack of photos that show the same, a tile per photo with what can be done with the one shown; on
+ * the sheet the whole picture on the left, on the right “Bildbeschreibung”, one for the whole stack, and the buttons
+ * that lead from subject to subject; below it what comes next and the way to the time axis. The text saves itself;
+ * every step saves first. The room gives the sheet a `key` per subject, so the text stays while one looks through a
+ * stack.
+ */
+export function PhotoSubjectSheet({ sessionView, shownPhotoSource }: PhotoSubjectSheetProps): ReactNode {
+  const openPlace = findPhotoPlace(sessionView, shownPhotoSource.id);
+  return openPlace && <OpenPhotoSheet sessionView={sessionView} openPlace={openPlace} />;
+}
+
+/** The sheet with the photo at its place among the subjects. */
+function OpenPhotoSheet({ sessionView, openPlace }: { sessionView: SessionView; openPlace: PhotoPlace }) {
+  const sessionId = sessionView.session.id;
+  const { photo, photoSubject } = openPlace;
+  const draftHandle = useImageDescriptionDraft(sessionId, photoSubject);
+  const steps = usePhotoSubjectSteps(sessionView, openPlace, draftHandle);
+  const { previousPhotoSubject } = steps.neighbors;
+  const stackChanges = usePhotoStackChanges(sessionView, openPlace, previousPhotoSubject, draftHandle);
+  return (
+    <div className={styles.photoSubjectSheet}>
+      <div className={styles.column}>
+        <PhotoSubjectBar openPlace={openPlace} onShowNextWithoutDescription={steps.showNextWithoutDescription} />
+        <JumpOriginBar sessionView={sessionView} />
+        {openPlace.photoCount > 1 && (
+          <div className={styles.stack}>
+            <PhotoTileStrip
+              photos={getPhotosOfSubject(sessionView, photoSubject)}
+              openPhotoId={photo.id}
+              onOpenPhoto={steps.openPhoto}
+            />
+            {openPlace.photoNumber > 1 && (
+              <PhotoStackActions
+                isBlocked={stackChanges.isBlocked}
+                onPutOnTop={stackChanges.putPhotoOnTop}
+                onTakeOut={stackChanges.takePhotoOut}
+              />
+            )}
+          </div>
+        )}
+        <Sheet className={styles.sheet}>
+          <PhotoPicture key={photo.id} sessionId={sessionId} photo={photo} />
+          <div className={styles.text}>
+            <ImageDescriptionField
+              draftHandle={draftHandle}
+              isFocusedOnOpening
+              hasSavedDescription={hasImageDescription(photoSubject)}
+              hint={<DescriptionHint photoCount={openPlace.photoCount} />}
+              previousPhotoSubjectOffers={
+                previousPhotoSubject && {
+                  previousPhotoSubject,
+                  onStack: stackChanges.stackWithPreviousPhotoSubject,
+                  isStackingBlocked: stackChanges.isBlocked,
+                }
+              }
+            />
+            <PhotoSubjectStepButtons neighbors={steps.neighbors} isBlocked={draftHandle.saving.status === "failed"} />
+          </div>
+        </Sheet>
+        <PhotoSubjectFooter
+          sessionId={sessionId}
+          photoSubject={photoSubject}
+          nextPhotoSubject={steps.neighbors.nextPhotoSubject}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** What belongs into the field and where the text shows up; for a stack also that it holds for all its photos. */
+function DescriptionHint({ photoCount }: { photoCount: number }) {
+  return (
+    <>
+      <Trans comment="Hint below the field “Bildbeschreibung” of a photo in the room “Transkription”">
+        Was auf dem Bild zu sehen ist, in deinen Worten. Steht im Einsatztranskript unter dem Foto und wird in der Suche
+        gefunden.
+      </Trans>
+      {photoCount > 1 && (
+        <>
+          {" "}
+          <Trans comment="Hint below the field “Bildbeschreibung”, after the first sentences, for a stack of photos that show the same; the text belongs to all of them">
+            Gilt für den ganzen Stapel.
+          </Trans>
+        </>
+      )}
+    </>
+  );
+}

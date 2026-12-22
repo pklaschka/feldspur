@@ -1,4 +1,4 @@
-/** The left half of the photo sheet: the whole picture, or the sentence why there is none. */
+/** The left half of the photo subject sheet: the whole picture, or the sentence why there is none. */
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import type { SourceView } from "../../../../shared/api.ts";
@@ -12,24 +12,24 @@ import styles from "./PhotoPicture.module.css";
 const UNUSED_RESOLUTION_WIDTH_PX = 0;
 
 /**
- * The picture of the open image, never cut, as large as its half of the sheet allows; a click or “Groß ansehen” shows
+ * The picture of the open photo, never cut, as large as its half of the sheet allows; a click or “Groß ansehen” shows
  * it large under the magnifier. With the original missing it says so and leads to “Material”; a file the app cannot
  * show says that.
  */
-export function PhotoPicture({ sessionId, image }: { sessionId: string; image: SourceView }) {
+export function PhotoPicture({ sessionId, photo }: { sessionId: string; photo: SourceView }) {
   const [aspectRatio, setAspectRatio] = useState<number | null>(null);
-  const { fileName } = image;
-  if (image.file === "missing")
+  const { fileName } = photo;
+  if (photo.file === "missing")
     return (
       <div>
-        <MissingOriginalNote tone="warn" sessionId={sessionId} sourceId={image.id}>
-          <Trans comment="Note in the place of the picture on the photo sheet of the room “Transkription” while the photo's original file cannot be found">
+        <MissingOriginalNote tone="warn" sessionId={sessionId} sourceId={photo.id}>
+          <Trans comment="Note in the place of the picture on the photo subject sheet of the room “Transkription” while the photo's original file cannot be found">
             Das Original fehlt. Beschreiben kannst du das Foto trotzdem.
           </Trans>
         </MissingOriginalNote>
       </div>
     );
-  if (!image.previewable)
+  if (!photo.previewable)
     return (
       <div className={styles.photoPicture}>
         <p className={styles.noPicture}>
@@ -41,7 +41,7 @@ export function PhotoPicture({ sessionId, image }: { sessionId: string; image: S
     );
   const picture = (
     <ScanPagePicture
-      scan={image}
+      scan={photo}
       scanPageIndex={0}
       resolutionWidthPx={UNUSED_RESOLUTION_WIDTH_PX}
       onMeasured={setAspectRatio}
@@ -52,7 +52,7 @@ export function PhotoPicture({ sessionId, image }: { sessionId: string; image: S
       className={styles.photoPicture}
       style={toCSSVars({ "picture-aspect-ratio": aspectRatio === null ? undefined : String(aspectRatio) })}
     >
-      <EnlargeablePicture className={styles.picture} title={`${image.label} ${fileName}`} largePicture={picture}>
+      <EnlargeablePicture className={styles.picture} title={`${photo.label} ${fileName}`} largePicture={picture}>
         {picture}
       </EnlargeablePicture>
     </div>

@@ -152,8 +152,8 @@ export const VIEW: SessionView = {
 export const VIEW_WITH_PHOTO_STACK: SessionView = {
   ...VIEW,
   sources: VIEW.sources.map((source) => {
-    if (source.id === "f2") return { ...source, parts: ["f3"] };
-    if (source.id === "f3") return { ...source, partOf: "f2", basisKind: "part" };
+    if (source.id === "f2") return { ...source, furtherImageIds: ["f3"] };
+    if (source.id === "f3") return { ...source, mainImageId: "f2", basisKind: "mainImage" };
     return source;
   }),
 };

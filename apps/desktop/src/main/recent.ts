@@ -105,7 +105,7 @@ function findScanOfDiaryEntry(store: ProjectStore, diaryEntry: DiaryEntry | unde
   const firstFrame = diaryEntry?.frames[0];
   if (!firstFrame) return undefined;
   const scanFile = store.getSource(firstFrame.sourceId);
-  return scanFile.partOf ? store.getSource(scanFile.partOf) : scanFile;
+  return scanFile.mainImageId ? store.getSource(scanFile.mainImageId) : scanFile;
 }
 
 /**

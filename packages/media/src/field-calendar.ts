@@ -69,7 +69,7 @@ export function countFarFromDate(transcript: SessionTranscript): number {
   const date = input.session.date;
   let farCount = 0;
   for (const source of input.sources) {
-    const placement = source.partOf ? undefined : resolvedTimeline.placements.get(source.id);
+    const placement = source.mainImageId ? undefined : resolvedTimeline.placements.get(source.id);
     // Only what lies completely outside: a recording across the edge appears clipped in the field calendar.
     if (
       placement &&
@@ -102,7 +102,7 @@ export function getCalendarMarks(transcript: SessionTranscript): CalendarMark[] 
         ];
   const marks: CalendarMark[] = [];
   for (const source of input.sources) {
-    if (source.partOf || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) continue;
+    if (source.mainImageId || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) continue;
     const placement = resolvedTimeline.placements.get(source.id);
     if (placement)
       marks.push({

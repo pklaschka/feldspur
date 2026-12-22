@@ -138,12 +138,12 @@ describe("Photos in the session transcript", () => {
 });
 
 describe("formatPhotoStack", () => {
-  it("names the images below the one on top, and says nothing for a single photo", () => {
-    const furtherImages = [
+  it("names the photos below the one on top, and says nothing for a single photo", () => {
+    const furtherPhotos = [
       { label: "F-003", fileName: "IMG_3.jpg" },
       { label: "F-004", fileName: "IMG_4.jpg" },
     ];
-    expect(formatPhotoStack(furtherImages)).toBe("Stapel aus 3 Bildern, weitere: F-003 IMG_3.jpg, F-004 IMG_4.jpg");
+    expect(formatPhotoStack(furtherPhotos)).toBe("Stapel aus 3 Fotos, weitere: F-003 IMG_3.jpg, F-004 IMG_4.jpg");
     expect(formatPhotoStack([])).toBe("");
   });
 });

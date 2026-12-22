@@ -87,7 +87,7 @@ export function findDeviceClockFiles(sessionView: Pick<SessionView, "sources">, 
   return sessionView.sources
     .filter(
       (source) =>
-        source.deviceId === deviceId && source.deviceClockStartPlainDateTimeMs !== null && source.partOf === null,
+        source.deviceId === deviceId && source.deviceClockStartPlainDateTimeMs !== null && source.mainImageId === null,
     )
     .filter((source) => source.startPlainDateTimeMs !== null)
     .sort((a, b) => (a.startPlainDateTimeMs ?? 0) - (b.startPlainDateTimeMs ?? 0));
@@ -160,8 +160,8 @@ export function findLikelyReferencePoint(
 }
 
 /**
- * A point in a file as the main process reads it back (`parseMediaPosition`): seconds with thousandths. Whole digits alone
- * would be read as m:ss there (“320” is 3:20), so the point always carries its decimal point.
+ * A point in a file as the main process reads it back (`parseMediaPosition`): seconds with thousandths. Whole digits
+ * alone would be read as m:ss there (“320” is 3:20), so the point always carries its decimal point.
  */
 export function toMediaPosition(atMediaMs: number): string {
   return (Math.max(0, Math.round(atMediaMs)) / SECOND_DURATION_MS).toFixed(3);

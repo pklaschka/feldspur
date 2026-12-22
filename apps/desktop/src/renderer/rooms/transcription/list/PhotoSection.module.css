@@ -1,6 +1,6 @@
 /*
  * The photos in the list (`PhotoSection.tsx`): the line that counts them, laid out like a row, and a row per photo
- * indented below its mark.
+ * subject indented below its mark.
  */
 @layer app {
   .photoSection {
@@ -51,7 +51,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    & .imageCount {
+    & .photoCount {
       flex: none;
       color: var(--muted);
       font-weight: var(--weight-normal);

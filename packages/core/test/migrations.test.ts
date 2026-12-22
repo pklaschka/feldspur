@@ -627,6 +627,56 @@ describe("migrations of the project file", () => {
     }
   });
 
+  it("keep the further images of a page with their main image when the column is named after it (stage 29)", () => {
+    // Given: a project file at stage 28 with a page of two images, and the joining of the two in the log
+    const db = new Database(file);
+    for (let stage = 0; stage < 28; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 28");
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, place, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Marktplatz', 'Europe/Berlin', 600000);
+      INSERT INTO devices (id, session_id, label) VALUES ('d1', 's1', 'Tagebuch');
+      INSERT INTO sources (id, session_id, device_id, label, kind, original_path, file_name, size_bytes, sha256,
+          imported_at, part_of)
+        VALUES ('q1', 's1', 'd1', 'T-01', 'diary', '/raw/1.jpg', '1.jpg', 1, '${"1".repeat(64)}',
+          '2026-09-14T12:00:00.000Z', NULL),
+          ('q2', 's1', 'd1', 'T-02', 'diary', '/raw/2.jpg', '2.jpg', 1, '${"2".repeat(64)}',
+          '2026-09-14T12:00:00.000Z', 'q1');
+    `);
+    const insertLog = db.prepare(
+      "INSERT INTO change_log (at, step, label, table_name, op, row_key, before, after) VALUES (?, 1, 'Test', ?, ?, ?, ?, ?)",
+    );
+    insertLog.run("2026-09-14T12:00:00.000Z", "sources", "update", "q2", '{"part_of":null}', '{"part_of":"q1"}');
+    // A key of the same name in another table stays as it is.
+    insertLog.run("2026-09-14T12:00:01.000Z", "devices", "update", "d1", '{"part_of":"x"}', '{"part_of":"y"}');
+    db.close();
+
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    try {
+      // Then: the further image still belongs to its main image
+      expect(store.listSources("s1").map(({ id, mainImageId }) => [id, mainImageId])).toEqual([
+        ["q1", null],
+        ["q2", "q1"],
+      ]);
+      // And: the change log uses the new name with the same values, also where nothing was set before
+      const changes = store.history
+        .getChangeLog()
+        .flatMap((step) => step.changes)
+        .filter((change) => change.table !== "project_meta");
+      expect(changes.map(({ table, before, after }) => ({ table, before, after }))).toEqual([
+        { table: "sources", before: { main_image_id: null }, after: { main_image_id: "q1" } },
+        { table: "devices", before: { part_of: "x" }, after: { part_of: "y" } },
+      ]);
+      // And: removing the main image still leaves the further image standing for itself
+      store.deleteSource("q1");
+      expect(store.getSource("q2").mainImageId).toBeNull();
+    } finally {
+      store.close();
+    }
+  });
+
   it("bring diary scans and diary entries of a v0.5 project over with the same diary page labels and noted-at times", () => {
     // Given: a project file as v0.5 wrote it (stage 16): a PDF scan of double pages counted from 6, an image scan
     // counted from 4, an entry with its noted-at time (in v0.5 called “Randnotiz”) on the right half of the second PDF

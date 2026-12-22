@@ -61,7 +61,7 @@
      * At the end of the time's column, seen only while the pointer or the focus is in the row. Taller than a line of
      * text, but the row does not grow with it.
      */
-    & .timeToPosition {
+    & .setTranscriptLineTimeToPosition {
       --button-size: calc(6 * var(--grid));
 
       display: grid;
@@ -84,7 +84,7 @@
       }
     }
 
-    &:is(:hover, :focus-within) .timeToPosition {
+    &:is(:hover, :focus-within) .setTranscriptLineTimeToPosition {
       opacity: 1;
     }
 

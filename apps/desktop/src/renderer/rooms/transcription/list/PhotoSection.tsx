@@ -4,33 +4,36 @@ import { useEffect, useId, useRef } from "react";
 import type { SessionView } from "../../../../shared/api.ts";
 import { toHourMinutePlainTimeString } from "../../../session/index.ts";
 import { Icon } from "../../../ui/index.ts";
-import { hasImageDescription } from "../photo/photoDescriptionOrder.ts";
+import { hasImageDescription } from "../photo/photoSubjectOrder.ts";
 import { transcription } from "../store.ts";
 import { KindMark } from "./KindMark.tsx";
 import { LIST_ROW_ATTRIBUTE, ListRowLink } from "./ListRowLink.tsx";
 import { ListSectionHeader } from "./ListSectionHeader.tsx";
-import { getPhotoListItems, type PhotoListItem } from "./transcriptionListItems.ts";
+import { getPhotoSubjectListItems, type PhotoSubjectListItem } from "./transcriptionListItems.ts";
 import styles from "./PhotoSection.module.css";
 
 /**
- * The section “Fotos” of the list on the left of the room “Transkription”: one line that counts the session's photos
- * (“14 Fotos, 3 beschrieben”) and unfolds into a row per photo, since there can be hundreds. It unfolds by itself when
- * a photo is opened. Nothing for a session without photos.
+ * The section “Fotos” of the list on the left of the room “Transkription”: one line that counts the session's photo
+ * subjects (“14 Motive, 3 beschrieben”) and unfolds into a row per subject, since there can be hundreds. It unfolds by
+ * itself when a photo is opened. Nothing for a session without photos.
  *
- * @param props.openPhotoId Id of the photo the room shows; `null` while it shows something else.
+ * @param props.openPhotoSubjectId Id of the photo subject the room shows; `null` while it shows something else.
  */
-export function PhotoSection(props: { sessionView: SessionView; openPhotoId: string | null }) {
+export function PhotoSection(props: { sessionView: SessionView; openPhotoSubjectId: string | null }) {
   const { t } = useLingui();
   const headingId = useId();
   const rowsId = useId();
   const isExpanded = transcription.useValue((state) => state.isPhotoSectionExpanded);
-  const photoListItems = getPhotoListItems(props.sessionView);
-  if (photoListItems.length === 0) return null;
-  const photoCount = photoListItems.length;
-  const describedCount = photoListItems.filter((photoListItem) => hasImageDescription(photoListItem.photo)).length;
-  const photoCountText = t({
-    comment: "List of the room “Transkription”, section “Fotos”: how many photos the session has",
-    message: plural(photoCount, { one: "# Foto", other: "# Fotos" }),
+  const photoSubjectListItems = getPhotoSubjectListItems(props.sessionView);
+  if (photoSubjectListItems.length === 0) return null;
+  const photoSubjectCount = photoSubjectListItems.length;
+  const describedCount = photoSubjectListItems.filter((photoSubjectListItem) =>
+    hasImageDescription(photoSubjectListItem.photoSubject),
+  ).length;
+  const photoSubjectCountText = t({
+    comment:
+      "List of the room “Transkription”, section “Fotos”: how many photo subjects the session has; a subject (= “Motiv”) is a single photo or a stack of photos that show the same",
+    message: plural(photoSubjectCount, { one: "# Motiv", other: "# Motive" }),
   });
   return (
     <section className={styles.photoSection} aria-labelledby={headingId}>
@@ -49,23 +52,23 @@ export function PhotoSection(props: { sessionView: SessionView; openPhotoId: str
         <KindMark kind="photo" />
         <span>
           {describedCount === 0
-            ? photoCountText
+            ? photoSubjectCountText
             : t({
                 comment:
-                  "List of the room “Transkription”, section “Fotos”; {photoCountText}: like “14 Fotos”, {describedCount}: how many of them have a description in words",
-                message: `${photoCountText}, ${describedCount} beschrieben`,
+                  "List of the room “Transkription”, section “Fotos”; {photoSubjectCountText}: like “14 Motive”, {describedCount}: how many of them have a description in words",
+                message: `${photoSubjectCountText}, ${describedCount} beschrieben`,
               })}
         </span>
         <Icon name="chevron" className={styles.chevron} />
       </button>
       {isExpanded && (
         <div id={rowsId}>
-          {photoListItems.map((photoListItem) => (
+          {photoSubjectListItems.map((photoSubjectListItem) => (
             <PhotoListRow
-              key={photoListItem.photo.id}
+              key={photoSubjectListItem.photoSubject.id}
               sessionId={props.sessionView.session.id}
-              photoListItem={photoListItem}
-              isOpen={photoListItem.photo.id === props.openPhotoId}
+              photoSubjectListItem={photoSubjectListItem}
+              isOpen={photoSubjectListItem.photoSubject.id === props.openPhotoSubjectId}
             />
           ))}
         </div>
@@ -75,12 +78,12 @@ export function PhotoSection(props: { sessionView: SessionView; openPhotoId: str
 }
 
 /**
- * One photo: its short label, when it was taken, for a stack how many images it has, and how its description begins; nothing in its place without one, as
- * describing is optional. The file name stands in the tooltip.
+ * One photo subject: its short label, when it was taken, for a stack how many photos it has, and how its description
+ * begins; nothing in its place without one, as describing is optional. The file name stands in the tooltip.
  */
-function PhotoListRow(props: { sessionId: string; photoListItem: PhotoListItem; isOpen: boolean }) {
+function PhotoListRow(props: { sessionId: string; photoSubjectListItem: PhotoSubjectListItem; isOpen: boolean }) {
   const { isOpen } = props;
-  const { photo, imageCount } = props.photoListItem;
+  const { photoSubject, photoCount } = props.photoSubjectListItem;
   const rowRef = useRef<HTMLAnchorElement>(null);
   // Syncs the scroll position of the list (the page, outside React) with the photo that opens: stepping through many
   // photos, its row stays in sight.
@@ -92,32 +95,32 @@ function PhotoListRow(props: { sessionId: string; photoListItem: PhotoListItem; 
       ref={rowRef}
       to="/session/$sessionId/$room"
       params={{ sessionId: props.sessionId, room: "transcription" }}
-      search={{ source: photo.id }}
+      search={{ source: photoSubject.id }}
       isOpen={isOpen}
       className={styles.photoRow}
-      title={photo.fileName}
+      title={photoSubject.fileName}
     >
-      <b className={styles.label}>{photo.label}</b>
+      <b className={styles.label}>{photoSubject.label}</b>
       <span className={styles.takenAt}>
-        {photo.startPlainDateTimeMs === null ? (
+        {photoSubject.startPlainDateTimeMs === null ? (
           <Trans comment="Row of a photo in the list of the room “Transkription”: the photo has no time">
             ohne Uhrzeit
           </Trans>
         ) : (
-          toHourMinutePlainTimeString(photo.startPlainDateTimeMs)
+          toHourMinutePlainTimeString(photoSubject.startPlainDateTimeMs)
         )}
       </span>
-      {imageCount > 1 && (
-        <span className={styles.imageCount}>
+      {photoCount > 1 && (
+        <span className={styles.photoCount}>
           <Plural
-            comment="Row of a stack of photos in the list of the room “Transkription”, after its time; #: how many images it has"
-            value={imageCount}
-            one="# Bild"
-            other="# Bilder"
+            comment="Row of a stack of photos in the list of the room “Transkription”, after its time; #: how many photos it has"
+            value={photoCount}
+            one="# Foto"
+            other="# Fotos"
           />
         </span>
       )}
-      <span className={styles.description}>{photo.imageDescription}</span>
+      <span className={styles.description}>{photoSubject.imageDescription}</span>
     </ListRowLink>
   );
 }

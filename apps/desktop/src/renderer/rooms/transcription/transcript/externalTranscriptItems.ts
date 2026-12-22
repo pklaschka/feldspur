@@ -71,7 +71,8 @@ export function getExternalTranscriptItems(
     ...getExternalTranscriptLines(sessionView, source, startPlainDateTimeMs, isDuringRecording),
   ];
   for (const photo of sessionView.sources) {
-    if (photo.kind !== "photo" || photo.partOf !== null || !isDuringRecording(photo.startPlainDateTimeMs)) continue;
+    if (photo.kind !== "photo" || photo.mainImageId !== null || !isDuringRecording(photo.startPlainDateTimeMs))
+      continue;
     const atMediaMs = photo.startPlainDateTimeMs - startPlainDateTimeMs;
     externalTranscriptItems.push({ kind: "photo", key: `photo:${photo.id}`, atMediaMs, source: photo });
   }

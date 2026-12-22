@@ -6,7 +6,7 @@
 import type { DiaryEntryView, SessionView, SourceView } from "../../../../shared/api.ts";
 import { findMainScanIdOfDiaryEntry } from "../../../session/index.ts";
 import { isContextDiaryEntry } from "../diary/diaryTranscriptionOrder.ts";
-import { getPhotoImages, getPhotos } from "../photo/photoDescriptionOrder.ts";
+import { getPhotosOfSubject, getPhotoSubjects } from "../photo/photoSubjectOrder.ts";
 import { getRecordings } from "../subject.ts";
 
 /** A recording as a row of the list. */
@@ -134,7 +134,7 @@ export function getDiaryListItems(
     };
   };
   const scanItems = sessionView.sources
-    .filter((source) => source.kind === "diary" && !source.partOf)
+    .filter((source) => source.kind === "diary" && !source.mainImageId)
     .map((scan) => createDiaryListItem(scan));
   const withoutScanItem = createDiaryListItem(null);
   return withoutScanItem.diaryEntries.length > 0 ? [...scanItems, withoutScanItem] : scanItems;
@@ -150,13 +150,18 @@ export function findDiaryEntryToOpen(diaryListItem: DiaryListItem): DiaryEntryVi
   );
 }
 
-/** A photo as a row of the list. */
-export interface PhotoListItem {
-  photo: SourceView;
-  /** How many images the photo has; more than one for a stack. */
-  imageCount: number;
+/** A photo subject as a row of the list. */
+export interface PhotoSubjectListItem {
+  photoSubject: SourceView;
+  /** How many photos the subject has; more than one for a stack. */
+  photoCount: number;
 }
 
-/** The photos as rows, by time, those without a time last (`getPhotos`). */
-export const getPhotoListItems = (sessionView: Pick<SessionView, "sources" | "context">): PhotoListItem[] =>
-  getPhotos(sessionView).map((photo) => ({ photo, imageCount: getPhotoImages(sessionView, photo).length }));
+/** The photo subjects as rows, by time, those without a time last (`getPhotoSubjects`). */
+export const getPhotoSubjectListItems = (
+  sessionView: Pick<SessionView, "sources" | "context">,
+): PhotoSubjectListItem[] =>
+  getPhotoSubjects(sessionView).map((photoSubject) => ({
+    photoSubject,
+    photoCount: getPhotosOfSubject(sessionView, photoSubject).length,
+  }));

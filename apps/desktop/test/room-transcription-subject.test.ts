@@ -51,11 +51,11 @@ describe("subject of the room “Transkription”", () => {
     expect(getTranscriptionSubject(VIEW_WITH_CONTEXT_FILE, search).kind).toBe(kind);
   });
 
-  it("opens a photo that is not context on the photo sheet", () => {
+  it("opens a photo that is not context as a photo subject", () => {
     expect(getTranscriptionSubject(VIEW, { source: PHOTO_ID })).toMatchObject({
-      kind: "photo",
+      kind: "photoSubject",
       source: { id: PHOTO_ID },
-      shownImageSource: { id: PHOTO_ID },
+      shownPhotoSource: { id: PHOTO_ID },
     });
   });
 

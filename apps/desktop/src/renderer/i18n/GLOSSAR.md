@@ -52,6 +52,9 @@ sollen dasselbe Wort benutzen.
 | Scanseite                | scan page                  | `ScanPage`                    | ein Bild bzw. eine PDF-Seite eines Scans                                                                            |
 | Seite im Tagebuch        | page                       | `diaryPageLabel`              | wie die Seite im Heft heißt: „4“, „6–7“, „A1“                                                                       |
 | Doppelseite              | spread                     | `isScanSpread`                |                                                                                                                     |
+| Foto                     | photo                      | `Source` (`kind: "photo"`)    | eine Datei; in einem Stapel jede einzeln                                                                            |
+| Motiv                    | subject                    | `photoSubject`                | was einmal zählt: ein einzelnes Foto oder ein ganzer Stapel, mit einer Uhrzeit und einer Bildbeschreibung           |
+| Stapel                   | stack                      | `PhotoStack` in Namen         | Fotos, die dasselbe zeigen                                                                                          |
 | Rahmen                   | frame                      | `DiaryEntryFrame`             | Ausschnitt eines Tagebucheintrags auf einer Scanseite; im Code bis Stufe 5 `Region`                                 |
 | Tagebucheintrag          | diary entry                | `DiaryEntry`                  | ein oder mehrere Rahmen, eine Notierzeit; in der Aufgabe „Tagebuch“ kurz „Eintrag“ (entry)                          |
 | Notiert um               | time noted                 | `notedAtPlainTimeString`      | Feld für die Notierzeit auf der Karte eines Eintrags                                                                |

@@ -3,7 +3,7 @@
  * (`apps/desktop/src/renderer/rooms/transcription/list/transcriptionListItems.ts`): recordings with the state of their
  * lines, the diary per scan, the tally of photos, and where a moved context item lands.
  */
-import { UNDESCRIBED_PHOTO_ID, VIEW_WITH_FURTHER_IMAGES } from "../src/renderer/gallery/transcription-photo-fixture.ts";
+import { UNDESCRIBED_PHOTO_ID, VIEW_WITH_STACKED_PHOTOS } from "../src/renderer/gallery/transcription-photo-fixture.ts";
 import { describe, expect, it } from "vite-plus/test";
 import {
   TRANSCRIPTION_VIEW,
@@ -14,7 +14,7 @@ import {
   filterRecordingListItems,
   findDiaryEntryToOpen,
   getDiaryListItems,
-  getPhotoListItems,
+  getPhotoSubjectListItems,
   getRecordingListItems,
 } from "../src/renderer/rooms/transcription/list/transcriptionListItems.ts";
 
@@ -139,24 +139,26 @@ describe("photos in the list of the room “Transkription”", () => {
   )!;
 
   it("lists them by time, the one without a time last", () => {
-    const photoListItems = getPhotoListItems(TRANSCRIPTION_VIEW);
-    expect(photoListItems).toHaveLength(14);
-    expect(photoListItems.at(-1)!.photo.id).toBe(photoWithoutTime.id);
-    const startTimes = photoListItems.slice(0, -1).map(({ photo }) => photo.startPlainDateTimeMs!);
+    const photoSubjectListItems = getPhotoSubjectListItems(TRANSCRIPTION_VIEW);
+    expect(photoSubjectListItems).toHaveLength(14);
+    expect(photoSubjectListItems.at(-1)!.photoSubject.id).toBe(photoWithoutTime.id);
+    const startTimes = photoSubjectListItems.slice(0, -1).map(({ photoSubject }) => photoSubject.startPlainDateTimeMs!);
     expect(startTimes).toEqual(startTimes.toSorted((a, b) => a - b));
   });
 
   it("leaves out photos kept as context: they stand under “Kontext”", () => {
     const context = [{ ...TRANSCRIPTION_VIEW.context[0]!, sourceId: photoWithoutTime.id }];
-    const photoIds = getPhotoListItems({ ...TRANSCRIPTION_VIEW, context }).map(({ photo }) => photo.id);
+    const photoIds = getPhotoSubjectListItems({ ...TRANSCRIPTION_VIEW, context }).map(
+      ({ photoSubject }) => photoSubject.id,
+    );
     expect(photoIds).toHaveLength(13);
     expect(photoIds).not.toContain(photoWithoutTime.id);
   });
 
-  it("gives a stack of photos one row that counts its images", () => {
-    const photoListItems = getPhotoListItems(VIEW_WITH_FURTHER_IMAGES);
-    expect(photoListItems).toHaveLength(14);
-    const imageCountByPhotoId = new Map(photoListItems.map((item) => [item.photo.id, item.imageCount]));
-    expect(imageCountByPhotoId.get(UNDESCRIBED_PHOTO_ID)).toBe(3);
+  it("gives a stack of photos one row that counts its photos", () => {
+    const photoSubjectListItems = getPhotoSubjectListItems(VIEW_WITH_STACKED_PHOTOS);
+    expect(photoSubjectListItems).toHaveLength(14);
+    const photoCountById = new Map(photoSubjectListItems.map((item) => [item.photoSubject.id, item.photoCount]));
+    expect(photoCountById.get(UNDESCRIBED_PHOTO_ID)).toBe(3);
   });
 });

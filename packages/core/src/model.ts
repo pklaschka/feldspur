@@ -201,10 +201,10 @@ export const Source = z.object({
   importedAt: z.iso.datetime(),
   /**
    * Additional image of the same page (e.g. page in two photos, back side), or a photo in the stack of another one that
-   * shows the same: id of the main source. Parts take over the position of the main source; a stack has one description,
-   * on the main source.
+   * shows the same: id of its main image. Further images take over the position of the main image; a stack has one
+   * description, on the main image.
    */
-  partOf: Id.nullable().default(null),
+  mainImageId: Id.nullable().default(null),
   /**
    * Follow-up recording: this file seamlessly continues the named recording (a recorder splits a
    * continuous recording into several files). Start = end of the previous file.

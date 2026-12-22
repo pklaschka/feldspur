@@ -6,7 +6,7 @@ import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { splitEditedTranscriptLine, type ChangeTranscriptLines } from "./editedTranscriptLineActions.ts";
 import { finishTranscriptLineEdit } from "./transcriptLineEdit.ts";
 import { splitTranscriptLineText } from "./transcriptLines.ts";
-import { useSetTimeToPositionFunction } from "./useTranscriptLineTimeToPosition.ts";
+import { useSetTranscriptLineTimeToPositionFunction } from "./useSetTranscriptLineTimeToPosition.ts";
 
 /** What `useEditedTranscriptLineCommands` needs of the open editor. */
 export interface EditedTranscriptLineCommandsInput {
@@ -54,7 +54,11 @@ export function useEditedTranscriptLineCommands(input: EditedTranscriptLineComma
       positionMediaMs: getPositionMediaMs(),
       nextAtMediaMs,
     });
-  const setTimeToPosition = useSetTimeToPositionFunction(source, player, changeTranscriptLines);
+  const setTranscriptLineTimeToPosition = useSetTranscriptLineTimeToPositionFunction(
+    source,
+    player,
+    changeTranscriptLines,
+  );
   const splitAtCaret = () => {
     const transcriptLineSplit = getTranscriptLineSplit(textFieldRef.current?.selectionStart ?? caretIndex);
     if (transcriptLineSplit)
@@ -65,7 +69,7 @@ export function useEditedTranscriptLineCommands(input: EditedTranscriptLineComma
   useEscapeCommand(TRANSCRIPTION_COMMANDS.finishTranscriptLineEdit, finishTranscriptLineEdit);
   useCommand(
     TRANSCRIPTION_COMMANDS.setTranscriptLineTimeToPosition,
-    () => runTranscriptLineChange(setTimeToPosition(transcriptLine.id)),
+    () => runTranscriptLineChange(setTranscriptLineTimeToPosition(transcriptLine.id)),
     !isOriginalMissing,
   );
   useCommand(TRANSCRIPTION_COMMANDS.splitTranscriptLine, splitAtCaret, getTranscriptLineSplit(caretIndex) !== null);

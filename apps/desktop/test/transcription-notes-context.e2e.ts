@@ -1,8 +1,8 @@
 /**
  * Walk through the room “Transkription” in the built desktop app, the part without the playback: work notes on a
  * recording, context items written and put in order by dragging their handle, the way from a diary entry to the time
- * axis and back, a photo described in words, and the place the project opens at after a restart. Needs ffmpeg on the path. Run like
- * `smoke.e2e.ts`: `vp run e2e` runs all of them.
+ * axis and back, a photo described in words, and the place the project opens at after a restart. Needs ffmpeg on the
+ * path. Run like `smoke.e2e.ts`: `vp run e2e` runs all of them.
  *
  *   FELDSPUR_SCREENSHOT=shot.png … stores a screenshot where it fails
  */
@@ -219,26 +219,26 @@ try {
   });
 
   await step("A photo is described, which its row in the list and the search show", async () => {
-    await getList(page).getByRole("button", { name: "2 Fotos" }).click();
+    await getList(page).getByRole("button", { name: "2 Motive" }).click();
     await getList(page).getByRole("link", { name: /^F-/ }).first().click();
     const field = page.getByRole("textbox", { name: "Bildbeschreibung" });
     await field.and(page.locator(":focus")).waitFor();
     await page.keyboard.type(IMAGE_DESCRIPTION);
-    await getList(page).getByRole("button", { name: "2 Fotos, 1 beschrieben" }).waitFor();
+    await getList(page).getByRole("button", { name: "2 Motive, 1 beschrieben" }).waitFor();
     await getList(page).getByRole("searchbox").fill("leere bühne");
     await getList(page).getByRole("link", { name: /^F-/ }).filter({ hasText: IMAGE_DESCRIPTION }).waitFor();
     await getList(page).getByRole("searchbox").fill("");
   });
 
-  await step("The next photo is stacked with it: one photo with two images and one description", async () => {
+  await step("The next photo is stacked with it: one subject with two photos and one description", async () => {
     await page.keyboard.press("Control+Enter");
     await page.getByRole("button", { name: /^Mit F-\d+ stapeln$/ }).click();
-    await page.getByRole("heading", { name: "Foto 1 von 1 · Bild 2 von 2" }).waitFor();
+    await page.getByRole("heading", { name: "Motiv 1 von 1 · Foto 2 von 2" }).waitFor();
     const imageDescription = await page.getByRole("textbox", { name: "Bildbeschreibung" }).inputValue();
     if (imageDescription !== IMAGE_DESCRIPTION) throw new Error(`Description of the stack: ${imageDescription}`);
     await page.getByRole("button", { name: "Nach oben legen" }).click();
-    await page.getByRole("heading", { name: "Foto 1 von 1 · Bild 1 von 2" }).waitFor();
-    await getList(page).getByRole("button", { name: "1 Foto, 1 beschrieben" }).waitFor();
+    await page.getByRole("heading", { name: "Motiv 1 von 1 · Foto 1 von 2" }).waitFor();
+    await getList(page).getByRole("button", { name: "1 Motiv, 1 beschrieben" }).waitFor();
     await getList(page).getByRole("link", { name: /^T-01/ }).click();
   });
 
@@ -249,7 +249,7 @@ try {
     const diaryText = await getSheet(page).getByRole("textbox").last().inputValue();
     if (diaryText !== DIARY_TEXT) throw new Error(`Diary text after the restart: ${diaryText}`);
     await waitForContextOrder(page, ["Marktordnung", "Wetter", "Lageplan"]);
-    await getList(page).getByRole("button", { name: "1 Foto, 1 beschrieben" }).waitFor();
+    await getList(page).getByRole("button", { name: "1 Motiv, 1 beschrieben" }).waitFor();
     await getList(page).getByRole("link", { name: /^A-01/ }).click();
     const noteBox = page.getByRole("checkbox", { name: "Erledigt: Rauschen prüfen und filtern" });
     await noteBox.waitFor();

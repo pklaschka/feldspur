@@ -52,6 +52,10 @@ Montage-ID
   aller Quellen auf der Zeitachse, den dritten aus dem Text des Einsatztranskripts. Im Montagevideo stehen nur die
   ersten beiden Blöcke (@sec-montage-id).
 
+Motiv
+: Was auf Fotos einmal zählt: ein einzelnes Foto oder ein ganzer Stapel. Ein Motiv hat eine Uhrzeit und eine
+  Bildbeschreibung.
+
 Notierzeit
 : Die Uhrzeit, zu der ein Tagebucheintrag geschrieben wurde (Feld "Notiert um"). Hieß bis Version 0.5 "Randnotiz".
 
@@ -89,6 +93,9 @@ Scanseite
 
 Sprecherkürzel
 : Wer in einer Zeile der Mitschrift spricht, etwa "B1" oder "I". Vorweg getippt ("B1: ") wandert es in sein Feld.
+
+Stapel
+: Fotos, die dasselbe zeigen, zusammengelegt zu einem Motiv. Das oberste Foto steht für alle.
 
 Stelle
 : Wo die Wiedergabe in einer Aufnahme steht, gezählt ab dem Anfang der Datei ("Stelle 8:22").

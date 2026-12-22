@@ -50,7 +50,7 @@ describe("order of typing up", () => {
     // Given T-01 · 1 framed on an image that was added to the page of T-01 later
     const firstDiaryEntry = findDiaryEntry("T-01 · 1");
     const mainScan = TRANSCRIPTION_VIEW.sources.find((source) => source.id === firstDiaryEntry.frames[0]!.sourceId)!;
-    const sources = [...TRANSCRIPTION_VIEW.sources, { ...mainScan, id: "part", partOf: mainScan.id }];
+    const sources = [...TRANSCRIPTION_VIEW.sources, { ...mainScan, id: "part", mainImageId: mainScan.id }];
     const onFurtherImage = { ...firstDiaryEntry, frames: [{ ...firstDiaryEntry.frames[0]!, sourceId: "part" }] };
     const sessionView = {
       ...getViewWithDiaryEntries((diaryEntries) =>

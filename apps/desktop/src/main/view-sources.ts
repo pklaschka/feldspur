@@ -110,7 +110,7 @@ function getDiaryEntriesByScanId(basis: SessionViewBasis): Map<Id, DiaryEntry[]>
 
 /** The role of a file; a further image or PDF page has the role of its main file. */
 function getRoleOfSource(basis: SessionViewBasis, source: Source): Role {
-  return source.partOf ? (basis.sourceById.get(source.partOf)?.role ?? source.role) : source.role;
+  return source.mainImageId ? (basis.sourceById.get(source.mainImageId)?.role ?? source.role) : source.role;
 }
 
 /**
@@ -148,8 +148,8 @@ export function getSourceViews(basis: SessionViewBasis): SourceView[] {
       id: source.id,
       label: source.label,
       kind: source.kind,
-      partOf: source.partOf,
-      parts: input.sources.filter((part) => part.partOf === source.id).map((part) => part.id),
+      mainImageId: source.mainImageId,
+      furtherImageIds: input.sources.filter((image) => image.mainImageId === source.id).map((image) => image.id),
       continuesSourceId: source.continuesSourceId,
       fileName: source.fileName,
       deviceId: source.deviceId,

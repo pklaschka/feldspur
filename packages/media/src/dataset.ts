@@ -332,7 +332,7 @@ export function getExportDescription(transcript: SessionTranscript, options: Des
     const personId = deviceId ? devices.get(deviceId)?.personId : null;
     return personId ? (persons.get(personId) ?? null) : null;
   };
-  // Sources that go into this export: on the timeline or as context, without parts of a page.
+  // Sources that go into this export: on the timeline or as context, without further images.
   const inExport = new Set(header.sources);
   const sources: DescribedSource[] = input.sources
     // Originals copied along belong to it, also pages of a diary page or sources without a position.

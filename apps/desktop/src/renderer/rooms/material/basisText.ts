@@ -26,7 +26,7 @@ export const BASIS_TEXT = {
         "Column “Zeitbeleg”: this recording continues another one; {linkedFileLabel}: its short label, e.g. V-04",
       message: `setzt ${linkedFileLabel} fort`,
     }),
-  part: (linkedFileLabel) =>
+  mainImage: (linkedFileLabel) =>
     msg({
       comment: "Column “Zeitbeleg”: this image shows the same page as another one; {linkedFileLabel}: its short label",
       message: `weiteres Bild zu ${linkedFileLabel}`,
@@ -47,7 +47,7 @@ export function getBasisText(
   linkedFileLabel: string,
 ): MessageDescriptor | null {
   if (basisKind === null) return null;
-  if (basisKind === "part" && kind === "photo") return getStackedPhotoBasisText(linkedFileLabel);
+  if (basisKind === "mainImage" && kind === "photo") return getStackedPhotoBasisText(linkedFileLabel);
   return BASIS_TEXT[basisKind](linkedFileLabel);
 }
 

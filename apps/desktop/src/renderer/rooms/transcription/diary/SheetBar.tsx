@@ -1,6 +1,6 @@
 /**
- * The line above a sheet of the room “Transkription”: the diary transcription sheet, the photo sheet and the sheet of a
- * file kept as context.
+ * The line above a sheet of the room “Transkription”: the diary transcription sheet, the photo subject sheet and the
+ * sheet of a file kept as context.
  */
 import type { SourceKind } from "@feldspur/core";
 import type { ReactNode } from "react";

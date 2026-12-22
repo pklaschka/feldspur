@@ -19,8 +19,9 @@ const toFileChoice = (source: SourceView) => ({ value: source.id, label: source.
 
 /**
  * The dialogs a file's menu opens (`FileMenu`), for the file the room's store names: “Anderes Gerät”, “In anderen
- * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln” and “Setzt eine Aufnahme fort”. Place it
- * once in the room. Each dialog acts as one undo step and closes; an error stays inside it.
+ * Einsatz legen”, “Uhrzeit eintragen”, “Als weiteres Bild zu einer Seite”, “Auf ein anderes Foto stapeln” and “Setzt
+ * eine Aufnahme fort”. Place it once in the room. Each dialog acts as one undo step and closes; an error stays inside
+ * it.
  */
 export function FileDialogs(props: { sessionView: SessionView }) {
   const { sessionView } = props;
@@ -103,7 +104,7 @@ function PageImageDialog({ source, sessionView, onChange, ...dialogProps }: File
       options={source ? getPages(source, sessionView).map(toFileChoice) : []}
       confirmLabel={<Trans comment="Button that makes the image a further image of the chosen page">Zuordnen</Trans>}
       missingChoiceText={<Trans>Wähl das Bild, zu dessen Seite dieses gehört.</Trans>}
-      onChoose={(pageSourceId) => source && onChange((platform) => platform.setPartOf(source.id, pageSourceId))}
+      onChoose={(pageSourceId) => source && onChange((platform) => platform.setMainImage(source.id, pageSourceId))}
     />
   );
 }
@@ -128,7 +129,7 @@ function PhotoStackDialog({ source, sessionView, onChange, ...dialogProps }: Fil
       options={source ? getPhotosToStackOnto(source, sessionView).map(toFileChoice) : []}
       confirmLabel={<Trans comment="Button that stacks the photo onto the chosen one">Stapeln</Trans>}
       missingChoiceText={<Trans>Wähl das Foto, auf das dieses gestapelt wird.</Trans>}
-      onChoose={(topPhotoId) => source && onChange((platform) => platform.setPartOf(source.id, topPhotoId))}
+      onChoose={(mainImageId) => source && onChange((platform) => platform.setMainImage(source.id, mainImageId))}
     />
   );
 }

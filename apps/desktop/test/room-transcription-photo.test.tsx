@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * Room “Transkription”, describing photos: the section “Fotos” of the list, typing and saving on the photo sheet, the
- * steps from photo to photo, the field on the sheet of an image kept as context, and finding a description.
+ * Room “Transkription”, describing photos: the section “Fotos” of the list, typing and saving on the photo subject
+ * sheet, the steps from subject to subject, the field on the sheet of an image kept as context, and finding a
+ * description.
  */
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -14,12 +15,12 @@ import {
 } from "../src/renderer/gallery/transcription-diary-fixture.ts";
 import {
   DESCRIBED_PHOTO_ID,
-  FURTHER_IMAGE_IDS,
+  STACKED_PHOTO_IDS,
   getViewWithChangedSources,
   PHOTO_DESCRIPTION,
   PHOTO_VIEW,
   UNDESCRIBED_PHOTO_ID,
-  VIEW_WITH_FURTHER_IMAGES,
+  VIEW_WITH_STACKED_PHOTOS,
 } from "../src/renderer/gallery/transcription-photo-fixture.ts";
 import { resetRoomStores } from "../src/renderer/platform/index.ts";
 import { searchTranscription } from "../src/renderer/rooms/transcription/list/transcriptionSearch.ts";
@@ -52,8 +53,8 @@ async function openRoom(search: string, sessionView: SessionView = PHOTO_VIEW) {
   const standIns = createDiaryStandIns(sessionView);
   const watched = {
     setImageDescription: vi.fn(standIns.setImageDescription),
-    setPartOf: vi.fn(standIns.setPartOf),
-    setPhotoStackTopImage: vi.fn(standIns.setPhotoStackTopImage),
+    setMainImage: vi.fn(standIns.setMainImage),
+    setPhotoStackMainImage: vi.fn(standIns.setPhotoStackMainImage),
   };
   const app = await openApp(`${ROOM}?${search}`, PROJECT, {
     getSession: async () => sessionView,
@@ -74,7 +75,7 @@ afterEach(() => {
 describe("room “Transkription”: photos in the list", () => {
   it("counts them in one line that unfolds into a row per photo", async () => {
     await openRoom("source=v2");
-    expect(getPhotoTally().textContent).toBe("14 Fotos, 2 beschrieben");
+    expect(getPhotoTally().textContent).toBe("14 Motive, 2 beschrieben");
     expect(getPhotoRows()).toHaveLength(0);
     await click(getPhotoTally());
     expect(getPhotoTally().getAttribute("aria-expanded")).toBe("true");
@@ -92,7 +93,7 @@ describe("room “Transkription”: photos in the list", () => {
   });
 });
 
-describe("room “Transkription”: photo sheet", () => {
+describe("room “Transkription”: photo subject sheet", () => {
   it("saves a description when the field is left", async () => {
     const { setImageDescription } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
     expect(document.activeElement).toBe(getField());
@@ -103,7 +104,7 @@ describe("room “Transkription”: photo sheet", () => {
     expect(getSheet().textContent).toContain("Gespeichert");
     // The blank at the end stays in the field while one types on
     expect(getField().value).toBe("Zwei Kinder am Zaun ");
-    expect(getPhotoTally().textContent).toBe("14 Fotos, 3 beschrieben");
+    expect(getPhotoTally().textContent).toBe("14 Motive, 3 beschrieben");
   });
 
   it("removes a description that is emptied", async () => {
@@ -112,7 +113,7 @@ describe("room “Transkription”: photo sheet", () => {
     await type(getField(), "");
     await leave(getField());
     expect(setImageDescription).toHaveBeenCalledExactlyOnceWith(DESCRIBED_PHOTO_ID, "");
-    expect(getPhotoTally().textContent).toBe("14 Fotos, 1 beschrieben");
+    expect(getPhotoTally().textContent).toBe("14 Motive, 1 beschrieben");
   });
 
   it("saves and goes on with Mod + Enter, and back with Mod + Shift + Enter", async () => {
@@ -169,12 +170,12 @@ describe("room “Transkription”: photo sheet", () => {
     const { setImageDescription, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
     setImageDescription.mockRejectedValueOnce(createFailure("core/db.notFound", "input"));
     await type(getField(), "Zwei Kinder");
-    await click(findButton("Nächstes Foto", getSheet()));
+    await click(findButton("Nächstes Motiv", getSheet()));
     expect(history.location.search).toBe(`?source=${UNDESCRIBED_PHOTO_ID}`);
     expect(getField().value).toBe("Zwei Kinder");
-    expect(findButton("Nächstes Foto", getSheet())!.disabled).toBe(true);
+    expect(findButton("Nächstes Motiv", getSheet())!.disabled).toBe(true);
     await click(findButton("Noch einmal", getSheet()));
-    expect(findButton("Nächstes Foto", getSheet())!.disabled).toBe(false);
+    expect(findButton("Nächstes Motiv", getSheet())!.disabled).toBe(false);
     expect(setImageDescription).toHaveBeenCalledTimes(2);
   });
 
@@ -192,30 +193,30 @@ describe("room “Transkription”: photo sheet", () => {
   });
 
   it("looks through a stack by its tiles, keeping the one description, and goes on to the next photo", async () => {
-    const { history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`, VIEW_WITH_FURTHER_IMAGES);
+    const { history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`, VIEW_WITH_STACKED_PHOTOS);
     await type(getField(), "Zwei Kinder");
-    await click(getSheet().querySelector('[aria-label="Bild 3 von 3"]'));
+    await click(getSheet().querySelector('[aria-label="Foto 3 von 3"]'));
     await act(settle);
-    expect(history.location.search).toBe(`?source=${FURTHER_IMAGE_IDS[1]}`);
-    expect(getSheet().querySelector("h3")!.textContent).toContain("Bild 3 von 3");
+    expect(history.location.search).toBe(`?source=${STACKED_PHOTO_IDS[1]}`);
+    expect(getSheet().querySelector("h3")!.textContent).toContain("Foto 3 von 3");
     expect(getField().value).toBe("Zwei Kinder");
     await press({ key: "Enter", code: "Enter", ctrlKey: true });
     await act(settle);
-    expect(getSheet().querySelector("h3")!.textContent).toBe("Foto 4 von 14");
+    expect(getSheet().querySelector("h3")!.textContent).toBe("Motiv 4 von 14");
   });
 });
 
 describe("room “Transkription”: stacking photos that show the same", () => {
   it("stacks the open photo with the one before, saving what was typed first, and stays on it", async () => {
-    const { setImageDescription, setPartOf, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    const { setImageDescription, setMainImage, history } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
     await type(getField(), "Noch einmal");
     await click(findButton("Mit F-002 stapeln", getSheet()));
     await act(settle);
     // Then the text was saved before, and stands in the description of the stack
     expect(setImageDescription).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, "Noch einmal");
-    expect(setPartOf).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, DESCRIBED_PHOTO_ID);
+    expect(setMainImage).toHaveBeenCalledExactlyOnceWith(UNDESCRIBED_PHOTO_ID, DESCRIBED_PHOTO_ID);
     expect(history.location.search).toBe(`?source=${UNDESCRIBED_PHOTO_ID}`);
-    expect(getSheet().querySelector("h3")!.textContent).toBe("Foto 2 von 13 · Bild 2 von 2");
+    expect(getSheet().querySelector("h3")!.textContent).toBe("Motiv 2 von 13 · Foto 2 von 2");
     expect(getField().value).toBe(`${PHOTO_DESCRIPTION}\n\nNoch einmal`);
     expect(document.activeElement).toBe(getField());
     // And the next photo can be stacked with it as well
@@ -225,12 +226,12 @@ describe("room “Transkription”: stacking photos that show the same", () => {
   });
 
   it("does not stack while the text cannot be saved", async () => {
-    const { setImageDescription, setPartOf } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
+    const { setImageDescription, setMainImage } = await openRoom(`source=${UNDESCRIBED_PHOTO_ID}`);
     setImageDescription.mockRejectedValueOnce(createFailure("core/db.notFound", "input"));
     await type(getField(), "Noch einmal");
     await click(findButton("Mit F-002 stapeln", getSheet()));
     await act(settle);
-    expect(setPartOf).not.toHaveBeenCalled();
+    expect(setMainImage).not.toHaveBeenCalled();
     expect(getField().value).toBe("Noch einmal");
     expect(findButton("Mit F-002 stapeln", getSheet())!.disabled).toBe(true);
   });
@@ -242,20 +243,20 @@ describe("room “Transkription”: stacking photos that show the same", () => {
     expect(findButton("Beschreibung von F-002 übernehmen", getSheet())).toBeDefined();
   });
 
-  it("takes an image out of its stack, which stays open as a photo of its own", async () => {
-    const { setPartOf } = await openRoom(`source=${FURTHER_IMAGE_IDS[0]}`, VIEW_WITH_FURTHER_IMAGES);
+  it("takes a photo out of its stack, which stays open as a subject of its own", async () => {
+    const { setMainImage } = await openRoom(`source=${STACKED_PHOTO_IDS[0]}`, VIEW_WITH_STACKED_PHOTOS);
     await click(findButton("Aus dem Stapel lösen", getSheet()));
     await act(settle);
-    expect(setPartOf).toHaveBeenCalledExactlyOnceWith(FURTHER_IMAGE_IDS[0], null);
-    expect(getSheet().querySelector("h3")!.textContent).toMatch(/^Foto \d+ von 15$/);
+    expect(setMainImage).toHaveBeenCalledExactlyOnceWith(STACKED_PHOTO_IDS[0], null);
+    expect(getSheet().querySelector("h3")!.textContent).toMatch(/^Motiv \d+ von 15$/);
   });
 
-  it("puts another image on top, which then has no buttons any more", async () => {
-    const { setPhotoStackTopImage } = await openRoom(`source=${FURTHER_IMAGE_IDS[0]}`, VIEW_WITH_FURTHER_IMAGES);
+  it("puts another photo on top, which then has no buttons any more", async () => {
+    const { setPhotoStackMainImage } = await openRoom(`source=${STACKED_PHOTO_IDS[0]}`, VIEW_WITH_STACKED_PHOTOS);
     await click(findButton("Nach oben legen", getSheet()));
     await act(settle);
-    expect(setPhotoStackTopImage).toHaveBeenCalledExactlyOnceWith(FURTHER_IMAGE_IDS[0]);
-    expect(getSheet().querySelector("h3")!.textContent).toContain("Bild 1 von 3");
+    expect(setPhotoStackMainImage).toHaveBeenCalledExactlyOnceWith(STACKED_PHOTO_IDS[0]);
+    expect(getSheet().querySelector("h3")!.textContent).toContain("Foto 1 von 3");
     expect(findButton("Nach oben legen", getSheet())).toBeUndefined();
   });
 });

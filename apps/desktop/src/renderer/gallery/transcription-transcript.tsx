@@ -98,7 +98,11 @@ export const TRANSCRIPTION_TRANSCRIPT_STATES: readonly GalleryState[] = [
     group: "rooms/transcription",
     title: "“Zeit hierher” on closed lines: one was just corrected, the button of the next one has the focus",
     render: showAfterSteps(
-      [{ click: `[data-transcript-line-row="${EDITED_TRANSCRIPT_LINE_ID}"] [data-transcript-line-time-to-position]` }],
+      [
+        {
+          click: `[data-transcript-line-row="${EDITED_TRANSCRIPT_LINE_ID}"] [data-set-transcript-line-time-to-position]`,
+        },
+      ],
       showRoomWithPlayableRecordings(VIDEO_AT_DESIGN_POINT, {
         getSession: async () => DESIGN_VIEW,
         updateTranscriptLine: async () => DESIGN_VIEW,

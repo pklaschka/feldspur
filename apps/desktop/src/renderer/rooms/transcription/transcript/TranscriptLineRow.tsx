@@ -6,7 +6,7 @@ import { Icon } from "../../../ui/index.ts";
 import {
   TRANSCRIPT_LINE_ROW_ATTRIBUTE,
   TRANSCRIPT_LINE_TEXT_ATTRIBUTE,
-  TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE,
+  SET_TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE,
 } from "../focusTargets.ts";
 import type { RecordingPlayer } from "../recording/recordingPlayer.ts";
 import { transcription } from "../store.ts";
@@ -30,7 +30,7 @@ export interface TranscriptLineRowProps {
   /** The line was typed a moment ago and is on its way into the project: shown, not to be changed yet. */
   isBeingCreated: boolean;
   /** “Zeit hierher” on the closed line: sets its time mark to the point heard. */
-  onSetTimeToPosition: (transcriptLineId: string) => void;
+  onSetTranscriptLineTimeToPosition: (transcriptLineId: string) => void;
 }
 
 /** Where in a line's text a click landed, as an index into the text; `null` when the browser cannot say. */
@@ -43,11 +43,11 @@ function findClickedCaretIndex(event: MouseEvent<HTMLElement>): number | null {
 
 /**
  * One line of the open recording in the list of lines: its time (a button that moves the playback there, without
- * starting it), “Zeit hierher” beside it while the pointer or the focus is in the row, who speaks, and the text. A click on the text, or Enter on it, takes the line up for editing with the
- * text cursor where the click was; the row then shows its fields and buttons (`TranscriptLineEditor`). An imported
- * line that is not read yet carries a stripe at its left edge, a button that marks it as read. Reads from the room's
- * store itself whether it is the one edited or pointed out, and stands in `memo`: with thousands of lines only the rows
- * concerned redraw.
+ * starting it), “Zeit hierher” beside it while the pointer or the focus is in the row, who speaks, and the text. A
+ * click on the text, or Enter on it, takes the line up for editing with the text cursor where the click was; the row
+ * then shows its fields and buttons (`TranscriptLineEditor`). An imported line that is not read yet carries a stripe at
+ * its left edge, a button that marks it as read. Reads from the room's store itself whether it is the one edited or
+ * pointed out, and stands in `memo`: with thousands of lines only the rows concerned redraw.
  */
 export const TranscriptLineRow = memo(function TranscriptLineRow(props: TranscriptLineRowProps) {
   const { transcriptLine, source, player } = props;
@@ -127,9 +127,9 @@ function ClosedTranscriptLine(props: TranscriptLineRowProps & { transcriptLineTi
   return (
     <>
       {props.source.file !== "missing" && !props.isBeingCreated && (
-        <TimeToPositionButton
+        <SetTranscriptLineTimeToPositionButton
           transcriptLineTime={props.transcriptLineTime}
-          onSetTimeToPosition={() => props.onSetTimeToPosition(transcriptLine.id)}
+          onSetTranscriptLineTimeToPosition={() => props.onSetTranscriptLineTimeToPosition(transcriptLine.id)}
         />
       )}
       <span className={styles.speaker}>{transcriptLine.speaker}</span>
@@ -147,18 +147,21 @@ function ClosedTranscriptLine(props: TranscriptLineRowProps & { transcriptLineTi
 }
 
 /**
- * “Zeit hierher” on a closed line, an icon beside its time: sets the time mark to the point heard without taking the line
- * up. Pressing it while another line is in work leaves that one open. A plain button with a `title`, not `IconButton`:
- * there are thousands of rows, and each tooltip of ours is an element of its own.
+ * “Zeit hierher” on a closed line, an icon beside its time: sets the time mark to the point heard without taking the
+ * line up. Pressing it while another line is in work leaves that one open. A plain button with a `title`, not
+ * `IconButton`: there are thousands of rows, and each tooltip of ours is an element of its own.
  */
-function TimeToPositionButton(props: { transcriptLineTime: string; onSetTimeToPosition: () => void }) {
+function SetTranscriptLineTimeToPositionButton(props: {
+  transcriptLineTime: string;
+  onSetTranscriptLineTimeToPosition: () => void;
+}) {
   const { t } = useLingui();
   const { transcriptLineTime } = props;
   return (
     <button
       type="button"
-      className={styles.timeToPosition}
-      {...{ [TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE]: "" }}
+      className={styles.setTranscriptLineTimeToPosition}
+      {...{ [SET_TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE]: "" }}
       aria-label={t({
         comment:
           "Name of the icon button beside the time of a transcript line that is not being edited: sets its time mark to the point of the recording heard right now; {transcriptLineTime}: the line's time so far, such as 10:40:25",
@@ -171,7 +174,7 @@ function TimeToPositionButton(props: { transcriptLineTime: string; onSetTimeToPo
       onMouseDown={keepTranscriptLineInWorkOnPress}
       // The focus goes on to the next line: Enter held down would run through line after line.
       onKeyDown={(event) => event.repeat && event.preventDefault()}
-      onClick={props.onSetTimeToPosition}
+      onClick={props.onSetTranscriptLineTimeToPosition}
     >
       <Icon name="clock" />
     </button>

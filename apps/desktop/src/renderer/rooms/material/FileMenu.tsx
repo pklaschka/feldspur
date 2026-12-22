@@ -49,7 +49,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       {acceptsTimeEvidence(source) && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("timeEntryDialog")}>{t`Uhrzeit eintragen…`}</MenuItem>
       )}
-      {!source.partOf && (
+      {!source.mainImageId && (
         <MenuItem onSelect={() => itemsProps.onOpenDialog("deviceMoveDialog")}>{t`Anderes Gerät…`}</MenuItem>
       )}
       {/* lingui-reset */}
@@ -69,7 +69,7 @@ export function FileMenu(props: { source: SourceView; sessionView: SessionView; 
       )}
       <MenuSeparator />
       {/* lingui-set comment="Entry in a file's menu in the room “Material”" */}
-      {!source.partOf && (
+      {!source.mainImageId && (
         <MenuItem
           onSelect={() => itemsProps.onOpenDialog("sessionMoveDialog")}
         >{t`In anderen Einsatz legen…`}</MenuItem>
@@ -100,9 +100,9 @@ interface FileMenuItemsProps {
  */
 function ImageMenuItems({ source, sessionView, linkedFileLabel, onChange, onOpenDialog }: FileMenuItemsProps) {
   const { t } = useLingui();
-  if (source.partOf) {
+  if (source.mainImageId) {
     return (
-      <MenuItem onSelect={() => onChange((platform) => platform.setPartOf(source.id, null))}>
+      <MenuItem onSelect={() => onChange((platform) => platform.setMainImage(source.id, null))}>
         {source.kind === "photo"
           ? t({
               comment:

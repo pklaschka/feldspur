@@ -192,7 +192,7 @@ describe("context: deliberately without time of day", () => {
     const input = createTestMarket();
     const photo = input.sources.find((source) => source.id === "IMG_0231.jpg")!;
     photo.role = "context";
-    input.sources.push({ ...photo, id: "rueckseite", label: "F-009", role: "timeline", partOf: "IMG_0231.jpg" });
+    input.sources.push({ ...photo, id: "rueckseite", label: "F-009", role: "timeline", mainImageId: "IMG_0231.jpg" });
     const timeline = resolveTimeline(input);
     // Then: only the photo stands in the context, the back side nowhere on its own
     expect(timeline.placements.has("rueckseite")).toBe(false);

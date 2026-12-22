@@ -1,8 +1,0 @@
-/* The buttons beside the tiles of a stack (`PhotoStackImageActions.tsx`). */
-@layer app {
-  .photoStackImageActions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-}

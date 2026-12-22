@@ -115,7 +115,7 @@ export type TranscriptionEvent =
   | { type: "toggleRecordingsWithoutTranscriptLinesOnly" }
   /** “Ganze Scanseite zeigen” in the diary transcription sheet. */
   | { type: "toggleWholeScanPage" }
-  /** The line “14 Fotos, 3 beschrieben” of the list was pressed. */
+  /** The line “14 Motive, 3 beschrieben” of the list was pressed. */
   | { type: "togglePhotoSection" }
   /** A photo was opened: its row is to be in sight. */
   | { type: "expandPhotoSection" }

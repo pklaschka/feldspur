@@ -125,8 +125,8 @@ describe("what the sidebar hands on", () => {
 
   it("takes no time for a diary page or a further image of a page", () => {
     expect(acceptsTimeEvidence(VIDEO)).toBe(true);
-    expect(acceptsTimeEvidence({ kind: "diary", partOf: null })).toBe(false);
-    expect(acceptsTimeEvidence({ kind: "photo", partOf: "t1" })).toBe(false);
+    expect(acceptsTimeEvidence({ kind: "diary", mainImageId: null })).toBe(false);
+    expect(acceptsTimeEvidence({ kind: "photo", mainImageId: "t1" })).toBe(false);
   });
 
   it("changes one part of the volume setting and writes a gain with its sign", () => {

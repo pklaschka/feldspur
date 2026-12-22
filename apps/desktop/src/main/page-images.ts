@@ -3,10 +3,9 @@
  * a page of the diary, or to a photo that shows the same (a photo stack, “Stapel”, its main image lies on top). Joined
  * images share the time, the device and the description of their main image.
  *
- * Called from `ipc/sessions.ts` (channels `source:…`), operated via the menu on a file and the bar of chosen files in the
- * room “Material”, and on the photo sheet of the room “Transkription”.
- * Collecting judges by file name and camera EXIF, so photographed notebook pages often end up among the photos; this
- * is where that is put right.
+ * Called from `ipc/sessions.ts` (channels `source:…`), operated via the menu on a file and the bar of chosen files in
+ * the room “Material”, and on the photo subject sheet of the room “Transkription”. Collecting judges by file name and
+ * camera EXIF, so photographed notebook pages often end up among the photos; this is where that is put right.
  */
 import type { Device, EvidenceKind, ProjectStore, Source } from "@feldspur/core";
 import { guessDevice, getEvidenceFromExif, getEvidenceFromFilename, type ImageExif } from "@feldspur/media";
@@ -18,16 +17,16 @@ import { getSessionOfSources } from "./sources.ts";
 const isImage = (source: Source) => Object.hasOwn(IMAGE_KINDS, source.kind);
 
 const E = defineErrors("main/page-images", {
-  partOfSelf: input(),
+  mainImageOfSelf: input(),
   imagesOtherSessions: state(),
   onlyImagesJoin: state(),
   onlyImagesSwitch: state(),
-  kindFromMainPage: state(),
+  kindFromMainImage: state(),
   hasDiaryEntries: state<{ label: string; count: number }>(),
   framedImageAsFurtherImage: state<{ label: string; count: number }>(),
   framedPhotoInStack: state<{ label: string; count: number }>(),
   onlyPhotosStack: state(),
-  topImageHasOwnTime: state<{ label: string }>(),
+  mainImageHasOwnTime: state<{ label: string }>(),
 });
 /** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
 export type PageImagesErrors = ErrorsOf<typeof E>;
@@ -39,77 +38,80 @@ const countDiaryEntriesOnImages = (store: ProjectStore, sessionId: string, image
     .filter((diaryEntry) => diaryEntry.frames.some((frame) => imageIds.has(frame.sourceId))).length;
 
 /**
- * The descriptions of images that become one page or stack as one text: each once, a blank line between them, so nothing
- * that was written gets lost.
+ * The descriptions of images that become one page or stack as one text: each once, a blank line between them, so
+ * nothing that was written gets lost.
  */
 const joinImageDescriptions = (images: readonly Source[]) =>
   [...new Set(images.map((image) => image.imageDescription).filter(Boolean))].join("\n\n");
 
 /**
- * Attach an image as a further part of a page or photo to a main source (mainId), or detach it (null). If the image
- * itself already has parts, they move along to the new main source. What was written about the images joins the
- * description of the main source and stays there when one is detached.
+ * Give an image its main image: it becomes a further image of that page or photo, or stands for itself again (null). If
+ * the image itself already has further images, they move along to the new main image. What was written about the images
+ * joins the description of the main image and stays there when one is detached.
  *
- * An image with framed diary entries, on itself or on its parts, cannot be attached: the time axis shows only the main
- * image of a page, so the frames could no longer be seen or moved there.
+ * An image with framed diary entries, on itself or on its further images, cannot be attached: the time axis shows only
+ * the main image of a page, so the frames could no longer be seen or moved there.
  */
-export function setPartOf(store: ProjectStore, sourceId: string, mainId: string | null): string {
+export function setMainImage(store: ProjectStore, sourceId: string, mainImageId: string | null): string {
   const source = store.getSource(sourceId);
-  if (mainId === null) {
-    store.updateSource(sourceId, { partOf: null });
+  if (mainImageId === null) {
+    store.updateSource(sourceId, { mainImageId: null });
     return source.sessionId;
   }
-  if (mainId === sourceId) throw E.partOfSelf();
-  let main = store.getSource(mainId);
-  if (main.partOf) main = store.getSource(main.partOf);
-  if (main.id === sourceId) throw E.partOfSelf();
-  if (main.sessionId !== source.sessionId) throw E.imagesOtherSessions();
-  if (!isImage(source) || !isImage(main)) {
+  if (mainImageId === sourceId) throw E.mainImageOfSelf();
+  let mainImage = store.getSource(mainImageId);
+  if (mainImage.mainImageId) mainImage = store.getSource(mainImage.mainImageId);
+  if (mainImage.id === sourceId) throw E.mainImageOfSelf();
+  if (mainImage.sessionId !== source.sessionId) throw E.imagesOtherSessions();
+  if (!isImage(source) || !isImage(mainImage)) {
     throw E.onlyImagesJoin();
   }
-  const children = store.listSources(source.sessionId).filter((candidate) => candidate.partOf === sourceId);
+  const furtherImages = store.listSources(source.sessionId).filter((candidate) => candidate.mainImageId === sourceId);
   const diaryEntryCount = countDiaryEntriesOnImages(
     store,
     source.sessionId,
-    new Set([sourceId, ...children.map((child) => child.id)]),
+    new Set([sourceId, ...furtherImages.map((furtherImage) => furtherImage.id)]),
   );
   if (diaryEntryCount) {
     const framed = { label: source.label, count: diaryEntryCount };
-    throw source.kind === "photo" && main.kind === "photo"
+    throw source.kind === "photo" && mainImage.kind === "photo"
       ? E.framedPhotoInStack(framed)
       : E.framedImageAsFurtherImage(framed);
   }
   store.transaction(() => {
-    store.updateSource(main.id, { imageDescription: joinImageDescriptions([main, source, ...children]) });
-    for (const child of children) {
-      store.updateSource(child.id, { partOf: main.id, imageDescription: "" });
+    store.updateSource(mainImage.id, {
+      imageDescription: joinImageDescriptions([mainImage, source, ...furtherImages]),
+    });
+    for (const furtherImage of furtherImages) {
+      store.updateSource(furtherImage.id, { mainImageId: mainImage.id, imageDescription: "" });
     }
     // If the kind changes (photo to diary page), the short label changes too: F-… becomes T-…
-    const label = source.kind === main.kind ? source.label : store.nextLabel(source.sessionId, main.kind);
+    const label = source.kind === mainImage.kind ? source.label : store.nextLabel(source.sessionId, mainImage.kind);
     store.updateSource(sourceId, {
-      partOf: main.id,
-      kind: main.kind,
-      deviceId: main.deviceId,
+      mainImageId: mainImage.id,
+      kind: mainImage.kind,
+      deviceId: mainImage.deviceId,
       label,
       imageDescription: "",
     });
-    if (source.deviceId && source.deviceId !== main.deviceId) store.deleteDeviceIfEmpty(source.deviceId);
+    if (source.deviceId && source.deviceId !== mainImage.deviceId) store.deleteDeviceIfEmpty(source.deviceId);
   });
   return source.sessionId;
 }
 
 /**
- * Stack photos that show the same: the first lies on top, the others become its further images (`setPartOf`).
+ * Stack photos that show the same: the first lies on top, the others become its further images (`setMainImage`).
  *
  * @returns The session id.
  */
 export function stackPhotos(store: ProjectStore, sourceIdsTopFirst: readonly string[]): string {
   const sessionId = getSessionOfSources(store, sourceIdsTopFirst);
   if (sourceIdsTopFirst.some((sourceId) => store.getSource(sourceId).kind !== "photo")) throw E.onlyPhotosStack();
-  const [topImageId, ...furtherImageIds] = sourceIdsTopFirst;
+  const [mainImageId, ...furtherImageIds] = sourceIdsTopFirst;
   store.transaction(() => {
     for (const furtherImageId of furtherImageIds) {
-      if (store.getSource(furtherImageId).partOf !== topImageId) setPartOf(store, furtherImageId, topImageId!);
+      if (store.getSource(furtherImageId).mainImageId !== mainImageId)
+        setMainImage(store, furtherImageId, mainImageId!);
     }
   });
   return sessionId;
@@ -119,30 +121,31 @@ export function stackPhotos(store: ProjectStore, sourceIdsTopFirst: readonly str
 const OWN_TIME_EVIDENCE_KINDS: ReadonlySet<string> = new Set<EvidenceKind>(["spoken", "anchor", "manual", "checked"]);
 
 /**
- * Put another image on top of its photo stack: the stack then has that image's time and short label, and keeps its
- * description. Refused while the image on top so far has a time someone gave it, which would stop counting unnoticed.
+ * Make another image the main image of its photo stack, so that it lies on top: the stack then has that image's time
+ * and short label, and keeps its description. Refused while the main image so far has a time someone gave it, which
+ * would stop counting unnoticed.
  *
  * @param sourceId A further image of a photo; the image already on top changes nothing.
  * @returns The session id.
  */
-export function setPhotoStackTopImage(store: ProjectStore, sourceId: string): string {
+export function setPhotoStackMainImage(store: ProjectStore, sourceId: string): string {
   const source = store.getSource(sourceId);
   const { sessionId } = source;
   if (source.kind !== "photo") throw E.onlyPhotosStack();
-  if (!source.partOf) return sessionId;
-  const topImage = store.getSource(source.partOf);
-  const diaryEntryCount = countDiaryEntriesOnImages(store, sessionId, new Set([topImage.id]));
-  if (diaryEntryCount) throw E.framedPhotoInStack({ label: topImage.label, count: diaryEntryCount });
+  if (!source.mainImageId) return sessionId;
+  const mainImage = store.getSource(source.mainImageId);
+  const diaryEntryCount = countDiaryEntriesOnImages(store, sessionId, new Set([mainImage.id]));
+  if (diaryEntryCount) throw E.framedPhotoInStack({ label: mainImage.label, count: diaryEntryCount });
   const hasOwnTime =
     store
       .listEvidence(sessionId)
-      .some((evidence) => evidence.sourceId === topImage.id && OWN_TIME_EVIDENCE_KINDS.has(evidence.kind)) ||
-    store.listAnchors(sessionId).some((anchor) => [anchor.a.sourceId, anchor.b.sourceId].includes(topImage.id));
-  if (hasOwnTime) throw E.topImageHasOwnTime({ label: topImage.label });
-  const { imageDescription, title, role, contextOrder, contextMade } = topImage;
+      .some((evidence) => evidence.sourceId === mainImage.id && OWN_TIME_EVIDENCE_KINDS.has(evidence.kind)) ||
+    store.listAnchors(sessionId).some((anchor) => [anchor.a.sourceId, anchor.b.sourceId].includes(mainImage.id));
+  if (hasOwnTime) throw E.mainImageHasOwnTime({ label: mainImage.label });
+  const { imageDescription, title, role, contextOrder, contextMade } = mainImage;
   store.transaction(() => {
-    store.updateSource(sourceId, { partOf: null, imageDescription, title, role, contextOrder, contextMade });
-    store.updateSource(topImage.id, {
+    store.updateSource(sourceId, { mainImageId: null, imageDescription, title, role, contextOrder, contextMade });
+    store.updateSource(mainImage.id, {
       imageDescription: "",
       title: "",
       role: "timeline",
@@ -150,7 +153,8 @@ export function setPhotoStackTopImage(store: ProjectStore, sourceId: string): st
       contextMade: "",
     });
     for (const image of store.listSources(sessionId)) {
-      if (image.id === topImage.id || image.partOf === topImage.id) store.updateSource(image.id, { partOf: sourceId });
+      if (image.id === mainImage.id || image.mainImageId === mainImage.id)
+        store.updateSource(image.id, { mainImageId: sourceId });
     }
   });
   return sessionId;
@@ -166,11 +170,11 @@ export function setPhotoStackTopImage(store: ProjectStore, sourceId: string): st
 export function setSourceKind(store: ProjectStore, sourceId: string, kind: ImageKind): string {
   const source = store.getSource(sourceId);
   if (!isImage(source)) throw E.onlyImagesSwitch();
-  if (source.partOf) throw E.kindFromMainPage();
+  if (source.mainImageId) throw E.kindFromMainImage();
   if (source.kind === kind) return source.sessionId;
-  const parts = store.listSources(source.sessionId).filter((candidate) => candidate.partOf === sourceId);
+  const furtherImages = store.listSources(source.sessionId).filter((candidate) => candidate.mainImageId === sourceId);
   if (kind === "photo") {
-    const ids = new Set([sourceId, ...parts.map((part) => part.id)]);
+    const ids = new Set([sourceId, ...furtherImages.map((furtherImage) => furtherImage.id)]);
     const diaryEntryCountOnPage = countDiaryEntriesOnImages(store, source.sessionId, ids);
     if (diaryEntryCountOnPage) {
       throw E.hasDiaryEntries({ label: source.label, count: diaryEntryCountOnPage });
@@ -179,7 +183,7 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: Image
   store.transaction(() => {
     const from = source.deviceId ? store.getDevice(source.deviceId) : null;
     const to = chooseTargetDevice(store, source, kind, from);
-    for (const movedSource of [source, ...parts]) {
+    for (const movedSource of [source, ...furtherImages]) {
       store.updateSource(movedSource.id, { kind, label: store.nextLabel(source.sessionId, kind), deviceId: to.id });
       if (
         kind === "photo" &&
@@ -191,7 +195,7 @@ export function setSourceKind(store: ProjectStore, sourceId: string, kind: Image
         }
       }
     }
-    for (const id of new Set([source.deviceId, ...parts.map((part) => part.deviceId)])) {
+    for (const id of new Set([source.deviceId, ...furtherImages.map((furtherImage) => furtherImage.deviceId)])) {
       if (!id || id === to.id) continue;
       const wasReference = id === from?.id && from.isReference;
       if (store.deleteDeviceIfEmpty(id) && wasReference && kind === "photo") store.setReferenceDevice(to.id);
@@ -208,7 +212,8 @@ function chooseTargetDevice(store: ProjectStore, source: Source, kind: ImageKind
   const sources = store.listSources(source.sessionId);
   const holdsOnlyDiary = (device: Device) => {
     const own = sources.filter(
-      (candidate) => candidate.deviceId === device.id && candidate.id !== source.id && candidate.partOf !== source.id,
+      (candidate) =>
+        candidate.deviceId === device.id && candidate.id !== source.id && candidate.mainImageId !== source.id,
     );
     return own.length > 0 && own.every((ownSource) => ownSource.kind === "diary");
   };
@@ -234,7 +239,7 @@ export function setSourcesKind(store: ProjectStore, sourceIds: readonly string[]
   const sessionId = getSessionOfSources(store, sourceIds);
   store.transaction(() => {
     for (const id of sourceIds) {
-      if (!store.getSource(id).partOf) setSourceKind(store, id, kind);
+      if (!store.getSource(id).mainImageId) setSourceKind(store, id, kind);
     }
   });
   return sessionId;

@@ -35,7 +35,7 @@ const MAX_DIARY_PAGE_LABEL_LENGTH = 40;
 /** A diary scan (main file, not a further image of a page), or the error that it is none. */
 function requireDiaryScan(store: ProjectStore, sourceId: Id): Source {
   const source = store.getSource(sourceId);
-  if (source.kind !== "diary" || source.partOf) throw E.notDiaryScan({ label: source.label });
+  if (source.kind !== "diary" || source.mainImageId) throw E.notDiaryScan({ label: source.label });
   return source;
 }
 

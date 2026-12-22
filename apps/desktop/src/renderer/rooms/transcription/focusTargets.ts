@@ -22,7 +22,7 @@ export const TRANSCRIPT_LINE_TEXT_ATTRIBUTE = "data-transcript-line-text";
 export const TRANSCRIPT_LINE_ROW_ATTRIBUTE = "data-transcript-line-row";
 
 /** Marks the button “Zeit hierher” of a closed line: the focus goes from one to the next while times are corrected. */
-export const TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE = "data-transcript-line-time-to-position";
+export const SET_TRANSCRIPT_LINE_TIME_TO_POSITION_ATTRIBUTE = "data-set-transcript-line-time-to-position";
 
 /**
  * Puts the keyboard focus on the element that carries `attribute`, if the room shows one.

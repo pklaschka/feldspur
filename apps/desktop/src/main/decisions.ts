@@ -23,7 +23,7 @@ import { formatKindHolds, getKindName, getKindVerb } from "./evidence-kind-text.
 
 const E = defineErrors("main/decisions", {
   diaryTimeFromNote: state(),
-  timeFromMainPage: state(),
+  timeFromMainImage: state(),
   notOnTimeline: state(),
   placementChanged: state(),
   evidenceNotOfSource: missing(),
@@ -121,7 +121,7 @@ function formatDecisionSentence(
 export function decidePlacement(store: ProjectStore, input: DecideInput): Id {
   const source = store.getSource(input.sourceId);
   if (source.kind === "diary") throw E.diaryTimeFromNote();
-  if (source.partOf) throw E.timeFromMainPage();
+  if (source.mainImageId) throw E.timeFromMainImage();
   const session = store.getSession(source.sessionId);
   const currentPlacement = resolveTimeline(store.loadResolveInput(session.id)).placements.get(source.id);
   if (!currentPlacement) throw E.notOnTimeline();

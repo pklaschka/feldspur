@@ -1,7 +1,7 @@
 /** Stacks of photos that show the same (`apps/desktop/src/main/page-images.ts`): one time and one description. */
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { ProjectStore } from "@feldspur/core";
-import { setPartOf, setPhotoStackTopImage, stackPhotos } from "../src/main/page-images.ts";
+import { setMainImage, setPhotoStackMainImage, stackPhotos } from "../src/main/page-images.ts";
 import { removeSource, removeSources } from "../src/main/sources.ts";
 import { getSessionView } from "../src/main/view.ts";
 
@@ -58,7 +58,7 @@ describe("photo stacks", () => {
   it("gives an image taken out its own time back and leaves the description with the stack", () => {
     const photoIds = addPhotos("Der Zaun", "Mit Kind");
     stackPhotos(store, photoIds);
-    setPartOf(store, photoIds[1]!, null);
+    setMainImage(store, photoIds[1]!, null);
     expect(getDescriptions(photoIds)).toEqual(["Der Zaun\n\nMit Kind", ""]);
     expect(getStartPlainDateTimeMs(photoIds[1]!)).toBe(FIRST_PLAIN_DATE_TIME_MS + 60_000);
   });
@@ -66,16 +66,20 @@ describe("photo stacks", () => {
   it("brings the images of a stack along when it is stacked itself", () => {
     const [first, second, third] = addPhotos("", "Der Zaun", "") as [string, string, string];
     stackPhotos(store, [second, third]);
-    setPartOf(store, second, first);
-    expect([second, third].map((photoId) => store.getSource(photoId).partOf)).toEqual([first, first]);
+    setMainImage(store, second, first);
+    expect([second, third].map((photoId) => store.getSource(photoId).mainImageId)).toEqual([first, first]);
     expect(store.getSource(first).imageDescription).toBe("Der Zaun");
   });
 
   it("puts another image on top, which takes over the description and gives the stack its time", () => {
     const [first, second, third] = addPhotos("Der Zaun", "", "") as [string, string, string];
     stackPhotos(store, [first, second, third]);
-    setPhotoStackTopImage(store, second);
-    expect([first, second, third].map((photoId) => store.getSource(photoId).partOf)).toEqual([second, null, second]);
+    setPhotoStackMainImage(store, second);
+    expect([first, second, third].map((photoId) => store.getSource(photoId).mainImageId)).toEqual([
+      second,
+      null,
+      second,
+    ]);
     expect(getDescriptions([first, second, third])).toEqual(["", "Der Zaun", ""]);
     expect(getStartPlainDateTimeMs(first)).toBe(FIRST_PLAIN_DATE_TIME_MS + 60_000);
   });
@@ -91,15 +95,15 @@ describe("photo stacks", () => {
       detail: "",
       plainDateTimeMs: FIRST_PLAIN_DATE_TIME_MS,
     });
-    expect(() => setPhotoStackTopImage(store, second)).toThrow("main/page-images.topImageHasOwnTime");
-    expect(store.getSource(second).partOf).toBe(first);
+    expect(() => setPhotoStackMainImage(store, second)).toThrow("main/page-images.mainImageHasOwnTime");
+    expect(store.getSource(second).mainImageId).toBe(first);
   });
 
   it("stays together with its description when the image on top is taken out of the session", () => {
     const [first, second, third] = addPhotos("Der Zaun", "", "") as [string, string, string];
     stackPhotos(store, [first, second, third]);
     removeSource(store, first);
-    expect([second, third].map((photoId) => store.getSource(photoId).partOf)).toEqual([null, second]);
+    expect([second, third].map((photoId) => store.getSource(photoId).mainImageId)).toEqual([null, second]);
     expect(getDescriptions([second, third])).toEqual(["Der Zaun", ""]);
     removeSources(store, [second, third]);
     expect(store.listSources(sessionId)).toEqual([]);

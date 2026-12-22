@@ -1,6 +1,6 @@
-/* The line below the photo sheet (`PhotoDescriptionFooter.tsx`), as below the diary transcription sheet. */
+/* The line below the photo subject sheet (`PhotoSubjectFooter.tsx`), as below the diary transcription sheet. */
 @layer app {
-  .photoDescriptionFooter {
+  .photoSubjectFooter {
     display: flex;
     flex: none;
     flex-wrap: wrap;

@@ -698,16 +698,6 @@ msgstr "{hitCount, plural, one {# Treffer.} other {# Treffer.}}"
 msgid "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 msgstr "{hitCount, plural, one {# Treffer} other {# Treffer}}"
 
-#. Row of a stack of photos in the list of the room “Transkription”, after its time; #: how many images it has
-#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
-msgid "{imageCount, plural, one {# Bild} other {# Bilder}}"
-msgstr "{imageCount, plural, one {# Bild} other {# Bilder}}"
-
-#. Heading of the right part of the room “Transkription”, read out only: a photo is open to be described in words; {imageLabel}: its short label like F-003
-#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
-msgid "{imageLabel} beschreiben"
-msgstr "{imageLabel} beschreiben"
-
 #. Message after importing a transcript file; {importedTranscriptLineCount}: lines that were imported, {existingTranscriptLineCount}: lines the recording had before
 #: apps/desktop/src/renderer/rooms/transcription/import/importTexts.ts
 msgid "{importedTranscriptLineCount, plural, one {# Zeile} other {# Zeilen}} eingeordnet."
@@ -848,15 +838,25 @@ msgstr "{otherKindName} und {usedKindName} nennen verschiedene Uhrzeiten"
 msgid "{personLabel} entfernen"
 msgstr "{personLabel} entfernen"
 
-#. List of the room “Transkription”, section “Fotos”: how many photos the session has
+#. Row of a stack of photos in the list of the room “Transkription”, after its time; #: how many photos it has
 #: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
 msgid "{photoCount, plural, one {# Foto} other {# Fotos}}"
 msgstr "{photoCount, plural, one {# Foto} other {# Fotos}}"
 
-#. List of the room “Transkription”, section “Fotos”; {photoCountText}: like “14 Fotos”, {describedCount}: how many of them have a description in words
+#. Heading of the right part of the room “Transkription”, read out only: a photo is open to be described in words; {photoLabel}: its short label like F-003
+#: apps/desktop/src/renderer/rooms/transcription/Room.tsx
+msgid "{photoLabel} beschreiben"
+msgstr "{photoLabel} beschreiben"
+
+#. List of the room “Transkription”, section “Fotos”: how many photo subjects the session has; a subject (= “Motiv”) is a single photo or a stack of photos that show the same
 #: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
-msgid "{photoCountText}, {describedCount} beschrieben"
-msgstr "{photoCountText}, {describedCount} beschrieben"
+msgid "{photoSubjectCount, plural, one {# Motiv} other {# Motive}}"
+msgstr "{photoSubjectCount, plural, one {# Motiv} other {# Motive}}"
+
+#. List of the room “Transkription”, section “Fotos”; {photoSubjectCountText}: like “14 Motive”, {describedCount}: how many of them have a description in words
+#: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
+msgid "{photoSubjectCountText}, {describedCount} beschrieben"
+msgstr "{photoSubjectCountText}, {describedCount} beschrieben"
 
 #. Read out as the value of the waveform's slider; {positionText}: where the playback stands, like 8:22; {durationText}: length of the recording, like 19:04
 #: apps/desktop/src/renderer/rooms/transcription/recording/RecordingWaveform.tsx
@@ -2050,9 +2050,9 @@ msgid "Auf der Seite stehen datierte Einträge."
 msgstr "Auf der Seite stehen datierte Einträge."
 
 #. Link below the diary transcription sheet: saves the text and opens this diary entry in the room “Zeitachse”, where its time and frame can be changed; from there a link leads back
-#. Link below the photo sheet: opens the photo in the room “Zeitachse”, where its time can be changed
+#. Link below the photo subject sheet: opens the photo in the room “Zeitachse”, where its time can be changed
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionFooter.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
 msgid "Auf der Zeitachse ändern"
 msgstr "Auf der Zeitachse ändern"
 
@@ -2116,8 +2116,8 @@ msgstr "Aufgabe „Uhren“"
 msgid "Aufgabe „Zu entscheiden“"
 msgstr "Aufgabe „Zu entscheiden“"
 
-#. After “Danach:” below the photo sheet, behind a photo's short label like F-004; {takenAtPlainTimeString}: a time like 10:52
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionFooter.tsx
+#. After “Danach:” below the photo subject sheet, behind a photo's short label like F-004; {takenAtPlainTimeString}: a time like 10:52
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
 msgid "aufgenommen {takenAtPlainTimeString}"
 msgstr "aufgenommen {takenAtPlainTimeString}"
 
@@ -2163,8 +2163,8 @@ msgstr "Aufnahmen, Tagebuch und Kontext"
 msgid "Aufnahmen, zum Vergleich"
 msgstr "Aufnahmen, zum Vergleich"
 
-#. Bar above the photo sheet of the room “Transkription”, beside a large time like 10:41: this is when the photo was taken; {fileName}: its file
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
+#. Bar above the photo subject sheet of the room “Transkription”, beside a large time like 10:41: this is when the photo was taken; {fileName}: its file
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectBar.tsx
 msgid "Aufnahmezeit · {fileName}"
 msgstr "Aufnahmezeit · {fileName}"
 
@@ -2187,8 +2187,8 @@ msgstr "Aus {fileName} ließ sich kein Standbild lesen."
 msgid "Aus dem Einsatz nehmen"
 msgstr "Aus dem Einsatz nehmen"
 
-#. Button beside the tiles of a stack of photos: the image shown becomes a photo of its own again
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackImageActions.tsx
+#. Button beside the tiles of a stack of photos: the photo shown becomes a subject of its own again
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackActions.tsx
 msgid "Aus dem Stapel lösen"
 msgstr "Aus dem Stapel lösen"
 
@@ -2383,7 +2383,7 @@ msgid "Beschreibung"
 msgstr "Beschreibung"
 
 #. Button below the empty field “Bildbeschreibung” of a photo: copies the description of the photo before it into the field; {previousLabel}: that photo's short label, like F-002
-#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousPhotoOffers.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousPhotoSubjectOffers.tsx
 msgid "Beschreibung von {previousLabel} übernehmen"
 msgstr "Beschreibung von {previousLabel} übernehmen"
 
@@ -2406,16 +2406,6 @@ msgstr "Bezugszeitraum bitte zwischen 0 und 1440 Minuten."
 msgid "BibTeX"
 msgstr "BibTeX"
 
-#. Name and tooltip of a tile above the photo sheet: one image of a stack of photos
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoImageTileStrip.tsx
-msgid "Bild {imageNumber} von {imageCount}"
-msgstr "Bild {imageNumber} von {imageCount}"
-
-#. Name and tooltip of the first tile above the photo sheet: the image that lies on top of the stack; {imageCount}: how many images it has
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoImageTileStrip.tsx
-msgid "Bild 1 von {imageCount}, oberstes"
-msgstr "Bild 1 von {imageCount}, oberstes"
-
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
 msgid "Bild ab"
@@ -2430,11 +2420,6 @@ msgstr "Bild auf"
 #: apps/desktop/src/renderer/rooms/transcription/photo/ImageDescriptionField.tsx
 msgid "Bildbeschreibung"
 msgstr "Bildbeschreibung"
-
-#. Name of the strip of tiles above the photo sheet, read out only: the images of a stack of photos that show the same
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoImageTileStrip.tsx
-msgid "Bilder dieses Stapels"
-msgstr "Bilder dieses Stapels"
 
 #. Button at a work note: until when the note applies; {toText}: 10:52, or a point like 9:10
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
@@ -2542,9 +2527,9 @@ msgid "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät.
 msgstr "Danach liegt {afterLabel} um {afterTime}, davor nichts von diesem Gerät."
 
 #. Label below the diary transcription sheet, before the next two diary entries or context items in the order of typing up
-#. Label below the photo sheet, before the next photo
+#. Label below the photo subject sheet, before the next photo subject
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionFooter.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
 msgid "Danach:"
 msgstr "Danach:"
 
@@ -2665,7 +2650,7 @@ msgstr "Das Original fehlt."
 msgid "Das Original fehlt. Abtippen geht erst wieder, wenn die Datei da ist."
 msgstr "Das Original fehlt. Abtippen geht erst wieder, wenn die Datei da ist."
 
-#. Note in the place of the picture on the photo sheet of the room “Transkription” while the photo's original file cannot be found
+#. Note in the place of the picture on the photo subject sheet of the room “Transkription” while the photo's original file cannot be found
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoPicture.tsx
 msgid "Das Original fehlt. Beschreiben kannst du das Foto trotzdem."
 msgstr "Das Original fehlt. Beschreiben kannst du das Foto trotzdem."
@@ -4343,15 +4328,15 @@ msgstr "Foto"
 msgid "Foto {fileName}"
 msgstr "Foto {fileName}"
 
-#. Bar above the photo sheet of the room “Transkription”: which of the session's photos is open
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
+#. Name and tooltip of a tile above the photo subject sheet: one photo of a stack
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoTileStrip.tsx
 msgid "Foto {photoNumber} von {photoCount}"
 msgstr "Foto {photoNumber} von {photoCount}"
 
-#. Bar above the photo sheet of the room “Transkription”: which photo is open and which of its images
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
-msgid "Foto {photoNumber} von {photoCount} · Bild {imageNumber} von {imageCount}"
-msgstr "Foto {photoNumber} von {photoCount} · Bild {imageNumber} von {imageCount}"
+#. Name and tooltip of the first tile above the photo subject sheet: the photo that lies on top of the stack; {photoCount}: how many photos it has
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoTileStrip.tsx
+msgid "Foto 1 von {photoCount}, oberstes"
+msgstr "Foto 1 von {photoCount}, oberstes"
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
@@ -4361,6 +4346,11 @@ msgstr "Foto {photoNumber} von {photoCount} · Bild {imageNumber} von {imageCoun
 #: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
 msgid "Fotos"
 msgstr "Fotos"
+
+#. Name of the strip of tiles above the photo subject sheet, read out only: the photos of a stack that show the same
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoTileStrip.tsx
+msgid "Fotos dieses Stapels"
+msgstr "Fotos dieses Stapels"
 
 #. New session: placeholder in the field for the place
 #: apps/desktop/src/renderer/project/NewSessionForm.tsx
@@ -4399,8 +4389,8 @@ msgid "Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer."
 msgstr "Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Für den Stapel würde sie nicht mehr gelten. Lass das Bild oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück."
-msgstr "Für den Stapel würde sie nicht mehr gelten. Lass das Bild oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück."
+msgid "Für den Stapel würde sie nicht mehr gelten. Lass das Foto oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück."
+msgstr "Für den Stapel würde sie nicht mehr gelten. Lass das Foto oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück."
 
 #. {neededSize}, {freeSize}: sizes with unit, e.g. “12,4 GB”
 #: apps/desktop/src/renderer/errors/texts/media.ts
@@ -4678,7 +4668,7 @@ msgid "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in d
 msgstr "Gilt für alle Uhrzeiten dieses Einsatzes: Zeitstempel in UTC stehen in dieser Ortszeit."
 
 #. Hint below the field “Bildbeschreibung”, after the first sentences, for a stack of photos that show the same; the text belongs to all of them
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionSheet.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectSheet.tsx
 msgid "Gilt für den ganzen Stapel."
 msgstr "Gilt für den ganzen Stapel."
 
@@ -5650,8 +5640,8 @@ msgstr "Minuten"
 msgid "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1 T 0:12)."
 msgstr "Minuten:Sekunden, auch 1:02:03, ohne Doppelpunkt (103) oder mit Tagen (1 T 0:12)."
 
-#. Button below the field “Bildbeschreibung” of a photo: joins it with the photo before it, which shows the same, to a stack that counts as one photo; {previousLabel}: that photo's short label, like F-002
-#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousPhotoOffers.tsx
+#. Button below the field “Bildbeschreibung” of a photo: joins it with the photo before it, which shows the same, to a stack that counts as one photo subject; {previousLabel}: that photo's short label, like F-002
+#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousPhotoSubjectOffers.tsx
 msgid "Mit {previousLabel} stapeln"
 msgstr "Mit {previousLabel} stapeln"
 
@@ -5725,6 +5715,16 @@ msgstr "Möglich sind .srt, .vtt, .json und .tsv (z. B. aus Whisper)."
 msgid "Montagevideo"
 msgstr "Montagevideo"
 
+#. Bar above the photo subject sheet of the room “Transkription”: which of the session's photo subjects is open; a subject (= “Motiv”) is a single photo or a stack of photos that show the same
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectBar.tsx
+msgid "Motiv {photoSubjectNumber} von {photoSubjectCount}"
+msgstr "Motiv {photoSubjectNumber} von {photoSubjectCount}"
+
+#. Bar above the photo subject sheet of the room “Transkription”: which photo subject is open and which of its photos; a subject (= “Motiv”) is a single photo or a stack of photos that show the same
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectBar.tsx
+msgid "Motiv {photoSubjectNumber} von {photoSubjectCount} · Foto {photoNumber} von {photoCount}"
+msgstr "Motiv {photoSubjectNumber} von {photoSubjectCount} · Foto {photoNumber} von {photoCount}"
+
 #. Link below the key figures: opens the handbook's sample text for a methods section in the browser
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Mustertext im Handbuch"
@@ -5739,8 +5739,8 @@ msgstr "Nach dem Erscheinen einer Version dauert das einige Minuten."
 msgid "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
 msgstr "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
 
-#. Button beside the tiles of a stack of photos: the image shown becomes the one on top, which stands for the stack
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackImageActions.tsx
+#. Button beside the tiles of a stack of photos: the photo shown becomes the one on top, which stands for the stack
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackActions.tsx
 msgid "Nach oben legen"
 msgstr "Nach oben legen"
 
@@ -5781,10 +5781,10 @@ msgstr "Nächster Eintrag"
 msgid "Nächster Punkt"
 msgstr "Nächster Punkt"
 
-#. Command and main button of the photo sheet in the room “Transkription”: stores the description and goes on to the next photo
+#. Command and main button of the photo subject sheet in the room “Transkription”: stores the description and goes on to the next photo subject; a subject (= “Motiv”) is a single photo or a stack of photos that show the same
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
-msgid "Nächstes Foto"
-msgstr "Nächstes Foto"
+msgid "Nächstes Motiv"
+msgstr "Nächstes Motiv"
 
 #. New session: label of the field for its name
 #. Preview: stands where the session's name will be
@@ -6343,7 +6343,7 @@ msgstr "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 
 #. After “Danach:” below the diary transcription sheet, behind the short label of a context item without a title
 #. After “Danach:” below the diary transcription sheet, behind the short label of a diary entry without a time and page
-#. After “Danach:” below the photo sheet, behind the short label of a photo without a time
+#. After “Danach:” below the photo subject sheet, behind the short label of a photo without a time
 #. Badge on a file for which no time of day is known
 #. Bar above the diary transcription sheet of the room “Transkription”: the open diary entry or context item has no time
 #. Bar above the sheet of a file kept as context: context items have no time
@@ -6359,12 +6359,12 @@ msgstr "Ohne Titel heißt jede Ausgabe nach Einsatz und Datum."
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionFooter.tsx
 #: apps/desktop/src/renderer/rooms/transcription/list/PhotoSection.tsx
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionFooter.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
 msgid "ohne Uhrzeit"
 msgstr "ohne Uhrzeit"
 
-#. Bar above the photo sheet of the room “Transkription”: the open photo has no time; {fileName}: its file
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
+#. Bar above the photo subject sheet of the room “Transkription”: the open photo has no time; {fileName}: its file
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectBar.tsx
 msgid "ohne Uhrzeit · {fileName}"
 msgstr "ohne Uhrzeit · {fileName}"
 
@@ -7286,8 +7286,8 @@ msgstr "Stelle in der Aufnahme"
 msgid "Stelle in der Datei"
 msgstr "Stelle in der Datei"
 
-#. Question below the photo sheet, before the link “Auf der Zeitachse ändern”
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionFooter.tsx
+#. Question below the photo subject sheet, before the link “Auf der Zeitachse ändern”
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectFooter.tsx
 msgid "Stimmt die Uhrzeit nicht?"
 msgstr "Stimmt die Uhrzeit nicht?"
 
@@ -8004,10 +8004,10 @@ msgstr "Voriger Eintrag"
 msgid "Voriger Punkt"
 msgstr "Voriger Punkt"
 
-#. Command and button of the photo sheet in the room “Transkription”: stores the description and goes back to the photo before
+#. Command and button of the photo subject sheet in the room “Transkription”: stores the description and goes back to the photo subject before; a subject (= “Motiv”) is a single photo or a stack of photos that show the same
 #: apps/desktop/src/renderer/rooms/transcription/commands.ts
-msgid "Voriges Foto"
-msgstr "Voriges Foto"
+msgid "Voriges Motiv"
+msgstr "Voriges Motiv"
 
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/preview/Room.tsx
@@ -8152,7 +8152,7 @@ msgid "Was auf dem Bild zu sehen ist, in deinen Worten. Steht im Einsatztranskri
 msgstr "Was auf dem Bild zu sehen ist, in deinen Worten. Steht im Einsatztranskript beim Stück."
 
 #. Hint below the field “Bildbeschreibung” of a photo in the room “Transkription”
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionSheet.tsx
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectSheet.tsx
 msgid "Was auf dem Bild zu sehen ist, in deinen Worten. Steht im Einsatztranskript unter dem Foto und wird in der Suche gefunden."
 msgstr "Was auf dem Bild zu sehen ist, in deinen Worten. Steht im Einsatztranskript unter dem Foto und wird in der Suche gefunden."
 
@@ -8456,10 +8456,10 @@ msgstr "Zeig erst denselben Moment in Schritt 2. Dann steht hier, wie weit die U
 msgid "Zeigen"
 msgstr "Zeigen"
 
-#. Beside the button “Mit F-002 stapeln”: when to use it, and what it leads to
-#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousPhotoOffers.tsx
-msgid "zeigt dasselbe: ein Foto, eine Beschreibung"
-msgstr "zeigt dasselbe: ein Foto, eine Beschreibung"
+#. Beside the button “Mit F-002 stapeln”: when to use it, and what it leads to; a subject (= “Motiv”) is what counts once
+#: apps/desktop/src/renderer/rooms/transcription/photo/PreviousPhotoSubjectOffers.tsx
+msgid "zeigt dasselbe: ein Motiv, eine Beschreibung"
+msgstr "zeigt dasselbe: ein Motiv, eine Beschreibung"
 
 #. Tooltip of the button “Lupe” above a diary scan, before its key L
 #: apps/desktop/src/renderer/rooms/timeline/diary/ScanPageMagnifierButton.tsx
@@ -8593,7 +8593,7 @@ msgid "Zeiten und Mitschrift bleiben, wie sie sind."
 msgstr "Zeiten und Mitschrift bleiben, wie sie sind."
 
 #. Read out after “Zeit hierher” set the time mark of a transcript line; {transcriptLineTime}: the new time, such as 10:40:31
-#: apps/desktop/src/renderer/rooms/transcription/transcript/useTranscriptLineTimeToPosition.ts
+#: apps/desktop/src/renderer/rooms/transcription/transcript/useSetTranscriptLineTimeToPosition.ts
 msgid "Zeitmarke {transcriptLineTime}"
 msgstr "Zeitmarke {transcriptLineTime}"
 
@@ -8826,8 +8826,8 @@ msgstr "Zum Material"
 msgid "Zum nächsten Eintrag blättern"
 msgstr "Zum nächsten Eintrag blättern"
 
-#. Link in the bar above the photo sheet: saves and opens the next photo that has no description in words
-#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoDescriptionBar.tsx
+#. Link in the bar above the photo subject sheet: saves and opens the next photo subject that has no description in words
+#: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectBar.tsx
 msgid "Zum nächsten ohne Beschreibung"
 msgstr "Zum nächsten ohne Beschreibung"
 

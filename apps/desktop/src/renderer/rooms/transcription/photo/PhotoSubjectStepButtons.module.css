@@ -1,9 +1,9 @@
 /*
- * The buttons at the bottom of the photo sheet (`PhotoDescriptionStepButtons.tsx`); they wrap when the
+ * The buttons at the bottom of the photo subject sheet (`PhotoSubjectStepButtons.tsx`); they wrap when the
  * text half is narrow.
  */
 @layer app {
-  .photoDescriptionStepButtons {
+  .photoSubjectStepButtons {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);

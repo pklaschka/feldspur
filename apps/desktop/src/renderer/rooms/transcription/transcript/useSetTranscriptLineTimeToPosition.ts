@@ -14,7 +14,7 @@ import { useTranscriptLineChangeFunction } from "./useTranscriptLineChangeFuncti
  * Gives the function behind “Zeit hierher”: sets the time mark of a line to the point heard as it is called, and reads
  * the new time out. The promise fails when the change was refused.
  */
-export function useSetTimeToPositionFunction(
+export function useSetTranscriptLineTimeToPositionFunction(
   source: SourceView,
   player: RecordingPlayer,
   changeTranscriptLines: ChangeTranscriptLines,
@@ -44,16 +44,20 @@ export function useSetTimeToPositionFunction(
  *
  * @returns The function; the same one from one drawing to the next, so the rows in `memo` are not drawn anew.
  */
-export function useClosedTranscriptLineTimeToPosition(
+export function useSetClosedTranscriptLineTimeToPosition(
   sessionId: string,
   source: SourceView,
   player: RecordingPlayer,
 ): (transcriptLineId: string) => void {
   const changeTranscriptLines = useTranscriptLineChangeFunction(sessionId);
-  const setTimeToPosition = useSetTimeToPositionFunction(source, player, changeTranscriptLines);
+  const setTranscriptLineTimeToPosition = useSetTranscriptLineTimeToPositionFunction(
+    source,
+    player,
+    changeTranscriptLines,
+  );
   const showErrorToast = useErrorToast();
   return (transcriptLineId) => {
-    void setTimeToPosition(transcriptLineId).catch(showErrorToast);
+    void setTranscriptLineTimeToPosition(transcriptLineId).catch(showErrorToast);
     if (transcription.get().editedTranscriptLineId === null) goOnToNextTranscriptLineTime(transcriptLineId);
   };
 }

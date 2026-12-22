@@ -98,7 +98,7 @@ const TRACK_RANK_BY_KIND = {
  * the further images of a stack of photos, which lie exactly where the one on top lies.
  */
 function toTimelineItem(source: SourceView, axisRange: AxisRange): TimelineItem | null {
-  if (source.startPlainDateTimeMs === null || source.kind === "diary" || source.partOf !== null) return null;
+  if (source.startPlainDateTimeMs === null || source.kind === "diary" || source.mainImageId !== null) return null;
   const startAxisFraction = getAxisFraction(axisRange, source.startPlainDateTimeMs);
   const hasLength = source.endPlainDateTimeMs !== null && source.endPlainDateTimeMs > source.startPlainDateTimeMs;
   if (!hasLength) return { kind: "moment", id: source.id, source, startAxisFraction };

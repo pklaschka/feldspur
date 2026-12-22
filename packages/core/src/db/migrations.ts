@@ -538,4 +538,15 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE sources ADD COLUMN image_description TEXT NOT NULL DEFAULT '';
   `,
+  // 29: Main image: the column of a further image (of a diary page or a photo stack) that names the image it belongs to
+  // is called as in the code. Entries of the change log written before get the same new name.
+  `
+  ALTER TABLE sources RENAME COLUMN part_of TO main_image_id;
+  UPDATE change_log
+    SET before = json_set(json_remove(before, '$.part_of'), '$.main_image_id', json_extract(before, '$.part_of'))
+    WHERE table_name = 'sources' AND json_valid(before) AND json_type(before, '$.part_of') IS NOT NULL;
+  UPDATE change_log
+    SET after = json_set(json_remove(after, '$.part_of'), '$.main_image_id', json_extract(after, '$.part_of'))
+    WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.part_of') IS NOT NULL;
+  `,
 ];

@@ -106,8 +106,8 @@ const SCAN_PAGE_STATES = {
 export type ScanPageState = keyof typeof SCAN_PAGE_STATES;
 
 /**
- * A scan page (= „Scanseite“): one image or PDF page of a diary scan (further images of a page, `partOf`, are no scan
- * pages of their own).
+ * A scan page (= „Scanseite“): one image or PDF page of a diary scan (further images of a page, `mainImageId`, are no
+ * scan pages of their own).
  */
 export interface ScanPageView {
   sourceId: string;

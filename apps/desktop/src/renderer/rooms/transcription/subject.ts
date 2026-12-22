@@ -1,20 +1,20 @@
 /**
  * What the room “Transkription” shows on the right, decided from the address alone: a recording to transcribe, a diary
- * entry (or a context item with an entry) to type up, a photo to describe, or a file kept as context. The address carries it in the values
- * every room shares (`?source=`, `?at=`, `?diaryEntry=`); without any of them the room opens what was open last, or the
- * first thing there is to do (`findDefaultSubjectSearch`). Pure functions, tested in
+ * entry (or a context item with an entry) to type up, a photo to describe, or a file kept as context. The address
+ * carries it in the values every room shares (`?source=`, `?at=`, `?diaryEntry=`); without any of them the room opens
+ * what was open last, or the first thing there is to do (`findDefaultSubjectSearch`). Pure functions, tested in
  * `apps/desktop/test/room-transcription-subject.test.ts`.
  */
 import type { ContextView, DiaryEntryView, SessionView, SourceView } from "../../../shared/api.ts";
 import { isRecording } from "../../files/index.ts";
-import { getPhotoImages, getPhotos } from "./photo/photoDescriptionOrder.ts";
+import { getPhotosOfSubject, getPhotoSubjects } from "./photo/photoSubjectOrder.ts";
 
 /**
  * The part of the room's address after the `?` that names the subject: the same names as the jump target of every
  * room (`shell/jumpTarget.ts`), of which the room reads these three.
  */
 export interface TranscriptionSubjectSearch {
-  /** Id of a recording to transcribe, of a photo (or a further image of one), or of a file kept as context. */
+  /** Id of a recording to transcribe, of a photo (also one below another in a stack), or of a file kept as context. */
   source?: string;
   /** Point in the recording in ms from the start of the file, at which the playback stands on arrival. */
   at?: number;
@@ -25,15 +25,15 @@ export interface TranscriptionSubjectSearch {
 /**
  * What the room shows on the right (no word of the UI). `recording`: a sound or video recording, to transcribe.
  * `diaryEntry`: a diary entry or a context item with an entry, in the diary transcription sheet. `contextFile`: a file
- * kept as context (a photo, a PDF, a scan). `photo`: a photo with a place in the session or without a time, on the photo
- * sheet; `shownImageSource` is the photo itself or one of its further images. `missing`: the address names something the session does not hold (any
- * more). `none`: the address names nothing.
+ * kept as context (a photo, a PDF, a scan). `photoSubject`: a photo subject with a place in the session or without a
+ * time, on the photo sheet; `source` is its photo on top, `shownPhotoSource` the photo shown. `missing`: the address
+ * names something the session does not hold (any more). `none`: the address names nothing.
  */
 export type TranscriptionSubject =
   | { kind: "recording"; source: SourceView }
   | { kind: "diaryEntry"; diaryEntry: DiaryEntryView }
   | { kind: "contextFile"; context: ContextView }
-  | { kind: "photo"; source: SourceView; shownImageSource: SourceView }
+  | { kind: "photoSubject"; source: SourceView; shownPhotoSource: SourceView }
   | { kind: "missing" }
   | { kind: "none" };
 
@@ -63,16 +63,17 @@ export function getTranscriptionSubject(
   if (isRecording(source)) return { kind: "recording", source };
   const context = sessionView.context.find((candidate) => candidate.sourceId === source.id);
   if (context) return { kind: "contextFile", context };
-  const photo = getPhotos(sessionView).find((candidate) =>
-    getPhotoImages(sessionView, candidate).some((image) => image.id === source.id),
+  const photoSubject = getPhotoSubjects(sessionView).find((candidate) =>
+    getPhotosOfSubject(sessionView, candidate).some((photo) => photo.id === source.id),
   );
-  return photo ? { kind: "photo", source: photo, shownImageSource: source } : { kind: "missing" };
+  return photoSubject ? { kind: "photoSubject", source: photoSubject, shownPhotoSource: source } : { kind: "missing" };
 }
 
 /**
  * Where the room opens when its address names nothing: what was open last in this session if it is still there,
  * otherwise the first recording without lines whose original is there, otherwise the first recording, otherwise the
- * first diary entry (a context item with an entry is one), otherwise the first file kept as context, otherwise the first photo.
+ * first diary entry (a context item with an entry is one), otherwise the first file kept as context, otherwise the
+ * first photo subject.
  *
  * @param lastSubjectSearch What the room showed last (from its store); `null` before anything was open.
  * @returns The values for the address, or `null` in a session that holds nothing to transcribe or type up.
@@ -98,15 +99,15 @@ export function findDefaultSubjectSearch(
   if (firstDiaryEntry) return { diaryEntry: firstDiaryEntry.id };
   const firstContextFile = sessionView.context.find((context) => context.sourceId !== null);
   if (firstContextFile?.sourceId) return { source: firstContextFile.sourceId };
-  const firstPhoto = getPhotos(sessionView)[0];
-  return firstPhoto ? { source: firstPhoto.id } : null;
+  const firstPhotoSubject = getPhotoSubjects(sessionView)[0];
+  return firstPhotoSubject ? { source: firstPhotoSubject.id } : null;
 }
 
 /** The values of the address that name a subject, without what else the address carries. */
 export function getSubjectSearch(subject: TranscriptionSubject): TranscriptionSubjectSearch | null {
   if (subject.kind === "recording") return { source: subject.source.id };
   if (subject.kind === "diaryEntry") return { diaryEntry: subject.diaryEntry.id };
-  if (subject.kind === "photo") return { source: subject.shownImageSource.id };
+  if (subject.kind === "photoSubject") return { source: subject.shownPhotoSource.id };
   if (subject.kind === "contextFile" && subject.context.sourceId) return { source: subject.context.sourceId };
   return null;
 }

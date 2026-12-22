@@ -143,7 +143,7 @@ function useShownFrame(sessionView: SessionView, diaryEntry: DiaryEntryView) {
   const scanPage =
     diaryEntryFrame &&
     (findScanPageOfDiaryEntryFrame(sessionView, diaryEntryFrame) ??
-      (scan?.partOf ? getScanPageOfFurtherImage(scan) : undefined));
+      (scan?.mainImageId ? getScanPageOfFurtherImage(scan) : undefined));
   return { shownFrameIndex, setShownFrameIndex, diaryEntryFrame, scan, scanPage };
 }
 

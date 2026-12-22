@@ -126,14 +126,14 @@ describe("diary entries of a file that act at once", () => {
   it("switches an image between photo and diary page, and detaches a recording and a further image", async () => {
     const setSourceKind = vi.fn(async (_id: string, _kind: "diary" | "photo") => sessionView);
     const setFollows = vi.fn(async (_id: string, _prev: string | null) => sessionView);
-    const setPartOf = vi.fn(async (_id: string, _main: string | null) => sessionView);
-    await openRoom({ setSourceKind, setFollows, setPartOf });
+    const setMainImage = vi.fn(async (_id: string, _main: string | null) => sessionView);
+    await openRoom({ setSourceKind, setFollows, setMainImage });
     await choose("f14", "Als Tagebuchseite führen");
     expect(setSourceKind).toHaveBeenCalledWith("f14", "diary");
     await choose("v5", "Nicht mehr Fortsetzung");
     expect(setFollows).toHaveBeenCalledWith("v5", null);
     await choose("t1b", "Von Seite");
-    expect(setPartOf).toHaveBeenCalledWith("t1b", null);
+    expect(setMainImage).toHaveBeenCalledWith("t1b", null);
   });
 });
 
@@ -176,46 +176,46 @@ describe("the dialogs of a file", () => {
   });
 
   it("joins an image to the chosen page", async () => {
-    const setPartOf = vi.fn(async (_id: string, _main: string | null) => sessionView);
-    await openRoom({ setPartOf });
+    const setMainImage = vi.fn(async (_id: string, _main: string | null) => sessionView);
+    await openRoom({ setMainImage });
     await choose("f14", "Als weiteres Bild");
     const page = getRadioButtons().find((radio) => radio.closest("label")?.textContent.startsWith("T-01"))!;
     await click(page);
     await submit();
     await settle();
-    expect(setPartOf).toHaveBeenCalledWith("f14", "t1");
+    expect(setMainImage).toHaveBeenCalledWith("f14", "t1");
   });
 
   it("stacks a photo onto the chosen one, and takes it out again", async () => {
-    const setPartOf = vi.fn(async (_id: string, _main: string | null) => VIEW_WITH_PHOTO_STACK);
-    await openRoom({ setPartOf });
+    const setMainImage = vi.fn(async (_id: string, _main: string | null) => VIEW_WITH_PHOTO_STACK);
+    await openRoom({ setMainImage });
     await choose("f14", "Auf ein anderes Foto stapeln");
     expect(getChoiceLabels().every((label) => label.startsWith("F-"))).toBe(true);
     await click(getRadioButtons()[0]);
     await submit();
     await settle();
-    expect(setPartOf).toHaveBeenCalledWith("f14", "f1");
+    expect(setMainImage).toHaveBeenCalledWith("f14", "f1");
   });
 
   it("says that a stacked photo lies in a stack, and offers to take it out", async () => {
-    const setPartOf = vi.fn(async (_id: string, _main: string | null) => sessionView);
+    const setMainImage = vi.fn(async (_id: string, _main: string | null) => sessionView);
     await openRoom({
       getSession: async () => ({
         ...VIEW_WITH_PHOTO_STACK,
         // Without the many other photos, so the device's list is not folded.
         sources: VIEW_WITH_PHOTO_STACK.sources.filter(({ id, kind }) => kind !== "photo" || ["f2", "f3"].includes(id)),
       }),
-      setPartOf,
+      setMainImage,
     });
     expect(getFileRow("f3").textContent).toContain("im Stapel von F-002");
     await choose("f3", "Aus dem Stapel von F-002 lösen");
-    expect(setPartOf).toHaveBeenCalledWith("f3", null);
+    expect(setMainImage).toHaveBeenCalledWith("f3", null);
   });
 
   it("says in the dialog why an image with framed diary entries cannot join a page", async () => {
     // Given: the main process rejects the image
     const failure = createFailure("main/page-images.framedImageAsFurtherImage", "state", { label: "F-014", count: 2 });
-    await openRoom({ setPartOf: () => Promise.reject(failure) });
+    await openRoom({ setMainImage: () => Promise.reject(failure) });
     await choose("f14", "Als weiteres Bild");
     await click(getRadioButtons()[0]);
     // When

@@ -25,11 +25,11 @@ export function compareShortLabels(a: string, b: string): number {
  *
  * @param sources The session's sources, in any order.
  */
-export function getDiaryScansInListOrder<T extends Pick<Source, "kind" | "partOf" | "label">>(
+export function getDiaryScansInListOrder<T extends Pick<Source, "kind" | "mainImageId" | "label">>(
   sources: readonly T[],
 ): T[] {
   return sources
-    .filter((source) => source.kind === "diary" && !source.partOf)
+    .filter((source) => source.kind === "diary" && !source.mainImageId)
     .toSorted((a, b) => compareShortLabels(a.label, b.label));
 }
 
@@ -38,7 +38,7 @@ type ReadingOrderDiaryEntry = Pick<DiaryEntry, "frames">;
 
 /** What the reading order needs to know about the session: its sources and what is entered for its scan pages. */
 interface ReadingOrderBasis {
-  sources: readonly Pick<Source, "id" | "kind" | "partOf" | "label">[];
+  sources: readonly Pick<Source, "id" | "kind" | "mainImageId" | "label">[];
   /** What is entered for scan pages (`ScanPage`), of the whole session; decides which pages are double pages. */
   scanPages: readonly (ScanPageLabelInput & { sourceId: string })[];
 }
@@ -48,7 +48,7 @@ interface ReadingPlace {
   /** Place of the scan in the list of scans (`getDiaryScansInListOrder`); `Infinity` if the scan is not listed. */
   scanPosition: number;
   /** Short label of the further image of a page the frame lies on; empty on the main file. */
-  partLabel: string;
+  furtherImageLabel: string;
   scanPageIndex: number;
   /** 0 for the left page or a single page, 1 for the right page of a double page. */
   scanSpreadSideSortKey: number;
@@ -72,15 +72,15 @@ function findReadingPlace(
   const firstFrame = diaryEntry.frames[0];
   if (!firstFrame) return null;
   const source = lookup.sourceById.get(firstFrame.sourceId);
-  const mainSourceId = source?.partOf ?? firstFrame.sourceId;
+  const mainImageId = source?.mainImageId ?? firstFrame.sourceId;
   const scanPageIndex = firstFrame.scanPageIndex ?? 0;
   const scanPage = getLabelledScanPage(
-    basis.scanPages.filter((candidate) => candidate.sourceId === mainSourceId),
+    basis.scanPages.filter((candidate) => candidate.sourceId === mainImageId),
     scanPageIndex,
   );
   return {
-    scanPosition: lookup.scanPositionById.get(mainSourceId) ?? Infinity,
-    partLabel: source?.partOf ? source.label : "",
+    scanPosition: lookup.scanPositionById.get(mainImageId) ?? Infinity,
+    furtherImageLabel: source?.mainImageId ? source.label : "",
     scanPageIndex,
     scanSpreadSideSortKey: getScanSpreadSideSortKey(scanPage, firstFrame),
     y: firstFrame.y,
@@ -95,7 +95,7 @@ function findReadingPlace(
 function compareReadingPlaces(a: ReadingPlace, b: ReadingPlace): number {
   return (
     a.scanPosition - b.scanPosition ||
-    compareShortLabels(a.partLabel, b.partLabel) ||
+    compareShortLabels(a.furtherImageLabel, b.furtherImageLabel) ||
     a.scanPageIndex - b.scanPageIndex ||
     a.scanSpreadSideSortKey - b.scanSpreadSideSortKey ||
     a.y - b.y ||

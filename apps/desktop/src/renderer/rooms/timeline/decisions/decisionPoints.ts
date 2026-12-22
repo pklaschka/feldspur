@@ -59,7 +59,7 @@ const hasOpenConflict = (source: SourceView): boolean =>
   source.conflict.state === "open" || source.conflict.state === "stale";
 
 /** Files the task is about at all: diary scans belong to the task “Tagebuch”, further images follow their page. */
-const isDecidable = (source: SourceView): boolean => source.kind !== "diary" && !source.partOf;
+const isDecidable = (source: SourceView): boolean => source.kind !== "diary" && !source.mainImageId;
 
 /**
  * The device whose unsynced clock keeps a file's place uncertain: the place follows the device's clock, and that clock

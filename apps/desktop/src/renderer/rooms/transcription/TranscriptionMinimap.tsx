@@ -104,7 +104,7 @@ function getPlayheadProps(subject: TranscriptionSubject): { positionPlainDateTim
   if (subject.kind === "recording") return subject.source.startPlainDateTimeMs === null ? NO_PLAYHEAD : {};
   if (subject.kind === "diaryEntry")
     return { positionPlainDateTimeMs: subject.diaryEntry.lookbackRange?.startPlainDateTimeMs ?? null };
-  if (subject.kind === "photo") return { positionPlainDateTimeMs: subject.source.startPlainDateTimeMs };
+  if (subject.kind === "photoSubject") return { positionPlainDateTimeMs: subject.source.startPlainDateTimeMs };
   return NO_PLAYHEAD;
 }
 

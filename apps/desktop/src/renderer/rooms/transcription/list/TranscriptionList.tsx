@@ -72,7 +72,10 @@ export function TranscriptionList(props: { sessionView: SessionView; subject: Tr
             openDiaryEntryId={subject.kind === "diaryEntry" ? subject.diaryEntry.id : null}
           />
           <ContextSection sessionView={sessionView} subject={subject} />
-          <PhotoSection sessionView={sessionView} openPhotoId={subject.kind === "photo" ? subject.source.id : null} />
+          <PhotoSection
+            sessionView={sessionView}
+            openPhotoSubjectId={subject.kind === "photoSubject" ? subject.source.id : null}
+          />
         </>
       )}
     </nav>

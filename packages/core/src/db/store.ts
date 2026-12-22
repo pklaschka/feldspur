@@ -439,7 +439,7 @@ export class ProjectStore {
         | "kind"
         | "title"
         | "label"
-        | "partOf"
+        | "mainImageId"
         | "continuesSourceId"
         | "volumeMode"
         | "volumeManualGainDb"

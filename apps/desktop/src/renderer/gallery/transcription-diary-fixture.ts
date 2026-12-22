@@ -105,8 +105,8 @@ type DiaryStandIns = Pick<
   | "deleteDiaryEntry"
   | "setContextDetails"
   | "setImageDescription"
-  | "setPartOf"
-  | "setPhotoStackTopImage"
+  | "setMainImage"
+  | "setPhotoStackMainImage"
 >;
 
 /** A context text as `createContextText` makes it, at the end of the context items. */
@@ -176,30 +176,30 @@ const getViewWithSource = (sessionView: SessionView, sourceId: string, changes: 
   sources: sessionView.sources.map((source) => (source.id === sourceId ? { ...source, ...changes } : source)),
 });
 
-/** A session where a photo lies in the stack of another one, or (`topImageId` null) no longer does. */
-function getViewWithStackedPhoto(sessionView: SessionView, photoId: string, topImageId: string | null): SessionView {
+/** A session where a photo lies in the stack of another one, or (`mainImageId` null) no longer does. */
+function getViewWithStackedPhoto(sessionView: SessionView, photoId: string, mainImageId: string | null): SessionView {
   const photo = sessionView.sources.find((source) => source.id === photoId)!;
-  const topImage = sessionView.sources.find((source) => source.id === topImageId);
-  if (!topImage) return getViewWithSource(sessionView, photoId, { partOf: null });
-  const imageDescription = [topImage.imageDescription, photo.imageDescription].filter(Boolean).join("\n\n");
+  const mainImage = sessionView.sources.find((source) => source.id === mainImageId);
+  if (!mainImage) return getViewWithSource(sessionView, photoId, { mainImageId: null });
+  const imageDescription = [mainImage.imageDescription, photo.imageDescription].filter(Boolean).join("\n\n");
   return getViewWithSource(
-    getViewWithSource(sessionView, photoId, { partOf: topImage.id, imageDescription: "" }),
-    topImage.id,
+    getViewWithSource(sessionView, photoId, { mainImageId: mainImage.id, imageDescription: "" }),
+    mainImage.id,
     { imageDescription },
   );
 }
 
 /** A session where another image lies on top of its stack and holds the description. */
-function getViewWithTopImage(sessionView: SessionView, imageId: string): SessionView {
-  const topImage = sessionView.sources.find(
-    (source) => source.id === sessionView.sources.find((image) => image.id === imageId)!.partOf,
+function getViewWithMainImage(sessionView: SessionView, imageId: string): SessionView {
+  const mainImage = sessionView.sources.find(
+    (source) => source.id === sessionView.sources.find((image) => image.id === imageId)!.mainImageId,
   )!;
   return {
     ...sessionView,
     sources: sessionView.sources.map((source) => {
-      if (source.id === imageId) return { ...source, partOf: null, imageDescription: topImage.imageDescription };
-      if (source.id === topImage.id) return { ...source, partOf: imageId, imageDescription: "" };
-      return source.partOf === topImage.id ? { ...source, partOf: imageId } : source;
+      if (source.id === imageId) return { ...source, mainImageId: null, imageDescription: mainImage.imageDescription };
+      if (source.id === mainImage.id) return { ...source, mainImageId: imageId, imageDescription: "" };
+      return source.mainImageId === mainImage.id ? { ...source, mainImageId: imageId } : source;
     }),
   };
 }
@@ -259,9 +259,9 @@ export function createDiaryStandIns(startSessionView: SessionView): DiaryStandIn
       })),
     setImageDescription: async (sourceId, imageDescription) =>
       change((sessionView) => getViewWithSource(sessionView, sourceId, { imageDescription: imageDescription.trim() })),
-    setPartOf: async (sourceId, mainId) =>
-      change((sessionView) => getViewWithStackedPhoto(sessionView, sourceId, mainId)),
-    setPhotoStackTopImage: async (sourceId) => change((sessionView) => getViewWithTopImage(sessionView, sourceId)),
+    setMainImage: async (sourceId, mainImageId) =>
+      change((sessionView) => getViewWithStackedPhoto(sessionView, sourceId, mainImageId)),
+    setPhotoStackMainImage: async (sourceId) => change((sessionView) => getViewWithMainImage(sessionView, sourceId)),
     setContextDetails: async (key, details) =>
       change((sessionView) => ({
         ...sessionView,

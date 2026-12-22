@@ -8,7 +8,7 @@ import { ExternalTranscriptItemRow } from "./ExternalTranscriptItemRow.tsx";
 import type { TranscriptListItem } from "./externalTranscriptItems.ts";
 import { TranscriptLineRow } from "./TranscriptLineRow.tsx";
 import { useActiveTranscriptLineFollowing } from "./useActiveTranscriptLineFollowing.ts";
-import { useClosedTranscriptLineTimeToPosition } from "./useTranscriptLineTimeToPosition.ts";
+import { useSetClosedTranscriptLineTimeToPosition } from "./useSetTranscriptLineTimeToPosition.ts";
 import { useListScrollToTranscriptLines } from "./useListScrollToTranscriptLines.ts";
 import styles from "./TranscriptLineList.module.css";
 
@@ -34,17 +34,17 @@ const SCROLL_KEYS: ReadonlySet<string> = new Set(["PageUp", "PageDown", "Home", 
 /**
  * The list of a recording's lines, aligned to the bottom like a chat: a few lines stand right above the row for new
  * lines, many roll. Own lines (`TranscriptLineRow`) and what stands in other tracks (`ExternalTranscriptItemRow`) in
- * one list by time. The line at the point of the playback is marked, whether it plays or stands; while it plays, the list rolls along, unless the focus is
- * in the list or the person rolled it themselves; then “Zur Stelle” appears at the lower right and switches following
- * on again. A line just typed always rolls into view. As it opens, the list shows the line at the point of the
- * playback.
+ * one list by time. The line at the point of the playback is marked, whether it plays or stands; while it plays, the
+ * list rolls along, unless the focus is in the list or the person rolled it themselves; then “Zur Stelle” appears at
+ * the lower right and switches following on again. A line just typed always rolls into view. As it opens, the list
+ * shows the line at the point of the playback.
  */
 export function TranscriptLineList(props: TranscriptLineListProps) {
   const { t } = useLingui();
   const { source, player, transcriptLines, sessionId } = props;
   const listRef = useRef<HTMLDivElement>(null);
   const [isFollowing, setIsFollowing] = useActiveTranscriptLineFollowing(listRef, player, transcriptLines);
-  const setClosedTranscriptLineTime = useClosedTranscriptLineTimeToPosition(sessionId, source, player);
+  const setClosedTranscriptLineTime = useSetClosedTranscriptLineTimeToPosition(sessionId, source, player);
   const isPlaying = useRecordingPlayerValue(player, (snapshot) => snapshot.isPlaying);
   useListScrollToTranscriptLines(listRef, player, transcriptLines, props.lastCreatedTranscriptLineId);
 
@@ -81,7 +81,7 @@ export function TranscriptLineList(props: TranscriptLineListProps) {
             source={source}
             player={player}
             transcriptListItem={transcriptListItem}
-            onSetTimeToPosition={setClosedTranscriptLineTime}
+            onSetTranscriptLineTimeToPosition={setClosedTranscriptLineTime}
           />
         ))}
       </ul>
@@ -104,7 +104,7 @@ function TranscriptListItemRow(props: {
   source: SourceView;
   player: RecordingPlayer;
   transcriptListItem: TranscriptListItem;
-  onSetTimeToPosition: (transcriptLineId: string) => void;
+  onSetTranscriptLineTimeToPosition: (transcriptLineId: string) => void;
 }) {
   const { transcriptListItem, sessionId, source } = props;
   if (transcriptListItem.kind === "externalTranscriptItem")
@@ -124,7 +124,7 @@ function TranscriptListItemRow(props: {
       nextTranscriptLineId={transcriptListItem.nextTranscriptLine?.id ?? null}
       nextAtMediaMs={transcriptListItem.nextTranscriptLine?.atMediaMs ?? null}
       isBeingCreated={transcriptListItem.isBeingCreated}
-      onSetTimeToPosition={props.onSetTimeToPosition}
+      onSetTranscriptLineTimeToPosition={props.onSetTranscriptLineTimeToPosition}
     />
   );
 }

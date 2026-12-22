@@ -279,16 +279,20 @@ export function formatProtocolCsv(
   const withContext = transcript.context.length > 0;
   const shots = new Map(transcript.context.map((contextItem) => [contextItem.key, contextItem]));
   const getDiaryEntries = (source: Source) => {
-    const parts = new Set([
+    const imageIds = new Set([
       source.id,
-      ...input.sources.filter((inputSource) => inputSource.partOf === source.id).map((inputSource) => inputSource.id),
+      ...input.sources
+        .filter((inputSource) => inputSource.mainImageId === source.id)
+        .map((inputSource) => inputSource.id),
     ]);
     return input.diaryEntries.filter((diaryEntry) =>
-      diaryEntry.frames.some((diaryEntryFrame) => parts.has(diaryEntryFrame.sourceId)),
+      diaryEntry.frames.some((diaryEntryFrame) => imageIds.has(diaryEntryFrame.sourceId)),
     );
   };
   const getRole = (source: Source): string => {
-    const main = source.partOf ? input.sources.find((inputSource) => inputSource.id === source.partOf) : source;
+    const main = source.mainImageId
+      ? input.sources.find((inputSource) => inputSource.id === source.mainImageId)
+      : source;
     if (!main) return "";
     if (main.kind !== "diary") return main.role === "context" ? "Kontext" : "Chronologie";
     const roles = new Set(getDiaryEntries(main).map((diaryEntry) => diaryEntry.role));
@@ -296,7 +300,7 @@ export function formatProtocolCsv(
     return roles.has("context") ? "Kontext" : "Chronologie";
   };
   const getContextInfo = (source: Source): { names: string; made: string } => {
-    if (source.partOf) return { names: "", made: "" };
+    if (source.mainImageId) return { names: "", made: "" };
     const keys =
       source.kind === "diary"
         ? getDiaryEntries(source).map((diaryEntry) => `entry:${diaryEntry.id}`)
@@ -349,7 +353,7 @@ export function formatProtocolCsv(
           : "keine Zeit"),
       placement && placement.deviceCorrectionMs ? formatDuration(placement.deviceCorrectionMs, { sign: true }) : "",
       at === null ? "" : formatDuration(at),
-      getSourceLabel(source.partOf),
+      getSourceLabel(source.mainImageId),
       getSourceLabel(source.continuesSourceId),
       source.kind === "audio" || source.kind === "video" ? formatAppliedVolumeText(appliedVolumes.get(source.id)) : "",
       ...(withContext ? [getRole(source), getContextInfo(source).names, getContextInfo(source).made] : []),

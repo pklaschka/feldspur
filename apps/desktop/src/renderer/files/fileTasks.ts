@@ -27,7 +27,7 @@ export const CONTEXT_CHOICE = {
 
 /** Which choice about context the menu of `source` offers: one of the keys of `CONTEXT_CHOICE`. */
 export function getContextChoice(source: SourceView, sessionView: SessionView): keyof typeof CONTEXT_CHOICE {
-  if (source.partOf) return "none";
+  if (source.mainImageId) return "none";
   if (source.status === "context") return "back";
   if (isRecording(source)) return "recording";
   const hasDatedDiaryEntries =
@@ -45,7 +45,7 @@ export function getContextChoice(source: SourceView, sessionView: SessionView): 
  * Whether a file takes a time of day typed by hand as evidence: not a diary page, whose time is the noted-at time of
  * its entries.
  */
-export const acceptsTimeEvidence = (source: SourceView) => source.kind !== "diary" && !source.partOf;
+export const acceptsTimeEvidence = (source: SourceView) => source.kind !== "diary" && !source.mainImageId;
 
 /** File names in the order a device numbers them: “IMG_9” before “IMG_10”. */
 const FILE_NAME_ORDER = new Intl.Collator(undefined, { numeric: true });

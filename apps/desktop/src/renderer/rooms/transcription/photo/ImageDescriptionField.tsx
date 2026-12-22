@@ -1,11 +1,11 @@
 /**
- * The field “Bildbeschreibung” of an image, on the photo sheet and on the sheet of an image kept as context.
+ * The field “Bildbeschreibung” of an image, on the photo subject sheet and on the sheet of an image kept as context.
  */
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Field, TextArea } from "../../../ui/index.ts";
 import { DiaryTranscriptionSaveStatus } from "../diary/DiaryTranscriptionSaveStatus.tsx";
-import { PreviousPhotoOffers, type PreviousPhotoOffersProps } from "./PreviousPhotoOffers.tsx";
+import { PreviousPhotoSubjectOffers, type PreviousPhotoSubjectOffersProps } from "./PreviousPhotoSubjectOffers.tsx";
 import type { ImageDescriptionDraftHandle } from "./useImageDescriptionDraft.ts";
 import styles from "./ImageDescriptionField.module.css";
 
@@ -19,7 +19,7 @@ export interface ImageDescriptionFieldProps {
   /** The project already holds a description: “Gespeichert” shows before the first own save. */
   hasSavedDescription: boolean;
   /** What the photo before offers, below the field: left out where there is none, `null` for the first photo. */
-  previousPhotoOffers?: Omit<PreviousPhotoOffersProps, "onTakeOverDescription"> | null;
+  previousPhotoSubjectOffers?: Omit<PreviousPhotoSubjectOffersProps, "onTakeOverDescription"> | null;
 }
 
 /**
@@ -29,7 +29,7 @@ export interface ImageDescriptionFieldProps {
  */
 export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
   const { t } = useLingui();
-  const { draftHandle, previousPhotoOffers } = props;
+  const { draftHandle, previousPhotoSubjectOffers } = props;
   const textRef = useRef<HTMLTextAreaElement>(null);
   const isFocusedOnOpening = props.isFocusedOnOpening ?? false;
   // Syncs the keyboard focus (the page, outside React) with the sheet that just opened: into the text, cursor at its
@@ -41,7 +41,8 @@ export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
     text.setSelectionRange(text.value.length, text.value.length);
   }, [isFocusedOnOpening]);
   const takeOverDescription = () => {
-    if (previousPhotoOffers) draftHandle.changeText(previousPhotoOffers.previousPhoto.imageDescription);
+    if (previousPhotoSubjectOffers)
+      draftHandle.changeText(previousPhotoSubjectOffers.previousPhotoSubject.imageDescription);
     // Into the text, so one can go on typing or straight to the next photo; the cursor lands at its end.
     textRef.current?.focus();
   };
@@ -70,9 +71,9 @@ export function ImageDescriptionField(props: ImageDescriptionFieldProps) {
           onRetry={() => void draftHandle.saveNow()}
         />
       </div>
-      {previousPhotoOffers && (
-        <PreviousPhotoOffers
-          {...previousPhotoOffers}
+      {previousPhotoSubjectOffers && (
+        <PreviousPhotoSubjectOffers
+          {...previousPhotoSubjectOffers}
           onTakeOverDescription={draftHandle.draft.trim() === "" ? takeOverDescription : null}
         />
       )}

@@ -70,9 +70,9 @@ export interface DeviceClock {
 
 /** What a position is based on; shown in the UI as the reason next to the source. */
 export interface PlacementBasis {
-  /** "follows": follow-up recording, begins at the end of the previous file; "part": additional image of a page. */
-  kind: EvidenceKind | "diary" | "follows" | "part";
-  /** The time evidence used; missing for "diary", "follows" and "part". */
+  /** "follows": follow-up recording, begins at the end of the previous file; "mainImage": further image of a page or a photo stack. */
+  kind: EvidenceKind | "diary" | "follows" | "mainImage";
+  /** The time evidence used; missing for "diary", "follows" and "mainImage". */
   evidenceId?: Id;
   /** Human-readable origin, e.g. the evidence's `detail` or “Folgeaufnahme von A-01”. */
   detail: string;
@@ -165,9 +165,9 @@ export interface Placement {
   /**
    * Which clock the position's time comes from: "device" when it is what the device's clock showed, corrected by the
    * clock's offset, so that the position moves when the clock is synced anew (also a confirmation that follows such
-   * evidence, a follow-up recording or further image of a page that hangs on such a file); "reference" when it is a time
-   * that already is reference time (entered, announced, from an anchor with another device's file, a diary
-   * entry's noted-at time).
+   * evidence, a follow-up recording or further image of a page that hangs on such a file); "reference" when it is a
+   * time that already is reference time (entered, announced, from an anchor with another device's file, a diary entry's
+   * noted-at time).
    */
   clock: EvidenceClock;
   /** Applied device clock correction (−offset). */
@@ -649,16 +649,16 @@ function summarizeConflicts(best: Candidate, comparison: EvidenceComparison[]): 
 
 /** Diary pages (scans) have no time evidence of their own: they lie where their dated entries were noted. */
 function placeDiaryPages(input: ResolveInput, diary: Map<Id, DiaryPlacement>, placements: Map<Id, Placement>): void {
-  // Frames on additional images of a page count for the main source.
-  const mainSourceIdBySourceId = new Map(input.sources.map((source) => [source.id, source.partOf ?? source.id]));
+  // Frames on further images of a page count for its main image.
+  const mainImageIdBySourceId = new Map(input.sources.map((source) => [source.id, source.mainImageId ?? source.id]));
   for (const source of input.sources) {
-    if (source.kind !== "diary" || source.partOf) continue;
+    if (source.kind !== "diary" || source.mainImageId) continue;
     // Context entries and margin notes do not fix a page and are not missing either: they do not belong in the
     // chronology on their own.
     const diaryEntries = input.diaryEntries.filter(
       (diaryEntry) =>
         getDiaryEntryKind(diaryEntry) === "timed" &&
-        diaryEntry.frames.some((frame) => mainSourceIdBySourceId.get(frame.sourceId) === source.id),
+        diaryEntry.frames.some((frame) => mainImageIdBySourceId.get(frame.sourceId) === source.id),
     );
     const placed = diaryEntries
       .map((diaryEntry) => diary.get(diaryEntry.id))
@@ -1041,32 +1041,33 @@ export function resolveTimeline(input: ResolveInput): ResolveResult {
   }
 
   placeDiaryPages(input, diary, placements);
-  // Additional images of a page lie exactly where the main source lies.
+  // Further images lie exactly where their main image lies.
   for (const pageImage of input.sources) {
-    if (!pageImage.partOf) continue;
-    const main = placements.get(pageImage.partOf);
-    const mainSrc = sourceById.get(pageImage.partOf);
-    if (!main || !mainSrc) {
+    if (!pageImage.mainImageId) continue;
+    const mainPlacement = placements.get(pageImage.mainImageId);
+    const mainImage = sourceById.get(pageImage.mainImageId);
+    if (!mainPlacement || !mainImage) {
       placements.delete(pageImage.id);
       continue;
     }
     placements.set(pageImage.id, {
-      ...main,
+      ...mainPlacement,
       sourceId: pageImage.id,
-      basis: { kind: "part", detail: `Teil von ${mainSrc.label}` },
+      basis: { kind: "mainImage", detail: `Teil von ${mainImage.label}` },
       conflicts: [],
       comparison: [],
       conflict: NO_CONFLICT,
     });
   }
 
-  // Context sources leave the timeline. Their position is only remembered as a way back; parts follow the main source.
+  // Context sources leave the timeline. Their position is only remembered as a way back; further images follow their
+  // main image.
   const wouldStart = new Map<Id, PlainDateTimeMs>();
   for (const placedSource of input.sources) {
-    const main = placedSource.partOf ? sourceById.get(placedSource.partOf) : placedSource;
+    const main = placedSource.mainImageId ? sourceById.get(placedSource.mainImageId) : placedSource;
     if (main?.role !== "context" || main.kind === "diary") continue;
     const mainPlacement = placements.get(placedSource.id);
-    if (mainPlacement && !placedSource.partOf) wouldStart.set(placedSource.id, mainPlacement.startPlainDateTimeMs);
+    if (mainPlacement && !placedSource.mainImageId) wouldStart.set(placedSource.id, mainPlacement.startPlainDateTimeMs);
     placements.delete(placedSource.id);
   }
 
@@ -1101,7 +1102,7 @@ interface ContextLocation {
   /** Short label of the scan or file; null if it is unknown (sorts last in its group). */
   label: string | null;
   /** Short label of the further image of a page the frame lies on; empty on the main file. */
-  partLabel: string;
+  furtherImageLabel: string;
   scanPageIndex: number;
   y: number;
   x: number;
@@ -1110,17 +1111,17 @@ interface ContextLocation {
 /** The location of a context item: its file, or the first frame of its entry. */
 function findContextLocation(input: ResolveInput, item: { diaryEntryId?: Id; sourceId?: Id }): ContextLocation {
   const byId = new Map(input.sources.map((inputSource) => [inputSource.id, inputSource]));
-  const withoutPlace = { partLabel: "", scanPageIndex: 0, y: 0, x: 0 };
+  const withoutPlace = { furtherImageLabel: "", scanPageIndex: 0, y: 0, x: 0 };
   if (item.sourceId) return { group: "file", label: byId.get(item.sourceId)?.label ?? null, ...withoutPlace };
   const diaryEntry = input.diaryEntries.find((inputDiaryEntry) => inputDiaryEntry.id === item.diaryEntryId);
   const first = diaryEntry?.frames[0];
   if (!first) return { group: "unframedDiaryEntry", label: null, ...withoutPlace };
   const source = byId.get(first.sourceId);
-  const main = source?.partOf ? byId.get(source.partOf) : source;
+  const main = source?.mainImageId ? byId.get(source.mainImageId) : source;
   return {
     group: "framedDiaryEntry",
     label: main?.label ?? null,
-    partLabel: source?.partOf ? source.label : "",
+    furtherImageLabel: source?.mainImageId ? source.label : "",
     scanPageIndex: first.scanPageIndex ?? 0,
     y: first.y,
     x: first.x,
@@ -1136,7 +1137,7 @@ function compareContextLocations(a: ContextLocation, b: ContextLocation): number
   return (
     CONTEXT_LOCATION_GROUPS[a.group] - CONTEXT_LOCATION_GROUPS[b.group] ||
     compareLabels(a.label, b.label) ||
-    compareShortLabels(a.partLabel, b.partLabel) ||
+    compareShortLabels(a.furtherImageLabel, b.furtherImageLabel) ||
     a.scanPageIndex - b.scanPageIndex ||
     a.y - b.y ||
     a.x - b.x
@@ -1152,7 +1153,7 @@ export function getContextItems(
   type Raw = Omit<ContextItem, "position" | "mentionedBy"> & { order: number | null; location: ContextLocation };
   const raw: Raw[] = [];
   for (const source of input.sources) {
-    if (source.role !== "context" || source.partOf || source.kind === "diary") continue;
+    if (source.role !== "context" || source.mainImageId || source.kind === "diary") continue;
     const item = { key: contextKey.source(source.id), sourceId: source.id };
     raw.push({
       ...item,

@@ -16,11 +16,11 @@ import {
 } from "./transcription-diary-fixture.ts";
 import {
   DESCRIBED_PHOTO_ID,
-  FURTHER_IMAGE_IDS,
+  STACKED_PHOTO_IDS,
   getViewWithChangedSources,
   PHOTO_VIEW,
   UNDESCRIBED_PHOTO_ID,
-  VIEW_WITH_FURTHER_IMAGES,
+  VIEW_WITH_STACKED_PHOTOS,
   VIEW_WITH_MANY_PHOTOS,
 } from "./transcription-photo-fixture.ts";
 
@@ -42,30 +42,31 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
   {
     id: "transcription-photo-described",
     group: "rooms/transcription",
-    title: "Photo sheet: a photo with a description, the list of photos unfolded, the way to the next without one",
+    title:
+      "Photo subject sheet: a photo with a description, the list of photos unfolded, the way to the next without one",
     render: showPhoto(DESCRIBED_PHOTO_ID),
   },
   {
     id: "transcription-photo-empty",
     group: "rooms/transcription",
     title:
-      "Photo sheet: a photo without a description, the cursor in the field, stacking with the photo before and taking over its description offered below it",
+      "Photo subject sheet: a photo without a description, the cursor in the field, stacking with the photo before and taking over its description offered below it",
     render: showPhoto(UNDESCRIBED_PHOTO_ID),
   },
   {
-    id: "transcription-photo-further-images",
+    id: "transcription-photo-stacked",
     group: "rooms/transcription",
     title:
-      "Photo sheet: a further image of a stack of three, with its tiles, “Nach oben legen” and “Aus dem Stapel lösen”",
-    render: showPhoto(FURTHER_IMAGE_IDS[0], VIEW_WITH_FURTHER_IMAGES),
+      "Photo subject sheet: a photo below the top one of a stack of three, with its tiles, “Nach oben legen” and “Aus dem Stapel lösen”",
+    render: showPhoto(STACKED_PHOTO_IDS[0], VIEW_WITH_STACKED_PHOTOS),
   },
   {
     id: "transcription-photo-stack-top",
     group: "rooms/transcription",
-    title: "Photo sheet: the image on top of a stack of three, described; the list counts its images",
+    title: "Photo subject sheet: the photo on top of a stack of three, described; the list counts its photos",
     render: showPhoto(
       UNDESCRIBED_PHOTO_ID,
-      getViewWithChangedSources(VIEW_WITH_FURTHER_IMAGES, {
+      getViewWithChangedSources(VIEW_WITH_STACKED_PHOTOS, {
         [UNDESCRIBED_PHOTO_ID]: { imageDescription: "Zwei Kinder am Zaun, dahinter das Gehege" },
       }),
     ),
@@ -73,13 +74,13 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
   {
     id: "transcription-photo-last",
     group: "rooms/transcription",
-    title: "Photo sheet: the last photo, without a time; “Nächstes Foto” is off",
+    title: "Photo subject sheet: the last photo, without a time; “Nächstes Motiv” is off",
     render: showPhoto(lastPhoto.id),
   },
   {
     id: "transcription-photo-missing",
     group: "rooms/transcription",
-    title: "Photo sheet: the original is missing, the field still works",
+    title: "Photo subject sheet: the original is missing, the field still works",
     render: showPhoto(
       UNDESCRIBED_PHOTO_ID,
       getViewWithChangedSources(PHOTO_VIEW, { [UNDESCRIBED_PHOTO_ID]: { file: "missing" } }),
@@ -88,7 +89,7 @@ export const TRANSCRIPTION_PHOTO_STATES: readonly GalleryState[] = [
   {
     id: "transcription-photo-save-failed",
     group: "rooms/transcription",
-    title: "Photo sheet: saving failed, the text stays and the buttons wait",
+    title: "Photo subject sheet: saving failed, the text stays and the buttons wait",
     render: showAfterSteps(
       [{ type: "Zwei Kinder am Zaun", into: "main section textarea" }],
       showPhoto(UNDESCRIBED_PHOTO_ID, PHOTO_VIEW, {

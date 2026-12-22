@@ -406,7 +406,7 @@ describe("room “Transkription”: typing up a diary entry", () => {
           ],
         },
       }),
-      sources: [...DIARY_TRANSCRIPTION_VIEW.sources, { ...scan!, id: "part", partOf: scan!.id }],
+      sources: [...DIARY_TRANSCRIPTION_VIEW.sources, { ...scan!, id: "part", mainImageId: scan!.id }],
     };
     await openSheet(OPEN_DIARY_ENTRY_ID, withFurtherImage);
     expect(getSheet().querySelector("img")).not.toBeNull();

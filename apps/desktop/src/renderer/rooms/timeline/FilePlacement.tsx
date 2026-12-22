@@ -28,7 +28,7 @@ const PLACEMENT_REASON_TEXT = {
         "Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the recording it continues, like V-01",
       message: `Die Aufnahme schließt an ${linkedFileLabel} an und übernimmt deren Uhrzeit.`,
     }),
-  part: (linkedFileLabel) =>
+  mainImage: (linkedFileLabel) =>
     msg({
       comment:
         "Sidebar of a file on the time axis: why the file lies there; {linkedFileLabel}: short label of the image of the same page, or of the photo that shows the same",

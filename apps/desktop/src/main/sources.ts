@@ -23,14 +23,14 @@ export type SourcesErrors = ErrorsOf<typeof E>;
  * Before the photo on top of a stack goes: the next image of the stack lies on top instead and holds the description,
  * so the others stay together and nothing written gets lost.
  */
-function handOverPhotoStack(store: ProjectStore, topImage: Source): void {
-  if (topImage.kind !== "photo") return;
+function handOverPhotoStack(store: ProjectStore, mainImage: Source): void {
+  if (mainImage.kind !== "photo") return;
   const [nextImage, ...furtherImages] = store
-    .listSources(topImage.sessionId)
-    .filter((source) => source.partOf === topImage.id);
+    .listSources(mainImage.sessionId)
+    .filter((source) => source.mainImageId === mainImage.id);
   if (!nextImage) return;
-  store.updateSource(nextImage.id, { partOf: null, imageDescription: topImage.imageDescription });
-  for (const image of furtherImages) store.updateSource(image.id, { partOf: nextImage.id });
+  store.updateSource(nextImage.id, { mainImageId: null, imageDescription: mainImage.imageDescription });
+  for (const image of furtherImages) store.updateSource(image.id, { mainImageId: nextImage.id });
 }
 
 /** Remove a source from the project; the original file stays where it is. Returns the session id. */
@@ -98,7 +98,7 @@ export function removeSources(store: ProjectStore, sourceIds: readonly string[])
   store.transaction(() => {
     // Parts first: removing their page before them would leave them without one for a moment.
     const sources = sourceIds.map((id) => store.getSource(id));
-    for (const source of sources.toSorted((a, b) => Number(Boolean(b.partOf)) - Number(Boolean(a.partOf)))) {
+    for (const source of sources.toSorted((a, b) => Number(Boolean(b.mainImageId)) - Number(Boolean(a.mainImageId)))) {
       removeSource(store, source.id);
     }
   });

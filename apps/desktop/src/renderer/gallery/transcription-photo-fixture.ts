@@ -1,4 +1,4 @@
-/** The session of the gallery's photo states: photos with and without a description, one with further images. */
+/** The session of the gallery's photo states: photos with and without a description, one on top of a stack. */
 import type { SessionView, SourceView } from "../../shared/api.ts";
 import { DIARY_TRANSCRIPTION_VIEW } from "./transcription-diary-fixture.ts";
 
@@ -9,8 +9,8 @@ export const UNDESCRIBED_PHOTO_ID = "f3";
 /** What the described photo shows. */
 export const PHOTO_DESCRIPTION =
   "Der Eingang von der Kasse aus. Links die Schlange bis zur Straße, rechts zwei Mitarbeitende am Drehkreuz.";
-/** The further images in the stack of the photo `UNDESCRIBED_PHOTO_ID`. */
-export const FURTHER_IMAGE_IDS = ["f3-2", "f3-3"] as const;
+/** The photos below in the stack of the photo `UNDESCRIBED_PHOTO_ID`. */
+export const STACKED_PHOTO_IDS = ["f3-2", "f3-3"] as const;
 
 /** Changes some files of a session. */
 export const getViewWithChangedSources = (
@@ -27,16 +27,16 @@ export const PHOTO_VIEW: SessionView = getViewWithChangedSources(DIARY_TRANSCRIP
   f5: { imageDescription: "Aushang mit den Fütterungszeiten" },
 });
 
-/** The same session where the photo without a description lies on top of a stack of three images. */
-export const VIEW_WITH_FURTHER_IMAGES: SessionView = {
+/** The same session where the photo without a description lies on top of a stack of three photos. */
+export const VIEW_WITH_STACKED_PHOTOS: SessionView = {
   ...PHOTO_VIEW,
   sources: [
     ...PHOTO_VIEW.sources,
-    ...FURTHER_IMAGE_IDS.map((imageId, imageIndex) => ({
+    ...STACKED_PHOTO_IDS.map((photoId, photoIndex) => ({
       ...PHOTO_VIEW.sources.find((source) => source.id === UNDESCRIBED_PHOTO_ID)!,
-      id: imageId,
-      label: `F-1${imageIndex + 1}`,
-      partOf: UNDESCRIBED_PHOTO_ID,
+      id: photoId,
+      label: `F-1${photoIndex + 1}`,
+      mainImageId: UNDESCRIBED_PHOTO_ID,
     })),
   ],
 };
