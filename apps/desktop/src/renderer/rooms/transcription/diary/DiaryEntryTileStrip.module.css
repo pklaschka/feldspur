@@ -32,6 +32,42 @@
     scrollbar-width: thin;
   }
 
+  /* Very many: rows of 50 narrow tiles as wide as the sheet, the number of each row's first entry in front. */
+  .tiles[data-narrow] {
+    --tile-block-size: calc(3.5 * var(--grid));
+
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: auto repeat(50, minmax(0, 1fr));
+    align-items: center;
+    max-block-size: calc(6 * var(--tile-block-size) + 5 * var(--tile-gap) + 2 * var(--ring-room));
+
+    & > li {
+      display: contents;
+    }
+
+    & .tile {
+      min-inline-size: 0;
+      block-size: var(--tile-block-size);
+      padding: 0;
+
+      /* So narrow, the edge alone is not found: the open one is filled with ink. */
+      &[aria-current] {
+        background: var(--ink);
+      }
+    }
+  }
+
+  .rowStart {
+    grid-column: 1;
+    padding-inline-end: var(--space-1);
+    color: var(--muted);
+    font-size: var(--text-label);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    text-align: end;
+  }
+
   .tile,
   .legendMark {
     --filled-share: 0%;

@@ -61,6 +61,16 @@
       translate: calc(var(--window-start-spans) * -100%) 0;
     }
 
+    /* Where the file is over: a stroke, then an empty area, so the middle line does not read as silence there. */
+    & .afterFileEnd {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--mark-start-spans) * 100%);
+      border-inline-start: var(--hairline) solid var(--line-2);
+      background-color: var(--panel-2);
+      inline-size: 100%;
+    }
+
     & .playbackMark {
       position: absolute;
       inset-block: 0;

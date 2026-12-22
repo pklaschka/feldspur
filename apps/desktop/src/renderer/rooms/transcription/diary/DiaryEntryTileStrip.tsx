@@ -38,6 +38,9 @@ const TILE_STATE_TEXTS = {
   }),
 } as const satisfies Record<DiaryEntryTileState, MessageDescriptor>;
 
+/** How many tiles stand in a row once there are more than that: then they are narrow and carry no number. */
+const NARROW_TILE_COUNT_PER_ROW = 50;
+
 /** How much of an entry's text the tooltip of its tile shows, in characters. */
 const TOOLTIP_TEXT_LENGTH = 80;
 
@@ -78,13 +81,14 @@ export interface DiaryEntryTileStripProps {
  * One tile per entry of the open scan (or per context item), filled as far as it is typed up: “Volltext” whole,
  * “Kurzform” half, “Nur Scan” empty, not typed up yet empty with a broken edge; the open one has a strong edge. A click
  * saves and opens an entry. At the end stands what the fillings mean, which is also how many there are of each. The
- * strip is one stop for Tab, at the open entry; the arrow keys go along it.
+ * strip is one stop for Tab, at the open entry; the arrow keys go along it. More than 50 entries stand in rows of 50 narrow
+ * tiles without numbers, each row with the number of its first entry in front, so the whole scan stays in sight.
  */
 export function DiaryEntryTileStrip(props: DiaryEntryTileStripProps) {
-  const { t } = useLingui();
   const { diaryEntry } = props;
   const isContext = isContextDiaryEntry(diaryEntry);
   const tiles = getDiaryEntryTiles(props.sessionView, diaryEntry, props.openTileState);
+  const hasNarrowTiles = tiles.length > NARROW_TILE_COUNT_PER_ROW;
   const tileListRef = useRef<HTMLUListElement>(null);
   // Syncs the scroll position of the strip (the page, outside React) with the open entry when the sheet opens: with
   // very many entries the strip scrolls, and the open one is in sight.
@@ -96,33 +100,25 @@ export function DiaryEntryTileStrip(props: DiaryEntryTileStripProps) {
     tileList.scrollLeft = openTile.offsetLeft - tileList.clientWidth / 2;
   }, []);
   return (
-    <nav
-      className={styles.diaryEntryTileStrip}
-      aria-label={
-        isContext
-          ? t({
-              comment: "Name of the strip of context items above the diary transcription sheet, read out only",
-              message: "Kontext mit Text",
-            })
-          : diaryEntry.frames.length > 0
-            ? t({
-                comment: "Name of the strip of diary entries above the diary transcription sheet, read out only",
-                message: "Einträge dieses Scans",
-              })
-            : t({
-                comment:
-                  "Name of the strip of diary entries above the diary transcription sheet, read out only: the entries that have no scan",
-                message: "Einträge ohne Scan",
-              })
-      }
-    >
+    <nav className={styles.diaryEntryTileStrip} aria-label={useTileStripName(diaryEntry)}>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys move the focus between the buttons in it */}
-      <ul ref={tileListRef} className={styles.tiles} onKeyDown={moveTileFocus}>
-        {tiles.map((tile) => (
+      <ul
+        ref={tileListRef}
+        className={styles.tiles}
+        data-narrow={hasNarrowTiles || undefined}
+        onKeyDown={moveTileFocus}
+      >
+        {tiles.map((tile, tileIndex) => (
           <li key={tile.diaryEntry.id}>
+            {hasNarrowTiles && tileIndex % NARROW_TILE_COUNT_PER_ROW === 0 && (
+              <span className={styles.rowStart} aria-hidden="true">
+                {tile.tileLabel}
+              </span>
+            )}
             <TileButton
               tile={tile}
               isContext={isContext}
+              isNarrow={hasNarrowTiles}
               isOpen={tile.diaryEntry.id === diaryEntry.id}
               onOpenDiaryEntry={props.onOpenDiaryEntry}
             />
@@ -134,10 +130,32 @@ export function DiaryEntryTileStrip(props: DiaryEntryTileStripProps) {
   );
 }
 
+/** What the strip is called for screen readers, by which entries stand in it. */
+function useTileStripName(diaryEntry: DiaryEntryView): string {
+  const { t } = useLingui();
+  if (isContextDiaryEntry(diaryEntry))
+    return t({
+      comment: "Name of the strip of context items above the diary transcription sheet, read out only",
+      message: "Kontext mit Text",
+    });
+  return diaryEntry.frames.length > 0
+    ? t({
+        comment: "Name of the strip of diary entries above the diary transcription sheet, read out only",
+        message: "Einträge dieses Scans",
+      })
+    : t({
+        comment:
+          "Name of the strip of diary entries above the diary transcription sheet, read out only: the entries that have no scan",
+        message: "Einträge ohne Scan",
+      });
+}
+
 /** One entry: its number on the filling of its state; name and tooltip say both in words, the tooltip also its text. */
 function TileButton(props: {
   tile: DiaryEntryTile;
   isContext: boolean;
+  /** Too narrow for its number, which then stands in name and tooltip only. */
+  isNarrow: boolean;
   isOpen: boolean;
   onOpenDiaryEntry: (diaryEntryId: string) => void;
 }) {
@@ -167,7 +185,7 @@ function TileButton(props: {
         if (!isOpen) props.onOpenDiaryEntry(diaryEntry.id);
       }}
     >
-      {tileLabel}
+      {!props.isNarrow && tileLabel}
     </button>
   );
 }

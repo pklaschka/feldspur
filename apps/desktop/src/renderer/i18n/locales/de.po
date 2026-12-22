@@ -5982,25 +5982,25 @@ msgstr "notiert {notedAt} · bezieht sich auf {lookbackStart} – {lookbackEnd}"
 msgid "notiert {notedAtPlainTimeString}"
 msgstr "notiert {notedAtPlainTimeString}"
 
-#. Bar above the diary transcription sheet of the room “Transkription”: when the open diary entry was noted; {notedAtPlainTimeString}: a time like 10:56
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
-msgid "notiert <0>{notedAtPlainTimeString}</0>"
-msgstr "notiert <0>{notedAtPlainTimeString}</0>"
-
-#. Bar above the diary transcription sheet of the room “Transkription”: when the open diary entry was noted and which stretch of the day it tells about; all three are times like 10:56
-#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
-msgid "notiert <0>{notedAtPlainTimeString}</0>, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
-msgstr "notiert <0>{notedAtPlainTimeString}</0>, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
-
 #. Label of the field on the card of a diary entry: the time of day at which the entry was written down
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntryTimeFields.tsx
 msgid "Notiert um"
 msgstr "Notiert um"
 
+#. Bar above the diary transcription sheet of the room “Transkription”, beside a large time like 10:56: this is when the open diary entry was noted
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
+msgid "Notierzeit"
+msgstr "Notierzeit"
+
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 msgid "Notierzeit im Tagebuch"
 msgstr "Notierzeit im Tagebuch"
+
+#. Bar above the diary transcription sheet of the room “Transkription”, beside a large time like 10:56: this is when the open diary entry was noted, and which stretch of the day it tells about; both are times like 10:41
+#: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionBar.tsx
+msgid "Notierzeit, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
+msgstr "Notierzeit, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}"
 
 #. Button in the sidebar of a recording on the time axis: opens it in the room “Transkription” with the fields for a new work note at the point under the playhead
 #. Change log: name of the area of the project a change was made in

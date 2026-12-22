@@ -30,7 +30,7 @@ export interface RecordingWaveformProps {
 /**
  * The waveform of the open recording: the sound around the point of the playback over the chosen span (“Ausschnitt”),
  * the mark of the playback standing at a quarter of the width while the sound runs through below it (near the ends of
- * the file the mark wanders instead), a stroke per transcript line, a
+ * the file the mark wanders instead; a file shorter than the span ends with a stroke and an empty area), a stroke per transcript line, a
  * band per note with a span of time, and a broken line where the next line will begin (`NewTranscriptLineMark`). Below it
  * a slim strip stands for the whole file. All of it is one slider (“Stelle in der Aufnahme”): a press or drag seeks,
  * ← and → go a second, with Shift five, Home and End to the ends. While the peaks load it shows a flat line; if they
@@ -72,7 +72,7 @@ export function RecordingWaveform({ sourceId, player, waveformMarks }: Recording
                 peaks={peaksQueries[queryIndex]?.data ?? null}
               />
             ))}
-            <WaveformMarkLayer waveformMarks={shownMarks} spanDurationMs={spanDurationMs} />
+            <WaveformMarkLayer waveformMarks={shownMarks} spanDurationMs={spanDurationMs} durationMs={durationMs} />
             <NewTranscriptLineMark
               sourceId={sourceId}
               player={player}
@@ -156,10 +156,10 @@ function useSliderValue(player: RecordingPlayer) {
 }
 
 /**
- * The strokes and bands in the film of the waveform: each at its point of the recording, so they move with the sound.
+ * The strokes and bands in the film of the waveform, and the empty area behind the end of the file: each at its point of the recording, so they move with the sound.
  * A band of a note carries the note's id for the press on it, and its text as a title.
  */
-function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs: number }) {
+function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs: number; durationMs: number }) {
   const { t } = useLingui();
   const { waveformMarks, spanDurationMs } = props;
   const transcriptLineTitle = t({
@@ -169,6 +169,10 @@ function WaveformMarkLayer(props: { waveformMarks: WaveformMarks; spanDurationMs
   });
   return (
     <>
+      <i
+        className={styles.afterFileEnd}
+        style={toCSSVars({ "mark-start-spans": String(props.durationMs / spanDurationMs) })}
+      />
       {waveformMarks.noteBands.map((noteBand) => (
         <i
           key={noteBand.sourceNoteId}

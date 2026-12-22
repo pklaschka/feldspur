@@ -11,26 +11,31 @@ export interface SheetBarProps {
   label: string;
   /** Whether it is a context item: its label then has the colour of context, not of the diary. */
   isContext: boolean;
+  /** The time of day it is about (“10:56”), shown large in front; `null` without one. */
+  plainTimeString: string | null;
   /** What is open, in words (“Eintrag 2 von 3”, “Kontext”). */
   title: ReactNode;
-  /** When it was noted and what it refers to, or “ohne Uhrzeit”; a time in `<strong>` stands out large. */
+  /** What the time is and what it refers to, or “ohne Uhrzeit”. */
   detail: ReactNode;
   /** What stands at the right end: the switch, a link. */
   children?: ReactNode;
 }
 
 /**
- * The line above a sheet of the room “Transkription”: short label, what is open as a heading, a detail with the time, and at
- * the right end whatever the sheet offers there.
+ * The line above a sheet of the room “Transkription”: in front the time of day, large, beside it on two lines the short
+ * label with what is open as a heading and a detail, and at the right end whatever the sheet offers there.
  */
 export function SheetBar(props: SheetBarProps) {
   return (
     <div className={styles.sheetBar}>
-      <b className={styles.label} data-context={props.isContext || undefined}>
-        {props.label}
-      </b>
-      <h3 className={styles.title}>{props.title}</h3>
-      <span className={styles.detail}>{props.detail}</span>
+      {props.plainTimeString !== null && <strong className={styles.plainTime}>{props.plainTimeString}</strong>}
+      <div className={styles.name}>
+        <b className={styles.label} data-context={props.isContext || undefined}>
+          {props.label}
+        </b>
+        <h3 className={styles.title}>{props.title}</h3>
+        <span className={styles.detail}>{props.detail}</span>
+      </div>
       <span className={styles.actions}>{props.children}</span>
     </div>
   );

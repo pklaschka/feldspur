@@ -62,6 +62,12 @@ const LONG_NAMES_VIEW: SessionView = {
   ),
 };
 
+/** The same session with a video of 12 s, shorter than what the waveform shows (30 s). */
+const SHORT_VIDEO_VIEW: SessionView = {
+  ...RECORDING_VIEW,
+  sources: RECORDING_VIEW.sources.map((source) => (source.id === "v2" ? { ...source, durationMs: 12_000 } : source)),
+};
+
 /** The room with a recording open, its players able to play and its waveform drawn from made-up peaks. */
 const showRecording = (search: string, sessionView: SessionView = RECORDING_VIEW) =>
   showRoomWithPlayableRecordings(`${ROOM}?${search}`, { getSession: async () => sessionView });
@@ -118,6 +124,12 @@ export const TRANSCRIPTION_RECORDING_STATES: readonly GalleryState[] = [
     group: "rooms/transcription",
     title: "Playback column of a sound recording: a flat area with the icon in place of the picture",
     render: showRecording("source=a1&at=2362000"),
+  },
+  {
+    id: "transcription-recording-short",
+    group: "rooms/transcription",
+    title: "Playback column of a video shorter than the waveform's span: the middle line ends with the file",
+    render: showRecording("source=v2&at=4000", SHORT_VIDEO_VIEW),
   },
   {
     id: "transcription-recording-playing",

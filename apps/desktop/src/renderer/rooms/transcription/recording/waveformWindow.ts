@@ -19,7 +19,7 @@ export interface WaveformWindow {
 /**
  * The stretch the waveform shows: the mark of the playback stands at a quarter of the width and the sound runs through
  * below it. Near the start and the end of the file the stretch stops at the file's edge and the mark wanders instead.
- * A recording shorter than the span starts at the left edge and leaves the rest empty.
+ * A recording shorter than the span starts at the left edge; behind its end the rest stays empty.
  *
  * @param positionMediaMs Where the playback stands, in ms from the start of the file.
  * @param spanDurationMs How much time the waveform shows (“Ausschnitt”).

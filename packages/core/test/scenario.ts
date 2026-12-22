@@ -11,7 +11,6 @@ export const CONTEXT_DEFAULTS = {
   contextOrder: null,
   title: "",
   contextMade: "",
-  imageDescription: "",
   contextRefs: [],
   marginNoteOfDiaryEntryId: null,
   isEndConfirmed: false,
@@ -22,7 +21,6 @@ export const CONTEXT_DEFAULTS = {
   | "contextOrder"
   | "title"
   | "contextMade"
-  | "imageDescription"
   | "contextRefs"
   | "marginNoteOfDiaryEntryId"
   | "isEndConfirmed"

@@ -100,11 +100,10 @@ const VIEW_WITH_MANY_REFS: SessionView = (() => {
   };
 })();
 
-/** A scan with 33 entries, most of them typed up as “Kurzform”: what the strip of tiles is for. */
-const MANY_DIARY_ENTRY_COUNT = 30;
-const VIEW_WITH_MANY_DIARY_ENTRIES: SessionView = (() => {
+/** A scan with that many more entries, most of them typed up as “Kurzform”: what the strip of tiles is for. */
+function getViewWithExtraDiaryEntries(extraDiaryEntryCount: number): SessionView {
   const openDiaryEntry = DIARY_TRANSCRIPTION_VIEW.diaryEntries.find(({ id }) => id === OPEN_DIARY_ENTRY_ID)!;
-  const extraDiaryEntries = Array.from({ length: MANY_DIARY_ENTRY_COUNT }, (_, index) => ({
+  const extraDiaryEntries = Array.from({ length: extraDiaryEntryCount }, (_, index) => ({
     ...openDiaryEntry,
     id: `e-extra-${index}`,
     number: openDiaryEntry.number + index + 1,
@@ -118,7 +117,7 @@ const VIEW_WITH_MANY_DIARY_ENTRIES: SessionView = (() => {
       diaryEntry.id === OPEN_DIARY_ENTRY_ID ? [diaryEntry, ...extraDiaryEntries] : [diaryEntry],
     ),
   };
-})();
+}
 
 const SHOW_DEFAULT_SHEET = showSheet();
 
@@ -154,7 +153,13 @@ export const TRANSCRIPTION_DIARY_STATES: readonly GalleryState[] = [
     id: "transcription-diary-many-entries",
     group: "rooms/transcription",
     title: "Diary transcription sheet of a scan with 33 entries: the strip of tiles shows how much of each is typed up",
-    render: showSheet(VIEW_WITH_MANY_DIARY_ENTRIES),
+    render: showSheet(getViewWithExtraDiaryEntries(30)),
+  },
+  {
+    id: "transcription-diary-150-entries",
+    group: "rooms/transcription",
+    title: "Diary transcription sheet of a scan with 150 entries, number 122 open: the strip scrolls to it",
+    render: showSheet(getViewWithExtraDiaryEntries(147), "e-extra-119"),
   },
   {
     id: "transcription-diary-done",

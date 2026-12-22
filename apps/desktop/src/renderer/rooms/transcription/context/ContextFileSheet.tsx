@@ -49,6 +49,7 @@ export function ContextFileSheet({ sessionView, context }: ContextFileSheetProps
       <SheetBar
         label={getContextLabel(context)}
         isContext
+        plainTimeString={null}
         title={t({ comment: "Bar above the sheet of a file kept as context: what is open", message: "Kontext" })}
         detail={
           <Trans comment="Bar above the sheet of a file kept as context: context items have no time">

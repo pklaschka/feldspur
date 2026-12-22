@@ -88,7 +88,8 @@ describe("room “Transkription”: typing up a diary entry", () => {
     await openSheet();
     expect(getSheet().textContent).toContain("T-02");
     expect(getSheet().textContent).toContain("Eintrag 2 von 3");
-    expect(getSheet().textContent).toContain("notiert 10:56");
+    expect(getSheet().textContent).toContain("10:56");
+    expect(getSheet().textContent).toContain("Notierzeit, bezieht sich auf 10:41 – 10:56");
     expect(getTextField()!.value).toBe(OPEN_DIARY_ENTRY_FULL_TEXT);
     expect(getSheet().textContent).toContain("Der ganze Text steht im Einsatztranskript, dazu der Scan-Ausschnitt.");
     expect(getSheet().textContent).toContain("Danach:");
@@ -167,6 +168,23 @@ describe("room “Transkription”: typing up a diary entry", () => {
     expect(patchDiaryEntry).toHaveBeenCalledWith(OPEN_DIARY_ENTRY_ID, { mode: "full", fullText: "Neuer Text" });
     expect(getSheet().textContent).toContain("Eintrag 1 von 3");
     expect(getTiles()[0]!.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("shows more than 50 entries as narrow tiles in rows of 50, each row with its first number", async () => {
+    // Given a scan with 123 entries
+    const openDiaryEntry = DIARY_TRANSCRIPTION_VIEW.diaryEntries.find(({ id }) => id === OPEN_DIARY_ENTRY_ID)!;
+    const extraDiaryEntries = Array.from({ length: 120 }, (_, index) => ({ ...openDiaryEntry, id: `extra-${index}` }));
+    // When the entry is opened
+    await openSheet(OPEN_DIARY_ENTRY_ID, {
+      ...DIARY_TRANSCRIPTION_VIEW,
+      diaryEntries: [...DIARY_TRANSCRIPTION_VIEW.diaryEntries, ...extraDiaryEntries],
+    });
+    // Then no tile carries a number, but each says it, and the rows say where they begin
+    expect(getTiles()).toHaveLength(123);
+    expect(getTiles().every((tile) => tile.textContent === "")).toBe(true);
+    expect(getTiles()[122]!.getAttribute("aria-label")).toBe("Eintrag 123, Volltext");
+    const rowStarts = getSheet().querySelectorAll('nav[aria-label="Einträge dieses Scans"] li > span[aria-hidden]');
+    expect([...rowStarts].map((rowStart) => rowStart.textContent)).toEqual(["1", "51", "101"]);
   });
 
   it("counts “Nur Scan” as typed up once it is chosen on purpose", async () => {

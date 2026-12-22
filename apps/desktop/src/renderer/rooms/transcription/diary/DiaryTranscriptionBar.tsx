@@ -10,10 +10,9 @@ import { transcription } from "../store.ts";
 import { isContextDiaryEntry } from "./diaryTranscriptionOrder.ts";
 import { SheetBar } from "./SheetBar.tsx";
 
-/** When an entry was noted, large, and which stretch it looks back on (“notiert 10:56, bezieht sich auf 10:41 – 10:56”). */
+/** What the time in front of the bar is, and which stretch the entry looks back on (“Notierzeit, bezieht sich auf 10:41 – 10:56”). */
 function NotedAtDetail({ diaryEntry }: { diaryEntry: DiaryEntryView }) {
-  const notedAtPlainTimeString = diaryEntry.notedAtPlainTimeString;
-  if (notedAtPlainTimeString === null)
+  if (diaryEntry.notedAtPlainTimeString === null)
     return (
       <Trans comment="Bar above the diary transcription sheet of the room “Transkription”: the open diary entry or context item has no time">
         ohne Uhrzeit
@@ -22,16 +21,15 @@ function NotedAtDetail({ diaryEntry }: { diaryEntry: DiaryEntryView }) {
   const lookbackRange = diaryEntry.lookbackRange;
   if (lookbackRange === null || lookbackRange.startPlainDateTimeMs >= lookbackRange.endPlainDateTimeMs)
     return (
-      <Trans comment="Bar above the diary transcription sheet of the room “Transkription”: when the open diary entry was noted; {notedAtPlainTimeString}: a time like 10:56">
-        notiert <strong>{notedAtPlainTimeString}</strong>
+      <Trans comment="Bar above the diary transcription sheet of the room “Transkription”, beside a large time like 10:56: this is when the open diary entry was noted">
+        Notierzeit
       </Trans>
     );
   const lookbackStartPlainTimeString = toHourMinutePlainTimeString(lookbackRange.startPlainDateTimeMs);
   const lookbackEndPlainTimeString = toHourMinutePlainTimeString(lookbackRange.endPlainDateTimeMs);
   return (
-    <Trans comment="Bar above the diary transcription sheet of the room “Transkription”: when the open diary entry was noted and which stretch of the day it tells about; all three are times like 10:56">
-      notiert <strong>{notedAtPlainTimeString}</strong>, bezieht sich auf {lookbackStartPlainTimeString} –{" "}
-      {lookbackEndPlainTimeString}
+    <Trans comment="Bar above the diary transcription sheet of the room “Transkription”, beside a large time like 10:56: this is when the open diary entry was noted, and which stretch of the day it tells about; both are times like 10:41">
+      Notierzeit, bezieht sich auf {lookbackStartPlainTimeString} – {lookbackEndPlainTimeString}
     </Trans>
   );
 }
@@ -47,8 +45,8 @@ export interface DiaryTranscriptionBarProps {
 }
 
 /**
- * The bar above the diary transcription sheet: the scan's short label (“T-02”) and “Eintrag 2 von 3” (for a context
- * item “K 2” and “Kontext”), when the entry was noted, the link “Zum nächsten ohne Text” while the open entry is typed
+ * The bar above the diary transcription sheet: when the entry was noted, large, the scan's short label (“T-02”) and
+ * “Eintrag 2 von 3” (for a context item “K 2” and “Kontext”), what the entry refers to, the link “Zum nächsten ohne Text” while the open entry is typed
  * up and others wait, and the switch “Ganze Scanseite zeigen”, which is off the table for an entry without a scan.
  */
 export function DiaryTranscriptionBar(props: DiaryTranscriptionBarProps) {
@@ -62,6 +60,7 @@ export function DiaryTranscriptionBar(props: DiaryTranscriptionBarProps) {
       // “T-02 · 2” names the scan before the dot; a context item's whole label is its name.
       label={isContext ? diaryEntry.label : (diaryEntry.label.split(" · ")[0] ?? diaryEntry.label)}
       isContext={isContext}
+      plainTimeString={diaryEntry.notedAtPlainTimeString}
       title={
         isContext
           ? t({
