@@ -91,15 +91,6 @@
   --session-transcript-photo-color: #8a4fbf;
   --session-transcript-diary-color: #a8571f;
   --session-transcript-sync-color: #107a5f;
-  /* Overlays of the montage (session/montage): the bar at the left in the app, its ink, and the light full colours of
-     the dark scheme on it. Written out and the same in light and dark: they become part of the montage video, and that
-     must not depend on the scheme of the computer it was exported on. */
-  --montage-overlay-bar-color: oklch(19.9% 0.017 var(--hue-umber) / 0.94);
-  --montage-overlay-ink-color: oklch(94.7% 0.02 var(--hue-paper));
-  --montage-overlay-muted-color: oklch(78.9% 0.036 var(--hue-paper));
-  --montage-overlay-line-color: oklch(34.8% 0.038 var(--hue-umber));
-  --montage-overlay-episode-color: #e8b95e;
-  --montage-overlay-audio-color: #a0c584;
   /* Type: the roles of DESIGN.md (“Typography”). A font size anywhere else is one of these. Two ratios from the base
      size, small steps for running text and labels, large steps for headings, each rounded to half a pixel: 12, 13,
      14.5, 16, 18.5, 22, 30 px. Every size is counted from the base, as a rounded step must not be rounded again. */
