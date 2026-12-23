@@ -79,8 +79,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/einrichten
-      # Vitest teilt die Testdateien nach ihrem Pfad auf; jede läuft in genau einem Teil.
-      - run: vp test run --shard=${{ matrix.teil }}/${{ env.TEST_TEILE }}
+      # Vitest teilt die Testdateien nach ihrem Pfad auf; jede läuft in genau einem Teil. Über `vp run test` wie am
+      # Schreibtisch, nicht `vp test run` direkt: Dort hängt in der CI an der JSON-Ausgabe von `vp lint` weiterer Text,
+      # an dem scripts/lint/feldspur.test.ts scheitert.
+      - run: vp run test --shard=${{ matrix.teil }}/${{ env.TEST_TEILE }}
 
   e2e:
     name: e2e (ubuntu-latest)
