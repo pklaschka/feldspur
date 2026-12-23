@@ -325,6 +325,8 @@ try {
     // When: Ctrl+F inside the frame, a word, and Enter for the second hit
     await frame.getByRole("heading", { name: "Einsatztranskript" }).click();
     await page.keyboard.press("Control+f");
+    // The key goes over the app and back to the frame: typed sooner than any hand could, the M would mute the viewer.
+    await frame.waitForFunction(() => document.activeElement?.id === "search-query");
     await page.keyboard.type("tomaten");
     await frame.getByText("2 Treffer").waitFor();
     await page.keyboard.press("Enter");
