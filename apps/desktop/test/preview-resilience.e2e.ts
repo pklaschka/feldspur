@@ -191,6 +191,16 @@ try {
     expectThat(currentLineText.includes("İstanbul"), `Current: ${currentLineText}`);
   });
 
+  await step("The current line stays in sight when a line above it grows, as with a picture that comes late", async () => {
+    expectThat((await readViewer(frame)).isFollowing, "The text does not follow");
+    await frame.evaluate(() => {
+      document.querySelector<HTMLElement>("#transcript li.transcript-line:not(.kind-episode)")!.style.minHeight =
+        "1500px";
+    });
+    await page.waitForTimeout(500);
+    expectThat((await readViewer(frame)).isCurrentLineInSight, "The current line was pushed out of sight");
+  });
+
   await step("After the key sheet the keys go to the frame again: Esc ends the full screen", async () => {
     await frame.locator("#play").focus();
     const isFullscreen = () => frame.evaluate(() => document.fullscreenElement !== null);

@@ -1019,6 +1019,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       state.currentIndex = current;
       if (current >= 0) entries[current]!.item.setAttribute("aria-current", "true");
       if (state.follow) scrollToCurrent(false);
+      noteAnchor();
     }
     updateBackButton();
   }
@@ -1066,9 +1067,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     // Do not animate long distances: across estimated heights a smooth scroll lands off target and would have to
     // jump at the end. Smooth only when the target is almost in view already.
     if (reducedMotion.matches || Math.abs(top - want) > height * 1.5) return scrollLineTo(item, want);
+    const maxScrollTop = scroller.scrollHeight - height;
+    const wantedScrollTop = Math.max(0, Math.min(scroller.scrollTop + top - want, maxScrollTop));
+    // Already as near as the text allows: nothing would move, and no `scrollend` would ever release `scrollTarget`.
+    if (Math.abs(wantedScrollTop - scroller.scrollTop) < 1) return;
     state.scriptScrollUntil = performance.now() + 900;
     scrollTarget = item;
-    scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + top - want), behavior: "smooth" });
+    scroller.scrollTo({ top: wantedScrollTop, behavior: "smooth" });
     // Safari before 26.2 never says that scrolling ended; without it the text would no longer keep its place either.
     if (!("onscrollend" in scroller)) setTimeout(settleScrolling, 900);
   }
@@ -1127,7 +1132,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     { passive: true },
   );
   // Own scroll anchor: if the height of the text changes (a line is drawn for the first time and replaces its
-  // estimated height, an image loads, the window changes size), the topmost visible line stays where it was.
+  // estimated height, an image loads, the window changes size), the topmost visible line stays where it was; while the
+  // text follows, the current line does, as otherwise what grows above it would push it out of view.
   // The browser's anchor does not work reliably here, because the lines outside the view are skipped.
   let anchor: { li: HTMLElement; dy: number } | null = null;
   let noting = false;
@@ -1137,11 +1143,16 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     requestAnimationFrame(() => {
       noting = false;
       const scrollerTop = scroller.getBoundingClientRect().top;
-      const entry = entries.find(
-        (shownDiaryEntry) =>
-          shownDiaryEntry.item.offsetParent !== null &&
-          shownDiaryEntry.item.getBoundingClientRect().bottom > scrollerTop,
-      );
+      const currentEntry = state.follow ? entries[state.currentIndex] : undefined;
+      const currentTop = currentEntry ? getOffsetInScroller(currentEntry.item) : -1;
+      const entry =
+        currentTop >= 0 && currentTop < scroller.clientHeight
+          ? currentEntry
+          : entries.find(
+              (shownDiaryEntry) =>
+                shownDiaryEntry.item.offsetParent !== null &&
+                shownDiaryEntry.item.getBoundingClientRect().bottom > scrollerTop,
+            );
       anchor = entry ? { li: entry.item, dy: getOffsetInScroller(entry.item) } : null;
     });
   }
