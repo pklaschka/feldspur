@@ -29,7 +29,17 @@ function drawWithFFmpeg(args: string[]): void {
 /** A drawn picture in place of each photo and scan. */
 function drawStill(folder: string): Still {
   const path = join(folder, ".still.jpg");
-  drawWithFFmpeg(["-f", "lavfi", "-i", `color=color=0xc9b08a:size=${STILL_WIDTH}x${STILL_HEIGHT}:rate=1`, "-vf", "drawgrid=width=64:height=50:color=0x6b4a2a@0.4", "-frames:v", "1", path]);
+  drawWithFFmpeg([
+    "-f",
+    "lavfi",
+    "-i",
+    `color=color=0xc9b08a:size=${STILL_WIDTH}x${STILL_HEIGHT}:rate=1`,
+    "-vf",
+    "drawgrid=width=64:height=50:color=0x6b4a2a@0.4",
+    "-frames:v",
+    "1",
+    path,
+  ]);
   const still = { data: readFileSync(path), width: STILL_WIDTH, height: STILL_HEIGHT };
   rmSync(path);
   return still;
@@ -41,10 +51,27 @@ function drawStill(folder: string): Still {
  */
 function drawVideo(folder: string, durationSeconds: number): void {
   drawWithFFmpeg([
-    ...["-f", "lavfi", "-i", `color=color=0x7d8a6a:size=640x360:rate=1:duration=${durationSeconds}`],
-    ...["-f", "lavfi", "-i", `sine=frequency=220:sample_rate=8000:duration=${durationSeconds}`],
-    ...["-vf", "drawgrid=width=80:height=60:color=0xe9ecdf@0.35"],
-    ...["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "16k", "-shortest"],
+    "-f",
+    "lavfi",
+    "-i",
+    `color=color=0x7d8a6a:size=640x360:rate=1:duration=${durationSeconds}`,
+    "-f",
+    "lavfi",
+    "-i",
+    `sine=frequency=220:sample_rate=8000:duration=${durationSeconds}`,
+    "-vf",
+    "drawgrid=width=80:height=60:color=0xe9ecdf@0.35",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "ultrafast",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "16k",
+    "-shortest",
     join(folder, VIDEO_FILE_NAME),
   ]);
 }

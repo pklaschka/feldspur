@@ -316,7 +316,9 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(VIEWER_CSS).toMatch(/^@layer skeleton, dress;/);
       // And: the file carries the tokens itself, dark by the system or by the menu “Ansicht”, light on paper
       expect(file.css).toContain(VIEWER_FILE_TOKENS_CSS);
-      expect(VIEWER_FILE_TOKENS_CSS).toContain('@media (prefers-color-scheme: dark) {\n:root:not([data-theme="light"]) {');
+      expect(VIEWER_FILE_TOKENS_CSS).toContain(
+        '@media (prefers-color-scheme: dark) {\n:root:not([data-theme="light"]) {',
+      );
       expect(VIEWER_FILE_TOKENS_CSS).toContain(':root[data-theme="dark"] {');
       expect(VIEWER_FILE_TOKENS_CSS).toContain("@media print {\n:root:root {");
       // And: its fonts are the cuts it embeds, not the variable ones of the app
