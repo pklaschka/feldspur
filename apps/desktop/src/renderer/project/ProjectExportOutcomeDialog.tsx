@@ -86,7 +86,7 @@ function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExpo
       actions={
         <>
           <Button icon="folder" onClick={folderLinks.showDir}>
-            <Trans comment="Button that shows the output folder in the file manager">Ordner zeigen</Trans>
+            <Trans comment="Button that shows the export folder in the file manager">Ordner zeigen</Trans>
           </Button>
           {isReadmeWritten && (
             <Button onClick={folderLinks.openReadme}>

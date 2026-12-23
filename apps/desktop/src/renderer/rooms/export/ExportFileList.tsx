@@ -22,7 +22,7 @@ const NEXT_ACTION_TEXT = {
   // lingui-set comment="Room “Ausgabe”, list of files, right column: what the next export does with the file"
   write: msg`wird neu geschrieben`,
   keep: msg`bleibt liegen`,
-  remove: msg`wird aus dem Ordner genommen`,
+  remove: msg`wird aus dem Ordner gelöscht`,
   // lingui-reset
 } as const;
 

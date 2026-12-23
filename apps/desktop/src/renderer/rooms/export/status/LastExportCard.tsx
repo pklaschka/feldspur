@@ -1,13 +1,15 @@
+import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { useId, type ReactNode, type Ref } from "react";
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
-import type { LastSessionExport, SessionExportOverview } from "../../../../shared/api.ts";
-import { formatDateTime } from "../../../i18n/index.ts";
+import type { LastSessionExport, PlannedExportFile, SessionExportOverview } from "../../../../shared/api.ts";
+import { formatBytes, formatDateTime, formatLabelList } from "../../../i18n/index.ts";
 import { Badge, CommandButton, getTooltipProps, LinkButton, Tooltip } from "../../../ui/index.ts";
 import { formatStaleReason, formatMissingFiles } from "../staleReasonText.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
 import { MontageIdText } from "../MontageIdText.tsx";
+import { EXPORT_FILE_ROWS } from "../exportFileRows.ts";
 import type { ExportRoomActions } from "../exportRoomActions.ts";
 import { isOnlyTextChanged } from "../exportRoomState.ts";
 import { formatEstimatedMinutes } from "../exportTexts.ts";
@@ -37,7 +39,7 @@ function StaleReasonList(props: { lastExport: LastSessionExport; sessionId: stri
         // oxlint-disable-next-line react/no-array-index-key
         <li key={reasonIndex}>{formatStaleReason(staleReason, i18n)}</li>
       ))}
-      {missingFileNames.length > 0 && <li>{formatMissingFiles(missingFileNames.length, i18n)}</li>}
+      {missingFileNames.length > 0 && <li>{formatMissingFiles(props.lastExport, i18n)}</li>}
       {hasMoreSteps && (
         <li>
           <Link to="/project/log" search={{ session: props.sessionId }}>
@@ -146,6 +148,37 @@ function RewriteAllLink(props: { renderDurationMs: number | null; isDisabled: bo
   );
 }
 
+/** The copies of the originals as the sentence on what is deleted names them: never the originals themselves. */
+const COPIES_OF_ORIGINALS_TEXT = msg({
+  comment: "Room “Ausgabe”, in the list of what the next export deletes from the folder",
+  message: "Kopien der Originale und der Projektdatei",
+});
+
+/**
+ * What the next export deletes from the folder because it is no longer chosen, with its size; nothing while it deletes
+ * nothing.
+ */
+function DeletedFilesNote(props: { plannedExportFiles: readonly PlannedExportFile[] }) {
+  const { i18n, t } = useLingui();
+  const deletedFiles = props.plannedExportFiles.filter(({ nextAction }) => nextAction === "remove");
+  if (deletedFiles.length === 0) return null;
+  const deletedFileList = formatLabelList(
+    deletedFiles.map(({ kind }) => t(kind === "originals" ? COPIES_OF_ORIGINALS_TEXT : EXPORT_FILE_ROWS[kind].name)),
+    i18n.locale,
+  );
+  const deletedSize = formatBytes(
+    deletedFiles.reduce((byteSum, { sizeBytes }) => byteSum + (sizeBytes ?? 0), 0),
+    i18n.locale,
+  );
+  return (
+    <p className={styles.deletedFilesNote}>
+      <Trans comment="Room “Ausgabe”, card “Letzte Ausgabe”, above “Erneut ausgeben”; {deletedFileList}: names of files like “Montagevideo und Viewer”; {deletedSize}: like “2,1 GB”">
+        Dabei wird aus dem Ordner gelöscht: {deletedFileList} ({deletedSize}).
+      </Trans>
+    </p>
+  );
+}
+
 /** “Montage-ID dieses Stands”: the ID of the session as it is now with the changed blocks marked, and what follows. */
 function MontageIdSection(props: { sessionExportOverview: SessionExportOverview; lastExport: LastSessionExport }) {
   const { sessionExportOverview, lastExport } = props;
@@ -166,7 +199,7 @@ function MontageIdSection(props: { sessionExportOverview: SessionExportOverview;
 /**
  * The card of a session whose last export no longer matches (designs `ordner`, `ordner-nur-text`): “Letzte Ausgabe”
  * with the badge “veraltet”, when it was, what changed since, the montage ID of the state as it is with the changed
- * blocks marked, what the next export writes, the main button “Erneut ausgeben” and “In anderen Ordner ausgeben…”;
+ * blocks marked, what the next export writes and deletes, the main button “Erneut ausgeben” and “In anderen Ordner ausgeben…”;
  * when only text changed, also “Trotzdem alles neu schreiben”.
  *
  * @param props.openPointsNote The sentence about open points of the time axis; nothing while none are open.
@@ -208,6 +241,7 @@ export function LastExportCard(props: {
         <StaleReasonList lastExport={lastExport} sessionId={props.sessionId} />
       </StatusCardSection>
       <MontageIdSection sessionExportOverview={sessionExportOverview} lastExport={lastExport} />
+      <DeletedFilesNote plannedExportFiles={sessionExportOverview.plannedExportFiles} />
       <StatusCardActions>
         <CommandButton command={EXPORT_COMMANDS.startExport} variant="primary">
           <Trans comment="Room “Ausgabe”: main button of a session that was exported before">Erneut ausgeben</Trans>

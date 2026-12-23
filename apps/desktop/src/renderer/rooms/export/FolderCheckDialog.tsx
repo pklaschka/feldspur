@@ -85,7 +85,7 @@ export function FolderCheckDialog(props: {
     <Dialog
       open={exportFolderCheckOutcome !== null}
       onClose={props.onClose}
-      title={<Trans comment="Title of the dialog with the result of checking an output folder">Ordner geprüft</Trans>}
+      title={<Trans comment="Title of the dialog with the result of checking an export folder">Ordner geprüft</Trans>}
       actions={
         <Button data-autofocus variant="primary" onClick={props.onClose}>
           <Trans comment="Dialog “Ordner geprüft”: closes the dialog">Schließen</Trans>

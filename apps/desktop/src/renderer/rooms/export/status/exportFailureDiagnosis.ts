@@ -20,13 +20,17 @@ const EXPORT_FAILURE_REMEDIES = {
 /** A remedy for a failed export (`EXPORT_FAILURE_REMEDIES`). */
 export type ExportFailureRemedy = keyof typeof EXPORT_FAILURE_REMEDIES;
 
-/** The errors about space in the export folder. */
-const SPACE_ERROR_CODES: ReadonlySet<string> = new Set(["media/export.notEnoughSpace", "media/write-check.diskFull"]);
+/** The check before the export found too little space, and says for what. */
+export const NOT_ENOUGH_SPACE_CODE = "media/export.notEnoughSpace";
+/** A drive filled up while a file was written. */
+export const DISK_FULL_CODE = "media/write-check.diskFull";
+/** The errors about space. */
+const SPACE_ERROR_CODES: ReadonlySet<string> = new Set([NOT_ENOUGH_SPACE_CODE, DISK_FULL_CODE]);
 
 /** The remedies per error code, the first being the main button; every other error offers only “Erneut versuchen”. */
 const REMEDIES_BY_CODE: Readonly<Record<string, readonly ExportFailureRemedy[]>> = {
-  "media/export.notEnoughSpace": ["otherDir", "retryAfterFreeingSpace", "smallerVideo"],
-  "media/write-check.diskFull": ["otherDir", "retryAfterFreeingSpace", "smallerVideo"],
+  [NOT_ENOUGH_SPACE_CODE]: ["otherDir", "retryAfterFreeingSpace", "smallerVideo"],
+  [DISK_FULL_CODE]: ["otherDir", "retryAfterFreeingSpace", "smallerVideo"],
   "media/write-check.fileOpenElsewhere": ["retry", "otherDir"],
   "media/write-check.someFileOpenElsewhere": ["retry", "otherDir"],
   "media/write-check.noWriteAccess": ["otherDir", "retry"],
@@ -45,7 +49,7 @@ function getSpaceNeed(error: WireError): ExportSpaceNeed | null {
 
 /** What the card of a failed export needs to know about its error. */
 export interface ExportFailureDiagnosis {
-  /** Whether the export folder lacks space; the card then writes the sentence itself, with the amount. */
+  /** Whether space is missing; the card then shows the sentence without a note around it. */
   isAboutSpace: boolean;
   /** What the space is missing for; `null`: not said, or not about space. */
   spaceNeed: ExportSpaceNeed | null;
@@ -59,7 +63,7 @@ export interface ExportFailureDiagnosis {
  * Reads the error of a failed export.
  *
  * @param videoHeight The frame height of the defaults; the next smaller one is offered once, unless it is the smallest
- *   already or the space is not missing for the montage video.
+ *   already or the space is missing for something else. Another folder does not help where the system drive is full.
  */
 export function diagnoseExportFailure(
   error: WireError,
@@ -69,10 +73,9 @@ export function diagnoseExportFailure(
   const isAboutSpace = SPACE_ERROR_CODES.has(error.code);
   const spaceNeed = isAboutSpace ? getSpaceNeed(error) : null;
   const smallerVideoHeight = RESOLUTIONS.findLast((height) => height < videoHeight) ?? null;
-  const offersSmallerVideo =
-    includesVideo && smallerVideoHeight !== null && (spaceNeed === null || spaceNeed === "montageVideo");
+  const offersSmallerVideo = includesVideo && smallerVideoHeight !== null && spaceNeed !== "originals";
   const remedies = (REMEDIES_BY_CODE[error.code] ?? ["retry"]).filter(
-    (remedy) => remedy !== "smallerVideo" || offersSmallerVideo,
+    (remedy) => (remedy !== "smallerVideo" || offersSmallerVideo) && (remedy !== "otherDir" || spaceNeed !== "workDir"),
   );
   return { isAboutSpace, spaceNeed, remedies, smallerVideoHeight: offersSmallerVideo ? smallerVideoHeight : null };
 }

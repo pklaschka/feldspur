@@ -22,11 +22,11 @@ import styles from "./ProjectExportDialog.module.css";
 const EXPORT_DIR_PROBLEM = {
   ready: null,
   missing: msg({
-    comment: "Below the path of the output folder: it is not there (another computer, a drive is unplugged)",
+    comment: "Below the path of the export folder: it is not there (another computer, a drive is unplugged)",
     message: "Feldspur findet diesen Ordner nicht.",
   }),
   notWritable: msg({
-    comment: "Below the path of the output folder",
+    comment: "Below the path of the export folder",
     message: "In diesen Ordner kann Feldspur nicht schreiben.",
   }),
   // The field itself says that none is chosen; starting asks for one first.
@@ -141,7 +141,7 @@ function ExportDirSection(props: { exportDir: string | null; exportDirState: Exp
       <Field
         label={
           <span className={styles.exportDirLabel}>
-            <Trans comment="Dialog that exports all sessions: label of the output folder">Ausgabeordner</Trans>
+            <Trans comment="Dialog that exports all sessions: label of the export folder">Ausgabeordner</Trans>
           </span>
         }
         error={exportDirProblem && i18n._(exportDirProblem)}
