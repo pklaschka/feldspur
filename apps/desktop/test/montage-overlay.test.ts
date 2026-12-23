@@ -100,8 +100,8 @@ describe("the bar at the top", () => {
       }),
       clearRect: () => {},
       fillRect: () => {},
-      fillText: (text: string, startX: number, y: number) =>
-        writtenTexts.push({ text, startX, endX: startX + context2D.measureText(text).width, y }),
+      fillText: (text: string, startX: number, baselineY: number) =>
+        writtenTexts.push({ text, startX, endX: startX + context2D.measureText(text).width, y: baselineY }),
     };
     const montageLayout = getMontageLayout({ ...DEFAULT_FORMAT, height });
     // When: a card with a long title is drawn
