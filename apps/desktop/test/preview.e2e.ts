@@ -21,6 +21,7 @@ import {
   createPDF,
   createPicture,
   createRecording,
+  describeSound,
   expectThat,
   getFrameShowing,
   getLoadedFrame,
@@ -433,6 +434,7 @@ try {
         await frame.getByRole("button", { name: "Abspielen" }).click();
         await playOn(frame, 3);
         const levelDb = await measureOutputLevelDb(frame);
+        expectThat(Number.isFinite(levelDb), `The recorder is silent: ${await describeSound(frame)}`);
         await frame.getByRole("button", { name: "Anhalten" }).click();
         return levelDb;
       };

@@ -354,3 +354,24 @@ export const measureOutputLevelDb = (frame: Frame): Promise<number> =>
     }
     return 10 * Math.log10(squareSum);
   });
+
+/** What decides whether anything is heard through Web Audio, in words for the message of a failed measurement. */
+export const describeSound = (frame: Frame): Promise<string> =>
+  frame.evaluate(() => {
+    const meters = (window as unknown as { soundMeters: AnalyserNode[] }).soundMeters;
+    return JSON.stringify({
+      audioContexts: meters.map(({ context }) => ({ state: context.state, currentTime: context.currentTime })),
+      originals: [...document.querySelectorAll<HTMLMediaElement>("#video-element video, #video-element audio")]
+        .filter((mediaElement) => mediaElement.dataset.sourceId)
+        .map(({ tagName, paused, muted, volume, currentTime, readyState, seeking, error }) => ({
+          tagName,
+          paused,
+          muted,
+          volume,
+          currentTime,
+          readyState,
+          seeking,
+          error: error?.message,
+        })),
+    });
+  });

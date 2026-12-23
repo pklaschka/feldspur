@@ -180,7 +180,9 @@ async function check(page: Page, base: string, { id, lang, scheme }: View): Prom
   if (id === "start-loading") await page.locator("main").waitFor();
   const stuckStep = await findStuckStep(page);
   if (stuckStep !== null) findings.push(`${name}: step never found its element: ${stuckStep}`);
-  if (!(await waitForEmbeddedViewer(page))) findings.push(`${name}: the embedded viewer never showed the preview`);
+  // The overview shows each state in a frame of its own; none of them is the embedded viewer.
+  if (id && !(await waitForEmbeddedViewer(page)))
+    findings.push(`${name}: the embedded viewer never showed the preview`);
   await page.waitForTimeout(150);
   // In every frame, so axe run from the page reaches into the embedded viewer; it skips a frame it is not loaded in.
   for (const frame of page.frames()) await frame.evaluate(axeSource);
