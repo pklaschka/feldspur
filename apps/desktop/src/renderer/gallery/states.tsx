@@ -10,6 +10,7 @@ import { Placeholder } from "../ui/index.ts";
 import { ERROR_STATES, createFailure } from "./errors.tsx";
 import { CITATION, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { MATERIAL_STATES } from "./material.tsx";
+import { OUTPUT_STATES } from "./outputStates.tsx";
 import { PREVIEW_ROOM_STATES } from "./preview-room.tsx";
 import { TIMELINE_STATES } from "./timeline.tsx";
 import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
@@ -279,6 +280,7 @@ export const STATES: readonly GalleryState[] = [
   })),
   ...MATERIAL_STATES,
   ...TIMELINE_STATES,
+  ...OUTPUT_STATES,
   ...TRANSCRIPTION_ROOM_STATES,
   ...TRANSCRIPTION_LIST_STATES,
   ...TRANSCRIPTION_RECORDING_STATES,

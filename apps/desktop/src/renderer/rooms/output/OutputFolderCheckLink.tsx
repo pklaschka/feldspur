@@ -35,6 +35,7 @@ export function OutputFolderCheckLink(props: {
   return (
     <LinkButton
       className={styles.outputFolderCheckLink}
+      data-output-folder-check
       disabled={!checkOutputFolder.active}
       onClick={checkOutputFolder.run}
     >
