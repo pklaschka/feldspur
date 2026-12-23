@@ -8,9 +8,11 @@
  *
  * The DOM types apply to the whole package through the reference above; please do not use them in Node code anyway.
  *
- * Context: part of the viewer from the “Ausgeben” (export) step. `viewerScript` (`packages/media/src/viewer/html.ts`)
- * embeds the function. In the app the same function runs in the room “Vorschau” (preview, issue #131): there the UI calls it in a frame of its own and gives it, with `ViewerHost`, a playback from the originals
- * instead of the montage video. The HTML skeleton with all IDs and the data (`viewerData`, type `ViewerData`) come from
+ * Context: part of the viewer from the “Ausgeben” (export) step. `getViewerScript`
+ * (`packages/media/src/viewer/html.ts`)
+ * embeds the function. In the app the same function runs in the room “Vorschau” (preview, issue #131): there the UI
+ * calls it in a frame of its own and gives it, with `ViewerHost`, a playback from the originals instead of the montage
+ * video. The HTML skeleton with all IDs and the data (`viewerData`, type `ViewerData`) come from
  * `html.ts`, the look from `style.ts`. Structure below: helpers, state (`state`), lines, context, images, timeline,
  * video, audio tracks, search, view, keyboard shortcuts, start. There is no framework: the script sets `data-`
  * attributes and CSS variables, the CSS does the rest. Comments inside the function can end up in the exported HTML
@@ -91,18 +93,40 @@ export const VIEWER_ACTION_NAMES = {
 /** Name of something the viewer's script can do (`VIEWER_ACTION_NAMES`). */
 export type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
 
-/** A view to restore: position `t` (s), following, top line (`t` in s, `dy` in px to the top edge), current line. */
-interface SavedView {
-  t: number;
-  follow: boolean;
-  top?: { t: number; dy: number } | null;
-  line?: number;
+/**
+ * What is seen in the viewer, in seconds of the montage (the viewer's own scale): what the room “Vorschau” (preview)
+ * hears from its embedded viewer and hands back with `ViewerHandle.restore`.
+ */
+export interface ViewerViewState {
+  /** Playback position, in seconds from the start of the montage. */
+  positionSeconds: number;
+  /** “läuft mit”: the session transcript follows the playback. */
+  isFollowing: boolean;
+  /**
+   * The line at the top of the session transcript: its position in seconds of the montage and its distance to the
+   * upper edge of the list in px. `null`: none in particular, the current line counts.
+   */
+  topLine: { positionSeconds: number; offsetFromTopPx: number } | null;
+  /**
+   * The current line, as index in `SessionPreview.sessionTranscriptEntryOrigins` (`data-i`); `null`: none, or the
+   * position alone decides. Several lines can begin at the same time (a recording and a photo), and the position would
+   * always mean the last of them.
+   */
+  currentSessionTranscriptEntryIndex: number | null;
+}
+
+/** How a jump lands (`ViewerHandle.seek`), beside its position. */
+interface SeekOptions {
+  /** Switches “läuft mit” (follows) back on. */
+  shouldFollow?: boolean;
+  /** The line that is meant (`data-i`); without it, of several lines that begin there the last becomes the current one. */
+  lineIndex?: number;
 }
 
 /** What `runViewer` hangs on `window.feldspur`, as far as the app's embedded viewer and the tests use it. */
 export interface ViewerHandle {
   /** `time`: position in s of the montage; `currentIndex`: index of the current line (`data-i`), −1 = none. */
-  state: { time: number; playing: boolean; follow: boolean; currentIndex: number };
+  state: { time: number; isPlaying: boolean; isFollowing: boolean; currentIndex: number };
   /**
    * Carries out an action.
    *
@@ -112,20 +136,10 @@ export interface ViewerHandle {
    * @returns `false` if there was nothing to do (e.g. `soloTrack` without a track under the pointer).
    */
   run: (actionName: ViewerActionName, deviceTrackIndex?: number) => boolean;
-  /**
-   * Jump to a position (s of the montage); `follow` switches “läuft mit” (follows) back on. `lineIndex` (`data-i`): the
-   * line that is meant; without it, of several lines that begin there the last becomes the current one.
-   */
-  seek: (seconds: number, follow?: boolean, lineIndex?: number) => void;
-  /**
-   * Restore a remembered view without animation: position `t` (s), following, top line (`t` in s, `dy` in px), current
-   * line (`line`, as `lineIndex` of `seek`).
-   */
-  restore: (saved: SavedView) => void;
-  /** Session time (`PlainDateTimeMs`) at a position (s of the montage). */
-  getPlainDateTimeMsAt: (seconds: number) => number;
-  /** Position (s of the montage) at a session time; inside a skipped gap the start of what follows it. */
-  getSecondsAtPlainDateTimeMs: (plainDateTimeMs: number) => number;
+  /** Jumps to a position (s of the montage). */
+  seek: (seconds: number, options?: SeekOptions) => void;
+  /** Restores a view seen before, without animation. */
+  restore: (viewerViewState: ViewerViewState) => void;
   /** Opens or closes the context column; without argument it toggles. */
   toggleContext: (shouldOpen?: boolean) => void;
 }
@@ -231,10 +245,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const state = {
     // Aktuelle Stelle in Sekunden Videozeit.
     time: 0,
-    playing: false,
+    isPlaying: false,
     rate: 1,
     // “Text läuft mit” (text follows): the session transcript scrolls to the current line.
-    follow: true,
+    isFollowing: true,
     // Index of the current line in `entries`, −1 = none.
     currentIndex: -1,
     query: "",
@@ -298,7 +312,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         (event.target as HTMLElement).closest(".image, .context-ref, .edit, .link-button")
       )
         return;
-      seek(entry.time, true, entryIndex);
+      seek(entry.time, { shouldFollow: true, lineIndex: entryIndex });
     }),
   );
 
@@ -401,7 +415,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("context-close").addEventListener("click", () => toggleContext(false));
   document.querySelectorAll<HTMLElement>(".context-details button[data-m]").forEach((button) =>
     button.addEventListener("click", () => {
-      seek(Number(button.dataset.m) / 1000, true);
+      seek(Number(button.dataset.m) / 1000, { shouldFollow: true });
       if (innerWidth <= 860) toggleContext(false);
     }),
   );
@@ -461,7 +475,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       segmentElement.title = `${segment.n ? `Episode ${segment.n}` : "Aufnahmen"}: ${toPlainTimeString(segment.c0)}–${toPlainTimeString(segment.c1)}`;
       segmentElement.addEventListener("click", (event) => {
         event.stopPropagation();
-        seek(segment.m0 / 1000, true);
+        seek(segment.m0 / 1000, { shouldFollow: true });
       });
       segmentElement.dataset.m0 = String(segment.m0);
       segmentElement.dataset.m1 = String(segment.m1);
@@ -819,14 +833,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (Math.abs(video.currentTime - state.time) > 0.3) video.currentTime = state.time;
   });
   function setPlayingUI(on: boolean) {
-    state.playing = on;
+    state.isPlaying = on;
     getElement("video").dataset.playing = String(on);
     getElement("play").setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
     getElement("play-icon").innerHTML = on
       ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>'
       : '<path d="M4.5 2.5v11l9-5.5z"/>';
   }
-  // Playing always goes through the <video>; `state.playing` and the audio playback follow its events below.
+  // Playing always goes through the <video>; `state.isPlaying` and the audio playback follow its events below.
   function setPlaying(on: boolean) {
     if (state.missing) return;
     if (on) {
@@ -852,46 +866,45 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   });
   video.addEventListener("ratechange", () => applyMix());
   video.addEventListener("timeupdate", () => {
-    if (!state.playing) {
+    if (!state.isPlaying) {
       state.time = video.currentTime;
       updateForPosition();
     }
   });
   function tick() {
-    if (!state.playing) return;
+    if (!state.isPlaying) return;
     state.time = clamp(video.currentTime);
     updateForPosition();
     keepInView();
     requestAnimationFrame(tick);
   }
   /**
-   * Restore a remembered state (the preview in the app after changing steps): position `t` (s), whether
-   * the text follows, and which line was at the top (`top`: position of the line in s, `dy` its distance to the top
-   * edge), and which one was the current (`line`).
-   * Nothing is animated, because one was already there; until the text is in place, it stays invisible.
+   * Restores a view seen before (the preview in the app after changing rooms). Nothing is animated, because one was
+   * already there; until the text is in place, it stays invisible.
    */
-  function restore(saved: SavedView) {
-    state.time = clamp(saved.t);
-    chosenLineIndex = saved.line ?? -1;
+  function restore(viewerViewState: ViewerViewState) {
+    const { positionSeconds, isFollowing, topLine, currentSessionTranscriptEntryIndex } = viewerViewState;
+    state.time = clamp(positionSeconds);
+    chosenLineIndex = currentSessionTranscriptEntryIndex ?? -1;
     if (!state.missing && video.readyState > 0) video.currentTime = state.time;
     keepInView();
     // Determine the current line without following already scrolling.
-    state.follow = false;
+    state.isFollowing = false;
     updateForPosition();
-    state.follow = saved.follow;
-    getElement("sheet").dataset.follows = String(saved.follow);
-    getElement("follow").setAttribute("aria-checked", String(saved.follow));
-    const anchor = saved.top
-      ? entries.find((entry) => entry.time >= saved.top!.t - 0.0005 && isVisible(entry))?.item
+    state.isFollowing = isFollowing;
+    getElement("sheet").dataset.follows = String(isFollowing);
+    getElement("follow").setAttribute("aria-checked", String(isFollowing));
+    const anchor = topLine
+      ? entries.find((entry) => entry.time >= topLine.positionSeconds - 0.0005 && isVisible(entry))?.item
       : undefined;
     const current = state.currentIndex >= 0 ? entries[state.currentIndex]!.item : undefined;
-    const item = anchor ?? (saved.follow ? current : undefined);
+    const item = anchor ?? (isFollowing ? current : undefined);
     if (!item) return updateBackButton();
     scroller.style.visibility = "hidden";
-    scrollLineTo(item, anchor ? saved.top!.dy : getFollowOffset(), (wasSuperseded) => {
+    scrollLineTo(item, anchor && topLine ? topLine.offsetFromTopPx : getFollowOffset(), (wasSuperseded) => {
       // If the text was following and the current line is still outside the calm area, go there, also without
       // animation. Not when something else has scrolled the text since: then that place holds.
-      if (saved.follow && current && anchor && !wasSuperseded) {
+      if (isFollowing && current && anchor && !wasSuperseded) {
         const top = getOffsetInScroller(current);
         if (
           top <= Math.max(scroller.clientHeight * 0.12, 70) ||
@@ -911,18 +924,15 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // Line someone chose (index in `entries`), −1 = none. Several lines can begin at the same time; the position alone
   // would always mean the last of them, and « could never get past it.
   let chosenLineIndex = -1;
-  /**
-   * Jump to position `seconds`; `follow` switches “Text läuft mit” (text follows) back on. `lineIndex`: the line that is
-   * meant, if the jump goes to one.
-   */
-  function seek(seconds: number, follow?: boolean, lineIndex = -1) {
+  /** Jumps to position `seconds`. */
+  function seek(seconds: number, { shouldFollow = false, lineIndex = -1 }: SeekOptions = {}) {
     state.time = clamp(seconds);
     chosenLineIndex = lineIndex;
     if (!state.missing && video.readyState > 0) video.currentTime = state.time;
     keepInView();
     // First determine the current line, then follow: otherwise the text scrolls to the previous line.
     updateForPosition();
-    if (follow) setFollow(true, true);
+    if (shouldFollow) setFollow(true, true);
   }
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function updateForPosition() {
@@ -963,7 +973,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       if (state.currentIndex >= 0) entries[state.currentIndex]?.item.removeAttribute("aria-current");
       state.currentIndex = current;
       if (current >= 0) entries[current]!.item.setAttribute("aria-current", "true");
-      if (state.follow) scrollToCurrent(false);
+      if (state.isFollowing) scrollToCurrent(false);
     }
     updateBackButton();
   }
@@ -1023,12 +1033,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   function settleScrolling() {
     const item = scrollTarget;
     scrollTarget = null;
-    if (!item || !state.follow || state.currentIndex < 0 || entries[state.currentIndex]!.item !== item) return;
+    if (!item || !state.isFollowing || state.currentIndex < 0 || entries[state.currentIndex]!.item !== item) return;
     if (Math.abs(getOffsetInScroller(item) - getFollowOffset()) >= 24) scrollLineTo(item, getFollowOffset());
   }
   scroller.addEventListener("scrollend", settleScrolling);
   function setFollow(on: boolean, quiet?: boolean) {
-    state.follow = on;
+    state.isFollowing = on;
     getElement("sheet").dataset.follows = String(on);
     getElement("follow").setAttribute("aria-checked", String(on));
     if (on) scrollToCurrent(!quiet);
@@ -1044,7 +1054,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     }
     const top = getOffsetInScroller(item);
     const isOutOfView = top + item.offsetHeight < 30 || top > scroller.clientHeight - 10;
-    button.classList.toggle("show", !state.follow && isOutOfView);
+    button.classList.toggle("show", !state.isFollowing && isOutOfView);
     button.dataset.dir = top < 0 ? "up" : "down";
     getElement("back-text").textContent = `· ${toPlainTimeStringAt(state.time)}`;
   }
@@ -1065,7 +1075,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     "scroll",
     () => {
       const now = performance.now();
-      if (state.follow && now > state.scriptScrollUntil && now - userAt < 1500) setFollow(false);
+      if (state.isFollowing && now > state.scriptScrollUntil && now - userAt < 1500) setFollow(false);
       else updateBackButton();
       noteAnchor();
     },
@@ -1099,10 +1109,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     scroller.scrollTop += scrollOffset;
   }).observe(transcriptList);
   getElement("back").addEventListener("click", () => setFollow(true));
-  getElement("follow").addEventListener("click", () => setFollow(!state.follow));
-  getElement("play").addEventListener("click", () => setPlaying(!state.playing));
+  getElement("follow").addEventListener("click", () => setFollow(!state.isFollowing));
+  getElement("play").addEventListener("click", () => setPlaying(!state.isPlaying));
   getElement("video").addEventListener("click", (event) => {
-    if (!(event.target as HTMLElement).closest(".video-missing")) setPlaying(!state.playing);
+    if (!(event.target as HTMLElement).closest(".video-missing")) setPlaying(!state.isPlaying);
   });
   getElement("video").addEventListener("dblclick", (event) => {
     if (!(event.target as HTMLElement).closest(".video-missing")) toggleFullscreen();
@@ -1113,7 +1123,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     do lineIndex += direction;
     while (entries[lineIndex] && (entries[lineIndex]!.kind === "episode" || !isVisible(entries[lineIndex]!)));
     if (!entries[lineIndex]) return false;
-    seek(entries[lineIndex]!.time, true, lineIndex);
+    seek(entries[lineIndex]!.time, { shouldFollow: true, lineIndex: lineIndex });
     return true;
   }
   getElement("previous-line").addEventListener("click", () => stepLine(-1));
@@ -1180,14 +1190,16 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (!first || !last) return;
     const targetPlainDateTimeMs = findTypedPlainDateTimeMs(typedPlainTime);
     if (targetPlainDateTimeMs === undefined) {
-      seek(isNearerToStart(typedPlainTime.fromDayStartMs, first.c0, last.c1) ? 0 : DURATION_SECONDS, true);
+      seek(isNearerToStart(typedPlainTime.fromDayStartMs, first.c0, last.c1) ? 0 : DURATION_SECONDS, {
+        shouldFollow: true,
+      });
       showToast(`Der Einsatz läuft von ${formatSessionEdge(first.c0)} bis ${formatSessionEdge(last.c1)}.`);
     } else {
       const targetSeconds = getSecondsAtPlainDateTimeMs(targetPlainDateTimeMs);
       // A line may begin within the typed second (a photo named after its second lies in the middle of it): the line
       // that shows this time is meant, not the one before it.
       const lineInThatSecond = entries.find((entry) => entry.time >= targetSeconds && entry.time < targetSeconds + 1);
-      seek(lineInThatSecond?.time ?? targetSeconds, true);
+      seek(lineInThatSecond?.time ?? targetSeconds, { shouldFollow: true });
       const reachedPlainDateTimeMs = getPlainDateTimeMsAt(state.time);
       if (reachedPlainDateTimeMs - targetPlainDateTimeMs >= 1000)
         showToast(
@@ -1854,7 +1866,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const hit = state.hits[state.hitIndex]!;
     hit.mark.classList.add("current");
     getElement("search-count").textContent = `${state.hitIndex + 1} von ${state.hits.length}`;
-    if (state.follow) setFollow(false);
+    if (state.isFollowing) setFollow(false);
     state.scriptScrollUntil = performance.now() + 900;
     scroller.scrollTo({
       top: Math.max(0, scroller.scrollTop + getOffsetInScroller(hit.entry.item) - scroller.clientHeight * 0.3),
@@ -1941,12 +1953,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         ? episodeStarts.filter((candidate) => candidate < state.time - 2).pop()
         : episodeStarts.find((candidate) => candidate > state.time + 0.5);
     if (episodeStart === undefined) return false;
-    seek(episodeStart, true);
+    seek(episodeStart, { shouldFollow: true });
     return true;
   };
   // An action returns false if there was nothing to do; a letter or digit then stays with the browser.
   const VIEWER_ACTIONS: Record<ViewerActionName, (deviceTrackIndex?: number) => boolean | void> = {
-    togglePlayback: () => setPlaying(!state.playing),
+    togglePlayback: () => setPlaying(!state.isPlaying),
     skipBack: () => seek(state.time - 5),
     skipForward: () => seek(state.time + 5),
     skipFarBack: () => seek(state.time - 30),
@@ -1965,7 +1977,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     },
     hearAllTracks,
     toggleFullscreen,
-    toggleFollowing: () => setFollow(!state.follow),
+    toggleFollowing: () => setFollow(!state.isFollowing),
     toggleContext: () => (contextButton ? toggleContext() : false),
     zoomIn: () => zoomAt(0.5, getZoomCenter()),
     zoomOut: () => zoomAt(2, getZoomCenter()),
@@ -2077,8 +2089,6 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     run,
     seek,
     restore,
-    getPlainDateTimeMsAt,
-    getSecondsAtPlainDateTimeMs,
     toggleContext,
     setView,
     mix: applyMix,

@@ -2,8 +2,8 @@
  * The stage of the montage player: the cells the videos run in, and the tags over the picture (design: `.frame .tag`):
  * the time of day at the top left, the montage ID at the top right, and at the bottom left of each cell the recording
  * that runs there. Videos beyond the last cell, which are only heard, are named where the cells meet. Where no picture
- * runs, the stage says why in the same words everywhere: only sound, the card of a
- * skipped gap, an original that is not at its place or does not play.
+ * runs, the stage says why in the same words everywhere: only sound, the card of a skipped gap, an original that is
+ * not at its place or does not play.
  *
  * The tags are elements of the page, not part of the picture: they keep one size for reading, however large the
  * picture is, also in full screen. Their look stands in `stageTags.css`.

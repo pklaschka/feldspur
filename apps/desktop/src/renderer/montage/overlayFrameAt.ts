@@ -36,18 +36,3 @@ export function getOverlayFrameAt(montagePreviewShot: MontagePreviewShot, montag
     sounds: montagePreviewShot.audios.filter((audio) => !shownSourceIds.has(audio.sourceId)).map(toOverlayMedia),
   };
 }
-
-/**
- * Which shot runs at a position of the montage.
- *
- * @param shots The shots in their order, without gaps between them (`MontagePreview.shots`).
- * @param montageMs Position in the montage, in ms from its start.
- * @returns The index in `shots`: the first before the start, the last after the end; -1 without shots.
- */
-export const findShotIndexAt = (shots: readonly MontagePreviewShot[], montageMs: number): number =>
-  shots.length === 0
-    ? -1
-    : Math.max(
-        0,
-        shots.findLastIndex((shot) => shot.fromMontageMs <= montageMs),
-      );

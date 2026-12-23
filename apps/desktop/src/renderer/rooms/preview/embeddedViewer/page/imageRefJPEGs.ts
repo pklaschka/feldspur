@@ -6,7 +6,7 @@
 import type { SendToRoom } from "./viewerPage.ts";
 
 /** A picture is asked for this far before it scrolls into sight, in px. */
-const PICTURE_LEAD_PX = 400;
+const SIGHT_MARGIN_PX = 400;
 /** What stands in place of a picture the room could not draw. */
 const NO_PICTURE_TEXT = "[Bild lässt sich hier nicht zeigen, siehe Originaldatei]";
 
@@ -29,7 +29,7 @@ export function requestImageRefJPEGsInSight(frameDocument: Document, sendToRoom:
         });
       }
     },
-    { rootMargin: `${PICTURE_LEAD_PX}px` },
+    { rootMargin: `${SIGHT_MARGIN_PX}px` },
   );
   for (const image of frameDocument.querySelectorAll("img[data-img]")) sightObserver.observe(image);
   return {

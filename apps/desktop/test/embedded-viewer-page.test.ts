@@ -124,7 +124,7 @@ describe("page of the embedded viewer: after load", () => {
   it("reports a jump at once, so a room left right after it still knows the place", async () => {
     const { messages, viewerHandle } = loadPage();
     // When: the viewer goes elsewhere, and only what is waiting anyway runs
-    viewerHandle.seek(120, true);
+    viewerHandle.seek(120, { shouldFollow: true });
     await Promise.resolve();
     // Then: the room has heard it already
     expect(messages.at(-1)).toMatchObject({ type: "viewChanged", viewerViewState: { positionSeconds: 120 } });
@@ -152,7 +152,7 @@ describe("page of the embedded viewer: what a line asks of the room", () => {
     // When: the pencil of a line that is not the current one
     transcriptLine.querySelector<HTMLElement>(".edit")!.click();
     // Then: paused there, the view reported with “läuft mit” and without a top line, then the request
-    expect(viewerHandle.state).toMatchObject({ playing: false, time: positionSeconds });
+    expect(viewerHandle.state).toMatchObject({ isPlaying: false, time: positionSeconds });
     expect(messages).toEqual([
       {
         type: "viewChanged",
@@ -226,15 +226,15 @@ describe("page of the embedded viewer: what the room asks of it", () => {
   it("runs an action of the viewer's script, with the device track where one is named", () => {
     const { loadedEmbeddedViewer, viewerHandle } = loadPage();
     loadedEmbeddedViewer.runAction("togglePlayback");
-    expect(viewerHandle.state.playing).toBe(true);
+    expect(viewerHandle.state.isPlaying).toBe(true);
     loadedEmbeddedViewer.pause();
-    expect(viewerHandle.state.playing).toBe(false);
+    expect(viewerHandle.state.isPlaying).toBe(false);
     // When: “Nur Spur 2 hören”
     loadedEmbeddedViewer.runAction("soloTrack", 1);
     expect(document.getElementById("mix-state")!.textContent).toBe("Nur Kamera Stativ");
   });
 
-  it("goes to a session time with “läuft mit” on", () => {
+  it("goes to a position with “läuft mit” on", () => {
     const { loadedEmbeddedViewer, viewerHandle } = loadPage({
       viewerViewState: {
         positionSeconds: 0,
@@ -243,8 +243,8 @@ describe("page of the embedded viewer: what the room asks of it", () => {
         currentSessionTranscriptEntryIndex: null,
       },
     });
-    loadedEmbeddedViewer.seekToPlainDateTimeMs(Date.UTC(2026, 8, 14, 10, 41, 7));
-    expect(viewerHandle.state).toMatchObject({ time: DESIGN_POSITION_SECONDS, follow: true });
+    loadedEmbeddedViewer.seekToPosition(DESIGN_POSITION_SECONDS);
+    expect(viewerHandle.state).toMatchObject({ time: DESIGN_POSITION_SECONDS, isFollowing: true });
   });
 
   it("opens and closes the column “Kontext” and tells the room, also when it was done in the frame", async () => {

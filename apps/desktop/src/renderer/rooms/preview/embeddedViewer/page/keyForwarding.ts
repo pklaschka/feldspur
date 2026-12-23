@@ -18,9 +18,9 @@ const isFunctionKey = (key: string) => /^F\d{1,2}$/.test(key);
  * Whether a key press inside the embedded viewer is offered to the app's commands, or belongs to the frame alone.
  *
  * Never offered: input with a dead key or input method; anything while a dialog of the frame is open (the enlarged
- * picture; Esc closes it there); Esc in full screen, which it leaves; in a text field a key without Ctrl or ⌘ unless it is a function key, and the keys of
- * editing with Ctrl or ⌘ (undo, redo, select all, clipboard); space and Enter on a button, the moving keys on a
- * slider. Everything else is offered.
+ * picture; Esc closes it there); Esc in full screen, which it leaves; in a text field a key without Ctrl or ⌘ unless
+ * it is a function key, and the keys of editing with Ctrl or ⌘ (undo, redo, select all, clipboard); space and Enter on
+ * a button, the moving keys on a slider. Everything else is offered.
  */
 export function isKeyOfferedToApp(event: KeyboardEvent): boolean {
   if (event.isComposing) return false;

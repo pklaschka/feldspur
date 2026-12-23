@@ -38,15 +38,22 @@ export interface LineRequests {
 export function attachLineRequests(input: LineRequestsInput): LineRequests {
   const { frameDocument, viewerHandle, viewReporting, sendToRoom } = input;
 
-  /** Gets the page ready to be left through a line. @returns The line's index in `SessionPreview.sessionTranscriptEntryOrigins`. */
+  /**
+   * Gets the page ready to be left through a line.
+   *
+   * @returns The line's index in `SessionPreview.sessionTranscriptEntryOrigins`.
+   */
   const leaveThroughLine = (transcriptLine: HTMLElement): number | null => {
     const sessionTranscriptEntryIndex = Number(transcriptLine.dataset.i);
     if (!Number.isInteger(sessionTranscriptEntryIndex)) return null;
     input.pause();
     // Back in the room this line shall stand there as the current one, also when another one was playing.
     if (transcriptLine.getAttribute("aria-current") !== "true")
-      viewerHandle.seek(getLinePositionSeconds(transcriptLine), true, sessionTranscriptEntryIndex);
-    viewReporting.reportNow(true);
+      viewerHandle.seek(getLinePositionSeconds(transcriptLine), {
+        shouldFollow: true,
+        lineIndex: sessionTranscriptEntryIndex,
+      });
+    viewReporting.reportCurrentLine();
     return sessionTranscriptEntryIndex;
   };
   const requestEdit = (transcriptLine: HTMLElement | null): boolean => {

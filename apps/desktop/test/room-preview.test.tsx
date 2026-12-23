@@ -21,7 +21,7 @@ import {
   PREVIEW_VIEW_WITHOUT_EPISODES,
   PREVIEW_VIEW_WITH_MISSING_ORIGINALS,
 } from "../src/renderer/gallery/preview-view-fixture.ts";
-import { VIEWER_ACTION_NAMES } from "@feldspur/media/viewer-runtime";
+import { VIEWER_ACTION_NAMES, type ViewerViewState } from "@feldspur/media/viewer-runtime";
 import { playback, resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import { VIEWER_ACTION_BY_COMMAND } from "../src/renderer/rooms/preview/commands.ts";
 import { EMBEDDED_VIEWER_PAGE_ACTION_NAMES } from "../src/renderer/rooms/preview/embeddedViewer/messages.ts";
@@ -29,7 +29,6 @@ import type {
   EmbeddedViewerToRoomMessage,
   LoadEmbeddedViewerMessage,
   RoomToEmbeddedViewerMessage,
-  ViewerViewState,
 } from "../src/renderer/rooms/preview/embeddedViewer/messages.ts";
 import { getPlainDateTimeMsAtMontageMs } from "../src/renderer/rooms/preview/montagePosition.ts";
 import { preview } from "../src/renderer/rooms/preview/store.ts";
@@ -507,9 +506,34 @@ describe("room “Vorschau”: the embedded viewer", () => {
     expect(getSentMessages(frameStandIn).slice(-3)).toEqual([
       { type: "runAction", action: "editCurrentLine" },
       { type: "runAction", action: "showNextLine" },
-      { type: "runAction", action: "soloTrack", trackIndex: 1 },
+      { type: "runAction", action: "soloTrack", deviceTrackIndex: 1 },
     ]);
   });
+
+  it.each`
+    montageMode   | plainTimeString | where                       | positionSeconds
+    ${"realtime"} | ${"10:41:07"}   | ${"in an episode"}          | ${44 * 60 + 7}
+    ${"episodes"} | ${"11:20:00"}   | ${"at the card of its gap"} | ${null}
+  `(
+    "takes an open frame to $plainTimeString when the address names it ($montageMode): $where",
+    async ({ montageMode, plainTimeString, positionSeconds }) => {
+      preview.send({ type: "switchMontageMode", montageMode });
+      const { frameStandIn, history } = await openRoomWithFrame();
+      const plainDateTimeMs = Date.parse(`2026-09-14T${plainTimeString}Z`);
+      await act(async () => {
+        history.push(`${ROOM}?plainDateTimeMs=${plainDateTimeMs}`);
+        await settle();
+      });
+      // Then: the frame hears it in its own scale, seconds of the montage; a skipped time is where its card begins
+      const gapCard = SESSION_PREVIEW_BY_EPISODES.montagePreview.shots.findLast(
+        (shot) => shot.kind === "card" && shot.startPlainDateTimeMs <= plainDateTimeMs,
+      )!;
+      expect(getSentMessages(frameStandIn).at(-1)).toEqual({
+        type: "seek",
+        positionSeconds: positionSeconds ?? gapCard.fromMontageMs / 1000,
+      });
+    },
+  );
 
   it("never shows the preview of the session before under the next one, nor remembers its place there", async () => {
     // Given: the first session is shown at 10 minutes; the preview of the second one is still being built
