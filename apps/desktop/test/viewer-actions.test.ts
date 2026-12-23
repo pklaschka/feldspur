@@ -586,6 +586,22 @@ describe("Viewer: actions by name", () => {
     expect(getElement("follow").getAttribute("aria-checked")).toBe("false");
   });
 
+  it("leaves the full screen before the search takes the typing", async () => {
+    const { viewer } = showViewer();
+    let fullscreenElement: Element | null = document.getElementById("app");
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => fullscreenElement });
+    const exitFullscreen = vi.fn(async () => {
+      fullscreenElement = null;
+    });
+    Object.defineProperty(document, "exitFullscreen", { configurable: true, value: exitFullscreen });
+    viewer.run("focusSearch");
+    expect(document.activeElement).not.toBe(getElement("search-query"));
+    await vi.waitFor(() => expect(document.activeElement).toBe(getElement("search-query")));
+    expect(exitFullscreen).toHaveBeenCalledOnce();
+    Reflect.deleteProperty(document, "fullscreenElement");
+    Reflect.deleteProperty(document, "exitFullscreen");
+  });
+
   it("the viewer's own keys run the same actions", () => {
     const { viewer } = showViewer();
     expect(pressKey("ArrowDown")).toBe(true);

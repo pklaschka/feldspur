@@ -14,7 +14,7 @@
  * `step` may change the state like a draft (Immer) or return a new one. Reading goes through selectors, pure functions
  * with their own test in one file per room.
  */
-import { createDraft, finishDraft, type Draft } from "immer";
+import { produce, type Draft } from "immer";
 import { useStore } from "zustand";
 import { devtools } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
@@ -52,11 +52,11 @@ export function createRoomStore<State extends object, Event extends { type: stri
 ): RoomStore<State, Event> {
   const store = createStore<State>()(devtools(() => start, { name: `feldspur/${name}`, enabled: import.meta.env.DEV }));
   resets.push(() => store.setState((state) => ({ ...start, ...getKeptState(state) }), true, { type: "reset" }));
-  // The transition either changes the draft or returns an entirely new state; then the new one counts.
-  const getNextState = (state: State, event: Event): State => {
-    const draft = createDraft(state);
-    return step(draft, event) ?? (finishDraft(draft) as State);
-  };
+  // The transition either changes the draft or returns an entirely new state; then the new one counts. `produce` also
+  // resolves drafts inside a returned state (`{ ...state, … }` holds one for every nested object): what is left of a
+  // draft in the store cannot be sent to a frame or to the main process.
+  const getNextState = (state: State, event: Event): State =>
+    produce(state, (draft: Draft<State>) => step(draft, event) as Draft<State> | void);
   return {
     send: (event) => store.setState((state) => getNextState(state, event), true, event),
     useValue: (select) => useStore(store, select),

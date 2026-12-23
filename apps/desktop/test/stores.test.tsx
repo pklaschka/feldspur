@@ -81,6 +81,20 @@ describe("a room's store", () => {
     expect(room.get().ids).toBe(ids);
   });
 
+  it("leaves no draft in a state that a transition returns anew: it can be sent to a frame", () => {
+    interface NestedState {
+      view: { positionSeconds: number; titles: string[] } | null;
+      count: number;
+    }
+    type NestedEvent = { type: "show"; view: NestedState["view"] } | { type: "count" };
+    const room = createRoomStore<NestedState, NestedEvent>("probe", { view: null, count: 0 }, (state, event) =>
+      event.type === "show" ? { ...state, view: event.view } : { ...state, count: state.count + 1 },
+    );
+    room.send({ type: "show", view: { positionSeconds: 9, titles: ["Rekorder"] } });
+    room.send({ type: "count" });
+    expect(structuredClone(room.get())).toEqual({ view: { positionSeconds: 9, titles: ["Rekorder"] }, count: 1 });
+  });
+
   it("clears all room stores and playback when the session changes", () => {
     const storeA = createRoomStore("a", start, step);
     const storeB = createRoomStore("b", start, step);

@@ -142,6 +142,12 @@ describe("page of the embedded viewer: after load", () => {
     // And: a control without an entry keeps the sentence of the skeleton
     expect(document.getElementById("follow")!.title).toBe("Das Einsatztranskript läuft beim Abspielen mit");
   });
+
+  it("takes other tooltips while it stands, as after a change of language", () => {
+    const { loadedEmbeddedViewer } = loadPage({ tooltipByViewerAction: { togglePlayback: "Abspielen (Leertaste)" } });
+    loadedEmbeddedViewer.setTooltips({ togglePlayback: "Play (Space)" });
+    expect(document.getElementById("play")!.title).toBe("Play (Space)");
+  });
 });
 
 describe("page of the embedded viewer: what a line asks of the room", () => {
