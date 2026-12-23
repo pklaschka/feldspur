@@ -258,6 +258,12 @@ async function findFiles(dir: string): Promise<string[]> {
 }
 
 /**
+ * One spelling of a path for comparing: the checksum list writes umlauts composed (NFC), a folder that was zipped on a
+ * Mac or lies on some network drives has them decomposed (NFD). To the eye both are the same name.
+ */
+const normalizePathForComparing = (path: string) => path.normalize("NFC");
+
+/**
  * Test an export folder against its checksum list. Reads every listed file completely.
  * System files such as `.DS_Store` or `Thumbs.db` do not count as “added”.
  *
@@ -277,18 +283,25 @@ export async function verifyFolder(
   if (!entries.length) throw E.manifestEmpty({ name: MANIFEST_NAME });
   const result: FolderCheck = { dir, listed: entries.length, ok: 0, missing: [], changed: [], extra: [] };
   options.onProgress?.(0, entries.length);
+  const filePaths = await findFiles(dir);
+  const filePathByComparedPath = new Map(
+    filePaths.map((filePath) => [normalizePathForComparing(filePath), filePath] as const),
+  );
   for (const [index, entry] of entries.entries()) {
     options.signal?.throwIfAborted();
-    const path = join(dir, ...entry.path.split("/"));
+    // The name as the folder spells it; without one the listed path has to do (a link, or a drive that ignores case).
+    const filePath = filePathByComparedPath.get(normalizePathForComparing(entry.path)) ?? entry.path;
+    const path = join(dir, ...filePath.split("/"));
     const stats = await stat(path).catch(() => null);
     if (!stats?.isFile()) result.missing.push(entry.path);
     else if ((await computeFileSha256(path, { signal: options.signal })) === entry.sha) result.ok++;
     else result.changed.push(entry.path);
     options.onProgress?.(index + 1, entries.length);
   }
-  const listed = new Set([...entries.map((entry) => entry.path), MANIFEST_NAME]);
-  result.extra = (await findFiles(dir)).filter(
-    (file) => !listed.has(file) && !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(file),
+  const listed = new Set([...entries.map((entry) => normalizePathForComparing(entry.path)), MANIFEST_NAME]);
+  result.extra = filePaths.filter(
+    (file) =>
+      !listed.has(normalizePathForComparing(file)) && !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(file),
   );
   log(
     "export",

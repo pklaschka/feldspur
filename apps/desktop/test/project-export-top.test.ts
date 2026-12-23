@@ -124,6 +124,26 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     expect(getCurrentExportRun()).toBeNull();
   });
 
+  it("leaves metadata alone that someone put next to a shared LIESMICH without metadata", async () => {
+    // Given: an export of all sessions without metadata; afterwards an archive adds its own
+    const settings = { ...SETTINGS, roCrate: false };
+    await exportAll(settings);
+    writeFileSync(join(out, "ro-crate-metadata.json"), "vom Archiv");
+    // When: a single session, then all are exported again
+    store.updateSession(sessionIds[0]!, { place: "Nordstadt" });
+    await exportOne(sessionIds[0]!, settings);
+    const outcome = await exportAll(settings);
+    // Then
+    expect(outcome.complete).toBe(true);
+    expect(readFileSync(join(out, "ro-crate-metadata.json"), "utf8")).toBe("vom Archiv");
+    // And: with metadata of its own the export stops before it changes anything
+    expect((await exportAll()).exportDirError).toMatchObject({
+      code: "main/project-export.foreignReadme",
+      params: { name: "ro-crate-metadata.json" },
+    });
+    expect(getTopFiles()).toEqual(TOP_FILES);
+  });
+
   it("cannot be written: the sessions are exported all the same, and the outcome says why the LIESMICH is missing", async () => {
     // Given: once the last session is written, the person puts a LIESMICH folder in the way
     const { webContents } = openExportWindow(setWindow, (exportRun) => {

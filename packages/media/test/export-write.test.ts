@@ -6,6 +6,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "n
 import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { getPartFilePath, writeViaPartFile } from "../src/export-write.ts";
 import { toFriendlyWriteError } from "../src/write-check.ts";
@@ -22,6 +23,8 @@ vi.mock("node:fs/promises", async (importOriginal) => {
     }),
   };
 });
+
+vi.mock("node:timers/promises", () => ({ setTimeout: vi.fn(async () => {}) }));
 
 describe("Writing via a part file", () => {
   let dir: string;
@@ -54,17 +57,19 @@ describe("Writing via a part file", () => {
     expect(readdirSync(dir)).toEqual(["Tag.docx"]);
   });
 
-  it("tries again if a virus scanner holds the file for a moment", async () => {
-    lock.refusalCount = 2;
+  it("tries again for seconds if a virus scanner holds the file: what is written took hours", async () => {
+    lock.refusalCount = 9;
     await writeViaPartFile(path, (partPath) => writeFile(partPath, "neu"));
     expect(readFileSync(path, "utf8")).toBe("neu");
+    expect(wait).toHaveBeenCalledTimes(9);
+    expect(wait).toHaveBeenCalledWith(500, undefined, expect.anything());
   });
 
   it.each(["EPERM", "EBUSY"])(
-    "gives up after three attempts and names the file, not the part file (%s)",
+    "gives up after ten attempts and names the file, not the part file (%s)",
     async (code) => {
       // Given: the file stays open in Word
-      lock.refusalCount = 3;
+      lock.refusalCount = 10;
       lock.code = code;
       // When: the new one is written
       const error = await writeViaPartFile(path, (partPath) => writeFile(partPath, "neu")).catch(toFriendlyWriteError);

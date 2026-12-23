@@ -79,14 +79,43 @@ describe("the bar at the top", () => {
   it("keeps the montage ID whole and cuts off a long title of the session", () => {
     const texts = getTexts({}, { ...HEADER, title: "Wochenmarkt ".repeat(20) });
     expect(texts).toContain("FS-53SQ-NM6H");
-    expect(texts.filter((text) => text.startsWith("Wochenmarkt"))).toEqual([expect.stringMatching(/…$/)]);
+    expect(texts.filter((text) => text.startsWith("Wochenmarkt"))).toEqual([expect.stringMatching(/… · Echtzeit$/)]);
   });
 
-  it("cuts off a title so long that it would run into the montage ID, and leaves the session out", () => {
+  it("cuts off a title so long that it would run into the montage ID, and keeps of the session only the kind of montage", () => {
     const texts = getTexts({ title: "Episode ".repeat(40) });
     expect(texts).toContain("FS-53SQ-NM6H");
     expect(texts.filter((text) => text.startsWith("Episode"))).toEqual([expect.stringMatching(/…$/)]);
     expect(texts.join()).not.toContain("Wochenmarkt");
+    expect(texts).toContain("Echtzeit");
+  });
+
+  it.each(RESOLUTIONS)("says at %i lines whether the montage is in real time, and nothing overlaps", (height) => {
+    // Given: a character is half as wide as the text is high
+    const writtenTexts: { text: string; startX: number; endX: number; y: number }[] = [];
+    const context2D = {
+      font: "",
+      measureText: (text: string) => ({
+        width: [...text].length * (Number(/([\d.]+)px/.exec(context2D.font)![1]) / 2),
+      }),
+      clearRect: () => {},
+      fillRect: () => {},
+      fillText: (text: string, startX: number, y: number) =>
+        writtenTexts.push({ text, startX, endX: startX + context2D.measureText(text).width, y }),
+    };
+    const montageLayout = getMontageLayout({ ...DEFAULT_FORMAT, height });
+    // When: a card with a long title is drawn
+    createMontageOverlayPainter(
+      context2D as unknown as OffscreenCanvasRenderingContext2D,
+      { ...HEADER, title: "Wochenmarkt, zweiter Besuch" },
+      montageLayout,
+    )(createOverlayFrame({ kind: "card", title: "Zwischenzeit übersprungen" }));
+    // Then
+    const topBarTexts = writtenTexts.filter(({ y }) => y < montageLayout.top.height);
+    expect(topBarTexts.some(({ text }) => text.endsWith("Echtzeit"))).toBe(true);
+    const textsFromLeft = topBarTexts.toSorted((a, b) => a.startX - b.startX);
+    for (const [index, { endX }] of textsFromLeft.slice(0, -1).entries())
+      expect(endX).toBeLessThanOrEqual(textsFromLeft[index + 1]!.startX);
   });
 });
 

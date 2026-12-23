@@ -219,6 +219,24 @@ describe("Checking a folder", () => {
     expect(folderCheck.extra).toEqual(["notiz.txt"]);
   });
 
+  it("finds files whose names a detour over a Mac has decomposed (umlauts as NFD)", async () => {
+    // Given: the list names the files composed (NFC), the folder has them decomposed
+    const folderPath = join(dir, "zerlegt");
+    const deviceDir = join(folderPath, "Originale", "Ohne_Gerät".normalize("NFD"));
+    mkdirSync(deviceDir, { recursive: true });
+    writeFileSync(join(deviceDir, "F-001_a.jpg"), "eins");
+    writeFileSync(join(folderPath, "Märkte.txt".normalize("NFD")), "later");
+    const listedPath = "Originale/Ohne_Gerät/F-001_a.jpg".normalize("NFC");
+    writeFileSync(join(folderPath, MANIFEST_NAME), `${computeSha256("eins")}  ${listedPath}\n`);
+    // When, Then: only what was really added is noted
+    expect(await verifyFolder(folderPath)).toMatchObject({
+      ok: 1,
+      missing: [],
+      changed: [],
+      extra: ["Märkte.txt".normalize("NFD")],
+    });
+  });
+
   it("says when the checksum list is missing", async () => {
     mkdirSync(join(dir, "without-list"));
     await expect(verifyFolder(join(dir, "without-list"))).rejects.toMatchObject({

@@ -26,8 +26,12 @@ const isPartFileName = (fileName: string) => fileName.includes(`${PART_FILE_MARK
 
 /** Errors of a file briefly held by another program (virus scanner, sync client, network drive). */
 const LOCKED_FILE_ERROR_CODES: ReadonlySet<string | undefined> = new Set(["EBUSY", "EPERM", "EACCES"]);
-const RENAME_ATTEMPT_COUNT = 3;
-const RENAME_RETRY_DURATION_MS = toMilliseconds({ milliseconds: 100 });
+/**
+ * How often and at what interval renaming is tried: about five seconds in all. The part file is complete by then, for a
+ * montage video the result of hours, and a virus scanner reads a large file for a while before it lets go.
+ */
+const RENAME_ATTEMPT_COUNT = 10;
+const RENAME_RETRY_DURATION_MS = toMilliseconds({ milliseconds: 500 });
 
 /** Path of an export file in the target folder; aborts if a name would lead out of the folder after all. */
 export function getOutPath(outDir: string, name: string): string {
@@ -38,17 +42,17 @@ export function getOutPath(outDir: string, name: string): string {
 }
 
 /**
- * Puts a complete file in the place of another, in one step. A file someone holds is tried again briefly; if that does
- * not help, the error names the file in its place, not the part file.
+ * Puts a complete file in the place of another, in one step. A file someone holds is tried again for a while; if that
+ * does not help, the error names the file in its place, not the part file.
  */
-async function replaceFile(partPath: string, path: string): Promise<void> {
+async function replaceFile(partPath: string, path: string, signal: AbortSignal | undefined): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     try {
       await rename(partPath, path);
       return;
     } catch (error) {
       const isLocked = LOCKED_FILE_ERROR_CODES.has((error as NodeJS.ErrnoException).code);
-      if (isLocked && attempt < RENAME_ATTEMPT_COUNT) await wait(RENAME_RETRY_DURATION_MS);
+      if (isLocked && attempt < RENAME_ATTEMPT_COUNT) await wait(RENAME_RETRY_DURATION_MS, undefined, { signal });
       else throw Object.assign(error as Error, { path });
     }
   }
@@ -87,7 +91,7 @@ export async function writeViaPartFile(
     await writePartFile(partPath);
     await flushFile(partPath);
     signal?.throwIfAborted();
-    await replaceFile(partPath, path);
+    await replaceFile(partPath, path, signal);
   } catch (error) {
     await removePartFile(partPath);
     throw error;
