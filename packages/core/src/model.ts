@@ -16,6 +16,7 @@
  * `Role`, Abweichung = `clockOffsetMs`, Bezugszeitraum = `lookbackMs`.
  */
 import { z } from "zod";
+import { MONTAGE_QUALITIES, type MontageQuality } from "./montage.ts";
 import { toMilliseconds } from "./time.ts";
 
 /** Identifier of a row in the project file. `ProjectStore` assigns a UUID if none is given. */
@@ -585,8 +586,36 @@ export const ExportSettings = z.object({
   videoHeight: z.number().int().default(720),
   /** Frames per second in the montage video (issue #250). Older exports always had 25. */
   videoFps: z.number().int().default(25),
+  /** Quality level of the montage video (v0.6.0). Older exports knew only one: balanced. */
+  videoQuality: z
+    .enum(Object.keys(MONTAGE_QUALITIES) as [MontageQuality, ...MontageQuality[]])
+    .default("balanced"),
 });
 export type ExportSettings = z.infer<typeof ExportSettings>;
+
+/**
+ * What the project exports by default (= „Vorgaben für die Ausgabe“): the settings of an export, plus where it goes.
+ * Stored in the project file (`project_meta`) and valid for all of its sessions. `ExportDefaults.parse({})` are the
+ * defaults of a new project: a switch missing here is on or off as a new export wants it, while a switch missing in
+ * `ExportSettings` says how an older version exported.
+ */
+export const ExportDefaults = ExportSettings.extend({
+  video: ExportSettings.shape.video.default(true),
+  resolve: ExportSettings.shape.resolve.default(false),
+  mixAudio: ExportSettings.shape.mixAudio.default(true),
+  realtime: ExportSettings.shape.realtime.default(true),
+  deviceTracks: z.boolean().default(true),
+  /** Only together with `video`: the viewer plays the montage video. */
+  viewer: z.boolean().default(true),
+  readme: z.boolean().default(true),
+  changeLog: z.boolean().default(true),
+  manifest: z.boolean().default(true),
+  /** The output folder; each session gets a subfolder in it. null: none chosen yet. */
+  outputDir: z.string().nullable().default(null),
+  /** Language of the exported texts; there is only German so far. */
+  outputLanguage: z.literal("de").default("de"),
+});
+export type ExportDefaults = z.infer<typeof ExportDefaults>;
 
 /**
  * Fingerprint of an export, in parts, so it can be said what has changed since:
@@ -602,6 +631,18 @@ export const ExportFingerprint = z.object({
 });
 export type ExportFingerprint = z.infer<typeof ExportFingerprint>;
 
+/**
+ * One key per file an export may leave in the folder instead of writing it anew (= „bleibt liegen“): SHA-256 over
+ * everything that determines the file. null: not part of the export, or written by a version without keys; such a file
+ * is written anew.
+ */
+export const KeptFileKeys = z.object({
+  montageVideo: z.string().nullable().default(null),
+  documentVariables: z.string().nullable().default(null),
+  companionLog: z.string().nullable().default(null),
+});
+export type KeptFileKeys = z.infer<typeof KeptFileKeys>;
+
 /** What the project file holds about a session's last export. */
 export const ExportRecord = z.object({
   sessionId: Id,
@@ -614,5 +655,15 @@ export const ExportRecord = z.object({
   durationMs: z.number().int().nonnegative(),
   options: ExportSettings,
   fingerprint: ExportFingerprint,
+  /** Montage ID of the exported state, all three blocks; empty for exports from before v0.6.0. */
+  montageId: z.string().default(""),
+  /** How long the export took; null for exports from before v0.6.0. */
+  tookDurationMs: z.number().int().nonnegative().nullable().default(null),
+  /** Keys of the files that can stay in the folder at the next export. */
+  keptFileKeys: KeptFileKeys.default(KeptFileKeys.parse({})),
+  /** “size:modification time” per file name of `files` at the export; tells whether someone touched a file since. */
+  fileStamps: z.record(z.string(), z.string()).default({}),
+  /** The export has not (yet) been finished: `files` are those already in the folder. Never counts as current. */
+  isIncomplete: z.boolean().default(false),
 });
 export type ExportRecord = z.infer<typeof ExportRecord>;

@@ -88,7 +88,7 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
     { timeout: 120_000 },
     async ({ width, height, frames }: { width: number; height: number; frames: number }) => {
       // Given: the project exports in this format
-      const format: MontageFormat = { height, fps: frames };
+      const format: MontageFormat = { height, fps: frames, quality: "balanced" };
       const shots = planShots(sessionTranscript, frames);
       expect(shots.map((shot) => shot.videos.length)).toEqual([0, 1, 0]);
       const asked: MontageFormat[] = [];
@@ -145,7 +145,7 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       await renderMontage(sessionTranscript, out, {
         workDir: join(dir, "a2"),
         cacheDir,
-        format: { height: 360, fps: 25 },
+        format: { height: 360, fps: 25, quality: "balanced" },
       });
       // Then: the video has the new size, and none of the old segments was taken over
       expect([probe(out).width, probe(out).height]).toEqual([640, 360]);
@@ -156,7 +156,7 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
 
   it("estimates smaller formats smaller and larger ones larger", () => {
     const estimateSize = (height: number, fps: number) =>
-      estimateMontageBytes(sessionTranscript, { height, fps }).video;
+      estimateMontageBytes(sessionTranscript, { height, fps, quality: "balanced" }).video;
     expect(estimateSize(360, 10)).toBeLessThan(estimateSize(540, 15));
     expect(estimateSize(540, 15)).toBeLessThan(estimateSize(720, 25));
     expect(estimateSize(720, 25)).toBeLessThan(estimateSize(1080, 30));

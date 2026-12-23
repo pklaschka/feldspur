@@ -30,6 +30,7 @@ const SETTINGS: ExportSettings = {
   originals: false,
   videoHeight: 720,
   videoFps: 25,
+  videoQuality: "balanced",
 };
 
 describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {

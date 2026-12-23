@@ -344,6 +344,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       originals: false,
       videoHeight: 720,
       videoFps: 25,
+      videoQuality: "balanced" as const,
     };
     const before = exportFingerprint(store, sessionId, settings).content;
     // When: empty details are stored, then the fingerprint stays

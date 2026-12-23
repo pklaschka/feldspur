@@ -78,6 +78,8 @@ export interface MethodsSessionSummary {
   exported: "current" | "stale" | "missing" | "none";
   /** Time of the last export; null as for “none”. */
   exportedAt: string | null;
+  /** The people entered as present in the field (= „Dabei waren“), with their short label; empty: nobody entered. */
+  presentPersons: { name: string; short: string }[];
   /** Marks for the field calendar (issue #205). */
   marks: CalendarMark[];
 }
@@ -184,9 +186,9 @@ export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: 
   // Missing files weigh more than a changed state: then there is no export at all that could be cited.
   const exported = !status
     ? "none"
-    : status.missingFiles.length
+    : status.missingFileNames.length
       ? "missing"
-      : status.differences.length
+      : status.changeReasons.length
         ? "stale"
         : "current";
   return {
@@ -194,6 +196,8 @@ export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: 
     ...getMethodsNumbers(sessionTranscript, settings.video),
     exported,
     exportedAt: exportRecord && !empty ? exportRecord.exportedAt : null,
+    // Entered in the project, but not part of any export yet.
+    presentPersons: [],
     marks: getCalendarMarks(sessionTranscript),
   };
 }

@@ -35,6 +35,7 @@
  */
 import { DEVICE_TRACK_KBPS, MIX_KBPS } from "./montage-size.ts";
 import {
+  type DeviceTrack,
   type MediaRef,
   type MontageShot,
   getDeviceTracks,
@@ -64,7 +65,6 @@ const RATE = 48_000;
 /** What stays the same for the whole montage (header). */
 export interface OverlayHeader {
   title: string;
-  date: string;
   /**
    * Matches video and session transcript to each other: the first two blocks of the montage ID, e.g. “FS-7KQ2-M9XD”.
    */
@@ -159,7 +159,6 @@ export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayH
   const header = sessionTranscript.header;
   return {
     title: header.title,
-    date: header.date,
     montageId: header.montageVideoId,
     montageModeLabel: header.montageModeLabel,
   };
@@ -241,7 +240,7 @@ export interface MontagePosition {
 /** Longer shots are split into segments of this length (in seconds): renderable in parallel, fine progress. */
 const CHUNK_S = 60;
 /** Increase when the look or structure of the segments changes, so old ones are not reused. */
-const LOOK_VERSION = 6;
+export const LOOK_VERSION = 6;
 
 /** Splits shots into segments of at most `CHUNK_S` seconds; time of day and positions in the files move along. */
 function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
@@ -313,6 +312,67 @@ function getStillTimes(stills: number, frameCount: number, fps: number): string[
 export interface MontageResult {
   /** Audio tracks in their order; track 1 is the mix, then one per device. */
   audioTracks: { title: string; deviceId?: Id }[];
+  /**
+   * How long rendering took; null if a part of it came from the cache, because then it says nothing about how long
+   * this computer takes. Not measured yet, so always null.
+   */
+  renderDurationMs: number | null;
+}
+
+/** Tells whether a source has sound: checked once per file; a file that cannot be read counts as without. */
+function createSoundCheck(signal?: AbortSignal): (source: Source) => Promise<boolean> {
+  const soundCache = new Map<string, Promise<boolean>>();
+  return (source) => {
+    if (source.kind === "audio") return Promise.resolve(true);
+    let got = soundCache.get(source.originalPath);
+    if (!got) {
+      got = probeMedia(source.originalPath, { signal }).then(
+        (pr) => pr.hasAudio,
+        (error: unknown) => {
+          // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
+          if (signal?.aborted) throw error;
+          return false;
+        },
+      );
+      soundCache.set(source.originalPath, got);
+    }
+    return got;
+  };
+}
+
+/**
+ * The device tracks that go into the video: of the devices that sound in it, and only from two on, because with one
+ * its track would repeat the mix.
+ *
+ * @param soundsByShot Per shot the recordings that really have sound.
+ */
+function filterDeviceTracksWithSound(deviceTracks: DeviceTrack[], soundsByShot: MediaRef[][]): DeviceTrack[] {
+  const withSound = deviceTracks.filter((deviceTrack) =>
+    soundsByShot.some((sounds) => sounds.some((sound) => sound.source.deviceId === deviceTrack.deviceId)),
+  );
+  return withSound.length >= 2 ? withSound : [];
+}
+
+/**
+ * The audio tracks `renderMontage` gives the montage video with these options, without rendering: for a viewer next to
+ * a video that stays in the folder. Reads the video files' headers (ffprobe).
+ */
+export async function planMontageAudioTracks(
+  sessionTranscript: SessionTranscript,
+  options: Pick<MontageVideoOptions, "audioMix" | "deviceTracks" | "format" | "signal">,
+): Promise<MontageResult["audioTracks"]> {
+  const mixTrack = { title: formatMixTrackTitle(options.audioMix) };
+  if (!options.deviceTracks) return [mixTrack];
+  const shots = planShots(sessionTranscript, (options.format ?? DEFAULT_FORMAT).fps);
+  const hasSound = createSoundCheck(options.signal);
+  const soundsByShot = await Promise.all(
+    shots.map(async (shot) => {
+      const areSounding = await Promise.all(shot.audios.map((audio) => hasSound(audio.source)));
+      return shot.audios.filter((_, audioIndex) => areSounding[audioIndex]);
+    }),
+  );
+  const deviceTracks = filterDeviceTracksWithSound(getDeviceTracks(sessionTranscript, shots), soundsByShot);
+  return [mixTrack, ...deviceTracks.map(({ title, deviceId }) => ({ title, deviceId }))];
 }
 
 /**
@@ -364,23 +424,7 @@ export async function renderMontage(
 
   // Which audio sources per shot: all running ones on top of each other or only the main source.
   // Videos without an audio track drop out (checked once per file).
-  const soundCache = new Map<string, Promise<boolean>>();
-  const hasSound = (source: Source) => {
-    if (source.kind === "audio") return Promise.resolve(true);
-    let got = soundCache.get(source.originalPath);
-    if (!got) {
-      got = probeMedia(source.originalPath, { signal }).then(
-        (pr) => pr.hasAudio,
-        (error: unknown) => {
-          // Not readable: continue without audio. Cancelled: do not remember as “without audio”, but cancel.
-          if (signal?.aborted) throw error;
-          return false;
-        },
-      );
-      soundCache.set(source.originalPath, got);
-    }
-    return got;
-  };
+  const hasSound = createSoundCheck(signal);
   const getShotAudio = async (shot: MontageShot) => {
     const wanted = options.audioMix === "main" ? shot.audios.slice(0, 1) : shot.audios;
     const ok = await Promise.all(wanted.map((audio) => hasSound(audio.source)));
@@ -479,12 +523,10 @@ export async function renderMontage(
         return shot.audios.filter((_, index) => ok[index]);
       }),
     );
-    const withSound = devices.filter((device) =>
-      all.some((list) => list.some((audio) => audio.source.deviceId === device.deviceId)),
-    );
+    const withSound = filterDeviceTracksWithSound(devices, all);
     const [mix, ...files] = await Promise.all([
       renderTrack("a", await Promise.all(shots.map(getShotAudio)), `${MIX_KBPS}k`),
-      ...(withSound.length >= 2 ? withSound : []).map((deviceTrack, trackIndex) =>
+      ...withSound.map((deviceTrack, trackIndex) =>
         renderTrack(
           `g${trackIndex}`,
           all.map((list) => list.filter((audio) => audio.source.deviceId === deviceTrack.deviceId)),
@@ -779,6 +821,7 @@ export async function renderMontage(
           deviceId: deviceAudio.track.deviceId,
         })),
       ],
+      renderDurationMs: null,
     };
   } catch (errorWhileRendering) {
     // Only return once the audio is done too: afterwards exportSession deletes the working folder.

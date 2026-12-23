@@ -306,6 +306,8 @@ export interface DescribeOptions {
   dataset?: DatasetInfo;
   /** People of the project, to assign devices to their researchers. */
   persons?: readonly Person[];
+  /** People entered as present in the field at the session (= „Dabei waren“). */
+  presentPersons?: readonly Person[];
   /** Files of the export in the folder, in the order they were written. */
   files: string[];
   format?: MontageFormat;

@@ -729,6 +729,36 @@ describe("migrations of the project file", () => {
     }
   });
 
+  it("keep the last export of a session from before stage 30, without what it could not know", () => {
+    // Given: a project file of stage 29 with a last export
+    const db = new Database(file);
+    for (let stage = 0; stage < 29; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 29");
+    db.exec(`
+      INSERT INTO project_meta (key, value) VALUES ('name', 'Alt');
+      INSERT INTO sessions (id, title, date, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Europe/Berlin', 600000);
+      INSERT INTO export_records (session_id, exported_at, dir, files, duration_ms, options, fingerprint)
+        VALUES ('s1', '2026-09-16T16:20:00.000Z', '/Ausgabe', '["Feldtag.docx"]', 1000,
+          '{"video":false,"resolve":false,"mixAudio":true,"realtime":true}',
+          '{"version":4,"content":"c","originals":{}}');
+    `);
+    db.close();
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    // Then: the export is still there; its keys, stamps and duration are unknown, and it counts as finished
+    expect(store.getExportRecord("s1")).toMatchObject({
+      files: ["Feldtag.docx"],
+      options: { video: false, videoQuality: "balanced" },
+      montageId: "",
+      tookDurationMs: null,
+      keptFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
+      fileStamps: {},
+      isIncomplete: false,
+    });
+    store.close();
+  });
+
   it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, index) => index + 1))(
     "lift an empty file from state %i to today's without errors",
     (version) => {

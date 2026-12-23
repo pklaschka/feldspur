@@ -31,6 +31,22 @@ export type MontageMode = keyof typeof MONTAGE_MODES;
 /** Whether a text (a stored setting) names a kind of montage. */
 export const isMontageMode = (text: string): text is MontageMode => Object.hasOwn(MONTAGE_MODES, text);
 
+/** The quality levels of the montage video (= „Klein“, „Ausgewogen“, „Hoch“); chosen per project (`ExportDefaults`). */
+export const MONTAGE_QUALITIES = {
+  /** Small files, for passing on. */
+  small: true,
+  /** The default, and the only quality exports from before v0.6.0 knew. */
+  balanced: true,
+  /** Larger files, for when details in the picture matter. */
+  high: true,
+} as const satisfies Record<string, true>;
+/** Quality level of the montage video (`MONTAGE_QUALITIES`). */
+export type MontageQuality = keyof typeof MONTAGE_QUALITIES;
+
+/** Whether a value (a stored setting) names a quality level of the montage video. */
+export const isMontageQuality = (value: unknown): value is MontageQuality =>
+  typeof value === "string" && Object.hasOwn(MONTAGE_QUALITIES, value);
+
 export interface MontageOptions {
   montageMode?: MontageMode;
   /** Length of a card for an interval (only with episodes). */

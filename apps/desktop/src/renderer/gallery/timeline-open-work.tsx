@@ -62,6 +62,7 @@ export const STALE_EXPORT: ExportStatus = {
       originals: false,
       videoHeight: 720,
       videoFps: 25,
+      videoQuality: "balanced",
     },
     fingerprint: { version: 1, content: "", originals: {} },
   },

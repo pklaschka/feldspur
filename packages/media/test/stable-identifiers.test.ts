@@ -29,6 +29,7 @@ const SETTINGS: ExportSettings = {
   originals: false,
   videoHeight: 720,
   videoFps: 25,
+  videoQuality: "balanced",
 };
 const getPlainDateTimeMs = (hour: number, minute: number) => createPlainDateTimeMs(2026, 9, 14, hour, minute);
 const IMPORTED_AT = "2026-09-14T18:00:00.000Z";

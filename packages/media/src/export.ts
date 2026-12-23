@@ -18,8 +18,11 @@ import {
   formatDuration,
   getSessionSegments,
   type DatasetInfo,
+  type ExportRecord,
   type Id,
+  type KeptFileKeys,
   type MontageMode,
+  type Person,
   type ProjectStore,
   type Source,
   type AppliedVolume,
@@ -29,6 +32,12 @@ import { unpackEnvelope } from "./audio.ts";
 import { createSessionTranscriptDocx } from "./docx.ts";
 import { createMontageFcpxml } from "./fcpxml.ts";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
+import {
+  getExportFileKind,
+  type ExportFileProgress,
+  type ExportFileState,
+  type ExportSpaceNeed,
+} from "./export-files.ts";
 import type { ExportStep } from "./export-steps.ts";
 import { renderMontage, type MontagePosition, type MontageResult, type OverlayRenderer } from "./montage-video.ts";
 import {
@@ -57,12 +66,14 @@ import { formatSessionTranscriptHtml } from "./viewer/html.ts";
 import { createXlsx, type Cell } from "./xlsx.ts";
 import { ensureWritable, toFriendlyWriteError, toFriendlyWriteErrorIn } from "./write-check.ts";
 import { getNowIso } from "@feldspur/core/time";
-import { createBugError, defineErrors, type ErrorsOf, state } from "@feldspur/core/errors";
+import { createBugError, defineErrors, type ErrorsOf, outside, state } from "@feldspur/core/errors";
 
 const E = defineErrors("media/export", {
   onlyContext: state(),
   nothingTimed: state(),
   projectFileInFolder: state(),
+  notEnoughSpace: outside<{ missingBytes: number; forWhat: ExportSpaceNeed }>(),
+  pathTooLong: outside<{ longestPath: string }>(),
 });
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type MediaExportErrors = ErrorsOf<typeof E>;
@@ -84,12 +95,21 @@ export interface ExportOptions {
   /** The pre-check is done; the first file in the target folder is about to be created. */
   onWriting?: () => void;
   /**
-   * Files of this session's last export in the same folder (#227). Whatever of them is not created this time (such as
-   * the montage video or the checksum list if they are deselected) is removed before writing, so the folder does not
-   * mix two versions. Without this list the same applies to all names an export with this file name could write (e.g.
-   * after a cancelled export). Other files in the folder stay untouched.
+   * This session's last export in the same folder (#227). Whatever of its files is not created this time (such as the
+   * montage video or the checksum list if they are deselected) is removed before writing, so the folder does not mix
+   * two versions. Without it the same applies to all names an export with this file name could write (e.g. after a
+   * cancelled export). Other files in the folder stay untouched.
    */
-  previousFiles?: readonly string[];
+  previousExport?: ExportFolderState;
+  /** Write every file, also those that could stay in the folder. */
+  rewriteAll?: boolean;
+  /** People entered as present in the field at the session, for LIESMICH and metadata. */
+  presentPersons?: readonly Person[];
+  /**
+   * What lies in the folder now; called whenever a file is completely written or stays, so that the project file knows
+   * the state of an export that ends early.
+   */
+  onFolderStateChange?: (exportFolderState: ExportFolderState) => void;
   /** Additionally an edit list for DaVinci Resolve (FCPXML) with stills next to it. */
   resolve?: boolean;
   /** Cache for finished video segments (one folder of its own per session). */
@@ -153,16 +173,10 @@ export interface ExportOptions {
 }
 
 /**
- * State of a file during the export: still pending, being created, finished in the folder, or already there unchanged
- * from the last export (“kept”, only for the copies of the originals). Finished means: completely written.
+ * What lies in the export folder from an export, as the project file remembers it: which files, and what tells the next
+ * export whether it may leave them there.
  */
-export type ExportFileState = "pending" | "active" | "done" | "kept";
-
-export interface ExportFileProgress {
-  /** Name in the export folder; `Originale/` for all copies of the originals together. */
-  name: string;
-  state: ExportFileState;
-}
+export type ExportFolderState = Pick<ExportRecord, "files" | "keptFileKeys" | "fileStamps">;
 
 export interface ExportResult {
   dir: string;
@@ -170,6 +184,16 @@ export interface ExportResult {
   files: string[];
   /** Length of the montage in ms (also without montage video). */
   durationMs: number;
+  /** Montage ID of the exported state, all three blocks. */
+  montageId: string;
+  /** For the next export, as in `ExportFolderState`. */
+  keptFileKeys: KeptFileKeys;
+  fileStamps: Record<string, string>;
+  /**
+   * How long rendering the montage video took; null if there is none, it stayed in the folder, or a part of it came
+   * from the cache. Only a whole one teaches the estimate how long this computer takes.
+   */
+  montageRenderDurationMs: number | null;
 }
 
 /** File name without characters that bother Windows or macOS. */
@@ -461,7 +485,8 @@ export async function exportSession(
     MANIFEST_NAME,
   ];
   const plannedSet = new Set(planned);
-  const leftover = [...new Set([...(options.previousFiles ?? []), ...possible])].filter(
+  const previousFiles = options.previousExport?.files ?? [];
+  const leftover = [...new Set([...previousFiles, ...possible])].filter(
     (file) => !plannedSet.has(file),
   );
   const started = performance.now();
@@ -478,7 +503,7 @@ export async function exportSession(
     if (project && resolve(getOutPath(outDir, project)) === resolve(store.path)) throw E.projectFileInFolder();
     if (copies.length) {
       // Space only for copies that are not already there from the last export.
-      const previous = new Set(options.previousFiles ?? []);
+      const previous = new Set(previousFiles);
       const needed = copies
         .filter((copy) => !(previous.has(copy.path) && existsSync(getOutPath(outDir, copy.path))))
         .reduce((byteSum, copy) => byteSum + copy.source.sizeBytes, 0);
@@ -508,12 +533,21 @@ export async function exportSession(
   ];
   const files: string[] = [];
   const fileState = new Map<string, ExportFileState>(order.map((file) => [file, "pending"]));
+  const reportFiles = () => {
+    options.onFiles?.(
+      order.map((file) => {
+        const kind = getExportFileKind(file);
+        if (!kind) throw createBugError("media/export", `File of unknown kind in the export: ${file}`);
+        return { kind, name: file, state: fileState.get(file)! };
+      }),
+    );
+  };
   const setFileState = (name: string, state: ExportFileState) => {
     if (!fileState.has(name)) return;
     fileState.set(name, state);
-    options.onFiles?.(order.map((file) => ({ name: file, state: fileState.get(file)! })));
+    reportFiles();
   };
-  options.onFiles?.(order.map((file) => ({ name: file, state: "pending" })));
+  reportFiles();
   // Written: into the result list and reported as finished. From the session transcript on, the files are created one
   // after the other without intermediate steps; there the next pending one is now in progress. Before that (originals,
   // stills, levels, montage video) the steps themselves set what is being created.
@@ -545,7 +579,7 @@ export async function exportSession(
       await rm(path, { force: true });
       log("export", `removes ${fileName} from an earlier export (not included this time)`);
     }
-    if (options.previousFiles?.some((previousFile) => previousFile.startsWith(`${ORIGINALS_DIR}/`)))
+    if (previousFiles.some((previousFile) => previousFile.startsWith(`${ORIGINALS_DIR}/`)))
       await pruneOriginalsDir(outDir);
     // Originals first: that takes longest, and LIESMICH, metadata and checksum list must know the copies.
     let copied: CopyResult = { files: [], kept: [], missing: [] };
@@ -553,7 +587,7 @@ export async function exportSession(
       for (const copiedFile of copies) getOutPath(outDir, copiedFile.path);
       setFileState(`${ORIGINALS_DIR}/`, "active");
       copied = await copyOriginals(outDir, copies, {
-        previousFiles: options.previousFiles,
+        previousFiles,
         signal,
         onProgress: (done, total) => options.onProgress?.("originalsCopy", done, total),
       });
@@ -732,7 +766,15 @@ export async function exportSession(
     }
     options.onProgress?.("finished", 1, 1);
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
-    return { dir: outDir, files, durationMs: sessionTranscript.plan.durationMs };
+    return {
+      dir: outDir,
+      files,
+      durationMs: sessionTranscript.plan.durationMs,
+      montageId: sessionTranscript.header.montageId,
+      keptFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
+      fileStamps: {},
+      montageRenderDurationMs: montage?.renderDurationMs ?? null,
+    };
   } catch (exportError) {
     log(
       "export",

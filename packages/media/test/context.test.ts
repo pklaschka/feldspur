@@ -25,6 +25,7 @@ const SETTINGS: ExportSettings = {
   originals: false,
   videoHeight: 720,
   videoFps: 25,
+  videoQuality: "balanced",
 };
 const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
   Date.UTC(2026, 8, 14, hours, minutes, seconds);

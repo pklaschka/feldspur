@@ -26,6 +26,8 @@ export * from "./montage-size.ts";
 export * from "./montage-encoder.ts";
 export * from "./montage-video.ts";
 export * from "./export.ts";
+export * from "./export-files.ts";
+export * from "./export-plan.ts";
 export * from "./export-steps.ts";
 export * from "./write-check.ts";
 export * from "./recording-transcript-import.ts";

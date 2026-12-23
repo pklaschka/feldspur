@@ -11,7 +11,7 @@
  * `scan_pages` = scan pages (= „Scanseiten“) of diary scans, `scan_page_counts` = PDF page counts (cache).
  */
 import { sql } from "drizzle-orm";
-import type { Decision, ExportFingerprint, ExportSettings } from "../model.ts";
+import type { Decision, ExportFingerprint, ExportSettings, KeptFileKeys } from "../model.ts";
 import {
   blob,
   check,
@@ -382,4 +382,13 @@ export const exportRecords = sqliteTable("export_records", {
   fingerprint: json<ExportFingerprint>("fingerprint")
     .notNull()
     .default(sql`'{}'`),
+  montageId: text("montage_id").notNull().default(""),
+  tookDurationMs: integer("took_duration_ms"),
+  keptFileKeys: json<KeptFileKeys>("kept_file_keys")
+    .notNull()
+    .default(sql`'{}'`),
+  fileStamps: json<Record<string, string>>("file_stamps")
+    .notNull()
+    .default(sql`'{}'`),
+  isIncomplete: bool("is_incomplete").notNull().default(false),
 });

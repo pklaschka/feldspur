@@ -16,10 +16,17 @@
 import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { ExportFingerprint, ExportRecord, ExportSettings, Id, ProjectStore, Source } from "@feldspur/core";
+import {
+  type ChangeStep,
+  type ExportFingerprint,
+  type ExportRecord,
+  ExportSettings,
+  type Id,
+  type ProjectStore,
+  type Source,
+} from "@feldspur/core";
 import { getBaseName, getDocumentVariables, formatProtocolCsv } from "./export.ts";
 import { getSessionDataset } from "./dataset.ts";
-import { formatText, toValidMontageFormat } from "./layout.ts";
 import {
   createSessionTranscript,
   formatEntryText,
@@ -126,64 +133,63 @@ export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: 
   return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, sessionTranscript), originals };
 }
 
-/** Why an export no longer matches the project; empty = current. */
-export interface ExportDifference {
-  kind: "version" | "content" | "settings" | "originals-changed" | "originals-missing" | "sources";
-  text: string;
-  /** Short labels of affected sources (for originals). */
-  labels?: string[];
-}
+/**
+ * Why the last export no longer matches the session and the chosen settings, as keys and values; the UI writes the
+ * sentence. `compareExport` finds all but the steps of the change log: `changeLogSteps` and `moreChangeLogSteps` take
+ * the place of `contentChanged` in the app, which knows which steps concern a session
+ * (`apps/desktop/src/main/changelog.ts`).
+ */
+export type ExportChangeReason =
+  /** Exported by a version of Feldspur that exported differently. */
+  | { kind: "olderVersion" }
+  /** The last export was not finished (`ExportRecord.isIncomplete`). */
+  | { kind: "incomplete" }
+  /** Steps of the change log since the export, grouped by name; `newestStep` stands for the group. */
+  | { kind: "changeLogSteps"; newestStep: ChangeStep; stepCount: number }
+  /** Further steps beyond the groups listed. */
+  | { kind: "moreChangeLogSteps"; stepCount: number }
+  /** The content differs, and no step of the change log explains it. */
+  | { kind: "contentChanged" }
+  | ExportSettingChange
+  /** Originals that changed or went missing since, by short label. */
+  | { kind: "originalsChanged" | "originalsMissing"; sourceLabels: string[] }
+  | { kind: "sourcesAddedOrRemoved"; addedCount: number; removedCount: number };
+
+/** One setting that was different at the last export; a reason of `ExportChangeReason`. */
+export type ExportSettingChange = {
+  [Setting in keyof ExportSettings]: {
+    kind: "settingChanged";
+    setting: Setting;
+    before: ExportSettings[Setting];
+    now: ExportSettings[Setting];
+  };
+}[keyof ExportSettings];
 
 /** Result of `compareExport` for the display “Aktuell” (current) or “Veraltet” (outdated). */
 export interface ExportStatus {
   /** The last export as stored in the project file. */
   record: ExportRecord;
   /** Empty = the export still matches the project. */
-  differences: ExportDifference[];
+  changeReasons: ExportChangeReason[];
   /** Files of the export that are no longer in the folder. */
-  missingFiles: string[];
+  missingFileNames: string[];
 }
 
-/** The switches among the settings (all except the video format). */
-type Switch = Exclude<keyof ExportSettings, "videoHeight" | "videoFps">;
+/** The settings of the montage video's format: they only count with a montage video then and now. */
+const FORMAT_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set(["videoHeight", "videoFps", "videoQuality"]);
 
-/** Wording of each setting, switched on and off, for the sentence “damals …, jetzt …” (then …, now …). */
-const SETTING_TEXT: Record<Switch, [on: string, off: string]> = {
-  video: ["mit Montagevideo", "ohne Montagevideo"],
-  resolve: ["mit Schnittliste für Resolve", "ohne Schnittliste für Resolve"],
-  mixAudio: ["Ton aller Geräte gemischt", "nur Ton der Hauptquelle"],
-  deviceTracks: ["mit einer Tonspur je Gerät", "ohne Tonspuren je Gerät"],
-  viewer: ["mit Viewer", "ohne Viewer"],
-  realtime: ["in Echtzeit", "nach Episoden geschnitten"],
-  readme: ["mit LIESMICH", "ohne LIESMICH"],
-  changeLog: ["mit Änderungsprotokoll", "ohne Änderungsprotokoll"],
-  manifest: ["mit Prüfsummenliste", "ohne Prüfsummenliste"],
-  roCrate: ["mit Metadaten (RO-Crate)", "ohne Metadaten (RO-Crate)"],
-  originals: ["mit Originalen und Projektdatei", "ohne Originale und Projektdatei"],
-};
-
-/** The settings that differ, as “damals …, jetzt …” (then …, now …). */
-export function getSettingsDifferences(then: ExportSettings, now: ExportSettings): string[] {
-  const differences = (Object.keys(SETTING_TEXT) as Switch[])
-    // If a setting is missing in an older export, it counted as off.
-    .filter((setting) => !!then[setting] !== !!now[setting])
+/** The settings that differ between two exports, in the order of `ExportSettings`. */
+export function getSettingChanges(before: ExportSettings, now: ExportSettings): ExportSettingChange[] {
+  // Older exports did not know every setting; the model says what a missing one meant.
+  const completeBefore = ExportSettings.parse(before);
+  return (Object.keys(ExportSettings.shape) as (keyof ExportSettings)[])
+    .filter((setting) => completeBefore[setting] !== now[setting])
+    .filter((setting) => !FORMAT_SETTINGS.has(setting) || (completeBefore.video && now.video))
     .map(
       (setting) =>
-        `damals ${SETTING_TEXT[setting][then[setting] ? 0 : 1]}, jetzt ${SETTING_TEXT[setting][now[setting] ? 0 : 1]}`,
+        // The setting's name and its two values belong together; TypeScript cannot follow that through the variable.
+        ({ kind: "settingChanged", setting, before: completeBefore[setting], now: now[setting] }) as ExportSettingChange,
     );
-  // The format only counts if a video is included then and now; otherwise the switch `video` already says it.
-  // Older exports did not know it: they were 1280 × 720 at 25 frames/s.
-  const getVideoFormat = (settings: ExportSettings) =>
-    toValidMontageFormat({ height: settings.videoHeight ?? 720, fps: settings.videoFps ?? 25 });
-  const videoFormatThen = getVideoFormat(then);
-  const videoFormatNow = getVideoFormat(now);
-  if (
-    then.video &&
-    now.video &&
-    (videoFormatThen.height !== videoFormatNow.height || videoFormatThen.fps !== videoFormatNow.fps)
-  )
-    differences.push(`damals ${formatText(videoFormatThen)}, jetzt ${formatText(videoFormatNow)}`);
-  return differences;
 }
 
 /**
@@ -196,24 +202,12 @@ export function compareExport(
   settings: ExportSettings,
   now: ExportFingerprint = exportFingerprint(store, exportRecord.sessionId, settings),
 ): ExportStatus {
-  const differences: ExportDifference[] = [];
+  const changeReasons: ExportChangeReason[] = [];
+  if (exportRecord.isIncomplete) changeReasons.push({ kind: "incomplete" });
   const then = exportRecord.fingerprint;
-  if (then.version !== now.version) {
-    differences.push({
-      kind: "version",
-      text: "Die Ausgabe stammt aus einer älteren Fassung von Feldspur, die anders ausgegeben hat.",
-    });
-  } else if (then.content !== now.content) {
-    differences.push({
-      kind: "content",
-      text: "Im Einsatz hat sich seitdem etwas geändert (Zeiten, Mitschrift, Tagebuch, Episoden oder Angaben).",
-    });
-  }
-  const settingsDiff = getSettingsDifferences(exportRecord.options, settings);
-  if (settingsDiff.length) {
-    const head = settingsDiff.length === 1 ? "Einstellung anders" : "Einstellungen anders";
-    differences.push({ kind: "settings", text: `${head}: ${settingsDiff.join("; ")}.` });
-  }
+  if (then.version !== now.version) changeReasons.push({ kind: "olderVersion" });
+  else if (then.content !== now.content) changeReasons.push({ kind: "contentChanged" });
+  changeReasons.push(...getSettingChanges(exportRecord.options, settings));
   // Originals: size and modification time per source, compared with the state at export.
   const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((source) => [source.id, source]));
   const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";
@@ -225,34 +219,12 @@ export function compareExport(
     if (stamp === "missing" && before !== "missing") missing.push(id);
     else if (stamp !== "missing" && stamp !== before) changed.push(id);
   }
-  if (changed.length) {
-    differences.push({
-      kind: "originals-changed",
-      text:
-        changed.length === 1
-          ? "Eine Originaldatei wurde seitdem verändert."
-          : `${changed.length} Originaldateien wurden seitdem verändert.`,
-      labels: changed.map(getSourceLabel),
-    });
-  }
-  if (missing.length) {
-    differences.push({
-      kind: "originals-missing",
-      text:
-        missing.length === 1
-          ? "Feldspur findet eine Originaldatei nicht mehr."
-          : `Feldspur findet ${missing.length} Originaldateien nicht mehr.`,
-      labels: missing.map(getSourceLabel),
-    });
-  }
-  const added = Object.keys(now.originals).filter((id) => !(id in then.originals)).length;
-  const removed = Object.keys(then.originals).filter((id) => !(id in now.originals)).length;
-  if (then.version === now.version && (added || removed)) {
-    const parts = [];
-    if (added) parts.push(`${added} ${added === 1 ? "Quelle" : "Quellen"} dazugekommen`);
-    if (removed) parts.push(`${removed} ${removed === 1 ? "Quelle" : "Quellen"} entfernt`);
-    differences.push({ kind: "sources", text: `Seitdem ${parts.join(", ")}.` });
-  }
-  const missingFiles = exportRecord.files.filter((file) => !existsSync(join(exportRecord.dir, file)));
-  return { record: exportRecord, differences, missingFiles };
+  if (changed.length) changeReasons.push({ kind: "originalsChanged", sourceLabels: changed.map(getSourceLabel) });
+  if (missing.length) changeReasons.push({ kind: "originalsMissing", sourceLabels: missing.map(getSourceLabel) });
+  const addedCount = Object.keys(now.originals).filter((id) => !(id in then.originals)).length;
+  const removedCount = Object.keys(then.originals).filter((id) => !(id in now.originals)).length;
+  if (then.version === now.version && (addedCount || removedCount))
+    changeReasons.push({ kind: "sourcesAddedOrRemoved", addedCount, removedCount });
+  const missingFileNames = exportRecord.files.filter((file) => !existsSync(join(exportRecord.dir, file)));
+  return { record: exportRecord, changeReasons, missingFileNames };
 }

@@ -329,4 +329,4 @@ export function makeSyncDay(dir: string) {
  * Smallest montage format (360p, 10 frames/s): for tests that need a real video but check neither its size nor its
  * frame rate. Encodes several times faster than the default 720p25.
  */
-export const SMALL: MontageFormat = { height: 360, fps: 10 };
+export const SMALL: MontageFormat = { height: 360, fps: 10, quality: "balanced" };

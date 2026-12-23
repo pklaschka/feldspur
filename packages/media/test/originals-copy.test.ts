@@ -300,7 +300,7 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
   it("removes the copies when exported again without originals", async () => {
     const out = join(dir, "umschalten");
     const first = await exportSession(store, sessionId, out, { video: false, originals: true });
-    const second = await exportSession(store, sessionId, out, { video: false, previousFiles: first.files });
+    const second = await exportSession(store, sessionId, out, { video: false, previousExport: first });
     expect(second.files.some((file) => file.startsWith("Originale/"))).toBe(false);
     expect(existsSync(join(out, "Originale"))).toBe(false);
     expect(existsSync(join(out, getProjectFileName(store)))).toBe(false);
@@ -316,7 +316,7 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       video: false,
       originals: true,
       projectFile: false,
-      previousFiles: first.files,
+      previousExport: first,
     });
     // Then: the originals lie in the folder, the project file no longer does
     expect(second.files.filter((file) => file.startsWith("Originale/"))).toHaveLength(2);
@@ -334,7 +334,7 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       store.updateSource(source.id, { originalPath: join(out, ...copiedPath.split("/")) });
     }
     // When: exported again without originals
-    await exportSession(store, sessionId, out, { video: false, previousFiles: first.files });
+    await exportSession(store, sessionId, out, { video: false, previousExport: first });
     // Then: the files are still there
     for (const fileName of copies) expect(existsSync(join(out, ...fileName.split("/")))).toBe(true);
   });

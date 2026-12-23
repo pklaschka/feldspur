@@ -8,6 +8,7 @@ import {
   FRAME_RATES,
   toValidMontageFormat,
   getMontageLayout,
+  MONTAGE_QUALITIES,
   RESOLUTIONS,
   getVideoTiles,
   type MontageFormat,
@@ -42,7 +43,7 @@ describe("Layout of the montage frame", () => {
   `(
     "$width × $height: header $header, footer $footer pixels, everything gapless and with even dimensions",
     ({ height, width, header, footer }: { height: number; width: number; header: number; footer: number }) => {
-      const layout = getMontageLayout({ height, fps: 25 });
+      const layout = getMontageLayout({ height, fps: 25, quality: "balanced" });
       expect(layout.width).toBe(width);
       expect([layout.top.height, layout.bottom.height]).toEqual([header, footer]);
       expect(layout.top.height + layout.main.height + layout.bottom.height).toBe(height);
@@ -58,9 +59,9 @@ describe("Layout of the montage frame", () => {
   );
 
   it("below 720 the text does not shrink as far as the image, so time of day and montage ID stay readable", () => {
-    expect(getMontageLayout({ height: 360, fps: 25 }).unit).toBe(0.8);
-    expect(getMontageLayout({ height: 540, fps: 25 }).unit).toBe(0.8);
-    expect(getMontageLayout({ height: 1080, fps: 25 }).unit).toBe(1.5);
+    expect(getMontageLayout({ height: 360, fps: 25, quality: "balanced" }).unit).toBe(0.8);
+    expect(getMontageLayout({ height: 540, fps: 25, quality: "balanced" }).unit).toBe(0.8);
+    expect(getMontageLayout({ height: 1080, fps: 25, quality: "balanced" }).unit).toBe(1.5);
   });
 
   it("at most four videos, with even dimensions and within the main area", () => {
@@ -79,16 +80,18 @@ describe("Layout of the montage frame", () => {
 describe("Reading the format from the project file", () => {
   it("every selectable combination stays as it is", () => {
     for (const height of RESOLUTIONS)
-      for (const fps of FRAME_RATES) expect(toValidMontageFormat({ height, fps })).toEqual({ height, fps });
+      for (const fps of FRAME_RATES)
+        for (const quality of Object.keys(MONTAGE_QUALITIES))
+          expect(toValidMontageFormat({ height, fps, quality })).toEqual({ height, fps, quality });
   });
 
   it.each`
     stored                             | yields
-    ${null}                            | ${{ height: 720, fps: 25 }}
-    ${{ height: 480, fps: 25 }}        | ${{ height: 720, fps: 25 }}
-    ${{ height: 360, fps: 24 }}        | ${{ height: 360, fps: 25 }}
-    ${{ height: "1080", fps: 30 }}     | ${{ height: 720, fps: 30 }}
-    ${{ height: 1080, fps: 30, x: 1 }} | ${{ height: 1080, fps: 30 }}
+    ${null}                            | ${{ height: 720, fps: 25, quality: "balanced" }}
+    ${{ height: 480, fps: 25 }}        | ${{ height: 720, fps: 25, quality: "balanced" }}
+    ${{ height: 360, fps: 24 }}        | ${{ height: 360, fps: 25, quality: "balanced" }}
+    ${{ height: "1080", fps: 30 }}     | ${{ height: 720, fps: 30, quality: "balanced" }}
+    ${{ height: 1080, fps: 30, quality: "high", x: 1 }} | ${{ height: 1080, fps: 30, quality: "high" }}
   `("$stored yields $yields", ({ stored, yields }: { stored: unknown; yields: MontageFormat }) => {
     expect(toValidMontageFormat(stored)).toEqual(yields);
   });

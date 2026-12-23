@@ -549,4 +549,13 @@ export const MIGRATIONS: readonly string[] = [
     SET after = json_set(json_remove(after, '$.part_of'), '$.main_image_id', json_extract(after, '$.part_of'))
     WHERE table_name = 'sources' AND json_valid(after) AND json_type(after, '$.part_of') IS NOT NULL;
   `,
+  // 30: Last export: its montage ID, how long it took, what the next export needs to leave files in the folder, and
+  // whether it was finished.
+  `
+  ALTER TABLE export_records ADD COLUMN montage_id TEXT NOT NULL DEFAULT '';
+  ALTER TABLE export_records ADD COLUMN took_duration_ms INTEGER;
+  ALTER TABLE export_records ADD COLUMN kept_file_keys TEXT NOT NULL DEFAULT '{}';
+  ALTER TABLE export_records ADD COLUMN file_stamps TEXT NOT NULL DEFAULT '{}';
+  ALTER TABLE export_records ADD COLUMN is_incomplete INTEGER NOT NULL DEFAULT 0;
+  `,
 ];

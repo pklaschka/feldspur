@@ -11,15 +11,18 @@
  * the preview (rooms “Ausgabe” and “Vorschau”).
  * Whoever changes dimensions here changes all of them at once.
  *
- * Resolution and frame rate are selectable (issue #250, `MontageFormat`): all dimensions derive from
+ * Resolution, frame rate and quality are selectable (issue #250, `MontageFormat`): all dimensions derive from
  * `getMontageLayout`.
  */
+import { isMontageQuality, type MontageQuality } from "@feldspur/core/montage";
+export { MONTAGE_QUALITIES, type MontageQuality } from "@feldspur/core/montage";
+
 /** Selectable frame heights of the montage video (issue #250); the width follows at 16:9. */
 export const RESOLUTIONS = [360, 540, 720, 1080] as const;
 /** Selectable frame rates of the montage video, in frames per second (issue #250). */
 export const FRAME_RATES = [10, 15, 25, 30] as const;
 
-/** Resolution and frame rate of the montage video; applies per project and is remembered in the project file. */
+/** Resolution, frame rate and quality level of the montage video; applies per project (`ExportDefaults`). */
 export interface MontageFormat {
   /** Frame height in pixels, one of `RESOLUTIONS`. */
   height: number;
@@ -28,10 +31,12 @@ export interface MontageFormat {
    * on it too.
    */
   fps: number;
+  /** Quality level: how much the encoder saves; neither the layout nor the montage ID depends on it. */
+  quality: MontageQuality;
 }
 
-/** As before: 1280 × 720 at 25 frames per second. */
-export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25 };
+/** As before: 1280 × 720 at 25 frames per second, balanced quality. */
+export const DEFAULT_FORMAT: MontageFormat = { height: 720, fps: 25, quality: "balanced" };
 
 /** A stored or passed value as a valid format; anything unknown falls back to the default per part. */
 export function toValidMontageFormat(value: unknown): MontageFormat {
@@ -41,12 +46,15 @@ export function toValidMontageFormat(value: unknown): MontageFormat {
   return {
     height: pick(RESOLUTIONS, given.height, DEFAULT_FORMAT.height),
     fps: pick(FRAME_RATES, given.fps, DEFAULT_FORMAT.fps),
+    quality: isMontageQuality(given.quality) ? given.quality : DEFAULT_FORMAT.quality,
   };
 }
 
 /** Is this the default? Then everything that depends on it (cache, estimate) stays as before issue #250. */
 export const isDefaultFormat = (format: MontageFormat): boolean =>
-  format.height === DEFAULT_FORMAT.height && format.fps === DEFAULT_FORMAT.fps;
+  format.height === DEFAULT_FORMAT.height &&
+  format.fps === DEFAULT_FORMAT.fps &&
+  format.quality === DEFAULT_FORMAT.quality;
 
 /** Width for a frame height (16:9, even). */
 export const getWidthFor = (height: number): number => Math.round((height * 16) / 9 / 2) * 2;

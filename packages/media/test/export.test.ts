@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { toPlainTimeString, ProjectStore } from "@feldspur/core";
+import { KeptFileKeys, toPlainTimeString, ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analyze.ts";
 import { exportSession } from "../src/export.ts";
@@ -194,7 +194,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     ];
     for (const fileName of [...earlierExportFiles, "eigene-notiz.txt"]) writeFileSync(join(out, fileName), "alt");
     // When: exported without video and without edit list
-    const result = await exportSession(store, sessionId, out, { video: false, previousFiles: earlierExportFiles });
+    const result = await exportSession(store, sessionId, out, { video: false, previousExport: { files: earlierExportFiles, keptFileKeys: KeptFileKeys.parse({}), fileStamps: {} } });
     // Then: only the new files and the foreign file are in the folder
     expect(readdirSync(out).sort()).toEqual([...result.files, "eigene-notiz.txt"].sort());
   });
@@ -382,7 +382,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
       const result = await exportSession(store, sessionId, out, {
         video: false,
         resolve: true,
-        format: { height, fps: frames },
+        format: { height, fps: frames, quality: "balanced" },
       });
       const xml = readFileSync(
         join(

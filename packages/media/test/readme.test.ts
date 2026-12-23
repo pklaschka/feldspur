@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { exportSession } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { exportReadmeHtml } from "../src/readme.ts";
+import type { MontageFormat } from "../src/layout.ts";
 import { MANIFEST_NAME, README_NAME } from "../src/dataset.ts";
 import { computeFileSha256 } from "../src/hash.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
@@ -78,10 +79,10 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
   });
 
   it("names resolution and frame rate after the montage video", () => {
-    const formatReadme = (format?: { height: number; fps: number }) =>
+    const formatReadme = (format?: MontageFormat) =>
       exportReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });
     expect(formatReadme()).toMatch(/<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<]*\(1280 × 720, 25 Bilder\/s\)<\/dd>/);
-    expect(formatReadme({ height: 360, fps: 10 })).toContain("(640 × 360, 10 Bilder/s)</dd>");
+    expect(formatReadme({ height: 360, fps: 10, quality: "balanced" })).toContain("(640 × 360, 10 Bilder/s)</dd>");
   });
 
   it("names the software only if the app provides it", () => {
