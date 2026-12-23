@@ -288,7 +288,9 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   Element, das er findet. Ein Name muss an der Stelle verständlich sein, wo er benutzt wird, nicht nur
   neben seiner Erklärung: `getContextChoice(source, sessionView)` statt `contextOffer`, `newDeviceName` statt `name`,
   `submitTried` statt `checked`, `DifferenceSentence` statt `Difference` für eine Komponente, die immer einen ganzen
-  Satz liefert (dann liest sich auch der Text drumherum). Probe: Versteht man den Aufruf ohne Doc-Kommentar und ohne
+  Satz liefert (dann liest sich auch der Text drumherum). Eine Sammlung von Kennungen nennt, was die Eigenschaft hat,
+  sonst klingt es, als hätten sie die Kennungen selbst: `uncertainPlacementSourceIds` statt `uncertainSourceIds`,
+  `missingOriginalSourceIds` statt `missingSourceIds`. Probe: Versteht man den Aufruf ohne Doc-Kommentar und ohne
   die Definition? Das gilt auch für CSS-Variablen (`--picture-width` statt `--picture`, `--row-height` statt `--row`,
   `--session-transcript-card-color` statt `--st-card`), Platzhalter in
   übersetzten Texten (`{beforeTime}` statt `{aAt}`), Zustände (`typedTime`/`plainTimeString` statt `clock`/`time`) und
@@ -297,7 +299,7 @@ vor dem Öffnen eines PRs, geht diese Liste durch:
   (an `sort`/`toSorted` oder `compare…`), `i`/`j` als Zähler einer `for`-Schleife, `x`/`y` aus Koordinaten
   (`{ x, y }`), `_` für einen nicht genutzten Parameter, `t` aus `useLingui()`, die Fehlertabelle
   `E = defineErrors(…)` und Typparameter (`T`). Eine Summe in `reduce` heißt nach dem, was sie zählt (`byteSum`). (#311,
-  Stufe 2.5, #345, #347, #359)
+  Stufe 2.5, #345, #347, #359, #417)
 - **Klassen und IDs nennen das Ding, nicht einen Oberbegriff.** Eine Zeile des Einsatztranskripts heißt
   `transcript-line`, nicht `entry`; ihr Zeitknopf `line-time-button`, nicht `entry-time`. „keys“ sind keine
   Tastenkürzel (`keyboard-shortcuts`), „sound“ ist nicht die „Erweiterte Tonspurkontrolle“ (`track-control`), und zwei

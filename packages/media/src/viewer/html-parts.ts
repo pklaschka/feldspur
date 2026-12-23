@@ -2,9 +2,16 @@
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { KeyTooltip } from "./tooltips.ts";
 
-const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const HTML_ENTITY_BY_CHARACTER: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
 /** Text as it may stand in the page and in a quoted attribute. */
-export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => ESC[character]!);
+export const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (character) => HTML_ENTITY_BY_CHARACTER[character]!);
 /**
  * The attributes of an element whose explanation names keys: the plain `title`, and beside it which words are keys.
  * An explanation without keys needs only a `title`.

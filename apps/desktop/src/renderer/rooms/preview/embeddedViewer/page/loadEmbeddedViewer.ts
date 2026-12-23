@@ -73,7 +73,7 @@ function createPlayer(
   sendToRoom: SendToRoom,
 ): MontagePreviewPlayer {
   const { montagePreview, audioTrackIndexBySourceId } = message.sessionPreview;
-  const originalNotes = showOriginalNotes(frameDocument, message.missingSourceIds.length, sendToRoom);
+  const originalNotes = showOriginalNotes(frameDocument, message.missingOriginalSourceIds.length, sendToRoom);
   const montagePreviewMediaBySourceId = getMontagePreviewMediaBySourceId(montagePreview);
   return createMontagePreviewPlayer({
     stageElement: frameDocument.getElementById("video-element")!,
@@ -81,7 +81,7 @@ function createPlayer(
     montageOriginals: {
       mediaAddressBySourceId: message.mediaAddressBySourceId,
       appliedVolumeBySourceId: message.appliedVolumeBySourceId,
-      missingSourceIds: new Set(message.missingSourceIds),
+      missingOriginalSourceIds: new Set(message.missingOriginalSourceIds),
       audioTrackIndexBySourceId,
     },
     onUnplayable: (sourceId) =>

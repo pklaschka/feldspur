@@ -27,7 +27,7 @@ const createLoadMessage = (given: Partial<LoadEmbeddedViewerMessage> = {}): Load
   playbackSettings: null,
   mediaAddressBySourceId: {},
   appliedVolumeBySourceId: {},
-  missingSourceIds: [],
+  missingOriginalSourceIds: [],
   tooltipByViewerAction: {},
   ...given,
 });
@@ -374,21 +374,24 @@ describe("page of the embedded viewer: originals that cannot be played", () => {
   });
 
   it.each`
-    missingSourceIds | sentence
-    ${["v2"]}        | ${"1 Original liegt nicht an seinem Platz. Sein Bild und Ton fehlen in der Vorschau."}
-    ${["a1", "v2"]}  | ${"2 Originale liegen nicht an ihrem Platz. Ihr Bild und Ton fehlen in der Vorschau."}
-  `("missing $missingSourceIds: “$sentence”, with the way to the material", ({ missingSourceIds, sentence }) => {
-    const { messages } = loadPage({ missingSourceIds });
-    const note = document.getElementById("warn")!;
-    expect(note.hidden).toBe(false);
-    expect(note.getAttribute("role")).toBe("status");
-    expect(document.getElementById("warn-text")!.textContent).toBe(sentence);
-    messages.length = 0;
-    const materialButton = note.querySelector("button")!;
-    expect(materialButton.textContent).toBe("Im Material zeigen");
-    materialButton.click();
-    expect(messages).toEqual([{ type: "missingOriginalsRequested" }]);
-  });
+    missingOriginalSourceIds | sentence
+    ${["v2"]}                | ${"1 Original liegt nicht an seinem Platz. Sein Bild und Ton fehlen in der Vorschau."}
+    ${["a1", "v2"]}          | ${"2 Originale liegen nicht an ihrem Platz. Ihr Bild und Ton fehlen in der Vorschau."}
+  `(
+    "missing $missingOriginalSourceIds: “$sentence”, with the way to the material",
+    ({ missingOriginalSourceIds, sentence }) => {
+      const { messages } = loadPage({ missingOriginalSourceIds });
+      const note = document.getElementById("warn")!;
+      expect(note.hidden).toBe(false);
+      expect(note.getAttribute("role")).toBe("status");
+      expect(document.getElementById("warn-text")!.textContent).toBe(sentence);
+      messages.length = 0;
+      const materialButton = note.querySelector("button")!;
+      expect(materialButton.textContent).toBe("Im Material zeigen");
+      materialButton.click();
+      expect(messages).toEqual([{ type: "missingOriginalsRequested" }]);
+    },
+  );
 
   it("names an original whose media element reports an error, and plays on", () => {
     // Given: the tripod camera's video runs

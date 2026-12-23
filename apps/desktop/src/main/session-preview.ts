@@ -49,7 +49,7 @@ export function getSessionPreview(store: ProjectStore, sessionId: Id, montageMod
   ];
   const viewerParts = getViewerParts(sessionTranscript, {
     app: true,
-    uncertainSourceIds: getUncertainSourceIds(sessionTranscript),
+    uncertainPlacementSourceIds: getUncertainPlacementSourceIds(sessionTranscript),
     // The labels of the diary entries as the time axis and the transcription write them (“T-02 · 2”). They come from the
     // session's view, which loads and resolves the session once more: a second way to count the entries of a scan could
     // drift apart from the first.
@@ -88,7 +88,7 @@ export function getSessionPreview(store: ProjectStore, sessionId: Id, montageMod
  * The files whose position Feldspur only assumes (status “prüfen”). Diary scans do not count: their entries stand in
  * the session transcript, not they themselves.
  */
-function getUncertainSourceIds({ input, resolvedTimeline }: SessionTranscript): Set<Id> {
+function getUncertainPlacementSourceIds({ input, resolvedTimeline }: SessionTranscript): Set<Id> {
   return new Set(
     input.sources
       .filter((source) => source.kind !== "diary" && resolvedTimeline.placements.get(source.id)?.status === "check")

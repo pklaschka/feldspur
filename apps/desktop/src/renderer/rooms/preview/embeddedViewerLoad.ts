@@ -18,7 +18,7 @@ export interface EmbeddedViewerSources {
   /** Volume as set on the time axis, by source id; a source without a setting is missing. */
   appliedVolumeBySourceId: Record<string, AppliedVolume>;
   /** The recordings of the montage whose original is not at its place. */
-  missingSourceIds: string[];
+  missingOriginalSourceIds: string[];
 }
 
 /**
@@ -35,7 +35,7 @@ export function getEmbeddedViewerSources(
   const embeddedViewerSources: EmbeddedViewerSources = {
     mediaAddressBySourceId: {},
     appliedVolumeBySourceId: {},
-    missingSourceIds: [],
+    missingOriginalSourceIds: [],
   };
   for (const sourceId of getMontagePreviewMediaBySourceId(montagePreview).keys()) {
     embeddedViewerSources.mediaAddressBySourceId[sourceId] = getMediaAddress(sourceId);
@@ -43,7 +43,7 @@ export function getEmbeddedViewerSources(
     if (!source) continue;
     const appliedVolume = getAppliedVolumeOfSource(source);
     if (appliedVolume) embeddedViewerSources.appliedVolumeBySourceId[sourceId] = appliedVolume;
-    if (isOriginalOutOfReach(source)) embeddedViewerSources.missingSourceIds.push(sourceId);
+    if (isOriginalOutOfReach(source)) embeddedViewerSources.missingOriginalSourceIds.push(sourceId);
   }
   return embeddedViewerSources;
 }
@@ -54,6 +54,6 @@ export function getEmbeddedViewerSources(
  * of each recording (undone while the room is open, for instance) and which originals are missing.
  */
 export function getLoadKey(sessionPreview: SessionPreview, embeddedViewerSources: EmbeddedViewerSources): string {
-  const { appliedVolumeBySourceId, missingSourceIds } = embeddedViewerSources;
-  return JSON.stringify([sessionPreview.contentKey, appliedVolumeBySourceId, missingSourceIds]);
+  const { appliedVolumeBySourceId, missingOriginalSourceIds } = embeddedViewerSources;
+  return JSON.stringify([sessionPreview.contentKey, appliedVolumeBySourceId, missingOriginalSourceIds]);
 }

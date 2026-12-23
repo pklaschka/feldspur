@@ -34,7 +34,7 @@ function createPausedRecording() {
     {
       mediaAddressBySourceId: { recording: "about:blank" },
       appliedVolumeBySourceId: {},
-      missingSourceIds: new Set(),
+      missingOriginalSourceIds: new Set(),
       audioTrackIndexBySourceId: { recording: 1 },
     },
     () => {},

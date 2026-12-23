@@ -324,11 +324,14 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     it("says “Lage unsicher” on the photo and start lines of files whose position is only assumed", () => {
       const sessionTranscript = createSessionTranscript(store, sessionId);
       const options = { mediaFileName: "", stills: new Map() };
-      const uncertainSourceIds = new Set([findSource("IMG_20260914_101630.jpg").id, findSource("ZOOM0001.m4a").id]);
+      const uncertainPlacementSourceIds = new Set([
+        findSource("IMG_20260914_101630.jpg").id,
+        findSource("ZOOM0001.m4a").id,
+      ]);
       const mark =
         '<span class="uncertain-mark">Lage unsicher</span> <button class="link-button" type="button" data-action="syncDeviceClock">Uhr abgleichen</button>';
       // When: the app names two uncertain files
-      const body = getViewerParts(sessionTranscript, { ...options, app: true, uncertainSourceIds }).body;
+      const body = getViewerParts(sessionTranscript, { ...options, app: true, uncertainPlacementSourceIds }).body;
       // Then: exactly their photo line and start line carry mark and button, right after the line's title
       const markedLines = [
         ...body.matchAll(/<li class="transcript-line kind-(\w+)"[^>]*>(?:(?!<\/li>).)*uncertain-mark/gs),
@@ -341,7 +344,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       );
       // Then: without the list nothing is marked, and the HTML file never says it
       expect(getViewerParts(sessionTranscript, { ...options, app: true }).body).not.toContain("uncertain-mark");
-      expect(getViewerParts(sessionTranscript, { ...options, uncertainSourceIds }).body).not.toContain(
+      expect(getViewerParts(sessionTranscript, { ...options, uncertainPlacementSourceIds }).body).not.toContain(
         "uncertain-mark",
       );
     });

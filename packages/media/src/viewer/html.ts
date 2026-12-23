@@ -148,7 +148,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
     app: isApp
       ? {
           imageRefsToLoad,
-          uncertainSourceIds: options.uncertainSourceIds ?? new Set(),
+          uncertainPlacementSourceIds: options.uncertainPlacementSourceIds ?? new Set(),
           diaryEntryLabelById: options.diaryEntryLabelById ?? new Map(),
         }
       : null,

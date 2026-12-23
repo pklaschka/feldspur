@@ -34,8 +34,8 @@ export interface SessionTranscriptEntriesInput {
   app: {
     /** Takes in the images the app has to load, in the order of their `data-img` numbers. */
     imageRefsToLoad: ImageRef[];
-    /** See `ViewerOptions.uncertainSourceIds`. */
-    uncertainSourceIds: ReadonlySet<Id>;
+    /** See `ViewerOptions.uncertainPlacementSourceIds`. */
+    uncertainPlacementSourceIds: ReadonlySet<Id>;
     /** See `ViewerOptions.diaryEntryLabelById`. */
     diaryEntryLabelById: ReadonlyMap<Id, string>;
   } | null;
@@ -190,7 +190,9 @@ function formatFullLineHeadHtml({ entry, isSourceNamed }: SessionTranscriptLine)
 /** Only in the app: Feldspur only assumes where this file lies. The button reports, the room leads to the clock. */
 function formatUncertainMarkHtml({ app }: SessionTranscriptEntriesInput, { kind, origin }: SessionTranscriptEntry) {
   const isUncertain =
-    (kind === "photo" || kind === "start") && origin?.kind === "source" && app?.uncertainSourceIds.has(origin.id);
+    (kind === "photo" || kind === "start") &&
+    origin?.kind === "source" &&
+    app?.uncertainPlacementSourceIds.has(origin.id);
   return isUncertain
     ? `<span class="uncertain-mark">Lage unsicher</span> <button class="link-button" type="button" data-action="${DEVICE_CLOCK_SYNC_ACTION_NAME}">Uhr abgleichen</button> `
     : "";

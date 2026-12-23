@@ -171,7 +171,7 @@ flowchart TD
 | Vorschau da                        | der Rahmen über den Rest des Raums; die Vorschau bleibt stehen, während eine neue geholt wird                                                                                                               |
 | Dateien liegen unsicher            | Hinweis in der Kopfzeile: Zahl und Art (Foto, Aufnahme, Datei), dazu der Weg, es zu klären                                                                                                                  |
 | Einsatz ohne Episoden              | Schalter „Zwischenzeiten überspringen“ gesperrt, mit Erklärung                                                                                                                                              |
-| Original fehlt                     | der Raum nennt der Seite die fehlenden Originale (`missingSourceIds`); den Hinweis zeigt die Seite                                                                                                          |
+| Original fehlt                     | der Raum nennt der Seite die fehlenden Originale (`missingOriginalSourceIds`); den Hinweis zeigt die Seite                                                                                                  |
 
 Die Vorschau wird nicht über Suspense gelesen: der Rahmen muss stehen bleiben, während sie geholt wird, sonst fingen
 Wiedergabe und Ansicht jedes Mal von vorn an.

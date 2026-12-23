@@ -34,7 +34,7 @@ export interface ViewerOptions {
    * Only with `app`: sources whose position Feldspur only assumes (status “prüfen”, `PlacementStatus` "check"). Their
    * photo and start lines say so and offer the way to the clock of their device.
    */
-  uncertainSourceIds?: ReadonlySet<Id>;
+  uncertainPlacementSourceIds?: ReadonlySet<Id>;
   /**
    * Only with `app`: the label of each diary entry as the app writes it elsewhere (“T-02 · 2”: the second entry on the
    * scan T-02), by the entry's id. The app's lines are short (`short-line.ts`); an entry without a label here keeps the

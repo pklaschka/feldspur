@@ -29,7 +29,7 @@ export interface MontageOriginals {
   /** Volume as set on the time axis, by source id; missing: as in the file. */
   appliedVolumeBySourceId: Readonly<Record<string, AppliedVolume>>;
   /** Sources whose original is not at its place: never loaded. */
-  missingSourceIds: ReadonlySet<string>;
+  missingOriginalSourceIds: ReadonlySet<string>;
   /** Audio track per source (`SessionPreview.audioTrackIndexBySourceId`), for solo and mute. */
   audioTrackIndexBySourceId: Readonly<Record<string, number>>;
 }
@@ -78,7 +78,7 @@ export class MontageMediaElements {
   readonly #stageElement: HTMLElement;
   /** As many as audio sources have sounded at once so far: a session with one recorder needs one, not a reserve. */
   readonly #audioElements: HTMLAudioElement[] = [];
-  readonly #unplayableSourceIds = new Set<string>();
+  readonly #unplayableOriginalSourceIds = new Set<string>();
   /** How long the last jump within each media element took, in ms. */
   readonly #seekDurationMsByElement = new WeakMap<HTMLMediaElement, number>();
 
@@ -111,8 +111,8 @@ export class MontageMediaElements {
     mediaElement.crossOrigin = "anonymous";
     mediaElement.addEventListener("error", () => {
       const sourceId = mediaElement.dataset.sourceId;
-      if (!sourceId || this.#unplayableSourceIds.has(sourceId)) return;
-      this.#unplayableSourceIds.add(sourceId);
+      if (!sourceId || this.#unplayableOriginalSourceIds.has(sourceId)) return;
+      this.#unplayableOriginalSourceIds.add(sourceId);
       this.#onUnplayable(sourceId);
     });
     let seekStartedAtMs = 0;
@@ -126,9 +126,9 @@ export class MontageMediaElements {
 
   /** Why an original cannot run; `null`: nothing known against it. */
   getOriginalProblem(sourceId: string): OriginalProblem | null {
-    if (this.#originals.missingSourceIds.has(sourceId) || !this.#originals.mediaAddressBySourceId[sourceId])
+    if (this.#originals.missingOriginalSourceIds.has(sourceId) || !this.#originals.mediaAddressBySourceId[sourceId])
       return "missing";
-    return this.#unplayableSourceIds.has(sourceId) ? "unplayable" : null;
+    return this.#unplayableOriginalSourceIds.has(sourceId) ? "unplayable" : null;
   }
 
   /**

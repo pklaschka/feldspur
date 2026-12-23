@@ -50,7 +50,7 @@ export interface LoadEmbeddedViewerMessage {
   /** Volume as set on the time axis (`getAppliedVolumeOfSource`), by source id; missing: unchanged. */
   appliedVolumeBySourceId: Record<string, AppliedVolume>;
   /** Sources whose original is not at its place: the player shows a tile instead of loading. */
-  missingSourceIds: string[];
+  missingOriginalSourceIds: string[];
   /**
    * Tooltips of the controls that are commands, with the key as the person's keyboard shows it (“Abspielen
    * (Leertaste)”); a control without an entry keeps the tooltip of the skeleton.

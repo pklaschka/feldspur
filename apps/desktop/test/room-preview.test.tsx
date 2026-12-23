@@ -318,7 +318,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
       "v4",
       "v5",
     ]);
-    expect(loadMessage.missingSourceIds).toEqual([]);
+    expect(loadMessage.missingOriginalSourceIds).toEqual([]);
     // And: the tooltips of the controls that are commands, with their keys
     expect(loadMessage.tooltipByViewerAction.showPreviousLine).toEqual({
       text: "Zur vorigen Zeile (↑)",
@@ -329,7 +329,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
 
   it("names the recordings whose original is not at its place", async () => {
     const { frameStandIn } = await openRoomWithFrame(ROOM, {}, PREVIEW_VIEW_WITH_MISSING_ORIGINALS);
-    expect(getLoadMessages(frameStandIn)[0]!.missingSourceIds).toEqual(["v4", "v5"]);
+    expect(getLoadMessages(frameStandIn)[0]!.missingOriginalSourceIds).toEqual(["v4", "v5"]);
   });
 
   it("opens at the session time the address names, following along", async () => {
