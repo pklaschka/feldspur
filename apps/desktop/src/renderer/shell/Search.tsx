@@ -15,7 +15,7 @@ import { useDeferredValue, useId, useState, type KeyboardEvent } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { getSessionViewQuery, usePlatform } from "../platform/index.ts";
 import { Dialog, Icon, Kbd, Segmented } from "../ui/index.ts";
-import { indexSession, searchSessions, toJumpTargetSearch, type SearchWords } from "./search.ts";
+import { indexSession, searchSessions, toJumpTargetSearch, toPreviewSearch, type SearchWords } from "./search.ts";
 import { HitList, getListedHits, getOptionId, SearchStatus, type ListedHit } from "./SearchResults.tsx";
 import { getRoomPlace, getRoomPlaceAddress } from "./jumpTarget.ts";
 import styles from "./Search.module.css";
@@ -162,17 +162,31 @@ function handleHitKey(
   }
 }
 
+declare module "@tanstack/react-router" {
+  /** What a navigation can carry besides the address, in the router's `state`. */
+  interface HistoryState {
+    /**
+     * When a hit was opened. It makes every opening a navigation of its own: the router drops one to the address that
+     * is open already, and the same hit chosen again would lead nowhere.
+     */
+    searchHitOpenedAtMs?: number;
+  }
+}
+
 /**
  * Opens a hit: closes the dialog and goes to the jump target in the room where it is worked on, or with `inPreview` to
- * the same jump target in the preview. Does nothing without a hit.
+ * its session time in the preview. Does nothing without a hit.
  */
 function useOpenHit(onClose: () => void) {
   const navigate = useNavigate();
   return (listedHit: ListedHit | undefined, inPreview: boolean) => {
     if (!listedHit) return;
     onClose();
-    const place = inPreview ? { room: "preview" as const } : getRoomPlace(listedHit.hit.kind);
-    void navigate(getRoomPlaceAddress(listedHit.sessionId, place, toJumpTargetSearch(listedHit.hit)));
+    const { sessionId, hit } = listedHit;
+    const roomPlaceAddress = inPreview
+      ? getRoomPlaceAddress(sessionId, { room: "preview" }, toPreviewSearch(hit))
+      : getRoomPlaceAddress(sessionId, getRoomPlace(hit.kind), toJumpTargetSearch(hit));
+    void navigate({ ...roomPlaceAddress, state: { searchHitOpenedAtMs: Date.now() } });
   };
 }
 

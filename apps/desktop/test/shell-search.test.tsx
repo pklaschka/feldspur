@@ -329,12 +329,27 @@ describe("search dialog", () => {
     expect(dialog.open).toBe(false);
   });
 
+  it("opens the same hit a second time as a navigation of its own, so the room goes there again", async () => {
+    const { type, key, history } = await openSearch("/session/s2/material");
+    await type("marktplatz");
+    await key({ key: "Enter", altKey: true });
+    const firstKey = history.location.state.__TSR_key;
+    // When: the search is opened again, with the same query
+    await press({ key: "k", code: "KeyK", ctrlKey: true });
+    await type("marktplatz");
+    await key({ key: "Enter", altKey: true });
+    // Then: the address is the same, the entry in the history a new one
+    expect(history.location.search).toBe(`?plainDateTimeMs=${10 * 60 * 60 * 1000}`);
+    expect(history.location.state.__TSR_key).not.toBe(firstKey);
+  });
+
   it("shows the hit in the preview with Alt+Enter, and a click leads to a hit in another session", async () => {
     const first = await openSearch("/session/s2/material");
     await first.type("marktplatz");
     await first.key({ key: "Enter", altKey: true });
     expect(first.history.location.pathname).toBe("/session/s2/preview");
-    expect(first.history.location.search).toBe("?source=a1");
+    // Then: the preview gets the session time of the hit, 10:00, the only kind of place it knows
+    expect(first.history.location.search).toBe(`?plainDateTimeMs=${10 * 60 * 60 * 1000}`);
     closeApps();
     const second = await openSearch("/overview");
     await second.type("trocken");

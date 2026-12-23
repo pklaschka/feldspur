@@ -245,6 +245,13 @@ export function toJumpTargetSearch(hit: Hit): JumpTargetSearch {
   return atMediaMs === undefined ? { source: hit.source } : { source: hit.source, at: atMediaMs };
 }
 
+/**
+ * The jump target a hit points at in the room “Vorschau”, which knows places only by their session time. A hit without
+ * one (a file without a time) names none: the preview then opens where it was last seen.
+ */
+export const toPreviewSearch = ({ plainDateTimeMs }: Hit): JumpTargetSearch =>
+  plainDateTimeMs === null ? {} : { plainDateTimeMs };
+
 /** The hits of one session. */
 export interface HitGroup {
   sessionId: string;

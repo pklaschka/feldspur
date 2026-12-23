@@ -340,7 +340,20 @@ try {
       .getByRole("dialog")
       .getByRole("option", { name: /Drei Euro das Kilo/ })
       .waitFor();
+    // When: the preview has gone elsewhere meanwhile, and Alt+Enter shows the hit in it, twice
     await page.keyboard.press("Escape");
+    for (const attempt of ["first", "second"]) {
+      await goToPlainTime(frame, "10:00:00");
+      await page.keyboard.press("Control+k");
+      await searchField.fill("Kilo");
+      await page.getByRole("dialog").getByRole("option", { name: /Kilo/ }).first().waitFor();
+      await page.keyboard.press("Alt+Enter");
+      // Then: it stands at the line again
+      await waitUntil(
+        async () => (await readViewer(frame)).plainTimeString === "10:00:18",
+        `the preview at the hit of the app's search, chosen the ${attempt} time`,
+      );
+    }
   });
 
   await step("Ctrl+Z in the search field takes back what was typed there, not a step of the project", async () => {
