@@ -2,36 +2,21 @@
  * The group “Montagevideo” of the page “Vorgaben für die Ausgabe”: how large, smooth and compressed the montage video
  * becomes, what it sounds like and whether it is cut by episodes.
  */
-import type { MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { FRAME_RATES, MONTAGE_QUALITIES, RESOLUTIONS } from "@feldspur/media/layout";
 import { useQuery } from "@tanstack/react-query";
-import type { ProjectExportDefaults, MontageQuality } from "../../shared/api.ts";
-import { formatExportSize } from "../i18n/index.ts";
+import type { MontageQuality } from "../../shared/api.ts";
+import { formatExportSize, formatVideoHeight, MONTAGE_QUALITY_TEXT } from "../i18n/index.ts";
 import { getMontageVideoBytesPerHourQuery, usePlatform } from "../platform/index.ts";
 import { FieldGroup, Segmented, Switch } from "../ui/index.ts";
-import { ProjectExportDefaultsGroup } from "./ProjectExportDefaultsGroup.tsx";
+import { ProjectExportDefaultsGroup, type ProjectExportDefaultsFieldsProps } from "./ProjectExportDefaultsGroup.tsx";
 import styles from "./ProjectExportDefaultsVideo.module.css";
-
-/** What the groups of the page need: the defaults and the call that changes some of them. */
-export interface ProjectExportDefaultsGroupProps {
-  projectExportDefaults: ProjectExportDefaults;
-  onChange: (patch: Partial<ProjectExportDefaults>) => void;
-}
-
-/** The names of the quality levels. */
-const QUALITY_LABEL = {
-  small: msg({ comment: "Quality of the montage video: a small file", message: "Klein" }),
-  balanced: msg({ comment: "Quality of the montage video: between small and high", message: "Ausgewogen" }),
-  high: msg({ comment: "Quality of the montage video: a sharp picture, a large file", message: "Hoch" }),
-} as const satisfies Record<MontageQuality, MessageDescriptor>;
 
 /** The quality levels in the order of the choice. */
 const QUALITIES = Object.keys(MONTAGE_QUALITIES) as MontageQuality[];
 
 /** The group “Montagevideo”: resolution, frame rate, quality, sound and cut. */
-export function ProjectExportDefaultsVideo(props: ProjectExportDefaultsGroupProps) {
+export function ProjectExportDefaultsVideo(props: ProjectExportDefaultsFieldsProps) {
   return (
     <ProjectExportDefaultsGroup
       className={styles.projectExportDefaultsVideo}
@@ -44,7 +29,7 @@ export function ProjectExportDefaultsVideo(props: ProjectExportDefaultsGroupProp
 }
 
 /** Resolution, frame rate and quality, the quality with the size it leads to. */
-function PictureFields({ projectExportDefaults, onChange }: ProjectExportDefaultsGroupProps) {
+function PictureFields({ projectExportDefaults, onChange }: ProjectExportDefaultsFieldsProps) {
   const { t, i18n } = useLingui();
   const resolutionLabel = t({ comment: "Montage video: label of the choice from 360p to 1080p", message: "Auflösung" });
   const frameRateLabel = t({ comment: "Montage video: label of the frame rate", message: "Bilder je Sekunde" });
@@ -56,7 +41,7 @@ function PictureFields({ projectExportDefaults, onChange }: ProjectExportDefault
           label={resolutionLabel}
           value={String(projectExportDefaults.videoHeight)}
           onChange={(heightText) => onChange({ videoHeight: Number(heightText) })}
-          options={RESOLUTIONS.map((height) => ({ value: String(height), label: `${height}p` }))}
+          options={RESOLUTIONS.map((height) => ({ value: String(height), label: formatVideoHeight(height) }))}
         />
       </FieldGroup>
       <FieldGroup layout="row" label={frameRateLabel}>
@@ -73,7 +58,7 @@ function PictureFields({ projectExportDefaults, onChange }: ProjectExportDefault
             label={qualityLabel}
             value={projectExportDefaults.videoQuality}
             onChange={(videoQuality) => onChange({ videoQuality })}
-            options={QUALITIES.map((quality) => ({ value: quality, label: i18n._(QUALITY_LABEL[quality]) }))}
+            options={QUALITIES.map((quality) => ({ value: quality, label: i18n._(MONTAGE_QUALITY_TEXT[quality]) }))}
           />
           <VideoSizePerHour />
         </div>
@@ -100,7 +85,7 @@ function VideoSizePerHour() {
 }
 
 /** What the video sounds like, and whether it is cut by episodes. */
-function SoundAndCutFields({ projectExportDefaults, onChange }: ProjectExportDefaultsGroupProps) {
+function SoundAndCutFields({ projectExportDefaults, onChange }: ProjectExportDefaultsFieldsProps) {
   return (
     <>
       <FieldGroup

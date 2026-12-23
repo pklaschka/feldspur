@@ -1,7 +1,7 @@
 /**
  * Project folder (issue #209, stage 7 of the overall concept #202): “Alle Einsätze ausgeben…” (export all sessions) in
  * the overview writes the
- * chosen sessions into a shared folder, one subfolder per session, as the “Ausgeben” (export) step writes it.
+ * chosen sessions into a shared folder, one subfolder per session, as the export of a session writes it.
  * Above them lies a LIESMICH (readme) with the tables across all sessions, the field calendar and the list of folders
  * with their
  * montage IDs. That way the table in the paper and the folder in the archive count the same thing.

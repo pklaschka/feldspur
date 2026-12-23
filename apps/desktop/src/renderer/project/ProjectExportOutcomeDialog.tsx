@@ -31,11 +31,11 @@ const isReadmeWritten = ({ files }: ProjectExportOutcome) =>
 export function ProjectExportOutcomeDialog() {
   const { projectExportOutcome, dismiss } = useProjectExportOutcome();
   // While the dialog closes, it still shows what it was about.
-  const [lastResult, setLastResult] = useState(projectExportOutcome);
-  if (projectExportOutcome && projectExportOutcome !== lastResult) setLastResult(projectExportOutcome);
-  const shownResult = projectExportOutcome ?? lastResult;
-  if (!shownResult) return null;
-  return <OutcomeDialog open={projectExportOutcome !== null} projectExportOutcome={shownResult} onClose={dismiss} />;
+  const [lastOutcome, setLastOutcome] = useState(projectExportOutcome);
+  if (projectExportOutcome && projectExportOutcome !== lastOutcome) setLastOutcome(projectExportOutcome);
+  const shownOutcome = projectExportOutcome ?? lastOutcome;
+  if (!shownOutcome) return null;
+  return <OutcomeDialog open={projectExportOutcome !== null} projectExportOutcome={shownOutcome} onClose={dismiss} />;
 }
 
 /** The ways into the folder. What fails there is said in the dialog, since messages wait while a dialog is open. */

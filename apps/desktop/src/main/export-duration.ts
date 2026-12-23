@@ -2,7 +2,8 @@
  * How long this computer takes to render a montage video.
  *
  * Learned like its size (`montage-size.ts`): after each export that rendered the whole video, the app remembers how
- * long it took compared with the length of the montage and the size of its picture (`learned-ratios.ts`). What the rest of an export takes and how far a running one is: `export-workload.ts`.
+ * long it took compared with the length of the montage and the size of its picture (`learned-ratios.ts`). What the rest
+ * of an export takes and how far a running one is: `export-workload.ts`.
  */
 import { getPictureScale, log, type MontageFormat } from "@feldspur/media";
 import { getLearnedRatio, learnRatio } from "./learned-ratios.ts";

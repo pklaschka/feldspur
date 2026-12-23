@@ -1,7 +1,8 @@
 /**
- * Exporting a session: cancellation, errors and a reloaded window in the middle of it (`apps/desktop/src/main/export.ts`).
- * Afterwards the recorded state of the last export must never present a half-finished export as current, the way it
- * ended can be asked for, and the computer may sleep again. Needs ffmpeg, otherwise skipped.
+ * Exporting a session: cancellation, errors and a reloaded window in the middle of it
+ * (`apps/desktop/src/main/export.ts`). Afterwards the recorded state of the last export must never present a
+ * half-finished export as current, the way it ended can be asked for, and the computer may sleep again. Needs ffmpeg,
+ * otherwise skipped.
  */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";

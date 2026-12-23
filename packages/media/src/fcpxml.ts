@@ -4,8 +4,8 @@
  * audio per device on its own track and markers for episodes, cards, photos, diary and transcript.
  * The overlays (time of day, origin) are missing; the time of day is in the markers.
  *
- * Context: “Ausgeben” (export) step, only with the option “Schnittliste für Resolve” (edit list for Resolve).
- * `exportSession` (`packages/media/src/export.ts`) calls `createMontageFcpxml` with the same shots the montage video is
+ * Context: export of a session, only with the option “Schnittliste für Resolve” (edit list for Resolve).
+ * `export-writers.ts` calls `createMontageFcpxml` with the same shots the montage video is
  * made from (`planShots`, `packages/media/src/montage-shots.ts`). The file refers to the original files at their
  * current location; it contains no material itself.
  */

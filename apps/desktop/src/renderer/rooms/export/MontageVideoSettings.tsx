@@ -3,16 +3,10 @@ import { useId, useState, type ReactNode } from "react";
 import { MONTAGE_QUALITIES } from "@feldspur/core/montage";
 import { FRAME_RATES, RESOLUTIONS } from "@feldspur/media/layout";
 import type { ProjectExportDefaults, MontageQuality } from "../../../shared/api.ts";
-import { formatBytes } from "../../i18n/index.ts";
+import { formatBytes, formatVideoHeight, MONTAGE_QUALITY_TEXT } from "../../i18n/index.ts";
 import { cx, getInvokerProps, getTooltipProps, LinkButton, Segmented, Tooltip } from "../../ui/index.ts";
 import { MontageAudioMenu } from "./MontageAudioMenu.tsx";
-import {
-  formatMontageAudio,
-  formatMontageCut,
-  formatMontageVideoSettings,
-  formatVideoHeight,
-  MONTAGE_QUALITY_TEXT,
-} from "./exportTexts.ts";
+import { formatMontageAudio, formatMontageCut, formatMontageVideoSettings } from "./exportTexts.ts";
 import styles from "./MontageVideoSettings.module.css";
 
 /** The two cuts of the montage as values of a choice. */

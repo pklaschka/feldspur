@@ -1,6 +1,6 @@
 /**
- * IPC calls for exporting: defaults, preview, state, export, the running export and how the last ones ended, checking an
- * export folder.
+ * IPC calls for exporting: defaults, preview, state, export, the running export and how the last ones ended, checking
+ * an export folder.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): the rooms “Ausgabe” (`rooms/export/`) and “Vorschau”
  * (`rooms/preview/`), “Alle Einsätze ausgeben” and the defaults (`project/ProjectExport….tsx`). The export is not an

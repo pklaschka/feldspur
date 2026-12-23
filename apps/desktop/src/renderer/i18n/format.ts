@@ -104,8 +104,8 @@ type SecondsDigitsOptions = Pick<
 const SMALLEST_EXPORT_IN_GIGABYTES = 1e8;
 
 /**
- * The estimated size of an export, which is mostly its montage video: in GB also below one (“0,6 GB” in German,
- * “0.6 GB” in English), so that sessions and quality levels compare at a glance; only small ones as `formatBytes` writes
+ * The estimated size of an export, which is mostly its montage video: in GB also below one (“0,6 GB” in German, “0.6
+ * GB” in English), so that sessions and quality levels compare at a glance; only small ones as `formatBytes` writes
  * them.
  *
  * @param bytes Size in bytes.

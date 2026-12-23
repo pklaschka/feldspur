@@ -19,7 +19,7 @@ export function useProjectExportMessage(): void {
   const isOnOverview = useLocation({ select: ({ pathname }) => pathname === OVERVIEW_PATHNAME });
   const { projectExportOutcome } = useProjectExportOutcome();
   // The result already told, in the overview or by a message: each is told once.
-  const toldResultRef = useRef<ProjectExportOutcome | null>(null);
+  const toldOutcomeRef = useRef<ProjectExportOutcome | null>(null);
   const outcomeTitle = projectExportOutcome && i18n._(getProjectExportOutcomeTitle(projectExportOutcome));
   const showLabel = t({
     comment: "Button of a message on how an export ended: leads to the overview, where a dialog says more",
@@ -27,8 +27,8 @@ export function useProjectExportMessage(): void {
   });
   // Syncs the messages with how the last export of all sessions ended.
   useEffect(() => {
-    if (!projectExportOutcome || projectExportOutcome === toldResultRef.current) return;
-    toldResultRef.current = projectExportOutcome;
+    if (!projectExportOutcome || projectExportOutcome === toldOutcomeRef.current) return;
+    toldOutcomeRef.current = projectExportOutcome;
     if (isOnOverview || !outcomeTitle) return;
     showToast({
       tone: projectExportOutcome.isComplete ? "good" : "bad",

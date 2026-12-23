@@ -1,6 +1,6 @@
 /**
- * What a running export does in its folder: which files it writes, which it keeps from the last export and which it takes
- * out, and how much space that needs. `export-plan.ts` predicts the same for the UI from the project's settings.
+ * What a running export does in its folder: which files it writes, which it keeps from the last export and which it
+ * takes out, and how much space that needs. `export-plan.ts` predicts the same for the UI from the project's settings.
  */
 import type { ReusableFileKeys, ProjectStore } from "@feldspur/core";
 import type { ExportFileKind } from "./export-files.ts";

@@ -8,7 +8,7 @@
  *
  * The DOM types apply to the whole package through the reference above; please do not use them in Node code anyway.
  *
- * Context: part of the viewer from the “Ausgeben” (export) step. `getViewerScript`
+ * Context: part of the viewer that the export writes. `getViewerScript`
  * (`packages/media/src/viewer/html.ts`) embeds the function. In the app the same function runs in the room “Vorschau”
  * (preview, issue #131): there the UI calls it in a frame of its own and gives it, with `ViewerHost`, a playback from
  * the originals instead of the montage video. The HTML skeleton with all IDs and the data (`viewerData`, type

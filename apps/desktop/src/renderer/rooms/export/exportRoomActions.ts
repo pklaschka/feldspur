@@ -1,4 +1,7 @@
-/** What the cards and links of the room “Ausgabe” can ask the room to do; the room builds it once (`Room.tsx`). */
+/**
+ * What the cards and links of the room “Ausgabe” can ask the room to do; built once for the whole room
+ * (`useExportRoomActions.ts`).
+ */
 import type { SessionExportOutcome, SessionExportRequest } from "../../../shared/api.ts";
 
 /**

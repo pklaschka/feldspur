@@ -2748,9 +2748,7 @@ msgid "ausgewogen"
 msgstr "ausgewogen"
 
 #. Quality of the montage video: between small and high
-#. Room “Ausgabe”, video settings: a quality level of the montage video, on its button
-#: apps/desktop/src/renderer/project/ProjectExportDefaultsVideo.tsx
-#: apps/desktop/src/renderer/rooms/export/exportTexts.ts
+#: apps/desktop/src/renderer/i18n/montageVideoTexts.ts
 msgid "Ausgewogen"
 msgstr "Ausgewogen"
 
@@ -3556,9 +3554,8 @@ msgstr "Der Titel darf nicht leer sein."
 msgid "Der Ton klingt genau wie in der Datei."
 msgstr "Der Ton klingt genau wie in der Datei."
 
-#. Room “Ausgabe”, row of the viewer while the montage video is not chosen
-#: apps/desktop/src/renderer/project/ProjectExportDefaultsFiles.tsx
-#: apps/desktop/src/renderer/rooms/export/ExportFilePurpose.tsx
+#. At the choice of the viewer while the montage video is not chosen
+#: apps/desktop/src/renderer/i18n/montageVideoTexts.ts
 msgid "Der Viewer braucht das Montagevideo."
 msgstr "Der Viewer braucht das Montagevideo."
 
@@ -3724,6 +3721,11 @@ msgstr "Die Datei nennt keine Sprecher. Du trägst sie beim Durchlesen nach."
 #: apps/desktop/src/renderer/rooms/transcription/import/RecordingTranscriptImportForm.tsx
 msgid "Die Datei nennt Sprecher. Das Kürzel hier gilt nur für Zeilen ohne."
 msgstr "Die Datei nennt Sprecher. Das Kürzel hier gilt nur für Zeilen ohne."
+
+#. Why a project file or backup cannot be opened; follows “… lässt sich nicht öffnen.”
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Die Datei oder ihr Ordner ist schreibgeschützt. Heb den Schreibschutz auf und versuch es dann erneut."
+msgstr "Die Datei oder ihr Ordner ist schreibgeschützt. Heb den Schreibschutz auf und versuch es dann erneut."
 
 #. Why a project file or backup cannot be opened; follows “… lässt sich nicht öffnen.”
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -5774,9 +5776,7 @@ msgid "hoch"
 msgstr "hoch"
 
 #. Quality of the montage video: a sharp picture, a large file
-#. Room “Ausgabe”, video settings: a quality level of the montage video, on its button
-#: apps/desktop/src/renderer/project/ProjectExportDefaultsVideo.tsx
-#: apps/desktop/src/renderer/rooms/export/exportTexts.ts
+#: apps/desktop/src/renderer/i18n/montageVideoTexts.ts
 msgid "Hoch"
 msgstr "Hoch"
 
@@ -6208,9 +6208,7 @@ msgid "klein"
 msgstr "klein"
 
 #. Quality of the montage video: a small file
-#. Room “Ausgabe”, video settings: a quality level of the montage video, on its button
-#: apps/desktop/src/renderer/project/ProjectExportDefaultsVideo.tsx
-#: apps/desktop/src/renderer/rooms/export/exportTexts.ts
+#: apps/desktop/src/renderer/i18n/montageVideoTexts.ts
 msgid "Klein"
 msgstr "Klein"
 

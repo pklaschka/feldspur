@@ -1,8 +1,8 @@
 /**
  * The overlays of the montage, only for matching: at the top day and time of day, the episode, the session and the
- * montage ID; in each video cell the short label, file and position in the original; at the bottom the running audio sources.
- * Drawn on a canvas in the UI, because the LGPL build of FFmpeg cannot set text. The main area stays transparent, the
- * videos lie beneath it.
+ * montage ID; in each video cell the short label, file and position in the original; at the bottom the running audio
+ * sources. Drawn on a canvas in the UI, because the LGPL build of FFmpeg cannot set text. The main area stays
+ * transparent, the videos lie beneath it.
  *
  * Areas and cells come from `packages/media/src/layout.ts` (`getMontageLayout`, `getVideoTiles`), by which FFmpeg
  * places the videos too. The words are German in every language of the UI: they are part of the montage,

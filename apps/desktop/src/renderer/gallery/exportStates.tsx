@@ -1,6 +1,6 @@
 /**
- * States of the gallery for the room “Ausgabe”: the seven screens of the design (`ordner*`), a session with nothing to export, the
- * export folder not chosen or gone, the check of the folder, and the card of a running export in the rail.
+ * States of the gallery for the room “Ausgabe”: the seven screens of the design (`ordner*`), a session with nothing to
+ * export, the export folder not chosen or gone, the check of the folder, and the card of a running export in the rail.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { createExportStandIns, type ExportStandInOptions } from "../platform/index.ts";

@@ -20,7 +20,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   getBackupDir,
   getBackupFileName,
@@ -218,6 +218,22 @@ describe("backup before upgrading", () => {
     expect(() => ProjectStore.open(project, { backupBeforeMigration: true })).toThrow("core/db.migrationBackupFailed");
     const db = new Database(project, { readonly: true });
     expect(db.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION - 1);
+    db.close();
+  });
+
+  it("keeps its old state and is closed again if it cannot be updated", () => {
+    // Given: an older project file in which a table the update changes is missing
+    createOldProject(SCHEMA_VERSION - 2);
+    const damagedDb = new Database(project);
+    damagedDb.exec("DROP TABLE export_records");
+    damagedDb.close();
+    const closeDatabase = vi.spyOn(Database.prototype, "close");
+    // When, Then: opening fails, and nobody holds the file any more
+    expect(() => ProjectStore.open(project)).toThrow("no such table: export_records");
+    expect(closeDatabase).toHaveBeenCalledOnce();
+    closeDatabase.mockRestore();
+    const db = new Database(project, { readonly: true });
+    expect(db.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION - 2);
     db.close();
   });
 });

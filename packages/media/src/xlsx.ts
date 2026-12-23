@@ -3,7 +3,7 @@
  * Enough for tables that MAXQDA reads in (document variables). Text is directly in the cell (inlineStr),
  * numbers as numbers.
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) writes the file
+ * Context: export of a session. `export-writers.ts` writes the file
  * `…_Variablen.xlsx` with it; the content is assembled there by `getDocumentVariables`.
  */
 import type { DocumentProperty } from "./export-identity.ts";

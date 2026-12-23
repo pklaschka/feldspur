@@ -24,7 +24,7 @@
  * where
  * the device is not running (issue #122). Editing programs, VLC and the viewer can play them individually.
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls `renderMontage` with the
+ * Context: export of a session. `export-writers.ts` calls `renderMontage` with the
  * finished session transcript (`SessionTranscript`). The path inside: `planShots` splits the montage into shots
  * (`MontageShot`), `chunks` splits long shots into segments of at most one minute, each segment is rendered
  * individually and stored in the cache, at the end one ffmpeg run joins image, audio and chapters. The

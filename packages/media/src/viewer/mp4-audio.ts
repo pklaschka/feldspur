@@ -7,7 +7,7 @@
  * references
  * to the outside: the viewer embeds the function via Function#toString.
  *
- * Context: part of the viewer that is written next to the montage video in the “Ausgeben” (export) step. `viewerScript`
+ * Context: part of the viewer that is written next to the montage video by the export. `getViewerScript`
  * (`packages/media/src/viewer/html.ts`) embeds `readMp4Audio`; it is called in `grant`
  * (`packages/media/src/viewer/runtime.ts`) as soon as someone grants access to the video for the “Erweiterte
  * Tonspurkontrolle” (advanced audio track control).

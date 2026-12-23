@@ -144,8 +144,8 @@ export interface KeepableFiles {
 }
 
 /**
- * Builds the files that can be kept from the current state, up to writing them, and their keys. Content and key come from
- * the same data, so the key cannot say something else than what is written.
+ * Builds the files that can be kept from the current state, up to writing them, and their keys. Content and key come
+ * from the same data, so the key cannot say something else than what is written.
  *
  * @param montageVideoOptions null for an export without montage video.
  */

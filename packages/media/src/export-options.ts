@@ -105,8 +105,8 @@ export interface ExportOptions {
   /** Time of the export (ISO 8601) for the metadata; default: now. */
   exportedAt?: string;
   /**
-   * Provide images ffmpeg cannot read (PDF pages) as JPEG. In the app
-   * the UI draws them with pdf.js; without this help such cut-outs are missing.
+   * Provide images ffmpeg cannot read (PDF pages) as JPEG. In the app the UI draws them with pdf.js; without this help
+   * such cut-outs are missing.
    */
   renderImage?: (source: Source, ref: ImageRef) => Promise<Buffer | null>;
   /**

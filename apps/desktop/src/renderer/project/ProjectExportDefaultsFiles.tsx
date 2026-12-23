@@ -6,9 +6,9 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ProjectExportDefaults } from "../../shared/api.ts";
+import { VIEWER_NEEDS_VIDEO_TEXT } from "../i18n/index.ts";
 import { Checkbox } from "../ui/index.ts";
-import { ProjectExportDefaultsGroup } from "./ProjectExportDefaultsGroup.tsx";
-import type { ProjectExportDefaultsGroupProps } from "./ProjectExportDefaultsVideo.tsx";
+import { ProjectExportDefaultsGroup, type ProjectExportDefaultsFieldsProps } from "./ProjectExportDefaultsGroup.tsx";
 import styles from "./ProjectExportDefaultsFiles.module.css";
 
 /** The defaults that say whether a file is written. */
@@ -42,7 +42,7 @@ const FILE_LABEL = {
 const FILE_CHOICES = Object.keys(FILE_LABEL) as FileChoice[];
 
 /** The group “Was in den Ordner kommt”: a checkbox per file; transcript and companion log are always included. */
-export function ProjectExportDefaultsFiles({ projectExportDefaults, onChange }: ProjectExportDefaultsGroupProps) {
+export function ProjectExportDefaultsFiles({ projectExportDefaults, onChange }: ProjectExportDefaultsFieldsProps) {
   const { i18n } = useLingui();
   return (
     <ProjectExportDefaultsGroup
@@ -72,11 +72,7 @@ export function ProjectExportDefaultsFiles({ projectExportDefaults, onChange }: 
           </li>
         ))}
       </ul>
-      {!projectExportDefaults.video && (
-        <p className={styles.viewerNote}>
-          <Trans>Der Viewer braucht das Montagevideo.</Trans>
-        </p>
-      )}
+      {!projectExportDefaults.video && <p className={styles.viewerNote}>{i18n._(VIEWER_NEEDS_VIDEO_TEXT)}</p>}
     </ProjectExportDefaultsGroup>
   );
 }

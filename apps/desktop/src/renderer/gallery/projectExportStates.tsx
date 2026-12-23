@@ -1,6 +1,6 @@
 /**
- * States of the gallery for what the project as a whole says about its exports: the page “Vorgaben für die Ausgabe”, the
- * dialog “Alle Einsätze ausgeben” and the dialog on how that ended.
+ * States of the gallery for what the project as a whole says about its exports: the page “Vorgaben für die Ausgabe”,
+ * the dialog “Alle Einsätze ausgeben” and the dialog on how that ended.
  */
 import { toWire } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";

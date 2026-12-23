@@ -2,7 +2,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ExportSpaceNeed, ProjectExportDefaults, SessionExportRequest } from "../../../../shared/api.ts";
 import { Button } from "../../../ui/index.ts";
-import { formatVideoHeight } from "../exportTexts.ts";
+import { formatVideoHeight } from "../../../i18n/index.ts";
 import type { ExportFailureDiagnosis, ExportFailureRemedy } from "./exportFailureDiagnosis.ts";
 
 /** What every button of a remedy is given. */

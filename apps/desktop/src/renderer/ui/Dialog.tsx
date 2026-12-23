@@ -46,8 +46,7 @@ export interface DialogProps {
   dismiss?: DialogDismiss;
   /**
    * Width: `sm` for a question, `md` for a form, `wide` for one with its labels beside the fields, `list` for a list
-   * whose rows carry a name, a state and a number, `lg` for something
-   * to look through.
+   * whose rows carry a name, a state and a number, `lg` for something to look through.
    */
   size?: keyof typeof SIZES;
   /**

@@ -148,8 +148,8 @@ function formatSessionsDateRange(sessions: MethodsNumbers[]): string {
 }
 
 /**
- * Line below the input: who was in the field (= „Dabei waren“). One session names people in full, several list the short
- * labels per session; sessions without an entry are left out.
+ * Line below the input: who was in the field (= „Dabei waren“). One session names people in full, several list the
+ * short labels per session; sessions without an entry are left out.
  *
  * @returns No line if nobody is entered in any session.
  */

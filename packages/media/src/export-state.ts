@@ -9,8 +9,8 @@
  * The fingerprint is deliberately cautious: better “Veraltet” (outdated) once too often than showing an old export as
  * current.
  *
- * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export.ts` computes the fingerprint at the
- * start of an export (`getExportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
+ * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export.ts` computes the fingerprint at
+ * the start of an export (`getExportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
  * compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same comparison for the overview.
  */
 import { createHash } from "node:crypto";
@@ -37,15 +37,14 @@ import { formatEntryText, type SessionTranscript } from "./session-transcript.ts
  * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
  * change. 3: fields renamed for v0.6.0 (`…PlainDateTimeMs`, `continuesSourceId`, frames with `width`/`height`, the
  * volume setting `volumeMode`/`volumeManualGainDb`/`isVolumeCompressed`); exports from before say “older version”
- * instead of “content changed”. The volume fields and the montage segments'
- * `startPlainDateTimeMs`/`endPlainDateTimeMs` joined 3 while it was unreleased: no published version wrote a 3 without
- * them. 4: the sources lost `firstPage`/`pageSpread` (migration 26); a diary scan's numbering now lives in its scan
- * pages and reaches an export only through the page labels in the entries' text, so the hashed sources differ from 3
- * even where nothing exported changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames'
- * `scanPageIndex` (before `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources'
- * `mainImageId` (before `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack
- * in the entries' images and the document name without “Feldtag_” in the document variables joined 4
- * while it was unreleased.
+ * instead of “content changed”. The volume fields and the montage segments' `startPlainDateTimeMs`/`endPlainDateTimeMs`
+ * joined 3 while it was unreleased: no published version wrote a 3 without them. 4: the sources lost
+ * `firstPage`/`pageSpread` (migration 26); a diary scan's numbering now lives in its scan pages and reaches an export
+ * only through the page labels in the entries' text, so the hashed sources differ from 3 even where nothing exported
+ * changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before
+ * `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources' `mainImageId` (before
+ * `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack in the
+ * entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was unreleased.
  */
 export const FINGERPRINT_VERSION = 4;
 

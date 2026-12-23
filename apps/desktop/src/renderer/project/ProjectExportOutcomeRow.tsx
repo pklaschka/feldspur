@@ -4,7 +4,11 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import type { ProjectExportSessionOutcome, ProjectExportSession } from "../../shared/api.ts";
+import type {
+  ProjectExportSession,
+  ProjectExportSessionOutcome,
+  ProjectExportSessionResult,
+} from "../../shared/api.ts";
 import { formatErrorLine } from "../errors/index.ts";
 import { formatDay } from "../i18n/index.ts";
 import { Icon, LinkButton, type IconName } from "../ui/index.ts";
@@ -21,6 +25,12 @@ const OUTCOME_SIGN = {
   pending: "info",
 } as const satisfies Record<ProjectExportSessionOutcome, IconName>;
 
+/** The ends that come with nothing but their name. */
+type PlainOutcome = Exclude<
+  ProjectExportSessionResult,
+  { error: unknown } | { blockingOriginalCount: number }
+>["outcome"];
+
 /** The words for every end that has nothing more to say. */
 const OUTCOME_TEXT = {
   // lingui-set comment="Result of exporting all sessions, after a session's name: what became of it"
@@ -30,7 +40,7 @@ const OUTCOME_TEXT = {
   cancelled: msg`abgebrochen`,
   pending: msg`nicht mehr begonnen`,
   // lingui-reset
-} as const satisfies Record<Exclude<ProjectExportSessionOutcome, "held" | "failed">, MessageDescriptor>;
+} as const satisfies Record<PlainOutcome, MessageDescriptor>;
 
 /**
  * The row of a session: its day and name, and what became of it.

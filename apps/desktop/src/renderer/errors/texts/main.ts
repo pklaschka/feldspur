@@ -27,6 +27,7 @@ const PROJECT_FILE_PROBLEM_TEXT = {
   newerVersion: msg`Die Projektdatei stammt aus einer neueren Feldspur-Version.`,
   notFeldspur: msg`Das ist eine SQLite-Datei, aber kein Feldspur-Projekt.`,
   locked: msg`Die Projektdatei ist gerade von einem anderen Programm gesperrt.`,
+  readOnly: msg`Die Datei oder ihr Ordner ist schreibgeschützt. Heb den Schreibschutz auf und versuch es dann erneut.`,
   cannotOpen: msg`SQLite kann die Projektdatei nicht öffnen.`,
   // lingui-reset
 } as const satisfies Record<ProjectFileProblem, MessageDescriptor>;

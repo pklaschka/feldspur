@@ -126,9 +126,9 @@ async function removeWorkDir(workDir: string): Promise<void> {
 
 /**
  * Export a session (`FieldSession`) to `outDir`. Up to and including the stills nothing in the folder changes: session
- * transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does not belong to
- * this export is taken out, and the files follow one after the other (`EXPORT_FILE_NAME_BY_KIND`), LIESMICH, metadata
- * and checksum list last. An export that ends early leaves the files already finished, whole.
+ * transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does not belong
+ * to this export is taken out, and the files follow one after the other (`EXPORT_FILE_NAME_BY_KIND`), LIESMICH,
+ * metadata and checksum list last. An export that ends early leaves the files already finished, whole.
  *
  * Intermediate files live in a folder of their own in the temp directory, which disappears again at the end.
  */

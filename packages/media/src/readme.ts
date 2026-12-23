@@ -7,7 +7,7 @@
  * A file without script, without fonts and without links to the outside, readable in any browser and in print.
  * Session transcript and montage video are citable on their own; the LIESMICH only describes them.
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) writes the file with the
+ * Context: export of a session. `export-writers.ts` writes the file with the
  * other files of the export; the tables come from `packages/media/src/methods-table.ts`.
  */
 import {
@@ -57,8 +57,8 @@ export interface ReadmeOptions {
 const esc = escapeHtml;
 
 /**
- * Table with heading and the lines that belong below it. The heading stands above the scroll area so it stays in place on narrow screens;
- * short cells (numbers, extensions, montage ID) never wrap.
+ * Table with heading and the lines that belong below it. The heading stands above the scroll area so it stays in place
+ * on narrow screens; short cells (numbers, extensions, montage ID) never wrap.
  */
 export function formatTableHtml(table: MethodsTable, id: string): string {
   const formatCell = (text: string) => `<td${text.length <= 24 ? ' class="nw"' : ""}>${esc(text)}</td>`;
@@ -109,7 +109,8 @@ th:last-child, td:last-child { padding-right: 0; }
 
 /**
  * Section “Angaben zum Datensatz” (dataset details): only what is entered (not prefilled values), multi-line fields
- * with their line breaks, and who was present in the field (= „Dabei waren“). Without details the section is left out, unless the metadata is included: then it says where it is.
+ * with their line breaks, and who was present in the field (= „Dabei waren“). Without details the section is left out,
+ * unless the metadata is included: then it says where it is.
  */
 function formatDatasetHtml(description: ExportDescription, crate: boolean): string {
   const presentPersonNames = formatPresentPersonNames(description.presentPersons);

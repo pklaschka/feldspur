@@ -2,7 +2,7 @@
  * Session transcript (= “Einsatztranskript”): everything of a session in one order, with the position in the montage
  * video. From it the .docx for MAXQDA and the overlays in the video are created.
  *
- * Context: hub of the “Ausgeben” (export) step. `createSessionTranscript` reads the session from the project file, has
+ * Context: hub of the export. `createSessionTranscript` reads the session from the project file, has
  * `packages/core/src/resolve.ts` compute the position of all sources from the time evidence and `planMontage` (core)
  * plan the montage, and puts everything in one order. The result (`SessionTranscript`) is never stored, but rebuilt
  * whenever needed. Built on it: `export.ts` (all files of the export), `docx.ts`, `montage-video.ts` and
