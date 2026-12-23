@@ -23,6 +23,7 @@ import {
   getOutputTable,
   type MethodsNumbers,
 } from "./methods-table.ts";
+import { formatPresentPersonShorts } from "./present-persons.ts";
 import { README_CSS, formatTableHtml } from "./readme.ts";
 import { escapeHtml } from "./xml.ts";
 
@@ -93,8 +94,13 @@ function formatExportTime(iso: string): string {
 /** Address of a file in the subfolder, for a link within the project folder. */
 const toFolderFileHref = (folder: string, file: string) => `${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
 
-/** The list of session folders as a table: session, folder, montage ID, time of export. */
+/**
+ * The list of session folders as a table: session, folder, who was present (short labels, only if someone is entered in
+ * any session), montage ID, time of export.
+ */
 function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): string {
+  const allPresentPersons = sessions.flatMap((session) => session.numbers.presentPersons);
+  const hasPresentPersons = allPresentPersons.length > 0;
   const rows = sessions.map((session) => {
     const numbers = session.numbers;
     const name = session.files.includes(README_NAME)
@@ -103,6 +109,9 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
     return (
       `<tr><td>${esc(formatGermanDate(numbers.date))} ${esc(numbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
       `<td>${name}</td>` +
+      (hasPresentPersons
+        ? `<td>${esc(formatPresentPersonShorts(numbers.presentPersons, allPresentPersons)) || "–"}</td>`
+        : "") +
       `<td class="nw"><span class="id">${esc(numbers.output.montageId)}</span></td>` +
       `<td class="nw">${esc(formatExportTime(session.exportedAt))}</td></tr>`
     );
@@ -110,7 +119,7 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
   return (
     `<p class="cap" id="ordner">Einsätze in diesem Ordner</p>` +
     `<div class="scroll"><table aria-labelledby="ordner">` +
-    `<thead><tr><th scope="col">Einsatz</th><th scope="col">Ordner</th><th scope="col">Montage-ID</th><th scope="col">Ausgegeben am</th></tr></thead>` +
+    `<thead><tr><th scope="col">Einsatz</th><th scope="col">Ordner</th>${hasPresentPersons ? '<th scope="col">Dabei waren</th>' : ""}<th scope="col">Montage-ID</th><th scope="col">Ausgegeben am</th></tr></thead>` +
     `<tbody>${rows.join("")}</tbody></table></div>`
   );
 }

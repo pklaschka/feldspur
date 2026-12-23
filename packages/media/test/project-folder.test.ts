@@ -9,6 +9,7 @@ import {
   type ProjectFolder,
   type ProjectFolderSession,
 } from "../src/project-folder.ts";
+import type { PresentPerson } from "../src/present-persons.ts";
 import { createProjectRoCrateJson } from "../src/ro-crate-project.ts";
 
 /** Invented session in the project folder; `dayNumber` distinguishes day, title and montage ID. */
@@ -38,6 +39,7 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
       video: true,
       farFromDate: 0,
     },
+    presentPersons: [],
   },
   place: "Südstadt",
   marks: [
@@ -62,6 +64,12 @@ const createProjectFolder = (patch: Partial<ProjectFolder> = {}): ProjectFolder 
   ...patch,
 });
 
+/** The same session with people entered as present in the field (= „Dabei waren“). */
+const createSessionWithPresentPersons = (dayNumber: number, presentPersons: PresentPerson[]) => {
+  const session = createSession(dayNumber);
+  return { ...session, numbers: { ...session.numbers, presentPersons } };
+};
+
 describe("Project folder LIESMICH", () => {
   it("names the sessions in chronological order with folder, montage ID and link to their LIESMICH", () => {
     const html = formatProjectReadmeHtml(createProjectFolder());
@@ -70,6 +78,30 @@ describe("Project folder LIESMICH", () => {
     expect(html.indexOf("FS-AAA1-BBB1-CCC1")).toBeLessThan(html.indexOf("FS-AAA2-BBB2-CCC2"));
     // Spaces in the folder name are encoded in the link, not in the text.
     expect(html).toContain('<a href="Feldtag_2026-09-14_Markt%201/LIESMICH.html">Feldtag_2026-09-14_Markt 1/</a>');
+  });
+
+  it("says per session who was present, with short labels, and leaves the column out if nobody is entered", () => {
+    expect(formatProjectReadmeHtml(createProjectFolder())).not.toContain("Dabei waren");
+    // Given: two people on the first day, nobody entered on the second
+    const html = formatProjectReadmeHtml(
+      createProjectFolder({
+        sessions: [
+          createSession(2),
+          createSessionWithPresentPersons(1, [
+            { name: "Testperson A", short: "TA" },
+            { name: "Testperson B", short: "T<B" },
+          ]),
+        ],
+      }),
+    );
+    // Then: the column stands after the folder, and the second day has a dash in it
+    expect(html).toContain(
+      '<th scope="col">Ordner</th><th scope="col">Dabei waren</th><th scope="col">Montage-ID</th>',
+    );
+    expect(html).toContain('Markt 1/</a></td><td>TA, T&lt;B</td><td class="nw">');
+    expect(html).toContain('Markt 2/</a></td><td>–</td><td class="nw">');
+    // And: the table for the methods section says it below the input
+    expect(html).toContain('<p class="note">Im Feld dabei: 14.09.: TA, T&lt;B</p>');
   });
 
   it("combines the methods section tables across all sessions and shows the field calendar", () => {
@@ -198,6 +230,30 @@ describe("Project folder metadata", () => {
       "@type": "File",
       name: "Markt studie.feldspur",
     });
+  });
+
+  it("names who was present as contributors of each session folder, once per person", () => {
+    // Given: Mara Beispiel carried a device and was present twice, once more with Jo Muster, who has no ORCID iD
+    const mara = { name: "Mara Beispiel", short: "MB", orcid: "0000-0002-1825-0097" };
+    const folder = createProjectFolder({
+      sessions: [
+        createSessionWithPresentPersons(1, [mara, { name: "Jo Muster", short: "JM" }]),
+        createSessionWithPresentPersons(2, [mara]),
+        createSession(3),
+      ],
+    });
+    // Then: each session folder names its own people
+    const maraRef = { "@id": "https://orcid.org/0000-0002-1825-0097" };
+    expect(findNode(folder, "Feldtag_2026-09-14_Markt%201/").contributor).toEqual([
+      maraRef,
+      { "@id": "#person-jo-muster" },
+    ]);
+    expect(findNode(folder, "Feldtag_2026-09-15_Markt%202/").contributor).toEqual([maraRef]);
+    expect(findNode(folder, "Feldtag_2026-09-16_Markt%203/")).not.toHaveProperty("contributor");
+    // And: the project itself names only its entered contributors, and Mara as author is the same person
+    expect(findNode(folder, "./")).not.toHaveProperty("contributor");
+    expect(findNode(folder, "./").author).toEqual([maraRef]);
+    expect(getGraph(folder).filter((node) => node["@type"] === "Person")).toHaveLength(2);
   });
 
   it("takes the researchers at the devices as authors as long as none are entered", () => {

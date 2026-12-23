@@ -3,7 +3,8 @@
  * LIESMICH, machine-readable for archives and repositories.
  *
  * The profile is deliberately small and described in the handbook (section “Metadaten (RO-Crate)”, `PROFILE_URL`):
- * - The folder is the dataset (`Dataset`) with the researchers' details, period, place and montage ID.
+ * - The folder is the dataset (`Dataset`) with the researchers' details, period, place and montage ID. Who was present
+ *   in the field (= „Dabei waren“) is a `contributor`.
  * - Each file of the export is a `File` with purpose, format and size.
  * - Each source is a `File` with its own identifier `#quelle-…`: it is not in the folder, but carries file name,
  *   short label and SHA-256, so the original can be found and checked. Paths of one's own computer are
@@ -66,7 +67,7 @@ function setSessionDatasetFields(
   root: Node,
   description: ExportDescription,
   exportedAt: string,
-  { add, getPersonNode }: CrateGraph,
+  { add, getPersonNode, getPersonNodes }: CrateGraph,
 ): void {
   const session = description.session;
   root.name = description.title;
@@ -82,7 +83,9 @@ function setSessionDatasetFields(
   root.conformsTo = toRef(PROFILE_URL);
   root.identifier = session.montageId;
   root.author = description.creators.map(getPersonNode);
-  if (description.contributors.length) root.contributor = description.contributors.map(getPersonNode);
+  // Whoever was present in the field contributed too (= „Dabei waren“), also someone who is an author at the same time.
+  const contributors = getPersonNodes([...description.contributors, ...description.presentPersons]);
+  if (contributors.length) root.contributor = contributors;
   // Keywords according to Schema.org custom as one text, separated by commas.
   if (description.keywords.length) root.keywords = description.keywords.join(", ");
   root.license = description.license
@@ -205,7 +208,7 @@ function addRecordingActions(
 
 /** The metadata of an export as JSON text. */
 export function createRoCrateJson(description: ExportDescription, options: RoCrateOptions): string {
-  const crateGraph = createGraph();
+  const crateGraph = createGraph([...description.creators, ...description.contributors, ...description.presentPersons]);
   const { graph, add } = crateGraph;
 
   const root: Node = { "@id": "./", "@type": "Dataset" };

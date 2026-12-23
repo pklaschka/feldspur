@@ -69,6 +69,10 @@ export const OVERVIEW: ProjectOverview = {
   dataset: DATASET,
   sessions: [
     createOverviewSession(0, {
+      presentPersons: [
+        { name: "Testperson A", short: "TA" },
+        { name: "Testperson B", short: "TB" },
+      ],
       sources: 8,
       material: [
         {

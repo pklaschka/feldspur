@@ -131,6 +131,20 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     });
   });
 
+  it("names who was present in the field (= „Dabei waren“), with the initials where no short label is entered", () => {
+    expect(getSummary().presentPersons).toEqual([]);
+    // When: two of three researchers were present, one of them with a short label and an ORCID iD of her own
+    const mara = store.addPerson({ name: "Mara Beispiel", short: "Ma", orcid: "0000-0002-1825-0097" });
+    store.addPerson({ name: "Kim Abwesend" });
+    const jo = store.addPerson({ name: "Jo Muster" });
+    for (const person of [jo, mara]) store.setPersonPresent(sessionId, person.id, true);
+    // Then: they stand in the order of the project's researchers
+    expect(getSummary().presentPersons).toEqual([
+      { name: "Mara Beispiel", short: "Ma", orcid: "0000-0002-1825-0097" },
+      { name: "Jo Muster", short: "JM" },
+    ]);
+  });
+
   it("lists a diary page whose diary entries are all context as context without time of day", () => {
     // When: the entry on the page becomes context, then the page no longer counts as “noted time”
     const diaryEntry = store.listDiaryEntries(sessionId).find((candidate) => candidate.frames.length)!;

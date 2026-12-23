@@ -143,6 +143,12 @@ describe("identifiers that leave the app", () => {
     );
   });
 
+  it("keep the montage ID when someone is entered as present in the field (= „Dabei waren“)", () => {
+    store.setPersonPresent(SESSION_ID, "person-1", true);
+    const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
+    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
+  });
+
   it("keep both when the session's date follows the material (migration 25)", () => {
     // When: the same session's date follows its material instead of being set by hand
     store.updateSession(SESSION_ID, { isDateFollowingMaterial: true });

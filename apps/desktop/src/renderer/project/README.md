@@ -51,6 +51,7 @@ Projekt ohne Einsatz.
   gespeicherte Grafik eingeht. Die Arten unterscheiden sich in der Form (Balken, Raute, Strich), nicht nur in der Farbe.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
+  Unter der ersten steht, wer im Feld dabei war („Dabei waren“ der Einsätze), sobald jemand eingetragen ist.
 
 **Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): fünf Teile mit eigener Adresse unter `/project`
 (`/project/dataset`, `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`); `/project`

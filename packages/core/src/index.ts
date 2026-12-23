@@ -18,4 +18,5 @@ export * from "./montage.ts";
 export * from "./waveform.ts";
 export * from "./volume.ts";
 export * from "./diary-page-labels.ts";
+export * from "./person-short.ts";
 export * from "./reading-order.ts";

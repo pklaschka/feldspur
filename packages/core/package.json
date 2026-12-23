@@ -14,6 +14,7 @@
     "./waveform": "./src/waveform.ts",
     "./volume": "./src/volume.ts",
     "./diary-page-labels": "./src/diary-page-labels.ts",
+    "./person-short": "./src/person-short.ts",
     "./resolve": "./src/resolve.ts",
     "./montage": "./src/montage.ts"
   },

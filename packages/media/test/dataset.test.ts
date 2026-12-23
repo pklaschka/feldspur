@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   cleanDataset,
   getExportDescription,
@@ -27,6 +27,7 @@ import {
 } from "../src/dataset.ts";
 import { exportSession } from "../src/export.ts";
 import { exportFingerprint } from "../src/export-state.ts";
+import { getPresentPersons } from "../src/present-persons.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { exportReadmeHtml } from "../src/readme.ts";
 import { createRoCrateJson } from "../src/ro-crate.ts";
@@ -210,6 +211,67 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     expect(text).toContain("<dt>Titel</dt><dd>Marktstudie</dd>");
     expect(text).toContain("<dt>Urheber*innen</dt><dd>Mara &lt;Beispiel&gt;<br>Jo Muster</dd>");
     expect(text).not.toContain("<dt>Lizenz</dt>");
+  });
+
+  describe("who was present in the field (= „Dabei waren“)", () => {
+    // Given: Mara, who carries the camera, has an ORCID iD now; she and Jo <Ost>, who carries nothing, were present
+    beforeEach(() => {
+      const mara = store.listPersons()[0]!;
+      store.updatePerson(mara.id, { orcid: "0000-0002-1825-0097" });
+      store.setPersonPresent(sessionId, mara.id, true);
+      store.setPersonPresent(sessionId, store.addPerson({ name: "Jo <Ost>", role: "nur vormittags" }).id, true);
+      store.addPerson({ name: "Kim Abwesend" });
+    });
+    // Put back what the other tests expect: Mara alone, without ORCID iD and with nobody present.
+    afterEach(() => {
+      const [mara, ...others] = store.listPersons();
+      for (const person of others) store.deletePerson(person.id);
+      store.setPersonPresent(sessionId, mara!.id, false);
+      store.updatePerson(mara!.id, { orcid: "" });
+    });
+    const getDescription = (dataset = {}) =>
+      getExportDescription(createTestSessionTranscript(), {
+        dataset,
+        files: ["Feldtag.docx", README_NAME],
+        persons: store.listPersons(),
+        presentPersons: getPresentPersons(store, sessionId),
+      });
+
+    it("stands in the LIESMICH among the details and below the input table, only if someone is entered", () => {
+      const formatHtml = (description = getDescription()) =>
+        exportReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.docx"], video: false, description });
+      expect(formatHtml()).toContain("<dt>Dabei waren</dt><dd>Mara Beispiel (MB), Jo &lt;Ost&gt; (JO)</dd>");
+      expect(formatHtml()).toContain('<p class="note">Im Feld dabei: Mara Beispiel (MB), Jo &lt;Ost&gt; (JO)</p>');
+      // And: neither who was absent nor the project's remark on a person leaves the project
+      expect(formatHtml()).not.toMatch(/Kim Abwesend|nur vormittags/);
+      // When: nobody is entered, then neither line is there, nor the section
+      const htmlWithoutPresentPersons = formatHtml({ ...getDescription(), presentPersons: [] });
+      expect(htmlWithoutPresentPersons).not.toMatch(/Dabei waren|Im Feld dabei|Angaben zum Datensatz/);
+    });
+
+    it("is in the metadata as contributors next to the entered ones, each person once", () => {
+      const crate = JSON.parse(
+        createRoCrateJson(getDescription({ creators: "Mara Beispiel", contributors: "Jo <Ost>\nToni Muster" }), {
+          exportedAt: "2026-11-27T20:00:00Z",
+          sizes: new Map(),
+        }),
+      ) as { "@graph": Record<string, unknown>[] };
+      const root = crate["@graph"].find((node) => node["@id"] === "./")!;
+      const maraRef = { "@id": "https://orcid.org/0000-0002-1825-0097" };
+      // Then: whoever was present contributed, and the authors stay the entered ones
+      expect(root.contributor).toEqual([{ "@id": "#person-jo-ost" }, { "@id": "#person-toni-muster" }, maraRef]);
+      expect(root.author).toEqual([maraRef]);
+      // And: Mara, entered as author without ORCID iD, is the same person as the one present and the one at the device
+      expect(crate["@graph"].filter((node) => node["@type"] === "Person")).toHaveLength(3);
+      const recording = crate["@graph"].find((node) => String(node["@id"]).startsWith("#aufnahme-"))!;
+      expect(recording.agent).toEqual(maraRef);
+    });
+
+    it("leaves the montage ID as it is", () => {
+      const montageId = createTestSessionTranscript().header.montageId;
+      for (const person of getPresentPersons(store, sessionId)) store.setPersonPresent(sessionId, person.id, false);
+      expect(createTestSessionTranscript().header.montageId).toBe(montageId);
+    });
   });
 
   it("on request writes the metadata after the LIESMICH and before the checksum list", async () => {

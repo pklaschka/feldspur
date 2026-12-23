@@ -50,6 +50,7 @@ export * from "./methods-table.ts";
 export * from "./readme.ts";
 export * from "./project-folder.ts";
 export * from "./dataset.ts";
+export * from "./present-persons.ts";
 export * from "./ro-crate.ts";
 export * from "./ro-crate-project.ts";
 export * from "./originals-copy.ts";

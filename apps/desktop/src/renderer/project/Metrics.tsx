@@ -134,7 +134,14 @@ function MethodsTables(props: { methodsTables: readonly MethodsTable[]; software
   return (
     <div className={styles.metrics}>
       {props.methodsTables.map((methodsTable) => (
-        <MethodsTableView key={methodsTable.caption} methodsTable={methodsTable} />
+        <div key={methodsTable.caption} className={styles.tableWithFootnotes}>
+          <MethodsTableView methodsTable={methodsTable} />
+          {methodsTable.footnotes.map((footnote) => (
+            <p key={footnote} className={styles.footnote}>
+              {footnote}
+            </p>
+          ))}
+        </div>
       ))}
       <p className={styles.softwareLine}>{props.softwareLine}</p>
     </div>

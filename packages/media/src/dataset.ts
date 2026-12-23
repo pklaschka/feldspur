@@ -17,6 +17,7 @@ import { getSessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
 import { isPlainDateString, convertPlainDateTimeMsToEpochMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
+import { getPresentPerson, type PresentPerson } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** File name of the LIESMICH in the export folder. */
@@ -276,6 +277,8 @@ export interface ExportDescription {
   creators: DatasetPerson[];
   creatorsEntered: boolean;
   contributors: DatasetPerson[];
+  /** The people entered as present in the field (= „Dabei waren“); empty: nobody entered. */
+  presentPersons: PresentPerson[];
   description: string | null;
   keywords: string[];
   license: { name: string; url: string | null } | null;
@@ -306,7 +309,7 @@ export interface DescribeOptions {
   dataset?: DatasetInfo;
   /** People of the project, to assign devices to their researchers. */
   persons?: readonly Person[];
-  /** People entered as present in the field at the session (= „Dabei waren“). */
+  /** People entered as present in the field at the session (= „Dabei waren“, `getPresentPersons`). */
   presentPersons?: readonly Person[];
   /** Files of the export in the folder, in the order they were written. */
   files: string[];
@@ -391,6 +394,7 @@ export function getExportDescription(
     creators: creators.length ? creators : header.researchers.map((name) => ({ name })),
     creatorsEntered: creators.length > 0,
     contributors: parsePeople(dataset.contributors),
+    presentPersons: (options.presentPersons ?? []).map(getPresentPerson),
     description: dataset.description ?? null,
     keywords: toKeywordList(dataset.keywords),
     license: dataset.license ? { name: dataset.license, url: findLicenseUrl(dataset.license) } : null,
