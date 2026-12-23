@@ -57,7 +57,8 @@ export function ProjectExportOutcomeRow(props: {
         </span>
         {session.outcome === "held" && !session.blocking && (
           <>
-            {" · "}
+            {/* The dot stays at the link before it where the line breaks. */}
+            {"\u00a0· "}
             <LinkButton disabled={props.isExportRunning} onClick={props.onExportAnyway}>
               <Trans comment="Result of exporting all sessions, at one the check of the originals stopped: exports it although originals are missing or changed">
                 Trotzdem ausgeben
