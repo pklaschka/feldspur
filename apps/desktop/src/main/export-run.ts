@@ -35,6 +35,11 @@ export const isExportRunning = (): boolean => activeRun !== null;
 /** Session being exported right now; null while none is, also between two sessions of an export of all. */
 export const getExportingSessionId = (): string | null => activeRun?.outputRun.sessionId ?? null;
 
+/** @throws `exportRunning` while an export runs; before asking for a folder nothing could be exported into. */
+export function requireNoOutputRun(): void {
+  if (activeRun) throw E.exportRunning();
+}
+
 /** Tells the main window the running export in full; null: it is over. */
 function announceOutputRun(outputRun: OutputRun | null): void {
   const window = getMainWindow();
@@ -85,7 +90,7 @@ export async function trackOutputRun<T>(
   webContents: WebContents,
   work: (outputRunReporter: OutputRunReporter) => Promise<T>,
 ): Promise<T> {
-  if (activeRun) throw E.exportRunning();
+  requireNoOutputRun();
   const controller = new AbortController();
   const startedRun: NonNullable<typeof activeRun> = {
     outputRun: {

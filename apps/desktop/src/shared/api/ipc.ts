@@ -189,9 +189,6 @@ export const IPC = {
   getProjectOutputOutcome: "export:project-outcome",
   dismissProjectOutputOutcome: "export:dismiss-project-outcome",
   openProjectReadme: "export:project-open-readme",
-  // What the exporter reports until it announces its state on `outputRun`; nobody in the UI listens.
-  exportProgress: "export:progress",
-  projectExportProgress: "export:project-progress",
   overlayRequest: "overlay:request",
   overlayReply: "overlay:reply",
   stillRequest: "still:request",

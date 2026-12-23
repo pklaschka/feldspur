@@ -1,6 +1,6 @@
 /**
- * IPC calls for exporting: defaults, preview, state, export, checking an output folder, checking and relocating
- * originals.
+ * IPC calls for exporting: defaults, preview, state, export, the running export and how the last ones ended, checking an
+ * output folder, checking and relocating originals.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): the rooms “Ausgabe” (`rooms/output/`) and “Vorschau”
  * (`rooms/preview/`) and the originals check (`project/Originals.tsx`). The export
@@ -9,7 +9,7 @@
  */
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { MontageMode } from "@feldspur/core";
+import type { ExportDefaults, MontageMode, ProjectStore } from "@feldspur/core";
 import { dialog, shell, type WebContents } from "electron";
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
@@ -21,16 +21,31 @@ import {
   type SessionOutputOutcome,
 } from "../../shared/api.ts";
 import { getExportDefaults, setExportDefaults } from "../export-defaults.ts";
-import { abortExport, runExport } from "../export.ts";
+import { runSessionExport } from "../export.ts";
+import {
+  abortExport,
+  forgetSessionOutputOutcome,
+  getCurrentOutputRun,
+  getProjectOutputOutcome,
+  getSessionOutputOutcome,
+  keepProjectOutputOutcome,
+  requireNoOutputRun,
+} from "../export-run.ts";
 import { getExportStatus, getMontageFormat } from "../export-settings.ts";
 import { registerOverlayBridge } from "../export-renderer-bridge.ts";
 import { getSessionPreview } from "../session-preview.ts";
-import { runProjectExport } from "../project-export.ts";
-import { findFolderContainingLastProjectFolder, resolveProjectDir } from "../project-export-folder.ts";
+import { getSessionOutputOverview } from "../session-output-overview.ts";
+import { findProjectReadmePath, runProjectExport } from "../project-export.ts";
+import { getProjectOutputOverview } from "../project-output-overview.ts";
+import {
+  cancelOutputFolderCheck,
+  checkOutputFolder,
+  getCurrentOutputFolderCheckRun,
+  requireNoOutputFolderCheck,
+} from "../output-folder-check-run.ts";
 import { getSizeFactor } from "../montage-size.ts";
 import { handleUndoableChange } from "./undoable.ts";
-import { estimateMontageBytesPerHour, getExportFileKind, README_NAME, verifyFolder } from "@feldspur/media";
-import { createBugError } from "@feldspur/core/errors";
+import { estimateMontageBytesPerHour, getExportFileKind } from "@feldspur/media";
 import { getSessionView } from "../view.ts";
 import { checkOriginals, relinkFile, searchOriginals } from "../originals.ts";
 import { trackFileCheckRun, getCurrentFileCheckRun } from "../file-check-run.ts";
@@ -67,57 +82,89 @@ export function registerExportIpc(): void {
   registerOriginalsIpc();
 }
 
-/** What a call answers whose work is not built yet; nothing in the UI calls it so far. */
-const createNotBuiltError = (call: string) => createBugError("main/ipc/export", `${call} is not built yet`);
+/** Label of the undo step for every change of the defaults. */
+const DEFAULTS_STEP_LABEL = "Vorgaben für die Ausgabe geändert";
 
-/** The system's folder dialog for the folder to export into; null if it was cancelled. */
-async function askForExportDir(titleKey: "chooseExportFolder" | "chooseProjectFolder", defaultPath?: string) {
+/**
+ * The system's folder dialog for the folder to export into.
+ *
+ * @param defaultPath Where the dialog starts, if that folder is there.
+ * @returns null if it was cancelled.
+ */
+async function askForExportDir(
+  titleKey: "chooseExportFolder" | "chooseOutputFolder",
+  buttonKey: "exportHere" | "useThisFolder",
+  defaultPath: string | null,
+): Promise<string | null> {
   const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
     title: getNativeText(titleKey),
-    buttonLabel: getNativeText("exportHere"),
-    defaultPath,
+    buttonLabel: getNativeText(buttonKey),
+    defaultPath: defaultPath && existsSync(defaultPath) ? defaultPath : undefined,
     properties: ["openDirectory", "createDirectory"],
   });
   return dialogResult.canceled ? null : (dialogResult.filePaths[0] ?? null);
 }
 
-/** Exports a session into the folder the request names, or one chosen with the system's dialog. */
-async function exportSessionIntoFolder(
+/**
+ * Asks for the project's output folder and keeps it as the default, as an undo step.
+ *
+ * @returns The defaults after the change; null if the dialog was cancelled.
+ */
+async function askForOutputDir(
+  store: ProjectStore,
+  buttonKey: "exportHere" | "useThisFolder",
+): Promise<ExportDefaults | null> {
+  const outputDir = await askForExportDir("chooseOutputFolder", buttonKey, getExportDefaults(store).outputDir);
+  if (!outputDir) return null;
+  return requireStillOpen(store).history.record(DEFAULTS_STEP_LABEL, () => setExportDefaults(store, { outputDir }));
+}
+
+/** The project's output folder; asks for it if none is chosen yet. null: the dialog was cancelled. */
+const getOrAskForOutputDir = async (store: ProjectStore): Promise<string | null> =>
+  getExportDefaults(store).outputDir ?? (await askForOutputDir(store, "exportHere"))?.outputDir ?? null;
+
+/** The folder a session's export goes into, as the request names it; null: a folder dialog was cancelled. */
+async function getRequestedParentDir(store: ProjectStore, request: SessionExportRequest): Promise<string | null> {
+  if (request.parentDir) return request.parentDir;
+  if (request.askForOtherDir)
+    return askForExportDir("chooseExportFolder", "exportHere", getExportDefaults(store).outputDir);
+  return getOrAskForOutputDir(store);
+}
+
+/** Exports a session with the project's defaults and what the request says differently this time. */
+async function exportSessionAsRequested(
   sender: WebContents,
   sessionId: string,
   request: SessionExportRequest,
 ): Promise<SessionOutputOutcome | null> {
   const store = requireStore();
-  // The folder that contains the last export's subfolder of the session serves as the default of the dialog.
-  const lastExportDir = store.getExportRecord(sessionId)?.dir;
-  const lastParentDir = lastExportDir && existsSync(dirname(lastExportDir)) ? dirname(lastExportDir) : undefined;
-  const parentDir = request.parentDir ?? (await askForExportDir("chooseExportFolder", lastParentDir));
+  // Before a dialog asks for a folder nothing could be exported into right now.
+  requireNoOutputRun();
+  const parentDir = await getRequestedParentDir(store, request);
   if (!parentDir) return null;
   requireStillOpen(store);
-  const startedEpochMs = Date.now();
-  const runResult = await runExport(store, sender, sessionId, parentDir, {
-    ...getExportDefaults(store),
-    ...request.overrides,
-    acceptOriginals: request.acceptOriginals,
-    rewriteAll: request.rewriteAll,
-    ...getSoftwareInfo(),
+  return runSessionExport({
+    store,
+    webContents: sender,
+    sessionId,
+    parentDir,
+    options: {
+      settings: { ...getExportDefaults(store), ...request.overrides },
+      acceptOriginals: request.acceptOriginals,
+      rewriteAll: request.rewriteAll,
+      ...getSoftwareInfo(),
+    },
   });
-  if ("cancelled" in runResult) return { kind: "cancelled", exportFiles: runResult.exportFiles };
-  if ("originals" in runResult) return { kind: "held", originalsCheck: runResult.originals, parentDir };
-  const tookDurationMs = Date.now() - startedEpochMs;
-  return { kind: "written", dir: runResult.dir, tookDurationMs, originalsCheckCounts: null };
 }
 
 /** The project's defaults for the export. */
 function registerExportDefaultsIpc(): void {
   handle(IPC.getExportDefaults, () => getExportDefaults(requireStore()));
   // They belong to the project and are stored in the project file: an undo step.
-  handleUndoableChange(IPC.setExportDefaults, "Vorgaben für die Ausgabe geändert", (_event, patch) =>
+  handleUndoableChange(IPC.setExportDefaults, DEFAULTS_STEP_LABEL, (_event, patch) =>
     setExportDefaults(requireStore(), patch),
   );
-  handle(IPC.chooseOutputDir, () => {
-    throw createNotBuiltError("chooseOutputDir");
-  });
+  handle(IPC.chooseOutputDir, () => askForOutputDir(requireStore(), "useThisFolder"));
   handle(IPC.getMontageVideoBytesPerHour, () =>
     estimateMontageBytesPerHour(getMontageFormat(getExportDefaults(requireStore())), getSizeFactor()),
   );
@@ -128,13 +175,10 @@ function registerSessionExportIpc(): void {
   handle(IPC.getSessionPreview, (_event, sessionId: string, montageMode: MontageMode) =>
     getSessionPreview(requireStore(), sessionId, montageMode),
   );
-  handle(IPC.getSessionOutputOverview, () => {
-    throw createNotBuiltError("getSessionOutputOverview");
-  });
-  handle(IPC.getExportStatus, (_event, sessionId: string) => {
-    const store = requireStore();
-    return getExportStatus(store, sessionId, getExportDefaults(store));
-  });
+  handle(IPC.getSessionOutputOverview, (_event, sessionId: string) =>
+    getSessionOutputOverview(requireStore(), sessionId),
+  );
+  handle(IPC.getExportStatus, (_event, sessionId: string) => getExportStatus(requireStore(), sessionId));
   handle(IPC.openExportFile, async (_event, sessionId: string, exportFileKind: ExportFileKind) => {
     // Only files that belong to this export: the name comes from the export record, never a free path.
     const lastExport = requireStore().getExportRecord(sessionId);
@@ -150,55 +194,55 @@ function registerSessionExportIpc(): void {
     return (await shell.openPath(dir)) === "";
   });
   handle(IPC.exportSession, (event, sessionId: string, request: SessionExportRequest) =>
-    exportSessionIntoFolder(event.sender, sessionId, request),
+    exportSessionAsRequested(event.sender, sessionId, request),
   );
 }
 
-/** The running export and how the last ones ended. Nothing is announced or kept so far. */
+/** The running export and how the last ones ended, also for a window that was reloaded. */
 function registerOutputRunIpc(): void {
-  handle(IPC.getOutputRun, () => null);
+  handle(IPC.getOutputRun, () => getCurrentOutputRun());
   handle(IPC.cancelOutputRun, () => abortExport());
-  handle(IPC.getSessionOutputOutcome, () => null);
-  handle(IPC.dismissSessionOutputOutcome, () => {});
-  handle(IPC.getProjectOutputOutcome, () => null);
-  handle(IPC.dismissProjectOutputOutcome, () => {});
+  handle(IPC.getSessionOutputOutcome, (_event, sessionId: string) => getSessionOutputOutcome(sessionId));
+  handle(IPC.dismissSessionOutputOutcome, (_event, sessionId: string) => forgetSessionOutputOutcome(sessionId));
+  handle(IPC.getProjectOutputOutcome, () => getProjectOutputOutcome());
+  handle(IPC.dismissProjectOutputOutcome, () => keepProjectOutputOutcome(null));
 }
 
 /** “Alle Einsätze ausgeben” (export all sessions) in the overview (issue #209), and the readme it writes. */
 function registerProjectExportIpc(): void {
   // The folder this run of the app exported the project into last; only its readme may be opened.
   let lastProjectDir: string | null = null;
-  handle(IPC.getProjectOutputOverview, () => {
-    throw createNotBuiltError("getProjectOutputOverview");
-  });
+  handle(IPC.getProjectOutputOverview, () => getProjectOutputOverview(requireStore()));
   handle(IPC.exportProject, async (event, request: ProjectExportRequest) => {
     const store = requireStore();
-    const chosenDir = await askForExportDir("chooseProjectFolder", findFolderContainingLastProjectFolder(store));
-    if (!chosenDir) return null;
-    const projectDir = resolveProjectDir(requireStillOpen(store), chosenDir);
-    const projectExport = await runWhileOpen(
+    requireNoOutputRun();
+    const outputDir = await getOrAskForOutputDir(store);
+    if (!outputDir) return null;
+    requireStillOpen(store);
+    const projectExportResult = await runWhileOpen(
       store,
-      runProjectExport(store, event.sender, request.sessionIds, projectDir, {
-        ...getExportDefaults(store),
-        accept: request.acceptOriginalsSessionIds,
+      runProjectExport(store, event.sender, outputDir, {
+        settings: getExportDefaults(store),
+        sessionIds: request.sessionIds,
+        acceptOriginalsSessionIds: request.acceptOriginalsSessionIds,
         ...getSoftwareInfo(),
       }),
     );
-    lastProjectDir = projectExport.dir;
-    return projectExport;
+    lastProjectDir = projectExportResult.dir;
+    return projectExportResult;
   });
   handle(IPC.openProjectReadme, async () => {
-    const path = lastProjectDir ? join(lastProjectDir, README_NAME) : null;
-    if (!path || !existsSync(path)) return false;
+    const path = lastProjectDir && findProjectReadmePath(lastProjectDir);
+    if (!path) return false;
     return (await shell.openPath(path)) === "";
   });
 }
 
-/** “Prüfsummen prüfen…” (check folder, issue #208): needs no open project, read-only. Announces no progress so far. */
+/** “Prüfsummen prüfen…” (check folder, issue #208): needs no open project, read-only. */
 function registerOutputFolderCheckIpc(): void {
-  let folderCheck: AbortController | null = null;
-  handle(IPC.getOutputFolderCheckRun, () => null);
+  handle(IPC.getOutputFolderCheckRun, () => getCurrentOutputFolderCheckRun());
   handle(IPC.checkOutputFolder, async (_event, suggestedDir?: string) => {
+    requireNoOutputFolderCheck();
     const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
       title: getNativeText("checkExportFolder"),
       buttonLabel: getNativeText("checkThisFolder"),
@@ -207,19 +251,9 @@ function registerOutputFolderCheckIpc(): void {
     });
     const chosenDir = dialogResult.filePaths[0];
     if (dialogResult.canceled || !chosenDir) return null;
-    folderCheck?.abort();
-    const controller = new AbortController();
-    folderCheck = controller;
-    try {
-      return await verifyFolder(chosenDir, { signal: controller.signal });
-    } catch (error) {
-      if (controller.signal.aborted) return null;
-      throw error;
-    } finally {
-      if (folderCheck === controller) folderCheck = null;
-    }
+    return checkOutputFolder(chosenDir);
   });
-  handle(IPC.cancelOutputFolderCheck, () => folderCheck?.abort());
+  handle(IPC.cancelOutputFolderCheck, () => cancelOutputFolderCheck());
 }
 
 /** Originals: check, search in a folder, relink one by one, show one in its folder. */

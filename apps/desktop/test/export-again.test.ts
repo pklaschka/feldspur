@@ -6,14 +6,12 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { ProjectStore } from "@feldspur/core";
+import { ExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, compareExport, getMethodsSummary, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
-import { fakeWebContents } from "./fake-webcontents.ts";
+import { openOutputWindow } from "./fake-webcontents.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
-import type { ExportChoices } from "../src/main/export-choices.ts";
-import { IPC, type ExportProgress } from "../src/shared/api.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
 vi.mock("electron", () => ({
@@ -21,7 +19,9 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { cancelExport, runExport } = await import("../src/main/export.ts");
+const { runSessionExport } = await import("../src/main/export.ts");
+const { abortExport } = await import("../src/main/export-run.ts");
+const { setWindow } = await import("../src/main/state.ts");
 const { getExportSettings } = await import("../src/main/export-settings.ts");
 
 /** Checks the checksum list like `sha256sum -c`: name → does the checksum match? */
@@ -41,8 +41,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   let dir: string;
   let raw: string;
   let store: ProjectStore;
-  const wc = fakeWebContents();
-  const ALL: ExportChoices = { video: false, readme: true, changeLog: true, manifest: true };
+  const ALL = ExportDefaults.parse({ video: false, roCrate: false });
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-again-"));
@@ -62,10 +61,12 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     applyImport(store, id, await scanPaths([raw]));
     return id;
   };
-  const exportTo = async (id: string, out: string, options: ExportChoices) => {
-    const result = await runExport(store, wc, id, out, options);
-    if (!("dir" in result)) throw new Error(`no export: ${JSON.stringify(result)}`);
-    return result;
+  const exportTo = async (id: string, out: string, settings: ExportDefaults) => {
+    const { webContents } = openOutputWindow(setWindow);
+    const job = { store, webContents, sessionId: id, parentDir: out, options: { settings } };
+    const outcome = await runSessionExport(job);
+    if (outcome.kind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
+    return { dir: outcome.dir, files: store.getExportRecord(id)!.files };
   };
 
   it.each`
@@ -79,18 +80,18 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
       const id = await createSession("Weniger");
       const out = join(dir, `weniger-${gone.length}`);
       const first = await exportTo(id, out, ALL);
-      for (const fileName of gone) expect(first.files.map((filePath) => basename(filePath))).toContain(fileName);
+      for (const fileName of gone) expect(first.files).toContain(fileName);
       writeFileSync(join(first.dir, "eigene-notiz.txt"), "stays");
       // When: exported again into the same folder without these parts
       const again = await exportTo(id, out, { ...ALL, ...deselected });
       // Then: exactly the new files are in the folder, plus the foreign file
       expect(again.dir).toBe(first.dir);
       expect(readdirSync(again.dir).sort()).toEqual(
-        [...again.files.map((filePath) => basename(filePath)), "eigene-notiz.txt"].sort(),
+        [...again.files, "eigene-notiz.txt"].sort(),
       );
       for (const fileName of gone) expect(readdirSync(again.dir)).not.toContain(fileName);
       // And: the checksum list (where there is one) is correct for every file
-      if (again.files.some((filePath) => filePath.endsWith("manifest-sha256.txt")))
+      if (again.files.includes("manifest-sha256.txt"))
         expect(Object.values(checkManifest(again.dir)).every(Boolean)).toBe(true);
     },
   );
@@ -100,16 +101,18 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const id = await createSession("Abbruch");
     const out = join(dir, "abbruch");
     const first = await exportTo(id, out, ALL);
-    const stop = fakeWebContents((channel: string, progress: ExportProgress) => {
-      if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(id);
+    const { webContents } = openOutputWindow(setWindow, (outputRun) => {
+      if (outputRun?.exportProgress?.step === "montageVideo") abortExport();
     });
-    expect(await runExport(store, stop, id, out, { ...ALL, video: true })).toMatchObject({ cancelled: true });
-    expect(store.getExportRecord(id)).toBeNull();
+    const settings = { ...ALL, video: true };
+    const job = { store, webContents, sessionId: id, parentDir: out, options: { settings } };
+    expect(await runSessionExport(job)).toMatchObject({ kind: "cancelled" });
+    expect(store.getExportRecord(id)).toMatchObject({ isIncomplete: true });
     // When: afterwards exported without LIESMICH and checksum list
     const again = await exportTo(id, out, { ...ALL, readme: false, manifest: false });
     // Then: LIESMICH and checksum list of the first export are no longer in the folder
     expect(again.dir).toBe(first.dir);
-    expect(readdirSync(again.dir).sort()).toEqual(again.files.map((filePath) => basename(filePath)).sort());
+    expect(readdirSync(again.dir).sort()).toEqual(again.files.sort());
   });
 
   it("exports two sessions with the same date and title into separate folders (#230)", async () => {

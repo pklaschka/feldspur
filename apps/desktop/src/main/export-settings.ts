@@ -72,10 +72,13 @@ function getChangeLogReasons(
     .subtract({ milliseconds: lastExport.tookDurationMs ?? 0 })
     .toString();
   const steps = getSessionStepsSince(store, sessionId, exportStartedAt);
-  const stepGroups = [...Map.groupBy(steps, formatStepLabel).values()];
-  const namedGroups = new Set(
-    stepGroups.toSorted((a, b) => b.length - a.length).slice(0, NAMED_STEP_GROUP_COUNT),
-  );
+  const stepsByLabel = new Map<string, typeof steps>();
+  for (const step of steps) {
+    const label = formatStepLabel(step);
+    stepsByLabel.set(label, [...(stepsByLabel.get(label) ?? []), step]);
+  }
+  const stepGroups = [...stepsByLabel.values()];
+  const namedGroups = new Set(stepGroups.toSorted((a, b) => b.length - a.length).slice(0, NAMED_STEP_GROUP_COUNT));
   const unnamedStepCount = stepGroups
     .filter((stepGroup) => !namedGroups.has(stepGroup))
     .reduce((stepSum, stepGroup) => stepSum + stepGroup.length, 0);

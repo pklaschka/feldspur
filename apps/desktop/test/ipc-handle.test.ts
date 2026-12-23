@@ -69,7 +69,7 @@ describe("handle", () => {
     // @ts-expect-error: the reply names a field the bridge does not know (`changedCount` instead of `changed`)
     handle(IPC.rereadDevice, () => ({ sessionView: {} as SessionView, changedCount: 0, missing: [] }));
     // @ts-expect-error: a channel for messages from the main process is no call
-    handle(IPC.exportProgress, () => undefined);
+    handle(IPC.outputRun, () => undefined);
     // @ts-expect-error: a call that replies with the project is no change of one session
     handleSessionChange(IPC.createSession, "Einsatz angelegt", () => "session");
     const formatLabelOfNumber = (_store: ProjectStore, researcherId: number) => `${researcherId}`;

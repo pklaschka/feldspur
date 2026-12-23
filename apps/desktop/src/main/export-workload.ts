@@ -6,7 +6,12 @@
  */
 import type { ExportSettings } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
-import { countOriginalsBytes, type MontageFormat, type PlannedExportFile, type SessionTranscript } from "@feldspur/media";
+import {
+  countOriginalsBytes,
+  type MontageFormat,
+  type PlannedExportFile,
+  type SessionTranscript,
+} from "@feldspur/media";
 import type { ExportProgress } from "../shared/api.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
 import { getMontageFormat } from "./export-settings.ts";
@@ -93,7 +98,10 @@ type ExportPart = keyof ReturnType<typeof getPartDurationsMs>;
 
 /** Weight of an export in the bar of an export of all sessions: its expected duration with the check. */
 export const getExportWeightMs = (exportWorkload: ExportWorkload): number =>
-  Object.values(getPartDurationsMs(exportWorkload)).reduce((durationSumMs, durationMs) => durationSumMs + durationMs, 0);
+  Object.values(getPartDurationsMs(exportWorkload)).reduce(
+    (durationSumMs, durationMs) => durationSumMs + durationMs,
+    0,
+  );
 
 /** Steps that run before anything is written. */
 const isBeforeWriting = ({ step, exportFiles }: ExportProgress) =>
@@ -109,8 +117,7 @@ function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, nu
     if (filesOfKind.length > 0 && filesOfKind.every(isInFolder)) return 1;
     return step === ownStep ? stepFraction : 0;
   };
-  const otherFiles =
-    exportFiles?.filter(({ kind }) => kind !== "originals" && kind !== "montageVideo") ?? [];
+  const otherFiles = exportFiles?.filter(({ kind }) => kind !== "originals" && kind !== "montageVideo") ?? [];
   return {
     originalsCheck: step === "originalsCheck" ? stepFraction : 1,
     originalsCopy: getFileFraction("originals", "originalsCopy"),

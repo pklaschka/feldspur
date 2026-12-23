@@ -19,7 +19,6 @@ import {
   getSessionTranscriptOptions,
   exportFingerprint,
   exportSession,
-  getSessionDataset,
   log,
   planExportFiles,
   type ExportFileProgress,
@@ -27,7 +26,7 @@ import {
 } from "@feldspur/media";
 import { toFeldspurError, toWire, type FeldspurError } from "@feldspur/core/errors";
 import type { SessionOutputOutcome } from "../shared/api.ts";
-import { formatSessionChangeLogCsv } from "./changelog.ts";
+import { getExportContents } from "./export-contents.ts";
 import { learnMontageRenderDuration } from "./export-duration.ts";
 import { getExportDir, getMontageCacheRoot, requireOutputDir } from "./export-folder.ts";
 import { countOriginalsCheck, prepareExport } from "./export-preparation.ts";
@@ -77,38 +76,6 @@ interface SessionExportSurroundings {
   runStretch?: OutputRunStretch;
   /** The session's folder, right before the first file is written. */
   onWriting?: (sessionOutputDir: string) => void;
-}
-
-/** The persons entered as present in the field at the session (= „Dabei waren“). */
-function getPresentPersons(store: ProjectStore, sessionId: string) {
-  const sessionIdsByPerson = store.getPresentSessionIdsByPerson();
-  return store.listPersons().filter((person) => sessionIdsByPerson.get(person.id)?.includes(sessionId));
-}
-
-/** What the exporter in `packages/media` is told to write for these settings, with the state at the start. */
-function getExportContents(store: ProjectStore, sessionId: string, settings: ExportSettings) {
-  return {
-    video: settings.video,
-    resolve: settings.resolve,
-    audioMix: settings.mixAudio ? ("all" as const) : ("main" as const),
-    deviceTracks: settings.deviceTracks,
-    viewer: settings.viewer,
-    format: getMontageFormat(settings),
-    readme: settings.readme,
-    changeLog: settings.changeLog
-      ? formatSessionChangeLogCsv(
-          store.history,
-          sessionId,
-          store.listSources(sessionId).map((source) => source.id),
-        )
-      : undefined,
-    manifest: settings.manifest,
-    roCrate: settings.roCrate,
-    originals: settings.originals,
-    dataset: getSessionDataset(store, sessionId),
-    presentPersons: getPresentPersons(store, sessionId),
-    ...getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings)),
-  };
 }
 
 /** Lets the estimates of size and duration learn from a montage video that was just rendered. */

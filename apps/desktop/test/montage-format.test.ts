@@ -19,7 +19,7 @@ vi.mock("electron", () => ({
 }));
 const { getProjectFormat, setProjectFormat } = await import("../src/main/montage-format.ts");
 const { getExportSettings } = await import("../src/main/export-settings.ts");
-const { getSessionTranscriptPreview } = await import("../src/main/export-preview.ts");
+const { getSessionOutputOverview } = await import("../src/main/session-output-overview.ts");
 
 describe("montage video format per project", () => {
   it("without a choice 1280 × 720 at 25 frames/s, as before", () => {
@@ -66,17 +66,13 @@ describe("montage video format per project", () => {
     store.close();
   });
 
-  it("the export settings follow the project; an explicit value takes precedence", () => {
+  it("applies to the export settings", () => {
     // Given: a session in a project with 960 × 540 at 15 frames/s
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     setProjectFormat(store, { height: 540, fps: 15, quality: "balanced" });
     // Then: the export settings take it over
-    expect(getExportSettings(store, sessionId, { video: true })).toMatchObject({ videoHeight: 540, videoFps: 15 });
-    expect(getExportSettings(store, sessionId, { video: true, videoHeight: 1080, videoFps: 30 })).toMatchObject({
-      videoHeight: 1080,
-      videoFps: 30,
-    });
+    expect(getExportSettings(store, sessionId)).toMatchObject({ videoHeight: 540, videoFps: 15 });
     store.close();
   });
 });
@@ -91,10 +87,10 @@ describe.skipIf(!hasFFmpeg())("size estimate in the chosen format", () => {
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    const standard = getSessionTranscriptPreview(store, sessionId).videoBytes.video;
+    const standard = getSessionOutputOverview(store, sessionId).montageVideoEstimate.sizeBytes;
     // When: the project is switched to 640 × 360 at 10 frames/s, the estimate drops clearly
     setProjectFormat(store, { height: 360, fps: 10, quality: "balanced" });
-    expect(getSessionTranscriptPreview(store, sessionId).videoBytes.video).toBeLessThan(standard / 3);
+    expect(getSessionOutputOverview(store, sessionId).montageVideoEstimate.sizeBytes).toBeLessThan(standard / 3);
     store.close();
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });

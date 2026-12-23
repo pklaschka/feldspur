@@ -166,6 +166,11 @@ export function getHistoryQuery(platform: Platform) {
   return queryOptions({ queryKey: HISTORY_KEY, queryFn: () => platform.getHistoryState() });
 }
 
+/** Asks for the history anew, for a step whose mutation is not answered yet (a chosen output folder, `outputRun.ts`). */
+export function invalidateHistory(client: QueryClient): void {
+  void client.invalidateQueries({ queryKey: HISTORY_KEY });
+}
+
 /**
  * Third part of the keys of what compares a session's last export with the session and the project's defaults
  * (`output.ts`).

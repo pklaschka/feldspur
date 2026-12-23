@@ -42,13 +42,17 @@ const NATIVE_TEXT = {
     comment: "Title of the system's folder dialog that chooses where a session is exported to",
     message: "Wohin ausgeben?",
   }),
-  chooseProjectFolder: msg({
-    comment: "Title of the system's folder dialog for an export that brings originals and project file along",
-    message: "Wohin soll der Projektordner?",
+  chooseOutputFolder: msg({
+    comment: "Title of the system's folder dialog for the folder all exports of the project go into",
+    message: "Ausgabeordner wählen",
   }),
   exportHere: msg({
     comment: "Button of the system's folder dialog: export into this folder",
     message: "Hier ausgeben",
+  }),
+  useThisFolder: msg({
+    comment: "Button of the system's folder dialog: take this folder as the project's output folder",
+    message: "Diesen Ordner nehmen",
   }),
   checkExportFolder: msg({
     comment: "Title of the system's folder dialog that checks an export folder",
