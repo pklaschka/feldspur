@@ -131,8 +131,8 @@ describe("how far an export is", () => {
     montageVideo: { montageDurationMs: 600_000, montageFormat: DEFAULT_FORMAT },
   };
   const createFiles = (montageVideo: ExportFileProgress["state"]): ExportFileProgress[] => [
-    { kind: "sessionTranscript", name: "Einsatz.docx", state: "done" },
-    { kind: "montageVideo", name: "Einsatz.mp4", state: montageVideo },
+    { kind: "sessionTranscript", name: "Einsatz.docx", state: "done", sizeBytes: 18_000 },
+    { kind: "montageVideo", name: "Einsatz.mp4", state: montageVideo, sizeBytes: null },
   ];
   const HALF_RENDERED: ExportProgress = {
     step: "montageVideo",

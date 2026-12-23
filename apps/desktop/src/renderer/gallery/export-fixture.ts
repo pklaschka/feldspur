@@ -71,6 +71,7 @@ export const createExportFiles = (doneCount: number, nextState: ExportFileState)
     kind,
     name: kind,
     state: index < doneCount ? "done" : index === doneCount ? nextState : "pending",
+    sizeBytes: index < doneCount ? FILE_SIZE_BYTES[kind] : null,
   }));
 
 /** An export of two days after the session; a transcript was imported and a clock set since. */
@@ -143,7 +144,7 @@ export const createWireError = (code: string, params: WireError["params"]): Wire
 });
 
 /** An export that just finished, with two originals missing. */
-export const WRITTEN: SessionExportOutcome = {
+export const WRITTEN: Extract<SessionExportOutcome, { kind: "written" }> = {
   kind: "written",
   dir: SESSION_EXPORT_DIR,
   tookDurationMs: toMilliseconds({ minutes: 19 }),

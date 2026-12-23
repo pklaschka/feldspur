@@ -90,8 +90,18 @@ export class ExportFolder {
         kind,
         name: EXPORT_FILE_NAME_BY_KIND[kind](this.#options.exportNames.base),
         state,
+        sizeBytes: state === "done" || state === "kept" ? this.#getSizeBytes(kind) : null,
       })),
     );
+  }
+
+  /** Size of the finished files of a kind, from the stamps they were noted with. */
+  #getSizeBytes(kind: ExportFileKind): number | null {
+    const sizes = (this.#finishedNamesByKind.get(kind) ?? []).map((fileName) =>
+      // “size:mtime”, or “missing”.
+      Number.parseInt(this.#stampByFileName.get(fileName) ?? "", 10),
+    );
+    return sizes.length > 0 && sizes.every(Number.isFinite) ? sizes.reduce((sum, bytes) => sum + bytes, 0) : null;
   }
 
   /** The export begins to create a kind of file. */

@@ -6,9 +6,9 @@
 import { mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
+import { ProjectExportDefaults, ProjectStore, type Placement } from "@feldspur/core";
 import { createPlainDateTimeMs } from "@feldspur/core/time";
-import { applyImport, scanPaths } from "@feldspur/media";
+import { applyImport, createSessionTranscript, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openExportWindow } from "./fake-webcontents.ts";
@@ -27,7 +27,8 @@ vi.mock("../src/main/project-export-defaults.ts", () => ({
   getProjectExportDefaults: () => project.projectExportDefaults,
 }));
 const { runSessionExport } = await import("../src/main/export.ts");
-const { getMontageIdChange, getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
+const { getMontageIdChange, getSessionExportability, getSessionExportOverview } =
+  await import("../src/main/session-export-overview.ts");
 const { getProjectExportOverview } = await import("../src/main/project-export-overview.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
@@ -70,10 +71,29 @@ describe("a session without anything to export", () => {
           plainDateString: "2026-09-16",
           exportState: "empty",
           sizeBytes: null,
+          deletedSizeBytes: null,
           exportDurationMs: null,
         },
       ],
     });
+    store.close();
+  });
+
+  it("says that there are only pauses when recordings lie on the timeline all the same", () => {
+    // Given: a transcript without any montage
+    setDefaults({ video: true });
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Leer", date: "2026-09-16", extra: {} }).id;
+    const emptyTranscript = createSessionTranscript(store, sessionId);
+    const placements = new Map([["source-1", {} as Placement]]);
+    // When, Then
+    expect(getSessionExportability(emptyTranscript)).toBe("nothingTimed");
+    expect(
+      getSessionExportability({
+        ...emptyTranscript,
+        resolvedTimeline: { ...emptyTranscript.resolvedTimeline, placements },
+      }),
+    ).toBe("onlyPauses");
     store.close();
   });
 });

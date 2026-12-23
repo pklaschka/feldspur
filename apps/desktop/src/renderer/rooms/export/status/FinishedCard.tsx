@@ -1,6 +1,8 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Ref } from "react";
 import type { LastSessionExport } from "../../../../shared/api.ts";
+import { useErrorToast } from "../../../errors/index.ts";
+import { usePlatform } from "../../../platform/index.ts";
 import { formatBytes, formatDateTime } from "../../../i18n/index.ts";
 import { Badge, CommandButton, CommandIconButton, LinkButton } from "../../../ui/index.ts";
 import type { CitedMoment } from "../citationText.ts";
@@ -107,18 +109,40 @@ function ImportNote(props: { hasMontageVideo: boolean; actions: ExportRoomAction
   );
 }
 
+/** The folder of an earlier export under another name that still lies beside this one, and a link that shows it. */
+function FormerExportDirNote(props: { formerSessionExportDir: string }) {
+  const platform = usePlatform();
+  const showErrorToast = useErrorToast();
+  const formerFolderName = props.formerSessionExportDir.split(/[\\/]/).at(-1);
+  return (
+    <StatusCardNote>
+      <Trans comment="Room “Ausgabe”, card “Der Ordner steht.”, when the session's folder got another name since the last export; {formerFolderName}: like “2026-09-14_Wochenmarkt”">
+        Der frühere Ordner {formerFolderName} liegt noch daneben. Feldspur löscht ihn nicht.
+      </Trans>{" "}
+      <LinkButton onClick={() => void platform.showInFolder(props.formerSessionExportDir).catch(showErrorToast)}>
+        <Trans comment="Room “Ausgabe”: link that shows the folder of an earlier export in the file manager">
+          Früheren Ordner zeigen
+        </Trans>
+      </LinkButton>
+    </StatusCardNote>
+  );
+}
+
 /**
  * The card of a session whose folder is written and current (design `ordner-fertig`), with the offset shadow only
  * this card has: “Der Ordner steht.” with the badge “aktuell”, when, how many files, size and duration; the montage
  * ID with a button that copies it; how a moment is cited, with the citation of the moment looked at last, “Kopieren”
  * and the link into the handbook; how the session transcript gets into MAXQDA; the main button “Ordner zeigen” and “Im
- * Viewer ansehen”; and that the folder explains itself.
+ * Viewer ansehen”; that the folder explains itself; and, directly after an export, the folder of an
+ * earlier one that still lies beside it.
  *
+ * @param props.formerSessionExportDir The folder an earlier export left beside this one; `null`: none.
  * @param props.citation The citation of a moment of the session.
  * @param props.citedMoment Which moment that is; `null`: the citation names none.
  */
 export function FinishedCard(props: {
   lastExport: LastSessionExport;
+  formerSessionExportDir: string | null;
   citation: string;
   citedMoment: CitedMoment | null;
   actions: ExportRoomActions;
@@ -165,6 +189,7 @@ export function FinishedCard(props: {
           </Trans>
         </StatusCardNote>
       )}
+      {props.formerSessionExportDir && <FormerExportDirNote formerSessionExportDir={props.formerSessionExportDir} />}
     </StatusCard>
   );
 }

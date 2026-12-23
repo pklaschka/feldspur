@@ -1,6 +1,5 @@
 /**
- * States of the gallery for the room “Ausgabe”: the seven screens of the design (`ordner*`), the ways an export can
- * stop (held by the originals check, cancelled, failed for another reason), a session with nothing to export, the
+ * States of the gallery for the room “Ausgabe”: the seven screens of the design (`ordner*`), a session with nothing to export, the
  * export folder not chosen or gone, the check of the folder, and the card of a running export in the rail.
  */
 import { toMilliseconds } from "@feldspur/core/time";
@@ -9,19 +8,16 @@ import { showAfterSteps, showApp } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
 import { SESSION_ID } from "./fixtures.ts";
 import {
-  createExportFiles,
   createPlannedExportFiles,
-  createWireError,
   CURRENT_OVERVIEW,
-  HELD,
   LAST_EXPORT,
   LAST_EXPORT_ONLY_TEXT,
   NO_SPACE,
-  EXPORT_DIR,
   EXPORT_RUN,
   SESSION_EXPORT_DIR,
   WRITTEN,
 } from "./export-fixture.ts";
+import { ENDED_EXPORT_STATES } from "./endedExportStates.tsx";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/export`;
@@ -58,7 +54,10 @@ const DESIGN_STATES: readonly GalleryState[] = [
     design: "ordner-laeuft",
     group: "rooms/export",
     title: "Ausgabe: an export runs, the montage video is being written",
-    render: showRoom({ exportRun: EXPORT_RUN }),
+    render: showRoom({
+      exportRun: EXPORT_RUN,
+      sessionExportOverview: { plannedExportFiles: createPlannedExportFiles([]) },
+    }),
   },
   {
     id: "export-finished",
@@ -101,7 +100,7 @@ const DESIGN_STATES: readonly GalleryState[] = [
   },
 ];
 
-/** What the design has no screen of. */
+/** What the design has no screen of, besides the ways an export can end (`endedExportStates.tsx`). */
 const FURTHER_STATES: readonly GalleryState[] = [
   {
     id: "export-current",
@@ -110,34 +109,24 @@ const FURTHER_STATES: readonly GalleryState[] = [
     render: showRoom({ sessionExportOverview: CURRENT_OVERVIEW }),
   },
   {
-    id: "export-held",
+    id: "export-stale-deletes",
     group: "rooms/export",
-    title: "Ausgabe: the originals check found something, nothing written",
-    render: showRoom({ sessionExportOutcome: HELD }),
-  },
-  {
-    id: "export-cancelled",
-    group: "rooms/export",
-    title: "Ausgabe: cancelled, three files stay in the folder",
+    title: "Ausgabe: outdated, files are gone from the folder and others will be deleted",
     render: showRoom({
-      sessionExportOutcome: {
-        kind: "cancelled",
-        exportFiles: createExportFiles(3, "failed"),
-        targetExportDir: EXPORT_DIR,
-      },
-    }),
-  },
-  {
-    id: "export-failed-other",
-    group: "rooms/export",
-    title: "Ausgabe: failed for a reason other than space",
-    render: showRoom({
-      sessionExportOutcome: {
-        kind: "failed",
-        error: createWireError("media/write-check.noWriteAccess", { dir: SESSION_EXPORT_DIR }),
-        exportFiles: [],
-        targetExportDir: EXPORT_DIR,
-        missingBytes: null,
+      projectExportDefaults: { video: false, viewer: false },
+      sessionExportOverview: {
+        montageId: LAST_EXPORT.montageId,
+        plannedExportFiles: createPlannedExportFiles(["documentVariables"]).map((plannedExportFile) =>
+          plannedExportFile.kind === "montageVideo" || plannedExportFile.kind === "viewer"
+            ? { ...plannedExportFile, isChosen: false, nextAction: "remove" }
+            : plannedExportFile,
+        ),
+        lastExport: {
+          ...LAST_EXPORT,
+          staleReasons: [],
+          missingFileNames: ["2026-09-14_Wochenmarkt.docx", "LIESMICH.html"],
+          montageIdChange: { videoBlocks: false, textBlock: false },
+        },
       },
     }),
   },
@@ -184,6 +173,12 @@ const FURTHER_STATES: readonly GalleryState[] = [
     group: "rooms/export",
     title: "Ausgabe: nothing to export, only context material",
     render: showRoom({ sessionExportOverview: { exportability: "onlyContext" } }),
+  },
+  {
+    id: "export-only-pauses",
+    group: "rooms/export",
+    title: "Ausgabe: nothing to export, the recordings are nothing but pauses",
+    render: showRoom({ sessionExportOverview: { exportability: "onlyPauses" } }),
   },
   {
     id: "export-dir-not-chosen",
@@ -260,4 +255,8 @@ const FURTHER_STATES: readonly GalleryState[] = [
 ];
 
 /** All states of the room “Ausgabe”. */
-export const EXPORT_GALLERY_STATES: readonly GalleryState[] = [...DESIGN_STATES, ...FURTHER_STATES];
+export const EXPORT_GALLERY_STATES: readonly GalleryState[] = [
+  ...DESIGN_STATES,
+  ...ENDED_EXPORT_STATES,
+  ...FURTHER_STATES,
+];

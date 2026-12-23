@@ -26,7 +26,7 @@ import {
   type ExportResult,
 } from "@feldspur/media";
 import { toFeldspurError, toWire, type FeldspurError } from "@feldspur/core/errors";
-import type { SessionExportOutcome } from "../shared/api.ts";
+import type { SessionExportOutcome, SessionExportOverrides } from "../shared/api.ts";
 import { getExportContents } from "./export-contents.ts";
 import { learnMontageRenderDuration } from "./export-duration.ts";
 import { findFormerSessionExportDir, getSessionExportDir, getMontageCacheRoot } from "./export-folder.ts";
@@ -53,6 +53,8 @@ interface SessionExportOptions {
   software?: string;
   /** Feldspur with version and address for the metadata (RO-Crate). */
   softwareRef?: { version: string; url: string };
+  /** What `settings` holds only for this export, for an outcome that offers to try again. */
+  overrides?: SessionExportOverrides;
   /** Deliberately skip findings of the check (missing required files still stop the export). */
   acceptOriginals?: boolean;
   /** Write every file, also those that could stay in the folder. */
@@ -134,7 +136,7 @@ async function writeSessionExport(
     progress,
   );
   const originalsCheckCounts = countOriginalsCheck(originalsCheck);
-  if (isHeld) return { kind: "held", originalsCheck, targetExportDir };
+  if (isHeld) return { kind: "held", originalsCheck, targetExportDir, overrides: options.overrides };
   changeExportRun({ originalsCheckCounts });
   // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
   const sessionTranscript = createSessionTranscript(store, sessionId, montageOptions);
@@ -238,7 +240,11 @@ export async function exportSessionInRun(
   sessionExportJob: SessionExportJob,
   surroundings: SessionExportSurroundings = {},
 ): Promise<SessionExportOutcome> {
-  const { sessionId, targetExportDir } = sessionExportJob;
+  const {
+    sessionId,
+    targetExportDir,
+    options: { overrides },
+  } = sessionExportJob;
   const { signal, changeExportRun } = exportRunReporter;
   let getExportFiles = (): ExportFileProgress[] => [];
   forgetSessionExportOutcome(sessionId);
@@ -251,13 +257,13 @@ export async function exportSessionInRun(
   ).catch((failure: unknown): SessionExportOutcome => {
     if (signal.aborted) {
       const exportFiles = getExportFilesAtEnd(getExportFiles(), "pending");
-      return { kind: "cancelled", exportFiles, targetExportDir };
+      return { kind: "cancelled", exportFiles, targetExportDir, overrides };
     }
     const error = toFeldspurError(failure, "main/export");
     log("export", `failed: ${error.code}`);
     const exportFiles = getExportFilesAtEnd(getExportFiles(), "failed");
     const missingBytes = getMissingBytes(error, sessionExportJob, exportFiles);
-    return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, missingBytes };
+    return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, overrides, missingBytes };
   });
   keepSessionExportOutcome(sessionId, sessionExportOutcome);
   return sessionExportOutcome;

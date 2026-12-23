@@ -1,19 +1,12 @@
 import { restoreFromWire } from "@feldspur/core/errors";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Ref } from "react";
-import type { ProjectExportDefaults, SessionExportRequest, SessionExportOutcome } from "../../../../shared/api.ts";
+import type { ProjectExportDefaults, SessionExportOutcome } from "../../../../shared/api.ts";
 import { ErrorNote, getShownError } from "../../../errors/index.ts";
 import { formatBytes } from "../../../i18n/index.ts";
-import { Button } from "../../../ui/index.ts";
-import type { ExportRoomActions } from "../exportRoomActions.ts";
-import { formatVideoHeight } from "../exportTexts.ts";
-import {
-  diagnoseExportFailure,
-  DISK_FULL_CODE,
-  NOT_ENOUGH_SPACE_CODE,
-  type ExportFailureDiagnosis,
-  type ExportFailureRemedy,
-} from "./exportFailureDiagnosis.ts";
+import { getRepeatedRequest, type ExportRoomActions } from "../exportRoomActions.ts";
+import { RemedyButton } from "./RemedyButton.tsx";
+import { diagnoseExportFailure, DISK_FULL_CODE, NOT_ENOUGH_SPACE_CODE } from "./exportFailureDiagnosis.ts";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 
 /** The export that failed, as the main process answered it. */
@@ -57,72 +50,6 @@ function WrittenFilesNote(props: { failedOutcome: FailedOutcome }) {
   );
 }
 
-/** One remedy as a button; the first of the card is its main button. */
-function RemedyButton(props: {
-  remedy: ExportFailureRemedy;
-  isMain: boolean;
-  failedOutcome: FailedOutcome;
-  exportFailureDiagnosis: ExportFailureDiagnosis;
-  projectExportDefaults: ProjectExportDefaults;
-  isExportBlocked: boolean;
-  onStartExport: (request: SessionExportRequest) => void;
-}) {
-  const { t } = useLingui();
-  const { remedy, failedOutcome, exportFailureDiagnosis } = props;
-  const { targetExportDir } = failedOutcome;
-  const shared = { variant: props.isMain ? ("primary" as const) : undefined, disabled: props.isExportBlocked };
-  if (remedy === "otherDir")
-    return (
-      <Button {...shared} onClick={() => props.onStartExport({ askForOtherDir: true })}>
-        <Trans comment="Room “Ausgabe”, card of a failed export: asks for another folder and exports there">
-          In anderen Ordner ausgeben…
-        </Trans>
-      </Button>
-    );
-  if (remedy === "retryAfterFreeingSpace")
-    return (
-      <Button
-        {...shared}
-        tooltip={
-          exportFailureDiagnosis.spaceNeed === "workDir"
-            ? t`Wenn du auf dem Systemlaufwerk inzwischen Platz geschaffen hast`
-            : t`Wenn du im Ausgabeordner inzwischen Platz geschaffen hast`
-        }
-        onClick={() => props.onStartExport({ targetExportDir })}
-      >
-        <Trans comment="Room “Ausgabe”, card of a failed export for lack of space: tries again into the same folder">
-          Platz geschaffen, erneut versuchen
-        </Trans>
-      </Button>
-    );
-  if (remedy === "smallerVideo" && exportFailureDiagnosis.smallerVideoHeight !== null) {
-    const smallerVideoHeight = exportFailureDiagnosis.smallerVideoHeight;
-    const smallerHeightName = formatVideoHeight(smallerVideoHeight);
-    const defaultHeightName = formatVideoHeight(props.projectExportDefaults.videoHeight);
-    return (
-      <Button
-        {...shared}
-        tooltip={t({
-          comment: "Room “Ausgabe”, tooltip of “Dieses Mal in 540p ausgeben”; {defaultHeightName}: like 720p",
-          message: `Die Vorgabe für die anderen Einsätze bleibt bei ${defaultHeightName}.`,
-        })}
-        onClick={() => props.onStartExport({ targetExportDir, overrides: { videoHeight: smallerVideoHeight } })}
-      >
-        <Trans comment="Room “Ausgabe”, card of a failed export for lack of space: exports once in a smaller resolution; {smallerHeightName}: like 540p">
-          Dieses Mal in {smallerHeightName} ausgeben
-        </Trans>
-      </Button>
-    );
-  }
-  return (
-    <Button {...shared} onClick={() => props.onStartExport({ targetExportDir })}>
-      <Trans comment="Room “Ausgabe”, card of a failed export: tries again into the same folder">
-        Erneut versuchen
-      </Trans>
-    </Button>
-  );
-}
-
 /**
  * The card of a failed export (design `ordner-fehler`), with a border in the bad colour and read out when it
  * appears: “Die Ausgabe ist nicht fertig geworden.”, the reason in the words of the error (for
@@ -141,7 +68,8 @@ export function FailedCard(props: {
   const { failedOutcome, projectExportDefaults } = props;
   const exportFailureDiagnosis = diagnoseExportFailure(
     failedOutcome.error,
-    projectExportDefaults.videoHeight,
+    // After “Dieses Mal in 540p ausgeben” the next smaller one is 360p.
+    failedOutcome.overrides?.videoHeight ?? projectExportDefaults.videoHeight,
     projectExportDefaults.video,
   );
   return (
@@ -168,7 +96,7 @@ export function FailedCard(props: {
             key={remedy}
             remedy={remedy}
             isMain={remedyIndex === 0}
-            failedOutcome={failedOutcome}
+            repeatedRequest={getRepeatedRequest(failedOutcome)}
             exportFailureDiagnosis={exportFailureDiagnosis}
             projectExportDefaults={projectExportDefaults}
             isExportBlocked={props.isExportBlocked}

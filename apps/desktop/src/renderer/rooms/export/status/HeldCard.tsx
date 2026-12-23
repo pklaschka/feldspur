@@ -4,7 +4,7 @@ import type { ReactNode, Ref } from "react";
 import type { SessionExportOutcome, SessionView } from "../../../../shared/api.ts";
 import { getMismatchText } from "../../../errors/index.ts";
 import { Button } from "../../../ui/index.ts";
-import type { ExportRoomActions } from "../exportRoomActions.ts";
+import { getRepeatedRequest, type ExportRoomActions } from "../exportRoomActions.ts";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 import styles from "./HeldCard.module.css";
 
@@ -61,7 +61,6 @@ export function HeldCard(props: {
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { heldOutcome, actions } = props;
-  const { targetExportDir } = heldOutcome;
   const { blocking, warnings } = heldOutcome.originalsCheck;
   const blockingCount = blocking.length;
   const isBlocked = blockingCount > 0;
@@ -105,7 +104,7 @@ export function HeldCard(props: {
       <HeldCardActions
         isBlocked={isBlocked}
         isExportBlocked={props.isExportBlocked}
-        onExportAnyway={() => actions.startExport({ acceptOriginals: true, targetExportDir })}
+        onExportAnyway={() => actions.startExport({ ...getRepeatedRequest(heldOutcome), acceptOriginals: true })}
         onDismiss={actions.dismissOutcome}
       />
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />

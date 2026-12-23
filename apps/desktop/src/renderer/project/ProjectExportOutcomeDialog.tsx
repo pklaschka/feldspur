@@ -2,21 +2,27 @@
  * How “Alle Einsätze ausgeben” ended, as a dialog over the overview: what became of each session, and the ways into the
  * folder. The other pages say it with a message that leads here (`useProjectExportMessage.ts`).
  */
+import { restoreFromWire, type WireError } from "@feldspur/core/errors";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ProjectExportOutcome } from "../../shared/api.ts";
+import { shortenHomeDir } from "../../shared/folder.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { EXPORT_DIR_GONE_TEXT } from "../i18n/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { Button, Dialog, Note } from "../ui/index.ts";
 import { ProjectExportOutcomeRow } from "./ProjectExportOutcomeRow.tsx";
-import { getProjectExportOutcomeTitle } from "./projectExportTexts.ts";
-import { useProjectExportOutcome } from "./useProjectExport.ts";
+import { getProjectExportOutcomeTitle, isNotBegun } from "./projectExportTexts.ts";
+import { useIsExportRunning, useProjectExportOutcome, useStartProjectExport } from "./useProjectExport.ts";
+import { useProjectExportDefaults } from "./useProjectExportDefaults.ts";
 import styles from "./ProjectExportOutcomeDialog.module.css";
 
 /** Start of the name of the readme among the files the export wrote on top of the sessions' folders. */
 const README_NAME_START = "LIESMICH";
+/** Whether this export wrote the readme that describes all sessions. */
+const isReadmeWritten = ({ files }: ProjectExportOutcome) =>
+  files.some((fileName) => fileName.startsWith(README_NAME_START));
 
 /**
  * Shows itself as soon as an export of all sessions has ended and until it is closed; then the main process forgets how
@@ -71,12 +77,99 @@ function FolderLinksNotes(props: { folderLinks: ReturnType<typeof useFolderLinks
   );
 }
 
-/** The dialog itself, for a result that is there. */
+/**
+ * Why the export folder could not be used, with “Ausgabeordner ändern…”; once another one is chosen, its path instead.
+ * What fails there is said here, since messages wait while a dialog is open.
+ */
+function ExportDirErrorSection(props: { exportDirError: WireError }) {
+  const { projectExportDefaults, savedAt, error, isChanging, chooseExportDir } = useProjectExportDefaults();
+  const newExportDir = savedAt > 0 ? projectExportDefaults?.exportDir : null;
+  const shownExportDir = newExportDir && shortenHomeDir(newExportDir);
+  return (
+    <>
+      {!shownExportDir && <ErrorNote error={restoreFromWire(props.exportDirError)} />}
+      <p role="status">
+        {shownExportDir && (
+          <Trans comment="Result of exporting all sessions, after another export folder was chosen; {shownExportDir}: its path">
+            Der Ausgabeordner ist jetzt {shownExportDir}.
+          </Trans>
+        )}
+      </p>
+      {error && <ErrorNote error={error} />}
+      <div>
+        <Button icon="folder" disabled={isChanging} onClick={chooseExportDir}>
+          <Trans comment="Button in the result of exporting all sessions when the export folder could not be used: asks for another one">
+            Ausgabeordner ändern…
+          </Trans>
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** The buttons at the foot: into the folder, once more while something is missing, and “Schließen”. */
+function OutcomeActions(props: {
+  projectExportOutcome: ProjectExportOutcome;
+  folderLinks: ReturnType<typeof useFolderLinks>;
+  isExportRunning: boolean;
+  onExportAgain: () => void;
+  onClose: () => void;
+}) {
+  const { projectExportOutcome, folderLinks } = props;
+  return (
+    <>
+      {!isNotBegun(projectExportOutcome) && (
+        <Button icon="folder" onClick={folderLinks.showDir}>
+          <Trans comment="Button that shows the export folder in the file manager">Ordner zeigen</Trans>
+        </Button>
+      )}
+      {isReadmeWritten(projectExportOutcome) && (
+        <Button onClick={folderLinks.openReadme}>
+          <Trans comment="Button that opens the readme of the exported project in the browser">LIESMICH öffnen</Trans>
+        </Button>
+      )}
+      {!projectExportOutcome.complete && (
+        <Button disabled={props.isExportRunning} onClick={props.onExportAgain}>
+          <Trans comment="Button in the result of exporting all sessions: exports once more what is not finished">
+            Erneut ausgeben
+          </Trans>
+        </Button>
+      )}
+      <Button variant="primary" data-autofocus onClick={props.onClose}>
+        <Trans comment="Button that closes the dialog on how an export ended">Schließen</Trans>
+      </Button>
+    </>
+  );
+}
+
+/** What stands below the sessions about the readme they share; nothing where the folder's error says it already. */
+function ReadmeNote(props: { projectExportOutcome: ProjectExportOutcome }) {
+  const { projectExportOutcome } = props;
+  if (projectExportOutcome.exportDirError) return null;
+  if (!isReadmeWritten(projectExportOutcome) && projectExportOutcome.complete) return null;
+  return (
+    <p className={styles.readmeNote}>
+      {isReadmeWritten(projectExportOutcome) ? (
+        <Trans>Die gemeinsame LIESMICH beschreibt alle Einsätze im Ordner.</Trans>
+      ) : (
+        <Trans>Die gemeinsame LIESMICH fehlt, bis alle gewählten Einsätze im Ordner stehen.</Trans>
+      )}
+    </p>
+  );
+}
+
+/**
+ * The dialog itself, for a result that is there. “Erneut ausgeben” and “Trotzdem ausgeben” start another export of the
+ * same sessions, which closes the dialog; those that lie in the folder in their current state stay untouched.
+ */
 function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExportOutcome; onClose: () => void }) {
   const { i18n } = useLingui();
   const { projectExportOutcome } = props;
+  const { exportDirError, sessions } = projectExportOutcome;
   const folderLinks = useFolderLinks();
-  const isReadmeWritten = projectExportOutcome.files.some((fileName) => fileName.startsWith(README_NAME_START));
+  const startProjectExport = useStartProjectExport();
+  const isExportRunning = useIsExportRunning();
+  const sessionIds = sessions.map(({ sessionId }) => sessionId);
   return (
     <Dialog
       open={props.open}
@@ -84,38 +177,32 @@ function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExpo
       size="list"
       title={i18n._(getProjectExportOutcomeTitle(projectExportOutcome))}
       actions={
-        <>
-          <Button icon="folder" onClick={folderLinks.showDir}>
-            <Trans comment="Button that shows the export folder in the file manager">Ordner zeigen</Trans>
-          </Button>
-          {isReadmeWritten && (
-            <Button onClick={folderLinks.openReadme}>
-              <Trans comment="Button that opens the readme of the exported project in the browser">
-                LIESMICH öffnen
-              </Trans>
-            </Button>
-          )}
-          <Button variant="primary" data-autofocus onClick={props.onClose}>
-            <Trans comment="Button that closes the dialog on how an export ended">Schließen</Trans>
-          </Button>
-        </>
+        <OutcomeActions
+          projectExportOutcome={projectExportOutcome}
+          folderLinks={folderLinks}
+          isExportRunning={isExportRunning}
+          onExportAgain={() => startProjectExport({ sessionIds })}
+          onClose={props.onClose}
+        />
       }
     >
       <div className={styles.projectExportOutcomeDialog}>
-        <ul>
-          {projectExportOutcome.sessions.map((session) => (
-            <ProjectExportOutcomeRow key={session.sessionId} session={session} />
-          ))}
-        </ul>
-        {(isReadmeWritten || !projectExportOutcome.complete) && (
-          <p className={styles.readmeNote}>
-            {isReadmeWritten ? (
-              <Trans>Die gemeinsame LIESMICH beschreibt alle Einsätze im Ordner.</Trans>
-            ) : (
-              <Trans>Die gemeinsame LIESMICH fehlt, bis alle gewählten Einsätze im Ordner stehen.</Trans>
-            )}
-          </p>
+        {exportDirError && <ExportDirErrorSection exportDirError={exportDirError} />}
+        {!isNotBegun(projectExportOutcome) && (
+          <ul>
+            {sessions.map((session) => (
+              <ProjectExportOutcomeRow
+                key={session.sessionId}
+                session={session}
+                isExportRunning={isExportRunning}
+                onExportAnyway={() =>
+                  startProjectExport({ sessionIds, acceptOriginalsSessionIds: [session.sessionId] })
+                }
+              />
+            ))}
+          </ul>
         )}
+        <ReadmeNote projectExportOutcome={projectExportOutcome} />
         <FolderLinksNotes folderLinks={folderLinks} />
       </div>
     </Dialog>

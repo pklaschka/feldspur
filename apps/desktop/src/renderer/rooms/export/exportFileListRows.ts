@@ -112,12 +112,14 @@ function getMarkedRows(
       const showsSize = describesOutcome
         ? exportFileProgressMark === "inFolder"
         : exportFileProgressMark !== "beingWritten";
+      // What the export has just written counts; the plan still knows the file of the export before.
+      const writtenSizeBytes = exportFiles?.find(({ kind }) => kind === plannedExportFile.kind)?.sizeBytes;
       return {
         kind: plannedExportFile.kind,
         isChosen: true,
         exportFileProgressMark,
         announcedNextAction: null,
-        sizeBytes: showsSize ? getShownSizeBytes(plannedExportFile) : null,
+        sizeBytes: showsSize ? (writtenSizeBytes ?? getShownSizeBytes(plannedExportFile)) : null,
         describesOutcome,
       };
     });

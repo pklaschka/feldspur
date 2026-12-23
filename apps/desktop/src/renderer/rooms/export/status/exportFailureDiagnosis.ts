@@ -62,7 +62,7 @@ export interface ExportFailureDiagnosis {
 /**
  * Reads the error of a failed export.
  *
- * @param videoHeight The frame height of the defaults; the next smaller one is offered once, unless it is the smallest
+ * @param videoHeight The frame height the export was asked for; the next smaller one is offered once, unless it is the smallest
  *   already or the space is missing for something else. Another folder does not help where the system drive is full.
  */
 export function diagnoseExportFailure(

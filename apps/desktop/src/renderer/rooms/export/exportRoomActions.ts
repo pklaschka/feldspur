@@ -1,5 +1,14 @@
 /** What the cards and links of the room “Ausgabe” can ask the room to do; the room builds it once (`Room.tsx`). */
-import type { SessionExportRequest } from "../../../shared/api.ts";
+import type { SessionExportOutcome, SessionExportRequest } from "../../../shared/api.ts";
+
+/**
+ * The request that tries a stopped export again: into the same folder, with the same deviations from the defaults
+ * (“Dieses Mal in 540p ausgeben”).
+ */
+export const getRepeatedRequest = ({
+  targetExportDir,
+  overrides,
+}: Exclude<SessionExportOutcome, { kind: "written" }>): SessionExportRequest => ({ targetExportDir, overrides });
 
 /** The calls of the room “Ausgabe” that its parts trigger with a button or link. */
 export interface ExportRoomActions {

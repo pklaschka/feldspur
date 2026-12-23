@@ -35,6 +35,7 @@ const createOverviewSession = (
   plainDateString: "2026-09-14",
   exportState: "never",
   sizeBytes: 1e9,
+  deletedSizeBytes: null,
   exportDurationMs: toMilliseconds({ minutes: 10 }),
   ...part,
 });
@@ -162,6 +163,24 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     expect(getRows()[0]?.textContent).toMatch(/–$/);
   });
 
+  it("says what is deleted from the folders of the chosen sessions, and how much", async () => {
+    // Given
+    const sessions = [1e9, 1.1e9, null].map((deletedSizeBytes, index) =>
+      createOverviewSession({ sessionId: `session-${index}`, exportState: "stale", deletedSizeBytes }),
+    );
+    await openDialog({}, { ...OVERVIEW, sessions });
+    const getText = () => normalizeSpaces(getDialog()!.textContent);
+    // Then
+    expect(getText()).toContain(
+      "Bei 2 Einsätzen wird aus dem Ordner gelöscht, was nicht mehr ausgewählt ist (2,1 GB).",
+    );
+    // When, Then
+    await click(getBox(0));
+    expect(getText()).toContain("Bei 1 Einsatz wird aus dem Ordner gelöscht, was nicht mehr ausgewählt ist (1,1 GB).");
+    await click(getBox(1));
+    expect(getText()).not.toContain("gelöscht");
+  });
+
   it("says when the folder is not there, and shows another one after it was chosen", async () => {
     // Given
     let overview: ProjectExportOverview = { ...OVERVIEW, exportDirState: "missing" };
@@ -239,7 +258,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
     session                                                                             | says
     ${{ outcome: "unchanged" }}                                                         | ${"bleibt liegen"}
     ${{ outcome: "empty" }}                                                             | ${"noch kein Material"}
-    ${{ outcome: "held", originalsCheckCounts: { blockingCount: 2, warningCount: 1 } }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz"}
+    ${{ outcome: "held", originalsCheckCounts: { blockingCount: 2, warningCount: 1 } }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz · Trotzdem ausgeben"}
     ${{ outcome: "failed", error: toWire(failure) }}                                    | ${"nicht fertig geworden: "}
     ${{ outcome: "cancelled" }}                                                         | ${"abgebrochen"}
     ${{ outcome: "pending" }}                                                           | ${"nicht mehr begonnen"}
@@ -256,6 +275,75 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
     expect(getRows()[0]?.textContent).toContain(`15.09. Zoo, zweiter Tag ${says}`);
     expect(getDialog()?.textContent).toContain("Die gemeinsame LIESMICH fehlt");
     expect(getDialogButton("LIESMICH öffnen")).toBeUndefined();
+  });
+
+  /** Two sessions, the first with this outcome. */
+  const createStoppedResult = (session: Partial<ProjectExportSession>, more: Partial<ProjectExportOutcome> = {}) => {
+    const [writtenSession] = createResult().sessions;
+    const sessions = [{ ...writtenSession!, sessionId: "session-1", ...session }, writtenSession!];
+    return createResult({ complete: false, files: [], sessions, ...more });
+  };
+
+  it("exports a held session anyway, and everything unfinished again", async () => {
+    // Given
+    const held = { outcome: "held", originalsCheckCounts: { blockingCount: 0, warningCount: 1 } } as const;
+    const exportProject = vi.fn(async () => null);
+    const projectExportOutcome = createStoppedResult(held);
+    const calls = { ...createExportStandIns({ projectExportOutcome }), exportProject };
+    await openApp("/overview", PROJECT, calls);
+    const sessionIds = ["session-1", "session-2"];
+
+    // When, Then: the outcome stands again, since the start was cancelled
+    await click(getDialogButton("Trotzdem ausgeben"));
+    expect(exportProject).toHaveBeenLastCalledWith({ sessionIds, acceptOriginalsSessionIds: ["session-1"] });
+    await click(getDialogButton("Erneut ausgeben"));
+    expect(exportProject).toHaveBeenLastCalledWith({ sessionIds });
+  });
+
+  it("does not offer “Trotzdem ausgeben” while required originals are missing", async () => {
+    const projectExportOutcome = createStoppedResult({ outcome: "held", blocking: true });
+    await openApp("/overview", PROJECT, createExportStandIns({ projectExportOutcome }));
+    expect(getDialogButton("Trotzdem ausgeben")).toBeUndefined();
+    expect(getDialogButton("Erneut ausgeben")).toBeDefined();
+  });
+
+  const exportDirError = toWire(
+    new FeldspurError({
+      code: "media/export.exportDirMissing",
+      origin: "media/export",
+      kind: "missing",
+      params: { dir: EXPORT_DIR },
+    }),
+  );
+
+  it("says why nothing began when the export folder is gone, and lets choose another one", async () => {
+    // Given
+    const sessions = createResult().sessions.map((session) => ({ ...session, outcome: "pending" as const }));
+    const projectExportOutcome = createResult({ complete: false, files: [], sessions, exportDirError });
+    const standIns = createExportStandIns({ projectExportOutcome });
+    const chooseExportDir = async () => ({
+      ...(await standIns.getProjectExportDefaults()),
+      exportDir: "/Volumes/Neu",
+    });
+    await openApp("/overview", PROJECT, { ...standIns, chooseExportDir });
+    expect(getDialog()?.querySelector("h1")?.textContent).toBe("Die Ausgabe hat nicht begonnen");
+    expect(getDialog()?.textContent).toContain(`Feldspur findet den Ausgabeordner ${EXPORT_DIR} nicht.`);
+    expect(getRows()).toHaveLength(0);
+    expect(getDialogButton("Ordner zeigen")).toBeUndefined();
+
+    // When
+    await click(getDialogButton("Ausgabeordner ändern…"));
+
+    // Then
+    expect(getDialog()?.textContent).toContain("Der Ausgabeordner ist jetzt /Volumes/Neu.");
+    expect(getDialog()?.textContent).not.toContain("Feldspur findet den Ausgabeordner");
+  });
+
+  it("says that only the shared readme is missing when the folder failed after the sessions", async () => {
+    const projectExportOutcome = createResult({ complete: false, files: [], exportDirError });
+    await openApp("/overview", PROJECT, createExportStandIns({ projectExportOutcome }));
+    expect(getDialog()?.querySelector("h1")?.textContent).toBe("Die gemeinsame LIESMICH fehlt");
+    expect(getRows().map((row) => row.textContent)).toEqual(["15.09. Zoo, zweiter Tag neu geschrieben"]);
   });
 
   it("shows the folder and the readme, and forgets the result when closed", async () => {
