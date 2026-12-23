@@ -1,5 +1,17 @@
 name: CI
 
+# Die Prüfungen laufen nebeneinander statt nacheinander, damit ein Pull Request nach rund fünf Minuten sein Ergebnis hat
+# (in einem Job hintereinander waren es im Dezember 2026 rund 18 Minuten, davon 9 für die Zustandsgalerie):
+#
+#   statisch   `vp run check`: Format, Lint, Typen, knip, Kataloge
+#   test       `vp test run`, auf zwei Jobs verteilt (--shard)
+#   e2e        Rauchtests der gebauten App (nur Linux)
+#   galerie    jeder Zustand der Zustandsgalerie durch axe, auf drei Jobs verteilt (nur Linux)
+#   check      wartet auf alle und trägt den Namen der Pflichtprüfung, „check (ubuntu-latest)“
+#
+# Wer einen Job dazunimmt, trägt ihn bei `check` unter `needs` ein; sonst kann ein Pull Request trotz roter Prüfung
+# gemergt werden.
+#
 # Sparsam mit Runnern: Pull Requests und main prüft nur Linux. Windows und macOS kommen dazu
 #   - mit dem Label „💻 alle-plattformen“ am Pull Request (Setzen des Labels startet alle-plattformen.yml, das diese
 #     Datei aufruft; ist das Label gesetzt, prüft auch jeder weitere Push alle Plattformen),
@@ -34,62 +46,85 @@ concurrency:
     ${{ github.event_name == 'pull_request' && format('ci-pr-{0}-{1}', github.workflow, github.event.pull_request.number) || format('ci-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Auf wie viele Jobs sich Tests und Zustandsgalerie verteilen; die Listen `teil` unten zählen genauso weit.
+  TEST_TEILE: 2
+  GALERIE_TEILE: 3
+
 jobs:
-  check:
+  statisch:
     strategy:
       fail-fast: false
       matrix:
         os: >-
           ${{ fromJSON((inputs.alle_plattformen || contains(github.event.pull_request.labels.*.name, '💻 alle-plattformen')) && '["ubuntu-latest", "windows-2022", "macos-latest"]' || '["ubuntu-latest"]') }}
+    name: statisch (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/einrichten
+      - run: vp run check
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: >-
+          ${{ fromJSON((inputs.alle_plattformen || contains(github.event.pull_request.labels.*.name, '💻 alle-plattformen')) && '["ubuntu-latest", "windows-2022", "macos-latest"]' || '["ubuntu-latest"]') }}
+        teil: [1, 2]
+    name: test (${{ matrix.os }}, ${{ matrix.teil }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      # Vite+ bringt Node, pnpm und den Abhängigkeits-Cache mit und führt `vp install` aus.
-      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
-        with:
-          node-version: 26
-          cache: true
-      # Linux prüft mit der LGPL-Fassung von ffmpeg/ffprobe, die auch im Installationspaket steckt
-      # (scripts/fetch-ffmpeg.mjs, BtbN „latest“): schneller als apt (rund 60 s, hing gelegentlich minutenlang am
-      # Ubuntu-Spiegel) und näher an dem, was ausgeliefert wird (OpenH264 statt libx264). Der Cache gilt eine
-      # Kalenderwoche; so folgt die CI dem täglichen Bau mit etwas Abstand und lädt nicht bei jedem Lauf 130 MB.
-      - name: Kalenderwoche (Linux)
-        if: runner.os == 'Linux'
-        id: woche
-        run: echo "woche=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      - name: FFmpeg-Cache (Linux)
-        if: runner.os == 'Linux'
-        id: ffmpeg-cache
-        uses: actions/cache@v6
-        with:
-          path: apps/desktop/vendor/ffmpeg/linux-x64
-          key: ffmpeg-ci-linux-x64-${{ hashFiles('scripts/fetch-ffmpeg.mjs', 'scripts/check-ffmpeg.mjs') }}-${{ steps.woche.outputs.woche }}
-      - name: FFmpeg (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          if [ "${{ steps.ffmpeg-cache.outputs.cache-hit }}" != "true" ]; then node scripts/fetch-ffmpeg.mjs; fi
-          head -n 4 apps/desktop/vendor/ffmpeg/linux-x64/BUILD.txt
-          echo "$PWD/apps/desktop/vendor/ffmpeg/linux-x64" >> "$GITHUB_PATH"
-          # xvfb gehört zum Runner-Image; nur wenn es einmal fehlt, über apt (ohne Empfehlungen und man-db-Lauf).
-          if ! command -v xvfb-run > /dev/null; then
-            sudo rm -f /var/lib/man-db/auto-update
-            sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb
-          fi
-      - name: FFmpeg (macOS)
-        if: runner.os == 'macOS'
-        run: brew install ffmpeg
-      - name: FFmpeg (Windows)
-        if: runner.os == 'Windows'
-        run: choco install ffmpeg -y --no-progress
-      - run: vp run check
-      - run: vp run test
-      - name: Desktop-Rauchtest (Linux)
-        if: runner.os == 'Linux'
+      - uses: ./.github/actions/einrichten
+      # Vitest teilt die Testdateien nach ihrem Pfad auf; jede läuft in genau einem Teil.
+      - run: vp test run --shard=${{ matrix.teil }}/${{ env.TEST_TEILE }}
+
+  e2e:
+    name: e2e (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/einrichten
+      - name: Desktop-Rauchtest
         run: |
           vp run @feldspur/desktop#native
           xvfb-run -a vp run e2e
-      # Jeder Zustand der Zustandsgalerie (apps/desktop/src/renderer/gallery) durch axe: WCAG 2.2 A und AA.
-      - name: Zustandsgalerie mit axe (Linux)
-        if: runner.os == 'Linux'
+
+  # Jeder Zustand der Zustandsgalerie (apps/desktop/src/renderer/gallery) durch axe: WCAG 2.2 A und AA.
+  galerie:
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3]
+    name: galerie (ubuntu-latest, ${{ matrix.teil }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/einrichten
+      - name: Zustandsgalerie mit axe
+        env:
+          FELDSPUR_GALLERY_SHARD: ${{ matrix.teil }}/${{ env.GALERIE_TEILE }}
         run: xvfb-run -a vp run gallery
+
+  # Die Pflichtprüfung für main (Ruleset): grün nur, wenn alle Jobs oben grün sind. `if: always()` lässt sie auch nach
+  # einem Fehler laufen, damit sie rot wird statt übersprungen; eine übersprungene Pflichtprüfung gilt als bestanden.
+  check:
+    needs: [statisch, test, e2e, galerie]
+    if: always()
+    name: check (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Alle Prüfungen bestanden
+        env:
+          ERGEBNISSE: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "statisch, test, e2e, galerie: $ERGEBNISSE"
+          for ergebnis in $ERGEBNISSE; do
+            if [ "$ergebnis" != "success" ]; then exit 1; fi
+          done
