@@ -78,6 +78,23 @@
     }
   }
 
+  /* A phone: the time line gets the width; without the tracks only the badge of the episodes stands in front. */
+  @media (width < 600px) {
+    .timeline,
+    .app[data-context="open"] .timeline {
+      --timeline-label-width: 112px;
+    }
+
+    /* The button of this row needs its whole width: of the words beside it only shreds would be left. */
+    #lanes-header :is(.caption, #mix-state) {
+      display: none;
+    }
+
+    .app .stage[data-tracks="closed"] .timeline {
+      --timeline-label-width: 28px;
+    }
+  }
+
   .timeline-row,
   #lanes > .timeline-row {
     min-block-size: var(--timeline-row-height);

@@ -103,6 +103,20 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
     expect(getRows("diary")).toEqual([expect.objectContaining({ device: "", files: 1, diaryEntries: 2 })]);
   });
 
+  it("does not count a context text typed in the app as an entry of the diary", () => {
+    store.history.record("Kontext", () =>
+      store.addDiaryEntry({
+        sessionId,
+        notedAtPlainDateTimeMs: null,
+        role: "context",
+        mode: "full",
+        fullText: "Standplan",
+      }),
+    );
+    expect(getRows("diary")[0]!.diaryEntries).toBe(2);
+    store.history.undo();
+  });
+
   it("names per row what the positions are based on", () => {
     // Photos with time of day in the file name; the diary page lies at the noted time
     expect(getRows("photo").map((row) => row.basis)).toEqual([{ filename: 2 }]);

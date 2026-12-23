@@ -115,7 +115,10 @@ export interface CopyOriginalsOptions {
   onCopyInFolder?: (path: string) => void;
 }
 
-/** Copies one original to `dest` in the session's folder `outDir`, reads the copy again and checks it against the checksum from collecting. */
+/**
+ * Copies one original to `dest` in the session's folder `outDir`, reads the copy again and checks it against the checksum
+ * from collecting.
+ */
 async function copyOriginal(
   source: Source,
   outDir: string,
@@ -150,7 +153,7 @@ async function copyOriginal(
 }
 
 /**
- * Copies the planned originals to `outDir`. Progress in bytes: writing and re-checking each count the size once, so
+ * Copies the planned originals to `outDir`, which must exist. Progress in bytes: writing and re-checking each count the size once, so
  * `total` is twice the originals. Cancel via `signal`; a half-written copy is removed.
  */
 export async function copyOriginals(
