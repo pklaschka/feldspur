@@ -4,183 +4,27 @@
  * output folder not chosen or gone, the check of the folder, and the card of a running export in the rail.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import { EXPORT_FILE_KINDS } from "@feldspur/media/export-files";
-import type {
-  ExportFileKind,
-  ExportFileProgress,
-  ExportFileState,
-  LastSessionExport,
-  OutputRun,
-  PlannedExportFile,
-  SessionOutputOutcome,
-} from "../../shared/api.ts";
-import type { WireError } from "@feldspur/core/errors";
 import { createOutputStandIns, type OutputStandInOptions } from "../platform/index.ts";
 import { showAfterSteps, showApp } from "./acting.tsx";
-import { SESSION_ID, VIEW } from "./fixtures.ts";
-import { getSessionPlainDateTimeMs } from "./material-fixture.ts";
+import { createFailure } from "./errors.tsx";
+import { SESSION_ID } from "./fixtures.ts";
+import {
+  createExportFiles,
+  createPlannedExportFiles,
+  createWireError,
+  CURRENT_OVERVIEW,
+  HELD,
+  LAST_EXPORT,
+  LAST_EXPORT_ONLY_TEXT,
+  NO_SPACE,
+  OUTPUT_DIR,
+  OUTPUT_RUN,
+  SESSION_OUTPUT_DIR,
+  WRITTEN,
+} from "./output-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 
 const ROOM = `/session/${SESSION_ID}/output`;
-const OUTPUT_DIR = "/Volumes/Feld/Ausgabe";
-const SESSION_OUTPUT_DIR = `${OUTPUT_DIR}/2026-09-14_Wochenmarkt`;
-
-/** The sizes of the files as the design shows them. */
-const FILE_SIZE_BYTES: Record<ExportFileKind, number> = {
-  sessionTranscript: 1.8e6,
-  documentVariables: 9e3,
-  companionLog: 14e3,
-  montageVideo: 2.1e9,
-  viewer: 2.4e6,
-  readme: 40e3,
-  changeLog: 88e3,
-  checksumList: 2e3,
-  roCrate: 9e3,
-  originals: 38.2e9,
-  editList: 30e3,
-};
-
-/** The eight files a project exports as it is created. */
-const CHOSEN_FILE_KINDS: readonly ExportFileKind[] = [
-  "sessionTranscript",
-  "documentVariables",
-  "companionLog",
-  "montageVideo",
-  "viewer",
-  "readme",
-  "changeLog",
-  "checksumList",
-];
-
-const ALL_FILE_KINDS = Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[];
-
-/** The list of files of a session that was exported: `keptKinds` still match, every other chosen file is rewritten. */
-const createPlannedExportFiles = (keptKinds: readonly ExportFileKind[]): PlannedExportFile[] =>
-  ALL_FILE_KINDS.map((kind) => {
-    const isChosen = CHOSEN_FILE_KINDS.includes(kind);
-    return {
-      kind,
-      isChosen,
-      nextAction: !isChosen ? "none" : keptKinds.includes(kind) ? "keep" : "write",
-      sizeBytes: FILE_SIZE_BYTES[kind],
-      isSizeEstimated: !isChosen,
-    };
-  });
-
-/** The files of a running or ended export: the first `doneCount` lie in the folder, the next has `nextState`. */
-const createExportFiles = (doneCount: number, nextState: ExportFileState): ExportFileProgress[] =>
-  CHOSEN_FILE_KINDS.map((kind, index) => ({
-    kind,
-    name: kind,
-    state: index < doneCount ? "done" : index === doneCount ? nextState : "pending",
-  }));
-
-const LAST_EXPORT: LastSessionExport = {
-  exportedAt: "2026-09-16T16:20:00Z",
-  dir: SESSION_OUTPUT_DIR,
-  montageId: "FS-53SQ-KK2P-9RTA",
-  fileCount: 8,
-  totalSizeBytes: 2.1e9,
-  tookDurationMs: toMilliseconds({ minutes: 19 }),
-  fileKindsInFolder: [...CHOSEN_FILE_KINDS],
-  missingFileNames: [],
-  changeReasons: [
-    {
-      kind: "changeLogSteps",
-      newestStep: { step: 41, at: "2026-09-17T09:12:00Z", label: "Transkript von V-02 importiert", changes: [] },
-      stepCount: 1,
-    },
-    {
-      kind: "changeLogSteps",
-      newestStep: { step: 44, at: "2026-09-17T09:40:00Z", label: "Uhr von Kamera Stativ gestellt", changes: [] },
-      stepCount: 1,
-    },
-  ],
-  montageIdChange: { videoBlocks: true, textBlock: true },
-};
-
-/** The last export when only text changed since: the montage video still matches. */
-const LAST_EXPORT_ONLY_TEXT: LastSessionExport = {
-  ...LAST_EXPORT,
-  changeReasons: LAST_EXPORT.changeReasons.slice(0, 1),
-  montageIdChange: { videoBlocks: false, textBlock: true },
-};
-
-const ORIGINALS_CHECK_COUNTS = { unchangedCount: 21, missingCount: 2, changedCount: 0 };
-
-/** An export of this session at the montage video, with three files in the folder. */
-const OUTPUT_RUN: OutputRun = {
-  kind: "session",
-  sessionId: SESSION_ID,
-  isCancelling: false,
-  exportProgress: {
-    step: "montageVideo",
-    done: 14,
-    total: 46,
-    exportFiles: createExportFiles(3, "active"),
-    montagePosition: {
-      part: 14,
-      parts: 46,
-      plainDateTimeMs: getSessionPlainDateTimeMs(10, 41),
-      endPlainDateTimeMs: getSessionPlainDateTimeMs(13, 45),
-    },
-  },
-  originalsCheckCounts: ORIGINALS_CHECK_COUNTS,
-  doneFraction: 0.38,
-  remainingDurationMs: toMilliseconds({ minutes: 12 }),
-  projectSessions: null,
-};
-
-const createWireError = (code: string, params: WireError["params"]): WireError => ({
-  code,
-  origin: code.split(".")[0]!,
-  kind: "outside",
-  params,
-  message: `${code} ${JSON.stringify(params)}`,
-});
-
-const WRITTEN: SessionOutputOutcome = {
-  kind: "written",
-  dir: SESSION_OUTPUT_DIR,
-  tookDurationMs: toMilliseconds({ minutes: 19 }),
-  originalsCheckCounts: ORIGINALS_CHECK_COUNTS,
-};
-
-/** The session as it is right after an export: everything lies in the folder and matches. */
-const CURRENT_OVERVIEW: OutputStandInOptions["sessionOutputOverview"] = {
-  montageId: "FS-53SQ-NM6H-MSXX",
-  plannedExportFiles: createPlannedExportFiles(CHOSEN_FILE_KINDS),
-  lastExport: {
-    ...LAST_EXPORT,
-    exportedAt: "2026-11-30T13:32:00Z",
-    montageId: "FS-53SQ-NM6H-MSXX",
-    changeReasons: [],
-    montageIdChange: { videoBlocks: false, textBlock: false },
-  },
-};
-
-const NO_SPACE: SessionOutputOutcome = {
-  kind: "failed",
-  error: createWireError("media/export.notEnoughSpace", { missingBytes: 1.2e9, forWhat: "montageVideo" }),
-  exportFiles: createExportFiles(3, "failed"),
-  parentDir: OUTPUT_DIR,
-  missingBytes: 1.2e9,
-};
-
-const [FIRST_SOURCE, SECOND_SOURCE] = VIEW.sources;
-
-const HELD: SessionOutputOutcome = {
-  kind: "held",
-  parentDir: OUTPUT_DIR,
-  originalsCheck: {
-    checks: [
-      { sourceId: FIRST_SOURCE!.id, state: "missing", mismatch: { kind: "notFound" } },
-      { sourceId: SECOND_SOURCE!.id, state: "changed", mismatch: { kind: "checksum" } },
-    ],
-    blocking: [],
-    warnings: [FIRST_SOURCE!.id, SECOND_SOURCE!.id],
-  },
-};
 
 /** The room with what the main process would answer in this case. */
 const showRoom = (options: OutputStandInOptions = {}, at = ROOM) => showApp(at, createOutputStandIns(options));
@@ -359,7 +203,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
     title: "Ausgabe: the overview cannot be loaded",
     render: showApp(ROOM, {
       ...createOutputStandIns(),
-      getSessionOutputOverview: () => Promise.reject(new Error("Beispiel")),
+      getSessionOutputOverview: () => Promise.reject(createFailure("main/state.cannotOpen", "outside")),
     }),
   },
   {
