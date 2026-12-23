@@ -1,0 +1,21 @@
+/*
+ * What only the exported HTML file shows, and what only the app's frame hides: the file stands alone in a browser
+ * window, without the frame of the app around it. Hangs on `data-viewer-host` at the root (`file` or `app`).
+ * Part of the viewer's look; `style.ts` says how the layers stand.
+ */
+@layer dress {
+  /* ───── In the app ───── */
+  [data-viewer-host="app"] {
+    /* The title stands in the head of the app, and the app plays the originals itself: no video file can be missing. */
+    & .title,
+    & .video-missing {
+      display: none;
+    }
+
+    /* The app plays the originals track by track anyway: nothing to grant. */
+    & #track-control-button,
+    & .track-control-remembered {
+      display: none;
+    }
+  }
+}

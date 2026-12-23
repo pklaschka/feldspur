@@ -1,9 +1,9 @@
 /*
  * The lower part of the time line's sheet: photos and diary, the playhead, the legend and the facts (design: `.vleg`,
  * `.vmeta`).
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* Measures of the design that only this part knows. */
     --mark-row-height: calc(3 * var(--grid));

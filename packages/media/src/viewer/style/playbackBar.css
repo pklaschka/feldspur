@@ -1,8 +1,8 @@
 /*
  * The playback bar below the picture (design: `.ctl`): play, line steps, the time of day field, speed, volume, keys.
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* Measures of the design that only this part knows. */
     --play-width: 42px;

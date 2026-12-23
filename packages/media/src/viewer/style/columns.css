@@ -1,8 +1,8 @@
 /*
  * The columns of the embedded viewer (design: `.vgrid`, `.vleft`) and the picture in the left one.
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* Measures of the design that only this part knows. */
     --video-min-height: 160px;
@@ -171,16 +171,7 @@
     }
   }
 
-  /* The title stands in the head of the app. */
-  .title,
-  .video-missing,
   .video-play {
-    display: none;
-  }
-
-  /* The app plays the originals track by track anyway: nothing to grant. */
-  #track-control-button,
-  .track-control-remembered {
     display: none;
   }
 

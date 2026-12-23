@@ -1,8 +1,8 @@
 /*
  * The context as the third sheet (design: `.kx`) and the enlarged picture.
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* Measures of the design that only this part knows. */
     --picture-gap: 6px;

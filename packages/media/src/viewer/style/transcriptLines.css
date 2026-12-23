@@ -1,9 +1,9 @@
 /*
  * The lines of the session transcript (design: `.tline`): time of day, the short label in the colour of its kind, text,
  * the episode's band, the pen and “Lage unsicher”.
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* Measures of the design that only this part knows. */
     --line-padding-block: 7px;
