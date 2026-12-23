@@ -115,10 +115,28 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     // Given
     writeFileSync(join(out, fileName), "eigene Datei");
     // When, Then
-    await expect(exportAll()).rejects.toThrow("main/project-export.foreignReadme");
+    const outcome = await exportAll();
+    expect(outcome).toMatchObject({ complete: false, exportDirError: { code: "main/project-export.foreignReadme" } });
+    expect(outcome.sessions.map((session) => session.outcome)).toEqual(["pending", "pending"]);
+    expect(getProjectExportOutcome()).toEqual(outcome);
     await exportOne(sessionIds[0]!);
     expect(readFileSync(join(out, fileName), "utf8")).toBe("eigene Datei");
     expect(getCurrentExportRun()).toBeNull();
+  });
+
+  it("cannot be written: the sessions are exported all the same, and the outcome says why the LIESMICH is missing", async () => {
+    // Given: once the last session is written, the person puts a LIESMICH folder in the way
+    const { webContents } = openExportWindow(setWindow, (exportRun) => {
+      if (exportRun?.projectSessions?.at(-1)?.outcome === "written")
+        mkdirSync(join(out, "LIESMICH.html", "eigenes"), { recursive: true });
+    });
+    // When
+    const outcome = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
+    // Then
+    expect(outcome.sessions.map((session) => session.outcome)).toEqual(["written", "written"]);
+    expect(outcome).toMatchObject({ complete: false, files: [] });
+    expect(outcome.exportDirError).not.toBeNull();
+    expect(getProjectExportOutcome()).toEqual(outcome);
   });
 
   it("is missing after a cancel in the middle, and the result says how far it came", async () => {

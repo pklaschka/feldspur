@@ -4,7 +4,7 @@
  * what the UI shows before one (`session-export-overview.ts`, `project-export-overview.ts`).
  */
 import { accessSync, constants, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { app } from "electron";
 import type { ProjectStore } from "@feldspur/core";
 import { EXPORT_FILE_NAME_BY_KIND } from "@feldspur/media";
@@ -94,6 +94,18 @@ export function getSessionExportDir(
     const dir = join(targetExportDir, attempt === 1 ? baseName : `${baseName} (${attempt})`);
     if (!takenFolderKeys.has(toFolderKey(dir)) && !isForeignFolder(dir, baseName)) return dir;
   }
+}
+
+/**
+ * The folder of a session's last export, if an export into `dir` leaves it behind next to it. Ask before the export is
+ * recorded, which makes `dir` the last one.
+ *
+ * @returns null if the last export lies in `dir` itself, in another export folder (chosen on purpose) or nowhere.
+ */
+export function findFormerSessionExportDir(store: ProjectStore, sessionId: string, dir: string): string | null {
+  const lastExportDir = store.getExportRecord(sessionId)?.dir;
+  if (!lastExportDir || isSamePath(lastExportDir, dir)) return null;
+  return isSamePath(dirname(lastExportDir), dirname(dir)) && isFolder(lastExportDir) ? lastExportDir : null;
 }
 
 /** Folder of the montage caches, one subfolder per session. */

@@ -30,7 +30,7 @@ const { askRendererForOverlays, askRendererForStills, registerOverlayBridge } =
 const { setWindow } = await import("../src/main/state.ts");
 
 const NEW_RUN = { kind: "session", sessionId: "s1", projectSessions: null } as const;
-const CANCELLED: SessionExportOutcome = { kind: "cancelled", exportFiles: [] };
+const CANCELLED: SessionExportOutcome = { kind: "cancelled", exportFiles: [], targetExportDir: "/Ausgabe" };
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => {

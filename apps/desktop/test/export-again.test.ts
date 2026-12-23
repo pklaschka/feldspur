@@ -67,7 +67,8 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const job = { store, webContents, sessionId: id, targetExportDir: out, options: { settings } };
     const outcome = await runSessionExport(job);
     if (outcome.kind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
-    return { dir: outcome.dir, files: store.getExportRecord(id)!.files };
+    const { dir: sessionExportDir, formerSessionExportDir } = outcome;
+    return { dir: sessionExportDir, formerSessionExportDir, files: store.getExportRecord(id)!.files };
   };
 
   it.each`
@@ -105,7 +106,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     });
     const settings = { ...ALL, video: true };
     const job = { store, webContents, sessionId: id, targetExportDir: out, options: { settings } };
-    expect(await runSessionExport(job)).toMatchObject({ kind: "cancelled" });
+    expect(await runSessionExport(job)).toMatchObject({ kind: "cancelled", targetExportDir: out });
     expect(store.getExportRecord(id)).toMatchObject({ isIncomplete: true });
     // When: afterwards exported without LIESMICH and checksum list
     const again = await exportTo(id, out, { ...ALL, readme: false, manifest: false });
@@ -146,6 +147,12 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     // Then
     expect(basename(again.dir)).toBe("2026-09-22_Früher");
     expect(readdirSync(oldDir).sort()).toEqual(oldFileNames);
+    // And: the outcome names the old folder, once
+    expect(again.formerSessionExportDir).toBe(oldDir);
+    expect((await exportTo(id, out, ALL)).formerSessionExportDir).toBeNull();
+    // And: a folder chosen for one time leaves nothing next to it
+    const otherOut = createExportDir(dir, "frueher-anderswo");
+    expect((await exportTo(id, otherOut, ALL)).formerSessionExportDir).toBeNull();
   });
 
   it("exports two sessions with the same date and title into separate folders (#230)", async () => {
