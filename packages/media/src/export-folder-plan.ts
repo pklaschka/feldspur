@@ -50,7 +50,7 @@ export function planFolder(
     store,
     sessionTranscript,
     exportNames.base,
-    appliedVolumes,
+    { appliedVolumes, originalStates: options.originalStates },
     exportNames.fileNamesByKind.has("montageVideo")
       ? {
           format: options.format ?? DEFAULT_FORMAT,

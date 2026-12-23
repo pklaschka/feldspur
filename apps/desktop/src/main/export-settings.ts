@@ -6,11 +6,13 @@
 import { ExportSettings, type MontageMode, type ProjectStore } from "@feldspur/core";
 import {
   compareExport,
+  exportFingerprint,
   getMethodsSummary,
   getSessionTranscriptOptions,
   toValidMontageFormat,
   type ExportStatus,
   type MontageFormat,
+  type SessionTranscript,
 } from "@feldspur/media";
 import type { OverviewSession } from "../shared/api.ts";
 import { getChangeLogReasons } from "./stale-export-reasons.ts";
@@ -54,11 +56,23 @@ export function getExportSettings(
 /**
  * The session's last export compared with the session and the project's defaults as they are now; null if it has never
  * been exported. That the content changed is said with the steps of the change log, where they explain it.
+ *
+ * @param sessionTranscript The session as an export with these settings tells it, if the caller has it already.
  */
-export function getExportStatus(store: ProjectStore, sessionId: string): ExportStatus | null {
+export function getExportStatus(
+  store: ProjectStore,
+  sessionId: string,
+  sessionTranscript?: SessionTranscript,
+): ExportStatus | null {
   const lastExport = store.getExportRecord(sessionId);
   if (!lastExport) return null;
-  const exportStatus = compareExport(store, lastExport, getExportSettings(store, sessionId));
+  const settings = getExportSettings(store, sessionId);
+  const exportStatus = compareExport(
+    store,
+    lastExport,
+    settings,
+    exportFingerprint(store, sessionId, settings, sessionTranscript),
+  );
   return {
     ...exportStatus,
     staleReasons: exportStatus.staleReasons.flatMap((staleReason) => {

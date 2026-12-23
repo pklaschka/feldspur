@@ -119,7 +119,13 @@ const FURTHER_STATES: readonly GalleryState[] = [
     id: "export-cancelled",
     group: "rooms/export",
     title: "Ausgabe: cancelled, three files stay in the folder",
-    render: showRoom({ sessionExportOutcome: { kind: "cancelled", exportFiles: createExportFiles(3, "failed") } }),
+    render: showRoom({
+      sessionExportOutcome: {
+        kind: "cancelled",
+        exportFiles: createExportFiles(3, "failed"),
+        targetExportDir: EXPORT_DIR,
+      },
+    }),
   },
   {
     id: "export-failed-other",

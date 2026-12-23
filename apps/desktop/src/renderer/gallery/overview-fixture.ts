@@ -34,7 +34,6 @@ function createOverviewSession(index: number, part: Partial<OverviewSession>): O
     sources: 0,
     unsynced: 0,
     output: {
-      base: "",
       lines: 0,
       context: 0,
       durationMs: 0,
@@ -104,7 +103,6 @@ export const OVERVIEW: ProjectOverview = {
       ],
       output: {
         ...OUTPUT,
-        base: "2026-09-14_Zoo-erster-Tag",
         lines: 96,
         durationMs: toMilliseconds({ minutes: 78 }),
         montageId: "FS-RBAV-DDHU-CP6G",
@@ -146,7 +144,6 @@ export const OVERVIEW: ProjectOverview = {
       ],
       output: {
         ...OUTPUT,
-        base: "2026-09-15_Zoo-zweiter-Tag",
         lines: 412,
         durationMs: toMilliseconds({ minutes: 225 }),
         montageId: "FS-53SQ-KK2P-9RTA",

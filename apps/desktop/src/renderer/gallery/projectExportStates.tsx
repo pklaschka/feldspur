@@ -143,6 +143,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
           dir: EXPORT_DIR,
           complete: true,
           cancelled: false,
+          exportDirError: null,
           files: ["LIESMICH.html"],
           sessions: [createExportSession(1, {}), createExportSession(2, {})],
         },
@@ -160,6 +161,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
           dir: EXPORT_DIR,
           complete: false,
           cancelled: true,
+          exportDirError: null,
           files: [],
           sessions: [
             createExportSession(0, { outcome: "held", originalsCheckCounts: { blockingCount: 2, warningCount: 1 } }),

@@ -13,6 +13,7 @@
     "./model": "./src/model.ts",
     "./waveform": "./src/waveform.ts",
     "./volume": "./src/volume.ts",
+    "./open-points": "./src/open-points.ts",
     "./diary-page-labels": "./src/diary-page-labels.ts",
     "./person-short": "./src/person-short.ts",
     "./resolve": "./src/resolve.ts",

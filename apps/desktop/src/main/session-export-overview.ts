@@ -21,6 +21,7 @@ import { estimateMontageRenderDurationMs } from "./export-duration.ts";
 import { getSessionExportDir, getExportDirState } from "./export-folder.ts";
 import { getChosenMontageMode, getExportSettings, getExportStatus, getMontageFormat } from "./export-settings.ts";
 import { estimateExportDurationMs, getExportWorkload, type ExportWorkload } from "./export-workload.ts";
+import { getExpectedOriginalStates } from "./originals.ts";
 import { estimateMontageSize } from "./montage-size.ts";
 
 /** What the next export of a session would do with the project's defaults. */
@@ -52,7 +53,7 @@ export function getNextSessionExport(store: ProjectStore, sessionId: string): Ne
   const originalsBytes = countOriginalsBytes(sessionTranscript.input.sources);
   const { exportDir } = projectExportDefaults;
   const sessionExportDir = exportDir
-    ? getSessionExportDir(store, sessionId, exportDir, getBaseName(sessionTranscript))
+    ? getSessionExportDir(store, sessionId, exportDir, getBaseName(store, sessionTranscript))
     : null;
   const lastExport = store.getExportRecord(sessionId);
   // The plan knows what lies in the folder; what does not lie there yet is estimated here.
@@ -60,13 +61,17 @@ export function getNextSessionExport(store: ProjectStore, sessionId: string): Ne
     montageVideo: montageVideoBytes,
     originals: originalsBytes,
   };
-  const plannedExportFiles = planExportFiles(store, sessionId, { settings, lastExport, sessionExportDir }).map(
-    (plannedFile): PlannedExportFile => {
-      const sizeBytes = estimatedBytes[plannedFile.kind];
-      if (plannedFile.sizeBytes !== null || sizeBytes === undefined) return plannedFile;
-      return { ...plannedFile, sizeBytes, isSizeEstimated: true };
-    },
-  );
+  const plannedExportFiles = planExportFiles(store, sessionId, {
+    settings,
+    lastExport,
+    sessionExportDir,
+    sessionTranscript,
+    originalStates: getExpectedOriginalStates(sessionTranscript.input.sources),
+  }).map((plannedFile): PlannedExportFile => {
+    const sizeBytes = estimatedBytes[plannedFile.kind];
+    if (plannedFile.sizeBytes !== null || sizeBytes === undefined) return plannedFile;
+    return { ...plannedFile, sizeBytes, isSizeEstimated: true };
+  });
   return {
     settings,
     sessionTranscript,
@@ -106,8 +111,12 @@ export function getMontageIdChange(exportedMontageId: string, montageId: string)
 }
 
 /** The last export of a session as the room shows it; null if it was never exported. */
-function getLastSessionExport(store: ProjectStore, sessionId: string, montageId: string): LastSessionExport | null {
-  const exportStatus = getExportStatus(store, sessionId);
+function getLastSessionExport(
+  store: ProjectStore,
+  sessionId: string,
+  sessionTranscript: SessionTranscript,
+): LastSessionExport | null {
+  const exportStatus = getExportStatus(store, sessionId, sessionTranscript);
   if (!exportStatus) return null;
   const { record: lastExport, staleReasons, missingFileNames } = exportStatus;
   const kindsInFolder = lastExport.files
@@ -126,7 +135,7 @@ function getLastSessionExport(store: ProjectStore, sessionId: string, montageId:
     fileKindsInFolder: [...new Set(kindsInFolder)],
     missingFileNames,
     staleReasons,
-    montageIdChange: getMontageIdChange(lastExport.montageId, montageId),
+    montageIdChange: getMontageIdChange(lastExport.montageId, sessionTranscript.header.montageId),
   };
 }
 
@@ -145,7 +154,7 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
     montageId,
     plannedExportFiles: nextSessionExport.plannedExportFiles,
     montageDurationMs,
-    formsEpisodes: store.getSession(sessionId).episodes,
+    formsEpisodes: sessionTranscript.episodes,
     sessionTranscriptLineCount: sessionTranscript.entries.length,
     // A card between episodes has no origin; it never comes first.
     firstSessionTranscriptLinePlainDateTimeMs:
@@ -155,6 +164,6 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
       renderDurationMs: estimateMontageRenderDurationMs(montageDurationMs, getMontageFormat(settings)),
     },
     nextExportDurationMs: estimateExportDurationMs(exportWorkload),
-    lastExport: getLastSessionExport(store, sessionId, montageId),
+    lastExport: getLastSessionExport(store, sessionId, sessionTranscript),
   };
 }

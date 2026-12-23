@@ -192,11 +192,12 @@ export class ProjectStore {
     return session;
   }
 
+  /** All sessions by date; those of the same day in the order they were created. */
   listSessions(): FieldSession[] {
     return this.db
       .select()
       .from(schema.sessions)
-      .orderBy(asc(schema.sessions.date))
+      .orderBy(asc(schema.sessions.date), sql`rowid`)
       .all()
       .map((row) => FieldSession.parse(row));
   }

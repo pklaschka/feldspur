@@ -56,6 +56,7 @@ const createResult = (part: Partial<ProjectExportOutcome> = {}): ProjectExportOu
   complete: true,
   files: ["LIESMICH.html"],
   cancelled: false,
+  exportDirError: null,
   ...part,
 });
 

@@ -41,7 +41,6 @@ const createSession = (dayNumber: number, patch: Partial<MethodsSessionSummary> 
     createRow({ kind: "diary", device: "", files: 2, diaryEntries: 7, basis: { diary: 2 } }),
   ],
   output: {
-    base: `2026-09-1${3 + dayNumber}_Testmarkt_${dayNumber}`,
     lines: 100 * dayNumber,
     context: 0,
     durationMs: 5_400_000,

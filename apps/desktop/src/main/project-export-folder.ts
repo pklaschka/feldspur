@@ -17,6 +17,7 @@ import {
   log,
   PROJECT_README_MARK,
   getMethodsSummary,
+  isSamePath,
   getProjectDataset,
   getProjectFileName,
   formatProjectReadmeHtml,
@@ -28,7 +29,6 @@ import {
   type ProjectFolder,
 } from "@feldspur/media";
 import { getNowIso } from "@feldspur/core/time";
-import { isSamePath } from "./export-folder.ts";
 import { getExportSettings } from "./export-settings.ts";
 
 /**
@@ -55,9 +55,12 @@ function findProjectReadmeHtml(dir: string): string | null {
 /** Does `dir` contain the LIESMICH (readme) of an export of all sessions? */
 export const hasProjectReadme = (dir: string): boolean => findProjectReadmeHtml(dir) !== null;
 
-/** Whether a shared LIESMICH says that the copy of the project file next to it comes from the same export. */
-const namesProjectFile = (readmeHtml: string, projectFileName: string) =>
-  readmeHtml.includes(`<code>${escapeHtml(projectFileName)}</code>`);
+/**
+ * Whether a shared LIESMICH says that the file next to it (metadata, copy of the project file) comes from the same
+ * export. Without that it is the person's own, whatever its name.
+ */
+const namesFile = (readmeHtml: string | null, fileName: string) =>
+  readmeHtml !== null && readmeHtml.includes(`<code>${escapeHtml(fileName)}</code>`);
 
 /** Whether a shared LIESMICH names one of these session folders, as a link or as plain text. */
 const namesSessionFolder = (readmeHtml: string, folderNames: readonly string[]) =>
@@ -72,10 +75,12 @@ const namesSessionFolder = (readmeHtml: string, folderNames: readonly string[]) 
 export function findForeignTopFile(store: ProjectStore, dir: string, settings: ExportSettings): string | null {
   const readmeHtml = findProjectReadmeHtml(dir);
   if (readmeHtml === null && existsSync(join(dir, README_NAME))) return README_NAME;
-  if (settings.roCrate && readmeHtml === null && existsSync(join(dir, RO_CRATE_NAME))) return RO_CRATE_NAME;
-  const projectFileName = getProjectFileName(store);
-  const isOwnCopy = readmeHtml !== null && namesProjectFile(readmeHtml, projectFileName);
-  return settings.originals && !isOwnCopy && existsSync(join(dir, projectFileName)) ? projectFileName : null;
+  const fileNamesNextToReadme = [
+    ...(settings.roCrate ? [RO_CRATE_NAME] : []),
+    ...(settings.originals ? [getProjectFileName(store)] : []),
+  ];
+  const isForeignFile = (fileName: string) => !namesFile(readmeHtml, fileName) && existsSync(join(dir, fileName));
+  return fileNamesNextToReadme.find(isForeignFile) ?? null;
 }
 
 /**
@@ -89,9 +94,9 @@ export function removeProjectFolderTop(store: ProjectStore, dir: string): void {
   const projectFileName = getProjectFileName(store);
   const projectFilePath = join(dir, projectFileName);
   try {
-    if (namesProjectFile(readmeHtml, projectFileName) && !isSamePath(projectFilePath, store.path))
+    if (namesFile(readmeHtml, projectFileName) && !isSamePath(projectFilePath, store.path))
       rmSync(projectFilePath, { force: true });
-    rmSync(join(dir, RO_CRATE_NAME), { force: true });
+    if (namesFile(readmeHtml, RO_CRATE_NAME)) rmSync(join(dir, RO_CRATE_NAME), { force: true });
     rmSync(join(dir, README_NAME), { force: true });
   } catch (error) {
     throw toFriendlyWriteError(error, dir);

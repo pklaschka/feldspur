@@ -54,6 +54,13 @@ describe("Excel file", () => {
     expect(sheet).toContain('<row r="3"></row>');
   });
 
+  it("carries custom properties as Office expects them", () => {
+    const files = unzip(createXlsx([["Name"]], "Tabelle1", [{ name: "Feld & Spur", value: "<1>" }]));
+    expect(files["docProps/custom.xml"]).toContain('pid="2" name="Feld &amp; Spur"><vt:lpwstr>&lt;1&gt;</vt:lpwstr>');
+    expect(files["[Content_Types].xml"]).toContain('PartName="/docProps/custom.xml"');
+    expect(files["_rels/.rels"]).toContain('Target="docProps/custom.xml"');
+  });
+
   it("the same content yields the same file byte for byte", () => {
     expect(createXlsx([["Name"]]).equals(createXlsx([["Name"]]))).toBe(true);
   });

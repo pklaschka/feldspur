@@ -13,6 +13,7 @@ import { createSessionTranscriptDocx } from "./docx.ts";
 import type { ExportFileKind } from "./export-files.ts";
 import type { ExportFolder } from "./export-folder.ts";
 import { isFileUntouched, type ExportFolderState, type KeepableFiles } from "./export-keep.ts";
+import { getSessionProperty } from "./export-identity.ts";
 import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
 import type { ExportOptions } from "./export-options.ts";
 import type { ExportNames } from "./export-plan.ts";
@@ -88,7 +89,9 @@ async function writeSessionTranscript(exportJob: ExportJob): Promise<void> {
 }
 
 function writeDocumentVariables(exportJob: ExportJob): Promise<void> {
-  const xlsx = createXlsx(exportJob.keepableFiles.documentVariables, "Dokumentvariablen");
+  const xlsx = createXlsx(exportJob.keepableFiles.documentVariables, "Dokumentvariablen", [
+    getSessionProperty(exportJob.sessionTranscript.input.session.id),
+  ]);
   return writeData(exportJob, "documentVariables", "document variables", xlsx);
 }
 

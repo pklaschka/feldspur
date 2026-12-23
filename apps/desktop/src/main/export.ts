@@ -9,7 +9,6 @@
  * the project file (`export-record.ts`) and the estimates that learn from it. Overlays and stills from PDFs are drawn
  * by the UI (`export-renderer-bridge.ts`).
  */
-import { statfsSync } from "node:fs";
 import { join } from "node:path";
 import type { WebContents } from "electron";
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
@@ -18,18 +17,21 @@ import {
   createSessionTranscript,
   getSessionTranscriptOptions,
   exportFingerprint,
+  ensureSpace,
   exportSession,
+  getMontageVideoSpaceNeeds,
   log,
   planExportFiles,
   requireExportDir,
   type ExportFileProgress,
   type ExportResult,
+  type SessionTranscript,
 } from "@feldspur/media";
 import { toFeldspurError, toWire, type FeldspurError } from "@feldspur/core/errors";
 import type { SessionExportOutcome } from "../shared/api.ts";
 import { getExportContents } from "./export-contents.ts";
 import { learnMontageRenderDuration } from "./export-duration.ts";
-import { getSessionExportDir, getMontageCacheRoot } from "./export-folder.ts";
+import { findFormerSessionExportDir, getSessionExportDir, getMontageCacheRoot } from "./export-folder.ts";
 import { countOriginalsCheck, prepareExport } from "./export-preparation.ts";
 import { createExportProgress, WHOLE_EXPORT_RUN, type ExportRunStretch } from "./export-progress.ts";
 import { createExportRecordSaver } from "./export-record.ts";
@@ -42,7 +44,8 @@ import {
 } from "./export-run.ts";
 import { getChosenMontageMode, getExportSettings, getMontageFormat } from "./export-settings.ts";
 import { getExportWorkload } from "./export-workload.ts";
-import { estimateMontageSize, learnMontageSize } from "./montage-size.ts";
+import { getSizeFactor, learnMontageSize } from "./montage-size.ts";
+import { getExpectedOriginalStates } from "./originals.ts";
 import { createProjectFolderTopGuard } from "./project-export-folder.ts";
 
 /** What the export of a session is given besides the session and the folder. */
@@ -81,22 +84,14 @@ interface SessionExportSurroundings {
 
 /** Lets the estimates of size and duration learn from a montage video that was just rendered. */
 function learnFromMontageVideo(
-  store: ProjectStore,
-  sessionId: string,
+  sessionTranscript: SessionTranscript,
   settings: ExportSettings,
   exportResult: ExportResult,
 ): void {
   const montageFormat = getMontageFormat(settings);
   const montageFileName = exportResult.files.find((fileName) => fileName.endsWith(".mp4"));
   if (montageFileName)
-    learnMontageSize(
-      store,
-      sessionId,
-      getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings)),
-      join(exportResult.dir, montageFileName),
-      settings.deviceTracks,
-      montageFormat,
-    );
+    learnMontageSize(sessionTranscript, join(exportResult.dir, montageFileName), settings.deviceTracks, montageFormat);
   if (exportResult.montageRenderDurationMs !== null)
     learnMontageRenderDuration(exportResult.durationMs, montageFormat, exportResult.montageRenderDurationMs);
 }
@@ -122,7 +117,9 @@ async function writeSessionExport(
   const plannedExportFiles = planExportFiles(store, sessionId, {
     settings,
     lastExport: store.getExportRecord(sessionId),
-    sessionExportDir: getSessionExportDir(store, sessionId, targetExportDir, getBaseName(plannedTranscript)),
+    sessionExportDir: getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, plannedTranscript)),
+    sessionTranscript: plannedTranscript,
+    originalStates: getExpectedOriginalStates(plannedTranscript.input.sources),
   });
   const exportWorkload = getExportWorkload(plannedTranscript, settings, plannedExportFiles, options.rewriteAll);
   const progress = createExportProgress(exportRunReporter, exportWorkload, runStretch);
@@ -138,17 +135,19 @@ async function writeSessionExport(
   changeExportRun({ originalsCheckCounts });
   // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
   const sessionTranscript = createSessionTranscript(store, sessionId, montageOptions);
-  const dir = getSessionExportDir(store, sessionId, targetExportDir, getBaseName(sessionTranscript));
+  const dir = getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, sessionTranscript));
   const exportRecordSaver = createExportRecordSaver(store, {
     sessionId,
     dir,
     settings,
-    fingerprint: exportFingerprint(store, sessionId, settings),
+    fingerprint: exportFingerprint(store, sessionId, settings, sessionTranscript),
     montageId: sessionTranscript.header.montageId,
     montageDurationMs: sessionTranscript.plan.durationMs,
   });
   const exportResult = await exportSession(store, sessionId, dir, {
     ...getExportContents(store, sessionId, settings),
+    sessionTranscript,
+    originalStates: new Map(originalsCheck.checks.map((fileCheck) => [fileCheck.sourceId, fileCheck.state])),
     signal,
     overlay: askRendererForOverlays(webContents, signal),
     renderImage: askRendererForStills(webContents, signal),
@@ -167,17 +166,22 @@ async function writeSessionExport(
     },
     onFolderStateChange: exportRecordSaver.noteFolderState,
   });
+  const formerSessionExportDir = findFormerSessionExportDir(store, sessionId, dir);
   const tookDurationMs = Date.now() - startedEpochMs;
   exportRecordSaver.saveFinished(exportResult, tookDurationMs);
   const isMontageVideoKept = progress
     .getExportFiles()
     .some((exportFile) => exportFile.kind === "montageVideo" && exportFile.state === "kept");
-  if (settings.video && !isMontageVideoKept) learnFromMontageVideo(store, sessionId, settings, exportResult);
-  return { kind: "written", dir: exportResult.dir, tookDurationMs, originalsCheckCounts };
+  if (settings.video && !isMontageVideoKept) learnFromMontageVideo(sessionTranscript, settings, exportResult);
+  return { kind: "written", dir: exportResult.dir, tookDurationMs, originalsCheckCounts, formerSessionExportDir };
 }
 
-/** Room for the montage video beyond its estimate, as the check before writing leaves it (`media/export.ts`). */
-const MONTAGE_VIDEO_SPACE_FACTOR = 1.15;
+/** How much space `media/export.notEnoughSpace` says is missing, in bytes; null for any other error. */
+function getStatedMissingBytes(error: FeldspurError): number | null {
+  if (error.code !== "media/export.notEnoughSpace") return null;
+  const { missingBytes } = error.params as { missingBytes?: unknown };
+  return typeof missingBytes === "number" ? missingBytes : null;
+}
 
 /**
  * How much space is missing for an export that stopped for lack of it, in bytes.
@@ -185,18 +189,14 @@ const MONTAGE_VIDEO_SPACE_FACTOR = 1.15;
  * @param exportFiles The files of the export with their state when it stopped.
  * @returns null if the error is about something else, or if nothing useful can be said.
  */
-function getMissingBytes(
+async function getMissingBytes(
   error: FeldspurError,
   { store, sessionId, targetExportDir, options }: SessionExportJob,
   exportFiles: readonly ExportFileProgress[],
-): number | null {
-  if (error.code === "media/export.notEnoughSpace") {
-    const { missingBytes } = error.params as { missingBytes?: unknown };
-    return typeof missingBytes === "number" ? missingBytes : null;
-  }
-  // The disk filled up although the check before had found enough: what the montage video still needed, less what is
-  // free now that its unfinished file is gone.
-  if (error.code !== "media/write-check.diskFull") return null;
+): Promise<number | null> {
+  if (error.code !== "media/write-check.diskFull") return getStatedMissingBytes(error);
+  // The disk filled up although the check before had found enough. Now that the unfinished montage video is gone, the
+  // same check says what it would still need.
   const isMontageVideoOpen = exportFiles.some(
     ({ kind, state }) => kind === "montageVideo" && state !== "done" && state !== "kept",
   );
@@ -204,16 +204,20 @@ function getMissingBytes(
   try {
     const settings = getExportSettings(store, sessionId, options.settings);
     const montageOptions = getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings));
-    const estimate = estimateMontageSize(
+    const spaceNeeds = await getMontageVideoSpaceNeeds(
       createSessionTranscript(store, sessionId, montageOptions),
-      getMontageFormat(settings),
+      targetExportDir,
+      {
+        format: getMontageFormat(settings),
+        deviceTracks: settings.deviceTracks,
+        cacheDir: join(getMontageCacheRoot(), sessionId),
+        sizeFactor: getSizeFactor(),
+      },
     );
-    const montageVideoBytes = estimate.video + (settings.deviceTracks ? estimate.deviceTracks : 0);
-    const { bavail, bsize } = statfsSync(targetExportDir);
-    const missingBytes = Math.round(montageVideoBytes * MONTAGE_VIDEO_SPACE_FACTOR - bavail * bsize);
-    return missingBytes > 0 ? missingBytes : null;
-  } catch {
+    await ensureSpace(spaceNeeds);
     return null;
+  } catch (spaceError) {
+    return getStatedMissingBytes(toFeldspurError(spaceError, "main/export"));
   }
 }
 
@@ -247,12 +251,15 @@ export async function exportSessionInRun(
     sessionExportJob,
     surroundings,
     (getFiles) => (getExportFiles = getFiles),
-  ).catch((failure: unknown): SessionExportOutcome => {
-    if (signal.aborted) return { kind: "cancelled", exportFiles: getExportFilesAtEnd(getExportFiles(), "pending") };
+  ).catch(async (failure: unknown): Promise<SessionExportOutcome> => {
+    if (signal.aborted) {
+      const exportFiles = getExportFilesAtEnd(getExportFiles(), "pending");
+      return { kind: "cancelled", exportFiles, targetExportDir };
+    }
     const error = toFeldspurError(failure, "main/export");
     log("export", `failed: ${error.code}`);
     const exportFiles = getExportFilesAtEnd(getExportFiles(), "failed");
-    const missingBytes = getMissingBytes(error, sessionExportJob, exportFiles);
+    const missingBytes = await getMissingBytes(error, sessionExportJob, exportFiles);
     return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, missingBytes };
   });
   keepSessionExportOutcome(sessionId, sessionExportOutcome);

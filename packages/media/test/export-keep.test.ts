@@ -309,6 +309,32 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     expect(readInode(VIDEO_NAME)).toBe(inodesAfter[0]);
   });
 
+  it("writes the companion log anew when an original was changed, and says so", { timeout: 60_000 }, async () => {
+    // Given: an export after a check that found every original unchanged
+    day.outDir = join(day.dir, "originale-geprueft");
+    const photo = findSource(day, "IMG_20260914_101503.jpg");
+    const getStates = (state: "ok" | "missing") => ({
+      originalStates: new Map(
+        day.store
+          .listSources(day.sessionId)
+          .map((source) => [source.id, source.id === photo.id ? state : ("ok" as const)]),
+      ),
+    });
+    await exportDay(day, DAY_SETTINGS, getStates("ok"));
+    const readInode = (fileName: string) => statSync(join(day.outDir, fileName)).ino;
+    const inodesBefore = [VIDEO_NAME, COMPANION_LOG_NAME].map(readInode);
+    // When: exported again after the same finding, then after one that misses the photo
+    await exportDay(day, DAY_SETTINGS, getStates("ok"));
+    expect([VIDEO_NAME, COMPANION_LOG_NAME].map(readInode)).toEqual(inodesBefore);
+    await exportDay(day, DAY_SETTINGS, getStates("missing"));
+    // Then: the log names it, the montage video stays
+    expect(readInode(VIDEO_NAME)).toBe(inodesBefore[0]);
+    const photoRow = readFileSync(join(day.outDir, COMPANION_LOG_NAME), "utf8")
+      .split("\r\n")
+      .find((row) => row.startsWith(`${photo.label};`));
+    expect(photoRow).toContain(`;${photo.sha256};fehlt;`);
+  });
+
   it("does not trust a stamp for a file that is touched while the stills are made", { timeout: 60_000 }, async () => {
     // Given: a finished export in a folder of its own
     day.outDir = join(day.dir, "waehrenddessen");

@@ -25,7 +25,7 @@ import {
   type ResolveResult,
   type Source,
 } from "@feldspur/core";
-import { getSessionEpisodes } from "./analyze.ts";
+import { getMontageEpisodes } from "./analyze.ts";
 import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
 import {
   createDiaryEntryDrafts,
@@ -241,7 +241,7 @@ export function createSessionTranscript(
   const resolvedTimeline = resolveTimeline(input);
   const analyses = store.listAudioAnalyses(sessionId);
   const loudEventsBySourceId = new Map(analyses.map((analysis) => [analysis.sourceId, analysis.loudInIdle]));
-  const episodes = getSessionEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
+  const { episodeResult, hasOnlyPauses } = getMontageEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
   const photos = new Set(
     input.sources.filter((source) => source.kind === "photo" && !source.mainImageId).map((source) => source.id),
   );
@@ -255,16 +255,20 @@ export function createSessionTranscript(
   ].filter((plainDateTimeMs): plainDateTimeMs is number => plainDateTimeMs !== undefined);
   // Intervals contain photos and diary entries; diary pages show through their entries.
   const plan = planMontage(
-    episodes,
+    episodeResult,
     (kind, id) =>
       kind === "source"
         ? photos.has(id)
           ? resolvedTimeline.placements.get(id)?.startPlainDateTimeMs
           : undefined
         : resolvedTimeline.diary.get(id)?.notedAtPlainDateTimeMs,
-    { montageMode: options.montageMode, lastEventPlainDateTimeMs: events.length ? Math.max(...events) : undefined },
+    {
+      // Without a single episode there is nothing to cut by.
+      montageMode: hasOnlyPauses ? "realtime" : options.montageMode,
+      lastEventPlainDateTimeMs: events.length ? Math.max(...events) : undefined,
+    },
   );
-  const areEpisodesNamed = plan.montageMode === "episodes" || options.episodes === true;
+  const areEpisodesNamed = !hasOnlyPauses && (plan.montageMode === "episodes" || options.episodes === true);
 
   const sourceById = new Map(input.sources.map((source) => [source.id, source]));
   const devices = new Map(input.devices.map((device) => [device.id, device]));

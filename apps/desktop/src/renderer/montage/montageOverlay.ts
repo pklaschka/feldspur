@@ -66,7 +66,25 @@ function getShortOverlayMediaText(context2D: OverlayContext2D, overlayMedia: Ove
   return truncateText(context2D, `${shortLabel} · ${overlayMedia.fileName}`, roomWidth) + positionText;
 }
 
-/** Time and episode at the left, session and montage ID at the right. The ID is always whole; the rest is cut off. */
+/** Less room than this holds no word of the session's title: an “…” alone would say nothing. */
+const MIN_SESSION_TITLE_WIDTH = 40;
+
+/**
+ * “Wochenmarkt · Echtzeit” as far as it fits. Only the title is cut off or left out: whether the montage is in real
+ * time or cut by episodes decides what a position in the video means.
+ */
+function getSessionText({ context2D, toPx }: OverlayPen, overlayHeader: OverlayHeader, maxWidth: number): string {
+  const { title, montageModeLabel } = overlayHeader;
+  const titleRoomWidth = maxWidth - context2D.measureText(` · ${montageModeLabel}`).width;
+  if (context2D.measureText(title).width > titleRoomWidth && titleRoomWidth < toPx(MIN_SESSION_TITLE_WIDTH))
+    return montageModeLabel;
+  return `${truncateText(context2D, title, titleRoomWidth)} · ${montageModeLabel}`;
+}
+
+/**
+ * Time and episode at the left, session, kind of montage and montage ID at the right. The kind of montage and the ID
+ * are always whole; the rest is cut off.
+ */
 function drawTopBar(pen: OverlayPen, overlayHeader: OverlayHeader, overlayFrame: OverlayFrame): void {
   const { context2D, montageLayout, overlayStyle, toPx, setFont, formatMoment } = pen;
   const { top } = montageLayout;
@@ -86,22 +104,17 @@ function drawTopBar(pen: OverlayPen, overlayHeader: OverlayHeader, overlayFrame:
   context2D.fillText(momentText, momentX, middleY);
   const titleX = momentX + context2D.measureText(momentText).width + toPx(18);
 
+  setFont(14);
+  const sessionEndX = montageIdX - toPx(14);
+  const montageModeWidth = context2D.measureText(overlayHeader.montageModeLabel).width;
   setFont(15, STRONG_WEIGHT);
-  const title = truncateText(context2D, overlayFrame.title, montageIdX - toPx(14) - titleX);
+  const title = truncateText(context2D, overlayFrame.title, sessionEndX - montageModeWidth - toPx(14) - titleX);
   context2D.fillStyle = overlayFrame.kind === "episode" ? overlayStyle.episodeColor : overlayStyle.mutedColor;
   context2D.fillText(title, titleX, middleY);
   const titleEndX = titleX + context2D.measureText(title).width;
 
   setFont(14);
-  const sessionEndX = montageIdX - toPx(14);
-  const sessionRoomWidth = sessionEndX - titleEndX - toPx(14);
-  // Less than a word fits: an “…” alone would say nothing.
-  if (sessionRoomWidth < toPx(60)) return;
-  const sessionText = truncateText(
-    context2D,
-    `${overlayHeader.title} · ${overlayHeader.montageModeLabel}`,
-    sessionRoomWidth,
-  );
+  const sessionText = getSessionText(pen, overlayHeader, sessionEndX - titleEndX - toPx(14));
   context2D.fillStyle = overlayStyle.mutedColor;
   context2D.fillText(sessionText, sessionEndX - context2D.measureText(sessionText).width, middleY);
 }

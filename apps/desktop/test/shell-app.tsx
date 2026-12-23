@@ -90,7 +90,6 @@ export function createEmptyOverview(project: ProjectInfo | null): ProjectOvervie
       sources: 0,
       unsynced: 0,
       output: {
-        base: "",
         lines: 0,
         context: 0,
         durationMs: 0,

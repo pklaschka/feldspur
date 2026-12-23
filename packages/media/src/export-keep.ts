@@ -10,7 +10,7 @@
 import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import type { AppliedVolume, ExportRecord, Id, ReusableFileKeys, ProjectStore } from "@feldspur/core";
-import { formatProtocolCsv, getDocumentVariables } from "./export-tables.ts";
+import { formatProtocolCsv, getDocumentVariables, type CompanionLogDetails } from "./export-tables.ts";
 import { getOutPath } from "./export-write.ts";
 import type { MontageFormat } from "./layout.ts";
 import { getDeviceTracks, planShots, type MediaRef } from "./montage-shots.ts";
@@ -147,19 +147,23 @@ export function getKeepableFiles(
   store: ProjectStore,
   sessionTranscript: SessionTranscript,
   documentName: string,
-  appliedVolumes: Map<Id, AppliedVolume | null>,
+  companionLogDetails: { appliedVolumes: Map<Id, AppliedVolume | null> } & CompanionLogDetails,
   montageVideoOptions: Omit<MontageVideoKeyOptions, "appliedVolumes"> | null,
 ): KeepableFiles {
   const documentVariables = getDocumentVariables(sessionTranscript, documentName);
-  const companionLog = formatProtocolCsv(store, sessionTranscript, appliedVolumes);
+  const companionLog = formatProtocolCsv(store, sessionTranscript, companionLogDetails);
   return {
     documentVariables,
     companionLog,
     reusableFileKeys: {
       montageVideo: montageVideoOptions
-        ? getMontageVideoKey(sessionTranscript, { ...montageVideoOptions, appliedVolumes })
+        ? getMontageVideoKey(sessionTranscript, {
+            ...montageVideoOptions,
+            appliedVolumes: companionLogDetails.appliedVolumes,
+          })
         : null,
-      documentVariables: toKey(documentVariables),
+      // With the session's id, which the file carries as a property (`export-identity.ts`).
+      documentVariables: toKey([sessionTranscript.input.session.id, documentVariables]),
       companionLog: toKey(companionLog),
     },
   };

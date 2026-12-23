@@ -25,9 +25,10 @@ import {
   type ProjectStore,
   type Source,
 } from "@feldspur/core";
+import { getOpenPointTexts } from "./open-points.ts";
 import { getFileStampText } from "./export-keep.ts";
 import { getBaseName } from "./export-names.ts";
-import { formatProtocolCsv, getDocumentVariables } from "./export-tables.ts";
+import { formatProtocolForFingerprint, getDocumentVariables } from "./export-tables.ts";
 import { getSessionDataset } from "./dataset.ts";
 import {
   createSessionTranscript,
@@ -47,8 +48,8 @@ import {
  * even where nothing exported changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames'
  * `scanPageIndex` (before `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources'
  * `mainImageId` (before `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack
- * in the entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was
- * unreleased.
+ * in the entries' images and the document name without “Feldtag_” in the document variables joined 4
+ * while it was unreleased.
  */
 export const FINGERPRINT_VERSION = 4;
 
@@ -81,9 +82,10 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
   const presentPersonIds = persons
     .filter((person) => presentSessionIdsByPerson.get(person.id)?.includes(sessionId))
     .map((person) => person.id);
+  const openPointTexts = getOpenPointTexts(store, sessionTranscript);
   return getSha256(
     toStableJson({
-      base: getBaseName(sessionTranscript),
+      base: getBaseName(store, sessionTranscript),
       header: sessionTranscript.header,
       entries: sessionTranscript.entries.map((entry) => [
         entry.montageMs,
@@ -111,23 +113,33 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
       devices: sessionTranscript.input.devices,
       persons,
       levels,
-      // Companion log computed here without the applied volume; the measured volume levels go in via `levels`.
-      protocol: formatProtocolCsv(store, sessionTranscript),
-      variables: getDocumentVariables(sessionTranscript, getBaseName(sessionTranscript)),
+      // Companion log computed here without the applied volume; the measured volume levels go in via `levels`, the
+      // state of the originals via their stamps.
+      protocol: formatProtocolForFingerprint(store, sessionTranscript),
+      variables: getDocumentVariables(sessionTranscript, getBaseName(store, sessionTranscript)),
+      // Open points only if there are some, so that the fingerprint of a finished session stays as before.
+      ...(openPointTexts.size ? { openPoints: openPointTexts } : {}),
       ...(Object.keys(dataset).length ? { dataset } : {}),
       ...(presentPersonIds.length ? { present: presentPersonIds } : {}),
     }),
   );
 }
 
-/** Fingerprint of the current state for the settings `settings`. */
-export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: ExportSettings): ExportFingerprint {
-  const montageMode = settings.realtime ? "realtime" : "episodes";
-  const sessionTranscript = createSessionTranscript(
+/**
+ * Fingerprint of the current state for the settings `settings`.
+ *
+ * @param sessionTranscript The session as an export with these settings tells it, if the caller has it already.
+ */
+export function exportFingerprint(
+  store: ProjectStore,
+  sessionId: Id,
+  settings: ExportSettings,
+  sessionTranscript: SessionTranscript = createSessionTranscript(
     store,
     sessionId,
-    getSessionTranscriptOptions(store, sessionId, montageMode),
-  );
+    getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
+  ),
+): ExportFingerprint {
   const originals: Record<string, string> = {};
   for (const source of sessionTranscript.input.sources) originals[source.id] = getFileStampText(source.originalPath);
   return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, sessionTranscript), originals };

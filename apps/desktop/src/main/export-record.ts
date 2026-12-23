@@ -12,12 +12,12 @@ import type { ExportRecord, ExportSettings, ReusableFileKeys, ProjectStore } fro
 import { getNowIso } from "@feldspur/core/time";
 import {
   getExportFileKind,
+  isSamePath,
   log,
   type exportFingerprint,
   type ExportFolderState,
   type ExportResult,
 } from "@feldspur/media";
-import { isSamePath } from "./export-folder.ts";
 
 /** What an export has fixed at its start; the record describes this state, whatever changes meanwhile. */
 export interface ExportStart {

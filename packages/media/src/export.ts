@@ -99,12 +99,17 @@ async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProte
 }
 
 /** One line in the work log on what this export is asked to do. */
-function logStart(sessionTranscript: SessionTranscript, outDir: string, options: ExportOptions): void {
+function logStart(
+  baseName: string,
+  sessionTranscript: SessionTranscript,
+  outDir: string,
+  options: ExportOptions,
+): void {
   const chosenKinds = getChosenKinds(options);
   const format = (kind: ExportFileKind) => (chosenKinds.has(kind) ? "yes" : "no");
   log(
     "export",
-    `starts ${getBaseName(sessionTranscript)} to ${outDir} (montage video ${format("montageVideo")}, viewer ${format("viewer")}, originals ${format("originals")}, LIESMICH ${format("readme")}, metadata ${format("roCrate")}, change log ${format("changeLog")}, checksums ${format("checksumList")}, edit list ${format("editList")}, ${sessionTranscript.entries.length} entries, ${formatDuration(sessionTranscript.plan.durationMs)})`,
+    `starts ${baseName} to ${outDir} (montage video ${format("montageVideo")}, viewer ${format("viewer")}, originals ${format("originals")}, LIESMICH ${format("readme")}, metadata ${format("roCrate")}, change log ${format("changeLog")}, checksums ${format("checksumList")}, edit list ${format("editList")}, ${sessionTranscript.entries.length} entries, ${formatDuration(sessionTranscript.plan.durationMs)})`,
   );
 }
 
@@ -137,13 +142,12 @@ export async function exportSession(
   const { signal } = options;
   signal?.throwIfAborted();
   const started = performance.now();
-  const sessionTranscript = createSessionTranscript(store, sessionId, {
-    montageMode: options.montageMode,
-    episodes: options.episodes,
-  });
+  const sessionTranscript =
+    options.sessionTranscript ??
+    createSessionTranscript(store, sessionId, { montageMode: options.montageMode, episodes: options.episodes });
   if (sessionTranscript.plan.durationMs <= 0)
     throw sessionTranscript.context.length ? EXPORT_ERRORS.onlyContext() : EXPORT_ERRORS.nothingTimed();
-  logStart(sessionTranscript, outDir, options);
+  logStart(getBaseName(store, sessionTranscript), sessionTranscript, outDir, options);
   // Levels are only measured for the montage video (decodes whole files); without video what has already been measured
   // applies. The app already measures before (`apps/desktop/src/main/export-preparation.ts`); only what was not
   // readable then remains here, and the step is reported a second time.

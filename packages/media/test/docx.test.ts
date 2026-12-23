@@ -25,6 +25,7 @@ function fake(entries: SessionTranscriptEntry[], context: SessionTranscriptConte
     },
     entries,
     context,
+    input: { session: { id: "session-1" } },
   } as unknown as SessionTranscript;
 }
 

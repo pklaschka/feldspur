@@ -9,6 +9,7 @@ import { basename, join } from "node:path";
 import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, compareExport, getMethodsSummary, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { createXlsx } from "../../../packages/media/src/xlsx.ts";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openExportWindow } from "./fake-webcontents.ts";
 import { createExportDir } from "./export-dir.ts";
@@ -67,18 +68,19 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const job = { store, webContents, sessionId: id, targetExportDir: out, options: { settings } };
     const outcome = await runSessionExport(job);
     if (outcome.kind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
-    return { dir: outcome.dir, files: store.getExportRecord(id)!.files };
+    const { dir: sessionExportDir, formerSessionExportDir } = outcome;
+    return { dir: sessionExportDir, formerSessionExportDir, files: store.getExportRecord(id)!.files };
   };
 
   it.each`
     deselected                             | gone
     ${{ manifest: false }}                 | ${["manifest-sha256.txt"]}
-    ${{ readme: false, changeLog: false }} | ${["LIESMICH.html", "2026-09-14_Weniger_Aenderungsprotokoll.csv"]}
+    ${{ readme: false, changeLog: false }} | ${["LIESMICH.html", "2026-09-14_Weniger-Dateien-2_Aenderungsprotokoll.csv"]}
   `(
     "cleans up files of the last export that are not produced this time: $gone (#227)",
     async ({ deselected, gone }) => {
       // Given: a session, exported with all records, and a foreign file in the same folder
-      const id = await createSession("Weniger");
+      const id = await createSession(`Weniger Dateien ${gone.length}`);
       const out = createExportDir(dir, `weniger-${gone.length}`);
       const first = await exportTo(id, out, ALL);
       for (const fileName of gone) expect(first.files).toContain(fileName);
@@ -105,7 +107,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     });
     const settings = { ...ALL, video: true };
     const job = { store, webContents, sessionId: id, targetExportDir: out, options: { settings } };
-    expect(await runSessionExport(job)).toMatchObject({ kind: "cancelled" });
+    expect(await runSessionExport(job)).toMatchObject({ kind: "cancelled", targetExportDir: out });
     expect(store.getExportRecord(id)).toMatchObject({ isIncomplete: true });
     // When: afterwards exported without LIESMICH and checksum list
     const again = await exportTo(id, out, { ...ALL, readme: false, manifest: false });
@@ -132,6 +134,66 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     expect(readFileSync(join(ownDir, "LIESMICH.html"), "utf8")).toBe("my own");
   });
 
+  it("leaves the export of another project with the same date and title alone", async () => {
+    // Given: a colleague's project has exported a session of the same day and title into the shared folder, with
+    // files this export does not write
+    const out = createExportDir(dir, "gemeinsam");
+    const colleagueStore = ProjectStore.open(":memory:");
+    const colleagueSessionId = colleagueStore.addSession({ title: "Gemeinsam", date: "2026-09-23", extra: {} }).id;
+    applyImport(colleagueStore, colleagueSessionId, await scanPaths([raw]));
+    const { webContents } = openExportWindow(setWindow);
+    const colleagueOutcome = await runSessionExport({
+      store: colleagueStore,
+      webContents,
+      sessionId: colleagueSessionId,
+      targetExportDir: out,
+      options: { settings: ALL },
+    });
+    colleagueStore.close();
+    const colleagueDir = join(out, "2026-09-23_Gemeinsam");
+    expect(colleagueOutcome).toMatchObject({ kind: "written", dir: colleagueDir });
+    const readFolder = () =>
+      Object.fromEntries(
+        readdirSync(colleagueDir).map((name) => [name, readFileSync(join(colleagueDir, name), "hex")]),
+      );
+    const colleagueFiles = readFolder();
+    // When: exported here, twice, without what the colleague chose
+    const id = await createSession("Gemeinsam", "2026-09-23");
+    const settings = { ...ALL, readme: false, manifest: false, changeLog: false };
+    const first = await exportTo(id, out, settings);
+    const again = await exportTo(id, out, settings);
+    // Then
+    expect(basename(first.dir)).toBe("2026-09-23_Gemeinsam (2)");
+    expect(again.dir).toBe(first.dir);
+    expect(readFolder()).toEqual(colleagueFiles);
+  });
+
+  it("no longer writes into its own folder once another project's export lies there", async () => {
+    // Given: an export, whose folder was then replaced by that of another project
+    const id = await createSession("Vertauscht", "2026-09-24");
+    const out = createExportDir(dir, "vertauscht");
+    const first = await exportTo(id, out, ALL);
+    const variablesPath = join(first.dir, "2026-09-24_Vertauscht_Variablen.xlsx");
+    const otherVariables = createXlsx([["Ort"]], "Tabelle1", [{ name: "Feldspur-Einsatz", value: "another session" }]);
+    writeFileSync(variablesPath, otherVariables);
+    // When
+    const again = await exportTo(id, out, ALL);
+    // Then
+    expect(basename(again.dir)).toBe("2026-09-24_Vertauscht (2)");
+    expect(readFileSync(variablesPath).equals(otherVariables)).toBe(true);
+  });
+
+  it("goes on in the folder of an export from up to v0.5.0, which does not say whose it is", async () => {
+    // Given: a folder with the document variables of such an export, which the project no longer remembers
+    const id = await createSession("Ohne Kennung", "2026-09-25");
+    const out = createExportDir(dir, "ohne-kennung");
+    const oldDir = join(out, "2026-09-25_Ohne-Kennung");
+    mkdirSync(oldDir);
+    writeFileSync(join(oldDir, "2026-09-25_Ohne-Kennung_Variablen.xlsx"), createXlsx([["Ort"]]));
+    // Then
+    expect((await exportTo(id, out, ALL)).dir).toBe(oldDir);
+  });
+
   it("leaves the folder an export from before v0.6 made and writes a new one next to it", async () => {
     // Given: an export whose folder has the old name
     const id = await createSession("Früher", "2026-09-22");
@@ -146,6 +208,12 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     // Then
     expect(basename(again.dir)).toBe("2026-09-22_Früher");
     expect(readdirSync(oldDir).sort()).toEqual(oldFileNames);
+    // And: the outcome names the old folder, once
+    expect(again.formerSessionExportDir).toBe(oldDir);
+    expect((await exportTo(id, out, ALL)).formerSessionExportDir).toBeNull();
+    // And: a folder chosen for one time leaves nothing next to it
+    const otherOut = createExportDir(dir, "frueher-anderswo");
+    expect((await exportTo(id, otherOut, ALL)).formerSessionExportDir).toBeNull();
   });
 
   it("exports two sessions with the same date and title into separate folders (#230)", async () => {
@@ -159,7 +227,10 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const secondOutcome = await exportTo(two, out, ALL);
     // Then: each lies in its own folder, and neither has overwritten the other's files
     expect(basename(firstOutcome.dir)).toBe("2026-09-20_Doppelt");
-    expect(basename(secondOutcome.dir)).toBe("2026-09-20_Doppelt (2)");
+    expect(basename(secondOutcome.dir)).toBe("2026-09-20_Doppelt-2");
+    // And: the files are named like the folder, so that MAXQDA can tell the documents apart
+    expect(secondOutcome.files).toContain("2026-09-20_Doppelt-2.docx");
+    expect(secondOutcome.files).toContain("2026-09-20_Doppelt-2_Variablen.xlsx");
     expect(Object.values(checkManifest(firstOutcome.dir)).every(Boolean)).toBe(true);
     // And: both exports rightly show as “aktuell” (current)
     for (const id of [one, two]) {

@@ -243,7 +243,7 @@ export interface MontagePosition {
 /** Longer shots are split into segments of this length (in seconds): renderable in parallel, fine progress. */
 const CHUNK_S = 60;
 /** Increase when the look or structure of the segments changes, so old ones are not reused. */
-export const LOOK_VERSION = 7;
+export const LOOK_VERSION = 8;
 
 /** Splits shots into segments of at most `CHUNK_S` seconds; time of day and positions in the files move along. */
 function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {

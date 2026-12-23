@@ -181,6 +181,7 @@ export function createExportStandIns(options: ExportStandInOptions = {}): Export
         dir: `${EXPORT_DIR}/2026-09-14_Wochenmarkt`,
         tookDurationMs: toMilliseconds({ minutes: 19 }),
         originalsCheckCounts: null,
+        formerSessionExportDir: null,
       };
       return sessionExportOutcome;
     },
@@ -203,6 +204,7 @@ export function createExportStandIns(options: ExportStandInOptions = {}): Export
         complete: true,
         files: [],
         cancelled: false,
+        exportDirError: null,
       };
       return projectExportOutcome;
     },

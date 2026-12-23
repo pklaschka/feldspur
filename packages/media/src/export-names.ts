@@ -4,12 +4,13 @@
  * Context: the plan (`export-plan.ts`), the export itself (`export.ts`) and the app, which names the session's folder
  * after `getBaseName`.
  */
+import { basename } from "node:path";
 import { README_NAME, RO_CRATE_NAME, MANIFEST_NAME } from "./dataset.ts";
 import type { ExportFileKind } from "./export-files.ts";
 import { ORIGINALS_DIR } from "./originals-copy.ts";
 import { escapeReservedName, getNameStart } from "./safe-name.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
-import type { ProjectStore } from "@feldspur/core";
+import type { FieldSession, Id, ProjectStore } from "@feldspur/core";
 
 /** Longest name from a title, in characters. */
 const MAX_NAME_LENGTH = 80;
@@ -52,13 +53,60 @@ export function formatTitleForFileName(title: string): string {
   return shortenName(hyphenatedTitle).replace(/-$/, "") || "Einsatz";
 }
 
+/** “{date}_{title}”: what the names of a session's export begin with, as long as no other session shares both. */
+const getPlainStem = ({ date, title }: Pick<FieldSession, "date" | "title">) =>
+  `${date}_${formatTitleForFileName(title)}`;
+
+/** Folders and files whose names differ only in case are the same to macOS and Windows. */
+const toNameKey = (name: string) => name.normalize("NFC").toLowerCase();
+
+/** What may follow the plain stem in the name of a session's folder: number of the session, cut, free folder. */
+const FOLDER_NAME_REST = /^(?<sessionSuffix>-\d+)?(?:_episoden)?(?: \(\d+\))?$/;
+
+/** The stem a session's last export used, as its folder says; null without one, or if date or title changed since. */
+function findRememberedStem(store: ProjectStore, session: FieldSession): string | null {
+  const lastExportDir = store.getExportRecord(session.id)?.dir;
+  if (!lastExportDir) return null;
+  const plainStem = getPlainStem(session);
+  const folderNameKey = toNameKey(basename(lastExportDir));
+  if (!folderNameKey.startsWith(toNameKey(plainStem))) return null;
+  const rest = FOLDER_NAME_REST.exec(folderNameKey.slice(toNameKey(plainStem).length));
+  return rest ? `${plainStem}${rest.groups?.sessionSuffix ?? ""}` : null;
+}
+
 /**
- * Common name prefix of all files of an export: “{date}_{title}”, with “_Episoden” when cut by episodes. Is also the
- * name of the session's folder and the document name in MAXQDA (see `getDocumentVariables`). Up to v0.5 it began with
- * “Feldtag_”; folders from then stay as they are, and the next export goes into a new one.
+ * The stem of a session's file names: “{date}_{title}”, and with “-2”, “-3” … if an earlier session of the project has
+ * the same date and title. MAXQDA assigns the document variables by the document name, which is the file name; two
+ * documents of the same name would get each other's.
+ *
+ * A session keeps the stem it was exported with (the record of its last export remembers it). Otherwise the plain stem
+ * goes to the session created first, and no session gets one that is another's plain stem (“Wochenmarkt 2”).
  */
-export function getBaseName({ header, plan }: SessionTranscript): string {
-  const base = `${header.date}_${formatTitleForFileName(header.title)}`;
+function getStem(store: ProjectStore, sessionId: Id, date: string): string {
+  const sessions = store.listSessions().filter((session) => session.date === date);
+  const stemBySessionId = new Map<Id, string>();
+  const takenStemKeys = new Set<string>();
+  const takeStem = (session: FieldSession, stem: string | null) => {
+    if (stem === null || stemBySessionId.has(session.id) || takenStemKeys.has(toNameKey(stem))) return;
+    stemBySessionId.set(session.id, stem);
+    takenStemKeys.add(toNameKey(stem));
+  };
+  for (const session of sessions) takeStem(session, findRememberedStem(store, session));
+  for (const session of sessions) takeStem(session, getPlainStem(session));
+  for (const session of sessions)
+    for (let number = 2; !stemBySessionId.has(session.id); number++)
+      takeStem(session, `${getPlainStem(session)}-${number}`);
+  return stemBySessionId.get(sessionId)!;
+}
+
+/**
+ * Common name prefix of all files of an export: “{date}_{title}”, with “_Episoden” when cut by episodes, and with a
+ * number after the title if several sessions share both (`getStem`). Is also the name of the session's folder and the
+ * document name in MAXQDA (see `getDocumentVariables`). Up to v0.5 it began with “Feldtag_”; folders from then stay as
+ * they are, and the next export goes into a new one.
+ */
+export function getBaseName(store: ProjectStore, { input, plan }: SessionTranscript): string {
+  const base = getStem(store, input.session.id, input.session.date);
   return plan.montageMode === "episodes" ? `${base}_Episoden` : base;
 }
 

@@ -2,11 +2,21 @@
  * Issue #116: checking the originals is the first step of the export, after choosing the folder. If it finds something,
  * the export stops before anything is written and returns the chosen folder.
  */
-import { mkdirSync, mkdtempSync, openSync, readdirSync, renameSync, rmSync, writeSync, closeSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeSync,
+  closeSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
-import { applyImport, compareExport, scanPaths } from "@feldspur/media";
+import { applyImport, compareExport, planExportFiles, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import type { ExportProgress } from "../src/shared/api.ts";
@@ -24,6 +34,7 @@ vi.mock("electron", () => ({
 const { runSessionExport } = await import("../src/main/export.ts");
 const { abortExport, isExportRunning } = await import("../src/main/export-run.ts");
 const { getExportSettings } = await import("../src/main/export-settings.ts");
+const { getExpectedOriginalStates } = await import("../src/main/originals.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
 describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", () => {
@@ -102,6 +113,17 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     // When: “Trotzdem ausgeben” (export anyway) is chosen, the export follows after the same check
     const { outcome: acceptedOutcome } = await exportInto(parent, { acceptOriginals: true });
     expect(acceptedOutcome).toMatchObject({ kind: "written", originalsCheckCounts: { changedCount: 1 } });
+    // Then: the companion log says so, and the next export would leave it in the folder
+    const lastExport = store.getExportRecord(sessionId)!;
+    const companionLogName = lastExport.files.find((fileName) => fileName.endsWith("_Begleitprotokoll.csv"))!;
+    expect(readFileSync(join(lastExport.dir, companionLogName), "utf8")).toContain(";geändert;");
+    const plannedCompanionLog = planExportFiles(store, sessionId, {
+      settings: getExportSettings(store, sessionId, WITHOUT_VIDEO),
+      lastExport,
+      sessionExportDir: lastExport.dir,
+      originalStates: getExpectedOriginalStates(store.listSources(sessionId)),
+    }).find((plannedFile) => plannedFile.kind === "companionLog");
+    expect(plannedCompanionLog?.nextAction).toBe("keep");
     // Then: the export counts as current (the check changes nothing in the state)
     const settings = getExportSettings(store, sessionId, WITHOUT_VIDEO);
     expect(compareExport(store, store.getExportRecord(sessionId)!, settings).staleReasons).toEqual([]);
@@ -129,7 +151,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     // When: cancelled during the check
     const { outcome } = await exportInto(createExportDir(dir, "abbruch"), { onStep: abortExport });
     // Then: the app reports the cancellation and has written nothing
-    expect(outcome).toEqual({ kind: "cancelled", exportFiles: [] });
+    expect(outcome).toMatchObject({ kind: "cancelled", exportFiles: [] });
     expect(readdirSync(join(dir, "abbruch"))).toEqual([]);
     expect(isExportRunning()).toBe(false);
   });

@@ -11,9 +11,12 @@ import {
   type Id,
   type ProjectStore,
   type Source,
+  type SourceKind,
 } from "@feldspur/core";
 import { formatAppliedVolumeText } from "./analyze.ts";
 import { formatExcelCsv } from "./csv.ts";
+import type { FileState } from "./integrity.ts";
+import { getOpenPointTexts } from "./open-points.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import type { Cell } from "./xlsx.ts";
 
@@ -63,16 +66,43 @@ export function getDocumentVariables(sessionTranscript: SessionTranscript, docum
   ];
 }
 
-/**
- * Companion log: evidence per source (semicolon, UTF-8 with BOM for Excel). One row per source of the session, also for
- * those without a position on the timeline. Without `appliedVolumes` the volume column says “unverändert” (unchanged)
- * everywhere.
- */
-export function formatProtocolCsv(
+/** The kind of one file, in words; the methods section (`methods-table.ts`) names the kinds of many. */
+const KIND_NAMES = {
+  audio: "Audio",
+  video: "Video",
+  photo: "Foto",
+  diary: "Tagebuch",
+  note: "Notiz",
+  gps: "GPS",
+  other: "Sonstiges",
+} as const satisfies Record<SourceKind, string>;
+
+/** What became of an original since collecting, in words. */
+const ORIGINAL_STATE_TEXTS = {
+  ok: "unverändert",
+  unchecked: "vorhanden, nicht geprüft",
+  changed: "geändert",
+  missing: "fehlt",
+  unreadable: "nicht lesbar",
+} as const satisfies Record<FileState, string>;
+
+/** What the companion log says beyond the session itself. */
+export interface CompanionLogDetails {
+  /** What is done to the sound of each recording; without it the column says “unverändert” (unchanged) everywhere. */
+  appliedVolumes?: ReadonlyMap<Id, AppliedVolume | null>;
+  /** The originals as the check before the export found them; without it the column stays empty. */
+  originalStates?: ReadonlyMap<Id, FileState>;
+}
+
+/** Columns that say how the session stood at the export, not where a file comes from. */
+const EXPORT_STATE_COLUMNS = { originalState: "Original bei der Ausgabe", openPoints: "Offene Punkte" } as const;
+
+/** The companion log as a table: a header row, then one row per source in the order of `input.sources`. */
+function getCompanionLogTable(
   store: ProjectStore,
   sessionTranscript: SessionTranscript,
-  appliedVolumes: Map<Id, AppliedVolume | null> = new Map(),
-): string {
+  { appliedVolumes = new Map(), originalStates = new Map() }: CompanionLogDetails = {},
+): string[][] {
   const { input, resolvedTimeline } = sessionTranscript;
   const devices = new Map(input.devices.map((device) => [device.id, device]));
   const persons = new Map(store.listPersons().map((person) => [person.id, person.name]));
@@ -82,6 +112,7 @@ export function formatProtocolCsv(
     "Datei",
     "Originalpfad",
     "SHA-256",
+    EXPORT_STATE_COLUMNS.originalState,
     "Gerät",
     "Person",
     "Beginn (Uhrzeit)",
@@ -89,6 +120,7 @@ export function formatProtocolCsv(
     "Unsicherheit",
     "Zeit stammt aus",
     "Uhrkorrektur",
+    EXPORT_STATE_COLUMNS.openPoints,
     "Im Montagevideo ab",
     "Teil von",
     "setzt fort",
@@ -149,16 +181,19 @@ export function formatProtocolCsv(
   );
   if (withContext) head.push("Rolle", "Kontext", "Kontext entstanden");
   const getSourceLabel = (id: Id | null) => (id ? (input.sources.find((source) => source.id === id)?.label ?? "") : "");
+  const openPointTexts = getOpenPointTexts(store, sessionTranscript);
   const rows = input.sources.map((source) => {
+    const originalState = originalStates.get(source.id);
     const placement = resolvedTimeline.placements.get(source.id);
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
     const at = placement ? sessionTranscript.plan.toMontageMs(placement.startPlainDateTimeMs, source.id) : null;
     return [
       source.label,
-      source.kind,
+      KIND_NAMES[source.kind],
       source.fileName,
       source.originalPath,
       source.sha256,
+      originalState ? ORIGINAL_STATE_TEXTS[originalState] : "",
       device?.label ?? "",
       device?.personId ? (persons.get(device.personId) ?? "") : "",
       placement ? toPlainTimeString(placement.startPlainDateTimeMs) : "",
@@ -171,6 +206,7 @@ export function formatProtocolCsv(
           ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(source.id) != null ? ` (Lage ${toPlainTimeString(contextResting.get(source.id)!)} ruht)` : ""}`
           : "keine Zeit"),
       placement && placement.deviceCorrectionMs ? formatDuration(placement.deviceCorrectionMs, { sign: true }) : "",
+      openPointTexts.get(source.id) ?? "",
       at === null ? "" : formatDuration(at),
       getSourceLabel(source.mainImageId),
       getSourceLabel(source.continuesSourceId),
@@ -178,5 +214,34 @@ export function formatProtocolCsv(
       ...(withContext ? [getRole(source), getContextInfo(source).names, getContextInfo(source).made] : []),
     ];
   });
-  return formatExcelCsv([head, ...rows]);
+  return [head, ...rows];
+}
+
+/**
+ * Companion log: evidence per source (semicolon, UTF-8 with BOM for Excel). One row per source of the session, also for
+ * those without a position on the timeline.
+ */
+export const formatProtocolCsv = (
+  store: ProjectStore,
+  sessionTranscript: SessionTranscript,
+  details?: CompanionLogDetails,
+): string => formatExcelCsv(getCompanionLogTable(store, sessionTranscript, details));
+
+/**
+ * The companion log as it goes into the fingerprint (`export-state.ts`): with the kinds as they are stored and without
+ * the columns on the state at the export, so that the fingerprint of a session stays what it was before they came. The
+ * fingerprint takes in the open points and the originals on its own.
+ */
+export function formatProtocolForFingerprint(store: ProjectStore, sessionTranscript: SessionTranscript): string {
+  const [head = [], ...rows] = getCompanionLogTable(store, sessionTranscript);
+  const stateColumnNames: readonly string[] = Object.values(EXPORT_STATE_COLUMNS);
+  const kindColumnIndex = head.indexOf("Art");
+  const withStoredKinds = rows.map((row, rowIndex) =>
+    row.with(kindColumnIndex, sessionTranscript.input.sources[rowIndex]!.kind),
+  );
+  return formatExcelCsv(
+    [head, ...withStoredKinds].map((row) =>
+      row.filter((_cell, columnIndex) => !stateColumnNames.includes(head[columnIndex]!)),
+    ),
+  );
 }
