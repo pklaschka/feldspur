@@ -291,7 +291,7 @@ try {
       () => askWindow('document.querySelector("main iframe[data-loaded]") !== null').then(Boolean, () => false),
       "the preview is there again",
     );
-    expectThat(await askWindow('document.body.innerText.includes("Markt")'), "The session is shown again");
+    expectThat((await askWindow('document.body.innerText.includes("Markt")')) === true, "The session is shown again");
   });
 
   if (consoleErrors.length) throw new Error("Errors in the UI console");
