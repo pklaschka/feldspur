@@ -11,7 +11,6 @@
  *   disappears at the start; if a session remains open (originals check, error, cancel), it is missing until a further
  *   run has exported everything. So it never describes a state that is not in the folder.
  */
-import { mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { WebContents } from "electron";
 import type { FieldSession, ProjectStore } from "@feldspur/core";
@@ -23,12 +22,12 @@ import {
   log,
   planExportFiles,
   README_NAME,
-  toFriendlyWriteError,
+  requireOutputDir,
   type ProjectFolder,
 } from "@feldspur/media";
 import type { ProjectExportResult, ProjectExportSession, SessionOutputOutcome } from "../shared/api.ts";
 import { exportSessionInRun } from "./export.ts";
-import { getExportDir, isSamePath, requireOutputDir } from "./export-folder.ts";
+import { getExportDir, isSamePath } from "./export-folder.ts";
 import type { OutputRunStretch } from "./export-progress.ts";
 import { keepProjectOutputOutcome, trackOutputRun, type OutputRunReporter } from "./export-run.ts";
 import { getChosenMontageMode, getExportSettings } from "./export-settings.ts";
@@ -220,7 +219,7 @@ function checkSessionsInFolder(
 
 /**
  * Makes the output folder ready: refuses one in which the export would have to replace files that are not its own, or
- * the open project file with its copy; creates it if need be, and takes away the top of an earlier export.
+ * the open project file with its copy, and takes away the top of an earlier export.
  */
 function prepareProjectFolder(store: ProjectStore, dir: string, options: ProjectExportOptions): void {
   requireOutputDir(dir);
@@ -228,11 +227,6 @@ function prepareProjectFolder(store: ProjectStore, dir: string, options: Project
   if (settings.originals && isSamePath(join(dir, getProjectFileName(store)), store.path)) throw E.projectFileInFolder();
   const foreignFile = findForeignTopFile(store, dir, settings);
   if (foreignFile) throw E.foreignReadme({ dir, name: foreignFile });
-  try {
-    mkdirSync(dir, { recursive: true });
-  } catch (error) {
-    throw toFriendlyWriteError(error, dir);
-  }
   removeProjectFolderTop(store, dir);
 }
 

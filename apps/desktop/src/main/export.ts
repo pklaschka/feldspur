@@ -21,6 +21,7 @@ import {
   exportSession,
   log,
   planExportFiles,
+  requireOutputDir,
   type ExportFileProgress,
   type ExportResult,
 } from "@feldspur/media";
@@ -28,7 +29,7 @@ import { toFeldspurError, toWire, type FeldspurError } from "@feldspur/core/erro
 import type { SessionOutputOutcome } from "../shared/api.ts";
 import { getExportContents } from "./export-contents.ts";
 import { learnMontageRenderDuration } from "./export-duration.ts";
-import { getExportDir, getMontageCacheRoot, requireOutputDir } from "./export-folder.ts";
+import { getExportDir, getMontageCacheRoot } from "./export-folder.ts";
 import { countOriginalsCheck, prepareExport } from "./export-preparation.ts";
 import { createExportProgress, WHOLE_OUTPUT_RUN, type OutputRunStretch } from "./export-progress.ts";
 import { createExportRecordKeeper } from "./export-record.ts";

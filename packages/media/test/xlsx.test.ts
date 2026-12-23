@@ -89,11 +89,11 @@ describe("Document variables for MAXQDA", () => {
   } as unknown as SessionTranscript;
 
   it("starts with document group and document name, then one column per variable", () => {
-    // When: the variables for the document “Feldtag_2026-09-14_Testmarkt” are formed
-    const [head, row] = getDocumentVariables(sessionTranscript, "Feldtag_2026-09-14_Testmarkt");
+    // When: the variables for the document “2026-09-14_Testmarkt” are formed
+    const [head, row] = getDocumentVariables(sessionTranscript, "2026-09-14_Testmarkt");
     // Then: first group and name, then the details; a duplicate name gets “(Einsatz)”, an empty one is dropped
     expect(head!.slice(0, 2)).toEqual(["Dokumentgruppe", "Dokumentname"]);
-    expect(row!.slice(0, 2)).toEqual(["", "Feldtag_2026-09-14_Testmarkt"]);
+    expect(row!.slice(0, 2)).toEqual(["", "2026-09-14_Testmarkt"]);
     const rowObject = Object.fromEntries(head!.map((columnName, index) => [columnName, row![index]]));
     expect(rowObject).toMatchObject({
       Einsatz: "Testmarkt",

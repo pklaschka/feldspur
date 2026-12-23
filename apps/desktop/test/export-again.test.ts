@@ -2,7 +2,7 @@
  * “Ausgeben” (export) step, again into the same folder (`apps/desktop/src/main/export.ts`): old files are cleaned up,
  * the checksum list is correct, and two sessions do not get in each other's way. Needs ffmpeg, otherwise skipped.
  */
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -11,6 +11,7 @@ import { applyImport, compareExport, getMethodsSummary, scanPaths } from "@felds
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openOutputWindow } from "./fake-webcontents.ts";
+import { createOutputDir } from "./output-dir.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -72,13 +73,13 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   it.each`
     deselected                             | gone
     ${{ manifest: false }}                 | ${["manifest-sha256.txt"]}
-    ${{ readme: false, changeLog: false }} | ${["LIESMICH.html", "Feldtag_2026-09-14_Weniger_Aenderungsprotokoll.csv"]}
+    ${{ readme: false, changeLog: false }} | ${["LIESMICH.html", "2026-09-14_Weniger_Aenderungsprotokoll.csv"]}
   `(
     "cleans up files of the last export that are not produced this time: $gone (#227)",
     async ({ deselected, gone }) => {
       // Given: a session, exported with all records, and a foreign file in the same folder
       const id = await createSession("Weniger");
-      const out = join(dir, `weniger-${gone.length}`);
+      const out = createOutputDir(dir, `weniger-${gone.length}`);
       const first = await exportTo(id, out, ALL);
       for (const fileName of gone) expect(first.files).toContain(fileName);
       writeFileSync(join(first.dir, "eigene-notiz.txt"), "stays");
@@ -97,7 +98,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   it("also cleans up after a cancelled export (#227)", async () => {
     // Given: an export with all records; the next one into the same folder is cancelled during the video
     const id = await createSession("Abbruch");
-    const out = join(dir, "abbruch");
+    const out = createOutputDir(dir, "abbruch");
     const first = await exportTo(id, out, ALL);
     const { webContents } = openOutputWindow(setWindow, (outputRun) => {
       if (outputRun?.exportProgress?.step === "montageVideo") abortExport();
@@ -113,18 +114,52 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     expect(readdirSync(again.dir).sort()).toEqual(again.files.sort());
   });
 
+  it("leaves a folder of the person's own with the same name alone", async () => {
+    // Given: in the output folder lies a folder named like the session's, with the person's files, one of them called
+    // like a file of every export
+    const id = await createSession("Eigenes", "2026-09-21");
+    const out = createOutputDir(dir, "eigenes");
+    const ownDir = join(out, "2026-09-21_Eigenes");
+    mkdirSync(ownDir, { recursive: true });
+    writeFileSync(join(ownDir, "LIESMICH.html"), "my own");
+    // When: exported, twice
+    const first = await exportTo(id, out, ALL);
+    const again = await exportTo(id, out, ALL);
+    // Then: the export has a folder of its own, and the person's is as before
+    expect(basename(first.dir)).toBe("2026-09-21_Eigenes (2)");
+    expect(again.dir).toBe(first.dir);
+    expect(readdirSync(ownDir)).toEqual(["LIESMICH.html"]);
+    expect(readFileSync(join(ownDir, "LIESMICH.html"), "utf8")).toBe("my own");
+  });
+
+  it("leaves the folder an export from before v0.6 made and writes a new one next to it", async () => {
+    // Given: an export whose folder has the old name
+    const id = await createSession("Früher", "2026-09-22");
+    const out = createOutputDir(dir, "frueher");
+    const first = await exportTo(id, out, ALL);
+    const oldDir = join(out, "Feldtag_2026-09-22_Früher");
+    renameSync(first.dir, oldDir);
+    store.saveExportRecord({ ...store.getExportRecord(id)!, dir: oldDir });
+    const oldFileNames = readdirSync(oldDir).sort();
+    // When
+    const again = await exportTo(id, out, ALL);
+    // Then
+    expect(basename(again.dir)).toBe("2026-09-22_Früher");
+    expect(readdirSync(oldDir).sort()).toEqual(oldFileNames);
+  });
+
   it("exports two sessions with the same date and title into separate folders (#230)", async () => {
     // Given: two sessions “Doppelt” on the same day; the second one writes “Doppelt?”, which becomes the same in the
     // file name
     const one = await createSession("Doppelt", "2026-09-20");
     const two = await createSession("Doppelt?", "2026-09-20");
-    const out = join(dir, "doppelt");
+    const out = createOutputDir(dir, "doppelt");
     // When: both are exported into the same folder
     const firstOutcome = await exportTo(one, out, ALL);
     const secondOutcome = await exportTo(two, out, ALL);
     // Then: each lies in its own folder, and neither has overwritten the other's files
-    expect(basename(firstOutcome.dir)).toBe("Feldtag_2026-09-20_Doppelt");
-    expect(basename(secondOutcome.dir)).toBe("Feldtag_2026-09-20_Doppelt (2)");
+    expect(basename(firstOutcome.dir)).toBe("2026-09-20_Doppelt");
+    expect(basename(secondOutcome.dir)).toBe("2026-09-20_Doppelt (2)");
     expect(Object.values(checkManifest(firstOutcome.dir)).every(Boolean)).toBe(true);
     // And: both exports rightly show as “aktuell” (current)
     for (const id of [one, two]) {
@@ -139,7 +174,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     // When: the second one is exported again, it stays in its folder
     expect((await exportTo(two, out, ALL)).dir).toBe(secondOutcome.dir);
     // When: the first one moves to another folder, the second one still stays in its own
-    await exportTo(one, join(dir, "anderswo"), ALL);
+    await exportTo(one, createOutputDir(dir, "anderswo"), ALL);
     expect((await exportTo(two, out, ALL)).dir).toBe(secondOutcome.dir);
   });
 });

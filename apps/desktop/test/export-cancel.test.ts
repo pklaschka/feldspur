@@ -11,6 +11,7 @@ import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openOutputWindow, reloadPage } from "./fake-webcontents.ts";
+import { createOutputDir } from "./output-dir.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 import { IPC, type OutputRun } from "../src/shared/api.ts";
 
@@ -66,7 +67,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
   it("ends as cancelled and no longer counts the old export in the same folder as current", async () => {
     // Given: a finished export without video, recorded as the last state in the project file
-    const out = join(dir, "ausgabe");
+    const out = createOutputDir(dir, "ausgabe");
     expect(await exportInto(out)).toMatchObject({ kind: "written" });
     expect(store.getExportRecord(sessionId)).toMatchObject({ isIncomplete: false });
 
@@ -91,7 +92,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
   it("is incomplete from the first write on, so a crash does not leave a half one as current", async () => {
     // Given: a finished export in this folder
-    const out = join(dir, "absturz");
+    const out = createOutputDir(dir, "absturz");
     await exportInto(out);
     // When: exporting again with video, looking at the record during the video
     let recordDuringVideo: unknown = null;
@@ -107,10 +108,10 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
 
   it("leaves the record of an export into another folder alone when the new one is cancelled", async () => {
     // Given: a finished export elsewhere
-    await exportInto(join(dir, "woanders"));
+    await exportInto(createOutputDir(dir, "woanders"));
     const lastExport = store.getExportRecord(sessionId);
     // When
-    await exportInto(join(dir, "neuer-ort"), { video: true, window: openCancellingWindow() });
+    await exportInto(createOutputDir(dir, "neuer-ort"), { video: true, window: openCancellingWindow() });
     // Then: that folder is untouched and still what it was
     expect(store.getExportRecord(sessionId)).toEqual(lastExport);
   });
@@ -126,7 +127,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
         });
     });
     // When: exporting
-    await exportInto(join(dir, "wach"), { window });
+    await exportInto(createOutputDir(dir, "wach"), { window });
     // Then: the computer stays awake at every step and the window unthrottled; afterwards both are released
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every(({ types, throttling }) => types.join() === "prevent-app-suspension" && !throttling)).toBe(true);
@@ -135,13 +136,13 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
   });
 
   it("releases the computer also after a cancellation", async () => {
-    await exportInto(join(dir, "wach-abbruch"), { video: true, window: openCancellingWindow() });
+    await exportInto(createOutputDir(dir, "wach-abbruch"), { video: true, window: openCancellingWindow() });
     expect(power.blocker.active.size).toBe(0);
   });
 
   it("fails instead of hanging when the UI reloads during the overlays (issue #137)", async () => {
     // Given: a UI that gets the request for overlays, never answers and reloads instead
-    const out = join(dir, "reloaded");
+    const out = createOutputDir(dir, "reloaded");
     const window: OutputWindow = openWindow(undefined, (channel) => {
       if (channel === IPC.overlayRequest) queueMicrotask(() => reloadPage(window.webContents));
     });
@@ -165,7 +166,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       if (outputRun?.exportProgress) reloadPage(window.webContents);
     });
     // When, Then
-    expect(await exportInto(join(dir, "neu-geladen"), { window })).toMatchObject({ kind: "written" });
+    expect(await exportInto(createOutputDir(dir, "neu-geladen"), { window })).toMatchObject({ kind: "written" });
   });
 
   it("does not take a frame that loads in the page, or a change of room, for a reload", async () => {
@@ -178,13 +179,15 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       setTimeout(abortExport, 20);
     });
     // When, Then: it ran until then
-    expect(await exportInto(join(dir, "raumwechsel"), { video: true, window })).toMatchObject({ kind: "cancelled" });
+    expect(await exportInto(createOutputDir(dir, "raumwechsel"), { video: true, window })).toMatchObject({
+      kind: "cancelled",
+    });
   });
 
   it("keeps the state of the old export if the pre-check already fails", async () => {
     // Given: a finished export whose .docx is not writable (as if open in Word; as a folder, so that it also fails as
     // root)
-    const out = join(dir, "vorab");
+    const out = createOutputDir(dir, "vorab");
     await exportInto(out);
     const lastExport = store.getExportRecord(sessionId)!;
     const getPath = (extension: string) =>
@@ -209,7 +212,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     // When
     const outcome = await exportInto(join(missingDrive, "Ausgabe"));
     // Then
-    expect(outcome).toMatchObject({ kind: "failed", error: { code: "main/export-folder.outputDirMissing" } });
+    expect(outcome).toMatchObject({ kind: "failed", error: { code: "media/export.outputDirMissing" } });
     expect(existsSync(missingDrive)).toBe(false);
   });
 });

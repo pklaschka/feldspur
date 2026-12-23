@@ -5,7 +5,7 @@
 import type { Device, Source } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { ensurePathLengths } from "../src/export-check.ts";
-import { toSafeName } from "../src/export-names.ts";
+import { formatTitleForFileName, toSafeName } from "../src/export-names.ts";
 import { ensureSpace, type DriveSpace, type SpaceNeed } from "../src/export-space.ts";
 import { planOriginals } from "../src/originals-copy.ts";
 
@@ -99,6 +99,25 @@ describe("Names for every system", () => {
     ${"語".repeat(80)}       | ${"語".repeat(60)}
   `("title $title becomes $name", ({ title, name }) => {
     expect(toSafeName(title)).toBe(name);
+  });
+
+  it.each`
+    title                            | name
+    ${"Wochenmarkt, zweiter Besuch"} | ${"Wochenmarkt-zweiter-Besuch"}
+    ${"Größe & Übermaß (Süd)"}       | ${"Größe-Übermaß-Süd"}
+    ${"Su\u0308d"}                   | ${"Süd"}
+    ${"Zuris Oma’s Café"}            | ${"Zuris-Omas-Café"}
+    ${"10:30 – a/b\\c <x>|y?"}       | ${"10-30-a-b-c-x-y"}
+    ${"Markt_Variablen"}             | ${"Markt-Variablen"}
+    ${"../../weg"}                   | ${"weg"}
+    ${"Рынок 市場"}                  | ${"Рынок-市場"}
+    ${"Ende. "}                      | ${"Ende"}
+    ${"🌻❤️"}                        | ${"Einsatz"}
+    ${""}                            | ${"Einsatz"}
+    ${"x".repeat(79) + " y"}         | ${"x".repeat(79)}
+    ${"語".repeat(80)}               | ${"語".repeat(60)}
+  `("title $title stands as $name in the files of an export", ({ title, name }) => {
+    expect(formatTitleForFileName(title)).toBe(name);
   });
 
   it("the copies of the originals too", () => {

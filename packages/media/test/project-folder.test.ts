@@ -14,7 +14,7 @@ import { createProjectRoCrateJson } from "../src/ro-crate-project.ts";
 
 /** Invented session in the project folder; `dayNumber` distinguishes day, title and montage ID. */
 const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> = {}): ProjectFolderSession => ({
-  folder: `Feldtag_2026-09-1${3 + dayNumber}_Markt ${dayNumber}`,
+  folder: `2026-09-1${3 + dayNumber}_Markt ${dayNumber}`,
   numbers: {
     title: `Markt ${dayNumber}`,
     date: `2026-09-1${3 + dayNumber}`,
@@ -29,7 +29,7 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
       },
     ],
     output: {
-      base: `Feldtag_2026-09-1${3 + dayNumber}_Markt_${dayNumber}`,
+      base: `2026-09-1${3 + dayNumber}_Markt_${dayNumber}`,
       lines: 10 * dayNumber,
       context: 0,
       durationMs: 60_000,
@@ -77,7 +77,7 @@ describe("Project folder LIESMICH", () => {
     expect(html).toContain("Ausgabe eines Projekts mit 2 Einsätzen, 14.09.2026 bis 15.09.2026");
     expect(html.indexOf("FS-AAA1-BBB1-CCC1")).toBeLessThan(html.indexOf("FS-AAA2-BBB2-CCC2"));
     // Spaces in the folder name are encoded in the link, not in the text.
-    expect(html).toContain('<a href="Feldtag_2026-09-14_Markt%201/LIESMICH.html">Feldtag_2026-09-14_Markt 1/</a>');
+    expect(html).toContain('<a href="2026-09-14_Markt%201/LIESMICH.html">2026-09-14_Markt 1/</a>');
   });
 
   it("says per session who was present, with short labels, and leaves the column out if nobody is entered", () => {
@@ -176,20 +176,20 @@ describe("Project folder metadata", () => {
     });
     expect(root.hasPart).toEqual([
       { "@id": "LIESMICH.html" },
-      { "@id": "Feldtag_2026-09-15_Markt%202/" },
-      { "@id": "Feldtag_2026-09-14_Markt%201/" },
+      { "@id": "2026-09-15_Markt%202/" },
+      { "@id": "2026-09-14_Markt%201/" },
     ]);
   });
 
   it("lists montage ID, day of export and its files per session folder", () => {
-    const folder = findNode(createProjectFolder(), "Feldtag_2026-09-14_Markt%201/");
+    const folder = findNode(createProjectFolder(), "2026-09-14_Markt%201/");
     expect(folder).toMatchObject({
       "@type": "Dataset",
       identifier: "FS-AAA1-BBB1-CCC1",
       datePublished: "2026-09-20T08:00:00.000Z",
       temporalCoverage: "2026-09-14",
     });
-    expect(folder.hasPart).toContainEqual({ "@id": "Feldtag_2026-09-14_Markt%201/Feldtag_1.mp4" });
+    expect(folder.hasPart).toContainEqual({ "@id": "2026-09-14_Markt%201/Feldtag_1.mp4" });
     expect(folder.conformsTo).toBeUndefined();
   });
 
@@ -197,12 +197,12 @@ describe("Project folder metadata", () => {
     const folder = createProjectFolder({
       sessions: [createSession(1, { files: ["Feldtag_1.docx", "ro-crate-metadata.json"] })],
     });
-    expect(findNode(folder, "Feldtag_2026-09-14_Markt%201/")).toMatchObject({
+    expect(findNode(folder, "2026-09-14_Markt%201/")).toMatchObject({
       conformsTo: { "@id": "https://w3id.org/ro/crate" },
-      subjectOf: { "@id": "Feldtag_2026-09-14_Markt%201/ro-crate-metadata.json" },
+      subjectOf: { "@id": "2026-09-14_Markt%201/ro-crate-metadata.json" },
     });
     // And: its metadata appears as JSON-LD in the graph, so a program looks for it there
-    expect(findNode(folder, "Feldtag_2026-09-14_Markt%201/ro-crate-metadata.json")).toMatchObject({
+    expect(findNode(folder, "2026-09-14_Markt%201/ro-crate-metadata.json")).toMatchObject({
       "@type": "File",
       encodingFormat: "application/ld+json",
     });
@@ -223,8 +223,8 @@ describe("Project folder metadata", () => {
     expect(findNode(folder, "./").hasPart).toEqual([
       { "@id": "LIESMICH.html" },
       { "@id": "Markt%20studie.feldspur" },
-      { "@id": "Feldtag_2026-09-15_Markt%202/" },
-      { "@id": "Feldtag_2026-09-14_Markt%201/" },
+      { "@id": "2026-09-15_Markt%202/" },
+      { "@id": "2026-09-14_Markt%201/" },
     ]);
     expect(findNode(folder, "Markt%20studie.feldspur")).toMatchObject({
       "@type": "File",
@@ -244,12 +244,9 @@ describe("Project folder metadata", () => {
     });
     // Then: each session folder names its own people
     const maraRef = { "@id": "https://orcid.org/0000-0002-1825-0097" };
-    expect(findNode(folder, "Feldtag_2026-09-14_Markt%201/").contributor).toEqual([
-      maraRef,
-      { "@id": "#person-jo-muster" },
-    ]);
-    expect(findNode(folder, "Feldtag_2026-09-15_Markt%202/").contributor).toEqual([maraRef]);
-    expect(findNode(folder, "Feldtag_2026-09-16_Markt%203/")).not.toHaveProperty("contributor");
+    expect(findNode(folder, "2026-09-14_Markt%201/").contributor).toEqual([maraRef, { "@id": "#person-jo-muster" }]);
+    expect(findNode(folder, "2026-09-15_Markt%202/").contributor).toEqual([maraRef]);
+    expect(findNode(folder, "2026-09-16_Markt%203/")).not.toHaveProperty("contributor");
     // And: the project itself names only its entered contributors, and Mara as author is the same person
     expect(findNode(folder, "./")).not.toHaveProperty("contributor");
     expect(findNode(folder, "./").author).toEqual([maraRef]);

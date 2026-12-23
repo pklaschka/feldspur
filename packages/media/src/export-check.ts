@@ -4,12 +4,13 @@
  *
  * Context: `exportSession` (`export.ts`) runs them once it knows which files it writes and which ones stay.
  */
+import { statSync } from "node:fs";
 import { mkdir, rmdir } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { EXPORT_ERRORS } from "./export-errors.ts";
 import { isSameFile, type ProtectionCheck } from "./export-protection.ts";
 import { ensureSpace, type SpaceNeed } from "./export-space.ts";
-import { getOutPath, getPartFilePath, isFolderReachable } from "./export-write.ts";
+import { getOutPath, getPartFilePath } from "./export-write.ts";
 import type { OriginalCopy } from "./originals-copy.ts";
 import { ensureFolderWritable, ensureWritable } from "./write-check.ts";
 
@@ -26,6 +27,16 @@ export function ensurePathLengths(paths: readonly string[], platform: NodeJS.Pla
   const longestPath = paths.toSorted((a, b) => getPartFilePath(b).length - getPartFilePath(a).length)[0];
   if (longestPath && getPartFilePath(longestPath).length > MAX_WINDOWS_PATH_LENGTH)
     throw EXPORT_ERRORS.pathTooLong({ longestPath });
+}
+
+/**
+ * Makes sure the output folder is there. An export never creates it: a missing one mostly means that a drive is not
+ * connected, and a new folder of the same name would fill the wrong disk.
+ *
+ * @throws `media/export.outputDirMissing`
+ */
+export function requireOutputDir(dir: string): void {
+  if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) throw EXPORT_ERRORS.outputDirMissing({ dir });
 }
 
 /** What `prepareFolder` checks. */
@@ -74,7 +85,7 @@ export async function prepareFolder(folderChecks: FolderChecks): Promise<() => P
   const pathsToWrite = fileNamesToWrite.map((fileName) => getOutPath(outDir, fileName));
   ensurePathLengths(pathsToWrite);
   const parentDir = dirname(resolve(outDir));
-  if (!isFolderReachable(parentDir)) throw EXPORT_ERRORS.outputDirMissing({ dir: parentDir });
+  requireOutputDir(parentDir);
   await ensureSpace(folderChecks.spaceNeeds);
   // Report locked or read-only files (e.g. still open in Word) right away, not only after the video.
   const pathsToRemove = fileNamesToRemove.map((fileName) => getOutPath(outDir, fileName));

@@ -19,6 +19,7 @@ import { applyImport, scanPaths, setProjectDataset } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openOutputWindow } from "./fake-webcontents.ts";
+import { createOutputDir } from "./output-dir.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -59,7 +60,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
       applyImport(store, id, await scanPaths([folder]));
       ids.push(id);
     }
-    return { store, ids, raw, out: join(dir, `out-${callCount}`) };
+    return { store, ids, raw, out: createOutputDir(dir, `out-${callCount}`) };
   };
   /** Exports the sessions into the folder, with a window that hears of it. */
   const exportAll = (
@@ -87,13 +88,13 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     expect(getOutcomes(result)).toEqual(["written", "written"]);
     expect(result.complete).toBe(true);
     expect(readdirSync(out).sort()).toEqual([
-      "Feldtag_2026-09-14_Wochenmarkt",
-      "Feldtag_2026-09-15_Flohmarkt",
+      "2026-09-14_Wochenmarkt",
+      "2026-09-15_Flohmarkt",
       "LIESMICH.html",
       "ro-crate-metadata.json",
     ]);
     // And: each subfolder is a complete export with its own LIESMICH
-    expect(readdirSync(join(out, "Feldtag_2026-09-14_Wochenmarkt"))).toContain("LIESMICH.html");
+    expect(readdirSync(join(out, "2026-09-14_Wochenmarkt"))).toContain("LIESMICH.html");
     // And: the shared LIESMICH names title, both folders and their montage IDs
     const html = readFileSync(join(out, "LIESMICH.html"), "utf8");
     expect(html).toContain("<h1>Marktgespräche in der Südstadt</h1>");
@@ -110,8 +111,8 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     };
     expect(crate["@graph"].find((node) => node["@id"] === "./")!.hasPart!.map((part) => part["@id"])).toEqual([
       "LIESMICH.html",
-      "Feldtag_2026-09-14_Wochenmarkt/",
-      "Feldtag_2026-09-15_Flohmarkt/",
+      "2026-09-14_Wochenmarkt/",
+      "2026-09-15_Flohmarkt/",
     ]);
     // And: the UI learned which session was being exported, and the app is free again afterwards
     const exportedIds = outputRuns.flatMap((outputRun) => outputRun?.sessionId ?? []);
@@ -210,7 +211,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const html = readFileSync(join(out, "LIESMICH.html"), "utf8");
     expect(html).toContain("Ausgabe eines Projekts mit einem Einsatz, 14.09.2026");
     expect(html).toContain("aus einer früheren Ausgabe");
-    expect(html).toContain("<code>Feldtag_2026-09-15_Flohmarkt/</code>");
+    expect(html).toContain("<code>2026-09-15_Flohmarkt/</code>");
     store.close();
   });
 

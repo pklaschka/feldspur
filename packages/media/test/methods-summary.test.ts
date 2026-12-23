@@ -181,7 +181,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
       sessionId,
       exportedAt: "2026-09-15T08:00:00.000Z",
       dir: join(dir, "deleted"),
-      files: ["Feldtag_2026-09-14_Testmarkt.docx"],
+      files: ["2026-09-14_Testmarkt.docx"],
       durationMs: 1000,
       options: SETTINGS,
       fingerprint: exportFingerprint(store, sessionId, SETTINGS),

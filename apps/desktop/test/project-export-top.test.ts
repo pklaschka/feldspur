@@ -11,6 +11,7 @@ import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openOutputWindow } from "./fake-webcontents.ts";
+import { createOutputDir } from "./output-dir.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -44,7 +45,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the output folder", () => {
     for (const path of [dir, userData]) rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   beforeEach(async () => {
-    out = join(dir, `ausgabe-${++projectCount}`);
+    out = createOutputDir(dir, `ausgabe-${++projectCount}`);
     store = ProjectStore.open(":memory:");
     store.setMeta("name", "Marktstudie");
     sessionIds = [];
@@ -112,7 +113,6 @@ describe.skipIf(!hasFFmpeg())("the shared top of the output folder", () => {
 
   it.each(TOP_FILES)("does not replace a file of the person's own: %s", async (fileName) => {
     // Given
-    mkdirSync(out);
     writeFileSync(join(out, fileName), "eigene Datei");
     // When, Then
     await expect(exportAll()).rejects.toThrow("main/project-export.foreignReadme");

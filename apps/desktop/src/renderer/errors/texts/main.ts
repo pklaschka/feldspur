@@ -160,13 +160,6 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   },
   "main/episodes.noRecordingAt": { title: msg`An dieser Stelle läuft keine Aufnahme.` },
 
-  "main/export-folder.outputDirMissing": ({ dir: folderPath }) => ({
-    title: msg({
-      comment: "{folderPath}: path of the output folder",
-      message: `Feldspur findet den Ausgabeordner ${folderPath} nicht.`,
-    }),
-    hint: msg`Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wähle einen anderen Ordner.`,
-  }),
   "main/export-run.exportRunning": {
     title: msg`Es läuft schon eine Ausgabe.`,
     hint: msg({

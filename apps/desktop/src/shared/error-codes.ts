@@ -17,7 +17,6 @@ import type { DevicesErrors } from "../main/devices.ts";
 import type { DiaryErrors } from "../main/diary.ts";
 import type { EditsErrors } from "../main/edits.ts";
 import type { EpisodesErrors } from "../main/episodes.ts";
-import type { ExportFolderErrors } from "../main/export-folder.ts";
 import type { ExportRendererBridgeErrors } from "../main/export-renderer-bridge.ts";
 import type { ExportRunErrors } from "../main/export-run.ts";
 import type { FollowUpsErrors } from "../main/follow-ups.ts";
@@ -54,7 +53,6 @@ export type MainErrors = AnchorsErrors &
   DiaryErrors &
   EditsErrors &
   EpisodesErrors &
-  ExportFolderErrors &
   ExportRendererBridgeErrors &
   ExportRunErrors &
   FollowUpsErrors &

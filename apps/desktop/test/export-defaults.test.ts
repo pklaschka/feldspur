@@ -19,7 +19,7 @@ vi.mock("electron", () => ({
 }));
 const { getExportDefaults, setExportDefaults } = await import("../src/main/export-defaults.ts");
 const { getExportSettings } = await import("../src/main/export-settings.ts");
-const { getSessionTranscriptPreview } = await import("../src/main/export-preview.ts");
+const { getSessionOutputOverview } = await import("../src/main/session-output-overview.ts");
 
 const STEP_LABEL = "Vorgaben für die Ausgabe geändert";
 const removeDir = (dir: string) => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -139,12 +139,14 @@ describe("the project's defaults for the export", () => {
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     setExportDefaults(store, { videoHeight: 540, videoFps: 15, videoQuality: "small" });
     // Then: the export settings take it over
-    expect(getExportSettings(store, sessionId, { video: true })).toMatchObject({
+    expect(getExportSettings(store, sessionId)).toMatchObject({
       videoHeight: 540,
       videoFps: 15,
       videoQuality: "small",
     });
-    expect(getExportSettings(store, sessionId, { video: true, videoHeight: 1080, videoFps: 30 })).toMatchObject({
+    expect(
+      getExportSettings(store, sessionId, { ...getExportDefaults(store), videoHeight: 1080, videoFps: 30 }),
+    ).toMatchObject({
       videoHeight: 1080,
       videoFps: 30,
       videoQuality: "small",
@@ -162,7 +164,7 @@ describe.skipIf(!hasFFmpeg())("size estimate with the project's defaults", () =>
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    const estimateVideoBytes = () => getSessionTranscriptPreview(store, sessionId).videoBytes.video;
+    const estimateVideoBytes = () => getSessionOutputOverview(store, sessionId).montageVideoEstimate.sizeBytes;
     const balancedBytes = estimateVideoBytes();
     // When: the project is switched to the low quality, then also to 640 × 360 at 10 frames/s
     setExportDefaults(store, { videoQuality: "small" });

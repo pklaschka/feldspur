@@ -3438,11 +3438,6 @@ msgstr "Der Moment war um"
 msgid "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
 msgstr "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
 
-#. {folderPath}: path of the folder on a drive that is not connected
-#: apps/desktop/src/renderer/errors/texts/media.ts
-msgid "Der Ordner „{folderPath}“ ist nicht erreichbar."
-msgstr "Der Ordner „{folderPath}“ ist nicht erreichbar."
-
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Ordner der Sicherungen lässt sich nicht öffnen."
 msgstr "Der Ordner der Sicherungen lässt sich nicht öffnen."
@@ -4909,7 +4904,7 @@ msgid "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Ori
 msgstr "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
 
 #. {folderPath}: path of the output folder
-#: apps/desktop/src/renderer/errors/texts/main.ts
+#: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Feldspur findet den Ausgabeordner {folderPath} nicht."
 msgstr "Feldspur findet den Ausgabeordner {folderPath} nicht."
 
@@ -8187,10 +8182,6 @@ msgstr "Schiebt die untere Welle auf den nächsten passenden Ausschlag"
 msgid "Schlagworte"
 msgstr "Schlagworte"
 
-#: apps/desktop/src/renderer/errors/texts/media.ts
-msgid "Schließe das Laufwerk an oder wähle einen anderen Ordner."
-msgstr "Schließe das Laufwerk an oder wähle einen anderen Ordner."
-
 #. Button that closes a dialog which only reports something
 #. Button that closes the dialog on how an export ended
 #. Button with a cross in the corner of a dialog
@@ -9352,7 +9343,7 @@ msgstr "Video"
 msgid "Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {appName} liest die Dateien nur und lässt sie, wo sie sind."
 msgstr "Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {appName} liest die Dateien nur und lässt sie, wo sie sind."
 
-#: apps/desktop/src/renderer/errors/texts/main.ts
+#: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wähle einen anderen Ordner."
 msgstr "Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wähle einen anderen Ordner."
 

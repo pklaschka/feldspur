@@ -3,15 +3,10 @@
  * the change log, the dataset and the persons present as they are at the start of the export.
  */
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
-import { getSessionDataset, getSessionTranscriptOptions } from "@feldspur/media";
+import { getPresentPersons, getSessionDataset, getSessionTranscriptOptions } from "@feldspur/media";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { getChosenMontageMode, getMontageFormat } from "./export-settings.ts";
-
-/** The persons entered as present in the field at the session (= „Dabei waren“). */
-function getPresentPersons(store: ProjectStore, sessionId: string) {
-  const sessionIdsByPerson = store.getPresentSessionIdsByPerson();
-  return store.listPersons().filter((person) => sessionIdsByPerson.get(person.id)?.includes(sessionId));
-}
+import { getSizeFactor } from "./montage-size.ts";
 
 /** What the exporter in `packages/media` is told to write for these settings, with the state at the start. */
 export function getExportContents(store: ProjectStore, sessionId: string, settings: ExportSettings) {
@@ -35,6 +30,8 @@ export function getExportContents(store: ProjectStore, sessionId: string, settin
     originals: settings.originals,
     dataset: getSessionDataset(store, sessionId),
     presentPersons: getPresentPersons(store, sessionId),
+    // The check for space reckons with what this computer learned, like the size shown before.
+    montageSizeFactor: getSizeFactor(),
     ...getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings)),
   };
 }

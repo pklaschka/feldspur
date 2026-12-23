@@ -15,29 +15,51 @@ import type { ProjectStore } from "@feldspur/core";
 const MAX_NAME_LENGTH = 80;
 /**
  * Longest name from a title in bytes. Linux allows 255 for a file name; the rest is for date and endings
- * (“Feldtag_2026-09-14_…_Episoden_Aenderungsprotokoll.feldspur-teil.csv”).
+ * (“2026-09-14_…_Episoden_Aenderungsprotokoll.feldspur-teil.csv”).
  */
 const MAX_NAME_BYTES = 180;
 
-/** File name without characters that bother Windows or macOS. */
+/** The beginning of a cleaned text that is short enough for a file name. */
+const shortenName = (cleanName: string) => getNameStart(cleanName, MAX_NAME_LENGTH, MAX_NAME_BYTES);
+
+/** File name without characters that bother Windows or macOS; the project file's copy keeps its name otherwise. */
 export function toSafeName(text: string): string {
-  const clean = text
+  const cleanName = text
     .normalize("NFC")
     // eslint-disable-next-line no-control-regex -- control characters are not allowed in file names
     .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
     .replace(/\s+/g, "_")
     .replace(/^[._]+/, "");
-  const short = getNameStart(clean, MAX_NAME_LENGTH, MAX_NAME_BYTES).replace(/[._]+$/, "");
-  return escapeReservedName(short) || "Einsatz";
+  return escapeReservedName(shortenName(cleanName).replace(/[._]+$/, "")) || "Einsatz";
 }
 
 /**
- * Common name prefix of all files of an export: “Feldtag_{date}_{title}”, with “_Episoden” when cut by episodes. Is
- * also the document name in MAXQDA (see `getDocumentVariables`).
+ * A session's title as part of a file name: letters and digits of every script, everything between them one hyphen
+ * (“Wochenmarkt, zweiter Besuch” → “Wochenmarkt-zweiter-Besuch”). Umlauts stay. As “_” never comes from the title, it
+ * separates date, title and what a file is without doubt.
+ *
+ * @returns “Einsatz” for a title without a letter or digit.
  */
-export function getBaseName(sessionTranscript: SessionTranscript): string {
-  const base = `Feldtag_${sessionTranscript.header.date}_${toSafeName(sessionTranscript.header.title)}`;
-  return sessionTranscript.plan.montageMode === "episodes" ? `${base}_Episoden` : base;
+export function formatTitleForFileName(title: string): string {
+  const hyphenatedTitle = title
+    .normalize("NFC")
+    // An apostrophe stands inside a word: “Zuris’” is not two words.
+    .replace(/['’‘ʼ]/gu, "")
+    // Variation selectors count as marks, but belong to the emoji that go too.
+    .replace(/[\u{FE00}-\u{FE0F}]/gu, "")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-/, "");
+  return shortenName(hyphenatedTitle).replace(/-$/, "") || "Einsatz";
+}
+
+/**
+ * Common name prefix of all files of an export: “{date}_{title}”, with “_Episoden” when cut by episodes. Is also the
+ * name of the session's folder and the document name in MAXQDA (see `getDocumentVariables`). Up to v0.5 it began with
+ * “Feldtag_”; folders from then stay as they are, and the next export goes into a new one.
+ */
+export function getBaseName({ header, plan }: SessionTranscript): string {
+  const base = `${header.date}_${formatTitleForFileName(header.title)}`;
+  return plan.montageMode === "episodes" ? `${base}_Episoden` : base;
 }
 
 /**

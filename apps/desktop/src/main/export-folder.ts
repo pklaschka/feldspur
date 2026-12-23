@@ -3,19 +3,12 @@
  * it, and the montage caches. Used by the export of a session (`export.ts`), of all sessions (`project-export.ts`) and
  * what the UI shows before one (`session-output-overview.ts`, `project-output-overview.ts`).
  */
-import { accessSync, constants, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { accessSync, constants, readdirSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { app } from "electron";
 import type { ProjectStore } from "@feldspur/core";
-import { defineErrors, missing, type ErrorsOf } from "@feldspur/core/errors";
+import { EXPORT_FILE_NAME_BY_KIND } from "@feldspur/media";
 import type { OutputDirState } from "../shared/api.ts";
-
-const E = defineErrors("main/export-folder", {
-  /** The folder to export into is not there, and neither is the one around it (a drive is unplugged). */
-  outputDirMissing: missing<{ dir: string }>(),
-});
-/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
-export type ExportFolderErrors = ErrorsOf<typeof E>;
 
 /** Whether `path` is a folder; false also if it cannot be looked at. */
 function isFolder(path: string): boolean {
@@ -36,33 +29,45 @@ function isWritable(dir: string): boolean {
   }
 }
 
-/**
- * How a folder to export into stands. A folder that is not there counts as ready if the one around it is there and
- * writable: the export creates it. Otherwise it is missing, and nothing is created: where a drive is unplugged, a new
- * folder of the same name would fill the wrong disk.
- */
+/** How a folder to export into stands; an export never creates it (`requireOutputDir` in `packages/media`). */
 export function getOutputDirState(outputDir: string | null): OutputDirState {
   if (!outputDir) return "notChosen";
-  if (isFolder(outputDir)) return isWritable(outputDir) ? "ready" : "notWritable";
-  const surroundingDir = dirname(outputDir);
-  return isFolder(surroundingDir) && isWritable(surroundingDir) ? "ready" : "missing";
-}
-
-/** @throws `outputDirMissing` if the folder is not there and may not be created. */
-export function requireOutputDir(dir: string): void {
-  if (getOutputDirState(dir) === "missing") throw E.outputDirMissing({ dir });
+  if (!isFolder(outputDir)) return "missing";
+  return isWritable(outputDir) ? "ready" : "notWritable";
 }
 
 /** Whether two paths name the same folder, regardless of case (macOS and Windows mostly do not distinguish it). */
 export const isSamePath = (pathA: string, pathB: string) =>
   resolve(pathA).toLowerCase() === resolve(pathB).toLowerCase();
 
+/** What the system puts into folders by itself; does not make a folder someone's own. */
+const SYSTEM_FILE_NAME = /^(?:\..*|Thumbs\.db|desktop\.ini)$/i;
+
+/**
+ * Whether something lies at `dir` that no export of Feldspur made: a folder like “2026-09-14_Wochenmarkt” is easily one
+ * the person created, with their own files in it. An export's folder shows by the names of its document variables or
+ * companion log; an empty one is free.
+ */
+function isForeignFolder(dir: string, baseName: string): boolean {
+  let fileNames: string[];
+  try {
+    fileNames = readdirSync(dir).filter((fileName) => !SYSTEM_FILE_NAME.test(fileName));
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ENOENT";
+  }
+  const exportFileNames = [
+    EXPORT_FILE_NAME_BY_KIND.documentVariables(baseName),
+    EXPORT_FILE_NAME_BY_KIND.companionLog(baseName),
+  ];
+  return fileNames.length > 0 && !exportFileNames.some((fileName) => fileNames.includes(fileName));
+}
+
 /**
  * Export folder inside the chosen folder `parentDir`: `<baseName>`, unless another session of this project has already
- * exported there (same date and same title, or titles that differ only in characters not allowed in file names). Then
- * `<baseName> (2)`, `<baseName> (3)` …: the first folder no other session occupies (#230). Case does not matter because
- * macOS and Windows mostly do not distinguish it in file names. If this session has already exported into one of these
- * folders, it stays there even if a lower one has become free.
+ * exported there (same date and same title, or titles that differ only in what a file name leaves out), or a folder of
+ * the person's own has that name. Then `<baseName> (2)`, `<baseName> (3)` …: the first folder that is free (#230). Case
+ * does not matter because macOS and Windows mostly do not distinguish it in file names. If this session has already
+ * exported into one of these folders, it stays there even if a lower one has become free.
  */
 export function getExportDir(store: ProjectStore, sessionId: string, parentDir: string, baseName: string): string {
   const toFolderKey = (dir: string) => resolve(dir).toLowerCase();
@@ -82,7 +87,7 @@ export function getExportDir(store: ProjectStore, sessionId: string, parentDir: 
     return ownDir;
   for (let attempt = 1; ; attempt++) {
     const dir = join(parentDir, attempt === 1 ? baseName : `${baseName} (${attempt})`);
-    if (!takenFolderKeys.has(toFolderKey(dir))) return dir;
+    if (!takenFolderKeys.has(toFolderKey(dir)) && !isForeignFolder(dir, baseName)) return dir;
   }
 }
 

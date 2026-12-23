@@ -283,7 +283,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
       join(deviceDir, "V-01_C0001.feldspur-teil.MP4"),
     ];
     const foreignFiles = [
-      join(day.outDir, "Feldtag_2026-09-14_Testmarkt (Kopie).docx"),
+      join(day.outDir, "2026-09-14_Testmarkt (Kopie).docx"),
       join(day.outDir, `${BASE_NAME}_Codierung.mx24`),
       join(day.outDir, "Notiz zu feldspur-teil.txt"),
       join(day.outDir, "Originale", "eigene Notiz.txt"),

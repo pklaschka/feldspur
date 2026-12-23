@@ -70,10 +70,10 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
   }),
   "media/export.outputDirMissing": ({ dir: folderPath }) => ({
     title: msg({
-      comment: "{folderPath}: path of the folder on a drive that is not connected",
-      message: `Der Ordner „${folderPath}“ ist nicht erreichbar.`,
+      comment: "{folderPath}: path of the output folder",
+      message: `Feldspur findet den Ausgabeordner ${folderPath} nicht.`,
     }),
-    hint: msg`Schließe das Laufwerk an oder wähle einen anderen Ordner.`,
+    hint: msg`Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wähle einen anderen Ordner.`,
   }),
   "media/export.notEnoughSpace": ({ missingBytes, forWhat }) => ({
     title: formatNotEnoughSpace[forWhat](formatBytes(missingBytes, i18n.locale)),

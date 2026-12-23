@@ -11,6 +11,7 @@ import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { openOutputWindow } from "./fake-webcontents.ts";
+import { createOutputDir } from "./output-dir.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -91,7 +92,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     for (const path of [dir, userData]) rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   beforeEach(async () => {
-    out = join(dir, `ausgabe-${++testCount}`);
+    out = createOutputDir(dir, `ausgabe-${++testCount}`);
     store = ProjectStore.open(":memory:");
     sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
@@ -112,7 +113,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     // Then: the folder can be created, so it is ready
     expect(overview).toMatchObject({
       exportability: "exportable",
-      sessionOutputDir: { parentDir: out, folderName: "Feldtag_2026-09-14_Testmarkt" },
+      sessionOutputDir: { parentDir: out, folderName: "2026-09-14_Testmarkt" },
       outputDirState: "ready",
       lastExport: null,
     });
@@ -169,7 +170,7 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
   it("is stale for a project whose output folder is another one now", async () => {
     setDefaults({ outputDir: out });
     await exportSession();
-    setDefaults({ outputDir: join(dir, "anderswo"), originals: true });
+    setDefaults({ outputDir: createOutputDir(dir, "anderswo"), originals: true });
     expect(getProjectOutputOverview(store).sessions[0]).toMatchObject({
       exportState: "stale",
       sizeBytes: statSync(join(raw, "C0001.MP4")).size,

@@ -17,7 +17,7 @@ import { getSessionTranscriptOptions } from "../src/session-transcript.ts";
 import { makeDiaryPage, makePhoto, makeSyncAudio, makeSyncVideo, runFFmpeg, SMALL } from "./fixtures.ts";
 
 /** Common part of the file names of its export. */
-export const BASE_NAME = "Feldtag_2026-09-14_Testmarkt";
+export const BASE_NAME = "2026-09-14_Testmarkt";
 
 /** Only the three small files and the smallest video; each test adds what it is about. */
 export const DAY_SETTINGS: ExportSettings = {

@@ -9,9 +9,8 @@
  * touches nothing that the LIESMICH does not speak for.
  */
 import { existsSync, readFileSync, rmSync } from "node:fs";
-import { rename, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, join } from "node:path";
-import { setTimeout as wait } from "node:timers/promises";
+import { writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import type { ExportSettings, FieldSession, ProjectStore } from "@feldspur/core";
 import {
   escapeHtml,
@@ -25,9 +24,10 @@ import {
   README_NAME,
   RO_CRATE_NAME,
   toFriendlyWriteError,
+  writeViaPartFile,
   type ProjectFolder,
 } from "@feldspur/media";
-import { getNowIso, toMilliseconds } from "@feldspur/core/time";
+import { getNowIso } from "@feldspur/core/time";
 import { isSamePath } from "./export-folder.ts";
 import { getExportSettings } from "./export-settings.ts";
 
@@ -137,36 +137,6 @@ const getSessionsExportedInto = (store: ProjectStore, dir: string): FieldSession
     return lastExportDir !== undefined && isSamePath(dirname(lastExportDir), dir);
   });
 
-/** Renaming is tried this often; on Windows and network drives another program may hold a file for a moment. */
-const RENAME_ATTEMPT_COUNT = 3;
-const RENAME_RETRY_DELAY_DURATION_MS = toMilliseconds({ milliseconds: 100 });
-
-/**
- * Creates a file under another name first and gives it its own only once it is complete, so that never half a file lies
- * under the real name.
- *
- * @param write Writes the whole file to the path it is given.
- */
-async function writeCompleteFile(path: string, write: (partialPath: string) => Promise<void> | void): Promise<void> {
-  const extension = extname(path);
-  const partialPath = `${path.slice(0, path.length - extension.length)}.feldspur-teil${extension}`;
-  await rm(partialPath, { force: true });
-  try {
-    await write(partialPath);
-    for (let attempt = 1; ; attempt++) {
-      try {
-        return await rename(partialPath, path);
-      } catch (error) {
-        if (attempt === RENAME_ATTEMPT_COUNT) throw error;
-        await wait(RENAME_RETRY_DELAY_DURATION_MS);
-      }
-    }
-  } catch (error) {
-    await rm(partialPath, { force: true }).catch(() => {});
-    throw error;
-  }
-}
-
 /** Folders of other sessions from earlier runs: they stay, and the LIESMICH names them without describing them. */
 function getOtherSessionFolders(
   store: ProjectStore,
@@ -218,15 +188,15 @@ export async function writeProjectFolderTop(
   try {
     const writtenFiles = [README_NAME];
     const readmeHtml = formatProjectReadmeHtml(projectFolder);
-    await writeCompleteFile(join(dir, README_NAME), (path) => writeFile(path, readmeHtml, "utf8"));
+    await writeViaPartFile(join(dir, README_NAME), (partPath) => writeFile(partPath, readmeHtml, "utf8"));
     if (projectFolder.roCrate) {
       const roCrateJson = createProjectRoCrateJson(projectFolder, { exportedAt: getNowIso(), software: softwareRef });
-      await writeCompleteFile(join(dir, RO_CRATE_NAME), (path) => writeFile(path, roCrateJson, "utf8"));
+      await writeViaPartFile(join(dir, RO_CRATE_NAME), (partPath) => writeFile(partPath, roCrateJson, "utf8"));
       writtenFiles.push(RO_CRATE_NAME);
     }
     if (settings.originals) {
       // A self-consistent copy (VACUUM INTO) with the state the session folders show.
-      await writeCompleteFile(join(dir, projectFileName), (path) => store.backupTo(path));
+      await writeViaPartFile(join(dir, projectFileName), async (partPath) => store.backupTo(partPath));
       writtenFiles.push(projectFileName);
     }
     log("export", `project folder done: ${sessionsInFolder.length} sessions, ${writtenFiles.join(", ")}`);

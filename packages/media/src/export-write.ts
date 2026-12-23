@@ -6,7 +6,7 @@
  */
 import { existsSync } from "node:fs";
 import { open, readdir, rename, rm } from "node:fs/promises";
-import { basename, dirname, extname, join, resolve, sep } from "node:path";
+import { basename, extname, join, resolve, sep } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { createBugError } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
@@ -107,9 +107,4 @@ export async function removeLeftPartFiles(dir: string, options: { recursive?: bo
 /** Name under which a person knows the file at `path`: for a part file that of the file it becomes. */
 export function getShownFileName(path: string): string {
   return basename(path).replace(PART_FILE_MARK, "");
-}
-
-/** Whether a folder exists, or at least the one above it, so that creating it does not conjure up a missing drive. */
-export function isFolderReachable(dir: string): boolean {
-  return existsSync(dir) || existsSync(dirname(resolve(dir)));
 }

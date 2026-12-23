@@ -122,10 +122,10 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     // Then: four files; image and audio the same length; mix and one audio track per device; .docx, variables and log
     // readable
     expect(result.files).toEqual([
-      "Feldtag_2026-09-14_Testmarkt.docx",
-      "Feldtag_2026-09-14_Testmarkt_Variablen.xlsx",
-      "Feldtag_2026-09-14_Testmarkt_Begleitprotokoll.csv",
-      "Feldtag_2026-09-14_Testmarkt.mp4",
+      "2026-09-14_Testmarkt.docx",
+      "2026-09-14_Testmarkt_Variablen.xlsx",
+      "2026-09-14_Testmarkt_Begleitprotokoll.csv",
+      "2026-09-14_Testmarkt.mp4",
     ]);
     const probe = JSON.parse(
       execFileSync("ffprobe", [
@@ -177,7 +177,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(docx.subarray(0, 2).toString()).toBe("PK");
     const variablesSheetXml = unzip(readFileSync(join(out, result.files[1]!)))["xl/worksheets/sheet1.xml"]!;
     expect(variablesSheetXml).toContain(">Dokumentname<");
-    expect(variablesSheetXml).toContain(">Feldtag_2026-09-14_Testmarkt<");
+    expect(variablesSheetXml).toContain(">2026-09-14_Testmarkt<");
     const csv = readFileSync(join(out, result.files[2]!), "utf8");
     expect(csv.split("\r\n")[0]).toContain("Kurzzeichen;Art;Datei");
     expect(csv).toContain("ZOOM0001.m4a");
@@ -188,9 +188,9 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     const out = join(dir, "without-video");
     mkdirSync(out, { recursive: true });
     const earlierExportFiles = [
-      "Feldtag_2026-09-14_Testmarkt.mp4",
-      "Feldtag_2026-09-14_Testmarkt.html",
-      "Feldtag_2026-09-14_Testmarkt_Resolve.fcpxml",
+      "2026-09-14_Testmarkt.mp4",
+      "2026-09-14_Testmarkt.html",
+      "2026-09-14_Testmarkt_Resolve.fcpxml",
     ];
     for (const fileName of [...earlierExportFiles, "eigene-notiz.txt"]) writeFileSync(join(out, fileName), "alt");
     // When: exported without video and without edit list
@@ -314,9 +314,9 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     // Then: cancellation, the files finished before are whole, nothing of the video, finished segments in the cache
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
     expect(readdirSync(out).sort()).toEqual([
-      "Feldtag_2026-09-14_Testmarkt.docx",
-      "Feldtag_2026-09-14_Testmarkt_Begleitprotokoll.csv",
-      "Feldtag_2026-09-14_Testmarkt_Variablen.xlsx",
+      "2026-09-14_Testmarkt.docx",
+      "2026-09-14_Testmarkt_Begleitprotokoll.csv",
+      "2026-09-14_Testmarkt_Variablen.xlsx",
     ]);
     expect(readdirSync(cacheDir).filter((fileName) => chunk.test(fileName)).length).toBeGreaterThan(0);
   });
@@ -356,7 +356,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     const out = join(dir, "resolve");
     const result = await exportSession(store, sessionId, out, { video: false, resolve: true, montageMode: "episodes" });
     // Then: gapless main track, transcription as markers, episodes as chapters, no stills
-    expect(result.files).toContain("Feldtag_2026-09-14_Testmarkt_Episoden.docx");
+    expect(result.files).toContain("2026-09-14_Testmarkt_Episoden.docx");
     const name = result.files.find((file) => file.endsWith(".fcpxml"))!;
     const xml = readFileSync(join(out, name), "utf8");
     if (process.env.FELDSPUR_FCPXML_KEEP) writeFileSync(process.env.FELDSPUR_FCPXML_KEEP, xml);

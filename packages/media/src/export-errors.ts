@@ -11,6 +11,7 @@ export const EXPORT_ERRORS = defineErrors("media/export", {
   nothingTimed: state(),
   projectFileInFolder: state(),
   originalInFolder: state<{ fileName: string }>(),
+  /** The folder the session's folder goes into is not there (a drive is unplugged). */
   outputDirMissing: outside<{ dir: string }>(),
   notEnoughSpace: outside<{ missingBytes: number; forWhat: ExportSpaceNeed }>(),
   pathTooLong: outside<{ longestPath: string }>(),
