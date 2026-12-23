@@ -4,7 +4,7 @@
  * tooltips).
  */
 import { createBugError } from "@feldspur/core/errors";
-import { runViewer, type ViewerHandle, type ViewerViewState } from "@feldspur/media/viewer-runtime";
+import { runViewer, type ViewerHandle } from "@feldspur/media/viewer-runtime";
 import { getMontagePreviewMediaBySourceId } from "../../../../montage/index.ts";
 import {
   EMBEDDED_VIEWER_PAGE_ACTION_NAMES,
@@ -32,6 +32,8 @@ export interface LoadedEmbeddedViewer extends ImageRefJPEGs {
   runAction: (actionName: EmbeddedViewerActionName, deviceTrackIndex?: number) => void;
   /** Goes to a position of the montage, in seconds from its start, with “läuft mit” on. */
   seekToPosition: (positionSeconds: number) => void;
+  /** Puts other tooltips on the controls that are commands of the app. */
+  setTooltips: (tooltipByViewerAction: LoadEmbeddedViewerMessage["tooltipByViewerAction"]) => void;
   /** Opens or closes the column “Kontext”. */
   showContext: (isShowing: boolean) => void;
 }
@@ -75,18 +77,25 @@ function createPlayer(
   });
 }
 
-/** Starts the viewer's script on the skeleton in the page and shows the view the room names. */
+/** Starts the viewer's script on the skeleton in the page, with the sound and the view the room names. */
 function startViewer(
   frameWindow: Window,
   montagePreviewPlayer: MontagePreviewPlayer,
-  viewerViewState: ViewerViewState | null,
+  { listeningSettings: rememberedListeningSettings, viewerViewState }: LoadEmbeddedViewerMessage,
+  sendToRoom: SendToRoom,
 ): ViewerHandle {
+  let isListeningRestored = false;
   // There is no video file to grant in the app: the player plays the device tracks itself.
-  runViewer(
-    () => Promise.reject(createBugError("rooms/preview", "the embedded viewer has no video file to read")),
-    montagePreviewPlayer,
-  );
+  runViewer(() => Promise.reject(createBugError("rooms/preview", "the embedded viewer has no video file to read")), {
+    ...montagePreviewPlayer,
+    onListeningChange: (listeningSettings) => {
+      // While the viewer starts it reports its own defaults: those are not what someone chose.
+      if (isListeningRestored) sendToRoom({ type: "listeningChanged", listeningSettings });
+    },
+  });
   const viewerHandle = getViewerHandle(frameWindow);
+  if (rememberedListeningSettings) viewerHandle.restoreListeningSettings(rememberedListeningSettings);
+  isListeningRestored = true;
   if (viewerViewState) viewerHandle.restore(viewerViewState);
   return viewerHandle;
 }
@@ -106,7 +115,7 @@ export function loadEmbeddedViewer(
   frameDocument.body.innerHTML = message.sessionPreview.bodyHtml;
 
   const montagePreviewPlayer = createPlayer(frameDocument, message, sendToRoom);
-  const viewerHandle = startViewer(frameWindow, montagePreviewPlayer, message.viewerViewState);
+  const viewerHandle = startViewer(frameWindow, montagePreviewPlayer, message, sendToRoom);
   setTooltips(frameDocument, message.tooltipByViewerAction);
   reportContextColumn(frameDocument, sendToRoom);
   const viewReporting = startViewReporting(frameWindow, viewerHandle, montagePreviewPlayer.video, sendToRoom);
@@ -125,6 +134,7 @@ export function loadEmbeddedViewer(
   return {
     ...imageRefJPEGs,
     pause: montagePreviewPlayer.pause,
+    setTooltips: (tooltipByViewerAction) => setTooltips(frameDocument, tooltipByViewerAction),
     runAction: (actionName, deviceTrackIndex) => {
       if (actionName === EMBEDDED_VIEWER_PAGE_ACTION_NAMES.editCurrentLine) lineRequests.editCurrentLine();
       else viewerHandle.run(actionName, deviceTrackIndex);

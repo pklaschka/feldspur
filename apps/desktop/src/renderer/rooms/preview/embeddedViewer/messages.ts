@@ -12,7 +12,7 @@
  * (`montagePosition.ts`, `rememberedPreviewView.ts`).
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
-import type { ViewerActionName, ViewerViewState } from "@feldspur/media/viewer-runtime";
+import type { ViewerActionName, ViewerListeningSettings, ViewerViewState } from "@feldspur/media/viewer-runtime";
 import type { SessionPreview } from "../../../../shared/api.ts";
 
 /**
@@ -42,6 +42,8 @@ export interface LoadEmbeddedViewerMessage {
    * pencil or “Uhr abgleichen” and is open again. Otherwise the frame leaves the focus where it is.
    */
   takesFocusAtCurrentLine: boolean;
+  /** Speed, volume, solo and mute as they were last set; `null`: never set since the app started. */
+  listeningSettings: ViewerListeningSettings | null;
   /** Address of each original (`useMediaAddress`) by source id, so the gallery can put stand-ins there. */
   mediaAddressBySourceId: Record<string, string>;
   /** Volume as set on the time axis (`getAppliedVolumeOfSource`), by source id; missing: unchanged. */
@@ -67,6 +69,8 @@ export type RoomToEmbeddedViewerMessage =
   | { type: "runAction"; action: EmbeddedViewerActionName; deviceTrackIndex?: number }
   /** Go to this position of the montage, with “läuft mit” on (a jump target arrived while the frame is open). */
   | { type: "seek"; positionSeconds: number }
+  /** Other tooltips than `load` brought: the language of the app or the keyboard layout changed. */
+  | { type: "setTooltips"; tooltipByViewerAction: LoadEmbeddedViewerMessage["tooltipByViewerAction"] }
   /** Open or close the column “Kontext”. */
   | { type: "showContext"; isShowing: boolean }
   /**
@@ -84,6 +88,8 @@ export type EmbeddedViewerToRoomMessage =
    * (the room then knows the frame shows the content).
    */
   | { type: "viewChanged"; viewerViewState: ViewerViewState; isPlaying: boolean }
+  /** Speed, volume, solo or mute was changed in the frame. */
+  | { type: "listeningChanged"; listeningSettings: ViewerListeningSettings }
   /** The column “Kontext” was opened or closed in the frame. */
   | { type: "contextShown"; isShowing: boolean }
   /**

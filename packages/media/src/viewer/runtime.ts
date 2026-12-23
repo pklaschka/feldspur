@@ -33,6 +33,22 @@ export interface ViewerHost {
    * Fields and dialogs keep their keys (Enter and Esc in the search and the time of day field).
    */
   handlesShortcuts?: boolean;
+  /** Called whenever someone changed how the viewer sounds or how fast it plays. */
+  onListeningChange?: (listeningSettings: ViewerListeningSettings) => void;
+}
+
+/** How someone listens to the montage in the viewer: speed, volume, and the device tracks switched to S and M. */
+export interface ViewerListeningSettings {
+  /** 1 is real time. */
+  playbackRate: number;
+  /** 0 … 1. */
+  volume: number;
+  /** All sound is off. */
+  isMuted: boolean;
+  /** Names of the device tracks switched to solo (`ViewerData.lanes[].title`). */
+  soloTrackTitles: string[];
+  /** Names of the device tracks switched to mute. */
+  mutedTrackTitles: string[];
 }
 
 /**
@@ -139,6 +155,8 @@ export interface ViewerHandle {
   seek: (seconds: number, options?: SeekOptions) => void;
   /** Restores a view seen before, without animation. */
   restore: (viewerViewState: ViewerViewState) => void;
+  /** Takes over remembered listening settings; tracks that are not there any more are left out. */
+  restoreListeningSettings: (listeningSettings: ViewerListeningSettings) => void;
   /** Opens or closes the context column; without argument it toggles. */
   toggleContext: (shouldOpen?: boolean) => void;
 }
@@ -213,11 +231,17 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const toPlainTimeString = (plainDateTimeMs: number, withSeconds = true) =>
     new Date(plainDateTimeMs).toISOString().slice(11, withSeconds ? 19 : 16);
   const DAY_MS = 86_400_000;
-  /** Hours and minutes of the session's first or last moment; the day in front (“14.09. 23:00”) if it runs past midnight. */
+  /**
+   * Hours and minutes of the session's first or last moment; the day in front (“14.09. 23:00”) if it runs past
+   * midnight, seconds if it begins and ends in the same minute.
+   */
   const formatSessionEdge = (plainDateTimeMs: number) => {
-    const firstDay = Math.floor(viewerData.segments[0]!.c0 / DAY_MS);
-    const lastDay = Math.floor(viewerData.segments[viewerData.segments.length - 1]!.c1 / DAY_MS);
-    const plainTimeString = toPlainTimeString(plainDateTimeMs, false);
+    const startPlainDateTimeMs = viewerData.segments[0]!.c0;
+    const endPlainDateTimeMs = viewerData.segments[viewerData.segments.length - 1]!.c1;
+    const firstDay = Math.floor(startPlainDateTimeMs / DAY_MS);
+    const lastDay = Math.floor(endPlainDateTimeMs / DAY_MS);
+    const isWithinOneMinute = Math.floor(startPlainDateTimeMs / 60_000) === Math.floor(endPlainDateTimeMs / 60_000);
+    const plainTimeString = toPlainTimeString(plainDateTimeMs, isWithinOneMinute);
     if (firstDay === lastDay) return plainTimeString;
     const [, month, day] = new Date(plainDateTimeMs).toISOString().slice(0, 10).split("-");
     return `${day}.${month}. ${plainTimeString}`;
@@ -250,6 +274,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     isFollowing: true,
     // Index of the current line in `entries`, −1 = none.
     currentIndex: -1,
+    // What is searched for, as `toSearchableText` folds it.
     query: "",
     hits: [] as { entry: Entry; mark: HTMLElement }[],
     hitIndex: -1,
@@ -315,22 +340,52 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     }),
   );
 
+  /**
+   * A text as the search compares it: without case and accents, “ß” as “ss” (as the searches of the app do). One
+   * letter can become two or none, so `starts` and `ends` say for each character where its letter stands in the text.
+   */
+  interface SearchableText {
+    folded: string;
+    starts: number[];
+    ends: number[];
+  }
+  const searchableTexts = new Map<string, SearchableText>();
+  function toSearchableText(text: string): SearchableText {
+    const known = searchableTexts.get(text);
+    if (known) return known;
+    const searchableText: SearchableText = { folded: "", starts: [], ends: [] };
+    // A letter with the accents that follow it as characters of their own (names from a Mac are written so).
+    for (const { 0: letter, index } of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
+      const foldedLetter = letter.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
+      searchableText.folded += foldedLetter;
+      for (let unitIndex = 0; unitIndex < foldedLetter.length; unitIndex++) {
+        searchableText.starts.push(index);
+        searchableText.ends.push(index + letter.length);
+      }
+    }
+    searchableTexts.set(text, searchableText);
+    return searchableText;
+  }
   function fillText(node: HTMLElement, text: string): number {
     // Only text nodes, never innerHTML with data.
     node.textContent = "";
-    const query = state.query.toLowerCase();
-    if (!query) {
+    if (!state.query) {
       node.textContent = text;
       return 0;
     }
+    const { folded, starts, ends } = toSearchableText(text);
     let from = 0;
+    let searchFrom = 0;
     let matchCount = 0;
-    const lowerText = text.toLowerCase();
     for (;;) {
-      const index = lowerText.indexOf(query, from);
+      const index = folded.indexOf(state.query, searchFrom);
       if (index < 0) break;
-      node.append(text.slice(from, index), createElement("mark", "", text.slice(index, index + query.length)));
-      from = index + query.length;
+      searchFrom = index + state.query.length;
+      // The second “s” of an “ß” that is marked already is no hit of its own.
+      if (starts[index]! < from) continue;
+      const to = ends[searchFrom - 1]!;
+      node.append(text.slice(from, starts[index]), createElement("mark", "", text.slice(starts[index], to)));
+      from = to;
       matchCount++;
     }
     node.append(text.slice(from));
@@ -973,6 +1028,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       state.currentIndex = current;
       if (current >= 0) entries[current]!.item.setAttribute("aria-current", "true");
       if (state.isFollowing) scrollToCurrent(false);
+      noteAnchor();
     }
     updateBackButton();
   }
@@ -1020,9 +1076,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     // Do not animate long distances: across estimated heights a smooth scroll lands off target and would have to
     // jump at the end. Smooth only when the target is almost in view already.
     if (reducedMotion.matches || Math.abs(top - want) > height * 1.5) return scrollLineTo(item, want);
+    const maxScrollTop = scroller.scrollHeight - height;
+    const wantedScrollTop = Math.max(0, Math.min(scroller.scrollTop + top - want, maxScrollTop));
+    // Already as near as the text allows: nothing would move, and no `scrollend` would ever release `scrollTarget`.
+    if (Math.abs(wantedScrollTop - scroller.scrollTop) < 1) return;
     state.scriptScrollUntil = performance.now() + 900;
     scrollTarget = item;
-    scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + top - want), behavior: "smooth" });
+    scroller.scrollTo({ top: wantedScrollTop, behavior: "smooth" });
     // Safari before 26.2 never says that scrolling ended; without it the text would no longer keep its place either.
     if (!("onscrollend" in scroller)) setTimeout(settleScrolling, 900);
   }
@@ -1081,7 +1141,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     { passive: true },
   );
   // Own scroll anchor: if the height of the text changes (a line is drawn for the first time and replaces its
-  // estimated height, an image loads, the window changes size), the topmost visible line stays where it was.
+  // estimated height, an image loads, the window changes size), the topmost visible line stays where it was; while the
+  // text follows, the current line does, as otherwise what grows above it would push it out of view.
   // The browser's anchor does not work reliably here, because the lines outside the view are skipped.
   let anchor: { li: HTMLElement; dy: number } | null = null;
   let noting = false;
@@ -1091,10 +1152,15 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     requestAnimationFrame(() => {
       noting = false;
       const scrollerTop = scroller.getBoundingClientRect().top;
-      const topEntry = entries.find(
-        (entry) => entry.item.offsetParent !== null && entry.item.getBoundingClientRect().bottom > scrollerTop,
-      );
-      anchor = topEntry ? { li: topEntry.item, dy: getOffsetInScroller(topEntry.item) } : null;
+      const currentEntry = state.isFollowing ? entries[state.currentIndex] : undefined;
+      const currentTop = currentEntry ? getOffsetInScroller(currentEntry.item) : -1;
+      const anchorEntry =
+        currentTop >= 0 && currentTop < scroller.clientHeight
+          ? currentEntry
+          : entries.find(
+              (entry) => entry.item.offsetParent !== null && entry.item.getBoundingClientRect().bottom > scrollerTop,
+            );
+      anchor = anchorEntry ? { li: anchorEntry.item, dy: getOffsetInScroller(anchorEntry.item) } : null;
     });
   }
   new ResizeObserver(() => {
@@ -1288,11 +1354,19 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const toggleMute = () => {
     state.userMuted = !state.userMuted;
     applyVolume();
+    reportListeningSettings();
   };
   getElement("mute").addEventListener("click", toggleMute);
+  /** Tells the style how far the volume slider is filled: Chromium offers no part of its own for that. */
+  function showVolume() {
+    const volumeSlider = getElement<HTMLInputElement>("volume");
+    volumeSlider.style.setProperty("--volume", `${volumeSlider.value}%`);
+  }
   getElement<HTMLInputElement>("volume").addEventListener("input", (event) => {
+    showVolume();
     state.volume = Number((event.target as HTMLInputElement).value) / 100;
     applyVolume();
+    reportListeningSettings();
   });
   getElement("tracks-button").addEventListener("click", () => {
     const isOpen = getElement("stage").dataset.tracks !== "open";
@@ -1608,6 +1682,31 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     host?.mix(custom ? getWantedTracks() : null);
     applyVolume();
     restartEngine();
+    reportListeningSettings();
+  }
+  function reportListeningSettings() {
+    const getTitles = (laneIndexes: Set<number>) =>
+      lanes.filter((_, laneIndex) => laneIndexes.has(laneIndex)).map((laneRow) => laneRow.lane.title);
+    host?.onListeningChange?.({
+      playbackRate: state.rate,
+      volume: state.volume,
+      isMuted: state.userMuted,
+      soloTrackTitles: getTitles(state.solo),
+      mutedTrackTitles: getTitles(state.mute),
+    });
+  }
+  function restoreListeningSettings(listeningSettings: ViewerListeningSettings) {
+    state.userMuted = listeningSettings.isMuted;
+    state.volume = listeningSettings.volume;
+    getElement<HTMLInputElement>("volume").value = String(Math.round(listeningSettings.volume * 100));
+    showVolume();
+    lanes.forEach(({ lane }, laneIndex) => {
+      if (lane.audio <= 0) return;
+      if (listeningSettings.soloTrackTitles.includes(lane.title)) state.solo.add(laneIndex);
+      if (listeningSettings.mutedTrackTitles.includes(lane.title)) state.mute.add(laneIndex);
+    });
+    if (RATES.includes(listeningSettings.playbackRate)) setRate(listeningSettings.playbackRate);
+    applyMix();
   }
   const hearAllTracks = () => {
     state.solo.clear();
@@ -1822,7 +1921,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
 
   // ───── Suche ─────
   function search() {
-    state.query = getElement<HTMLInputElement>("search-query").value.trim();
+    state.query = toSearchableText(getElement<HTMLInputElement>("search-query").value.trim()).folded;
     state.hits = [];
     for (const entry of entries)
       for (const body of entry.bodies) {
@@ -1882,6 +1981,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     searchButton.setAttribute("aria-expanded", String(isOpen));
   }
   function focusSearch() {
+    // In full screen only the video is there: the field would take the typing unseen.
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().then(focusSearch, () => {});
+      return;
+    }
     setSearchOpen(true);
     queryInput.focus();
     queryInput.select();
@@ -2017,6 +2121,21 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     g: "focusPlainTime",
     "?": "showKeyboardShortcuts",
   };
+  // A held key goes on only where that leads somewhere; what switches on and off would flicker.
+  const REPEATABLE_ACTIONS = new Set<ViewerActionName>([
+    "skipBack",
+    "skipForward",
+    "skipFarBack",
+    "skipFarForward",
+    "showPreviousLine",
+    "showNextLine",
+    "showPreviousEpisode",
+    "showNextEpisode",
+    "slowDown",
+    "speedUp",
+    "zoomIn",
+    "zoomOut",
+  ]);
   document.addEventListener("keydown", (event) => {
     if (host?.handlesShortcuts || event.defaultPrevented || event.isComposing) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
@@ -2045,6 +2164,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       ? "soloTrack"
       : ((event.shiftKey ? ACTION_OF_KEY[`Shift+${key}`] : undefined) ?? ACTION_OF_KEY[key]);
     if (!actionName) return;
+    if (event.repeat && !REPEATABLE_ACTIONS.has(actionName)) return event.preventDefault();
     const isDone = run(actionName, isDeviceTrackDigit ? Number(key) - 1 : undefined);
     // Named keys never go on to the browser, even with nothing left to do: at the slowest speed F7 would ask about
     // caret browsing in Firefox, at the last line an arrow would scroll the text away.
@@ -2087,6 +2207,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     run,
     seek,
     restore,
+    restoreListeningSettings,
     toggleContext,
     setView,
     mix: applyMix,

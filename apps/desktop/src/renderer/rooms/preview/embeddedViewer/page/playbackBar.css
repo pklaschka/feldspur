@@ -115,6 +115,8 @@
     color: var(--ink-2);
 
     & input {
+      --volume: 100%; /* Until the viewer's script says otherwise: the volume a montage starts with. */
+
       appearance: none;
       inline-size: var(--slider-width);
       block-size: var(--slider-thumb-size);
@@ -124,7 +126,8 @@
       &::-webkit-slider-runnable-track {
         block-size: var(--slider-track-height);
         border-radius: var(--radius-round);
-        background-color: var(--control-border);
+        /* The part up to the thumb is filled (design); the viewer's script says how far. */
+        background: linear-gradient(to right, var(--accent) var(--volume), var(--control-border) 0);
       }
 
       &::-webkit-slider-thumb {

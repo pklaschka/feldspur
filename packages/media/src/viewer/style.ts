@@ -518,6 +518,8 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 @container video-stage (max-width: 628px) { #video-duration { display: none; } }
 @container video-stage (max-width: 556px) { #current-video-position { display: none; } }
 @container video-stage (max-width: 466px) { .volume input { display: none; } }
+/* Am Handy: Die Uhrzeit bleibt ganz lesbar, die Wörter „Tonspuren“ und „Tempo“ hört nur noch der Screenreader. */
+@container video-stage (max-width: 440px) { .transport .narrow-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 860px) { .zoom { display: none; } .warn-bar { font-size: 0.8rem; } }
 /* Hochformate (ganze Tagebuchseiten, Handyfotos) nicht über die halbe Spalte ziehen. */
 .image img { width: auto; max-width: 100%; max-height: 320px; }

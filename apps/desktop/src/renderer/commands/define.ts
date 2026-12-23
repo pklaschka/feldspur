@@ -44,7 +44,8 @@ export interface CommandInput {
   inInputs?: boolean;
   /**
    * Runs once per press: a key held down does not repeat it until all its keys were let go. For commands that store
-   * something and move on (“Festhalten und weiter”), where a held key would settle point after point.
+   * something and move on (“Festhalten und weiter”), where a held key would settle point after point, and for switches
+   * (play and pause), which would flicker.
    */
   ignoresKeyRepeat?: boolean;
   /**

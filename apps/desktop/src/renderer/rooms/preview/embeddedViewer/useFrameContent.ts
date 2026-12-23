@@ -61,6 +61,22 @@ function useFrameFocus(frameRef: EmbeddedViewerConnectionInput["frameRef"]) {
   };
 }
 
+/** Keeps the tooltips of a frame that stands in step with those of the app; `load` brings the first ones. */
+function useFrameTooltips(
+  tooltipByViewerAction: EmbeddedViewerConnectionInput["tooltipByViewerAction"],
+  isLoaded: boolean,
+  sendToEmbeddedViewer: SendToEmbeddedViewer,
+): void {
+  /** Sends the frame the tooltips as they are now. */
+  const sendTooltips = useEffectEvent(() => sendToEmbeddedViewer({ type: "setTooltips", tooltipByViewerAction }));
+  const tooltipsKey = JSON.stringify(tooltipByViewerAction);
+  // Syncs the tooltips in the frame with the language of the app and the keyboard layout, both of which can change (the
+  // layout also arrives late) while the frame stands.
+  useEffect(() => {
+    if (isLoaded) sendTooltips();
+  }, [isLoaded, tooltipsKey]);
+}
+
 /**
  * Keeps the frame's content in step with the room: loads the session's preview at the view remembered for the
  * session, and reloads the frame when something it shows or plays changed (`getLoadKey`).
@@ -81,13 +97,14 @@ export function useFrameContent(
   /** Hands the waiting frame the preview the room has (if any), at the view remembered for the session. */
   const loadIntoFrame = () => {
     if (!sessionPreview || !embeddedViewerSources) return;
-    const { rememberedPreviewView, isShowingContext, isAwayEditing } = preview.get();
+    const { rememberedPreviewView, isShowingContext, isAwayEditing, viewerListeningSettings } = preview.get();
     frameState.current = { shownSessionPreview: sessionPreview, shownLoadKey: loadKey, isWaitingForLoad: false };
     sendToEmbeddedViewer({
       type: "load",
       sessionPreview,
       viewerViewState: rememberedPreviewView && toViewerViewState(sessionPreview, rememberedPreviewView),
       takesFocusAtCurrentLine: askForFocusAtLoad(isAwayEditing),
+      listeningSettings: viewerListeningSettings,
       ...embeddedViewerSources,
       tooltipByViewerAction,
     });
@@ -116,6 +133,7 @@ export function useFrameContent(
   // session's view: the frame is a document of its own, so what is new reaches it only by loading or reloading it. An
   // equal key leaves the frame (and its playback) alone.
   useEffect(() => syncFrameWithSessionPreview(), [loadKey]);
+  useFrameTooltips(tooltipByViewerAction, isLoaded, sendToEmbeddedViewer);
 
   return {
     isLoaded,

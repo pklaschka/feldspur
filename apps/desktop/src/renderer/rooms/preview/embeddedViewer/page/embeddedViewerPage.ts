@@ -40,6 +40,7 @@ function handleRoomMessage(message: RoomToEmbeddedViewerMessage): void {
   } else if (message.type === "pause") loadedEmbeddedViewer?.pause();
   else if (message.type === "runAction") loadedEmbeddedViewer?.runAction(message.action, message.deviceTrackIndex);
   else if (message.type === "seek") loadedEmbeddedViewer?.seekToPosition(message.positionSeconds);
+  else if (message.type === "setTooltips") loadedEmbeddedViewer?.setTooltips(message.tooltipByViewerAction);
   else if (message.type === "imageRefJPEG")
     loadedEmbeddedViewer?.showImageRefJPEG(message.imageRefIndex, message.jpegBytes);
 }

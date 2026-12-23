@@ -366,7 +366,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(body).toMatch(
         /<input class="tabular-digits" id="current-plain-time" type="text" inputmode="numeric"[^>]* aria-label="Uhrzeit" title="Uhrzeit tippen, etwa 1305, dann Enter">/,
       );
-      expect(body).toContain('>Tempo <span id="rate-value">1,0×</span></button>');
+      expect(body).toContain('<span class="narrow-hidden">Tempo </span><span id="rate-value">1,0×</span></button>');
     });
 
     it("puts “Fotos und Tagebuch” below the device tracks and names the time span of the session", () => {
@@ -387,6 +387,15 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       const toMinutes = (plainDateTimeMs: number) => new Date(plainDateTimeMs).toISOString().slice(11, 16);
       expect(body).toContain(
         `id="session-range" title="Anfang und Ende des Einsatzes">${toMinutes(first.startPlainDateTimeMs)} – ${toMinutes(last.endPlainDateTimeMs)}</span>`,
+      );
+      // Within one minute only the seconds tell start and end apart
+      const shortSegment = { ...first, endPlainDateTimeMs: first.startPlainDateTimeMs + 200 };
+      const shortSessionTranscript = {
+        ...sessionTranscript,
+        plan: { ...sessionTranscript.plan, segments: [shortSegment] },
+      };
+      expect(getViewerParts(shortSessionTranscript, { mediaFileName: "x.mp4", stills: new Map() }).body).toMatch(
+        /id="session-range"[^>]*>\d\d:\d\d:\d\d – \d\d:\d\d:\d\d<\/span>/,
       );
       // The reference clock is a mark on its track now, not an entry of the legend
       expect(/<div class="timeline-legend">.*?<\/div>/s.exec(body)![0]).not.toContain("Referenzuhr");

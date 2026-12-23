@@ -9,6 +9,7 @@ import type { SessionPreview, SessionView } from "../../../../shared/api.ts";
 import { usePreviewViewerCommands } from "../usePreviewViewerCommands.ts";
 import { useViewerTooltips } from "../useViewerTooltips.ts";
 import { useEmbeddedViewerConnection } from "./useEmbeddedViewerConnection.ts";
+import { useFocusReturnToFrame } from "./useFocusReturnToFrame.ts";
 import styles from "./EmbeddedViewer.module.css";
 
 /** Address of the page inside the frame, beside the app's own page (second entry of the build). */
@@ -44,6 +45,7 @@ export function EmbeddedViewer(props: EmbeddedViewerProps) {
     arrivalPlainDateTimeMs: props.arrivalPlainDateTimeMs,
     tooltipByViewerAction,
   });
+  useFocusReturnToFrame(frameRef);
   usePreviewViewerCommands(sendToEmbeddedViewer, isLoaded && props.sessionPreview !== null);
   return (
     <iframe

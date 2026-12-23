@@ -107,6 +107,8 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     if (message.type === "ready") return loadIntoReadyFrame();
     if (message.type === "contextShown")
       return preview.send({ type: message.isShowing ? "showContext" : "hideContext" });
+    if (message.type === "listeningChanged")
+      return preview.send({ type: "rememberListening", viewerListeningSettings: message.listeningSettings });
     if (message.type === "missingOriginalsRequested") return void navigate(getMaterialRoomAddress(sessionId));
     if (message.type === "keySheetRequested") return runCommand(HELP_COMMANDS.keys);
     // What follows is about the preview the frame shows; without one it is a late word of the document before.

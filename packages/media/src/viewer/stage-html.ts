@@ -13,7 +13,7 @@ const SYMBOL = `<svg class="symbol" viewBox="64 64 896 896" role="img" aria-labe
 
 /**
  * “09:57 – 13:42”: start and end of the montage as time of day. If it runs past midnight, each with its day in front
- * (“14.09. 22:57 – 15.09. 01:42”); day and time stay on one line.
+ * (“14.09. 22:57 – 15.09. 01:42”); day and time stay on one line. If both lie in the same minute, with seconds.
  */
 function formatSessionRange(segments: SessionTranscript["plan"]["segments"]): string {
   const firstSegment = segments[0];
@@ -21,8 +21,10 @@ function formatSessionRange(segments: SessionTranscript["plan"]["segments"]): st
   if (!firstSegment || !lastSegment) return "";
   const moments = [firstSegment.startPlainDateTimeMs, lastSegment.endPlainDateTimeMs];
   const [startDay, endDay] = moments.map((moment) => toPlainDateString(moment));
+  const [startMinute, endMinute] = moments.map((moment) => toPlainTimeString(moment, { smallestUnit: "minute" }));
+  const smallestUnit = startDay === endDay && startMinute === endMinute ? "second" : "minute";
   const formatMoment = (moment: number) => {
-    const plainTimeString = toPlainTimeString(moment, { smallestUnit: "minute" });
+    const plainTimeString = toPlainTimeString(moment, { smallestUnit });
     if (startDay === endDay) return plainTimeString;
     return `${formatDisplayDate(toPlainDateString(moment)).slice(0, "14.09.".length)}\u00a0${plainTimeString}`;
   };
@@ -62,8 +64,8 @@ function formatPlaybackBarHtml(isApp: boolean): string {
       <button class="button icon" id="next-line" type="button" data-viewer-action="showNextLine" aria-label="Zur nächsten Zeile" title="Zur nächsten Zeile (Pfeil nach unten)">${formatSvg("m8.5 4 4 4-4 4M3.5 4l4 4-4 4")}</button>
       <div class="current-position"><input class="tabular-digits" id="current-plain-time" type="text" inputmode="numeric" size="8" maxlength="8" autocomplete="off" spellcheck="false" data-viewer-action="focusPlainTime" aria-label="Uhrzeit" title="Uhrzeit tippen, etwa 1305, dann Enter"><span class="visually-hidden" id="current-plain-time-error"></span><small>Uhrzeit</small><span class="tabular-digits" id="current-video-position"><span class="wide-only">Video </span><span id="current-video-time"></span><span class="wide-only" id="video-duration"></span></span></div>
       <button class="button icon" id="copy" type="button"${isApp ? " hidden" : ""} aria-label="Stelle kopieren" title="Stelle kopieren (Uhrzeit, Zeitmarke, Montage-ID)">${formatSvg("M5.5 5.5V3.8a1.3 1.3 0 0 1 1.3-1.3h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3h-1.7M3.8 5.5h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3H3.8a1.3 1.3 0 0 1-1.3-1.3V6.8a1.3 1.3 0 0 1 1.3-1.3Z")}</button>
-      <button class="button only-narrow" id="tracks-button" type="button" aria-expanded="false">${formatSvg(ICON.audio!)}Tonspuren</button>
-      <button class="button tabular-digits" id="rate" type="button" title="Tempo (F7 langsamer, Umschalt+F7 schneller)">Tempo <span id="rate-value">1,0×</span></button>
+      <button class="button only-narrow" id="tracks-button" type="button" aria-expanded="false">${formatSvg(ICON.audio!)}<span class="narrow-hidden">Tonspuren</span></button>
+      <button class="button tabular-digits" id="rate" type="button" title="Tempo (F7 langsamer, Umschalt+F7 schneller)"><span class="narrow-hidden">Tempo </span><span id="rate-value">1,0×</span></button>
       <span class="volume">
         <button class="button icon" id="mute" type="button" data-viewer-action="toggleMute" aria-label="Ton aus" aria-pressed="false" title="Ton aus (M)">${formatSvg("M2.5 6.2h2.3L8.2 3.5v9L4.8 9.8H2.5ZM10.6 5.8a3.2 3.2 0 0 1 0 4.4M12.4 4a5.8 5.8 0 0 1 0 8")}</button>
         <input type="range" id="volume" min="0" max="100" value="100" aria-label="Lautstärke" title="Lautstärke">
