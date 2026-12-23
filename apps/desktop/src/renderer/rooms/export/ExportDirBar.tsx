@@ -31,7 +31,7 @@ function SessionDirPath(props: { sessionExportDir: NonNullable<SessionExportOver
         className={styles.path}
         aria-label={t({
           comment:
-            "Room “Ausgabe”, read out for the shortened path of the output folder; {sessionDirPath}: the whole path",
+            "Room “Ausgabe”, read out for the shortened path of the export folder; {sessionDirPath}: the whole path",
           message: `Ordner dieses Einsatzes: ${sessionDirPath}`,
         })}
         {...getTooltipProps(tooltipId)}
@@ -60,27 +60,27 @@ export function ExportDirBar(props: { sessionExportOverview: SessionExportOvervi
   return (
     <header className={styles.exportDirBar}>
       <h2 id={props.headingId} className={styles.heading}>
-        <Trans comment="Room “Ausgabe”: heading of the bar with the output folder">Ausgabeordner</Trans>
+        <Trans comment="Room “Ausgabe”: heading of the bar with the export folder">Ausgabeordner</Trans>
       </h2>
       {sessionExportDir ? (
         <SessionDirPath sessionExportDir={sessionExportDir} />
       ) : (
         <span className={styles.noDir}>
-          <Trans comment="Room “Ausgabe”, bar at the top, while the project has no output folder">
+          <Trans comment="Room “Ausgabe”, bar at the top, while the project has no export folder">
             Noch kein Ausgabeordner gewählt.
           </Trans>
         </span>
       )}
       {exportDirState === "missing" && (
         <strong className={styles.warning}>
-          <Trans comment="Room “Ausgabe”, bar at the top: the output folder is not there (other computer, drive unplugged)">
+          <Trans comment="Room “Ausgabe”, bar at the top: the export folder is not there (other computer, drive unplugged)">
             Feldspur findet diesen Ordner nicht.
           </Trans>
         </strong>
       )}
       {exportDirState === "notWritable" && (
         <strong className={styles.warning}>
-          <Trans comment="Room “Ausgabe”, bar at the top: the output folder cannot be written to">
+          <Trans comment="Room “Ausgabe”, bar at the top: the export folder cannot be written to">
             In diesen Ordner kann Feldspur nicht schreiben.
           </Trans>
         </strong>
@@ -89,7 +89,7 @@ export function ExportDirBar(props: { sessionExportOverview: SessionExportOvervi
         {sessionExportDir ? (
           changeExportDir.label
         ) : (
-          <Trans comment="Room “Ausgabe”, bar at the top: link that asks for the output folder while none is chosen">
+          <Trans comment="Room “Ausgabe”, bar at the top: link that asks for the export folder while none is chosen">
             Ausgabeordner wählen…
           </Trans>
         )}

@@ -9,7 +9,7 @@ import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { EXPORT_DIR_GONE_TEXT } from "../../i18n/index.ts";
 import { showToast } from "../../ui/index.ts";
-import type { ExportRoomActions } from "./exportRoomActions.ts";
+import { getRepeatedRequest, type ExportRoomActions } from "./exportRoomActions.ts";
 import type { ExportRoomState } from "./exportRoomState.ts";
 import { useExportCommands } from "./useExportCommands.ts";
 import type { useExportFolderCheck } from "./useExportFolderCheck.ts";
@@ -87,10 +87,7 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
     );
   useExportCommands({
     startExport: canExport
-      ? () =>
-          sessionExport.startExport(
-            stoppedOutcome?.kind === "failed" ? { targetExportDir: stoppedOutcome.targetExportDir } : {},
-          )
+      ? () => sessionExport.startExport(stoppedOutcome ? getRepeatedRequest(stoppedOutcome) : {})
       : null,
     exportIntoOtherDir: canExportElsewhere ? () => sessionExport.startExport({ askForOtherDir: true }) : null,
     cancelExport:

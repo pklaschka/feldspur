@@ -53,10 +53,10 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     }),
   }),
   "media/export.onlyContext": {
-    title: msg`Nichts auszugeben: Keine Quelle liegt auf der Zeitachse.`,
+    title: msg`Nichts auszugeben: Dieser Einsatz hat nur Kontext, nichts auf der Zeitachse.`,
     hint: msg`Kontext allein ergibt kein Einsatztranskript.`,
   },
-  "media/export.nothingTimed": { title: msg`Nichts auszugeben: Keine Quelle hat eine Uhrzeit.` },
+  "media/export.nothingTimed": { title: msg`Nichts auszugeben: Kein Stück dieses Einsatzes hat eine Uhrzeit.` },
   "media/export.projectFileInFolder": {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
@@ -70,7 +70,7 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
   }),
   "media/export.exportDirMissing": ({ dir: folderPath }) => ({
     title: msg({
-      comment: "{folderPath}: path of the output folder",
+      comment: "{folderPath}: path of the export folder",
       message: `Feldspur findet den Ausgabeordner ${folderPath} nicht.`,
     }),
     hint: msg`Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wähle einen anderen Ordner.`,

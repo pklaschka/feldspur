@@ -20,6 +20,13 @@ function estimateExportBytes({ settings, montageVideoBytes, originalsBytes }: Ne
   return (settings.video ? montageVideoBytes : 0) + (settings.originals ? originalsBytes : 0);
 }
 
+/** Size of what the export deletes from the session's folder; null if it deletes nothing. */
+function getDeletedBytes({ plannedExportFiles }: NextSessionExport): number | null {
+  const deletedFiles = plannedExportFiles.filter(({ nextAction }) => nextAction === "remove");
+  if (deletedFiles.length === 0) return null;
+  return deletedFiles.reduce((byteSum, { sizeBytes }) => byteSum + (sizeBytes ?? 0), 0);
+}
+
 /** One session in the dialog. */
 function getProjectExportOverviewSession(store: ProjectStore, session: FieldSession): ProjectExportOverviewSession {
   const nextSessionExport = getNextSessionExport(store, session.id);
@@ -36,6 +43,7 @@ function getProjectExportOverviewSession(store: ProjectStore, session: FieldSess
     plainDateString: session.date,
     exportState: getExportState(),
     sizeBytes: isEmpty ? null : estimateExportBytes(nextSessionExport),
+    deletedSizeBytes: isEmpty ? null : getDeletedBytes(nextSessionExport),
     exportDurationMs: isEmpty ? null : estimateExportDurationMs(nextSessionExport.exportWorkload),
   };
 }

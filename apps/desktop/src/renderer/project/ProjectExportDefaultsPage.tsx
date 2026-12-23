@@ -6,7 +6,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { ErrorNote } from "../errors/index.ts";
-import { Button, Field, SavedMark, Sheet } from "../ui/index.ts";
+import { Button, Caption, Field, SavedMark, Sheet } from "../ui/index.ts";
 import { ProjectExportDefaultsFiles } from "./ProjectExportDefaultsFiles.tsx";
 import { ProjectExportDefaultsGroup } from "./ProjectExportDefaultsGroup.tsx";
 import { ProjectExportDefaultsVideo } from "./ProjectExportDefaultsVideo.tsx";
@@ -71,7 +71,7 @@ function ExportDirGroup(props: { projectExportDefaultsHandle: ProjectExportDefau
     >
       <Field
         layout="row"
-        label={<Trans comment="Defaults for the export: label of the output folder">Ordner</Trans>}
+        label={<Trans comment="Defaults for the export: label of the export folder">Ordner</Trans>}
         hint={<Trans>Jeder Einsatz bekommt darin einen Unterordner mit Datum und Namen.</Trans>}
       >
         <ExportDirControl
@@ -92,7 +92,11 @@ function AllSessionsBox() {
   return (
     <Sheet
       quiet
-      heading={<Trans comment="Heading of a box beside the export settings">Alle Einsätze auf einmal</Trans>}
+      heading={
+        <Caption>
+          <Trans comment="Heading of a box beside the export settings">Alle Einsätze auf einmal</Trans>
+        </Caption>
+      }
     >
       <div className={styles.allSessions}>
         <p>

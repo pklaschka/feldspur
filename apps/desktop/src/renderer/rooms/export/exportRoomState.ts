@@ -20,7 +20,7 @@ type LastingSessionExportOutcome = Exclude<SessionExportOutcome, { kind: "writte
  * the last export says (never exported, stale, current).
  */
 export type ExportRoomState =
-  /** No source has a time of day, or there is only context. */
+  /** Why, the exportability says. */
   | { kind: "nothingToExport"; exportability: Exclude<SessionExportability, "exportable"> }
   /** The export of this session runs. */
   | { kind: "running"; exportRun: ExportRun }

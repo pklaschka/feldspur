@@ -13,6 +13,11 @@
     font-size: var(--text-small);
   }
 
+  .deletedFilesNote {
+    color: var(--warn);
+    font-weight: var(--weight-strong);
+  }
+
   .exportDirSection {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

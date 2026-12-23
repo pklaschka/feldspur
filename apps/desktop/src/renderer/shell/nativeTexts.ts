@@ -51,7 +51,7 @@ const NATIVE_TEXT = {
     message: "Hier ausgeben",
   }),
   useThisFolder: msg({
-    comment: "Button of the system's folder dialog: take this folder as the project's output folder",
+    comment: "Button of the system's folder dialog: take this folder as the project's export folder",
     message: "Diesen Ordner nehmen",
   }),
   checkExportFolder: msg({

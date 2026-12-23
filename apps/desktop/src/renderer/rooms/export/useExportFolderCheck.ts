@@ -34,14 +34,14 @@ function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => vo
   const text =
     deviatingFileCount > 0
       ? msg({
-          comment: "Message after an output folder was checked while another page was open; #: number of files",
+          comment: "Message after an export folder was checked while another page was open; #: number of files",
           message: plural(deviatingFileCount, {
             one: "Ordner geprüft: # Datei weicht ab.",
             other: "Ordner geprüft: # Dateien weichen ab.",
           }),
         })
       : msg({
-          comment: "Message after an output folder was checked while another page was open; #: number of files",
+          comment: "Message after an export folder was checked while another page was open; #: number of files",
           message: plural(listedCount, {
             one: "Ordner geprüft: die eine Datei ist unverändert.",
             other: "Ordner geprüft: alle # Dateien unverändert.",
@@ -53,7 +53,7 @@ function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => vo
     action: {
       label: i18n._(
         msg({
-          comment: "Action of the message after an output folder was checked: opens the result",
+          comment: "Action of the message after an export folder was checked: opens the result",
           message: "Ansehen",
         }),
       ),

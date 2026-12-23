@@ -282,9 +282,9 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   "main/project-export.foreignReadme": ({ dir: folderPath, name: fileName }) => ({
     title: msg({
       comment: "{folderPath}: path of the folder; {fileName}: file name",
-      message: `In ${folderPath} liegt schon eine ${fileName}, die nicht von einem Projektordner stammt.`,
+      message: `In ${folderPath} liegt schon eine ${fileName}, die nicht von Feldspur stammt.`,
     }),
-    hint: msg`Bitte einen anderen Ordner wählen.`,
+    hint: msg`Wähle unter „Alle Einsätze ausgeben…“ einen anderen Ausgabeordner oder leg die Datei woandershin.`,
   }),
   "main/project-export.projectFileInFolder": {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
@@ -292,7 +292,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
   },
   "main/project-export.sessionChangedDuringExport": {
     title: msg`Seit der Ausgabe hat sich der Einsatz geändert.`,
-    hint: msg`Gib ihn noch einmal aus, damit der Projektordner seinen jetzigen Stand enthält.`,
+    hint: msg`Gib ihn noch einmal aus, damit der Ausgabeordner seinen jetzigen Stand enthält.`,
   },
 
   "main/researchers.nameMissing": { title: msg`Eine Person braucht einen Namen.` },

@@ -15,14 +15,19 @@
   }
 
   .path {
+    /* On the line of heading and link: the text sets the baseline, the icon only stands at its middle. */
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
     gap: var(--space-1);
     min-inline-size: 0;
     border-radius: var(--radius-row);
     color: var(--muted);
     font-size: var(--text-small);
     overflow-wrap: anywhere;
+
+    & > svg {
+      align-self: center;
+    }
   }
 
   .sessionFolder {

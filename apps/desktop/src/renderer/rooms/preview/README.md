@@ -2,7 +2,7 @@
 
 **Wofür:** die Montage ansehen, wie sie später im Viewer steht: Bild und Ton aus den Originalen, daneben das
 Einsatztranskript und der Kontext. Der Raum zeigt dafür den Viewer selbst (dasselbe Gerüst und Skript wie die
-exportierte HTML-Datei) in einem Rahmen; er baut ihn nicht nach. Vorlage ist der Entwurf (`docs/redesign/entwurf`,
+ausgegebene HTML-Datei) in einem Rahmen; er baut ihn nicht nach. Vorlage ist der Entwurf (`docs/redesign/entwurf`,
 Bildschirme `vorschau` und `vorschau-kontext`).
 
 **Nach außen** (`index.ts`): die Raum-Komponente `PreviewRoom` und die Befehle `PREVIEW_COMMANDS`.

@@ -41,16 +41,16 @@ export function ExportDirControl(props: {
           value={exportDir ? shortenHomeDir(exportDir) : ""}
           title={exportDir ?? undefined}
           placeholder={t({
-            comment: "In the field of the output folder while the project has none",
+            comment: "In the field of the export folder while the project has none",
             message: "noch keiner gewählt",
           })}
         />
       </span>
       <Button size={buttonSize} disabled={props.isChanging} onClick={props.onChoose}>
         {exportDir
-          ? t({ comment: "Button beside the output folder: opens the system's folder dialog", message: "Ändern…" })
+          ? t({ comment: "Button beside the export folder: opens the system's folder dialog", message: "Ändern…" })
           : t({
-              comment: "Button beside the output folder while none is chosen: opens the system's folder dialog",
+              comment: "Button beside the export folder while none is chosen: opens the system's folder dialog",
               message: "Wählen…",
             })}
       </Button>

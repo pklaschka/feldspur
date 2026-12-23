@@ -4,6 +4,13 @@
     min-inline-size: 0;
   }
 
+  /* What the next export deletes: it warns, right above the button that does it. */
+  .deletedFilesNote {
+    color: var(--warn);
+    font-size: var(--text-small);
+    font-weight: var(--weight-strong);
+  }
+
   .changeReasonList {
     display: grid;
     gap: var(--space-1);

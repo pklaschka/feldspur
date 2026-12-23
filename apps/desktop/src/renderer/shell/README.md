@@ -61,7 +61,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   „3 Einsätze · 14.09. bis 21.09.“), gehört nach `project`.
 - **Die Reiter sind Links, keine ARIA-Reiterliste.** Jeder Raum hat eine eigene Adresse (die Zeitachse eine eigene
   Route mit ihren Aufgaben als Kindern, `getRoomAddress` in `rooms.ts` führt hin); `aria-current="page"`
-  markiert den offenen. Der Strich darunter gleitet über Anker-Positionierung (`shell.css`).
+  markiert den offenen. Der Strich darunter gleitet über Anker-Positionierung (`SessionHead.module.css`).
 - **Ein Kopf je Seite trägt die `h1`.** Was im Hauptbereich steht, beginnt bei `h2`.
 - **Die Werkzeuge im Kopf stehen überall in derselben Reihenfolge:** Rückgängig, Wiederholen, Suche, Hilfe
   (`HeaderTools`); ein Hauptknopf der Seite steht zwischen Suche und Hilfe. So wünschte es Zuri für den Kopf eines Einsatzes (Entwurf `zeitachse-uebernommen`); die Übersicht

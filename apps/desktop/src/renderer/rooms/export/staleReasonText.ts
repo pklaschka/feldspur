@@ -4,7 +4,7 @@
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import type { StaleExportReason, ExportSettingChange, ExportSettings } from "../../../shared/api.ts";
+import type { StaleExportReason, ExportSettingChange, ExportSettings, LastSessionExport } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays, formatLabelList, formatStepName } from "../../i18n/index.ts";
 import { EXPORT_FILE_ROWS } from "./exportFileRows.ts";
 import { formatMontageCut, formatVideoHeight, MONTAGE_QUALITY_TEXT } from "./exportTexts.ts";
@@ -233,14 +233,24 @@ export function formatStaleReason(staleReason: StaleExportReason, i18n: I18n): s
   return formatReason(staleReason, i18n);
 }
 
-/** “Im Ordner fehlen 2 Dateien der letzten Ausgabe.” */
-export function formatMissingFiles(missingFileCount: number, i18n: I18n): string {
+/**
+ * “Im Ordner fehlen 2 Dateien der letzten Ausgabe: a.docx und a.mp4”; once none is left, that the folder was probably
+ * moved. Of many only the first are named.
+ */
+export function formatMissingFiles({ missingFileNames, fileCount }: LastSessionExport, i18n: I18n): string {
+  const missingFileCount = missingFileNames.length;
+  if (missingFileCount >= fileCount)
+    return i18n._(
+      msg`Feldspur findet keine Datei der letzten Ausgabe mehr. Vielleicht wurde der Ordner verschoben oder umbenannt.`,
+    );
+  const missingFileList = formatLabelList(missingFileNames, i18n.locale);
   return i18n._(
     msg({
-      comment: "Room “Ausgabe”, “Seitdem geändert”: files of the last export are no longer in the folder",
+      comment:
+        "Room “Ausgabe”, “Seitdem geändert”: files of the last export are no longer in the folder; {missingFileList}: their names",
       message: plural(missingFileCount, {
-        one: "Im Ordner fehlt eine Datei der letzten Ausgabe.",
-        other: "Im Ordner fehlen # Dateien der letzten Ausgabe.",
+        one: `Im Ordner fehlt eine Datei der letzten Ausgabe: ${missingFileList}`,
+        other: `Im Ordner fehlen # Dateien der letzten Ausgabe: ${missingFileList}`,
       }),
     }),
   );

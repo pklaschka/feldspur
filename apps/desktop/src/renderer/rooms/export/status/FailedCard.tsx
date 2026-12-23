@@ -1,52 +1,29 @@
-import type { MessageDescriptor } from "@lingui/core";
 import { restoreFromWire } from "@feldspur/core/errors";
-import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Ref } from "react";
-import type { ProjectExportDefaults, SessionExportRequest, SessionExportOutcome } from "../../../../shared/api.ts";
-import { ErrorNote } from "../../../errors/index.ts";
+import type { ProjectExportDefaults, SessionExportOutcome } from "../../../../shared/api.ts";
+import { ErrorNote, getShownError } from "../../../errors/index.ts";
 import { formatBytes } from "../../../i18n/index.ts";
-import { Button } from "../../../ui/index.ts";
-import type { ExportRoomActions } from "../exportRoomActions.ts";
-import { formatVideoHeight } from "../exportTexts.ts";
-import {
-  diagnoseExportFailure,
-  type ExportFailureDiagnosis,
-  type ExportFailureRemedy,
-} from "./exportFailureDiagnosis.ts";
+import { getRepeatedRequest, type ExportRoomActions } from "../exportRoomActions.ts";
+import { RemedyButton } from "./RemedyButton.tsx";
+import { diagnoseExportFailure, DISK_FULL_CODE, NOT_ENOUGH_SPACE_CODE } from "./exportFailureDiagnosis.ts";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 
 /** The export that failed, as the main process answered it. */
 type FailedOutcome = Extract<SessionExportOutcome, { kind: "failed" }>;
 
-/** What the space in the export folder is missing for, behind the amount. */
-const SPACE_NEED_TEXT = {
-  // lingui-set comment="Room “Ausgabe”, card of a failed export: ends the sentence “Im Ausgabeordner fehlen 1,2 GB Platz …”"
-  montageVideo: msg`für das Montagevideo.`,
-  originals: msg`für die Kopien der Originale.`,
-  workDir: msg`für die Tonspuren im Arbeitsordner.`,
-  // lingui-reset
-} as const satisfies Record<NonNullable<ExportFailureDiagnosis["spaceNeed"]>, MessageDescriptor>;
-
-/** The sentence of a failure about space: how much is missing and for what, as far as known. */
-function SpaceFailureSentence(props: { missingBytes: number | null; exportFailureDiagnosis: ExportFailureDiagnosis }) {
-  const { i18n, t } = useLingui();
-  if (props.missingBytes === null)
-    return (
-      <Trans comment="Room “Ausgabe”, card of a failed export: the drive is full, the amount is not known">
-        Im Ausgabeordner ist kein Platz mehr.
-      </Trans>
-    );
-  const missingSize = formatBytes(props.missingBytes, i18n.locale);
-  const { spaceNeed } = props.exportFailureDiagnosis;
-  return (
-    <>
-      <Trans comment="Room “Ausgabe”, card of a failed export; {missingSize}: like “1,2 GB”; the sentence is closed by what the space is for, or by a full stop">
-        Im Ausgabeordner fehlen {missingSize} Platz
-      </Trans>
-      {spaceNeed ? ` ${t(SPACE_NEED_TEXT[spaceNeed])}` : "."}
-    </>
-  );
+/**
+ * The sentence of a failure about space, in the words of `errors/texts`. A drive that filled up while the montage video
+ * was written says so with the missing amount, where the main process could work it out.
+ */
+function SpaceFailureSentence(props: { failedOutcome: FailedOutcome }) {
+  const { i18n } = useLingui();
+  const { error, missingBytes } = props.failedOutcome;
+  const shownError =
+    error.code === DISK_FULL_CODE && missingBytes !== null
+      ? { ...error, code: NOT_ENOUGH_SPACE_CODE, params: { missingBytes, forWhat: "montageVideo" } }
+      : error;
+  return <p>{getShownError(restoreFromWire(shownError), i18n).title}</p>;
 }
 
 /** How much of the export lies in the folder, and that the project is untouched. */
@@ -73,72 +50,10 @@ function WrittenFilesNote(props: { failedOutcome: FailedOutcome }) {
   );
 }
 
-/** One remedy as a button; the first of the card is its main button. */
-function RemedyButton(props: {
-  remedy: ExportFailureRemedy;
-  isMain: boolean;
-  failedOutcome: FailedOutcome;
-  exportFailureDiagnosis: ExportFailureDiagnosis;
-  projectExportDefaults: ProjectExportDefaults;
-  isExportBlocked: boolean;
-  onStartExport: (request: SessionExportRequest) => void;
-}) {
-  const { t } = useLingui();
-  const { remedy, failedOutcome, exportFailureDiagnosis } = props;
-  const { targetExportDir } = failedOutcome;
-  const shared = { variant: props.isMain ? ("primary" as const) : undefined, disabled: props.isExportBlocked };
-  if (remedy === "otherDir")
-    return (
-      <Button {...shared} onClick={() => props.onStartExport({ askForOtherDir: true })}>
-        <Trans comment="Room “Ausgabe”, card of a failed export: asks for another folder and exports there">
-          In anderen Ordner ausgeben…
-        </Trans>
-      </Button>
-    );
-  if (remedy === "retryAfterFreeingSpace")
-    return (
-      <Button
-        {...shared}
-        tooltip={t`Wenn du im Ausgabeordner inzwischen Platz geschaffen hast`}
-        onClick={() => props.onStartExport({ targetExportDir })}
-      >
-        <Trans comment="Room “Ausgabe”, card of a failed export for lack of space: tries again into the same folder">
-          Platz geschaffen, erneut versuchen
-        </Trans>
-      </Button>
-    );
-  if (remedy === "smallerVideo" && exportFailureDiagnosis.smallerVideoHeight !== null) {
-    const smallerVideoHeight = exportFailureDiagnosis.smallerVideoHeight;
-    const smallerHeightName = formatVideoHeight(smallerVideoHeight);
-    const defaultHeightName = formatVideoHeight(props.projectExportDefaults.videoHeight);
-    return (
-      <Button
-        {...shared}
-        tooltip={t({
-          comment: "Room “Ausgabe”, tooltip of “Dieses Mal in 540p ausgeben”; {defaultHeightName}: like 720p",
-          message: `Die Vorgabe für die anderen Einsätze bleibt bei ${defaultHeightName}.`,
-        })}
-        onClick={() => props.onStartExport({ targetExportDir, overrides: { videoHeight: smallerVideoHeight } })}
-      >
-        <Trans comment="Room “Ausgabe”, card of a failed export for lack of space: exports once in a smaller resolution; {smallerHeightName}: like 540p">
-          Dieses Mal in {smallerHeightName} ausgeben
-        </Trans>
-      </Button>
-    );
-  }
-  return (
-    <Button {...shared} onClick={() => props.onStartExport({ targetExportDir })}>
-      <Trans comment="Room “Ausgabe”, card of a failed export: tries again into the same folder">
-        Erneut versuchen
-      </Trans>
-    </Button>
-  );
-}
-
 /**
  * The card of a failed export (design `ordner-fehler`), with a border in the bad colour and read out when it
- * appears: “Die Ausgabe ist nicht fertig geworden.”, the reason as a sentence (for a full drive with the missing
- * amount, otherwise the error's own text with its details), how many files already lie in the folder, and the ways
+ * appears: “Die Ausgabe ist nicht fertig geworden.”, the reason in the words of the error (for
+ * lack of space only the sentence, otherwise also its details), how many files already lie in the folder, and the ways
  * out one below the other, which depend on the reason. The cross closes the card.
  */
 export function FailedCard(props: {
@@ -153,7 +68,8 @@ export function FailedCard(props: {
   const { failedOutcome, projectExportDefaults } = props;
   const exportFailureDiagnosis = diagnoseExportFailure(
     failedOutcome.error,
-    projectExportDefaults.videoHeight,
+    // After “Dieses Mal in 540p ausgeben” the next smaller one is 360p.
+    failedOutcome.overrides?.videoHeight ?? projectExportDefaults.videoHeight,
     projectExportDefaults.video,
   );
   return (
@@ -169,12 +85,7 @@ export function FailedCard(props: {
       }
     >
       {exportFailureDiagnosis.isAboutSpace ? (
-        <p>
-          <SpaceFailureSentence
-            missingBytes={failedOutcome.missingBytes}
-            exportFailureDiagnosis={exportFailureDiagnosis}
-          />
-        </p>
+        <SpaceFailureSentence failedOutcome={failedOutcome} />
       ) : (
         <ErrorNote error={restoreFromWire(failedOutcome.error)} isInsideAlert />
       )}
@@ -185,7 +96,7 @@ export function FailedCard(props: {
             key={remedy}
             remedy={remedy}
             isMain={remedyIndex === 0}
-            failedOutcome={failedOutcome}
+            repeatedRequest={getRepeatedRequest(failedOutcome)}
             exportFailureDiagnosis={exportFailureDiagnosis}
             projectExportDefaults={projectExportDefaults}
             isExportBlocked={props.isExportBlocked}

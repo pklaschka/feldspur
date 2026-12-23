@@ -4,7 +4,7 @@ import type { ReactNode, Ref } from "react";
 import type { SessionExportOutcome, SessionView } from "../../../../shared/api.ts";
 import { getMismatchText } from "../../../errors/index.ts";
 import { Button } from "../../../ui/index.ts";
-import type { ExportRoomActions } from "../exportRoomActions.ts";
+import { getRepeatedRequest, type ExportRoomActions } from "../exportRoomActions.ts";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 import styles from "./HeldCard.module.css";
 
@@ -49,7 +49,7 @@ function OriginalsFindingSection(props: {
  * The card of an export the check of the originals stopped before anything was written, with a border in the warning
  * colour and read out when it appears: “Die Ausgabe hält an.”, the originals without which it does not work, the ones
  * that are merely conspicuous, and the ways on: “Originale suchen…” (to the page “Originaldateien”), “Trotzdem
- * ausgeben” (only while nothing required is missing) and “Abbrechen”, which closes the card.
+ * ausgeben” (only while nothing required is missing) and “Nicht ausgeben”, which closes the card.
  */
 export function HeldCard(props: {
   heldOutcome: HeldOutcome;
@@ -61,7 +61,6 @@ export function HeldCard(props: {
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { heldOutcome, actions } = props;
-  const { targetExportDir } = heldOutcome;
   const { blocking, warnings } = heldOutcome.originalsCheck;
   const blockingCount = blocking.length;
   const isBlocked = blockingCount > 0;
@@ -105,7 +104,7 @@ export function HeldCard(props: {
       <HeldCardActions
         isBlocked={isBlocked}
         isExportBlocked={props.isExportBlocked}
-        onExportAnyway={() => actions.startExport({ acceptOriginals: true, targetExportDir })}
+        onExportAnyway={() => actions.startExport({ ...getRepeatedRequest(heldOutcome), acceptOriginals: true })}
         onDismiss={actions.dismissOutcome}
       />
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
@@ -115,7 +114,7 @@ export function HeldCard(props: {
 
 /**
  * The ways on from a held export: “Originale suchen…” (the main button while something required is missing),
- * “Trotzdem ausgeben” (the main button otherwise, and only then), and “Abbrechen”.
+ * “Trotzdem ausgeben” (the main button otherwise, and only then), and “Nicht ausgeben”.
  */
 function HeldCardActions(props: {
   isBlocked: boolean;
@@ -136,7 +135,7 @@ function HeldCardActions(props: {
       {!props.isBlocked && <SearchOriginalsButton />}
       <Button onClick={props.onDismiss}>
         <Trans comment="Room “Ausgabe”, card “Die Ausgabe hält an.”: closes the card, nothing is exported">
-          Abbrechen
+          Nicht ausgeben
         </Trans>
       </Button>
     </StatusCardActions>

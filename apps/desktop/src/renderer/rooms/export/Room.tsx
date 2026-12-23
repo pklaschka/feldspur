@@ -27,7 +27,7 @@ function ExportRoomSkeleton() {
   return (
     <div className={styles.skeleton}>
       <p role="status" data-visually-hidden>
-        <Trans comment="Room “Ausgabe”, read out only, while the room asks what lies in the output folder">
+        <Trans comment="Room “Ausgabe”, read out only, while the room asks what lies in the export folder">
           Die Ausgabe wird geladen.
         </Trans>
       </p>

@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ExportDirState, ProjectExportOverviewSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
+import { formatBytes } from "../i18n/index.ts";
 import { getProjectExportOverviewQuery, usePlatform } from "../platform/index.ts";
 import { Button, Dialog, Field } from "../ui/index.ts";
 import { ExportDirControl } from "./ExportDirControl.tsx";
@@ -22,11 +23,11 @@ import styles from "./ProjectExportDialog.module.css";
 const EXPORT_DIR_PROBLEM = {
   ready: null,
   missing: msg({
-    comment: "Below the path of the output folder: it is not there (another computer, a drive is unplugged)",
+    comment: "Below the path of the export folder: it is not there (another computer, a drive is unplugged)",
     message: "Feldspur findet diesen Ordner nicht.",
   }),
   notWritable: msg({
-    comment: "Below the path of the output folder",
+    comment: "Below the path of the export folder",
     message: "In diesen Ordner kann Feldspur nicht schreiben.",
   }),
   // The field itself says that none is chosen; starting asks for one first.
@@ -81,7 +82,7 @@ export function ProjectExportDialog(props: {
     props.onClose();
   };
   const start = () => {
-    startProjectExport(chosenSessions.map(({ sessionId }) => sessionId));
+    startProjectExport({ sessionIds: chosenSessions.map(({ sessionId }) => sessionId) });
     leave();
   };
   return (
@@ -125,9 +126,41 @@ export function ProjectExportDialog(props: {
             />
           ))}
         </ul>
+        <DeletedFilesNote chosenSessions={chosenSessions} />
         {overview && <ExportDirSection exportDir={overview.exportDir} exportDirState={overview.exportDirState} />}
       </div>
     </Dialog>
+  );
+}
+
+/** That the export deletes what is no longer chosen, in how many sessions and how much; nothing while it deletes nothing. */
+function DeletedFilesNote(props: { chosenSessions: readonly ProjectExportOverviewSession[] }) {
+  const { i18n } = useLingui();
+  const sizesBytes = props.chosenSessions.flatMap(({ deletedSizeBytes }) => deletedSizeBytes ?? []);
+  if (sizesBytes.length === 0) return null;
+  return (
+    <p className={styles.deletedFilesNote}>
+      <DeletedFilesSentence
+        sessionCount={sizesBytes.length}
+        deletedSize={formatBytes(
+          sizesBytes.reduce((byteSum, bytes) => byteSum + bytes, 0),
+          i18n.locale,
+        )}
+      />
+    </p>
+  );
+}
+
+/** The sentence of `DeletedFilesNote`. */
+function DeletedFilesSentence(props: { sessionCount: number; deletedSize: string }) {
+  const { sessionCount, deletedSize } = props;
+  return (
+    <Plural
+      comment="Dialog that exports all sessions: files of an earlier export that are no longer chosen are deleted; {deletedSize}: like “2,1 GB”"
+      value={sessionCount}
+      one={`Bei # Einsatz wird aus dem Ordner gelöscht, was nicht mehr ausgewählt ist (${deletedSize}).`}
+      other={`Bei # Einsätzen wird aus dem Ordner gelöscht, was nicht mehr ausgewählt ist (${deletedSize}).`}
+    />
   );
 }
 
@@ -141,7 +174,7 @@ function ExportDirSection(props: { exportDir: string | null; exportDirState: Exp
       <Field
         label={
           <span className={styles.exportDirLabel}>
-            <Trans comment="Dialog that exports all sessions: label of the output folder">Ausgabeordner</Trans>
+            <Trans comment="Dialog that exports all sessions: label of the export folder">Ausgabeordner</Trans>
           </span>
         }
         error={exportDirProblem && i18n._(exportDirProblem)}

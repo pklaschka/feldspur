@@ -12,6 +12,9 @@ Anker
 Abweichung
 : Wie weit die Uhr eines Geräts von der Referenzuhr abweicht. Positiv heißt: geht vor.
 
+Ausgabeordner
+: Der Ordner, in dem jeder Einsatz seinen Unterordner bekommt. Einmal für das ganze Projekt gewählt.
+
 Begleitprotokoll
 : Tabelle (.csv) mit Herkunft, Prüfsumme und Zeitnachweis jeder Datei eines Einsatzes.
 
@@ -20,6 +23,13 @@ Bezugszeitraum
 
 Chronologie
 : Der Teil des Einsatztranskripts mit Zeitmarken, in zeitlicher Reihenfolge. Steht nach dem Kontext.
+
+Dabei waren
+: Die Forschenden im Feld, auch wer kein eigenes Gerät hatte. Nicht gemeint sind die Menschen, die in den Aufnahmen
+  sprechen.
+
+Dokumentvariablen
+: Tabelle (.xlsx) mit Angaben zum Einsatz, die MAXQDA dem Einsatztranskript zuordnet.
 
 Einsatz
 : Ein Feldtag an einem Ort. Wird zu einem Dokument in MAXQDA.
@@ -46,6 +56,10 @@ Lage
 : Wo eine Datei auf der Zeitachse liegt. Unsicher ist eine Lage, solange Feldspur sie nur annimmt, etwa weil die Uhr
   des Geräts noch nicht abgeglichen ist. In der Vorschau steht dann "Lage unsicher" an der Zeile.
 
+LIESMICH
+: Datei, die einen Ausgabeordner auch ohne Feldspur erklärt. "Alle Einsätze ausgeben" legt zusätzlich eine gemeinsame
+  daneben.
+
 Mitschrift
 : Alle Zeilen, die zu einer Aufnahme geschrieben oder importiert sind, je mit Zeitmarke und Sprecherkürzel. Eine
   einzelne heißt "Zeile".
@@ -55,6 +69,10 @@ Montage-ID
   festlegt. Feldspur errechnet sie: die ersten beiden Blöcke aus dem Einsatz, der Art der Montage und der Lage
   aller Quellen auf der Zeitachse, den dritten aus dem Text des Einsatztranskripts. Im Montagevideo stehen nur die
   ersten beiden Blöcke (@sec-montage-id).
+
+Montagevideo
+: Alle Aufnahmen eines Einsatzes in einem Video, so angeordnet, wie sie zur selben Uhrzeit liefen. Die Zeitmarken des
+  Einsatztranskripts zeigen hinein.
 
 Motiv
 : Was auf Fotos einmal zählt: ein einzelnes Foto oder ein ganzer Stapel. Ein Motiv hat eine Uhrzeit und eine
@@ -75,6 +93,10 @@ Offene Aufgabe
 Offene Entscheidung
 : In der Aufgabe "Zu entscheiden" ein Widerspruch, eine Datei ohne Uhrzeit oder eine unsichere Lage, über die noch
   zu entscheiden ist (@sec-widersprueche). Die Oberfläche zählt sie als Punkte ("10 Punkte offen", "Nächster Punkt").
+
+Prüfsummenliste
+: Die Datei `manifest-sha256.txt` mit der Prüfsumme jeder ausgegebenen Datei. Mit ihr stellt "Ordner prüfen" fest, ob
+  sich etwas geändert hat oder fehlt.
 
 Quelle
 : Eine Originaldatei mit Prüfsumme und Kurzzeichen (`V-01`, `A-01`, `F-001`, `T-01`).
@@ -115,9 +137,15 @@ Transkript
 : Datei mit dem fertigen Text einer Aufnahme, etwa aus Whisper. Beim Import wird ihr Text zu Zeilen der Mitschrift.
   Die Mitschriften aller Aufnahmen stehen zusammen im Einsatztranskript.
 
+Veraltet
+: So heißt eine Ausgabe, wenn sich der Einsatz, die Vorgaben oder der Ordner seit der letzten Ausgabe geändert haben.
+
 Viewer
 : Zeigt Montage und Einsatztranskript zusammen (@sec-viewer). In der App siehst du ihn im Raum "Vorschau", ausgegeben ist
   er eine HTML-Datei für den Browser.
+
+Vorgaben für die Ausgabe
+: Was in den Ordner kommt und wie das Montagevideo gerechnet wird. Gelten für alle Einsätze des Projekts.
 
 Vorschau
 : Der Raum, in dem du dir die Montage ansiehst, bevor du sie ausgibst. Bild und Ton kommen dabei direkt aus den

@@ -4,6 +4,7 @@
  * in each, what a failed export offers, the citation, and the room itself against the stand-ins of the main process.
  */
 import { i18n } from "@lingui/core";
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -58,9 +59,9 @@ const EXPORT_RUN: ExportRun = {
     done: 1,
     total: 4,
     exportFiles: [
-      { kind: "sessionTranscript", name: "a.docx", state: "done" },
-      { kind: "montageVideo", name: "a.mp4", state: "active" },
-      { kind: "viewer", name: "a.html", state: "pending" },
+      { kind: "sessionTranscript", name: "a.docx", state: "done", sizeBytes: 18_000 },
+      { kind: "montageVideo", name: "a.mp4", state: "active", sizeBytes: null },
+      { kind: "viewer", name: "a.html", state: "pending", sizeBytes: null },
     ],
     montagePosition: null,
   },
@@ -134,13 +135,23 @@ describe("the rows of the list of files", () => {
     ]);
   });
 
+  it("shows the size of what the running export has written, not of the file before it", async () => {
+    // Given: the plan still knows the size of the last export's file
+    const { plannedExportFiles } = await getOverview();
+    const planned = plannedExportFiles.map((file) => ({ ...file, sizeBytes: 5, isSizeEstimated: false }));
+    // When
+    const rows = getExportFileListRows({ kind: "running", exportRun: EXPORT_RUN }, planned);
+    // Then: the file being written has none
+    expect(rows.map((row) => row.sizeBytes)).toEqual([18_000, null, 5]);
+  });
+
   it("marks the file a failed export stopped at as not written", async () => {
     const { plannedExportFiles } = await getOverview();
     const sessionExportOutcome: SessionExportOutcome = {
       kind: "cancelled",
       exportFiles: [
-        { kind: "sessionTranscript", name: "a.docx", state: "done" },
-        { kind: "montageVideo", name: "a.mp4", state: "failed" },
+        { kind: "sessionTranscript", name: "a.docx", state: "done", sizeBytes: 18_000 },
+        { kind: "montageVideo", name: "a.mp4", state: "failed", sizeBytes: null },
       ],
       targetExportDir: "/Ausgabe",
     };
@@ -259,7 +270,7 @@ describe("the room against the main process", () => {
       (box) => box.closest("li")?.querySelector("strong")?.textContent === "Montagevideo",
     );
     await click(videoBox);
-    await settle();
+    await act(settle);
     expect(setProjectExportDefaults).toHaveBeenCalledWith({ video: false, viewer: false });
     expect(document.querySelector("main")?.textContent).toContain("Der Viewer braucht das Montagevideo.");
   });
@@ -269,7 +280,7 @@ describe("the room against the main process", () => {
     const exportSession = vi.fn(stand.exportSession);
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...stand, exportSession });
     await click(getButton("Ausgeben"));
-    await settle();
+    await act(settle);
     expect(exportSession).toHaveBeenCalledWith(SESSION_ID, {});
   });
 
@@ -295,7 +306,7 @@ describe("the room against the main process", () => {
 
     // When
     await openRoom({ exportRun: { ...EXPORT_RUN, sessionId: otherSession.id } });
-    await settle();
+    await act(settle);
 
     // Then
     expect(getButton("Ausgeben")?.disabled).toBe(true);
@@ -312,7 +323,7 @@ describe("the room against the main process", () => {
         missingBytes: null,
       },
     });
-    await settle();
+    await act(settle);
     const alerts = document.querySelectorAll('main [role="alert"]');
     expect(alerts).toHaveLength(1);
     expect(alerts[0]!.textContent).toContain("Erneut versuchen");
@@ -334,7 +345,7 @@ describe("the room against the main process", () => {
         missingBytes: null,
       },
     });
-    await settle();
+    await act(settle);
     expect(document.querySelector('main [role="alert"]')?.textContent).toContain(
       "Feldspur findet den Ausgabeordner /Volumes/Feld/Ausgabe nicht.",
     );
@@ -345,11 +356,11 @@ describe("the room against the main process", () => {
     // Given
     const overview = await getOverview({ lastExport: LAST_EXPORT });
     await openRoom({}, { getSessionExportOverview: async () => overview, showSessionExportDir: async () => false });
-    await settle();
+    await act(settle);
 
     // When
     await click(getButton("Ordner zeigen"));
-    await settle();
+    await act(settle);
 
     // Then
     expect(getToasts()).toEqual([expect.stringContaining("Feldspur kann den Ordner nicht öffnen.")]);
@@ -375,7 +386,7 @@ describe("the room against the main process", () => {
       },
       { exportSession },
     );
-    await settle();
+    await act(settle);
     expect(document.querySelector('main [role="alert"]')?.textContent).toMatch(
       /fehlen 1,2\sGB Platz für das Montagevideo/,
     );
@@ -384,5 +395,146 @@ describe("the room against the main process", () => {
       overrides: { videoHeight: 540 },
       targetExportDir: "/Volumes/Feld/Ausgabe",
     });
+  });
+
+  /** An export that failed for lack of space, with what the case says differently. */
+  const createSpaceFailure = (more: Partial<Extract<SessionExportOutcome, { kind: "failed" }>> = {}) =>
+    ({
+      kind: "failed",
+      error: {
+        code: "media/export.notEnoughSpace",
+        origin: "media/export",
+        kind: "outside",
+        params: { missingBytes: 1.2e9, forWhat: "workDir" },
+        message: "",
+      },
+      exportFiles: [],
+      targetExportDir: "/Volumes/Feld/Ausgabe",
+      missingBytes: 1.2e9,
+      ...more,
+    }) as const satisfies SessionExportOutcome;
+  const getMainText = () => document.querySelector("main")!.textContent.replace(/\s/g, " ");
+
+  it("names the system drive when space is missing there, and offers no other folder", async () => {
+    await openRoom({ sessionExportOutcome: createSpaceFailure() });
+    await act(settle);
+    expect(getMainText()).toContain("Systemlaufwerk");
+    expect(getMainText()).not.toContain("in den Ausgabeordner");
+    expect(getButton("In anderen Ordner ausgeben…")).toBeUndefined();
+    expect(getButton("Platz geschaffen, erneut versuchen")).toBeDefined();
+  });
+
+  it("offers 360p after an export in 540p failed, and repeats 540p with “erneut versuchen”", async () => {
+    // Given
+    const exportSession = vi.fn(async () => null);
+    const sessionExportOutcome = createSpaceFailure({ overrides: { videoHeight: 540 } });
+    await openRoom({ sessionExportOutcome }, { exportSession });
+    await act(settle);
+    // When, Then
+    await click(getButton("Dieses Mal in 360p ausgeben"));
+    expect(exportSession).toHaveBeenLastCalledWith(SESSION_ID, {
+      targetExportDir: "/Volumes/Feld/Ausgabe",
+      overrides: { videoHeight: 360 },
+    });
+    await act(settle);
+    await click(getButton("Platz geschaffen, erneut versuchen"));
+    expect(exportSession).toHaveBeenLastCalledWith(SESSION_ID, {
+      targetExportDir: "/Volumes/Feld/Ausgabe",
+      overrides: { videoHeight: 540 },
+    });
+  });
+
+  it("exports again into the folder of the cancelled export, and says that nothing was written", async () => {
+    // Given: cancelled before the first file was finished, in a folder chosen for this one time
+    const exportSession = vi.fn(async () => null);
+    const exportFiles = [{ kind: "sessionTranscript", name: "a.docx", state: "pending", sizeBytes: null } as const];
+    const sessionExportOutcome = { kind: "cancelled", exportFiles, targetExportDir: "/Volumes/USB" } as const;
+    await openRoom({ sessionExportOutcome }, { exportSession });
+    await act(settle);
+    expect(getMainText()).toContain("Es wurde noch nichts in den Ordner geschrieben.");
+    // When
+    await click(getButton("Erneut ausgeben"));
+    // Then
+    expect(exportSession).toHaveBeenCalledWith(SESSION_ID, { targetExportDir: "/Volumes/USB" });
+  });
+
+  it("says what the next export deletes from the folder, and which files are gone from it", async () => {
+    // Given: the montage video is no longer chosen, and the session transcript is gone
+    const { plannedExportFiles, ...overview } = await getOverview({
+      lastExport: { ...LAST_EXPORT, missingFileNames: ["2026-09-14_Wochenmarkt.docx"] },
+    });
+    await openRoom({
+      sessionExportOverview: {
+        ...overview,
+        plannedExportFiles: plannedExportFiles.map((plannedExportFile) =>
+          plannedExportFile.kind === "montageVideo"
+            ? { ...plannedExportFile, isChosen: false, nextAction: "remove", sizeBytes: 2.1e9, isSizeEstimated: false }
+            : plannedExportFile,
+        ),
+      },
+    });
+    await act(settle);
+    // Then
+    expect(getMainText()).toContain("Dabei wird aus dem Ordner gelöscht: Montagevideo (2,1 GB).");
+    expect(getMainText()).toContain("wird aus dem Ordner gelöscht");
+    expect(getMainText()).toContain("Im Ordner fehlt eine Datei der letzten Ausgabe: 2026-09-14_Wochenmarkt.docx");
+  });
+
+  it("says at “Ändern” which settings it changes, also when read out alone", async () => {
+    await openRoom({
+      sessionExportOverview: await getOverview({ lastExport: { ...LAST_EXPORT, missingFileNames: ["a.docx"] } }),
+    });
+    await act(settle);
+    const changeButton = document.querySelector("main li button[aria-expanded][aria-controls]");
+    const description = document.getElementById(changeButton?.getAttribute("aria-describedby") ?? "");
+    expect(description?.textContent).toContain("720p");
+  });
+
+  it("suspects that the folder was moved once none of its files is left", async () => {
+    const missingFileNames = Array.from({ length: LAST_EXPORT.fileCount }, (_, index) => `Datei ${index}`);
+    await openRoom({ sessionExportOverview: await getOverview({ lastExport: { ...LAST_EXPORT, missingFileNames } }) });
+    await act(settle);
+    expect(getMainText()).toContain("Vielleicht wurde der Ordner verschoben oder umbenannt.");
+  });
+
+  it("shows the folder of an earlier export that still lies beside the new one", async () => {
+    // Given
+    const formerSessionExportDir = "/Volumes/Feld/Ausgabe/Feldtag_2026-09-14_Wochenmarkt";
+    const sessionExportOverview = await getOverview({ lastExport: LAST_EXPORT });
+    const written = {
+      kind: "written",
+      dir: LAST_EXPORT.dir,
+      tookDurationMs: 1,
+      originalsCheckCounts: null,
+      formerSessionExportDir,
+    } as const;
+    const showInFolder = vi.fn(async () => {});
+    await openRoom({ sessionExportOverview, sessionExportOutcome: written }, { showInFolder });
+    await act(settle);
+    expect(getMainText()).toContain(
+      "Der frühere Ordner Feldtag_2026-09-14_Wochenmarkt liegt noch daneben. Feldspur löscht ihn nicht.",
+    );
+    // When
+    await click(getButton("Früheren Ordner zeigen"));
+    // Then
+    expect(showInFolder).toHaveBeenCalledExactlyOnceWith(formerSessionExportDir);
+  });
+
+  it("says that the recordings are nothing but pauses, and leads to the timeline", async () => {
+    await openRoom({ sessionExportOverview: { exportability: "onlyPauses" } });
+    await act(settle);
+    expect(getMainText()).toContain("Feldspur hört in den Aufnahmen dieses Einsatzes nur Pausen.");
+    expect(document.querySelector('main a[href$="/timeline"]')?.textContent).toBe("Zur Zeitachse");
+  });
+
+  it("reads an ending out as one, a fixed name as a file, and a format as it is", async () => {
+    await openRoom();
+    const getRowText = (name: string) =>
+      [...document.querySelectorAll("main li")]
+        .find((row) => row.querySelector("strong")?.textContent === name)
+        ?.textContent.replace(/\s+/g, " ");
+    expect(getRowText("Einsatztranskript")).toContain("Endung .docx");
+    expect(getRowText("Prüfsummenliste")).toContain("Datei manifest-sha256.txt");
+    expect(getRowText("Metadaten für Archive")).not.toMatch(/Endung|Datei RO-Crate/);
   });
 });

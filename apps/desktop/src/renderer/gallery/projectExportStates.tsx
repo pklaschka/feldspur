@@ -8,6 +8,7 @@ import type { ProjectExportSession, ProjectExportOverview } from "../../shared/a
 import { createExportStandIns } from "../platform/index.ts";
 import { showAfterSteps, showApp, type Step } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
+import { createWireError } from "./export-fixture.ts";
 import type { GalleryState } from "./states.tsx";
 
 const DEFAULTS_PAGE = "/project/export";
@@ -26,6 +27,7 @@ const EXPORT_OVERVIEW: ProjectExportOverview = {
       plainDateString: "2026-09-07",
       exportState: "current",
       sizeBytes: 0.7e9,
+      deletedSizeBytes: null,
       exportDurationMs: 0,
     },
     {
@@ -34,6 +36,7 @@ const EXPORT_OVERVIEW: ProjectExportOverview = {
       plainDateString: "2026-09-10",
       exportState: "never",
       sizeBytes: 0.9e9,
+      deletedSizeBytes: null,
       exportDurationMs: toMilliseconds({ minutes: 7 }),
     },
     {
@@ -42,6 +45,7 @@ const EXPORT_OVERVIEW: ProjectExportOverview = {
       plainDateString: "2026-09-14",
       exportState: "stale",
       sizeBytes: 2.5e9,
+      deletedSizeBytes: null,
       exportDurationMs: toMilliseconds({ minutes: 18 }),
     },
     {
@@ -50,6 +54,7 @@ const EXPORT_OVERVIEW: ProjectExportOverview = {
       plainDateString: "2026-09-19",
       exportState: "empty",
       sizeBytes: null,
+      deletedSizeBytes: null,
       exportDurationMs: null,
     },
   ],
@@ -133,6 +138,16 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
     }),
   },
   {
+    id: "project-export-deletes",
+    group: "project",
+    title: "Export all sessions: files that are no longer chosen will be deleted",
+    render: showExportDialog({
+      sessions: EXPORT_OVERVIEW.sessions.map((session) =>
+        session.exportState === "stale" ? { ...session, deletedSizeBytes: 2.1e9 } : session,
+      ),
+    }),
+  },
+  {
     id: "project-export-done",
     group: "project",
     title: "All sessions exported: the folder with its readme",
@@ -164,7 +179,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
           exportDirError: null,
           files: [],
           sessions: [
-            createExportSession(0, { outcome: "held", originalsCheckCounts: { blockingCount: 2, warningCount: 1 } }),
+            createExportSession(0, { outcome: "held", originalsCheckCounts: { blockingCount: 0, warningCount: 3 } }),
             createExportSession(1, {
               outcome: "failed",
               error: toWire(createFailure("main/state.cannotOpen", "outside")),
@@ -172,6 +187,42 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
             createExportSession(2, { outcome: "cancelled" }),
             createExportSession(3, { outcome: "pending" }),
           ],
+        },
+      }),
+    ),
+  },
+  {
+    id: "project-export-not-begun",
+    group: "project",
+    title: "All sessions exported: not begun, the export folder is gone",
+    render: showApp(
+      "/overview",
+      createExportStandIns({
+        projectExportOutcome: {
+          dir: EXPORT_DIR,
+          complete: false,
+          cancelled: false,
+          exportDirError: createWireError("media/export.exportDirMissing", { dir: EXPORT_DIR }),
+          files: [],
+          sessions: [createExportSession(1, { outcome: "pending" }), createExportSession(2, { outcome: "pending" })],
+        },
+      }),
+    ),
+  },
+  {
+    id: "project-export-readme-missing",
+    group: "project",
+    title: "All sessions exported, but the readme they share could not be written",
+    render: showApp(
+      "/overview",
+      createExportStandIns({
+        projectExportOutcome: {
+          dir: EXPORT_DIR,
+          complete: false,
+          cancelled: false,
+          exportDirError: createWireError("media/write-check.noWriteAccess", { dir: EXPORT_DIR }),
+          files: [],
+          sessions: [createExportSession(1, {}), createExportSession(2, {})],
         },
       }),
     ),

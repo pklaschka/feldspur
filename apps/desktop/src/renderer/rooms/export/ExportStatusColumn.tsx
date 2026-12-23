@@ -140,6 +140,7 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
       return (
         <FinishedCard
           lastExport={exportRoomState.lastExport}
+          formerSessionExportDir={exportRoomState.writtenOutcome?.formerSessionExportDir ?? null}
           citation={props.citation}
           citedMoment={props.citedMoment}
           actions={actions}

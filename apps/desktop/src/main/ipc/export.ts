@@ -160,6 +160,7 @@ async function exportSessionAsRequested(
     targetExportDir,
     options: {
       settings: { ...getProjectExportDefaults(store), ...request.overrides },
+      overrides: request.overrides,
       acceptOriginals: request.acceptOriginals,
       rewriteAll: request.rewriteAll,
       ...getSoftwareInfo(),

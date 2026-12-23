@@ -7,7 +7,7 @@ import { Link } from "@tanstack/react-router";
 import type { ProjectExportSessionOutcome, ProjectExportSession } from "../../shared/api.ts";
 import { formatErrorLine } from "../errors/index.ts";
 import { formatDay } from "../i18n/index.ts";
-import { Icon, type IconName } from "../ui/index.ts";
+import { Icon, LinkButton, type IconName } from "../ui/index.ts";
 import styles from "./ProjectExportOutcomeRow.module.css";
 
 /** How a session can end, each with its sign. */
@@ -32,8 +32,17 @@ const OUTCOME_TEXT = {
   // lingui-reset
 } as const satisfies Partial<Record<ProjectExportSessionOutcome, MessageDescriptor>>;
 
-/** The row of a session: its day and name, and what became of it. */
-export function ProjectExportOutcomeRow(props: { session: ProjectExportSession }) {
+/**
+ * The row of a session: its day and name, and what became of it.
+ *
+ * @param props.isExportRunning Whether an export runs already: “Trotzdem ausgeben” is off.
+ * @param props.onExportAnyway “Trotzdem ausgeben”: exports although originals are missing or changed.
+ */
+export function ProjectExportOutcomeRow(props: {
+  session: ProjectExportSession;
+  isExportRunning: boolean;
+  onExportAnyway: () => void;
+}) {
   const { i18n } = useLingui();
   const { session } = props;
   return (
@@ -46,6 +55,17 @@ export function ProjectExportOutcomeRow(props: { session: ProjectExportSession }
         <span className={styles.outcome}>
           <OutcomeText session={session} />
         </span>
+        {session.outcome === "held" && !session.blocking && (
+          <>
+            {/* The dot stays at the link before it where the line breaks. */}
+            {"\u00a0· "}
+            <LinkButton disabled={props.isExportRunning} onClick={props.onExportAnyway}>
+              <Trans comment="Result of exporting all sessions, at one the check of the originals stopped: exports it although originals are missing or changed">
+                Trotzdem ausgeben
+              </Trans>
+            </LinkButton>
+          </>
+        )}
       </p>
     </li>
   );

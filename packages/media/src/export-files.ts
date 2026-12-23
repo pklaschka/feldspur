@@ -80,6 +80,8 @@ export interface ExportFileProgress {
   /** Name in the session's export folder; `Originale/` for all copies of the originals together. */
   name: string;
   state: ExportFileState;
+  /** Size of what lies in the folder (all copies of the originals together); null while it is not finished. */
+  sizeBytes: number | null;
 }
 
 /** What the next export does with a file. */

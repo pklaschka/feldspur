@@ -44,6 +44,12 @@
       color: var(--accent);
       font-weight: var(--weight-strong);
     }
+
+    /* The next export deletes the file: the row warns. */
+    &[data-next-action="remove"] {
+      color: var(--warn);
+      font-weight: var(--weight-strong);
+    }
   }
 
   .failedToWrite {

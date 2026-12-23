@@ -29,7 +29,7 @@ export function CancelledCard(props: {
       heading={<Trans comment="Room “Ausgabe”: heading of the card of a cancelled export">Ausgabe abgebrochen.</Trans>}
     >
       <p>
-        {fileCount === 0 ? (
+        {writtenFileCount === 0 ? (
           <Trans comment="Room “Ausgabe”, card of a cancelled export when nothing was written">
             Es wurde noch nichts in den Ordner geschrieben.
           </Trans>

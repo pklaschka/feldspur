@@ -4,6 +4,7 @@
  * overview has been left meanwhile.
  */
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ProjectExportRequest } from "../../shared/api.ts";
 import { useErrorToast } from "../errors/index.ts";
 import {
   getExportRunQuery,
@@ -23,10 +24,10 @@ export function useIsExportRunning(): boolean {
 /**
  * Starts the export of the chosen sessions.
  *
- * @returns `startProjectExport(sessionIds)`. A failed start is shown as a message; how the run ends arrives in the
+ * @returns `startProjectExport(request)`. A failed start is shown as a message; how the run ends arrives in the
  *   cache (`useProjectExportOutcome`).
  */
-export function useStartProjectExport(): (sessionIds: string[]) => void {
+export function useStartProjectExport(): (request: ProjectExportRequest) => void {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const showErrorToast = useErrorToast();
@@ -34,7 +35,7 @@ export function useStartProjectExport(): (sessionIds: string[]) => void {
     queryClient.invalidateQueries({ queryKey: getProjectExportOutcomeQuery(platform).queryKey });
   const startMutation = useMutation({
     mutationKey: EXPORT_RUN_MUTATION_KEY,
-    mutationFn: (sessionIds: string[]) => platform.exportProject({ sessionIds }),
+    mutationFn: (request: ProjectExportRequest) => platform.exportProject(request),
     onMutate: () => setProjectExportOutcome(queryClient, null),
     onSuccess: (projectExportOutcome) => {
       // Null: the folder dialog was cancelled and nothing started; what the last export came to stands again.
@@ -46,7 +47,7 @@ export function useStartProjectExport(): (sessionIds: string[]) => void {
       return askForOutcome();
     },
   });
-  return (sessionIds) => startMutation.mutate(sessionIds);
+  return (request) => startMutation.mutate(request);
 }
 
 /**

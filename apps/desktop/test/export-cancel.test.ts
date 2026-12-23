@@ -3,7 +3,7 @@
  * Afterwards the recorded state of the last export must never present a half-finished export as current, the way it
  * ended can be asked for, and the computer may sleep again. Needs ffmpeg, otherwise skipped.
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
@@ -58,7 +58,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       webContents: window.webContents,
       sessionId,
       targetExportDir,
-      options: { settings: ProjectExportDefaults.parse({ video }) },
+      options: { settings: ProjectExportDefaults.parse({ video }), overrides: { videoHeight: 540 } },
     });
   const isRenderingVideo = (exportRun: ExportRun | null) => exportRun?.exportProgress?.step === "montageVideo";
   /** A window in which the person cancels as soon as the montage video is rendered. */
@@ -76,10 +76,15 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
     const outcome = await exportInto(out, { video: true, window });
 
     // Then: the list of files says which are there, and the half-written video is gone
-    expect(outcome).toMatchObject({ kind: "cancelled" });
+    expect(outcome).toMatchObject({ kind: "cancelled", overrides: { videoHeight: 540 } });
     const exportFiles = outcome.kind === "cancelled" ? outcome.exportFiles : [];
     expect(exportFiles.find(({ kind }) => kind === "montageVideo")).toMatchObject({ state: "pending" });
     expect(exportFiles.some(({ state }) => state === "active")).toBe(false);
+    // And: what is finished has the size it has in the folder
+    const transcriptName = getFileNames(out).find((fileName) => fileName.endsWith(".docx"))!;
+    expect(exportFiles.find(({ kind }) => kind === "sessionTranscript")?.sizeBytes).toBe(
+      statSync(join(out, readdirSync(out)[0]!, transcriptName)).size,
+    );
     expect(getFileNames(out).filter((fileName) => fileName.includes(".mp4"))).toEqual([]);
     // And: the export no longer counts as finished, and the window heard that it was being cancelled and is over
     expect(store.getExportRecord(sessionId)).toMatchObject({ isIncomplete: true, tookDurationMs: null });

@@ -83,9 +83,10 @@ export function getNextSessionExport(store: ProjectStore, sessionId: string): Ne
   };
 }
 
-/** Whether a session has something to export: anything with a time of day, or at least context. */
-function getSessionExportability(sessionTranscript: SessionTranscript): SessionExportability {
+/** Whether a session has something to export, and if not, why. */
+export function getSessionExportability(sessionTranscript: SessionTranscript): SessionExportability {
   if (sessionTranscript.plan.durationMs > 0) return "exportable";
+  if (sessionTranscript.resolvedTimeline.placements.size > 0) return "onlyPauses";
   return sessionTranscript.context.length ? "onlyContext" : "nothingTimed";
 }
 

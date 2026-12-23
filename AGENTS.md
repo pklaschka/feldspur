@@ -578,7 +578,10 @@ Tests werden im Review gelesen wie das Handbuch. Kein Gherkin, kein Cucumber und
   Forschende in irgendeinem Browser. Dort nur, was alle heutigen Browser können (Chrome, Edge, Firefox, Safari);
   Dateizugriff und WebCodecs vorher prüfen und ohne sie bei der Mischung bleiben. Das Skript (`runtime.ts`,
   `mp4-audio.ts`) wird per `Function#toString` eingebettet: keine Importe zur Laufzeit, keine Bezüge außerhalb der
-  Funktion, nichts nachladen, nichts speichern außer der Freigabe in IndexedDB.
+  Funktion, nichts nachladen, nichts speichern außer der Freigabe in IndexedDB. HTML-Datei und Vorschau teilen ein
+  Aussehen: `skeleton.css` (Schicht `skeleton`) ordnet an, `style/` (Schicht `design`) kleidet ein; die Tokens in
+  `viewer/tokens.css` sind aus `renderer/styles/tokens.css` übernommen und werden dort zuerst geändert. Die Datei
+  braucht mindestens Chrome und Edge 125, Firefox 128 oder Safari 18 (CSS-Verschachtelung, relative Farben, `round()`).
 - Farben nicht auf `light-dark()` umstellen: die Canvas-Zeichnungen lesen die Farbvariablen per `getComputedStyle`
   und bekämen dann den unaufgelösten Ausdruck statt einer Farbe.
 

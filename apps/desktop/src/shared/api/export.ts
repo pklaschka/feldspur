@@ -36,6 +36,9 @@ export type {
 } from "@feldspur/media";
 export type { MontageFormat, MontageQuality } from "@feldspur/media/layout";
 
+/** What a single export does differently from the project's defaults, which stay as they are. */
+export type SessionExportOverrides = Partial<Pick<ExportSettings, "videoHeight">>;
+
 /**
  * What one export of a session may deviate in, this one time; the project's defaults (`ProjectExportDefaults`) say the
  * rest and stay as they are.
@@ -50,7 +53,7 @@ export interface SessionExportRequest {
   /** Write every file, also those that could stay in the folder (“Trotzdem alles neu schreiben”). */
   rewriteAll?: boolean;
   /** One-off deviation from the defaults (“Dieses Mal in 540p ausgeben”). */
-  overrides?: Partial<Pick<ExportSettings, "videoHeight">>;
+  overrides?: SessionExportOverrides;
 }
 
 /** Whether a session has something to export. */
@@ -60,6 +63,8 @@ const SESSION_EXPORTABILITIES = {
   nothingTimed: true,
   /** There is only context, nothing on the timeline. */
   onlyContext: true,
+  /** Something lies on the timeline, but the montage would be nothing but left-out pauses. */
+  onlyPauses: true,
 } as const satisfies Record<string, true>;
 /** Whether a session has something to export: a key of `SESSION_EXPORTABILITIES`. */
 export type SessionExportability = keyof typeof SESSION_EXPORTABILITIES;
@@ -180,6 +185,14 @@ export interface ExportRun {
   projectSessions: ProjectExportSession[] | null;
 }
 
+/** What a stopped export was asked for, so that the next attempt can ask for the same. */
+export interface StoppedExportTarget {
+  /** The folder this export went into. */
+  targetExportDir: string;
+  /** What it did differently from the defaults (“Dieses Mal in 540p ausgeben”); missing: nothing. */
+  overrides?: SessionExportOverrides;
+}
+
 /**
  * How the last export of a session ended, as far as the room still has something to say. The main process keeps it
  * until the next export of the session, `dismissSessionExportOutcome` or the project closes.
@@ -201,20 +214,19 @@ export type SessionExportOutcome =
     }
   /**
    * Cancelled; finished files stay in the folder. `exportFiles` is empty if it was cancelled before it was clear what
-   * would be written. `targetExportDir` is the folder this export went into, for exporting there again.
+   * would be written.
    */
-  | { kind: "cancelled"; exportFiles: ExportFileProgress[]; targetExportDir: string }
+  | ({ kind: "cancelled"; exportFiles: ExportFileProgress[] } & StoppedExportTarget)
   /** The originals check found something; nothing has been written. */
-  | { kind: "held"; originalsCheck: OriginalsCheck; targetExportDir: string }
-  | {
+  | ({ kind: "held"; originalsCheck: OriginalsCheck } & StoppedExportTarget)
+  | ({
       kind: "failed";
       error: WireError;
       /** Empty if it failed before writing. */
       exportFiles: ExportFileProgress[];
-      targetExportDir: string;
       /** For errors about space: how much is missing, if known. */
       missingBytes: number | null;
-    };
+    } & StoppedExportTarget);
 
 /** How the export of one session ended in “Alle Einsätze ausgeben…” (export all sessions). */
 const PROJECT_EXPORT_SESSION_OUTCOMES = {
@@ -314,6 +326,11 @@ export interface ProjectExportOverviewSession {
    * the defaults choose neither: the small files alone are not estimated.
    */
   sizeBytes: number | null;
+  /**
+   * Size of what its export deletes from the session's folder because the defaults no longer choose it; null: it
+   * deletes nothing.
+   */
+  deletedSizeBytes: number | null;
   /** Estimated duration of its export; null for `empty` and until this computer has rendered a montage video. */
   exportDurationMs: number | null;
 }
