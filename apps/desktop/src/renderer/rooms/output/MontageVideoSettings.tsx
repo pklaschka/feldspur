@@ -61,13 +61,44 @@ function EstimatedSize(props: { montageVideoSizeBytes: number }) {
   );
 }
 
+/**
+ * The choice “Schnitt”: “Echtzeit” or “Nach Episoden”. Without episodes in the session the second cannot be chosen,
+ * and the session shows real time whatever the project's default says.
+ */
+function CutChoice(props: MontageVideoSettingsProps & { caption: string }) {
+  const { i18n, t } = useLingui();
+  const { formsEpisodes } = props;
+  const isRealtime = props.exportDefaults.realtime || !formsEpisodes;
+  const cuts = Object.keys(MONTAGE_CUTS) as MontageCut[];
+  return (
+    <SettingGroup
+      caption={props.caption}
+      hint={
+        formsEpisodes
+          ? t`Echtzeit: ungeschnitten, so lang wie der Einsatz. Nach Episoden: überspringt die Zwischenzeiten.`
+          : t`Dieser Einsatz bildet keine Episoden.`
+      }
+    >
+      <Segmented
+        size="sm"
+        label={props.caption}
+        value={isRealtime ? "realtime" : "byEpisodes"}
+        onChange={(montageCut: MontageCut) => props.onChangeExportDefaults({ realtime: MONTAGE_CUTS[montageCut] })}
+        options={cuts.map((montageCut) => ({
+          value: montageCut,
+          label: formatMontageCut(MONTAGE_CUTS[montageCut], i18n),
+          disabled: montageCut === "byEpisodes" && !formsEpisodes,
+        }))}
+      />
+    </SettingGroup>
+  );
+}
+
 /** The four choices (resolution, frames per second, quality, cut), the size they give, and the sound. */
 function OpenSettings(props: MontageVideoSettingsProps) {
   const { i18n, t } = useLingui();
   const { exportDefaults, formsEpisodes } = props;
-  const isRealtime = exportDefaults.realtime || !formsEpisodes;
   const qualities = Object.keys(MONTAGE_QUALITIES) as MontageQuality[];
-  const cuts = Object.keys(MONTAGE_CUTS) as MontageCut[];
   const captions = {
     resolution: t({ comment: "Room “Ausgabe”, video settings: caption of a choice", message: "Auflösung" }),
     frameRate: t({ comment: "Room “Ausgabe”, video settings: caption of a choice", message: "Bilder je Sekunde" }),
@@ -103,26 +134,7 @@ function OpenSettings(props: MontageVideoSettingsProps) {
           options={qualities.map((quality) => ({ value: quality, label: t(MONTAGE_QUALITY_TEXT[quality]) }))}
         />
       </SettingGroup>
-      <SettingGroup
-        caption={captions.cut}
-        hint={
-          formsEpisodes
-            ? t`Echtzeit: ungeschnitten, so lang wie der Einsatz. Nach Episoden: überspringt die Zwischenzeiten.`
-            : t`Dieser Einsatz bildet keine Episoden.`
-        }
-      >
-        <Segmented
-          size="sm"
-          label={captions.cut}
-          value={isRealtime ? "realtime" : "byEpisodes"}
-          onChange={(montageCut: MontageCut) => props.onChangeExportDefaults({ realtime: MONTAGE_CUTS[montageCut] })}
-          options={cuts.map((montageCut) => ({
-            value: montageCut,
-            label: formatMontageCut(MONTAGE_CUTS[montageCut], i18n),
-            disabled: montageCut === "byEpisodes" && !formsEpisodes,
-          }))}
-        />
-      </SettingGroup>
+      <CutChoice {...props} caption={captions.cut} />
       <span className={styles.estimate}>
         {!exportDefaults.realtime && !formsEpisodes && (
           <>

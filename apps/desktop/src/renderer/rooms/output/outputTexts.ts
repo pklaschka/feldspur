@@ -53,9 +53,14 @@ const MONTAGE_QUALITY_INLINE_TEXT = {
 /** The cut of the montage as the settings name it. */
 export function formatMontageCut(isRealtime: boolean, i18n: I18n): string {
   return isRealtime
-    ? i18n._(msg({ comment: "Room “Ausgabe”, video settings: the montage is as long as the session", message: "Echtzeit" }))
+    ? i18n._(
+        msg({ comment: "Room “Ausgabe”, video settings: the montage is as long as the session", message: "Echtzeit" }),
+      )
     : i18n._(
-        msg({ comment: "Room “Ausgabe”, video settings: the montage skips the time between episodes", message: "Nach Episoden" }),
+        msg({
+          comment: "Room “Ausgabe”, video settings: the montage skips the time between episodes",
+          message: "Nach Episoden",
+        }),
       );
 }
 
@@ -66,9 +71,17 @@ export function formatMontageAudio(
   withDeviceTracks = true,
 ): string {
   const mix = settings.mixAudio
-    ? i18n._(msg({ comment: "Room “Ausgabe”, video settings: the sound of all devices is mixed", message: "Ton aller Geräte gemischt" }))
+    ? i18n._(
+        msg({
+          comment: "Room “Ausgabe”, video settings: the sound of all devices is mixed",
+          message: "Ton aller Geräte gemischt",
+        }),
+      )
     : i18n._(
-        msg({ comment: "Room “Ausgabe”, video settings: only the main source is heard", message: "Nur Ton der Hauptquelle" }),
+        msg({
+          comment: "Room “Ausgabe”, video settings: only the main source is heard",
+          message: "Nur Ton der Hauptquelle",
+        }),
       );
   if (!withDeviceTracks || !settings.deviceTracks) return mix;
   return i18n._(

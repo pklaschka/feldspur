@@ -38,6 +38,21 @@ function RunningCount(props: { exportProgress: ExportProgress | null }) {
   );
 }
 
+/** “Ausgabe läuft”; while all sessions are exported, also which one this is. */
+function RunningHeading(props: { outputRun: OutputRun }) {
+  const { outputRun } = props;
+  const sessionCount = outputRun.projectSessions?.length ?? 0;
+  const sessionNumber =
+    (outputRun.projectSessions?.findIndex(({ sessionId }) => sessionId === outputRun.sessionId) ?? -1) + 1;
+  if (sessionNumber <= 0)
+    return <Trans comment="Room “Ausgabe”: heading of the card while the export runs">Ausgabe läuft</Trans>;
+  return (
+    <Trans comment="Room “Ausgabe”: heading of the card while all sessions are exported and this one is being written; both are numbers">
+      Ausgabe läuft · Einsatz {sessionNumber} von {sessionCount}
+    </Trans>
+  );
+}
+
 /**
  * The card while the export of this session runs (design `ordner-laeuft`): “Ausgabe läuft”, the remaining time and
  * that the computer stays awake, the bar, how many files lie in the folder, “Abbrechen” with the note that finished
@@ -49,21 +64,8 @@ export function RunningCard(props: { outputRun: OutputRun; headingRef: Ref<HTMLH
   const { outputRun } = props;
   const remainingDuration =
     outputRun.remainingDurationMs === null ? null : formatEstimatedMinutes(outputRun.remainingDurationMs, i18n);
-  const sessionNumber = (outputRun.projectSessions?.findIndex(({ sessionId }) => sessionId === outputRun.sessionId) ?? -1) + 1;
-  const sessionCount = outputRun.projectSessions?.length ?? 0;
   return (
-    <StatusCard
-      headingRef={props.headingRef}
-      heading={
-        sessionNumber > 0 ? (
-          <Trans comment="Room “Ausgabe”: heading of the card while all sessions are exported and this one is being written; both are numbers">
-            Ausgabe läuft · Einsatz {sessionNumber} von {sessionCount}
-          </Trans>
-        ) : (
-          <Trans comment="Room “Ausgabe”: heading of the card while the export runs">Ausgabe läuft</Trans>
-        )
-      }
-    >
+    <StatusCard headingRef={props.headingRef} heading={<RunningHeading outputRun={outputRun} />}>
       <div className={styles.runningCard}>
         <StatusCardNote>
           {remainingDuration ? (

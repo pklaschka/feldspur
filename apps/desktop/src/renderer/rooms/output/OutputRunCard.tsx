@@ -13,7 +13,11 @@ import styles from "./OutputRunCard.module.css";
 function OutputRunTitle(props: { outputRun: OutputRun }) {
   const { outputRun } = props;
   if (outputRun.isCancelling)
-    return <Trans comment="Title of the small card in the bar on the left after the export was cancelled, while it winds down">Ausgabe bricht ab</Trans>;
+    return (
+      <Trans comment="Title of the small card in the bar on the left after the export was cancelled, while it winds down">
+        Ausgabe bricht ab
+      </Trans>
+    );
   if (outputRun.kind === "project" && outputRun.projectSessions) {
     const sessionCount = outputRun.projectSessions.length;
     const endedCount = outputRun.projectSessions.filter(({ outcome }) => outcome !== "pending").length;

@@ -1,5 +1,9 @@
 /* The card “Letzte Ausgabe” (`LastExportCard.tsx`): the list of what changed since. */
 @layer app {
+  .lastExportCard {
+    min-inline-size: 0;
+  }
+
   .changeReasonList {
     display: grid;
     gap: var(--space-1);

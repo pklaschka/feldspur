@@ -16,7 +16,11 @@ export function NothingToExportCard(props: {
   return (
     <StatusCard
       headingRef={props.headingRef}
-      heading={<Trans comment="Room “Ausgabe”: heading of the card of a session with nothing to export">Hier gibt es noch nichts auszugeben.</Trans>}
+      heading={
+        <Trans comment="Room “Ausgabe”: heading of the card of a session with nothing to export">
+          Hier gibt es noch nichts auszugeben.
+        </Trans>
+      }
     >
       <p>
         {props.exportability === "nothingTimed" ? (

@@ -30,7 +30,8 @@ function SessionDirPath(props: { sessionOutputDir: NonNullable<SessionOutputOver
         type="button"
         className={styles.path}
         aria-label={t({
-          comment: "Room “Ausgabe”, read out for the shortened path of the output folder; {sessionDirPath}: the whole path",
+          comment:
+            "Room “Ausgabe”, read out for the shortened path of the output folder; {sessionDirPath}: the whole path",
           message: `Ordner dieses Einsatzes: ${sessionDirPath}`,
         })}
         {...getTooltipProps(tooltipId)}

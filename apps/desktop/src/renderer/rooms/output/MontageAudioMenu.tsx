@@ -14,7 +14,10 @@ export function MontageAudioMenu(props: {
   const { mixAudio, deviceTracks } = props.exportDefaults;
   return (
     <MenuButton
-      label={t({ comment: "Room “Ausgabe”, video settings: opens the menu with the two sound settings", message: "Ton ändern" })}
+      label={t({
+        comment: "Room “Ausgabe”, video settings: opens the menu with the two sound settings",
+        message: "Ton ändern",
+      })}
       variant="ghost"
       size="sm"
     >

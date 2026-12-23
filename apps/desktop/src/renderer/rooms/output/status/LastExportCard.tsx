@@ -105,9 +105,15 @@ function MontageIdChangeNote(props: { sessionOutputOverview: SessionOutputOvervi
   );
 }
 
-/** The link “Trotzdem alles neu schreiben” with its tooltip: exports everything anew, also the montage video. */
-function RewriteAllLink(props: { tooltip: string; isDisabled: boolean; onRewriteAll: () => void }) {
+/**
+ * The link “Trotzdem alles neu schreiben” with its tooltip: exports everything anew, also the montage video.
+ *
+ * @param props.renderDurationMs How long rendering the montage video takes; `null`: not known, the tooltip leaves it out.
+ */
+function RewriteAllLink(props: { renderDurationMs: number | null; isDisabled: boolean; onRewriteAll: () => void }) {
+  const { i18n, t } = useLingui();
   const tooltipId = useId();
+  const rewriteDuration = props.renderDurationMs === null ? null : formatEstimatedMinutes(props.renderDurationMs, i18n);
   return (
     <>
       <LinkButton disabled={props.isDisabled} onClick={props.onRewriteAll} {...getTooltipProps(tooltipId, true)}>
@@ -116,9 +122,35 @@ function RewriteAllLink(props: { tooltip: string; isDisabled: boolean; onRewrite
         </Trans>
       </LinkButton>
       <Tooltip id={tooltipId} describes>
-        {props.tooltip}
+        {rewriteDuration
+          ? t({
+              comment:
+                "Room “Ausgabe”, tooltip of “Trotzdem alles neu schreiben”; {rewriteDuration}: like “19 Minuten”",
+              message: `Schreibt auch das Montagevideo neu, etwa ${rewriteDuration}`,
+            })
+          : t({
+              comment: "Room “Ausgabe”, tooltip of “Trotzdem alles neu schreiben” while no duration is known",
+              message: "Schreibt auch das Montagevideo neu",
+            })}
       </Tooltip>
     </>
+  );
+}
+
+/** “Montage-ID dieses Stands”: the ID of the session as it is now with the changed blocks marked, and what follows. */
+function MontageIdSection(props: { sessionOutputOverview: SessionOutputOverview; lastExport: LastSessionExport }) {
+  const { sessionOutputOverview, lastExport } = props;
+  return (
+    <StatusCardSection
+      caption={
+        <Trans comment="Room “Ausgabe”: caption above the montage ID of the session as it is now">
+          Montage-ID dieses Stands
+        </Trans>
+      }
+    >
+      <MontageIdText montageId={sessionOutputOverview.montageId} previousMontageId={lastExport.montageId} />
+      <MontageIdChangeNote sessionOutputOverview={sessionOutputOverview} lastExport={lastExport} />
+    </StatusCardSection>
   );
 }
 
@@ -141,32 +173,32 @@ export function LastExportCard(props: {
   openPointsNote: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
-  const { i18n, t } = useLingui();
+  const { i18n } = useLingui();
   const { lastExport, sessionOutputOverview } = props;
-  const renderDurationMs = sessionOutputOverview.montageVideoEstimate.renderDurationMs;
-  const rewriteDuration = renderDurationMs === null ? null : formatEstimatedMinutes(renderDurationMs, i18n);
   return (
     <StatusCard
+      className={styles.lastExportCard}
       headingRef={props.headingRef}
       heading={<Trans comment="Room “Ausgabe”: heading of the card about the last export">Letzte Ausgabe</Trans>}
       badge={
         <Badge tone="warn">
-          <Trans comment="Room “Ausgabe”: badge at “Letzte Ausgabe” when it no longer matches the session">veraltet</Trans>
+          <Trans comment="Room “Ausgabe”: badge at “Letzte Ausgabe” when it no longer matches the session">
+            veraltet
+          </Trans>
         </Badge>
       }
     >
       <StatusCardNote>{formatDateTime(lastExport.exportedAt, i18n.locale)}</StatusCardNote>
       <StatusCardSection
-        caption={<Trans comment="Room “Ausgabe”: caption above the list of what changed since the last export">Seitdem geändert</Trans>}
+        caption={
+          <Trans comment="Room “Ausgabe”: caption above the list of what changed since the last export">
+            Seitdem geändert
+          </Trans>
+        }
       >
         <ChangeReasonList lastExport={lastExport} sessionId={props.sessionId} />
       </StatusCardSection>
-      <StatusCardSection
-        caption={<Trans comment="Room “Ausgabe”: caption above the montage ID of the session as it is now">Montage-ID dieses Stands</Trans>}
-      >
-        <MontageIdText montageId={sessionOutputOverview.montageId} previousMontageId={lastExport.montageId} />
-        <MontageIdChangeNote sessionOutputOverview={sessionOutputOverview} lastExport={lastExport} />
-      </StatusCardSection>
+      <MontageIdSection sessionOutputOverview={sessionOutputOverview} lastExport={lastExport} />
       <StatusCardActions>
         <CommandButton command={OUTPUT_COMMANDS.startExport} variant="primary" detail={props.exportBlockedReason}>
           <Trans comment="Room “Ausgabe”: main button of a session that was exported before">Erneut ausgeben</Trans>
@@ -177,17 +209,7 @@ export function LastExportCard(props: {
         <StatusCardNote>
           <RewriteAllLink
             isDisabled={props.isExportBlocked}
-            tooltip={
-              rewriteDuration
-                ? t({
-                    comment: "Room “Ausgabe”, tooltip of “Trotzdem alles neu schreiben”; {rewriteDuration}: like “19 Minuten”",
-                    message: `Schreibt auch das Montagevideo neu, etwa ${rewriteDuration}`,
-                  })
-                : t({
-                    comment: "Room “Ausgabe”, tooltip of “Trotzdem alles neu schreiben” while no duration is known",
-                    message: "Schreibt auch das Montagevideo neu",
-                  })
-            }
+            renderDurationMs={sessionOutputOverview.montageVideoEstimate.renderDurationMs}
             onRewriteAll={() => props.actions.startExport({ rewriteAll: true })}
           />
         </StatusCardNote>

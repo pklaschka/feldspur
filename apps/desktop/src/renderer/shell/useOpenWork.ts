@@ -17,6 +17,8 @@ export interface OpenWorkOfSession {
   groups: OpenWorkGroup[];
   /** What the groups stand for together (`countOpenWork`): the number on “10 offen”. */
   openCount: number;
+  /** The same count per room, by the room's id; a room with nothing open counts 0. */
+  openCountByRoomId: Readonly<Record<string, number>>;
 }
 
 /**
@@ -36,6 +38,10 @@ export function useOpenWork(sessionId: string): OpenWorkOfSession | null {
   if (!sessionView) return null;
   const rooms: readonly RoomEntry[] = ROOMS;
   const context = { locale: i18n.locale, i18n, exportStatus };
-  const groups = rooms.flatMap((room) => room.getOpenWorkGroups?.(sessionView, context) ?? []);
-  return { sessionView, groups, openCount: countOpenWork(groups) };
+  const groupsByRoom = rooms.map((room) => [room.id, room.getOpenWorkGroups?.(sessionView, context) ?? []] as const);
+  const groups = groupsByRoom.flatMap(([, groupsOfRoom]) => groupsOfRoom);
+  const openCountByRoomId = Object.fromEntries(
+    groupsByRoom.map(([roomId, groupsOfRoom]) => [roomId, countOpenWork(groupsOfRoom)]),
+  );
+  return { sessionView, groups, openCount: countOpenWork(groups), openCountByRoomId };
 }

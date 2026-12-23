@@ -12,7 +12,10 @@ import { StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from
  * How long the next export takes, below the button “Ausgeben”: with the montage video the estimate and why; without
  * it that the viewer is missing then; without a learned duration only that the video takes longest.
  */
-export function NextExportDurationNote(props: { sessionOutputOverview: SessionOutputOverview; includesVideo: boolean }) {
+export function NextExportDurationNote(props: {
+  sessionOutputOverview: SessionOutputOverview;
+  includesVideo: boolean;
+}) {
   const { i18n } = useLingui();
   const { nextExportDurationMs } = props.sessionOutputOverview;
   if (!props.includesVideo) {
@@ -60,7 +63,9 @@ export function NeverExportedCard(props: {
   return (
     <StatusCard
       headingRef={props.headingRef}
-      heading={<Trans comment="Room “Ausgabe”: heading of the card of a session never exported">Noch nicht ausgegeben.</Trans>}
+      heading={
+        <Trans comment="Room “Ausgabe”: heading of the card of a session never exported">Noch nicht ausgegeben.</Trans>
+      }
     >
       <p>
         <Trans comment="Room “Ausgabe”, card of a session never exported">
@@ -68,7 +73,11 @@ export function NeverExportedCard(props: {
         </Trans>
       </p>
       <StatusCardSection
-        caption={<Trans comment="Room “Ausgabe”: caption above the montage ID of the session as it is now">Montage-ID dieses Stands</Trans>}
+        caption={
+          <Trans comment="Room “Ausgabe”: caption above the montage ID of the session as it is now">
+            Montage-ID dieses Stands
+          </Trans>
+        }
       >
         <MontageIdText montageId={props.sessionOutputOverview.montageId} />
         <StatusCardNote>

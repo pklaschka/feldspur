@@ -57,12 +57,16 @@ export function useOutputRoomActions(input: OutputRoomActionsInput): OutputRoomA
   const canExportElsewhere = canExport || (!isExportBlocked && outputRoomState.kind === "current");
   const copyText = (text: string) =>
     void platform.copyText(text).then(
-      () => showToast({ text: t({ comment: "Said after a montage ID or citation went to the clipboard", message: "Kopiert" }) }),
+      () =>
+        showToast({
+          text: t({ comment: "Said after a montage ID or citation went to the clipboard", message: "Kopiert" }),
+        }),
       showErrorToast,
     );
   useOutputCommands({
     startExport: canExport
-      ? () => sessionExport.startExport(stoppedOutcome?.kind === "failed" ? { parentDir: stoppedOutcome.parentDir } : {})
+      ? () =>
+          sessionExport.startExport(stoppedOutcome?.kind === "failed" ? { parentDir: stoppedOutcome.parentDir } : {})
       : null,
     exportIntoOtherDir: canExportElsewhere ? () => sessionExport.startExport({ askForOtherDir: true }) : null,
     cancelExport:
@@ -83,7 +87,8 @@ export function useOutputRoomActions(input: OutputRoomActionsInput): OutputRoomA
     startExport: sessionExport.startExport,
     dismissOutcome: sessionExport.dismissOutcome,
     copyText,
-    openHandbookSection: (anchor) => void platform.openCitationLink(getHandbookSectionUrl(anchor)).catch(showErrorToast),
+    openHandbookSection: (anchor) =>
+      void platform.openCitationLink(getHandbookSectionUrl(anchor)).catch(showErrorToast),
     showOpenWork: input.onShowOpenWork,
   };
 }

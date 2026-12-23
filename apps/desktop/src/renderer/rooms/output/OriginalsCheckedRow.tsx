@@ -26,7 +26,10 @@ export function OriginalsCheckedRow(props: {
       <ExportFileRow
         lead={<ExportFileMarkSign exportFileMark="beingWritten" label={t`wird gerade geprüft`} />}
         icon="shield"
-        name={t({ comment: "Room “Ausgabe”, first row of the list while the originals are checked", message: "Originale werden geprüft" })}
+        name={t({
+          comment: "Room “Ausgabe”, first row of the list while the originals are checked",
+          message: "Originale werden geprüft",
+        })}
         fileEnding={null}
         purpose={
           <Trans comment="Room “Ausgabe”, while the originals are checked; {readSize}, {wholeSize}: sizes like “120 MB”">
@@ -36,39 +39,47 @@ export function OriginalsCheckedRow(props: {
       />
     );
   }
-  const { unchangedCount, missingCount, changedCount } = originalsCheckCounts;
   return (
     <ExportFileRow
       lead={<ExportFileMarkSign exportFileMark="inFolder" label={t`geprüft`} />}
       icon="shield"
-      name={t({ comment: "Room “Ausgabe”, first row of the list once the originals are checked", message: "Originale geprüft" })}
+      name={t({
+        comment: "Room “Ausgabe”, first row of the list once the originals are checked",
+        message: "Originale geprüft",
+      })}
       fileEnding={null}
-      purpose={
-        <>
-          <Plural
-            comment="Room “Ausgabe”, row “Originale geprüft”; #: number of original files"
-            value={unchangedCount}
-            one="# Datei unverändert"
-            other="# Dateien unverändert"
-          />
-          {missingCount > 0 && (
-            <Plural
-              comment="Room “Ausgabe”, row “Originale geprüft”, continues “21 Dateien unverändert”; #: number of original files"
-              value={missingCount}
-              one=", # fehlt und steht so im Begleitprotokoll"
-              other=", # fehlen und stehen so im Begleitprotokoll"
-            />
-          )}
-          {changedCount > 0 && (
-            <Plural
-              comment="Room “Ausgabe”, row “Originale geprüft”, continues “21 Dateien unverändert”; #: number of original files"
-              value={changedCount}
-              one=", # geändert und steht so im Begleitprotokoll"
-              other=", # geändert und stehen so im Begleitprotokoll"
-            />
-          )}
-        </>
-      }
+      purpose={<OriginalsCheckCountsText originalsCheckCounts={originalsCheckCounts} />}
     />
+  );
+}
+
+/** “21 Dateien unverändert”, and after “Trotzdem ausgeben” how many are missing or changed. */
+function OriginalsCheckCountsText(props: { originalsCheckCounts: OriginalsCheckCounts }) {
+  const { unchangedCount, missingCount, changedCount } = props.originalsCheckCounts;
+  return (
+    <>
+      <Plural
+        comment="Room “Ausgabe”, row “Originale geprüft”; #: number of original files"
+        value={unchangedCount}
+        one="# Datei unverändert"
+        other="# Dateien unverändert"
+      />
+      {missingCount > 0 && (
+        <Plural
+          comment="Room “Ausgabe”, row “Originale geprüft”, continues “21 Dateien unverändert”; #: number of original files"
+          value={missingCount}
+          one=", # fehlt und steht so im Begleitprotokoll"
+          other=", # fehlen und stehen so im Begleitprotokoll"
+        />
+      )}
+      {changedCount > 0 && (
+        <Plural
+          comment="Room “Ausgabe”, row “Originale geprüft”, continues “21 Dateien unverändert”; #: number of original files"
+          value={changedCount}
+          one=", # geändert und steht so im Begleitprotokoll"
+          other=", # geändert und stehen so im Begleitprotokoll"
+        />
+      )}
+    </>
   );
 }

@@ -35,7 +35,9 @@ export function ExportFileRow(props: {
           <>
             {" "}
             <span className={styles.fileEnding}>
-              <span data-visually-hidden>{t({ comment: "Read out before a file's ending, like “Endung .docx”", message: "Endung" })} </span>
+              <span data-visually-hidden>
+                {t({ comment: "Read out before a file's ending, like “Endung .docx”", message: "Endung" })}{" "}
+              </span>
               {props.fileEnding}
             </span>
           </>

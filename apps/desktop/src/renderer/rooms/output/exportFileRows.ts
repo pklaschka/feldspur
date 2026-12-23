@@ -50,7 +50,10 @@ export const EXPORT_FILE_ROWS = {
     icon: "file",
     name: msg({ comment: "Room “Ausgabe”, list of files: name of a file", message: "Dokumentvariablen" }),
     fileEnding: ".xlsx",
-    purpose: msg({ comment: "Room “Ausgabe”, list of files: what the document variables are for", message: "für MAXQDA" }),
+    purpose: msg({
+      comment: "Room “Ausgabe”, list of files: what the document variables are for",
+      message: "für MAXQDA",
+    }),
     defaultsKey: null,
   },
   companionLog: {
@@ -86,7 +89,10 @@ export const EXPORT_FILE_ROWS = {
   readme: {
     group: "evidence",
     icon: "file",
-    name: msg({ comment: "Room “Ausgabe”, list of files: name of the readme file, as it is called in the folder", message: "LIESMICH" }),
+    name: msg({
+      comment: "Room “Ausgabe”, list of files: name of the readme file, as it is called in the folder",
+      message: "LIESMICH",
+    }),
     fileEnding: ".html",
     purpose: msg({
       comment: "Room “Ausgabe”, list of files: what the readme is for",

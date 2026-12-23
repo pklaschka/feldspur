@@ -47,7 +47,7 @@ export interface ExportFileListRow {
   /** The mark in front of the row; `null`: a checkbox stands there, the row can be chosen. */
   exportFileMark: ExportFileMark | null;
   /** What the next export does with the file, where the row says so instead of a size; `null`: it shows the size. */
-  announcedNextAction: Extract<ExportFileNextAction, "write" | "keep" | "remove"> | null;
+  announcedNextAction: Exclude<ExportFileNextAction, "none"> | null;
   /** Size in bytes for the right column; `null`: not known or not shown. */
   sizeBytes: number | null;
   /** Whether the row describes the outcome of a stopped export instead of the file's purpose. */

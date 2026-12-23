@@ -1,5 +1,12 @@
 /* The card “Der Ordner steht.” (`FinishedCard.tsx`): the ID with its copy button, the citation, the note on MAXQDA. */
 @layer app {
+  /* Only this card casts the offset shadow in the good colour: the folder stands. */
+  .finishedCard {
+    --fresh-shadow-offset: 6px;
+
+    box-shadow: var(--fresh-shadow-offset) var(--fresh-shadow-offset) 0 var(--good);
+  }
+
   /* When, how much and how long: right below the heading. */
   .figures {
     margin-block-start: calc(-1 * var(--space-2));
@@ -20,7 +27,7 @@
     font-family: var(--font-reading);
     line-height: var(--leading-body);
     overflow-wrap: anywhere;
-    user-select: all;
+    user-select: text;
   }
 
   .citationActions {

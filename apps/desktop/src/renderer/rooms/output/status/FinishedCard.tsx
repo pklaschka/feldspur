@@ -2,7 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Ref } from "react";
 import type { LastSessionExport } from "../../../../shared/api.ts";
 import { formatBytes, formatDateTime } from "../../../i18n/index.ts";
-import { Badge, Button, CommandButton, CommandIconButton, LinkButton } from "../../../ui/index.ts";
+import { Badge, CommandButton, CommandIconButton, LinkButton } from "../../../ui/index.ts";
 import { OUTPUT_COMMANDS } from "../commands.ts";
 import { MontageIdText } from "../MontageIdText.tsx";
 import type { OutputRoomActions } from "../outputRoomActions.ts";
@@ -44,6 +44,67 @@ function LastExportFigures(props: { lastExport: LastSessionExport }) {
   );
 }
 
+/** How a place is cited: the citation of one place, “Kopieren” and the link into the handbook. */
+function CitationSection(props: { citation: string; citesLastViewedPlace: boolean; actions: OutputRoomActions }) {
+  return (
+    <StatusCardSection
+      caption={
+        <Trans comment="Room “Ausgabe”: caption above the citation of a place of the session">
+          So zitierst du eine Stelle
+        </Trans>
+      }
+      captionDetail={
+        props.citesLastViewedPlace ? (
+          <Trans comment="Room “Ausgabe”, behind “So zitierst du eine Stelle”: which place the citation shows">
+            hier die zuletzt angesehene
+          </Trans>
+        ) : (
+          <Trans comment="Room “Ausgabe”, behind “So zitierst du eine Stelle”: which place the citation shows">
+            hier die erste Zeile
+          </Trans>
+        )
+      }
+    >
+      <p className={styles.citation}>{props.citation}</p>
+      <div className={styles.citationActions}>
+        <CommandButton command={OUTPUT_COMMANDS.copyCitation} icon="copy" size="sm">
+          <Trans comment="Room “Ausgabe”: button that copies the citation shown above">Kopieren</Trans>
+        </CommandButton>
+        <LinkButton onClick={() => props.actions.openHandbookSection(CITING_HANDBOOK_ANCHOR)}>
+          <Trans comment="Room “Ausgabe”: link that opens the handbook's section on citing from the export">
+            Handbuch: Aus der Ausgabe zitieren
+          </Trans>
+        </LinkButton>
+      </div>
+    </StatusCardSection>
+  );
+}
+
+/** Set off with a line: how the session transcript gets into MAXQDA, and the link into the handbook. */
+function ImportNote(props: { hasMontageVideo: boolean; actions: OutputRoomActions }) {
+  return (
+    <div className={styles.importNote}>
+      <StatusCardNote>
+        <Trans comment="Room “Ausgabe”, card “Der Ordner steht.”: how the session transcript gets into MAXQDA">
+          Das Einsatztranskript importierst du in MAXQDA als Dokument, die Zeitmarken kommen mit.
+        </Trans>{" "}
+        {props.hasMontageVideo && (
+          <>
+            <Trans comment="Room “Ausgabe”, card “Der Ordner steht.”, continues the sentence about MAXQDA when there is a montage video">
+              Das Montagevideo ordnest du dem Dokument dort zu.
+            </Trans>{" "}
+          </>
+        )}
+        <LinkButton onClick={() => props.actions.openHandbookSection(IMPORT_HANDBOOK_ANCHOR)}>
+          <Trans comment="Room “Ausgabe”: link that opens the handbook's section on importing into MAXQDA">
+            So geht der Import
+          </Trans>
+        </LinkButton>
+      </StatusCardNote>
+    </div>
+  );
+}
+
 /**
  * The card of a session whose folder is written and current (design `ordner-fertig`), with the offset shadow only
  * this card has: “Der Ordner steht.” with the badge “aktuell”, when, how many files, size and duration; the montage
@@ -66,9 +127,13 @@ export function FinishedCard(props: {
   const kindsInFolder = new Set(lastExport.fileKindsInFolder);
   return (
     <StatusCard
-      tone="fresh"
+      className={styles.finishedCard}
       headingRef={props.headingRef}
-      heading={<Trans comment="Room “Ausgabe”: heading of the card when the folder is written and current">Der Ordner steht.</Trans>}
+      heading={
+        <Trans comment="Room “Ausgabe”: heading of the card when the folder is written and current">
+          Der Ordner steht.
+        </Trans>
+      }
       badge={
         <Badge tone="good">
           <Trans comment="Room “Ausgabe”: badge at “Der Ordner steht.”: the export matches the session">aktuell</Trans>
@@ -78,57 +143,16 @@ export function FinishedCard(props: {
       <div className={styles.figures}>
         <LastExportFigures lastExport={lastExport} />
       </div>
-      <StatusCardSection caption={<Trans comment="Room “Ausgabe”: caption above the montage ID of the export">Montage-ID</Trans>}>
+      <StatusCardSection
+        caption={<Trans comment="Room “Ausgabe”: caption above the montage ID of the export">Montage-ID</Trans>}
+      >
         <div className={styles.montageId}>
           <MontageIdText montageId={lastExport.montageId} />
           <CommandIconButton command={OUTPUT_COMMANDS.copyMontageId} icon="copy" size="sm" variant="ghost" />
         </div>
       </StatusCardSection>
-      <StatusCardSection
-        caption={<Trans comment="Room “Ausgabe”: caption above the citation of a place of the session">So zitierst du eine Stelle</Trans>}
-        captionDetail={
-          props.citesLastViewedPlace ? (
-            <Trans comment="Room “Ausgabe”, behind “So zitierst du eine Stelle”: which place the citation shows">
-              hier die zuletzt angesehene
-            </Trans>
-          ) : (
-            <Trans comment="Room “Ausgabe”, behind “So zitierst du eine Stelle”: which place the citation shows">
-              hier die erste Zeile
-            </Trans>
-          )
-        }
-      >
-        <p className={styles.citation}>{props.citation}</p>
-        <div className={styles.citationActions}>
-          <CommandButton command={OUTPUT_COMMANDS.copyCitation} icon="copy" size="sm">
-            <Trans comment="Room “Ausgabe”: button that copies the citation shown above">Kopieren</Trans>
-          </CommandButton>
-          <LinkButton onClick={() => actions.openHandbookSection(CITING_HANDBOOK_ANCHOR)}>
-            <Trans comment="Room “Ausgabe”: link that opens the handbook's section on citing from the export">
-              Handbuch: Aus der Ausgabe zitieren
-            </Trans>
-          </LinkButton>
-        </div>
-      </StatusCardSection>
-      <div className={styles.importNote}>
-        <StatusCardNote>
-          <Trans comment="Room “Ausgabe”, card “Der Ordner steht.”: how the session transcript gets into MAXQDA">
-            Das Einsatztranskript importierst du in MAXQDA als Dokument, die Zeitmarken kommen mit.
-          </Trans>{" "}
-          {kindsInFolder.has("montageVideo") && (
-            <>
-              <Trans comment="Room “Ausgabe”, card “Der Ordner steht.”, continues the sentence about MAXQDA when there is a montage video">
-                Das Montagevideo ordnest du dem Dokument dort zu.
-              </Trans>{" "}
-            </>
-          )}
-          <LinkButton onClick={() => actions.openHandbookSection(IMPORT_HANDBOOK_ANCHOR)}>
-            <Trans comment="Room “Ausgabe”: link that opens the handbook's section on importing into MAXQDA">
-              So geht der Import
-            </Trans>
-          </LinkButton>
-        </StatusCardNote>
-      </div>
+      <CitationSection citation={props.citation} citesLastViewedPlace={props.citesLastViewedPlace} actions={actions} />
+      <ImportNote hasMontageVideo={kindsInFolder.has("montageVideo")} actions={actions} />
       <StatusCardActions>
         <CommandButton command={OUTPUT_COMMANDS.showOutputDir} variant="primary" icon="folder" />
         {kindsInFolder.has("viewer") && <CommandButton command={OUTPUT_COMMANDS.openViewer} icon="eye" />}

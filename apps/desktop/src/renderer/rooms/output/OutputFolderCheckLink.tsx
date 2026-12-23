@@ -33,7 +33,11 @@ export function OutputFolderCheckLink(props: {
     );
   }
   return (
-    <LinkButton className={styles.outputFolderCheckLink} disabled={!checkOutputFolder.active} onClick={checkOutputFolder.run}>
+    <LinkButton
+      className={styles.outputFolderCheckLink}
+      disabled={!checkOutputFolder.active}
+      onClick={checkOutputFolder.run}
+    >
       <Icon name="shield" />
       {props.children}
     </LinkButton>

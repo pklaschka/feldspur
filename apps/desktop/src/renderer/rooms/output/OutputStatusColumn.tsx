@@ -1,11 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode, Ref } from "react";
-import type {
-  ExportDefaults,
-  OutputFolderCheckRun,
-  SessionOutputOverview,
-  SessionView,
-} from "../../../shared/api.ts";
+import type { ExportDefaults, OutputFolderCheckRun, SessionOutputOverview, SessionView } from "../../../shared/api.ts";
 import { useCommandInfo, type Command } from "../../commands/index.ts";
 import { Icon, LinkButton, type IconName } from "../../ui/index.ts";
 import { OUTPUT_COMMANDS } from "./commands.ts";
@@ -55,6 +50,36 @@ function CommandLink(props: { command: Command; icon?: IconName }) {
   );
 }
 
+/** The card of an export that stopped: held by the check of the originals, failed, or cancelled. */
+function StoppedCard(
+  props: OutputStatusColumnProps & {
+    sessionOutputOutcome: Extract<OutputRoomState, { kind: "stopped" }>["sessionOutputOutcome"];
+  },
+) {
+  const { sessionOutputOutcome, actions, headingRef } = props;
+  if (sessionOutputOutcome.kind === "held")
+    return (
+      <HeldCard
+        heldOutcome={sessionOutputOutcome}
+        sessionView={props.sessionView}
+        isExportBlocked={props.isExportBlocked}
+        actions={actions}
+        headingRef={headingRef}
+      />
+    );
+  if (sessionOutputOutcome.kind === "failed")
+    return (
+      <FailedCard
+        failedOutcome={sessionOutputOutcome}
+        exportDefaults={props.exportDefaults}
+        isExportBlocked={props.isExportBlocked}
+        actions={actions}
+        headingRef={headingRef}
+      />
+    );
+  return <CancelledCard cancelledOutcome={sessionOutputOutcome} actions={actions} headingRef={headingRef} />;
+}
+
 /** The card of the room's state. */
 function StatusCardOfState(props: OutputStatusColumnProps) {
   const { outputRoomState, sessionOutputOverview, actions, headingRef } = props;
@@ -63,34 +88,16 @@ function StatusCardOfState(props: OutputStatusColumnProps) {
   switch (outputRoomState.kind) {
     case "nothingToExport":
       return (
-        <NothingToExportCard sessionId={sessionId} exportability={outputRoomState.exportability} headingRef={headingRef} />
+        <NothingToExportCard
+          sessionId={sessionId}
+          exportability={outputRoomState.exportability}
+          headingRef={headingRef}
+        />
       );
     case "running":
       return <RunningCard outputRun={outputRoomState.outputRun} headingRef={headingRef} />;
-    case "stopped": {
-      const { sessionOutputOutcome } = outputRoomState;
-      if (sessionOutputOutcome.kind === "held")
-        return (
-          <HeldCard
-            heldOutcome={sessionOutputOutcome}
-            sessionView={props.sessionView}
-            isExportBlocked={props.isExportBlocked}
-            actions={actions}
-            headingRef={headingRef}
-          />
-        );
-      if (sessionOutputOutcome.kind === "failed")
-        return (
-          <FailedCard
-            failedOutcome={sessionOutputOutcome}
-            exportDefaults={props.exportDefaults}
-            isExportBlocked={props.isExportBlocked}
-            actions={actions}
-            headingRef={headingRef}
-          />
-        );
-      return <CancelledCard cancelledOutcome={sessionOutputOutcome} actions={actions} headingRef={headingRef} />;
-    }
+    case "stopped":
+      return <StoppedCard {...props} sessionOutputOutcome={outputRoomState.sessionOutputOutcome} />;
     case "neverExported":
       return (
         <NeverExportedCard
@@ -142,7 +149,11 @@ function LinksOfState(props: OutputStatusColumnProps) {
         {kindsInFolder.has("viewer") && <CommandLink command={OUTPUT_COMMANDS.openViewer} icon="eye" />}
         <CommandLink command={OUTPUT_COMMANDS.showOutputDir} icon="folder" />
         {(kindsInFolder.has("checksumList") || outputFolderCheckRun) &&
-          folderCheckLink(<Trans comment="Room “Ausgabe”: link below the card that checks a folder against its checksum list">Prüfsummen prüfen…</Trans>)}
+          folderCheckLink(
+            <Trans comment="Room “Ausgabe”: link below the card that checks a folder against its checksum list">
+              Prüfsummen prüfen…
+            </Trans>,
+          )}
       </StatusLinks>
     );
   }

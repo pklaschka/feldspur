@@ -59,8 +59,7 @@ export function getOutputRoomState(
   const { exportability, lastExport } = sessionOutputOverview;
   if (exportability !== "exportable") return { kind: "nothingToExport", exportability };
   if (outputRun?.sessionId === sessionId) return { kind: "running", outputRun };
-  if (sessionOutputOutcome && sessionOutputOutcome.kind !== "written")
-    return { kind: "stopped", sessionOutputOutcome };
+  if (sessionOutputOutcome && sessionOutputOutcome.kind !== "written") return { kind: "stopped", sessionOutputOutcome };
   if (!lastExport) return { kind: "neverExported" };
   if (isStale(lastExport)) return { kind: "stale", lastExport };
   return { kind: "current", lastExport, writtenOutcome: sessionOutputOutcome };

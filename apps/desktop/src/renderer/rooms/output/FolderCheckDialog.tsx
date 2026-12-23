@@ -25,7 +25,11 @@ function FileNameList(props: { caption: string; fileNames: readonly string[]; is
 function FolderCheckResult(props: { folderCheck: FolderCheck }) {
   const { t } = useLingui();
   const { folderCheck } = props;
-  const [changedCount, missingCount, okCount] = [folderCheck.changed.length, folderCheck.missing.length, folderCheck.ok];
+  const [changedCount, missingCount, okCount] = [
+    folderCheck.changed.length,
+    folderCheck.missing.length,
+    folderCheck.ok,
+  ];
   return (
     <>
       {countDeviatingFiles(folderCheck) === 0 ? (
@@ -55,7 +59,8 @@ function FolderCheckResult(props: { folderCheck: FolderCheck }) {
       <FileNameList
         isQuiet
         caption={t({
-          comment: "Dialog “Ordner geprüft”: caption of the list of files in the folder that the checksum list does not name",
+          comment:
+            "Dialog “Ordner geprüft”: caption of the list of files in the folder that the checksum list does not name",
           message: "Nicht in der Liste (kein Fehler)",
         })}
         fileNames={folderCheck.extra}
@@ -70,7 +75,10 @@ function FolderCheckResult(props: { folderCheck: FolderCheck }) {
  * an alert) with their names, and lists apart what lies in the folder without being in the list. A check that failed
  * as a whole (no checksum list) shows its error instead. Open while there is an outcome; “Schließen” drops it.
  */
-export function FolderCheckDialog(props: { outputFolderCheckOutcome: OutputFolderCheckOutcome | null; onClose: () => void }) {
+export function FolderCheckDialog(props: {
+  outputFolderCheckOutcome: OutputFolderCheckOutcome | null;
+  onClose: () => void;
+}) {
   const { outputFolderCheckOutcome } = props;
   return (
     <Dialog

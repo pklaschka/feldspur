@@ -4,15 +4,13 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import type { ReactNode, Ref } from "react";
-import { Caption, IconButton, Sheet } from "../../../ui/index.ts";
+import { Caption, cx, IconButton, Sheet } from "../../../ui/index.ts";
 import styles from "./StatusCard.module.css";
 
 /** How a card looks, each with its class in `StatusCard.module.css`. */
 const STATUS_CARD_TONES = {
   /** A sheet like any other. */
   plain: undefined,
-  /** The folder is written and current: an offset shadow in the good colour, only here. */
-  fresh: styles.fresh,
   /** The export waits for a decision: a border in the warning colour. */
   warn: styles.warn,
   /** The export failed: a border in the bad colour. */
@@ -27,10 +25,22 @@ const STATUS_CARD_TONES = {
  * @param props.role `alert` for a card that reports a failure or asks for a decision; it is read out when it appears.
  * @param props.onDismiss Shows a cross at the top right that closes the card's state.
  */
-export function StatusCard(props: {
+export function StatusCard({
+  heading,
+  badge,
+  tone,
+  className,
+  role,
+  headingRef,
+  onDismiss,
+  children,
+}: {
   heading: ReactNode;
   badge?: ReactNode;
   tone?: keyof typeof STATUS_CARD_TONES;
+  /** A class of the card that uses this frame, for what only that card looks like. */
+  className?: string;
+  // union: the one ARIA role a card can take
   role?: "alert";
   headingRef?: Ref<HTMLHeadingElement>;
   onDismiss?: () => void;
@@ -38,25 +48,28 @@ export function StatusCard(props: {
 }) {
   const { t } = useLingui();
   return (
-    <Sheet className={STATUS_CARD_TONES[props.tone ?? "plain"]} sectionProps={{ role: props.role }}>
+    <Sheet className={cx(STATUS_CARD_TONES[tone ?? "plain"], className)} sectionProps={{ role }}>
       <div className={styles.statusCard}>
         <header className={styles.header}>
-          <h2 ref={props.headingRef} tabIndex={-1} className={styles.heading}>
-            {props.heading}
+          <h2 ref={headingRef} tabIndex={-1} className={styles.heading}>
+            {heading}
           </h2>
-          {props.badge}
-          {props.onDismiss && (
+          {badge}
+          {onDismiss && (
             <IconButton
               icon="close"
               size="sm"
               variant="ghost"
-              label={t({ comment: "Room “Ausgabe”: closes the card about a failed or held export", message: "Schließen" })}
+              label={t({
+                comment: "Room “Ausgabe”: closes the card about a failed or held export",
+                message: "Schließen",
+              })}
               className={styles.dismiss}
-              onClick={props.onDismiss}
+              onClick={onDismiss}
             />
           )}
         </header>
-        {props.children}
+        {children}
       </div>
     </Sheet>
   );

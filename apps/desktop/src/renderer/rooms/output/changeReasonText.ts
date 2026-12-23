@@ -56,6 +56,15 @@ function formatSettingChange(settingChange: ExportSettingChange, i18n: I18n): st
   );
 }
 
+/** The reasons a kind can stand for; two kinds share one shape (`originalsChanged`, `originalsMissing`). */
+type ChangeReasonOfKind<Kind extends ExportChangeReason["kind"]> = ExportChangeReason extends infer Reason
+  ? Reason extends { kind: infer ReasonKind }
+    ? Kind extends ReasonKind
+      ? Reason
+      : never
+    : never
+  : never;
+
 /** The sentence of each reason, by its kind. */
 const REASON_TEXT = {
   olderVersion: (_reason, i18n) =>
@@ -132,7 +141,7 @@ const REASON_TEXT = {
       }),
     ),
 } as const satisfies {
-  [Kind in ExportChangeReason["kind"]]: (reason: Extract<ExportChangeReason, { kind: Kind }>, i18n: I18n) => string;
+  [Kind in ExportChangeReason["kind"]]: (reason: ChangeReasonOfKind<Kind>, i18n: I18n) => string;
 };
 
 /** The line of one reason below “Seitdem geändert”. */

@@ -4,18 +4,12 @@
  */
 @layer app {
   .statusCard {
-    /* The offset of the shadow of a folder that stands, and the height of a card's main button. */
+    /* The height of a card's main button. */
     --main-button-height: 38px;
 
     display: grid;
     gap: var(--space-3);
     min-inline-size: 0;
-  }
-
-  .fresh {
-    --fresh-shadow-offset: 6px;
-
-    box-shadow: var(--fresh-shadow-offset) var(--fresh-shadow-offset) 0 var(--good);
   }
 
   .warn {

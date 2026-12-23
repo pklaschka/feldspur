@@ -96,7 +96,7 @@ export function MontageVideoPurpose(props: {
  */
 export function ViewerNeedsVideoNote(props: { onChooseBoth: () => void; isDisabled: boolean }) {
   return (
-    <span className={styles.viewerNeedsVideoNote}>
+    <span className={styles.exportFilePurpose}>
       <strong>
         <Trans comment="Room “Ausgabe”, row of the viewer while the montage video is not chosen">
           Der Viewer braucht das Montagevideo.

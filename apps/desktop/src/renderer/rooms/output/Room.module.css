@@ -7,7 +7,12 @@
     /* The status column: 26 % of the window, between the narrowest card that still reads and the widest that helps. */
     --status-column-min-width: 340px;
     --status-column-max-width: 480px;
-    --status-column-width: clamp(var(--status-column-min-width), 26vw, var(--status-column-max-width));
+    --status-column-share: 26vw;
+    --status-column-width: clamp(
+      var(--status-column-min-width),
+      var(--status-column-share),
+      var(--status-column-max-width)
+    );
     /* The list of files grows with the window up to here. */
     --file-list-max-width: 1200px;
 
@@ -28,7 +33,14 @@
 
   /* The placeholder: the same columns, filled with muted surfaces. */
   .skeleton {
-    --status-column-width: clamp(340px, 26vw, 480px);
+    --status-column-min-width: 340px;
+    --status-column-max-width: 480px;
+    --status-column-share: 26vw;
+    --status-column-width: clamp(
+      var(--status-column-min-width),
+      var(--status-column-share),
+      var(--status-column-max-width)
+    );
     --sheet-height: 60vh;
     --card-height: 30vh;
 

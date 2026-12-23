@@ -27,7 +27,11 @@ const SPACE_NEED_TEXT = {
 function SpaceFailureSentence(props: { missingBytes: number | null; exportFailure: ExportFailure }) {
   const { i18n, t } = useLingui();
   if (props.missingBytes === null)
-    return <Trans comment="Room “Ausgabe”, card of a failed export: the drive is full, the amount is not known">Im Ausgabeordner ist kein Platz mehr.</Trans>;
+    return (
+      <Trans comment="Room “Ausgabe”, card of a failed export: the drive is full, the amount is not known">
+        Im Ausgabeordner ist kein Platz mehr.
+      </Trans>
+    );
   const missingSize = formatBytes(props.missingBytes, i18n.locale);
   const { spaceNeed } = props.exportFailure;
   return (
@@ -119,7 +123,9 @@ function WayOutButton(props: {
   }
   return (
     <Button {...shared} onClick={() => props.onStartExport({ parentDir })}>
-      <Trans comment="Room “Ausgabe”, card of a failed export: tries again into the same folder">Erneut versuchen</Trans>
+      <Trans comment="Room “Ausgabe”, card of a failed export: tries again into the same folder">
+        Erneut versuchen
+      </Trans>
     </Button>
   );
 }
@@ -146,7 +152,11 @@ export function FailedCard(props: {
       role={exportFailure.isAboutSpace ? "alert" : undefined}
       headingRef={props.headingRef}
       onDismiss={props.actions.dismissOutcome}
-      heading={<Trans comment="Room “Ausgabe”: heading of the card of a failed export">Die Ausgabe ist nicht fertig geworden.</Trans>}
+      heading={
+        <Trans comment="Room “Ausgabe”: heading of the card of a failed export">
+          Die Ausgabe ist nicht fertig geworden.
+        </Trans>
+      }
     >
       {exportFailure.isAboutSpace ? (
         <p>

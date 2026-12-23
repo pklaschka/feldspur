@@ -38,7 +38,9 @@ export function useSessionExport(sessionId: string) {
       if (outcome) return setSessionOutputOutcome(queryClient, job.sessionId, outcome);
       // The folder dialog was cancelled and nothing started: what the main process still knows about the last
       // export stands again.
-      return queryClient.invalidateQueries({ queryKey: getSessionOutputOutcomeQuery(platform, job.sessionId).queryKey });
+      return queryClient.invalidateQueries({
+        queryKey: getSessionOutputOutcomeQuery(platform, job.sessionId).queryKey,
+      });
     },
     onError: (error, job) => {
       showErrorToast(error);

@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
-import type { SessionOutputOverview, SessionView } from "../../../shared/api.ts";
+import type { ExportDefaults, OutputRun, SessionOutputOverview, SessionView } from "../../../shared/api.ts";
 import { ExportFileList } from "./ExportFileList.tsx";
 import { getExportFileListRows } from "./exportFileListRows.ts";
 import { FolderCheckDialog } from "./FolderCheckDialog.tsx";
@@ -61,6 +61,43 @@ function getOriginalsCheckedRow(outputRoomState: OutputRoomState) {
   ) : undefined;
 }
 
+/** The list of files as the room's state shows it, with the row “Originale geprüft” and the video settings. */
+function OutputFileList(props: {
+  outputRoomState: OutputRoomState;
+  sessionOutputOverview: SessionOutputOverview;
+  exportDefaults: ExportDefaults;
+  outputRun: OutputRun | null;
+  failureReason: string | null;
+  isStarting: boolean;
+  onChangeExportDefaults: (patch: Partial<ExportDefaults>) => void;
+}) {
+  const { outputRoomState, sessionOutputOverview, exportDefaults } = props;
+  return (
+    <ExportFileList
+      exportFileListRows={getExportFileListRows(outputRoomState, sessionOutputOverview.plannedExportFiles)}
+      sessionOutputOverview={sessionOutputOverview}
+      exportDefaults={exportDefaults}
+      isRealtime={exportDefaults.realtime || !sessionOutputOverview.formsEpisodes}
+      montagePosition={props.outputRun?.exportProgress?.montagePosition ?? null}
+      failureReason={props.failureReason}
+      isChoiceDisabled={outputRoomState.kind === "nothingToExport" || props.isStarting}
+      onChangeExportDefaults={props.onChangeExportDefaults}
+      originalsCheckedRow={getOriginalsCheckedRow(outputRoomState)}
+      montageVideoSettings={
+        outputRoomState.kind === "nothingToExport" ? undefined : (
+          <MontageVideoSettings
+            exportDefaults={exportDefaults}
+            montageVideoSizeBytes={sessionOutputOverview.montageVideoEstimate.sizeBytes}
+            formsEpisodes={sessionOutputOverview.formsEpisodes}
+            isAlwaysOpen={sessionOutputOverview.lastExport === null}
+            onChangeExportDefaults={props.onChangeExportDefaults}
+          />
+        )
+      }
+    />
+  );
+}
+
 /**
  * Everything the room “Ausgabe” shows once it knows the session's overview: the bar “Ausgabeordner”, the list of
  * files with the video settings, the status column, and the dialog with the result of a folder check. It follows the
@@ -90,31 +127,17 @@ export function OutputRoomContent(props: OutputRoomContentProps) {
   const failureReason = useFailureReason(sessionOutputOutcome);
   const isExportBlocked = outputRun !== null || sessionExport.isStarting;
   const isOtherSessionRunning = outputRun !== null && outputRoomState.kind !== "running";
-  const isRealtime = exportDefaults.realtime || !sessionOutputOverview.formsEpisodes;
   return (
     <>
       <OutputDirBar sessionOutputOverview={sessionOutputOverview} headingId={props.headingId} />
-      <ExportFileList
-        exportFileListRows={getExportFileListRows(outputRoomState, sessionOutputOverview.plannedExportFiles)}
+      <OutputFileList
+        outputRoomState={outputRoomState}
         sessionOutputOverview={sessionOutputOverview}
         exportDefaults={exportDefaults}
-        isRealtime={isRealtime}
-        montagePosition={outputRun?.exportProgress?.montagePosition ?? null}
+        outputRun={outputRun}
         failureReason={failureReason}
-        isChoiceDisabled={outputRoomState.kind === "nothingToExport" || sessionExport.isStarting}
+        isStarting={sessionExport.isStarting}
         onChangeExportDefaults={changeExportDefaults}
-        originalsCheckedRow={getOriginalsCheckedRow(outputRoomState)}
-        montageVideoSettings={
-          outputRoomState.kind === "nothingToExport" ? undefined : (
-            <MontageVideoSettings
-              exportDefaults={exportDefaults}
-              montageVideoSizeBytes={sessionOutputOverview.montageVideoEstimate.sizeBytes}
-              formsEpisodes={sessionOutputOverview.formsEpisodes}
-              isAlwaysOpen={sessionOutputOverview.lastExport === null}
-              onChangeExportDefaults={changeExportDefaults}
-            />
-          )
-        }
       />
       <OutputStatusColumn
         outputRoomState={outputRoomState}
