@@ -9,6 +9,11 @@
     /* Measures only this part knows. */
     --symbol-size: calc(7 * var(--grid));
     --menu-width: 264px;
+    --line-time-mark-width: 96px;
+    --wizard-width: 600px;
+    --wizard-icon-size: calc(8 * var(--grid));
+    --step-dot-size: calc(3 * var(--grid));
+    --step-line-width: 2px;
     --font-scale: 1;
     /* The base size as the tokens set it, kept for the choice “Schriftgröße” below. */
     --text-body-unscaled: var(--text-body);
@@ -43,14 +48,17 @@
     & .title {
       flex: none;
       gap: var(--space-3);
+      flex-wrap: wrap;
+      row-gap: 0;
       min-block-size: var(--head-line);
       padding: var(--space-2) var(--space-6);
 
+      /* The title is never cut: day and place go below it where the window is narrow. */
       & h1 {
-        overflow: hidden;
+        min-inline-size: 0;
         font-size: var(--text-headline);
         line-height: var(--leading-tight);
-        text-overflow: ellipsis;
+        white-space: normal;
       }
 
       & .symbol {
@@ -63,6 +71,7 @@
         padding: 0;
         color: var(--muted);
         font-size: var(--text-small);
+        white-space: normal;
       }
 
       & .wordmark {
@@ -85,13 +94,6 @@
 
       & .button {
         margin-block-start: var(--space-2);
-        border-color: var(--picture-ground-ink);
-        color: var(--picture-ground-ink);
-
-        &:hover {
-          background-color: var(--picture-ground-ink);
-          color: var(--picture-ground);
-        }
       }
     }
 
@@ -136,6 +138,166 @@
       border-radius: var(--radius-round);
       font-size: var(--text-label);
     }
+  }
+
+  /* ───── What the app never shows, in the look of the app ───── */
+  /* The main action of a dialog (`ui/Button`, primary). */
+  .button.fill {
+    min-block-size: var(--control-height);
+    border-color: var(--accent);
+    padding: 0 var(--space-4);
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: var(--weight-strong);
+
+    &:hover {
+      background-color: color-mix(in oklab, var(--accent) 88%, var(--ink));
+      color: var(--accent-ink);
+    }
+  }
+
+  /* “Zeit am Rand” as time mark (“#00:05:00-0#”): the column takes the longer text. */
+  .transcript[data-line-time="mark"] .transcript-line {
+    --time-column-width: calc(var(--line-time-mark-width) * var(--font-scale));
+  }
+
+  /* The device tracks' own line: what is heard stands on the sheet, not under the playhead. */
+  .lanes-header .timeline-label:last-child {
+    gap: var(--space-2);
+    padding-inline-start: var(--space-2);
+  }
+
+  /* “Erweiterte Tonspurkontrolle”: a dialog of the app, its three steps as a quiet line of dots under the title. */
+  .wizard {
+    inline-size: min(92vw, var(--wizard-width));
+  }
+
+  .wizard-header {
+    --ink: inherit;
+    --ink-2: inherit;
+
+    border-block-end: var(--hairline) solid var(--line);
+    padding: var(--space-3) var(--space-3) 0 var(--space-5);
+    background: none;
+    color: var(--ink);
+
+    & h2 {
+      font-size: var(--text-dialog-title);
+    }
+  }
+
+  .steps {
+    margin-block-start: var(--space-4);
+    padding-block-end: var(--space-3);
+    color: var(--muted);
+    font-size: var(--text-small);
+
+    &::before {
+      inset-block-start: calc((var(--step-dot-size) - var(--step-line-width)) / 2);
+      border-block-start: var(--step-line-width) dotted var(--line-2);
+    }
+
+    & li {
+      padding-block-start: var(--space-5);
+
+      &::before {
+        inline-size: var(--step-dot-size);
+        block-size: var(--step-dot-size);
+        border: var(--step-line-width) solid var(--control-border);
+        background-color: var(--panel);
+      }
+
+      &.done::before {
+        border-color: var(--accent);
+        background-color: var(--accent-soft);
+      }
+
+      &[aria-current="step"] {
+        color: var(--ink);
+        font-weight: var(--weight-strong);
+
+        &::before {
+          border-color: var(--accent);
+          background-color: var(--accent);
+        }
+
+        /* The flag of the old look: the dot alone says where one stands. */
+        &::after {
+          display: none;
+        }
+      }
+    }
+  }
+
+  .wizard-body {
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5) var(--space-2);
+
+    & .lead {
+      font-size: var(--text-title);
+    }
+  }
+
+  .gains .gain-icon {
+    inline-size: var(--wizard-icon-size);
+    block-size: var(--wizard-icon-size);
+    font-size: var(--text-small);
+  }
+
+  .why,
+  .hint,
+  .wizard-error dl {
+    font-size: var(--text-small);
+  }
+
+  .drop {
+    border-width: var(--step-line-width);
+    border-color: var(--control-border);
+    border-radius: var(--radius-surface);
+    background-image: none;
+
+    &.over {
+      border-color: var(--accent);
+    }
+
+    & code {
+      font-size: var(--text-title);
+      font-family: var(--font-ui);
+    }
+
+    & .or-divider {
+      font-size: var(--text-small);
+    }
+  }
+
+  .wizard-error {
+    border-radius: var(--radius-control);
+  }
+
+  .done-top h3 {
+    font-size: var(--text-title);
+  }
+
+  .wizard-footer {
+    padding: var(--space-3) var(--space-5) var(--space-4);
+  }
+
+  .dialog-header {
+    padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5);
+  }
+
+  .dialog-body {
+    padding: var(--space-1) var(--space-5) var(--space-5);
+  }
+
+  .keyboard-shortcut-list {
+    gap: var(--space-2) var(--space-5);
+    font-size: var(--text-small);
+  }
+
+  .warn-bar {
+    border-radius: var(--radius-control);
+    font-size: var(--text-small);
   }
 
   /* ───── In the app ───── */
