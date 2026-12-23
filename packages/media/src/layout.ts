@@ -50,20 +50,22 @@ export function toValidMontageFormat(value: unknown): MontageFormat {
   };
 }
 
-/** Is this the default? Then everything that depends on it (cache, estimate) stays as before issue #250. */
-export const isDefaultFormat = (format: MontageFormat): boolean =>
-  format.height === DEFAULT_FORMAT.height &&
-  format.fps === DEFAULT_FORMAT.fps &&
-  format.quality === DEFAULT_FORMAT.quality;
-
 /** Width for a frame height (16:9, even). */
 export const getWidthFor = (height: number): number => Math.round((height * 16) / 9 / 2) * 2;
 
+/** How `formatText` names the quality levels; the balanced one goes without saying. */
+const QUALITY_TEXT = {
+  small: ", Qualität klein",
+  balanced: "",
+  high: ", Qualität hoch",
+} as const satisfies Record<MontageQuality, string>;
+
 /**
- * “1280 × 720, 25 Bilder/s”: this is how the format appears in the LIESMICH and in the comparison “damals …, jetzt …”.
+ * How the exported files name the format: “1280 × 720, 25 Bilder/s”. Another quality than the balanced one is added
+ * (“1280 × 720, 25 Bilder/s, Qualität hoch”).
  */
 export const formatText = (format: MontageFormat): string =>
-  `${getWidthFor(format.height)} × ${format.height}, ${format.fps} Bilder/s`;
+  `${getWidthFor(format.height)} × ${format.height}, ${format.fps} Bilder/s${QUALITY_TEXT[format.quality]}`;
 
 /** Rectangle in the montage frame, in pixels from the top left corner. */
 export interface Box {

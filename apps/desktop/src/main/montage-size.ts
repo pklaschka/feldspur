@@ -35,7 +35,7 @@ export function getSizeFactor(ratios: number[] = getStoredSizeRatios()): number 
   return Math.exp(ratios.reduce((logSum, ratio) => logSum + Math.log(ratio), 0) / ratios.length);
 }
 
-/** Estimate for the preview in format `format` (resolution, frame rate), with the learned factor. */
+/** Estimate for the preview in format `format` (resolution, frame rate, quality), with the learned factor. */
 export function estimateMontageSize(
   sessionTranscript: Parameters<typeof estimateMontageBytes>[0],
   format: MontageFormat,

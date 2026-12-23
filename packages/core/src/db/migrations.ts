@@ -558,4 +558,15 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE export_records ADD COLUMN file_stamps TEXT NOT NULL DEFAULT '{}';
   ALTER TABLE export_records ADD COLUMN is_incomplete INTEGER NOT NULL DEFAULT 0;
   `,
+  // 31: Defaults for the export (= „Vorgaben für die Ausgabe“): resolution and frame rate, stored on their own so far,
+  // become the first values of `export_defaults`. What is missing or not valid there gets the default when read. The
+  // change log keeps its old entries: they name what was changed then, under the key it had.
+  `
+  INSERT INTO project_meta (key, value)
+    SELECT 'export_defaults',
+      json_object('videoHeight', json_extract(value, '$.height'), 'videoFps', json_extract(value, '$.fps'))
+    FROM project_meta
+    WHERE key = 'montage_format' AND json_valid(value) AND json_type(value) = 'object';
+  DELETE FROM project_meta WHERE key = 'montage_format';
+  `,
 ];
