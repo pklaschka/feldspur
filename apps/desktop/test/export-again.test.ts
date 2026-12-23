@@ -86,9 +86,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
       const again = await exportTo(id, out, { ...ALL, ...deselected });
       // Then: exactly the new files are in the folder, plus the foreign file
       expect(again.dir).toBe(first.dir);
-      expect(readdirSync(again.dir).sort()).toEqual(
-        [...again.files, "eigene-notiz.txt"].sort(),
-      );
+      expect(readdirSync(again.dir).sort()).toEqual([...again.files, "eigene-notiz.txt"].sort());
       for (const fileName of gone) expect(readdirSync(again.dir)).not.toContain(fileName);
       // And: the checksum list (where there is one) is correct for every file
       if (again.files.includes("manifest-sha256.txt"))

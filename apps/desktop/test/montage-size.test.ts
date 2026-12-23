@@ -55,7 +55,10 @@ describe.skipIf(!hasFFmpeg())("size estimate after an export", () => {
     learnMontageSize(store, sessionId, { montageMode: "realtime", episodes: false }, mp4, true, DEFAULT_FORMAT);
     // Then: one factor is remembered, and the next estimate hits the real size
     expect(JSON.parse(readFileSync(join(userData, "groessenschaetzung.json"), "utf8")).ratios).toHaveLength(1);
-    expect(getSessionOutputOverview(store, sessionId).montageVideoEstimate.sizeBytes / statSync(mp4).size).toBeCloseTo(1, 3);
+    expect(getSessionOutputOverview(store, sessionId).montageVideoEstimate.sizeBytes / statSync(mp4).size).toBeCloseTo(
+      1,
+      3,
+    );
     store.close();
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });

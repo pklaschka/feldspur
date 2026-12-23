@@ -145,7 +145,13 @@ describe("the running export in the cache", () => {
       announce = callback;
       return () => {};
     };
-    const { client, platform, queries, getOutdated } = await createFilledCache({}, { onOutputRun });
+    const { client, platform, queries, getOutdated } = await createFilledCache(
+      {},
+      {
+        onOutputRun,
+        getHistoryState: async () => ({ undo: null, redo: null, serial: 0 }),
+      },
+    );
     const historyQuery = getHistoryQuery(platform);
     await client.fetchQuery(historyQuery);
     followOutputRun(platform, client);
