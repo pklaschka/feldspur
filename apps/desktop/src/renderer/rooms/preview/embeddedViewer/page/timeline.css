@@ -287,6 +287,23 @@
       border-color: var(--control-border);
       color: var(--ink);
     }
+
+    /* Switched on it must catch the eye: solo filled with the accent, mute with the ink. */
+    &[aria-pressed="true"] {
+      font-weight: var(--weight-strong);
+    }
+
+    &.solo[aria-pressed="true"] {
+      border-color: var(--accent);
+      background-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    &.mute[aria-pressed="true"] {
+      border-color: var(--ink);
+      background-color: var(--ink);
+      color: var(--panel);
+    }
   }
 
   .clip {

@@ -513,7 +513,7 @@ try {
       const loweredDb = fullDb - (await measureAtSlider(50));
       console.log(`   Regler in der Mitte: ${loweredDb.toFixed(1)} dB leiser`);
       // Then: the raised recording is quieter by as much as any other, whatever the limiter does
-      expectThat(Math.abs(loweredDb - 12) < 1.5, `Half the slider takes away ${loweredDb.toFixed(1)} dB`);
+      expectThat(Math.abs(loweredDb - 8) < 1.5, `Half the slider takes away ${loweredDb.toFixed(1)} dB`);
       await listeningSlider.fill("100");
       // When: the step is taken back while the room is open
       await frame.getByRole("heading", { name: "Einsatztranskript" }).click();

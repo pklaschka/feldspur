@@ -34,10 +34,12 @@ export interface RunningApp {
 /**
  * Starts the app with the walk's project; called again for a restart. Its window is as large as the designs
  * (1440 × 900), and every page in it, also in a frame, can measure its sound (`measureOutputLevelDb`).
+ *
+ * @param chromiumSwitches Switches for Chromium, as on its command line.
  */
-export async function launch(): Promise<RunningApp> {
+export async function launch(chromiumSwitches: string[] = []): Promise<RunningApp> {
   const app = await electron.launch({
-    args: [".", join(dir, "Test.feldspur"), ...sandbox],
+    args: [...chromiumSwitches, ".", join(dir, "Test.feldspur"), ...sandbox],
     cwd: join(import.meta.dirname, ".."),
     env: { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" },
   });

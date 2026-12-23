@@ -76,7 +76,7 @@ function formatPlaybackBarHtml(isApp: boolean): string {
 }
 
 /** Which device tracks are heard (filled by the script), with the way back to all of them. */
-const MIX_STATE_HTML = `<span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" hidden>Alle hören</button>`;
+const MIX_STATE_HTML = `<span id="mix-state"></span><span class="grow"></span><button class="button small" id="mix-reset" type="button" style="visibility:hidden">Alle hören</button>`;
 
 /** The timeline's first row: the zoom buttons, the time range of the session and the ruler. */
 function formatTimelineRulerHtml({ plan }: SessionTranscript, isApp: boolean): string {

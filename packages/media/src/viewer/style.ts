@@ -328,8 +328,8 @@ svg.no-shrink { flex: none; }
 .image img { display: block; width: 100%; height: auto; }
 .context-ref { display: inline-flex; align-items: center; gap: 5px; border: none; background: none; padding: 0 2px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; font-family: "Source Sans 3", system-ui, sans-serif; }
 .context-ref:hover { color: var(--accent); text-decoration-color: currentColor; }
-mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padding: 0 1px; }
-mark.current { outline: 2px solid var(--accent); }
+::highlight(search-match) { background-color: var(--mark); color: var(--mark-ink); }
+::highlight(current-search-match) { background-color: var(--accent); color: var(--accent-ink); }
 .transcript[data-line-time="video"] .line-time-button .line-plain-time, .transcript[data-line-time="mark"] .line-time-button .line-plain-time, .transcript[data-line-time="plain-time"] .line-time-button .line-video-time, .transcript[data-line-time="mark"] .line-time-button .line-video-time, .transcript[data-line-time="plain-time"] .line-time-button .line-time-mark, .transcript[data-line-time="video"] .line-time-button .line-time-mark { display: none; }
 .transcript.no-line .kind-line, .transcript.no-diary .kind-diary, .transcript.no-photo .kind-photo, .transcript.no-tech .kind-start, .transcript.no-tech .kind-sync, .transcript.no-tech .kind-card { display: none; }
 .back { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; background: var(--rail); color: var(--rail-ink); border: none; border-radius: 999px; padding: 8px 16px 8px 12px; display: none; align-items: center; gap: 8px; box-shadow: 0 0 0 1px var(--rail-line), 0 10px 30px -8px rgb(var(--shadow) / 0.5); font-weight: 600; white-space: nowrap; }
@@ -486,7 +486,8 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 .no-image { font-style: italic; color: var(--muted); font-size: 0.9em; }
 .warn-bar { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); font-size: 0.86rem; flex: none; }
 .warn-bar svg { color: var(--warn); }
-/* Lange Einsätze: nur Zeilen im Blick zeichnen. Der Episodenkopf klebt und bleibt deshalb außen vor. */
+/* Lange Einsätze: nur Zeilen im Blick zeichnen. Der Episodenkopf klebt und bleibt deshalb außen vor.
+   Textknoten solcher Zeilen nie austauschen, sonst kann Chromium abstürzen: siehe findMatches in runtime.ts. */
 .transcript-line:not(.kind-episode) { content-visibility: auto; contain-intrinsic-size: auto 2.6em; }
 /* Zoom der Zeitleiste: der Inhalt jeder Bahn sitzt in .zin, das breiter ist als die Bahn und verschoben wird. */
 .timeline-track { overflow: clip; overflow-clip-margin: 2px; }

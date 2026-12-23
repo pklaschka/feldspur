@@ -197,11 +197,11 @@ Zeile (`keySheetHint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
 - **Sprung an eine Stelle** (`?plainDateTimeMs=`): Beginnt dort eine Zeile, wird genau sie die aktuelle
   (`findSessionTranscriptEntryIndexAt`). Die Position allein reicht nicht: Die Abschnitte der Montage beginnen auf ganzen
   Videobildern, die Zeilen nicht, und die Umrechnung landet bis zu ein halbes Bild davor, also auf der Zeile darüber.
-- **Weiches Scrollen** macht das Skript Bild für Bild selbst (`animateScrollTo` in `runtime.ts`), nicht der Browser mit
-  `behavior: "smooth"`: Ein Klick auf das X im Suchfeld während dessen Scrollens ließ auf dem Mac den Prozess der Seite
-  abstürzen (Electron 45, Ursache in Chromium nicht bekannt).
-- **Lautstärkeregler:** wirkt hinter dem Anheben leiser Aufnahmen und im Quadrat, damit er über den ganzen Weg gleichmäßig
-  leiser wird (Mitte: 12 dB).
+- **Suche:** Treffer färbt das Skript über benannte Bereiche (`CSS.highlights`, `findMatches` in `runtime.ts`), ohne den
+  Text der Zeilen anzufassen. Mit `<mark>` in den Zeilen stürzte das Fenster ab, sobald ein Programm über die
+  Bedienungshilfen mitlas; die ganze Erklärung steht an `findMatches`.
+- **Lautstärkeregler:** wirkt hinter dem Anheben leiser Aufnahmen und nach Gehör (Potenz 4/3), damit er über den ganzen
+  Weg gleichmäßig leiser wird (Mitte: 8 dB, ein Achtel: 24 dB).
 - **Fenstergrößen** (`columns.css`): ab 1250 px Fensterbreite die Spalten des Entwurfs; der Kontext nimmt sich seinen
   Platz vom Bild, das dadurch nie größer wird. In kleineren Fenstern stehen Bild und Einsatztranskript nebeneinander,
   Wiedergabeleiste und Zeitleiste darunter über die volle Breite, und der Kontext liegt an der Stelle des Bildes.

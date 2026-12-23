@@ -9,6 +9,7 @@
     --mark-row-height: calc(3 * var(--grid));
     --diamond-size: 6px;
     --legend-gap: 6px;
+    --mix-width: 220px;
     /* Where the tracks begin, from the left edge of the time line: set by the viewer's script. */
     --label-width: 0px;
   }
@@ -95,7 +96,11 @@
       opacity: 0.45;
     }
 
+    /* As wide whatever it says: with S and M nothing around it may move to another line. */
     & .legend-mix {
+      flex: 1 0 var(--mix-width);
+      justify-content: end;
+      min-inline-size: 0;
       color: var(--ink-2);
     }
   }

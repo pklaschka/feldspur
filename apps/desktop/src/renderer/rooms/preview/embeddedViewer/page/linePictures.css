@@ -159,10 +159,6 @@
     }
   }
 
-  mark {
-    border-radius: var(--radius-row);
-  }
-
   .back {
     border-radius: var(--radius-round);
     font-size: var(--text-small);

@@ -13,6 +13,7 @@ import { createSessionTranscript, getViewerParts, type getViewerData } from "@fe
 import { runViewer, type ViewerHandle, type ViewerHost, type ViewerViewState } from "@feldspur/media/viewer-runtime";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type MockInstance } from "vite-plus/test";
 import { readMp4Audio } from "../../../packages/media/src/viewer/mp4-audio.ts";
+import { getHighlightedTexts, stubHighlights } from "./stand-in-highlights.ts";
 
 const HOUR_MS = 3_600_000;
 /** Session time on the field day (or `day` of September 2026) as `PlainDateTimeMs`. */
@@ -253,6 +254,7 @@ const isPressed = (deviceTrackIndex: number, buttonKind: "solo" | "mute") =>
 // removed by hand, otherwise an earlier viewer would answer the keys of the next one.
 let documentListeners: MockInstance<typeof document.addEventListener>;
 beforeEach(() => {
+  stubHighlights();
   documentListeners = vi.spyOn(document, "addEventListener");
 });
 afterEach(async () => {
@@ -262,6 +264,7 @@ afterEach(async () => {
   for (const [type, listener, options] of documentListeners.mock.calls)
     document.removeEventListener(type, listener, options);
   documentListeners.mockRestore();
+  vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
 
@@ -313,6 +316,23 @@ describe("Viewer: buttons « » and the timeline", () => {
     expect(document.querySelector<HTMLElement>("#marks .diary-entry-referred-range")!.title).toBe(
       "Tagebucheintrag bezieht sich auf 10:25–11:00",
     );
+  });
+
+  it("puts the text right in browsers that never say that scrolling ended", () => {
+    // Given: a text pane 1000 px high; the DOM stand-in has no `scrollend`, like Safari before 26.2
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const { viewer } = showViewer();
+    const scroller = getElement("scroll");
+    vi.spyOn(scroller, "clientHeight", "get").mockReturnValue(1000);
+    const scrollTo = vi.spyOn(scroller, "scrollTo").mockImplementation(() => {});
+    // When: the text scrolls smoothly to the next line, but does not arrive
+    viewer.seek(60, { shouldFollow: true });
+    expect(scrollTo).toHaveBeenCalled();
+    const scrollTopBefore = scroller.scrollTop;
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    // Then: it is put right afterwards
+    expect(scroller.scrollTop).not.toBe(scrollTopBefore);
   });
 
   it("labels episodes “E1”, marks the reference clock and draws the time a diary entry refers to", () => {
@@ -811,61 +831,6 @@ describe("Viewer: restoring the view", () => {
     await waitForFrames(4);
   });
 
-  /**
-   * Searches for the last line, goes to it with Enter and lets the smooth scrolling run for 100 ms, by a clock of its
-   * own: `passTime` lets it run on.
-   */
-  async function startScrollingToHit() {
-    let nowMs = performance.now();
-    const clock = vi.spyOn(performance, "now").mockImplementation(() => nowMs);
-    onTestFinished(() => clock.mockRestore());
-    const passTime = async (durationMs: number) => {
-      nowMs += durationMs;
-      await waitForFrames(4);
-    };
-    showViewer();
-    const scroller = layOutLines();
-    const queryInput = getElement<HTMLInputElement>("search-query");
-    queryInput.value = "Zeile 4";
-    queryInput.dispatchEvent(new Event("input"));
-    queryInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
-    await passTime(100);
-    return { scroller, queryInput, passTime };
-  }
-  const HIT_SCROLL_TOP = 3 * LINE_HEIGHT - LIST_HEIGHT * 0.3;
-
-  it("scrolls smoothly to a hit without the browser's own smooth scrolling", async () => {
-    const scrollTo = vi.spyOn(Element.prototype, "scrollTo");
-    const { scroller, passTime } = await startScrollingToHit();
-    // Then: it is under way
-    expect(scroller.scrollTop).toBeGreaterThan(0);
-    expect(scroller.scrollTop).toBeLessThan(HIT_SCROLL_TOP);
-    // And: it arrives with the hit a good quarter below the top edge
-    await passTime(400);
-    expect(scroller.scrollTop).toBeCloseTo(HIT_SCROLL_TOP);
-    expect(scrollTo).not.toHaveBeenCalled();
-  });
-
-  it("empties the search while the text still scrolls to the hit", async () => {
-    const { scroller, queryInput, passTime } = await startScrollingToHit();
-    // When: the cross in the field is clicked
-    queryInput.value = "";
-    queryInput.dispatchEvent(new Event("input"));
-    queryInput.dispatchEvent(new Event("search"));
-    // Then: the marks are gone, and the text comes to rest where the hit was
-    expect(document.querySelectorAll("#transcript mark")).toHaveLength(0);
-    await passTime(400);
-    expect(scroller.scrollTop).toBeCloseTo(HIT_SCROLL_TOP);
-  });
-
-  it("stops scrolling to the hit as soon as someone scrolls themselves", async () => {
-    const { scroller, passTime } = await startScrollingToHit();
-    scroller.dispatchEvent(new Event("wheel"));
-    const stoppedAt = scroller.scrollTop;
-    await passTime(400);
-    expect(scroller.scrollTop).toBe(stoppedAt);
-  });
-
   it("brings back what was searched for and the section of the timeline", async () => {
     const { viewer } = showViewer();
     layOutLines();
@@ -875,7 +840,7 @@ describe("Viewer: restoring the view", () => {
       visibleTimelineRange: { fromSeconds: 600, toSeconds: 1500 },
     });
     expect(getElement<HTMLInputElement>("search-query").value).toBe("Zeile");
-    expect(document.querySelectorAll("#transcript mark")).toHaveLength(LINE_SECONDS.length);
+    expect(getHighlightedTexts("search-match")).toHaveLength(LINE_SECONDS.length);
     expect(viewer.state).toMatchObject({ searchText: "Zeile", viewFrom: 600, viewTo: 1500 });
     // And: the position is the one named, not that of the first hit
     expect(viewer.state.time).toBe(700);
@@ -999,13 +964,43 @@ describe("Viewer: what the search finds", () => {
     searchQuery.value = typedText;
     searchQuery.dispatchEvent(new Event("input", { bubbles: true }));
     const lineBody = document.querySelector("#transcript .body")!;
-    expect([...lineBody.querySelectorAll("mark")].map((mark) => mark.textContent)).toEqual(markedTexts);
+    expect(getHighlightedTexts("search-match")).toEqual(markedTexts);
     // And: the line reads as before
     expect(lineBody.textContent).toBe(lineText);
+  });
+
+  it("leaves the nodes of the lines alone: Chromium crashes when text out of sight is replaced", () => {
+    showViewer();
+    const observer = new MutationObserver(() => {});
+    const lines = getElement("transcript");
+    observer.observe(lines, { childList: true, characterData: true, subtree: true });
+    // When: something is searched for, gone to and deleted again
+    const searchQuery = getElement<HTMLInputElement>("search-query");
+    searchQuery.value = "Zeile";
+    searchQuery.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(getHighlightedTexts("search-match")).toEqual(LINE_SECONDS.map(() => "Zeile"));
+    searchQuery.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(getHighlightedTexts("current-search-match")).toEqual(["Zeile"]);
+    searchQuery.value = "";
+    searchQuery.dispatchEvent(new Event("input", { bubbles: true }));
+    // Then: nothing is highlighted any more, and no line was touched
+    expect([...getHighlightedTexts("search-match"), ...getHighlightedTexts("current-search-match")]).toEqual([]);
+    expect(observer.takeRecords()).toEqual([]);
+    observer.disconnect();
   });
 });
 
 describe("Viewer in the app: playback settings", () => {
+  it("keeps the room of “Alle hören” while nothing is switched, so that solo moves nothing", () => {
+    showViewer();
+    const hearAllButton = getElement("mix-reset");
+    expect([hearAllButton.hidden, hearAllButton.style.visibility]).toEqual([false, "hidden"]);
+    document.querySelector<HTMLElement>(".track-button.solo")!.click();
+    expect([hearAllButton.hidden, hearAllButton.style.visibility]).toEqual([false, ""]);
+    hearAllButton.click();
+    expect([hearAllButton.hidden, hearAllButton.style.visibility]).toEqual([false, "hidden"]);
+  });
+
   it("reports speed, volume, solo and mute, and a new viewer takes them over", () => {
     const onPlaybackSettingsChange = vi.fn<NonNullable<ViewerHost["onPlaybackSettingsChange"]>>();
     const { viewer } = showViewer("realtime", { onPlaybackSettingsChange });
@@ -1035,7 +1030,7 @@ describe("Viewer in the app: playback settings", () => {
     // Then: it sounds and looks the same
     expect(restored.video).toMatchObject({ playbackRate: 1.25, muted: true });
     // Two fifths of the slider: by ear, not as the gain itself
-    expect(restored.video.volume).toBeCloseTo(0.16);
+    expect(restored.video.volume).toBeCloseTo(0.4 ** (4 / 3));
     expect(restored.mix).toHaveBeenLastCalledWith([2]);
     expect(isPressed(1, "solo") && isPressed(0, "mute")).toBe(true);
     expect(getElement("rate-value").textContent).toBe("1,25×");

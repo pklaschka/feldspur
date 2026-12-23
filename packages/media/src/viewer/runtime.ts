@@ -285,58 +285,6 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return `#${padTwoDigits(Math.floor(wholeSeconds / 3600))}:${padTwoDigits(Math.floor(wholeSeconds / 60) % 60)}:${padTwoDigits(wholeSeconds % 60)}-${tenths % 10}#`;
   };
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  /** How long the text or the context scrolls to a line, in ms. */
-  const SCROLL_DURATION_MS = 350;
-  /** Stops the scrolling `animateScrollTo` has under way; `null` while nothing scrolls by itself. */
-  let stopScrollAnimation: (() => void) | null = null;
-  /**
-   * Scrolls `item` smoothly to `getWantedOffset()` px below the top edge of `scrollContainer`; with less motion at
-   * once. Whoever scrolls themselves meanwhile stops it, and so does the next call.
-   *
-   * Frame by frame and not with the browser's `behavior: "smooth"`: when the cross in the search field was clicked
-   * while that one ran, the page's process crashed in Chromium on the Mac (Electron 45; why is not known). It also aims at where the line was estimated to be; here the way is measured anew in every frame, so the line is
-   * met although lines on the way get their real height only once shown.
-   *
-   * @param onArrived Called at the end, unless it was stopped.
-   */
-  function animateScrollTo(
-    scrollContainer: HTMLElement,
-    item: HTMLElement,
-    getWantedOffset: () => number,
-    onArrived = () => {},
-  ) {
-    stopScrollAnimation?.();
-    const getDistance = () =>
-      item.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top - getWantedOffset();
-    const whole = getDistance();
-    if (reducedMotion.matches) {
-      scrollContainer.scrollTop += whole;
-      onArrived();
-      return;
-    }
-    const listeners = new AbortController();
-    const stop = () => {
-      listeners.abort();
-      if (stopScrollAnimation === stop) stopScrollAnimation = null;
-    };
-    stopScrollAnimation = stop;
-    for (const eventName of ["wheel", "touchstart", "pointerdown", "keydown"])
-      scrollContainer.addEventListener(eventName, stop, { passive: true, signal: listeners.signal });
-    const startedAt = performance.now();
-    const step = () => {
-      if (stopScrollAnimation !== stop) return;
-      const share = Math.min(1, Math.max(0, (performance.now() - startedAt) / SCROLL_DURATION_MS));
-      // What is left of the way: fast at first, gently at the end.
-      scrollContainer.scrollTop += getDistance() - whole * (1 - share) ** 3;
-      if (share < 1) {
-        requestAnimationFrame(step);
-        return;
-      }
-      stop();
-      onArrived();
-    };
-    requestAnimationFrame(step);
-  }
   const formatPercent = (seconds: number) => `${(seconds / DURATION_SECONDS) * 100}%`;
   const app = getElement("app");
   const video = host ? host.video : getElement<HTMLVideoElement>("video-element");
@@ -356,7 +304,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     // What is searched for: as typed, and as `toSearchableText` folds it.
     searchText: "",
     query: "",
-    hits: [] as { entry: Entry; mark: HTMLElement }[],
+    hits: [] as { entry: Entry; match: Range }[],
     hitIndex: -1,
     // Device tracks switched to solo and mute (index in `lanes`).
     solo: new Set<number>(),
@@ -446,30 +394,54 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     searchableTexts.set(text, searchableText);
     return searchableText;
   }
-  function fillText(node: HTMLElement, text: string): number {
-    // Only text nodes, never innerHTML with data.
-    node.textContent = "";
-    if (!state.query) {
-      node.textContent = text;
-      return 0;
-    }
+  /**
+   * Where the search text stands in `text`, the text of `node`, as ranges that `highlight` colours.
+   *
+   * **Do not wrap the matches in `<mark>` elements, and never replace text nodes of a line once it is there.** That
+   * crashed the whole window (December 2026, Electron 45.3.2, exit code 5), and only sometimes:
+   *
+   * - Lines out of sight are not laid out (`content-visibility: auto` in `style.ts`). If their text nodes are
+   *   replaced meanwhile, the laid-out text Chromium still keeps for them refers to nodes that are gone.
+   * - If a program reads the page through the accessibility interface, Chromium describes every piece of text with its
+   *   neighbours on the line, meets such a gap, and a check of its own ends the process:
+   *   `AXBlockFlowData::ComputeNeighborOnLine`, `ax_block_flow_iterator.cc:184`.
+   * - Such a program need not be a screen reader. On the Mac where it was found, a grammar checker and a dictation
+   *   program were running, and no VoiceOver.
+   *
+   * To see it: put text nodes into such lines anew while they scroll fast, with the app started with
+   * `--force-renderer-accessibility=complete`. Changing the `data` of a text node did no harm, nor did replacing text
+   * where `content-visibility` was not used. Switching off Chromium's feature `AccessibilityBlockFlowIterator` is said
+   * to only move the crash (https://github.com/github/app/issues/3200), and switching off accessibility would lock
+   * out people who need it. `viewer-actions.test.ts` checks that a search leaves the nodes alone,
+   * `preview-resilience.e2e.ts` searches in the running app with accessibility on.
+   */
+  function findMatches(node: HTMLElement, text: string): Range[] {
+    const textNode = node.firstChild;
+    if (!state.query || !textNode) return [];
     const { folded, starts, ends } = toSearchableText(text);
+    const matches: Range[] = [];
     let from = 0;
     let searchFrom = 0;
-    let matchCount = 0;
     for (;;) {
       const index = folded.indexOf(state.query, searchFrom);
-      if (index < 0) break;
+      if (index < 0) return matches;
       searchFrom = index + state.query.length;
       // The second “s” of an “ß” that is marked already is no hit of its own.
       if (starts[index]! < from) continue;
-      const to = ends[searchFrom - 1]!;
-      node.append(text.slice(from, starts[index]), createElement("mark", "", text.slice(starts[index], to)));
-      from = to;
-      matchCount++;
+      from = ends[searchFrom - 1]!;
+      const match = document.createRange();
+      match.setStart(textNode, starts[index]!);
+      match.setEnd(textNode, from);
+      matches.push(match);
     }
-    node.append(text.slice(from));
-    return matchCount;
+  }
+  /** Colours `matches` as `::highlight(name)` says. A browser without it still finds and counts, only uncoloured. */
+  function highlight(name: "search-match" | "current-search-match", matches: Range[]) {
+    if (!("highlights" in CSS)) return;
+    const highlighted = new Highlight(...matches);
+    // The current match lies in one of the others and stands above it.
+    highlighted.priority = name === "current-search-match" ? 1 : 0;
+    CSS.highlights.set(name, highlighted);
   }
 
   // Show and hide line kinds
@@ -540,8 +512,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     toggleContext(true);
     const item = document.getElementById(id);
     if (!item) return;
-    // As far below the edge as its `scroll-margin-top`.
-    animateScrollTo(getElement("context-list"), item, () => parseFloat(getComputedStyle(item).scrollMarginTop) || 0);
+    item.scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "auto" : "smooth" });
     // The item a reference jumped to stays marked until another one is chosen.
     for (const contextItem of contextItems) contextItem.li.removeAttribute("aria-current");
     item.setAttribute("aria-current", "true");
@@ -727,7 +698,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // Device tracks exist only if the video has them (from two devices with audio).
   getElement("track-control-button").hidden = controllable.length < 2;
   // In the app “Zu hören: …” stands in the legend; with a single audio track there is nothing to say.
-  if (host) getElement("mix-state").hidden = controllable.length < 2;
+  if (host) getElement("mix-state").parentElement!.hidden = controllable.length < 2;
 
   const seekSlider = getElement<HTMLInputElement>("seek");
   seekSlider.max = String(Math.floor(DURATION_SECONDS));
@@ -1177,7 +1148,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * Therefore it is adjusted without animation in the next frames until the line stays put.
    */
   function scrollLineTo(item: HTMLElement, want: number, done?: (wasSuperseded: boolean) => void) {
-    stopScrollAnimation?.();
+    scrollTarget = null;
     // A later call takes over: two of them adjusting towards different lines would move the text back and forth
     // frame by frame, and neither would see its line stay still.
     const scrollLineRun = ++lastScrollLineRun;
@@ -1208,15 +1179,36 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     // Only shift when the line leaves the calm area: that way the text stands still most of the time.
     if (!always && top > Math.max(height * 0.12, 70) && top + item.offsetHeight < height * 0.7) return;
     const want = getFollowOffset();
-    // Do not animate long distances: smooth only when the target is almost in view already.
+    // Do not animate long distances: across estimated heights a smooth scroll lands off target and would have to
+    // jump at the end. Smooth only when the target is almost in view already.
     if (reducedMotion.matches || Math.abs(top - want) > height * 1.5) return scrollLineTo(item, want);
     const maxScrollTop = scroller.scrollHeight - height;
     const wantedScrollTop = Math.max(0, Math.min(scroller.scrollTop + top - want, maxScrollTop));
-    // Already as near as the text allows: nothing would move.
+    // Already as near as the text allows: nothing would move, and no `scrollend` would ever release `scrollTarget`.
     if (Math.abs(wantedScrollTop - scroller.scrollTop) < 1) return;
-    state.scriptScrollUntil = performance.now() + 900;
-    animateScrollTo(scroller, item, getFollowOffset);
+    scrollSmoothlyTo(item, want);
   }
+  /** The line smooth scrolling is on its way to, and how far (px) below the top edge of the text it shall stand. */
+  let scrollTarget: { item: HTMLElement; want: number } | null = null;
+  function scrollSmoothlyTo(item: HTMLElement, want: number) {
+    if (reducedMotion.matches) return scrollLineTo(item, want);
+    // One still adjusting towards another line would hold the text back.
+    lastScrollLineRun++;
+    scrollTarget = { item, want };
+    state.scriptScrollUntil = performance.now() + 900;
+    scroller.scrollTo({ top: Math.max(0, scroller.scrollTop + getOffsetInScroller(item) - want), behavior: "smooth" });
+    // Safari before 26.2 never says that scrolling ended; without it the text would no longer keep its place either.
+    if (!("onscrollend" in scroller)) setTimeout(settleScrolling, 900);
+  }
+  // Lines outside the view have only an estimated height (content-visibility, images load late). If the
+  // line is not where it should be after scrolling, adjust once without animation.
+  function settleScrolling() {
+    const target = scrollTarget;
+    scrollTarget = null;
+    if (target && Math.abs(getOffsetInScroller(target.item) - target.want) >= 24)
+      scrollLineTo(target.item, target.want);
+  }
+  scroller.addEventListener("scrollend", settleScrolling);
   function setFollow(on: boolean, quiet?: boolean) {
     state.isFollowing = on;
     getElement("sheet").dataset.follows = String(on);
@@ -1245,6 +1237,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     state.scriptScrollUntil = 0;
     // Whoever scrolls takes over from `scrollLineTo`, which would otherwise pull the text back for up to a second.
     lastScrollLineRun++;
+    scrollTarget = null;
   };
   for (const eventName of ["wheel", "touchstart", "touchmove"])
     scroller.addEventListener(eventName, noteUserScroll, { passive: true });
@@ -1287,8 +1280,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     });
   }
   new ResizeObserver(() => {
-    // `animateScrollTo` measures its way anew in every frame.
-    if (!anchor || stopScrollAnimation || noting) return;
+    // During smooth scrolling `scrollend` catches up; an intervention here would cancel the scrolling.
+    if (!anchor || scrollTarget || noting) return;
     const scrollOffset = getOffsetInScroller(anchor.li) - anchor.dy;
     if (Math.abs(scrollOffset) < 1) return;
     state.scriptScrollUntil = Math.max(state.scriptScrollUntil, performance.now() + 100);
@@ -1471,9 +1464,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("rate").addEventListener("click", () => setRate(RATES[(RATES.indexOf(state.rate) + 1) % RATES.length]!));
   /**
    * The gain for a position of the volume slider. Hearing judges in ratios: used as the gain itself, the upper half of
-   * the slider would hardly be heard. Squared, each half of the way down takes away 12 dB.
+   * the slider would hardly be heard; squared, quiet recordings are gone in its lowest quarter already. In between,
+   * each half of the way down takes away 8 dB.
    */
-  const toListeningGain = (sliderVolume: number) => sliderVolume ** 2;
+  const toListeningGain = (sliderVolume: number) => sliderVolume ** (4 / 3);
   function applyVolume() {
     // If the viewer plays the device tracks itself, the video stays muted, otherwise the mix would be heard twice.
     const engineOn = isEngineWanted();
@@ -1788,7 +1782,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       item.muteButton?.setAttribute("aria-pressed", String(state.mute.has(laneIndex)));
       item.row.dataset.audible = String(!custom || (item.lane.audio > 0 && isAudible(laneIndex)));
     });
-    getElement("mix-reset").hidden = !solos.length && !mutes.length;
+    // Invisible and not gone: it keeps its room, otherwise the timeline would grow and the picture shrink with S and M.
+    getElement("mix-reset").style.visibility = solos.length || mutes.length ? "" : "hidden";
     const formatNames = (laneList: typeof lanes) => laneList.map((laneRow) => laneRow.lane.title).join(", ");
     getElement("mix-state").textContent =
       custom && state.rate !== 1 && !nativeOk
@@ -2056,15 +2051,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   function search() {
     state.searchText = getElement<HTMLInputElement>("search-query").value;
     state.query = toSearchableText(state.searchText.trim()).folded;
-    state.hits = [];
-    for (const entry of entries)
-      for (const body of entry.bodies) {
-        const matchCount = fillText(body.node, body.text);
-        if (matchCount && isVisible(entry))
-          body.node.querySelectorAll("mark").forEach((mark) => state.hits.push({ entry, mark }));
-      }
-    let contextMatchCount = 0;
-    for (const item of contextItems) if (item.body) contextMatchCount += fillText(item.body, item.text);
+    state.hits = entries
+      .filter(isVisible)
+      .flatMap((entry) =>
+        entry.bodies.flatMap((body) => findMatches(body.node, body.text).map((match) => ({ entry, match }))),
+      );
+    const contextMatches = contextItems.flatMap((item) => (item.body ? findMatches(item.body, item.text) : []));
+    highlight("search-match", [...state.hits.map((hit) => hit.match), ...contextMatches]);
+    highlight("current-search-match", []);
     getElement("marks")
       .querySelectorAll(".hit")
       .forEach((hitMark) => hitMark.remove());
@@ -2079,7 +2073,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     state.hitIndex = -1;
     getElement("search-count").textContent = hasQuery
       ? (state.hits.length ? `${state.hits.length} Treffer` : "kein Treffer") +
-        (contextMatchCount ? ` · ${contextMatchCount} im Kontext` : "")
+        (contextMatches.length ? ` · ${contextMatches.length} im Kontext` : "")
       : "";
     getElement("empty").style.display = entries.some(
       (entry) => entry.kind !== "episode" && entry.kind !== "end" && isVisible(entry),
@@ -2092,16 +2086,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   function goToHit(direction: number) {
     if (!state.hits.length) return;
-    if (state.hitIndex >= 0) state.hits[state.hitIndex]!.mark.classList.remove("current");
     state.hitIndex = (state.hitIndex + direction + state.hits.length) % state.hits.length;
     const hit = state.hits[state.hitIndex]!;
-    hit.mark.classList.add("current");
+    highlight("current-search-match", [hit.match]);
     getElement("search-count").textContent = `${state.hitIndex + 1} von ${state.hits.length}`;
     if (state.isFollowing) setFollow(false);
-    state.scriptScrollUntil = performance.now() + 900;
-    const getHitOffset = () => scroller.clientHeight * 0.3;
-    // Lines around the hit are drawn for the first time only as it arrives: stay until it stands still.
-    animateScrollTo(scroller, hit.entry.item, getHitOffset, () => scrollLineTo(hit.entry.item, getHitOffset()));
+    scrollSmoothlyTo(hit.entry.item, scroller.clientHeight * 0.3);
   }
   const queryInput = getElement<HTMLInputElement>("search-query");
   // Only in the app: the field is folded away behind the magnifier button and opens in its place.

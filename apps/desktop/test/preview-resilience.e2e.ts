@@ -46,8 +46,14 @@ const SEARCHES: [query: string, markedText: string][] = [
 ];
 /** How often a held key repeats before it is let go. */
 const REPEAT_COUNT = 8;
+/** Lines of the long session: many times what fits into the window. */
+const LONG_LINE_COUNT = 200;
+/** How often its search is typed and deleted while the text scrolls; with the crash it took fewer than ten. */
+const TYPING_ROUNDS = 30;
 
-const runningApp = await launch();
+// As if a program read the page through the accessibility interface, which on the Mac many do: Chromium has crashed
+// over it.
+const runningApp = await launch(["--force-renderer-accessibility=complete"]);
 const { app, page } = runningApp;
 let failed = false;
 
@@ -81,52 +87,89 @@ try {
   let marketId = "";
   let shortId = "";
   let nightId = "";
+  let longId = "";
   let brokenId = "";
-  await step("Four sessions are prepared: a market, a fraction of a second, a night, damaged files", async () => {
-    await page.waitForFunction(() => "feldspur" in window);
-    marketId = await createSession("Markt", [
-      createRecording({ fileName: "ZOOM0001.m4a", startPlainTimeString: "10:00:00", durationSeconds: 60, toneHz: 440 }),
-      createRecording({ fileName: "C0002.MP4", startPlainTimeString: "10:20:00", durationSeconds: 20, toneHz: 660 }),
-    ]);
-    shortId = await createSession("Kurz", [
-      createRecording({ fileName: "C0003.MP4", startPlainTimeString: "11:00:00", durationSeconds: 0.2, toneHz: 550 }),
-    ]);
-    nightId = await createSession("Nacht", [
-      createRecording({
-        fileName: "ZOOM0004.m4a",
-        startPlainDateString: Temporal.PlainDate.from(TODAY).subtract({ days: 1 }).toString(),
-        startPlainTimeString: "23:59:30",
-        durationSeconds: 60,
-        toneHz: 330,
-      }),
-    ]);
-    const brokenVideoPath = createRecording({
-      fileName: "C0005.MP4",
-      startPlainTimeString: "12:00:00",
-      durationSeconds: 5,
-      toneHz: 220,
-    });
-    const brokenPicturePath = createPicture("PXL_kaputt.jpg", "12:00:02");
-    writeFileSync(brokenVideoPath, "kein Video");
-    writeFileSync(brokenPicturePath, "kein Bild");
-    brokenId = await createSession("Kaputt", [
-      createRecording({ fileName: "ZOOM0006.m4a", startPlainTimeString: "12:00:00", durationSeconds: 10, toneHz: 440 }),
-      brokenVideoPath,
-      brokenPicturePath,
-    ]);
-    await goTo(marketId);
-    const recordingId = (await readSessionView(page)).sources.find((source) => source.fileName === "ZOOM0001.m4a")!.id;
-    await page.evaluate(
-      async ([sessionId, id, lineTexts]) => {
-        const { feldspur } = window as unknown as { feldspur: FeldspurApi };
-        for (const [atMediaMs, text] of lineTexts)
-          await feldspur.addTranscriptLine(id, { atMediaMs, speaker: "B1", text });
-        // The 19 minutes between the two files become a gap the montage can skip.
-        await feldspur.updateSession(sessionId, { episodes: true });
-      },
-      [marketId, recordingId, LINE_TEXTS] as const,
-    );
-  });
+  await step(
+    "Five sessions are prepared: a market, a fraction of a second, a night, a long one, damaged files",
+    async () => {
+      await page.waitForFunction(() => "feldspur" in window);
+      marketId = await createSession("Markt", [
+        createRecording({
+          fileName: "ZOOM0001.m4a",
+          startPlainTimeString: "10:00:00",
+          durationSeconds: 60,
+          toneHz: 440,
+        }),
+        createRecording({ fileName: "C0002.MP4", startPlainTimeString: "10:20:00", durationSeconds: 20, toneHz: 660 }),
+      ]);
+      shortId = await createSession("Kurz", [
+        createRecording({ fileName: "C0003.MP4", startPlainTimeString: "11:00:00", durationSeconds: 0.2, toneHz: 550 }),
+      ]);
+      nightId = await createSession("Nacht", [
+        createRecording({
+          fileName: "ZOOM0004.m4a",
+          startPlainDateString: Temporal.PlainDate.from(TODAY).subtract({ days: 1 }).toString(),
+          startPlainTimeString: "23:59:30",
+          durationSeconds: 60,
+          toneHz: 330,
+        }),
+      ]);
+      longId = await createSession("Lang", [
+        createRecording({
+          fileName: "ZOOM0007.m4a",
+          startPlainTimeString: "14:00:00",
+          durationSeconds: 300,
+          toneHz: 440,
+        }),
+      ]);
+      await goTo(longId);
+      await page.evaluate(
+        async ([id, lineCount]) => {
+          const { feldspur } = window as unknown as { feldspur: FeldspurApi };
+          for (let line = 0; line < lineCount; line++)
+            await feldspur.addTranscriptLine(id, {
+              atMediaMs: line * 1400,
+              speaker: "B1",
+              text: `Zeile ${line} vom Stand auf dem Markt`,
+            });
+        },
+        [(await readSessionView(page)).sources[0]!.id, LONG_LINE_COUNT] as const,
+      );
+      const brokenVideoPath = createRecording({
+        fileName: "C0005.MP4",
+        startPlainTimeString: "12:00:00",
+        durationSeconds: 5,
+        toneHz: 220,
+      });
+      const brokenPicturePath = createPicture("PXL_kaputt.jpg", "12:00:02");
+      writeFileSync(brokenVideoPath, "kein Video");
+      writeFileSync(brokenPicturePath, "kein Bild");
+      brokenId = await createSession("Kaputt", [
+        createRecording({
+          fileName: "ZOOM0006.m4a",
+          startPlainTimeString: "12:00:00",
+          durationSeconds: 10,
+          toneHz: 440,
+        }),
+        brokenVideoPath,
+        brokenPicturePath,
+      ]);
+      await goTo(marketId);
+      const recordingId = (await readSessionView(page)).sources.find(
+        (source) => source.fileName === "ZOOM0001.m4a",
+      )!.id;
+      await page.evaluate(
+        async ([sessionId, id, lineTexts]) => {
+          const { feldspur } = window as unknown as { feldspur: FeldspurApi };
+          for (const [atMediaMs, text] of lineTexts)
+            await feldspur.addTranscriptLine(id, { atMediaMs, speaker: "B1", text });
+          // The 19 minutes between the two files become a gap the montage can skip.
+          await feldspur.updateSession(sessionId, { episodes: true });
+        },
+        [marketId, recordingId, LINE_TEXTS] as const,
+      );
+    },
+  );
 
   let frame = await openPreviewOf(marketId);
 
@@ -155,7 +198,11 @@ try {
     for (const [query, markedText] of SEARCHES) {
       await searchField.fill(query);
       await waitUntil(
-        async () => (await frame.locator("#transcript mark").allTextContents()).join("|") === markedText,
+        () =>
+          frame.evaluate(
+            (text) => [...(CSS.highlights.get("search-match") ?? [])].map(String).join("|") === text,
+            markedText,
+          ),
         `“${query}” marks “${markedText}”`,
       );
     }
@@ -276,6 +323,30 @@ try {
     await page.keyboard.press("Space");
     // The damaged files are what this step is about: Chromium names them in the console, too.
     consoleErrors.length = 0;
+  });
+
+  await step("Typing and deleting a search while the text scrolls fast does not crash the page", async () => {
+    frame = await openPreviewOf(longId);
+    await page.keyboard.press("Control+f");
+    const textBox = (await frame.locator("#scroll").boundingBox())!;
+    await page.mouse.move(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2);
+    for (let round = 0; round < TYPING_ROUNDS; round++) {
+      // A few rounds down, then as many up.
+      const wheelDelta = Math.floor(round / 4) % 2 ? -900 : 900;
+      const scrollWithWheel = async () => {
+        for (let turn = 0; turn < 12; turn++) {
+          await page.mouse.wheel(0, wheelDelta);
+          await page.waitForTimeout(16);
+        }
+      };
+      await Promise.all([scrollWithWheel(), page.keyboard.type("Stand", { delay: 12 })]);
+      // The whole text replaced by a frequent letter at once, too.
+      await page.keyboard.press("Control+a");
+      await page.keyboard.type("a");
+      await page.keyboard.press("Backspace");
+    }
+    // Then: had the page crashed, Playwright would have refused the next key
+    await page.keyboard.press("Escape");
   });
 
   await step("Quick changes of room and session end at the last one asked for", async () => {

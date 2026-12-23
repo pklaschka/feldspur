@@ -1,7 +1,8 @@
 /*
- * The tags over the picture (design: `.frame .tag`): day, time of day and time zone at the top left, the montage ID at the top right,
- * the recording at the bottom left of each cell; and what the stage says where no picture runs. The page builds the
- * elements (`montageStage.ts`). They keep their size however large the picture is, also in full screen.
+ * The tags over the picture (design: `.frame .tag`): day, time of day and time zone at the top left, the montage ID at
+ * the top right, the recording at the bottom left of each cell; and what the stage says where no picture runs. The page
+ * builds the elements (`montageStage.ts`). They keep their size however large the picture is, also in full screen; only
+ * in a small picture the moment is set smaller.
  * Part of `embeddedViewer.css`, which says how the layers stand.
  */
 @layer app {
@@ -24,6 +25,7 @@
 
   /* Over the videos, which the player puts on the stage after this layer. */
   .stage-tags {
+    container: stage-tags / inline-size;
     z-index: 1;
     overflow: hidden;
     border-radius: inherit;
@@ -66,6 +68,17 @@
     padding-inline: var(--space-2);
     font-weight: var(--weight-strong);
     font-size: var(--text-dialog-title);
+  }
+
+  /* In a small picture the moment is no larger than the other tags, so that it covers little of it. */
+  @container stage-tags (width < 460px) {
+    .stage-plain-time-tag {
+      font-size: var(--text-label);
+    }
+
+    .stage-tag {
+      padding-inline: var(--space-1);
+    }
   }
 
   /* The montage ID explains itself under the pointer, so it alone takes the pointer. */
