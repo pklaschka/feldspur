@@ -25,7 +25,7 @@ import { readMp4Audio } from "./mp4-audio.ts";
 import { runViewer } from "./runtime.ts";
 import { formatSessionTranscriptEntriesHtml } from "./session-transcript-entry-html.ts";
 import { formatSheetHtml } from "./sheet-html.ts";
-import { formatStageHtml } from "./stage-html.ts";
+import { formatStageHtml, formatViewerHeadHtml } from "./stage-html.ts";
 import { VIEWER_CSS, VIEWER_FILE_TOKENS_CSS } from "./style.ts";
 import { attachTooltips } from "./tooltips.ts";
 import { formatDisplayDate, getViewerData } from "./viewer-data.ts";
@@ -163,7 +163,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
   const meta = getMeta(sessionTranscript, facts, isApp);
   // Escape “<”: a “</script” in title or file names would otherwise end the data element prematurely.
   const json = JSON.stringify(getViewerData(sessionTranscript, options)).replace(/</g, "\\u003c");
-  const body = `<div class="app" id="app" data-context="closed" data-video="ok" data-track-control="${isApp ? "free" : "mix"}">
+  const body = `${isApp ? "" : `${formatViewerHeadHtml(sessionTranscript)}\n`}<div class="app" id="app" data-context="closed" data-video="ok" data-track-control="${isApp ? "free" : "mix"}">
 
 ${formatStageHtml(sessionTranscript, options, facts)}
 

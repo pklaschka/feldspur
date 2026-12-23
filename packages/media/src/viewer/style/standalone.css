@@ -4,6 +4,140 @@
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
 @layer dress {
+  /* ───── The HTML file: a page of its own ───── */
+  :root {
+    /* Measures only this part knows. */
+    --symbol-size: calc(7 * var(--grid));
+    --menu-width: 264px;
+    --font-scale: 1;
+    /* The base size as the tokens set it, kept for the choice “Schriftgröße” below. */
+    --text-body-unscaled: var(--text-body);
+  }
+
+  /* “Schriftgröße” in the menu “Ansicht” (`--font-scale`, set by the script): the text of the session transcript and
+     of the context grows, the controls around them stay. The sizes that follow from the base size are counted anew
+     here, as the tokens count them at the root. Without a choice the scale is 1 and nothing changes. */
+  .scroll,
+  .context-list {
+    --text-body: calc(var(--text-body-unscaled) * var(--font-scale));
+    --text-label: round(calc(var(--text-body) / pow(var(--text-step), 2)), var(--text-grid));
+    --text-small: round(calc(var(--text-body) / var(--text-step)), var(--text-grid));
+    --text-title: round(calc(var(--text-body) * var(--text-step)), var(--text-grid));
+  }
+
+  [data-viewer-host="file"] {
+    /* The window's ground, the head above, the columns of the design below it. */
+    & body {
+      display: flex;
+      flex-direction: column;
+      background-color: var(--background);
+    }
+
+    & .app {
+      flex: 1 1 0;
+      min-block-size: 0;
+      block-size: auto;
+    }
+
+    /* The head: what the head of the app's window says about the session, and whose file this is. */
+    & .title {
+      flex: none;
+      gap: var(--space-3);
+      min-block-size: var(--head-line);
+      padding: var(--space-2) var(--space-6);
+
+      & h1 {
+        overflow: hidden;
+        font-size: var(--text-headline);
+        line-height: var(--leading-tight);
+        text-overflow: ellipsis;
+      }
+
+      & .symbol {
+        inline-size: var(--symbol-size);
+        block-size: var(--symbol-size);
+        filter: none;
+      }
+
+      & .subtitle {
+        padding: 0;
+        color: var(--muted);
+        font-size: var(--text-small);
+      }
+
+      & .wordmark {
+        padding: 0;
+        color: var(--muted);
+        font-size: var(--text-body);
+        font-family: var(--font-reading);
+      }
+    }
+
+    /* In place of a video that does not lie beside the file. */
+    & .video-missing {
+      gap: var(--space-2);
+      padding: var(--space-5);
+      font-size: var(--text-small);
+
+      & b {
+        font-size: var(--text-title);
+      }
+
+      & .button {
+        margin-block-start: var(--space-2);
+        border-color: var(--picture-ground-ink);
+        color: var(--picture-ground-ink);
+
+        &:hover {
+          background-color: var(--picture-ground-ink);
+          color: var(--picture-ground);
+        }
+      }
+    }
+
+    /* The menu “Ansicht”: a menu of the app (`ui/Menu`), its choices as rows of buttons. */
+    & .popover {
+      gap: var(--space-3);
+      inline-size: var(--menu-width);
+      border: var(--hairline) solid var(--line);
+      border-radius: var(--radius-control);
+      padding: var(--space-3);
+      background-color: var(--panel);
+      box-shadow: var(--shadow-floating);
+      font-size: var(--text-small);
+
+      & legend {
+        color: var(--muted);
+        font-size: var(--text-label);
+      }
+    }
+
+    & .segmented {
+      border-color: var(--control-border);
+      border-radius: var(--radius-control);
+
+      & button {
+        min-block-size: var(--control-height-small);
+        font-size: var(--text-small);
+
+        & + button {
+          border-inline-start-color: var(--control-border);
+        }
+
+        &[aria-pressed="true"] {
+          background-color: var(--accent-soft);
+          color: var(--accent);
+          font-weight: var(--weight-strong);
+        }
+      }
+    }
+
+    & .badge {
+      border-radius: var(--radius-round);
+      font-size: var(--text-label);
+    }
+  }
+
   /* ───── In the app ───── */
   [data-viewer-host="app"] {
     /* The title stands in the head of the app, and the app plays the originals itself: no video file can be missing. */

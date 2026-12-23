@@ -98,11 +98,10 @@ export function formatContextColumnHtml(input: ContextColumnInput): string {
     )
     .join("\n");
   return `  <aside class="context" id="context" aria-label="Kontext">
-    <div class="context-header"><span class="context-mark" aria-hidden="true">K</span><h2>Kontext</h2>${isApp ? '<span class="context-note">ohne Uhrzeit</span>' : ""}<span class="grow"></span><button class="button icon" id="context-close" type="button" ${isApp ? 'aria-label="Kontext ausblenden" title="Kontext ausblenden"' : 'aria-label="Kontext schließen"'}>${CLOSE_ICON}</button></div>
-    ${isApp ? "" : '<p class="context-subtitle">Diese Stücke gehören nicht in die Chronologie und haben keine Stelle im Video.</p>'}
+    <div class="context-header"><span class="context-mark" aria-hidden="true">K</span><h2>Kontext</h2><span class="context-note">ohne Uhrzeit</span><span class="grow"></span><button class="button icon" id="context-close" type="button" ${isApp ? 'aria-label="Kontext ausblenden" title="Kontext ausblenden"' : 'aria-label="Kontext schließen"'}>${CLOSE_ICON}</button></div>
     <ol class="context-list" id="context-list">
 ${contextItemsHtml}
     </ol>
-    ${isApp ? '<p class="context-hint">Ein Verweis im Einsatztranskript springt hierher.</p>' : ""}
+    <p class="context-hint">Ein Verweis im Einsatztranskript springt hierher.</p>
   </aside>`;
 }

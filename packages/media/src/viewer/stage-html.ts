@@ -12,16 +12,19 @@ import type { ViewerOptions } from "./viewer-options.ts";
 const formatSessionRange = (plan: SessionTranscript["plan"]): string =>
   formatSessionEdges(plan.segments).filter(Boolean).join(" – ");
 
-/** Title, day and place of the session above the video. */
-function formatStageTitleHtml({ header }: SessionTranscript): string {
+/**
+ * The head of the HTML file: symbol, title, day and place of the session. The file stands alone in a browser window;
+ * in the app the head of the window says the same, so the skeleton there has none.
+ */
+export function formatViewerHeadHtml({ header }: SessionTranscript): string {
   const subtitle = [formatDisplayDate(header.date), header.place].filter(Boolean).join(" · ");
-  return `    <header class="title">
-      ${APP_ICON_SVG}
-      <h1>${escapeHtml(header.title)}</h1>
-      <span class="subtitle">${escapeHtml(subtitle)}</span>
-      <span class="grow"></span>
-      <span class="wordmark" aria-hidden="true">Feldspur</span>
-    </header>`;
+  return `<header class="title">
+  ${APP_ICON_SVG}
+  <h1>${escapeHtml(header.title)}</h1>
+  <span class="subtitle">${escapeHtml(subtitle)}</span>
+  <span class="grow"></span>
+  <span class="wordmark" aria-hidden="true">Feldspur</span>
+</header>`;
 }
 
 /** The montage video, and what stands in its place when it does not lie beside the file. */
@@ -108,8 +111,6 @@ export function formatStageHtml(
   const isApp = options.app ?? false;
   return `  <section class="stage" id="stage" data-tracks="closed" aria-label="Montagevideo">
     <div class="video-stage" id="video-stage">
-${formatStageTitleHtml(sessionTranscript)}
-
 ${formatVideoHtml(options.mediaFileName, isApp)}
 
 ${formatPlaybackBarHtml(isApp)}
