@@ -13,7 +13,7 @@ import type {
   TimeEvidence,
 } from "@feldspur/core";
 import type { ConflictGroupView, DeviceView } from "../shared/api.ts";
-import { getPersonShort } from "./short.ts";
+import { getPersonShort } from "@feldspur/core/person-short";
 import { getPersonNameOfDevice, type SessionViewBasis } from "./view-basis.ts";
 
 /** The kinds of sources in the order in which one of them stands for a whole device. */

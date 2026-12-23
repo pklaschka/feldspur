@@ -1,8 +1,9 @@
 /**
  * The short label of a researcher, such as “TB”: entered by hand or made from the name. It stands where the full name
- * has no room: at a device in the room “Material” and in the list of researchers.
+ * has no room: at a device in the room “Material”, in the list of researchers and in the tables of an export (= „Dabei
+ * waren“).
  */
-import type { Person } from "@feldspur/core";
+import type { Person } from "./model.ts";
 
 /** At most this many characters: the label stands in narrow places. */
 const SHORT_LENGTH = 4;

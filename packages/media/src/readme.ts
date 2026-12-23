@@ -28,6 +28,7 @@ import {
   type MethodsTable,
 } from "./methods-table.ts";
 import { getMethodsNumbers } from "./methods-summary.ts";
+import { formatPresentPersonNames } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import { escapeHtml } from "./xml.ts";
 
@@ -56,7 +57,7 @@ export interface ReadmeOptions {
 const esc = escapeHtml;
 
 /**
- * Table with heading. The heading stands above the scroll area so it stays in place on narrow screens;
+ * Table with heading and the lines that belong below it. The heading stands above the scroll area so it stays in place on narrow screens;
  * short cells (numbers, extensions, montage ID) never wrap.
  */
 export function formatTableHtml(table: MethodsTable, id: string): string {
@@ -65,7 +66,8 @@ export function formatTableHtml(table: MethodsTable, id: string): string {
     `<p class="cap" id="${id}">${esc(table.caption)}</p>` +
     `<div class="scroll"><table aria-labelledby="${id}">` +
     `<thead><tr>${table.head.map((heading) => `<th scope="col">${esc(heading)}</th>`).join("")}</tr></thead>` +
-    `<tbody>${table.rows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>`
+    `<tbody>${table.rows.map((row) => `<tr>${row.map(formatCell).join("")}</tr>`).join("")}</tbody></table></div>` +
+    table.footnotes.map((footnote) => `<p class="note">${esc(footnote)}</p>`).join("")
   );
 }
 
@@ -107,14 +109,18 @@ th:last-child, td:last-child { padding-right: 0; }
 
 /**
  * Section “Angaben zum Datensatz” (dataset details): only what is entered (not prefilled values), multi-line fields
- * with their
- * line breaks. Without details the section is left out, unless the metadata is included: then it says where it is.
+ * with their line breaks, and who was present in the field (= „Dabei waren“). Without details the section is left out, unless the metadata is included: then it says where it is.
  */
 function formatDatasetHtml(description: ExportDescription, crate: boolean): string {
-  if (!description.entered.length && !crate) return "";
+  const presentPersonNames = formatPresentPersonNames(description.presentPersons);
+  const details = [
+    ...description.entered,
+    ...(presentPersonNames ? [["Dabei waren", presentPersonNames] as const] : []),
+  ];
+  if (!details.length && !crate) return "";
   const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
-  const list = description.entered.length
-    ? `<dl>\n${description.entered.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
+  const list = details.length
+    ? `<dl>\n${details.map(([label, text]) => `<dt>${esc(label)}</dt><dd>${formatMultilineHtml(text)}</dd>`).join("\n")}\n</dl>`
     : `<p class="note">Zu diesem Datensatz sind keine Angaben eingetragen.</p>`;
   const json = crate
     ? `\n<p class="note">Dieselben Angaben stehen maschinenlesbar in <code>${RO_CRATE_NAME}</code> (RO-Crate 1.2), dazu Geräte, Personen, Zeiten und die Prüfsummen der Originale.</p>`
@@ -150,12 +156,15 @@ function formatFileList(files: string[], role: (fileName: string) => string, mis
 /** The LIESMICH as a complete HTML file. */
 export function exportReadmeHtml(sessionTranscript: SessionTranscript, options: ReadmeOptions): string {
   const header = sessionTranscript.header;
-  const numbers = getMethodsNumbers(sessionTranscript, options.video);
-  const tables = [getMaterialTable([numbers]), getOutputTable([numbers])];
   const title = `${header.title} · ${formatGermanDate(header.date)}`;
   const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];
   // Purpose of each file and the dataset details from the shared description (issue #206).
   const description = options.description ?? getExportDescription(sessionTranscript, { files, format: options.format });
+  const numbers = {
+    ...getMethodsNumbers(sessionTranscript, options.video),
+    presentPersons: description.presentPersons,
+  };
+  const tables = [getMaterialTable([numbers]), getOutputTable([numbers])];
   const roles = new Map(description.files.map((file) => [file.name, file.role]));
   const getFileRoleText = (fileName: string) => roles.get(fileName) || getFileRole(fileName, options.format);
   return `<!doctype html>

@@ -4,10 +4,12 @@
  * under construction with its head, and the software that made it.
  */
 
+import type { DatasetPerson } from "./dataset.ts";
+
 /** Address of the profile: the handbook section that describes it (persistent address). */
 export const PROFILE_URL = "https://purl.archive.org/feldspur#sec-ro-crate";
 /** Version of the profile; increases when what Feldspur writes into it changes. */
-const PROFILE_VERSION = "1.0";
+const PROFILE_VERSION = "1.1";
 
 /**
  * What stands in place of the license as long as none is entered: RO-Crate requires the field, Feldspur does not guess
@@ -66,8 +68,13 @@ export function toSlug(text: string): string {
   );
 }
 
-/** A graph under construction: append nodes, each identifier only once. */
-export function createGraph() {
+/**
+ * A graph under construction: append nodes, each identifier only once.
+ *
+ * @param namedPeople Everyone the metadata will name, as far as known beforehand. Whoever appears somewhere with an ORCID
+ *   iD is found by it everywhere, also where only the name is known (at a device, or before it in the graph).
+ */
+export function createGraph(namedPeople: readonly DatasetPerson[] = []) {
   const graph: Node[] = [];
   const ids = new Set<string>();
   /** Append a node; the same identifier only once (e.g. the same person as author and at a device). */
@@ -88,18 +95,25 @@ export function createGraph() {
   };
   /** People by name: whoever is at a device without an ORCID iD is the same person as the author of the same name. */
   const people = new Map<string, { "@id": string }>();
-  const getPersonNode = (person: { name: string; orcid?: string }) => {
+  const orcidByName = new Map<string, string>();
+  for (const { name, orcid } of namedPeople) if (orcid && !orcidByName.has(name)) orcidByName.set(name, orcid);
+  const getPersonNode = (person: DatasetPerson) => {
     const known = people.get(person.name);
     if (known && !person.orcid) return known;
+    const orcid = person.orcid ?? orcidByName.get(person.name);
     const made = add({
-      "@id": person.orcid ? `https://orcid.org/${person.orcid}` : getFreeId(`#person-${toSlug(person.name)}`),
+      "@id": orcid ? `https://orcid.org/${orcid}` : getFreeId(`#person-${toSlug(person.name)}`),
       "@type": "Person",
       name: person.name,
     });
     if (!known) people.set(person.name, made);
     return made;
   };
-  return { graph, add, getFreeId, getPersonNode };
+  /** References to several people, each once: the same person may be named in more than one role. */
+  const getPersonNodes = (persons: readonly DatasetPerson[]) => [
+    ...new Map(persons.map(getPersonNode).map((personRef) => [personRef["@id"], personRef])).values(),
+  ];
+  return { graph, add, getFreeId, getPersonNode, getPersonNodes };
 }
 
 /**

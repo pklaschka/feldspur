@@ -31,6 +31,16 @@ import {
 /** The parts of the graph under construction that the steps below add to (`createGraph`). */
 type CrateGraph = ReturnType<typeof createGraph>;
 
+/** Authors (without an entry the researchers at the devices) and contributors of the project. */
+function getProjectPeople(folder: ProjectFolder) {
+  const dataset = cleanDataset(folder.dataset);
+  const creators = parsePeople(dataset.creators);
+  return {
+    creators: creators.length ? creators : folder.researchers.map((name) => ({ name })),
+    contributors: parsePeople(dataset.contributors),
+  };
+}
+
 /**
  * Sets on the dataset `root` what describes the project: title, description, researchers, license, period and places.
  *
@@ -43,8 +53,7 @@ function setProjectDatasetFields(
   { add, getFreeId, getPersonNode }: CrateGraph,
 ): Map<string, { "@id": string }> {
   const dataset = cleanDataset(folder.dataset);
-  const creators = parsePeople(dataset.creators);
-  const contributors = parsePeople(dataset.contributors);
+  const { creators, contributors } = getProjectPeople(folder);
   const keywords = toKeywordList(dataset.keywords);
   root.name = dataset.title ?? folder.name;
   // RO-Crate requires description and license here too; without an entry it holds what Feldspur knows (as per session).
@@ -55,7 +64,7 @@ function setProjectDatasetFields(
     }, je Einsatz ein Ordner.`;
   root.datePublished = exportedAt;
   root.conformsTo = toRef(PROFILE_URL);
-  root.author = (creators.length ? creators : folder.researchers.map((name) => ({ name }))).map(getPersonNode);
+  root.author = creators.map(getPersonNode);
   if (contributors.length) root.contributor = contributors.map(getPersonNode);
   if (keywords.length) root.keywords = keywords.join(", ");
   root.license = dataset.license
@@ -78,11 +87,14 @@ function setProjectDatasetFields(
   return placeRef;
 }
 
-/** Adds each session folder as a part of its own (`Dataset`) with its files; the copies of originals stay out. */
+/**
+ * Adds each session folder as a part of its own (`Dataset`) with its files and who was present in the field (=
+ * „Dabei waren“); the copies of originals stay out.
+ */
 function addSessionFolders(
   folder: ProjectFolder,
   placeRef: ReadonlyMap<string, { "@id": string }>,
-  { add }: CrateGraph,
+  { add, getPersonNodes }: CrateGraph,
 ): { "@id": string }[] {
   return folder.sessions.map((session) => {
     const numbers = session.numbers;
@@ -110,6 +122,7 @@ function addSessionFolders(
       datePublished: session.exportedAt,
       temporalCoverage: numbers.date,
       ...(session.place ? { contentLocation: placeRef.get(session.place) } : {}),
+      ...(numbers.presentPersons.length ? { contributor: getPersonNodes(numbers.presentPersons) } : {}),
       // A session folder with its own metadata is itself an RO-Crate (RO-Crate 1.2, “Referencing other RO-Crates”):
       // the folder's path as identifier, the general profile without version, plus the link to its metadata.
       ...(session.files.includes(RO_CRATE_NAME)
@@ -122,7 +135,7 @@ function addSessionFolders(
 
 /**
  * Metadata of the project folder (issue #209): the folder is the dataset with the project's details, each
- * session folder a part (`Dataset`) with montage ID, day of export and its files. If the session folder holds its own
+ * session folder a part (`Dataset`) with montage ID, day of export, who was present and its files. If the session folder holds its own
  * metadata, it is marked as an RO-Crate of its own (`conformsTo`, `subjectOf`); sources, devices and checksums
  * are then there and are not repeated here. Copies of the originals are listed individually only by the session folder.
  */
@@ -130,7 +143,9 @@ export function createProjectRoCrateJson(
   folder: ProjectFolder,
   options: Pick<RoCrateOptions, "exportedAt" | "software">,
 ): string {
-  const crateGraph = createGraph();
+  const { creators, contributors } = getProjectPeople(folder);
+  const presentPersons = folder.sessions.flatMap((session) => session.numbers.presentPersons);
+  const crateGraph = createGraph([...creators, ...contributors, ...presentPersons]);
   const { graph, add } = crateGraph;
   const root: Node = { "@id": "./", "@type": "Dataset" };
   addCrateHead(add, RO_CRATE_NAME, root);
