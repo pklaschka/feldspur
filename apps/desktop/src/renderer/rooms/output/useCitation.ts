@@ -25,5 +25,5 @@ export function useCitation(sessionView: SessionView, sessionOutputOverview: Ses
     montageId: sessionOutputOverview.lastExport?.montageId || sessionOutputOverview.montageId,
     plainDateTimeMs: lastViewedPlainDateTimeMs ?? firstPlainDateTimeMs ?? Number.NaN,
   });
-  return { citation, citesLastViewedPlace: lastViewedPlainDateTimeMs !== null };
+  return { citation, citesLastViewedPlace: lastViewedPlainDateTimeMs != null };
 }

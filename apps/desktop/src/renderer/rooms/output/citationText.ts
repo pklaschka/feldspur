@@ -16,8 +16,8 @@ export interface CitationParts {
   plainDateTimeMs: PlainDateTimeMs;
 }
 
-/** An ORCID at the end of a line, bare or as an address. */
-const ORCID_PATTERN = /\s*(?:https?:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]\s*$/i;
+/** An ORCID at the end of a line, bare or as an address, with what separates it from the name. */
+const ORCID_PATTERN = /[\s,;]*(?:https?:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]\s*$/i;
 
 /** The names of the creators as entered, without their ORCIDs; empty lines are left out. */
 function getCreatorNames(creators: string | undefined): string[] {

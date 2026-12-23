@@ -11,7 +11,7 @@ function FileNameList(props: { caption: string; fileNames: readonly string[]; is
   if (props.fileNames.length === 0) return null;
   return (
     <section className={styles.fileNameList} data-quiet={props.isQuiet || undefined}>
-      <h3 className={styles.caption}>{props.caption}</h3>
+      <h2 className={styles.caption}>{props.caption}</h2>
       <ul>
         {props.fileNames.map((fileName) => (
           <li key={fileName}>{fileName}</li>

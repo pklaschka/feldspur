@@ -368,7 +368,9 @@ const FURTHER_STATES: readonly GalleryState[] = [
     title: "Ausgabe: outdated, video settings opened with “Ändern”",
     render: showAfterSteps(
       [{ click: "main button[aria-expanded][aria-controls]" }],
-      showRoom({ sessionOutputOverview: { plannedExportFiles: createPlannedExportFiles([]), lastExport: LAST_EXPORT } }),
+      showRoom({
+        sessionOutputOverview: { plannedExportFiles: createPlannedExportFiles([]), lastExport: LAST_EXPORT },
+      }),
     ),
   },
   {

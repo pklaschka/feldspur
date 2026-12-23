@@ -145,10 +145,10 @@ function OpenSettings(props: MontageVideoSettingsProps) {
         )}
         <EstimatedSize montageVideoSizeBytes={props.montageVideoSizeBytes} />
       </span>
-      <p className={styles.audio}>
+      <div className={styles.audio}>
         <span>{formatMontageAudio(exportDefaults, i18n)}</span>
         <MontageAudioMenu exportDefaults={exportDefaults} onChangeExportDefaults={props.onChangeExportDefaults} />
-      </p>
+      </div>
     </div>
   );
 }

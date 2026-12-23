@@ -62,6 +62,13 @@ function getExportFileMark(exportFiles: readonly ExportFileProgress[], kind: Exp
   return MARK_RANK.find((mark) => marks.includes(mark)) ?? null;
 }
 
+/**
+ * The size for the right column. The estimated size of the montage video is left out there: the video settings
+ * say it (“ergibt etwa 2,1 GB”), and a video that is not chosen says what leaving it out saves.
+ */
+const getShownSizeBytes = ({ kind, sizeBytes, isSizeEstimated }: PlannedExportFile) =>
+  kind === "montageVideo" && isSizeEstimated ? null : sizeBytes;
+
 /** The rows while files can be chosen: before the first export, and while the last one is stale. */
 function getChoiceRows(plannedExportFiles: readonly PlannedExportFile[], hasLastExport: boolean): ExportFileListRow[] {
   return plannedExportFiles.map((plannedExportFile) => {
@@ -72,7 +79,7 @@ function getChoiceRows(plannedExportFiles: readonly PlannedExportFile[], hasLast
       isChosen: plannedExportFile.isChosen,
       exportFileMark: null,
       announcedNextAction,
-      sizeBytes: announcedNextAction ? null : plannedExportFile.sizeBytes,
+      sizeBytes: announcedNextAction ? null : getShownSizeBytes(plannedExportFile),
       describesOutcome: false,
     };
   });
@@ -104,7 +111,7 @@ function getMarkedRows(
         isChosen: true,
         exportFileMark,
         announcedNextAction: null,
-        sizeBytes: showsSize ? plannedExportFile.sizeBytes : null,
+        sizeBytes: showsSize ? getShownSizeBytes(plannedExportFile) : null,
         describesOutcome,
       };
     });
