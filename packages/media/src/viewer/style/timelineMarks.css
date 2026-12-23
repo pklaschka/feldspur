@@ -138,4 +138,12 @@
       padding-inline-start: 0;
     }
   }
+
+  /* The HTML file without its script (which measures the labels of the time line): the facts keep a column for their
+     labels. */
+  [data-viewer-host="file"] .facts {
+    --facts-label-min-width: 14ch;
+
+    grid-template-columns: max(calc(var(--label-width) - var(--space-2)), var(--facts-label-min-width)) minmax(0, 1fr);
+  }
 }
