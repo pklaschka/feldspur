@@ -244,12 +244,10 @@ describe("search dialog", () => {
   beforeEach(() => setLocale("de"));
   afterEach(closeApps);
 
-  const openSearch = async (at: string) => {
-    const app = await openApp(at, project, {
-      getSession: async (id) => (id === "s2" ? sessionView : otherSessionView),
-    });
+  /** Opens the dialog in an open app with Ctrl+K and gives what it takes to work in it. */
+  const openDialog = async (host: HTMLElement) => {
     await press({ key: "k", code: "KeyK", ctrlKey: true });
-    const dialog = app.host.querySelector<HTMLDialogElement>("dialog[data-bare]")!;
+    const dialog = host.querySelector<HTMLDialogElement>("dialog[data-bare]")!;
     const field = dialog.querySelector<HTMLInputElement>('[role="combobox"]')!;
     const type = async (text: string) => {
       await act(async () => {
@@ -265,7 +263,13 @@ describe("search dialog", () => {
       });
     };
     const getOptions = () => [...dialog.querySelectorAll('[role="option"]')];
-    return { ...app, dialog, field, type, key: pressKey, options: getOptions };
+    return { dialog, field, type, key: pressKey, options: getOptions };
+  };
+  const openSearch = async (at: string) => {
+    const app = await openApp(at, project, {
+      getSession: async (id) => (id === "s2" ? sessionView : otherSessionView),
+    });
+    return { ...app, ...(await openDialog(app.host)) };
   };
 
   it("opens with Ctrl+K, also from the button in the header, and searches the open session first", async () => {
@@ -330,14 +334,14 @@ describe("search dialog", () => {
   });
 
   it("opens the same hit a second time as a navigation of its own, so the room goes there again", async () => {
-    const { type, key, history } = await openSearch("/session/s2/material");
+    const { host, type, key, history } = await openSearch("/session/s2/material");
     await type("marktplatz");
     await key({ key: "Enter", altKey: true });
     const firstKey = history.location.state.__TSR_key;
     // When: the search is opened again, with the same query
-    await press({ key: "k", code: "KeyK", ctrlKey: true });
-    await type("marktplatz");
-    await key({ key: "Enter", altKey: true });
+    const secondSearch = await openDialog(host);
+    await secondSearch.type("marktplatz");
+    await secondSearch.key({ key: "Enter", altKey: true });
     // Then: the address is the same, the entry in the history a new one
     expect(history.location.search).toBe(`?plainDateTimeMs=${10 * 60 * 60 * 1000}`);
     expect(history.location.state.__TSR_key).not.toBe(firstKey);

@@ -106,6 +106,13 @@
     }
   }
 
+  /* With the context open the column is narrow in larger windows, too: “Alle Tasten” would fall into a second row. */
+  @container (width < 560px) {
+    #current-video-position {
+      display: none;
+    }
+  }
+
   #rate {
     gap: 0.3em;
   }
