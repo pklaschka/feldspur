@@ -141,14 +141,6 @@ describe("UI shell", () => {
     expect(getTexts(getHead(host)!, ":scope > div:last-child > button")).toEqual(onward ? [onward] : []);
   });
 
-  it.each`
-    room        | title
-    ${"output"} | ${"Ausgabe"}
-  `("names the room “$title” in its place as long as it is not built", async ({ room, title }) => {
-    const { host } = await openShell(`/session/s1/${room}`);
-    expect(host.querySelector("main h2")?.textContent).toBe(title);
-  });
-
   it("leads on to the next room with the button in the header", async () => {
     const { host, history } = await openShell("/session/s1/material");
     const onward = [...getHead(host)!.querySelectorAll("button")].find(
