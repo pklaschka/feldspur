@@ -32,8 +32,9 @@ import {
 } from "./export-folder-plan.ts";
 import { ExportFolder } from "./export-folder.ts";
 import { getBaseName } from "./export-names.ts";
-import { getChosenKinds, type ExportOptions, type ExportResult } from "./export-options.ts";
+import { getFileChoiceSettings, type ExportOptions, type ExportResult } from "./export-options.ts";
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
+import { getChosenKinds } from "./export-settings.ts";
 import { renderExportStills } from "./export-stills.ts";
 import { EXPORT_FILE_WRITERS, getKnownChecksums, type ExportJob } from "./export-writers.ts";
 import { getOutPath, removeLeftPartFiles } from "./export-write.ts";
@@ -103,7 +104,7 @@ function logStart(
   outDir: string,
   options: ExportOptions,
 ): void {
-  const chosenKinds = getChosenKinds(options);
+  const chosenKinds = getChosenKinds(getFileChoiceSettings(options));
   const format = (kind: ExportFileKind) => (chosenKinds.has(kind) ? "yes" : "no");
   log(
     "export",

@@ -15,30 +15,19 @@ import { basename, join } from "node:path";
 import type { WebContents } from "electron";
 import type { FieldSession, ProjectStore } from "@feldspur/core";
 import {
-  createSessionTranscript,
-  getBaseName,
   getProjectFileName,
-  getSessionTranscriptOptions,
   isSamePath,
   log,
-  planExportFiles,
   README_NAME,
   requireExportDir,
   type ProjectFolder,
 } from "@feldspur/media";
 import type { ProjectExportOutcome, ProjectExportSession, SessionExportOutcome } from "../shared/api.ts";
 import { exportSessionInRun } from "./export.ts";
-import { getSessionExportDir } from "./export-folder.ts";
 import type { ExportRunStretch } from "./export-progress.ts";
 import { keepProjectExportOutcome, trackExportRun, type ExportRunReporter } from "./export-run.ts";
-import { getChosenMontageMode, getExportSettings } from "./export-settings.ts";
-import {
-  estimateExportDurationMs,
-  getExportWeightMs,
-  getExportWorkload,
-  type ExportWorkload,
-} from "./export-workload.ts";
-import { getExpectedOriginalStates } from "./originals.ts";
+import { estimateExportDurationMs, getExportWeightMs, type ExportWorkload } from "./export-workload.ts";
+import { planSessionExport } from "./session-export-plan.ts";
 import {
   findForeignTopFile,
   getExportInFolder,
@@ -80,20 +69,8 @@ function getWorkloadInFolder(
 ): ExportWorkload | null {
   const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, dir, options.settings);
   if (sessionInFolder || methodsSummary.output.durationMs <= 0) return null;
-  const settings = getExportSettings(store, session.id, options.settings);
-  const sessionTranscript = createSessionTranscript(
-    store,
-    session.id,
-    getSessionTranscriptOptions(store, session.id, getChosenMontageMode(settings)),
-  );
-  const plannedExportFiles = planExportFiles(store, session.id, {
-    settings,
-    lastExport: store.getExportRecord(session.id),
-    sessionExportDir: getSessionExportDir(store, session.id, dir, getBaseName(store, sessionTranscript)),
-    sessionTranscript,
-    originalStates: getExpectedOriginalStates(sessionTranscript.input.sources),
-  });
-  return getExportWorkload(sessionTranscript, settings, plannedExportFiles);
+  return planSessionExport(store, session.id, { chosenSettings: options.settings, targetExportDir: dir })
+    .exportWorkload;
 }
 
 /** Which stretch of the run each session is, by its expected duration among all chosen ones. */

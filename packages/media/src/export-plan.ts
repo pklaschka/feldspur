@@ -22,12 +22,12 @@ import {
   getProjectFileName,
 } from "./export-names.ts";
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
+import { createSessionTranscriptForExport, getAudioMix, getChosenKinds, getMontageFormat } from "./export-settings.ts";
 import { getOutPath } from "./export-write.ts";
 import type { FileState } from "./integrity.ts";
-import { toValidMontageFormat } from "./layout.ts";
 import { isSamePath } from "./same-path.ts";
 import { planOriginals, type OriginalCopy } from "./originals-copy.ts";
-import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
+import type { SessionTranscript } from "./session-transcript.ts";
 
 /** What `planExportFiles` needs besides the session. */
 export interface ExportPlanOptions {
@@ -90,26 +90,6 @@ export function getLeftoverFileNames(exportNames: ExportNames, lastFileNames: re
     EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base),
   );
   return [...new Set([...lastFileNames, ...possibleFileNames])].filter((fileName) => !plannedFileNames.has(fileName));
-}
-
-/** Whether the settings include a kind of file. */
-function isKindChosen(kind: ExportFileKind, settings: ExportSettings): boolean {
-  switch (kind) {
-    case "sessionTranscript":
-    case "documentVariables":
-    case "companionLog":
-      return true;
-    case "montageVideo":
-      return settings.video;
-    case "viewer":
-      return settings.video && settings.viewer;
-    case "checksumList":
-      return settings.manifest;
-    case "editList":
-      return settings.resolve;
-    default:
-      return settings[kind];
-  }
 }
 
 /** Size of a file in bytes; null if it is not there. */
@@ -188,25 +168,14 @@ function getNextExport(
   store: ProjectStore,
   sessionId: Id,
   { settings, originalStates }: Pick<ExportPlanOptions, "settings" | "originalStates">,
-  sessionTranscript: SessionTranscript = createSessionTranscript(
-    store,
-    sessionId,
-    getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
-  ),
+  sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
 ) {
-  const chosenKinds = new Set(
-    (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).filter((kind) => isKindChosen(kind, settings)),
-  );
-  const exportNames = getExportNames(store, sessionTranscript, chosenKinds, { hasProjectFile: true });
-  // The same as the app hands to `exportSession`; the overlays are always drawn there.
+  const exportNames = getExportNames(store, sessionTranscript, getChosenKinds(settings), { hasProjectFile: true });
+  // The app always has the overlays drawn.
   const montageVideoOptions = settings.video
     ? {
-        format: toValidMontageFormat({
-          height: settings.videoHeight,
-          fps: settings.videoFps,
-          quality: settings.videoQuality,
-        }),
-        audioMix: settings.mixAudio ? ("all" as const) : ("main" as const),
+        format: getMontageFormat(settings),
+        audioMix: getAudioMix(settings),
         deviceTracks: settings.deviceTracks,
         hasOverlays: true,
       }

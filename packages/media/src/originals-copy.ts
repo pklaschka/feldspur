@@ -4,14 +4,14 @@
  * On request the export puts copies of the original files into the subfolder `Originale/`, one folder per device. The
  * file name begins with the source's short label (as in the companion log), so two `C0001.MP4` from different cards do
  * not collide. Each copy is read again after writing and checked against the checksum from collecting; only then it gets
- * its name (`export-write.ts`). On “Erneut ausgeben” (export again) copies stay that already belonged to the last
- * export and still have the checksum of their original; rewriting them cost half an hour for 40 GB.
+ * its name (`export-write.ts`). On “Erneut ausgeben” (export again) copies are kept that already belonged to
+ * the last export and still have the checksum of their original; rewriting them cost half an hour for 40 GB.
  *
  * `verifyFolder` checks an export folder against its `manifest-sha256.txt`: what is missing, what has changed, what has
  * been added. It needs no project and works with any folder Feldspur exported.
  *
  * Context: `exportSession` (`export.ts`) plans and copies, `apps/desktop/src/main/export.ts` passes the choice through,
- * the check is started by `apps/desktop/src/main/ipc/export.ts`.
+ * the check is run by `apps/desktop/src/main/export-folder-check-run.ts`.
  */
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";

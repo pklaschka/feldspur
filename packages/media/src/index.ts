@@ -28,6 +28,7 @@ export * from "./montage-video.ts";
 export * from "./export.ts";
 export type { ExportOptions, ExportResult } from "./export-options.ts";
 export * from "./export-names.ts";
+export * from "./export-settings.ts";
 export * from "./export-tables.ts";
 export * from "./export-files.ts";
 export * from "./export-plan.ts";

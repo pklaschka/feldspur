@@ -8,13 +8,13 @@ import type { ExportSettings } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
 import {
   countOriginalsBytes,
+  getMontageFormat,
   type MontageFormat,
   type PlannedExportFile,
   type SessionTranscript,
 } from "@feldspur/media";
 import type { ExportProgress } from "../shared/api.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
-import { getMontageFormat } from "./export-settings.ts";
 
 /** What one export of a session has to do, as far as it decides how long it takes. */
 export interface ExportWorkload {

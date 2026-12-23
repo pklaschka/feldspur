@@ -14,14 +14,13 @@ import type { WebContents } from "electron";
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import {
   getBaseName,
-  createSessionTranscript,
-  getSessionTranscriptOptions,
+  createSessionTranscriptForExport,
+  getMontageFormat,
   getExportFingerprint,
   ensureSpace,
   exportSession,
   getMontageVideoSpaceNeeds,
   log,
-  planExportFiles,
   requireExportDir,
   type ExportFileProgress,
   type ExportResult,
@@ -42,11 +41,10 @@ import {
   trackExportRun,
   type ExportRunReporter,
 } from "./export-run.ts";
-import { getChosenMontageMode, getExportSettings, getMontageFormat } from "./export-settings.ts";
-import { getExportWorkload } from "./export-workload.ts";
+import { getExportSettings } from "./export-settings.ts";
 import { getSizeFactor, learnMontageSize } from "./montage-size.ts";
-import { getExpectedOriginalStates } from "./originals.ts";
 import { createProjectFolderTopGuard } from "./project-export-folder.ts";
+import { planSessionExport } from "./session-export-plan.ts";
 
 /** What the export of a session is given besides the session and the folder. */
 interface SessionExportOptions {
@@ -113,17 +111,11 @@ async function writeSessionExport(
   const { signal, changeExportRun } = exportRunReporter;
   const startedEpochMs = Date.now();
   requireExportDir(targetExportDir);
-  const settings = getExportSettings(store, sessionId, options.settings);
-  const montageOptions = getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings));
-  const plannedTranscript = createSessionTranscript(store, sessionId, montageOptions);
-  const plannedExportFiles = planExportFiles(store, sessionId, {
-    settings,
-    lastExport: store.getExportRecord(sessionId),
-    sessionExportDir: getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, plannedTranscript)),
-    sessionTranscript: plannedTranscript,
-    originalStates: getExpectedOriginalStates(plannedTranscript.input.sources),
+  const { settings, exportWorkload } = planSessionExport(store, sessionId, {
+    chosenSettings: options.settings,
+    targetExportDir,
+    rewriteAll: options.rewriteAll,
   });
-  const exportWorkload = getExportWorkload(plannedTranscript, settings, plannedExportFiles, options.rewriteAll);
   const progress = createExportProgress(exportRunReporter, exportWorkload, runStretch);
   noteExportFiles(progress.getExportFiles);
   const { originalsCheck, isHeld } = await prepareExport(
@@ -136,7 +128,7 @@ async function writeSessionExport(
   if (isHeld) return { kind: "held", originalsCheck, targetExportDir, overrides: options.overrides };
   changeExportRun({ originalsCheckCounts });
   // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
-  const sessionTranscript = createSessionTranscript(store, sessionId, montageOptions);
+  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
   const dir = getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, sessionTranscript));
   const exportRecordSaver = createExportRecordSaver(store, {
     sessionId,
@@ -205,9 +197,8 @@ async function getMissingBytes(
   if (!isMontageVideoOpen) return null;
   try {
     const settings = getExportSettings(store, sessionId, options.settings);
-    const montageOptions = getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings));
     const spaceNeeds = await getMontageVideoSpaceNeeds(
-      createSessionTranscript(store, sessionId, montageOptions),
+      createSessionTranscriptForExport(store, sessionId, settings),
       targetExportDir,
       {
         format: getMontageFormat(settings),

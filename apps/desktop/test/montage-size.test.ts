@@ -25,9 +25,13 @@ describe("size estimate learns from the last exports", () => {
     expect(getSizeFactor()).toBe(1);
   });
 
-  it("takes the geometric mean so that half as big and twice as big cancel out", () => {
-    expect(getSizeFactor([0.5, 2])).toBeCloseTo(1);
-    expect(getSizeFactor([1.7, 1.7])).toBeCloseTo(1.7);
+  it.each`
+    ratios        | sizeFactor
+    ${[0.5, 2]}   | ${1}
+    ${[1.7, 1.7]} | ${1.7}
+  `("takes the geometric mean of $ratios, so half and twice as big cancel out", ({ ratios, sizeFactor }) => {
+    writeFileSync(join(userData, "groessenschaetzung.json"), JSON.stringify({ ratios }));
+    expect(getSizeFactor()).toBeCloseTo(sizeFactor);
   });
 
   it("reads the remembered factors from the user data folder and skips nonsense", () => {

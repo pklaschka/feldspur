@@ -5,8 +5,9 @@
 import type { ReusableFileKeys, ProjectStore } from "@feldspur/core";
 import type { ExportFileKind } from "./export-files.ts";
 import { canKeepFile, getKeepableFiles, type ExportFolderState, type KeepableFiles } from "./export-keep.ts";
-import { getChosenKinds, type ExportOptions } from "./export-options.ts";
+import { getFileChoiceSettings, type ExportOptions } from "./export-options.ts";
 import { getExportNames, getLeftoverFileNames, isCopyInFolder, type ExportNames } from "./export-plan.ts";
+import { getChosenKinds } from "./export-settings.ts";
 import { getMontageVideoSpaceNeeds, getOtherFilesSpaceNeed, type SpaceNeed } from "./export-space.ts";
 import type { ExportJob } from "./export-writers.ts";
 import { DEFAULT_FORMAT } from "./layout.ts";
@@ -43,7 +44,7 @@ export function planFolder(
   options: ExportOptions,
   appliedVolumes: ExportJob["appliedVolumes"],
 ): FolderPlan {
-  const exportNames = getExportNames(store, sessionTranscript, getChosenKinds(options), {
+  const exportNames = getExportNames(store, sessionTranscript, getChosenKinds(getFileChoiceSettings(options)), {
     hasProjectFile: options.projectFile !== false,
   });
   const keepableFiles = getKeepableFiles(

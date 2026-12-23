@@ -30,12 +30,8 @@ import { getFileStampText, MISSING_FILE_STAMP } from "./export-keep.ts";
 import { getBaseName } from "./export-names.ts";
 import { formatProtocolForFingerprint, getDocumentVariables } from "./export-tables.ts";
 import { getSessionDataset } from "./dataset.ts";
-import {
-  createSessionTranscript,
-  formatEntryText,
-  getSessionTranscriptOptions,
-  type SessionTranscript,
-} from "./session-transcript.ts";
+import { createSessionTranscriptForExport } from "./export-settings.ts";
+import { formatEntryText, type SessionTranscript } from "./session-transcript.ts";
 
 /**
  * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
@@ -134,11 +130,7 @@ export function getExportFingerprint(
   store: ProjectStore,
   sessionId: Id,
   settings: ExportSettings,
-  sessionTranscript: SessionTranscript = createSessionTranscript(
-    store,
-    sessionId,
-    getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
-  ),
+  sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
 ): ExportFingerprint {
   const originals: Record<string, string> = {};
   for (const source of sessionTranscript.input.sources) originals[source.id] = getFileStampText(source.originalPath);

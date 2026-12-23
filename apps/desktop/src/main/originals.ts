@@ -7,7 +7,7 @@
  *
  * Feldspur does not copy originals: the project file remembers path, size and checksum (SHA-256) of each source. Used
  * by the view (`view.ts`, state per source), collecting (`ipc/sessions.ts`), the audio analysis (`ipc/sync.ts`) and
- * above all the export (`export.ts`, `ipc/export.ts`; in the UI `Originals.tsx`).
+ * above all the export (`export-preparation.ts`; in the UI `Originals.tsx`).
  */
 import { stat } from "node:fs/promises";
 import type { Id, ProjectStore, Source } from "@feldspur/core";
@@ -87,19 +87,6 @@ export async function checkOriginals(
   const { video, ...rest } = options;
   const checks = await checkSources(sources, { cache: hashCache, ...rest });
   return summarize(sources, checks, video);
-}
-
-/**
- * Without reading the files: is anything missing that the export needs? Safeguard in the main process in case the UI
- * skipped the check.
- *
- * @returns Short labels of the sources the export cannot do without; empty when nothing blocks it.
- */
-export function exportBlockers(store: ProjectStore, sessionId: Id, video: boolean): string[] {
-  const sources = store.listSources(sessionId);
-  const states = getQuickFileChecks(sources);
-  const { blocking } = getExportVerdict(sources, [...states.values()], { video });
-  return blocking.map((check) => sources.find((source) => source.id === check.sourceId)?.label ?? "?");
 }
 
 /** Ids of the sources the audio analysis has to skip, with the reason. */

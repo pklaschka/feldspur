@@ -12,7 +12,8 @@
 import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
 import { compareExport, getExportFingerprint } from "./export-state.ts";
 import { toPresentPerson, getPresentPersons, type PresentPerson } from "./present-persons.ts";
-import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
+import { createSessionTranscriptForExport } from "./export-settings.ts";
+import type { SessionTranscript } from "./session-transcript.ts";
 import { getCalendarMarks, countFarFromDate, type CalendarMark } from "./field-calendar.ts";
 
 /**
@@ -171,12 +172,7 @@ export function getMethodsNumbers(
  * export (`compareExport` in `packages/media/src/export-state.ts`).
  */
 export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
-  const montageMode = settings.realtime ? "realtime" : "episodes";
-  const sessionTranscript = createSessionTranscript(
-    store,
-    sessionId,
-    getSessionTranscriptOptions(store, sessionId, montageMode),
-  );
+  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
   const exportRecord = store.getExportRecord(sessionId);
   const empty = sessionTranscript.plan.durationMs <= 0;
   const status =

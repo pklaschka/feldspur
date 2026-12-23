@@ -2,8 +2,9 @@
  * What an export is asked to do and what it answers (`exportSession`, `export.ts`).
  */
 import type { DatasetInfo, Id, ReusableFileKeys, MontageMode, Person, Source } from "@feldspur/core";
-import type { ExportFileKind, ExportFileProgress } from "./export-files.ts";
+import type { ExportFileProgress } from "./export-files.ts";
 import type { ExportFolderState } from "./export-keep.ts";
+import type { FileChoiceSettings } from "./export-settings.ts";
 import type { ExportStep } from "./export-steps.ts";
 import type { FileState } from "./integrity.ts";
 import type { MontageFormat } from "./layout.ts";
@@ -133,21 +134,14 @@ export interface ExportResult {
   montageRenderDurationMs: number | null;
 }
 
-/** The kinds of files these options ask for. */
-export function getChosenKinds(options: ExportOptions): Set<ExportFileKind> {
-  const hasVideo = options.video !== false;
-  const isChosenByKind = {
-    sessionTranscript: true,
-    documentVariables: true,
-    companionLog: true,
-    montageVideo: hasVideo,
-    viewer: hasVideo && options.viewer === true,
-    editList: options.resolve === true,
-    originals: options.originals === true,
-    changeLog: options.changeLog !== undefined,
-    readme: options.readme === true,
-    roCrate: options.roCrate === true,
-    checksumList: options.manifest === true,
-  } satisfies Record<ExportFileKind, boolean>;
-  return new Set((Object.keys(isChosenByKind) as ExportFileKind[]).filter((kind) => isChosenByKind[kind]));
-}
+/** Which files these options ask for; without a word about it the montage video is included, the others are not. */
+export const getFileChoiceSettings = (options: ExportOptions): FileChoiceSettings => ({
+  video: options.video !== false,
+  viewer: options.viewer === true,
+  resolve: options.resolve === true,
+  originals: options.originals === true,
+  changeLog: options.changeLog !== undefined,
+  readme: options.readme === true,
+  roCrate: options.roCrate === true,
+  manifest: options.manifest === true,
+});
