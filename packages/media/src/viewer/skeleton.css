@@ -555,16 +555,6 @@ svg.no-shrink {
   background: var(--rail);
   color: var(--rail-ink);
 }
-:root[data-theme="dark"] .segment.episode[aria-current="true"] {
-  background: var(--ink);
-  color: var(--panel);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .segment.episode[aria-current="true"] {
-    background: var(--ink);
-    color: var(--panel);
-  }
-}
 .segment.gap {
   top: 5px;
   bottom: 5px;
@@ -1158,18 +1148,6 @@ svg.no-shrink {
   height: 18px;
   min-width: 18px;
   border-radius: 4px;
-}
-:root[data-theme="dark"] :is(#context-button, .context-header) .context-mark {
-  background: var(--ink-2);
-  color: var(--panel);
-  border-color: var(--ink-2);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) :is(#context-button, .context-header) .context-mark {
-    background: var(--ink-2);
-    color: var(--panel);
-    border-color: var(--ink-2);
-  }
 }
 
 .scroll {
