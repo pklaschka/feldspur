@@ -61,6 +61,9 @@ const { registerExportIpc } = await import("../src/main/ipc/export.ts");
 const { closeStore, openStore, requireStore, setWindow } = await import("../src/main/state.ts");
 registerExportIpc();
 
+// Set by the build (`vite.config.ts`); part of the software line every export gets.
+vi.stubGlobal("__FELDSPUR_RELEASED__", "2026-01-01");
+
 const DEFAULT_DIR = join(userData, "Ausgabe");
 const OTHER_DIR = join(userData, "USB");
 

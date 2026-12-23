@@ -45,7 +45,7 @@ import { estimateMontageSize, learnMontageSize } from "./montage-size.ts";
 import { createSharedTopKeeper } from "./project-export-folder.ts";
 
 /** What the export of a session is given besides the session and the folder. */
-export interface SessionExportOptions {
+interface SessionExportOptions {
   /** The project's defaults, or them with a one-off deviation. */
   settings: ExportSettings;
   /** Line about the software (version, DOI) for the LIESMICH (readme). */
