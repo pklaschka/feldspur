@@ -41,7 +41,14 @@ export async function launch(chromiumSwitches: string[] = []): Promise<RunningAp
   const app = await electron.launch({
     args: [...chromiumSwitches, ".", join(dir, "Test.feldspur"), ...sandbox],
     cwd: join(import.meta.dirname, ".."),
-    env: { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" },
+    env: {
+      ...process.env,
+      FELDSPUR_USER_DATA: join(dir, "Benutzerordner"),
+      LANG: "de_DE.UTF-8",
+      LANGUAGE: "de",
+      // “Today” in the app is the day of the files, whatever zone the computer is in and however late it is.
+      TZ: FIELD_TIME_ZONE,
+    },
   });
   await app.context().addInitScript(listenBeforeLoudspeakers);
   const page = await app.firstWindow();
