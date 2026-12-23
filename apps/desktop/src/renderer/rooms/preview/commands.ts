@@ -1,8 +1,8 @@
 /**
  * Commands of the room “Vorschau”. They are registered here and listed in `shell/commands.ts`; the room attaches what
- * they do while it is open (`usePreviewViewerCommands.ts`). Nearly all of them only ask the embedded viewer to do something
- * (`runAction`): the keys are bound in the app's registry, not in the frame, so the sheet “Alle Tasten”, the layout
- * test and the key itself cannot disagree.
+ * they do while it is open (`usePreviewViewerCommands.ts`). Nearly all of them only ask the embedded viewer to do
+ * something (`runAction`): the keys are bound in the app's registry, not in the frame, so the sheet “Alle Tasten”, the
+ * layout test and the key itself cannot disagree.
  *
  * Bare letters and digits are bound as positions (`[KeyE]`), arrows and function keys are the same on every layout.
  */

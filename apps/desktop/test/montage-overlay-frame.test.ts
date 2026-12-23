@@ -1,10 +1,10 @@
 /**
- * What the montage shows at one of its positions (`apps/desktop/src/renderer/montage/overlayFrameAt.ts`):
- * which shot runs, and the time and origins its overlay names.
+ * What the montage shows (`apps/desktop/src/renderer/montage`): which shot runs at a position, which recordings the
+ * montage plays, and the time and origins the overlay names at a position.
  */
 import { describe, expect, it } from "vite-plus/test";
-import type { MontagePreviewShot } from "../src/shared/api.ts";
-import { findShotIndexAt, getOverlayFrameAt } from "../src/renderer/montage/index.ts";
+import type { MontagePreviewMedia, MontagePreviewShot } from "../src/shared/api.ts";
+import { findShotIndexAt, getMontagePreviewMediaBySourceId, getOverlayFrameAt } from "../src/renderer/montage/index.ts";
 
 const createShot = (
   shot: Partial<MontagePreviewShot> & Pick<MontagePreviewShot, "fromMontageMs" | "toMontageMs">,
@@ -35,6 +35,32 @@ describe("the shot at a position of the montage", () => {
 
   it("is none in an empty montage", () => {
     expect(findShotIndexAt([], 0)).toBe(-1);
+  });
+});
+
+describe("the recordings a montage plays", () => {
+  const createMedia = (sourceId: string, fromMediaMs: number): MontagePreviewMedia => ({
+    sourceId,
+    fromMediaMs,
+    label: sourceId,
+    fileName: `${sourceId}.mp4`,
+    kind: "video",
+  });
+
+  it("come once each, in the order they appear, as in the first shot they run in", () => {
+    const shots = [
+      createShot({ fromMontageMs: 0, toMontageMs: 1000, videos: [createMedia("v1", 0)] }),
+      createShot({
+        fromMontageMs: 1000,
+        toMontageMs: 2000,
+        videos: [createMedia("v1", 1000)],
+        audios: [createMedia("a1", 500)],
+      }),
+    ];
+    expect([...getMontagePreviewMediaBySourceId({ shots })]).toEqual([
+      ["v1", createMedia("v1", 0)],
+      ["a1", createMedia("a1", 500)],
+    ]);
   });
 });
 

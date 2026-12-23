@@ -9,24 +9,28 @@ Bildschirme `vorschau` und `vorschau-kontext`).
 
 ## Aufbau
 
-| Datei                                                           | Was sie tut                                                                                                                                                            |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Room.tsx`                                                      | liest die Ansicht des Einsatzes und die Vorschau (`getSessionPreviewQuery`), setzt Kopfzeile und Rahmen zusammen, zeigt an Stelle des Rahmens Platzhalter oder Meldung |
-| `PreviewLead.tsx`                                               | Kopfzeile: „Hier kommt alles zusammen.“, der Satz zum Viewer, Hinweis auf unsichere Dateien, Schalter „Zwischenzeiten überspringen“                                    |
-| `UncertainPlacementNote.tsx`, `uncertainPlacements.ts`          | „9 Fotos liegen noch unsicher“ mit „Uhr abgleichen“ oder „Auf der Zeitachse prüfen“; die reine Rechnung, welche Dateien zählen und welche Uhr der Grund ist            |
-| `PreviewSkeleton.tsx`, `PreviewError.tsx`, `PreviewMessage.tsx` | was an Stelle des Rahmens steht: Platzhalter beim Aufbau, Fehler mit „Erneut versuchen“, „Noch nichts zu sehen.“, „Noch liegt nichts auf der Zeitachse.“               |
-| `embeddedViewer/EmbeddedViewer.tsx`                             | der Rahmen (`<iframe src="./embedded-viewer.html">`), hängt Verbindung, Befehle und Tooltips an                                                                        |
-| `embeddedViewer/messages.ts`                                    | die Nachrichten zwischen Raum und Seite im Rahmen, beide Richtungen; die einzige Datei, die Raum und Seite teilen                                                      |
-| `embeddedViewer/useEmbeddedViewerConnection.ts`                 | die Verbindung: schickt `load` nach `ready`, lädt den Rahmen bei neuem Inhalt neu, merkt sich die gemeldete Ansicht, führt aus, worum die Seite bittet                 |
-| `embeddedViewer/page/`                                          | die Seite im Rahmen (eigener Einstieg `embedded-viewer.html`); kennt vom Raum nur `messages.ts`                                                                        |
-| `embeddedViewerLoad.ts`                                         | reine Rechnung: Adressen der Originale, Lautstärken und fehlende Originale für `load`; wann neu zu laden ist                                                           |
-| `montagePosition.ts`                                            | reine Rechnung: Stelle der Montage in Uhrzeit des Einsatzes und zurück                                                                                                 |
-| `rememberedPreviewView.ts`                                      | reine Rechnung: die gemerkte Ansicht in Uhrzeit (`RememberedPreviewView`) und die Ansicht des Viewers in Sekunden (`ViewerViewState`), in beide Richtungen             |
-| `editAddress.ts`                                                | reine Rechnung: wohin der Stift an einer Zeile führt, je nach ihrer Herkunft; die Adressen von „Uhr abgleichen“, „Zu entscheiden“, Material und Zeitachse              |
-| `useLeaveToEditFunction.ts`                                     | der Weg hinaus: schreibt die gesehene Stelle in die Adresse des Raums (ersetzend) und geht dann zum Ziel, damit „Zurück“ dieselbe Stelle findet                        |
-| `store.ts`                                                      | Zustand des Raums (`preview`): gemerkte Ansicht je Einsatz, „Zwischenzeiten überspringen“ und „Kontext“ über Einsätze und Neustart hinweg                              |
-| `commands.ts`, `usePreviewViewerCommands.ts`                    | die Befehle des Raums mit ihren Tasten und welche Aktion des Viewers jeder auslöst                                                                                     |
-| `useViewerTooltips.ts`                                          | die Tooltips der Knöpfe im Viewer, die Befehle sind, mit den Tasten aus der Registry                                                                                   |
+| Datei                                                                             | Was sie tut                                                                                                                                                                   |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Room.tsx`                                                                        | liest die Ansicht des Einsatzes und die Vorschau (`getSessionPreviewQuery`), setzt Kopfzeile und Rahmen zusammen, zeigt an Stelle des Rahmens Platzhalter oder Meldung        |
+| `PreviewLead.tsx`                                                                 | Kopfzeile: „Hier kommt alles zusammen.“, der Satz zum Viewer, Hinweis auf unsichere Dateien, Schalter „Zwischenzeiten überspringen“                                           |
+| `UncertainPlacementNote.tsx`, `UnsyncedClockReason.tsx`, `uncertainPlacements.ts` | „9 Fotos liegen noch unsicher“ mit „Uhr abgleichen“ oder „Auf der Zeitachse prüfen“; der Satz im Tooltip, welche Uhr der Grund ist; die reine Rechnung, welche Dateien zählen |
+| `ProvisionalEpisodesNote.tsx`, `OutdatedPreviewNote.tsx`                          | die Marke „Episoden vorläufig …“ in der Kopfzeile; der Hinweis über dem Rahmen, wenn ein Neubau gescheitert ist                                                               |
+| `PreviewSkeleton.tsx`, `PreviewError.tsx`, `PreviewMessage.tsx`                   | was an Stelle des Rahmens steht: Platzhalter beim Aufbau, Fehler mit „Erneut versuchen“, „Noch nichts zu sehen.“, „Noch liegt nichts auf der Zeitachse.“                      |
+| `embeddedViewer/EmbeddedViewer.tsx`                                               | der Rahmen (`<iframe src="./embedded-viewer.html">`), hängt Verbindung, Befehle und Tooltips an                                                                               |
+| `embeddedViewer/messages.ts`                                                      | die Nachrichten zwischen Raum und Seite im Rahmen, beide Richtungen; die einzige Datei, die Raum und Seite teilen                                                             |
+| `embeddedViewer/useEmbeddedViewerConnection.ts`                                   | die Verbindung: führt die drei folgenden zusammen, springt zur Uhrzeit der Adresse, merkt sich die gemeldete Ansicht, führt aus, worum die Seite bittet                       |
+| `embeddedViewer/useFrameContent.ts`                                               | der Inhalt des Rahmens: schickt `load` nach `ready`, lädt den Rahmen bei neuem Inhalt neu und lässt ihm dabei den Fokus                                                       |
+| `embeddedViewer/useFrameMessages.ts`                                              | Senden an den Rahmen und Hören auf ihn; hält ihn an, wenn der Raum verlassen wird                                                                                             |
+| `embeddedViewer/useImageRefJPEGDelivery.ts`                                       | zeichnet die Bilder, um die die Seite bittet, und schickt sie als JPEG                                                                                                        |
+| `embeddedViewer/page/`                                                            | die Seite im Rahmen (eigener Einstieg `embedded-viewer.html`); kennt vom Raum nur `messages.ts`                                                                               |
+| `embeddedViewerLoad.ts`                                                           | reine Rechnung: Adressen der Originale, Lautstärken und fehlende Originale für `load`; wann neu zu laden ist                                                                  |
+| `montagePosition.ts`                                                              | reine Rechnung: Stelle der Montage in Uhrzeit des Einsatzes und zurück                                                                                                        |
+| `rememberedPreviewView.ts`                                                        | reine Rechnung: die gemerkte Ansicht in Uhrzeit (`RememberedPreviewView`) und die Ansicht des Viewers in Sekunden (`ViewerViewState`), in beide Richtungen                    |
+| `editAddress.ts`                                                                  | reine Rechnung: wohin der Stift an einer Zeile führt, je nach ihrer Herkunft; die Adressen von „Uhr abgleichen“, „Zu entscheiden“, Material und Zeitachse                     |
+| `useLeaveToEditFunction.ts`                                                       | der Weg hinaus: schreibt die gesehene Stelle in die Adresse des Raums (ersetzend) und geht dann zum Ziel, damit „Zurück“ dieselbe Stelle findet                               |
+| `store.ts`                                                                        | Zustand des Raums (`preview`): gemerkte Ansicht je Einsatz, „Zwischenzeiten überspringen“ und „Kontext“ über Einsätze und Neustart hinweg                                     |
+| `commands.ts`, `usePreviewViewerCommands.ts`                                      | die Befehle des Raums mit ihren Tasten und welche Aktion des Viewers jeder auslöst                                                                                            |
+| `useViewerTooltips.ts`                                                            | die Tooltips der Knöpfe im Viewer, die Befehle sind, mit den Tasten aus der Registry                                                                                          |
 
 ## Die Seite im Rahmen
 
@@ -41,14 +45,16 @@ beides auskommt: `montage/index.ts` (was an einer Stelle der Montage einzublende
 | `loadEmbeddedViewer.ts`                      | setzt Gerüst und Regeln des Viewers ein, startet sein Skript (`runViewer`) mit dem `MontagePreviewPlayer`, hängt Tooltips, Meldungen und Bitten an                                                      |
 | `viewerStyle.ts`                             | `VIEWER_CSS` als `@layer viewer`; `embeddedViewer.css` (das Aussehen in der App) steht ohne Schicht darüber und gewinnt ohne Blick auf die Spezifität                                                   |
 | `embeddedViewer.css`                         | wie der Viewer in der App aussieht; Schriften und Tokens kommen aus `renderer/embedded-viewer.css`                                                                                                      |
-| `montagePreviewPlayer.ts`                    | gibt sich dem Skript als sein `<video>` aus (`ViewerHost`): eigene Uhr, führt die Originale nach, lässt die Einblendungen setzen                                                                        |
-| `montageClock.ts`, `montageMoment.ts`        | reine Rechnung: die Stelle der Montage über die Zeit; welche Originale an einer Stelle laufen und wo in ihrer Datei                                                                                     |
+| `montagePreviewPlayer.ts`                    | gibt sich dem Skript als sein `<video>` aus (`ViewerHost`): eigener Abspielkopf, führt die Originale nach, lässt die Schildchen setzen                                                                  |
+| `videoStandIn.ts`                            | was das Skript für sein `<video>` hält: Eigenschaften, Methoden und Ereignisse, hinter denen der Player steht                                                                                           |
+| `montagePlayhead.ts`, `montageMoment.ts`     | reine Rechnung: die Stelle der Montage über die Zeit; welche Originale an einer Stelle laufen und wo in ihrer Datei                                                                                     |
+| `contextColumn.ts`                           | die Spalte „Kontext“: öffnen, schließen und melden, dass es geschah                                                                                                                                     |
 | `montageMediaElements.ts`, `montageStage.ts` | die `<video>`- und `<audio>`-Elemente der Originale (Kachel, Stelle, Lautstärke, Abweichung nachziehen); darüber die Schildchen (`stageTags.css`): Uhrzeit, Montage-ID, Aufnahme und Hinweise je Kachel |
 | `keyForwarding.ts`                           | bietet jeden Tastendruck zuerst der App an; die Regeln, welche Tasten im Rahmen bleiben (Tippen, Knöpfe, Regler, offener Dialog)                                                                        |
 | `viewReporting.ts`                           | meldet `viewChanged`, sobald sich Stelle, „läuft mit“, oberste Zeile oder Abspielen ändern                                                                                                              |
 | `lineRequests.ts`                            | Stift, „Uhr abgleichen“ und „Alle Tasten“: hält an, macht die Zeile zur aktuellen, meldet die Ansicht und bittet dann den Raum                                                                          |
 | `imageRefJPEGs.ts`                           | bittet um Bilder, kurz bevor sie in Sicht kommen, und setzt sie ein (oder den Satz, dass sich das Bild nicht zeigen lässt)                                                                              |
-| `originalNotes.ts`                           | der Hinweis über dem Viewer: Originale fehlen („Im Material zeigen“) oder lassen sich nicht abspielen                                                                                                   |
+| `originalNotes.ts`                           | der Hinweis unter der Abspielleiste: Originale fehlen („Im Material zeigen“) oder lassen sich nicht abspielen                                                                                           |
 | `viewerPage.ts`                              | was die Dateien hier vom Gerüst wissen: Zeilen finden, ihre Stelle lesen, der Griff des Skripts (`window.feldspur`)                                                                                     |
 
 Unter `file://` (gepackte App, Galerie) nennt `MessageEvent.origin` die Herkunft `"null"`; `messages.ts` hat dafür
@@ -60,8 +66,8 @@ Die Namen der Aktionen des Viewers stehen einmal, in `VIEWER_ACTION_NAMES` (`@fe
 ## Wer was weiß
 
 Der Raum rechnet in Uhrzeit des Einsatzes (`PlainDateTimeMs`), der Viewer in Sekunden der Montage. Übersetzt wird nur
-im Raum (`montagePosition.ts`, `rememberedPreviewView.ts`); die Seite im Rahmen bekommt und meldet Sekunden, außer bei
-`seek`, das eine Uhrzeit nennt (die Seite kennt die Montage und findet die Stelle selbst).
+im Raum (`montagePosition.ts`, `rememberedPreviewView.ts`); die Seite im Rahmen bekommt und meldet nur Sekunden. Eine
+Uhrzeit in einer übersprungenen Zwischenzeit führt an den Anfang ihrer Tafel.
 
 Die gemerkte Ansicht steht in Uhrzeit, damit sie den Wechsel von „Zwischenzeiten überspringen“ übersteht: die andere
 Montage hat andere Sekunden, aber dieselben Uhrzeiten.
@@ -76,8 +82,8 @@ und von der eigenen Herkunft kommt.
 | Seite → Raum | `ready`                     | die Seite kann Nachrichten annehmen; der Raum schickt `load` und, ob der Kontext offen ist                                                               |
 | Raum → Seite | `load`                      | die Vorschau, die Ansicht zum Öffnen (oder keine: Anfang), Adressen und Lautstärken der Originale, fehlende Originale, Tooltips mit Tasten               |
 | Seite → Raum | `viewChanged`               | einmal gleich nach `load`, dann bei jeder Änderung von Stelle, „läuft mit“ oder oberster Zeile; der Raum merkt sie sich und zeigt den Rahmen als geladen |
-| Raum → Seite | `runAction`                 | ein Befehl des Raums wurde ausgelöst (Taste, Menü, Suche); `trackIndex` bei den Ziffern                                                                  |
-| Raum → Seite | `seek`                      | die Adresse des Raums nennt eine andere Uhrzeit, während der Rahmen schon steht                                                                          |
+| Raum → Seite | `runAction`                 | ein Befehl des Raums wurde ausgelöst (Taste, Menü, Suche); `deviceTrackIndex` bei den Ziffern                                                            |
+| Raum → Seite | `seek`                      | die Adresse des Raums nennt eine andere Uhrzeit, während der Rahmen schon steht; der Raum rechnet sie in `positionSeconds` um                            |
 | Raum → Seite | `showContext`               | Spalte „Kontext“ öffnen oder schließen (nach `load`, bei Esc)                                                                                            |
 | Seite → Raum | `contextShown`              | die Spalte „Kontext“ wurde geöffnet oder geschlossen; der Raum merkt es sich                                                                             |
 | Seite → Raum | `editRequested`             | Stift an einer Zeile; der Raum schlägt ihre Herkunft nach (`sessionTranscriptEntryOrigins`) und geht dorthin                                             |
@@ -99,14 +105,15 @@ verloren, wenn gleich nach dem Sprung der Raum oder die Montage wechselt.
 ## Viele Aufnahmen zugleich
 
 Im Bild stehen höchstens vier Videos (`MAX_TILES`), wie im Montagevideo. Zu hören sind alle Aufnahmen, auch das fünfte
-Video; die `<audio>`-Elemente dafür entstehen erst bei Bedarf. Welche Videos keinen Platz im Bild haben, sagt ein Schildchen
-in der Bildmitte. Das Montagevideo sagt es nicht.
+Video; die `<audio>`-Elemente dafür entstehen erst bei Bedarf. Welche Videos keinen Platz im Bild haben, sagt ein
+Schildchen in der Bildmitte. Das Montagevideo sagt es nicht.
 
 ## Große Einsätze
 
-Gemessen in der gebauten App mit 479 Videos, drei langen Tonaufnahmen und 6000 Zeilen über fast zehn Stunden: vom Klick
-auf „Vorschau“ bis zur ersten Zeile 2,9 s (davon 0,4 s im Hauptprozess), ein Sprung 0,1 s, die Suche nach einem einzelnen
-Buchstaben 0,75 s, Abspielen mit „läuft mit“ bei 60 Bildern je Sekunde. Das Fenster braucht dabei rund 0,3 GB mehr.
+Gemessen in der gebauten App mit 479 Videos, drei langen Tonaufnahmen und 6000 Zeilen über fast zehn Stunden: vom
+Klick auf „Vorschau“ bis zur ersten Zeile 2,9 s (davon 0,4 s im Hauptprozess), ein Sprung 0,1 s, die Suche nach einem
+einzelnen Buchstaben 0,75 s, Abspielen mit „läuft mit“ bei 60 Bildern je Sekunde. Das Fenster braucht dabei rund 0,3
+GB mehr.
 
 ## Datenfluss
 
@@ -157,25 +164,26 @@ Wiedergabe und Ansicht jedes Mal von vorn an.
 ## Tasten
 
 Die Tasten gehören den Befehlen des Raums (`commands.ts`), nicht der Seite: die Registry bindet sie, der Raum schickt
-`runAction`. Hat die Seite im Rahmen den Fokus, bietet sie jeden Tastendruck zuerst der App an (`page/keyForwarding.ts`): sie
-löst ihn als Ereignis am `<body>` der App aus, und was ein Befehl dort nimmt, ist im Rahmen verbraucht. Was beim Tippen
-im Suchfeld, an Knöpfen und Reglern im Rahmen bleibt, steht dort als Regel. Am Mac kommen Menükürzel nicht als Taste,
-sondern als gewählter Menüeintrag an; `getMenuAction` (`shell/menu.ts`) schaut dafür in den Rahmen hinein. Die Ziffern
-`1` bis `9` und `0` sind zehn Befehle, stehen im Tastenblatt aber als eine Zeile (`keySheetHint` in `shell/rooms.ts`,
-`isOneOfKeySeries` an den Befehlen).
+`runAction`. Hat die Seite im Rahmen den Fokus, bietet sie jeden Tastendruck zuerst der App an
+(`page/keyForwarding.ts`): sie löst ihn als Ereignis am `<body>` der App aus, und was ein Befehl dort nimmt, ist im
+Rahmen verbraucht. Was beim Tippen im Suchfeld, an Knöpfen und Reglern im Rahmen bleibt, steht dort als Regel. Am Mac
+kommen Menükürzel nicht als Taste, sondern als gewählter Menüeintrag an; `getMenuAction` (`shell/menu.ts`) schaut
+dafür in den Rahmen hinein. Die Ziffern `1` bis `9` und `0` sind zehn Befehle, stehen im Tastenblatt aber als eine
+Zeile (`keySheetHint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
 
 ## Näher am Entwurf als der ausgegebene Viewer
 
-- **Schildchen im Bild** (`montageStage.ts`, `stageTags.css`): Uhrzeit oben links, Montage-ID oben rechts (Tooltip erklärt
-  sie), je Kachel unten links die Aufnahme („V-02 · Kamera Stativ“). Es sind Elemente über dem Bild in fester Lesegröße, auch
-  im Vollbild. Ohne Bild steht in derselben Bildsprache „Nur Ton“, „Keine Aufnahme an dieser Stelle“ oder die Tafel einer
-  übersprungenen Zwischenzeit; laufen mehr als vier Videos zugleich, nennt ein Schildchen in der Bildmitte die übrigen
-  („Nicht im Bild: V-05“), von denen nur der Ton läuft; ein fehlendes oder nicht abspielbares Original nennt ein Schildchen in seiner Kachel.
-- **Kurze Zeilen** (`packages/media/src/viewer/short-line.ts`, nur mit `app: true`): Kurzzeichen der Quelle farbig an jeder
-  Zeile, „F-010 Foto IMG_0230.jpg“, „T-02 · 2“ mit „notiert 10:56, bezieht sich auf 10:41 – 10:56“, „Ende Episode 1 ·
-  Zwischenzeit bis 11:40“. Was dadurch wegfällt, steht als Tooltip und, unsichtbar, für Vorleseprogramme in der Zeile. Die
-  Tagebuch und Kontext stehen ohne „Volltext:“ da, „Kurzform:“ und „Randnotiz:“ bleiben. Die
-  Kurzzeichen der Tagebucheinträge gibt der Hauptprozess mit (`ViewerOptions.diaryEntryLabelById`). Die ausgegebene
-  HTML-Datei behält ihren ausführlichen Wortlaut.
-- **Rahmen:** `allow="fullscreen *; autoplay *"`, weil die gebaute App ihre Seiten als Dateien lädt und jede Datei eine eigene
-  Herkunft hat.
+- **Schildchen im Bild** (`montageStage.ts`, `stageTags.css`): Uhrzeit oben links, Montage-ID oben rechts (Tooltip
+  erklärt sie), je Kachel unten links die Aufnahme („V-02 · Kamera Stativ“). Es sind Elemente über dem Bild in fester
+  Lesegröße, auch im Vollbild. Ohne Bild steht in derselben Bildsprache „Nur Ton“, „Keine Aufnahme an dieser Stelle“
+  oder die Tafel einer übersprungenen Zwischenzeit; laufen mehr als vier Videos zugleich, nennt ein Schildchen in der
+  Bildmitte die übrigen („Nicht im Bild: V-05“), von denen nur der Ton läuft; ein fehlendes oder nicht abspielbares
+  Original nennt ein Schildchen in seiner Kachel.
+- **Kurze Zeilen** (`packages/media/src/viewer/short-line.ts`, nur mit `app: true`): Kurzzeichen der Quelle farbig an
+  jeder Zeile, „F-010 Foto IMG_0230.jpg“, „T-02 · 2“ mit „notiert 10:56, bezieht sich auf 10:41 – 10:56“, „Ende
+  Episode 1 · Zwischenzeit bis 11:40“. Was dadurch wegfällt, steht als Tooltip und, unsichtbar, für Vorleseprogramme
+  in der Zeile. Tagebuch und Kontext stehen ohne „Volltext:“ da, „Kurzform:“ und „Randnotiz:“ bleiben. Die Kurzzeichen
+  der Tagebucheinträge gibt der Hauptprozess mit (`ViewerOptions.diaryEntryLabelById`). Die ausgegebene HTML-Datei
+  behält ihren ausführlichen Wortlaut.
+- **Rahmen:** `allow="fullscreen *; autoplay *"`, weil die gebaute App ihre Seiten als Dateien lädt und jede Datei
+  eine eigene Herkunft hat.

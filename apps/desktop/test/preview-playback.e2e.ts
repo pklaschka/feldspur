@@ -123,7 +123,7 @@ try {
     await getRooms(page).getByRole("link", { name: "Material" }).click();
     renameSync(videoPaths[0]!, awayPath);
     frame = await openPreview(page);
-    // Then: a line over the viewer names it
+    // Then: the line under the playback bar names it
     await frame.getByText(`${VIDEO_FILE_NAMES[0]} lässt sich nicht abspielen.`).waitFor();
     // And: everything else plays
     await frame.getByRole("button", { name: "Abspielen" }).click();

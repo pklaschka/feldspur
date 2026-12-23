@@ -1,6 +1,7 @@
 /**
  * The entries of the session transcript, one function per kind: cards and episodes, recordings and photos, diary
- * entries, claps, transcript lines. `createSessionTranscript` (`session-transcript.ts`) collects, sorts and completes them.
+ * entries, claps, transcript lines. `createSessionTranscript` (`session-transcript.ts`) collects, sorts and completes
+ * them.
  */
 import {
   compareShortLabels,

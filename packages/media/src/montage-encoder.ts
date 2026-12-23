@@ -1,6 +1,6 @@
 /**
- * Which H.264 encoder the montage video (`montage-video.ts`) is made with: the candidates per system, and the search for
- * the first one that works on this computer.
+ * Which H.264 encoder the montage video (`montage-video.ts`) is made with: the candidates per system, and the search
+ * for the first one that works on this computer.
  */
 import { DEFAULT_FORMAT, type MontageFormat, getWidthFor } from "./layout.ts";
 import { PROBE_TIMEOUT_MS, runTool } from "./process.ts";

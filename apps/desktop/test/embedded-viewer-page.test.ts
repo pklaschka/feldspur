@@ -2,13 +2,13 @@
 /**
  * The page inside the frame of the room “Vorschau” (`rooms/preview/embeddedViewer/page/loadEmbeddedViewer.ts`), fed
  * with the message `load` as the room sends it: what it reports to the room and what it does on the room's messages.
- * The preview is the main process's real answer for the session of the designs (`gallery/previewFixture.ts`); the
+ * The preview is the main process's real answer for the session of the designs (`gallery/preview-fixture.ts`); the
  * originals are never loaded here, the app's DOM stand-in plays nothing.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
 import { createManyLinesSessionPreview } from "../src/renderer/gallery/preview-many-lines.ts";
-import { SESSION_PREVIEW } from "../src/renderer/gallery/previewFixture.ts";
+import { SESSION_PREVIEW } from "../src/renderer/gallery/preview-fixture.ts";
 import type {
   EmbeddedViewerToRoomMessage,
   LoadEmbeddedViewerMessage,

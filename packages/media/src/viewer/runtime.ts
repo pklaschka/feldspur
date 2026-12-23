@@ -9,14 +9,13 @@
  * The DOM types apply to the whole package through the reference above; please do not use them in Node code anyway.
  *
  * Context: part of the viewer from the “Ausgeben” (export) step. `getViewerScript`
- * (`packages/media/src/viewer/html.ts`)
- * embeds the function. In the app the same function runs in the room “Vorschau” (preview, issue #131): there the UI
- * calls it in a frame of its own and gives it, with `ViewerHost`, a playback from the originals instead of the montage
- * video. The HTML skeleton with all IDs and the data (`viewerData`, type `ViewerData`) come from
- * `html.ts`, the look from `style.ts`. Structure below: helpers, state (`state`), lines, context, images, timeline,
- * video, audio tracks, search, view, keyboard shortcuts, start. There is no framework: the script sets `data-`
- * attributes and CSS variables, the CSS does the rest. Comments inside the function can end up in the exported HTML
- * file, so keep them sparse there.
+ * (`packages/media/src/viewer/html.ts`) embeds the function. In the app the same function runs in the room “Vorschau”
+ * (preview, issue #131): there the UI calls it in a frame of its own and gives it, with `ViewerHost`, a playback from
+ * the originals instead of the montage video. The HTML skeleton with all IDs and the data (`viewerData`, type
+ * `ViewerData`) come from `html.ts`, the look from `style.ts`. Structure below: helpers, state (`state`), lines,
+ * context, images, timeline, video, audio tracks, search, view, keyboard shortcuts, start. There is no framework: the
+ * script sets `data-` attributes and CSS variables, the CSS does the rest. Comments inside the function can end up in
+ * the exported HTML file, so keep them sparse there.
  */
 import type { ViewerData } from "./viewer-data.ts";
 import type { Mp4AudioInfo, Mp4AudioTrack, readMp4Audio } from "./mp4-audio.ts";
@@ -167,8 +166,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const DURATION_SECONDS = Math.max(0.001, viewerData.durationMs / 1000);
   const clamp = (seconds: number) => Math.min(DURATION_SECONDS, Math.max(0, seconds));
   /**
-   * Position in whole ms, as the data counts: `m / 1000 * 1000` can come out just below `m`, and the start of an episode
-   * would then still count as the card before it.
+   * Position in whole ms, as the data counts: `m / 1000 * 1000` can come out just below `m`, and the start of an
+   * episode would then still count as the card before it.
    */
   const toMontageMs = (seconds: number) => Math.round(seconds * 1000);
   /** Session time (`plainDateTimeMs`) at a position of the video (s); in a card it stands still. */
@@ -191,8 +190,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return (segment.m0 + Math.min(plainDateTimeMs - segment.c0, segment.m1 - segment.m0)) / 1000;
   };
   /**
-   * “1305”, “130530”, “905”, “13:05”, “13.05.30” → its distance from the start of a day and how exactly it was typed (to the
-   * minute or to the second); null: not a time of day.
+   * “1305”, “130530”, “905”, “13:05”, “13.05.30” → its distance from the start of a day and how exactly it was typed
+   * (to the minute or to the second); null: not a time of day.
    */
   const parsePlainTime = (text: string) => {
     const typed = text.trim();
@@ -1092,12 +1091,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     requestAnimationFrame(() => {
       noting = false;
       const scrollerTop = scroller.getBoundingClientRect().top;
-      const entry = entries.find(
-        (shownDiaryEntry) =>
-          shownDiaryEntry.item.offsetParent !== null &&
-          shownDiaryEntry.item.getBoundingClientRect().bottom > scrollerTop,
+      const topEntry = entries.find(
+        (entry) => entry.item.offsetParent !== null && entry.item.getBoundingClientRect().bottom > scrollerTop,
       );
-      anchor = entry ? { li: entry.item, dy: getOffsetInScroller(entry.item) } : null;
+      anchor = topEntry ? { li: topEntry.item, dy: getOffsetInScroller(topEntry.item) } : null;
     });
   }
   new ResizeObserver(() => {
@@ -1123,7 +1120,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     do lineIndex += direction;
     while (entries[lineIndex] && (entries[lineIndex]!.kind === "episode" || !isVisible(entries[lineIndex]!)));
     if (!entries[lineIndex]) return false;
-    seek(entries[lineIndex]!.time, { shouldFollow: true, lineIndex: lineIndex });
+    seek(entries[lineIndex]!.time, { shouldFollow: true, lineIndex });
     return true;
   }
   getElement("previous-line").addEventListener("click", () => stepLine(-1));
@@ -1131,7 +1128,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
 
   // Time of day field: typing a time and Enter jumps there.
   const plainTimeInput = getElement<HTMLInputElement>("current-plain-time");
-  // Not `document.activeElement`: that stays the field while another window is in front, and the time would stand still.
+  // Not `document.activeElement`: that stays the field while another window is in front, and the time would stand
+  // still.
   let isTypingPlainTime = false;
   function setPlainTimeError(text: string) {
     getElement("current-plain-time-error").textContent = text;
@@ -1146,9 +1144,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   /**
    * The session time a typed time of day means (`PlainDateTimeMs`): on every day the session touches there can be one,
-   * and the first from the current position on counts, otherwise the first of all. What lies in a skipped gap counts only
-   * if no other day shows this time. A minute typed without seconds also means the session's first one, even if the
-   * session starts some seconds into it.
+   * and the first from the current position on counts, otherwise the first of all. What lies in a skipped gap counts
+   * only if no other day shows this time. A minute typed without seconds also means the session's first one, even if
+   * the session starts some seconds into it.
    */
   function findTypedPlainDateTimeMs(typedPlainTime: { fromDayStartMs: number; precisionDurationMs: number }) {
     const { fromDayStartMs, precisionDurationMs } = typedPlainTime;
@@ -1170,8 +1168,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return reachable.find((candidate) => candidate >= now) ?? reachable[0];
   }
   /**
-   * Whether a time of day outside the session lies nearer to its start than to its end. Past midnight both are possible:
-   * for a session from 22:00 to 02:00, 21:00 lies before it and 03:00 after it.
+   * Whether a time of day outside the session lies nearer to its start than to its end. Past midnight both are
+   * possible: for a session from 22:00 to 02:00, 21:00 lies before it and 03:00 after it.
    */
   function isNearerToStart(fromDayStartMs: number, startPlainDateTimeMs: number, endPlainDateTimeMs: number) {
     const getPlainDateTimeMsOnDayOf = (plainDateTimeMs: number) =>

@@ -112,9 +112,9 @@ export function useFrameContent(
     if (isWaitingForLoad) loadIntoFrame();
     else if (shownSessionPreview && shownLoadKey !== loadKey) reloadFrame();
   });
-  // Syncs the frame's content with the preview the query delivers and with the volume and the originals of the session's
-  // view: the frame is a document of its own, so what is new reaches it only by loading or reloading it. An equal key
-  // leaves the frame (and its playback) alone.
+  // Syncs the frame's content with the preview the query delivers and with the volume and the originals of the
+  // session's view: the frame is a document of its own, so what is new reaches it only by loading or reloading it. An
+  // equal key leaves the frame (and its playback) alone.
   useEffect(() => syncFrameWithSessionPreview(), [loadKey]);
 
   return {

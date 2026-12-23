@@ -23,9 +23,11 @@ export const findShotIndexAt = (shots: readonly MontagePreviewShot[], montageMs:
  * The recordings a montage plays, by source id, in the order they first appear; each as it stands in the first shot it
  * runs in.
  */
-export function getMontagePreviewMediaBySourceId(montagePreview: MontagePreview): Map<string, MontagePreviewMedia> {
+export function getMontagePreviewMediaBySourceId({
+  shots,
+}: Pick<MontagePreview, "shots">): Map<string, MontagePreviewMedia> {
   const montagePreviewMediaBySourceId = new Map<string, MontagePreviewMedia>();
-  for (const { videos, audios } of montagePreview.shots)
+  for (const { videos, audios } of shots)
     for (const montagePreviewMedia of [...videos, ...audios])
       if (!montagePreviewMediaBySourceId.has(montagePreviewMedia.sourceId))
         montagePreviewMediaBySourceId.set(montagePreviewMedia.sourceId, montagePreviewMedia);

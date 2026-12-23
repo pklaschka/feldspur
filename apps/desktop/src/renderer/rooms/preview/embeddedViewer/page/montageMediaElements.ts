@@ -63,8 +63,8 @@ export interface StageCell {
 }
 
 /**
- * The originals as media elements inside the stage. `playMoment` brings them to a moment of the montage; an original that
- * cannot play is reported once and from then on left out.
+ * The originals as media elements inside the stage. `playMoment` brings them to a moment of the montage; an original
+ * that cannot play is reported once and from then on left out.
  */
 export class MontageMediaElements {
   readonly #originals: MontageOriginals;

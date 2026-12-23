@@ -1,6 +1,7 @@
 /**
- * Tells the room what is seen in the embedded viewer: position, “läuft mit”, the current line and the line at the top of
- * the session transcript. The room remembers it, so the view is the same after a change of room or a reload of the frame.
+ * Tells the room what is seen in the embedded viewer: position, “läuft mit”, the current line and the line at the top
+ * of the session transcript. The room remembers it, so the view is the same after a change of room or a reload of the
+ * frame.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { ViewerHandle, ViewerViewState } from "@feldspur/media/viewer-runtime";

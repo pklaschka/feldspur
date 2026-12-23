@@ -1,6 +1,6 @@
 /**
- * The data the viewer's script works with (`ViewerData`): sections of the montage, audio tracks, device tracks with their
- * waveforms, and the times diary entries refer to. Everything else is in the page as HTML (`html.ts`).
+ * The data the viewer's script works with (`ViewerData`): sections of the montage, audio tracks, device tracks with
+ * their waveforms, and the times diary entries refer to. Everything else is in the page as HTML (`html.ts`).
  */
 import { DEFAULT_FORMAT } from "../layout.ts";
 import { type Envelope, getStoredPercentile } from "../audio.ts";
@@ -52,7 +52,8 @@ export interface ViewerData {
   }[];
   /**
    * The time each diary entry refers to (`SessionTranscriptEntry.referredRangeMontageMs`), m0/m1 in ms video time,
-   * c0/c1 as time of day like in `segments` (`referredPlainDateTimeRange`); only entries that have one. The timeline draws a bar for each in the row “Fotos und Tagebuch”.
+   * c0/c1 as time of day like in `segments` (`referredPlainDateTimeRange`); only entries that have one. The timeline
+   * draws a bar for each in the row “Fotos und Tagebuch”.
    */
   diaryEntryReferredRanges: { m0: number; m1: number; c0: number; c1: number }[];
 }

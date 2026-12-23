@@ -1,5 +1,5 @@
 /**
- * A preview with very many lines for the state gallery: the session of the designs (`previewFixture.ts`) with
+ * A preview with very many lines for the state gallery: the session of the designs (`preview-fixture.ts`) with
  * thousands of made-up transcript lines put into one of its recordings. Made while the gallery runs, so the
  * repository holds no file of megabytes; everything but the added lines is the main process's real answer.
  */
@@ -40,13 +40,49 @@ function findWidestGap(sessionPreview: SessionPreview): { beforeIndex: number; a
   return widestGap;
 }
 
+/** The place of an added line: how far behind the line before the gap it stands, and its number among the added ones. */
+interface AddedLinePlace {
+  addedIndex: number;
+  offsetDurationMs: number;
+}
+
+/** An added line: the line before the gap once more, with the time, speaker and sentence of its own place. */
+function createAddedLine(
+  lineBefore: Element,
+  startPlainDateTimeMs: number,
+  { addedIndex, offsetDurationMs }: AddedLinePlace,
+): Element {
+  const montageMs = Number(lineBefore.getAttribute("data-m")) + offsetDurationMs;
+  const plainTimeString = toPlainTimeString(startPlainDateTimeMs + offsetDurationMs);
+  const videoTime = formatHms(montageMs);
+  const addedLine = lineBefore.cloneNode(true) as Element;
+  addedLine.setAttribute("data-m", String(montageMs));
+  addedLine.querySelector(".line-time-button")?.setAttribute("aria-label", `Zu ${plainTimeString} springen`);
+  setText(addedLine, ".line-plain-time", plainTimeString);
+  setText(addedLine, ".line-video-time", videoTime);
+  setText(addedLine, ".line-time-mark", `#${videoTime.padStart(8, "0")}-${Math.floor((montageMs % 1000) / 100)}#`);
+  setText(addedLine, ".speaker", MADE_UP_SPEAKERS[addedIndex % MADE_UP_SPEAKERS.length]!);
+  setText(addedLine, ".body", MADE_UP_SENTENCES[addedIndex % MADE_UP_SENTENCES.length]!);
+  addedLine.querySelector(".source")?.remove();
+  return addedLine;
+}
+
+/** Numbers the lines in the order they stand in, as `sessionTranscriptEntryOrigins` counts them. */
+function numberLines(skeleton: DocumentFragment): void {
+  skeleton
+    .querySelectorAll("li.transcript-line")
+    .forEach((sessionTranscriptLine, sessionTranscriptEntryIndex) =>
+      sessionTranscriptLine.setAttribute("data-i", String(sessionTranscriptEntryIndex)),
+    );
+}
+
 /**
  * A preview with `addedLineCount` more transcript lines than `sessionPreview`, evenly spread between the two
  * neighbouring lines of a recording that lie furthest apart. Each added line has its place in the montage, its time
  * of day and its origin, like a real one. Runs in a browser (it reads the skeleton as a document).
  */
-// long-function: the steps of one rewrite of the skeleton in their order; splitting would pass six values around
 export function createManyLinesSessionPreview(sessionPreview: SessionPreview, addedLineCount: number): SessionPreview {
+  const { sessionTranscriptEntryOrigins } = sessionPreview;
   const widestGap = findWidestGap(sessionPreview);
   const skeleton = document.createElement("template");
   skeleton.innerHTML = sessionPreview.bodyHtml;
@@ -54,49 +90,26 @@ export function createManyLinesSessionPreview(sessionPreview: SessionPreview, ad
     skeleton.content.querySelector(`li.transcript-line[data-i="${sessionTranscriptEntryIndex}"]`);
   const lineBefore = widestGap && getLine(widestGap.beforeIndex);
   const lineAfter = widestGap && getLine(widestGap.afterIndex);
-  const originBefore = widestGap && sessionPreview.sessionTranscriptEntryOrigins[widestGap.beforeIndex];
+  const originBefore = widestGap && sessionTranscriptEntryOrigins[widestGap.beforeIndex];
   if (!widestGap || !lineBefore || !lineAfter || originBefore?.kind !== "line") return sessionPreview;
 
-  const fromMontageMs = Number(lineBefore.getAttribute("data-m"));
-  const stepDurationMs = (Number(lineAfter.getAttribute("data-m")) - fromMontageMs) / (addedLineCount + 1);
-  const addedLines: Element[] = [];
-  const addedOrigins: SessionPreview["sessionTranscriptEntryOrigins"] = [];
-  for (let addedIndex = 0; addedIndex < addedLineCount; addedIndex++) {
-    const offsetDurationMs = Math.round(stepDurationMs * (addedIndex + 1));
-    const montageMs = fromMontageMs + offsetDurationMs;
-    const plainDateTimeMs = originBefore.plainDateTimeMs + offsetDurationMs;
-    const plainTimeString = toPlainTimeString(plainDateTimeMs);
-    const addedLine = lineBefore.cloneNode(true) as Element;
-    addedLine.setAttribute("data-m", String(montageMs));
-    addedLine.querySelector(".line-time-button")?.setAttribute("aria-label", `Zu ${plainTimeString} springen`);
-    setText(addedLine, ".line-plain-time", plainTimeString);
-    setText(addedLine, ".line-video-time", formatHms(montageMs));
-    setText(
-      addedLine,
-      ".line-time-mark",
-      `#${formatHms(montageMs).padStart(8, "0")}-${Math.floor((montageMs % 1000) / 100)}#`,
-    );
-    setText(addedLine, ".speaker", MADE_UP_SPEAKERS[addedIndex % MADE_UP_SPEAKERS.length]!);
-    setText(addedLine, ".body", MADE_UP_SENTENCES[addedIndex % MADE_UP_SENTENCES.length]!);
-    addedLine.querySelector(".source")?.remove();
-    addedLines.push(addedLine);
-    addedOrigins.push({ ...originBefore, atMediaMs: originBefore.atMediaMs + offsetDurationMs, plainDateTimeMs });
-  }
-  lineBefore.after(...addedLines);
-  // The lines are numbered in the order they stand in; the origins follow the same order.
-  skeleton.content
-    .querySelectorAll("li.transcript-line")
-    .forEach((sessionTranscriptLine, sessionTranscriptEntryIndex) =>
-      sessionTranscriptLine.setAttribute("data-i", String(sessionTranscriptEntryIndex)),
-    );
+  const gapDurationMs = Number(lineAfter.getAttribute("data-m")) - Number(lineBefore.getAttribute("data-m"));
+  const stepDurationMs = gapDurationMs / (addedLineCount + 1);
+  const places = Array.from({ length: addedLineCount }, (_, addedIndex) => ({
+    addedIndex,
+    offsetDurationMs: Math.round(stepDurationMs * (addedIndex + 1)),
+  }));
+  lineBefore.after(...places.map((place) => createAddedLine(lineBefore, originBefore.plainDateTimeMs, place)));
+  numberLines(skeleton.content);
+  const addedOrigins = places.map(({ offsetDurationMs }) => ({
+    ...originBefore,
+    atMediaMs: originBefore.atMediaMs + offsetDurationMs,
+    plainDateTimeMs: originBefore.plainDateTimeMs + offsetDurationMs,
+  }));
   return {
     ...sessionPreview,
     contentKey: `${sessionPreview.contentKey}-with-${addedLineCount}-lines`,
     bodyHtml: skeleton.innerHTML,
-    sessionTranscriptEntryOrigins: [
-      ...sessionPreview.sessionTranscriptEntryOrigins.slice(0, widestGap.afterIndex),
-      ...addedOrigins,
-      ...sessionPreview.sessionTranscriptEntryOrigins.slice(widestGap.afterIndex),
-    ],
+    sessionTranscriptEntryOrigins: sessionTranscriptEntryOrigins.toSpliced(widestGap.afterIndex, 0, ...addedOrigins),
   };
 }

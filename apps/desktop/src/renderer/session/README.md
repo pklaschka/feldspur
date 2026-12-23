@@ -28,7 +28,8 @@ Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `se
 | `scan/diaryEntryFrameEditModes.ts`                                    | Griffe und Pfeiltasten eines änderbaren Rahmens                                                          |
 | `scan/diaryEntryFramesOnScanPage.ts`                                  | welche Rahmen auf einer Scanseite liegen, Text am Fähnchen                                               |
 
-**Die Tagesleiste** (`Minimap`) umspannt denselben Zeitraum wie die Zeitachse (`getAxisRange`) und gibt es in zwei Formen:
+**Die Tagesleiste** (`Minimap`) umspannt denselben Zeitraum wie die Zeitachse (`getAxisRange`) und gibt es in zwei
+Formen:
 
 - Mit `onSeek` ist sie ein Regler (`role="slider"`): Klick, ← → (eine Minute), Bild auf/ab (zehn), Pos1 und Ende fragen
   nach einer Uhrzeit. Sie fragt nur; wo sie steht, sagt allein die Stelle. Nimmt der Raum die Uhrzeit nicht an (dort

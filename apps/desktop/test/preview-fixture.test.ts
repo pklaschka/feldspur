@@ -10,7 +10,7 @@ import {
   SESSION_PREVIEW_BY_EPISODES,
   SESSION_PREVIEW_STAND_INS,
   UNDATED_SESSION_PREVIEW,
-} from "../src/renderer/gallery/previewFixture.ts";
+} from "../src/renderer/gallery/preview-fixture.ts";
 import { createSessionPreviewFixtures } from "../../../scripts/gallery-preview-fixture.ts";
 
 const currentFixtures = createSessionPreviewFixtures();

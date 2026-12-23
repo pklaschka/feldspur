@@ -1,5 +1,5 @@
 /**
- * What the walks through the room “Vorschau” in the built app share (`preview.e2e.ts`, `preview-playback.e2e.ts`): the
+ * What the walks through the room “Vorschau” in the built app share (`preview*.e2e.ts`): the
  * app with a project of its own, real little files made by ffmpeg, a way to prepare a session over the app's bridge
  * where the preparing is not what is walked through, and reading from the frame of the embedded viewer: the state of
  * the viewer, the originals it plays, and how loud the sound is that leaves for the loudspeakers.
@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Frame, type Page } from "playwright-core";
+import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
 import type { FeldspurApi, SessionView } from "../src/shared/api.ts";
 
 /** The time zone a new session has: the files are made in it, so the times written here are those the app shows. */
@@ -113,8 +114,8 @@ export function createRecording(recording: GeneratedRecording): string {
 let pictureCount = 0;
 
 /**
- * Makes a picture in colors of its own (the app takes a file with the same content only once); with a time of day (“10:00:30”) the file date says when it was
- * taken.
+ * Makes a picture in colors of its own (the app takes a file with the same content only once); with a time of day
+ * (“10:00:30”) the file date says when it was taken.
  */
 export function createPicture(fileName: string, takenPlainTimeString?: string): string {
   const path = join(materialDir, fileName);
@@ -265,14 +266,14 @@ export interface ViewerReading {
 /** Reads the state of the viewer and of the originals it plays. */
 export const readViewer = (frame: Frame): Promise<ViewerReading> =>
   frame.evaluate(() => {
-    const viewerState = (window as unknown as { feldspur: { state: Record<string, unknown> } }).feldspur.state;
+    const viewerState = (window as unknown as { feldspur: ViewerHandle }).feldspur.state;
     const currentLine = document.querySelector<HTMLElement>('#transcript li[aria-current="true"]');
     const listBox = document.getElementById("scroll")!.getBoundingClientRect();
     const lineBox = currentLine?.getBoundingClientRect();
     return {
-      positionSeconds: viewerState.time as number,
-      isPlaying: viewerState.playing as boolean,
-      isFollowing: viewerState.follow as boolean,
+      positionSeconds: viewerState.time,
+      isPlaying: viewerState.isPlaying,
+      isFollowing: viewerState.isFollowing,
       plainTimeString: document.querySelector<HTMLInputElement>("#current-plain-time")!.value,
       currentLineText: currentLine?.textContent ?? "",
       isCurrentLineInSight: !!lineBox && lineBox.bottom > listBox.top && lineBox.top < listBox.bottom,
@@ -298,8 +299,7 @@ export async function goToPlainTime(frame: Frame, typedText: string): Promise<vo
 export async function playOn(frame: Frame, seconds: number): Promise<void> {
   const fromSeconds = (await readViewer(frame)).positionSeconds;
   await frame.waitForFunction(
-    (untilSeconds) =>
-      (window as unknown as { feldspur: { state: { time: number } } }).feldspur.state.time > untilSeconds,
+    (untilSeconds) => (window as unknown as { feldspur: ViewerHandle }).feldspur.state.time > untilSeconds,
     fromSeconds + seconds,
     { timeout: 30_000 },
   );

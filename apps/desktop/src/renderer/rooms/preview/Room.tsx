@@ -24,7 +24,8 @@ import styles from "./Room.module.css";
  * the switch “Zwischenzeiten überspringen”), below it the embedded viewer over the rest of the room. While the preview
  * is being built, could not be built, or has nothing to show, a placeholder or message stands in the viewer's place;
  * the lead stays. A preview that could not be built anew stays with a note above it. An address with
- * `?plainDateTimeMs=` opens at that session time, otherwise the room opens where it was last seen. Reads the session's view itself; the route has loaded it.
+ * `?plainDateTimeMs=` opens at that session time, otherwise the room opens where it was last seen. Reads the session's
+ * view itself; the route has loaded it.
  */
 export function PreviewRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();

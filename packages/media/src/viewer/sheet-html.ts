@@ -1,6 +1,6 @@
 /**
- * The right half of the viewer's page (`html.ts`) as HTML: the session transcript with the bar above it. The IDs are the
- * interface to `runtime.ts` and `style.ts`.
+ * The right half of the viewer's page (`html.ts`) as HTML: the session transcript with the bar above it. The IDs are
+ * the interface to `runtime.ts` and `style.ts`.
  */
 import { escapeHtml, formatSvg } from "./html-parts.ts";
 

@@ -88,7 +88,8 @@ export type EmbeddedViewerToRoomMessage =
   | { type: "contextShown"; isShowing: boolean }
   /**
    * The pencil at a line was pressed; the index is that of `SessionPreview.sessionTranscriptEntryOrigins`. Before it
-   * the frame has paused, made the line the current one and reported the view with “läuft mit” on and without `topLine`.
+   * the frame has paused, made the line the current one and reported the view with “läuft mit” on and without
+   * `topLine`.
    */
   | { type: "editRequested"; sessionTranscriptEntryIndex: number }
   /** “Uhr abgleichen” at a line whose file lies uncertain; the index as for `editRequested`. */

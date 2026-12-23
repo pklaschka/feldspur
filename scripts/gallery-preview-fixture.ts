@@ -1,7 +1,7 @@
 /**
  * Writes what the main process answers for the room “Vorschau” (preview) into the state gallery: the made-up session of
  * the designs `vorschau` and `vorschau-kontext` as a project in memory, asked with the same `getSessionPreview` as in
- * the app. The gallery and the tests of the UI read the files through `renderer/gallery/previewFixture.ts`.
+ * the app. The gallery and the tests of the UI read the files through `renderer/gallery/preview-fixture.ts`.
  *
  *   vpx scripts/gallery-preview-fixture.ts
  *
