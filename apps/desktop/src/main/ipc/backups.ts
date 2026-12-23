@@ -19,7 +19,7 @@ import { getNowIso } from "@feldspur/core/time";
 import { IPC, type BackupCopyRequest, type ProjectInfo } from "../../shared/api.ts";
 import { log } from "@feldspur/media";
 import { getBackupCopyPath } from "../backup.ts";
-import { isExportRunning } from "../export.ts";
+import { isExportRunning } from "../export-run.ts";
 import {
   autoBackup,
   getBindingOptions,

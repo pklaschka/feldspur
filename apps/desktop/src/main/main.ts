@@ -12,7 +12,7 @@ import { app, BrowserWindow, crashReporter, dialog, protocol } from "electron";
 import { pruneMontageCache, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
 import type { NativeTextKey } from "../shared/native-texts.ts";
-import { abortExport, isExportRunning } from "./export.ts";
+import { abortExport, isExportRunning } from "./export-run.ts";
 import { getMontageCacheRoot } from "./export-folder.ts";
 import { createFileResponse } from "./media-response.ts";
 import { resolveToolPaths } from "./tools.ts";

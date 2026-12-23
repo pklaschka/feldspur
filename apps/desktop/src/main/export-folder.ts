@@ -1,10 +1,57 @@
 /**
- * Where exports are written: the folder of a session's export inside the chosen folder, and the montage caches. Used by
- * the “Ausgeben” (export) step (`export.ts`) and the project folder of all sessions (`project-export-folder.ts`).
+ * Where exports are written: the project's output folder and how it stands, the folder of a session's export inside
+ * it, and the montage caches. Used by the export of a session (`export.ts`), of all sessions (`project-export.ts`) and
+ * what the UI shows before one (`session-output-overview.ts`, `project-output-overview.ts`).
  */
-import { join, resolve } from "node:path";
+import { accessSync, constants, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { app } from "electron";
 import type { ProjectStore } from "@feldspur/core";
+import { defineErrors, missing, type ErrorsOf } from "@feldspur/core/errors";
+import type { OutputDirState } from "../shared/api.ts";
+
+const E = defineErrors("main/export-folder", {
+  /** The folder to export into is not there, and neither is the one around it (a drive is unplugged). */
+  outputDirMissing: missing<{ dir: string }>(),
+});
+/** Errors from this module; their texts live in `apps/desktop/src/renderer/errors/texts/`. */
+export type ExportFolderErrors = ErrorsOf<typeof E>;
+
+/** Whether `path` is a folder; false also if it cannot be looked at. */
+function isFolder(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** Whether Feldspur may write into a folder, as far as the system says so beforehand. */
+function isWritable(dir: string): boolean {
+  try {
+    accessSync(dir, constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * How a folder to export into stands. A folder that is not there counts as ready if the one around it is there and
+ * writable: the export creates it. Otherwise it is missing, and nothing is created: where a drive is unplugged, a new
+ * folder of the same name would fill the wrong disk.
+ */
+export function getOutputDirState(outputDir: string | null): OutputDirState {
+  if (!outputDir) return "notChosen";
+  if (isFolder(outputDir)) return isWritable(outputDir) ? "ready" : "notWritable";
+  const surroundingDir = dirname(outputDir);
+  return isFolder(surroundingDir) && isWritable(surroundingDir) ? "ready" : "missing";
+}
+
+/** @throws `outputDirMissing` if the folder is not there and may not be created. */
+export function requireOutputDir(dir: string): void {
+  if (getOutputDirState(dir) === "missing") throw E.outputDirMissing({ dir });
+}
 
 /** Whether two paths name the same folder, regardless of case (macOS and Windows mostly do not distinguish it). */
 export const isSamePath = (pathA: string, pathB: string) =>

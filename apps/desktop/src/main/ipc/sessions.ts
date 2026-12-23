@@ -23,7 +23,7 @@ import {
   type PickKind,
   type SessionPatch,
 } from "../../shared/api.ts";
-import { getExportingSessionId } from "../export.ts";
+import { getExportingSessionId } from "../export-run.ts";
 import { updateSessionDateFromMaterial } from "../material-date.ts";
 import { createSession, updateSessionDetails } from "../session.ts";
 import { moveSourcesToSession, type SessionTarget } from "../session-move.ts";
