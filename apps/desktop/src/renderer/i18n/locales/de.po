@@ -17,6 +17,11 @@ msgstr ", Uhr korrigiert"
 msgid "· freiwillig, steht im Begleitprotokoll"
 msgstr "· freiwillig, steht im Begleitprotokoll"
 
+#. {fileName}: name of a recording or image that belongs to the project
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "„{fileName}“ in diesem Ordner ist ein Original dieses Projekts und darf nicht überschrieben werden."
+msgstr "„{fileName}“ in diesem Ordner ist ein Original dieses Projekts und darf nicht überschrieben werden."
+
 #. {fileName}: the name given
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "„{fileName}“ ist ein Ordner, keine Datei."
@@ -2998,6 +3003,11 @@ msgstr "Der Moment war um"
 msgid "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
 msgstr "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
 
+#. {folderPath}: path of the folder on a drive that is not connected
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Der Ordner „{folderPath}“ ist nicht erreichbar."
+msgstr "Der Ordner „{folderPath}“ ist nicht erreichbar."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Ordner der Sicherungen lässt sich nicht öffnen."
 msgstr "Der Ordner der Sicherungen lässt sich nicht öffnen."
@@ -4548,11 +4558,6 @@ msgstr "Für den Quellennachweis, zum Beispiel eine DOI oder eine Projektnummer.
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Für den Stapel würde sie nicht mehr gelten. Lass das Foto oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück."
 msgstr "Für den Stapel würde sie nicht mehr gelten. Lass das Foto oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück."
-
-#. {neededSize}, {freeSize}: sizes with unit, e.g. “12,4 GB”
-#: apps/desktop/src/renderer/errors/texts/media.ts
-msgid "Für die Originale fehlt Platz: Sie brauchen {neededSize}, frei sind {freeSize}."
-msgstr "Für die Originale fehlt Platz: Sie brauchen {neededSize}, frei sind {freeSize}."
 
 #. Sidebar of a file on the time axis, under “Zeitbelege”: nothing names a time for the file
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceList.tsx
@@ -7139,6 +7144,10 @@ msgstr "Schiebt die untere Welle auf den nächsten passenden Ausschlag"
 msgid "Schlagworte"
 msgstr "Schlagworte"
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Schließe das Laufwerk an oder wähle einen anderen Ordner."
+msgstr "Schließe das Laufwerk an oder wähle einen anderen Ordner."
+
 #. Button that closes a dialog which only reports something
 #. Button with a cross in the corner of a dialog
 #. Button with a cross in the corner of a picture shown large
@@ -8414,14 +8423,14 @@ msgstr "Wähl ein Foto, dessen Moment du in einer Aufnahme wiederfindest."
 msgid "Wähl links aus, womit du weitermachst."
 msgstr "Wähl links aus, womit du weitermachst."
 
-#: apps/desktop/src/renderer/errors/texts/media.ts
-msgid "Wähle einen anderen Ordner oder gib ohne Originale aus."
-msgstr "Wähle einen anderen Ordner oder gib ohne Originale aus."
-
 #: apps/desktop/src/renderer/errors/texts/main.ts
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus."
 msgstr "Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Wähle einen anderen Ordner."
+msgstr "Wähle einen anderen Ordner."
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen Ausgabeordner, der weiter oben liegt."

@@ -61,6 +61,20 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
   },
+  "media/export.originalInFolder": ({ fileName }) => ({
+    title: msg({
+      comment: "{fileName}: name of a recording or image that belongs to the project",
+      message: `„${fileName}“ in diesem Ordner ist ein Original dieses Projekts und darf nicht überschrieben werden.`,
+    }),
+    hint: msg`Wähle einen anderen Ordner.`,
+  }),
+  "media/export.outputDirMissing": ({ dir: folderPath }) => ({
+    title: msg({
+      comment: "{folderPath}: path of the folder on a drive that is not connected",
+      message: `Der Ordner „${folderPath}“ ist nicht erreichbar.`,
+    }),
+    hint: msg`Schließe das Laufwerk an oder wähle einen anderen Ordner.`,
+  }),
   "media/export.notEnoughSpace": ({ missingBytes, forWhat }) => ({
     title: formatNotEnoughSpace[forWhat](formatBytes(missingBytes, i18n.locale)),
   }),
@@ -68,13 +82,6 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     title: msg`Der Pfad wird für Windows zu lang.`,
     hint: msg`Wähle einen Ausgabeordner, der weiter oben liegt.`,
   },
-  "media/originals-copy.notEnoughSpace": ({ needed: neededSize, free: freeSize }) => ({
-    title: msg({
-      comment: "{neededSize}, {freeSize}: sizes with unit, e.g. “12,4 GB”",
-      message: `Für die Originale fehlt Platz: Sie brauchen ${neededSize}, frei sind ${freeSize}.`,
-    }),
-    hint: msg`Wähle einen anderen Ordner oder gib ohne Originale aus.`,
-  }),
   "media/originals-copy.copyMismatch": ({ label: sourceLabel, fileName }) => ({
     title: msg({
       comment: "{sourceLabel}: short name of a recording or image as assigned by Feldspur",

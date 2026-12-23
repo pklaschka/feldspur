@@ -18,6 +18,11 @@ msgstr ", clock corrected"
 msgid "· freiwillig, steht im Begleitprotokoll"
 msgstr "· optional, goes into the provenance log"
 
+#. {fileName}: name of a recording or image that belongs to the project
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "„{fileName}“ in diesem Ordner ist ein Original dieses Projekts und darf nicht überschrieben werden."
+msgstr "“{fileName}” in this folder is an original of this project and must not be overwritten."
+
 #. {fileName}: the name given
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "„{fileName}“ ist ein Ordner, keine Datei."
@@ -2999,6 +3004,11 @@ msgstr "The moment was at"
 msgid "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
 msgstr "The next frame on this scan page belongs to {diaryEntryLabel}. Esc cancels."
 
+#. {folderPath}: path of the folder on a drive that is not connected
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Der Ordner „{folderPath}“ ist nicht erreichbar."
+msgstr "The folder “{folderPath}” cannot be reached."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Ordner der Sicherungen lässt sich nicht öffnen."
 msgstr "The backup folder cannot be opened."
@@ -4549,11 +4559,6 @@ msgstr "For the source citation, for example a DOI or a project number."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Für den Stapel würde sie nicht mehr gelten. Lass das Foto oben liegen oder nimm die Uhrzeit auf der Zeitachse zurück."
 msgstr "It would no longer apply to the stack. Leave the photo on top, or take back the time of day on the timeline."
-
-#. {neededSize}, {freeSize}: sizes with unit, e.g. “12,4 GB”
-#: apps/desktop/src/renderer/errors/texts/media.ts
-msgid "Für die Originale fehlt Platz: Sie brauchen {neededSize}, frei sind {freeSize}."
-msgstr "Not enough space for the originals: they need {neededSize}, {freeSize} is free."
 
 #. Sidebar of a file on the time axis, under “Zeitbelege”: nothing names a time for the file
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceList.tsx
@@ -7140,6 +7145,10 @@ msgstr "Moves the lower wave onto the nearest matching peak"
 msgid "Schlagworte"
 msgstr "Keywords"
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Schließe das Laufwerk an oder wähle einen anderen Ordner."
+msgstr "Connect the drive or choose a different folder."
+
 #. Button that closes a dialog which only reports something
 #. Button with a cross in the corner of a dialog
 #. Button with a cross in the corner of a picture shown large
@@ -8415,14 +8424,14 @@ msgstr "Pick a photo whose moment you can find again in a recording."
 msgid "Wähl links aus, womit du weitermachst."
 msgstr "Choose on the left what to go on with."
 
-#: apps/desktop/src/renderer/errors/texts/media.ts
-msgid "Wähle einen anderen Ordner oder gib ohne Originale aus."
-msgstr "Choose a different folder or output without originals."
-
 #: apps/desktop/src/renderer/errors/texts/main.ts
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus."
 msgstr "Choose a different folder or output without originals and project file."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Wähle einen anderen Ordner."
+msgstr "Choose a different folder."
 
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen Ausgabeordner, der weiter oben liegt."

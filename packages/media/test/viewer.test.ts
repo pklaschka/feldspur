@@ -74,18 +74,18 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
   });
 
   it("writes the HTML file next to video and session transcript", () => {
-    const base = files[0]!.replace(/\.mp4$/, "");
+    const base = files[0]!.replace(/\.docx$/, "");
     expect(files).toEqual(
-      [".mp4", ".docx", ".html", "_Variablen.xlsx", "_Begleitprotokoll.csv"].map((suffix) => base + suffix),
+      [".docx", "_Variablen.xlsx", "_Begleitprotokoll.csv", ".mp4", ".html"].map((suffix) => base + suffix),
     );
   });
 
   it("is self-contained: nothing from outside, everything escaped, every line as HTML", () => {
-    const html = readFileSync(join(out, files[2]!), "utf8");
+    const html = readFileSync(join(out, files[4]!), "utf8");
     expect(html).toContain(`content="${VIEWER_CSP}"`);
     expect(html).not.toMatch(/(src|href)="(https?:)?\/\//);
     expect(html).not.toMatch(/<script[^>]+src=/);
-    expect(html).toContain(`<video id="video-element" src="${encodeURIComponent(files[0]!).replace(/&/g, "&amp;")}"`);
+    expect(html).toContain(`<video id="video-element" src="${encodeURIComponent(files[3]!).replace(/&/g, "&amp;")}"`);
     // Transcription and title are escaped; a “</script>” in the text ends nothing.
     expect(html).toContain("Wie lange schon? &lt;/script&gt;&lt;b&gt;");
     expect(html).toContain("<h1>Testmarkt &lt;&amp;&gt;</h1>");
@@ -117,7 +117,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
 
   it("finds the audio tracks in the video and reads them packet by packet like ffmpeg", async () => {
     // When: the script reads the audio tracks in the montage video
-    const mp4 = readFileSync(join(out, files[0]!));
+    const mp4 = readFileSync(join(out, files[3]!));
     const info = await readMp4Audio(
       async (byteOffset, byteLength) => mp4.subarray(byteOffset, byteOffset + byteLength),
       mp4.length,
@@ -142,7 +142,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
     // Then: the same bytes as ffmpeg for track 2 (ADTS headers of 7 bytes subtracted)
     const adts = execFileSync(
       "ffmpeg",
-      ["-v", "error", "-i", join(out, files[0]!), "-map", "0:a:1", "-c", "copy", "-f", "adts", "-"],
+      ["-v", "error", "-i", join(out, files[3]!), "-map", "0:a:1", "-c", "copy", "-f", "adts", "-"],
       {
         maxBuffer: 64 * 1024 * 1024,
       },
