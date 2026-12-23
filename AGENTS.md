@@ -236,9 +236,10 @@ Antwort prüft also `tsc`. Offenes Projekt, Fenster und laufende Arbeiten nur ü
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await runWhileOpen(store, …)` auf sie
 warten.
 
-**Neue Ausgabe-Option:** nur in `ExportRequestOptions` (`apps/desktop/src/shared/api/output.ts`) ergänzen;
-`ExportChoices` und `ExportRequest` leiten sich davon ab. Danach `exportSettings` (`apps/desktop/src/main/export-settings.ts`) und, falls sie das
-Ergebnis ändert, den Fingerabdruck nachziehen.
+**Neue Ausgabe-Option:** in `ExportSettings` (`packages/core/src/model.ts`) mit Vorgabewert ergänzen; `ExportDefaults`
+(die Vorgaben des Projekts) und die Schnittstelle zur Oberfläche leiten sich davon ab. Danach `getExportSettings`
+(`apps/desktop/src/main/export-settings.ts`), die Attrappe `EXPORT_DEFAULTS` (`renderer/platform/fakeOutput.ts`) und, falls
+sie das Ergebnis ändert, den Fingerabdruck (`packages/media/src/export-state.ts`) nachziehen.
 
 ## Aus Reviews gelernt
 

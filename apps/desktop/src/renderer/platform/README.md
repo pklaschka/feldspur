@@ -51,8 +51,26 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 - `getEnvelopesQuery()`, `invalidateEnvelopes()`: die Hüllkurven der ausgewerteten Tonspuren eines Einsatzes; nach
   jeder Auswertung gelten sie als veraltet, auch wenn gleich viele Tonspuren ausgewertet sind.
 - `getResearchersQuery()`, `setResearchers()`: die Forschenden des Projekts mit ihren Geräten.
-- `getExportStatusQuery()`: ob die letzte Ausgabe eines Einsatzes noch zum Stand passt (für die Liste „Offen“);
-  `setSessionView()` lässt sie nach jeder Änderung neu fragen.
+- `getExportStatusQuery()`: ob die letzte Ausgabe eines Einsatzes noch zum Stand und zu den Vorgaben passt (für die
+  Liste „Offen“). `getSessionOutputOverviewQuery()`: alles, was der Raum „Ausgabe“ von einem Einsatz zeigt, solange
+  keine Ausgabe läuft. `setSessionView()`, `setProject()`, geänderte Vorgaben und eine fertige Ausgabe lassen beide neu
+  fragen. `getProjectOutputOverviewQuery()`: dasselbe für „Alle Einsätze ausgeben“.
+- `getExportDefaultsQuery()`, `setExportDefaultsInCache()`: die Vorgaben des Projekts für die Ausgabe (Ordner,
+  Einstellungen); Rückgängig fragt sie neu. `getMontageVideoBytesPerHourQuery()`: wie groß das Montagevideo damit je
+  Stunde wird.
+- `getOutputRunQuery()`: die laufende Ausgabe, eines Einsatzes oder aller, wie der Hauptprozess sie ansagt;
+  `followOutputRun()` hält sie aktuell und fragt an ihrem Ende alles neu, was sie geändert hat (`PlatformProvider`).
+  `getSessionOutputOutcomeQuery()`, `setSessionOutputOutcome()` und `getProjectOutputOutcomeQuery()`,
+  `setProjectOutputOutcome()`: wie die letzte Ausgabe ausging. Anders als bei den Originalen merkt sich das auch der
+  Hauptprozess, damit ein neu geladenes Fenster es erfährt.
+- `getOutputFolderCheckRunQuery()`, `getOutputFolderCheckOutcomeQuery()`, `setOutputFolderCheckOutcome()`: die Prüfung
+  eines Ausgabeordners gegen seine Prüfsummenliste und wie die letzte ausging; sie gehört keinem Einsatz.
+- `OUTPUT_RUN_MUTATION_KEY`, `OUTPUT_FOLDER_CHECK_MUTATION_KEY`: Schlüssel der Mutationen, die so etwas starten; was
+  eben angefragt wurde, zählt schon als laufend.
+- `getLastViewedPlainDateTimeMsQuery()`, `setLastViewedPlainDateTimeMs()`: die zuletzt angesehene Stelle eines Einsatzes,
+  nur im Zwischenspeicher; der Raum „Ausgabe“ zitiert sie.
+- `createOutputStandIns()`: fertige Antworten für alle Aufrufe der Ausgabe, für Tests und die Zustandsgalerie; ein Fall
+  sagt nur, was abweicht.
 - `OpenWorkItem`, `OpenWorkGroup`, `OpenWorkContext`, `countOpenWork()`: die Form, in der jeder Raum seine offenen
   Aufgaben für die Liste „Offen“ meldet (`shell`, `RoomEntry.getOpenWorkGroups`).
 - `getRecentProjectsQuery()`, `getCitationQuery()`: zuletzt geöffnete Projekte und die Version der laufenden App.
