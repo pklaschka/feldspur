@@ -41,8 +41,7 @@ export function createVideoStandIn(input: VideoStandInInput): HTMLVideoElement {
       return montagePlayheadController.positionMontageMs / SECOND_DURATION_MS;
     },
     set currentTime(seconds: number) {
-      montagePlayheadController.advanceTo(getNowMs());
-      montagePlayheadController.seekTo(seconds * SECOND_DURATION_MS);
+      montagePlayheadController.seekTo(seconds * SECOND_DURATION_MS, getNowMs());
       emitVideoEvent("seeking");
       syncStage();
       emitVideoEvent("seeked");

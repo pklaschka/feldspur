@@ -38,8 +38,7 @@ function handleRoomMessage(message: RoomToEmbeddedViewerMessage): void {
   } else if (message.type === "showContext") {
     isContextWanted = message.isShowing;
     loadedEmbeddedViewer?.showContext(message.isShowing);
-  } else if (message.type === "pause") loadedEmbeddedViewer?.pause();
-  else if (message.type === "runAction") loadedEmbeddedViewer?.runAction(message.action, message.deviceTrackIndex);
+  } else if (message.type === "runAction") loadedEmbeddedViewer?.runAction(message.action, message.deviceTrackIndex);
   else if (message.type === "seek")
     loadedEmbeddedViewer?.seekToPosition(message.positionSeconds, message.sessionTranscriptEntryIndex);
   else if (message.type === "setTooltips") loadedEmbeddedViewer?.setTooltips(message.tooltipByViewerAction);
@@ -56,6 +55,7 @@ window.addEventListener("message", (event: MessageEvent<RoomToEmbeddedViewerMess
   if (event.source !== window.parent || !isMessageFromOwnOrigin(event)) return;
   handleRoomMessage(event.data);
 });
-// The room is left, or the frame starts anew: without this every visit's videos would stay in memory for a while.
+// The room is left, or the frame starts anew: the playback ends here. Without this every visit's videos would also stay
+// in memory for a while.
 window.addEventListener("pagehide", () => loadedEmbeddedViewer?.release());
 sendToRoom({ type: "ready" });

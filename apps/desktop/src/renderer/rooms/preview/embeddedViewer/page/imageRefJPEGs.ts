@@ -31,7 +31,9 @@ export function requestImageRefJPEGsInSight(frameDocument: Document, sendToRoom:
         });
       }
     },
-    { rootMargin: `${SIGHT_MARGIN_PX}px` },
+    // `scrollMargin`, not `rootMargin`: the pictures lie in lists that scroll by themselves inside the page, and those
+    // cut off what the margin around the page would add.
+    { scrollMargin: `${SIGHT_MARGIN_PX}px` } as IntersectionObserverInit,
   );
   for (const image of frameDocument.querySelectorAll("img[data-img]")) sightObserver.observe(image);
   const jpegAddresses: string[] = [];

@@ -3395,7 +3395,7 @@ msgid "Die Vorschau lässt sich nicht aufbauen."
 msgstr "The preview cannot be built."
 
 #. Room “Vorschau”, read out only, while the preview of the session is being built
-#: apps/desktop/src/renderer/rooms/preview/PreviewSkeleton.tsx
+#: apps/desktop/src/renderer/rooms/preview/Room.tsx
 msgid "Die Vorschau wird aufgebaut."
 msgstr "The preview is being built."
 

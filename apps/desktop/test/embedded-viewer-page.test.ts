@@ -75,7 +75,7 @@ describe("page of the embedded viewer: after load", () => {
     expect(document.querySelector("h2.sheet-heading")!.textContent).toBe("Einsatztranskript");
     expect(document.head.querySelector("style")!.textContent).toMatch(/^@layer viewer \{/);
     expect(messages).toEqual([
-      { type: "viewChanged", viewerViewState: expect.objectContaining({ positionSeconds: 0 }), isPlaying: false },
+      { type: "viewChanged", viewerViewState: expect.objectContaining({ positionSeconds: 0 }) },
     ]);
   });
 
@@ -190,7 +190,6 @@ describe("page of the embedded viewer: what a line asks of the room", () => {
           searchText: "",
           visibleTimelineRange: null,
         },
-        isPlaying: false,
       },
       { type: "editRequested", sessionTranscriptEntryIndex },
     ]);
@@ -230,7 +229,7 @@ describe("page of the embedded viewer: what a line asks of the room", () => {
 
   it("“Uhr abgleichen” at an uncertain file asks for the clock of its device", () => {
     const { messages } = loadPage();
-    const syncButton = document.querySelector<HTMLElement>('#scroll [data-action="sync-device-clock"]')!;
+    const syncButton = document.querySelector<HTMLElement>('#scroll [data-action="syncDeviceClock"]')!;
     const sessionTranscriptEntryIndex = Number(syncButton.closest<HTMLElement>("li")!.dataset.i);
     messages.length = 0;
     syncButton.click();
@@ -255,7 +254,7 @@ describe("page of the embedded viewer: what the room asks of it", () => {
     const { loadedEmbeddedViewer, viewerHandle } = loadPage();
     loadedEmbeddedViewer.runAction("togglePlayback");
     expect(viewerHandle.state.isPlaying).toBe(true);
-    loadedEmbeddedViewer.pause();
+    loadedEmbeddedViewer.runAction("togglePlayback");
     expect(viewerHandle.state.isPlaying).toBe(false);
     // When: “Nur Spur 2 hören”
     loadedEmbeddedViewer.runAction("soloTrack", 1);
@@ -347,6 +346,27 @@ describe("page of the embedded viewer: what the room asks of it", () => {
   });
 });
 
+describe("page of the embedded viewer: playing", () => {
+  it("runs on without frames, as in a covered window, and ends at the end of the montage", () => {
+    // Given: Chromium draws no frames, and the montage stands two seconds before its end
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
+    const { viewerHandle } = loadPage();
+    const timerCountBefore = vi.getTimerCount();
+    const requestFrame = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+    const durationSeconds = SESSION_PREVIEW.montagePreview.durationMs / 1000;
+    viewerHandle.seek(durationSeconds - 2);
+    viewerHandle.run("togglePlayback");
+    // When / Then: it still plays a second later, and stands at the end after two
+    vi.advanceTimersByTime(1000);
+    expect(viewerHandle.state.isPlaying).toBe(true);
+    vi.advanceTimersByTime(1500);
+    expect(viewerHandle.state).toMatchObject({ time: durationSeconds, isPlaying: false });
+    // And: the clock of the playback has ended
+    expect(vi.getTimerCount()).toBe(timerCountBefore);
+    requestFrame.mockRestore();
+  });
+});
+
 describe("page of the embedded viewer: originals that cannot be played", () => {
   it("says nothing while every original is at its place", () => {
     loadPage();
@@ -370,7 +390,7 @@ describe("page of the embedded viewer: originals that cannot be played", () => {
     expect(messages).toEqual([{ type: "missingOriginalsRequested" }]);
   });
 
-  it("names an original whose media element reports an error, tells the room once and plays on", () => {
+  it("names an original whose media element reports an error, and plays on", () => {
     // Given: the tripod camera's video runs
     const { messages, viewerHandle } = loadPage({ mediaAddressBySourceId: { v2: "feldspur-media://source/v2" } });
     const { positionSeconds } = findLine("line", 20);
@@ -381,8 +401,8 @@ describe("page of the embedded viewer: originals that cannot be played", () => {
     // When: it fails, twice
     runningVideo.dispatchEvent(new Event("error"));
     runningVideo.dispatchEvent(new Event("error"));
-    // Then: one message, the same live region says it, and no way to the material (the file is there)
-    expect(messages).toEqual([{ type: "unplayable", sourceId: "v2" }]);
+    // Then: the same live region says it once, and the room is told nothing, and no way to the material (the file is there)
+    expect(messages).toEqual([]);
     const note = document.getElementById("warn")!;
     expect(note.hidden).toBe(false);
     expect(document.getElementById("warn-text")!.textContent).toBe("C0002.MP4 lässt sich nicht abspielen.");

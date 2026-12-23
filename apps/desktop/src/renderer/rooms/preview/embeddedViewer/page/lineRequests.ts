@@ -2,7 +2,7 @@
  * What a line of the session transcript asks of the room: the pencil (“bearbeiten”, key E) and “Uhr abgleichen” lead
  * out of the room. The page only reports; where it leads, the room decides.
  */
-import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
+import { DEVICE_CLOCK_SYNC_ACTION_NAME, type ViewerHandle } from "@feldspur/media/viewer-runtime";
 import type { ViewReporting } from "./viewReporting.ts";
 import {
   findCurrentSessionTranscriptLine,
@@ -67,7 +67,7 @@ export function attachLineRequests(input: LineRequestsInput): LineRequests {
   frameDocument.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest(".edit")) requestEdit(findSessionTranscriptLine(target));
-    else if (target?.closest('[data-action="sync-device-clock"]')) {
+    else if (target?.closest(`[data-action="${DEVICE_CLOCK_SYNC_ACTION_NAME}"]`)) {
       const sessionTranscriptLine = findSessionTranscriptLine(target);
       const sessionTranscriptEntryIndex = sessionTranscriptLine && leaveThroughLine(sessionTranscriptLine);
       if (sessionTranscriptEntryIndex != null)

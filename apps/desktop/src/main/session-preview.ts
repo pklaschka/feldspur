@@ -50,7 +50,9 @@ export function getSessionPreview(store: ProjectStore, sessionId: Id, montageMod
   const viewerParts = getViewerParts(sessionTranscript, {
     app: true,
     uncertainSourceIds: getUncertainSourceIds(sessionTranscript),
-    // The labels of the diary entries as the time axis and the transcription write them (“T-02 · 2”).
+    // The labels of the diary entries as the time axis and the transcription write them (“T-02 · 2”). They come from the
+    // session's view, which loads and resolves the session once more: a second way to count the entries of a scan could
+    // drift apart from the first.
     diaryEntryLabelById: new Map(
       getDiaryEntryViews(getSessionViewBasis(store, sessionId)).map((diaryEntry) => [diaryEntry.id, diaryEntry.label]),
     ),

@@ -20,8 +20,8 @@ Bildschirme `vorschau` und `vorschau-kontext`).
 | `embeddedViewer/messages.ts`                                                      | die Nachrichten zwischen Raum und Seite im Rahmen, beide Richtungen; die einzige Datei, die Raum und Seite teilen                                                             |
 | `embeddedViewer/useEmbeddedViewerConnection.ts`                                   | die Verbindung: führt die drei folgenden zusammen, springt zur Uhrzeit der Adresse, merkt sich die gemeldete Ansicht, führt aus, worum die Seite bittet                       |
 | `embeddedViewer/useFrameContent.ts`                                               | der Inhalt des Rahmens: schickt `load` nach `ready`, lädt den Rahmen bei neuem Inhalt neu und lässt ihm dabei den Fokus, schickt geänderte Tooltips nach                      |
-| `embeddedViewer/useFrameMessages.ts`                                              | Senden an den Rahmen und Hören auf ihn; hält ihn an, wenn der Raum verlassen wird                                                                                             |
-| `embeddedViewer/useImageRefJPEGDelivery.ts`                                       | zeichnet die Bilder, um die die Seite bittet, und schickt sie als JPEG                                                                                                        |
+| `embeddedViewer/useFrameMessages.ts`                                              | Senden an den Rahmen und Hören auf ihn                                                                                                                                        |
+| `embeddedViewer/useImageRefJPEGDelivery.ts`                                       | zeichnet die Bilder, um die die Seite bittet, und schickt sie als JPEG; nicht mehr, wenn der Rahmen inzwischen neu lädt                                                       |
 | `embeddedViewer/useFocusReturnToFrame.ts`                                         | bringt den Fokus in den Rahmen zurück, wenn sich ein Dialog der App schließt, der von dort geöffnet wurde (F1, Strg K)                                                        |
 | `embeddedViewer/page/`                                                            | die Seite im Rahmen (eigener Einstieg `embedded-viewer.html`); kennt vom Raum nur `messages.ts`                                                                               |
 | `embeddedViewerLoad.ts`                                                           | reine Rechnung: Adressen der Originale, Lautstärken und fehlende Originale für `load`; wann neu zu laden ist                                                                  |
@@ -44,7 +44,7 @@ beides auskommt: `montage/index.ts` (was an einer Stelle der Montage einzublende
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `embeddedViewerPage.ts`                            | Einstieg: meldet `ready`, nimmt die Nachrichten des Raums an, lädt bei `load` einmal                                                                                                                        |
 | `loadEmbeddedViewer.ts`                            | setzt Gerüst und Regeln des Viewers ein, startet sein Skript (`runViewer`) mit dem `MontagePreviewPlayer`, hängt Tooltips, Meldungen und Bitten an                                                          |
-| `viewerStyle.ts`                                   | `VIEWER_CSS` als `@layer viewer`; `embeddedViewer.css` (das Aussehen in der App) steht ohne Schicht darüber und gewinnt ohne Blick auf die Spezifität                                                       |
+| `viewerStyle.ts`                                   | `VIEWER_CSS` als `@layer viewer`; das Aussehen in der App (`embeddedViewer.css`) steht in der Schicht `app` darüber und gewinnt ohne Blick auf die Spezifität                                               |
 | `embeddedViewer.css`                               | wie der Viewer in der App aussieht; Schriften und Tokens kommen aus `renderer/embedded-viewer.css`                                                                                                          |
 | `tooltips.css`                                     | die Tooltips der Seite im Kleid von `ui/Tooltip.tsx`; das Skript dazu (`attachTooltips` aus `@feldspur/media/viewer-tooltips`) zeigt jedes `title` als eigenen Tooltip, auch in der ausgegebenen HTML-Datei |
 | `montagePreviewPlayer.ts`                          | gibt sich dem Skript als sein `<video>` aus (`ViewerHost`): eigene Abspielmarke, führt die Originale nach, lässt die Schildchen setzen                                                                      |
@@ -53,7 +53,7 @@ beides auskommt: `montage/index.ts` (was an einer Stelle der Montage einzublende
 | `contextColumn.ts`                                 | die Spalte „Kontext“: öffnen, schließen und melden, dass es geschah                                                                                                                                         |
 | `montageMediaElements.ts`, `montageStage.ts`       | die `<video>`- und `<audio>`-Elemente der Originale (Kachel, Stelle, Lautstärke, Abweichung nachziehen); darüber die Schildchen (`stageTags.css`): Uhrzeit, Montage-ID, Aufnahme und Hinweise je Kachel     |
 | `keyForwarding.ts`                                 | bietet jeden Tastendruck zuerst der App an; die Regeln, welche Tasten im Rahmen bleiben (Tippen, Knöpfe, Regler, offener Dialog)                                                                            |
-| `viewReporting.ts`                                 | meldet `viewChanged`, sobald sich Stelle, „läuft mit“, oberste Zeile, Suchtext, Ausschnitt der Zeitleiste oder Abspielen ändern                                                                             |
+| `viewReporting.ts`                                 | meldet `viewChanged`, sobald sich Stelle, „läuft mit“, oberste Zeile, Suchtext oder Ausschnitt der Zeitleiste ändern                                                                                        |
 | `lineRequests.ts`                                  | Stift, „Uhr abgleichen“ und „Alle Tasten“: hält an, macht die Zeile zur aktuellen, meldet die Ansicht und bittet dann den Raum                                                                              |
 | `imageRefJPEGs.ts`                                 | bittet um Bilder, kurz bevor sie in Sicht kommen, und setzt sie ein (oder den Satz, dass sich das Bild nicht zeigen lässt)                                                                                  |
 | `originalNotes.ts`                                 | der Hinweis unter der Abspielleiste: Originale fehlen („Im Material zeigen“) oder lassen sich nicht abspielen                                                                                               |
@@ -98,8 +98,6 @@ und von der eigenen Herkunft kommt.
 | Seite → Raum | `keySheetRequested`         | „Alle Tasten“; der Raum öffnet das Tastenblatt des Raums                                                                                                                                      |
 | Seite → Raum | `imageRefJPEGNeeded`        | ein Bild kommt in Sicht; der Raum rendert es (`renderImageRefJPEG`) und antwortet mit `imageRefJPEG`                                                                                          |
 | Raum → Seite | `imageRefJPEG`              | die Bytes eines Bildes als JPEG, oder `null`, wenn es sich nicht zeichnen lässt                                                                                                               |
-| Seite → Raum | `unplayable`                | ein Original lässt sich nicht abspielen; die Seite zeigt es selbst, der Raum tut nichts                                                                                                       |
-| Raum → Seite | `pause`                     | der Raum wird verlassen                                                                                                                                                                       |
 
 Ob der Rahmen neu geladen wird, entscheidet `getLoadKey` (`embeddedViewerLoad.ts`): `contentKey` der Vorschau,
 Lautstärken und fehlende Originale. Gleicher Schlüssel, nichts geschieht; neuer Schlüssel, der Rahmen lädt neu, meldet
@@ -107,6 +105,17 @@ Lautstärken und fehlende Originale. Gleicher Schlüssel, nichts geschieht; neue
 
 Einen Sprung meldet die Seite sofort (`viewChanged`), alles andere höchstens alle 400 ms: sonst ginge die Stelle
 verloren, wenn gleich nach dem Sprung der Raum oder die Montage wechselt.
+
+Wird der Raum verlassen, verschwindet der Rahmen, und die Seite lässt die Originale selbst los (`pagehide` in
+`embeddedViewerPage.ts`); eine Nachricht käme dafür zu spät.
+
+## Wiedergabe
+
+Die Abspielmarke läuft nach der Uhr der Seite, die Originale werden ihr nachgeführt. Zwei Takte bewegen sie: die Bilder
+des Fensters (damit die Marke gleitet) und alle 100 ms ein Abgleich mit den Originalen. Nur der zweite läuft weiter, wenn
+das Fenster minimiert oder verdeckt ist; wer nur zuhört, hört die nächste Aufnahme trotzdem rechtzeitig. Ein Sprung im
+Original, der noch läuft, wird nicht wiederholt, und der nächste zielt um seine Dauer voraus: Auf einer langsamen
+Festplatte folgte sonst Sprung auf Sprung.
 
 ## Viele Aufnahmen zugleich
 
@@ -137,7 +146,7 @@ flowchart TD
   store -->|rememberedPreviewView, isShowingContext| connection
   load["embeddedViewerLoad.ts"] --> connection
   tooltips["useViewerTooltips"] --> connection
-  connection -->|"load, seek, showContext, imageRefJPEG, pause"| page["Seite im Rahmen (embeddedViewer/page)"]
+  connection -->|"load, seek, showContext, imageRefJPEG"| page["Seite im Rahmen (embeddedViewer/page)"]
   commands["usePreviewViewerCommands (Tasten, Menü)"] -->|runAction| page
   page -->|"ready, viewChanged, contextShown"| connection
   connection -->|rememberView, showContext, hideContext| store

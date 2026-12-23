@@ -79,10 +79,11 @@ function isLeavingConfirmed(
 /** The texts of a question about a page that crashed or hangs. */
 type RecoveryQuestionTexts = Record<"yesButton" | "noButton" | "message" | "detail", NativeTextKey>;
 
-/** Asks in a system message box about the page of `window`; Escape means no. */
+/** Asks in a system message box about the page of `window`; Escape means no, and so does `signal`, which closes it. */
 async function askInMessageBox(
   window: BrowserWindow,
   { yesButton, noButton, message, detail }: RecoveryQuestionTexts,
+  signal?: AbortSignal,
 ): Promise<boolean> {
   const { response } = await dialog.showMessageBox(window, {
     type: "warning",
@@ -91,6 +92,7 @@ async function askInMessageBox(
     cancelId: 1,
     message: getNativeText(message),
     detail: getNativeText(detail),
+    ...(signal && { signal }),
   });
   return response === 0;
 }
@@ -155,13 +157,17 @@ function createWindow(): void {
         message: "windowCrashedAgainMessage",
         detail: "windowCrashedAgainDetail",
       }),
-    mayGiveUpHanging: () =>
-      askInMessageBox(window, {
-        yesButton: "loadWindowAgain",
-        noButton: "waitForWindow",
-        message: "windowHangsMessage",
-        detail: "windowHangsDetail",
-      }),
+    mayGiveUpHanging: (signal) =>
+      askInMessageBox(
+        window,
+        {
+          yesButton: "loadWindowAgain",
+          noButton: "waitForWindow",
+          message: "windowHangsMessage",
+          detail: "windowHangsDetail",
+        },
+        signal,
+      ),
     onLoadedAnew: () =>
       void dialog.showMessageBox(window, {
         type: "info",

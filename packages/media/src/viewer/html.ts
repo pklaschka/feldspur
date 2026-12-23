@@ -158,7 +158,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
     sessionTranscript,
     contextItemTargetByKey,
     contextStills: options.contextStills ?? new Map(),
-    imageRefsToLoad: isApp ? imageRefsToLoad : undefined,
+    app: isApp ? { imageRefsToLoad } : null,
   });
   const meta = getMeta(sessionTranscript, facts, isApp);
   // Escape “<”: a “</script” in title or file names would otherwise end the data element prematurely.

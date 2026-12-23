@@ -61,8 +61,6 @@ export interface LoadEmbeddedViewerMessage {
 /** Room → embedded viewer. */
 export type RoomToEmbeddedViewerMessage =
   | LoadEmbeddedViewerMessage
-  /** Stop playing (the room is left). */
-  | { type: "pause" }
   /**
    * Do what a command of the app asks for. `deviceTrackIndex` (from 0, counted from the top of the time line) only with
    * `soloTrack` and `muteTrack`: that device track instead of the one under focus or pointer.
@@ -92,7 +90,7 @@ export type EmbeddedViewerToRoomMessage =
    * What is seen right now; at most every 400 ms and only when it changed, and once right after `load` was taken in
    * (the room then knows the frame shows the content).
    */
-  | { type: "viewChanged"; viewerViewState: ViewerViewState; isPlaying: boolean }
+  | { type: "viewChanged"; viewerViewState: ViewerViewState }
   /** Speed, volume, solo or mute was changed in the frame. */
   | { type: "playbackSettingsChanged"; playbackSettings: ViewerPlaybackSettings }
   /** The column “Kontext” was opened or closed in the frame. */
@@ -112,9 +110,7 @@ export type EmbeddedViewerToRoomMessage =
   /** “Alle Tasten” at the end of the playback bar. */
   | { type: "keySheetRequested" }
   /** Picture `imageRefIndex` (`SessionPreview.imageRefs`) comes into sight and is needed. */
-  | { type: "imageRefJPEGNeeded"; imageRefIndex: number }
-  /** The original of this source is there but cannot be played. */
-  | { type: "unplayable"; sourceId: string };
+  | { type: "imageRefJPEGNeeded"; imageRefIndex: number };
 
 /**
  * The origin a message to the other window (room or page) is addressed to. The packed app is loaded from a file,

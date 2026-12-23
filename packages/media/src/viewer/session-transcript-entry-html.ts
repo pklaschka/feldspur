@@ -10,6 +10,7 @@ import {
 } from "../session-transcript.ts";
 import type { Still } from "../stills.ts";
 import type { ContextItemTarget } from "./context-html.ts";
+import { DEVICE_CLOCK_SYNC_ACTION_NAME } from "./runtime.ts";
 import {
   ICON,
   escapeHtml,
@@ -132,7 +133,7 @@ function formatKindIconHtml(entry: SessionTranscriptEntry): string {
 
 /** Episode head with a small site map: one strip per section, as wide as its duration, this episode emphasized. */
 function formatEpisodeContentHtml({ plan }: SessionTranscript, { entry, shortLine }: SessionTranscriptLine): string {
-  const episodeNumber = Number(/\d+/.exec(entry.head)?.[0] ?? 0);
+  const episodeNumber = entry.origin?.kind === "episode" ? entry.origin.episodeNumber : 0;
   const episodeCount = plan.segments.filter((segment) => segment.kind === "episode").length;
   const stripsHtml = plan.segments
     .map((segment) => {
@@ -191,7 +192,7 @@ function formatUncertainMarkHtml({ app }: SessionTranscriptEntriesInput, { kind,
   const isUncertain =
     (kind === "photo" || kind === "start") && origin?.kind === "source" && app?.uncertainSourceIds.has(origin.id);
   return isUncertain
-    ? `<span class="uncertain-mark">Lage unsicher</span> <button class="link-button" type="button" data-action="sync-device-clock">Uhr abgleichen</button> `
+    ? `<span class="uncertain-mark">Lage unsicher</span> <button class="link-button" type="button" data-action="${DEVICE_CLOCK_SYNC_ACTION_NAME}">Uhr abgleichen</button> `
     : "";
 }
 

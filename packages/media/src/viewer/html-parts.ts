@@ -3,6 +3,7 @@ import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { KeyTooltip } from "./tooltips.ts";
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+/** Text as it may stand in the page and in a quoted attribute. */
 export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => ESC[character]!);
 /**
  * The attributes of an element whose explanation names keys: the plain `title`, and beside it which words are keys.
@@ -20,8 +21,8 @@ export function formatVideoTime(montageMs: number): string {
 
 /**
  * Icons of the line kinds as SVG paths on a 16 grid. The keys are partly `SessionTranscriptEntry.kind`
- * (photo, diary, sync, card, end). `audio` and `video` appear once more in `runtime.ts` (IC_AUDIO, IC_VIDEO),
- * because the embedded script must not take anything from here.
+ * (photo, diary, sync, card, end). `audio` and `video` appear once more in `runtime.ts` (`AUDIO_ICON_PATH`,
+ * `VIDEO_ICON_PATH`), because the embedded script must not take anything from here.
  */
 export const ICON: Record<string, string> = {
   audio: "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5",
@@ -33,8 +34,10 @@ export const ICON: Record<string, string> = {
   card: "M4 8h.01M8 8h.01M12 8h.01",
   end: "M4 3v10M4 3.3h8v5H4",
 };
+/** The icon of a line kind (`ICON`), as wide as the text beside it is high. */
 export const formatIconSvg = (kind: string) =>
   `<svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${ICON[kind]}"/></svg>`;
+/** A drawing on the 16 grid as an icon; `className` only where the script or a rule must find this one. */
 export const formatSvg = (path: string, className = "svg-icon") =>
   `<svg class="${className}" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
 /** The “✕” that closes a dialog or the column “Kontext”. */

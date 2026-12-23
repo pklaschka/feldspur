@@ -35,7 +35,7 @@ function createWindow({ mayLoadAgain = false, mayGiveUpHanging = false } = {}) {
   const window = Object.assign(new EventEmitter(), { webContents: page, isDestroyed: () => false });
   const steps = {
     mayLoadAgain: vi.fn(async () => mayLoadAgain),
-    mayGiveUpHanging: vi.fn(async () => mayGiveUpHanging),
+    mayGiveUpHanging: vi.fn(async (_signal: AbortSignal) => mayGiveUpHanging),
     onLoadedAnew: vi.fn<() => void>(),
     quit: vi.fn<() => void>(),
   };
@@ -111,5 +111,34 @@ describe("recoverWindow", () => {
     await settle();
     expect(givingUp.page.reload).toHaveBeenCalledTimes(1);
     expect(readLog()).toContain("page hangs");
+  });
+
+  it("takes the question back when the page answers again; what is answered then no longer counts", async () => {
+    // Given: the page hangs, and the person is asked
+    const { window, page, mayGiveUpHanging } = createWindow();
+    let answer: (isGivenUp: boolean) => void = () => {};
+    mayGiveUpHanging.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    window.emit("unresponsive");
+    const signal = mayGiveUpHanging.mock.calls[0]![0];
+    expect(signal.aborted).toBe(false);
+    // When: the page answers again, and the closing question still says yes
+    window.emit("responsive");
+    expect(signal.aborted).toBe(true);
+    answer(true);
+    await settle();
+    // Then: the page stays, and the next time it hangs the person is asked again
+    expect(page.forcefullyCrashRenderer).not.toHaveBeenCalled();
+    window.emit("unresponsive");
+    expect(mayGiveUpHanging).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not ask a second time when a page given up is loaded anew right after a crash", async () => {
+    const { window, crash, page, mayLoadAgain } = createWindow({ mayGiveUpHanging: true });
+    crash("crashed");
+    await settle();
+    window.emit("unresponsive");
+    await settle();
+    expect(page.reload).toHaveBeenCalledTimes(2);
+    expect(mayLoadAgain).not.toHaveBeenCalled();
   });
 });

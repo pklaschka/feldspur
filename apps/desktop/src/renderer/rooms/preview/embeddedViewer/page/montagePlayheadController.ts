@@ -50,25 +50,22 @@ export class MontagePlayheadController {
   }
 
   /**
-   * Brings the position up to `nowMs`: the time passed since the last call, times the playback rate.
-   *
-   * @returns Whether the playhead reached the end of the montage with this step; it then stands at the end, paused.
+   * Brings the position up to `nowMs`: the time passed since the last call, times the playback rate. At the end of the
+   * montage the playhead stops by itself (`isPlaying`).
    */
-  advanceTo(nowMs: number): boolean {
-    if (this.#advancedAtMs === null) return false;
+  advanceTo(nowMs: number): void {
+    if (this.#advancedAtMs === null) return;
     const passedDurationMs = Math.max(0, nowMs - this.#advancedAtMs);
     this.#positionMontageMs = Math.min(
       this.#durationMs,
       this.#positionMontageMs + passedDurationMs * this.#playbackRate,
     );
-    this.#advancedAtMs = nowMs;
-    if (this.#positionMontageMs < this.#durationMs) return false;
-    this.#advancedAtMs = null;
-    return true;
+    this.#advancedAtMs = this.#positionMontageMs < this.#durationMs ? nowMs : null;
   }
 
-  /** Jumps to a position; outside the montage it lands at its start or end. Running goes on from there. */
-  seekTo(montageMs: number): void {
+  /** Jumps to a position; outside the montage it lands at its start or end. Running goes on from there at `nowMs`. */
+  seekTo(montageMs: number, nowMs: number): void {
+    if (this.#advancedAtMs !== null) this.#advancedAtMs = nowMs;
     this.#positionMontageMs = Math.min(this.#durationMs, Math.max(0, montageMs));
   }
 

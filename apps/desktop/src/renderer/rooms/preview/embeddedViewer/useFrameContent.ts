@@ -17,6 +17,11 @@ export interface FrameContent {
   isLoaded: boolean;
   /** The preview the frame was given; `null` while it has none. Ask when a message arrives, not while rendering. */
   getShownSessionPreview: () => SessionPreview | null;
+  /**
+   * Aborts as soon as the document in the frame goes away: it is started anew, or the room is left. For work that takes
+   * a while and answers this document alone.
+   */
+  getReloadSignal: () => AbortSignal;
   /** The page in the frame is ready: hands it the preview, now or as soon as there is one. */
   loadIntoReadyFrame: () => void;
   /** The frame reported that it shows the preview. */
@@ -92,6 +97,7 @@ export function useFrameContent(
     sessionPreview && getEmbeddedViewerSources(sessionPreview.montagePreview, sessionView, getMediaAddress);
   const loadKey = sessionPreview && embeddedViewerSources && getLoadKey(sessionPreview, embeddedViewerSources);
   const frameState = useRef(EMPTY_FRAME);
+  const reloadController = useRef(new AbortController());
   const { askForFocusAtLoad, keepFocusOverReload } = useFrameFocus(frameRef);
 
   /** Hands the waiting frame the preview the room has (if any), at the view remembered for the session. */
@@ -115,6 +121,8 @@ export function useFrameContent(
   /** Starts the frame anew: its script attaches to its document once, so new content needs a new document. */
   const reloadFrame = () => {
     frameState.current = EMPTY_FRAME;
+    reloadController.current.abort();
+    reloadController.current = new AbortController();
     setIsLoaded(false);
     keepFocusOverReload();
     frameRef.current?.contentWindow?.location.reload();
@@ -133,11 +141,14 @@ export function useFrameContent(
   // session's view: the frame is a document of its own, so what is new reaches it only by loading or reloading it. An
   // equal key leaves the frame (and its playback) alone.
   useEffect(() => syncFrameWithSessionPreview(), [loadKey]);
+  // Ends what is still being done for the frame's document when the room is left: the document goes with the room.
+  useEffect(() => () => reloadController.current.abort(), []);
   useFrameTooltips(tooltipByViewerAction, isLoaded, sendToEmbeddedViewer);
 
   return {
     isLoaded,
     getShownSessionPreview: () => frameState.current.shownSessionPreview,
+    getReloadSignal: () => reloadController.current.signal,
     loadIntoReadyFrame: () => {
       frameState.current = { ...EMPTY_FRAME, isWaitingForLoad: true };
       loadIntoFrame();

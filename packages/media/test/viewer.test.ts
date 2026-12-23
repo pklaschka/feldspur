@@ -326,7 +326,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       const options = { mediaFileName: "", stills: new Map() };
       const uncertainSourceIds = new Set([findSource("IMG_20260914_101630.jpg").id, findSource("ZOOM0001.m4a").id]);
       const mark =
-        '<span class="uncertain-mark">Lage unsicher</span> <button class="link-button" type="button" data-action="sync-device-clock">Uhr abgleichen</button>';
+        '<span class="uncertain-mark">Lage unsicher</span> <button class="link-button" type="button" data-action="syncDeviceClock">Uhr abgleichen</button>';
       // When: the app names two uncertain files
       const body = getViewerParts(sessionTranscript, { ...options, app: true, uncertainSourceIds }).body;
       // Then: exactly their photo line and start line carry mark and button, right after the line's title

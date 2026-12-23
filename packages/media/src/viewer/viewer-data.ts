@@ -5,7 +5,7 @@
 import { DEFAULT_FORMAT } from "../layout.ts";
 import { type Envelope, getStoredPercentile } from "../audio.ts";
 import { type Id, type MontagePlan } from "@feldspur/core";
-import { toPlainDateString } from "@feldspur/core/time";
+import { toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
 import { type SessionTranscript } from "../session-transcript.ts";
 import { type ViewerOptions } from "./viewer-options.ts";
 import { getDeviceTracks, planShots } from "../montage-shots.ts";
@@ -36,6 +36,9 @@ export interface ViewerData {
    * (`PlainDateTimeMs` as in `packages/core/src/time.ts`).
    */
   segments: { k: "e" | "g" | "c"; n?: number; m0: number; m1: number; c0: number; c1: number }[];
+  /** Start and end of the session as text (`formatSessionEdges`), for the message that a time lies outside of it. */
+  sessionStartText: string;
+  sessionEndText: string;
   /** Audio tracks in the video; track 0 is the mix. */
   audio: string[];
   /**
@@ -87,6 +90,28 @@ export function formatDisplayDate(plainDateString: string): string {
 /** The day of a moment without its year, as it stands before a time of day: “14.09.”. */
 export const formatDisplayDay = (plainDateTimeMs: number): string =>
   formatDisplayDate(toPlainDateString(plainDateTimeMs)).slice(0, "14.09.".length);
+
+/**
+ * Start and end of a montage as time of day: “09:57” and “13:42”; both empty while nothing lies on the time axis. If it
+ * runs past midnight, each with its day in front (“14.09. 22:57”), day and time not to be broken apart; if both lie in
+ * the same minute, with seconds.
+ */
+export function formatSessionEdges(
+  segments: readonly Pick<MontagePlan["segments"][number], "startPlainDateTimeMs" | "endPlainDateTimeMs">[],
+): [string, string] {
+  const [firstSegment, lastSegment] = [segments[0], segments.at(-1)];
+  if (!firstSegment || !lastSegment) return ["", ""];
+  const { startPlainDateTimeMs } = firstSegment;
+  const { endPlainDateTimeMs } = lastSegment;
+  const isWithinOneDay = toPlainDateString(startPlainDateTimeMs) === toPlainDateString(endPlainDateTimeMs);
+  const formatEdges = (smallestUnit: "minute" | "second"): [string, string] => {
+    const formatEdge = (plainDateTimeMs: number) =>
+      `${isWithinOneDay ? "" : `${formatDisplayDay(plainDateTimeMs)}\u00a0`}${toPlainTimeString(plainDateTimeMs, { smallestUnit })}`;
+    return [formatEdge(startPlainDateTimeMs), formatEdge(endPlainDateTimeMs)];
+  };
+  const [startText, endText] = formatEdges("minute");
+  return startText === endText ? formatEdges("second") : [startText, endText];
+}
 
 /** Waveform: at most this many values per recording, not finer than WAVE_STEP_MS. */
 const WAVE_MAX = 4000;
@@ -202,6 +227,7 @@ export function getViewerData(
 ): ViewerData {
   const { plan, header } = sessionTranscript;
   const audioTracks = options.audioTracks ?? [{ title: "Ton" }];
+  const [sessionStartText, sessionEndText] = formatSessionEdges(plan.segments);
   return {
     v: VIEWER_DATA_VERSION,
     title: header.title,
@@ -218,6 +244,8 @@ export function getViewerData(
       c0: Math.round(segment.startPlainDateTimeMs),
       c1: Math.round(segment.endPlainDateTimeMs),
     })),
+    sessionStartText,
+    sessionEndText,
     audio: audioTracks.map((audioTrack) => audioTrack.title),
     lanes: getLanes(sessionTranscript, audioTracks, options.envelopes, options.fps ?? DEFAULT_FORMAT.fps),
     diaryEntryReferredRanges: sessionTranscript.entries.flatMap(

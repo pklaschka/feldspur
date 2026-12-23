@@ -5,8 +5,9 @@
 import { VIEWER_CSS } from "@feldspur/media/viewer-style";
 
 /**
- * Adds the viewer's rules to the document, in the cascade layer `viewer`. Rules outside a layer win over layered ones
- * whatever their specificity, so `embeddedViewer.css` can restyle any part of the skeleton with a plain selector.
+ * Adds the viewer's rules to the document, in the cascade layer `viewer`. The app's look stands in the layer `app`
+ * after it (the order is set at the top of `embeddedViewer.css`): a later layer wins whatever the specificity, so the
+ * app can restyle any part of the skeleton with a plain selector.
  * (`!important` runs the other way round: an `!important` of the viewer wins over one of the app.)
  */
 export function addViewerStyle(frameDocument: Document): void {

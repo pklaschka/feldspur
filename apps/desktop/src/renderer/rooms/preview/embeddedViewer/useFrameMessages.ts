@@ -2,7 +2,7 @@
  * Sending to and hearing from the page inside the `<iframe>` of the room “Vorschau” (`messages.ts`): only the frame's
  * own window is addressed, and only what it sends from the app's origin counts.
  */
-import { useEffect, useEffectEvent, useLayoutEffect, type RefObject } from "react";
+import { useEffect, useEffectEvent, type RefObject } from "react";
 import {
   getMessageTargetOrigin,
   isMessageFromOwnOrigin,
@@ -19,7 +19,7 @@ export const createSendToEmbeddedViewer =
   (message, transfer = []) =>
     frameRef.current?.contentWindow?.postMessage(message, getMessageTargetOrigin(), transfer);
 
-/** Hands every message of the frame to `handleMessage` while the room is open, and pauses the frame as it is left. */
+/** Hands every message of the frame to `handleMessage` while the room is open. */
 export function useFrameMessages(
   frameRef: RefObject<HTMLIFrameElement | null>,
   handleMessage: (message: EmbeddedViewerToRoomMessage) => void,
@@ -36,10 +36,4 @@ export function useFrameMessages(
     window.addEventListener("message", handleWindowMessage);
     return () => window.removeEventListener("message", handleWindowMessage);
   }, [frameRef]);
-
-  /** Stops the playback in the frame as the room is left. */
-  const pauseWhenLeaving = useEffectEvent(() => createSendToEmbeddedViewer(frameRef)({ type: "pause" }));
-  // Syncs the playback inside the frame with the room being open: it must not play on while the room goes away. A
-  // layout effect, because its cleanup still finds the frame's window; later the `<iframe>` is detached.
-  useLayoutEffect(() => () => pauseWhenLeaving(), []);
 }

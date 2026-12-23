@@ -2,34 +2,17 @@
  * The left half of the viewer's page (`html.ts`) as HTML: title, video, playback bar and timeline. The IDs are the
  * interface to `runtime.ts` and `style.ts`.
  */
-import { toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
 import type { SessionTranscript } from "../session-transcript.ts";
 import { ICON, escapeHtml, formatKeyTooltipAttributes, formatSvg } from "./html-parts.ts";
-import { formatDisplayDate, formatDisplayDay } from "./viewer-data.ts";
+import { formatDisplayDate, formatSessionEdges } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
 
 /** The app icon for the title bar, embedded as a drawing (the page must not load an image file). */
 const SYMBOL = `<svg class="symbol" viewBox="64 64 896 896" role="img" aria-label="Feldspur"><defs><linearGradient id="symbol-background" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#e6ab68"/><stop offset="1" stop-color="#bf5f34"/></linearGradient><linearGradient id="symbol-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf6e9"/><stop offset="1" stop-color="#f3e5cc"/></linearGradient></defs><rect x="64" y="64" width="896" height="896" rx="200" fill="url(#symbol-background)"/><g transform="rotate(-4 512 540)"><rect x="196" y="250" width="632" height="560" rx="48" fill="#6e3218" opacity="0.28" transform="translate(8 20)"/><rect x="196" y="250" width="632" height="560" rx="48" fill="url(#symbol-paper)"/><rect x="262" y="368" width="330" height="72" rx="36" fill="#7f8f5a"/><rect x="404" y="494" width="358" height="72" rx="36" fill="#d07a3e"/><rect x="300" y="620" width="250" height="72" rx="36" fill="#a8452c"/></g><line x1="522" y1="222" x2="522" y2="840" stroke="#3a281d" stroke-width="30" stroke-linecap="round"/><path d="M522 218 L 700 270 L 522 322 Z" fill="#3a281d" stroke="#3a281d" stroke-width="22" stroke-linejoin="round"/></svg>`;
 
-/**
- * “09:57 – 13:42”: start and end of the montage as time of day. If it runs past midnight, each with its day in front
- * (“14.09. 22:57 – 15.09. 01:42”); day and time stay on one line. If both lie in the same minute, with seconds.
- */
-function formatSessionRange(segments: SessionTranscript["plan"]["segments"]): string {
-  const firstSegment = segments[0];
-  const lastSegment = segments.at(-1);
-  if (!firstSegment || !lastSegment) return "";
-  const moments = [firstSegment.startPlainDateTimeMs, lastSegment.endPlainDateTimeMs];
-  const [startDay, endDay] = moments.map((moment) => toPlainDateString(moment));
-  const [startMinute, endMinute] = moments.map((moment) => toPlainTimeString(moment, { smallestUnit: "minute" }));
-  const smallestUnit = startDay === endDay && startMinute === endMinute ? "second" : "minute";
-  const formatMoment = (moment: number) => {
-    const plainTimeString = toPlainTimeString(moment, { smallestUnit });
-    if (startDay === endDay) return plainTimeString;
-    return `${formatDisplayDay(moment)}\u00a0${plainTimeString}`;
-  };
-  return moments.map(formatMoment).join(" – ");
-}
+/** “09:57 – 13:42”: start and end of the montage as time of day. */
+const formatSessionRange = (plan: SessionTranscript["plan"]): string =>
+  formatSessionEdges(plan.segments).filter(Boolean).join(" – ");
 
 /** Title, day and place of the session above the video. */
 function formatStageTitleHtml({ header }: SessionTranscript): string {
@@ -80,7 +63,7 @@ const MIX_STATE_HTML = `<span id="mix-state"></span><span class="grow"></span><b
 
 /** The timeline's first row: the zoom buttons, the time range of the session and the ruler. */
 function formatTimelineRulerHtml({ plan }: SessionTranscript, isApp: boolean): string {
-  return `      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" data-viewer-action="zoomOut" ${isApp ? 'aria-label="Zeitachse verkleinern" title="Zeitachse verkleinern"' : `aria-label="Zeitleiste verkleinern" ${formatKeyTooltipAttributes("Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Verkleinern ", ["−"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" data-viewer-action="zoomIn" ${isApp ? 'aria-label="Zeitachse vergrößern" title="Zeitachse vergrößern"' : `aria-label="Zeitleiste vergrößern" ${formatKeyTooltipAttributes("Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Vergrößern ", ["+"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button><span class="session-range tabular-digits" id="session-range" title="Anfang und Ende des Einsatzes">${formatSessionRange(plan.segments)}</span></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>`;
+  return `      <div class="timeline-row ruler"><div class="timeline-label"><div class="zoom" role="group" aria-label="Ausschnitt der Zeitleiste"><button class="button small line" id="zoom-out" type="button" data-viewer-action="zoomOut" ${isApp ? 'aria-label="Zeitachse verkleinern" title="Zeitachse verkleinern"' : `aria-label="Zeitleiste verkleinern" ${formatKeyTooltipAttributes("Verkleinern (−, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Verkleinern ", ["−"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9")}</button><button class="button small line" id="zoom-in" type="button" data-viewer-action="zoomIn" ${isApp ? 'aria-label="Zeitachse vergrößern" title="Zeitachse vergrößern"' : `aria-label="Zeitleiste vergrößern" ${formatKeyTooltipAttributes("Vergrößern (+, Mausrad über der Zeitleiste; Umschalt+Mausrad verschiebt)", "Vergrößern ", ["+"], " oder Mausrad über der Zeitleiste; ", ["Umschalt"], " + Mausrad verschiebt")}`}>${formatSvg("M3.5 8h9M8 3.5v9")}</button><button class="button small" id="zoom-all" type="button" title="Ganzen Einsatz zeigen">Alles<span class="zoom-level tabular-digits" id="zoom-level"></span></button><span class="session-range tabular-digits" id="session-range" title="Anfang und Ende des Einsatzes">${formatSessionRange(plan)}</span></div></div><div class="timeline-track" id="ruler" title="Ziehen verschiebt den Ausschnitt"></div></div>`;
 }
 
 /** The heading of the device tracks, with the button that grants them one by one. */

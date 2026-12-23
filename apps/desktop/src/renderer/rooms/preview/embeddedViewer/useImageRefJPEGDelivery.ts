@@ -17,26 +17,29 @@ const IMAGE_REF_JPEG_MAX_WIDTH_PX = 2000;
  * Draws a picture from its original and sends it to the frame; `null` in its place when it cannot be drawn.
  *
  * @returns The function that delivers picture `imageRefIndex` of a preview (`SessionPreview.imageRefs`).
+ *   With `reloadSignal` the document that asked goes away (`FrameContent.getReloadSignal`): nothing is sent then, since
+ *   in the next document the same index can mean another picture.
  */
 export function useImageRefJPEGDelivery(
   sendToEmbeddedViewer: SendToEmbeddedViewer,
-): (sessionPreview: SessionPreview, imageRefIndex: number) => Promise<void> {
+): (sessionPreview: SessionPreview, imageRefIndex: number, reloadSignal: AbortSignal) => Promise<void> {
   const getMediaAddress = useMediaAddress();
   const paintPDFPage = usePDFPagePainter();
-  return async (sessionPreview, imageRefIndex) => {
+  return async (sessionPreview, imageRefIndex, reloadSignal) => {
     const imageRef = sessionPreview.imageRefs[imageRefIndex];
     if (!imageRef) return;
-    try {
-      const jpegBytes = await renderImageRefJPEG(imageRef, {
-        isPDF: imageRef.isPDF,
-        mediaAddress: getMediaAddress(imageRef.sourceId),
-        paintPDFPage,
-        maxWidthPx: IMAGE_REF_JPEG_MAX_WIDTH_PX,
-      });
+    // `null`: the frame shows its placeholder (“Bild lässt sich hier nicht zeigen”); the cause is the file's, not the
+    // room's.
+    const jpegBytes = await renderImageRefJPEG(imageRef, {
+      isPDF: imageRef.isPDF,
+      mediaAddress: getMediaAddress(imageRef.sourceId),
+      paintPDFPage,
+      maxWidthPx: IMAGE_REF_JPEG_MAX_WIDTH_PX,
+      signal: reloadSignal,
+    }).catch(() => null);
+    if (reloadSignal.aborted) return;
+    if (jpegBytes)
       sendToEmbeddedViewer({ type: "imageRefJPEG", imageRefIndex, jpegBytes: jpegBytes.buffer }, [jpegBytes.buffer]);
-    } catch {
-      // The frame shows its placeholder (“Bild lässt sich hier nicht zeigen”); the cause is the file's, not the room's.
-      sendToEmbeddedViewer({ type: "imageRefJPEG", imageRefIndex, jpegBytes: null });
-    }
+    else sendToEmbeddedViewer({ type: "imageRefJPEG", imageRefIndex, jpegBytes: null });
   };
 }

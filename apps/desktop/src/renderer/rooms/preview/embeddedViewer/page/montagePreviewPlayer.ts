@@ -68,7 +68,9 @@ function createStageSync(
 }
 
 /**
- * Lets the playhead run with the frames of the window, and the stage with it.
+ * Lets the playhead run, and the stage with it. Two clocks move the playhead: the frames of the window, so its mark
+ * glides, and an interval that keeps the originals in step. The interval alone runs on while the window is minimized or
+ * covered, where Chromium draws no frames: whoever only listens hears the next recording set in all the same.
  *
  * @param emitVideoEvent Tells the viewer what happened, by the name of the event of a `<video>`.
  */
@@ -79,34 +81,39 @@ function createPlayPause(
   emitVideoEvent: (eventName: string) => void,
 ): { play: () => void; pause: () => void } {
   let animationFrameId = 0;
-  let syncedAtMs = 0;
-  const runOneFrame = (nowMs: number) => {
-    if (montagePlayheadController.advanceTo(nowMs)) {
-      syncStage();
-      emitVideoEvent("pause");
-      emitVideoEvent("ended");
-      return;
-    }
-    if (nowMs - syncedAtMs >= SYNC_INTERVAL_DURATION_MS) {
-      syncedAtMs = nowMs;
-      syncStage();
-    }
-    animationFrameId = frameWindow.requestAnimationFrame(runOneFrame);
+  let syncIntervalId = 0;
+  const stopClocks = () => {
+    frameWindow.cancelAnimationFrame(animationFrameId);
+    frameWindow.clearInterval(syncIntervalId);
+  };
+  const advanceWithFrame = () => {
+    montagePlayheadController.advanceTo(frameWindow.performance.now());
+    animationFrameId = frameWindow.requestAnimationFrame(advanceWithFrame);
+  };
+  const advanceAndSync = () => {
+    montagePlayheadController.advanceTo(frameWindow.performance.now());
+    syncStage();
+    if (montagePlayheadController.isPlaying) return;
+    // Only the end of the montage stops the playhead while the clocks run, whoever moved it there.
+    stopClocks();
+    emitVideoEvent("pause");
+    emitVideoEvent("ended");
   };
   return {
     play: () => {
       if (montagePlayheadController.isPlaying) return;
+      stopClocks();
       montagePlayheadController.start(frameWindow.performance.now());
-      syncedAtMs = 0;
       syncStage();
       emitVideoEvent("play");
       emitVideoEvent("playing");
-      animationFrameId = frameWindow.requestAnimationFrame(runOneFrame);
+      animationFrameId = frameWindow.requestAnimationFrame(advanceWithFrame);
+      syncIntervalId = frameWindow.setInterval(advanceAndSync, SYNC_INTERVAL_DURATION_MS);
     },
     pause: () => {
       if (!montagePlayheadController.isPlaying) return;
       montagePlayheadController.stop(frameWindow.performance.now());
-      frameWindow.cancelAnimationFrame(animationFrameId);
+      stopClocks();
       syncStage();
       emitVideoEvent("pause");
     },

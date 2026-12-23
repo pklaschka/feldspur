@@ -102,15 +102,14 @@ function rememberSeenView(
 /**
  * Keeps the embedded viewer in step with the room: gives the frame its content, goes where the address leads,
  * remembers what the frame reports as seen, answers its requests for pictures, and follows the pencil, “Uhr
- * abgleichen”, “Im Material zeigen” and “Alle Tasten” out of the frame. Pauses the playback when the room is left.
- * Call it once, beside the `<iframe>`.
+ * abgleichen”, “Im Material zeigen” and “Alle Tasten” out of the frame. Call it once, beside the `<iframe>`.
  */
 export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput): EmbeddedViewerConnection {
   const sessionId = input.sessionView.session.id;
   const navigate = useNavigate();
   const leaveToEdit = useLeaveToEditFunction();
   const sendToEmbeddedViewer = createSendToEmbeddedViewer(input.frameRef);
-  const { isLoaded, getShownSessionPreview, loadIntoReadyFrame, markAsLoaded } = useFrameContent(
+  const { isLoaded, getShownSessionPreview, getReloadSignal, loadIntoReadyFrame, markAsLoaded } = useFrameContent(
     input,
     sendToEmbeddedViewer,
   );
@@ -133,7 +132,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
       markAsLoaded();
       rememberSeenView(shownSessionPreview, message);
     } else if (message.type === "imageRefJPEGNeeded")
-      void deliverImageRefJPEG(shownSessionPreview, message.imageRefIndex);
+      void deliverImageRefJPEG(shownSessionPreview, message.imageRefIndex, getReloadSignal());
     else if (message.type === "editRequested") {
       const origin = shownSessionPreview.sessionTranscriptEntryOrigins[message.sessionTranscriptEntryIndex];
       if (origin) leaveToEdit(getEditAddress(sessionId, origin));
@@ -142,7 +141,6 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
       if (origin && origin.kind !== "episode" && origin.kind !== "diary")
         leaveToEdit(getDeviceClockSyncAddress(sessionId, origin.id));
     }
-    // `unplayable`: the frame says it in the picture itself; the room has nothing to add.
   });
 
   return { isLoaded, sendToEmbeddedViewer };

@@ -28,8 +28,6 @@ import { addViewerStyle } from "./viewerStyle.ts";
 
 /** What the page can do with the viewer once it stands; one entry per message of the room after `load`. */
 export interface LoadedEmbeddedViewer extends ImageRefJPEGs {
-  /** Stops the playback. */
-  pause: () => void;
   /** Gives back what the page holds (originals, sound, pictures), as it goes away. */
   release: () => void;
   /**
@@ -67,7 +65,7 @@ function setTooltips(
 
 /**
  * Builds the playback of the montage on the stage of the skeleton. An original that cannot be played is noted in the
- * page and told to the room.
+ * page.
  */
 function createPlayer(
   frameDocument: Document,
@@ -86,10 +84,8 @@ function createPlayer(
       missingSourceIds: new Set(message.missingSourceIds),
       audioTrackIndexBySourceId,
     },
-    onUnplayable: (sourceId) => {
-      originalNotes.addUnplayable(montagePreviewMediaBySourceId.get(sourceId)?.fileName ?? sourceId);
-      sendToRoom({ type: "unplayable", sourceId });
-    },
+    onUnplayable: (sourceId) =>
+      originalNotes.addUnplayable(montagePreviewMediaBySourceId.get(sourceId)?.fileName ?? sourceId),
   });
 }
 
@@ -150,7 +146,6 @@ export function loadEmbeddedViewer(
 
   return {
     ...imageRefJPEGs,
-    pause: montagePreviewPlayer.pause,
     release: () => {
       montagePreviewPlayer.release();
       imageRefJPEGs.releaseImageRefJPEGs();

@@ -17,8 +17,11 @@ const CRASHES_AGAIN_DURATION_MS = toMilliseconds({ minutes: 1 });
 export interface WindowRecoverySteps {
   /** Asked when the page crashed again right after it was loaded anew: whether to try once more. */
   mayLoadAgain: () => Promise<boolean>;
-  /** Asked when the page does not answer any more: whether to give it up; what was typed last is lost then. */
-  mayGiveUpHanging: () => Promise<boolean>;
+  /**
+   * Asked when the page does not answer any more: whether to give it up; what was typed last is lost then. The question
+   * goes away with `signal`, when the page answers again; what is answered then no longer counts.
+   */
+  mayGiveUpHanging: (signal: AbortSignal) => Promise<boolean>;
   /** Told once the page is there again. */
   onLoadedAnew: () => void;
   /** Runs when the person does not want to load the page once more. */
@@ -50,7 +53,8 @@ function noteWindowProblem(problem: string): void {
  */
 export function recoverWindow(window: BrowserWindow, steps: WindowRecoverySteps): void {
   let loadedAnewAtMs = Number.NEGATIVE_INFINITY;
-  let isAskingAboutHanging = false;
+  /** Takes back the question whether to give up a hanging page; `null`: not asked. */
+  let hangingQuestion: AbortController | null = null;
 
   const loadAnew = () => {
     if (window.isDestroyed()) return;
@@ -74,16 +78,25 @@ export function recoverWindow(window: BrowserWindow, steps: WindowRecoverySteps)
     setImmediate(() => void handlePageGone(reason));
   });
   window.on("unresponsive", () => {
-    if (isAskingAboutHanging) return;
-    isAskingAboutHanging = true;
+    if (hangingQuestion) return;
+    const question = new AbortController();
+    hangingQuestion = question;
     noteWindowProblem("page hangs");
-    void steps.mayGiveUpHanging().then((isGivenUp) => {
-      isAskingAboutHanging = false;
+    void steps.mayGiveUpHanging(question.signal).then((isGivenUp) => {
+      if (question.signal.aborted) return;
+      hangingQuestion = null;
+      if (!isGivenUp || window.isDestroyed()) return;
+      // The person ended this page: loading it anew is what they asked for, not a crash that comes again.
+      loadedAnewAtMs = Number.NEGATIVE_INFINITY;
       // Ends the hanging process; `render-process-gone` then loads the page anew. A reload would wait for it.
-      if (isGivenUp && !window.isDestroyed()) window.webContents.forcefullyCrashRenderer();
+      window.webContents.forcefullyCrashRenderer();
     });
   });
-  window.on("responsive", () => noteWindowProblem("page answers again"));
+  window.on("responsive", () => {
+    noteWindowProblem("page answers again");
+    hangingQuestion?.abort();
+    hangingQuestion = null;
+  });
   app.on("child-process-gone", (_event, { type, reason, exitCode, name }) => {
     if (reason !== "clean-exit") noteWindowProblem(`helper process gone: ${name ?? type} (${reason}, ${exitCode})`);
   });

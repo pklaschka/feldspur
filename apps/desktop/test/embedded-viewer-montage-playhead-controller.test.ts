@@ -10,7 +10,7 @@ import { getMontageMomentAt } from "../src/renderer/rooms/preview/embeddedViewer
 describe("playhead of the montage player", () => {
   it("stands at the start, paused, until it is started", () => {
     const montagePlayheadController = new MontagePlayheadController(60_000);
-    expect(montagePlayheadController.advanceTo(5000)).toBe(false);
+    montagePlayheadController.advanceTo(5000);
     expect(montagePlayheadController).toMatchObject({ positionMontageMs: 0, isPlaying: false, playbackRate: 1 });
   });
 
@@ -23,7 +23,7 @@ describe("playhead of the montage player", () => {
     const montagePlayheadController = new MontagePlayheadController(60_000);
     montagePlayheadController.setPlaybackRate(row.playbackRate, 0);
     montagePlayheadController.start(1000);
-    expect(montagePlayheadController.advanceTo(1000 + row.passedMs)).toBe(false);
+    montagePlayheadController.advanceTo(1000 + row.passedMs);
     expect(montagePlayheadController.positionMontageMs).toBe(row.positionMontageMs);
   });
 
@@ -36,16 +36,17 @@ describe("playhead of the montage player", () => {
     expect(montagePlayheadController.positionMontageMs).toBe(3000);
   });
 
-  it("stops at the end of the montage and says so once", () => {
+  it("stops at the end of the montage", () => {
     const montagePlayheadController = new MontagePlayheadController(10_000);
-    montagePlayheadController.seekTo(9000);
+    montagePlayheadController.seekTo(9000, 0);
     montagePlayheadController.start(0);
-    expect(montagePlayheadController.advanceTo(500)).toBe(false);
+    montagePlayheadController.advanceTo(500);
+    expect(montagePlayheadController.isPlaying).toBe(true);
     // When: the time passes the end
-    expect(montagePlayheadController.advanceTo(5000)).toBe(true);
+    montagePlayheadController.advanceTo(5000);
     // Then: it stands at the end, paused, and later calls change nothing
     expect(montagePlayheadController).toMatchObject({ positionMontageMs: 10_000, isPlaying: false });
-    expect(montagePlayheadController.advanceTo(9000)).toBe(false);
+    montagePlayheadController.advanceTo(9000);
     expect(montagePlayheadController.positionMontageMs).toBe(10_000);
   });
 
@@ -68,7 +69,7 @@ describe("playhead of the montage player", () => {
     ${90_000}       | ${60_000}
   `("a jump to $soughtMontageMs ms lands at $positionMontageMs ms", ({ soughtMontageMs, positionMontageMs }) => {
     const montagePlayheadController = new MontagePlayheadController(60_000);
-    montagePlayheadController.seekTo(soughtMontageMs);
+    montagePlayheadController.seekTo(soughtMontageMs, 0);
     expect(montagePlayheadController.positionMontageMs).toBe(positionMontageMs);
   });
 
@@ -76,8 +77,8 @@ describe("playhead of the montage player", () => {
     const montagePlayheadController = new MontagePlayheadController(60_000);
     montagePlayheadController.start(0);
     montagePlayheadController.advanceTo(1000);
-    montagePlayheadController.seekTo(20_000);
-    montagePlayheadController.advanceTo(1500);
+    montagePlayheadController.seekTo(20_000, 1200);
+    montagePlayheadController.advanceTo(1700);
     expect(montagePlayheadController).toMatchObject({ positionMontageMs: 20_500, isPlaying: true });
   });
 });

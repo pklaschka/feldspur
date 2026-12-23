@@ -74,11 +74,11 @@ function getViewerViewState(frameDocument: Document, viewerHandle: ViewerHandle)
 }
 
 /** What tells one report from the next: equal key, and the room knows this view already. */
-const getReportKey = (viewerViewState: ViewerViewState, isPlaying: boolean) =>
-  JSON.stringify([
-    { ...viewerViewState, positionSeconds: Math.round(viewerViewState.positionSeconds * POSITION_STEPS_PER_SECOND) },
-    isPlaying,
-  ]);
+const getReportKey = (viewerViewState: ViewerViewState) =>
+  JSON.stringify({
+    ...viewerViewState,
+    positionSeconds: Math.round(viewerViewState.positionSeconds * POSITION_STEPS_PER_SECOND),
+  });
 
 /**
  * Starts reporting the view of the viewer in `frameWindow` to the room: every 400 ms if it changed, and right after a
@@ -96,16 +96,15 @@ export function startViewReporting(
   let reportedKey = "";
   let reportedPositionSeconds = 0;
   const report = (viewerViewState: ViewerViewState) => {
-    const { isPlaying } = viewerHandle.state;
-    reportedKey = getReportKey(viewerViewState, isPlaying);
+    reportedKey = getReportKey(viewerViewState);
     reportedPositionSeconds = viewerViewState.positionSeconds;
-    sendToRoom({ type: "viewChanged", viewerViewState, isPlaying });
+    sendToRoom({ type: "viewChanged", viewerViewState });
   };
   const reportChange = () => {
     // While the viewer still restores a view unseen, there is nothing new to remember.
     if (frameDocument.getElementById("scroll")?.style.visibility === "hidden") return;
     const viewerViewState = getViewerViewState(frameDocument, viewerHandle);
-    if (getReportKey(viewerViewState, viewerHandle.state.isPlaying) !== reportedKey) report(viewerViewState);
+    if (getReportKey(viewerViewState) !== reportedKey) report(viewerViewState);
   };
   frameWindow.setInterval(reportChange, REPORT_INTERVAL_DURATION_MS);
   // The viewer still sets “läuft mit” and the current line after it moved the video: report once it is through. What

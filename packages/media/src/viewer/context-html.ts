@@ -47,22 +47,22 @@ interface ContextItemInput {
   stills: readonly (Still | null)[];
   /** The positions of the lines that refer to it, in ms of the video. */
   mentionsMontageMs: readonly number[];
-  /** Only in the app: takes in the images it has to load. */
-  imageRefsToLoad?: ImageRef[] | undefined;
+  /** What only the app needs; `null`: the HTML file. */
+  app: ContextColumnInput["app"];
 }
 
 /** One item of the column: number, name, details, images and text. */
 function formatContextItemHtml(input: ContextItemInput): string {
-  const { contextItem, contextItemTarget, stills, mentionsMontageMs, imageRefsToLoad } = input;
+  const { contextItem, contextItemTarget, stills, mentionsMontageMs, app } = input;
   const { elementId, number, name } = contextItemTarget;
   // The app says only what differs from the full text (`short-line.ts`).
-  const body = imageRefsToLoad ? omitFullTextLabel(contextItem.body) : contextItem.body;
+  const body = app ? omitFullTextLabel(contextItem.body) : contextItem.body;
   const detailsHtml = contextItem.details
     ? `<p class="context-details">${formatContextDetailsHtml(contextItem.details, mentionsMontageMs)}</p>`
     : "";
   const imagesHtml = formatImagesHtml(
     { imageRefs: contextItem.images, stills, caption: `Kontext · ${name}`, isScanOnly: false },
-    imageRefsToLoad,
+    app?.imageRefsToLoad,
   );
   return `<li class="context-item" id="${elementId}"><h3><span class="context-number">K ${number}</span> ${escapeHtml(name)}</h3>${detailsHtml}${imagesHtml}${body ? `<p class="body">${escapeHtml(body)}</p>` : ""}</li>`;
 }
@@ -73,14 +73,17 @@ export interface ContextColumnInput {
   contextItemTargetByKey: ReadonlyMap<string, ContextItemTarget>;
   /** Images per context item, see `ViewerOptions.contextStills`. */
   contextStills: ReadonlyMap<SessionTranscriptContext, readonly (Still | null)[]>;
-  /** Only in the app: takes in the images it has to load. Missing: the HTML file. */
-  imageRefsToLoad?: ImageRef[] | undefined;
+  /** What only the app needs; `null`: the HTML file. */
+  app: {
+    /** Takes in the images the app has to load. */
+    imageRefsToLoad: ImageRef[];
+  } | null;
 }
 
 /** The column “Kontext” with all its items. */
 export function formatContextColumnHtml(input: ContextColumnInput): string {
-  const { sessionTranscript, contextItemTargetByKey, contextStills, imageRefsToLoad } = input;
-  const isApp = imageRefsToLoad !== undefined;
+  const { sessionTranscript, contextItemTargetByKey, contextStills, app } = input;
+  const isApp = app !== null;
   const contextItemsHtml = sessionTranscript.context
     .map((contextItem) =>
       formatContextItemHtml({
@@ -90,7 +93,7 @@ export function formatContextColumnHtml(input: ContextColumnInput): string {
         mentionsMontageMs: sessionTranscript.entries
           .filter((entry) => entry.contextRefs?.includes(contextItem.key))
           .map((entry) => entry.montageMs),
-        imageRefsToLoad,
+        app,
       }),
     )
     .join("\n");

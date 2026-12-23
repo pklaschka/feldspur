@@ -85,8 +85,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   „Rückgängig“ ab (`shell/History.tsx`); ohne Sätze zeigt die Meldung den Namen des Schritts.
 - `createRoomStore()`, `resetRoomStores()`: Store eines Raums aus Anfangszustand und reiner Ablauf-Funktion.
 
-Daneben die schmale Tür `volume/index.ts` (`applyVolume`) für die Seite des eingebetteten Viewers
-(`rooms/preview/embeddedViewer/page`): sie läuft in einem eigenen Rahmen und darf weder React noch Stores laden.
+Daneben die schmale Tür `volume/index.ts` (`applyVolume`, `setListeningGain`, `closeSharedAudioContext`) für die Seite
+des eingebetteten Viewers (`rooms/preview/embeddedViewer/page`): sie läuft in einem eigenen Rahmen und darf weder React noch Stores laden.
 
 **Regeln:**
 

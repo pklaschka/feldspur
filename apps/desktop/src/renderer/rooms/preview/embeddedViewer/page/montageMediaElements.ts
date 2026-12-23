@@ -3,7 +3,7 @@
  * playhead. The `<video>` elements (one per cell) and `<audio>` elements are reused; which original runs in which of
  * them follows from the moment of the montage (`montageMoment.ts`).
  */
-import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { MAX_TILES } from "@feldspur/media/layout";
 import { applyVolume, closeSharedAudioContext, setListeningGain } from "../../../../platform/volume/index.ts";
@@ -14,6 +14,11 @@ import type { MontageMoment, RunningOriginal } from "./montageMoment.ts";
  * speed. Below it the original runs on by itself, which sounds better than constant correcting.
  */
 const PLAYING_DRIFT_SECONDS = 0.3;
+/**
+ * An original is set at most this far ahead of the playhead for the time the jump itself takes, in ms; a jump that takes
+ * longer (a drive waking up) says nothing about the next one.
+ */
+const MAX_SEEK_LEAD_DURATION_MS = toMilliseconds({ seconds: 2 });
 /** While paused the picture shall be the one at the playhead: about one frame of tolerance, in seconds. */
 const PAUSED_DRIFT_SECONDS = 0.04;
 
@@ -74,6 +79,8 @@ export class MontageMediaElements {
   /** As many as audio sources have sounded at once so far: a session with one recorder needs one, not a reserve. */
   readonly #audioElements: HTMLAudioElement[] = [];
   readonly #unplayableSourceIds = new Set<string>();
+  /** How long the last jump within each media element took, in ms. */
+  readonly #seekDurationMsByElement = new WeakMap<HTMLMediaElement, number>();
 
   /**
    * @param stageElement The stage; the elements are appended to it, the videos placed in percent of its size.
@@ -108,6 +115,11 @@ export class MontageMediaElements {
       this.#unplayableSourceIds.add(sourceId);
       this.#onUnplayable(sourceId);
     });
+    let seekStartedAtMs = 0;
+    mediaElement.addEventListener("seeking", () => (seekStartedAtMs = performance.now()));
+    mediaElement.addEventListener("seeked", () =>
+      this.#seekDurationMsByElement.set(mediaElement, performance.now() - seekStartedAtMs),
+    );
     stageElement.append(mediaElement);
     return mediaElement;
   }
@@ -198,17 +210,32 @@ export class MontageMediaElements {
       (audioTrackIndex !== undefined && playbackState.audibleAudioTrackIndexes.has(audioTrackIndex));
     mediaElement.muted = playbackState.isMuted || !isAudible;
     mediaElement.playbackRate = playbackState.playbackRate;
-    const wantedSeconds = runningOriginal.atMediaMs / SECOND_DURATION_MS;
-    const toleratedDriftSeconds = playbackState.isPlaying
-      ? PLAYING_DRIFT_SECONDS * Math.max(1, playbackState.playbackRate)
-      : PAUSED_DRIFT_SECONDS;
-    if (Math.abs(mediaElement.currentTime - wantedSeconds) > toleratedDriftSeconds)
-      mediaElement.currentTime = wantedSeconds;
+    this.#bringToPlayhead(mediaElement, runningOriginal.atMediaMs / SECOND_DURATION_MS, playbackState);
     // At its end it stands still until the next shot: `play()` would start the file from its beginning. An original
     // that refuses to play stays silent; its `error` event says so where there is a reason.
     if (playbackState.isPlaying && mediaElement.paused && !mediaElement.ended)
       void mediaElement.play().catch(() => undefined);
     if (!playbackState.isPlaying && !mediaElement.paused) mediaElement.pause();
+  }
+
+  /**
+   * Sets an original to `wantedSeconds` if it is too far from there. While playing, the playhead does not wait for the
+   * jump: a large file on a slow drive would be behind again when it arrives, and one jump would follow the other. So a
+   * jump under way is let through, and the next one aims ahead by as long as the last one took.
+   */
+  #bringToPlayhead(
+    mediaElement: HTMLMediaElement,
+    wantedSeconds: number,
+    { isPlaying, playbackRate }: MontagePlaybackState,
+  ): void {
+    if (isPlaying && mediaElement.seeking) return;
+    const toleratedDriftSeconds = isPlaying ? PLAYING_DRIFT_SECONDS * Math.max(1, playbackRate) : PAUSED_DRIFT_SECONDS;
+    if (Math.abs(mediaElement.currentTime - wantedSeconds) <= toleratedDriftSeconds) return;
+    const seekDurationMs = this.#seekDurationMsByElement.get(mediaElement) ?? 0;
+    const leadSeconds = isPlaying
+      ? (Math.min(MAX_SEEK_LEAD_DURATION_MS, seekDurationMs) / SECOND_DURATION_MS) * playbackRate
+      : 0;
+    mediaElement.currentTime = wantedSeconds + leadSeconds;
   }
 }
 

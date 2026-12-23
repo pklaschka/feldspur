@@ -13,6 +13,7 @@ import { createSessionTranscript, getViewerParts, type getViewerData } from "@fe
 import { runViewer, type ViewerHandle, type ViewerHost, type ViewerViewState } from "@feldspur/media/viewer-runtime";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type MockInstance } from "vite-plus/test";
 import { readMp4Audio } from "../../../packages/media/src/viewer/mp4-audio.ts";
+import { formatSessionEdges } from "../../../packages/media/src/viewer/viewer-data.ts";
 import { getHighlightedTexts, stubHighlights } from "./stand-in-highlights.ts";
 
 const HOUR_MS = 3_600_000;
@@ -194,6 +195,9 @@ function showViewer(
 ): ShownViewer {
   document.body.innerHTML = getAppBodyHtml();
   const segments = SEGMENTS_BY_CUT[cut];
+  const [sessionStartText, sessionEndText] = formatSessionEdges(
+    segments.map(({ c0, c1 }) => ({ startPlainDateTimeMs: c0, endPlainDateTimeMs: c1 })),
+  );
   const viewerData: ViewerData = {
     v: 2,
     title: "Test",
@@ -209,6 +213,8 @@ function showViewer(
       { title: "Kamera Stativ", kind: "video", ref: false, audio: 2, clips: [] },
     ],
     diaryEntryReferredRanges,
+    sessionStartText,
+    sessionEndText,
   };
   document.getElementById("feldspur-daten")!.textContent = JSON.stringify(viewerData);
   document.getElementById("transcript")!.innerHTML = lineSecondsList
@@ -230,7 +236,9 @@ function showViewer(
 
 const getElement = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const getPlainTimeField = () => getElement<HTMLInputElement>("current-plain-time");
-const getToastText = () => (getElement("toast").classList.contains("show") ? getElement("toast").textContent : "");
+/** What the message says while it shows, with ordinary spaces for the unbreakable ones. */
+const getToastText = () =>
+  getElement("toast").classList.contains("show") ? getElement("toast").textContent.replaceAll("\u00a0", " ") : "";
 
 /** Presses a key where the focus is (or on the page); returns whether the viewer took it. */
 function pressKey(key: string, options: KeyboardEventInit = {}): boolean {
@@ -359,6 +367,20 @@ describe("Viewer: buttons « » and the timeline", () => {
     expect(diaryEntryReferredRange.title).toBe("Tagebucheintrag bezieht sich auf 10:07–10:22");
   });
 
+  it("marks one current line also after its kind was hidden and shown again", () => {
+    const { viewer } = showViewer();
+    viewer.seek(60);
+    const getCurrentLineIndexes = () =>
+      [...document.querySelectorAll<HTMLElement>('#transcript [aria-current="true"]')].map(({ dataset }) => dataset.i);
+    expect(getCurrentLineIndexes()).toEqual(["1"]);
+    const kindCheckbox = document.querySelector<HTMLInputElement>('#chips input[data-k="line"]')!;
+    kindCheckbox.click();
+    kindCheckbox.click();
+    expect(getCurrentLineIndexes()).toEqual(["1"]);
+    viewer.seek(450);
+    expect(getCurrentLineIndexes()).toEqual(["2"]);
+  });
+
   it("shows the speed with a decimal place", () => {
     const { viewer } = showViewer();
     expect(getElement("rate").textContent).toBe("Tempo 1,0×");
@@ -383,6 +405,7 @@ describe("Viewer: time of day field", () => {
     ${"realtime"}  | ${"905"}      | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
     ${"realtime"}  | ${"1305"}     | ${9000}         | ${"12:27:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
     ${"episodes"}  | ${"1105"}     | ${3605}         | ${"11:27:30"}  | ${"11:05 liegt in einer Zwischenzeit. Weiter bei 11:27."}
+    ${"episodes"}  | ${"1127"}     | ${3605}         | ${"11:27:30"}  | ${""}
     ${"episodes"}  | ${"1130"}     | ${3755}         | ${"11:30:00"}  | ${""}
     ${"overnight"} | ${"0030"}     | ${5400}         | ${"00:30:00"}  | ${""}
     ${"overnight"} | ${"2330"}     | ${1800}         | ${"23:30:00"}  | ${""}

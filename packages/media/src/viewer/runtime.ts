@@ -53,7 +53,10 @@ export interface ViewerPlaybackSettings {
   volume: number;
   /** All sound is off. */
   isMuted: boolean;
-  /** Names of the device tracks switched to solo (`ViewerData.lanes[].title`). */
+  /**
+   * Names of the device tracks switched to solo (`ViewerData.lanes[].title`). Names and not places: after a change of
+   * the session a track can stand elsewhere. Two devices of the same name are switched together.
+   */
   soloTrackTitles: string[];
   /** Names of the device tracks switched to mute. */
   mutedTrackTitles: string[];
@@ -115,6 +118,12 @@ export const VIEWER_ACTION_NAMES = {
 } as const satisfies Record<string, string>;
 /** Name of something the viewer's script can do (`VIEWER_ACTION_NAMES`). */
 export type ViewerActionName = keyof typeof VIEWER_ACTION_NAMES;
+
+/**
+ * `data-action` of the button “Uhr abgleichen” at a line that lies uncertain. Only in the app, and nothing the script
+ * does itself: the page of the room “Vorschau” (preview) hears the click and leads to the clock.
+ */
+export const DEVICE_CLOCK_SYNC_ACTION_NAME = "syncDeviceClock";
 
 /**
  * What is seen in the viewer, in seconds of the montage (the viewer's own scale): what the room “Vorschau” (preview)
@@ -254,20 +263,6 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const toPlainTimeString = (plainDateTimeMs: number, withSeconds = true) =>
     new Date(plainDateTimeMs).toISOString().slice(11, withSeconds ? 19 : 16);
   const DAY_MS = 86_400_000;
-  /**
-   * Hours and minutes of the session's first or last moment; the day in front (“14.09. 23:00”) if it runs past
-   * midnight, seconds if it begins and ends in the same minute.
-   */
-  const formatSessionEdge = (plainDateTimeMs: number) => {
-    const startPlainDateTimeMs = viewerData.segments[0]!.c0;
-    const endPlainDateTimeMs = viewerData.segments[viewerData.segments.length - 1]!.c1;
-    const firstDay = Math.floor(startPlainDateTimeMs / DAY_MS);
-    const lastDay = Math.floor(endPlainDateTimeMs / DAY_MS);
-    const isWithinOneMinute = Math.floor(startPlainDateTimeMs / 60_000) === Math.floor(endPlainDateTimeMs / 60_000);
-    const plainTimeString = toPlainTimeString(plainDateTimeMs, isWithinOneMinute);
-    if (firstDay === lastDay) return plainTimeString;
-    return `${formatDay(plainDateTimeMs)} ${plainTimeString}`;
-  };
   /** “14.09.”: the day of a moment, where a session runs past midnight. */
   const formatDay = (plainDateTimeMs: number) => {
     const [, month, day] = new Date(plainDateTimeMs).toISOString().slice(0, 10).split("-");
@@ -912,11 +907,6 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   timeline.addEventListener(
     "wheel",
     (event) => {
-      if (
-        !(event.target as HTMLElement).closest(".timeline-track, .grid") &&
-        !(event.target as HTMLElement).closest(".timeline")
-      )
-        return;
       event.preventDefault();
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
       const dx = event.deltaX * unit;
@@ -931,18 +921,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     },
     { passive: false },
   );
-  getElement("zoom-in").addEventListener("click", () =>
-    zoomAt(
-      0.5,
-      state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2,
-    ),
-  );
-  getElement("zoom-out").addEventListener("click", () =>
-    zoomAt(
-      2,
-      state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2,
-    ),
-  );
+  /** Where buttons and keys zoom in: the current position if it is seen, otherwise the middle. */
+  const getZoomCenter = () =>
+    state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2;
+  getElement("zoom-in").addEventListener("click", () => zoomAt(0.5, getZoomCenter()));
+  getElement("zoom-out").addEventListener("click", () => zoomAt(2, getZoomCenter()));
   getElement("zoom-all").addEventListener("click", () => setView(0, DURATION_SECONDS));
   addEventListener("resize", layoutTimeline);
   // Playhead, grid and waves compute in px with the measured width, the content of the lanes sits in %. If
@@ -981,7 +964,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   function setPlayingUI(on: boolean) {
     state.isPlaying = on;
     getElement("video").dataset.playing = String(on);
-    getElement("play").setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
+    const playButton = getElement("play");
+    playButton.setAttribute("aria-label", on ? "Anhalten" : "Abspielen");
+    if (!host) {
+      // The app gives its own tooltip. The parts first: an open tooltip is written anew as soon as the title changes.
+      playButton.dataset.tooltipParts = on ? '["Anhalten ", ["Leertaste"]]' : '["Abspielen ", ["Leertaste"]]';
+      playButton.title = on ? "Anhalten (Leertaste)" : "Abspielen (Leertaste)";
+    }
     getElement("play-icon").innerHTML = on
       ? '<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/>'
       : '<path d="M4.5 2.5v11l9-5.5z"/>';
@@ -1002,6 +991,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   video.addEventListener("pause", () => {
     setPlayingUI(false);
     stopEngine();
+    // Where it came to a stop: in a covered window no frame has shown the position meanwhile.
+    state.time = clamp(video.currentTime);
+    updateForPosition();
   });
   video.addEventListener("ended", () => setPlayingUI(false));
   video.addEventListener("playing", () => restartEngine());
@@ -1097,7 +1089,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function updateForPosition() {
     // While someone types a time of day, the running one does not overwrite it.
-    if (!isTypingPlainTime) showRunningPlainTime();
+    if (plainTimeFieldState === "running" || plainTimeFieldState === "runningInFocus") showRunningPlainTime();
     getElement("current-video-time").textContent = formatVideoTime(state.time);
     seekSlider.value = String(Math.floor(state.time));
     seekSlider.setAttribute(
@@ -1312,13 +1304,15 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
 
   // Time of day field: typing a time and Enter jumps there.
   const plainTimeInput = getElement<HTMLInputElement>("current-plain-time");
-  // Not `document.activeElement`: that stays the field while another window is in front, and the time would stand
-  // still.
-  let isTypingPlainTime = false;
-  /** Whether the field holds a time someone typed and has not gone to yet. */
-  let hasTypedPlainTime = false;
-  /** Whether the field shows the running time although it has the focus (`togglePlaybackFromPlainTime`). */
-  let isClockInFocusedField = false;
+  /**
+   * What the field shows. “running”: the running time, without the focus. “held”: someone is in the field, the text
+   * stands still. “typed”: a time was typed and not gone to yet. “runningInFocus”: the running time again although the
+   * field has the focus (`togglePlaybackFromPlainTime`).
+   *
+   * Not told by `document.activeElement`: that stays the field while another window is in front, and the time would
+   * stand still.
+   */
+  let plainTimeFieldState: "running" | "held" | "typed" | "runningInFocus" = "running";
   function setPlainTimeError(text: string) {
     getElement("current-plain-time-error").textContent = text;
     if (text) {
@@ -1333,8 +1327,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   /**
    * The session time a typed time of day means (`PlainDateTimeMs`): on every day the session touches there can be one,
    * and the first from the current position on counts, otherwise the first of all. What lies in a skipped gap counts
-   * only if no other day shows this time. A minute typed without seconds also means the session's first one, even if
-   * the session starts some seconds into it.
+   * only if no other day shows this time. A minute typed without seconds means everything within it: if the session,
+   * or an episode after a skipped gap, begins some seconds into it, that beginning is meant.
    */
   function findTypedPlainDateTimeMs(typedPlainTime: { fromDayStartMs: number; precisionDurationMs: number }) {
     const { fromDayStartMs, precisionDurationMs } = typedPlainTime;
@@ -1345,11 +1339,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     for (let day = Math.floor(startPlainDateTimeMs / DAY_MS); day <= Math.floor(endPlainDateTimeMs / DAY_MS); day++) {
       const plainDateTimeMs = day * DAY_MS + fromDayStartMs;
       if (plainDateTimeMs + precisionDurationMs > startPlainDateTimeMs && plainDateTimeMs <= endPlainDateTimeMs)
-        candidates.push(Math.max(startPlainDateTimeMs, plainDateTimeMs));
+        candidates.push(plainDateTimeMs);
     }
-    const shownCandidates = candidates.filter((candidate) =>
-      segments.some((segment) => segment.k !== "c" && candidate >= segment.c0 && candidate <= segment.c1),
-    );
+    const shownCandidates = candidates.flatMap((candidate) => {
+      const shownSegment = segments.find(
+        ({ k: kind, c0, c1 }) => kind !== "c" && candidate + precisionDurationMs > c0 && candidate <= c1,
+      );
+      return shownSegment ? [Math.max(shownSegment.c0, candidate)] : [];
+    });
     const reachable = shownCandidates.length ? shownCandidates : candidates;
     // As exactly as typed: the time the field shows means this moment, not the same time on the next day.
     const now = Math.floor(getPlainDateTimeMsAt(state.time) / precisionDurationMs) * precisionDurationMs;
@@ -1372,7 +1369,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const plainTimeString = toPlainTimeStringAt(state.time);
     if (plainTimeInput.value === plainTimeString) return;
     plainTimeInput.value = plainTimeString;
-    if (isClockInFocusedField) plainTimeInput.select();
+    if (plainTimeFieldState === "runningInFocus") plainTimeInput.select();
   }
   /** Goes to the typed time of day. Returns whether it is one; if not, the field says so. */
   function goToTypedPlainTime(): boolean {
@@ -1382,7 +1379,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       return false;
     }
     setPlainTimeError("");
-    hasTypedPlainTime = false;
+    plainTimeFieldState = "held";
     const first = viewerData.segments[0];
     const last = viewerData.segments[viewerData.segments.length - 1];
     if (!first || !last) return true;
@@ -1391,7 +1388,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       seek(isNearerToStart(typedPlainTime.fromDayStartMs, first.c0, last.c1) ? 0 : DURATION_SECONDS, {
         shouldFollow: true,
       });
-      showToast(`Der Einsatz läuft von ${formatSessionEdge(first.c0)} bis ${formatSessionEdge(last.c1)}.`);
+      showToast(`Der Einsatz läuft von ${viewerData.sessionStartText} bis ${viewerData.sessionEndText}.`);
     } else {
       const targetSeconds = getSecondsAtPlainDateTimeMs(targetPlainDateTimeMs);
       // A line may begin within the typed second (a photo named after its second lies in the middle of it): the line
@@ -1413,18 +1410,16 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * confirmed is gone to first and played from there, also while something is playing.
    */
   function togglePlaybackFromPlainTime() {
-    if (!hasTypedPlainTime) setPlaying(!state.isPlaying);
+    if (plainTimeFieldState !== "typed") setPlaying(!state.isPlaying);
     else if (goToTypedPlainTime()) setPlaying(true);
     else return;
     // From here on the field shows the running time, until someone goes on typing in it.
-    isTypingPlainTime = false;
-    isClockInFocusedField = true;
+    plainTimeFieldState = "runningInFocus";
     plainTimeInput.select();
   }
   /** Someone works in the field: the running time leaves its text alone. */
   function holdPlainTime() {
-    isTypingPlainTime = true;
-    isClockInFocusedField = false;
+    if (plainTimeFieldState !== "typed") plainTimeFieldState = "held";
   }
   let isFocusFresh = false;
   plainTimeInput.addEventListener("focus", () => {
@@ -1440,15 +1435,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   });
   plainTimeInput.addEventListener("pointerdown", holdPlainTime);
   plainTimeInput.addEventListener("input", () => {
-    holdPlainTime();
-    hasTypedPlainTime = true;
+    plainTimeFieldState = "typed";
     isFocusFresh = false;
     setPlainTimeError("");
   });
   plainTimeInput.addEventListener("blur", () => {
-    isTypingPlainTime = false;
-    isClockInFocusedField = false;
-    hasTypedPlainTime = false;
+    plainTimeFieldState = "running";
     setPlainTimeError("");
     plainTimeInput.value = toPlainTimeStringAt(state.time);
   });
@@ -2129,7 +2121,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     )
       ? "none"
       : "block";
-    // Invalid value, so `update` determines the current line anew (visibility may have changed).
+    // Invalid value, so `update` determines the current line anew (visibility may have changed). It no longer knows the
+    // line that was current: that one gives up the mark here.
+    entries[state.currentIndex]?.item.removeAttribute("aria-current");
     state.currentIndex = -2;
     updateForPosition();
   }
@@ -2227,8 +2221,6 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   });
 
   // ───── Actions and keys (following Feldspur: F8/F9 = 5 s, F7 = speed) ─────
-  const getZoomCenter = () =>
-    state.time >= state.viewFrom && state.time <= state.viewTo ? state.time : (state.viewFrom + state.viewTo) / 2;
   const showEpisode = (direction: number) => {
     const episodeStarts = viewerData.segments
       .filter((segment) => segment.k === "e")
@@ -2372,7 +2364,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     scrollToCurrent(true);
   });
   // Already granted once? Then only ask briefly (Chrome, Edge).
-  if (controllable.length >= 2 && "showOpenFilePicker" in window && canUseEngine())
+  if (!host && controllable.length >= 2 && "showOpenFilePicker" in window && canUseEngine())
     void requestVideoStore<FileSystemFileHandle>("readonly", (store) => store.get(videoKey)).then(async (handle) => {
       if (!handle) return;
       state.knownHandle = handle;

@@ -227,9 +227,7 @@ describe("room “Vorschau”: what stands in the viewer's place", () => {
       getSession: async () => PREVIEW_VIEW,
       getSessionPreview: () => new Promise(() => {}),
     });
-    expect(document.querySelector('main [role="status"]')!.getAttribute("aria-label")).toBe(
-      "Die Vorschau wird aufgebaut.",
-    );
+    expect(document.querySelector('main [role="status"]')!.textContent).toBe("Die Vorschau wird aufgebaut.");
     expect(getFrame().hidden).toBe(true);
     expect(getHeadings()).toEqual(["Hier kommt alles zusammen."]);
   });
@@ -352,7 +350,6 @@ describe("room “Vorschau”: the embedded viewer", () => {
         searchText: "tomaten",
         visibleTimelineRange: { fromSeconds: 300, toSeconds: 1200 },
       },
-      isPlaying: false,
     });
     // When: the montage is the one by episodes
     act(() => preview.send({ type: "switchMontageMode", montageMode: "episodes" }));
@@ -367,7 +364,6 @@ describe("room “Vorschau”: the embedded viewer", () => {
     await sayFromFrame(frameStandIn, {
       type: "viewChanged",
       viewerViewState: createViewerViewState(600),
-      isPlaying: true,
     });
     // Then: the room remembers it as session time, and the shared playback stands there without playing
     const positionPlainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 600);
@@ -389,7 +385,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
-          data: { type: "viewChanged", viewerViewState: createViewerViewState(600), isPlaying: false },
+          data: { type: "viewChanged", viewerViewState: createViewerViewState(600) },
           origin: location.origin,
           source: window,
         }),
@@ -400,7 +396,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
     await act(async () => {
       window.dispatchEvent(
         new MessageEvent("message", {
-          data: { type: "viewChanged", viewerViewState: createViewerViewState(600), isPlaying: false },
+          data: { type: "viewChanged", viewerViewState: createViewerViewState(600) },
           origin: "https://example.org",
           source: frameStandIn as unknown as MessageEventSource,
         }),
@@ -417,7 +413,6 @@ describe("room “Vorschau”: the embedded viewer", () => {
     await sayFromFrame(frameStandIn, {
       type: "viewChanged",
       viewerViewState: createViewerViewState(44 * 60 + 7),
-      isPlaying: false,
     });
     const positionPlainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 44 * 60 + 7);
     // When: “Zwischenzeiten überspringen” is turned on
@@ -506,7 +501,6 @@ describe("room “Vorschau”: the embedded viewer", () => {
     await sayFromFrame(frameStandIn, {
       type: "viewChanged",
       viewerViewState: createViewerViewState(0),
-      isPlaying: false,
     });
     // When: the frame says that the context is open
     await sayFromFrame(frameStandIn, { type: "contextShown", isShowing: true });
@@ -525,7 +519,6 @@ describe("room “Vorschau”: the embedded viewer", () => {
     await sayFromFrame(frameStandIn, {
       type: "viewChanged",
       viewerViewState: createViewerViewState(0),
-      isPlaying: false,
     });
     // When: E, the down arrow and the digit 2 are pressed in the app
     await press({ key: "e", code: "KeyE" });
@@ -578,7 +571,6 @@ describe("room “Vorschau”: the embedded viewer", () => {
     await sayFromFrame(frameStandIn, {
       type: "viewChanged",
       viewerViewState: createViewerViewState(600),
-      isPlaying: false,
     });
     // When: the same hit is chosen again
     await openAddress();
@@ -594,7 +586,6 @@ describe("room “Vorschau”: the embedded viewer", () => {
     await sayFromFrame(frameStandIn, {
       type: "viewChanged",
       viewerViewState: createViewerViewState(0),
-      isPlaying: false,
     });
     const sentMessageCount = getSentMessages(frameStandIn).length;
     // When: space is held down, the keyboard repeats it
@@ -632,7 +623,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
       getSessionPreview: (sessionId) =>
         sessionId === SESSION_ID ? Promise.resolve(SESSION_PREVIEW) : new Promise(() => {}),
     });
-    const view = { type: "viewChanged", viewerViewState: createViewerViewState(600), isPlaying: false } as const;
+    const view = { type: "viewChanged", viewerViewState: createViewerViewState(600) } as const;
     await sayFromFrame(frameStandIn, view);
     // When: the other session opens in the same room, and the old frame still reports its place
     await act(async () => {
@@ -647,15 +638,28 @@ describe("room “Vorschau”: the embedded viewer", () => {
     expect(preview.get().rememberedPreviewView).toBeNull();
   });
 
-  it("pauses the playback in the frame when the room is left", async () => {
-    const { frameStandIn, history } = await openRoomWithFrame();
-    // When: another room opens
+  it("sends a picture that comes too late neither to the next document nor as missing", async () => {
+    // Given: the frame asks for a picture whose original takes a while
+    let answerOriginal: (response: Response) => void = () => {};
+    vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise((resolve) => (answerOriginal = resolve)));
+    const { frameStandIn, history } = await openRoomWithFrame(ROOM, {
+      getSession: async (sessionId) => ({ ...PREVIEW_VIEW, session: { ...PREVIEW_VIEW.session, id: sessionId } }),
+      getSessionPreview: (sessionId) =>
+        sessionId === SESSION_ID ? Promise.resolve(SESSION_PREVIEW) : new Promise(() => {}),
+    });
+    await sayFromFrame(frameStandIn, { type: "imageRefJPEGNeeded", imageRefIndex: 0 });
+    // When: another session opens in the same room, and only then the original answers
     await act(async () => {
-      history.push(`/session/${SESSION_ID}/material`);
+      history.push("/session/session-2/preview");
       await settle();
     });
-    // Then: the last thing the frame heard is `pause`
-    expect(getSentMessages(frameStandIn).at(-1)).toEqual({ type: "pause" });
+    expect(frameStandIn.location.reload).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      answerOriginal(new Response(null, { status: 404 }));
+      await settle();
+    });
+    // Then
+    expect(getSentMessageTypes(frameStandIn)).not.toContain("imageRefJPEG");
   });
 });
 
@@ -682,7 +686,6 @@ describe("room “Vorschau”: the pencil and the way back", () => {
     await sayFromFrame(frameStandIn, {
       type: "viewChanged",
       viewerViewState: createViewerViewState(600),
-      isPlaying: false,
     });
     // When: the pencil at such a line is pressed in the frame
     await sayFromFrame(frameStandIn, {
@@ -699,7 +702,6 @@ describe("room “Vorschau”: the pencil and the way back", () => {
     await sayFromFrame(frameStandIn, {
       type: "viewChanged",
       viewerViewState: createViewerViewState(600),
-      isPlaying: false,
     });
     const positionPlainDateTimeMs = getSessionTimeAt(SESSION_PREVIEW, 600);
     // When: the pencil at a transcript line is pressed
@@ -736,7 +738,7 @@ describe("room “Vorschau”: the pencil and the way back", () => {
       searchText: "tomaten",
       visibleTimelineRange: { fromSeconds: 300, toSeconds: 1200 },
     };
-    await sayFromFrame(frameStandIn, { type: "viewChanged", viewerViewState, isPlaying: false });
+    await sayFromFrame(frameStandIn, { type: "viewChanged", viewerViewState });
     // When: its pencil is pressed, and one goes back
     await sayFromFrame(frameStandIn, { type: "editRequested", sessionTranscriptEntryIndex });
     expect(getSentMessageTypes(frameStandIn)).not.toContain("seek");

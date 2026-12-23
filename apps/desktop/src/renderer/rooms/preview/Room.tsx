@@ -4,6 +4,7 @@
  * and script as the exported HTML file, embedded in a frame (`embeddedViewer/`). This file fetches the data and puts
  * the lead and the frame together; the states that stand in the frame's place are files of their own.
  */
+import { Trans } from "@lingui/react/macro";
 import { useQuery, useSuspenseQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useId } from "react";
@@ -58,6 +59,7 @@ function EmbeddedViewerOrMessage({ sessionView }: { sessionView: SessionView }) 
   const hasMontage = sessionPreview !== null && sessionPreview.montagePreview.durationMs > 0;
   return (
     <>
+      <PreviewProgressStatus isBeingBuilt={hasMaterial && !sessionPreview && !sessionPreviewQuery.error} />
       {hasMaterial ? (
         <PreviewQueryMessage sessionId={sessionId} hasMontage={hasMontage} sessionPreviewQuery={sessionPreviewQuery} />
       ) : (
@@ -69,6 +71,19 @@ function EmbeddedViewerOrMessage({ sessionView }: { sessionView: SessionView }) 
         arrivalPlainDateTimeMs={arrival.plainDateTimeMs}
       />
     </>
+  );
+}
+
+/** Says to screen readers that the preview is being built; the region stands all the time, only its text comes and goes. */
+function PreviewProgressStatus({ isBeingBuilt }: { isBeingBuilt: boolean }) {
+  return (
+    <p role="status" data-visually-hidden>
+      {isBeingBuilt && (
+        <Trans comment="Room “Vorschau”, read out only, while the preview of the session is being built">
+          Die Vorschau wird aufgebaut.
+        </Trans>
+      )}
+    </p>
   );
 }
 

@@ -48,9 +48,9 @@ export function showOriginalNotes(
       ...(unplayableFileNames.length > 0 ? [formatUnplayableOriginals(unplayableFileNames)] : []),
     ];
     textElement.textContent = sentences.join(" ");
-    if (missingCount > 0) textElement.after(" ", materialButton);
     noteElement.hidden = sentences.length === 0;
   };
+  if (missingCount > 0) textElement?.after(" ", materialButton);
   update();
   return {
     addUnplayable: (fileName) => {

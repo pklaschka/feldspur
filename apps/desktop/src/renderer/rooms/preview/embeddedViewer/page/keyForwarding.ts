@@ -59,13 +59,13 @@ function toAppKeyEvent(appWindow: AppWindow, event: KeyboardEvent): KeyboardEven
 }
 
 /**
- * Offers a key press inside the embedded viewer to the app's commands first.
+ * Offers a key press inside the embedded viewer to the app's commands first. Only for one that may be offered
+ * (`isKeyOfferedToApp`).
  *
  * @param appWindow The window of the app (the frame's parent, same origin).
  * @returns Whether the app took it (a command ran); the press is then spent: nothing else in the frame hears it.
  */
 export function offerKeyDownToApp(event: KeyboardEvent, appWindow: AppWindow): boolean {
-  if (!isKeyOfferedToApp(event)) return false;
   const appKeyEvent = toAppKeyEvent(appWindow, event);
   appWindow.document.body.dispatchEvent(appKeyEvent);
   if (!appKeyEvent.defaultPrevented) return false;
@@ -87,7 +87,8 @@ export function forwardKeysToApp(frameWindow: Window, appWindow: AppWindow): voi
   frameWindow.addEventListener(
     "keydown",
     (event) => {
-      if (isKeyOfferedToApp(event)) offeredKeyCodes.add(event.code);
+      if (!isKeyOfferedToApp(event)) return;
+      offeredKeyCodes.add(event.code);
       offerKeyDownToApp(event, appWindow);
     },
     { capture: true },
