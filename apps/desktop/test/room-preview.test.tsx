@@ -557,6 +557,30 @@ describe("room “Vorschau”: the embedded viewer", () => {
     },
   );
 
+  it("goes to the session time of the address again when it is opened a second time", async () => {
+    const { frameStandIn, history } = await openRoomWithFrame();
+    const arrivalAddress = `${ROOM}?plainDateTimeMs=${Date.parse("2026-09-14T10:41:07Z")}`;
+    const openAddress = () =>
+      act(async () => {
+        history.push(arrivalAddress);
+        await settle();
+      });
+    // Given: someone was led to 10:41:07 (a search hit) and has gone elsewhere since
+    await openAddress();
+    await sayFromFrame(frameStandIn, {
+      type: "viewChanged",
+      viewerViewState: createViewerViewState(600),
+      isPlaying: false,
+    });
+    // When: the same hit is chosen again
+    await openAddress();
+    // Then: the frame goes there again
+    expect(getSentMessages(frameStandIn).filter(({ type }) => type === "seek")).toEqual([
+      { type: "seek", positionSeconds: 44 * 60 + 7 },
+      { type: "seek", positionSeconds: 44 * 60 + 7 },
+    ]);
+  });
+
   it("lets a held key play or pause only once", async () => {
     const { frameStandIn } = await openRoomWithFrame();
     await sayFromFrame(frameStandIn, {

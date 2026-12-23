@@ -5,7 +5,7 @@
  * no bridge.
  */
 import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
-import { useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, type RefObject } from "react";
 import type { SessionPreview, SessionView } from "../../../../shared/api.ts";
 import { HELP_COMMANDS, runCommand } from "../../../commands/index.ts";
@@ -28,7 +28,7 @@ export interface EmbeddedViewerConnectionInput {
   sessionPreview: SessionPreview | null;
   /**
    * The session time the address names (`?plainDateTimeMs=`): the room opens there, and goes there when the address
-   * names a new one while it is open. `undefined`: the address names none, the remembered view counts.
+   * names one while it is open. `undefined`: the address names none, the remembered view counts.
    */
   arrivalPlainDateTimeMs: PlainDateTimeMs | undefined;
   /** Tooltips of the frame's controls that are commands of the app, by action. */
@@ -42,12 +42,16 @@ export interface EmbeddedViewerConnection {
   sendToEmbeddedViewer: SendToEmbeddedViewer;
 }
 
-/** Shows the session time the address names (`?plainDateTimeMs=`), in the frame and as the remembered view. */
+/**
+ * Shows the session time the address names (`?plainDateTimeMs=`), in the frame and as the remembered view; also when
+ * the same address is opened again.
+ */
 function useArrival(
   arrivalPlainDateTimeMs: PlainDateTimeMs | undefined,
   getShownSessionPreview: FrameContent["getShownSessionPreview"],
   sendToEmbeddedViewer: SendToEmbeddedViewer,
 ): void {
+  const arrivalKey = useLocation({ select: (location) => location.state.__TSR_key ?? location.state.key ?? "" });
   /**
    * Makes the session time the address names the place to show: remembered for `load`, and sought in a frame that
    * already shows the preview.
@@ -67,10 +71,11 @@ function useArrival(
     sendToEmbeddedViewer({ type: "seek", positionSeconds: montageMs / SECOND_DURATION_MS });
   });
   // Syncs the place shown in the frame with the jump target in the address: the frame is outside React, and the
-  // address is the source of the place only at the moment it names a new one, so an effect follows it.
+  // address is the source of the place only at the moment someone is led there, so an effect follows it.
+  // `arrivalKey` runs it again for a navigation to the same address (the same search hit chosen twice).
   useEffect(() => {
     if (arrivalPlainDateTimeMs !== undefined) showArrival(arrivalPlainDateTimeMs);
-  }, [arrivalPlainDateTimeMs]);
+  }, [arrivalPlainDateTimeMs, arrivalKey]);
 }
 
 /** Remembers what the frame reports as seen, and moves the playback all rooms share. */
