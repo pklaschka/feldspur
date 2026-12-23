@@ -103,7 +103,7 @@ export const VIEWER_CSP =
 
 /**
  * “09:57 – 13:42”: start and end of the montage as time of day. If it runs past midnight, each with its day in front
- * (“14.09. 22:57 – 15.09. 01:42”); day and time stay on one line.
+ * (“14.09. 22:57 – 15.09. 01:42”); day and time stay on one line. If both lie in the same minute, with seconds.
  */
 function formatSessionRange(segments: SessionTranscript["plan"]["segments"]): string {
   const firstSegment = segments[0];
@@ -111,8 +111,10 @@ function formatSessionRange(segments: SessionTranscript["plan"]["segments"]): st
   if (!firstSegment || !lastSegment) return "";
   const moments = [firstSegment.startPlainDateTimeMs, lastSegment.endPlainDateTimeMs];
   const [startDay, endDay] = moments.map((moment) => toPlainDateString(moment));
+  const [startMinute, endMinute] = moments.map((moment) => toPlainTimeString(moment, { smallestUnit: "minute" }));
+  const smallestUnit = startDay === endDay && startMinute === endMinute ? "second" : "minute";
   const formatMoment = (moment: number) => {
-    const plainTimeString = toPlainTimeString(moment, { smallestUnit: "minute" });
+    const plainTimeString = toPlainTimeString(moment, { smallestUnit });
     if (startDay === endDay) return plainTimeString;
     return `${formatDisplayDate(toPlainDateString(moment)).slice(0, "14.09.".length)}\u00a0${plainTimeString}`;
   };

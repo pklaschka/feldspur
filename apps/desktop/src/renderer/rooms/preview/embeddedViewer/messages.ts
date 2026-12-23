@@ -12,7 +12,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
-import type { ViewerActionName } from "@feldspur/media/viewer-runtime";
+import type { ViewerActionName, ViewerListeningSettings } from "@feldspur/media/viewer-runtime";
 import type { SessionPreview } from "../../../../shared/api.ts";
 
 /**
@@ -64,6 +64,8 @@ export interface LoadEmbeddedViewerMessage {
    * pencil or “Uhr abgleichen” and is open again. Otherwise the frame leaves the focus where it is.
    */
   takesFocusAtCurrentLine: boolean;
+  /** Speed, volume, solo and mute as they were last set; `null`: never set since the app started. */
+  listeningSettings: ViewerListeningSettings | null;
   /** Address of each original (`useMediaAddress`) by source id, so the gallery can put stand-ins there. */
   mediaAddressBySourceId: Record<string, string>;
   /** Volume as set on the time axis (`getAppliedVolumeOfSource`), by source id; missing: unchanged. */
@@ -105,6 +107,8 @@ export type EmbeddedViewerToRoomMessage =
    * (the room then knows the frame shows the content).
    */
   | { type: "viewChanged"; viewerViewState: ViewerViewState; isPlaying: boolean }
+  /** Speed, volume, solo or mute was changed in the frame. */
+  | { type: "listeningChanged"; listeningSettings: ViewerListeningSettings }
   /** The column “Kontext” was opened or closed in the frame. */
   | { type: "contextShown"; isShowing: boolean }
   /**

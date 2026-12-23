@@ -70,8 +70,10 @@ const toEpochSeconds = (plainDateTimeString: string) =>
 /** What a generated recording is like. */
 export interface GeneratedRecording {
   fileName: string;
-  /** Time of day of the first sample today, “10:00:10”. */
+  /** Time of day of the first sample, “10:00:10”. */
   startPlainTimeString: string;
+  /** Its day, “2026-09-14”; missing: today. */
+  startPlainDateString?: string;
   durationSeconds: number;
   /** Pitch of its sine tone in hertz, one per device, so a sound can be told by ear when the walk is watched. */
   toneHz: number;
@@ -89,7 +91,9 @@ export function createRecording(recording: GeneratedRecording): string {
   const { fileName, durationSeconds, toneHz, attenuationDb = 0 } = recording;
   const path = join(materialDir, fileName);
   const isVideo = /\.mp4$/i.test(fileName);
-  const startEpochSeconds = toEpochSeconds(`${TODAY}T${recording.startPlainTimeString}`);
+  const startEpochSeconds = toEpochSeconds(
+    `${recording.startPlainDateString ?? TODAY}T${recording.startPlainTimeString}`,
+  );
   const picture = ["-f", "lavfi", "-i", `testsrc=size=320x240:rate=25:duration=${durationSeconds}`];
   runFFmpeg([
     ...(isVideo ? picture : []),

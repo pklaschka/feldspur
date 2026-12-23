@@ -109,12 +109,18 @@ export function loadEmbeddedViewer(
       sendToRoom({ type: "unplayable", sourceId });
     },
   });
+  let isListeningRestored = false;
   // There is no video file to grant in the app: the player plays the device tracks itself.
-  runViewer(
-    () => Promise.reject(createBugError("rooms/preview", "the embedded viewer has no video file to read")),
-    montagePreviewPlayer,
-  );
+  runViewer(() => Promise.reject(createBugError("rooms/preview", "the embedded viewer has no video file to read")), {
+    ...montagePreviewPlayer,
+    onListeningChange: (listeningSettings) => {
+      // While the viewer starts it reports its own defaults: those are not what someone chose.
+      if (isListeningRestored) sendToRoom({ type: "listeningChanged", listeningSettings });
+    },
+  });
   const viewerHandle = getViewerHandle(frameWindow);
+  if (message.listeningSettings) viewerHandle.restoreListeningSettings(message.listeningSettings);
+  isListeningRestored = true;
   if (message.viewerViewState)
     viewerHandle.restore({
       t: message.viewerViewState.positionSeconds,

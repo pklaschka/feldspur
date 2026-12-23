@@ -79,6 +79,7 @@ und von der eigenen Herkunft kommt.
 | Raum → Seite | `runAction`                 | ein Befehl des Raums wurde ausgelöst (Taste, Menü, Suche); `trackIndex` bei den Ziffern                                                                  |
 | Raum → Seite | `seek`                      | die Adresse des Raums nennt eine andere Uhrzeit, während der Rahmen schon steht                                                                          |
 | Raum → Seite | `showContext`               | Spalte „Kontext“ öffnen oder schließen (nach `load`, bei Esc)                                                                                            |
+| Seite → Raum | `listeningChanged`          | Tempo, Lautstärke, Solo oder Stumm wurden geändert; der Raum merkt es sich bis zum Beenden der App und gibt es beim nächsten `load` mit                  |
 | Seite → Raum | `contextShown`              | die Spalte „Kontext“ wurde geöffnet oder geschlossen; der Raum merkt es sich                                                                             |
 | Seite → Raum | `editRequested`             | Stift an einer Zeile; der Raum schlägt ihre Herkunft nach (`sessionTranscriptEntryOrigins`) und geht dorthin                                             |
 | Seite → Raum | `deviceClockSyncRequested`  | „Uhr abgleichen“ an einer Zeile; der Raum geht zur Aufgabe „Uhren“ der Zeitachse                                                                         |

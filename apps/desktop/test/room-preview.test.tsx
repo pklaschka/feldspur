@@ -511,6 +511,42 @@ describe("room “Vorschau”: the embedded viewer", () => {
     ]);
   });
 
+  it("lets a held key play or pause only once", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    await sayFromFrame(frameStandIn, {
+      type: "viewChanged",
+      viewerViewState: createViewerViewState(0),
+      isPlaying: false,
+    });
+    const sentMessageCount = getSentMessages(frameStandIn).length;
+    // When: space is held down, the keyboard repeats it
+    await press({ key: " ", code: "Space" });
+    await press({ key: " ", code: "Space", repeat: true });
+    await press({ key: " ", code: "Space", repeat: true });
+    // Then: the frame is asked once
+    expect(getSentMessages(frameStandIn).slice(sentMessageCount)).toEqual([
+      { type: "runAction", action: "togglePlayback" },
+    ]);
+  });
+
+  it("hands speed, volume, solo and mute back to a frame that starts anew; another session gets no tracks", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    const listeningSettings = {
+      playbackRate: 1.5,
+      volume: 0.4,
+      isMuted: false,
+      soloTrackTitles: ["Kamera Stativ"],
+      mutedTrackTitles: [],
+    };
+    await sayFromFrame(frameStandIn, { type: "listeningChanged", listeningSettings });
+    // When: the frame is loaded again, as after every change of the session
+    await sayFromFrame(frameStandIn, { type: "ready" });
+    expect(getLoadMessages(frameStandIn).at(-1)!.listeningSettings).toEqual(listeningSettings);
+    // When: the stores of the rooms are emptied, as when the session changes
+    resetRoomStores();
+    expect(preview.get().viewerListeningSettings).toEqual({ ...listeningSettings, soloTrackTitles: [] });
+  });
+
   it("never shows the preview of the session before under the next one, nor remembers its place there", async () => {
     // Given: the first session is shown at 10 minutes; the preview of the second one is still being built
     const { frameStandIn, history } = await openRoomWithFrame(ROOM, {

@@ -87,7 +87,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   /** Hands the waiting frame the preview the room has (if any), at the view remembered for the session. */
   const loadIntoFrame = () => {
     if (!sessionPreview || !embeddedViewerSources) return;
-    const { rememberedPreviewView, isShowingContext, isAwayEditing } = preview.get();
+    const { rememberedPreviewView, isShowingContext, isAwayEditing, viewerListeningSettings } = preview.get();
     frameState.current = { shownSessionPreview: sessionPreview, shownLoadKey: loadKey, isWaitingForLoad: false };
     const takesFocusAtCurrentLine = isAwayEditing || isFocusKeptOverReload.current;
     isFocusKeptOverReload.current = false;
@@ -97,6 +97,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
       sessionPreview,
       viewerViewState: rememberedPreviewView && toViewerViewState(sessionPreview, rememberedPreviewView),
       takesFocusAtCurrentLine,
+      listeningSettings: viewerListeningSettings,
       ...embeddedViewerSources,
       tooltipByViewerAction,
     });
@@ -182,6 +183,8 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
       frameState.current = { shownSessionPreview: null, shownLoadKey: null, isWaitingForLoad: true };
       loadIntoFrame();
     } else if (message.type === "viewChanged") rememberView(message);
+    else if (message.type === "listeningChanged")
+      preview.send({ type: "rememberListening", viewerListeningSettings: message.listeningSettings });
     else if (message.type === "contextShown") preview.send({ type: message.isShowing ? "showContext" : "hideContext" });
     else if (message.type === "editRequested") {
       const origin = shownSessionPreview?.sessionTranscriptEntryOrigins[message.sessionTranscriptEntryIndex];

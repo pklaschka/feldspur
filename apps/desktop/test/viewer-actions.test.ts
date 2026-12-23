@@ -89,7 +89,12 @@ const TWO_DAY_SEGMENTS: ViewerSegment[] = [
 const OVERNIGHT_SEGMENTS: ViewerSegment[] = [
   { k: "e", m0: 0, m1: 2 * HOUR_MS, c0: getPlainDateTimeMsAt(23, 0), c1: getPlainDateTimeMsAt(1, 0, 0, 15) },
 ];
+/** Twenty seconds of one minute. */
+const SHORT_SEGMENTS: ViewerSegment[] = [
+  { k: "e", m0: 0, m1: 20_000, c0: getPlainDateTimeMsAt(10, 0, 10), c1: getPlainDateTimeMsAt(10, 0, 30) },
+];
 const SEGMENTS_BY_CUT = {
+  short: SHORT_SEGMENTS,
   realtime: REALTIME_SEGMENTS,
   episodes: EPISODE_SEGMENTS,
   overnight: OVERNIGHT_SEGMENTS,
@@ -164,12 +169,14 @@ interface ShownViewer {
  * @param hostOptions What the app sets on `ViewerHost` beyond playback and mix.
  * @param lineSecondsList Where the lines begin, in s of the montage.
  * @param diaryEntryReferredRanges The periods diary entries refer to.
+ * @param firstLineText What the first line says; the others are numbered.
  */
 function showViewer(
   cut: keyof typeof SEGMENTS_BY_CUT = "realtime",
-  hostOptions: Pick<ViewerHost, "handlesShortcuts"> = {},
+  hostOptions: Pick<ViewerHost, "handlesShortcuts" | "onListeningChange"> = {},
   lineSecondsList: readonly number[] = LINE_SECONDS,
   diaryEntryReferredRanges: ViewerData["diaryEntryReferredRanges"] = [DIARY_ENTRY_REFERRED_RANGE],
+  firstLineText = "Zeile 1",
 ): ShownViewer {
   document.body.innerHTML = getAppBodyHtml();
   const segments = SEGMENTS_BY_CUT[cut];
@@ -196,6 +203,7 @@ function showViewer(
         `<li class="transcript-line kind-line" data-i="${lineIndex}" data-m="${lineSeconds * 1000}"><div class="line-content"><span class="body">Zeile ${lineIndex + 1}</span> <button class="context-ref" type="button" data-ctx="ctx-${(lineIndex % 2) + 1}">K</button></div></li>`,
     )
     .join("");
+  document.querySelector("#transcript .body")!.textContent = firstLineText;
   document.getElementById("context-list")!.innerHTML =
     '<li class="context-item" id="ctx-1"><h3>Zwischenstand</h3></li><li class="context-item" id="ctx-2"><h3>Lageplan</h3></li>';
   const video = new FakeVideo();
@@ -359,6 +367,7 @@ describe("Viewer: time of day field", () => {
     ${"overnight"} | ${"0030"}     | ${5400}         | ${"00:30:00"}  | ${""}
     ${"overnight"} | ${"2330"}     | ${1800}         | ${"23:30:00"}  | ${""}
     ${"realtime"}  | ${"095700"}   | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
+    ${"short"}     | ${"0900"}     | ${0}            | ${"10:00:10"}  | ${"Der Einsatz läuft von 10:00:10 bis 10:00:30."}
     ${"overnight"} | ${"0200"}     | ${7200}         | ${"01:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
     ${"overnight"} | ${"2200"}     | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
     ${"odd"}       | ${"1030"}     | ${4.007}        | ${"11:00:00"}  | ${"10:30 liegt in einer Zwischenzeit. Weiter bei 11:00."}
@@ -596,6 +605,20 @@ describe("Viewer: actions by name", () => {
     expect(pressKey("ArrowUp")).toBe(true);
   });
 
+  it("switches once per press of a held key, but steps on with it", () => {
+    const { viewer } = showViewer();
+    // When: space, then the arrow, each held down
+    pressKey(" ");
+    for (let repeatCount = 0; repeatCount < 5; repeatCount++) expect(pressKey(" ", { repeat: true })).toBe(true);
+    pressKey("ArrowRight");
+    pressKey("ArrowRight", { repeat: true });
+    // Then: it still plays, and the position moved twice
+    expect(viewer.state.playing).toBe(true);
+    expect(viewer.state.time).toBe(10);
+    pressKey(" ");
+    expect(viewer.state.playing).toBe(false);
+  });
+
   it("leaves all arrows to the volume slider, but steps by line on the position slider", () => {
     const { viewer } = showViewer();
     getElement("volume").focus();
@@ -730,5 +753,66 @@ describe("Viewer: restoring the view", () => {
     const fourthLineTop = 3 * LINE_HEIGHT - scroller.scrollTop;
     expect(fourthLineTop).toBeCloseTo(LIST_HEIGHT * 0.28);
     expect(scroller.style.visibility).toBe("");
+  });
+});
+
+describe("Viewer: what the search finds", () => {
+  it.each`
+    lineText                 | typedText                  | markedTexts
+    ${"İstanbul, Çay"}       | ${"istanbul"}              | ${["İstanbul"]}
+    ${"İstanbul, Çay"}       | ${"çay"}                   | ${["Çay"]}
+    ${"Café am Markt"}       | ${"cafe"}                  | ${["Café"]}
+    ${"Café am Markt"}       | ${"Café".normalize("NFD")} | ${["Café"]}
+    ${"Cafe\u0301 am Markt"} | ${"café am"}               | ${["Cafe\u0301 am"]}
+    ${"Straße, Strasse"}     | ${"STRASSE"}               | ${["Straße", "Strasse"]}
+    ${"Straße"}              | ${"s"}                     | ${["S", "ß"]}
+    ${"a.b (50 %) <b>"}      | ${"(50 %) <b>"}            | ${["(50 %) <b>"]}
+    ${"a.b, a-b"}            | ${"a.b"}                   | ${["a.b"]}
+    ${"Zeile"}               | ${"\u0301"}                | ${[]}
+  `("“$typedText” in “$lineText” marks $markedTexts", ({ lineText, typedText, markedTexts }) => {
+    showViewer("realtime", {}, [0], [], lineText);
+    const searchQuery = getElement<HTMLInputElement>("search-query");
+    searchQuery.value = typedText;
+    searchQuery.dispatchEvent(new Event("input", { bubbles: true }));
+    const lineBody = document.querySelector("#transcript .body")!;
+    expect([...lineBody.querySelectorAll("mark")].map((mark) => mark.textContent)).toEqual(markedTexts);
+    // And: the line reads as before
+    expect(lineBody.textContent).toBe(lineText);
+  });
+});
+
+describe("Viewer in the app: listening settings", () => {
+  it("reports speed, volume, solo and mute, and a new viewer takes them over", () => {
+    const onListeningChange = vi.fn<NonNullable<ViewerHost["onListeningChange"]>>();
+    const { viewer } = showViewer("realtime", { onListeningChange });
+    // When: faster, quieter, one track solo, the other mute, and all sound off
+    viewer.run("speedUp");
+    const volumeSlider = getElement<HTMLInputElement>("volume");
+    volumeSlider.value = "40";
+    volumeSlider.dispatchEvent(new Event("input", { bubbles: true }));
+    getDeviceTrackRow(1).querySelector<HTMLElement>(".solo")!.click();
+    getDeviceTrackRow(0).querySelector<HTMLElement>(".mute")!.click();
+    getElement("mute").click();
+    // Then: the app hears it
+    const listeningSettings = onListeningChange.mock.lastCall![0];
+    expect(listeningSettings).toEqual({
+      playbackRate: 1.25,
+      volume: 0.4,
+      isMuted: true,
+      soloTrackTitles: ["Kamera Stativ"],
+      mutedTrackTitles: ["Audiorekorder ZOOM"],
+    });
+    // When: a new viewer gets them, with a track that is gone
+    const restored = showViewer();
+    restored.viewer.restoreListeningSettings({
+      ...listeningSettings,
+      soloTrackTitles: [...listeningSettings.soloTrackTitles, "Verkaufte Kamera"],
+    });
+    // Then: it sounds and looks the same
+    expect(restored.video).toMatchObject({ playbackRate: 1.25, volume: 0.4, muted: true });
+    expect(restored.mix).toHaveBeenLastCalledWith([2]);
+    expect(isPressed(1, "solo") && isPressed(0, "mute")).toBe(true);
+    expect(getElement("rate-value").textContent).toBe("1,25×");
+    expect(getElement<HTMLInputElement>("volume").value).toBe("40");
   });
 });
