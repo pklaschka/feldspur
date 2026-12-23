@@ -78,6 +78,81 @@ describe("Session transcript by episodes", () => {
   });
 });
 
+describe("Session whose recordings count as pauses throughout", () => {
+  /** A recording 10:15–10:25 whose even sound the analysis takes for silence, in a session that forms episodes. */
+  const createEvenRecording = () => {
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Lüftung", date: "2026-09-14", episodes: true }).id;
+    const device = store.addDevice({ sessionId, label: "Rekorder" });
+    const audio = store.addSource({
+      sessionId,
+      deviceId: device.id,
+      kind: "audio",
+      fileName: "REC.m4a",
+      originalPath: "/x",
+      sizeBytes: 1,
+      metadata: {},
+      sha256: fakeSha256(1),
+      durationMs: 600_000,
+    });
+    store.addEvidence({
+      sourceId: audio.id,
+      kind: "metadata",
+      clock: "device",
+      uncertaintyMs: 1000,
+      detail: "Metadaten",
+      plainDateTimeMs: getPlainDateTimeMsAt(10, 15),
+    });
+    const saveIdle = (endMediaMs: number) =>
+      store.saveAudioAnalysis({
+        sourceId: audio.id,
+        envelope: new Uint8Array(),
+        envelopeRate: 10,
+        noiseFloorDb: -40,
+        idle: [{ startMediaMs: 0, endMediaMs }],
+        loudInIdle: [],
+        version: 1,
+        analyzedAt: "2026-09-15T10:00:00.000Z",
+      });
+    saveIdle(600_000);
+    const getTranscript = () =>
+      createSessionTranscript(store, sessionId, getSessionTranscriptOptions(store, sessionId, "episodes"));
+    return { store, audio, saveIdle, getTranscript };
+  };
+
+  it("runs in real time instead of being empty", () => {
+    // Given
+    const { store, getTranscript } = createEvenRecording();
+    // When: asked for a cut by episodes
+    const sessionTranscript = getTranscript();
+    // Then: the whole recording with its padding, in real time and without an episode line
+    expect(sessionTranscript.plan.montageMode).toBe("realtime");
+    expect(sessionTranscript.header.montageModeLabel).toBe("Echtzeit");
+    expect(sessionTranscript.plan.durationMs).toBeGreaterThanOrEqual(600_000);
+    expect(sessionTranscript.episodes).toBe(false);
+    expect(sessionTranscript.entries.map((entry) => entry.kind)).toEqual(["start", "end"]);
+    store.close();
+  });
+
+  it("is cut by episodes as soon as something can be heard", () => {
+    // Given: only the first half counts as a pause
+    const { store, saveIdle, getTranscript } = createEvenRecording();
+    saveIdle(300_000);
+    // Then
+    expect(getTranscript()).toMatchObject({ episodes: true, plan: { montageMode: "episodes" } });
+    store.close();
+  });
+
+  it("leaves out what was cut out by hand", () => {
+    // Given: the whole recording is cut out
+    const { store, audio, getTranscript } = createEvenRecording();
+    store.addEpisodeEdit({ sourceId: audio.id, fromMediaMs: 0, toMediaMs: 600_000, mode: "exclude" });
+    // Then: nothing is left to export
+    expect(getTranscript().plan.durationMs).toBe(0);
+    store.close();
+  });
+});
+
 describe("Tail after the last event", () => {
   it("lets the montage video end at the earliest one minute after the last photo", () => {
     // Given: a recording 10:15–10:25 and a photo at 10:24:50, ten seconds before its end

@@ -162,6 +162,30 @@ export function getSessionEpisodes(
   return computeEpisodes(input.sources, resolvedTimeline, idle, { edits: store.listEpisodeEdits(sessionId) });
 }
 
+/** The episodes a montage is planned from (`getMontageEpisodes`). */
+export interface MontageEpisodes {
+  episodeResult: EpisodeResult;
+  /** Whether all recordings counted as pauses; `episodeResult` then has them as they ran. */
+  hasOnlyPauses: boolean;
+}
+
+/**
+ * The episodes for a montage. If recordings lie on the timeline but none of them counts as an episode, because their
+ * sound is even throughout and passes for a pause (rain, a fan), the montage would show nothing of them: then the
+ * recordings count as they ran, without pauses. What was cut out by hand stays out.
+ */
+export function getMontageEpisodes(
+  store: ProjectStore,
+  sessionId: Id,
+  known: { input: ResolveInput; resolvedTimeline: ResolveResult; analyses: AudioAnalysis[] },
+): MontageEpisodes {
+  const episodeResult = getSessionEpisodes(store, sessionId, known);
+  if (episodeResult.episodes.length) return { episodeResult, hasOnlyPauses: false };
+  const recordingResult = getSessionEpisodes(store, sessionId, { ...known, analyses: [] });
+  const hasOnlyPauses = recordingResult.episodes.length > 0;
+  return { episodeResult: hasOnlyPauses ? recordingResult : episodeResult, hasOnlyPauses };
+}
+
 /**
  * Volume level per source (for loudness matching). Older analyses without level are recomputed from
  * the stored envelope and stored. Sources that were not analysed are missing.
