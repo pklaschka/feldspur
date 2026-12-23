@@ -57,7 +57,7 @@ describe("Estimating the size of the montage video", () => {
     const shot = createMontageShot(60, { videos: 1 });
     const balancedBytes = estimateBytes([shot]).video;
     expect(estimateBytes([shot], { ...DEFAULT_FORMAT, quality: "small" }).video / balancedBytes).toBeCloseTo(0.55);
-    expect(estimateBytes([shot], { ...DEFAULT_FORMAT, quality: "high" }).video / balancedBytes).toBeCloseTo(1.7);
+    expect(estimateBytes([shot], { ...DEFAULT_FORMAT, quality: "high" }).video / balancedBytes).toBeCloseTo(1.9);
     expect(
       estimateBytes([createMontageShot(60, { audios: ["a", "b"] })], { ...DEFAULT_FORMAT, quality: "high" }),
     ).toMatchObject({ deviceTracks: estimateBytes([createMontageShot(60, { audios: ["a", "b"] })]).deviceTracks });

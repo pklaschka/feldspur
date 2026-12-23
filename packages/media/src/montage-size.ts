@@ -14,13 +14,15 @@ import { type SessionTranscript } from "./session-transcript.ts";
  */
 const VIDEO_KBPS = 3000;
 /**
- * Size of the image with running video at each quality level, compared with the balanced one. Measured with libx264 and
- * OpenH264 at the levels of `montage-encoder.ts`; the hardware encoders of macOS and Windows are not measured.
+ * Size of the image with running video at each quality level, compared with the balanced one: the mean of calm, medium
+ * and very busy invented images with libx264 and OpenH264 at the levels of `montage-encoder.ts` (small: 0.38 to 0.69,
+ * high: 1.6 to 3.1). The hardware encoders of macOS and Windows are not measured. An image without running video counts
+ * the same at every level: it is a few kbit/s either way.
  */
 const QUALITY_SIZE_FACTOR = {
   small: 0.55,
   balanced: 1,
-  high: 1.7,
+  high: 1.9,
 } as const satisfies Record<MontageQuality, number>;
 
 /** Audio track 1 (mix or main source) and each track per device, kbit/s. */

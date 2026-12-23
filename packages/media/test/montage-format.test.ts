@@ -5,7 +5,7 @@
 import { estimateMontageBytes } from "../src/montage-size.ts";
 import { planShots } from "../src/montage-shots.ts";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
@@ -176,6 +176,8 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       // When: in high quality, then no segment of the low quality was taken over, but the audio was
       expect((await renderInQuality("high")).renderDurationMs).toBeNull();
       expect(getSegmentNames().some((fileName) => smallSegmentNames.includes(fileName))).toBe(false);
+      // And: the picture in high quality takes more space
+      expect(statSync(join(dir, "high.mp4")).size).toBeGreaterThan(statSync(join(dir, "small.mp4")).size);
     },
   );
 
