@@ -1,0 +1,93 @@
+/*
+ * The card in the right column of the room “Ausgabe” (`StatusCard.tsx`): the sheet's variants, the stack inside it
+ * and the small parts the cards share.
+ */
+@layer app {
+  .statusCard {
+    /* The offset of the shadow of a folder that stands, and the height of a card's main button. */
+    --main-button-height: 38px;
+
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .fresh {
+    --fresh-shadow-offset: 6px;
+
+    box-shadow: var(--fresh-shadow-offset) var(--fresh-shadow-offset) 0 var(--good);
+  }
+
+  .warn {
+    border-color: var(--warn);
+  }
+
+  .bad {
+    border-color: var(--bad);
+  }
+
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .heading {
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+
+    /* Focused by the room, not by the person: no ring around a heading that was not tabbed to. */
+    &:focus {
+      outline: none;
+    }
+  }
+
+  .dismiss {
+    align-self: center;
+    margin-inline-start: auto;
+  }
+
+  .note {
+    color: var(--muted);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .section {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .sectionCaption {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .captionDetail {
+    font-size: var(--text-small);
+  }
+
+  .actions {
+    display: grid;
+    gap: var(--space-2);
+
+    & > button {
+      justify-content: center;
+    }
+
+    & > button:first-child {
+      min-block-size: var(--main-button-height);
+    }
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    padding-inline: var(--space-5);
+    font-size: var(--text-small);
+  }
+}
