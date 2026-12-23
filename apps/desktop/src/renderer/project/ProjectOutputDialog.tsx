@@ -87,7 +87,7 @@ export function ProjectOutputDialog(props: {
     <Dialog
       open={props.open}
       onClose={leave}
-      size="wide"
+      size="list"
       title={t({ comment: "Heading of the dialog that exports all sessions", message: "Alle Einsätze ausgeben" })}
       description={
         <span className={styles.lead}>

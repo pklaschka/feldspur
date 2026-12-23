@@ -59,7 +59,7 @@ function OutcomeDialog(props: { open: boolean; projectExportResult: ProjectExpor
     <Dialog
       open={props.open}
       onClose={props.onClose}
-      size="wide"
+      size="list"
       title={i18n._(getProjectOutputOutcomeTitle(projectExportResult))}
       actions={
         <>

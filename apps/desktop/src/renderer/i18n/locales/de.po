@@ -2148,11 +2148,6 @@ msgstr "Ansehen, wie alles zusammenkommt"
 msgid "Ansicht"
 msgstr "Ansicht"
 
-#. Citation format; a proper name
-#: apps/desktop/src/renderer/shell/Citation.tsx
-msgid "APA"
-msgstr "APA"
-
 #. Name of the region below the time axis in which the room's tasks are worked through
 #: apps/desktop/src/renderer/rooms/timeline/TaskPanel.tsx
 msgid "Arbeitsbereich"
@@ -2594,10 +2589,10 @@ msgstr "Bezieht sich auf"
 msgid "Bezugszeitraum bitte zwischen 0 und 1440 Minuten."
 msgstr "Bezugszeitraum bitte zwischen 0 und 1440 Minuten."
 
-#. Citation format; a proper name
-#: apps/desktop/src/renderer/shell/Citation.tsx
-msgid "BibTeX"
-msgstr "BibTeX"
+#. Button: copies the citation as a BibTeX entry; “BibTeX” is a proper name
+#: apps/desktop/src/renderer/shell/CitationCopyButtons.tsx
+msgid "BibTeX kopieren"
+msgstr "BibTeX kopieren"
 
 #. Name of a key as printed on the keyboard
 #: apps/desktop/src/renderer/commands/label.ts
@@ -2707,6 +2702,11 @@ msgstr "Breite der Leiste"
 #: apps/desktop/src/renderer/project/Originals.tsx
 msgid "Bricht ab…"
 msgstr "Bricht ab…"
+
+#. Button: shows the file with the citation details below; “CITATION.cff” is its name
+#: apps/desktop/src/renderer/shell/CitationCopyButtons.tsx
+msgid "CITATION.cff zeigen"
+msgstr "CITATION.cff zeigen"
 
 #. Column “Original” of the files' table: how the original file stands
 #: apps/desktop/src/renderer/rooms/material/FileRow.tsx
@@ -3578,6 +3578,11 @@ msgstr "Diese Aufnahme hat noch keinen Platz auf der Zeitachse."
 msgid "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
 msgstr "Diese Datei hat keine Zeit der Geräteuhr, an der sich die Abweichung ablesen ließe."
 
+#. Citation: offer to look up the DOI of this version; {versionNumber}: such as 0.6.0
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
+msgid "Diese DOI gilt für alle Versionen. Die DOI genau der Version {versionNumber} holt Feldspur auf Wunsch von Zenodo."
+msgstr "Diese DOI gilt für alle Versionen. Die DOI genau der Version {versionNumber} holt Feldspur auf Wunsch von Zenodo."
+
 #. In the place of the scan in the task “Tagebuch” while the diary entries without a scan are shown
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryEntriesWithoutScanNote.tsx
 msgid "Diese Einträge haben keinen Rahmen auf einem Scan. Trag rechts ein, wann sie notiert wurden; den Text tippst du später in der Transkription."
@@ -3654,11 +3659,6 @@ msgstr "Dieser Eintrag ist nicht mehr da."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Dieses Format kennt Feldspur nicht."
 msgstr "Dieses Format kennt Feldspur nicht."
-
-#. Button: asks zenodo.org for the DOI of exactly this version of the app
-#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
-msgid "DOI dieser Version nachschlagen"
-msgstr "DOI dieser Version nachschlagen"
 
 #. Citation: the DOI of this version was filled in; {versionNumber}: such as 0.6.0
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
@@ -4272,11 +4272,6 @@ msgstr "Erneut nachschlagen"
 msgid "Erneut versuchen"
 msgstr "Erneut versuchen"
 
-#. Citation dialog: label of the date this version was released
-#: apps/desktop/src/renderer/shell/Citation.tsx
-msgid "Erschienen"
-msgstr "Erschienen"
-
 #. Button in the question before an import replaces the lines of a recording
 #: apps/desktop/src/renderer/rooms/transcription/import/ReplaceTranscriptLinesDialog.tsx
 msgid "Ersetzen"
@@ -4578,11 +4573,6 @@ msgstr "Festhalten"
 msgid "Festhalten und weiter"
 msgstr "Festhalten und weiter"
 
-#. Name of the choice between citation formats
-#: apps/desktop/src/renderer/shell/Citation.tsx
-msgid "Format des Zitats"
-msgstr "Format des Zitats"
-
 #. Heading of the list of researchers of a project
 #. Part of “Projekt und Datensatz”
 #. Person of a device: name of the group of choices
@@ -4662,6 +4652,10 @@ msgstr "Fotos"
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoTileStrip.tsx
 msgid "Fotos dieses Stapels"
 msgstr "Fotos dieses Stapels"
+
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
+msgid "Fragt einmal bei zenodo.org an. Sonst verbindet sich Feldspur mit nichts."
+msgstr "Fragt einmal bei zenodo.org an. Sonst verbindet sich Feldspur mit nichts."
 
 #. New session: placeholder in the field for the place
 #: apps/desktop/src/renderer/project/NewSessionForm.tsx
@@ -4825,11 +4819,6 @@ msgstr "gelöschter Einsatz"
 #: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
 msgid "Gelten für jeden Einsatz dieses Projekts. Im Raum Ausgabe siehst du dieselben Einstellungen und kannst sie dort ändern."
 msgstr "Gelten für jeden Einsatz dieses Projekts. Im Raum Ausgabe siehst du dieselben Einstellungen und kannst sie dort ändern."
-
-#. Citation: offer to look up the DOI of this version; {versionNumber}: such as 0.6.0
-#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
-msgid "Genauer ist die DOI von Version {versionNumber}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
-msgstr "Genauer ist die DOI von Version {versionNumber}. Feldspur ruft dafür die Versionsliste von zenodo.org ab. Aus deinem Projekt wird nichts übertragen."
 
 #. Change log: name of a changed field, in front of its value before and after
 #: apps/desktop/src/renderer/i18n/changeLogTexts.ts
@@ -5053,10 +5042,6 @@ msgstr "Hängt an"
 msgid "Hängt an {marginNoteTargetLabel} und steht im Einsatztranskript als Zusatz darunter."
 msgstr "Hängt an {marginNoteTargetLabel} und steht im Einsatztranskript als Zusatz darunter."
 
-#: apps/desktop/src/renderer/shell/Citation.tsx
-msgid "Hast du Material mit Feldspur aufbereitet, nenne das Programm mit der Version, die du verwendet hast."
-msgstr "Hast du Material mit Feldspur aufbereitet, nenne das Programm mit der Version, die du verwendet hast."
-
 #. Second paragraph where a recording has no transcript lines yet; the link opens the import of a finished transcript file. Whisper is a transcription program, SRT and VTT are file formats
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/EmptyRecordingTranscriptMessage.tsx
 msgid "Hast du schon ein Transkript, etwa aus Whisper (SRT, VTT)? <0>Transkript importieren…</0> Feldspur selbst transkribiert nicht."
@@ -5260,10 +5245,6 @@ msgstr "Im Transkript suchen"
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
 msgstr "Im Transkript wurden keine Zeilen mit Zeitangabe gefunden."
-
-#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
-msgid "Im Zitat steht die DOI für alle Versionen."
-msgstr "Im Zitat steht die DOI für alle Versionen."
 
 #. What a recording's timestamp means
 #: apps/desktop/src/renderer/rooms/material/DeviceClock.tsx
@@ -5645,7 +5626,7 @@ msgstr "Kopieren"
 msgid "Kopieren hat nicht geklappt"
 msgstr "Kopieren hat nicht geklappt"
 
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationCopyButtons.tsx
 msgid "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand."
 msgstr "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand."
 
@@ -5656,7 +5637,7 @@ msgstr "Kopieren hat nicht geklappt. Markiere die Tabellen und kopiere sie von H
 #. Confirmation next to the “Einzelheiten kopieren” (copy details) button
 #. Said after the citation went to the clipboard
 #: apps/desktop/src/renderer/errors/ErrorNote.tsx
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationCopyButtons.tsx
 msgid "Kopiert"
 msgstr "Kopiert"
 
@@ -5865,10 +5846,8 @@ msgstr "Liste „Offen“"
 msgid "Liste des Projekts übernehmen"
 msgstr "Liste des Projekts übernehmen"
 
-#. Citation dialog: label of the software licence
 #. Dataset details: label of the licence
 #: apps/desktop/src/renderer/project/DatasetFields.tsx
-#: apps/desktop/src/renderer/shell/Citation.tsx
 msgid "Lizenz"
 msgstr "Lizenz"
 
@@ -6666,11 +6645,6 @@ msgstr "Nur diese zeigen"
 #: apps/desktop/src/renderer/project/DatasetPreview.tsx
 msgid "nur dieser Einsatz"
 msgstr "nur dieser Einsatz"
-
-#. Citation format: nothing but the DOI link
-#: apps/desktop/src/renderer/shell/Citation.tsx
-msgid "Nur DOI"
-msgstr "Nur DOI"
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Nur Fotos lassen sich stapeln."
@@ -8427,15 +8401,15 @@ msgstr "Verlegen"
 msgid "Verschieben"
 msgstr "Verschieben"
 
-#. Citation dialog: label of the app's version number
-#: apps/desktop/src/renderer/shell/Citation.tsx
-msgid "Version"
-msgstr "Version"
-
 #. Citation: Zenodo has no record of this version yet; {versionNumber}: such as 0.6.0
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Version {versionNumber} steht noch nicht auf Zenodo."
 msgstr "Version {versionNumber} steht noch nicht auf Zenodo."
+
+#. Button: asks zenodo.org for the DOI of exactly this version of the app
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
+msgid "Versions-DOI abrufen"
+msgstr "Versions-DOI abrufen"
 
 #. Button on a hint that is shown once: the person has read it, it never shows again
 #: apps/desktop/src/renderer/ui/OneTimeHint.tsx
@@ -9324,7 +9298,7 @@ msgid "Zielgerät"
 msgstr "Zielgerät"
 
 #. Button: copies the citation shown above to the clipboard
-#: apps/desktop/src/renderer/shell/Citation.tsx
+#: apps/desktop/src/renderer/shell/CitationCopyButtons.tsx
 msgid "Zitat kopieren"
 msgstr "Zitat kopieren"
 

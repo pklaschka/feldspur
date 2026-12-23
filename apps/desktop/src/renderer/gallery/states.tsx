@@ -219,6 +219,12 @@ export const STATES: readonly GalleryState[] = [
     render: showHelp("/overview", "> button:last-child"),
   },
   {
+    id: "cite-file",
+    group: "shell",
+    title: "Cite Feldspur: the file CITATION.cff",
+    render: showHelp("/overview", "> button:last-child", [{ click: "dialog[open] button[aria-expanded]" }]),
+  },
+  {
     id: "cite-found",
     group: "shell",
     title: "Cite Feldspur: DOI of this version looked up",
