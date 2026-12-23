@@ -14,6 +14,7 @@ import {
   createQueryClient,
   getExportDefaultsQuery,
   getExportStatusQuery,
+  getHistoryQuery,
   getLastViewedPlainDateTimeMsQuery,
   getMontageVideoBytesPerHourQuery,
   getOutputFolderCheckOutcomeQuery,
@@ -144,13 +145,29 @@ describe("the running export in the cache", () => {
       announce = callback;
       return () => {};
     };
-    const { client, platform, queries, getOutdated } = await createFilledCache({}, { onOutputRun });
+    const { client, platform, queries, getOutdated } = await createFilledCache(
+      {},
+      {
+        onOutputRun,
+        getHistoryState: async () => ({ undo: null, redo: null, serial: 0 }),
+      },
+    );
+    const historyQuery = getHistoryQuery(platform);
+    await client.fetchQuery(historyQuery);
     followOutputRun(platform, client);
-    // When: the export runs
+    // When: the export starts, perhaps after it asked for the output folder
     announce(OUTPUT_RUN);
-    // Then: only the run changed
+    // Then: the run is in, and what depends on the output folder is asked for again, with its undo step
+    const outdatedAtStart = ["exportDefaults", "bytesPerHour", "exportStatus"];
+    outdatedAtStart.push("sessionOutputOverview", "projectOutputOverview");
     expect(client.getQueryData(queries.outputRun.queryKey)).toEqual(OUTPUT_RUN);
-    expect(getOutdated()).toEqual([]);
+    expect(getOutdated()).toEqual(outdatedAtStart);
+    expect(client.getQueryState(historyQuery.queryKey)?.isInvalidated).toBe(true);
+    // When: it goes on, Then: only the run changes
+    await client.fetchQuery(queries.exportDefaults);
+    announce({ ...OUTPUT_RUN, doneFraction: 0.5 });
+    expect(client.getQueryData(queries.outputRun.queryKey)).toMatchObject({ doneFraction: 0.5 });
+    expect(getOutdated()).toEqual(outdatedAtStart.slice(1));
     // When: it is over
     announce(null);
     // Then

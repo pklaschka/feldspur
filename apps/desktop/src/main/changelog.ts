@@ -198,6 +198,22 @@ export function getChangeLogSteps(store: ProjectStore, request: ChangeLogRequest
 }
 
 /**
+ * The steps that concern a session since a moment, newest first (“Seitdem geändert” in the room “Ausgabe”).
+ *
+ * @param sinceIso ISO time (UTC); a step from exactly then counts.
+ */
+export function getSessionStepsSince(store: ProjectStore, sessionId: string, sinceIso: string): ChangeLogStep[] {
+  const isSince = (step: ChangeLogStep) => Temporal.Instant.compare(step.at, sinceIso) >= 0;
+  const sessionSteps: ChangeLogStep[] = [];
+  for (let before: number | undefined; ;) {
+    const steps = getChangeLogSteps(store, { limit: STEPS_PER_ROUND, sessionId, before });
+    sessionSteps.push(...steps.filter(isSince));
+    if (steps.length < STEPS_PER_ROUND || !isSince(steps.at(-1)!)) return sessionSteps;
+    before = steps.at(-1)!.step;
+  }
+}
+
+/**
  * The column “Letzte Änderungen in diesem Stand” of the backups, in their order: per backup, the steps of the open
  * project's change log between the next older backup and it, and the newest of them.
  *

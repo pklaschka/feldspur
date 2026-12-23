@@ -59,7 +59,8 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   Einstellungen); Rückgängig fragt sie neu. `getMontageVideoBytesPerHourQuery()`: wie groß das Montagevideo damit je
   Stunde wird.
 - `getOutputRunQuery()`: die laufende Ausgabe, eines Einsatzes oder aller, wie der Hauptprozess sie ansagt;
-  `followOutputRun()` hält sie aktuell und fragt an ihrem Ende alles neu, was sie geändert hat (`PlatformProvider`).
+  `followOutputRun()` hält sie aktuell, fragt an ihrem Beginn Vorgaben und Verlauf neu (der erste Lauf merkt sich den
+  gewählten Ordner) und an ihrem Ende alles, was sie geändert hat (`PlatformProvider`).
   `getSessionOutputOutcomeQuery()`, `setSessionOutputOutcome()` und `getProjectOutputOutcomeQuery()`,
   `setProjectOutputOutcome()`: wie die letzte Ausgabe ausging. Anders als bei den Originalen merkt sich das auch der
   Hauptprozess, damit ein neu geladenes Fenster es erfährt.
@@ -116,8 +117,9 @@ des eingebetteten Viewers (`rooms/preview/embeddedViewer/page`): sie läuft in e
 
 ## Laufende Vorgänge
 
-Was im Hauptprozess länger läuft und unterwegs berichtet (Einsammeln, Originale prüfen, Tonspuren vergleichen, später
-die Ausgabe), gehört dem Hauptprozess, auch der Stand „läuft gerade“. Die Oberfläche setzt ihn nie selbst zusammen.
+Was im Hauptprozess länger läuft und unterwegs berichtet (Einsammeln, Originale prüfen, Tonspuren vergleichen,
+ausgeben, einen Ausgabeordner prüfen), gehört dem Hauptprozess, auch der Stand „läuft gerade“. Die Oberfläche setzt ihn
+nie selbst zusammen.
 Jeder solche Vorgang hat dieselben drei Teile:
 
 1. **Der Hauptprozess führt den Stand** (`main/collecting.ts`) und sagt ihn bei jeder Änderung vollständig an: läuft

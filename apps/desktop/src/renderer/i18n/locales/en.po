@@ -2346,6 +2346,11 @@ msgstr "Output of {exportDateText} is <0>out of date</0>"
 msgid "Ausgabeordner prüfen"
 msgstr "Check export folder"
 
+#. Title of the system's folder dialog for the folder all exports of the project go into
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Ausgabeordner wählen"
+msgstr "Choose output folder"
+
 #. Beside the heading of the list “Offen”: open work items do not keep anyone from exporting
 #: apps/desktop/src/renderer/shell/OpenWorkSheet.tsx
 msgid "Ausgeben geht trotzdem"
@@ -3487,6 +3492,11 @@ msgstr "This backup cannot be opened."
 msgid "Dieselbe Ansicht bekommen andere später als Viewer."
 msgstr "Others will later get this same view as the viewer."
 
+#. Button of the system's folder dialog: take this folder as the project's output folder
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Diesen Ordner nehmen"
+msgstr "Use this folder"
+
 #. Button of the system's folder dialog: check this export folder
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Diesen Ordner prüfen"
@@ -4193,6 +4203,10 @@ msgid "Es macht nachvollziehbar, wie aus dem Rohmaterial das Einsatztranskript w
 msgstr "It makes it traceable how the raw material became the session transcript: which clock was corrected when, which contradiction was decided how."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Es wird schon ein Ausgabeordner geprüft."
+msgstr "An output folder is already being checked."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Es wurde nichts geändert. Passt die Datei zu dieser Aufnahme?"
 msgstr "Nothing was changed. Does the file belong to this recording?"
 
@@ -4295,6 +4309,11 @@ msgstr "Feldspur is not allowed to read the file."
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Feldspur findet {missingCount, plural, one {# Originaldatei} other {# Originaldateien}} nicht, {changedCount, plural, one {# ist verändert} other {# sind verändert}}."
 msgstr "Feldspur cannot find {missingCount, plural, one {# original file} other {# original files}}, {changedCount, plural, one {# has changed} other {# have changed}}."
+
+#. {folderPath}: path of the output folder
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Feldspur findet den Ausgabeordner {folderPath} nicht."
+msgstr "Feldspur cannot find the output folder {folderPath}."
 
 #. Behind a file in a format the app window cannot show or play (HEIC, AVI, ProRes …); it was taken over
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
@@ -8209,6 +8228,10 @@ msgstr "Video"
 msgid "Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {appName} liest die Dateien nur und lässt sie, wo sie sind."
 msgstr "Videos, audio recordings, photos, diary scans and notes, one by one or as whole folders. {appName} only reads the files and leaves them where they are."
 
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wähle einen anderen Ordner."
+msgstr "The drive may not be connected. Connect it or choose another folder."
+
 #. System message box when the window's content no longer reacts: what the two buttons “Neu laden” and “Warten” lead to
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Vielleicht rechnet es nur lange. Lädst du es neu, kann fehlen, was du zuletzt getippt hast."
@@ -8455,6 +8478,10 @@ msgstr "When"
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
 msgid "Wann oder wie es entstanden ist, in deinen Worten. Steht im Einsatztranskript beim Stück."
 msgstr "When or how it came about, in your words. Appears with the piece in the session transcript."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Warte, bis die Prüfung fertig ist, oder brich sie ab."
+msgstr "Wait until the check has finished, or cancel it."
 
 #. Button of the system message box when the window hangs: leave it alone and wait
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
@@ -8731,11 +8758,6 @@ msgstr "How do you know it?"
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Wohin ausgeben?"
 msgstr "Where to export?"
-
-#. Title of the system's folder dialog for an export that brings originals and project file along
-#: apps/desktop/src/renderer/shell/nativeTexts.ts
-msgid "Wohin soll der Projektordner?"
-msgstr "Where should the project folder go?"
 
 #. Placeholder of the search field: what can be found
 #: apps/desktop/src/renderer/shell/Search.tsx

@@ -285,7 +285,10 @@ export interface ProjectOutputSession {
   /** Calendar day, "2026-09-14". */
   plainDateString: string;
   exportState: ProjectExportState;
-  /** Estimated size of its export with the defaults; null for `empty`. */
+  /**
+   * Estimated size of its export with the defaults: montage video and copies of the originals. Null for `empty`, and if
+   * the defaults choose neither: the small files alone are not estimated.
+   */
   sizeBytes: number | null;
   /** Estimated duration of its export; null for `empty` and until this computer has rendered a montage video. */
   exportDurationMs: number | null;

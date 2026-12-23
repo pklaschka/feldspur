@@ -4,7 +4,7 @@
  * (`ipc/project.ts`), a copy of a backup (`ipc/backups.ts`), and a project file opened from outside the UI.
  */
 import { existsSync } from "node:fs";
-import { isExportRunning } from "./export.ts";
+import { isExportRunning } from "./export-run.ts";
 import { replaceOutdatedWindowPage } from "./outdated-window-page.ts";
 import { getCurrentStore, getMainWindow, openStore, reportExternalOpenError } from "./state.ts";
 import type { SaveBeforeLeaving } from "./window-closing.ts";

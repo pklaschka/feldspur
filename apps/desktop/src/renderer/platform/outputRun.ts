@@ -9,7 +9,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { ProjectExportResult, SessionOutputOutcome } from "../../shared/api.ts";
 import type { Platform } from "./platform.ts";
-import { invalidateExportComparisons, OVERVIEW_KEY, SESSION_KEY } from "./queries.ts";
+import { invalidateExportComparisons, invalidateHistory, OVERVIEW_KEY, SESSION_KEY } from "./queries.ts";
 
 const RUN_KEY = ["outputRun", "run"] as const;
 const PROJECT_OUTCOME_KEY = ["outputRun", "projectOutcome"] as const;
@@ -29,17 +29,21 @@ export function getOutputRunQuery(platform: Platform) {
 
 /**
  * Listens to what the main process says about the running export and puts it into the cache, whichever part of the app
- * started it. Once it is over, everything it changed is asked for again: how it ended, how each session's export
- * compares with the session, and the project's figures. Called once for the app (`PlatformProvider`).
+ * started it. When it starts, the project's defaults and the history are asked for again: the first export asks for the
+ * output folder and keeps it as the default (an undo step) before it starts, but is answered only at its end. Once it is over, everything it changed is asked for again: how it ended, how
+ * each session's export compares with the session, and the project's figures. Called once for the app
+ * (`PlatformProvider`).
  *
  * @returns Stops listening.
  */
 export function followOutputRun(platform: Platform, client: QueryClient): () => void {
   return platform.onOutputRun((outputRun) => {
+    const isNewRun = outputRun !== null && !client.getQueryData(RUN_KEY);
     client.setQueryData(RUN_KEY, outputRun);
-    if (outputRun) return;
+    if (outputRun && !isNewRun) return;
     invalidateExportComparisons(client);
     void client.invalidateQueries({ queryKey: OVERVIEW_KEY });
+    if (isNewRun) return invalidateHistory(client);
     void client.invalidateQueries({ queryKey: PROJECT_OUTCOME_KEY });
     void client.invalidateQueries({
       predicate: ({ queryKey }) => queryKey[0] === SESSION_KEY && queryKey[2] === SESSION_OUTCOME,

@@ -42,6 +42,7 @@ export * from "./layout.ts";
 export * from "./waveform.ts";
 export * from "./align.ts";
 export * from "./csv.ts";
+export { escapeHtml } from "./xml.ts";
 export * from "./integrity.ts";
 export * from "./export-state.ts";
 export * from "./note-text.ts";

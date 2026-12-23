@@ -17,8 +17,9 @@ import type { DevicesErrors } from "../main/devices.ts";
 import type { DiaryErrors } from "../main/diary.ts";
 import type { EditsErrors } from "../main/edits.ts";
 import type { EpisodesErrors } from "../main/episodes.ts";
-import type { ExportErrors } from "../main/export.ts";
+import type { ExportFolderErrors } from "../main/export-folder.ts";
 import type { ExportRendererBridgeErrors } from "../main/export-renderer-bridge.ts";
+import type { ExportRunErrors } from "../main/export-run.ts";
 import type { FollowUpsErrors } from "../main/follow-ups.ts";
 import type { BackupIpcErrors } from "../main/ipc/backups.ts";
 import type { DeviceClockIpcErrors } from "../main/ipc/device-clock.ts";
@@ -29,6 +30,7 @@ import type { SessionsIpcErrors } from "../main/ipc/sessions.ts";
 import type { SyncIpcErrors } from "../main/ipc/sync.ts";
 import type { NotesErrors } from "../main/notes.ts";
 import type { OriginalsErrors } from "../main/originals.ts";
+import type { OutputFolderCheckRunErrors } from "../main/output-folder-check-run.ts";
 import type { PageImagesErrors } from "../main/page-images.ts";
 import type { FileCheckRunErrors } from "../main/file-check-run.ts";
 import type { ProjectExportErrors } from "../main/project-export.ts";
@@ -52,8 +54,9 @@ export type MainErrors = AnchorsErrors &
   DiaryErrors &
   EditsErrors &
   EpisodesErrors &
-  ExportErrors &
+  ExportFolderErrors &
   ExportRendererBridgeErrors &
+  ExportRunErrors &
   FollowUpsErrors &
   ProjectIpcErrors &
   BackupIpcErrors &
@@ -64,6 +67,7 @@ export type MainErrors = AnchorsErrors &
   SyncIpcErrors &
   NotesErrors &
   OriginalsErrors &
+  OutputFolderCheckRunErrors &
   PageImagesErrors &
   FileCheckRunErrors &
   ProjectExportErrors &

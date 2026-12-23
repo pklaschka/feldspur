@@ -7,7 +7,7 @@ import { basename, join } from "node:path";
 import { app, type BrowserWindow } from "electron";
 import { checkProjectFile, ProjectStore, type ProjectFileProblemValues } from "@feldspur/core";
 import { IPC, type ProjectInfo } from "../shared/api.ts";
-import { abortExport, isExportRunning } from "./export.ts";
+import { abortExport, forgetOutputOutcomes, isExportRunning } from "./export-run.ts";
 import { cancelFileCheckRun } from "./file-check-run.ts";
 import { refreshLastPlace, rememberProject } from "./recent.ts";
 import { AutoBackup } from "./backup.ts";
@@ -153,6 +153,7 @@ export function closeStore(): void {
   for (const controller of runningImports.values()) controller.abort();
   cancelFileCheckRun();
   abortExport();
+  forgetOutputOutcomes();
   autoBackup.detach();
   refreshLastPlace(store);
   store.close();

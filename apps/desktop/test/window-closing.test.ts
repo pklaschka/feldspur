@@ -21,7 +21,7 @@ const { ipcMain, state } = await vi.hoisted(async () => {
 });
 vi.mock("electron", () => ({ ipcMain, app: { quit: vi.fn() }, powerMonitor: { on: vi.fn() } }));
 vi.mock("../src/main/state.ts", () => state);
-vi.mock("../src/main/export.ts", () => ({ isExportRunning: () => false }));
+vi.mock("../src/main/export-run.ts", () => ({ isExportRunning: () => false }));
 const { openProjectFromOutside, setProjectSaving, switchProject } = await import("../src/main/project-switch.ts");
 const { isCalledByOutdatedWindowPage } = await import("../src/main/outdated-window-page.ts");
 const { closeWhenSystemSessionEnds, saveBeforeClosing } = await import("../src/main/window-closing.ts");
