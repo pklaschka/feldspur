@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useCommand, HELP_COMMANDS, type Command } from "../commands/index.ts";
 import { useErrorToast } from "../errors/index.ts";
 import { usePlatform } from "../platform/index.ts";
+import { OutputFolderCheckOutcomeDialog } from "../rooms/output/index.ts";
 import { Citation } from "./Citation.tsx";
 import { getHandbookUrl } from "./help.ts";
 import { KeySheet } from "./KeySheet.tsx";
@@ -26,9 +27,9 @@ type HelpDialog = keyof typeof HELP_DIALOG_COMMANDS;
 
 /**
  * Makes the help commands work everywhere in the app: “Handbuch im Browser öffnen” (at the section of the open
- * room), “Alle Tasten” (F1), “Ordner prüfen…” and “Feldspur zitieren”. It draws the key sheet or the citation dialog while one of them
- * is open, otherwise nothing. Mount it exactly once at the root, so the commands also apply on the start page and the
- * dialogs stay open when the help menu that opened them closes.
+ * room), “Alle Tasten” (F1), “Ordner prüfen…” and “Feldspur zitieren”. It draws the key sheet, the citation dialog or
+ * the result of a checked folder while one of them is open, otherwise nothing. Mount it exactly once at the root, so
+ * the commands also apply on the start page and the dialogs stay open when the help menu that opened them closes.
  */
 export function Help() {
   const platform = usePlatform();
@@ -44,6 +45,7 @@ export function Help() {
     <>
       <KeySheet open={openHelpDialog === "keySheetDialog"} onClose={() => setOpenHelpDialog(null)} />
       <Citation open={openHelpDialog === "citationDialog"} onClose={() => setOpenHelpDialog(null)} />
+      <OutputFolderCheckOutcomeDialog />
     </>
   );
 }

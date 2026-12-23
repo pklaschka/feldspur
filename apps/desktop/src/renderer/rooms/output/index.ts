@@ -3,4 +3,6 @@ export { OutputRoom } from "./Room.tsx";
 export { OUTPUT_COMMANDS } from "./commands.ts";
 export { EXPORT_STEP_TEXT } from "./exportStepText.ts";
 export { getOutputOpenWorkGroups } from "./openWork.ts";
+export { OutputFolderCheckOutcomeDialog } from "./OutputFolderCheckOutcomeDialog.tsx";
 export { OutputRunCard } from "./OutputRunCard.tsx";
+export { useStartOutputFolderCheckFunction } from "./useOutputFolderCheck.ts";

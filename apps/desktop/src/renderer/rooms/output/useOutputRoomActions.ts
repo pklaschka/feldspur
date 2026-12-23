@@ -78,10 +78,9 @@ export function useOutputRoomActions(input: OutputRoomActionsInput): OutputRoomA
       : null,
     copyMontageId: () => copyText(sessionOutputOverview.montageId),
     copyCitation: outputRoomState.kind === "current" ? () => copyText(input.citation) : null,
-    checkOutputFolder:
-      outputFolderCheck.outputFolderCheckRun || outputFolderCheck.isStarting
-        ? null
-        : () => outputFolderCheck.startCheck(getSessionDir(sessionOutputOverview)),
+    checkOutputFolder: outputFolderCheck.isOutputFolderCheckBusy
+      ? null
+      : () => outputFolderCheck.startOutputFolderCheck(getSessionDir(sessionOutputOverview)),
   });
   return {
     startExport: sessionExport.startExport,

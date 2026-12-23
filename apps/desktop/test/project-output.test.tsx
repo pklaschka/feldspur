@@ -14,6 +14,7 @@ import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createOutputStandIns } from "../src/renderer/platform/index.ts";
 import { PROJECT_COMMANDS } from "../src/renderer/project/index.ts";
 import type {
+  FolderCheck,
   OutputRun,
   ProjectExportResult,
   ProjectExportSession,
@@ -297,4 +298,64 @@ it("“Ordner prüfen…” asks for a folder from anywhere, also without a proj
 
   // Then
   expect(checkOutputFolder).toHaveBeenCalledExactlyOnceWith();
+});
+
+describe("the result of “Ordner prüfen…”", () => {
+  const FOLDER_CHECK: FolderCheck = {
+    dir: "/Volumes/Feld/Ausgabe/2026-09-14_Wochenmarkt",
+    listed: 8,
+    ok: 7,
+    changed: ["Begleitprotokoll.csv"],
+    missing: [],
+    extra: [],
+  };
+
+  /** Starts the check on the start page; `finish` ends it with `FOLDER_CHECK`. */
+  const startCheck = async () => {
+    const { promise, resolve } = Promise.withResolvers<FolderCheck>();
+    const app = await openApp("/overview", PROJECT, { ...createOutputStandIns(), checkOutputFolder: () => promise });
+    await act(async () => {
+      runCommand(PROJECT_COMMANDS.checkOutputFolder);
+      await settle();
+    });
+    const finish = () =>
+      act(async () => {
+        resolve(FOLDER_CHECK);
+        await settle();
+      });
+    return { ...app, finish };
+  };
+
+  it("opens as a dialog on the page the check was started from", async () => {
+    // Given
+    const { finish } = await startCheck();
+
+    // When
+    await finish();
+
+    // Then
+    expect(getDialog()?.querySelector("h1")?.textContent).toBe("Ordner geprüft");
+    expect(getDialog()?.textContent).toContain("1 geändert, 0 fehlen, 7 unverändert.");
+  });
+
+  it("is a message elsewhere, whose “Ansehen” opens the dialog without leaving the page", async () => {
+    // Given: gone on to another page while the check ran
+    const { history, finish } = await startCheck();
+    await act(async () => {
+      history.push("/project/output");
+      await settle();
+    });
+
+    // When
+    await finish();
+
+    // Then
+    expect(getDialog()).toBeNull();
+    expect(getToasts()).toHaveLength(1);
+    await click(
+      [...document.querySelectorAll("[data-toast] button")].find((button) => button.textContent === "Ansehen"),
+    );
+    expect(getDialog()?.querySelector("h1")?.textContent).toBe("Ordner geprüft");
+    expect(history.location.pathname).toBe("/project/output");
+  });
 });

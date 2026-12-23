@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 import type { ExportDefaults, OutputRun, SessionOutputOverview, SessionView } from "../../../shared/api.ts";
 import { ExportFileList } from "./ExportFileList.tsx";
 import { getExportFileListRows } from "./exportFileListRows.ts";
-import { FolderCheckDialog } from "./FolderCheckDialog.tsx";
 import { MontageVideoSettings } from "./MontageVideoSettings.tsx";
 import { OriginalsCheckedRow } from "./OriginalsCheckedRow.tsx";
 import { OutputDirBar } from "./OutputDirBar.tsx";
@@ -100,8 +99,8 @@ function OutputFileList(props: {
 
 /**
  * Everything the room “Ausgabe” shows once it knows the session's overview: the bar “Ausgabeordner”, the list of
- * files with the video settings, the status column, and the dialog with the result of a folder check. It follows the
- * running export and the running folder check, chooses the room's state, and attaches the room's commands.
+ * files with the video settings and the status column. It follows the running export and the running folder check,
+ * chooses the room's state, and attaches the room's commands.
  */
 export function OutputRoomContent(props: OutputRoomContentProps) {
   const { t } = useLingui();
@@ -109,7 +108,7 @@ export function OutputRoomContent(props: OutputRoomContentProps) {
   const sessionId = sessionView.session.id;
   const { exportDefaults, changeExportDefaults, chooseOutputDir } = useExportDefaults();
   const sessionExport = useSessionExport(sessionId);
-  const outputFolderCheck = useOutputFolderCheck(sessionId);
+  const outputFolderCheck = useOutputFolderCheck();
   const { outputRun, sessionOutputOutcome } = sessionExport;
   const outputRoomState = getOutputRoomState(sessionId, sessionOutputOverview, outputRun, sessionOutputOutcome);
   const { citation, citesLastViewedPlace } = useCitation(sessionView, sessionOutputOverview);
@@ -150,13 +149,9 @@ export function OutputRoomContent(props: OutputRoomContentProps) {
         citesLastViewedPlace={citesLastViewedPlace}
         openPointCount={props.openPointCount}
         outputFolderCheckRun={outputFolderCheck.outputFolderCheckRun}
-        onCancelFolderCheck={outputFolderCheck.cancelCheck}
+        onCancelFolderCheck={outputFolderCheck.cancelOutputFolderCheck}
         actions={actions}
         headingRef={headingRef}
-      />
-      <FolderCheckDialog
-        outputFolderCheckOutcome={outputFolderCheck.outputFolderCheckOutcome ?? null}
-        onClose={outputFolderCheck.closeOutcome}
       />
     </>
   );

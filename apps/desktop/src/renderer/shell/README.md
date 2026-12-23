@@ -38,7 +38,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `Citation.tsx`                   | Dialog „Feldspur zitieren“                                                                                                                                                   |
 | `CitationLookupNote.tsx`         | Hinweis unter dem Zitat: welche DOI es trägt, Nachschlagen der Versions-DOI bei Zenodo und was daraus wurde                                                                  |
 | `CitationCopyButtons.tsx`        | „Zitat kopieren“, „BibTeX kopieren“ und „CITATION.cff zeigen“ (die Datei aus dem Repository, beim Bau eingesetzt)                                                            |
-| `useOutputFolderCheckCommand.ts` | „Ordner prüfen…“ im Hilfe-Menü: fragt nach dem Ordner, prüft ihn und legt das Ergebnis in den Zwischenspeicher                                                               |
+| `useOutputFolderCheckCommand.ts` | „Ordner prüfen…“ im Hilfe-Menü und im Menü „Datei“; das Ergebnis zeigt `OutputFolderCheckOutcomeDialog` (`rooms/output`) in `Help.tsx`                                       |
 | `help.ts`                        | Adresse des Handbuchs je Raum, Ordnung der Befehle auf dem Tastenblatt                                                                                                       |
 | `menu.ts`                        | Das Anwendungsmenü (Menüleiste) aus den Befehlen, in der Sprache der Oberfläche                                                                                              |
 | `NativeMenu.tsx`                 | Schickt das Menü an den Hauptprozess und führt aus, was dort gewählt wird (einmal an der Wurzel)                                                                             |
