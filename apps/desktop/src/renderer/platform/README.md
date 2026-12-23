@@ -85,8 +85,12 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
   (`PaintPDFPage`). In der App macht das pdf.js aus dem Original (`pdfPages.tsx`, erst beim ersten PDF nachgeladen,
   Worker als `?url`); Zustandsgalerie und Tests setzen dort ein Ersatzbild ein.
 - `renderImageRefJPEG()`: ein Bild des Einsatztranskripts (`ImageRef`: Foto, Scan oder umrahmter Ausschnitt, auch aus
-  einer PDF-Seite) als JPEG, für die Bilder im eingebetteten Viewer der Vorschau. Adresse und PDF-Zeichner reicht der
+  einer PDF-Seite) als JPEG, für die Bilder im eingebetteten Viewer der Vorschau und für die Ausgabe. Adresse und PDF-Zeichner reicht der
   Aufrufer herein (`useMediaAddress()`, `usePDFPagePainter()`), damit die Zustandsgalerie auch hier Ersatz bekommt.
+- `OutputDrawingResponder`: Komponente ohne Aussehen, genau einmal in `shell/App.tsx`. Sie zeichnet für die Ausgabe, was
+  FFmpeg nicht kann, sobald der Hauptprozess danach fragt: die Leisten des Montagevideos (die Funktion dafür reicht `shell`
+  aus `montage` herein, weil `platform` dieses Modul nicht kennt) und Bilder aus PDF-Seiten (`renderImageRefJPEG()`).
+  Geht ein Bild nicht, antwortet sie `null`, und die Ausgabe schreibt ohne dieses Bild weiter.
 - `applyVolume()`, `releaseVolume()`: geben einem Player beim Anhören die Lautstärke, die die Aufnahme im Montagevideo
   hat (Web Audio), und nehmen ihn aus dem Graphen, solange er nicht gebraucht wird (ein späteres `applyVolume()`
   verbindet ihn wieder, denn Web Audio nimmt ein Medienelement nur einmal an); `getAppliedVolumeOfSource()` liest sie

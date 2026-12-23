@@ -6,7 +6,8 @@ import { RouterProvider, type RouterHistory } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { bindKeys } from "../commands/index.ts";
 import { I18nRoot } from "../i18n/index.ts";
-import { createQueryClient, PlatformProvider, type Platform } from "../platform/index.ts";
+import { renderMontageOverlayPNGs } from "../montage/index.ts";
+import { createQueryClient, OutputDrawingResponder, PlatformProvider, type Platform } from "../platform/index.ts";
 import { ALL_COMMANDS } from "./commands.ts";
 import { Devtools } from "./Devtools.tsx";
 import { NativeMenu } from "./NativeMenu.tsx";
@@ -31,6 +32,7 @@ export function App(props: { platform: Platform; history?: RouterHistory }) {
     <I18nRoot>
       <PlatformProvider platform={props.platform} queryClient={queryClient}>
         <NativeMenu />
+        <OutputDrawingResponder renderMontageOverlayPNGs={renderMontageOverlayPNGs} />
         <RouterProvider router={router} />
         <Devtools router={router} />
       </PlatformProvider>

@@ -43,6 +43,7 @@ export {
   setSessionOutputOutcome,
 } from "./outputRun.ts";
 export { renderImageRefJPEG } from "./imageRefJPEG.ts";
+export { OutputDrawingResponder } from "./OutputDrawingResponder.tsx";
 export { KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
 export { PDFPagePainterProvider, usePDFPagePainter, type PaintPDFPage } from "./pdfPages.tsx";
