@@ -45,7 +45,7 @@ beides auskommt: `montage/index.ts` (was an einer Stelle der Montage einzublende
 | `loadEmbeddedViewer.ts`                      | setzt Gerüst und Regeln des Viewers ein, startet sein Skript (`runViewer`) mit dem `MontagePreviewPlayer`, hängt Tooltips, Meldungen und Bitten an                                                      |
 | `viewerStyle.ts`                             | `VIEWER_CSS` als `@layer viewer`; `embeddedViewer.css` (das Aussehen in der App) steht ohne Schicht darüber und gewinnt ohne Blick auf die Spezifität                                                   |
 | `embeddedViewer.css`                         | wie der Viewer in der App aussieht; Schriften und Tokens kommen aus `renderer/embedded-viewer.css`                                                                                                      |
-| `montagePreviewPlayer.ts`                    | gibt sich dem Skript als sein `<video>` aus (`ViewerHost`): eigener Abspielkopf, führt die Originale nach, lässt die Schildchen setzen                                                                  |
+| `montagePreviewPlayer.ts`                    | gibt sich dem Skript als sein `<video>` aus (`ViewerHost`): eigene Abspielmarke, führt die Originale nach, lässt die Schildchen setzen                                                                  |
 | `videoStandIn.ts`                            | was das Skript für sein `<video>` hält: Eigenschaften, Methoden und Ereignisse, hinter denen der Player steht                                                                                           |
 | `montagePlayhead.ts`, `montageMoment.ts`     | reine Rechnung: die Stelle der Montage über die Zeit; welche Originale an einer Stelle laufen und wo in ihrer Datei                                                                                     |
 | `contextColumn.ts`                           | die Spalte „Kontext“: öffnen, schließen und melden, dass es geschah                                                                                                                                     |
@@ -112,8 +112,8 @@ Schildchen in der Bildmitte. Das Montagevideo sagt es nicht.
 
 Gemessen in der gebauten App mit 479 Videos, drei langen Tonaufnahmen und 6000 Zeilen über fast zehn Stunden: vom
 Klick auf „Vorschau“ bis zur ersten Zeile 2,9 s (davon 0,4 s im Hauptprozess), ein Sprung 0,1 s, die Suche nach einem
-einzelnen Buchstaben 0,75 s, Abspielen mit „läuft mit“ bei 60 Bildern je Sekunde. Das Fenster braucht dabei rund 0,3
-GB mehr.
+einzelnen Buchstaben 0,75 s, Abspielen mit „läuft mit“ bei 60 Bildern je Sekunde. Das Fenster braucht dabei rund
+0,3 GB mehr.
 
 ## Datenfluss
 
