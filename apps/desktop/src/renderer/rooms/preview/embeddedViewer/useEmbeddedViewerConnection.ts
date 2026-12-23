@@ -127,6 +127,15 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
   // leaves the frame (and its playback) alone.
   useEffect(() => syncFrameWithSessionPreview(), [loadKey]);
 
+  /** Sends the frame the tooltips as they are now. */
+  const sendTooltips = useEffectEvent(() => sendToEmbeddedViewer({ type: "setTooltips", tooltipByViewerAction }));
+  const tooltipsKey = JSON.stringify(tooltipByViewerAction);
+  // Syncs the tooltips in the frame with the language of the app and the keyboard layout, both of which can change (the
+  // layout also arrives late) while the frame stands.
+  useEffect(() => {
+    if (isLoaded) sendTooltips();
+  }, [isLoaded, tooltipsKey]);
+
   /** Makes the session time the address names the place to show: remembered for `load`, and sought in a frame that already shows the preview. */
   const showArrival = useEffectEvent((plainDateTimeMs: PlainDateTimeMs) => {
     const seenPreviewView = preview.get().rememberedPreviewView;

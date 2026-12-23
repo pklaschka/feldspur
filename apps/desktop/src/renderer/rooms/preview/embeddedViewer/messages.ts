@@ -91,6 +91,8 @@ export type RoomToEmbeddedViewerMessage =
   | { type: "runAction"; action: EmbeddedViewerActionName; trackIndex?: number }
   /** Go to this session time, with “läuft mit” on (a jump target arrived while the frame is open). */
   | { type: "seek"; plainDateTimeMs: PlainDateTimeMs }
+  /** Other tooltips than `load` brought: the language of the app or the keyboard layout changed. */
+  | { type: "setTooltips"; tooltipByViewerAction: LoadEmbeddedViewerMessage["tooltipByViewerAction"] }
   /** Open or close the column “Kontext”. */
   | { type: "showContext"; isShowing: boolean }
   /**

@@ -1953,6 +1953,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     searchButton.setAttribute("aria-expanded", String(isOpen));
   }
   function focusSearch() {
+    // In full screen only the video is there: the field would take the typing unseen.
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().then(focusSearch, () => {});
+      return;
+    }
     setSearchOpen(true);
     queryInput.focus();
     queryInput.select();

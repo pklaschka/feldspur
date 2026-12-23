@@ -31,6 +31,8 @@ export interface LoadedEmbeddedViewer extends ImageRefJPEGs {
   runAction: (actionName: EmbeddedViewerActionName, deviceTrackIndex?: number) => void;
   /** Goes to a session time, with “läuft mit” on. */
   seekToPlainDateTimeMs: (plainDateTimeMs: PlainDateTimeMs) => void;
+  /** Puts other tooltips on the controls that are commands of the app. */
+  setTooltips: (tooltipByViewerAction: LoadEmbeddedViewerMessage["tooltipByViewerAction"]) => void;
   /** Opens or closes the column “Kontext”. */
   showContext: (isShowing: boolean) => void;
 }
@@ -150,6 +152,7 @@ export function loadEmbeddedViewer(
   return {
     ...imageRefJPEGs,
     pause: montagePreviewPlayer.pause,
+    setTooltips: (tooltipByViewerAction) => setTooltips(frameDocument, tooltipByViewerAction),
     runAction: (actionName, deviceTrackIndex) => {
       if (actionName === EMBEDDED_VIEWER_PAGE_ACTION_NAMES.editCurrentLine) lineRequests.editCurrentLine();
       else viewerHandle.run(actionName, deviceTrackIndex);
