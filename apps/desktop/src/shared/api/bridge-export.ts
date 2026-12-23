@@ -83,6 +83,8 @@ export interface ExportApi {
    * Exports the chosen sessions into the export folder, one subfolder per session, with a shared LIESMICH (readme) on
    * top. Sessions already there in their current state stay untouched. Progress via `onExportRun`.
    *
+   * A folder that cannot be used is an outcome as well (`exportDirError`), not an error.
+   *
    * @returns What became of each session, once it is over; null: the folder dialog was cancelled, nothing started.
    */
   exportProject(request: ProjectExportRequest): Promise<ProjectExportOutcome | null>;

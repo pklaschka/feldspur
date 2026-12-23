@@ -129,7 +129,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     // When: cancelled during the check
     const { outcome } = await exportInto(createExportDir(dir, "abbruch"), { onStep: abortExport });
     // Then: the app reports the cancellation and has written nothing
-    expect(outcome).toEqual({ kind: "cancelled", exportFiles: [] });
+    expect(outcome).toMatchObject({ kind: "cancelled", exportFiles: [] });
     expect(readdirSync(join(dir, "abbruch"))).toEqual([]);
     expect(isExportRunning()).toBe(false);
   });

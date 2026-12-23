@@ -215,6 +215,15 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     store.close();
   });
 
+  it("remembers as the outcome that the export folder is gone", async () => {
+    const { store, ids, out } = await createProject();
+    rmSync(out, { recursive: true });
+    const outcome = await exportAll(store, ids, out, OPTS);
+    expect(outcome.exportDirError?.code).toMatch(/^media\//);
+    expect(getProjectExportOutcome()).toEqual(outcome);
+    store.close();
+  });
+
   it("does not overwrite a foreign LIESMICH", async () => {
     // Given: the target folder already holds the LIESMICH of a single session
     const { store, ids, out } = await createProject();
@@ -222,7 +231,9 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const single = store.getExportRecord(ids[0]!)!.dir;
     // When: this folder is to serve as the project folder, Feldspur refuses and leaves the file as it is
     const before = readFileSync(join(single, "LIESMICH.html"), "utf8");
-    await expect(exportAll(store, ids, single, OPTS)).rejects.toThrow("main/project-export.foreignReadme");
+    const refused = await exportAll(store, ids, single, OPTS);
+    expect(refused.exportDirError?.code).toBe("main/project-export.foreignReadme");
+    expect(getOutcomes(refused)).toEqual(["pending", "pending"]);
     expect(readFileSync(join(single, "LIESMICH.html"), "utf8")).toBe(before);
     expect(isExportRunning()).toBe(false);
     store.close();

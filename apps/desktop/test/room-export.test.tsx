@@ -70,7 +70,7 @@ const EXPORT_RUN: ExportRun = {
   projectSessions: null,
 };
 
-const CANCELLED: SessionExportOutcome = { kind: "cancelled", exportFiles: [] };
+const CANCELLED: SessionExportOutcome = { kind: "cancelled", exportFiles: [], targetExportDir: "/Ausgabe" };
 
 describe("the state of the room", () => {
   it("puts the running export first, then nothing to export, then one that stopped", async () => {
@@ -142,6 +142,7 @@ describe("the rows of the list of files", () => {
         { kind: "sessionTranscript", name: "a.docx", state: "done" },
         { kind: "montageVideo", name: "a.mp4", state: "failed" },
       ],
+      targetExportDir: "/Ausgabe",
     };
     const rows = getExportFileListRows({ kind: "stopped", sessionExportOutcome }, plannedExportFiles);
     expect(rows.map((row) => row.exportFileProgressMark)).toEqual(["inFolder", "failedToWrite"]);

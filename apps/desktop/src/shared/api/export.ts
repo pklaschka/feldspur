@@ -185,10 +185,25 @@ export interface ExportRun {
  * until the next export of the session, `dismissSessionExportOutcome` or the project closes.
  */
 export type SessionExportOutcome =
-  /** Finished; the counts are for the row “Originale geprüft”. */
-  | { kind: "written"; dir: string; tookDurationMs: number; originalsCheckCounts: OriginalsCheckCounts | null }
-  /** Cancelled; finished files stay in the folder. `exportFiles` is empty if nothing had been written yet. */
-  | { kind: "cancelled"; exportFiles: ExportFileProgress[] }
+  | {
+      /** Finished. */
+      kind: "written";
+      dir: string;
+      tookDurationMs: number;
+      /** For the row “Originale geprüft”. */
+      originalsCheckCounts: OriginalsCheckCounts | null;
+      /**
+       * The folder of the session's export before this one, if that lies next to `dir` under another name and is still
+       * there: the session was renamed or got another date, or the folder has a name from before v0.6.0. Feldspur does
+       * not delete it. Null: there is none.
+       */
+      formerSessionExportDir: string | null;
+    }
+  /**
+   * Cancelled; finished files stay in the folder. `exportFiles` is empty if it was cancelled before it was clear what
+   * would be written. `targetExportDir` is the folder this export went into, for exporting there again.
+   */
+  | { kind: "cancelled"; exportFiles: ExportFileProgress[]; targetExportDir: string }
   /** The originals check found something; nothing has been written. */
   | { kind: "held"; originalsCheck: OriginalsCheck; targetExportDir: string }
   | {
@@ -260,6 +275,12 @@ export interface ProjectExportOutcome {
   /** Top-level files that were written (LIESMICH, metadata). */
   files: string[];
   cancelled: boolean;
+  /**
+   * Why the export folder itself could not be used; null if it could. If every session is `pending`, nothing has
+   * begun: the folder is gone, not writable, or holds files that are not Feldspur's own. Otherwise the sessions stand
+   * as they say, and only the shared LIESMICH and what belongs next to it could not be written.
+   */
+  exportDirError: WireError | null;
 }
 
 /** Request for “Alle Einsätze ausgeben” (export all sessions): the project's defaults say the rest. */

@@ -148,6 +148,7 @@ export const WRITTEN: SessionExportOutcome = {
   dir: SESSION_EXPORT_DIR,
   tookDurationMs: toMilliseconds({ minutes: 19 }),
   originalsCheckCounts: ORIGINALS_CHECK_COUNTS,
+  formerSessionExportDir: null,
 };
 
 /** The session as it is right after an export: everything lies in the folder and matches. */

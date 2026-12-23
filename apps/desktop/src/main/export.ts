@@ -29,7 +29,7 @@ import { toFeldspurError, toWire, type FeldspurError } from "@feldspur/core/erro
 import type { SessionExportOutcome } from "../shared/api.ts";
 import { getExportContents } from "./export-contents.ts";
 import { learnMontageRenderDuration } from "./export-duration.ts";
-import { getSessionExportDir, getMontageCacheRoot } from "./export-folder.ts";
+import { findFormerSessionExportDir, getSessionExportDir, getMontageCacheRoot } from "./export-folder.ts";
 import { countOriginalsCheck, prepareExport } from "./export-preparation.ts";
 import { createExportProgress, WHOLE_EXPORT_RUN, type ExportRunStretch } from "./export-progress.ts";
 import { createExportRecordSaver } from "./export-record.ts";
@@ -167,13 +167,14 @@ async function writeSessionExport(
     },
     onFolderStateChange: exportRecordSaver.noteFolderState,
   });
+  const formerSessionExportDir = findFormerSessionExportDir(store, sessionId, dir);
   const tookDurationMs = Date.now() - startedEpochMs;
   exportRecordSaver.saveFinished(exportResult, tookDurationMs);
   const isMontageVideoKept = progress
     .getExportFiles()
     .some((exportFile) => exportFile.kind === "montageVideo" && exportFile.state === "kept");
   if (settings.video && !isMontageVideoKept) learnFromMontageVideo(store, sessionId, settings, exportResult);
-  return { kind: "written", dir: exportResult.dir, tookDurationMs, originalsCheckCounts };
+  return { kind: "written", dir: exportResult.dir, tookDurationMs, originalsCheckCounts, formerSessionExportDir };
 }
 
 /** Room for the montage video beyond its estimate, as the check before writing leaves it (`media/export.ts`). */
@@ -248,7 +249,10 @@ export async function exportSessionInRun(
     surroundings,
     (getFiles) => (getExportFiles = getFiles),
   ).catch((failure: unknown): SessionExportOutcome => {
-    if (signal.aborted) return { kind: "cancelled", exportFiles: getExportFilesAtEnd(getExportFiles(), "pending") };
+    if (signal.aborted) {
+      const exportFiles = getExportFilesAtEnd(getExportFiles(), "pending");
+      return { kind: "cancelled", exportFiles, targetExportDir };
+    }
     const error = toFeldspurError(failure, "main/export");
     log("export", `failed: ${error.code}`);
     const exportFiles = getExportFilesAtEnd(getExportFiles(), "failed");
