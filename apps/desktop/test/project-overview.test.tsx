@@ -157,6 +157,12 @@ describe("key figures", () => {
     expect(metrics.textContent).toContain("Zusammengeführt und ausgegeben mit Feldspur, Version 0.6.0");
   });
 
+  it("says below the input table who was in the field (= „Dabei waren“)", async () => {
+    await openPage();
+    const metrics = getSectionByHeading("Kennwerte für den Methodenteil");
+    expect(metrics.textContent).toMatch(/Im Feld dabei: \d\d\.\d\d\.: TA, TB/);
+  });
+
   it("counts only the sessions with a tick", async () => {
     await openPage();
     await click(getCalendarRows()[1]!.querySelector('input[type="checkbox"]'));
