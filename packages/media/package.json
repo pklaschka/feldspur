@@ -13,7 +13,8 @@
     "./field-calendar": "./src/field-calendar.ts",
     "./dataset": "./src/dataset.ts",
     "./viewer-runtime": "./src/viewer/runtime.ts",
-    "./viewer-style": "./src/viewer/style.ts"
+    "./viewer-style": "./src/viewer/style.ts",
+    "./viewer-tooltips": "./src/viewer/tooltips.ts"
   },
   "dependencies": {
     "@feldspur/core": "workspace:*",

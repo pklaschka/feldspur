@@ -1095,7 +1095,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function updateForPosition() {
     // While someone types a time of day, the running one does not overwrite it.
-    if (!isTypingPlainTime) plainTimeInput.value = toPlainTimeStringAt(state.time);
+    if (!isTypingPlainTime) showRunningPlainTime();
     getElement("current-video-time").textContent = formatVideoTime(state.time);
     seekSlider.value = String(Math.floor(state.time));
     seekSlider.setAttribute(
@@ -1313,6 +1313,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // Not `document.activeElement`: that stays the field while another window is in front, and the time would stand
   // still.
   let isTypingPlainTime = false;
+  /** Whether the field holds a time someone typed and has not gone to yet. */
+  let hasTypedPlainTime = false;
+  /** Whether the field shows the running time although it has the focus (`togglePlaybackFromPlainTime`). */
+  let isClockInFocusedField = false;
   function setPlainTimeError(text: string) {
     getElement("current-plain-time-error").textContent = text;
     if (text) {
@@ -1361,13 +1365,25 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (beforeStartDurationMs < 0) return false;
     return afterEndDurationMs < 0 || beforeStartDurationMs <= afterEndDurationMs;
   }
-  function goToTypedPlainTime() {
+  /** The field as a clock. It can have the focus: its text stays selected then, so the next digit replaces it. */
+  function showRunningPlainTime() {
+    const plainTimeString = toPlainTimeStringAt(state.time);
+    if (plainTimeInput.value === plainTimeString) return;
+    plainTimeInput.value = plainTimeString;
+    if (isClockInFocusedField) plainTimeInput.select();
+  }
+  /** Goes to the typed time of day. Returns whether it is one; if not, the field says so. */
+  function goToTypedPlainTime(): boolean {
     const typedPlainTime = parsePlainTime(plainTimeInput.value);
-    if (!typedPlainTime) return setPlainTimeError("Das ist keine Uhrzeit. Tippe etwa 1305.");
+    if (!typedPlainTime) {
+      setPlainTimeError("Das ist keine Uhrzeit. Tippe etwa 1305.");
+      return false;
+    }
     setPlainTimeError("");
+    hasTypedPlainTime = false;
     const first = viewerData.segments[0];
     const last = viewerData.segments[viewerData.segments.length - 1];
-    if (!first || !last) return;
+    if (!first || !last) return true;
     const targetPlainDateTimeMs = findTypedPlainDateTimeMs(typedPlainTime);
     if (targetPlainDateTimeMs === undefined) {
       seek(isNearerToStart(typedPlainTime.fromDayStartMs, first.c0, last.c1) ? 0 : DURATION_SECONDS, {
@@ -1388,10 +1404,29 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     }
     plainTimeInput.value = toPlainTimeStringAt(state.time);
     plainTimeInput.select();
+    return true;
+  }
+  /**
+   * Space in the field plays and pauses, as everywhere else; no time of day contains one. A time typed but not yet
+   * confirmed is gone to first and played from there, also while something is playing.
+   */
+  function togglePlaybackFromPlainTime() {
+    if (!hasTypedPlainTime) setPlaying(!state.isPlaying);
+    else if (goToTypedPlainTime()) setPlaying(true);
+    else return;
+    // From here on the field shows the running time, until someone goes on typing in it.
+    isTypingPlainTime = false;
+    isClockInFocusedField = true;
+    plainTimeInput.select();
+  }
+  /** Someone works in the field: the running time leaves its text alone. */
+  function holdPlainTime() {
+    isTypingPlainTime = true;
+    isClockInFocusedField = false;
   }
   let isFocusFresh = false;
   plainTimeInput.addEventListener("focus", () => {
-    isTypingPlainTime = true;
+    holdPlainTime();
     isFocusFresh = true;
     plainTimeInput.select();
   });
@@ -1401,17 +1436,29 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (isFocusFresh && plainTimeInput.selectionStart === plainTimeInput.selectionEnd) plainTimeInput.select();
     isFocusFresh = false;
   });
+  plainTimeInput.addEventListener("pointerdown", holdPlainTime);
   plainTimeInput.addEventListener("input", () => {
+    holdPlainTime();
+    hasTypedPlainTime = true;
     isFocusFresh = false;
     setPlainTimeError("");
   });
   plainTimeInput.addEventListener("blur", () => {
     isTypingPlainTime = false;
+    isClockInFocusedField = false;
+    hasTypedPlainTime = false;
     setPlainTimeError("");
     plainTimeInput.value = toPlainTimeStringAt(state.time);
   });
   plainTimeInput.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
+    if (event.key === " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      if (!event.repeat) togglePlaybackFromPlainTime();
+      return;
+    }
+    // Moving the caret or deleting: the text must not change under it.
+    if (!["Shift", "Control", "Alt", "Meta", "Tab"].includes(event.key)) holdPlainTime();
     if (event.key === "Enter") {
       event.preventDefault();
       goToTypedPlainTime();

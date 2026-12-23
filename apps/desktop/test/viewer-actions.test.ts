@@ -149,6 +149,9 @@ class FakeVideo extends EventTarget {
   }
 }
 
+/** The video of the viewer shown last, to stop it after the test. */
+let shownVideo: FakeVideo | undefined;
+
 /** The skeleton of the viewer in its app version, from a session with nothing but one context item. */
 function getAppBodyHtml(): string {
   const store = ProjectStore.open(":memory:");
@@ -219,6 +222,7 @@ function showViewer(
   document.getElementById("context-list")!.innerHTML =
     '<li class="context-item" id="ctx-1"><h3>Zwischenstand</h3></li><li class="context-item" id="ctx-2"><h3>Lageplan</h3></li>';
   const video = new FakeVideo();
+  shownVideo = video;
   const mix = vi.fn<ViewerHost["mix"]>();
   runViewer(readMp4Audio, { video: video as unknown as HTMLVideoElement, mix, ...hostOptions });
   return { viewer: (window as unknown as { feldspur: ViewerHandle }).feldspur, video, mix };
@@ -258,6 +262,8 @@ beforeEach(() => {
   documentListeners = vi.spyOn(document, "addEventListener");
 });
 afterEach(async () => {
+  // A playing viewer asks for frame after frame, also when its page is gone.
+  if (shownVideo?.paused === false) shownVideo.pause();
   (document.activeElement as HTMLElement | null)?.blur();
   // Let the frames the script has asked for run while its page still stands.
   for (let frameCount = 0; frameCount < 3; frameCount++) await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -452,6 +458,57 @@ describe("Viewer: time of day field", () => {
     // Then: the first click selects all, a second one only places the caret
     expect(clickIntoField()).toEqual([0, 8]);
     expect(clickIntoField()).toEqual([3, 3]);
+  });
+
+  it("plays and pauses with space, and shows the running time until someone types again", () => {
+    const { viewer, video } = showViewer();
+    typePlainTime("1005");
+    // When: space, with the confirmed time selected
+    expect(pressKey(" ")).toBe(true);
+    // Then: it plays from there; the field stays free of the space and runs along, its text selected
+    expect(video.paused).toBe(false);
+    viewer.seek(460);
+    const plainTimeField = getPlainTimeField();
+    expect(plainTimeField.value).toBe("10:05:10");
+    expect([plainTimeField.selectionStart, plainTimeField.selectionEnd]).toEqual([0, 8]);
+    // When: a digit is typed
+    plainTimeField.value = "1";
+    plainTimeField.dispatchEvent(new Event("input", { bubbles: true }));
+    viewer.seek(470);
+    // Then: the running time leaves it alone
+    expect(plainTimeField.value).toBe("1");
+    // When / Then: nothing typed and not confirmed, space pauses
+    typePlainTime("1006");
+    pressKey(" ");
+    expect(video.paused).toBe(true);
+    expect(plainTimeField.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it.each([true, false])(
+    "goes to a typed, unconfirmed time with space and plays from there (playing: %s)",
+    (isPlaying) => {
+      const { viewer, video } = showViewer();
+      if (isPlaying) viewer.run("togglePlayback");
+      const plainTimeField = getPlainTimeField();
+      plainTimeField.focus();
+      plainTimeField.value = "1005";
+      plainTimeField.dispatchEvent(new Event("input", { bubbles: true }));
+      pressKey(" ");
+      expect(viewer.state.time).toBe(450);
+      expect(video.paused).toBe(false);
+    },
+  );
+
+  it("does not play with space when the typed text is no time of day", () => {
+    const { video } = showViewer();
+    const plainTimeField = getPlainTimeField();
+    plainTimeField.focus();
+    plainTimeField.value = "2970";
+    plainTimeField.dispatchEvent(new Event("input", { bubbles: true }));
+    pressKey(" ");
+    expect(video.paused).toBe(true);
+    expect(plainTimeField.value).toBe("2970");
+    expect(plainTimeField.getAttribute("aria-invalid")).toBe("true");
   });
 
   it.each(["2460", "1260", "abc", "", "1:2:3:4", "1234567"])("says that “%s” is not a time of day", (typedText) => {

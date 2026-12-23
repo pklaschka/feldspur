@@ -11,6 +11,7 @@
  * viewer in the app is `embeddedViewer.css` here, over the viewer's own rules (`viewerStyle.ts`).
  */
 import "./embeddedViewer.css";
+import { attachTooltips } from "@feldspur/media/viewer-tooltips";
 import {
   getMessageTargetOrigin,
   isMessageFromOwnOrigin,
@@ -46,6 +47,8 @@ function handleRoomMessage(message: RoomToEmbeddedViewerMessage): void {
     loadedEmbeddedViewer?.showImageRefJPEG(message.imageRefIndex, message.jpegBytes);
 }
 
+// First of all: a key the app takes closes an open tooltip too.
+attachTooltips();
 // Before the viewer's script attaches its own listeners: the app is asked first about every key.
 forwardKeysToApp(window, window.parent as Window & typeof globalThis);
 leaveFullscreenOnEscape(window);

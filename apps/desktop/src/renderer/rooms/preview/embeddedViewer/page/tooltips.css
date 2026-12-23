@@ -1,0 +1,13 @@
+/*
+ * The tooltips of the page (`packages/media/src/viewer/tooltips.ts`), dressed as those of the app
+ * (`ui/Tooltip.module.css`). The script places them, so nothing here says where they stand.
+ * Part of `embeddedViewer.css`, which says how the layers stand.
+ */
+@layer app {
+  .title-tooltip {
+    border-radius: var(--radius-control);
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-small);
+    box-shadow: var(--shadow-floating);
+  }
+}

@@ -10,7 +10,7 @@
  * `formatSessionTranscriptHtml` when montage video and viewer are chosen, and writes the result as .html next to the
  * video; the basis is the same session transcript (`SessionTranscript`, `packages/media/src/session-transcript.ts`) as
  * for the .docx. This file runs in Node (main process) and builds the page; in the browser only what `getViewerScript`
- * embeds runs: `runtime.ts` (behaviour) and `mp4-audio.ts` (reading audio tracks). Look: `style.ts`, fonts:
+ * embeds runs: `runtime.ts` (behaviour), `mp4-audio.ts` (reading audio tracks) and `tooltips.ts`. Look: `style.ts`, fonts:
  * `fonts.ts`. The pieces: stage with video and timeline (`stage-html.ts`), session transcript (`sheet-html.ts`) with
  * its lines (`session-transcript-entry-html.ts`), context (`context-html.ts`), dialogs (`dialogs-html.ts`), data for
  * the script (`viewer-data.ts`). Described for researchers in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer
@@ -27,6 +27,7 @@ import { formatSessionTranscriptEntriesHtml } from "./session-transcript-entry-h
 import { formatSheetHtml } from "./sheet-html.ts";
 import { formatStageHtml } from "./stage-html.ts";
 import { VIEWER_CSS } from "./style.ts";
+import { attachTooltips } from "./tooltips.ts";
 import { formatDisplayDate, getViewerData } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
 
@@ -65,7 +66,7 @@ function formatFontCSS(): string {
  * `runViewer` gets `readMp4Audio` as an argument, because there is no shared module in the browser.
  */
 export function getViewerScript(): string {
-  const script = `"use strict";\n(${runViewer.toString()})(${readMp4Audio.toString()});`;
+  const script = `"use strict";\n(${attachTooltips.toString()})();\n(${runViewer.toString()})(${readMp4Audio.toString()});`;
   // A “</script” in the source text would end the script element.
   return script.replace(/<\/(script)/gi, "<\\/$1");
 }

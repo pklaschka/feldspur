@@ -258,6 +258,51 @@ try {
     await page.keyboard.press("Escape");
   });
 
+  await step("V-06: Space in the time of day field plays and pauses", async () => {
+    // Given: a confirmed time, its text selected
+    await goToPlainTime(frame, "100030");
+    // When: space
+    await page.keyboard.press("Space");
+    // Then: it plays, and the field runs along instead of holding a space
+    await frame.waitForFunction(
+      () => document.querySelector<HTMLInputElement>("#current-plain-time")!.value === "10:00:32",
+    );
+    await page.keyboard.press("Space");
+    await frame.locator("#play[aria-label='Abspielen']").waitFor();
+    // When: a time typed but not confirmed, then space
+    await page.keyboard.type("101000");
+    await page.keyboard.press("Space");
+    // Then: it plays from there
+    await frame.waitForFunction(
+      () => document.querySelector<HTMLInputElement>("#current-plain-time")!.value === "10:10:01",
+    );
+    await page.keyboard.press("Space");
+    await frame.locator("#play[aria-label='Abspielen']").waitFor();
+  });
+
+  await step("V-06: Controls and marks explain themselves with the tooltips of the app", async () => {
+    const tooltip = frame.locator(".title-tooltip");
+    // When / Then: over a button at the bottom, at the edge and on the time line the text appears, inside the frame
+    for (const [selector, text] of [
+      ["#play", /Abspielen oder anhalten/],
+      ["#follow", /läuft beim Abspielen mit/],
+      ["#episodes .segment", /Episode 1|Aufnahmen/],
+    ] as const) {
+      await frame.locator(selector).first().hover();
+      await tooltip.filter({ hasText: text, visible: true }).waitFor();
+      const isInside = await tooltip.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+      });
+      expectThat(isInside, `The tooltip of ${selector} is cut off`);
+      // The browser has no title left to show a second tooltip.
+      expectThat((await frame.locator(`${selector}[title]:hover`).count()) === 0, `${selector} kept its title`);
+    }
+    // When / Then: a key the app takes closes it
+    await page.keyboard.press("ArrowDown");
+    await tooltip.waitFor({ state: "hidden" });
+  });
+
   await step("V-04: Photo and diary page stand once, each at its time, drawn from the originals", async () => {
     await goToPlainTime(frame, "100030");
     expectThat((await readViewer(frame)).currentLineText.includes("F-001"), "The photo is not current at its time");
