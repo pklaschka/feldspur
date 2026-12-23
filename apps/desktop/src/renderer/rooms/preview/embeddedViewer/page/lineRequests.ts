@@ -5,9 +5,9 @@
 import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
 import type { ViewReporting } from "./viewReporting.ts";
 import {
-  findCurrentTranscriptLine,
-  findTranscriptLine,
-  getLinePositionSeconds,
+  findCurrentSessionTranscriptLine,
+  findSessionTranscriptLine,
+  getSessionTranscriptLinePositionSeconds,
   type SendToRoom,
 } from "./viewerPage.ts";
 
@@ -43,22 +43,22 @@ export function attachLineRequests(input: LineRequestsInput): LineRequests {
    *
    * @returns The line's index in `SessionPreview.sessionTranscriptEntryOrigins`.
    */
-  const leaveThroughLine = (transcriptLine: HTMLElement): number | null => {
-    const sessionTranscriptEntryIndex = Number(transcriptLine.dataset.i);
+  const leaveThroughLine = (sessionTranscriptLine: HTMLElement): number | null => {
+    const sessionTranscriptEntryIndex = Number(sessionTranscriptLine.dataset.i);
     if (!Number.isInteger(sessionTranscriptEntryIndex)) return null;
     input.pause();
     // Back in the room this line shall stand there as the current one, also when another one was playing.
-    if (transcriptLine.getAttribute("aria-current") !== "true")
-      viewerHandle.seek(getLinePositionSeconds(transcriptLine), {
+    if (sessionTranscriptLine.getAttribute("aria-current") !== "true")
+      viewerHandle.seek(getSessionTranscriptLinePositionSeconds(sessionTranscriptLine), {
         shouldFollow: true,
         lineIndex: sessionTranscriptEntryIndex,
       });
     viewReporting.reportCurrentLine();
     return sessionTranscriptEntryIndex;
   };
-  const requestEdit = (transcriptLine: HTMLElement | null): boolean => {
-    if (!transcriptLine?.querySelector(".edit")) return false;
-    const sessionTranscriptEntryIndex = leaveThroughLine(transcriptLine);
+  const requestEdit = (sessionTranscriptLine: HTMLElement | null): boolean => {
+    if (!sessionTranscriptLine?.querySelector(".edit")) return false;
+    const sessionTranscriptEntryIndex = leaveThroughLine(sessionTranscriptLine);
     if (sessionTranscriptEntryIndex === null) return false;
     sendToRoom({ type: "editRequested", sessionTranscriptEntryIndex });
     return true;
@@ -66,13 +66,13 @@ export function attachLineRequests(input: LineRequestsInput): LineRequests {
 
   frameDocument.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest(".edit")) requestEdit(findTranscriptLine(target));
+    if (target?.closest(".edit")) requestEdit(findSessionTranscriptLine(target));
     else if (target?.closest('[data-action="sync-device-clock"]')) {
-      const transcriptLine = findTranscriptLine(target);
-      const sessionTranscriptEntryIndex = transcriptLine && leaveThroughLine(transcriptLine);
+      const sessionTranscriptLine = findSessionTranscriptLine(target);
+      const sessionTranscriptEntryIndex = sessionTranscriptLine && leaveThroughLine(sessionTranscriptLine);
       if (sessionTranscriptEntryIndex != null)
         sendToRoom({ type: "deviceClockSyncRequested", sessionTranscriptEntryIndex });
     } else if (target?.closest("#all-keys-button")) sendToRoom({ type: "keySheetRequested" });
   });
-  return { editCurrentLine: () => requestEdit(findCurrentTranscriptLine(frameDocument)) };
+  return { editCurrentLine: () => requestEdit(findCurrentSessionTranscriptLine(frameDocument)) };
 }

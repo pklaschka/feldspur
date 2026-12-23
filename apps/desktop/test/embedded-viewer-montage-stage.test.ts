@@ -75,7 +75,7 @@ const MONTAGE_PREVIEW: MontagePreview = {
 /** The stage at a position of the montage; `problemSourceId` names an original that is not at its place. */
 function showStageAt(montageMs: number, montageStage = createStage(), missingSourceId = "") {
   montageStage.show(getMontageMomentAt(MONTAGE_PREVIEW, montageMs), montageMs, (sourceId) =>
-    sourceId === missingSourceId ? ORIGINAL_PROBLEMS.missing : null,
+    sourceId === missingSourceId ? "missing" : null,
   );
   return montageStage;
 }

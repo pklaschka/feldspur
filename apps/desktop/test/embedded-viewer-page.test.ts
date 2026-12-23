@@ -49,10 +49,14 @@ function findLine(
   const sessionTranscriptEntryIndex = SESSION_PREVIEW.sessionTranscriptEntryOrigins.findIndex(
     (origin, originIndex) => originIndex > afterIndex && origin?.kind === kind,
   );
-  const transcriptLine = document.querySelector<HTMLElement>(
+  const sessionTranscriptLine = document.querySelector<HTMLElement>(
     `#scroll li.transcript-line[data-i="${sessionTranscriptEntryIndex}"]`,
   )!;
-  return { sessionTranscriptEntryIndex, transcriptLine, positionSeconds: Number(transcriptLine.dataset.m) / 1000 };
+  return {
+    sessionTranscriptEntryIndex,
+    sessionTranscriptLine,
+    positionSeconds: Number(sessionTranscriptLine.dataset.m) / 1000,
+  };
 }
 
 /** The viewer lays its time line out anew a frame after the column “Kontext” opened or closed: lets that happen. */
@@ -146,11 +150,11 @@ describe("page of the embedded viewer: after load", () => {
 describe("page of the embedded viewer: what a line asks of the room", () => {
   it("pencil: makes the line the current one, reports the view to come back to, then asks to edit", () => {
     const { messages, viewerHandle } = loadPage();
-    const { sessionTranscriptEntryIndex, transcriptLine, positionSeconds } = findLine("line");
+    const { sessionTranscriptEntryIndex, sessionTranscriptLine, positionSeconds } = findLine("line");
     void viewerHandle.run("togglePlayback");
     messages.length = 0;
     // When: the pencil of a line that is not the current one
-    transcriptLine.querySelector<HTMLElement>(".edit")!.click();
+    sessionTranscriptLine.querySelector<HTMLElement>(".edit")!.click();
     // Then: paused there, the view reported with “läuft mit” and without a top line, then the request
     expect(viewerHandle.state).toMatchObject({ isPlaying: false, time: positionSeconds });
     expect(messages).toEqual([
@@ -360,22 +364,25 @@ describe("gallery: the preview with very many lines", () => {
   it("adds the lines in the order of the montage, each with a number and an origin of its own", () => {
     const manyLinesSessionPreview = createManyLinesSessionPreview(SESSION_PREVIEW, 500);
     document.body.innerHTML = manyLinesSessionPreview.bodyHtml;
-    const transcriptLines = [...document.querySelectorAll<HTMLElement>("li.transcript-line")];
-    expect(transcriptLines).toHaveLength(SESSION_PREVIEW.sessionTranscriptEntryOrigins.length + 500);
-    expect(manyLinesSessionPreview.sessionTranscriptEntryOrigins).toHaveLength(transcriptLines.length);
-    expect(transcriptLines.map((transcriptLine) => Number(transcriptLine.dataset.i))).toEqual(
-      transcriptLines.map((_, sessionTranscriptEntryIndex) => sessionTranscriptEntryIndex),
+    const sessionTranscriptLines = [...document.querySelectorAll<HTMLElement>("li.transcript-line")];
+    expect(sessionTranscriptLines).toHaveLength(SESSION_PREVIEW.sessionTranscriptEntryOrigins.length + 500);
+    expect(manyLinesSessionPreview.sessionTranscriptEntryOrigins).toHaveLength(sessionTranscriptLines.length);
+    expect(sessionTranscriptLines.map((sessionTranscriptLine) => Number(sessionTranscriptLine.dataset.i))).toEqual(
+      sessionTranscriptLines.map((_, sessionTranscriptEntryIndex) => sessionTranscriptEntryIndex),
     );
-    const montagePositions = transcriptLines.map((transcriptLine) => Number(transcriptLine.dataset.m));
+    const montagePositions = sessionTranscriptLines.map((sessionTranscriptLine) =>
+      Number(sessionTranscriptLine.dataset.m),
+    );
     expect(montagePositions).toEqual(montagePositions.toSorted((a, b) => a - b));
     expect(manyLinesSessionPreview.contentKey).not.toBe(SESSION_PREVIEW.contentKey);
     // And: an added line names its own time of day, which is that of its origin
-    const addedLineIndex = transcriptLines.findIndex(
-      (transcriptLine) => transcriptLine.querySelector(".body")?.textContent === "Wer entscheidet das denn?",
+    const addedLineIndex = sessionTranscriptLines.findIndex(
+      (sessionTranscriptLine) =>
+        sessionTranscriptLine.querySelector(".body")?.textContent === "Wer entscheidet das denn?",
     );
     const addedOrigin = manyLinesSessionPreview.sessionTranscriptEntryOrigins[addedLineIndex];
     expect(addedOrigin).toMatchObject({ kind: "line" });
-    const plainTimeString = transcriptLines[addedLineIndex]!.querySelector(".line-plain-time")!.textContent;
+    const plainTimeString = sessionTranscriptLines[addedLineIndex]!.querySelector(".line-plain-time")!.textContent;
     expect(new Date(addedOrigin!.kind === "line" ? addedOrigin!.plainDateTimeMs : 0).toISOString()).toContain(
       `T${plainTimeString}`,
     );

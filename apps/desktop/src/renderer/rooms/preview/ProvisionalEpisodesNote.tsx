@@ -5,14 +5,13 @@
  */
 import { Trans } from "@lingui/react/macro";
 import type { SessionView } from "../../../shared/api.ts";
+import { isRecording } from "../../files/index.ts";
 import { Badge } from "../../ui/index.ts";
-
-const hasRecording = (sessionView: SessionView) =>
-  sessionView.sources.some((source) => source.kind === "audio" || source.kind === "video");
 
 /** Says that the episodes are provisional while no sound track is analysed yet; otherwise nothing. */
 export function ProvisionalEpisodesNote({ sessionView }: { sessionView: SessionView }) {
-  const isProvisional = sessionView.session.episodes && sessionView.episodes === null && hasRecording(sessionView);
+  const isProvisional =
+    sessionView.session.episodes && sessionView.episodes === null && sessionView.sources.some(isRecording);
   if (!isProvisional) return null;
   return (
     <Badge>

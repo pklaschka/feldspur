@@ -4,7 +4,11 @@
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { ViewerHandle, ViewerViewState } from "@feldspur/media/viewer-runtime";
-import { getLinePositionSeconds, TRANSCRIPT_LINE_SELECTOR, type SendToRoom } from "./viewerPage.ts";
+import {
+  getSessionTranscriptLinePositionSeconds,
+  SESSION_TRANSCRIPT_LINE_SELECTOR,
+  type SendToRoom,
+} from "./viewerPage.ts";
 
 /** How often the page looks whether the view changed, in ms; a jump is reported at once. */
 const REPORT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 400 });
@@ -19,18 +23,18 @@ function findTopLine(frameDocument: Document): ViewerViewState["topLine"] {
   const scroller = frameDocument.getElementById("scroll");
   if (!scroller) return null;
   const scrollerTop = scroller.getBoundingClientRect().top;
-  const transcriptLines = frameDocument.querySelectorAll<HTMLElement>(TRANSCRIPT_LINE_SELECTOR);
+  const sessionTranscriptLines = frameDocument.querySelectorAll<HTMLElement>(SESSION_TRANSCRIPT_LINE_SELECTOR);
   let firstIndex = 0;
-  let lastIndex = transcriptLines.length - 1;
+  let lastIndex = sessionTranscriptLines.length - 1;
   while (firstIndex < lastIndex) {
     const middleIndex = (firstIndex + lastIndex) >> 1;
-    if (transcriptLines[middleIndex]!.getBoundingClientRect().bottom > scrollerTop) lastIndex = middleIndex;
+    if (sessionTranscriptLines[middleIndex]!.getBoundingClientRect().bottom > scrollerTop) lastIndex = middleIndex;
     else firstIndex = middleIndex + 1;
   }
-  const topLine = transcriptLines[firstIndex];
+  const topLine = sessionTranscriptLines[firstIndex];
   if (!topLine) return null;
   return {
-    positionSeconds: getLinePositionSeconds(topLine),
+    positionSeconds: getSessionTranscriptLinePositionSeconds(topLine),
     offsetFromTopPx: Math.round(topLine.getBoundingClientRect().top - scrollerTop),
   };
 }

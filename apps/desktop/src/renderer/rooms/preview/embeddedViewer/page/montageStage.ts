@@ -22,12 +22,6 @@ const MONTAGE_ID_EXPLANATION =
 /** What the tag of the videos without a cell explains. */
 const VIDEOS_WITHOUT_CELL_EXPLANATION = `Das Bild zeigt höchstens ${MAX_TILES} Videos zugleich. Von den übrigen läuft nur der Ton.`;
 
-/** The notice in the cell of a video that cannot be shown, with the name of its file. */
-const formatOriginalProblem = (originalProblem: OriginalProblem, fileName: string) =>
-  originalProblem === ORIGINAL_PROBLEMS.missing
-    ? `Original fehlt: ${fileName}`
-    : `${fileName} lässt sich nicht abspielen`;
-
 /**
  * “V-02 · Kamera Stativ”: short label and device of a recording, as the design writes them. `MontagePreviewMedia.label`
  * carries both with a space between (“V-02 Kamera Stativ”); a short label has no space of its own.
@@ -130,7 +124,7 @@ export class MontageStage {
 
     const noticeByCell = montageMoment.videos.map((video) => {
       const originalProblem = getOriginalProblem(video.sourceId);
-      return originalProblem && formatOriginalProblem(originalProblem, video.fileName);
+      return originalProblem && ORIGINAL_PROBLEMS[originalProblem](video.fileName);
     });
     const shotKey = JSON.stringify([montageMoment.shotIndex, noticeByCell]);
     if (shotKey === this.#shownShotKey) return;

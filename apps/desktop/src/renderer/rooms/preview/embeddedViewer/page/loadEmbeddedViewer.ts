@@ -17,7 +17,7 @@ import { createMontagePreviewPlayer, type MontagePreviewPlayer } from "./montage
 import { showOriginalNotes } from "./originalNotes.ts";
 import { requestImageRefJPEGsInSight, type ImageRefJPEGs } from "./imageRefJPEGs.ts";
 import { startViewReporting } from "./viewReporting.ts";
-import { findCurrentTranscriptLine, getViewerHandle, type SendToRoom } from "./viewerPage.ts";
+import { findCurrentSessionTranscriptLine, getViewerHandle, type SendToRoom } from "./viewerPage.ts";
 import { addViewerStyle } from "./viewerStyle.ts";
 
 /** What the page can do with the viewer once it stands; one entry per message of the room after `load`. */
@@ -145,7 +145,7 @@ function focusCurrentLine(frameWindow: Window): void {
     frameWindow.requestAnimationFrame(() => focusCurrentLine(frameWindow));
     return;
   }
-  const currentLine = findCurrentTranscriptLine(frameWindow.document);
+  const currentLine = findCurrentSessionTranscriptLine(frameWindow.document);
   if (!currentLine) return;
   currentLine.tabIndex = -1;
   frameWindow.focus();

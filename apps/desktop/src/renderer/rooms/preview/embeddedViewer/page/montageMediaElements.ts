@@ -44,13 +44,13 @@ export interface MontagePlaybackState extends Readonly<MontageSoundSettings> {
   playbackRate: number;
 }
 
-/** Why an original shows no picture and gives no sound. */
+/** Why an original shows no picture and gives no sound, each with the notice in its cell, by the name of its file. */
 export const ORIGINAL_PROBLEMS = {
   /** The file is not at its place (the room said so with `load`). */
-  missing: "missing",
+  missing: (fileName) => `Original fehlt: ${fileName}`,
   /** The file is there, but the media element reported an error. */
-  unplayable: "unplayable",
-} as const satisfies Record<string, string>;
+  unplayable: (fileName) => `${fileName} lässt sich nicht abspielen`,
+} as const satisfies Record<string, (fileName: string) => string>;
 /** Why an original shows no picture and gives no sound (`ORIGINAL_PROBLEMS`). */
 export type OriginalProblem = keyof typeof ORIGINAL_PROBLEMS;
 
@@ -115,8 +115,8 @@ export class MontageMediaElements {
   /** Why an original cannot run; `null`: nothing known against it. */
   getOriginalProblem(sourceId: string): OriginalProblem | null {
     if (this.#originals.missingSourceIds.has(sourceId) || !this.#originals.mediaAddressBySourceId[sourceId])
-      return ORIGINAL_PROBLEMS.missing;
-    return this.#unplayableSourceIds.has(sourceId) ? ORIGINAL_PROBLEMS.unplayable : null;
+      return "missing";
+    return this.#unplayableSourceIds.has(sourceId) ? "unplayable" : null;
   }
 
   /**

@@ -18,8 +18,8 @@ const MADE_UP_SENTENCES = [
 const MADE_UP_SPEAKERS = ["I: ", "B1: ", "B2: "];
 
 /** Sets the text of the part of a line that `selector` finds. */
-function setText(transcriptLine: Element, selector: string, text: string): void {
-  const part = transcriptLine.querySelector(selector);
+function setText(sessionTranscriptLine: Element, selector: string, text: string): void {
+  const part = sessionTranscriptLine.querySelector(selector);
   if (part) part.textContent = text;
 }
 
@@ -86,8 +86,8 @@ export function createManyLinesSessionPreview(sessionPreview: SessionPreview, ad
   // The lines are numbered in the order they stand in; the origins follow the same order.
   skeleton.content
     .querySelectorAll("li.transcript-line")
-    .forEach((transcriptLine, sessionTranscriptEntryIndex) =>
-      transcriptLine.setAttribute("data-i", String(sessionTranscriptEntryIndex)),
+    .forEach((sessionTranscriptLine, sessionTranscriptEntryIndex) =>
+      sessionTranscriptLine.setAttribute("data-i", String(sessionTranscriptEntryIndex)),
     );
   return {
     ...sessionPreview,

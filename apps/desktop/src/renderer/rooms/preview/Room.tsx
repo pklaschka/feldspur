@@ -4,11 +4,11 @@
  * and script as the exported HTML file, embedded in a frame (`embeddedViewer/`). This file fetches the data and puts
  * the lead and the frame together; the states that stand in the frame's place are files of their own.
  */
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useId } from "react";
 import type { PlainDateTimeMs } from "@feldspur/core/time";
-import type { SessionView } from "../../../shared/api.ts";
+import type { SessionPreview, SessionView } from "../../../shared/api.ts";
 import { getSessionPreviewQuery, getSessionViewQuery, usePlatform } from "../../platform/index.ts";
 import { EmbeddedViewer } from "./embeddedViewer/EmbeddedViewer.tsx";
 import { OutdatedPreviewNote } from "./OutdatedPreviewNote.tsx";
@@ -23,8 +23,8 @@ import styles from "./Room.module.css";
  * The room “Vorschau” of a session: at the top the lead (“Hier kommt alles zusammen.”, the note on uncertain files,
  * the switch “Zwischenzeiten überspringen”), below it the embedded viewer over the rest of the room. While the preview
  * is being built, could not be built, or has nothing to show, a placeholder or message stands in the viewer's place;
- * the lead stays. A preview that could not be built anew stays with a note above it. An address with `?plainDateTimeMs=` opens at that session time, otherwise the room opens where it
- * was last seen. Reads the session's view itself; the route has loaded it.
+ * the lead stays. A preview that could not be built anew stays with a note above it. An address with
+ * `?plainDateTimeMs=` opens at that session time, otherwise the room opens where it was last seen. Reads the session's view itself; the route has loaded it.
  */
 export function PreviewRoom({ sessionId }: { sessionId: string }) {
   const platform = usePlatform();
@@ -33,7 +33,7 @@ export function PreviewRoom({ sessionId }: { sessionId: string }) {
   return (
     <section className={styles.room} aria-labelledby={headingId}>
       <PreviewLead sessionView={sessionView} headingId={headingId} />
-      <PreviewStage sessionView={sessionView} />
+      <EmbeddedViewerOrMessage sessionView={sessionView} />
     </section>
   );
 }
@@ -42,7 +42,7 @@ export function PreviewRoom({ sessionId }: { sessionId: string }) {
  * What stands below the lead: the embedded viewer, or what is said in its place. The frame stays mounted behind a
  * message, so it is ready the moment there is something to show.
  */
-function PreviewStage({ sessionView }: { sessionView: SessionView }) {
+function EmbeddedViewerOrMessage({ sessionView }: { sessionView: SessionView }) {
   const platform = usePlatform();
   const sessionId = sessionView.session.id;
   const chosenMontageMode = preview.useValue((state) => state.montageMode);
@@ -55,32 +55,38 @@ function PreviewStage({ sessionView }: { sessionView: SessionView }) {
   const sessionPreview = sessionPreviewQuery.data ?? null;
   const hasMaterial = sessionView.sources.length > 0;
   const hasMontage = sessionPreview !== null && sessionPreview.montagePreview.durationMs > 0;
-  const { error } = sessionPreviewQuery;
-  const retry = {
-    onRetry: () => void sessionPreviewQuery.refetch(),
-    isRetrying: sessionPreviewQuery.isFetching,
-  };
   return (
     <>
-      {!hasMaterial ? (
-        <NoMaterialMessage sessionId={sessionId} />
-      ) : sessionPreview === null ? (
-        error ? (
-          <PreviewError error={error} {...retry} />
-        ) : (
-          <PreviewSkeleton />
-        )
+      {hasMaterial ? (
+        <PreviewQueryMessage sessionId={sessionId} hasMontage={hasMontage} sessionPreviewQuery={sessionPreviewQuery} />
       ) : (
-        <>
-          {error && <OutdatedPreviewNote error={error} {...retry} />}
-          {!hasMontage && <NothingTimedMessage sessionId={sessionId} />}
-        </>
+        <NoMaterialMessage sessionId={sessionId} />
       )}
       <EmbeddedViewer
         sessionView={sessionView}
         sessionPreview={hasMaterial && hasMontage ? sessionPreview : null}
         arrivalPlainDateTimeMs={arrival.plainDateTimeMs}
       />
+    </>
+  );
+}
+
+/**
+ * What is said while the preview of a session with material is asked for, could not be built, or has nothing to show;
+ * nothing when all is well.
+ */
+function PreviewQueryMessage(props: {
+  sessionId: string;
+  hasMontage: boolean;
+  sessionPreviewQuery: UseQueryResult<SessionPreview>;
+}) {
+  const { data: sessionPreview, error, refetch, isFetching } = props.sessionPreviewQuery;
+  const retryProps = { onRetry: () => void refetch(), isRetrying: isFetching };
+  if (!sessionPreview) return error ? <PreviewError error={error} {...retryProps} /> : <PreviewSkeleton />;
+  return (
+    <>
+      {error && <OutdatedPreviewNote error={error} {...retryProps} />}
+      {!props.hasMontage && <NothingTimedMessage sessionId={props.sessionId} />}
     </>
   );
 }
