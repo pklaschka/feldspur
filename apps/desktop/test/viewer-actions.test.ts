@@ -609,6 +609,18 @@ describe("Viewer: actions by name", () => {
     Reflect.deleteProperty(document, "exitFullscreen");
   });
 
+  it("shows its messages inside the full screen and puts them back afterwards", () => {
+    showViewer();
+    let fullscreenElement: Element | null = getElement("video-stage");
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => fullscreenElement });
+    document.dispatchEvent(new Event("fullscreenchange"));
+    expect(getElement("video-stage").contains(getElement("toast"))).toBe(true);
+    fullscreenElement = null;
+    document.dispatchEvent(new Event("fullscreenchange"));
+    expect(getElement("toast").parentElement).toBe(getElement("sheet"));
+    Reflect.deleteProperty(document, "fullscreenElement");
+  });
+
   it("the viewer's own keys run the same actions", () => {
     const { viewer } = showViewer();
     expect(pressKey("ArrowDown")).toBe(true);

@@ -1419,6 +1419,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   getElement("fullscreen").addEventListener("click", toggleFullscreen);
   document.addEventListener("fullscreenchange", () => {
     getElement("fullscreen").setAttribute("aria-label", document.fullscreenElement ? "Vollbild verlassen" : "Vollbild");
+    // In full screen only what is inside the video stage is drawn: a message has to stand there to be read.
+    (document.fullscreenElement ? videoStage : getElement("sheet")).append(getElement("toast"));
     requestAnimationFrame(layoutTimeline);
   });
 

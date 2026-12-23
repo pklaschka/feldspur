@@ -217,6 +217,11 @@ try {
     );
     await page.keyboard.press("f");
     await waitUntil(isFullscreen, "F fills the screen");
+    // Then: a message is to be read there, too
+    await frame.locator("#current-plain-time").fill("99:99");
+    await frame.locator("#current-plain-time").press("Enter");
+    await frame.waitForFunction(() => document.fullscreenElement?.querySelector(".toast.show"));
+    await frame.locator("#play").focus();
     // When: the search is wanted, which only the page outside the full screen shows
     await page.keyboard.press("Control+f");
     await waitUntil(async () => !(await isFullscreen()), "Ctrl F leaves the full screen");
