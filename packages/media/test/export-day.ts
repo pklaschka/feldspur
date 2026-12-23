@@ -98,8 +98,17 @@ let transparentPng: Buffer | null = null;
 /** Overlays without content; what they show is not what these tests are about. */
 export const drawNothing: OverlayRenderer = async (_header, frames, format) => {
   transparentPng ??= runFFmpeg(
-    ...["-f", "lavfi", "-i", `color=c=black@0:size=${(format.height * 16) / 9}x${format.height},format=rgba`],
-    ...["-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"],
+    "-f",
+    "lavfi",
+    "-i",
+    `color=c=black@0:size=${(format.height * 16) / 9}x${format.height},format=rgba`,
+    "-frames:v",
+    "1",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "png",
+    "-",
   );
   return frames.map(() => transparentPng!);
 };

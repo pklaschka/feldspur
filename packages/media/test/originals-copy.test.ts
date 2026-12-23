@@ -142,6 +142,32 @@ describe("Copying", () => {
     expect(existsSync(join(out, "Originale", "Ohne_Gerät", "V3_clip.mp4"))).toBe(false);
   });
 
+  it("copies anew if the file in the folder has the same size but other content", async () => {
+    // Given: a copy of the last export; since then another recording of the same name and length was collected
+    const out = join(dir, "gleich-gross");
+    const plan = planOriginals([createSource("V6", "clip.mp4", null, "Aufnahme A")], []);
+    await copyOriginals(out, plan);
+    const nextPlan = planOriginals([createSource("V6", "clip.mp4", null, "Aufnahme B")], []);
+    expect(nextPlan[0]!.path).toBe(plan[0]!.path);
+    // When: exported again
+    const result = await copyOriginals(out, nextPlan, { previousFiles: [plan[0]!.path] });
+    // Then: the folder has the new recording
+    expect(result.kept).toEqual([]);
+    expect(readFileSync(join(out, ...plan[0]!.path.split("/")), "utf8")).toBe("Aufnahme B");
+  });
+
+  it("keeps a valid copy even if its original is not there now", async () => {
+    // Given: a copy of the last export; the card with the original is unplugged
+    const plannedSource = createSource("V7", "clip.mp4", null);
+    const plan = planOriginals([plannedSource], []);
+    const out = join(dir, "karte-fehlt");
+    await copyOriginals(out, plan);
+    rmSync(plannedSource.originalPath);
+    // When: exported again, then the copy still counts
+    const result = await copyOriginals(out, plan, { previousFiles: [plan[0]!.path] });
+    expect(result).toEqual({ files: [plan[0]!.path], kept: [plan[0]!.path], missing: [] });
+  });
+
   it("skips a missing original and names it", async () => {
     const plannedSource = createSource("V4", "weg.mp4", null);
     rmSync(plannedSource.originalPath);

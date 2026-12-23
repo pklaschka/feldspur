@@ -13,7 +13,7 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { log } from "./log.ts";
 
 /** What marks a part file; it stands before the extension, because ffmpeg recognizes the format by the extension. */
-export const PART_FILE_MARK = ".feldspur-teil";
+const PART_FILE_MARK = ".feldspur-teil";
 
 /** Path of the part file for a file: `…/Tag.mp4` → `…/Tag.feldspur-teil.mp4`. */
 export function getPartFilePath(path: string): string {
