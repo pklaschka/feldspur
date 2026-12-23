@@ -5,19 +5,18 @@
  * The whole log can be saved as CSV.
  *
  * The steps are recorded by `packages/core/src/db/history.ts`. Areas, fields and values are named in the UI's language
- * (`changeLogTexts.ts`); the label a step was recorded with is stored in German and shown as it is.
+ * (`i18n/changeLogTexts.ts`); the label a step was recorded with is stored in German and shown as it is.
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import type { ChangeLogStep, ProjectSession } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
-import { formatDateTime, formatDay } from "../i18n/index.ts";
+import { formatDateTime, formatDay, formatStepName } from "../i18n/index.ts";
 import { getChangeLogQuery, usePlatform } from "../platform/index.ts";
 import { Button, LinkButton, Sheet, showToast, Table } from "../ui/index.ts";
 import { ChangeLogFilter, getChangeLogSearch } from "./ChangeLogFilter.tsx";
 import { ChangeLogStepChanges } from "./ChangeLogStepChanges.tsx";
-import { formatStepName } from "./changeLogTexts.ts";
 import { useProject } from "./useProject.ts";
 import { WithAside } from "./WithAside.tsx";
 import styles from "./ChangeLog.module.css";

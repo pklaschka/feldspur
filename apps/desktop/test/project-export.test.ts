@@ -20,7 +20,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
-import { IPC, type ExportChoices, type ProjectExportProgress } from "../src/shared/api.ts";
+import type { ExportChoices, ProjectExportProgress } from "../src/main/export-choices.ts";
+import { IPC } from "../src/shared/api.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
 vi.mock("electron", () => ({

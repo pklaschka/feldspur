@@ -1,9 +1,32 @@
 /**
  * Texts for the errors from the media package (`packages/media`). Structure and rules: `../texts.ts`, `../README.md`.
  */
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import type { MediaErrors } from "@feldspur/media/error-codes";
+import type { ExportSpaceNeed } from "../../../shared/api.ts";
+import { formatBytes } from "../../i18n/index.ts";
 import type { ErrorTexts } from "../types.ts";
+
+/** Which space is missing, per thing the export needs it for. */
+const formatNotEnoughSpace = {
+  montageVideo: (missingSize) =>
+    msg({
+      comment: "The export stopped for lack of disk space; {missingSize}: how much is missing, e.g. “1,2 GB”",
+      message: `Im Ausgabeordner fehlen ${missingSize} Platz für das Montagevideo.`,
+    }),
+  originals: (missingSize) =>
+    msg({
+      comment: "The export stopped for lack of disk space; {missingSize}: how much is missing, e.g. “1,2 GB”",
+      message: `Im Ausgabeordner fehlen ${missingSize} Platz für die Kopien der Originale.`,
+    }),
+  workDir: (missingSize) =>
+    msg({
+      comment:
+        "The export stopped for lack of disk space on the system's own drive, where it keeps audio tracks while it renders; {missingSize}: how much is missing, e.g. “1,2 GB”",
+      message: `Auf dem Systemlaufwerk fehlen ${missingSize} Platz, um das Montagevideo zu rechnen.`,
+    }),
+} as const satisfies Record<ExportSpaceNeed, (missingSize: string) => MessageDescriptor>;
 
 /** Text per code from `packages/media`. */
 export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
@@ -37,6 +60,13 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
   "media/export.projectFileInFolder": {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,
+  },
+  "media/export.notEnoughSpace": ({ missingBytes, forWhat }) => ({
+    title: formatNotEnoughSpace[forWhat](formatBytes(missingBytes, i18n.locale)),
+  }),
+  "media/export.pathTooLong": {
+    title: msg`Der Pfad wird für Windows zu lang.`,
+    hint: msg`Wähle einen Ausgabeordner, der weiter oben liegt.`,
   },
   "media/originals-copy.notEnoughSpace": ({ needed: neededSize, free: freeSize }) => ({
     title: msg({

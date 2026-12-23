@@ -233,7 +233,7 @@ msgid "{count, plural, one {Die Datei liegt unsicher, weil die Uhr von {deviceNa
 msgstr "{count, plural, one {The file's placement is uncertain because the clock of {deviceName} is not synced} other {The files' placement is uncertain because the clock of {deviceName} is not synced}}"
 
 #. Change log: a moment in UTC, like 2026-09-14 08:40:50
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "{dateTimeString} UTC"
 msgstr "{dateTimeString} UTC"
 
@@ -992,7 +992,7 @@ msgid "{scanPageCount, plural, one {# Scanseite} other {# Scanseiten}}"
 msgstr "{scanPageCount, plural, one {# scan page} other {# scan pages}}"
 
 #. Change log: a position in a file, in seconds from its start
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "{seconds} s"
 msgstr "{seconds} s"
 
@@ -1256,7 +1256,7 @@ msgid "+ 5 s"
 msgstr "+ 5 s"
 
 #. Change log: how exact a time is, in seconds
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "± {seconds} s"
 msgstr "± {seconds} s"
 
@@ -1482,7 +1482,7 @@ msgid "abgetippt"
 msgstr "typed up"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Abgetippt"
 msgstr "Typed up"
 
@@ -1917,7 +1917,7 @@ msgid "Anfang zeigen"
 msgstr "Show beginning"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Angabe"
 msgstr "Statement"
 
@@ -1931,12 +1931,12 @@ msgid "Angaben zum Datensatz"
 msgstr "Dataset details"
 
 #. Change log: what happened to a row, behind the name of its area, as in “Zeitbeleg angelegt”
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "angelegt"
 msgstr "created"
 
 #. Change log: kind of a time evidence that was weighed when a conflict was decided
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "angesagt"
 msgstr "announced"
 
@@ -1979,7 +1979,7 @@ msgstr "Listen: {leftLabel} left ear, {rightLabel} right"
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -2027,7 +2027,7 @@ msgid "Anker und Fortsetzungen zu Dateien, die hier bleiben, entfallen. Die Uhr 
 msgstr "Anchors and continuations to files that stay here are dropped. You sync the device's clock again in the other field session."
 
 #. Change log: name of a step that was not made by hand, after what it changed
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Anker vorgeschlagen"
 msgstr "Anchors proposed"
 
@@ -2097,7 +2097,7 @@ msgid "Arbeitsbereich einklappen"
 msgstr "Collapse work area"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Art"
 msgstr "Kind"
 
@@ -2122,6 +2122,11 @@ msgstr "within {uncertainty}"
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Auf dem Laufwerk mit der Projektdatei ist kein Platz mehr. Mach dort Platz frei und versuch es dann erneut."
 msgstr "The drive with the project file is full. Free up space there, then try again."
+
+#. The export stopped for lack of disk space on the system's own drive, where it keeps audio tracks while it renders; {missingSize}: how much is missing, e.g. “1,2 GB”
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Auf dem Systemlaufwerk fehlen {missingSize} Platz, um das Montagevideo zu rechnen."
+msgstr "The system drive is short of {missingSize} of space for rendering the montage video."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Auf der Seite stehen datierte Einträge."
@@ -2386,7 +2391,7 @@ msgid "Automatisch ausrichten"
 msgstr "Align automatically"
 
 #. Change log: name of a step that was not made by hand, after what it changed
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Automatisch geändert"
 msgstr "Changed automatically"
 
@@ -2476,7 +2481,7 @@ msgid "Beschreibung von {previousLabel} übernehmen"
 msgstr "Use the description of {previousLabel}"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Beschriftung"
 msgstr "Label"
 
@@ -2600,7 +2605,7 @@ msgstr "there, not checked yet"
 
 #. Change log: name of the area of the project a change was made in
 #. Session details: label of the researchers who were present at the session
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/project/PresentResearchers.tsx
 msgid "Dabei waren"
 msgstr "Present"
@@ -2831,7 +2836,7 @@ msgid "Dateien des Tages einsammeln"
 msgstr "collect the day's files"
 
 #. Change log: name of a step that was not made by hand, after what it changed
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Dateien eingesammelt"
 msgstr "Files collected"
 
@@ -2864,7 +2869,7 @@ msgstr "Files from {deviceLabel}"
 #. Change log: kind of a time evidence that was weighed when a conflict was decided
 #. Column “Zeitbeleg” of the files' table: what the file's place on the timeline rests on
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/material/basisText.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Dateiname"
@@ -2882,7 +2887,7 @@ msgid "Datum"
 msgstr "Date"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Datum aus dem Material"
 msgstr "Date from the material"
 
@@ -3002,6 +3007,10 @@ msgstr "The backup folder cannot be opened."
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Der Pegel ist noch nicht gemessen. Bis dahin wird die Aufnahme weder lauter noch leiser gestellt. Feldspur misst ihn von selbst vor dem Ausgeben und beim Suchen nach Vorschlägen aus den Tonspuren."
 msgstr "The level has not been measured yet. Until then the recording is made neither louder nor quieter. Feldspur measures it by itself before output and when searching the audio tracks for suggestions."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Der Pfad wird für Windows zu lang."
+msgstr "The path becomes too long for Windows."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Rahmen ist zu klein."
@@ -3547,7 +3556,7 @@ msgstr "Double click: transcribe"
 #. Box in a row of the sheet “Seitenzählung”: the scan page shows two pages of the notebook side by side
 #. Change log: name of a changed field, in front of its value before and after
 #. Column heading in the sheet “Seitenzählung”, read out only: the column holds the box “Doppelseite”
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingTable.tsx
 #: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingTableHead.tsx
 msgid "Doppelseite"
@@ -3773,7 +3782,7 @@ msgid "Eingesammelt: {kindCountsText}."
 msgstr "Collected: {kindCountsText}."
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "eingeschaltet"
 msgstr "switched on"
 
@@ -3805,9 +3814,9 @@ msgstr "Collecting"
 #. Change log: name of the area of the project a change was made in
 #. Change log: name of the choice of session whose steps are shown
 #. Table of folders with originals: column with the sessions whose files lie there
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 #: apps/desktop/src/renderer/project/ChangeLogFilter.tsx
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "Einsatz"
 msgstr "Field session"
@@ -3889,7 +3898,7 @@ msgid "Eintrag {tileLabel}, {tileStateText}"
 msgstr "Entry {tileLabel}, {tileStateText}"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Eintrag endet hier"
 msgstr "Entry ends here"
 
@@ -3985,7 +3994,7 @@ msgid "Entscheiden"
 msgstr "Decide"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Entscheidung"
 msgstr "Decision"
 
@@ -4069,7 +4078,7 @@ msgid "Episoden zeigen"
 msgstr "Show episodes"
 
 #. Change log: name of the area of the project a change was made in
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Episoden-Anpassung"
 msgstr "Episode adjustment"
 
@@ -4576,12 +4585,12 @@ msgid "Ganze Scanseite zeigen"
 msgstr "Show whole scan page"
 
 #. Change log: what happened to a row, behind the name of its area, as in “Zeitbeleg angelegt”
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "geändert"
 msgstr "changed"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Gedreht"
 msgstr "Turned"
 
@@ -4651,7 +4660,7 @@ msgid "Gelesene Zeitbelege lassen sich nur abschalten."
 msgstr "Time evidence read from files can only be switched off."
 
 #. Change log: what happened to a row, behind the name of its area, as in “Zeitbeleg angelegt”
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "gelöscht"
 msgstr "deleted"
 
@@ -4666,7 +4675,7 @@ msgid "Genauer ist die DOI von Version {versionNumber}. Feldspur ruft dafür die
 msgstr "The DOI of version {versionNumber} is more precise. To find it, Feldspur fetches the list of versions from zenodo.org. Nothing from your project is sent."
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Genauigkeit"
 msgstr "Precision"
 
@@ -4676,7 +4685,7 @@ msgid "Geöffneter Punkt"
 msgstr "Opened point"
 
 #. Change log: kind of a time evidence that was weighed when a conflict was decided
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "geprüft"
 msgstr "checked"
 
@@ -4692,7 +4701,7 @@ msgstr "open right now"
 
 #. Change log: name of the area of the project a change was made in
 #. Column heading in the table of clocks in the room “Zeitachse”
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockTable.tsx
 msgid "Gerät"
 msgstr "Device"
@@ -4992,6 +5001,16 @@ msgstr "Add"
 msgid "Hol zuerst Aufnahmen oder Tagebuchseiten ins Material."
 msgstr "First bring recordings or diary pages into Material."
 
+#. The export stopped for lack of disk space; {missingSize}: how much is missing, e.g. “1,2 GB”
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Im Ausgabeordner fehlen {missingSize} Platz für das Montagevideo."
+msgstr "The output folder is short of {missingSize} of space for the montage video."
+
+#. The export stopped for lack of disk space; {missingSize}: how much is missing, e.g. “1,2 GB”
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Im Ausgabeordner fehlen {missingSize} Platz für die Kopien der Originale."
+msgstr "The output folder is short of {missingSize} of space for the copies of the originals."
+
 #. Sentence behind the choice “Nur Scan” in the diary transcription sheet
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryModeChoice.tsx
 msgid "Im Einsatztranskript steht nur der Scan."
@@ -5110,7 +5129,7 @@ msgid "Importiert, noch nicht gelesen. Klick: als gelesen markieren"
 msgstr "Imported, not read yet. Click: mark as read"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Importierte Zeile noch nicht gelesen"
 msgstr "Imported line not read yet"
 
@@ -5252,7 +5271,7 @@ msgid "kein Eintrag"
 msgstr "no entry"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Kein Eintrag"
 msgstr "No entry"
 
@@ -5336,7 +5355,7 @@ msgid "Keine Uhrzeit gefunden. Trag sie auf der Zeitachse ein oder führ die Dat
 msgstr "No time of day found. Enter it on the timeline or keep the file as context."
 
 #. Change log: a conflict was decided with no other time evidence
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "keine weiteren Belege"
 msgstr "no other time evidence"
 
@@ -5766,7 +5785,7 @@ msgstr "Messages"
 
 #. Change log: kind of a time evidence that was weighed when a conflict was decided
 #. Room “Zeitachse”, sidebar of a file and list of decision points: name of a kind of time evidence
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Metadaten"
 msgstr "Metadata"
@@ -5857,7 +5876,7 @@ msgid "Mitschreiben und Tagebuch abtippen"
 msgstr "Transcribe and type up the diary"
 
 #. Change log: name of the area of the project a change was made in
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Mitschrift"
 msgstr "Transcript line"
 
@@ -6329,7 +6348,7 @@ msgstr "Time noted, refers to {lookbackStartPlainTimeString} – {lookbackEndPla
 #. Button in the sidebar of a recording on the time axis: opens it in the room “Transkription” with the fields for a new work note at the point under the playhead
 #. Change log: name of the area of the project a change was made in
 #. Label of the field for a note on an anchor set by hand
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/AnchorFlowResult.tsx
 #: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
 msgid "Notiz"
@@ -6771,7 +6790,7 @@ msgid "Ort, freiwillig"
 msgstr "Place, optional"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Passende Klatscher"
 msgstr "Matching claps"
 
@@ -6798,7 +6817,7 @@ msgid "Pegel wird gemessen …"
 msgstr "Measuring level …"
 
 #. Change log: name of the area of the project a change was made in
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Person"
 msgstr "Person"
 
@@ -6869,8 +6888,8 @@ msgstr "Home"
 #. Change log: name of the area of the project a change was made in
 #. Change log: the step concerns the whole project, not one session
 #. Name of the bar on the left: project, overview, sessions
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/shell/ProjectMenu.tsx
 #: apps/desktop/src/renderer/shell/Rail.tsx
 msgid "Projekt"
@@ -6922,7 +6941,7 @@ msgstr "Points to decide"
 
 #. Change log: name of a changed field, in front of its value before and after
 #. Change log: name of the area of the project a change was made in
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Quelle"
 msgstr "Source"
 
@@ -7003,7 +7022,7 @@ msgid "Richtung der Abweichung"
 msgstr "Direction of the offset"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Rohwert"
 msgstr "Raw value"
 
@@ -7081,7 +7100,7 @@ msgstr "Zoom scan out"
 
 #. Change log: name of the area of the project a change was made in
 #. Column heading in the sheet “Seitenzählung”: the number of the image or PDF page in the scan file
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingTableHead.tsx
 msgid "Scanseite"
 msgstr "Scan page"
@@ -7194,7 +7213,7 @@ msgstr "Keep page as context"
 
 #. Change log: name of a changed field, in front of its value before and after
 #. Column heading in the sheet “Seitenzählung”: how the page is called in the notebook, such as 4, 6–7 or A1
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/diary/PageNumberingTableHead.tsx
 msgid "Seite im Tagebuch"
 msgstr "Page in the diary"
@@ -7465,12 +7484,12 @@ msgid "SRT und VTT (Untertitel), JSON aus Whisper, TSV mit Start, Ende, Text. Ze
 msgstr "SRT and VTT (subtitles), JSON from Whisper, TSV with start, end, text. Times count from the start of the recording."
 
 #. Change log: a decided conflict; {seenEvidence}: the time evidence weighed, like “Metadaten +0:04 · angesagt ±0”
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Stand beim Entscheiden: {seenEvidence}"
 msgstr "As it stood when deciding: {seenEvidence}"
 
 #. Change log: a decided conflict; {seenEvidence}: the time evidence weighed, like “Metadaten +0:04 · angesagt ±0”; {reason}: typed by the researcher
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Stand beim Entscheiden: {seenEvidence}; Begründung: {reason}"
 msgstr "As it stood when deciding: {seenEvidence}; reason: {reason}"
 
@@ -7542,7 +7561,7 @@ msgid "Stelle in der Aufnahme"
 msgstr "Position in the recording"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Stelle in der Datei"
 msgstr "Position in the file"
 
@@ -7633,7 +7652,7 @@ msgstr "Diary reaches back"
 #. Change log: name of the area of the project a change was made in
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Row between the transcript lines for a diary entry noted at that time that has no text yet, room “Transkription”
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/ExternalTranscriptItemRow.tsx
 msgid "Tagebucheintrag"
@@ -7881,7 +7900,7 @@ msgid "Überspringt hier die Zwischenzeiten. Fürs Montagevideo stellst du den S
 msgstr "Skips the gaps here. For the montage video, you set the cut in the output."
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Uhr"
 msgstr "Clock"
 
@@ -7913,7 +7932,7 @@ msgid "Uhr von <0>{deviceName}</0> nicht abgeglichen"
 msgstr "Clock of <0>{deviceName}</0> not synced"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Uhrabweichung"
 msgstr "Clock offset"
 
@@ -8239,8 +8258,8 @@ msgstr "Checked by you"
 #. Change log: kind of a time evidence that was weighed when a conflict was decided
 #. In the table of clocks: the offset of this clock was typed by hand, or its anchor was set by hand
 #. Sidebar of a recording, “Lautstärke im Montagevideo”: how its volume is set
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/project/Backups.tsx
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockBasis.tsx
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "von Hand"
@@ -8404,6 +8423,10 @@ msgstr "Choose a different folder or output without originals."
 #: apps/desktop/src/renderer/errors/texts/media.ts
 msgid "Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus."
 msgstr "Choose a different folder or output without originals and project file."
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Wähle einen Ausgabeordner, der weiter oben liegt."
+msgstr "Choose an output folder that is closer to the top level."
 
 #. Search, key hint after the arrow keys
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -8800,12 +8823,12 @@ msgid "Zeilen"
 msgstr "Lines"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Zeit (Geräteuhr)"
 msgstr "Time (device clock)"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Zeit (UTC)"
 msgstr "Time (UTC)"
 
@@ -8867,7 +8890,7 @@ msgstr "Zoom timeline out"
 #. Change log: name of the area of the project a change was made in
 #. Column heading in the table of a device's files
 #. Name of a piece of time evidence of a kind Feldspur has no name for
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
 #: apps/desktop/src/renderer/rooms/timeline/evidenceKindText.ts
 msgid "Zeitbeleg"
@@ -8918,7 +8941,7 @@ msgid "Zeitstempel der Aufnahmen meinen"
 msgstr "Timestamps of the recordings mean"
 
 #. Change log: name of a changed field, in front of its value before and after
-#: apps/desktop/src/renderer/project/changeLogTexts.ts
+#: apps/desktop/src/renderer/i18n/changeLogTexts.ts
 msgid "Zeitstempel in UTC"
 msgstr "Timestamps in UTC"
 

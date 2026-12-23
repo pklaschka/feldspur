@@ -31,7 +31,7 @@ export function getExportSettings(store: ProjectStore, sessionId: string, option
   const format = toValidMontageFormat({
     height: options.videoHeight ?? projectFormat.height,
     fps: options.videoFps ?? projectFormat.fps,
-    quality: projectFormat.quality,
+    quality: options.videoQuality ?? projectFormat.quality,
   });
   return {
     video: options.video,

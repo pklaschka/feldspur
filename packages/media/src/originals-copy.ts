@@ -249,12 +249,14 @@ async function findFiles(dir: string): Promise<string[]> {
 }
 
 /**
- * Test an export folder against its checksum list. Reads every listed file completely; progress in bytes.
+ * Test an export folder against its checksum list. Reads every listed file completely.
  * System files such as `.DS_Store` or `Thumbs.db` do not count as “added”.
+ *
+ * @param options.onProgress How many of the listed files are through, and how many the list names.
  */
 export async function verifyFolder(
   dir: string,
-  options: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {},
+  options: { signal?: AbortSignal; onProgress?: (doneCount: number, totalCount: number) => void } = {},
 ): Promise<FolderCheck> {
   let text: string;
   try {
@@ -265,28 +267,15 @@ export async function verifyFolder(
   const entries = parseManifest(text);
   if (!entries.length) throw E.manifestEmpty({ name: MANIFEST_NAME });
   const result: FolderCheck = { dir, listed: entries.length, ok: 0, missing: [], changed: [], extra: [] };
-  const sizes = new Map<string, number>();
-  for (const entry of entries) {
-    const stats = await stat(join(dir, ...entry.path.split("/"))).catch(() => null);
-    if (stats?.isFile()) sizes.set(entry.path, stats.size);
-  }
-  const total = [...sizes.values()].reduce((byteSum, size) => byteSum + size, 0);
-  let done = 0;
-  options.onProgress?.(0, total);
-  for (const entry of entries) {
+  options.onProgress?.(0, entries.length);
+  for (const [index, entry] of entries.entries()) {
     options.signal?.throwIfAborted();
-    if (!sizes.has(entry.path)) {
-      result.missing.push(entry.path);
-      continue;
-    }
-    const before = done;
-    const checksum = await computeFileSha256(join(dir, ...entry.path.split("/")), {
-      signal: options.signal,
-      onBytes: (bytesCopied) => options.onProgress?.(before + bytesCopied, total),
-    });
-    done = before + sizes.get(entry.path)!;
-    if (checksum === entry.sha) result.ok++;
+    const path = join(dir, ...entry.path.split("/"));
+    const stats = await stat(path).catch(() => null);
+    if (!stats?.isFile()) result.missing.push(entry.path);
+    else if ((await computeFileSha256(path, { signal: options.signal })) === entry.sha) result.ok++;
     else result.changed.push(entry.path);
+    options.onProgress?.(index + 1, entries.length);
   }
   const listed = new Set([...entries.map((entry) => entry.path), MANIFEST_NAME]);
   result.extra = (await findFiles(dir)).filter(

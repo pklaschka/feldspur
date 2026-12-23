@@ -19,7 +19,7 @@ import {
   type StoredDecision,
   type UnlabelledStepKind,
 } from "../../shared/changelog.ts";
-import { formatDurationDigitsWithDays, formatSecondsDigits } from "../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatSecondsDigits } from "./format.ts";
 
 /** Names of the tables as “Bereich” (area) of a change. */
 const TABLE_TEXT = {

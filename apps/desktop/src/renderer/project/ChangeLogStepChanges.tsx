@@ -3,7 +3,7 @@ import type { ChangeEntry } from "@feldspur/core";
 import { useState } from "react";
 import { getChangeLogValue, getFieldChanges } from "../../shared/changelog.ts";
 import { Icon, LinkButton } from "../ui/index.ts";
-import { formatChangeLogValue, formatFieldName, formatRowChange } from "./changeLogTexts.ts";
+import { formatChangeLogValue, formatFieldName, formatRowChange } from "../i18n/index.ts";
 import styles from "./ChangeLogStepChanges.module.css";
 
 /** A value before or after a change is cut after this many characters; the CSV holds it whole. */

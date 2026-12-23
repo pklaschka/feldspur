@@ -12,7 +12,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { fakeWebContents } from "./fake-webcontents.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
-import { IPC, type ExportChoices, type ExportProgress } from "../src/shared/api.ts";
+import type { ExportChoices } from "../src/main/export-choices.ts";
+import { IPC, type ExportProgress } from "../src/shared/api.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
 vi.mock("electron", () => ({
@@ -102,7 +103,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     const stop = fakeWebContents((channel: string, progress: ExportProgress) => {
       if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(id);
     });
-    expect(await runExport(store, stop, id, out, { ...ALL, video: true })).toEqual({ cancelled: true });
+    expect(await runExport(store, stop, id, out, { ...ALL, video: true })).toMatchObject({ cancelled: true });
     expect(store.getExportRecord(id)).toBeNull();
     // When: afterwards exported without LIESMICH and checksum list
     const again = await exportTo(id, out, { ...ALL, readme: false, manifest: false });
@@ -128,9 +129,9 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     for (const id of [one, two]) {
       const lastExport = store.getExportRecord(id)!;
       const status = compareExport(store, lastExport, getExportSettings(store, id, ALL));
-      expect({ differences: status.differences, missing: status.missingFiles }).toEqual({
-        differences: [],
-        missing: [],
+      expect({ changeReasons: status.changeReasons, missingFileNames: status.missingFileNames }).toEqual({
+        changeReasons: [],
+        missingFileNames: [],
       });
       expect(getMethodsSummary(store, id, lastExport.options).exported).toBe("current");
     }

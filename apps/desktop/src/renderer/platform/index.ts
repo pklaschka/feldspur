@@ -14,6 +14,34 @@ export { PlatformProvider, usePlatform } from "./context.tsx";
 export { findAnchoredDevice, findDeviceProposal, getDeviceClockState } from "./device-clock.ts";
 export { createFakePlatform } from "./fake.ts";
 export { createTranscriptionStandIns } from "./fakeTranscription.ts";
+export { createOutputStandIns, type OutputStandInOptions } from "./fakeOutput.ts";
+export {
+  getExportDefaultsQuery,
+  getMontageVideoBytesPerHourQuery,
+  setExportDefaultsInCache,
+} from "./exportDefaults.ts";
+export {
+  getExportStatusQuery,
+  getLastViewedPlainDateTimeMsQuery,
+  getProjectOutputOverviewQuery,
+  getSessionOutputOverviewQuery,
+  setLastViewedPlainDateTimeMs,
+} from "./output.ts";
+export {
+  getOutputFolderCheckOutcomeQuery,
+  getOutputFolderCheckRunQuery,
+  OUTPUT_FOLDER_CHECK_MUTATION_KEY,
+  setOutputFolderCheckOutcome,
+  type OutputFolderCheckOutcome,
+} from "./outputFolderCheck.ts";
+export {
+  getOutputRunQuery,
+  getProjectOutputOutcomeQuery,
+  getSessionOutputOutcomeQuery,
+  OUTPUT_RUN_MUTATION_KEY,
+  setProjectOutputOutcome,
+  setSessionOutputOutcome,
+} from "./outputRun.ts";
 export { renderImageRefJPEG } from "./imageRefJPEG.ts";
 export { KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
@@ -34,7 +62,6 @@ export {
   getCitationQuery,
   createQueryClient,
   getEnvelopesQuery,
-  getExportStatusQuery,
   getHistoryQuery,
   invalidateEnvelopes,
   invalidateProjectOriginals,

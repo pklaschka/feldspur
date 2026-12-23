@@ -57,7 +57,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(sessionId);
     });
     const result = await runExport(store, wc, sessionId, out, { video: true });
-    expect(result).toEqual({ cancelled: true });
+    expect(result).toMatchObject({ cancelled: true });
     // Then: the old state no longer holds (half-written files may lie there), and there is no video
     expect(store.getExportRecord(sessionId)).toBeNull();
     expect(readdirSync(join(out, readdirSync(out)[0]!)).some((fileName) => fileName.endsWith(".mp4"))).toBe(false);
@@ -78,7 +78,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       abortExport();
     });
     // Then: the old state was already forgotten during the video, and closing cancels the export
-    expect(await runExport(store, wc, sessionId, out, { video: true })).toEqual({ cancelled: true });
+    expect(await runExport(store, wc, sessionId, out, { video: true })).toMatchObject({ cancelled: true });
     expect(duringVideo).toBeNull();
     expect(isExportRunning()).toBe(false);
   });
@@ -105,7 +105,7 @@ describe.skipIf(!hasFFmpeg())("export into the same folder: cancellation and err
       if (channel === IPC.exportProgress && progress.step === "montageVideo") cancelExport(sessionId);
     });
     // When: cancelled during the video, the computer is released afterwards
-    expect(await runExport(store, wc, sessionId, join(dir, "wach-abbruch"), { video: true })).toEqual({
+    expect(await runExport(store, wc, sessionId, join(dir, "wach-abbruch"), { video: true })).toMatchObject({
       cancelled: true,
     });
     expect(power.blocker.active.size).toBe(0);

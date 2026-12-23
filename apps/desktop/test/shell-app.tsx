@@ -84,6 +84,7 @@ export function createEmptyOverview(project: ProjectInfo | null): ProjectOvervie
       title: session.title,
       date: session.date,
       place: session.place ?? "",
+      presentPersons: [],
       material: [],
       sources: 0,
       unsynced: 0,

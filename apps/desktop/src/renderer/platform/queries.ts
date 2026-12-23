@@ -49,9 +49,12 @@ export function setProject(client: QueryClient, project: ProjectInfo | null): vo
   client.setQueryData(PROJECT_KEY, project);
   // The overview counts what the sessions hold; a changed project is counted anew.
   void client.invalidateQueries({ queryKey: OVERVIEW_KEY });
+  // Names, dataset details and defaults belong to what is exported, and undo may have changed any of them.
+  invalidateExportComparisons(client);
 }
 
-const OVERVIEW_KEY = ["overview"] as const;
+/** Key of the project's figures; what is asked again with them (undo, redo) lies below it. */
+export const OVERVIEW_KEY = ["overview"] as const;
 
 /**
  * Key figures of all sessions for the project overview. The main process counts them on request; nothing pushes them,
@@ -164,9 +167,22 @@ export function getHistoryQuery(platform: Platform) {
 }
 
 /**
- * Key of the state of a session's last export (`getExportStatusQuery`), which `setSessionView` marks as out of date.
+ * Third part of the keys of what compares a session's last export with the session and the project's defaults
+ * (`output.ts`).
  */
-const getExportStatusKey = (sessionId: string) => [SESSION_KEY, sessionId, "exportStatus"] as const;
+const EXPORT_COMPARISON = "exportComparison";
+/** First three parts of the key of everything that compares a session's last export with its state now. */
+export const getExportComparisonKey = (sessionId: string) => [SESSION_KEY, sessionId, EXPORT_COMPARISON] as const;
+
+/**
+ * Marks as out of date how the last exports of all sessions compare with the project, for steps that reach beyond one
+ * session: changed defaults, details of the project, undo and redo, a finished export.
+ */
+export function invalidateExportComparisons(client: QueryClient): void {
+  void client.invalidateQueries({
+    predicate: ({ queryKey }) => queryKey[0] === SESSION_KEY && queryKey[2] === EXPORT_COMPARISON,
+  });
+}
 
 /**
  * Inserts the view of a session returned by a changing call (undo, redo, any edit in a room). A step that places a
@@ -178,7 +194,7 @@ const getExportStatusKey = (sessionId: string) => [SESSION_KEY, sessionId, "expo
 export function setSessionView(client: QueryClient, sessionId: string, sessionView: SessionView): void {
   client.setQueryData(getSessionViewKey(sessionId), sessionView);
   // Any change of the session can make its last export stale, or current again after undo.
-  void client.invalidateQueries({ queryKey: getExportStatusKey(sessionId), exact: true });
+  void client.invalidateQueries({ queryKey: getExportComparisonKey(sessionId) });
   invalidateSessionPreview(client, sessionId);
   const project = client.getQueryData<ProjectInfo | null>(PROJECT_KEY);
   const listedSession = project?.sessions.find((session) => session.id === sessionView.session.id);
@@ -281,17 +297,4 @@ export function getWaveformPeaksQuery(
 /** The whole of one session as the UI shows it: sources, transcript, diary, notes, episodes. */
 export function getSessionViewQuery(platform: Platform, sessionId: string) {
   return queryOptions({ queryKey: getSessionViewKey(sessionId), queryFn: () => platform.getSession(sessionId) });
-}
-
-/**
- * The session's last export compared with the session as it is now (`getExportStatus`); `null` if it was never
- * exported. Asked with the montage video as the setting: who reads it here only asks whether the session's content
- * changed since, not whether the settings did. Every new view of the session (`setSessionView`) marks it as out of
- * date, since any change can make the export stale.
- */
-export function getExportStatusQuery(platform: Platform, sessionId: string) {
-  return queryOptions({
-    queryKey: getExportStatusKey(sessionId),
-    queryFn: () => platform.getExportStatus(sessionId, { video: true }),
-  });
 }

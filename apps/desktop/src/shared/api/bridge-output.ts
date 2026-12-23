@@ -19,8 +19,8 @@ import type {
   SessionExportRequest,
   SessionOutputOutcome,
   SessionOutputOverview,
-  SessionPreview,
 } from "./output.ts";
+import type { SessionPreview } from "./preview.ts";
 
 /** Rooms “Vorschau” (preview) and “Ausgabe” (output): watch the montage, export session and project. */
 export interface OutputApi {

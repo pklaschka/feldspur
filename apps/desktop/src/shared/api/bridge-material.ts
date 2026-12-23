@@ -11,12 +11,7 @@ import type {
   VolumeLevelsMeasurement,
 } from "./material.ts";
 import type { AlignRefineInput, AlignResult, AnchorInput, AnalysisRun } from "./clocks.ts";
-import type {
-  OriginalsCheck,
-  FileCheckRun,
-  OriginalsSearch,
-  ProjectOriginals,
-} from "./originals.ts";
+import type { OriginalsCheck, FileCheckRun, OriginalsSearch, ProjectOriginals } from "./originals.ts";
 import type { ImportResult, SessionMoved, SessionView } from "./session.ts";
 
 /** Room “Material”: collecting, devices, arranging sources, time evidence and sync, checking originals. */

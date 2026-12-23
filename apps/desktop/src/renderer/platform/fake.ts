@@ -4,7 +4,8 @@
  * returning `undefined`. The channels the main process speaks on by itself (`on…`) are the exception: the app listens
  * to them from its start, so a case that does not provide one gets a channel on which nothing is ever said.
  *
- * Ready-made answers for the calls of the transcription: `createTranscriptionStandIns` (`fakeTranscription.ts`).
+ * Ready-made answers for the calls of the transcription: `createTranscriptionStandIns` (`fakeTranscription.ts`),
+ * of the export: `createOutputStandIns` (`fakeOutput.ts`).
  */
 import { createBugError } from "@feldspur/core/errors";
 import type { Platform } from "./platform.ts";

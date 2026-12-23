@@ -65,9 +65,14 @@ export const STALE_EXPORT: ExportStatus = {
       videoQuality: "balanced",
     },
     fingerprint: { version: 1, content: "", originals: {} },
+    montageId: "",
+    tookDurationMs: null,
+    keptFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
+    fileStamps: {},
+    isIncomplete: false,
   },
-  differences: [{ kind: "content", text: "" }],
-  missingFiles: [],
+  changeReasons: [{ kind: "contentChanged" }],
+  missingFileNames: [],
 };
 
 /**

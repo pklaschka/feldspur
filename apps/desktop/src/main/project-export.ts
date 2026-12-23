@@ -28,11 +28,7 @@ import {
   RO_CRATE_NAME,
   type ProjectFolder,
 } from "@feldspur/media";
-import {
-  IPC,
-  type ProjectExportResult,
-  type ProjectExportSession,
-} from "../shared/api.ts";
+import { IPC, type ProjectExportResult, type ProjectExportSession } from "../shared/api.ts";
 import type { ExportChoices, ProjectExportProgress } from "./export-choices.ts";
 import { beginBatch, runExport } from "./export.ts";
 import { getExportSettings } from "./export-settings.ts";

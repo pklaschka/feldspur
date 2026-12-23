@@ -9,21 +9,21 @@ import { planExportFiles } from "../src/export-plan.ts";
 
 describe("kinds of the files of an export", () => {
   it.each`
-    fileName                                                | kind
-    ${"Feldtag_2026-09-14_Testmarkt.docx"}                  | ${"sessionTranscript"}
-    ${"Feldtag_2026-09-14_Testmarkt_Variablen.xlsx"}        | ${"documentVariables"}
-    ${"Feldtag_2026-09-14_Testmarkt_Begleitprotokoll.csv"}  | ${"companionLog"}
-    ${"Feldtag_2026-09-14_Testmarkt_Episoden.mp4"}          | ${"montageVideo"}
-    ${"Feldtag_2026-09-14_Testmarkt.html"}                  | ${"viewer"}
-    ${"LIESMICH.html"}                                      | ${"readme"}
+    fileName                                                  | kind
+    ${"Feldtag_2026-09-14_Testmarkt.docx"}                    | ${"sessionTranscript"}
+    ${"Feldtag_2026-09-14_Testmarkt_Variablen.xlsx"}          | ${"documentVariables"}
+    ${"Feldtag_2026-09-14_Testmarkt_Begleitprotokoll.csv"}    | ${"companionLog"}
+    ${"Feldtag_2026-09-14_Testmarkt_Episoden.mp4"}            | ${"montageVideo"}
+    ${"Feldtag_2026-09-14_Testmarkt.html"}                    | ${"viewer"}
+    ${"LIESMICH.html"}                                        | ${"readme"}
     ${"Feldtag_2026-09-14_Testmarkt_Aenderungsprotokoll.csv"} | ${"changeLog"}
-    ${"manifest-sha256.txt"}                                | ${"checksumList"}
-    ${"ro-crate-metadata.json"}                             | ${"roCrate"}
-    ${"Originale/"}                                         | ${"originals"}
-    ${"Originale/Kamera/V-01_C0001.MP4"}                    | ${"originals"}
-    ${"Marktstudie.feldspur"}                               | ${"originals"}
-    ${"Feldtag_2026-09-14_Testmarkt_Resolve.fcpxml"}        | ${"editList"}
-    ${"eigene-notiz.txt"}                                   | ${null}
+    ${"manifest-sha256.txt"}                                  | ${"checksumList"}
+    ${"ro-crate-metadata.json"}                               | ${"roCrate"}
+    ${"Originale/"}                                           | ${"originals"}
+    ${"Originale/Kamera/V-01_C0001.MP4"}                      | ${"originals"}
+    ${"Marktstudie.feldspur"}                                 | ${"originals"}
+    ${"Feldtag_2026-09-14_Testmarkt_Resolve.fcpxml"}          | ${"editList"}
+    ${"eigene-notiz.txt"}                                     | ${null}
   `("$fileName is $kind", ({ fileName, kind }) => {
     expect(getExportFileKind(fileName)).toBe(kind);
   });

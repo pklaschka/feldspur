@@ -188,7 +188,12 @@ export function getSettingChanges(before: ExportSettings, now: ExportSettings): 
     .map(
       (setting) =>
         // The setting's name and its two values belong together; TypeScript cannot follow that through the variable.
-        ({ kind: "settingChanged", setting, before: completeBefore[setting], now: now[setting] }) as ExportSettingChange,
+        ({
+          kind: "settingChanged",
+          setting,
+          before: completeBefore[setting],
+          now: now[setting],
+        }) as ExportSettingChange,
     );
 }
 

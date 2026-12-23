@@ -486,9 +486,7 @@ export async function exportSession(
   ];
   const plannedSet = new Set(planned);
   const previousFiles = options.previousExport?.files ?? [];
-  const leftover = [...new Set([...previousFiles, ...possible])].filter(
-    (file) => !plannedSet.has(file),
-  );
+  const leftover = [...new Set([...previousFiles, ...possible])].filter((file) => !plannedSet.has(file));
   const started = performance.now();
   log(
     "export",

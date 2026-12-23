@@ -33,6 +33,7 @@ const createSession = (dayNumber: number, patch: Partial<MethodsSessionSummary> 
   date: `2026-09-1${3 + dayNumber}`,
   sources: 19,
   unsynced: 0,
+  presentPersons: [],
   material: [
     createRow({ files: 10, durationMs: 3_600_000, basis: { metadata: 10 }, correctionsMs: [42_000] }),
     createRow({ kind: "audio", device: "Rekorder", files: 2, durationMs: 5_400_000, basis: { spoken: 1, follows: 1 } }),

@@ -587,9 +587,7 @@ export const ExportSettings = z.object({
   /** Frames per second in the montage video (issue #250). Older exports always had 25. */
   videoFps: z.number().int().default(25),
   /** Quality level of the montage video (v0.6.0). Older exports knew only one: balanced. */
-  videoQuality: z
-    .enum(Object.keys(MONTAGE_QUALITIES) as [MontageQuality, ...MontageQuality[]])
-    .default("balanced"),
+  videoQuality: z.enum(Object.keys(MONTAGE_QUALITIES) as [MontageQuality, ...MontageQuality[]]).default("balanced"),
 });
 export type ExportSettings = z.infer<typeof ExportSettings>;
 

@@ -3,29 +3,31 @@
  * that no longer matches the session.
  */
 import { msg } from "@lingui/core/macro";
-import type { ExportStatus, SessionView } from "../../../shared/api.ts";
+import type { ExportChangeReason, SessionView } from "../../../shared/api.ts";
 import { formatDay } from "../../i18n/index.ts";
 import type { OpenWorkContext, OpenWorkGroup } from "../../platform/index.ts";
 
 /**
- * The differences that make an export stale. Only changed settings do not: the list asks with the montage video as
- * the setting (`getExportStatusQuery`), not with the settings of the last export. Missing or changed originals stand
- * in the group “Material”.
+ * The reasons that make an export stale, as far as they say something about the session. Missing or changed originals
+ * stand in the group “Material”.
  */
-const STALE_DIFFERENCE_KINDS = {
+const STALE_REASON_KINDS = {
   /** An older version of Feldspur wrote the export. */
-  version: true,
-  /** Something in the session changed since (times, transcript, diary, episodes, details). */
-  content: true,
+  olderVersion: true,
+  /** The last export did not finish; the room says so itself. */
+  incomplete: false,
+  /** Something in the session changed since (times, transcript, diary, episodes, details), step by step. */
+  changeLogSteps: true,
+  moreChangeLogSteps: true,
+  /** The same, without a step of the change log that explains it. */
+  contentChanged: true,
   /** Files came into the session or left it. */
-  sources: true,
-  /** Other settings than the montage video the list asks with: says nothing about the session. */
-  settings: false,
-  /** Originals changed since: the group “Material” names what is wrong with them. */
-  "originals-changed": false,
-  /** Originals missing since: the group “Material” names them. */
-  "originals-missing": false,
-} as const satisfies Record<ExportStatus["differences"][number]["kind"], boolean>;
+  sourcesAddedOrRemoved: true,
+  /** The project's defaults for the export changed: says nothing about the session. */
+  settingChanged: false,
+  originalsChanged: false,
+  originalsMissing: false,
+} as const satisfies Record<ExportChangeReason["kind"], boolean>;
 
 /**
  * The group “Ausgabe” of the list “Offen”: “Ausgabe vom 16.09. ist veraltet” while the last export no longer matches
@@ -34,7 +36,7 @@ const STALE_DIFFERENCE_KINDS = {
  */
 export function getOutputOpenWorkGroups(sessionView: SessionView, context: OpenWorkContext): OpenWorkGroup[] {
   const { exportStatus } = context;
-  if (!exportStatus?.differences.some((difference) => STALE_DIFFERENCE_KINDS[difference.kind])) return [];
+  if (!exportStatus?.changeReasons.some((changeReason) => STALE_REASON_KINDS[changeReason.kind])) return [];
   // The moment of the export, as a day of the computer's calendar: the researcher exported here.
   const exportPlainDate = Temporal.Instant.from(exportStatus.record.exportedAt)
     .toZonedDateTimeISO(Temporal.Now.timeZoneId())

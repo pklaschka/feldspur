@@ -4,7 +4,7 @@
  * fields a change touched (`getFieldChanges`) and each value sorted by how it is shown (`getChangeLogValue`). In German,
  * for the CSV output and the search of the main process (`apps/desktop/src/main/changelog.ts`): the values of those
  * lists and `formatTableLabel`, `formatFieldLabel`, `formatStepLabel`, `formatValue`, `formatDecision`. The UI writes
- * the same in its own language with Lingui (`apps/desktop/src/renderer/project/changeLogTexts.ts`), keyed by the same
+ * the same in its own language with Lingui (`apps/desktop/src/renderer/i18n/changeLogTexts.ts`), keyed by the same
  * lists, so that a new table or field fails the type check there too.
  *
  * The steps themselves are recorded by `packages/core/src/db/history.ts`, with the table and column names of the

@@ -14,6 +14,7 @@ export {
   formatSecondsDigits,
   toIntlLocale,
 } from "./format.ts";
+export { formatChangeLogValue, formatFieldName, formatRowChange, formatStepName } from "./changeLogTexts.ts";
 export { KIND_COUNT, KINDS } from "./kinds.ts";
 export { formatPrecisionChoice, formatUncertainty, getPrecisionChoices, PRECISION_QUESTION } from "./uncertainty.ts";
 export { APP_NAME } from "./names.ts";

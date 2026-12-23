@@ -87,7 +87,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     });
     expect("files" in again).toBe(true);
     // Then: the export counts as current (the check changes nothing in the state)
-    expect(getExportStatus(store, sessionId, { video: false })?.differences).toEqual([]);
+    expect(getExportStatus(store, sessionId, { video: false })?.changeReasons).toEqual([]);
   });
 
   it("stops on a missing required file even with acceptOriginals", async () => {
@@ -118,7 +118,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     });
     const result = await runExport(store, wc, sessionId, join(dir, "abbruch"), { video: false });
     // Then: the app reports the cancellation and has written nothing
-    expect(result).toEqual({ cancelled: true });
+    expect(result).toEqual({ cancelled: true, exportFiles: [] });
     expect(existsSync(join(dir, "abbruch"))).toBe(false);
     expect(isExportRunning()).toBe(false);
   });

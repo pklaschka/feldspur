@@ -86,11 +86,11 @@ describe("Reading the format from the project file", () => {
   });
 
   it.each`
-    stored                             | yields
-    ${null}                            | ${{ height: 720, fps: 25, quality: "balanced" }}
-    ${{ height: 480, fps: 25 }}        | ${{ height: 720, fps: 25, quality: "balanced" }}
-    ${{ height: 360, fps: 24 }}        | ${{ height: 360, fps: 25, quality: "balanced" }}
-    ${{ height: "1080", fps: 30 }}     | ${{ height: 720, fps: 30, quality: "balanced" }}
+    stored                                              | yields
+    ${null}                                             | ${{ height: 720, fps: 25, quality: "balanced" }}
+    ${{ height: 480, fps: 25 }}                         | ${{ height: 720, fps: 25, quality: "balanced" }}
+    ${{ height: 360, fps: 24 }}                         | ${{ height: 360, fps: 25, quality: "balanced" }}
+    ${{ height: "1080", fps: 30 }}                      | ${{ height: 720, fps: 30, quality: "balanced" }}
     ${{ height: 1080, fps: 30, quality: "high", x: 1 }} | ${{ height: 1080, fps: 30, quality: "high" }}
   `("$stored yields $yields", ({ stored, yields }: { stored: unknown; yields: MontageFormat }) => {
     expect(toValidMontageFormat(stored)).toEqual(yields);

@@ -194,7 +194,10 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     ];
     for (const fileName of [...earlierExportFiles, "eigene-notiz.txt"]) writeFileSync(join(out, fileName), "alt");
     // When: exported without video and without edit list
-    const result = await exportSession(store, sessionId, out, { video: false, previousExport: { files: earlierExportFiles, keptFileKeys: KeptFileKeys.parse({}), fileStamps: {} } });
+    const result = await exportSession(store, sessionId, out, {
+      video: false,
+      previousExport: { files: earlierExportFiles, keptFileKeys: KeptFileKeys.parse({}), fileStamps: {} },
+    });
     // Then: only the new files and the foreign file are in the folder
     expect(readdirSync(out).sort()).toEqual([...result.files, "eigene-notiz.txt"].sort());
   });

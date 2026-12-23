@@ -49,7 +49,7 @@ const MONTAGE_PREVIEW: MontagePreview = {
   format: DEFAULT_FORMAT,
   timeZone: "Europe/Berlin",
   durationMs: 60_000,
-  header: { title: "Wochenmarkt", date: "2026-09-14", montageId: "FS-53SQ-NM6H", montageModeLabel: "Episoden" },
+  header: { title: "Wochenmarkt", montageId: "FS-53SQ-NM6H", montageModeLabel: "Episoden" },
   shots: [
     createShot({ fromMontageMs: 0, toMontageMs: 10_000, videos: [STAND_CAMERA], audios: [RECORDER, STAND_CAMERA] }),
     createShot({ fromMontageMs: 10_000, toMontageMs: 20_000, videos: [STAND_CAMERA, PHONE], audios: [RECORDER] }),
