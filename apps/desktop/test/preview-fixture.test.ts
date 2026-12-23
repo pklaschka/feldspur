@@ -23,9 +23,12 @@ describe("The preview in the gallery", () => {
     ${"preview-fixture-undated.json"}         | ${UNDATED_SESSION_PREVIEW}
     ${"preview-fixture-one-device.json"}      | ${ONE_DEVICE_SESSION_PREVIEW}
     ${"preview-fixture-parallel-videos.json"} | ${PARALLEL_VIDEOS_SESSION_PREVIEW}
-  `("$fileName is up to date (otherwise: vpx scripts/gallery-preview-fixture.ts)", ({ fileName, sessionPreview }) => {
-    expect(sessionPreview).toEqual(currentFixtures[fileName as string]);
-  });
+  `(
+    "$fileName is up to date (otherwise: vpx --import ./scripts/raw-imports.mjs scripts/gallery-preview-fixture.ts)",
+    ({ fileName, sessionPreview }) => {
+      expect(sessionPreview).toEqual(currentFixtures[fileName as string]);
+    },
+  );
 
   it("runs as long as in the designs, 09:57 to 13:42", () => {
     const { shots, durationMs } = SESSION_PREVIEW.montagePreview;

@@ -11,7 +11,7 @@
     "lint:css": "stylelint \"apps/desktop/src/renderer/styles/*.css\" \"apps/desktop/src/renderer/**/*.module.css\" \"apps/desktop/src/renderer/rooms/preview/embeddedViewer/page/*.css\"",
     "knip": "knip",
     "fix": "vp check --fix",
-    "probe": "vpx scripts/probe-folder.ts",
+    "probe": "vpx --import ./scripts/raw-imports.mjs scripts/probe-folder.ts",
     "desktop": "vp run @feldspur/desktop#build && vp run @feldspur/desktop#start",
     "dev": "vpx scripts/dev.ts",
     "e2e": "vp run @feldspur/desktop#e2e",

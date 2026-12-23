@@ -2,7 +2,7 @@
  * What the main process answers for the room “Vorschau” (preview), for the state gallery and tests: the session of the
  * designs `vorschau` and `vorschau-kontext` and three others. The answers are real ones: the files come from
  * `scripts/gallery-preview-fixture.ts`, which asks `getSessionPreview` of the main process on made-up projects. Never
- * edit them by hand; `vpx scripts/gallery-preview-fixture.ts` writes them anew.
+ * edit them by hand; `vpx --import ./scripts/raw-imports.mjs scripts/gallery-preview-fixture.ts` writes them anew.
  */
 import type { SessionPreview } from "../../shared/api.ts";
 import type { Platform } from "../platform/index.ts";

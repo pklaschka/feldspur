@@ -3,7 +3,7 @@
  * the designs `vorschau` and `vorschau-kontext` as a project in memory, asked with the same `getSessionPreview` as in
  * the app. The gallery and the tests of the UI read the files through `renderer/gallery/preview-fixture.ts`.
  *
- *   vpx scripts/gallery-preview-fixture.ts
+ *   vpx --import ./scripts/raw-imports.mjs scripts/gallery-preview-fixture.ts
  *
  * Run it after every change to the viewer or the session transcript; `apps/desktop/test/preview-fixture.test.ts` fails
  * as long as the files are out of date.
