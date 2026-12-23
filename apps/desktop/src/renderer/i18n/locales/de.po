@@ -2870,8 +2870,8 @@ msgstr "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geän
 
 #. System message box when the window closes during an export: what closing does
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
-msgid "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig."
-msgstr "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig."
+msgid "Beim Schließen bricht sie ab. Fertige Dateien bleiben im Ordner, halb geschriebene löscht Feldspur."
+msgstr "Beim Schließen bricht sie ab. Fertige Dateien bleiben im Ordner, halb geschriebene löscht Feldspur."
 
 #. Moving files: below the choice of a new session
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
@@ -3490,6 +3490,11 @@ msgstr "Der Moment war um"
 #: apps/desktop/src/renderer/rooms/timeline/diary/useExtraFrame.ts
 msgid "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
 msgstr "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
+
+#. {folderName}: name of the folder of this session's export
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Der Ordner „{folderName}“ ist während der Ausgabe verschwunden."
+msgstr "Der Ordner „{folderName}“ ist während der Ausgabe verschwunden."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Ordner der Sicherungen lässt sich nicht öffnen."
@@ -5942,6 +5947,11 @@ msgstr "In „Anker setzen“ ist gerade keine Aufnahme zu sehen, die sich abspi
 #: apps/desktop/src/renderer/rooms/transcription/import/UnusableFileMessage.tsx
 msgid "In {fileName} steht keine Zeile für {recordingLabel}."
 msgstr "In {fileName} steht keine Zeile für {recordingLabel}."
+
+#. {folderPath}: path of the export folder
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "In {folderPath} liegt schon die Ausgabe eines anderen Projekts."
+msgstr "In {folderPath} liegt schon die Ausgabe eines anderen Projekts."
 
 #. {folderPath}: path of the folder; {fileName}: file name
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -9455,6 +9465,10 @@ msgstr "Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wä
 msgid "Vielleicht rechnet es nur lange. Lädst du es neu, kann fehlen, was du zuletzt getippt hast."
 msgstr "Vielleicht rechnet es nur lange. Lädst du es neu, kann fehlen, was du zuletzt getippt hast."
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Vielleicht wurde er umbenannt, verschoben oder gelöscht. Beim nächsten Versuch legt Feldspur ihn neu an."
+msgstr "Vielleicht wurde er umbenannt, verschoben oder gelöscht. Beim nächsten Versuch legt Feldspur ihn neu an."
+
 #. Defaults for the export: a file that can be chosen
 #. Progress of an export: name of the work step running right now
 #. Room “Ausgabe”, list of files: name of a file
@@ -9697,6 +9711,10 @@ msgstr "Wähle einen Ausgabeordner, der weiter oben liegt."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Wähle unter „Alle Einsätze ausgeben…“ einen anderen Ausgabeordner oder leg die Datei woandershin."
 msgstr "Wähle unter „Alle Einsätze ausgeben…“ einen anderen Ausgabeordner oder leg die Datei woandershin."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Wähle unter „Alle Einsätze ausgeben…“ einen eigenen Ausgabeordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt."
+msgstr "Wähle unter „Alle Einsätze ausgeben…“ einen eigenen Ausgabeordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt."
 
 #. Search, key hint after the arrow keys
 #: apps/desktop/src/renderer/shell/Search.tsx

@@ -286,6 +286,13 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     }),
     hint: msg`Wähle unter „Alle Einsätze ausgeben…“ einen anderen Ausgabeordner oder leg die Datei woandershin.`,
   }),
+  "main/project-export.otherProjectInFolder": ({ dir: folderPath }) => ({
+    title: msg({
+      comment: "{folderPath}: path of the export folder",
+      message: `In ${folderPath} liegt schon die Ausgabe eines anderen Projekts.`,
+    }),
+    hint: msg`Wähle unter „Alle Einsätze ausgeben…“ einen eigenen Ausgabeordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt.`,
+  }),
   "main/project-export.projectFileInFolder": {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,
     hint: msg`Wähle einen anderen Ordner oder gib ohne Originale und Projektdatei aus.`,

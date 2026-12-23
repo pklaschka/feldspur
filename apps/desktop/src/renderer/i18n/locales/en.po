@@ -2871,8 +2871,8 @@ msgstr "On opening, on closing and every 30 minutes if something has changed. Al
 
 #. System message box when the window closes during an export: what closing does
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
-msgid "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig."
-msgstr "Closing cancels it; the half-written files stay incomplete."
+msgid "Beim Schließen bricht sie ab. Fertige Dateien bleiben im Ordner, halb geschriebene löscht Feldspur."
+msgstr "Closing cancels it. Finished files stay in the folder; Feldspur deletes partly written ones."
 
 #. Moving files: below the choice of a new session
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
@@ -3491,6 +3491,11 @@ msgstr "The moment was at"
 #: apps/desktop/src/renderer/rooms/timeline/diary/useExtraFrame.ts
 msgid "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
 msgstr "The next frame on this scan page belongs to {diaryEntryLabel}. Esc cancels."
+
+#. {folderName}: name of the folder of this session's export
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Der Ordner „{folderName}“ ist während der Ausgabe verschwunden."
+msgstr "The folder “{folderName}” disappeared during the export."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Ordner der Sicherungen lässt sich nicht öffnen."
@@ -5943,6 +5948,11 @@ msgstr "“Set anchor” shows no recording right now that could be played."
 #: apps/desktop/src/renderer/rooms/transcription/import/UnusableFileMessage.tsx
 msgid "In {fileName} steht keine Zeile für {recordingLabel}."
 msgstr "{fileName} holds no line for {recordingLabel}."
+
+#. {folderPath}: path of the export folder
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "In {folderPath} liegt schon die Ausgabe eines anderen Projekts."
+msgstr "{folderPath} already holds the export of another project."
 
 #. {folderPath}: path of the folder; {fileName}: file name
 #: apps/desktop/src/renderer/errors/texts/main.ts
@@ -9456,6 +9466,10 @@ msgstr "The drive may not be connected. Connect it or choose another folder."
 msgid "Vielleicht rechnet es nur lange. Lädst du es neu, kann fehlen, was du zuletzt getippt hast."
 msgstr "It may just be busy. If you reload it, what you typed last may be missing."
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Vielleicht wurde er umbenannt, verschoben oder gelöscht. Beim nächsten Versuch legt Feldspur ihn neu an."
+msgstr "It may have been renamed, moved or deleted. On the next attempt, Feldspur creates it again."
+
 #. Defaults for the export: a file that can be chosen
 #. Progress of an export: name of the work step running right now
 #. Room “Ausgabe”, list of files: name of a file
@@ -9698,6 +9712,10 @@ msgstr "Choose an export folder that is closer to the top level."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Wähle unter „Alle Einsätze ausgeben…“ einen anderen Ausgabeordner oder leg die Datei woandershin."
 msgstr "Choose a different export folder under “Export all field sessions…”, or move the file somewhere else."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Wähle unter „Alle Einsätze ausgeben…“ einen eigenen Ausgabeordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt."
+msgstr "Choose a separate export folder for this project under “Export all field sessions…”. Otherwise the shared LIESMICH of the other project would be replaced."
 
 #. Search, key hint after the arrow keys
 #: apps/desktop/src/renderer/shell/Search.tsx

@@ -43,6 +43,7 @@ import {
   findForeignTopFile,
   getExportInFolder,
   hasProjectReadme,
+  isTopOfOtherProject,
   removeProjectFolderTop,
   writeProjectFolderTop,
   type ProjectFolderTopOptions,
@@ -52,6 +53,8 @@ import { defineErrors, type ErrorsOf, state, toFeldspurError, toWire, type WireE
 const E = defineErrors("main/project-export", {
   /** A file the export would write at the top of the folder lies there already and is not Feldspur's own. */
   foreignReadme: state<{ dir: string; name: string }>(),
+  /** The export of all sessions of another project lies in the folder; its LIESMICH would be replaced. */
+  otherProjectInFolder: state<{ dir: string }>(),
   projectFileInFolder: state(),
   sessionChangedDuringExport: state(),
 });
@@ -222,13 +225,14 @@ function checkSessionsInFolder(
 }
 
 /**
- * Makes the export folder ready: refuses one in which the export would have to replace files that are not its own, or
- * the open project file with its copy, and takes away the top of an earlier export.
+ * Makes the export folder ready: refuses one in which the export would have to replace files that are not its own, those
+ * of another project, or the open project file with its copy, and takes away the top of an earlier export.
  */
 function prepareProjectFolder(store: ProjectStore, dir: string, options: ProjectExportOptions): void {
   requireExportDir(dir);
   const { settings } = options;
   if (settings.originals && isSamePath(join(dir, getProjectFileName(store)), store.path)) throw E.projectFileInFolder();
+  if (isTopOfOtherProject(store, dir)) throw E.otherProjectInFolder({ dir });
   const foreignFile = findForeignTopFile(store, dir, settings);
   if (foreignFile) throw E.foreignReadme({ dir, name: foreignFile });
   removeProjectFolderTop(store, dir);

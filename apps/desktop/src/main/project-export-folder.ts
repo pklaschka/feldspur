@@ -16,6 +16,7 @@ import {
   escapeHtml,
   log,
   PROJECT_README_MARK,
+  getExportSessionIds,
   getMethodsSummary,
   isSamePath,
   getProjectDataset,
@@ -65,6 +66,25 @@ const namesFile = (readmeHtml: string | null, fileName: string) =>
 /** Whether a shared LIESMICH names one of these session folders, as a link or as plain text. */
 const namesSessionFolder = (readmeHtml: string, folderNames: readonly string[]) =>
   folderNames.some((folderName) => readmeHtml.includes(`>${escapeHtml(folderName)}/<`));
+
+/** A session folder in a shared LIESMICH, as a link or as plain text; the number is one Feldspur added (#230). */
+const SESSION_FOLDER_IN_README = />(?<baseName>[^<>/]+?)(?<number> \(\d+\))?\/</g;
+
+/**
+ * Whether the shared LIESMICH in `dir` belongs to another project: its session folders hold exports, but none of a
+ * session of this one. A copy of a project file has the same sessions and counts as the same project, and so does an
+ * export up to v0.5.0, which does not say what session it comes from.
+ */
+export function isTopOfOtherProject(store: ProjectStore, dir: string): boolean {
+  const readmeHtml = findProjectReadmeHtml(dir);
+  if (readmeHtml === null) return false;
+  const exportedSessionIds = [...readmeHtml.matchAll(SESSION_FOLDER_IN_README)].flatMap(({ groups }) => {
+    const baseName = groups!.baseName!;
+    return [...getExportSessionIds(join(dir, `${baseName}${groups!.number ?? ""}`), baseName)];
+  });
+  const ownSessionIds = new Set<string>(store.listSessions().map((session) => session.id));
+  return exportedSessionIds.length > 0 && !exportedSessionIds.some((sessionId) => ownSessionIds.has(sessionId));
+}
 
 /**
  * What an export of all sessions would write at the top of `dir` but must not, because a file of that name lies there
@@ -230,6 +250,7 @@ export function createProjectFolderTopGuard(store: ProjectStore, dir: string, op
         ...getSessionsExportedInto(store, dir).map((session) => basename(store.getExportRecord(session.id)!.dir)),
       ];
       if (readmeHtml === null || !namesSessionFolder(readmeHtml, ownFolderNames)) return;
+      if (isTopOfOtherProject(store, dir)) return;
       hadTop = true;
       removeProjectFolderTop(store, dir);
       log("export", `shared readme taken out of ${dir}: a session in it is exported anew`);

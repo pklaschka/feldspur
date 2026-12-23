@@ -124,6 +124,38 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     expect(getCurrentExportRun()).toBeNull();
   });
 
+  it("of another project is not replaced by an export of all sessions of this one", async () => {
+    // Given: the folder holds the export of all sessions of another project, one of the same date and title
+    const otherStore = ProjectStore.open(":memory:");
+    otherStore.setMeta("name", "Marktstudie");
+    const otherSessionId = otherStore.addSession({ title: "Wochenmarkt", date: "2026-09-14", extra: {} }).id;
+    applyImport(otherStore, otherSessionId, await scanPaths([raw]));
+    const exportOther = () =>
+      runProjectExport(otherStore, openExportWindow(setWindow).webContents, out, {
+        settings: SETTINGS,
+        sessionIds: [otherSessionId],
+      });
+    expect(await exportOther()).toMatchObject({ complete: true });
+    const readmeHtml = readFileSync(join(out, "LIESMICH.html"), "utf8");
+    // When
+    const outcome = await exportAll();
+    // Then
+    expect(outcome.exportDirError).toMatchObject({
+      code: "main/project-export.otherProjectInFolder",
+      params: { dir: out },
+    });
+    expect(outcome.sessions.map((session) => session.outcome)).toEqual(["pending", "pending"]);
+    expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toBe(readmeHtml);
+    // And: a single session goes next to it, and the other project can still renew its own
+    expect(await exportOne(sessionIds[0]!)).toMatchObject({
+      kind: "written",
+      dir: join(out, "2026-09-14_Wochenmarkt (2)"),
+    });
+    expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toBe(readmeHtml);
+    expect(await exportOther()).toMatchObject({ complete: true });
+    otherStore.close();
+  });
+
   it("leaves metadata alone that someone put next to a shared LIESMICH without metadata", async () => {
     // Given: an export of all sessions without metadata; afterwards an archive adds its own
     const settings = { ...SETTINGS, roCrate: false };
