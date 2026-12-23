@@ -6,7 +6,7 @@ import { DEFAULT_FORMAT } from "../layout.ts";
 import { type Envelope, getStoredPercentile } from "../audio.ts";
 import { type Id, type MontagePlan } from "@feldspur/core";
 import { type SessionTranscript } from "../session-transcript.ts";
-import { type ViewerOptions } from "./html.ts";
+import { type ViewerOptions } from "./viewer-options.ts";
 import { getDeviceTracks, planShots } from "../montage-shots.ts";
 
 /** Version of the embedded data (feldspur-daten). */

@@ -1,4 +1,5 @@
 /** Small parts every piece of the viewer's page is made of: escaped text, video time, icons. */
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => ESC[character]!);
@@ -6,7 +7,7 @@ const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** Video time like “1:02:03”. */
 export function formatVideoTime(montageMs: number): string {
-  const totalSeconds = Math.floor(montageMs / 1000);
+  const totalSeconds = Math.floor(montageMs / SECOND_DURATION_MS);
   return `${Math.floor(totalSeconds / 3600)}:${padTwoDigits(Math.floor(totalSeconds / 60) % 60)}:${padTwoDigits(totalSeconds % 60)}`;
 }
 
@@ -29,3 +30,5 @@ export const formatIconSvg = (kind: string) =>
   `<svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="${ICON[kind]}"/></svg>`;
 export const formatSvg = (path: string, className = "svg-icon") =>
   `<svg class="${className}" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`;
+/** The “✕” that closes a dialog or the column “Kontext”. */
+export const CLOSE_ICON = formatSvg("m4 4 8 8M12 4l-8 8");

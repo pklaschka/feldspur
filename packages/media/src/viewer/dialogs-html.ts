@@ -1,0 +1,116 @@
+/**
+ * The dialogs of the viewer's page (`html.ts`) as HTML: the enlarged picture, the wizard that grants the device tracks
+ * one by one, and the list of the keys. The IDs are the interface to `runtime.ts` and `style.ts`.
+ */
+import { CLOSE_ICON, ICON, escapeHtml, formatSvg } from "./html-parts.ts";
+
+/** The enlarged picture. */
+const LIGHTBOX_HTML = `<dialog id="lightbox" aria-labelledby="lightbox-heading">
+  <div class="dialog-header"><h2 id="lightbox-heading"></h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE_ICON}</button></div>
+  <figure class="dialog-body" style="margin:0"><div class="big" id="lightbox-image"></div><figcaption id="lightbox-caption"></figcaption></figure>
+</dialog>`;
+
+/** First step of the wizard: what it is about. */
+function formatTrackControlPurposeHtml(): string {
+  return `  <div class="wizard-body" data-step="1">
+    <p class="lead">Zu hören ist die Mischung aller Geräte. Im Montagevideo liegt dahinter für jedes Gerät eine eigene Tonspur.</p>
+    <ul class="gains">
+      <li style="--kind-color:var(--kind-audio)"><span class="gain-icon">${formatSvg(ICON.audio!)}</span><p><b>Jedes Gerät einzeln hören</b><span>Etwa das Handy, wenn eine Stelle im Rekorder untergeht.</span></p></li>
+      <li><span class="gain-icon tabular-digits">S·M</span><p><b>Stumm und solo schalten</b><span>An jeder Gerätespur der Zeitleiste: S nur diese Spur, M stumm.</span></p></li>
+      <li style="--kind-color:var(--kind-video)"><span class="gain-icon">${formatSvg("M2 12.5h12M3.5 10V6.5M6.5 10V4M9.5 10V7.5M12.5 10V5")}</span><p><b>Sehen, welches Gerät gerade zu hören ist</b><span>Stumme Spuren sind in der Zeitleiste grau und durchgestrichen.</span></p></li>
+    </ul>
+    <div class="why">
+      <p><b>Warum ein Extra-Schritt?</b> Chrome und Firefox spielen aus einer Videodatei von sich aus nur die erste Tonspur, die Mischung. Für die übrigen muss der Browser die Datei selbst lesen dürfen, und das erlaubt er nur nach einer ausdrücklichen Freigabe.</p>
+      <p class="privacy"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7.5h8a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1ZM5.5 7.5V5.2a2.5 2.5 0 0 1 5 0v2.3"/></svg><span><b>Nichts verlässt diesen Rechner.</b> Diese Seite hat keinen Netzzugang. Das Video wird nur hier im Browser gelesen, nicht kopiert und nicht hochgeladen.</span></p>
+    </div>
+    <p class="wizard-error" id="track-control-unsupported" hidden>${formatSvg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}<span>Dieser Browser kann Tonspuren nicht einzeln abspielen. Es bleibt bei der Mischung. Aktuelle Fassungen von Chrome, Edge, Firefox und Safari können es.</span></p>
+  </div>
+  <div class="wizard-footer" data-step="1"><button class="button" type="button" data-close>Nicht jetzt</button><span class="grow"></span><button class="button fill" type="button" id="track-control-next">Weiter</button></div>`;
+}
+
+/** Second step: the browser may read the video file. */
+function formatTrackControlGrantHtml(mediaFileName: string): string {
+  return `  <div class="wizard-body" data-step="2">
+    <p class="lead">Das Montagevideo liegt im selben Ordner wie diese Datei.</p>
+    <div class="drop" id="track-control-drop-zone">
+      <svg class="file" viewBox="150 50 710 930" aria-hidden="true"><path d="M232 64H640L840 264V900a60 60 0 0 1-60 60H232a60 60 0 0 1-60-60V124a60 60 0 0 1 60-60Z" fill="#fdf6e9" stroke="#c9a77d" stroke-width="14"/><path d="M172 808h668v92a60 60 0 0 1-60 60H232a60 60 0 0 1-60-60Z" fill="#3a281d"/><path d="M172 808h200v152H232a60 60 0 0 1-60-60Z" fill="#a4441f"/><path d="M640 64V214a50 50 0 0 0 50 50H840Z" fill="#e3c9a8" stroke="#c9a77d" stroke-width="14" stroke-linejoin="round"/><path d="M420 400v250l210-125Z" fill="#3a281d" stroke="#3a281d" stroke-width="30" stroke-linejoin="round"/></svg>
+      <code>${escapeHtml(mediaFileName)}</code>
+      <span>hierher ziehen</span>
+      <span class="or-divider">oder</span>
+      <button class="button fill" type="button" id="track-control-pick-file">Video freigeben…</button>
+    </div>
+    <div class="wizard-error" id="track-control-error" role="alert" hidden>
+      ${formatSvg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}
+      <div><b id="track-control-error-heading">Das ist ein anderes Video.</b> Es bleibt bei der Mischung.
+        <dl><dt>Gewählt</dt><dd class="tabular-digits" id="track-control-chosen-file"></dd><dt>Erwartet</dt><dd class="tabular-digits" id="track-control-expected-file"></dd></dl>
+      </div>
+    </div>
+    <p class="hint" id="track-control-wait" hidden>Das Video wird gelesen…</p>
+    <p class="hint">Chrome und Edge merken sich die Freigabe und fragen beim nächsten Öffnen nur kurz nach. In Safari ist dieser Schritt nicht nötig.</p>
+  </div>
+  <div class="wizard-footer" data-step="2"><button class="button" type="button" id="track-control-previous">Zurück</button><span class="grow"></span></div>`;
+}
+
+/** Third step: how the device tracks are heard now. */
+function formatTrackControlDoneHtml(): string {
+  return `  <div class="wizard-body" data-step="3">
+    <div class="done-top"><span class="ok"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span><div><h3>Die Einzelspuren sind frei</h3><p class="hint" id="track-control-found"></p></div></div>
+    <dl class="howto">
+      <dt><span class="track-button solo" aria-hidden="true">S</span></dt><dd>Nur diese Spur hören. Mehrere S ergeben eine eigene Auswahl.</dd>
+      <dt><span class="track-button mute" aria-hidden="true">M</span></dt><dd>Diese Spur stumm schalten.</dd>
+      <dt><kbd>1</kbd> … <kbd>9</kbd></dt><dd>Nur diese Tonspur, <kbd>0</kbd> oder „Alle hören“ bringt die Mischung zurück.</dd>
+    </dl>
+    <p class="hint">S und M stehen jetzt an den Gerätespuren unter dem Video. Bei anderem Tempo als 1× ist wieder die Mischung zu hören.</p>
+  </div>
+  <div class="wizard-footer" data-step="3"><span class="grow"></span><button class="button fill" type="button" data-close>Fertig</button></div>`;
+}
+
+/** The wizard “Erweiterte Tonspurkontrolle”. */
+function formatTrackControlHtml(mediaFileName: string): string {
+  return `<dialog id="track-control" class="wizard" data-at="1" aria-labelledby="track-control-heading">
+  <div class="wizard-header">
+    <div class="row"><h2 id="track-control-heading">Erweiterte Tonspurkontrolle</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE_ICON}</button></div>
+    <ol class="steps" id="track-control-steps"><li>Worum es geht</li><li>Video freigeben</li><li>Einzelspuren hören</li></ol>
+  </div>
+
+${formatTrackControlPurposeHtml()}
+
+${formatTrackControlGrantHtml(mediaFileName)}
+
+${formatTrackControlDoneHtml()}
+</dialog>`;
+}
+
+/** The keys of the viewer; the app shows its own sheet “Alle Tasten” instead. */
+function formatKeyboardShortcutsHtml(hasContext: boolean): string {
+  return `<dialog id="keyboard-shortcuts" aria-labelledby="keyboard-shortcuts-heading">
+  <div class="dialog-header"><h2 id="keyboard-shortcuts-heading">Tastenkürzel</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE_ICON}</button></div>
+  <div class="dialog-body"><dl class="keyboard-shortcut-list">
+    <dt><kbd>Leertaste</kbd> <kbd>K</kbd></dt><dd>Abspielen / anhalten</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd> · <kbd>F8</kbd> <kbd>F9</kbd></dt><dd>5 Sekunden zurück / vor (wie in Feldspur)</dd>
+    <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>30 Sekunden zurück / vor</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd> · « »</dt><dd>zur Zeile davor / danach</dd>
+    <dt><kbd>G</kbd></dt><dd>Uhrzeit tippen, etwa 1305, dann <kbd>Enter</kbd></dd>
+    <dt><kbd>N</kbd> · <kbd>Umschalt</kbd>+<kbd>N</kbd></dt><dd>nächste / vorige Episode</dd>
+    <dt><kbd>F7</kbd> · <kbd>Umschalt</kbd>+<kbd>F7</kbd></dt><dd>langsamer / schneller</dd>
+    <dt><kbd>1</kbd> … <kbd>9</kbd> · <kbd>0</kbd></dt><dd>nur diese Tonspur hören · wieder alle (nach der Freigabe der Einzelspuren)</dd>
+    <dt><kbd>S</kbd> · <kbd>M</kbd></dt><dd>mit dem Zeiger über einer Gerätespur: nur diese Spur hören · diese Spur stumm</dd>
+    <dt><kbd>M</kbd></dt><dd>sonst: Ton aus / an</dd>
+    <dt><kbd>F</kbd></dt><dd>Vollbild an / aus (auch Doppelklick ins Video)</dd>
+    <dt><kbd>T</kbd></dt><dd>Text läuft mit: an / aus</dd>
+    <dt><kbd>+</kbd> <kbd>−</kbd> · Mausrad</dt><dd>Zeitleiste vergrößern / verkleinern; Umschalt+Mausrad verschiebt</dd>
+    <dt><kbd>/</kbd> · <kbd>Strg</kbd>+<kbd>F</kbd></dt><dd>suchen; <kbd>Enter</kbd> nächster Treffer, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> voriger</dd>
+    ${hasContext ? "<dt><kbd>C</kbd></dt><dd>Kontext zeigen / schließen</dd>" : ""}
+    <dt><kbd>Esc</kbd></dt><dd>Suche leeren, Fenster schließen, Vollbild verlassen</dd>
+  </dl></div>
+</dialog>`;
+}
+
+/** All dialogs of the page, closed. */
+export function formatDialogsHtml(input: { mediaFileName: string; hasContext: boolean; isApp: boolean }): string {
+  return `${LIGHTBOX_HTML}
+
+${formatTrackControlHtml(input.mediaFileName)}
+
+${input.isApp ? "" : formatKeyboardShortcutsHtml(input.hasContext)}`;
+}
