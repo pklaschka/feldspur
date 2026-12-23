@@ -3,9 +3,9 @@
  *
  * On request the export puts copies of the original files into the subfolder `Originale/`, one folder per device. The
  * file name begins with the source's short label (as in the companion log), so two `C0001.MP4` from different cards do
- * not collide. Each copy is read again after writing and checked against the checksum from collecting. On “Erneut
- * ausgeben” (export again) copies stay that already belonged to the last export and have the same size; rewriting them
- * cost half an hour for 40 GB. Whether they are still correct is shown by “Ordner prüfen…” (check folder).
+ * not collide. Each copy is read again after writing and checked against the checksum from collecting; only then it gets
+ * its name (`export-write.ts`). On “Erneut ausgeben” (export again) copies stay that already belonged to the last
+ * export and still have the checksum of their original; rewriting them cost half an hour for 40 GB.
  *
  * `verifyFolder` checks an export folder against its `manifest-sha256.txt`: what is missing, what has changed, what has
  * been added. It needs no project and works with any folder Feldspur exported.
@@ -14,18 +14,20 @@
  * the check is started by `apps/desktop/src/main/ipc/export.ts`.
  */
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rm, stat, statfs } from "node:fs/promises";
-import { dirname, extname, join, relative, resolve, sep } from "node:path";
+import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
+import { dirname, extname, join, relative, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import type { Device, Source } from "@feldspur/core";
 import { MANIFEST_NAME } from "./dataset.ts";
 import { computeFileSha256 } from "./hash.ts";
 import { log, logSize } from "./log.ts";
+import { isSameFile } from "./export-protection.ts";
+import { writeViaPartFile } from "./export-write.ts";
+import { escapeReservedName, getNameStart } from "./safe-name.ts";
 import { defineErrors, type ErrorsOf, outside, state } from "@feldspur/core/errors";
 
 const E = defineErrors("media/originals-copy", {
-  notEnoughSpace: outside<{ needed: string; free: string }>(),
   copyMismatch: outside<{ label: string; fileName: string }>(),
   noManifest: state<{ name: string }>(),
   manifestEmpty: state<{ name: string }>(),
@@ -35,6 +37,10 @@ export type OriginalsCopyErrors = ErrorsOf<typeof E>;
 
 /** Subfolder of the copies in the export folder. */
 export const ORIGINALS_DIR = "Originale";
+
+/** Longest folder or file name, in characters and in bytes (Linux allows 255, the part file needs a few). */
+const MAX_PART_LENGTH = 120;
+const MAX_PART_BYTES = 240;
 
 /**
  * Folder or file name without characters that bother Windows or macOS; empty becomes “_”. Very long names are shortened
@@ -47,9 +53,10 @@ function toSafePathPart(text: string): string {
     .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
     .replace(/\s+/g, "_")
     .replace(/^[._]+|[. ]+$/g, "");
-  if (clean.length <= 120) return clean || "_";
+  if (getNameStart(clean, MAX_PART_LENGTH, MAX_PART_BYTES) === clean) return escapeReservedName(clean) || "_";
   const extension = extname(clean).length <= 12 ? extname(clean) : "";
-  return clean.slice(0, 120 - extension.length).replace(/[._]+$/, "") + extension;
+  const stem = getNameStart(clean, MAX_PART_LENGTH - extension.length, MAX_PART_BYTES - Buffer.byteLength(extension));
+  return escapeReservedName(stem.replace(/[._]+$/, "") + extension);
 }
 
 /** One copy: which source goes where (path in the export folder, with “/”). */
@@ -87,27 +94,6 @@ export function countOriginalsBytes(sources: readonly Source[]): number {
   return sources.reduce((byteSum, source) => byteSum + source.sizeBytes, 0);
 }
 
-const BYTES_PER_GB = 1024 ** 3;
-const formatSize = (bytes: number) =>
-  bytes >= BYTES_PER_GB
-    ? `${(bytes / BYTES_PER_GB).toFixed(1).replace(".", ",")} GB`
-    : `${Math.ceil(bytes / 1024 ** 2)} MB`;
-
-/**
- * Is there enough space for `bytes` in folder `dir` (or the nearest existing folder above)? Leaves 1 % and at least 200
- * MB of room for the export's other files. Otherwise throws `media/originals-copy.notEnoughSpace`: the export aborts
- * before writing anything.
- */
-export async function ensureSpace(dir: string, bytes: number): Promise<void> {
-  let probe = dir;
-  while (!existsSync(probe) && dirname(probe) !== probe) probe = dirname(probe);
-  const fs = await statfs(probe);
-  const free = fs.bavail * fs.bsize;
-  const need = bytes + Math.max(200 * 1024 ** 2, bytes / 100);
-  log("export", `space for originals: needs ${logSize(need)}, free ${logSize(free)}`);
-  if (need > free) throw E.notEnoughSpace({ needed: formatSize(bytes), free: formatSize(free) });
-}
-
 /** What `copyOriginals` did. */
 export interface CopyResult {
   /** Paths in the export folder, in the order of the sources. */
@@ -118,6 +104,48 @@ export interface CopyResult {
   missing: Source[];
 }
 
+export interface CopyOriginalsOptions {
+  /** Copies of the last export in the same folder: with the same content they stay. */
+  previousFiles?: readonly string[];
+  /** Checksums known for copies in the folder, so that they need not be read again (`readChecksumsInFolder`). */
+  knownChecksums?: ReadonlyMap<string, string>;
+  signal?: AbortSignal;
+  onProgress?: (done: number, total: number) => void;
+  /** A copy lies in the folder, complete and checked. */
+  onCopyInFolder?: (path: string) => void;
+}
+
+/** Copies one original to `dest`, reads the copy again and checks it against the checksum from collecting. */
+async function copyOriginal(
+  source: Source,
+  dest: string,
+  signal: AbortSignal | undefined,
+  onBytes: (bytes: number) => void,
+): Promise<void> {
+  await mkdir(dirname(dest), { recursive: true });
+  let writtenBytes = 0;
+  await writeViaPartFile(
+    dest,
+    async (partPath) => {
+      await pipeline(
+        createReadStream(source.originalPath, { highWaterMark: 1 << 20 }),
+        new Transform({
+          transform(chunk: Buffer, _enc, callback) {
+            writtenBytes += chunk.length;
+            onBytes(writtenBytes);
+            callback(null, chunk);
+          },
+        }),
+        createWriteStream(partPath),
+        { signal },
+      );
+      const checksum = await computeFileSha256(partPath, { signal, onBytes: (bytes) => onBytes(writtenBytes + bytes) });
+      if (checksum !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
+    },
+    signal,
+  );
+}
+
 /**
  * Copies the planned originals to `outDir`. Progress in bytes: writing and re-checking each count the size once, so
  * `total` is twice the originals. Cancel via `signal`; a half-written copy is removed.
@@ -125,74 +153,45 @@ export interface CopyResult {
 export async function copyOriginals(
   outDir: string,
   plan: readonly OriginalCopy[],
-  options: {
-    /** Copies of the last export in the same folder: with the same size they stay. */
-    previousFiles?: readonly string[];
-    signal?: AbortSignal;
-    onProgress?: (done: number, total: number) => void;
-  } = {},
+  options: CopyOriginalsOptions = {},
 ): Promise<CopyResult> {
+  const { signal, onProgress } = options;
   const previous = new Set(options.previousFiles ?? []);
   const total = plan.reduce((byteSum, copy) => byteSum + 2 * copy.source.sizeBytes, 0);
   let done = 0;
-  const report = () => options.onProgress?.(done, total);
   const result: CopyResult = { files: [], kept: [], missing: [] };
-  report();
+  // Same size is not enough: another recording can have the same name and length, and the checksum list vouches for it.
+  const isCopyOf = async (source: Source, path: string, dest: string) => {
+    const stats = await stat(dest).catch(() => null);
+    if (!stats?.isFile() || stats.size !== source.sizeBytes || !previous.has(path)) return false;
+    const onBytes = (bytes: number) => onProgress?.(done + bytes, total);
+    return (
+      (options.knownChecksums?.get(path) ?? (await computeFileSha256(dest, { signal, onBytes }))) === source.sha256
+    );
+  };
+  onProgress?.(done, total);
   for (const { source, path } of plan) {
-    options.signal?.throwIfAborted();
+    signal?.throwIfAborted();
     const dest = join(outDir, ...path.split("/"));
-    if (!existsSync(source.originalPath)) {
-      log("export", `original missing, no copy: ${source.label} ${source.originalPath}`);
-      result.missing.push(source);
-      done += 2 * source.sizeBytes;
-      report();
-      continue;
-    }
-    const there = await stat(dest).catch(() => null);
     // The original itself lies at this place (project opened from the export folder and the copies linked as
-    // originals): never copy onto itself, writing would empty the file before it is read.
-    const itself = resolve(source.originalPath) === resolve(dest);
-    if (itself || (there?.isFile() && there.size === source.sizeBytes && previous.has(path))) {
+    // originals): it is its own copy.
+    const isOriginalItself = existsSync(dest) && isSameFile(source.originalPath, dest);
+    if (isOriginalItself || (await isCopyOf(source, path, dest))) {
       log("export", `copy stays: ${path}`);
       result.files.push(path);
       result.kept.push(path);
-      done += 2 * source.sizeBytes;
-      report();
-      continue;
+      options.onCopyInFolder?.(path);
+    } else if (!existsSync(source.originalPath)) {
+      log("export", `original missing, no copy: ${source.label} ${source.originalPath}`);
+      result.missing.push(source);
+    } else {
+      await copyOriginal(source, dest, signal, (bytes) => onProgress?.(done + bytes, total));
+      log("export", `copied and checked: ${path} (${logSize(source.sizeBytes)})`);
+      result.files.push(path);
+      options.onCopyInFolder?.(path);
     }
-    await mkdir(dirname(dest), { recursive: true });
-    const before = done;
-    try {
-      // Write with progress, then read the copy again and check it against the checksum from collecting.
-      await pipeline(
-        createReadStream(source.originalPath, { highWaterMark: 1 << 20 }),
-        new Transform({
-          transform(chunk: Buffer, _enc, callback) {
-            done += chunk.length;
-            report();
-            callback(null, chunk);
-          },
-        }),
-        createWriteStream(dest),
-        { signal: options.signal },
-      );
-      const written = done;
-      const checksum = await computeFileSha256(dest, {
-        signal: options.signal,
-        onBytes: (bytes) => {
-          done = written + bytes;
-          report();
-        },
-      });
-      if (checksum !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
-    } catch (error) {
-      await rm(dest, { force: true }).catch(() => {});
-      throw error;
-    }
-    done = before + 2 * source.sizeBytes;
-    report();
-    log("export", `copied and checked: ${path} (${logSize(source.sizeBytes)})`);
-    result.files.push(path);
+    done += 2 * source.sizeBytes;
+    onProgress?.(done, total);
   }
   return result;
 }
@@ -236,6 +235,16 @@ export function parseManifest(text: string): { sha: string; path: string }[] {
     if (match) out.push({ sha: match[1]!.toLowerCase(), path: match[2]! });
   }
   return out;
+}
+
+/**
+ * The checksums an export folder states about its files (`MANIFEST_NAME`), without checking them.
+ *
+ * @returns Checksum by path; empty without a list.
+ */
+export async function readChecksumsInFolder(dir: string): Promise<Map<string, string>> {
+  const text = await readFile(join(dir, MANIFEST_NAME), "utf8").catch(() => "");
+  return new Map(parseManifest(text).map(({ sha, path }) => [path, sha]));
 }
 
 /** All files under `dir` as paths with “/”, relative to `dir`. */

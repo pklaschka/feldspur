@@ -1,0 +1,19 @@
+/**
+ * The errors of an export (`media/export.…`), in one place because its parts throw them: the plan before writing
+ * (`export-check.ts`, `export-space.ts`) and `export.ts`.
+ */
+import { defineErrors, type ErrorsOf, outside, state } from "@feldspur/core/errors";
+import type { ExportSpaceNeed } from "./export-files.ts";
+
+/** Creates the errors of an export by name. */
+export const EXPORT_ERRORS = defineErrors("media/export", {
+  onlyContext: state(),
+  nothingTimed: state(),
+  projectFileInFolder: state(),
+  originalInFolder: state<{ fileName: string }>(),
+  outputDirMissing: outside<{ dir: string }>(),
+  notEnoughSpace: outside<{ missingBytes: number; forWhat: ExportSpaceNeed }>(),
+  pathTooLong: outside<{ longestPath: string }>(),
+});
+/** Errors of an export; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
+export type MediaExportErrors = ErrorsOf<typeof EXPORT_ERRORS>;

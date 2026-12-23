@@ -1,11 +1,32 @@
 /**
- * What the next export of a session does with each kind of file: write it, leave it in the folder, take it out. Read
- * only; the export itself runs in `export.ts`.
- *
- * Context: the list in the room “Ausgabe” (`getSessionOutputOverview`, `apps/desktop/src/main/`).
+ * What an export of a session does with each file: write it, leave it in the folder, take it out. Read-only; the export
+ * itself runs in `export.ts` with the same plan, so that the list in the room “Ausgabe” (`getSessionOutputOverview`,
+ * `apps/desktop/src/main/`) announces what then happens.
  */
-import type { ExportRecord, ExportSettings, Id, ProjectStore } from "@feldspur/core";
-import { EXPORT_FILE_KINDS, type ExportFileKind, type PlannedExportFile } from "./export-files.ts";
+import { statSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  KeptFileKeys,
+  type ExportRecord,
+  type ExportSettings,
+  type Id,
+  type ProjectStore,
+  type Source,
+} from "@feldspur/core";
+import { getKnownAppliedVolumes } from "./analyze.ts";
+import { EXPORT_FILE_KINDS, getExportFileKind, type ExportFileKind, type PlannedExportFile } from "./export-files.ts";
+import { canFileStay, getKeepableFiles, type ExportFolderState } from "./export-keep.ts";
+import {
+  EXPORT_FILE_KINDS_IN_WRITING_ORDER,
+  EXPORT_FILE_NAME_BY_KIND,
+  getBaseName,
+  getProjectFileName,
+} from "./export-names.ts";
+import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
+import { getOutPath } from "./export-write.ts";
+import { toValidMontageFormat } from "./layout.ts";
+import { planOriginals, type OriginalCopy } from "./originals-copy.ts";
+import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
 
 /** What `planExportFiles` needs besides the session. */
 export interface ExportPlanOptions {
@@ -15,6 +36,55 @@ export interface ExportPlanOptions {
   lastExport: ExportRecord | null;
   /** The session's folder the next export would write; null while no output folder is chosen. */
   sessionOutputDir: string | null;
+}
+
+/** The files of one export by name. */
+export interface ExportNames {
+  /** Common name prefix (`getBaseName`), also the document name in MAXQDA. */
+  base: string;
+  /** Names per kind, only of the kinds that are part of the export, in the order of writing. */
+  fileNamesByKind: ReadonlyMap<ExportFileKind, readonly string[]>;
+  /** The copies of the originals; empty without them. */
+  copies: OriginalCopy[];
+  /** Name of the project file's copy; null without it. */
+  projectFileName: string | null;
+}
+
+/** Names of all files an export with these kinds writes. */
+export function getExportNames(
+  store: ProjectStore,
+  sessionTranscript: SessionTranscript,
+  chosenKinds: ReadonlySet<ExportFileKind>,
+  options: { hasProjectFile: boolean },
+): ExportNames {
+  const base = getBaseName(sessionTranscript);
+  const hasOriginals = chosenKinds.has("originals");
+  // Copies of the originals (issue #208): all sources of the session, as in the companion log.
+  const copies = hasOriginals ? planOriginals(sessionTranscript.input.sources, sessionTranscript.input.devices) : [];
+  // With the originals also the project file (Zuri 27.11.2026): raw material and working state then lie together.
+  const projectFileName = hasOriginals && options.hasProjectFile ? getProjectFileName(store) : null;
+  const originalsNames = [...copies.map((copy) => copy.path), ...(projectFileName ? [projectFileName] : [])];
+  return {
+    base,
+    copies,
+    projectFileName,
+    fileNamesByKind: new Map(
+      EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((kind) => chosenKinds.has(kind)).map((kind) => [
+        kind,
+        kind === "originals" ? originalsNames : [EXPORT_FILE_NAME_BY_KIND[kind](base)],
+      ]),
+    ),
+  };
+}
+
+/** The files the last export left in the folder that this one does not write, by kind of what they are now. */
+export function getLeftoverFileNames(exportNames: ExportNames, lastFileNames: readonly string[]): string[] {
+  const plannedFileNames = new Set([...exportNames.fileNamesByKind.values()].flat());
+  // What an export with other settings would have written here, also if no record says so (after a crash).
+  const possibleFileNames = EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((kind) => kind !== "originals").map((kind) =>
+    EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base),
+  );
+  return [...new Set([...lastFileNames, ...possibleFileNames])].filter((fileName) => !plannedFileNames.has(fileName));
 }
 
 /** Whether the settings include a kind of file. */
@@ -37,20 +107,148 @@ function isKindChosen(kind: ExportFileKind, settings: ExportSettings): boolean {
   }
 }
 
+/** Size of a file in bytes; null if it is not there. */
+function getFileSizeBytes(path: string): number | null {
+  try {
+    const stats = statSync(path);
+    return stats.isFile() ? stats.size : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a copy of the last export still counts, as far as can be told without reading it (see `copyOriginals`). */
+export function isCopyInFolder(
+  { source, path }: { source: Pick<Source, "sizeBytes">; path: string },
+  outDir: string,
+  lastExportState: ExportFolderState | undefined,
+): boolean {
+  return (
+    lastExportState !== undefined &&
+    lastExportState.files.includes(path) &&
+    getFileSizeBytes(getOutPath(outDir, path)) === source.sizeBytes
+  );
+}
+
+/** The folder the next export would write, as the last one left it. */
+interface LastFolder {
+  dir: string;
+  /** undefined: the last export went elsewhere, or there was none. */
+  state: ExportFolderState | undefined;
+  isProtected: ProtectionCheck;
+}
+
+/** What the next export does with a chosen kind of file, and how large it is in the folder. */
+function planChosenFile(
+  kind: ExportFileKind,
+  fileNames: readonly string[],
+  copies: readonly OriginalCopy[],
+  keptFileKeys: KeptFileKeys,
+  { dir, state }: LastFolder,
+): Pick<PlannedExportFile, "nextAction" | "sizeBytes"> {
+  const sizes = fileNames.map((fileName) =>
+    state?.files.includes(fileName) ? getFileSizeBytes(getOutPath(dir, fileName)) : null,
+  );
+  const areAllThere = sizes.length > 0 && !sizes.includes(null);
+  const staysInFolder =
+    kind === "originals"
+      ? copies.length > 0 && copies.every((copy) => isCopyInFolder(copy, dir, state))
+      : kind in keptFileKeys && canFileStay(kind as keyof KeptFileKeys, fileNames[0]!, dir, keptFileKeys, state);
+  // A video or copies that are created anew can come out much larger or smaller than those in the folder: the caller
+  // estimates them.
+  const isSizeUnknown = !staysInFolder && (kind === "montageVideo" || kind === "originals");
+  return {
+    nextAction: staysInFolder ? "keep" : "write",
+    sizeBytes: areAllThere && !isSizeUnknown ? sizes.reduce<number>((byteSum, size) => byteSum + (size ?? 0), 0) : null,
+  };
+}
+
+/** What the next export does with a kind of file that is not chosen: take out what lies there of it. */
+function planUnchosenFile(
+  leftoverPaths: readonly string[],
+  isProtected: ProtectionCheck,
+): Pick<PlannedExportFile, "nextAction" | "sizeBytes"> {
+  const sizes = leftoverPaths
+    .filter((path) => !isProtected(path))
+    .map(getFileSizeBytes)
+    .filter((size) => size !== null);
+  return sizes.length
+    ? { nextAction: "remove", sizeBytes: sizes.reduce((byteSum, size) => byteSum + size, 0) }
+    : { nextAction: "none", sizeBytes: null };
+}
+
+/** Whether two paths name the same folder, regardless of case (macOS and Windows mostly do not distinguish it). */
+const isSameDir = (dirA: string, dirB: string) => resolve(dirA).toLowerCase() === resolve(dirB).toLowerCase();
+
+/** What the next export would write in a session with these settings: names, and the keys of the files that can stay. */
+function getNextExport(store: ProjectStore, sessionId: Id, settings: ExportSettings) {
+  const sessionTranscript = createSessionTranscript(
+    store,
+    sessionId,
+    getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
+  );
+  const chosenKinds = new Set(
+    (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).filter((kind) => isKindChosen(kind, settings)),
+  );
+  const exportNames = getExportNames(store, sessionTranscript, chosenKinds, { hasProjectFile: true });
+  // The same as the app hands to `exportSession`; the overlays are always drawn there.
+  const montageVideoOptions = settings.video
+    ? {
+        format: toValidMontageFormat({
+          height: settings.videoHeight,
+          fps: settings.videoFps,
+          quality: settings.videoQuality,
+        }),
+        audioMix: settings.mixAudio ? ("all" as const) : ("main" as const),
+        deviceTracks: settings.deviceTracks,
+        hasOverlays: true,
+      }
+    : null;
+  const { keptFileKeys } = getKeepableFiles(
+    store,
+    sessionTranscript,
+    exportNames.base,
+    getKnownAppliedVolumes(store, sessionId),
+    montageVideoOptions,
+  );
+  return { exportNames, keptFileKeys };
+}
+
 /**
- * One entry per kind of file, in the order of `EXPORT_FILE_KINDS`. Sizes come from the files in the folder; estimates
- * for the montage video and the originals are the caller's to fill in, because they depend on what this computer
- * learned.
+ * One row per kind of file, in the order of `EXPORT_FILE_KINDS`. Sizes come from the files in the folder. Where a
+ * montage video or copies of the originals are written anew, the size is null: estimating it is the caller's, because
+ * it depends on what this computer learned.
  *
- * So far every chosen file counts as written anew: that is what `exportSession` does.
+ * “originals” counts as `keep` if every copy can stay; the copy of the project file next to them is always fresh.
  */
 export function planExportFiles(
-  _store: ProjectStore,
-  _sessionId: Id,
-  { settings }: ExportPlanOptions,
+  store: ProjectStore,
+  sessionId: Id,
+  { settings, lastExport, sessionOutputDir }: ExportPlanOptions,
 ): PlannedExportFile[] {
-  return (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((kind) => {
-    const isChosen = isKindChosen(kind, settings);
-    return { kind, isChosen, nextAction: isChosen ? "write" : "none", sizeBytes: null, isSizeEstimated: false };
-  });
+  const { exportNames, keptFileKeys } = getNextExport(store, sessionId, settings);
+  const lastFolder: LastFolder | null =
+    sessionOutputDir === null
+      ? null
+      : {
+          dir: sessionOutputDir,
+          state: lastExport && isSameDir(lastExport.dir, sessionOutputDir) ? lastExport : undefined,
+          isProtected: createProtectionCheck(store),
+        };
+  const leftoverFileNames = getLeftoverFileNames(exportNames, lastFolder?.state?.files ?? []);
+  const planFile = (kind: ExportFileKind): Pick<PlannedExportFile, "nextAction" | "sizeBytes"> => {
+    const fileNames = exportNames.fileNamesByKind.get(kind);
+    if (!lastFolder) return { nextAction: fileNames ? "write" : "none", sizeBytes: null };
+    if (fileNames) return planChosenFile(kind, fileNames, exportNames.copies, keptFileKeys, lastFolder);
+    const leftoverPaths = leftoverFileNames
+      .filter((fileName) => getExportFileKind(fileName) === kind)
+      .map((fileName) => getOutPath(lastFolder.dir, fileName));
+    return planUnchosenFile(leftoverPaths, lastFolder.isProtected);
+  };
+  return (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).map((kind) => ({
+    kind,
+    isChosen: exportNames.fileNamesByKind.has(kind),
+    ...planFile(kind),
+    isSizeEstimated: false,
+  }));
 }

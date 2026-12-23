@@ -122,10 +122,10 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     // Then: four files; image and audio the same length; mix and one audio track per device; .docx, variables and log
     // readable
     expect(result.files).toEqual([
-      "Feldtag_2026-09-14_Testmarkt.mp4",
       "Feldtag_2026-09-14_Testmarkt.docx",
       "Feldtag_2026-09-14_Testmarkt_Variablen.xlsx",
       "Feldtag_2026-09-14_Testmarkt_Begleitprotokoll.csv",
+      "Feldtag_2026-09-14_Testmarkt.mp4",
     ]);
     const probe = JSON.parse(
       execFileSync("ffprobe", [
@@ -136,7 +136,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
         "-show_chapters",
         "-of",
         "json",
-        join(out, result.files[0]!),
+        join(out, result.files[3]!),
       ]).toString(),
     ) as { format: { duration: string }; streams: { codec_type: string; duration: string }[]; chapters: unknown[] };
     const probedDurationMs = Number(probe.format.duration) * 1000;
@@ -160,7 +160,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
         "stream=duration:stream_tags=title,handler_name:stream_disposition=default",
         "-of",
         "json",
-        join(out, result.files[0]!),
+        join(out, result.files[3]!),
       ]).toString(),
     ) as { streams: { duration: string; tags: { handler_name?: string }; disposition: { default: number } }[] };
     const devices = getDeviceTracks(createSessionTranscript(store, sessionId));
@@ -173,12 +173,12 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     expect(tracks.streams.map((stream) => stream.disposition.default)).toEqual([1, ...devices.map(() => 0)]);
     for (const stream of tracks.streams)
       expect(Math.abs(Number(stream.duration) * 1000 - videoDurationMs!)).toBeLessThan(80);
-    const docx = readFileSync(join(out, result.files[1]!));
+    const docx = readFileSync(join(out, result.files[0]!));
     expect(docx.subarray(0, 2).toString()).toBe("PK");
-    const variablesSheetXml = unzip(readFileSync(join(out, result.files[2]!)))["xl/worksheets/sheet1.xml"]!;
+    const variablesSheetXml = unzip(readFileSync(join(out, result.files[1]!)))["xl/worksheets/sheet1.xml"]!;
     expect(variablesSheetXml).toContain(">Dokumentname<");
     expect(variablesSheetXml).toContain(">Feldtag_2026-09-14_Testmarkt<");
-    const csv = readFileSync(join(out, result.files[3]!), "utf8");
+    const csv = readFileSync(join(out, result.files[2]!), "utf8");
     expect(csv.split("\r\n")[0]).toContain("Kurzzeichen;Art;Datei");
     expect(csv).toContain("ZOOM0001.m4a");
   });
@@ -311,9 +311,13 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
           controller.abort();
       },
     });
-    // Then: cancellation, nothing in the export folder, finished segments stay in the cache
+    // Then: cancellation, the files finished before are whole, nothing of the video, finished segments in the cache
     await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
-    expect(readdirSync(out)).toEqual([]);
+    expect(readdirSync(out).sort()).toEqual([
+      "Feldtag_2026-09-14_Testmarkt.docx",
+      "Feldtag_2026-09-14_Testmarkt_Begleitprotokoll.csv",
+      "Feldtag_2026-09-14_Testmarkt_Variablen.xlsx",
+    ]);
     expect(readdirSync(cacheDir).filter((fileName) => chunk.test(fileName)).length).toBeGreaterThan(0);
   });
 

@@ -841,7 +841,7 @@ async function isFilePresent(path: string): Promise<boolean> {
 }
 
 /** Chapters per episode and card (only with episodes), plus title and origin as metadata. */
-function formatChapterFile(sessionTranscript: SessionTranscript): string {
+export function formatChapterFile(sessionTranscript: SessionTranscript): string {
   const escapeChapterText = (text: string) => text.replace(/[=;#\\\n]/g, (character) => `\\${character}`);
   const header = sessionTranscript.header;
   const lines = [

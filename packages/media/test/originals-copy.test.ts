@@ -17,9 +17,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type Device, type Source } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { copyOriginals, ensureSpace, parseManifest, planOriginals, verifyFolder } from "../src/originals-copy.ts";
+import { copyOriginals, parseManifest, planOriginals, verifyFolder } from "../src/originals-copy.ts";
 import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../src/dataset.ts";
-import { exportSession, getProjectFileName } from "../src/export.ts";
+import { exportSession } from "../src/export.ts";
+import { getProjectFileName } from "../src/export-names.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
@@ -150,16 +151,6 @@ describe("Copying", () => {
   });
 });
 
-describe("Space check", () => {
-  it("lets small originals through and reports too large ones understandably", async () => {
-    await expect(ensureSpace(join(dir, "does-not-exist-yet", "tief"), 1000)).resolves.toBeUndefined();
-    await expect(ensureSpace(dir, 1024 ** 5)).rejects.toMatchObject({
-      code: "media/originals-copy.notEnoughSpace",
-      params: { needed: "1048576,0 GB", free: expect.any(String) },
-    });
-  });
-});
-
 describe("Checking a folder", () => {
   /** A folder with a checksum list over two files, one of them in a subfolder. */
   function createFolder(name: string): string {
@@ -242,10 +233,10 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       roCrate: true,
       manifest: true,
     });
-    // Then: the copies are at the front of the file list and lie in the folder
+    // Then: the copies come after the files that are always included, and lie in the folder
     const copies = result.files.filter((file) => file.startsWith("Originale/"));
     expect(copies).toHaveLength(2);
-    expect(result.files.slice(0, 2)).toEqual(copies);
+    expect(result.files.slice(3, 5)).toEqual(copies);
     for (const source of store.listSources(sessionId))
       expect(copies.some((copy) => copy.endsWith(`/${source.label}_${source.fileName}`))).toBe(true);
     // And: the LIESMICH sums them up in one entry
@@ -284,14 +275,14 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       manifest: true,
       onFiles: (list) => (last = list),
     });
-    // Then: the last list covers exactly the result, the copies summed up under “Originale/”
+    // Then: the last list covers exactly the result, copies and project file summed up under “Originale/”
+    const isSummedUp = (fileName: string) =>
+      fileName.startsWith("Originale/") || fileName === getProjectFileName(store);
     const expanded = last.flatMap((file) =>
-      file.name === "Originale/"
-        ? result.files.filter((copiedFile) => copiedFile.startsWith("Originale/"))
-        : [file.name],
+      file.name === "Originale/" ? result.files.filter(isSummedUp) : [file.name],
     );
     expect(expanded).toEqual(result.files);
-    expect(last.map((file) => file.name)).toEqual(expect.arrayContaining(["Originale/", getProjectFileName(store)]));
+    expect(result.files).toContain(getProjectFileName(store));
     expect(last.some((file) => file.name.endsWith(".fcpxml"))).toBe(true);
     // And: everything is done (freshly copied, not taken over)
     expect(last.every((file) => file.state === "done")).toBe(true);
