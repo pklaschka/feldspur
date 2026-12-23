@@ -67,6 +67,9 @@ export const VIEWER_CSS = compactCSS(
 /** What the app's tokens call the dark colours: the body of this block is taken over. */
 const DARK_TOKENS_PATTERN = /@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\}\s*\}/;
 
+/** The first block of the app's tokens: every value, with the light colours. */
+const LIGHT_TOKENS_PATTERN = /^:root \{([\s\S]*?)^\}/m;
+
 /**
  * The tokens for the HTML file. Two things differ from the app: the dark colours also follow the choice in the menu
  * “Ansicht” (`data-theme` at the root, set by the script), and the fonts are the fixed cuts the file embeds
@@ -80,7 +83,11 @@ function formatFileTokensCSS(): string {
     `@media (prefers-color-scheme: dark) {\n:root:not([data-theme="light"]) {${darkTokens}}\n}\n` +
       `:root[data-theme="dark"] {${darkTokens}}`,
   );
+  // On paper always the light colours, whatever the system or the menu says: dark ones would print pale on white.
+  const lightTokens = LIGHT_TOKENS_PATTERN.exec(TOKENS_CSS)?.[1];
+  if (lightTokens === undefined) throw new Error("tokens.css: no block for the light colour scheme");
   return compactCSS(`${tokensFollowingChoice}
+@media print {\n:root:root {${lightTokens}}\n}
 :root {
   --font-ui: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-reading: "Source Serif 4", Charter, Georgia, serif;

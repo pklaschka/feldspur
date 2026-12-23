@@ -9,7 +9,7 @@
     /* Measures only this part knows. */
     --symbol-size: calc(7 * var(--grid));
     --menu-width: 264px;
-    --line-time-mark-width: 96px;
+    --line-time-mark-width: 104px;
     --wizard-width: 600px;
     --wizard-icon-size: calc(8 * var(--grid));
     --step-dot-size: calc(3 * var(--grid));
@@ -282,21 +282,8 @@
     padding: var(--space-3) var(--space-5) var(--space-4);
   }
 
-  .dialog-header {
-    padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5);
-  }
-
-  .dialog-body {
-    padding: var(--space-1) var(--space-5) var(--space-5);
-  }
-
   .keyboard-shortcut-list {
     gap: var(--space-2) var(--space-5);
-    font-size: var(--text-small);
-  }
-
-  .warn-bar {
-    border-radius: var(--radius-control);
     font-size: var(--text-small);
   }
 
@@ -312,6 +299,109 @@
     & #track-control-button,
     & .track-control-remembered {
       display: none;
+    }
+  }
+
+  /* ───── On paper: the session transcript and the context, as a document ───── */
+  @media print {
+    html,
+    body {
+      block-size: auto;
+    }
+
+    [data-viewer-host="file"] body,
+    body {
+      display: block;
+      overflow: visible;
+      background: none;
+    }
+
+    .app,
+    .app[data-context="open"] {
+      display: block;
+      block-size: auto;
+      overflow: visible;
+      padding: 0;
+    }
+
+    /* Nothing that plays or is pressed. */
+    .stage,
+    .bar,
+    .back,
+    .toast,
+    .wordmark,
+    .context-hint,
+    #context-close,
+    dialog {
+      display: none;
+    }
+
+    [data-viewer-host="file"] .title {
+      padding-inline: 0;
+    }
+
+    .sheet,
+    .context,
+    .app[data-context="open"] .context {
+      display: block;
+      position: static;
+      inline-size: auto;
+      overflow: visible;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .scroll,
+    .context-list {
+      overflow: visible;
+    }
+
+    /* The facts of the session, which on the screen stand under the time line. */
+    .meta {
+      display: grid;
+      padding-inline: 0;
+    }
+
+    .transcript {
+      padding-block-end: 0;
+    }
+
+    .transcript-line {
+      break-inside: avoid;
+      padding-inline: 0;
+
+      &[aria-current="true"],
+      &:hover {
+        background: none;
+      }
+    }
+
+    /* A heading stays with what follows it. */
+    .kind-episode {
+      position: static;
+      break-after: avoid;
+      box-shadow: none;
+    }
+
+    .context {
+      margin-block-start: var(--space-6);
+      border-block-start: var(--hairline) solid var(--line-2);
+    }
+
+    .context-header {
+      break-after: avoid;
+      padding-inline: 0;
+    }
+
+    .context-item {
+      break-inside: avoid;
+      padding-inline: 0;
+
+      &[aria-current="true"] {
+        background: none;
+      }
     }
   }
 }
