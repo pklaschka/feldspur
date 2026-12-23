@@ -13,7 +13,7 @@
  */
 import { basename, join } from "node:path";
 import type { WebContents } from "electron";
-import type { FieldSession, ProjectStore } from "@feldspur/core";
+import type { ExportSettings, FieldSession, ProjectStore } from "@feldspur/core";
 import {
   createSessionTranscript,
   getBaseName,
@@ -48,6 +48,7 @@ import {
   writeProjectFolderTop,
   type ProjectFolderTopOptions,
 } from "./project-export-folder.ts";
+import { findNothingToExportReason } from "./session-export-overview.ts";
 import { defineErrors, type ErrorsOf, state, toFeldspurError, toWire, type WireError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/project-export", {
@@ -74,6 +75,14 @@ interface ChosenSession {
   exportWorkload: ExportWorkload | null;
 }
 
+/** The transcript of a session with the settings its export would use. */
+const createExportTranscript = (store: ProjectStore, sessionId: string, settings: ExportSettings) =>
+  createSessionTranscript(
+    store,
+    sessionId,
+    getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings)),
+  );
+
 /** What exporting this session into the folder has to do; null if it is current there or has nothing to export. */
 function getWorkloadInFolder(
   store: ProjectStore,
@@ -84,11 +93,7 @@ function getWorkloadInFolder(
   const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, dir, options.settings);
   if (sessionInFolder || methodsSummary.output.durationMs <= 0) return null;
   const settings = getExportSettings(store, session.id, options.settings);
-  const sessionTranscript = createSessionTranscript(
-    store,
-    session.id,
-    getSessionTranscriptOptions(store, session.id, getChosenMontageMode(settings)),
-  );
+  const sessionTranscript = createExportTranscript(store, session.id, settings);
   const plannedExportFiles = planExportFiles(store, session.id, {
     settings,
     lastExport: store.getExportRecord(session.id),
@@ -161,7 +166,15 @@ async function exportSessionIntoFolder(
   const { session } = chosenSessions[sessionIndex]!;
   try {
     const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, dir, options.settings);
-    if (methodsSummary.output.durationMs <= 0) return { outcome: "empty" };
+    if (methodsSummary.output.durationMs <= 0) {
+      const sessionTranscript = createExportTranscript(
+        store,
+        session.id,
+        getExportSettings(store, session.id, options.settings),
+      );
+      const nothingToExportReason = findNothingToExportReason(store, session.id, sessionTranscript);
+      return { outcome: "empty", nothingToExportReason: nothingToExportReason ?? undefined };
+    }
     if (sessionInFolder) return { outcome: "unchanged", folder: sessionInFolder.folder };
     const sessionExportOutcome = await exportSessionInRun(
       exportRunReporter,

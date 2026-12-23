@@ -8,6 +8,7 @@ import type { ProjectExportSessionOutcome, ProjectExportSession } from "../../sh
 import { formatErrorLine } from "../errors/index.ts";
 import { formatDay } from "../i18n/index.ts";
 import { Icon, LinkButton, type IconName } from "../ui/index.ts";
+import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";
 import styles from "./ProjectExportOutcomeRow.module.css";
 
 /** How a session can end, each with its sign. */
@@ -26,7 +27,6 @@ const OUTCOME_TEXT = {
   // lingui-set comment="Result of exporting all sessions, after a session's name: what became of it"
   written: msg`neu geschrieben`,
   unchanged: msg`bleibt liegen`,
-  empty: msg`noch kein Material`,
   cancelled: msg`abgebrochen`,
   pending: msg`nicht mehr begonnen`,
   // lingui-reset
@@ -101,6 +101,7 @@ function OutcomeText(props: { session: ProjectExportSession }) {
       </>
     );
   }
+  if (outcome === "empty") return i18n._(NOTHING_TO_EXPORT_TEXT[session.nothingToExportReason ?? "noMaterial"]);
   return i18n._(OUTCOME_TEXT[outcome]);
 }
 

@@ -520,10 +520,52 @@ describe("the room against the main process", () => {
     expect(showInFolder).toHaveBeenCalledExactlyOnceWith(formerSessionExportDir);
   });
 
-  it("says that the recordings are nothing but pauses, and leads to the timeline", async () => {
+  /** A stale export: how the montage ID changed, and what the next export does with the files of these kinds. */
+  const openStaleRoom = async (
+    lastExport: Partial<LastSessionExport>,
+    keptKinds: readonly string[],
+    hasVideo = true,
+  ) => {
+    const { plannedExportFiles } = await getOverview();
+    await openRoom({
+      sessionExportOverview: {
+        plannedExportFiles: plannedExportFiles.map((plannedFile) => {
+          if (!plannedFile.isChosen) return plannedFile;
+          if (plannedFile.kind === "montageVideo" && !hasVideo)
+            return { ...plannedFile, isChosen: false, nextAction: "none" };
+          return { ...plannedFile, nextAction: keptKinds.includes(plannedFile.kind) ? "keep" : "write" };
+        }),
+        lastExport: { ...LAST_EXPORT, staleReasons: [{ kind: "contentChanged" }], ...lastExport },
+      },
+    });
+    await act(settle);
+  };
+  const EVERYTHING_CHANGED = { videoBlocks: true, textBlock: true };
+  const ONLY_TEXT_CHANGED = { videoBlocks: false, textBlock: true };
+
+  it.each`
+    situation                                    | lastExport                                                | keptKinds           | hasVideo | says
+    ${"recordings moved"}                        | ${{ montageIdChange: EVERYTHING_CHANGED }}                | ${[]}               | ${true}  | ${"Bisher FS-53SQ-KK2P-9RTA. Aufnahmen liegen jetzt anders. Deshalb werden alle 8 Dateien neu geschrieben, auch das Montagevideo."}
+    ${"recordings moved, but there is no video"} | ${{ montageIdChange: EVERYTHING_CHANGED }}                | ${[]}               | ${false} | ${"Aufnahmen liegen jetzt anders. 7 von 7 Dateien werden neu geschrieben."}
+    ${"only text changed"}                       | ${{ montageIdChange: ONLY_TEXT_CHANGED }}                 | ${["montageVideo"]} | ${true}  | ${"nur der dritte Block. 7 von 8 Dateien werden neu geschrieben, das Montagevideo bleibt liegen."}
+    ${"the title changed, so every name does"}   | ${{ montageIdChange: ONLY_TEXT_CHANGED }}                 | ${[]}               | ${true}  | ${"nur der dritte Block. 8 von 8 Dateien werden neu geschrieben."}
+    ${"the last export is from v0.5.0, no ID"}   | ${{ montageId: "", montageIdChange: EVERYTHING_CHANGED }} | ${[]}               | ${true}  | ${"8 von 8 Dateien werden neu geschrieben."}
+  `("says what the next export writes: $situation", async ({ lastExport, keptKinds, hasVideo, says }) => {
+    await openStaleRoom(lastExport, keptKinds, hasVideo);
+    expect(getMainText()).toContain(says);
+    // Then: nothing is said about recordings while no ID tells, and a video that is written anew cannot be forced
+    expect(getMainText().includes("Aufnahmen liegen jetzt anders")).toBe(
+      says.includes("Aufnahmen liegen jetzt anders"),
+    );
+    expect(getMainText().includes("Trotzdem alles neu schreiben")).toBe(says.includes("bleibt liegen."));
+  });
+
+  it("says that every episode was taken out by hand, and leads to the timeline", async () => {
     await openRoom({ sessionExportOverview: { exportability: "onlyPauses" } });
     await act(settle);
-    expect(getMainText()).toContain("Feldspur hört in den Aufnahmen dieses Einsatzes nur Pausen.");
+    expect(getMainText()).toContain(
+      "Nach deinen Anpassungen auf der Zeitachse gehört in diesem Einsatz nichts mehr zu einer Episode.",
+    );
     expect(document.querySelector('main a[href$="/timeline"]')?.textContent).toBe("Zur Zeitachse");
   });
 

@@ -15,7 +15,12 @@ import {
   type PlannedExportFile,
   type SessionTranscript,
 } from "@feldspur/media";
-import type { LastSessionExport, SessionExportability, SessionExportOverview } from "../shared/api.ts";
+import type {
+  LastSessionExport,
+  NothingToExportReason,
+  SessionExportability,
+  SessionExportOverview,
+} from "../shared/api.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
 import { getSessionExportDir, getExportDirState } from "./export-folder.ts";
@@ -88,6 +93,18 @@ export function getSessionExportability(sessionTranscript: SessionTranscript): S
   if (sessionTranscript.plan.durationMs > 0) return "exportable";
   if (sessionTranscript.resolvedTimeline.placements.size > 0) return "onlyPauses";
   return sessionTranscript.context.length ? "onlyContext" : "nothingTimed";
+}
+
+/** Why a session has nothing to export; null if it has. */
+export function findNothingToExportReason(
+  store: ProjectStore,
+  sessionId: string,
+  sessionTranscript: SessionTranscript,
+): NothingToExportReason | null {
+  const sessionExportability = getSessionExportability(sessionTranscript);
+  if (sessionExportability === "exportable") return null;
+  const hasMaterial = store.listSources(sessionId).length > 0 || store.listDiaryEntries(sessionId).length > 0;
+  return hasMaterial ? sessionExportability : "noMaterial";
 }
 
 /** Size of a file of an export: as noted at the export, for older ones as it is now; 0 if neither is known. */

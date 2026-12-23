@@ -63,11 +63,25 @@ const SESSION_EXPORTABILITIES = {
   nothingTimed: true,
   /** There is only context, nothing on the timeline. */
   onlyContext: true,
-  /** Something lies on the timeline, but the montage would be nothing but left-out pauses. */
+  /**
+   * Something lies on the timeline, but the montage would be nothing but left-out pauses: every episode was taken out
+   * by hand. (Recordings in which Feldspur hears nothing form one episode.)
+   */
   onlyPauses: true,
 } as const satisfies Record<string, true>;
 /** Whether a session has something to export: a key of `SESSION_EXPORTABILITIES`. */
 export type SessionExportability = keyof typeof SESSION_EXPORTABILITIES;
+
+/** Why “Alle Einsätze ausgeben” (export all sessions) has nothing to export for a session. */
+const NOTHING_TO_EXPORT_REASONS = {
+  /** Neither a file nor an entry of the diary. */
+  noMaterial: true,
+  nothingTimed: SESSION_EXPORTABILITIES.nothingTimed,
+  onlyContext: SESSION_EXPORTABILITIES.onlyContext,
+  onlyPauses: SESSION_EXPORTABILITIES.onlyPauses,
+} as const satisfies Record<string, true>;
+/** Why a session has nothing to export: a key of `NOTHING_TO_EXPORT_REASONS`. */
+export type NothingToExportReason = keyof typeof NOTHING_TO_EXPORT_REASONS;
 
 /** How the project's export folder stands on this computer. */
 const EXPORT_DIR_STATES = {
@@ -234,7 +248,7 @@ const PROJECT_EXPORT_SESSION_OUTCOMES = {
   written: true,
   /** Already in the folder in its current state; nothing was written. */
   unchanged: true,
-  /** Nothing to export: no source has a time of day. */
+  /** Nothing to export (`nothingToExportReason`). */
   empty: true,
   /** The originals check found something; the person decides (`originalsCheckCounts`, `blocking`). */
   held: true,
@@ -263,6 +277,8 @@ export interface ProjectExportSession {
    * `warningCount` changed or missing in a way that “Trotzdem ausgeben” (export anyway) may accept.
    */
   originalsCheckCounts?: { blockingCount: number; warningCount: number };
+  /** For “empty”: why. */
+  nothingToExportReason?: NothingToExportReason;
   /** For “failed”: the error; the UI shows it like any error. */
   error?: WireError;
   /**
@@ -308,7 +324,7 @@ const PROJECT_EXPORT_STATES = {
   current: true,
   never: true,
   stale: true,
-  /** Nothing to export: no source has a time of day. */
+  /** Nothing to export (`nothingToExportReason`). */
   empty: true,
 } as const satisfies Record<string, true>;
 /** Whether a session needs exporting: a key of `PROJECT_EXPORT_STATES`. */
@@ -321,6 +337,8 @@ export interface ProjectExportOverviewSession {
   /** Calendar day, "2026-09-14". */
   plainDateString: string;
   exportState: ProjectExportState;
+  /** For `empty`: why; otherwise null. */
+  nothingToExportReason: NothingToExportReason | null;
   /**
    * Estimated size of its export with the defaults: montage video and copies of the originals. Null for `empty`, and if
    * the defaults choose neither: the small files alone are not estimated.

@@ -215,13 +215,21 @@ const REASON_TEXT = {
       }),
     );
   },
-  sourcesAddedOrRemoved: ({ addedCount, removedCount }, i18n) =>
-    i18n._(
-      msg({
-        comment: "Room “Ausgabe”, “Seitdem geändert”: files came into the session or left it; both are counts",
-        message: `${plural(addedCount, { one: "# Datei dazugekommen", other: "# Dateien dazugekommen" })}, ${removedCount} entfernt`,
-      }),
-    ),
+  sourcesAddedOrRemoved: ({ addedCount, removedCount }, i18n) => {
+    const countTexts = [
+      addedCount > 0 &&
+        msg({
+          comment: "Room “Ausgabe”, “Seitdem geändert”: files came into the session since the last export",
+          message: plural(addedCount, { one: "# Datei dazugekommen", other: "# Dateien dazugekommen" }),
+        }),
+      removedCount > 0 &&
+        msg({
+          comment: "Room “Ausgabe”, “Seitdem geändert”: files left the session since the last export",
+          message: plural(removedCount, { one: "# Datei entfernt", other: "# Dateien entfernt" }),
+        }),
+    ];
+    return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
+  },
 } as const satisfies {
   [Kind in StaleExportReason["kind"]]: (reason: StaleReasonOfKind<Kind>, i18n: I18n) => string;
 };

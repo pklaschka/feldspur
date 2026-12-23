@@ -207,6 +207,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const result = await exportAll(store, [ids[0]!, empty], out, OPTS);
     // Then: the empty one does not count, and the LIESMICH names the folder of the deselected one without describing it
     expect(getOutcomes(result)).toEqual(["unchanged", "empty"]);
+    expect(result.sessions[1]!.nothingToExportReason).toBe("noMaterial");
     expect(result.complete).toBe(true);
     const html = readFileSync(join(out, "LIESMICH.html"), "utf8");
     expect(html).toContain("Ausgabe eines Projekts mit einem Einsatz, 14.09.2026");

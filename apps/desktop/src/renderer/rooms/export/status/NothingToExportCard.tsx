@@ -6,7 +6,7 @@ import { StatusCard } from "./StatusCard.tsx";
 
 /**
  * The card of a session with nothing to export: “Hier gibt es noch nichts auszugeben.”, why (no piece has a time of
- * day, there is only context, or only pauses), and the link “Zur Zeitachse”.
+ * day, there is only context, or every episode was taken out by hand), and the link “Zur Zeitachse”.
  */
 export function NothingToExportCard(props: {
   sessionId: string;
@@ -28,9 +28,9 @@ export function NothingToExportCard(props: {
             Kein Stück dieses Einsatzes hat eine Uhrzeit.
           </Trans>
         ) : props.exportability === "onlyPauses" ? (
-          <Trans comment="Room “Ausgabe”, card of a session with nothing to export: there are recordings, but every stretch of them counts as a pause">
-            Feldspur hört in den Aufnahmen dieses Einsatzes nur Pausen. Auf der Zeitachse kannst du festlegen, was
-            dazugehört.
+          <Trans comment="Room “Ausgabe”, card of a session with nothing to export: every episode was taken out by hand; “Anpassungen zurücksetzen” is the item of the menu “Mehr zu den Episoden” in the room “Zeitachse”">
+            Nach deinen Anpassungen auf der Zeitachse gehört in diesem Einsatz nichts mehr zu einer Episode.
+            „Anpassungen zurücksetzen“ im Menü der Episoden holt sie zurück.
           </Trans>
         ) : (
           <Trans comment="Room “Ausgabe”, card of a session with nothing to export: there is only context">

@@ -1,7 +1,17 @@
-/** Words on how “Alle Einsätze ausgeben” ended, shared by the dialog over the overview and the message elsewhere. */
+/** Words of “Alle Einsätze ausgeben” shared by the dialog before it, the one on how it ended and the message elsewhere. */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import type { ProjectExportOutcome } from "../../shared/api.ts";
+import type { NothingToExportReason, ProjectExportOutcome } from "../../shared/api.ts";
+
+/** Why a session has nothing to export, after its name. */
+export const NOTHING_TO_EXPORT_TEXT = {
+  // lingui-set comment="Dialogs that export all sessions, after a session's name: why it has nothing to export"
+  noMaterial: msg`noch kein Material`,
+  nothingTimed: msg`nichts hat eine Uhrzeit`,
+  onlyContext: msg`nur Kontext, nichts auf der Zeitachse`,
+  onlyPauses: msg`nichts gehört mehr zu einer Episode`,
+  // lingui-reset
+} as const satisfies Record<NothingToExportReason, MessageDescriptor>;
 
 /** Whether the export folder could not be used at all, so that no session was begun. */
 export const isNotBegun = ({ exportDirError, sessions }: ProjectExportOutcome): boolean =>

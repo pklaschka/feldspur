@@ -70,12 +70,28 @@ describe("a session without anything to export", () => {
           title: "Leer",
           plainDateString: "2026-09-16",
           exportState: "empty",
+          nothingToExportReason: "noMaterial",
           sizeBytes: null,
           deletedSizeBytes: null,
           exportDurationMs: null,
         },
       ],
     });
+    store.close();
+  });
+
+  it("says why: no material is not the same as an entry of the diary without a time of day", () => {
+    // Given: an empty session, and one with an entry whose time is not known yet
+    setDefaults({ video: true });
+    const store = ProjectStore.open(":memory:");
+    store.addSession({ title: "Leer", date: "2026-09-15", extra: {} });
+    const sessionId = store.addSession({ title: "Tagebuch", date: "2026-09-16", extra: {} }).id;
+    store.addDiaryEntry({ sessionId, notedAtPlainDateTimeMs: null, mode: "short", shortText: "Ankunft" });
+    // When, Then
+    expect(getProjectExportOverview(store).sessions.map((session) => session.nothingToExportReason)).toEqual([
+      "noMaterial",
+      "nothingTimed",
+    ]);
     store.close();
   });
 

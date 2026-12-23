@@ -5,6 +5,7 @@ import { Plural, useLingui } from "@lingui/react/macro";
 import type { ProjectExportState, ProjectExportOverviewSession } from "../../shared/api.ts";
 import { formatDay, formatExportSize } from "../i18n/index.ts";
 import { Checkbox } from "../ui/index.ts";
+import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";
 import styles from "./ProjectExportSessionRow.module.css";
 
 /** What the row says about the session's last export. */
@@ -21,15 +22,11 @@ const EXPORT_STATE_TEXT = {
     comment: "Dialog that exports all sessions, after a session's name: something changed since the last export",
     message: "Ausgabe veraltet",
   }),
-  empty: msg({
-    comment: "Dialog that exports all sessions, after a session's name: there is nothing to export",
-    message: "noch kein Material",
-  }),
-} as const satisfies Record<ProjectExportState, MessageDescriptor>;
+} as const satisfies Record<Exclude<ProjectExportState, "empty">, MessageDescriptor>;
 
 /**
- * The row of a session. One whose export is current cannot be chosen, since nothing would be written; one without
- * material is locked.
+ * The row of a session. One whose export is current cannot be chosen, since nothing would be written; one with nothing
+ * to export is locked and says why.
  *
  * @param props.openWorkCount How much is still open in the session; nothing is said about 0.
  */
@@ -40,7 +37,7 @@ export function ProjectExportSessionRow(props: {
   onChosenChange: (isChosen: boolean) => void;
 }) {
   const { i18n } = useLingui();
-  const { title, plainDateString, exportState, sizeBytes } = props.session;
+  const { title, plainDateString, exportState, nothingToExportReason, sizeBytes } = props.session;
   const { openWorkCount } = props;
   const isWritten = exportState === "never" || exportState === "stale";
   return (
@@ -56,7 +53,11 @@ export function ProjectExportSessionRow(props: {
           {formatDay(plainDateString, i18n.locale)} {title}
         </strong>{" "}
         <span className={styles.state}>
-          {i18n._(EXPORT_STATE_TEXT[exportState])}
+          {i18n._(
+            exportState === "empty"
+              ? NOTHING_TO_EXPORT_TEXT[nothingToExportReason ?? "noMaterial"]
+              : EXPORT_STATE_TEXT[exportState],
+          )}
           {openWorkCount > 0 && (
             <>
               {" · "}

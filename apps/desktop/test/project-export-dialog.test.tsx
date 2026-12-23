@@ -34,6 +34,7 @@ const createOverviewSession = (
   title: `Einsatz ${part.sessionId}`,
   plainDateString: "2026-09-14",
   exportState: "never",
+  nothingToExportReason: null,
   sizeBytes: 1e9,
   deletedSizeBytes: null,
   exportDurationMs: toMilliseconds({ minutes: 10 }),
@@ -47,7 +48,13 @@ const OVERVIEW: ProjectExportOverview = {
     createOverviewSession({ sessionId: "session-1", exportState: "current" }),
     createOverviewSession({ sessionId: "session-2", exportState: "never", sizeBytes: 0.9e9 }),
     createOverviewSession({ sessionId: "session-3", exportState: "stale", sizeBytes: 2.5e9 }),
-    createOverviewSession({ sessionId: "session-4", exportState: "empty", sizeBytes: null, exportDurationMs: null }),
+    createOverviewSession({
+      sessionId: "session-4",
+      exportState: "empty",
+      nothingToExportReason: "noMaterial",
+      sizeBytes: null,
+      exportDurationMs: null,
+    }),
   ],
 };
 
@@ -257,7 +264,10 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
   it.each`
     session                                                                             | says
     ${{ outcome: "unchanged" }}                                                         | ${"bleibt liegen"}
-    ${{ outcome: "empty" }}                                                             | ${"noch kein Material"}
+    ${{ outcome: "empty", nothingToExportReason: "noMaterial" }}                        | ${"noch kein Material"}
+    ${{ outcome: "empty", nothingToExportReason: "nothingTimed" }}                      | ${"nichts hat eine Uhrzeit"}
+    ${{ outcome: "empty", nothingToExportReason: "onlyContext" }}                       | ${"nur Kontext, nichts auf der Zeitachse"}
+    ${{ outcome: "empty", nothingToExportReason: "onlyPauses" }}                        | ${"nichts gehört mehr zu einer Episode"}
     ${{ outcome: "held", originalsCheckCounts: { blockingCount: 2, warningCount: 1 } }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz\u00a0· Trotzdem ausgeben"}
     ${{ outcome: "failed", error: toWire(failure) }}                                    | ${"nicht fertig geworden: "}
     ${{ outcome: "cancelled" }}                                                         | ${"abgebrochen"}
