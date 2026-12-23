@@ -1,5 +1,5 @@
 /**
- * Commands that switch the project, and commands for its sessions. The first apply on the start page and, with a
+ * Commands that switch the project or concern its output as a whole, and commands for its sessions. The first apply on the start page and, with a
  * project open, through the project menu in the bar; whoever shows the result (and a failure) attaches them. The
  * session commands are attached by `SessionActions.tsx`: creating one applies in every open project, the other three
  * act on the open session.
@@ -7,7 +7,7 @@
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../commands/index.ts";
 
-/** Create a project, open one, open a backup as a copy. */
+/** Create a project, open one, open a backup as a copy; export all sessions, check an output folder. */
 export const PROJECT_COMMANDS = defineCommands("app", {
   newProject: {
     label: msg({
@@ -29,6 +29,21 @@ export const PROJECT_COMMANDS = defineCommands("app", {
       comment:
         "Command, link and menu entry: lets the user choose a backup file, which is then copied and opened as a project of its own",
       message: "Sicherung als Kopie öffnen…",
+    }),
+    keys: [],
+  },
+  exportAllSessions: {
+    label: msg({
+      comment: "Command, main button of the project overview and menu entry: opens a dialog to choose which sessions",
+      message: "Alle Einsätze ausgeben…",
+    }),
+    keys: [],
+  },
+  checkOutputFolder: {
+    label: msg({
+      comment:
+        "Command and entry of the help menu: asks for a folder and compares its files with the checksum list (manifest-sha256.txt) in it",
+      message: "Ordner prüfen…",
     }),
     keys: [],
   },

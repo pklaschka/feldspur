@@ -34,11 +34,12 @@ const getButton = (name: string) =>
   [...(openDialog()?.querySelectorAll("button") ?? [])].find((button) => button.textContent.trim() === name);
 
 describe("help menu", () => {
-  it("offers the handbook, all keys, the language and the citation, in this order", async () => {
+  it("offers the handbook, all keys, checking a folder, the language and the citation, in this order", async () => {
     await openApp("/overview", PROJECT);
     expect(getHelpItems()).toEqual([
       "Handbuch im Browser öffnen",
       expect.stringMatching(/^Alle Tasten.*F1$/),
+      "Ordner prüfen…",
       "Deutsch",
       "English",
       "Feldspur zitieren",

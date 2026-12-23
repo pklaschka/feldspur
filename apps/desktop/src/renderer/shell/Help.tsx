@@ -11,6 +11,7 @@ import { Citation } from "./Citation.tsx";
 import { getHandbookUrl } from "./help.ts";
 import { KeySheet } from "./KeySheet.tsx";
 import { useOpenRoomId } from "./useOpenRoomId.ts";
+import { useOutputFolderCheckCommand } from "./useOutputFolderCheckCommand.ts";
 
 /** The dialogs of the help, each with the command that opens it. */
 const HELP_DIALOG_COMMANDS = {
@@ -24,8 +25,8 @@ const HELP_DIALOG_COMMANDS = {
 type HelpDialog = keyof typeof HELP_DIALOG_COMMANDS;
 
 /**
- * Makes the three help commands work everywhere in the app: “Handbuch im Browser öffnen” (at the section of the open
- * room), “Alle Tasten” (F1) and “Feldspur zitieren”. It draws the key sheet or the citation dialog while one of them
+ * Makes the help commands work everywhere in the app: “Handbuch im Browser öffnen” (at the section of the open
+ * room), “Alle Tasten” (F1), “Ordner prüfen…” and “Feldspur zitieren”. It draws the key sheet or the citation dialog while one of them
  * is open, otherwise nothing. Mount it exactly once at the root, so the commands also apply on the start page and the
  * dialogs stay open when the help menu that opened them closes.
  */
@@ -34,6 +35,7 @@ export function Help() {
   const showErrorToast = useErrorToast();
   const room = useOpenRoomId();
   const [openHelpDialog, setOpenHelpDialog] = useState<HelpDialog | null>(null);
+  useOutputFolderCheckCommand();
   useCommand(HELP_DIALOG_COMMANDS.keySheetDialog, () => setOpenHelpDialog("keySheetDialog"));
   useCommand(HELP_DIALOG_COMMANDS.citationDialog, () => setOpenHelpDialog("citationDialog"));
   // The main process only opens addresses of the handbook, of doi.org and of Zenodo.

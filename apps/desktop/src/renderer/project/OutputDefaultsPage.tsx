@@ -45,7 +45,7 @@ export function OutputDefaultsPart() {
       >
         {error && <ErrorNote error={error} />}
         {exportDefaults && (
-          <div className={styles.outputDefaults}>
+          <div className={styles.outputDefaultsPage}>
             <OutputDirGroup exportDefaultsHandle={exportDefaultsHandle} />
             <OutputDefaultsVideo exportDefaults={exportDefaults} onChange={changeExportDefaults} />
             <OutputDefaultsFiles exportDefaults={exportDefaults} onChange={changeExportDefaults} />

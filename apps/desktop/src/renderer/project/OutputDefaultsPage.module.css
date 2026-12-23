@@ -1,6 +1,6 @@
 /* The page “Vorgaben für die Ausgabe” (`OutputDefaultsPage.tsx`): its groups, and the box beside them. */
 @layer app {
-  .outputDefaults {
+  .outputDefaultsPage {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     margin-block-start: var(--space-2);

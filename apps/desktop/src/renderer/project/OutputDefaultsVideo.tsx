@@ -34,6 +34,7 @@ const QUALITIES = Object.keys(MONTAGE_QUALITIES) as MontageQuality[];
 export function OutputDefaultsVideo(props: OutputDefaultsGroupProps) {
   return (
     <OutputDefaultsGroup
+      className={styles.outputDefaultsVideo}
       heading={<Trans comment="Defaults for the export: heading of the group on the video">Montagevideo</Trans>}
     >
       <PictureFields {...props} />

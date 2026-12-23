@@ -46,6 +46,7 @@ export function OutputDefaultsFiles({ exportDefaults, onChange }: OutputDefaults
   const { i18n } = useLingui();
   return (
     <OutputDefaultsGroup
+      className={styles.outputDefaultsFiles}
       heading={
         <Trans comment="Defaults for the export: heading of the list of files every export writes">
           Was in den Ordner kommt
