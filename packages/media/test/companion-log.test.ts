@@ -2,8 +2,9 @@
  * What the companion log (`formatProtocolCsv`, `packages/media/src/export-tables.ts`) says about each file beyond its
  * evidence: what is still open and what became of the original. With a project in memory and without media files.
  */
-import { ProjectStore, type Source } from "@feldspur/core";
+import { ExportSettings, ProjectExportDefaults, ProjectStore, type Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { exportFingerprint } from "../src/export-state.ts";
 import { formatProtocolCsv, type CompanionLogDetails } from "../src/export-tables.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 
@@ -101,6 +102,18 @@ describe("Companion log", () => {
     store.updateDiaryEntry(lateDiaryEntry.id, { notedAtPlainDateTimeMs: getPlainDateTimeMsAt(11) });
     // Then
     expect(getColumn("Offene Punkte")).toEqual({ [scan.label]: "1 Scanseite nicht eingeordnet" });
+  });
+
+  it("makes an export outdated when an open point is settled", () => {
+    // Given: a scan page without an entry
+    const scan = addSource("diary", recorderId, { fileName: "Tagebuch.jpg" });
+    const getContent = () =>
+      exportFingerprint(store, sessionId, ExportSettings.parse(ProjectExportDefaults.parse({}))).content;
+    const contentBefore = getContent();
+    // When: it is marked as empty
+    store.updateScanPage(scan.id, 0, { hasNoDiaryEntry: true });
+    // Then
+    expect(getContent()).not.toBe(contentBefore);
   });
 
   it.each`

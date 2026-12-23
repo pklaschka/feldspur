@@ -94,15 +94,15 @@ export interface CompanionLogDetails {
   originalStates?: ReadonlyMap<Id, FileState>;
 }
 
-/**
- * Companion log: evidence per source (semicolon, UTF-8 with BOM for Excel). One row per source of the session, also for
- * those without a position on the timeline.
- */
-export function formatProtocolCsv(
+/** Columns that say how the session stood at the export, not where a file comes from. */
+const EXPORT_STATE_COLUMNS = { originalState: "Original bei der Ausgabe", openPoints: "Offene Punkte" } as const;
+
+/** The companion log as a table: a header row, then one row per source in the order of `input.sources`. */
+function getCompanionLogTable(
   store: ProjectStore,
   sessionTranscript: SessionTranscript,
   { appliedVolumes = new Map(), originalStates = new Map() }: CompanionLogDetails = {},
-): string {
+): string[][] {
   const { input, resolvedTimeline } = sessionTranscript;
   const devices = new Map(input.devices.map((device) => [device.id, device]));
   const persons = new Map(store.listPersons().map((person) => [person.id, person.name]));
@@ -112,7 +112,7 @@ export function formatProtocolCsv(
     "Datei",
     "Originalpfad",
     "SHA-256",
-    "Original bei der Ausgabe",
+    EXPORT_STATE_COLUMNS.originalState,
     "Gerät",
     "Person",
     "Beginn (Uhrzeit)",
@@ -120,7 +120,7 @@ export function formatProtocolCsv(
     "Unsicherheit",
     "Zeit stammt aus",
     "Uhrkorrektur",
-    "Offene Punkte",
+    EXPORT_STATE_COLUMNS.openPoints,
     "Im Montagevideo ab",
     "Teil von",
     "setzt fort",
@@ -214,5 +214,34 @@ export function formatProtocolCsv(
       ...(withContext ? [getRole(source), getContextInfo(source).names, getContextInfo(source).made] : []),
     ];
   });
-  return formatExcelCsv([head, ...rows]);
+  return [head, ...rows];
+}
+
+/**
+ * Companion log: evidence per source (semicolon, UTF-8 with BOM for Excel). One row per source of the session, also for
+ * those without a position on the timeline.
+ */
+export const formatProtocolCsv = (
+  store: ProjectStore,
+  sessionTranscript: SessionTranscript,
+  details?: CompanionLogDetails,
+): string => formatExcelCsv(getCompanionLogTable(store, sessionTranscript, details));
+
+/**
+ * The companion log as it goes into the fingerprint (`export-state.ts`): with the kinds as they are stored and without
+ * the columns on the state at the export, so that the fingerprint of a session stays what it was before they came. The
+ * fingerprint takes in the open points and the originals on its own.
+ */
+export function formatProtocolForFingerprint(store: ProjectStore, sessionTranscript: SessionTranscript): string {
+  const [head = [], ...rows] = getCompanionLogTable(store, sessionTranscript);
+  const stateColumnNames: readonly string[] = Object.values(EXPORT_STATE_COLUMNS);
+  const kindColumnIndex = head.indexOf("Art");
+  const withStoredKinds = rows.map((row, rowIndex) =>
+    row.with(kindColumnIndex, sessionTranscript.input.sources[rowIndex]!.kind),
+  );
+  return formatExcelCsv(
+    [head, ...withStoredKinds].map((row) =>
+      row.filter((_cell, columnIndex) => !stateColumnNames.includes(head[columnIndex]!)),
+    ),
+  );
 }
