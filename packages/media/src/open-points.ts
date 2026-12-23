@@ -1,5 +1,5 @@
 /**
- * What is still open about each file of a session, in words for the companion log (`export-tables.ts`): the same open
+ * What is still open about each file of a session, in words for the companion log (`companion-log.ts`): the same open
  * points the app counts (`packages/core/src/open-points.ts`), so that whoever receives the export sees which times
  * nobody has decided yet.
  */

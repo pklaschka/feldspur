@@ -4,7 +4,7 @@
  */
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
-import { getDocumentVariables } from "../src/export-tables.ts";
+import { getDocumentVariables } from "../src/document-variables.ts";
 import type { SessionTranscript } from "../src/session-transcript.ts";
 import { getColumnName, createXlsx } from "../src/xlsx.ts";
 

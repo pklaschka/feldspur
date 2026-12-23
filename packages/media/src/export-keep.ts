@@ -10,7 +10,8 @@
 import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import type { AppliedVolume, ExportRecord, Id, ReusableFileKeys, ProjectStore } from "@feldspur/core";
-import { formatProtocolCsv, getDocumentVariables, type CompanionLogDetails } from "./export-tables.ts";
+import { formatCompanionLogCsv, type CompanionLogDetails } from "./companion-log.ts";
+import { getDocumentVariables } from "./document-variables.ts";
 import { getOutPath } from "./export-write.ts";
 import type { MontageFormat } from "./layout.ts";
 import { getDeviceTracks, planShots, type MediaRef } from "./montage-shots.ts";
@@ -157,7 +158,7 @@ export function getKeepableFiles(
   montageVideoOptions: Omit<MontageVideoKeyOptions, "appliedVolumes"> | null,
 ): KeepableFiles {
   const documentVariables = getDocumentVariables(sessionTranscript, documentName);
-  const companionLog = formatProtocolCsv(store, sessionTranscript, companionLogDetails);
+  const companionLog = formatCompanionLogCsv(store, sessionTranscript, companionLogDetails);
   return {
     documentVariables,
     companionLog,

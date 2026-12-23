@@ -16,6 +16,7 @@ import {
   getBaseName,
   createSessionTranscriptForExport,
   getMontageFormat,
+  isExportFileInFolder,
   getExportFingerprint,
   ensureSpace,
   exportSession,
@@ -82,12 +83,14 @@ interface SessionExportSurroundings {
   onWriting?: (sessionExportDir: string) => void;
 }
 
-/** Lets the estimates of size and duration learn from a montage video that was just rendered. */
+/** Lets the estimates of size and duration learn from the montage video, if this export wrote one. */
 function learnFromMontageVideo(
   sessionTranscript: SessionTranscript,
   settings: ExportSettings,
   exportResult: ExportResult,
+  exportFiles: readonly ExportFileProgress[],
 ): void {
+  if (!exportFiles.some(({ kind, state }) => kind === "montageVideo" && state === "done")) return;
   const montageFormat = getMontageFormat(settings);
   const montageFileName = exportResult.files.find((fileName) => fileName.endsWith(".mp4"));
   if (montageFileName)
@@ -163,10 +166,7 @@ async function writeSessionExport(
   const formerSessionExportDir = findFormerSessionExportDir(store, sessionId, dir);
   const tookDurationMs = Date.now() - startedEpochMs;
   exportRecordSaver.saveFinished(exportResult, tookDurationMs);
-  const isMontageVideoKept = progress
-    .getExportFiles()
-    .some((exportFile) => exportFile.kind === "montageVideo" && exportFile.state === "kept");
-  if (settings.video && !isMontageVideoKept) learnFromMontageVideo(sessionTranscript, settings, exportResult);
+  learnFromMontageVideo(sessionTranscript, settings, exportResult, progress.getExportFiles());
   return { kind: "written", dir: exportResult.dir, tookDurationMs, originalsCheckCounts, formerSessionExportDir };
 }
 
@@ -192,7 +192,7 @@ async function getMissingBytes(
   // The disk filled up although the check before had found enough. Now that the unfinished montage video is gone, the
   // same check says what it would still need.
   const isMontageVideoOpen = exportFiles.some(
-    ({ kind, state }) => kind === "montageVideo" && state !== "done" && state !== "kept",
+    (exportFile) => exportFile.kind === "montageVideo" && !isExportFileInFolder(exportFile),
   );
   if (!isMontageVideoOpen) return null;
   try {

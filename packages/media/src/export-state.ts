@@ -28,7 +28,8 @@ import {
 import { getOpenPointTexts } from "./open-points.ts";
 import { getFileStampText, MISSING_FILE_STAMP } from "./export-keep.ts";
 import { getBaseName } from "./export-names.ts";
-import { formatProtocolForFingerprint, getDocumentVariables } from "./export-tables.ts";
+import { formatCompanionLogForFingerprint } from "./companion-log.ts";
+import { getDocumentVariables } from "./document-variables.ts";
 import { getSessionDataset } from "./dataset.ts";
 import { createSessionTranscriptForExport } from "./export-settings.ts";
 import { formatEntryText, type SessionTranscript } from "./session-transcript.ts";
@@ -110,7 +111,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
       levels,
       // Companion log computed here without the applied volume; the measured volume levels go in via `levels`, the
       // state of the originals via their stamps.
-      protocol: formatProtocolForFingerprint(store, sessionTranscript),
+      protocol: formatCompanionLogForFingerprint(store, sessionTranscript),
       variables: getDocumentVariables(sessionTranscript, getBaseName(store, sessionTranscript)),
       // Open points only if there are some, so that the fingerprint of a finished session stays as before.
       ...(openPointTexts.size ? { openPoints: openPointTexts } : {}),

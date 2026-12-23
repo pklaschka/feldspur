@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { getDocumentVariables, formatProtocolCsv } from "../src/export-tables.ts";
+import { formatCompanionLogCsv } from "../src/companion-log.ts";
+import { getDocumentVariables } from "../src/document-variables.ts";
 import { getExportFingerprint } from "../src/export-state.ts";
 import { createSessionTranscript, formatEntryText } from "../src/session-transcript.ts";
 
@@ -164,7 +165,7 @@ describe("Context in the session transcript (issue #108)", () => {
     // When: the photo becomes context
     store.updateSource(ids.photo, { role: "context" });
     const sessionTranscript = createSessionTranscript(store, sessionId);
-    const rows = formatProtocolCsv(store, sessionTranscript)
+    const rows = formatCompanionLogCsv(store, sessionTranscript)
       .replace(/^﻿/, "")
       .trim()
       .split(/\r?\n/)
@@ -191,7 +192,7 @@ describe("Context in the session transcript (issue #108)", () => {
     // Then: no new columns or variables
     expect(sessionTranscript.context).toEqual([]);
     expect(sessionTranscript.header).not.toHaveProperty("contextCount");
-    expect(formatProtocolCsv(store, sessionTranscript)).not.toContain("Rolle");
+    expect(formatCompanionLogCsv(store, sessionTranscript)).not.toContain("Rolle");
     expect(getDocumentVariables(sessionTranscript, "x")[0]).not.toContain("Kontextstücke");
     // Then: stored context fields do not change the fingerprint as long as nothing is context
     const before = getExportFingerprint(store, sessionId, SETTINGS).content;

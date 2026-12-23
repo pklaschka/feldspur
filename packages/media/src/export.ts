@@ -10,7 +10,8 @@
  * - `export-keep.ts`: which of them can be kept from the last export
  * - `export-check.ts`, `export-space.ts`, `export-protection.ts`: what must hold before anything is written
  * - `export-folder.ts`, `export-write.ts`: creating each file complete, and the state of the folder
- * - `export-writers.ts`: one function per kind of file, `export-tables.ts` and `export-stills.ts` some of the content
+ * - `export-writers.ts`: one function per kind of file; `companion-log.ts`, `document-variables.ts` and
+ *   `export-stills.ts` make some of the content
  *
  * What the UI has to draw (overlays, PDF pages) comes in as a callback (`overlay`, `renderImage`).
  */
@@ -124,6 +125,77 @@ async function removeWorkDir(workDir: string): Promise<void> {
   );
 }
 
+/** What is known before an export looks at its folder. */
+type ExportJobBasis = Pick<ExportJob, "options" | "sessionTranscript" | "appliedVolumes" | "workDir">;
+
+/**
+ * Everything that comes before the first file: the plan which files are written and which are kept, all checks, the
+ * folder itself, the stills. If something fails on the way, folders created for this export disappear again.
+ */
+async function prepareExportJob(
+  store: ProjectStore,
+  outDir: string,
+  exportJobBasis: ExportJobBasis,
+): Promise<{ exportJob: ExportJob; folderPlan: FolderPlan; isProtected: ProtectionCheck }> {
+  const { options, sessionTranscript, appliedVolumes, workDir } = exportJobBasis;
+  const { signal } = options;
+  // Read before the first wait: what changes while the export runs belongs to the next one.
+  const persons = store.listPersons();
+  const analyses = store.listAudioAnalyses(sessionTranscript.input.session.id);
+  const folderPlan = planFolder(store, sessionTranscript, outDir, options, appliedVolumes);
+  const { exportNames, keepableFiles, reusableState } = folderPlan;
+  const isProtected = createProtectionCheck(store);
+  const fileNamesToWrite = getFileNamesToWrite(folderPlan, outDir);
+  const removeCreatedDirs = await prepareFolder({
+    outDir,
+    fileNamesToWrite,
+    fileNamesToRemove: folderPlan.leftoverFileNames,
+    copies: exportNames.copies,
+    projectFile: { copyName: exportNames.projectFileName, openPath: store.path },
+    spaceNeeds: await getSpaceNeeds(sessionTranscript, outDir, folderPlan, fileNamesToWrite, options),
+    isProtected,
+  });
+  log("export", `target folder writable; working folder ${workDir}`);
+  try {
+    const stills = await renderExportStills(sessionTranscript, {
+      workDir,
+      renderImage: options.renderImage,
+      signal,
+      onProgress: (done, total) => options.onProgress?.("stills", done, total),
+    });
+    signal?.throwIfAborted();
+    const folder = new ExportFolder({
+      dir: outDir,
+      exportNames,
+      reusableFileKeys: keepableFiles.reusableFileKeys,
+      lastExportState: options.previousExport,
+      onFiles: options.onFiles,
+      onFolderStateChange: options.onFolderStateChange,
+      signal,
+    });
+    const exportJob: ExportJob = {
+      ...exportJobBasis,
+      store,
+      outDir,
+      format: options.format ?? DEFAULT_FORMAT,
+      persons,
+      analyses,
+      exportNames,
+      keepableFiles,
+      reusableState,
+      knownChecksums: await getKnownChecksums(outDir, exportNames, reusableState),
+      stills,
+      folder,
+      montageResult: null,
+      copyResult: { files: [], kept: [], missing: [] },
+    };
+    return { exportJob, folderPlan, isProtected };
+  } catch (error) {
+    await removeCreatedDirs();
+    throw error;
+  }
+}
+
 /**
  * Export a session (`FieldSession`) to `outDir`. Up to and including the stills nothing in the folder changes: session
  * transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does not belong
@@ -156,76 +228,27 @@ export async function exportSession(
     onProgress: (done, total) => options.onProgress?.("volumeLevelMeasurement", done, total),
   });
   const workDir = await mkdtemp(join(tmpdir(), "feldspur-export-"));
-  let removeCreatedDirs: (() => Promise<void>) | undefined;
   try {
-    const persons = store.listPersons();
-    const analyses = store.listAudioAnalyses(sessionId);
-    const folderPlan = planFolder(store, sessionTranscript, outDir, options, appliedVolumes);
-    const { exportNames, keepableFiles, reusableState } = folderPlan;
-    const isProtected = createProtectionCheck(store);
-    const fileNamesToWrite = getFileNamesToWrite(folderPlan, outDir);
-    removeCreatedDirs = await prepareFolder({
-      outDir,
-      fileNamesToWrite,
-      fileNamesToRemove: folderPlan.leftoverFileNames,
-      copies: exportNames.copies,
-      projectFile: { copyName: exportNames.projectFileName, openPath: store.path },
-      spaceNeeds: await getSpaceNeeds(sessionTranscript, outDir, folderPlan, fileNamesToWrite, options),
-      isProtected,
-    });
-    log("export", `target folder writable; working folder ${workDir}`);
-    const stills = await renderExportStills(sessionTranscript, {
-      workDir,
-      renderImage: options.renderImage,
-      signal,
-      onProgress: (done, total) => options.onProgress?.("stills", done, total),
-    });
-    signal?.throwIfAborted();
-    const folder = new ExportFolder({
-      dir: outDir,
-      exportNames,
-      reusableFileKeys: keepableFiles.reusableFileKeys,
-      lastExportState: options.previousExport,
-      onFiles: options.onFiles,
-      onFolderStateChange: options.onFolderStateChange,
-      signal,
-    });
-    const exportJob: ExportJob = {
-      store,
-      outDir,
+    const { exportJob, folderPlan, isProtected } = await prepareExportJob(store, outDir, {
       options,
-      format: options.format ?? DEFAULT_FORMAT,
       sessionTranscript,
-      persons,
-      analyses,
       appliedVolumes,
-      exportNames,
-      keepableFiles,
-      reusableState,
-      knownChecksums: await getKnownChecksums(outDir, exportNames, reusableState),
-      stills,
       workDir,
-      folder,
-      montageResult: null,
-      copyResult: { files: [], kept: [], missing: [] },
-    };
-    // From here on the folder belongs to this export, also if it ends early.
-    removeCreatedDirs = undefined;
+    });
     await writeFolder(exportJob, folderPlan, isProtected);
     options.onProgress?.("finished", 1, 1);
-    const files = folder.getFinishedFileNames();
+    const files = exportJob.folder.getFinishedFileNames();
     log("export", `done after ${logSince(started)}: ${files.join(", ")}`);
     return {
       dir: outDir,
       files,
       durationMs: sessionTranscript.plan.durationMs,
       montageId: sessionTranscript.header.montageId,
-      reusableFileKeys: keepableFiles.reusableFileKeys,
-      fileStamps: getStampsOf(files, folder),
+      reusableFileKeys: exportJob.keepableFiles.reusableFileKeys,
+      fileStamps: getStampsOf(files, exportJob.folder),
       montageRenderDurationMs: exportJob.montageResult?.renderDurationMs ?? null,
     };
   } catch (exportError) {
-    await removeCreatedDirs?.();
     log(
       "export",
       `cancelled after ${logSince(started)}: ${exportError instanceof Error ? exportError.message : String(exportError)}`,
