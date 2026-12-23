@@ -258,7 +258,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
     session                                                                             | says
     ${{ outcome: "unchanged" }}                                                         | ${"bleibt liegen"}
     ${{ outcome: "empty" }}                                                             | ${"noch kein Material"}
-    ${{ outcome: "held", originalsCheckCounts: { blockingCount: 2, warningCount: 1 } }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz · Trotzdem ausgeben"}
+    ${{ outcome: "held", originalsCheckCounts: { blockingCount: 2, warningCount: 1 } }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz\u00a0· Trotzdem ausgeben"}
     ${{ outcome: "failed", error: toWire(failure) }}                                    | ${"nicht fertig geworden: "}
     ${{ outcome: "cancelled" }}                                                         | ${"abgebrochen"}
     ${{ outcome: "pending" }}                                                           | ${"nicht mehr begonnen"}

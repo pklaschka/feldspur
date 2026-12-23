@@ -481,7 +481,9 @@ describe("the room against the main process", () => {
   });
 
   it("says at “Ändern” which settings it changes, also when read out alone", async () => {
-    await openRoom({ sessionExportOverview: await getOverview({ lastExport: { ...LAST_EXPORT, missingFileNames: ["a.docx"] } }) });
+    await openRoom({
+      sessionExportOverview: await getOverview({ lastExport: { ...LAST_EXPORT, missingFileNames: ["a.docx"] } }),
+    });
     await act(settle);
     const changeButton = document.querySelector("main li button[aria-expanded][aria-controls]");
     const description = document.getElementById(changeButton?.getAttribute("aria-describedby") ?? "");
