@@ -109,11 +109,12 @@ const REASON_TEXT = {
   settingChanged: (settingChange, i18n) => formatSettingChange(settingChange, i18n),
   originalsChanged: ({ sourceLabels }, i18n) => {
     const sourceLabelList = formatLabelList(sourceLabels, i18n.locale);
+    const originalCount = sourceLabels.length;
     return i18n._(
       msg({
         comment:
           "Room “Ausgabe”, “Seitdem geändert”: originals changed since the export; {sourceLabelList}: their short labels like “V-01 und V-02”",
-        message: plural(sourceLabels.length, {
+        message: plural(originalCount, {
           one: `Eine Originaldatei wurde seitdem verändert: ${sourceLabelList}`,
           other: `# Originaldateien wurden seitdem verändert: ${sourceLabelList}`,
         }),
@@ -122,11 +123,12 @@ const REASON_TEXT = {
   },
   originalsMissing: ({ sourceLabels }, i18n) => {
     const sourceLabelList = formatLabelList(sourceLabels, i18n.locale);
+    const originalCount = sourceLabels.length;
     return i18n._(
       msg({
         comment:
           "Room “Ausgabe”, “Seitdem geändert”: originals are gone since the export; {sourceLabelList}: their short labels like “V-01 und V-02”",
-        message: plural(sourceLabels.length, {
+        message: plural(originalCount, {
           one: `Feldspur findet eine Originaldatei nicht mehr: ${sourceLabelList}`,
           other: `Feldspur findet # Originaldateien nicht mehr: ${sourceLabelList}`,
         }),

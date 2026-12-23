@@ -60,7 +60,8 @@ export function HeldCard(props: {
 }) {
   const { heldOutcome, actions } = props;
   const { blocking, warnings } = heldOutcome.originalsCheck;
-  const isBlocked = blocking.length > 0;
+  const blockingCount = blocking.length;
+  const isBlocked = blockingCount > 0;
   return (
     <StatusCard
       tone="warn"
@@ -76,7 +77,7 @@ export function HeldCard(props: {
         <OriginalsFindingSection sourceIds={blocking} heldOutcome={heldOutcome} sessionView={props.sessionView}>
           <Plural
             comment="Room “Ausgabe”, card “Die Ausgabe hält an.”; #: number of original files that are missing"
-            value={blocking.length}
+            value={blockingCount}
             one="Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht"
             other="Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht"
           />

@@ -25,10 +25,11 @@ function FileNameList(props: { caption: string; fileNames: readonly string[]; is
 function FolderCheckResult(props: { folderCheck: FolderCheck }) {
   const { t } = useLingui();
   const { folderCheck } = props;
-  const [changedCount, missingCount, okCount] = [
+  const [changedCount, missingCount, okCount, listedCount] = [
     folderCheck.changed.length,
     folderCheck.missing.length,
     folderCheck.ok,
+    folderCheck.listed,
   ];
   return (
     <>
@@ -36,7 +37,7 @@ function FolderCheckResult(props: { folderCheck: FolderCheck }) {
         <Note tone="good" role="status">
           <Plural
             comment="Dialog “Ordner geprüft”: every file of the checksum list is unchanged; #: their number"
-            value={folderCheck.listed}
+            value={listedCount}
             one="Die eine Datei ist unverändert."
             other="Alle # Dateien sind unverändert."
           />

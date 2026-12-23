@@ -12,10 +12,11 @@ import styles from "./ExportFilePurpose.module.css";
 
 /** “für MAXQDA, 412 Zeilen mit Zeitmarken”: what the session transcript is for, with its number of lines. */
 export function SessionTranscriptPurpose(props: { sessionTranscriptLineCount: number }) {
+  const { sessionTranscriptLineCount } = props;
   return (
     <Plural
       comment="Room “Ausgabe”, list of files: what the session transcript is for; #: number of its lines"
-      value={props.sessionTranscriptLineCount}
+      value={sessionTranscriptLineCount}
       one="für MAXQDA, # Zeile mit Zeitmarke"
       other="für MAXQDA, # Zeilen mit Zeitmarken"
     />

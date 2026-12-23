@@ -20,6 +20,7 @@ function LastExportFigures(props: { lastExport: LastSessionExport }) {
   const { i18n } = useLingui();
   const { lastExport } = props;
   const exportedAtText = formatDateTime(lastExport.exportedAt, i18n.locale);
+  const { fileCount } = lastExport;
   const totalSize = formatBytes(lastExport.totalSizeBytes, i18n.locale);
   const tookDuration = lastExport.tookDurationMs === null ? null : formatTookMinutes(lastExport.tookDurationMs, i18n);
   return (
@@ -27,7 +28,7 @@ function LastExportFigures(props: { lastExport: LastSessionExport }) {
       {exportedAtText} ·{" "}
       <Plural
         comment="Room “Ausgabe”, card “Der Ordner steht.”: number of files of the last export"
-        value={lastExport.fileCount}
+        value={fileCount}
         one="# Datei"
         other="# Dateien"
       />{" "}

@@ -35,6 +35,7 @@ export const countDeviatingFiles = (folderCheck: FolderCheck) =>
  */
 function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => void): void {
   const deviatingFileCount = countDeviatingFiles(folderCheck);
+  const listedCount = folderCheck.listed;
   const text =
     deviatingFileCount > 0
       ? msg({
@@ -46,7 +47,7 @@ function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => vo
         })
       : msg({
           comment: "Message after an output folder was checked while another page was open; #: number of files",
-          message: plural(folderCheck.listed, {
+          message: plural(listedCount, {
             one: "Ordner geprüft: die eine Datei ist unverändert.",
             other: "Ordner geprüft: alle # Dateien unverändert.",
           }),

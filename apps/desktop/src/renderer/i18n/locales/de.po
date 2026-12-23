@@ -86,60 +86,6 @@ msgstr "(noch nicht abgetippt)"
 msgid "(Vorgabe: nach Episoden)"
 msgstr "(Vorgabe: nach Episoden)"
 
-#. Room “Ausgabe”, card of a cancelled export; #: number of files of the export; {writtenFileCount}: how many were written
-#. placeholder {0}: exportFiles.length
-#: apps/desktop/src/renderer/rooms/output/status/CancelledCard.tsx
-msgid "{0, plural, one {{writtenFileCount} von # Datei liegt im Ordner und bleibt dort.} other {{writtenFileCount} von # Dateien liegen im Ordner und bleiben dort.}}"
-msgstr "{0, plural, one {{writtenFileCount} von # Datei liegt im Ordner und bleibt dort.} other {{writtenFileCount} von # Dateien liegen im Ordner und bleiben dort.}}"
-
-#. Room “Ausgabe”, card “Der Ordner steht.”: number of files of the last export
-#. placeholder {0}: lastExport.fileCount
-#: apps/desktop/src/renderer/rooms/output/status/FinishedCard.tsx
-msgid "{0, plural, one {# Datei} other {# Dateien}}"
-msgstr "{0, plural, one {# Datei} other {# Dateien}}"
-
-#. Room “Ausgabe”: open work items of the time axis before exporting; #: their number
-#. placeholder {0}: props.openPointCount
-#: apps/desktop/src/renderer/rooms/output/status/OpenPointsNote.tsx
-msgid "{0, plural, one {# Punkt auf der Zeitachse ist noch offen. Das Einsatztranskript zeigt ihn so, wie er gerade liegt.} other {# Punkte auf der Zeitachse sind noch offen. Das Einsatztranskript zeigt sie so, wie sie gerade liegen.}}"
-msgstr "{0, plural, one {# Punkt auf der Zeitachse ist noch offen. Das Einsatztranskript zeigt ihn so, wie er gerade liegt.} other {# Punkte auf der Zeitachse sind noch offen. Das Einsatztranskript zeigt sie so, wie sie gerade liegen.}}"
-
-#. Dialog “Ordner geprüft”: every file of the checksum list is unchanged; #: their number
-#. placeholder {0}: folderCheck.listed
-#: apps/desktop/src/renderer/rooms/output/FolderCheckDialog.tsx
-msgid "{0, plural, one {Die eine Datei ist unverändert.} other {Alle # Dateien sind unverändert.}}"
-msgstr "{0, plural, one {Die eine Datei ist unverändert.} other {Alle # Dateien sind unverändert.}}"
-
-#. Room “Ausgabe”, “Seitdem geändert”: originals changed since the export; {sourceLabelList}: their short labels like “V-01 und V-02”
-#. placeholder {0}: sourceLabels.length
-#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
-msgid "{0, plural, one {Eine Originaldatei wurde seitdem verändert: {sourceLabelList}} other {# Originaldateien wurden seitdem verändert: {sourceLabelList}}}"
-msgstr "{0, plural, one {Eine Originaldatei wurde seitdem verändert: {sourceLabelList}} other {# Originaldateien wurden seitdem verändert: {sourceLabelList}}}"
-
-#. Room “Ausgabe”, “Seitdem geändert”: originals are gone since the export; {sourceLabelList}: their short labels like “V-01 und V-02”
-#. placeholder {0}: sourceLabels.length
-#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
-msgid "{0, plural, one {Feldspur findet eine Originaldatei nicht mehr: {sourceLabelList}} other {Feldspur findet # Originaldateien nicht mehr: {sourceLabelList}}}"
-msgstr "{0, plural, one {Feldspur findet eine Originaldatei nicht mehr: {sourceLabelList}} other {Feldspur findet # Originaldateien nicht mehr: {sourceLabelList}}}"
-
-#. Room “Ausgabe”, card “Die Ausgabe hält an.”; #: number of original files that are missing
-#. placeholder {0}: blocking.length
-#: apps/desktop/src/renderer/rooms/output/status/HeldCard.tsx
-msgid "{0, plural, one {Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht} other {Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht}}"
-msgstr "{0, plural, one {Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht} other {Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht}}"
-
-#. Room “Ausgabe”, list of files: what the session transcript is for; #: number of its lines
-#. placeholder {0}: props.sessionTranscriptLineCount
-#: apps/desktop/src/renderer/rooms/output/ExportFilePurpose.tsx
-msgid "{0, plural, one {für MAXQDA, # Zeile mit Zeitmarke} other {für MAXQDA, # Zeilen mit Zeitmarken}}"
-msgstr "{0, plural, one {für MAXQDA, # Zeile mit Zeitmarke} other {für MAXQDA, # Zeilen mit Zeitmarken}}"
-
-#. Message after an output folder was checked while another page was open; #: number of files
-#. placeholder {0}: folderCheck.listed
-#: apps/desktop/src/renderer/rooms/output/useOutputFolderCheck.ts
-msgid "{0, plural, one {Ordner geprüft: die eine Datei ist unverändert.} other {Ordner geprüft: alle # Dateien unverändert.}}"
-msgstr "{0, plural, one {Ordner geprüft: die eine Datei ist unverändert.} other {Ordner geprüft: alle # Dateien unverändert.}}"
-
 #. Room “Ausgabe”, “Seitdem geändert”: files came into the session or left it; both are counts
 #: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
 msgid "{addedCount, plural, one {# Datei dazugekommen} other {# Dateien dazugekommen}}, {removedCount} entfernt"
@@ -174,6 +120,11 @@ msgstr "{basisKindName} gilt"
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
 msgid "{basisKindName} gilt: Beginn {startText}."
 msgstr "{basisKindName} gilt: Beginn {startText}."
+
+#. Room “Ausgabe”, card “Die Ausgabe hält an.”; #: number of original files that are missing
+#: apps/desktop/src/renderer/rooms/output/status/HeldCard.tsx
+msgid "{blockingCount, plural, one {Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht} other {Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht}}"
+msgstr "{blockingCount, plural, one {Feldspur findet eine Originaldatei nicht, ohne sie geht die Ausgabe nicht} other {Feldspur findet # Originaldateien nicht, ohne sie geht die Ausgabe nicht}}"
 
 #. Change log: how many changes one step made, on the line that unfolds them
 #: apps/desktop/src/renderer/project/ChangeLogStepChanges.tsx
@@ -532,6 +483,11 @@ msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration
 msgid "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} später.} other {{fileList} liegen jetzt {placementChangeDuration} später.}}"
 msgstr "{fileCount, plural, one {{fileList} liegt jetzt {placementChangeDuration} später.} other {{fileList} liegen jetzt {placementChangeDuration} später.}}"
 
+#. Room “Ausgabe”, card of a cancelled export; #: number of files of the export; {writtenFileCount}: how many were written
+#: apps/desktop/src/renderer/rooms/output/status/CancelledCard.tsx
+msgid "{fileCount, plural, one {{writtenFileCount} von # Datei liegt im Ordner und bleibt dort.} other {{writtenFileCount} von # Dateien liegen im Ordner und bleiben dort.}}"
+msgstr "{fileCount, plural, one {{writtenFileCount} von # Datei liegt im Ordner und bleibt dort.} other {{writtenFileCount} von # Dateien liegen im Ordner und bleiben dort.}}"
+
 #. Room “Ausgabe”, card of a failed export; #: number of files of the export; {writtenFileCount}: how many were written
 #: apps/desktop/src/renderer/rooms/output/status/FailedCard.tsx
 msgid "{fileCount, plural, one {{writtenFileCount} von # Datei liegt schon im Ordner und bleibt dort. Am Projekt hat sich nichts geändert.} other {{writtenFileCount} von # Dateien liegen schon im Ordner und bleiben dort. Am Projekt hat sich nichts geändert.}}"
@@ -568,6 +524,8 @@ msgid "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und No
 msgstr "{fileCount, plural, one {# Datei zieht mit Zeitbelegen, Mitschrift und Notizen um und bekommt dort ein neues Kurzzeichen.} other {# Dateien ziehen mit Zeitbelegen, Mitschrift und Notizen um und bekommen dort neue Kurzzeichen.}}"
 
 #. A count of files of mixed kinds in the list of decision points (task “Zu entscheiden”) in the room “Zeitachse”
+#. Room “Ausgabe”, card “Der Ordner steht.”: number of files of the last export
+#: apps/desktop/src/renderer/rooms/output/status/FinishedCard.tsx
 #: apps/desktop/src/renderer/rooms/timeline/decisions/decisionPointText.ts
 msgid "{fileCount, plural, one {# Datei} other {# Dateien}}"
 msgstr "{fileCount, plural, one {# Datei} other {# Dateien}}"
@@ -882,6 +840,16 @@ msgstr "{label} {fileName} mitschreiben"
 msgid "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 msgstr "{lineCount, plural, one {# Zeile} other {# Zeilen}}"
 
+#. Dialog “Ordner geprüft”: every file of the checksum list is unchanged; #: their number
+#: apps/desktop/src/renderer/rooms/output/FolderCheckDialog.tsx
+msgid "{listedCount, plural, one {Die eine Datei ist unverändert.} other {Alle # Dateien sind unverändert.}}"
+msgstr "{listedCount, plural, one {Die eine Datei ist unverändert.} other {Alle # Dateien sind unverändert.}}"
+
+#. Message after an output folder was checked while another page was open; #: number of files
+#: apps/desktop/src/renderer/rooms/output/useOutputFolderCheck.ts
+msgid "{listedCount, plural, one {Ordner geprüft: die eine Datei ist unverändert.} other {Ordner geprüft: alle # Dateien unverändert.}}"
+msgstr "{listedCount, plural, one {Ordner geprüft: die eine Datei ist unverändert.} other {Ordner geprüft: alle # Dateien unverändert.}}"
+
 #. On the card of an anchor found from claps: how many claps in the two recordings agree on the same moment
 #: apps/desktop/src/renderer/rooms/timeline/anchorNote.ts
 msgid "{matchingClapCount, plural, one {# Klatscher passt zusammen} other {# Klatscher passen zusammen}}"
@@ -1007,6 +975,11 @@ msgstr "{openCount, plural, one {# Punkt offen} other {# Punkte offen}}"
 msgid "{openNoteCount, plural, one {# offene Notiz} other {# offene Notizen}}"
 msgstr "{openNoteCount, plural, one {# offene Notiz} other {# offene Notizen}}"
 
+#. Room “Ausgabe”: open work items of the time axis before exporting; #: their number
+#: apps/desktop/src/renderer/rooms/output/status/OpenPointsNote.tsx
+msgid "{openPointCount, plural, one {# Punkt auf der Zeitachse ist noch offen. Das Einsatztranskript zeigt ihn so, wie er gerade liegt.} other {# Punkte auf der Zeitachse sind noch offen. Das Einsatztranskript zeigt sie so, wie sie gerade liegen.}}"
+msgstr "{openPointCount, plural, one {# Punkt auf der Zeitachse ist noch offen. Das Einsatztranskript zeigt ihn so, wie er gerade liegt.} other {# Punkte auf der Zeitachse sind noch offen. Das Einsatztranskript zeigt sie so, wie sie gerade liegen.}}"
+
 #. Badge in the head of the diary's track: how many scan pages (images or PDF pages of the diary) are not sorted yet
 #: apps/desktop/src/renderer/rooms/timeline/TimelineTrack.tsx
 msgid "{openScanPageCount, plural, one {# Scanseite offen} other {# Scanseiten offen}}"
@@ -1016,6 +989,16 @@ msgstr "{openScanPageCount, plural, one {# Scanseite offen} other {# Scanseiten 
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 msgid "{openScanPageCount, plural, one {<0>#</0> Scanseite von {scanLabel} nicht eingeordnet} other {<0>#</0> Scanseiten von {scanLabel} nicht eingeordnet}}"
 msgstr "{openScanPageCount, plural, one {<0>#</0> Scanseite von {scanLabel} nicht eingeordnet} other {<0>#</0> Scanseiten von {scanLabel} nicht eingeordnet}}"
+
+#. Room “Ausgabe”, “Seitdem geändert”: originals changed since the export; {sourceLabelList}: their short labels like “V-01 und V-02”
+#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
+msgid "{originalCount, plural, one {Eine Originaldatei wurde seitdem verändert: {sourceLabelList}} other {# Originaldateien wurden seitdem verändert: {sourceLabelList}}}"
+msgstr "{originalCount, plural, one {Eine Originaldatei wurde seitdem verändert: {sourceLabelList}} other {# Originaldateien wurden seitdem verändert: {sourceLabelList}}}"
+
+#. Room “Ausgabe”, “Seitdem geändert”: originals are gone since the export; {sourceLabelList}: their short labels like “V-01 und V-02”
+#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
+msgid "{originalCount, plural, one {Feldspur findet eine Originaldatei nicht mehr: {sourceLabelList}} other {Feldspur findet # Originaldateien nicht mehr: {sourceLabelList}}}"
+msgstr "{originalCount, plural, one {Feldspur findet eine Originaldatei nicht mehr: {sourceLabelList}} other {Feldspur findet # Originaldateien nicht mehr: {sourceLabelList}}}"
 
 #. Name of the “+1” after the time evidence a file's position rests on; #: how many more it has
 #: apps/desktop/src/renderer/rooms/material/OtherEvidence.tsx
@@ -1175,6 +1158,11 @@ msgstr "{sessionLabel}: Noch nichts auf der Zeitachse, Zeitachse öffnen"
 #: apps/desktop/src/renderer/project/CalendarRow.tsx
 msgid "{sessionLabel}: Zeitachse an der angeklickten Uhrzeit öffnen"
 msgstr "{sessionLabel}: Zeitachse an der angeklickten Uhrzeit öffnen"
+
+#. Room “Ausgabe”, list of files: what the session transcript is for; #: number of its lines
+#: apps/desktop/src/renderer/rooms/output/ExportFilePurpose.tsx
+msgid "{sessionTranscriptLineCount, plural, one {für MAXQDA, # Zeile mit Zeitmarke} other {für MAXQDA, # Zeilen mit Zeitmarken}}"
+msgstr "{sessionTranscriptLineCount, plural, one {für MAXQDA, # Zeile mit Zeitmarke} other {für MAXQDA, # Zeilen mit Zeitmarken}}"
 
 #. Extra fields: button that removes one field; {shownName}: the field's name
 #: apps/desktop/src/renderer/project/ExtraFields.tsx

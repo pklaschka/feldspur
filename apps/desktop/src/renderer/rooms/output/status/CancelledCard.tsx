@@ -17,6 +17,7 @@ export function CancelledCard(props: {
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { exportFiles } = props.cancelledOutcome;
+  const fileCount = exportFiles.length;
   const writtenFileCount = exportFiles.filter(({ state }) => state === "done" || state === "kept").length;
   const includesVideo = exportFiles.some(({ kind }) => kind === "montageVideo");
   return (
@@ -26,14 +27,14 @@ export function CancelledCard(props: {
       heading={<Trans comment="Room “Ausgabe”: heading of the card of a cancelled export">Ausgabe abgebrochen.</Trans>}
     >
       <p>
-        {exportFiles.length === 0 ? (
+        {fileCount === 0 ? (
           <Trans comment="Room “Ausgabe”, card of a cancelled export when nothing was written">
             Es wurde noch nichts in den Ordner geschrieben.
           </Trans>
         ) : (
           <Plural
             comment="Room “Ausgabe”, card of a cancelled export; #: number of files of the export; {writtenFileCount}: how many were written"
-            value={exportFiles.length}
+            value={fileCount}
             one={`${writtenFileCount} von # Datei liegt im Ordner und bleibt dort.`}
             other={`${writtenFileCount} von # Dateien liegen im Ordner und bleiben dort.`}
           />

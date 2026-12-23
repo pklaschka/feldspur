@@ -8,12 +8,13 @@ import { StatusCardNote } from "./StatusCard.tsx";
  * header. Draws nothing while none are open.
  */
 export function OpenPointsNote(props: { openPointCount: number; onShowOpenWork: () => void }) {
-  if (props.openPointCount <= 0) return null;
+  const { openPointCount } = props;
+  if (openPointCount <= 0) return null;
   return (
     <StatusCardNote>
       <Plural
         comment="Room “Ausgabe”: open work items of the time axis before exporting; #: their number"
-        value={props.openPointCount}
+        value={openPointCount}
         one="# Punkt auf der Zeitachse ist noch offen. Das Einsatztranskript zeigt ihn so, wie er gerade liegt."
         other="# Punkte auf der Zeitachse sind noch offen. Das Einsatztranskript zeigt sie so, wie sie gerade liegen."
       />{" "}
