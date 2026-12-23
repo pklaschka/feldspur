@@ -16,6 +16,7 @@ import { applyImport, scanPaths } from "../src/import.ts";
 import { createSessionTranscript, formatTimeMark } from "../src/session-transcript.ts";
 import { formatSessionTranscriptHtml, VIEWER_CSP, getViewerParts, getViewerScript } from "../src/viewer/html.ts";
 import { readMp4Audio } from "../src/viewer/mp4-audio.ts";
+import { VIEWER_CSS, VIEWER_FILE_TOKENS_CSS } from "../src/viewer/style.ts";
 import { hasFFmpeg, makeDiaryPage, makePhoto, makeSyncDay, makeSyncVideo, SMALL } from "./fixtures.ts";
 
 describe("Viewer: script", () => {
@@ -298,11 +299,53 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(file.body).not.toContain('class="edit"');
       expect(file.body).not.toContain("data-img");
       expect(file.origins).toEqual([]);
-      // Then: nor what only the app shows; the file keeps its own dialog for the keys and its fonts
-      for (const appOnly of ["all-keys-button", "search-button", "sheet-heading", "uncertain-mark", "context-hint"])
-        expect(file.body).not.toContain(appOnly);
+      // Then: nor what only the app can do; the file keeps its own dialog for the keys and its fonts
+      for (const appOnly of ["all-keys-button", "uncertain-mark"]) expect(file.body).not.toContain(appOnly);
       expect(file.body).toContain('<dialog id="keyboard-shortcuts"');
       expect(file.css).toContain("@font-face");
+    });
+
+    it("gives the HTML file the look of the preview: the same rules, the app's tokens, a head of its own", () => {
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const options = { mediaFileName: "x.mp4", stills: new Map() };
+      const file = getViewerParts(sessionTranscript, options);
+      const app = getViewerParts(sessionTranscript, { ...options, app: true });
+      // Then: the rules of the app are the rules of the file, to the letter
+      expect(app.css).toBe(VIEWER_CSS);
+      expect(file.css.endsWith(VIEWER_CSS)).toBe(true);
+      expect(VIEWER_CSS).toMatch(/^@layer skeleton, dress;/);
+      // And: the file carries the tokens itself, dark by the system or by the menu “Ansicht”, light on paper
+      expect(file.css).toContain(VIEWER_FILE_TOKENS_CSS);
+      expect(VIEWER_FILE_TOKENS_CSS).toContain(
+        '@media (prefers-color-scheme: dark) {:root:not([data-theme="light"]) {',
+      );
+      expect(VIEWER_FILE_TOKENS_CSS).toContain(':root[data-theme="dark"] {');
+      expect(VIEWER_FILE_TOKENS_CSS).toContain("@media print {:root:root {--panel:");
+      // And: its fonts are the cuts it embeds, not the variable ones of the app
+      expect(VIEWER_FILE_TOKENS_CSS).toContain('--font-ui:"Source Sans 3",');
+      expect(app.css).not.toContain("--font-ui:");
+      // And: the bar of the session transcript and the context read as in the app
+      for (const shared of ["sheet-heading", 'id="search-button"', "context-hint", "context-note"]) {
+        expect(file.body).toContain(shared);
+        expect(app.body).toContain(shared);
+      }
+      // And: only the file has a head, as it stands alone in a window
+      expect(file.body).toMatch(/^<header class="title">/);
+      expect(app.body).not.toContain('class="title"');
+      expect(formatSessionTranscriptHtml(sessionTranscript, options)).toContain(
+        '<html lang="de" data-viewer-host="file">',
+      );
+    });
+
+    it("carries the app's tokens unchanged, so that file and preview cannot drift apart", () => {
+      const read = (path: string) => readFileSync(join(import.meta.dirname, path), "utf8");
+      expect(read("../src/viewer/tokens.css")).toBe(read("../../../apps/desktop/src/renderer/styles/tokens.css"));
+    });
+
+    it("loads nothing: no address in the look but embedded fonts", () => {
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const { css } = getViewerParts(sessionTranscript, { mediaFileName: "x.mp4", stills: new Map() });
+      expect(css.replace(/url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\)/g, "")).not.toMatch(/url\(|@import|https?:/);
     });
 
     it("leaves out or hides what the app shows itself, and brings no fonts", () => {

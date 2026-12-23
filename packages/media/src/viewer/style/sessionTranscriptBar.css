@@ -1,8 +1,8 @@
 /*
  * The sheet of the session transcript and the bar at its top (design: `.eth`): heading, search, “läuft mit”, “Kontext”.
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* Measures of the design that only this part knows. */
     --bar-height: calc(11 * var(--grid));

@@ -1,9 +1,9 @@
 /*
  * The ground of the embedded viewer: what the viewer names and the tokens do not, the measures of the design that
  * only this page knows, the base type and the app's buttons (`ui/Button`: plain, ghost, primary).
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* What the viewer names and the tokens do not: said with the tokens. */
     --rail-line: var(--rail-hover);

@@ -1,9 +1,9 @@
 /*
  * What stands at a line beside its text: pictures, the cut of a diary scan, the reference to a context item; and what
  * floats over the session transcript.
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* Measures of the design that only this part knows. */
     --picture-width: 170px;

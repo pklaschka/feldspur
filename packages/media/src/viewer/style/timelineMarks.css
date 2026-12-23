@@ -1,9 +1,9 @@
 /*
  * The lower part of the time line's sheet: photos and diary, the playhead, the legend and the facts (design: `.vleg`,
  * `.vmeta`).
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* Measures of the design that only this part knows. */
     --mark-row-height: calc(3 * var(--grid));
@@ -137,5 +137,13 @@
     .timeline-legend {
       padding-inline-start: 0;
     }
+  }
+
+  /* The HTML file without its script (which measures the labels of the time line): the facts keep a column for their
+     labels. */
+  [data-viewer-host="file"] .facts {
+    --facts-label-min-width: 14ch;
+
+    grid-template-columns: max(calc(var(--label-width) - var(--space-2)), var(--facts-label-min-width)) minmax(0, 1fr);
   }
 }

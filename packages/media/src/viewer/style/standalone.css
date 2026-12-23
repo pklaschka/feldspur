@@ -1,0 +1,407 @@
+/*
+ * What only the exported HTML file shows, and what only the app's frame hides: the file stands alone in a browser
+ * window, without the frame of the app around it. Hangs on `data-viewer-host` at the root (`file` or `app`).
+ * Part of the viewer's look; `style.ts` says how the layers stand.
+ */
+@layer dress {
+  /* ───── The HTML file: a page of its own ───── */
+  :root {
+    /* Measures only this part knows. */
+    --symbol-size: calc(7 * var(--grid));
+    --menu-width: 264px;
+    --line-time-mark-width: 104px;
+    --wizard-width: 600px;
+    --wizard-icon-size: calc(8 * var(--grid));
+    --step-dot-size: calc(3 * var(--grid));
+    --step-line-width: 2px;
+    --font-scale: 1;
+    /* The base size as the tokens set it, kept for the choice “Schriftgröße” below. */
+    --text-body-unscaled: var(--text-body);
+  }
+
+  /* “Schriftgröße” in the menu “Ansicht” (`--font-scale`, set by the script): the text of the session transcript and
+     of the context grows, the controls around them stay. The sizes that follow from the base size are counted anew
+     here, as the tokens count them at the root. Without a choice the scale is 1 and nothing changes. */
+  .scroll,
+  .context-list {
+    --text-body: calc(var(--text-body-unscaled) * var(--font-scale));
+    --text-label: round(calc(var(--text-body) / pow(var(--text-step), 2)), var(--text-grid));
+    --text-small: round(calc(var(--text-body) / var(--text-step)), var(--text-grid));
+    --text-title: round(calc(var(--text-body) * var(--text-step)), var(--text-grid));
+  }
+
+  [data-viewer-host="file"] {
+    /* The window's ground, the head above, the columns of the design below it. */
+    & body {
+      display: flex;
+      flex-direction: column;
+      background-color: var(--background);
+    }
+
+    & .app {
+      flex: 1 1 0;
+      min-block-size: 0;
+      block-size: auto;
+    }
+
+    /* The head: what the head of the app's window says about the session, and whose file this is. */
+    & .title {
+      flex: none;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+      row-gap: 0;
+      min-block-size: var(--head-line);
+      padding: var(--space-2) var(--space-6);
+
+      /* The title is never cut: day and place go below it where the window is narrow. */
+      & h1 {
+        min-inline-size: 0;
+        font-size: var(--text-headline);
+        line-height: var(--leading-tight);
+        white-space: normal;
+      }
+
+      & .symbol {
+        inline-size: var(--symbol-size);
+        block-size: var(--symbol-size);
+        filter: none;
+      }
+
+      & .subtitle {
+        padding: 0;
+        color: var(--muted);
+        font-size: var(--text-small);
+        white-space: normal;
+      }
+
+      & .wordmark {
+        padding: 0;
+        color: var(--muted);
+        font-size: var(--text-body);
+        font-family: var(--font-reading);
+      }
+    }
+
+    /* In place of a video that does not lie beside the file. */
+    & .video-missing {
+      gap: var(--space-2);
+      padding: var(--space-5);
+      font-size: var(--text-small);
+
+      & b {
+        font-size: var(--text-title);
+      }
+
+      & .button {
+        margin-block-start: var(--space-2);
+      }
+    }
+
+    /* The menu “Ansicht”: a menu of the app (`ui/Menu`), its choices as rows of buttons. */
+    & .popover {
+      gap: var(--space-3);
+      inline-size: var(--menu-width);
+      border: var(--hairline) solid var(--line);
+      border-radius: var(--radius-control);
+      padding: var(--space-3);
+      background-color: var(--panel);
+      box-shadow: var(--shadow-floating);
+      font-size: var(--text-small);
+
+      & legend {
+        color: var(--muted);
+        font-size: var(--text-label);
+      }
+    }
+
+    & .segmented {
+      border-color: var(--control-border);
+      border-radius: var(--radius-control);
+
+      & button {
+        min-block-size: var(--control-height-small);
+        font-size: var(--text-small);
+
+        & + button {
+          border-inline-start-color: var(--control-border);
+        }
+
+        &[aria-pressed="true"] {
+          background-color: var(--accent-soft);
+          color: var(--accent);
+          font-weight: var(--weight-strong);
+        }
+      }
+    }
+
+    & .badge {
+      border-radius: var(--radius-round);
+      font-size: var(--text-label);
+    }
+  }
+
+  /* ───── What the app never shows, in the look of the app ───── */
+  /* The main action of a dialog (`ui/Button`, primary). */
+  .button.fill {
+    min-block-size: var(--control-height);
+    border-color: var(--accent);
+    padding: 0 var(--space-4);
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: var(--weight-strong);
+
+    &:hover {
+      background-color: color-mix(in oklab, var(--accent) 88%, var(--ink));
+      color: var(--accent-ink);
+    }
+  }
+
+  /* “Zeit am Rand” as time mark (“#00:05:00-0#”): the column takes the longer text. */
+  .transcript[data-line-time="mark"] .transcript-line {
+    --time-column-width: calc(var(--line-time-mark-width) * var(--font-scale));
+  }
+
+  /* The device tracks' own line: what is heard stands on the sheet, not under the playhead. */
+  .lanes-header .timeline-label:last-child {
+    gap: var(--space-2);
+    padding-inline-start: var(--space-2);
+  }
+
+  /* “Erweiterte Tonspurkontrolle”: a dialog of the app, its three steps as a quiet line of dots under the title. */
+  .wizard {
+    inline-size: min(92vw, var(--wizard-width));
+  }
+
+  .wizard-header {
+    --ink: inherit;
+    --ink-2: inherit;
+
+    border-block-end: var(--hairline) solid var(--line);
+    padding: var(--space-3) var(--space-3) 0 var(--space-5);
+    background: none;
+    color: var(--ink);
+
+    & h2 {
+      font-size: var(--text-dialog-title);
+    }
+  }
+
+  .steps {
+    margin-block-start: var(--space-4);
+    padding-block-end: var(--space-3);
+    color: var(--muted);
+    font-size: var(--text-small);
+
+    &::before {
+      inset-block-start: calc((var(--step-dot-size) - var(--step-line-width)) / 2);
+      border-block-start: var(--step-line-width) dotted var(--line-2);
+    }
+
+    & li {
+      padding-block-start: var(--space-5);
+
+      &::before {
+        inline-size: var(--step-dot-size);
+        block-size: var(--step-dot-size);
+        border: var(--step-line-width) solid var(--control-border);
+        background-color: var(--panel);
+      }
+
+      &.done::before {
+        border-color: var(--accent);
+        background-color: var(--accent-soft);
+      }
+
+      &[aria-current="step"] {
+        color: var(--ink);
+        font-weight: var(--weight-strong);
+
+        &::before {
+          border-color: var(--accent);
+          background-color: var(--accent);
+        }
+
+        /* The flag of the old look: the dot alone says where one stands. */
+        &::after {
+          display: none;
+        }
+      }
+    }
+  }
+
+  .wizard-body {
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5) var(--space-2);
+
+    & .lead {
+      font-size: var(--text-title);
+    }
+  }
+
+  .gains .gain-icon {
+    inline-size: var(--wizard-icon-size);
+    block-size: var(--wizard-icon-size);
+    font-size: var(--text-small);
+  }
+
+  .why,
+  .hint,
+  .wizard-error dl {
+    font-size: var(--text-small);
+  }
+
+  .drop {
+    border-width: var(--step-line-width);
+    border-color: var(--control-border);
+    border-radius: var(--radius-surface);
+    background-image: none;
+
+    &.over {
+      border-color: var(--accent);
+    }
+
+    & code {
+      font-size: var(--text-title);
+      font-family: var(--font-ui);
+    }
+
+    & .or-divider {
+      font-size: var(--text-small);
+    }
+  }
+
+  .wizard-error {
+    border-radius: var(--radius-control);
+  }
+
+  .done-top h3 {
+    font-size: var(--text-title);
+  }
+
+  .wizard-footer {
+    padding: var(--space-3) var(--space-5) var(--space-4);
+  }
+
+  .keyboard-shortcut-list {
+    gap: var(--space-2) var(--space-5);
+    font-size: var(--text-small);
+  }
+
+  /* ───── In the app ───── */
+  [data-viewer-host="app"] {
+    /* The title stands in the head of the app, and the app plays the originals itself: no video file can be missing. */
+    & .title,
+    & .video-missing {
+      display: none;
+    }
+
+    /* The app plays the originals track by track anyway: nothing to grant. */
+    & #track-control-button,
+    & .track-control-remembered {
+      display: none;
+    }
+  }
+
+  /* ───── On paper: the session transcript and the context, as a document ───── */
+  @media print {
+    html,
+    body {
+      block-size: auto;
+    }
+
+    [data-viewer-host="file"] body,
+    body {
+      display: block;
+      overflow: visible;
+      background: none;
+    }
+
+    .app,
+    .app[data-context="open"] {
+      display: block;
+      block-size: auto;
+      overflow: visible;
+      padding: 0;
+    }
+
+    /* Nothing that plays or is pressed. */
+    .stage,
+    .bar,
+    .back,
+    .toast,
+    .wordmark,
+    .context-hint,
+    #context-close,
+    dialog {
+      display: none;
+    }
+
+    [data-viewer-host="file"] .title {
+      padding-inline: 0;
+    }
+
+    .sheet,
+    .context,
+    .app[data-context="open"] .context {
+      display: block;
+      position: static;
+      inline-size: auto;
+      overflow: visible;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .scroll,
+    .context-list {
+      overflow: visible;
+    }
+
+    /* The facts of the session, which on the screen stand under the time line. */
+    .meta {
+      display: grid;
+      padding-inline: 0;
+    }
+
+    .transcript {
+      padding-block-end: 0;
+    }
+
+    .transcript-line {
+      break-inside: avoid;
+      padding-inline: 0;
+
+      &[aria-current="true"],
+      &:hover {
+        background: none;
+      }
+    }
+
+    /* A heading stays with what follows it. */
+    .kind-episode {
+      position: static;
+      break-after: avoid;
+      box-shadow: none;
+    }
+
+    .context {
+      margin-block-start: var(--space-6);
+      border-block-start: var(--hairline) solid var(--line-2);
+    }
+
+    .context-header {
+      break-after: avoid;
+      padding-inline: 0;
+    }
+
+    .context-item {
+      break-inside: avoid;
+      padding-inline: 0;
+
+      &[aria-current="true"] {
+        background: none;
+      }
+    }
+  }
+}

@@ -26,8 +26,8 @@ export interface ViewerOptions {
    * originals, images it loads itself (`ViewerParts.images`), every line with an origin gets the pencil that leads to
    * where the line is made, and “Stelle kopieren” (copy position) is dropped, because citing happens only from the
    * export. What the app shows itself or does not show at all is missing or `hidden` (title of the keys dialog, menu
-   * “Ansicht” (view), details above the first line, full screen button); the look comes from the app
-   * (`embeddedViewer.css` there).
+   * “Ansicht” (view), details above the first line, full screen button, the head with the title); the look is the
+   * same as the file's (`style.ts`).
    */
   app?: boolean;
   /**

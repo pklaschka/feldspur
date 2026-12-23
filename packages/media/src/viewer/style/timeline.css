@@ -1,8 +1,8 @@
 /*
  * The sheet of the time line (design: `.vtl`): its head, the episodes and a track per device.
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* Measures of the design that only this part knows. */
     --timeline-row-height: calc(7 * var(--grid));

@@ -73,7 +73,7 @@ describe("page of the embedded viewer: after load", () => {
   it("shows the skeleton under the viewer's own rules and reports the view once, at the start", () => {
     const { messages } = loadPage();
     expect(document.querySelector("h2.sheet-heading")!.textContent).toBe("Einsatztranskript");
-    expect(document.head.querySelector("style")!.textContent).toMatch(/^@layer viewer \{/);
+    expect(document.head.querySelector("style")!.textContent).toMatch(/^@layer skeleton, dress;/);
     expect(messages).toEqual([
       { type: "viewChanged", viewerViewState: expect.objectContaining({ positionSeconds: 0 }) },
     ]);

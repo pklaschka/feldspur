@@ -10,7 +10,7 @@
  * `formatSessionTranscriptHtml` when montage video and viewer are chosen, and writes the result as .html next to the
  * video; the basis is the same session transcript (`SessionTranscript`, `packages/media/src/session-transcript.ts`) as
  * for the .docx. This file runs in Node (main process) and builds the page; in the browser only what `getViewerScript`
- * embeds runs: `runtime.ts` (behaviour), `mp4-audio.ts` (reading audio tracks) and `tooltips.ts`. Look: `style.ts`, fonts:
+ * embeds runs: `runtime.ts` (behaviour), `mp4-audio.ts` (reading audio tracks) and `tooltips.ts`. Look: `style.ts` (the same rules as in the app's room “Vorschau”), fonts:
  * `fonts.ts`. The pieces: stage with video and timeline (`stage-html.ts`), session transcript (`sheet-html.ts`) with
  * its lines (`session-transcript-entry-html.ts`), context (`context-html.ts`), dialogs (`dialogs-html.ts`), data for
  * the script (`viewer-data.ts`). Described for researchers in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer
@@ -25,8 +25,8 @@ import { readMp4Audio } from "./mp4-audio.ts";
 import { runViewer } from "./runtime.ts";
 import { formatSessionTranscriptEntriesHtml } from "./session-transcript-entry-html.ts";
 import { formatSheetHtml } from "./sheet-html.ts";
-import { formatStageHtml } from "./stage-html.ts";
-import { VIEWER_CSS } from "./style.ts";
+import { formatStageHtml, formatViewerHeadHtml } from "./stage-html.ts";
+import { VIEWER_CSS, VIEWER_FILE_TOKENS_CSS } from "./style.ts";
 import { attachTooltips } from "./tooltips.ts";
 import { formatDisplayDate, getViewerData } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
@@ -79,7 +79,7 @@ export function getViewerScript(): string {
 export function formatSessionTranscriptHtml(sessionTranscript: SessionTranscript, options: ViewerOptions): string {
   const parts = getViewerParts(sessionTranscript, options);
   return `<!doctype html>
-<html lang="de">
+<html lang="de" data-viewer-host="file">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -163,7 +163,7 @@ export function getViewerParts(sessionTranscript: SessionTranscript, options: Vi
   const meta = getMeta(sessionTranscript, facts, isApp);
   // Escape “<”: a “</script” in title or file names would otherwise end the data element prematurely.
   const json = JSON.stringify(getViewerData(sessionTranscript, options)).replace(/</g, "\\u003c");
-  const body = `<div class="app" id="app" data-context="closed" data-video="ok" data-track-control="${isApp ? "free" : "mix"}">
+  const body = `${isApp ? "" : `${formatViewerHeadHtml(sessionTranscript)}\n`}<div class="app" id="app" data-context="closed" data-video="ok" data-track-control="${isApp ? "free" : "mix"}">
 
 ${formatStageHtml(sessionTranscript, options, facts)}
 
@@ -177,7 +177,7 @@ ${formatDialogsHtml({ mediaFileName: options.mediaFileName, hasContext: contextI
 <script type="application/json" id="feldspur-daten">${json}</script>`;
   return {
     title: `${header.title} · ${formatDisplayDate(header.date)} – Einsatztranskript mit Video`,
-    css: isApp ? VIEWER_CSS : `${formatFontCSS()}\n${VIEWER_CSS}`,
+    css: isApp ? VIEWER_CSS : `${formatFontCSS()}\n${VIEWER_FILE_TOKENS_CSS}\n${VIEWER_CSS}`,
     body,
     images: imageRefsToLoad,
     origins: isApp ? sessionTranscript.entries.map((entry) => entry.origin ?? null) : [],

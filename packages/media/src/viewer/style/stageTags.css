@@ -3,9 +3,9 @@
  * the top right, the recording at the bottom left of each cell; and what the stage says where no picture runs. The page
  * builds the elements (`montageStage.ts`). They keep their size however large the picture is, also in full screen; only
  * in a small picture the moment is set smaller.
- * Part of `embeddedViewer.css`, which says how the layers stand.
+ * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer app {
+@layer dress {
   :root {
     /* Measures of the design that only this part knows. */
     --stage-tag-inset: var(--space-2);
