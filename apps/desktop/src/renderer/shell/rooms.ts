@@ -64,8 +64,16 @@ export interface RoomEntry {
    * for new lines): a row of its own at the end of the room's keys on the sheet “Alle Tasten”.
    */
   keySheetHint?: { keys: MessageDescriptor; label: MessageDescriptor };
-  /** The room's page, below the session's header; it loads the session's view itself. */
-  Component: ComponentType<{ sessionId: string }>;
+  /**
+   * The room's page, below the session's header; it loads the session's view itself. The frame also hands it how many
+   * work items are open per room (by the room's id) and the way to the list “Offen” in the header, since rooms do not
+   * bind `shell`; the room “Ausgabe” says with them what is still open before exporting.
+   */
+  Component: ComponentType<{
+    sessionId: string;
+    openWorkCountByRoomId?: Readonly<Record<string, number>>;
+    onShowOpenWork?: () => void;
+  }>;
 }
 
 /** The five rooms in the order of the header; the position also determines the digit key. */

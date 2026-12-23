@@ -1,0 +1,183 @@
+import type { I18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { ReactNode } from "react";
+import type { ExportDefaults, ExportFileKind, MontagePosition, SessionOutputOverview } from "../../../shared/api.ts";
+import { formatBytes } from "../../i18n/index.ts";
+import { Caption, Checkbox, Icon, Sheet } from "../../ui/index.ts";
+import type { ExportFileListRow } from "./exportFileListRows.ts";
+import { EXPORT_FILE_MARK_TEXT, ExportFileMarkSign } from "./ExportFileMarkSign.tsx";
+import { MontageVideoPurpose, SessionTranscriptPurpose, ViewerNeedsVideoNote } from "./ExportFilePurpose.tsx";
+import { ExportFileRow } from "./ExportFileRow.tsx";
+import { EXPORT_FILE_GROUPS, EXPORT_FILE_ROWS, type ExportFileGroup } from "./exportFileRows.ts";
+import styles from "./ExportFileList.module.css";
+
+/** What the right column says the next export does with a file. */
+const NEXT_ACTION_TEXT = {
+  // lingui-set comment="Room “Ausgabe”, list of files, right column: what the next export does with the file"
+  write: msg`wird neu geschrieben`,
+  keep: msg`bleibt liegen`,
+  remove: msg`wird aus dem Ordner genommen`,
+  // lingui-reset
+} as const;
+
+/** What the list needs to know besides its rows. */
+export interface ExportFileListProps {
+  exportFileListRows: readonly ExportFileListRow[];
+  sessionOutputOverview: SessionOutputOverview;
+  exportDefaults: ExportDefaults;
+  /** The cut this session gets: real time without episodes, whatever the default says. */
+  isRealtime: boolean;
+  /** Where the rendering of the montage video is; `null` while it does not run. */
+  montagePosition: MontagePosition | null;
+  /** Behind “nicht geschrieben”, in a few words why (“1,2 GB Platz fehlen”); `null`: nothing to add. */
+  failureReason: string | null;
+  /** The boxes cannot be changed: nothing to export, or an export is being started. */
+  isChoiceDisabled: boolean;
+  onChangeExportDefaults: (patch: Partial<ExportDefaults>) => void;
+  /** The first row, “Originale geprüft”, during and directly after an export. */
+  originalsCheckedRow?: ReactNode;
+  /** The video settings, below the row of the montage video. */
+  montageVideoSettings?: ReactNode;
+}
+
+/** The change of the defaults behind a tick: the viewer brings the montage video along, the video takes the viewer with it. */
+function getChoicePatch(kind: ExportFileKind, isChosen: boolean): Partial<ExportDefaults> {
+  if (kind === "viewer" && isChosen) return { video: true, viewer: true };
+  if (kind === "montageVideo" && !isChosen) return { video: false, viewer: false };
+  const { defaultsKey } = EXPORT_FILE_ROWS[kind];
+  return defaultsKey ? { [defaultsKey]: isChosen } : {};
+}
+
+/** The right column of a row: what the next export does with the file, or its size. */
+function ExportFileAside(props: { exportFileListRow: ExportFileListRow; i18n: I18n }) {
+  const { announcedNextAction, sizeBytes } = props.exportFileListRow;
+  if (announcedNextAction)
+    return (
+      <span className={styles.nextAction} data-next-action={announcedNextAction}>
+        {props.i18n._(NEXT_ACTION_TEXT[announcedNextAction])}
+      </span>
+    );
+  return sizeBytes === null ? null : formatBytes(sizeBytes, props.i18n.locale);
+}
+
+/** What stands behind the name of a row whose export stopped: what became of the file. */
+function ExportFileOutcome(props: { exportFileListRow: ExportFileListRow; failureReason: string | null }) {
+  const { t } = useLingui();
+  const exportFileMark = props.exportFileListRow.exportFileMark ?? "notYetWritten";
+  if (exportFileMark !== "notWritten") return t(EXPORT_FILE_MARK_TEXT[exportFileMark]);
+  return (
+    <>
+      <strong className={styles.notWritten}>{t(EXPORT_FILE_MARK_TEXT.notWritten)}</strong>
+      {props.failureReason && ` · ${props.failureReason}`}
+    </>
+  );
+}
+
+/** What stands behind the name of a row: the outcome of a stopped export, or what the file is for. */
+function ExportFilePurposeOfRow(props: ExportFileListProps & { exportFileListRow: ExportFileListRow }) {
+  const { t } = useLingui();
+  const { exportFileListRow, sessionOutputOverview, exportDefaults } = props;
+  const { kind } = exportFileListRow;
+  if (exportFileListRow.describesOutcome)
+    return <ExportFileOutcome exportFileListRow={exportFileListRow} failureReason={props.failureReason} />;
+  if (kind === "sessionTranscript")
+    return <SessionTranscriptPurpose sessionTranscriptLineCount={sessionOutputOverview.sessionTranscriptLineCount} />;
+  if (kind === "montageVideo")
+    return (
+      <MontageVideoPurpose
+        sessionOutputOverview={sessionOutputOverview}
+        exportSettings={exportDefaults}
+        isChosen={exportFileListRow.isChosen}
+        isRealtime={props.isRealtime}
+        montagePosition={exportFileListRow.exportFileMark === "beingWritten" ? props.montagePosition : null}
+        isInFolder={exportFileListRow.exportFileMark === "inFolder"}
+      />
+    );
+  if (kind === "viewer" && !exportDefaults.video && exportFileListRow.exportFileMark === null)
+    return (
+      <ViewerNeedsVideoNote
+        isDisabled={props.isChoiceDisabled}
+        onChooseBoth={() => props.onChangeExportDefaults(getChoicePatch("viewer", true))}
+      />
+    );
+  const { purpose } = EXPORT_FILE_ROWS[kind];
+  return purpose ? t(purpose) : null;
+}
+
+/** One row of the list with its checkbox or mark. */
+function ExportFileListRowItem(props: ExportFileListProps & { exportFileListRow: ExportFileListRow }) {
+  const { i18n, t } = useLingui();
+  const { exportFileListRow } = props;
+  const { kind, exportFileMark, isChosen } = exportFileListRow;
+  const rowText = EXPORT_FILE_ROWS[kind];
+  const name = t(rowText.name);
+  const showsSettings = kind === "montageVideo" && isChosen && exportFileMark === null;
+  return (
+    <ExportFileRow
+      lead={
+        exportFileMark ? (
+          <ExportFileMarkSign exportFileMark={exportFileMark} />
+        ) : (
+          <Checkbox
+            labelHidden
+            checked={isChosen}
+            locked={rowText.defaultsKey === null}
+            disabled={props.isChoiceDisabled}
+            onChange={(isChecked) => props.onChangeExportDefaults(getChoicePatch(kind, isChecked))}
+          >
+            {name}
+          </Checkbox>
+        )
+      }
+      icon={rowText.icon}
+      name={name}
+      fileEnding={rowText.fileEnding}
+      purpose={<ExportFilePurposeOfRow {...props} />}
+      aside={<ExportFileAside exportFileListRow={exportFileListRow} i18n={i18n} />}
+      isNotChosen={!isChosen}
+    >
+      {showsSettings ? props.montageVideoSettings : undefined}
+    </ExportFileRow>
+  );
+}
+
+/**
+ * The list of files in the room “Ausgabe”, one sheet: the row “Originale geprüft” (during and after an export), then
+ * the three groups “Immer dabei” (with a lock: cannot be left out), “Montagevideo” and “Nachweise”. While files can be
+ * chosen each row has a checkbox, and a tick saves at once into the project's defaults; during and after an export a
+ * mark says how far each file is. A group without rows is left out.
+ */
+export function ExportFileList(props: ExportFileListProps) {
+  const { t } = useLingui();
+  const groups = Object.keys(EXPORT_FILE_GROUPS) as ExportFileGroup[];
+  return (
+    <Sheet flush className={styles.exportFileList}>
+      {props.originalsCheckedRow && <ul className={styles.rows}>{props.originalsCheckedRow}</ul>}
+      {groups.map((group) => {
+        const rowsOfGroup = props.exportFileListRows.filter((row) => EXPORT_FILE_ROWS[row.kind].group === group);
+        if (rowsOfGroup.length === 0) return null;
+        return (
+          <section key={group} className={styles.group}>
+            <header className={styles.groupHeader}>
+              <Caption as="h3">{t(EXPORT_FILE_GROUPS[group])}</Caption>
+              {group === "always" && (
+                <span className={styles.lockNote}>
+                  <Icon name="lock" />
+                  <Trans comment="Room “Ausgabe”, behind the heading “Immer dabei” of the list of files">
+                    lässt sich nicht abwählen
+                  </Trans>
+                </span>
+              )}
+            </header>
+            <ul className={styles.rows}>
+              {rowsOfGroup.map((exportFileListRow) => (
+                <ExportFileListRowItem key={exportFileListRow.kind} {...props} exportFileListRow={exportFileListRow} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </Sheet>
+  );
+}

@@ -18,17 +18,19 @@ export interface OpenWorkOfSession {
   groups: OpenWorkGroup[];
   /** What the groups stand for together (`countOpenWork`): the number on “10 offen”. */
   openCount: number;
+  /** The same count per room, by the room's id; a room with nothing open counts 0. */
+  openCountByRoomId: Readonly<Record<string, number>>;
 }
 
-/** Asks every room for what is still open in the session (`RoomEntry.getOpenWorkGroups`), in the order of the rooms. */
-function getOpenWorkGroups(
+/** Asks every room for what is still open in the session (`RoomEntry.getOpenWorkGroups`): pairs of room id and groups. */
+function getOpenWorkGroupsByRoom(
   sessionView: SessionView,
   exportStatus: ExportStatus | null | undefined,
   i18n: I18n,
-): OpenWorkGroup[] {
+): (readonly [roomId: string, OpenWorkGroup[]])[] {
   const rooms: readonly RoomEntry[] = ROOMS;
   const context = { locale: i18n.locale, i18n, exportStatus };
-  return rooms.flatMap((room) => room.getOpenWorkGroups?.(sessionView, context) ?? []);
+  return rooms.map((room) => [room.id, room.getOpenWorkGroups?.(sessionView, context) ?? []] as const);
 }
 
 /**
@@ -46,8 +48,12 @@ export function useOpenWork(sessionId: string): OpenWorkOfSession | null {
     enabled: sessionView !== undefined,
   });
   if (!sessionView) return null;
-  const groups = getOpenWorkGroups(sessionView, exportStatus, i18n);
-  return { sessionView, groups, openCount: countOpenWork(groups) };
+  const groupsByRoom = getOpenWorkGroupsByRoom(sessionView, exportStatus, i18n);
+  const groups = groupsByRoom.flatMap(([, groupsOfRoom]) => groupsOfRoom);
+  const openCountByRoomId = Object.fromEntries(
+    groupsByRoom.map(([roomId, groupsOfRoom]) => [roomId, countOpenWork(groupsOfRoom)]),
+  );
+  return { sessionView, groups, openCount: countOpenWork(groups), openCountByRoomId };
 }
 
 /**
@@ -71,7 +77,10 @@ export function useOpenWorkCounts(sessionIds: readonly string[], isShown: boolea
       const sessionView = sessionViewResults[index]?.data;
       const exportStatusResult = exportStatusResults[index];
       if (!sessionView || exportStatusResult?.isPending) return [];
-      return [[sessionId, countOpenWork(getOpenWorkGroups(sessionView, exportStatusResult?.data, i18n))]];
+      const groups = getOpenWorkGroupsByRoom(sessionView, exportStatusResult?.data, i18n).flatMap(
+        ([, groupsOfRoom]) => groupsOfRoom,
+      );
+      return [[sessionId, countOpenWork(groups)]];
     }),
   );
 }

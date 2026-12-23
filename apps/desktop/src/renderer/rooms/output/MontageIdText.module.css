@@ -1,0 +1,14 @@
+/* A montage ID as the cards of the room “Ausgabe” show it (`MontageIdText.tsx`): strong, a little larger, spaced. */
+@layer app {
+  .montageIdText {
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+    user-select: text;
+
+    & > [data-changed] {
+      color: var(--accent);
+    }
+  }
+}

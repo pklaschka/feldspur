@@ -1,0 +1,20 @@
+/* The card “Ausgabe läuft” (`RunningCard.tsx`): the bar with the lines around it, and “Abbrechen” with its note. */
+@layer app {
+  .runningCard {
+    display: grid;
+    gap: var(--space-2);
+    /* The remaining time sits right below the heading. */
+    margin-block-start: calc(-1 * var(--space-2));
+  }
+
+  .progressBar {
+    margin-block-start: var(--space-2);
+  }
+
+  .cancel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+}

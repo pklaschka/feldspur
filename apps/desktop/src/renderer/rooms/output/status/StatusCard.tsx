@@ -1,0 +1,104 @@
+/**
+ * The frame of the card in the right column of the room “Ausgabe”, and the small parts its cards are made of. One
+ * card stands there at a time and says how the export of the session stands; which one, the room's state decides.
+ */
+import { useLingui } from "@lingui/react/macro";
+import type { ReactNode, Ref } from "react";
+import { Caption, cx, IconButton, Sheet } from "../../../ui/index.ts";
+import styles from "./StatusCard.module.css";
+
+/** How a card looks, each with its class in `StatusCard.module.css`. */
+const STATUS_CARD_TONES = {
+  /** A sheet like any other. */
+  plain: undefined,
+  /** The export waits for a decision: a border in the warning colour. */
+  warn: styles.warn,
+  /** The export failed: a border in the bad colour. */
+  bad: styles.bad,
+} as const satisfies Record<string, string | undefined>;
+
+/**
+ * The card in the right column of the room “Ausgabe”: a sheet with a heading (`<h2>`, optionally a badge beside it)
+ * and the card's content below. The heading takes the focus when the room moves it there after an export starts or
+ * ends (`headingRef`, `tabIndex={-1}`).
+ *
+ * @param props.role `alert` for a card that reports a failure or asks for a decision; it is read out when it appears.
+ * @param props.onDismiss Shows a cross at the top right that closes the card's state.
+ */
+export function StatusCard({
+  heading,
+  badge,
+  tone,
+  className,
+  role,
+  headingRef,
+  onDismiss,
+  children,
+}: {
+  heading: ReactNode;
+  badge?: ReactNode;
+  tone?: keyof typeof STATUS_CARD_TONES;
+  /** A class of the card that uses this frame, for what only that card looks like. */
+  className?: string;
+  // union: the one ARIA role a card can take
+  role?: "alert";
+  headingRef?: Ref<HTMLHeadingElement>;
+  onDismiss?: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useLingui();
+  return (
+    <Sheet className={cx(STATUS_CARD_TONES[tone ?? "plain"], className)} sectionProps={{ role }}>
+      <div className={styles.statusCard}>
+        <header className={styles.header}>
+          <h2 ref={headingRef} tabIndex={-1} className={styles.heading}>
+            {heading}
+          </h2>
+          {badge}
+          {onDismiss && (
+            <IconButton
+              icon="close"
+              size="sm"
+              variant="ghost"
+              label={t({
+                comment: "Room “Ausgabe”: closes the card about a failed or held export",
+                message: "Schließen",
+              })}
+              className={styles.dismiss}
+              onClick={onDismiss}
+            />
+          )}
+        </header>
+        {children}
+      </div>
+    </Sheet>
+  );
+}
+
+/** A paragraph of a status card in the small, muted type: what explains, below what counts. */
+export function StatusCardNote(props: { children: ReactNode }) {
+  return <p className={styles.note}>{props.children}</p>;
+}
+
+/** A small caption inside a status card (“Montage-ID dieses Stands”, “Seitdem geändert”), with what follows it. */
+export function StatusCardSection(props: { caption: ReactNode; captionDetail?: ReactNode; children: ReactNode }) {
+  return (
+    <div className={styles.section}>
+      <p className={styles.sectionCaption}>
+        <Caption as="span">{props.caption}</Caption>
+        {props.captionDetail && <span className={styles.captionDetail}> · {props.captionDetail}</span>}
+      </p>
+      {props.children}
+    </div>
+  );
+}
+
+/** The buttons of a status card, one below the other and as wide as the card; the first is the main button. */
+export function StatusCardActions(props: { children: ReactNode }) {
+  return <div className={styles.actions}>{props.children}</div>;
+}
+
+/** The small links below the status card (“Ordner zeigen”, “Prüfsummen prüfen…”), side by side. */
+export function StatusLinks(props: { children: ReactNode }) {
+  return <div className={styles.links}>{props.children}</div>;
+}

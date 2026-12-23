@@ -9,6 +9,7 @@ import type { AppMenu, MenuEntry, MenuRole, TextEdit } from "../../shared/api.ts
 import { HELP_COMMANDS, toAccelerator, getKeysOn, type Command, type KeyPlatform } from "../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
+import { OUTPUT_COMMANDS } from "../rooms/output/index.ts";
 import { PREVIEW_COMMANDS } from "../rooms/preview/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
@@ -154,6 +155,8 @@ function getFileEntries({ toCommandEntry }: MenuEntryMaker): MenuEntry[] {
     toCommandEntry(MATERIAL_COMMANDS.checkOriginals),
     toCommandEntry(MATERIAL_COMMANDS.searchOriginals),
     toCommandEntry(TRANSCRIPTION_COMMANDS.importRecordingTranscript),
+    SEPARATOR,
+    ...Object.values(OUTPUT_COMMANDS).map(toCommandEntry),
     SEPARATOR,
     toCommandEntry(PROJECT_COMMANDS.exportAllSessions),
     toCommandEntry(PROJECT_COMMANDS.checkOutputFolder),

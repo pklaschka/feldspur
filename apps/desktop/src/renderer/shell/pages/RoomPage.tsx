@@ -4,9 +4,12 @@
  * appears where the room would otherwise be.
  */
 import { useParams } from "@tanstack/react-router";
+import { runCommand } from "../../commands/index.ts";
 import { ErrorNote } from "../../errors/index.ts";
 import { MessagePage } from "../../ui/index.ts";
+import { NAV_COMMANDS } from "../commands.ts";
 import { findRoom } from "../rooms.ts";
+import { useOpenWork } from "../useOpenWork.ts";
 import { useOpenRoomId } from "../useOpenRoomId.ts";
 import { useSeekToJumpTarget } from "../useSeekToJumpTarget.ts";
 import { NotFound } from "./NotFound.tsx";
@@ -19,7 +22,16 @@ export function RoomPage() {
   const { sessionId = "" } = useParams({ strict: false });
   const Component = findRoom(useOpenRoomId() ?? "")?.Component;
   useSeekToJumpTarget(sessionId, Component !== undefined);
-  return Component ? <Component sessionId={sessionId} /> : <NotFound inFrame />;
+  // Rooms do not bind `shell`: what is open in the other rooms and the way to the list “Offen” are handed in.
+  const openWorkCountByRoomId = useOpenWork(sessionId)?.openCountByRoomId;
+  if (!Component) return <NotFound inFrame />;
+  return (
+    <Component
+      sessionId={sessionId}
+      openWorkCountByRoomId={openWorkCountByRoomId}
+      onShowOpenWork={() => void runCommand(NAV_COMMANDS.toggleOpenWorkSheet)}
+    />
+  );
 }
 
 /** An error inside a room, shown in the room's place. */

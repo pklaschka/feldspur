@@ -1,0 +1,15 @@
+/* The card “Die Ausgabe hält an.” (`HeldCard.tsx`): a caption with the list of originals below it. */
+@layer app {
+  .heldCard {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .findingList {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+}
