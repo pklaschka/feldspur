@@ -9,6 +9,7 @@ import type { AppMenu, MenuEntry, MenuRole, TextEdit } from "../../shared/api.ts
 import { HELP_COMMANDS, toAccelerator, getKeysOn, type Command, type KeyPlatform } from "../commands/index.ts";
 import { PROJECT_COMMANDS, SESSION_COMMANDS } from "../project/index.ts";
 import { MATERIAL_COMMANDS } from "../rooms/material/index.ts";
+import { PREVIEW_COMMANDS } from "../rooms/preview/index.ts";
 import { TIMELINE_COMMANDS } from "../rooms/timeline/index.ts";
 import { TRANSCRIPTION_COMMANDS } from "../rooms/transcription/index.ts";
 import { ALL_COMMANDS, EDIT_COMMANDS, NAV_COMMANDS, ROOM_COMMANDS } from "./commands.ts";
@@ -158,7 +159,10 @@ function getFileEntries({ toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   ];
 }
 
-/** The menu “Bearbeiten”: undo and redo, the clipboard, choosing nothing, removing an anchor, and the search. */
+/**
+ * The menu “Bearbeiten”: undo and redo, the clipboard, choosing nothing, removing an anchor, what changes a line in the
+ * rooms “Transkription” and “Vorschau”, and the search.
+ */
 function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   return [
     toCommandEntry(EDIT_COMMANDS.undo),
@@ -173,9 +177,11 @@ function getEditEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     toCommandEntry(TIMELINE_COMMANDS.removeDiaryEntryFrame),
     SEPARATOR,
     ...getTranscriptionEditEntries(toCommandEntry),
+    toCommandEntry(PREVIEW_COMMANDS.editCurrentLine),
     SEPARATOR,
     toCommandEntry(NAV_COMMANDS.search),
     toCommandEntry(TRANSCRIPTION_COMMANDS.focusSearch),
+    toCommandEntry(PREVIEW_COMMANDS.focusSearch),
   ];
 }
 
@@ -210,10 +216,38 @@ function getTranscriptionViewEntries(toCommandEntry: MenuEntryMaker["toCommandEn
 }
 
 /**
+ * Playback, the ways through the session transcript, the device tracks and what the room “Vorschau” shows. They act on
+ * the embedded viewer, which has the controls for them. The digits for single tracks (`isOneOfKeySeries`) have no
+ * entries: “Solo” and “Stumm” stand for them.
+ */
+function getPreviewViewEntries(toCommandEntry: MenuEntryMaker["toCommandEntry"]): MenuEntry[] {
+  return [
+    toCommandEntry(PREVIEW_COMMANDS.togglePlayback),
+    toCommandEntry(PREVIEW_COMMANDS.skipBack),
+    toCommandEntry(PREVIEW_COMMANDS.skipForward),
+    toCommandEntry(PREVIEW_COMMANDS.slowDown),
+    toCommandEntry(PREVIEW_COMMANDS.speedUp),
+    toCommandEntry(PREVIEW_COMMANDS.showPreviousLine),
+    toCommandEntry(PREVIEW_COMMANDS.showNextLine),
+    toCommandEntry(PREVIEW_COMMANDS.showPreviousEpisode),
+    toCommandEntry(PREVIEW_COMMANDS.showNextEpisode),
+    toCommandEntry(PREVIEW_COMMANDS.focusPlainTime),
+    toCommandEntry(PREVIEW_COMMANDS.toggleFollowing),
+    toCommandEntry(PREVIEW_COMMANDS.soloTrack),
+    toCommandEntry(PREVIEW_COMMANDS.muteTrack),
+    toCommandEntry(PREVIEW_COMMANDS.toggleContext),
+    toCommandEntry(PREVIEW_COMMANDS.hideContext),
+    toCommandEntry(PREVIEW_COMMANDS.zoomIn),
+    toCommandEntry(PREVIEW_COMMANDS.zoomOut),
+    toCommandEntry(PREVIEW_COMMANDS.toggleFullscreen),
+    toCommandEntry(PREVIEW_COMMANDS.switchMontageMode),
+  ];
+}
+
+/**
  * The menu “Ansicht”: the overview and the rooms, the list “Offen”, the tasks of the time axis with the steps through
  * the points to decide, the scan page of the task “Tagebuch” (paging, zoom, turning, magnifier), playback, the
- * messages, and the size of
- * the window's content.
+ * commands of the room “Vorschau”, the messages, and the size of the window's content.
  */
 function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   return [
@@ -241,6 +275,8 @@ function getViewEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker): MenuEn
     SEPARATOR,
     ...getTranscriptionViewEntries(toCommandEntry),
     SEPARATOR,
+    ...getPreviewViewEntries(toCommandEntry),
+    SEPARATOR,
     toCommandEntry(NAV_COMMANDS.messages),
     SEPARATOR,
     toRoleEntry("zoomIn"),
@@ -262,6 +298,20 @@ function getHelpEntries({ toRoleEntry, toCommandEntry }: MenuEntryMaker, isMac: 
   ];
 }
 
+/**
+ * The element that really holds the focus: for a frame of the app's own pages (the embedded viewer of the room
+ * “Vorschau”) the focused element inside it, since the app's document only names the frame itself.
+ */
+function findFocusedInFrames(focused: Element | null): Element | null {
+  let innermost = focused;
+  while (innermost?.localName === "iframe") {
+    const frameDocument = (innermost as HTMLIFrameElement).contentDocument;
+    if (!frameDocument) break;
+    innermost = frameDocument.activeElement;
+  }
+  return innermost;
+}
+
 /** What choosing an entry does: run a command of the UI, or act on the typing in the focused text field. */
 export type MenuAction = { run: Command } | { edit: TextEdit };
 
@@ -275,7 +325,11 @@ export type MenuAction = { run: Command } | { edit: TextEdit };
 export function getMenuAction(id: string, focused: Element | null): MenuAction | null {
   const command = ALL_COMMANDS.find((candidateCommand) => candidateCommand.id === id);
   if (!command) return null;
-  const typing = focused instanceof HTMLElement && (focused.matches("input, textarea") || focused.isContentEditable);
+  const typingElement = findFocusedInFrames(focused);
+  // No `instanceof HTMLElement`: an element inside a frame is of that frame's classes, not of this window's.
+  const typing =
+    typingElement !== null &&
+    (typingElement.matches("input, textarea") || Reflect.get(typingElement, "isContentEditable") === true);
   const textEdit = getTextEdit(id);
   return textEdit && typing ? { edit: textEdit } : { run: command };
 }

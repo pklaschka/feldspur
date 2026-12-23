@@ -1,0 +1,11 @@
+/*
+ * Ground of the page inside the frame of the room “Vorschau” (`embedded-viewer.html`): the app's fonts and tokens,
+ * nothing else. The frame is a document of its own, so it loads them itself; reset and ground of the app
+ * (`styles.css`) do not apply there, the viewer brings its own. The look of the viewer in the app is
+ * `rooms/preview/embeddedViewer/page/embeddedViewer.css`, which the page's script loads.
+ */
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource-variable/source-sans-3/wght-italic.css";
+@import "@fontsource-variable/source-serif-4/opsz.css";
+@import "@fontsource-variable/source-serif-4/opsz-italic.css";
+@import "./styles/tokens.css";

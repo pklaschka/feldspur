@@ -37,11 +37,11 @@ export function getAudioSourceCandidatesOfSession(
   sessionView: Pick<SessionView, "sources">,
   source: Pick<SourceView, "id" | "startPlainDateTimeMs" | "endPlainDateTimeMs">,
 ): PlayableRecording[] {
-  const missingSourceIds = new Set(
+  const missingOriginalSourceIds = new Set(
     sessionView.sources.filter((candidate) => candidate.file === "missing").map((candidate) => candidate.id),
   );
   return getAudioSourceCandidates(source, getPlayableRecordings(sessionView)).filter(
-    (recording) => !missingSourceIds.has(recording.sourceId),
+    (recording) => !missingOriginalSourceIds.has(recording.sourceId),
   );
 }
 

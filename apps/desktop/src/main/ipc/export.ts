@@ -8,6 +8,7 @@
  */
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { MontageMode } from "@feldspur/core";
 import { dialog, shell, type WebContents } from "electron";
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
@@ -16,7 +17,8 @@ import { abortExport, cancelExport, runExport } from "../export.ts";
 import { throttleProgress } from "../export-progress.ts";
 import { getExportStatus } from "../export-settings.ts";
 import { registerOverlayBridge } from "../export-renderer-bridge.ts";
-import { getExportCard, getSessionTranscriptPreview, getWatchPreview } from "../export-preview.ts";
+import { getExportCard, getSessionTranscriptPreview } from "../export-preview.ts";
+import { getSessionPreview } from "../session-preview.ts";
 import { runProjectExport } from "../project-export.ts";
 import { findFolderContainingLastProjectFolder, resolveProjectDir } from "../project-export-folder.ts";
 import { setProjectFormat } from "../montage-format.ts";
@@ -88,8 +90,8 @@ async function exportSessionIntoFolder(
 
 /** One session: preview, state and card of its export, the export itself, its files and the montage format. */
 function registerSessionExportIpc(): void {
-  handle(IPC.getSessionTranscriptPreview, (_event, sessionId: string, realtime?: boolean) =>
-    getSessionTranscriptPreview(requireStore(), sessionId, realtime),
+  handle(IPC.getSessionTranscriptPreview, (_event, sessionId: string, montageMode?: MontageMode) =>
+    getSessionTranscriptPreview(requireStore(), sessionId, montageMode),
   );
   handle(IPC.getExportStatus, (_event, sessionId: string, exportRequest: ExportRequest) =>
     getExportStatus(requireStore(), sessionId, exportRequest),
@@ -105,8 +107,8 @@ function registerSessionExportIpc(): void {
     if (!existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });
-  handle(IPC.getWatchPreview, (_event, sessionId: string, realtime?: boolean) =>
-    getWatchPreview(requireStore(), sessionId, realtime),
+  handle(IPC.getSessionPreview, (_event, sessionId: string, montageMode: MontageMode) =>
+    getSessionPreview(requireStore(), sessionId, montageMode),
   );
   // Resolution and frame rate apply to the whole project and are stored in the project file: an undo step.
   handleSessionChange(

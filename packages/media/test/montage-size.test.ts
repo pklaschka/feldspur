@@ -1,10 +1,11 @@
 /**
  * Estimate of the montage video's file size before exporting (`estimateMontageBytes` in
- * `packages/media/src/montage-video.ts`).
+ * `packages/media/src/montage-size.ts`).
  */
+import { type MontageShot } from "../src/montage-shots.ts";
+import { estimateMontageBytes } from "../src/montage-size.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_FORMAT } from "../src/layout.ts";
-import { estimateMontageBytes, type MontageShot } from "../src/montage-video.ts";
 import type { SessionTranscript } from "../src/session-transcript.ts";
 
 /** Montage shot of `min` minutes with running videos and audio sources (device IDs). */

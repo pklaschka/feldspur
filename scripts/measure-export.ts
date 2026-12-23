@@ -4,8 +4,8 @@
  * the duration per export step. Rendering uses the ffmpeg in the path, so for real values the bundled one
  * (`node scripts/fetch-ffmpeg.mjs`, then `apps/desktop/vendor/ffmpeg/<platform>` at the front of the path).
  *
- *   vpx scripts/measure-export.ts                 20 minutes of montage
- *   MEASUREMENT_MINUTES=60 vpx scripts/measure-export.ts
+ *   vpx --import ./scripts/raw-imports.mjs scripts/measure-export.ts                 20 minutes of montage
+ *   MEASUREMENT_MINUTES=60 vpx --import ./scripts/raw-imports.mjs scripts/measure-export.ts
  *   MEASUREMENT_VIDEO_SHARE=15 …                  video runs only 15 % of the time (default 40)
  *   MEASUREMENT_DIR=/tmp/measurement …              create material there and keep it (second run is faster)
  *

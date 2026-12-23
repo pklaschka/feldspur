@@ -152,8 +152,11 @@ describe("newest changes per backup", () => {
     size: 1,
   });
 
-  /** Lets the clock move on, so the next step is logged at a later moment than the one before. */
-  const waitForNextMoment = () => new Promise((resolve) => setTimeout(resolve, 5));
+  /**
+   * Lets the clock move on, so the next step is logged at a later moment than the one before. SQLite writes that moment,
+   * and its clock moves only every 15.6 ms on Windows: the wait spans at least two of those ticks.
+   */
+  const waitForNextMoment = () => new Promise((resolve) => setTimeout(resolve, 40));
 
   it("counts the steps since the backup before it and hands over the newest, by time alone", async () => {
     // Given: a session, two lines and a person, and backups right after the session, after the lines and at the end

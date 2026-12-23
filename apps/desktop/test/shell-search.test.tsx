@@ -244,12 +244,10 @@ describe("search dialog", () => {
   beforeEach(() => setLocale("de"));
   afterEach(closeApps);
 
-  const openSearch = async (at: string) => {
-    const app = await openApp(at, project, {
-      getSession: async (id) => (id === "s2" ? sessionView : otherSessionView),
-    });
+  /** Opens the dialog in an open app with Ctrl+K and gives what it takes to work in it. */
+  const openDialog = async (host: HTMLElement) => {
     await press({ key: "k", code: "KeyK", ctrlKey: true });
-    const dialog = app.host.querySelector<HTMLDialogElement>("dialog[data-bare]")!;
+    const dialog = host.querySelector<HTMLDialogElement>("dialog[data-bare]")!;
     const field = dialog.querySelector<HTMLInputElement>('[role="combobox"]')!;
     const type = async (text: string) => {
       await act(async () => {
@@ -265,7 +263,13 @@ describe("search dialog", () => {
       });
     };
     const getOptions = () => [...dialog.querySelectorAll('[role="option"]')];
-    return { ...app, dialog, field, type, key: pressKey, options: getOptions };
+    return { dialog, field, type, key: pressKey, options: getOptions };
+  };
+  const openSearch = async (at: string) => {
+    const app = await openApp(at, project, {
+      getSession: async (id) => (id === "s2" ? sessionView : otherSessionView),
+    });
+    return { ...app, ...(await openDialog(app.host)) };
   };
 
   it("opens with Ctrl+K, also from the button in the header, and searches the open session first", async () => {
@@ -329,12 +333,27 @@ describe("search dialog", () => {
     expect(dialog.open).toBe(false);
   });
 
+  it("opens the same hit a second time as a navigation of its own, so the room goes there again", async () => {
+    const { host, type, key, history } = await openSearch("/session/s2/material");
+    await type("marktplatz");
+    await key({ key: "Enter", altKey: true });
+    const firstKey = history.location.state.__TSR_key;
+    // When: the search is opened again, with the same query
+    const secondSearch = await openDialog(host);
+    await secondSearch.type("marktplatz");
+    await secondSearch.key({ key: "Enter", altKey: true });
+    // Then: the address is the same, the entry in the history a new one
+    expect(history.location.search).toBe(`?plainDateTimeMs=${10 * 60 * 60 * 1000}`);
+    expect(history.location.state.__TSR_key).not.toBe(firstKey);
+  });
+
   it("shows the hit in the preview with Alt+Enter, and a click leads to a hit in another session", async () => {
     const first = await openSearch("/session/s2/material");
     await first.type("marktplatz");
     await first.key({ key: "Enter", altKey: true });
     expect(first.history.location.pathname).toBe("/session/s2/preview");
-    expect(first.history.location.search).toBe("?source=a1");
+    // Then: the preview gets the session time of the hit, 10:00, the only kind of place it knows
+    expect(first.history.location.search).toBe(`?plainDateTimeMs=${10 * 60 * 60 * 1000}`);
     closeApps();
     const second = await openSearch("/overview");
     await second.type("trocken");

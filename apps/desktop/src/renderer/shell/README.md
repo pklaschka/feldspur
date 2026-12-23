@@ -64,15 +64,16 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   (`HeaderTools`). So wünschte es Zuri für den Kopf eines Einsatzes (Entwurf `zeitachse-uebernommen`); die Übersicht
   im Entwurf (`uebersicht`) zeigt die Suche vorn, aber Werkzeuge, die von Seite zu Seite die Plätze tauschen, findet
   die Hand nicht wieder. Deshalb gilt eine Reihenfolge für alle Seiten.
-- **Der Ort je Projekt liegt im Hauptprozess** (`useReportedPlace.ts`, `main/recent.ts`): Der Rahmen meldet jeden neuen
-  Ort als Werte mit dem Pfad seines Projekts (`rememberPlace`; eine Meldung, die erst nach einem Wechsel des Projekts
-  ankommt, verwirft der Hauptprozess), wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen; der Hauptprozess
-  behält ihn mit Name und Tag des Einsatzes am Eintrag in „Zuletzt geöffnet“. Zum Ort gehört nur, was in der Adresse
-  steht: Ein Raum, der an einer Datei arbeitet (`labelWithFile` in `rooms.ts`, heute die Transkription), behält sie
-  (`?source=`), ebenso den Tagebucheintrag, der dort abgetippt wird (`?diaryEntry=`); der Hauptprozess legt das Kürzel
-  der Datei dazu, beim Eintrag das seines Scans („Transkription von V-02“, „Transkription von T-02“). Die Aufgabe der Zeitachse steht in der Adresse
-  und darum auch im Ort und im Satz („Zeitachse · Tagebuch“, `taskPlaceLabels` in `rooms.ts`). `/` führt mit offenem Projekt dorthin
-  zurück (`getStartPlace`), sonst zur Übersicht; die Startseite schreibt daraus „zuletzt: …“.
+- **Der Ort je Projekt liegt im Hauptprozess** (`useReportedPlace.ts`, `main/recent.ts`): Der Rahmen meldet jeden
+  neuen Ort als Werte mit dem Pfad seines Projekts (`rememberPlace`; eine Meldung, die erst nach einem Wechsel des
+  Projekts ankommt, verwirft der Hauptprozess), wenn eine Navigation angekommen ist, nicht bei jedem Zeichnen; der
+  Hauptprozess behält ihn mit Name und Tag des Einsatzes am Eintrag in „Zuletzt geöffnet“. Zum Ort gehört nur, was in
+  der Adresse steht: Ein Raum, der an einer Datei arbeitet (`labelWithFile` in `rooms.ts`, heute die Transkription),
+  behält sie (`?source=`), ebenso den Tagebucheintrag, der dort abgetippt wird (`?diaryEntry=`); der Hauptprozess legt
+  das Kürzel der Datei dazu, beim Eintrag das seines Scans („Transkription von V-02“, „Transkription von T-02“). Die
+  Aufgabe der Zeitachse steht in der Adresse und darum auch im Ort und im Satz („Zeitachse · Tagebuch“,
+  `taskPlaceLabels` in `rooms.ts`). `/` führt mit offenem Projekt dorthin zurück (`getStartPlace`), sonst zur
+  Übersicht; die Startseite schreibt daraus „zuletzt: …“.
 - **Projektwechsel:** `setProject` leert den Zwischenspeicher des alten Projekts, der Rahmen geht über `/` zum Ort des
   neuen. Bis dahin steht die Leiste allein.
 - **Nicht gespeichert:** Nimmt die Projektdatei einen Schritt nicht an, weil das Laufwerk fehlt, sie schreibgeschützt,
@@ -91,27 +92,27 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   dass es keine gibt).
 
 - **Rückgängig gilt fürs ganze Projekt.** Der Hauptprozess beschriftet die Schritte; die Knöpfe im Kopf nennen den
-  Schritt im Tooltip. Nach jeder Änderung (jeder Mutation) wird der Stand des Verlaufs neu gefragt. Schritte, die
-  eine frühere Nachfrage ersetzen (`history.ts`, `NOTIFY`), melden sich mit „Rückgängig“; nach Rückgängig sagt ein
-  Hinweis, was zurückgenommen wurde, mit „Wiederholen“ und, wenn die Stelle im offenen Einsatz liegt, „Zeigen“.
-  „Zeigen“ führt über die Adresse: `/session/<Einsatz>/<Raum>?source=<Quelle>&at=<ms>`, ein Tagebucheintrag
+  Schritt im Tooltip. Nach jeder Änderung (jeder Mutation) wird der Stand des Verlaufs neu gefragt. Schritte, die eine
+  frühere Nachfrage ersetzen (`history.ts`, `NOTIFY`), melden sich mit „Rückgängig“; nach Rückgängig sagt ein Hinweis,
+  was zurückgenommen wurde, mit „Wiederholen“ und, wenn die Stelle im offenen Einsatz liegt, „Zeigen“. „Zeigen“ führt
+  über die Adresse: `/session/<Einsatz>/<Raum>?source=<Quelle>&at=<ms>`, ein Tagebucheintrag
   `/session/<Einsatz>/timeline/diary?diaryEntry=<Eintrag>`, eine Scanseite (Seitenzählung, „kein Eintrag“, Drehen; Art
-  `scanPage` des Ziels, kein Treffer der Suche) `/session/<Einsatz>/timeline/diary?scan=<Scan>&scanPageIndex=<Scanseite>`
-  (`getRoomPlaceAddress` in `jumpTarget.ts`; das Ziel bestimmt `main/history-target.ts`). In Textfeldern bleibt
-  `Strg+Z` beim Feld.
+  `scanPage` des Ziels, kein Treffer der Suche)
+  `/session/<Einsatz>/timeline/diary?scan=<Scan>&scanPageIndex=<Scanseite>` (`getRoomPlaceAddress` in `jumpTarget.ts`;
+  das Ziel bestimmt `main/history-target.ts`). In Textfeldern bleibt `Strg+Z` beim Feld.
 
 - **Die Suche** durchsucht, was in den Ansichten der Einsätze schon steht (Transkription, Notizen, Tagebuch, Quellen,
   Episoden), ohne Rücksicht auf Groß und Klein und Akzente; eine Uhrzeit findet alles aus dieser Minute. „Alle
   Einsätze“ lädt die Ansichten der übrigen Einsätze erst dann. Der Fokus bleibt im Feld (`combobox` mit
   `aria-activedescendant`), das Ergebnis wird als Status angesagt. Enter führt an die Stelle im Raum, in dem man
-  daran arbeitet (`jumpTarget.ts`), Alt+Enter in die Vorschau.
+  daran arbeitet (`jumpTarget.ts`), Alt+Enter in die Vorschau, dort an seine Uhrzeit.
 
-- **Das Anwendungsmenü** speist sich aus demselben Register wie Knöpfe und Tasten (`menu.ts`). Die Oberfläche
-  schickt es fertig beschriftet an den Hauptprozess (`main/menu.ts`), neu bei jedem Wechsel der Sprache und immer,
-  wenn ein Befehl zu gelten beginnt oder aufhört. Die Tasten zeigt das Menü nur an; gebunden sind sie im Fenster,
-  das dem Tastaturlayout folgt (unter macOS bindet das System sie zusätzlich, dort sieht das Fenster die Taste
-  zuerst). Ein neuer Befehl für überall gehört auch in `menu.ts`; ein Test prüft, dass keiner fehlt. „Rückgängig“
-  und „Wiederholen“ wirken im Textfeld auf das Getippte.
+- **Das Anwendungsmenü** speist sich aus demselben Register wie Knöpfe und Tasten (`menu.ts`). Die Oberfläche schickt
+  es fertig beschriftet an den Hauptprozess (`main/menu.ts`), neu bei jedem Wechsel der Sprache und immer, wenn ein
+  Befehl zu gelten beginnt oder aufhört. Die Tasten zeigt das Menü nur an; gebunden sind sie im Fenster, das dem
+  Tastaturlayout folgt (unter macOS bindet das System sie zusätzlich, dort sieht das Fenster die Taste zuerst). Ein
+  neuer Befehl gehört auch in `menu.ts`; ein Test prüft, dass keiner fehlt (bis auf die Reihe gleichartiger Tasten,
+  `isOneOfKeySeries`). „Rückgängig“ und „Wiederholen“ wirken im Textfeld auf das Getippte.
 - **Hilfe** ist überall dieselbe: drei Befehle (`HELP_COMMANDS`), die im Hilfe-Menü stehen und die `Help.tsx` anhängt.
   „Alle Tasten“ liest das Befehlsregister (`ALL_COMMANDS`), zuerst die Befehle des offenen Raums (Bereich
   `rooms/<id>`), dann die für überall; was dort nicht angemeldet ist, steht nicht auf dem Blatt. Das Handbuch öffnet
@@ -120,15 +121,16 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 
 ## Liste „Offen“
 
-Ein Knopf im Kopf jedes Einsatzes (`OpenWorkButton`, F6, auch im Menü „Ansicht“) sagt, wie viel im Einsatz noch
-offen ist, und öffnet die Liste dazu (`OpenWorkSheet`, ein `popover="auto"` am Knopf). Jeder Raum meldet seine
-offenen Aufgaben selbst über `RoomEntry.getOpenWorkGroups(sessionView, context)` in `rooms.ts`; die Liste kennt keinen Raum.
+Ein Knopf im Kopf jedes Einsatzes (`OpenWorkButton`, F6, auch im Menü „Ansicht“) sagt, wie viel im Einsatz noch offen
+ist, und öffnet die Liste dazu (`OpenWorkSheet`, ein `popover="auto"` am Knopf). Jeder Raum meldet seine offenen
+Aufgaben selbst über `RoomEntry.getOpenWorkGroups(sessionView, context)` in `rooms.ts`; die Liste kennt keinen Raum.
 
-- Eine offene Aufgabe (`OpenWorkItem` aus `platform`) hat einen Satz, eine Zahl und eine Handlung mit Adresse (`ToOptions`). Was im
-  Satz fett steht, ist mit `<0>…</0>` markiert. Gruppen (`OpenWorkGroup`) tragen die Rubrik („Zeitachse · Uhren“).
+- Eine offene Aufgabe (`OpenWorkItem` aus `platform`) hat einen Satz, eine Zahl und eine Handlung mit Adresse
+  (`ToOptions`). Was im Satz fett steht, ist mit `<0>…</0>` markiert. Gruppen (`OpenWorkGroup`) tragen die Rubrik
+  („Zeitachse · Uhren“).
 - Gezählt wird `count` jeder offenen Aufgabe (`countOpenWork`). Ausgeben geht trotzdem: die Liste sperrt nichts.
-- Material meldet fehlende Originale, die Zeitachse Uhren ohne Abgleich, nicht eingeordnete Scanseiten und offene Entscheidungspunkte
-  von „Zu entscheiden“, die Ausgabe eine veraltete letzte Ausgabe (`getExportStatusQuery`).
+- Material meldet fehlende Originale, die Zeitachse Uhren ohne Abgleich, nicht eingeordnete Scanseiten und offene
+  Entscheidungspunkte von „Zu entscheiden“, die Ausgabe eine veraltete letzte Ausgabe (`getExportStatusQuery`).
 - Darunter stehen die eigenen Notizen, die noch nicht erledigt sind; abhaken geht in der Liste, ein abgehakter Eintrag
   bleibt bis zum Schließen stehen. Sie zählen nicht mit („Mitschreiben und Abtippen zählt diese Liste nicht.“).
 - Ist nichts offen, sagt der Knopf „Nichts offen“ mit Haken, und die Liste führt zur Ausgabe.

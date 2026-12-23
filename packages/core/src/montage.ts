@@ -18,11 +18,21 @@ import type { Episode, EpisodeResult, Gap } from "./episodes.ts";
 import type { Id } from "./model.ts";
 import type { PlainDateTimeMs } from "./time.ts";
 
-/** Kind of montage: “realtime” = in real time, “episodes” = cut by episodes (see file header). */
-export type MontageMode = "episodes" | "realtime";
+/** The kinds of montage; each with its name in the export (session transcript, `LIESMICH`, viewer). */
+export const MONTAGE_MODES = {
+  /** Everything in real time from the first to the last event, including time without a recording (default). */
+  realtime: "Echtzeit",
+  /** Cut by episodes: a short card stands for the time between two episodes (“Zwischenzeiten überspringen”). */
+  episodes: "Episoden",
+} as const satisfies Record<string, string>;
+/** Kind of montage (`MONTAGE_MODES`). */
+export type MontageMode = keyof typeof MONTAGE_MODES;
+
+/** Whether a text (a stored setting) names a kind of montage. */
+export const isMontageMode = (text: string): text is MontageMode => Object.hasOwn(MONTAGE_MODES, text);
 
 export interface MontageOptions {
-  mode?: MontageMode;
+  montageMode?: MontageMode;
   /** Length of a card for an interval (only with episodes). */
   cardMs?: number;
   /**
@@ -76,7 +86,7 @@ export function getSessionSegments(plan: MontagePlan): MontageSegment[] {
 
 /** Finished plan: all segments in video order and the conversion from time of day to video position. */
 export interface MontagePlan {
-  mode: MontageMode;
+  montageMode: MontageMode;
   segments: MontageSegment[];
   /** Length of the montage video. */
   durationMs: number;
@@ -97,7 +107,7 @@ export function planMontage(
   timeOf: (kind: "source" | "diary", id: Id) => PlainDateTimeMs | undefined,
   options: MontageOptions = {},
 ): MontagePlan {
-  const mode = options.mode ?? "realtime";
+  const montageMode = options.montageMode ?? "realtime";
   const cardMs = options.cardMs ?? toMilliseconds({ seconds: 3 });
   type Seg = MontageSegment extends infer S
     ? S extends MontageSegment
@@ -126,7 +136,7 @@ export function planMontage(
       return {
         at: gap.startPlainDateTimeMs,
         // Real time: the interval runs at full length; otherwise a short card.
-        len: mode === "realtime" ? gap.endPlainDateTimeMs - gap.startPlainDateTimeMs : cardMs,
+        len: montageMode === "realtime" ? gap.endPlainDateTimeMs - gap.startPlainDateTimeMs : cardMs,
         seg: {
           kind: "card" as const,
           gap,
@@ -162,7 +172,7 @@ export function planMontage(
         plainDateTimeMs >= segment.startPlainDateTimeMs &&
         plainDateTimeMs <= segment.endPlainDateTimeMs
       )
-        return mode === "realtime"
+        return montageMode === "realtime"
           ? segment.montageStartMs + (plainDateTimeMs - segment.startPlainDateTimeMs)
           : segment.montageStartMs;
     }
@@ -178,7 +188,7 @@ export function planMontage(
     // time the clock keeps running in it, with episodes the clock stands still as on a card.
     const gap: Gap = {
       startPlainDateTimeMs: last.endPlainDateTimeMs,
-      endPlainDateTimeMs: last.endPlainDateTimeMs + (mode === "realtime" ? extra : 0),
+      endPlainDateTimeMs: last.endPlainDateTimeMs + (montageMode === "realtime" ? extra : 0),
       sourceIds: [],
       diaryEntryIds: [],
     };
@@ -194,5 +204,5 @@ export function planMontage(
     });
     montageMs += extra;
   }
-  return { mode, segments, durationMs: montageMs, toMontageMs };
+  return { montageMode, segments, durationMs: montageMs, toMontageMs };
 }

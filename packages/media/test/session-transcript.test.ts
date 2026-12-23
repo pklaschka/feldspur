@@ -2,14 +2,32 @@
  * Order of the lines in the session transcript (`packages/media/src/session-transcript.ts`), with a project in
  * memory and without media files.
  */
-import { ProjectStore } from "@feldspur/core";
+import { ProjectStore, type MontageMode } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { formatPhotoStack } from "../src/image-description.ts";
-import { createSessionTranscript } from "../src/session-transcript.ts";
+import { createSessionTranscript, getSessionTranscriptOptions } from "../src/session-transcript.ts";
 
 const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
 const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
   Date.UTC(2026, 8, 14, hours, minutes, seconds);
+
+describe("How the montage of a session is made", () => {
+  it.each`
+    episodes | askedMontageMode | montageMode   | reason
+    ${true}  | ${"episodes"}    | ${"episodes"} | ${"a session with episodes is cut as asked"}
+    ${true}  | ${"realtime"}    | ${"realtime"} | ${"a session with episodes is cut as asked"}
+    ${true}  | ${undefined}     | ${"realtime"} | ${"real time unless asked otherwise"}
+    ${false} | ${"episodes"}    | ${"realtime"} | ${"without episodes there is nothing to skip"}
+  `("episodes $episodes, asked for $askedMontageMode: $montageMode ($reason)", (row) => {
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14", episodes: row.episodes }).id;
+    expect(getSessionTranscriptOptions(store, sessionId, row.askedMontageMode)).toEqual({
+      montageMode: row.montageMode,
+      episodes: row.episodes,
+    });
+    store.close();
+  });
+});
 
 describe("Session transcript by episodes", () => {
   it("orders lines at the same position (interval card) by time of day, not by kind (issue #153)", () => {
@@ -51,7 +69,7 @@ describe("Session transcript by episodes", () => {
       shortText: "Ankunft",
     });
     // When: the session transcript is built by episodes
-    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "episodes" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "episodes" });
     // Then: both are on the interval card, the earlier entry first
     const kinds = sessionTranscript.entries.filter((entry) => entry.montageMs === 0).map((entry) => entry.kind);
     expect(kinds[0]).toBe("card");
@@ -133,6 +151,21 @@ describe("Photos in the session transcript", () => {
     const montageId = createSessionTranscript(store, sessionId).header.montageId;
     expect(montageId).not.toBe(undescribedMontageId);
     expect(montageId.split("-").slice(0, 3)).toEqual(undescribedMontageId.split("-").slice(0, 3));
+    // When: a second photo of the same goes below it
+    const furtherPhoto = store.addSource({
+      ...base,
+      kind: "photo",
+      fileName: "IMG_2.jpg",
+      sha256: fakeSha256(3),
+      durationMs: null,
+    });
+    store.updateSource(furtherPhoto.id, { mainImageId: photo.id });
+    // Then: the one entry shows both, the photo on top first
+    expect(createSessionTranscript(store, sessionId).entries.filter(({ kind }) => kind === "photo")).toHaveLength(1);
+    expect(getPhotoEntry().images).toEqual([
+      { sourceId: photo.id, imageDescription: "Zwei Kisten vor dem Stand" },
+      { sourceId: furtherPhoto.id },
+    ]);
     store.close();
   });
 });
@@ -189,7 +222,7 @@ describe("Diary entries in the session transcript", () => {
       shortText: "Nachgetragen",
     });
     // When: the session transcript is built
-    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     // Then: the margin note stands below its entry with its frame, and is no line of its own
     const diaryLines = sessionTranscript.entries.filter((transcriptEntry) => transcriptEntry.kind === "diary");
     expect(diaryLines.map((diaryLine) => [diaryLine.head, diaryLine.body])).toEqual([
@@ -232,7 +265,7 @@ describe("Diary entries in the session transcript", () => {
     addDiaryEntry("Zweite Randnotiz", 0.3, null, top.id);
     addDiaryEntry("Erste Randnotiz", 0.15, null, top.id);
     // When: the session transcript is built
-    const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
     // Then: the margin notes and the entries noted at the same time stand from top to bottom, as the task lists them
     const diaryBodies = sessionTranscript.entries
       .filter((transcriptEntry) => transcriptEntry.kind === "diary")
@@ -243,5 +276,64 @@ describe("Diary entries in the session transcript", () => {
       "Kurzform: Unten",
     ]);
     store.close();
+  });
+});
+
+describe("The period a diary entry refers to", () => {
+  /**
+   * Its position in the montage of recordings 10:00–10:10 and 11:00–11:10, for one entry with the given noted-at time
+   * and lookback.
+   */
+  function getReferredRange(
+    montageMode: MontageMode,
+    notedAt: [hours: number, minutes: number],
+    lookbackMinutes: number,
+  ) {
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14" }).id;
+    const deviceId = store.addDevice({ sessionId, label: "Rekorder" }).id;
+    for (const hours of [10, 11]) {
+      const recording = store.addSource({
+        sessionId,
+        deviceId,
+        kind: "audio",
+        originalPath: "/x",
+        fileName: `REC${hours}.m4a`,
+        sizeBytes: 1,
+        sha256: fakeSha256(hours),
+        durationMs: 600_000,
+      });
+      store.addEvidence({
+        sourceId: recording.id,
+        kind: "manual",
+        clock: "reference",
+        plainDateTimeMs: getPlainDateTimeMsAt(hours, 0),
+        uncertaintyMs: 0,
+        detail: "von Hand",
+      });
+    }
+    store.addDiaryEntry({
+      sessionId,
+      notedAtPlainDateTimeMs: getPlainDateTimeMsAt(...notedAt),
+      lookbackMs: lookbackMinutes * 60_000,
+    });
+    const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode });
+    store.close();
+    return sessionTranscript.entries.find((entry) => entry.kind === "diary")!.referredRangeMontageMs;
+  }
+
+  // With episodes the gap 10:10–11:00 is a card of three seconds: the second recording begins at 603 000 ms.
+  it.each`
+    montageMode   | notedAt     | lookbackMinutes | range                                 | what
+    ${"realtime"} | ${[10, 8]}  | ${5}            | ${{ from: 180_000, to: 480_000 }}     | ${"inside a recording"}
+    ${"realtime"} | ${[10, 8]}  | ${30}           | ${{ from: 0, to: 480_000 }}           | ${"from before the montage on, cut off"}
+    ${"realtime"} | ${[11, 5]}  | ${30}           | ${{ from: 2_100_000, to: 3_900_000 }} | ${"across the gap in real time"}
+    ${"episodes"} | ${[11, 5]}  | ${30}           | ${{ from: 600_000, to: 903_000 }}     | ${"from inside a skipped gap on: from its card"}
+    ${"episodes"} | ${[10, 40]} | ${15}           | ${undefined}                          | ${"all inside a skipped gap: no length"}
+    ${"realtime"} | ${[10, 8]}  | ${0}            | ${undefined}                          | ${"without a lookback: none"}
+  `("$montageMode: $what", ({ montageMode, notedAt, lookbackMinutes, range }) => {
+    expect(
+      getReferredRange(montageMode as MontageMode, notedAt as [number, number], lookbackMinutes as number),
+    ).toEqual(range);
   });
 });

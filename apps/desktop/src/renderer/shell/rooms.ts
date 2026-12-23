@@ -164,6 +164,19 @@ export const ROOMS = [
       comment: "Half a sentence after a room's name on what happens there",
       message: "das Ergebnis abspielen, bevor es ausgegeben wird",
     }),
+    // The room reports nothing to “Offen” and never makes “Weiter zur Ausgabe” the main button (design, `vorschau`).
+    keySheetHint: {
+      keys: msg({
+        comment:
+          "Sheet “Alle Tasten”, room “Vorschau”, in the column of the keys: the digit keys 1 to 9 and the digit 0",
+        message: "1 … 9, 0",
+      }),
+      label: msg({
+        comment:
+          "Sheet “Alle Tasten”, room “Vorschau”, after “1 … 9, 0”: a digit lets only the device track with that number be heard, 0 all of them again",
+        message: "Nur diese Spur hören; 0: alle hören",
+      }),
+    },
     Component: PreviewRoom,
   },
   {

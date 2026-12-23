@@ -71,7 +71,7 @@ describe("Document variables for MAXQDA", () => {
       extra: { DOI: "10.1234/abc", Ort: "doppelt", " ": "leer" },
       montageId: "FS-ABCD-EFGH-JKLM",
       montageVideoId: "FS-ABCD-EFGH",
-      modeLabel: "Echtzeit",
+      montageModeLabel: "Echtzeit",
     },
     plan: {
       durationMs: 90_000,

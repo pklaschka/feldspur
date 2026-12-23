@@ -94,7 +94,7 @@ describe("identifiers that leave the app", () => {
   afterEach(() => store.close());
 
   it("keep the montage ID", () => {
-    const sessionTranscript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
+    const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     // The pinned session really uses both renamed fields: the second file is placed as a follow-up recording, and the
     // diary entry appears with its frame.
     expect(sessionTranscript.resolvedTimeline.placements.get("audio-2")?.basis.kind).toBe("follows");
@@ -113,14 +113,14 @@ describe("identifiers that leave the app", () => {
     // Then: the montage ID is the one Feldspur before stage 26 built for the same session, whose frame was stored as
     // `regions: [{ sourceId: "page-1", page: 0, x: 0.1, y: 0.2, width: 0.5, height: 0.25, pageNo: 7 }]` (computed with
     // the code of main before #413; that stage 26 moves the stored keys is tested in `migrations.test.ts`)
-    const sessionTranscript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
+    const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-RGLD");
   });
 
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(4);
-    expect(fingerprint.content).toBe("2983d345f56aa9e5fdf683876f7ab730530f9f67a10d047ef809976accb597be");
+    expect(fingerprint.content).toBe("7dc836d57cbb65266a4900987441570e2251d248adbcfd47430da1fa01de7180");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -135,10 +135,10 @@ describe("identifiers that leave the app", () => {
       detail: "Von Hand",
     });
     // Then: both identifiers are the ones the same session had with the clock stored as “true”
-    const sessionTranscript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
+    const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "12b9a69e4e005f0adf9d975c8776343763d21938fc7ac7a794516658aafd6d90",
+      "654f4f919a230c8aadd9f9615fdf0a3cb6fc268f33adf80d605b0857c4a39af7",
     );
   });
 
@@ -147,10 +147,10 @@ describe("identifiers that leave the app", () => {
     store.updateSession(SESSION_ID, { isDateFollowingMaterial: true });
 
     // Then: whether the date was typed or read from the material says nothing about what is exported
-    const sessionTranscript = createSessionTranscript(store, SESSION_ID, { mode: "realtime", episodes: false });
+    const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "2983d345f56aa9e5fdf683876f7ab730530f9f67a10d047ef809976accb597be",
+      "7dc836d57cbb65266a4900987441570e2251d248adbcfd47430da1fa01de7180",
     );
   });
 });

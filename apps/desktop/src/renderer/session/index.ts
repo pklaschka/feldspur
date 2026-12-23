@@ -18,6 +18,7 @@ export type { MinimapSeekDirection } from "./SeekableMinimapLine.tsx";
 export { formatMoment } from "./moment.ts";
 export { getMinimapMarks } from "./minimapMarks.ts";
 export { findMediaMsAtPlayhead, getPlainDateTimeMsAtMediaMs } from "./placement.ts";
+export { findUnsyncedDeviceOf, isPlacementUncertain } from "./placementCertainty.ts";
 export { Playhead } from "./Playhead.tsx";
 export { getPlayableRecordings, stopSounds, syncSounds, type PlayableRecording } from "./sounds.ts";
 export { UnplayableRecordingStatus } from "./UnplayableRecordingStatus.tsx";

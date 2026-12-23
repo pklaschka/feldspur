@@ -1,7 +1,8 @@
 /**
  * Check run of the state gallery: opens each state from `src/renderer/gallery/states.tsx` individually, light and dark,
  * German and English, and runs axe over it (WCAG 2.2, levels A and AA). A finding aborts the run with rule, location
- * and state.
+ * and state. A state with the embedded viewer (room “Vorschau”) is checked once the page in its frame shows the
+ * preview, and axe looks into that frame too.
  *
  *   vp run gallery                                 (Linux without a display: xvfb-run -a …)
  *   FELDSPUR_GALLERY_ONLY=material-,project- …     only states whose id starts with one of these
@@ -39,7 +40,8 @@ const designPage = pathToFileURL(resolve(import.meta.dirname, "../../../docs/red
 const COMPARE_SIZE = { width: 1440, height: 900 };
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 const only = (process.env.FELDSPUR_GALLERY_ONLY ?? "").split(",").filter(Boolean);
-// One window per core, at most four. Measured on 4 cores with 270 views: 1 window 110 s, 2 windows 60 s, 4 windows 38 s.
+// One window per core, at most four. Measured on 4 cores with 270 views: 1 window 110 s, 2 windows 60 s, 4 windows 38
+// s.
 const windows = Number(process.env.FELDSPUR_GALLERY_WINDOWS) || Math.min(4, cpus().length);
 
 /** One view to check: a state (empty for the overview) in a language and color scheme. */
@@ -52,7 +54,7 @@ interface View {
 }
 
 const app = await electron.launch({
-  args: [join(import.meta.dirname, "gallery-window.cjs"), ...sandbox],
+  args: ["--js-flags=--expose-gc", join(import.meta.dirname, "gallery-window.cjs"), ...sandbox],
   env: { ...process.env, FELDSPUR_GALLERY_WINDOWS: String(windows) },
 });
 const errors: string[] = [];
@@ -109,6 +111,7 @@ async function compareWithDesign(page: Page, base: string, { id, design }: View)
   await page.locator("#root > *").first().waitFor();
   const stuckStep = await findStuckStep(page);
   if (stuckStep !== null) findings.push(`${id}: step never found its element: ${stuckStep}`);
+  if (!(await waitForEmbeddedViewer(page))) findings.push(`${id}: the embedded viewer never showed the preview`);
   await page.waitForTimeout(150);
   const right = (await page.screenshot()).toString("base64");
   const caption = (text: string) => `<p style="margin:0 0 8px;font:600 20px sans-serif;color:#fff">${text}</p>`;
@@ -143,6 +146,32 @@ async function findStuckStep(page: Page): Promise<string | null> {
   }
 }
 
+/** How long the embedded viewer may take to show the preview before the state counts as not reached. */
+const EMBEDDED_VIEWER_TIMEOUT_MS = 10_000;
+
+/**
+ * Waits until the embedded viewer of the room “Vorschau”, if the state shows one, has taken in the preview: the room
+ * marks its frame with `data-loaded` once the page in it reports its view.
+ *
+ * @returns Whether the state can be checked: it shows no embedded viewer, or the viewer is loaded.
+ */
+async function waitForEmbeddedViewer(page: Page): Promise<boolean> {
+  if ((await page.locator("main iframe:not([hidden])").count()) === 0) return true;
+  try {
+    await page.locator("main iframe[data-loaded]").waitFor({ timeout: EMBEDDED_VIEWER_TIMEOUT_MS });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Gives back the memory of the views before. Chromium keeps the pages a window has left until it runs short, and does
+ * not see that the windows beside it do the same: with several hundred views they took 16 GB together, and the machine
+ * ended one of them.
+ */
+const freeMemory = (page: Page): Promise<void> => page.evaluate(() => (window as unknown as { gc: () => void }).gc());
+
 /** Opens one view in `page`, runs axe over it and notes its findings. */
 async function check(page: Page, base: string, { id, lang, scheme }: View): Promise<void> {
   const name = `${id || "uebersicht"}-${lang}-${scheme}`;
@@ -152,14 +181,19 @@ async function check(page: Page, base: string, { id, lang, scheme }: View): Prom
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await page.goto(id ? `${base}?state=${id}&lang=${lang}` : base);
   await page.locator("#root > *").first().waitFor();
+  await freeMemory(page);
   // The read error appears only after the “Lädt …” (loading) placeholder; the message is checked, not the placeholder.
   if (id === "start-error") await page.getByRole("alert").waitFor();
   // “Lädt …” only appears when the answer takes noticeably long; happy-dom never shows it, so it is checked here.
   if (id === "start-loading") await page.locator("main").waitFor();
   const stuckStep = await findStuckStep(page);
   if (stuckStep !== null) findings.push(`${name}: step never found its element: ${stuckStep}`);
+  // The overview shows each state in a frame of its own; none of them is the embedded viewer.
+  if (id && !(await waitForEmbeddedViewer(page)))
+    findings.push(`${name}: the embedded viewer never showed the preview`);
   await page.waitForTimeout(150);
-  await page.evaluate(axeSource);
+  // In every frame, so axe run from the page reaches into the embedded viewer; it skips a frame it is not loaded in.
+  for (const frame of page.frames()) await frame.evaluate(axeSource);
   const violations = await page.evaluate(async () => {
     const result = await (window as unknown as AxeWindow).axe.run({
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },

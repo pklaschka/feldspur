@@ -12,7 +12,7 @@
 import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
 import { getBaseName } from "./export.ts";
 import { compareExport } from "./export-state.ts";
-import { createSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
+import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
 import { getCalendarMarks, countFarFromDate, type CalendarMark } from "./field-calendar.ts";
 
 /**
@@ -60,7 +60,7 @@ export interface MethodsSessionSummary {
     /** Length of the montage video. */
     durationMs: number;
     /** “Echtzeit” (real time) or “Episoden” (episodes). */
-    mode: string;
+    montageModeLabel: string;
     montageId: string;
     montageVideoId: string;
     /** Is the montage video exported too? */
@@ -158,7 +158,7 @@ export function getMethodsNumbers(
       lines: sessionTranscript.entries.length,
       context: sessionTranscript.context.length,
       durationMs: sessionTranscript.plan.durationMs,
-      mode: sessionTranscript.header.modeLabel,
+      montageModeLabel: sessionTranscript.header.montageModeLabel,
       montageId: sessionTranscript.header.montageId,
       montageVideoId: sessionTranscript.header.montageVideoId,
       video,
@@ -172,11 +172,12 @@ export function getMethodsNumbers(
  * export (`compareExport` in `packages/media/src/export-state.ts`).
  */
 export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
-  const session = store.getSession(sessionId);
-  const sessionTranscript = createSessionTranscript(store, sessionId, {
-    mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
-    episodes: session.episodes,
-  });
+  const montageMode = settings.realtime ? "realtime" : "episodes";
+  const sessionTranscript = createSessionTranscript(
+    store,
+    sessionId,
+    getSessionTranscriptOptions(store, sessionId, montageMode),
+  );
   const exportRecord = store.getExportRecord(sessionId);
   const empty = sessionTranscript.plan.durationMs <= 0;
   const status = exportRecord && !empty ? compareExport(store, exportRecord, settings) : undefined;

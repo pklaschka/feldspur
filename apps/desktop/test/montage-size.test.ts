@@ -52,7 +52,7 @@ describe.skipIf(!hasFFmpeg())("size estimate after an export", () => {
     // When: the exported video is 1.7 times as big as estimated
     const mp4 = join(dir, "Montage.mp4");
     writeFileSync(mp4, Buffer.alloc(Math.round(before * 1.7)));
-    learnMontageSize(store, sessionId, { mode: "realtime", episodes: false }, mp4, true, DEFAULT_FORMAT);
+    learnMontageSize(store, sessionId, { montageMode: "realtime", episodes: false }, mp4, true, DEFAULT_FORMAT);
     // Then: one factor is remembered, and the next estimate hits the real size
     expect(JSON.parse(readFileSync(join(userData, "groessenschaetzung.json"), "utf8")).ratios).toHaveLength(1);
     expect(getSessionTranscriptPreview(store, sessionId).videoBytes.video / statSync(mp4).size).toBeCloseTo(1, 3);

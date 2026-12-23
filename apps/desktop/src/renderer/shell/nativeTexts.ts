@@ -126,6 +126,44 @@ const NATIVE_TEXT = {
     comment: "Button of the system message box when a project is opened with unsaved changes: open it and lose them",
     message: "Trotzdem öffnen",
   }),
+  windowRecoveredMessage: msg({
+    comment: "System message box after the window's content crashed and was loaded anew: what happened",
+    message: "Das Fenster ist abgestürzt und wurde neu geladen.",
+  }),
+  windowRecoveredDetail: msg({
+    comment: "System message box after the window's content crashed and was loaded anew: what is still there",
+    message: "Dein Projekt ist unbeschädigt. Nur was du zuletzt getippt hast, kann fehlen.",
+  }),
+  windowCrashedAgainMessage: msg({
+    comment: "System message box when the window's content crashes a second time within a minute: what happened",
+    message: "Das Fenster ist gleich noch einmal abgestürzt.",
+  }),
+  windowCrashedAgainDetail: msg({
+    comment:
+      "System message box when the window's content crashes a second time within a minute: what is still there and what helps",
+    message: "Dein Projekt ist unbeschädigt. Hilft Neuladen nicht, beende Feldspur und starte es neu.",
+  }),
+  windowHangsMessage: msg({
+    comment: "System message box when the window's content no longer reacts to clicks and keys: what is wrong",
+    message: "Das Fenster reagiert nicht mehr.",
+  }),
+  windowHangsDetail: msg({
+    comment:
+      "System message box when the window's content no longer reacts: what the two buttons “Neu laden” and “Warten” lead to",
+    message: "Vielleicht rechnet es nur lange. Lädst du es neu, kann fehlen, was du zuletzt getippt hast.",
+  }),
+  loadWindowAgain: msg({
+    comment: "Button of the system message box when the window crashed or hangs: load its content anew",
+    message: "Neu laden",
+  }),
+  waitForWindow: msg({
+    comment: "Button of the system message box when the window hangs: leave it alone and wait",
+    message: "Warten",
+  }),
+  quitApp: msg({
+    comment: "Button of the system message box when the window crashed twice: end the app",
+    message: "Feldspur beenden",
+  }),
   aboutLicense: msg({ comment: "Line in the system's about panel", message: "Lizenziert unter der EUPL-1.2" }),
 } as const satisfies Record<NativeTextKey, MessageDescriptor>;
 

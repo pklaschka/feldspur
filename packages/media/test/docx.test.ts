@@ -20,7 +20,7 @@ function fake(entries: SessionTranscriptEntry[], context: SessionTranscriptConte
       extra: {},
       montageId: "FS-ABCD-EFGH-JKLM",
       montageVideoId: "FS-ABCD-EFGH",
-      modeLabel: "Echtzeit",
+      montageModeLabel: "Echtzeit",
       ...(context.length ? { contextCount: context.length } : {}),
     },
     entries,

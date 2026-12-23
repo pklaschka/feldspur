@@ -1,74 +1,22 @@
 /**
- * What the app shows of an export before and after it, without writing anything: the montage for viewing in the room
- * “Vorschau” (preview), the preview of the session transcript before an export and the receipt card after it. The
- * export itself runs in `export.ts`; `ipc/export.ts` answers the UI's calls.
+ * What the app shows of an export before and after it, without writing anything: the preview of the session transcript
+ * before an export and the receipt card after it. The export itself runs in `export.ts`, the room “Vorschau” (preview)
+ * gets its content from `session-preview.ts`; `ipc/export.ts` answers the UI's calls.
  */
-import { getSessionSegments, type ProjectStore } from "@feldspur/core";
+import { getSessionSegments, type MontageMode, type ProjectStore } from "@feldspur/core";
 import {
-  canRenderStill,
   countOriginalsBytes,
   createSessionTranscript,
+  getSessionTranscriptOptions,
   formatEntryText,
-  formatMixTrackTitle,
   formatTimeMark,
   getBaseName,
-  getDeviceTracks,
-  getMontagePreview,
-  getViewerParts,
-  planShots,
-  unpackEnvelope,
 } from "@feldspur/media";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { ExportCard, SessionTranscriptPreview, WatchPreview } from "../shared/api.ts";
-import { getExportSettings, getExportMode } from "./export-settings.ts";
+import type { ExportCard, SessionTranscriptPreview } from "../shared/api.ts";
+import { getChosenMontageMode, getExportSettings } from "./export-settings.ts";
 import { getProjectFormat } from "./montage-format.ts";
 import { estimateMontageSize } from "./montage-size.ts";
-
-/**
- * The montage for viewing in the room “Vorschau” (preview, issue #131, `rooms/preview/` in the UI): the viewer page in
- * its app version and the playlist for playing from the originals. No video is rendered and no file is read; the
- * waveforms come from the audio analysis, as far as it is available.
- */
-export function getWatchPreview(store: ProjectStore, sessionId: string, realtime?: boolean): WatchPreview {
-  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
-  const format = getProjectFormat(store);
-  // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
-  // audio.
-  const deviceTracks = getDeviceTracks(sessionTranscript, planShots(sessionTranscript, format.fps));
-  const audioTracks = [{ title: formatMixTrackTitle() }, ...(deviceTracks.length >= 2 ? deviceTracks : [])];
-  const viewerParts = getViewerParts(sessionTranscript, {
-    app: true,
-    mediaFileName: "",
-    stills: new Map(),
-    audioTracks,
-    fps: format.fps,
-    envelopes: new Map(
-      store
-        .listAudioAnalyses(sessionId)
-        .map((analysis) => [analysis.sourceId, unpackEnvelope(analysis.envelope, analysis.envelopeRate)]),
-    ),
-  });
-  const sourceById = new Map(sessionTranscript.input.sources.map((source) => [source.id, source]));
-  const trackIndexByDeviceId = new Map(
-    audioTracks.flatMap((audioTrack, trackIndex) =>
-      "deviceId" in audioTrack ? [[audioTrack.deviceId, trackIndex] as const] : [],
-    ),
-  );
-  return {
-    css: viewerParts.css,
-    body: viewerParts.body,
-    plan: getMontagePreview(sessionTranscript, format),
-    images: viewerParts.images.map((image) => ({ ...image, pdf: !canRenderStill(sourceById.get(image.sourceId)!) })),
-    origins: viewerParts.origins,
-    tracks: Object.fromEntries(
-      sessionTranscript.input.sources.flatMap((source) =>
-        source.deviceId && trackIndexByDeviceId.has(source.deviceId)
-          ? [[source.id, trackIndexByDeviceId.get(source.deviceId)!]]
-          : [],
-      ),
-    ),
-  };
-}
 
 /**
  * Preview before an export: the session transcript as it will appear in the .docx, plus duration,
@@ -77,9 +25,13 @@ export function getWatchPreview(store: ProjectStore, sessionId: string, realtime
 export function getSessionTranscriptPreview(
   store: ProjectStore,
   sessionId: string,
-  realtime?: boolean,
+  montageMode?: MontageMode,
 ): SessionTranscriptPreview {
-  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, realtime));
+  const sessionTranscript = createSessionTranscript(
+    store,
+    sessionId,
+    getSessionTranscriptOptions(store, sessionId, montageMode),
+  );
   return {
     fileNamePrefix: getBaseName(sessionTranscript),
     durationMs: sessionTranscript.plan.durationMs,
@@ -119,10 +71,11 @@ export function getExportCard(
 ): ExportCard {
   const settings = getExportSettings(store, sessionId, options);
   const session = store.getSession(sessionId);
-  const sessionTranscript = createSessionTranscript(store, sessionId, {
-    mode: session.episodes && !settings.realtime ? "episodes" : "realtime",
-    episodes: session.episodes,
-  });
+  const sessionTranscript = createSessionTranscript(
+    store,
+    sessionId,
+    getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings)),
+  );
   const { input } = sessionTranscript;
   // Without tail: the end is the end of the session, not of the video.
   const segments = getSessionSegments(sessionTranscript.plan);

@@ -37,7 +37,7 @@ function createOverviewSession(index: number, part: Partial<OverviewSession>): O
       lines: 0,
       context: 0,
       durationMs: 0,
-      mode: "Echtzeit",
+      montageModeLabel: "Echtzeit",
       montageId: "",
       montageVideoId: "",
       video: true,
@@ -50,7 +50,7 @@ function createOverviewSession(index: number, part: Partial<OverviewSession>): O
   };
 }
 
-const OUTPUT = { context: 0, mode: "Echtzeit", video: true, farFromDate: 0 };
+const OUTPUT = { context: 0, montageModeLabel: "Echtzeit", video: true, farFromDate: 0 };
 
 /** Dataset details of a project that has filled them in. */
 export const DATASET: DatasetInfo = {

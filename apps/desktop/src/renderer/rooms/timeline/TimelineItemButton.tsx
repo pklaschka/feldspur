@@ -2,10 +2,9 @@ import { useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import { memo } from "react";
 import { getTooltipProps, toCSSVars } from "../../ui/index.ts";
-import { formatPercent } from "../../session/index.ts";
+import { formatPercent, isPlacementUncertain } from "../../session/index.ts";
 import type { Envelope } from "./envelope.ts";
 import { EnvelopeCanvas } from "./EnvelopeCanvas.tsx";
-import { isPlacementUncertain } from "./placementPreview.ts";
 import type { TimelineItem } from "./tracks.ts";
 import { SPACE_PLAYS_ATTRIBUTE } from "./spaceKey.ts";
 import styles from "./TimelineItemButton.module.css";
@@ -103,7 +102,7 @@ export const TimelineItemButton = memo(function TimelineItemButton(props: Timeli
       className={styles.timelineItemButton}
       data-shape={item.kind}
       data-kind={item.kind === "diaryEntry" ? "diary" : item.source.kind}
-      data-uncertain={isPlacementUncertain(item) || undefined}
+      data-uncertain={(item.source && isPlacementUncertain(item.source)) || undefined}
       aria-label={accessibleName}
       data-moving-into-place={previousStartAxisFraction !== undefined || undefined}
       aria-current={props.isSelected || undefined}

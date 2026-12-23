@@ -8,7 +8,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { app, BrowserWindow, dialog, protocol } from "electron";
+import { app, BrowserWindow, crashReporter, dialog, protocol } from "electron";
 import { pruneMontageCache, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
 import type { NativeTextKey } from "../shared/native-texts.ts";
@@ -32,6 +32,7 @@ import {
 } from "./state.ts";
 import { openProjectFromOutside, setProjectSaving } from "./project-switch.ts";
 import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window-closing.ts";
+import { recoverWindow } from "./window-recovery.ts";
 
 /**
  * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
@@ -73,6 +74,27 @@ function isLeavingConfirmed(
     detail: getNativeText(detail),
   });
   return buttonIndex === 1;
+}
+
+/** The texts of a question about a page that crashed or hangs. */
+type RecoveryQuestionTexts = Record<"yesButton" | "noButton" | "message" | "detail", NativeTextKey>;
+
+/** Asks in a system message box about the page of `window`; Escape means no, and so does `signal`, which closes it. */
+async function askInMessageBox(
+  window: BrowserWindow,
+  { yesButton, noButton, message, detail }: RecoveryQuestionTexts,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const { response } = await dialog.showMessageBox(window, {
+    type: "warning",
+    buttons: [getNativeText(yesButton), getNativeText(noButton)],
+    defaultId: 0,
+    cancelId: 1,
+    message: getNativeText(message),
+    detail: getNativeText(detail),
+    ...(signal && { signal }),
+  });
+  return response === 0;
 }
 
 /**
@@ -127,6 +149,33 @@ function createWindow(): void {
     }),
   );
   closeWhenSystemSessionEnds(window);
+  recoverWindow(window, {
+    mayLoadAgain: () =>
+      askInMessageBox(window, {
+        yesButton: "loadWindowAgain",
+        noButton: "quitApp",
+        message: "windowCrashedAgainMessage",
+        detail: "windowCrashedAgainDetail",
+      }),
+    mayGiveUpHanging: (signal) =>
+      askInMessageBox(
+        window,
+        {
+          yesButton: "loadWindowAgain",
+          noButton: "waitForWindow",
+          message: "windowHangsMessage",
+          detail: "windowHangsDetail",
+        },
+        signal,
+      ),
+    onLoadedAnew: () =>
+      void dialog.showMessageBox(window, {
+        type: "info",
+        message: getNativeText("windowRecoveredMessage"),
+        detail: getNativeText("windowRecoveredDetail"),
+      }),
+    quit: () => app.quit(),
+  });
   // No navigation away from the app, no new windows.
   window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -166,6 +215,10 @@ function registerMediaProtocol(): void {
 
 // Tests: own user data folder, so that e.g. “Zuletzt geöffnet” (recent) takes nothing from the machine.
 if (process.env.FELDSPUR_USER_DATA) app.setPath("userData", process.env.FELDSPUR_USER_DATA);
+// While developing, a crash of a process leaves a report on this machine (`Crashpad` in the user data folder), which
+// names the place in Chromium; `window-problems.log` only says that it crashed. Nothing is sent. Not in the packaged
+// app: such a report holds pieces of the memory, so also of what stood in the window.
+if (!app.isPackaged) crashReporter.start({ uploadToServer: false });
 // Before the app is ready, and after the user data folder is set: native date fields write dates in the UI's language.
 applyRememberedUILocale();
 

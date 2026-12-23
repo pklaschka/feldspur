@@ -146,13 +146,13 @@ Abschnitt „Arbeitsbereich und Uhren“.
 
 ## Vorschau (`rooms/preview`, Stufe 7)
 
-| ✓   | Feinheit                                                                                  | Heute                 | Neu                                           |
-| --- | ----------------------------------------------------------------------------------------- | --------------------- | --------------------------------------------- |
-| [ ] | Der Viewer läuft in eigenem Rahmen mit demselben Skript wie die Ausgabe                   | `Watch.tsx`, `watch/` | `rooms/preview`; `watch/` wird übernommen     |
-| [ ] | Die Stelle bleibt als Uhrzeit gemerkt, auch beim Wechsel zwischen Echtzeit und Episoden   | `watch/position.ts`   | `rooms/preview`, als Teil der Adresse         |
-| [ ] | Stift an einer Zeile führt dorthin, wo sie entsteht; zurück steht man an derselben Stelle | `Watch.tsx`           | `rooms/preview`, über die Adresse des Routers |
-| [ ] | Neu laden, wenn sich der Einsatz geändert hat                                             | `Watch.tsx`           | `rooms/preview`, über Query                   |
-| [ ] | Montage-ID in jedem Bild sichtbar                                                         | `overlay.ts`          | bleibt; `overlay.ts` wird übernommen          |
+| ✓   | Feinheit                                                                                  | Heute                 | Neu                                                                                                |
+| --- | ----------------------------------------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------- |
+| [x] | Der Viewer läuft in eigenem Rahmen mit demselben Skript wie die Ausgabe                   | `Watch.tsx`, `watch/` | `rooms/preview/embeddedViewer` (Rahmen), `embeddedViewer/page` (Seite darin, startet `runViewer`)  |
+| [x] | Die Stelle bleibt als Uhrzeit gemerkt, auch beim Wechsel zwischen Echtzeit und Episoden   | `watch/position.ts`   | `rooms/preview`, `rememberedPreviewView.ts` mit `store.ts`; in der Adresse als `?plainDateTimeMs=` |
+| [x] | Stift an einer Zeile führt dorthin, wo sie entsteht; zurück steht man an derselben Stelle | `Watch.tsx`           | `rooms/preview`, `lineRequests.ts` (im Rahmen), `editAddress.ts`, `useLeaveToEditFunction.ts`      |
+| [x] | Neu laden, wenn sich der Einsatz geändert hat                                             | `Watch.tsx`           | `rooms/preview`, `getSessionPreviewQuery`; `getLoadKey` entscheidet, ob der Rahmen neu lädt        |
+| [x] | Montage-ID in jedem Bild sichtbar                                                         | `overlay.ts`          | `rooms/preview`, `montageStage.ts`: Schildchen oben rechts im Bild                                 |
 
 ## Ausgabe (`rooms/output`, Stufe 8)
 

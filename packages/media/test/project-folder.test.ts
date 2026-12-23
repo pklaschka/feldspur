@@ -32,7 +32,7 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
       lines: 10 * dayNumber,
       context: 0,
       durationMs: 60_000,
-      mode: "Echtzeit",
+      montageModeLabel: "Echtzeit",
       montageId: `FS-AAA${dayNumber}-BBB${dayNumber}-CCC${dayNumber}`,
       montageVideoId: `FS-AAA${dayNumber}-BBB${dayNumber}`,
       video: true,

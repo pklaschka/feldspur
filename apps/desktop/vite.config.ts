@@ -4,6 +4,7 @@
  * `apps/desktop/src/main/main.ts`).
  */
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { defineConfig, type UserConfig } from "vite-plus";
 import { getRendererPlugins } from "../../scripts/renderer-plugins.ts";
 
@@ -19,7 +20,22 @@ const released = /^date-released:\s*"?(\d{4}-\d{2}-\d{2})"?/m.exec(
 )?.[1];
 if (!released) throw new Error("CITATION.cff: date-released missing");
 
+/** Imports with “?raw” yield the file as its text; `vp build` and the tests can do that by themselves, `vp pack` not. */
+const rawImports = {
+  name: "raw-imports",
+  resolveId: (specifier: string, importer: string | undefined) =>
+    specifier.endsWith("?raw") && importer ? resolve(dirname(importer), specifier) : null,
+  load: (id: string) =>
+    id.endsWith("?raw")
+      ? {
+          code: `export default ${JSON.stringify(readFileSync(id.slice(0, -"?raw".length), "utf8"))};`,
+          moduleType: "js" as const,
+        }
+      : null,
+};
+
 const shared: PackConfig = {
+  plugins: [rawImports],
   outDir: "out/main",
   // Reads `apps/desktop/src/main/citation.ts` and passes it on to the “Feldspur zitieren” (cite Feldspur) dialog.
   define: { __FELDSPUR_RELEASED__: JSON.stringify(released) },
@@ -39,6 +55,9 @@ const shared: PackConfig = {
   },
 };
 
+/** The page inside the frame of the room “Vorschau”, an entry of its own in the app and in the state gallery. */
+export const EMBEDDED_VIEWER_PAGE = "src/renderer/embedded-viewer.html";
+
 /** Setup of the UI; the state gallery (`vite.gallery.config.ts`) builds with the same one. */
 export const renderer = {
   root: "src/renderer",
@@ -51,6 +70,9 @@ export const renderer = {
     // The PDF worker is deliberately larger than Vite's default threshold.
     chunkSizeWarningLimit: 1200,
     rolldownOptions: {
+      // Two pages: the app, and the page inside the frame of the room “Vorschau” (`rooms/preview/embeddedViewer/page`),
+      // which the app loads as `./embedded-viewer.html` beside its own.
+      input: ["src/renderer/index.html", EMBEDDED_VIEWER_PAGE],
       onLog(level, log, defaultHandler) {
         if (level === "warn" && log.code === "MODULE_LEVEL_DIRECTIVE" && log.message.includes('"use client"')) {
           return;

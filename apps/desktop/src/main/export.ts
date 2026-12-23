@@ -14,6 +14,7 @@ import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import {
   getBaseName,
   createSessionTranscript,
+  getSessionTranscriptOptions,
   exportFingerprint,
   exportSession,
   getSessionDataset,
@@ -23,7 +24,7 @@ import type { ExportRunResult, ExportChoices } from "../shared/api.ts";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { learnMontageSize } from "./montage-size.ts";
 import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
-import { getExportSettings, getExportMode, getMontageFormat } from "./export-settings.ts";
+import { getChosenMontageMode, getExportSettings, getMontageFormat } from "./export-settings.ts";
 import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
 import { getExportDir, getMontageCacheRoot, isSamePath } from "./export-folder.ts";
 import { createExportProgress, type ExportProgressReporter } from "./export-progress.ts";
@@ -153,7 +154,7 @@ function writeExportFiles(
     projectFile: options.projectFile,
     dataset: getSessionDataset(store, sessionId),
     softwareRef: options.softwareRef,
-    ...getExportMode(store, sessionId, options.realtime),
+    ...getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(options)),
     cacheDir: join(getMontageCacheRoot(), sessionId),
     onProgress: progress.reportStep,
     onFiles: progress.reportFiles,
@@ -202,7 +203,7 @@ function saveLastExport(
     learnMontageSize(
       store,
       sessionId,
-      getExportMode(store, sessionId, options.realtime),
+      getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(options)),
       join(writtenExport.dir, montageFile),
       options.deviceTracks !== false,
       getMontageFormat(settings),
@@ -238,7 +239,7 @@ export async function runExport(
     const sessionTranscriptForName = createSessionTranscript(
       store,
       sessionId,
-      getExportMode(store, sessionId, options.realtime),
+      getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(options)),
     );
     const dir = getExportDir(store, sessionId, parentDir, getBaseName(sessionTranscriptForName));
     const writtenExport = await writeExportFiles(

@@ -9,7 +9,8 @@ import { contextKey } from "@feldspur/core/resolve";
 import { createSessionTranscript, getViewerParts } from "@feldspur/media";
 import { readMp4Audio } from "../../../packages/media/src/viewer/mp4-audio.ts";
 import { runViewer } from "@feldspur/media/viewer-runtime";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { getHighlightedTexts, stubHighlights } from "./stand-in-highlights.ts";
 
 const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
 const getPlainDateTimeMsAt = (hours: number, minutes: number) => Date.UTC(2026, 8, 14, hours, minutes);
@@ -56,7 +57,7 @@ function createDiarySessionTranscript() {
     shortText: "Regen am Nachmittag",
     marginNoteOfDiaryEntryId: diaryEntry.id,
   });
-  const sessionTranscript = createSessionTranscript(store, sessionId, { mode: "realtime" });
+  const sessionTranscript = createSessionTranscript(store, sessionId, { montageMode: "realtime" });
   store.close();
   return sessionTranscript;
 }
@@ -70,7 +71,9 @@ function showViewer(): HTMLElement {
   return document.querySelector<HTMLElement>(".transcript-line.kind-diary")!;
 }
 
+beforeEach(stubHighlights);
 afterEach(() => {
+  vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
 
@@ -80,19 +83,19 @@ describe("Diary line in the viewer", () => {
     const parts = [...diaryLine.querySelectorAll(".line-content > .body, .line-content > .context-refs")];
     expect(parts.map((part) => [part.className, part.textContent!.trim()])).toEqual([
       ["body", "Kurzform: Ankunft am Markt"],
-      ["context-refs", "→KLageplan"],
+      ["context-refs", "→ K 1Lageplan"],
       ["body", "Randnotiz: Kurzform: Regen am Nachmittag"],
     ]);
   });
 
   it("finds a margin note when searching", () => {
     // Given: the viewer with the diary line
-    const diaryLine = showViewer();
+    showViewer();
     // When: searching for a word of the margin note
     const searchField = document.getElementById("search-query") as HTMLInputElement;
     searchField.value = "Regen";
     searchField.dispatchEvent(new Event("input", { bubbles: true }));
     // Then: the word is marked in the line
-    expect([...diaryLine.querySelectorAll("mark")].map((mark) => mark.textContent)).toEqual(["Regen"]);
+    expect(getHighlightedTexts("search-match")).toEqual(["Regen"]);
   });
 });

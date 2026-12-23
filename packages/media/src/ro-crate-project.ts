@@ -105,7 +105,7 @@ function addSessionFolders(
       "@id": dir,
       "@type": "Dataset",
       name: `${numbers.title} · ${numbers.date}`,
-      description: `Ausgabe des Einsatzes, Montage-ID ${numbers.output.montageId} (${numbers.output.mode})`,
+      description: `Ausgabe des Einsatzes, Montage-ID ${numbers.output.montageId} (${numbers.output.montageModeLabel})`,
       identifier: numbers.output.montageId,
       datePublished: session.exportedAt,
       temporalCoverage: numbers.date,

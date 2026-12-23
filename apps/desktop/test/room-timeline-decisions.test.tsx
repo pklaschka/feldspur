@@ -31,7 +31,7 @@ const getInspector = () => getRoom().querySelector('aside[aria-label="Geöffnete
 const getButton = (within: Element, text: string) =>
   [...within.querySelectorAll("button")].find((button) => button.textContent.startsWith(text));
 const getChips = () => [...getList().querySelectorAll('[role="radiogroup"] label, fieldset label')];
-const getUncertainIds = (sessionView: SessionView) =>
+const getUncertainPlacementSourceIds = (sessionView: SessionView) =>
   getDecisionPoints(sessionView)
     .filter((decisionPoint) => decisionPoint.kind === "uncertain")
     .map((decisionPoint) => decisionPoint.id);
@@ -435,9 +435,9 @@ describe("task “Zu entscheiden”", () => {
       ...sessionView,
       devices: sessionView.devices.map((device) => (device.id === "camera" ? { ...device, offsetMs: 0 } : device)),
     });
-    const uncertainIds = getUncertainIds(withSyncedCamera(VIEW_TO_DECIDE));
-    expect(uncertainIds.length).toBeGreaterThan(2);
-    const [firstId, secondId, thirdId] = uncertainIds as [string, string, string];
+    const uncertainPlacementSourceIds = getUncertainPlacementSourceIds(withSyncedCamera(VIEW_TO_DECIDE));
+    expect(uncertainPlacementSourceIds.length).toBeGreaterThan(2);
+    const [firstId, secondId, thirdId] = uncertainPlacementSourceIds as [string, string, string];
     const withConfirmed = (...sourceIds: string[]) =>
       withSyncedCamera({
         ...VIEW_TO_DECIDE,

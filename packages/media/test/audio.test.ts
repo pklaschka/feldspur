@@ -9,6 +9,7 @@ import {
   detectIdle,
   detectTransients,
   estimateOffset,
+  getStoredPercentile,
   packEnvelope,
   unpackEnvelope,
   type Envelope,
@@ -126,4 +127,21 @@ it("packing and unpacking the envelope loses at most 0.2 dB, silence stays silen
   for (let index = 0; index < envelope.db.length; index++)
     expect(Math.abs(back.db[index]! - envelope.db[index]!)).toBeLessThanOrEqual(0.21);
   expect(unpackEnvelope(packEnvelope({ rate: 100, db: Float32Array.of(DB_FLOOR) })).db[0]).toBe(DB_FLOOR);
+});
+
+describe("getStoredPercentile", () => {
+  it.each([0, 0.1, 0.5, 0.98, 1])("finds the same value as sorting a stored envelope, at %f", (fraction) => {
+    const stored = unpackEnvelope(
+      packEnvelope(
+        createEnvelope([
+          [30, -62],
+          [12, -31],
+          [2, -9],
+        ]),
+      ),
+    );
+    const sorted = stored.db.toSorted();
+    const expectedDb = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))];
+    expect(getStoredPercentile(stored, fraction)).toBe(expectedDb);
+  });
 });

@@ -17,6 +17,7 @@ Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `se
 | `Playhead.tsx`                                                        | die Abspielmarke; folgt der geteilten Wiedergabe oder steht an einem festen Zeitpunkt                    |
 | `moment.ts`                                                           | Uhrzeit in der Tagesleiste, mit Tag davor, wenn der Einsatz über Mitternacht reicht (`formatMoment`)     |
 | `placement.ts`                                                        | Stelle in der Datei ↔ Uhrzeit (`findMediaMsAtPlayhead`, `getPlainDateTimeMsAtMediaMs`)                   |
+| `placementCertainty.ts`                                               | ob Feldspur die Lage einer Datei nur annimmt, und welche nicht abgeglichene Uhr daran hängt              |
 | `sounds.ts`                                                           | welche Aufnahmen an einem Zeitpunkt klingen, und ihr Gleichlauf mit der Abspielmarke (`syncSounds`)      |
 | `UnplayableRecordingStatus.tsx`                                       | der Satz „V-03 lässt sich nicht abspielen.“ mit der Folge                                                |
 | `useDraft.ts`                                                         | Entwurf eines Felds, das beim Verlassen speichert                                                        |
@@ -27,7 +28,8 @@ Mutation). Hier geht es um den Einsatz als Ganzes, wie er in der Zeit liegt. `se
 | `scan/diaryEntryFrameEditModes.ts`                                    | Griffe und Pfeiltasten eines änderbaren Rahmens                                                          |
 | `scan/diaryEntryFramesOnScanPage.ts`                                  | welche Rahmen auf einer Scanseite liegen, Text am Fähnchen                                               |
 
-**Die Tagesleiste** (`Minimap`) umspannt denselben Zeitraum wie die Zeitachse (`getAxisRange`) und gibt es in zwei Formen:
+**Die Tagesleiste** (`Minimap`) umspannt denselben Zeitraum wie die Zeitachse (`getAxisRange`) und gibt es in zwei
+Formen:
 
 - Mit `onSeek` ist sie ein Regler (`role="slider"`): Klick, ← → (eine Minute), Bild auf/ab (zehn), Pos1 und Ende fragen
   nach einer Uhrzeit. Sie fragt nur; wo sie steht, sagt allein die Stelle. Nimmt der Raum die Uhrzeit nicht an (dort

@@ -6,12 +6,12 @@
  *
  * Context: “Ausgeben” (export) step, only with the option “Schnittliste für Resolve” (edit list for Resolve).
  * `exportSession` (`packages/media/src/export.ts`) calls `createMontageFcpxml` with the same shots the montage video is
- * made from (`planShots`, `packages/media/src/montage-video.ts`). The file refers to the original files at their
+ * made from (`planShots`, `packages/media/src/montage-shots.ts`). The file refers to the original files at their
  * current location; it contains no material itself.
  */
+import { type MontageShot } from "./montage-shots.ts";
 import { pathToFileURL } from "node:url";
 import { DEFAULT_FORMAT, getMontageLayout, getVideoTiles, type Box, type MontageFormat } from "./layout.ts";
-import type { MontageShot } from "./montage-video.ts";
 import { formatEntryText, type SessionTranscript } from "./session-transcript.ts";
 import { escapeXml } from "./xml.ts";
 

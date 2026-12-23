@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
- * The UI's shell (`apps/desktop/src/renderer/shell`): start, the frame with bar and header, the five rooms behind their
- * address and what happens at an unknown address. The main process is a stand-in (`createFakePlatform`), the history lives in memory.
+ * The UI's shell (`apps/desktop/src/renderer/shell`): start, the frame with bar and header, the five rooms behind
+ * their address and what happens at an unknown address. The main process is a stand-in (`createFakePlatform`), the
+ * history lives in memory.
  */
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -141,9 +142,8 @@ describe("UI shell", () => {
   });
 
   it.each`
-    room         | title
-    ${"preview"} | ${"Vorschau"}
-    ${"output"}  | ${"Ausgabe"}
+    room        | title
+    ${"output"} | ${"Ausgabe"}
   `("names the room “$title” in its place as long as it is not built", async ({ room, title }) => {
     const { host } = await openShell(`/session/s1/${room}`);
     expect(host.querySelector("main h2")?.textContent).toBe(title);

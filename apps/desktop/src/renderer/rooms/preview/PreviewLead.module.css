@@ -1,0 +1,61 @@
+/*
+ * The lead of the room “Vorschau” (`PreviewLead.tsx`): heading, sentence, note and, pushed to the end, the switch, in
+ * one line that wraps when the window is narrow (design: `.bar`).
+ */
+@layer app {
+  .previewLead {
+    /* As high as a bar with a control in it, so the line does not jump when the note comes or goes. */
+    --lead-min-height: calc(13 * var(--grid));
+
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    min-block-size: var(--lead-min-height);
+    padding: var(--space-2) var(--space-6);
+  }
+
+  .heading {
+    font-weight: var(--weight-strong);
+    font-size: var(--text-title);
+    font-family: var(--font-reading);
+    line-height: var(--leading-tight);
+    white-space: nowrap;
+
+    /* Where the focus lands when the room opens, not a control: no ring, as on the shell's main area. */
+    outline: none;
+  }
+
+  .sentence {
+    color: var(--muted);
+    font-size: var(--text-small);
+    white-space: nowrap;
+
+    /* The design drops the sentence where the window is too narrow for the whole line. */
+    @media (width <= 1360px) {
+      display: none;
+    }
+  }
+
+  /* The switch stands at the end of the line; after a wrap at the end of its own. */
+  .gapSwitch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: end;
+    gap: var(--space-1) var(--space-3);
+    margin-inline-start: auto;
+    white-space: nowrap;
+  }
+
+  /* Why the switch is locked, with the way to change it. */
+  .lockedReason {
+    color: var(--ink-2);
+    font-size: var(--text-small);
+
+    & a {
+      color: var(--accent);
+    }
+  }
+}

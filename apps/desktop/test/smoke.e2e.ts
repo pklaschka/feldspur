@@ -112,6 +112,8 @@ function createPicturesToCollect(): string[] {
   utimesSync(pdfPath, fileEpochSeconds, fileEpochSeconds);
   return [...pictures, pdfPath];
 }
+/** The heading of the room “Vorschau” (its beginning). */
+const PREVIEW_HEADING = "Hier kommt alles zusammen";
 // FELDSPUR_E2E_APP=<executable> checks the finished package instead of the development state.
 const packaged = process.env.FELDSPUR_E2E_APP;
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
@@ -155,23 +157,30 @@ try {
   });
 
   await step("The bar switches through all five rooms, back leads to the previous one", async () => {
-    for (const room of ["Zeitachse", "Transkription", "Vorschau", "Ausgabe"]) {
+    // The preview is headed by what it does, the other rooms carry their name in the heading.
+    const headingByRoom = {
+      Zeitachse: "Zeitachse",
+      Transkription: "Transkription",
+      Vorschau: PREVIEW_HEADING,
+      Ausgabe: "Ausgabe",
+    };
+    for (const [room, heading] of Object.entries(headingByRoom)) {
       await page.getByRole("navigation", { name: "Räume" }).getByRole("link", { name: room }).click();
-      await page.getByRole("heading", { name: room }).waitFor();
+      await page.getByRole("heading", { name: heading }).waitFor();
     }
     await page.goBack();
-    await page.getByRole("heading", { name: "Vorschau" }).waitFor();
+    await page.getByRole("heading", { name: PREVIEW_HEADING }).waitFor();
     // Then: the location is in the address after the #, and reloading stays in the room
     if (!page.url().endsWith("#/session/" + sessionId + "/preview")) throw new Error(`Address: ${page.url()}`);
     await page.reload();
-    await page.getByRole("heading", { name: "Vorschau" }).waitFor();
+    await page.getByRole("heading", { name: PREVIEW_HEADING }).waitFor();
   });
 
   await step("Ctrl (Cmd on the Mac) and a digit key open the room at that position", async () => {
     await page.keyboard.press("ControlOrMeta+2");
     await page.getByRole("heading", { name: "Zeitachse" }).waitFor();
     await page.keyboard.press("ControlOrMeta+4");
-    await page.getByRole("heading", { name: "Vorschau" }).waitFor();
+    await page.getByRole("heading", { name: PREVIEW_HEADING }).waitFor();
   });
 
   await step("The time axis of the session without files already shows its three tasks", async () => {
@@ -192,22 +201,22 @@ try {
     await page.keyboard.press("1");
     await page.waitForURL(/\/timeline\/clocks/);
     await page.keyboard.press("ControlOrMeta+4");
-    await page.getByRole("heading", { name: "Vorschau" }).waitFor();
+    await page.getByRole("heading", { name: PREVIEW_HEADING }).waitFor();
   });
 
   await step("The language switches without reloading and stays chosen after reloading", async () => {
     await page.getByRole("button", { name: "Hilfe" }).click();
     await page.getByRole("menuitemcheckbox", { name: "English" }).click();
-    await page.getByRole("heading", { name: "Preview" }).waitFor();
+    await page.getByRole("heading", { name: "Here everything comes together" }).waitFor();
     await page.getByRole("navigation", { name: "Rooms" }).getByRole("link", { name: "Timeline" }).waitFor();
     await page.reload();
-    await page.getByRole("heading", { name: "Preview" }).waitFor();
+    await page.getByRole("heading", { name: "Here everything comes together" }).waitFor();
     if (process.env.FELDSPUR_SCREENSHOT) {
       await page.screenshot({ path: process.env.FELDSPUR_SCREENSHOT.replace(/\.png$/, "-en.png") });
     }
     await page.getByRole("button", { name: "Help" }).click();
     await page.getByRole("menuitemcheckbox", { name: "Deutsch" }).click();
-    await page.getByRole("heading", { name: "Vorschau" }).waitFor();
+    await page.getByRole("heading", { name: PREVIEW_HEADING }).waitFor();
   });
 
   await step("The application menu comes from the commands and runs them", async () => {

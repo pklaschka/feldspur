@@ -44,9 +44,16 @@ export interface CommandInput {
   inInputs?: boolean;
   /**
    * Runs once per press: a key held down does not repeat it until all its keys were let go. For commands that store
-   * something and move on (“Festhalten und weiter”), where a held key would settle point after point.
+   * something and move on (“Festhalten und weiter”), where a held key would settle point after point, and for switches
+   * (play and pause), which would flicker.
    */
   ignoresKeyRepeat?: boolean;
+  /**
+   * One of a series of like keys (the digits 1 to 9 for the device tracks of the preview). Such a command has no row
+   * of its own on the “Alle Tasten” (all keys) sheet, where the room tells of the series in one row
+   * (`RoomEntry.keySheetHint`), and no entry in the application menu.
+   */
+  isOneOfKeySeries?: boolean;
 }
 
 /** A registered command with id and scope. */

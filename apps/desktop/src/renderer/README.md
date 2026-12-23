@@ -3,19 +3,20 @@
 Die Oberfläche von Feldspur, neu aufgebaut für v0.6.0 (#251). Dieser Ordner ist in Module geteilt; jedes zeigt
 nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 
-| Modul      | Aufgabe                                                                                         | Darf einbinden                                                     |
-| ---------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                                  | alles                                                              |
-| `project`  | Start, Übersicht, Projekt und Datensatz                                                         | `errors`, `ui`, `commands`, `i18n`, `platform`                     |
-| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output`    | `session`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform` |
-| `session`  | Was mehr als ein Raum vom ganzen Einsatz zeigt (Tagesleiste, Scanseite mit Rahmen, Tonabgleich) | `files`, `errors`, `ui`, `commands`, `i18n`, `platform`            |
-| `files`    | Was mehr als ein Raum mit einer Datei des Einsatzes tut („Uhrzeit eintragen“)                   | `errors`, `ui`, `commands`, `i18n`, `platform`                     |
-| `errors`   | Fehler zeigen: Text für Menschen je Kennung, Meldung mit Einzelheiten                           | `ui`, `i18n`, `platform`                                           |
-| `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                       | `commands`, `i18n`                                                 |
-| `commands` | Befehlsregister, Tastenbindung, Layouts                                                         | `i18n`                                                             |
-| `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                   | nichts                                                             |
-| `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                       | `i18n`                                                             |
-| `gallery`  | Zustandsgalerie: Entwicklerseite mit jedem Baustein und Raum in seinen Zuständen                | alles; niemand bindet sie ein                                      |
+| Modul      | Aufgabe                                                                                                       | Darf einbinden                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                                                | alles                                                                         |
+| `project`  | Start, Übersicht, Projekt und Datensatz                                                                       | `errors`, `ui`, `commands`, `i18n`, `platform`                                |
+| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output`                  | `session`, `montage`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform` |
+| `session`  | Was mehr als ein Raum vom ganzen Einsatz zeigt (Tagesleiste, Scanseite mit Rahmen, Tonabgleich)               | `files`, `errors`, `ui`, `commands`, `i18n`, `platform`                       |
+| `montage`  | Was die Montage an einer Stelle zeigt, ohne React und Stylesheets (auch für die Seite im Rahmen der Vorschau) | nichts                                                                        |
+| `files`    | Was mehr als ein Raum mit einer Datei des Einsatzes tut („Uhrzeit eintragen“)                                 | `errors`, `ui`, `commands`, `i18n`, `platform`                                |
+| `errors`   | Fehler zeigen: Text für Menschen je Kennung, Meldung mit Einzelheiten                                         | `ui`, `i18n`, `platform`                                                      |
+| `ui`       | Bausteine ohne Wissen über Einsätze oder den Hauptprozess                                                     | `commands`, `i18n`                                                            |
+| `commands` | Befehlsregister, Tastenbindung, Layouts                                                                       | `i18n`                                                                        |
+| `i18n`     | Katalog, Zahlen, Datum, Dauer                                                                                 | nichts                                                                        |
+| `platform` | Die Naht nach außen: Brücke zum Hauptprozess und Abbild des Projektstands                                     | `i18n`                                                                        |
+| `gallery`  | Zustandsgalerie: Entwicklerseite mit jedem Baustein und Raum in seinen Zuständen                              | alles; niemand bindet sie ein                                                 |
 
 ## Regeln, die Lint prüft
 
@@ -26,7 +27,8 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - **Brücke** (`feldspur/no-bridge`): `window.feldspur` steht nur in `platform/bridge.ts`. Alle anderen holen die
   Schnittstelle mit `usePlatform()`, Tests und Galerie setzen `createFakePlatform()` ein.
 - **Zeiten** (`feldspur/no-date`): `Temporal` statt `Date`; `Date.now()` für Laufzeiten ist erlaubt.
-- **Dauern** (`feldspur/duration-with-unit`, gilt für den ganzen Code der App): `toMilliseconds({ seconds: 2 })` statt `2000`.
+- **Dauern** (`feldspur/duration-with-unit`, gilt für den ganzen Code der App): `toMilliseconds({ seconds: 2 })` statt
+  `2000`.
 - **Effekte** (`feldspur/effect-comment`): über jedem `useEffect` steht, was er womit abgleicht.
 - **Länge** (`feldspur/max-lines`, `feldspur/max-function-lines`): Richtwerte von 300 Zeilen je Datei und 60 je
   Funktion, gezählt ohne Leerzeilen und Kommentare. Maßstab ist die Lesbarkeit, nicht die Zahl. Ist etwas am Stück
@@ -41,11 +43,11 @@ Die Regeln stehen in `scripts/lint/feldspur.mjs` und laufen mit `vp lint`. Jede 
 - **CSS Modules** (`feldspur/css-module-classes`, dazu Stylelint mit `vp run lint:css`): Aussehen steht in
   `Name.module.css` neben `Name.tsx`, mit Werten aus `styles/tokens.css`. Jede im Code genannte Klasse gibt es, jede
   Klasse im Module wird benutzt. Schreibweise, Benennung und Ebenen: `styles/README.md`.
-- **Aufzählungen** (`feldspur/enum-from-list`): kein Typ, der seine Werte von Hand aufzählt (`"a" | "b"`). Er
-  kommt aus einer Tabelle (`{ … } as const satisfies Record<string, …>`, Typ `keyof typeof TABELLE`), in der jeder
-  Wert seinen Kommentar hat und als Wert trägt, was der Code zu ihm braucht (die Klasse der Variante, wenn nur CSS ihn liest). Auch
-  `(typeof LISTE)[number]` aus einem Array meldet die Regel, ebenso eine Liste an Ort und Stelle (an einer
-  Eigenschaft, einem Parameter, in `useState<…>` oder `Record<…>`) und Texte neben den Schlüsseln einer Tabelle
+- **Aufzählungen** (`feldspur/enum-from-list`): kein Typ, der seine Werte von Hand aufzählt (`"a" | "b"`). Er kommt
+  aus einer Tabelle (`{ … } as const satisfies Record<string, …>`, Typ `keyof typeof TABELLE`), in der jeder Wert
+  seinen Kommentar hat und als Wert trägt, was der Code zu ihm braucht (die Klasse der Variante, wenn nur CSS ihn
+  liest). Auch `(typeof LISTE)[number]` aus einem Array meldet die Regel, ebenso eine Liste an Ort und Stelle (an
+  einer Eigenschaft, einem Parameter, in `useState<…>` oder `Record<…>`) und Texte neben den Schlüsseln einer Tabelle
   (`keyof typeof TABELLE | "Home"`). Nicht gemeldet werden Namen von Eigenschaften in `Pick<…>` und `Omit<…>`.
   Ausnahme mit Begründung: `// union: <warum>` über der Deklaration, der Eigenschaft oder der Anweisung.
 - **Eine Komponente je Datei** (vom Review geprüft): Eine exportierte Komponente, die man für sich einsetzt, hat ihre

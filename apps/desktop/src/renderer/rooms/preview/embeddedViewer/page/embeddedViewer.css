@@ -1,0 +1,26 @@
+/*
+ * The app's look of the embedded viewer (room “Vorschau”): maps the viewer's variables to the tokens and lays the
+ * skeleton out as the design shows it (`docs/redesign/entwurf/mock.html?s=vorschau`, `?s=vorschau-kontext`: `.vgrid`,
+ * `.vleft`, `.ctl`, `.vtl`, `.eth`, `.tline`, `.kx`).
+ *
+ * The skeleton and its classes come from the media package (`packages/media/src/viewer/html.ts`), the same as in the
+ * exported HTML file; this file only dresses them. The viewer's own rules (`VIEWER_CSS`) stand in the layer `viewer`
+ * (`viewerStyle.ts`), this file in the layer `app` above it: a plain selector here wins whatever its specificity.
+ * The tokens stand outside any layer and so replace the viewer's colours of the same name, light and dark.
+ *
+ * Widths are widths of the frame, not of the window: the design's steps (window 1250 px and 1300 px wide, 780 px high)
+ * are counted without the app's bar at the left and the head above the frame.
+ */
+@layer viewer, app;
+
+@import "./ground.css";
+@import "./columns.css";
+@import "./stageTags.css";
+@import "./playbackBar.css";
+@import "./timeline.css";
+@import "./timelineMarks.css";
+@import "./sessionTranscriptBar.css";
+@import "./transcriptLines.css";
+@import "./linePictures.css";
+@import "./context.css";
+@import "./tooltips.css";

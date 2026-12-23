@@ -1,0 +1,141 @@
+/*
+ * The lower part of the time line's sheet: photos and diary, the playhead, the legend and the facts (design: `.vleg`,
+ * `.vmeta`).
+ * Part of `embeddedViewer.css`, which says how the layers stand.
+ */
+@layer app {
+  :root {
+    /* Measures of the design that only this part knows. */
+    --mark-row-height: calc(3 * var(--grid));
+    --diamond-size: 6px;
+    --legend-gap: 6px;
+    --mix-width: 220px;
+    /* Where the tracks begin, from the left edge of the time line: set by the viewer's script. */
+    --label-width: 0px;
+  }
+
+  /* Photos and diary: a diamond each, and the time a diary entry refers to, fading out toward its start. */
+  .timeline-row.marks .timeline-track {
+    block-size: var(--mark-row-height);
+  }
+
+  .tick.photo,
+  .tick.diary {
+    inset-block-start: calc((var(--mark-row-height) - var(--diamond-size)) / 2);
+    inline-size: var(--diamond-size);
+    block-size: var(--diamond-size);
+    margin-inline-start: calc(var(--diamond-size) / -2);
+    border-radius: 0;
+    transform: rotate(45deg);
+  }
+
+  .tick.photo {
+    background-color: var(--kind-photo);
+  }
+
+  .tick.diary {
+    background-color: var(--kind-diary);
+  }
+
+  .diary-entry-referred-range {
+    inset-block-start: calc((var(--mark-row-height) - var(--diamond-size)) / 2);
+    block-size: var(--diamond-size);
+    border-radius: var(--radius-row);
+    background: linear-gradient(to right, transparent, var(--kind-diary));
+    opacity: 0.45;
+  }
+
+  .tick.hit {
+    inset-block-start: var(--hairline);
+  }
+
+  .playhead {
+    inset-block: 0;
+  }
+
+  .tooltip {
+    border-radius: var(--radius-row);
+    font-size: var(--text-label);
+  }
+
+  .timeline-legend {
+    gap: var(--hairline) var(--space-4);
+    margin-block-start: var(--legend-gap);
+    padding-inline-start: calc(var(--label-width) - var(--space-2));
+    font-size: var(--text-label);
+
+    & .legend-photo,
+    & .legend-diary {
+      inline-size: var(--diamond-size);
+      block-size: var(--diamond-size);
+      border-radius: 0;
+      transform: rotate(45deg);
+    }
+
+    & .legend-photo {
+      background-color: var(--kind-photo);
+    }
+
+    & .legend-diary {
+      background-color: var(--kind-diary);
+    }
+
+    & .legend-gap {
+      inline-size: var(--space-4);
+      block-size: var(--space-2);
+      border-radius: var(--radius-row);
+      background: var(--line-2);
+      opacity: 0.55;
+    }
+
+    & .legend-diary-entry-referred-range {
+      inline-size: var(--space-4);
+      block-size: var(--diamond-size);
+      border-radius: var(--radius-row);
+      background: linear-gradient(to right, transparent, var(--kind-diary));
+      opacity: 0.45;
+    }
+
+    /* As wide whatever it says: with S and M nothing around it may move to another line. */
+    & .legend-mix {
+      flex: 1 0 var(--mix-width);
+      justify-content: end;
+      min-inline-size: 0;
+      color: var(--ink-2);
+    }
+  }
+
+  .facts {
+    grid-template-columns: calc(var(--label-width) - var(--space-2)) minmax(0, 1fr);
+    gap: var(--hairline) 0;
+    margin-block-start: var(--space-2);
+    padding-block-start: var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+  }
+
+  /* One line per fact, as in the design; what does not fit ends in an ellipsis. */
+  .facts dd {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app[data-context="open"] .timeline-legend {
+    padding-inline-start: 0;
+  }
+
+  /* In a narrow window (1250 px) and a low one (845 px) the facts make room for the picture. Not beside the context:
+     the picture must not grow when the context opens. */
+  @media (width < 1034px) or (height < 680px) {
+    .facts {
+      display: none;
+    }
+  }
+
+  @media (width < 1212px) {
+    .timeline-legend {
+      padding-inline-start: 0;
+    }
+  }
+}

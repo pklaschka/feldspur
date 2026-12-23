@@ -132,7 +132,11 @@ svg.no-shrink { flex: none; }
 .play:hover { filter: brightness(1.07); }
 .play:active { transform: translateY(1px); box-shadow: 0 1px 0 rgb(0 0 0 / 0.35); }
 .current-position { display: flex; align-items: baseline; gap: 8px; margin-left: 6px; margin-right: auto; min-width: 0; white-space: nowrap; overflow: hidden; }
-#current-plain-time { font-size: 1.45rem; font-weight: 600; line-height: 1; }
+/* Uhrzeit: ein Feld zum Tippen („1305“, Enter), das wie die laufende Uhrzeit aussieht */
+#current-plain-time { box-sizing: content-box; width: 8ch; padding: 3px 7px; border: 1px solid var(--line-2); border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: inherit; font-family: inherit; font-size: 1.45rem; font-weight: 600; line-height: 1.1; cursor: text; }
+#current-plain-time:hover { border-color: var(--muted); }
+#current-plain-time[aria-invalid="true"] { border-style: dashed; border-color: currentColor; text-decoration-line: underline; text-decoration-style: wavy; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+#rate { gap: 0.3em; }
 #current-video-position { color: var(--rail-muted); font-size: 0.9rem; }
 .current-position small { color: var(--rail-muted); font-size: 0.8rem; }
 .volume { display: inline-flex; align-items: center; gap: 2px; }
@@ -156,7 +160,7 @@ svg.no-shrink { flex: none; }
 .timeline-row, #lanes > .timeline-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 30px; }
 .timeline-label { display: flex; align-items: center; gap: 7px; padding-right: 12px; min-width: 0; color: var(--ink-2); }
 .timeline-label .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; max-width: 24ch; }
-.timeline-label .context-ref { color: var(--accent); width: 10px; height: 12px; flex: none; }
+.reference-clock-mark { flex: none; padding: 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); font-size: 0.7rem; font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .timeline-label .caption { color: var(--muted); font-size: 0.8rem; }
 .lanes-header { color: var(--muted); font-size: 0.8rem; min-height: 28px; margin-top: 2px; }
 .lanes-header .timeline-label:last-child { padding-right: 0; gap: 8px; }
@@ -165,6 +169,8 @@ svg.no-shrink { flex: none; }
 .grid { position: absolute; left: var(--label-width); width: var(--track-width, 0px); top: 10px; bottom: 12px; pointer-events: none; }
 .grid i { position: absolute; top: 15px; bottom: 0; width: 1px; background: var(--line); }
 .grid span { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.72rem; line-height: 14px; color: var(--muted); font-style: normal; white-space: nowrap; }
+.grid i.midnight { background: var(--ink-2); }
+.grid span.midnight { color: var(--ink); font-weight: 700; }
 .timeline-row.ruler { min-height: 14px; } .timeline-row.ruler .timeline-track { height: 14px; }
 .timeline-row.marks { min-height: 12px; } .timeline-row.marks .timeline-track { height: 12px; }
 .timeline-row.episodes .timeline-track { height: 24px; cursor: pointer; }
@@ -175,6 +181,8 @@ svg.no-shrink { flex: none; }
 :root[data-theme="dark"] .segment.episode[aria-current="true"] { background: var(--ink); color: var(--panel); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .segment.episode[aria-current="true"] { background: var(--ink); color: var(--panel); } }
 .segment.gap { top: 5px; bottom: 5px; background-image: repeating-linear-gradient(135deg, var(--line-2) 0 3px, transparent 3px 7px); }
+/* Zeit, auf die sich ein Tagebucheintrag bezieht: läuft zum Anfang hin aus */
+.diary-entry-referred-range { position: absolute; top: 3px; height: 6px; min-width: 6px; border-radius: 3px; background: linear-gradient(to right, transparent, var(--session-transcript-diary-color)); opacity: 0.6; }
 .tick { position: absolute; }
 .tick.photo { top: 2px; width: 8px; height: 8px; margin-left: -4px; transform: rotate(45deg); background: var(--session-transcript-photo-color); border-radius: 1.5px; }
 .tick.diary { top: 1px; width: 4px; height: 10px; margin-left: -2px; background: var(--session-transcript-diary-color); border-radius: 2px; }
@@ -182,6 +190,7 @@ svg.no-shrink { flex: none; }
 .lane .timeline-track { cursor: pointer; }
 .kind-badge { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--kind-color) 16%, transparent); color: var(--kind-color); }
 .kind-badge svg { width: 13px; height: 13px; }
+.episode-badge { --kind-color: var(--ink-2); font-size: 0.72rem; font-weight: 700; line-height: 1; }
 .clip { position: absolute; top: 2px; bottom: 2px; border-radius: 8px; background: color-mix(in srgb, var(--kind-color) 24%, var(--panel)); color: var(--kind-color); overflow: hidden; }
 .clip svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .clip span { position: absolute; left: 6px; top: 3px; font-size: 0.72rem; font-weight: 600; line-height: 1; color: var(--ink); background: color-mix(in srgb, var(--panel) 84%, transparent); padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
@@ -199,6 +208,13 @@ svg.no-shrink { flex: none; }
 .playhead i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); border-radius: 1px; }
 .playhead svg { position: absolute; top: 0; left: -1px; width: 15px; height: 12px; color: var(--accent); filter: drop-shadow(0 1px 1px rgb(var(--shadow) / 0.3)); }
 .tooltip { position: absolute; top: -12px; transform: translate(-50%, -100%); background: var(--rail); color: var(--rail-ink); padding: 2px 8px; border-radius: 5px; font-size: 0.78rem; white-space: nowrap; pointer-events: none; display: none; z-index: 3; }
+/* Die Tooltips der Seite (tooltips.ts): dunkel auf Hell und umgekehrt, wie in der App. */
+.title-tooltip { position: fixed; inset: auto; margin: 0; max-width: 22rem; border: 0; border-radius: 6px; padding: 4px 8px; background: var(--ink); color: var(--panel); font-size: 0.86rem; line-height: 1.4; white-space: pre-line; overflow-wrap: break-word; box-shadow: 0 10px 30px -8px rgb(var(--shadow) / 0.4); }
+/* Eine Taste im dunklen Tooltip ist hell gezeichnet. */
+.title-tooltip kbd { padding: 1px 5px; border-color: color-mix(in srgb, var(--panel) 40%, transparent); background: none; color: inherit; }
+.title-tooltip .key-combination { display: inline-flex; gap: 2px; border: 0; padding: 0; }
+.title-tooltip:popover-open { animation: title-tooltip-appear 0.15s; }
+@keyframes title-tooltip-appear { from { opacity: 0; } }
 #seek { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 #seek:focus-visible + .focusring { outline: 2px solid var(--accent); outline-offset: 2px; }
 .focusring { position: absolute; inset: 0; border-radius: 999px; pointer-events: none; }
@@ -219,7 +235,8 @@ svg.no-shrink { flex: none; }
 .timeline-legend .legend-diary { width: 4px; height: 10px; background: var(--session-transcript-diary-color); border-radius: 2px; }
 .timeline-legend .legend-hit { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--accent); background: var(--mark); }
 .timeline-legend .legend-gap { width: 18px; height: 8px; border-radius: 4px; background-image: repeating-linear-gradient(135deg, var(--line-2) 0 3px, transparent 3px 7px); }
-.timeline-legend svg { width: 9px; height: 11px; color: var(--accent); }
+.timeline-legend .legend-diary-entry-referred-range { width: 18px; height: 6px; border-radius: 3px; background: linear-gradient(to right, transparent, var(--session-transcript-diary-color)); opacity: 0.6; }
+.timeline-legend .legend-mix { margin-left: auto; gap: 8px; }
 .facts { display: grid; grid-template-columns: calc(var(--label-width, 150px) - 0px) minmax(0, 1fr); gap: 3px 0; margin: 8px 0 0; padding-top: 12px; border-top: 1px dashed var(--line-2); font-size: 0.9rem; color: var(--ink-2); flex: none; }
 .facts dt { color: var(--muted); } .facts dd { margin: 0; overflow-wrap: anywhere; }
 .facts .mid { display: inline-block; font-weight: 600; letter-spacing: 0.04em; }
@@ -270,6 +287,7 @@ svg.no-shrink { flex: none; }
 .transcript[data-line-time="mark"] { --time-column-width: calc(108px * var(--font-scale)); }
 .transcript-line:hover { background: var(--panel-2); }
 .line-time-button { position: relative; border: none; background: none; padding: 0; text-align: left; color: var(--session-transcript-plain-time-color); align-self: start; font-size: calc(14.7px * var(--font-scale)); line-height: calc(24px * var(--font-scale)); white-space: nowrap; }
+.line-day { display: block; color: var(--ink-2); font-weight: 600; }
 .transcript-line:hover .line-time-button { text-decoration: underline; text-underline-offset: 3px; }
 .line-kind-icon { align-self: start; height: calc(24px * var(--font-scale)); display: grid; place-items: center; color: var(--line-kind-color, var(--line-2)); }
 .line-kind-icon svg { width: 17px; height: 17px; }
@@ -317,8 +335,8 @@ svg.no-shrink { flex: none; }
 .image img { display: block; width: 100%; height: auto; }
 .context-ref { display: inline-flex; align-items: center; gap: 5px; border: none; background: none; padding: 0 2px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; font-family: "Source Sans 3", system-ui, sans-serif; }
 .context-ref:hover { color: var(--accent); text-decoration-color: currentColor; }
-mark { background: var(--mark); color: var(--mark-ink); border-radius: 2px; padding: 0 1px; }
-mark.current { outline: 2px solid var(--accent); }
+::highlight(search-match) { background-color: var(--mark); color: var(--mark-ink); }
+::highlight(current-search-match) { background-color: var(--accent); color: var(--accent-ink); }
 .transcript[data-line-time="video"] .line-time-button .line-plain-time, .transcript[data-line-time="mark"] .line-time-button .line-plain-time, .transcript[data-line-time="plain-time"] .line-time-button .line-video-time, .transcript[data-line-time="mark"] .line-time-button .line-video-time, .transcript[data-line-time="plain-time"] .line-time-button .line-time-mark, .transcript[data-line-time="video"] .line-time-button .line-time-mark { display: none; }
 .transcript.no-line .kind-line, .transcript.no-diary .kind-diary, .transcript.no-photo .kind-photo, .transcript.no-tech .kind-start, .transcript.no-tech .kind-sync, .transcript.no-tech .kind-card { display: none; }
 .back { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; background: var(--rail); color: var(--rail-ink); border: none; border-radius: 999px; padding: 8px 16px 8px 12px; display: none; align-items: center; gap: 8px; box-shadow: 0 0 0 1px var(--rail-line), 0 10px 30px -8px rgb(var(--shadow) / 0.5); font-weight: 600; white-space: nowrap; }
@@ -339,7 +357,8 @@ mark.current { outline: 2px solid var(--accent); }
 .context-subtitle { padding: 0 20px 12px; color: var(--muted); font-size: 0.9rem; border-bottom: 1px solid var(--line); }
 .context-list { overflow-y: auto; flex: 1; min-height: 0; padding: 0 0 60px; margin: 0; list-style: none; font-size: calc(15.5px * var(--font-scale)); }
 .context-item { padding: 14px 20px 16px; border-bottom: 1px dashed var(--line-2); scroll-margin-top: 8px; }
-.context-item.flash { background: var(--accent-soft); }
+.context-item[aria-current="true"] { background: var(--accent-soft); }
+.context-number { margin-right: 3px; color: var(--muted); font-size: 0.82em; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
 .context-item h3 { font: 600 1em/1.35 "Source Sans 3", system-ui, sans-serif; letter-spacing: 0; color: var(--session-transcript-episode-color); }
 .context-item .context-details { color: var(--session-transcript-plain-time-color); font-size: 0.9em; margin-top: 1px; }
 .context-item .context-details button { border: none; background: none; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
@@ -416,7 +435,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
   .app, .app[data-context="open"] { grid-template-columns: minmax(360px, 46fr) minmax(0, 54fr); }
   .context { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 54vw); z-index: 30; box-shadow: -18px 0 40px -18px rgb(var(--shadow) / 0.35); }
   .timeline-label .name { max-width: 15ch; }
-  .wordmark { display: none; }
+  .wordmark, .session-range { display: none; }
 }
 @media (max-width: 860px) {
   .app, .app[data-context="open"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -432,7 +451,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
   .current-position { margin-left: 4px; gap: 6px; min-width: 0; }
   #current-plain-time { font-size: 1.15rem; }
   #current-video-position { font-size: 0.86rem; white-space: nowrap; } #current-video-position .wide-only { display: none; }
-  .current-position small, .volume, #back-5s, #forward-5s { display: none; }
+  .current-position small, .volume, #previous-line, #next-line, .reference-clock-mark { display: none; }
   .timeline { padding: 8px 10px 9px 10px; }
   .grid { top: 8px; bottom: 9px; }
   .timeline-label .name, .timeline-label .caption { display: none; }
@@ -440,7 +459,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
   .stage[data-tracks="closed"] .timeline-label { padding: 0; }
   .stage[data-tracks="closed"] #lanes > .lane, .stage[data-tracks="closed"] .timeline .lanes-header, .stage[data-tracks="closed"] .track-control-remembered { display: none; }
   .lanes-header .timeline-label:first-child { display: none; } .lanes-header .timeline-label:last-child { grid-column: 1 / -1; }
-  .grid span:nth-of-type(even) { display: none; }
+  .grid span:nth-of-type(even):not(.midnight) { display: none; }
   .stage[data-tracks="open"] .lane .name { display: block; max-width: 9ch; font-size: 0.8rem; }
   .stage[data-tracks="open"] .timeline-label { gap: 4px; padding-right: 6px; }
   .timeline-legend, .facts { display: none; }
@@ -474,7 +493,8 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 .no-image { font-style: italic; color: var(--muted); font-size: 0.9em; }
 .warn-bar { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); font-size: 0.86rem; flex: none; }
 .warn-bar svg { color: var(--warn); }
-/* Lange Einsätze: nur Zeilen im Blick zeichnen. Der Episodenkopf klebt und bleibt deshalb außen vor. */
+/* Lange Einsätze: nur Zeilen im Blick zeichnen. Der Episodenkopf klebt und bleibt deshalb außen vor.
+   Textknoten solcher Zeilen nie austauschen, sonst kann Chromium abstürzen: siehe findMatches in runtime.ts. */
 .transcript-line:not(.kind-episode) { content-visibility: auto; contain-intrinsic-size: auto 2.6em; }
 /* Zoom der Zeitleiste: der Inhalt jeder Bahn sitzt in .zin, das breiter ist als die Bahn und verschoben wird. */
 .timeline-track { overflow: clip; overflow-clip-margin: 2px; }
@@ -492,6 +512,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 .zoom .button.small .svg-icon { width: 12px; height: 12px; }
 .zoom #zoom-all { padding: 0 7px; gap: 0; color: var(--muted); }
 .zoom .zoom-level { white-space: pre; }
+.zoom .session-range { margin-left: 4px; color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
 .timeline[data-zoom="1"] #zoom-all { visibility: hidden; }
 /* Vollbild: Bild und Steuerleiste, sonst nichts */
 .video-stage:fullscreen { justify-content: center; padding: 14px 24px; }
@@ -503,42 +524,16 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
 .video-stage { container: video-stage / inline-size; }
 /* Der Vollbild-Knopf braucht Platz: erst wird der Lautstärkeregler kürzer, dann fallen die Beiworte der Uhr weg. */
 #current-plain-time { flex: none; }
-@container video-stage (max-width: 680px) { .volume input { width: 48px; } }
-@container video-stage (max-width: 614px) { .current-position small { display: none; } }
-@container video-stage (max-width: 568px) { #video-duration { display: none; } }
-@container video-stage (max-width: 496px) { #current-video-position { display: none; } }
-@container video-stage (max-width: 406px) { .volume input { display: none; } }
+@container video-stage (max-width: 740px) { .volume input { width: 48px; } }
+@container video-stage (max-width: 674px) { .current-position small { display: none; } }
+@container video-stage (max-width: 628px) { #video-duration { display: none; } }
+@container video-stage (max-width: 556px) { #current-video-position { display: none; } }
+@container video-stage (max-width: 466px) { .volume input { display: none; } }
+/* Am Handy: Die Uhrzeit bleibt ganz lesbar, die Wörter „Tonspuren“ und „Tempo“ hört nur noch der Screenreader. */
+@container video-stage (max-width: 440px) { .transport .narrow-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 860px) { .zoom { display: none; } .warn-bar { font-size: 0.8rem; } }
 /* Hochformate (ganze Tagebuchseiten, Handyfotos) nicht über die halbe Spalte ziehen. */
 .image img { width: auto; max-width: 100%; max-height: 320px; }
 .context-item .image img { max-height: 420px; }
 @media print { .transcript-line:not(.kind-episode) { content-visibility: visible; } }
-`;
-
-/**
- * Additions for the version in the app (“Vorschau” (preview) step, issue #131; `ViewerOptions.app` in `html.ts`): the
- * stage
- * from the originals instead of the montage video, “Bearbeiten” (edit) on the lines, and what is dropped there.
- */
-export const VIEWER_APP_CSS = String.raw`
-/* Der Titel steht schon im Kopf der App; im Vollbild bleibt er. */
-.video-stage:not(:fullscreen) > .title { display: none; }
-.video-missing { display: none; }
-/* Die Freigabe der Einzelspuren braucht es nicht: Die App spielt die Aufnahmen ohnehin einzeln. */
-#track-control-button, .track-control-remembered { display: none !important; }
-/* Bühne: Felder und Einblendungen liegen in Anteilen der Bildgröße, wie im Montagevideo. */
-#video-element { position: absolute; inset: 0; background: #10171b; }
-#video-element video { position: absolute; background: #000; object-fit: contain; }
-#video-element canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.image img:not([src]) { width: 220px; height: 140px; background: var(--panel-2); }
-/* „Bearbeiten“ hat rechts eine eigene Spur, damit es nie über dem Text liegt: schmal nur das Zeichen, breit mit Ziel. */
-.transcript-line:not(.kind-episode) { position: relative; }
-.transcript-line { padding-right: 48px; }
-.edit { position: absolute; top: 2px; right: 12px; display: inline-flex; align-items: center; gap: 5px; min-width: 28px; min-height: 26px; justify-content: center; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--panel); color: var(--ink-2); font-family: "Source Sans 3", system-ui, sans-serif; font-size: 0.82rem; white-space: nowrap; opacity: 0; box-shadow: 0 1px 2px rgb(var(--shadow) / 0.12); }
-.edit .svg-icon { width: 13px; height: 13px; }
-.edit .label { display: none; }
-@container (min-width: 720px) { .transcript-line { padding-right: 140px; } .edit { padding: 0 9px 0 7px; } .edit .label { display: inline; } }
-.transcript-line:hover .edit, .transcript-line[aria-current="true"] .edit, .edit:focus-visible { opacity: 1; }
-.edit:hover { color: var(--accent); border-color: var(--accent); }
-@media print { .edit { display: none; } }
 `;

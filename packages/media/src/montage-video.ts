@@ -31,40 +31,33 @@
  * `OverlayRenderer` is provided by the main process (`askRendererForOverlays` in
  * `apps/desktop/src/main/export-renderer-bridge.ts`); the UI draws them.
  * `planShots` is also the basis for the preview (`montage-preview.ts`), the Resolve edit list (`fcpxml.ts`) and the
- * viewer (`viewer/html.ts`).
+ * viewer (`viewer/viewer-data.ts`); it stands in `montage-shots.ts`.
  */
+import { DEVICE_TRACK_KBPS, MIX_KBPS } from "./montage-size.ts";
+import {
+  type MediaRef,
+  type MontageShot,
+  getDeviceTracks,
+  getFrameDurationMs,
+  planShots,
+  type MontageShotKind,
+} from "./montage-shots.ts";
+import { findVideoEncoder } from "./montage-encoder.ts";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
-import {
-  toPlainTimeString,
-  getSessionSegments,
-  type AppliedVolume,
-  type Id,
-  type Placement,
-  type Source,
-} from "@feldspur/core";
+import { toPlainTimeString, getSessionSegments, type AppliedVolume, type Id, type Source } from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
-import {
-  DEFAULT_FORMAT,
-  isDefaultFormat,
-  MAX_TILES,
-  getMontageLayout,
-  getVideoTiles,
-  getWidthFor,
-  type MontageFormat,
-} from "./layout.ts";
+import { DEFAULT_FORMAT, isDefaultFormat, getMontageLayout, getVideoTiles, type MontageFormat } from "./layout.ts";
 import { encodeAacParts, createLimiter } from "./aac-parts.ts";
 import { getAppliedVolumeFFmpegFilter } from "./audio.ts";
 import { log, logSince } from "./log.ts";
 import { moveFile } from "./move-file.ts";
 import { probeMedia } from "./probe.ts";
-import { PROBE_TIMEOUT_MS, runTool, STALL_MS, ToolError } from "./process.ts";
+import { runTool, STALL_MS, ToolError } from "./process.ts";
 import { toMilliseconds, type PlainDateTimeMs } from "@feldspur/core/time";
 
-/** Duration of one frame in ms at `fps` frames per second. */
-const getFrameDurationMs = (fps: number) => 1000 / fps;
 /** Sample rate of the audio in the montage video, in Hz. */
 const RATE = 48_000;
 
@@ -76,7 +69,7 @@ export interface OverlayHeader {
    * Matches video and session transcript to each other: the first two blocks of the montage ID, e.g. “FS-7KQ2-M9XD”.
    */
   montageId: string;
-  modeLabel: string;
+  montageModeLabel: string;
 }
 
 /** Origin of a running file at one position: for finding it again in the original. */
@@ -84,8 +77,8 @@ export interface OverlayMedia {
   /** Short label and device, e.g. “V-01 Kamera Stativ”. */
   label: string;
   fileName: string;
-  /** Position in the original file. */
-  plainDateTimeMs: PlainDateTimeMs;
+  /** Position in the original file, in ms from its start. */
+  atMediaMs: number;
 }
 
 /** What can be seen in one second of montage. */
@@ -94,8 +87,8 @@ export interface OverlayFrame {
   montageMs: number;
   /** Date and time at the session's place at this position (`PlainDateTimeMs`); in cards the start of the interval. */
   plainDateTimeMs: PlainDateTimeMs;
-  /** episode: episode; gap: interval in real time; card: short card for an interval. */
-  kind: "episode" | "gap" | "card";
+  /** What kind of shot runs. */
+  kind: MontageShotKind;
   title: string;
   /** Text of a card. */
   body: string;
@@ -115,34 +108,6 @@ export type OverlayRenderer = (
   /** Format of the montage video: size of the PNGs and layout of the frame (`getMontageLayout`). */
   format: MontageFormat,
 ) => Promise<Buffer[]>;
-
-/** A recording running in a shot, with the position at which the shot begins in it. */
-export interface MediaRef {
-  source: Source;
-  /** Position in the file at the start of the shot. */
-  fromMediaMs: number;
-  /** Short label and device, e.g. “V-01 Kamera Stativ”. */
-  label: string;
-}
-
-/**
- * Shot of the montage: a period in which the same recordings run throughout, or a card. Within a shot the frame
- * layout does not change (which videos in which cell, which audio sources).
- */
-export interface MontageShot {
-  /** Boundaries in frames from the start of the montage (`f1` exclusive). */
-  startFrame: number;
-  endFrame: number;
-  kind: OverlayFrame["kind"];
-  /** Time point at the start of the shot in session time (`plainDateTimeMs`); it runs along except in cards. */
-  startPlainDateTimeMs: PlainDateTimeMs;
-  title: string;
-  body: string;
-  /** Simultaneously running videos (at most MAX_TILES), side by side in the main area. */
-  videos: MediaRef[];
-  /** Running audio sources, the main source first (reference device, otherwise the longest). */
-  audios: MediaRef[];
-}
 
 /**
  * Hardware decoding of the videos (`-hwaccel auto`) as long as it works. Normally ffmpeg falls back to software by
@@ -184,307 +149,6 @@ async function runFFmpeg(args: string[], signal?: AbortSignal): Promise<void> {
   await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { signal });
 }
 
-/**
- * Image with running video, kbit/s, for the size estimate: a medium value. The encoders aim for quality, not a bit rate
- * (see `encoders`); calm images lie below, busy ones above. The learned factor in the app evens out the rest.
- */
-const VIDEO_KBPS = 3000;
-/** Audio track 1 (mix or main source) and each track per device, kbit/s. */
-const MIX_KBPS = 160;
-const DEVICE_TRACK_KBPS = 128;
-
-/**
- * Image without running video (card, time of day on an empty background), kbit/s. Hardware encoders save less there
- * than libx264; the value lies in between, the learned factor in the app evens out the rest.
- */
-const STILL_KBPS = 600;
-
-/**
- * How much image a format needs compared with 1280 × 720 at 25 frames/s (issue #250), for the size estimate and the
- * upper bit rate limit: linear with the number of pixels, with the square root of the frame rate. Fewer frames per
- * second save less than their share, because more changes between two frames. Without video (`still`) there is only one
- * frame per second anyway; there only the pixels count.
- */
-function getPictureScale(format: MontageFormat, still = false): number {
-  const pixels =
-    (getWidthFor(format.height) * format.height) / (getWidthFor(DEFAULT_FORMAT.height) * DEFAULT_FORMAT.height);
-  return still ? pixels : pixels * Math.sqrt(format.fps / DEFAULT_FORMAT.fps);
-}
-
-/**
- * Approximate size of the montage video in bytes, shot by shot: full image bit rate only where a video runs,
- * otherwise hardly anything; audio only where an audio source runs (silence costs almost nothing in AAC). `video` is
- * the video with audio track 1, `deviceTracks` is added with one track per device (only from two devices with audio).
- * An estimate; depending on encoder and image the real file deviates.
- */
-export function estimateMontageBytes(
-  sessionTranscript: SessionTranscript,
-  format: MontageFormat = DEFAULT_FORMAT,
-  shots: MontageShot[] = planShots(sessionTranscript, format.fps),
-): { video: number; deviceTracks: number } {
-  const countBytes = (kbps: number, frames: number) => ((kbps * 1000) / 8) * (frames / format.fps);
-  const videoKbps = VIDEO_KBPS * getPictureScale(format);
-  const stillKbps = STILL_KBPS * getPictureScale(format, true);
-  let video = 0;
-  const perDevice = new Map<Id, number>();
-  for (const shot of shots) {
-    const frames = shot.endFrame - shot.startFrame;
-    video += countBytes(shot.videos.length ? videoKbps : stillKbps, frames);
-    if (shot.audios.length) video += countBytes(MIX_KBPS, frames);
-    for (const id of new Set(
-      shot.audios.map((audio) => audio.source.deviceId).filter((deviceId): deviceId is Id => !!deviceId),
-    ))
-      perDevice.set(id, (perDevice.get(id) ?? 0) + countBytes(DEVICE_TRACK_KBPS, frames));
-  }
-  const tracks = [...perDevice.values()];
-  return {
-    video: Math.round(video),
-    deviceTracks: tracks.length >= 2 ? Math.round(tracks.reduce((byteSum, trackBytes) => byteSum + trackBytes, 0)) : 0,
-  };
-}
-
-/**
- * Upper limit of the image bit rate (kbit/s) at 1280 × 720 and 25 frames/s, where an encoder needs one. It only applies
- * to very busy images (moving water, leaves in the wind); with 3000 kbit/s such images broke into blocks (issue #252).
- * In other formats it grows or shrinks like the image (`getMaxVideoKbps`).
- */
-const MAX_VIDEO_KBPS = 8000;
-
-/**
- * Upper limit of the image bit rate in format `format`, rounded to 100 kbit/s; `MAX_VIDEO_KBPS` in the default format.
- */
-function getMaxVideoKbps(format: MontageFormat): number {
-  return Math.round((MAX_VIDEO_KBPS * getPictureScale(format)) / 100) * 100;
-}
-
-/**
- * H.264 encoders in the order Feldspur tries them; the first one this ffmpeg knows and with which a test frame succeeds
- * is used. All aim for constant quality: calm images become small, busy ones get what they need. A fixed bit rate
- * cannot do that; it is only the fallback where the encoder can do nothing else.
- *
- * - libx264 (development): CRF.
- * - VideoToolbox (macOS): `-q:v` exists only on Apple Silicon with the hardware encoder; on Intel Macs ffmpeg rejects
- *   it, there the bit rate applies.
- * - Media Foundation (Windows): quality mode if the computer's encoder supports it, otherwise the bit rate.
- * - OpenH264 (Linux): knows no fixed quality; `-qmin` keeps it from exhausting the bit rate on calm images, the bit
- *   rate caps busy images.
- *
- * The levels are aligned with libx264 at CRF 23 (measured on calm, medium and very busy images, see issue #252):
- * similar quality at similar size. The encoders' computing time does not change because of it.
- */
-function getEncoderCandidates(format: MontageFormat): (readonly [codec: string, ...args: string[]])[] {
-  const max = `${getMaxVideoKbps(format)}k`;
-  return [
-    ["libx264", "-preset", "veryfast", "-crf", "23"],
-    ["h264_videotoolbox", "-q:v", "55"],
-    ["h264_videotoolbox", "-b:v", max],
-    ["h264_mf", "-rate_control", "quality", "-quality", "40"],
-    ["h264_mf", "-b:v", max],
-    ["libopenh264", "-b:v", max, "-qmin", "26"],
-    ["mpeg4", "-q:v", "4"],
-  ];
-}
-
-/** Render a few frames at montage size and discard them: does the encoder accept these settings? */
-async function isEncoderWorking(enc: string[], format: MontageFormat): Promise<boolean> {
-  try {
-    const frames = [
-      "-f",
-      "lavfi",
-      "-i",
-      `color=s=${getWidthFor(format.height)}x${format.height}:r=${format.fps}:d=0.2`,
-      "-pix_fmt",
-      "yuv420p",
-    ];
-    await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", ...frames, ...enc, "-f", "null", "-"], {
-      timeoutMs: PROBE_TIMEOUT_MS,
-    });
-    return true;
-  } catch (error) {
-    log(
-      "montage",
-      `encoder ${enc.slice(1).join(" ")} does not work here: ${error instanceof Error ? error.message : String(error)}`,
-    );
-    return false;
-  }
-}
-
-/**
- * The first entry from `encoders(format)` this ffmpeg knows (`listing` is the output of `ffmpeg -encoders`) and with
- * which a test frame in this format succeeds.
- */
-export async function pickEncoder(
-  listing: string,
-  works: (enc: string[], format: MontageFormat) => Promise<boolean> = isEncoderWorking,
-  format: MontageFormat = DEFAULT_FORMAT,
-): Promise<string[]> {
-  const has = (codec: string) => new RegExp(`^\\s*V\\S*\\s+${codec}\\s`, "m").test(listing);
-  const known = getEncoderCandidates(format)
-    .filter(([codec]) => has(codec))
-    .map(([codec, ...args]) => ["-c:v", codec, ...args]);
-  for (const enc of known) if (await works(enc, format)) return enc;
-  // Nothing succeeds (e.g. an ffmpeg that does not run at all): stay with H.264 at a bit rate that every encoder
-  // accepts, instead of falling back to MPEG-4. The segment then reports the actual error.
-  return known.find((enc) => enc.includes("-b:v")) ?? known.at(-1) ?? ["-c:v", "mpeg4", "-q:v", "4"];
-}
-
-const encoderCache = new Map<string, Promise<string[]>>();
-/**
- * Encoder arguments for the image in format `format`, determined once per program run and format: a hardware encoder
- * can reject one size that it accepts in another, and the upper bit rate limit depends on the format.
- */
-export function findVideoEncoder(format: MontageFormat = DEFAULT_FORMAT): Promise<string[]> {
-  const key = `${format.height}p${format.fps}`;
-  let got = encoderCache.get(key);
-  if (!got) {
-    got = runTool("ffmpeg", ["-hide_banner", "-encoders"], { timeoutMs: PROBE_TIMEOUT_MS })
-      .then((listing) => pickEncoder(listing, isEncoderWorking, format))
-      .catch((error: unknown) => {
-        // If ffmpeg could not be asked, try again next time instead of keeping the error.
-        encoderCache.delete(key);
-        throw error;
-      });
-    encoderCache.set(key, got);
-  }
-  return got;
-}
-
-/** Shots of the montage: boundaries where a recording begins or ends, in frames at `fps` frames per second. */
-export function planShots(sessionTranscript: SessionTranscript, fps: number = DEFAULT_FORMAT.fps): MontageShot[] {
-  const { input, resolvedTimeline, plan } = sessionTranscript;
-  const devices = new Map(input.devices.map((device) => [device.id, device]));
-  const place = (id: Id) => resolvedTimeline.placements.get(id);
-  const recordings = input.sources.filter(
-    (source) => (source.kind === "audio" || source.kind === "video") && place(source.id),
-  );
-  const refDevice = input.devices.find((device) => device.isReference)?.id;
-  const toFrame = (montageMs: number) => Math.round(montageMs / getFrameDurationMs(fps));
-  const isCovering = (source: Source, plainDateTimeMs: PlainDateTimeMs) => {
-    const placement = place(source.id)!;
-    return plainDateTimeMs >= placement.startPlainDateTimeMs && plainDateTimeMs < placement.endPlainDateTimeMs;
-  };
-  const formatSourceName = (source: Source) => {
-    const device = source.deviceId ? devices.get(source.deviceId) : undefined;
-    return `${source.label} ${device?.label ?? ""}`.trim();
-  };
-
-  const shots: MontageShot[] = [];
-  for (const seg of plan.segments) {
-    // Short card for a skipped interval.
-    if (seg.kind === "card" && plan.mode !== "realtime") {
-      const card = sessionTranscript.entries.find(
-        (entry) => entry.kind === "card" && entry.montageMs === seg.montageStartMs,
-      );
-      shots.push({
-        startFrame: toFrame(seg.montageStartMs),
-        endFrame: toFrame(seg.montageStartMs + seg.montageMs),
-        kind: "card",
-        startPlainDateTimeMs: seg.startPlainDateTimeMs,
-        title: seg.tail ? "Nachlauf" : "Zwischenzeit übersprungen",
-        body: card ? `${card.plainTimeString}\n${card.body}` : "",
-        videos: [],
-        audios: [],
-      });
-      continue;
-    }
-
-    // Episode (or interval in real time): cut points at the start and end of every recording.
-    const from = seg.startPlainDateTimeMs;
-    const to = seg.endPlainDateTimeMs;
-    const toMontageMs = (plainDateTimeMs: PlainDateTimeMs) => seg.montageStartMs + (plainDateTimeMs - from);
-    const cuts = new Set<number>([from, to]);
-    for (const recording of recordings) {
-      const recordingPlacement = place(recording.id)!;
-      if (recordingPlacement.startPlainDateTimeMs > from && recordingPlacement.startPlainDateTimeMs < to)
-        cuts.add(recordingPlacement.startPlainDateTimeMs);
-      if (recordingPlacement.endPlainDateTimeMs > from && recordingPlacement.endPlainDateTimeMs < to)
-        cuts.add(recordingPlacement.endPlainDateTimeMs);
-    }
-    const sorted = [...cuts].sort((a, b) => a - b);
-    for (let index = 0; index + 1 < sorted.length; index++) {
-      const cutPlainDateTimeMs = sorted[index]!;
-      const nextCutPlainDateTimeMs = sorted[index + 1]!;
-      const startFrame = toFrame(toMontageMs(cutPlainDateTimeMs));
-      const endFrame = toFrame(toMontageMs(nextCutPlainDateTimeMs));
-      if (endFrame <= startFrame) continue;
-      // Between two cut points the same runs everywhere; the middle avoids edge cases exactly on the boundary.
-      const mid = (cutPlainDateTimeMs + nextCutPlainDateTimeMs) / 2;
-      const running = recordings.filter((recording) => isCovering(recording, mid));
-      const videos = running
-        .filter((recording) => recording.kind === "video")
-        .sort((a, b) => place(a.id)!.startPlainDateTimeMs - place(b.id)!.startPlainDateTimeMs)
-        .slice(0, MAX_TILES);
-      const audioOnly = running.filter((recording) => recording.kind === "audio");
-      // Main source: the audio recording of the reference device, otherwise the longest audio recording, otherwise the
-      // first video.
-      const mainAudio =
-        audioOnly.find((recording) => recording.deviceId === refDevice) ??
-        audioOnly.toSorted((a, b) => getPlacementLength(place(b.id)!) - getPlacementLength(place(a.id)!))[0] ??
-        videos[0];
-      const sounding = running.filter((recording) => recording.kind === "audio" || recording.kind === "video");
-      const audios = mainAudio ? [mainAudio, ...sounding.filter((recording) => recording !== mainAudio)] : sounding;
-      const toMediaRef = (source: Source): MediaRef => ({
-        source,
-        fromMediaMs: cutPlainDateTimeMs - place(source.id)!.startPlainDateTimeMs,
-        label: formatSourceName(source),
-      });
-      shots.push({
-        startFrame,
-        endFrame,
-        kind: seg.kind === "episode" ? "episode" : "gap",
-        startPlainDateTimeMs: cutPlainDateTimeMs,
-        title: !sessionTranscript.episodes
-          ? ""
-          : seg.kind === "episode"
-            ? `Episode ${seg.episode.index}`
-            : seg.tail
-              ? "Nachlauf"
-              : "Zwischenzeit",
-        body: "",
-        videos: videos.map(toMediaRef),
-        audios: audios.map(toMediaRef),
-      });
-    }
-  }
-  // Make gapless (rounding): every shot ends where the next begins.
-  shots.sort((a, b) => a.startFrame - b.startFrame);
-  for (let index = 0; index + 1 < shots.length; index++) shots[index]!.endFrame = shots[index + 1]!.startFrame;
-  return shots.filter((shot) => shot.endFrame > shot.startFrame);
-}
-
-const getPlacementLength = (placement: Placement) => placement.endPlainDateTimeMs - placement.startPlainDateTimeMs;
-
-/** One audio track of its own per device in the montage video. */
-export interface DeviceTrack {
-  deviceId: Id;
-  /** Name of the track as players show it: the device, e.g. “Audiorekorder ZOOM”. */
-  title: string;
-  /** Short labels of this device's recordings in the montage, e.g. ["A-01", "A-02"]. */
-  labels: string[];
-}
-
-/**
- * Devices with audio in the montage, in track order: the reference device first, then as in the session.
- * Whether a video file really has audio only ffprobe knows; here every audio and video source counts.
- */
-export function getDeviceTracks(
-  sessionTranscript: SessionTranscript,
-  shots: MontageShot[] = planShots(sessionTranscript),
-): DeviceTrack[] {
-  const sounding = new Map<Id, Set<string>>();
-  for (const shot of shots)
-    for (const audio of shot.audios) {
-      const id = audio.source.deviceId;
-      if (!id) continue;
-      if (!sounding.has(id)) sounding.set(id, new Set());
-      sounding.get(id)!.add(audio.source.label);
-    }
-  return sessionTranscript.input.devices
-    .filter((device) => sounding.has(device.id))
-    .toSorted((a, b) => Number(b.isReference) - Number(a.isReference))
-    .map((device) => ({ deviceId: device.id, title: device.label, labels: [...sounding.get(device.id)!].sort() }));
-}
-
 /** Name of the first audio track, depending on the mix. */
 export function formatMixTrackTitle(audioMix: "all" | "main" = "all"): string {
   return audioMix === "main" ? "Hauptquelle" : "Mischung aller Geräte";
@@ -493,7 +157,12 @@ export function formatMixTrackTitle(audioMix: "all" | "main" = "all"): string {
 /** Header of the overlays; the montage ID in short form, as it appears in the video (`montageVideoId`). */
 export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayHeader {
   const header = sessionTranscript.header;
-  return { title: header.title, date: header.date, montageId: header.montageVideoId, modeLabel: header.modeLabel };
+  return {
+    title: header.title,
+    date: header.date,
+    montageId: header.montageVideoId,
+    montageModeLabel: header.montageModeLabel,
+  };
 }
 
 /** Overlay at a position in a shot (ms from the start of the shot); `fps` as when planning the shots. */
@@ -501,7 +170,7 @@ function getOverlayFrameAt(shot: MontageShot, offsetMs: number, fps: number): Ov
   const toOverlayMedia = (mediaRef: MediaRef): OverlayMedia => ({
     label: mediaRef.label,
     fileName: mediaRef.source.fileName,
-    plainDateTimeMs: mediaRef.fromMediaMs + offsetMs,
+    atMediaMs: mediaRef.fromMediaMs + offsetMs,
   });
   const shown = new Set(shot.videos.map((video) => video.source.id));
   return {

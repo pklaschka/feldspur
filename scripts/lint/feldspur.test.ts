@@ -28,26 +28,28 @@ describe("Module boundaries", () => {
   });
 
   it.each`
-    scenario                                            | file                                     | imported                        | message
-    ${"room imports building block via the door"}       | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../ui/index.ts"}          | ${null}
-    ${"room imports its own file"}                      | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"./store.ts"}                 | ${null}
-    ${"room imports another room"}                      | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../timeline/index.ts"}       | ${/Rooms do not know each other/}
-    ${"room imports building block past the door"}      | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../ui/Placeholder.tsx"}   | ${/imported past its door/}
-    ${"building block imports the seam to the outside"} | ${`${RENDERER}/ui/Button.tsx`}           | ${"../platform/index.ts"}       | ${/run in one direction only/}
-    ${"room imports the shell"}                         | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../shell/index.ts"}       | ${/run in one direction only/}
-    ${"shell imports room via the door"}                | ${`${RENDERER}/shell/rooms.ts`}          | ${"../rooms/material/index.ts"} | ${null}
-    ${"entry point imports shell via the door"}         | ${`${RENDERER}/main.tsx`}                | ${"./shell/index.ts"}           | ${null}
-    ${"entry point reaches into the shell"}             | ${`${RENDERER}/main.tsx`}                | ${"./shell/App.tsx"}            | ${/imported past its door/}
-    ${"room imports error message via the door"}        | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../errors/index.ts"}      | ${null}
-    ${"building block imports error message"}           | ${`${RENDERER}/ui/Button.tsx`}           | ${"../errors/index.ts"}         | ${/run in one direction only/}
-    ${"room imports what rooms share about a file"}     | ${`${RENDERER}/rooms/material/Room.tsx`} | ${"../../files/index.ts"}       | ${null}
-    ${"shared file dialog imports a room"}              | ${`${RENDERER}/files/TimeEntry.tsx`}     | ${"../rooms/material/index.ts"} | ${/run in one direction only/}
-    ${"room imports what rooms show of a session"}      | ${`${RENDERER}/rooms/timeline/Room.tsx`} | ${"../../session/index.ts"}     | ${null}
-    ${"shared session part uses a file task"}           | ${`${RENDERER}/session/sounds.ts`}       | ${"../files/index.ts"}          | ${null}
-    ${"shared file dialog imports a session part"}      | ${`${RENDERER}/files/TimeEntry.tsx`}     | ${"../session/index.ts"}        | ${/run in one direction only/}
-    ${"shared session part imports a room"}             | ${`${RENDERER}/session/Minimap.tsx`}     | ${"../rooms/timeline/index.ts"} | ${/run in one direction only/}
-    ${"package from outside"}                           | ${`${RENDERER}/ui/Button.tsx`}           | ${"react"}                      | ${null}
-    ${"shared types of the app"}                        | ${`${RENDERER}/platform/platform.ts`}    | ${"../../shared/api.ts"}        | ${null}
+    scenario                                            | file                                       | imported                        | message
+    ${"room imports building block via the door"}       | ${`${RENDERER}/rooms/material/Room.tsx`}   | ${"../../ui/index.ts"}          | ${null}
+    ${"room imports its own file"}                      | ${`${RENDERER}/rooms/material/Room.tsx`}   | ${"./store.ts"}                 | ${null}
+    ${"room imports another room"}                      | ${`${RENDERER}/rooms/material/Room.tsx`}   | ${"../timeline/index.ts"}       | ${/Rooms do not know each other/}
+    ${"room imports building block past the door"}      | ${`${RENDERER}/rooms/material/Room.tsx`}   | ${"../../ui/Placeholder.tsx"}   | ${/imported past its door/}
+    ${"building block imports the seam to the outside"} | ${`${RENDERER}/ui/Button.tsx`}             | ${"../platform/index.ts"}       | ${/run in one direction only/}
+    ${"room imports the shell"}                         | ${`${RENDERER}/rooms/material/Room.tsx`}   | ${"../../shell/index.ts"}       | ${/run in one direction only/}
+    ${"shell imports room via the door"}                | ${`${RENDERER}/shell/rooms.ts`}            | ${"../rooms/material/index.ts"} | ${null}
+    ${"entry point imports shell via the door"}         | ${`${RENDERER}/main.tsx`}                  | ${"./shell/index.ts"}           | ${null}
+    ${"entry point reaches into the shell"}             | ${`${RENDERER}/main.tsx`}                  | ${"./shell/App.tsx"}            | ${/imported past its door/}
+    ${"room imports error message via the door"}        | ${`${RENDERER}/rooms/material/Room.tsx`}   | ${"../../errors/index.ts"}      | ${null}
+    ${"building block imports error message"}           | ${`${RENDERER}/ui/Button.tsx`}             | ${"../errors/index.ts"}         | ${/run in one direction only/}
+    ${"room imports what rooms share about a file"}     | ${`${RENDERER}/rooms/material/Room.tsx`}   | ${"../../files/index.ts"}       | ${null}
+    ${"shared file dialog imports a room"}              | ${`${RENDERER}/files/TimeEntry.tsx`}       | ${"../rooms/material/index.ts"} | ${/run in one direction only/}
+    ${"room imports what rooms show of a session"}      | ${`${RENDERER}/rooms/timeline/Room.tsx`}   | ${"../../session/index.ts"}     | ${null}
+    ${"room imports what the montage shows"}            | ${`${RENDERER}/rooms/preview/Room.tsx`}    | ${"../../montage/index.ts"}     | ${null}
+    ${"montage part imports a session part"}            | ${`${RENDERER}/montage/overlayFrameAt.ts`} | ${"../session/index.ts"}        | ${/run in one direction only/}
+    ${"shared session part uses a file task"}           | ${`${RENDERER}/session/sounds.ts`}         | ${"../files/index.ts"}          | ${null}
+    ${"shared file dialog imports a session part"}      | ${`${RENDERER}/files/TimeEntry.tsx`}       | ${"../session/index.ts"}        | ${/run in one direction only/}
+    ${"shared session part imports a room"}             | ${`${RENDERER}/session/Minimap.tsx`}       | ${"../rooms/timeline/index.ts"} | ${/run in one direction only/}
+    ${"package from outside"}                           | ${`${RENDERER}/ui/Button.tsx`}             | ${"react"}                      | ${null}
+    ${"shared types of the app"}                        | ${`${RENDERER}/platform/platform.ts`}      | ${"../../shared/api.ts"}        | ${null}
   `("$scenario", ({ file, imported, message }) => {
     const problem = boundaryProblem(file, imported);
     if (message === null) expect(problem).toBeNull();
