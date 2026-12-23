@@ -23,6 +23,7 @@ import {
 } from "./export-names.ts";
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
 import { getOutPath } from "./export-write.ts";
+import type { FileState } from "./integrity.ts";
 import { toValidMontageFormat } from "./layout.ts";
 import { isSamePath } from "./same-path.ts";
 import { planOriginals, type OriginalCopy } from "./originals-copy.ts";
@@ -38,6 +39,8 @@ export interface ExportPlanOptions {
   sessionExportDir: string | null;
   /** The session as the export with these settings would tell it, if the caller has it already. */
   sessionTranscript?: SessionTranscript;
+  /** What the check of the originals before the export will probably find, for the companion log. */
+  originalStates?: ReadonlyMap<Id, FileState>;
 }
 
 /** The files of one export by name. */
@@ -184,7 +187,7 @@ function planUnchosenFile(
 function getNextExport(
   store: ProjectStore,
   sessionId: Id,
-  settings: ExportSettings,
+  { settings, originalStates }: Pick<ExportPlanOptions, "settings" | "originalStates">,
   sessionTranscript: SessionTranscript = createSessionTranscript(
     store,
     sessionId,
@@ -212,7 +215,7 @@ function getNextExport(
     store,
     sessionTranscript,
     exportNames.base,
-    getKnownAppliedVolumes(store, sessionId),
+    { appliedVolumes: getKnownAppliedVolumes(store, sessionId), originalStates },
     montageVideoOptions,
   );
   return { exportNames, reusableFileKeys };
@@ -228,9 +231,14 @@ function getNextExport(
 export function planExportFiles(
   store: ProjectStore,
   sessionId: Id,
-  { settings, lastExport, sessionExportDir, sessionTranscript }: ExportPlanOptions,
+  { settings, lastExport, sessionExportDir, sessionTranscript, originalStates }: ExportPlanOptions,
 ): PlannedExportFile[] {
-  const { exportNames, reusableFileKeys } = getNextExport(store, sessionId, settings, sessionTranscript);
+  const { exportNames, reusableFileKeys } = getNextExport(
+    store,
+    sessionId,
+    { settings, originalStates },
+    sessionTranscript,
+  );
   const lastFolder: LastFolder | null =
     sessionExportDir === null
       ? null

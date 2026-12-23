@@ -11,9 +11,12 @@ import {
   type Id,
   type ProjectStore,
   type Source,
+  type SourceKind,
 } from "@feldspur/core";
 import { formatAppliedVolumeText } from "./analyze.ts";
 import { formatExcelCsv } from "./csv.ts";
+import type { FileState } from "./integrity.ts";
+import { getOpenPointTexts } from "./open-points.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import type { Cell } from "./xlsx.ts";
 
@@ -63,15 +66,42 @@ export function getDocumentVariables(sessionTranscript: SessionTranscript, docum
   ];
 }
 
+/** The kind of one file, in words; the methods section (`methods-table.ts`) names the kinds of many. */
+const KIND_NAMES = {
+  audio: "Audio",
+  video: "Video",
+  photo: "Foto",
+  diary: "Tagebuch",
+  note: "Notiz",
+  gps: "GPS",
+  other: "Sonstiges",
+} as const satisfies Record<SourceKind, string>;
+
+/** What became of an original since collecting, in words. */
+const ORIGINAL_STATE_TEXTS = {
+  ok: "unverändert",
+  unchecked: "vorhanden, nicht geprüft",
+  changed: "geändert",
+  missing: "fehlt",
+  unreadable: "nicht lesbar",
+} as const satisfies Record<FileState, string>;
+
+/** What the companion log says beyond the session itself. */
+export interface CompanionLogDetails {
+  /** What is done to the sound of each recording; without it the column says “unverändert” (unchanged) everywhere. */
+  appliedVolumes?: ReadonlyMap<Id, AppliedVolume | null>;
+  /** The originals as the check before the export found them; without it the column stays empty. */
+  originalStates?: ReadonlyMap<Id, FileState>;
+}
+
 /**
  * Companion log: evidence per source (semicolon, UTF-8 with BOM for Excel). One row per source of the session, also for
- * those without a position on the timeline. Without `appliedVolumes` the volume column says “unverändert” (unchanged)
- * everywhere.
+ * those without a position on the timeline.
  */
 export function formatProtocolCsv(
   store: ProjectStore,
   sessionTranscript: SessionTranscript,
-  appliedVolumes: Map<Id, AppliedVolume | null> = new Map(),
+  { appliedVolumes = new Map(), originalStates = new Map() }: CompanionLogDetails = {},
 ): string {
   const { input, resolvedTimeline } = sessionTranscript;
   const devices = new Map(input.devices.map((device) => [device.id, device]));
@@ -82,6 +112,7 @@ export function formatProtocolCsv(
     "Datei",
     "Originalpfad",
     "SHA-256",
+    "Original bei der Ausgabe",
     "Gerät",
     "Person",
     "Beginn (Uhrzeit)",
@@ -89,6 +120,7 @@ export function formatProtocolCsv(
     "Unsicherheit",
     "Zeit stammt aus",
     "Uhrkorrektur",
+    "Offene Punkte",
     "Im Montagevideo ab",
     "Teil von",
     "setzt fort",
@@ -149,16 +181,19 @@ export function formatProtocolCsv(
   );
   if (withContext) head.push("Rolle", "Kontext", "Kontext entstanden");
   const getSourceLabel = (id: Id | null) => (id ? (input.sources.find((source) => source.id === id)?.label ?? "") : "");
+  const openPointTexts = getOpenPointTexts(store, sessionTranscript);
   const rows = input.sources.map((source) => {
+    const originalState = originalStates.get(source.id);
     const placement = resolvedTimeline.placements.get(source.id);
     const device = source.deviceId ? devices.get(source.deviceId) : undefined;
     const at = placement ? sessionTranscript.plan.toMontageMs(placement.startPlainDateTimeMs, source.id) : null;
     return [
       source.label,
-      source.kind,
+      KIND_NAMES[source.kind],
       source.fileName,
       source.originalPath,
       source.sha256,
+      originalState ? ORIGINAL_STATE_TEXTS[originalState] : "",
       device?.label ?? "",
       device?.personId ? (persons.get(device.personId) ?? "") : "",
       placement ? toPlainTimeString(placement.startPlainDateTimeMs) : "",
@@ -171,6 +206,7 @@ export function formatProtocolCsv(
           ? `Kontext, bewusst ohne Uhrzeit${contextResting.get(source.id) != null ? ` (Lage ${toPlainTimeString(contextResting.get(source.id)!)} ruht)` : ""}`
           : "keine Zeit"),
       placement && placement.deviceCorrectionMs ? formatDuration(placement.deviceCorrectionMs, { sign: true }) : "",
+      openPointTexts.get(source.id) ?? "",
       at === null ? "" : formatDuration(at),
       getSourceLabel(source.mainImageId),
       getSourceLabel(source.continuesSourceId),

@@ -21,6 +21,7 @@ import {
   getQuickFileCheck,
   verifyOriginal,
   type FileCheck,
+  type FileState,
   type Mismatch,
 } from "@feldspur/media";
 import type { FileCheckPhase, OriginalsCheck, OriginalsSearch } from "../shared/api.ts";
@@ -49,6 +50,16 @@ const NEW_VERSION_LABEL = "Neue Fassung einer Originaldatei übernommen";
 /** Quick state of all sources of a session (without reading the files). */
 export function getQuickFileChecks(sources: Source[]): Map<Id, FileCheck> {
   return new Map(sources.map((source) => [source.id, getQuickFileCheck(source, hashCache)]));
+}
+
+/**
+ * What the check of the originals before an export will probably find, without reading the files: one that is there in
+ * its size and was not checked yet counts as unchanged.
+ */
+export function getExpectedOriginalStates(sources: Source[]): Map<Id, FileState> {
+  return new Map(
+    [...getQuickFileChecks(sources)].map(([sourceId, { state }]) => [sourceId, state === "unchecked" ? "ok" : state]),
+  );
 }
 
 /** Sort check results for the UI: what blocks the export and what is merely noticeable. */

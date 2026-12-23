@@ -47,7 +47,8 @@ import {
  * even where nothing exported changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames'
  * `scanPageIndex` (before `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources'
  * `mainImageId` (before `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack
- * in the entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was
+ * in the entries' images and the document name without “Feldtag_” in the document variables, the German names of the kinds, the open points and the
+ * (here always empty) state of the originals in the companion log joined 4 while it was
  * unreleased.
  */
 export const FINGERPRINT_VERSION = 4;
@@ -111,7 +112,8 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
       devices: sessionTranscript.input.devices,
       persons,
       levels,
-      // Companion log computed here without the applied volume; the measured volume levels go in via `levels`.
+      // Companion log computed here without the applied volume; the measured volume levels go in via `levels`, the
+      // state of the originals via their stamps.
       protocol: formatProtocolCsv(store, sessionTranscript),
       variables: getDocumentVariables(sessionTranscript, getBaseName(store, sessionTranscript)),
       ...(Object.keys(dataset).length ? { dataset } : {}),

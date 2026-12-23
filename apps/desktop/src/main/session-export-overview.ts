@@ -21,6 +21,7 @@ import { estimateMontageRenderDurationMs } from "./export-duration.ts";
 import { getSessionExportDir, getExportDirState } from "./export-folder.ts";
 import { getChosenMontageMode, getExportSettings, getExportStatus, getMontageFormat } from "./export-settings.ts";
 import { estimateExportDurationMs, getExportWorkload, type ExportWorkload } from "./export-workload.ts";
+import { getExpectedOriginalStates } from "./originals.ts";
 import { estimateMontageSize } from "./montage-size.ts";
 
 /** What the next export of a session would do with the project's defaults. */
@@ -65,6 +66,7 @@ export function getNextSessionExport(store: ProjectStore, sessionId: string): Ne
     lastExport,
     sessionExportDir,
     sessionTranscript,
+    originalStates: getExpectedOriginalStates(sessionTranscript.input.sources),
   }).map((plannedFile): PlannedExportFile => {
     const sizeBytes = estimatedBytes[plannedFile.kind];
     if (plannedFile.sizeBytes !== null || sizeBytes === undefined) return plannedFile;
@@ -152,7 +154,7 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
     montageId,
     plannedExportFiles: nextSessionExport.plannedExportFiles,
     montageDurationMs,
-    formsEpisodes: store.getSession(sessionId).episodes,
+    formsEpisodes: sessionTranscript.episodes,
     sessionTranscriptLineCount: sessionTranscript.entries.length,
     // A card between episodes has no origin; it never comes first.
     firstSessionTranscriptLinePlainDateTimeMs:

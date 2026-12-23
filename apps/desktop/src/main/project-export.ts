@@ -38,6 +38,7 @@ import {
   getExportWorkload,
   type ExportWorkload,
 } from "./export-workload.ts";
+import { getExpectedOriginalStates } from "./originals.ts";
 import {
   findForeignTopFile,
   getExportInFolder,
@@ -90,6 +91,7 @@ function getWorkloadInFolder(
     lastExport: store.getExportRecord(session.id),
     sessionExportDir: getSessionExportDir(store, session.id, dir, getBaseName(store, sessionTranscript)),
     sessionTranscript,
+    originalStates: getExpectedOriginalStates(sessionTranscript.input.sources),
   });
   return getExportWorkload(sessionTranscript, settings, plannedExportFiles);
 }

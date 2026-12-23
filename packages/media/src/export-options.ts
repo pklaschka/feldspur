@@ -1,10 +1,11 @@
 /**
  * What an export is asked to do and what it answers (`exportSession`, `export.ts`).
  */
-import type { DatasetInfo, ReusableFileKeys, MontageMode, Person, Source } from "@feldspur/core";
+import type { DatasetInfo, Id, ReusableFileKeys, MontageMode, Person, Source } from "@feldspur/core";
 import type { ExportFileKind, ExportFileProgress } from "./export-files.ts";
 import type { ExportFolderState } from "./export-keep.ts";
 import type { ExportStep } from "./export-steps.ts";
+import type { FileState } from "./integrity.ts";
 import type { MontageFormat } from "./layout.ts";
 import type { MontagePosition, OverlayRenderer } from "./montage-video.ts";
 import type { ImageRef, SessionTranscript } from "./session-transcript.ts";
@@ -35,6 +36,8 @@ export interface ExportOptions {
   previousExport?: ExportFolderState;
   /** Write every file, also those that could stay in the folder. */
   rewriteAll?: boolean;
+  /** The originals as the check before the export found them, for the companion log. */
+  originalStates?: ReadonlyMap<Id, FileState>;
   /** What this computer learned about the estimated size of the montage video, for the space check; default: 1. */
   montageSizeFactor?: number;
   /** People entered as present in the field at the session, for LIESMICH and metadata. */

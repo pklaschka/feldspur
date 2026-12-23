@@ -45,6 +45,7 @@ import {
 import { getChosenMontageMode, getExportSettings, getMontageFormat } from "./export-settings.ts";
 import { getExportWorkload } from "./export-workload.ts";
 import { getSizeFactor, learnMontageSize } from "./montage-size.ts";
+import { getExpectedOriginalStates } from "./originals.ts";
 import { createProjectFolderTopGuard } from "./project-export-folder.ts";
 
 /** What the export of a session is given besides the session and the folder. */
@@ -118,6 +119,7 @@ async function writeSessionExport(
     lastExport: store.getExportRecord(sessionId),
     sessionExportDir: getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, plannedTranscript)),
     sessionTranscript: plannedTranscript,
+    originalStates: getExpectedOriginalStates(plannedTranscript.input.sources),
   });
   const exportWorkload = getExportWorkload(plannedTranscript, settings, plannedExportFiles, options.rewriteAll);
   const progress = createExportProgress(exportRunReporter, exportWorkload, runStretch);
@@ -145,6 +147,7 @@ async function writeSessionExport(
   const exportResult = await exportSession(store, sessionId, dir, {
     ...getExportContents(store, sessionId, settings),
     sessionTranscript,
+    originalStates: new Map(originalsCheck.checks.map((fileCheck) => [fileCheck.sourceId, fileCheck.state])),
     signal,
     overlay: askRendererForOverlays(webContents, signal),
     renderImage: askRendererForStills(webContents, signal),
