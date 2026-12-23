@@ -10,12 +10,13 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { ExportFileProgress } from "../src/export-files.ts";
@@ -193,6 +194,50 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // Then: no checksum list of the earlier export stands next to newer files
     expect(existsSync(join(day.outDir, "manifest-sha256.txt"))).toBe(false);
     expect(getRecord().files).not.toContain("manifest-sha256.txt");
+  });
+
+  it.each<{ what: string; step: string; move: (exportDay: ExportDay) => void; error: object }>([
+    {
+      what: "the folder is renamed while the video is rendered",
+      step: "montageVideo",
+      move: ({ outDir }) => renameSync(outDir, `${outDir} umbenannt`),
+      error: { code: "media/export.sessionExportDirGone" },
+    },
+    {
+      what: "the folder is deleted before the originals are copied",
+      step: "originalsCopy",
+      move: ({ outDir }) => rmSync(outDir, { recursive: true }),
+      error: { code: "media/export.sessionExportDirGone" },
+    },
+    {
+      what: "the drive with the export folder is unplugged",
+      step: "montageVideo",
+      move: ({ outDir }) => renameSync(dirname(outDir), `${dirname(outDir)} weg`),
+      error: { code: "media/export.exportDirMissing" },
+    },
+  ])("says so if $what", { timeout: 60_000 }, async ({ step, move, error }) => {
+    // Given
+    const exportDir = join(day.dir, `Ausgaben${branchNumber}`);
+    mkdirSync(exportDir);
+    const movedDay = { ...day, outDir: join(exportDir, BASE_NAME) };
+    let isMoved = false;
+    // When
+    const failedExport = exportDay(
+      movedDay,
+      { ...DAY_SETTINGS, originals: true },
+      {
+        onFiles: noteStates,
+        onProgress: (currentStep) => {
+          if (currentStep !== step || isMoved) return;
+          isMoved = true;
+          move(movedDay);
+        },
+      },
+    );
+    // Then: the cause is named, no file counts as finished, and the folder does not come back half empty
+    await expect(failedExport).rejects.toMatchObject(error);
+    expect(Object.values(states)).not.toContain("done");
+    expect(existsSync(movedDay.outDir)).toBe(false);
   });
 
   it("cancels while copying originals and keeps the copies that are complete", { timeout: 60_000 }, async () => {

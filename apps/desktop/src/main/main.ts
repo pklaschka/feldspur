@@ -9,10 +9,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { app, BrowserWindow, crashReporter, dialog, protocol } from "electron";
-import { pruneMontageCache, setLogEnabled, setToolPaths } from "@feldspur/media";
+import { toMilliseconds } from "@feldspur/core/time";
+import { pruneMontageCache, removeLeftWorkDirs, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
 import type { NativeTextKey } from "../shared/native-texts.ts";
-import { abortExport, isExportRunning } from "./export-run.ts";
+import { abortExport, isExportRunning, waitForExportRunEnd } from "./export-run.ts";
 import { getMontageCacheRoot } from "./export-folder.ts";
 import { createFileResponse } from "./media-response.ts";
 import { resolveToolPaths } from "./tools.ts";
@@ -274,6 +275,7 @@ void app.whenReady().then(async () => {
   setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS).unref();
   // Clear caches of sessions not exported for a long time; an error here does no harm.
   void pruneMontageCache(getMontageCacheRoot()).catch(() => {});
+  void removeLeftWorkDirs().catch(() => {});
 });
 
 // macOS: open a project from the Dock (“Recent”) or by double-clicking in the Finder.
@@ -287,4 +289,16 @@ app.on("open-file", (event, path) => {
 app.on("window-all-closed", () => {
   closeStore();
   app.quit();
+});
+
+/** How long quitting waits for a cancelled export to stop ffmpeg and delete what is half written. */
+const EXPORT_END_LIMIT_DURATION_MS = toMilliseconds({ seconds: 5 });
+
+app.on("will-quit", (event) => {
+  if (!isExportRunning()) return;
+  event.preventDefault();
+  abortExport();
+  const quit = () => app.exit();
+  setTimeout(quit, EXPORT_END_LIMIT_DURATION_MS);
+  void waitForExportRunEnd().then(quit);
 });

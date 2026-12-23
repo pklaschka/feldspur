@@ -13,6 +13,8 @@ export const EXPORT_ERRORS = defineErrors("media/export", {
   originalInFolder: state<{ fileName: string }>(),
   /** The folder the session's folder goes into is not there (a drive is unplugged). */
   exportDirMissing: outside<{ dir: string }>(),
+  /** The session's folder disappeared while the export wrote into it: renamed, moved or deleted. */
+  sessionExportDirGone: outside<{ folderName: string }>(),
   notEnoughSpace: outside<{ missingBytes: number; forWhat: ExportSpaceNeed }>(),
   pathTooLong: outside<{ longestPath: string }>(),
 });

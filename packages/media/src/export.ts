@@ -10,13 +10,14 @@
  * - `export-keep.ts`: which of them can stay from the last export
  * - `export-check.ts`, `export-space.ts`, `export-protection.ts`: what must hold before anything is written
  * - `export-folder.ts`, `export-write.ts`: creating each file complete, and the state of the folder
+ * - `export-work-dir.ts`: the folder for intermediate files
  * - `export-writers.ts`: one function per kind of file, `export-tables.ts` and `export-stills.ts` some of the content
  *
  * What the UI has to draw (overlays, PDF pages) comes in as a callback (`overlay`, `renderImage`).
  */
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { formatDuration, type Id, type ProjectStore } from "@feldspur/core";
 import { getSessionAppliedVolumes } from "./analyze.ts";
 import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
@@ -35,6 +36,7 @@ import { getBaseName } from "./export-names.ts";
 import { getChosenKinds, type ExportOptions, type ExportResult } from "./export-options.ts";
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
 import { renderExportStills } from "./export-stills.ts";
+import { createWorkDir, removeWorkDir } from "./export-work-dir.ts";
 import { EXPORT_FILE_WRITERS, getKnownChecksums, type ExportJob } from "./export-writers.ts";
 import { getOutPath, removeLeftPartFiles } from "./export-write.ts";
 import { DEFAULT_FORMAT } from "./layout.ts";
@@ -114,15 +116,15 @@ function logStart(
 }
 
 /**
- * Removes the working folder. After a cancellation ffmpeg on Windows briefly keeps files in it open (EBUSY): several
- * attempts; if it still fails, the folder stays in the temp directory rather than masking the actual error.
+ * What an error while writing means. If the folder itself is gone, that is what counts, not what the step at work then
+ * stumbled over (ffmpeg only says that it cannot open a file).
  */
-async function removeWorkDir(workDir: string): Promise<void> {
-  await rm(workDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).then(
-    () => log("export", `working folder removed`),
-    (error: unknown) =>
-      log("export", `working folder stays (${error instanceof Error ? error.message : String(error)})`),
-  );
+function getErrorWhileWriting(exportError: unknown, outDir: string): unknown {
+  if (existsSync(outDir)) return exportError;
+  const exportDir = dirname(outDir);
+  return existsSync(exportDir)
+    ? EXPORT_ERRORS.sessionExportDirGone({ folderName: basename(outDir) }, { cause: exportError })
+    : EXPORT_ERRORS.exportDirMissing({ dir: exportDir }, { cause: exportError });
 }
 
 /**
@@ -156,8 +158,9 @@ export async function exportSession(
     signal,
     onProgress: (done, total) => options.onProgress?.("volumeLevelMeasurement", done, total),
   });
-  const workDir = await mkdtemp(join(tmpdir(), "feldspur-export-"));
+  const workDir = await createWorkDir();
   let removeCreatedDirs: (() => Promise<void>) | undefined;
+  let isWriting = false;
   try {
     const persons = store.listPersons();
     const analyses = store.listAudioAnalyses(sessionId);
@@ -212,6 +215,7 @@ export async function exportSession(
     };
     // From here on the folder belongs to this export, also if it ends early.
     removeCreatedDirs = undefined;
+    isWriting = true;
     await writeFolder(exportJob, folderPlan, isProtected);
     options.onProgress?.("finished", 1, 1);
     const files = folder.getFinishedFileNames();
@@ -231,7 +235,10 @@ export async function exportSession(
       "export",
       `cancelled after ${logSince(started)}: ${exportError instanceof Error ? exportError.message : String(exportError)}`,
     );
-    throw toFriendlyWriteErrorIn(exportError, outDir);
+    throw toFriendlyWriteErrorIn(
+      isWriting && !signal?.aborted ? getErrorWhileWriting(exportError, outDir) : exportError,
+      outDir,
+    );
   } finally {
     await removeWorkDir(workDir);
   }
