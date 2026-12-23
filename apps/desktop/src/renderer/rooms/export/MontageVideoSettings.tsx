@@ -188,6 +188,7 @@ export function MontageVideoSettings(props: MontageVideoSettingsProps) {
   const { i18n } = useLingui();
   const [isOpenedByChange, setIsOpenedByChange] = useState(false);
   const settingsId = useId();
+  const summaryId = useId();
   const { projectExportDefaults } = props;
   if (props.isAlwaysOpen)
     return (
@@ -204,10 +205,12 @@ export function MontageVideoSettings(props: MontageVideoSettingsProps) {
   return (
     <div className={styles.montageVideoSettings}>
       <p className={styles.summary}>
-        <span>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</span>
+        <span id={summaryId}>{formatMontageVideoSettings(projectExportDefaults, isRealtime, i18n)}</span>
         <LinkButton
           aria-expanded={isOpenedByChange}
           aria-controls={settingsId}
+          // Read out alone, “Ändern” does not say what; the line before it does.
+          aria-describedby={summaryId}
           onClick={() => setIsOpenedByChange(!isOpenedByChange)}
         >
           {isOpenedByChange ? (

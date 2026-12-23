@@ -4,6 +4,7 @@
  * in each, what a failed export offers, the citation, and the room itself against the stand-ins of the main process.
  */
 import { i18n } from "@lingui/core";
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
@@ -269,7 +270,7 @@ describe("the room against the main process", () => {
       (box) => box.closest("li")?.querySelector("strong")?.textContent === "Montagevideo",
     );
     await click(videoBox);
-    await settle();
+    await act(settle);
     expect(setProjectExportDefaults).toHaveBeenCalledWith({ video: false, viewer: false });
     expect(document.querySelector("main")?.textContent).toContain("Der Viewer braucht das Montagevideo.");
   });
@@ -279,7 +280,7 @@ describe("the room against the main process", () => {
     const exportSession = vi.fn(stand.exportSession);
     await openApp(ROOM, PROJECT, { getSession: async () => VIEW, ...stand, exportSession });
     await click(getButton("Ausgeben"));
-    await settle();
+    await act(settle);
     expect(exportSession).toHaveBeenCalledWith(SESSION_ID, {});
   });
 
@@ -305,7 +306,7 @@ describe("the room against the main process", () => {
 
     // When
     await openRoom({ exportRun: { ...EXPORT_RUN, sessionId: otherSession.id } });
-    await settle();
+    await act(settle);
 
     // Then
     expect(getButton("Ausgeben")?.disabled).toBe(true);
@@ -322,7 +323,7 @@ describe("the room against the main process", () => {
         missingBytes: null,
       },
     });
-    await settle();
+    await act(settle);
     const alerts = document.querySelectorAll('main [role="alert"]');
     expect(alerts).toHaveLength(1);
     expect(alerts[0]!.textContent).toContain("Erneut versuchen");
@@ -344,7 +345,7 @@ describe("the room against the main process", () => {
         missingBytes: null,
       },
     });
-    await settle();
+    await act(settle);
     expect(document.querySelector('main [role="alert"]')?.textContent).toContain(
       "Feldspur findet den Ausgabeordner /Volumes/Feld/Ausgabe nicht.",
     );
@@ -355,11 +356,11 @@ describe("the room against the main process", () => {
     // Given
     const overview = await getOverview({ lastExport: LAST_EXPORT });
     await openRoom({}, { getSessionExportOverview: async () => overview, showSessionExportDir: async () => false });
-    await settle();
+    await act(settle);
 
     // When
     await click(getButton("Ordner zeigen"));
-    await settle();
+    await act(settle);
 
     // Then
     expect(getToasts()).toEqual([expect.stringContaining("Feldspur kann den Ordner nicht öffnen.")]);
@@ -385,7 +386,7 @@ describe("the room against the main process", () => {
       },
       { exportSession },
     );
-    await settle();
+    await act(settle);
     expect(document.querySelector('main [role="alert"]')?.textContent).toMatch(
       /fehlen 1,2\sGB Platz für das Montagevideo/,
     );
@@ -416,7 +417,7 @@ describe("the room against the main process", () => {
 
   it("names the system drive when space is missing there, and offers no other folder", async () => {
     await openRoom({ sessionExportOutcome: createSpaceFailure() });
-    await settle();
+    await act(settle);
     expect(getMainText()).toContain("Systemlaufwerk");
     expect(getMainText()).not.toContain("in den Ausgabeordner");
     expect(getButton("In anderen Ordner ausgeben…")).toBeUndefined();
@@ -428,14 +429,14 @@ describe("the room against the main process", () => {
     const exportSession = vi.fn(async () => null);
     const sessionExportOutcome = createSpaceFailure({ overrides: { videoHeight: 540 } });
     await openRoom({ sessionExportOutcome }, { exportSession });
-    await settle();
+    await act(settle);
     // When, Then
     await click(getButton("Dieses Mal in 360p ausgeben"));
     expect(exportSession).toHaveBeenLastCalledWith(SESSION_ID, {
       targetExportDir: "/Volumes/Feld/Ausgabe",
       overrides: { videoHeight: 360 },
     });
-    await settle();
+    await act(settle);
     await click(getButton("Platz geschaffen, erneut versuchen"));
     expect(exportSession).toHaveBeenLastCalledWith(SESSION_ID, {
       targetExportDir: "/Volumes/Feld/Ausgabe",
@@ -449,7 +450,7 @@ describe("the room against the main process", () => {
     const exportFiles = [{ kind: "sessionTranscript", name: "a.docx", state: "pending", sizeBytes: null } as const];
     const sessionExportOutcome = { kind: "cancelled", exportFiles, targetExportDir: "/Volumes/USB" } as const;
     await openRoom({ sessionExportOutcome }, { exportSession });
-    await settle();
+    await act(settle);
     expect(getMainText()).toContain("Es wurde noch nichts in den Ordner geschrieben.");
     // When
     await click(getButton("Erneut ausgeben"));
@@ -472,17 +473,25 @@ describe("the room against the main process", () => {
         ),
       },
     });
-    await settle();
+    await act(settle);
     // Then
     expect(getMainText()).toContain("Dabei wird aus dem Ordner gelöscht: Montagevideo (2,1 GB).");
     expect(getMainText()).toContain("wird aus dem Ordner gelöscht");
     expect(getMainText()).toContain("Im Ordner fehlt eine Datei der letzten Ausgabe: 2026-09-14_Wochenmarkt.docx");
   });
 
+  it("says at “Ändern” which settings it changes, also when read out alone", async () => {
+    await openRoom({ sessionExportOverview: await getOverview({ lastExport: { ...LAST_EXPORT, missingFileNames: ["a.docx"] } }) });
+    await act(settle);
+    const changeButton = document.querySelector("main li button[aria-expanded][aria-controls]");
+    const description = document.getElementById(changeButton?.getAttribute("aria-describedby") ?? "");
+    expect(description?.textContent).toContain("720p");
+  });
+
   it("suspects that the folder was moved once none of its files is left", async () => {
     const missingFileNames = Array.from({ length: LAST_EXPORT.fileCount }, (_, index) => `Datei ${index}`);
     await openRoom({ sessionExportOverview: await getOverview({ lastExport: { ...LAST_EXPORT, missingFileNames } }) });
-    await settle();
+    await act(settle);
     expect(getMainText()).toContain("Vielleicht wurde der Ordner verschoben oder umbenannt.");
   });
 
@@ -499,7 +508,7 @@ describe("the room against the main process", () => {
     } as const;
     const showInFolder = vi.fn(async () => {});
     await openRoom({ sessionExportOverview, sessionExportOutcome: written }, { showInFolder });
-    await settle();
+    await act(settle);
     expect(getMainText()).toContain(
       "Der frühere Ordner Feldtag_2026-09-14_Wochenmarkt liegt noch daneben. Feldspur löscht ihn nicht.",
     );
@@ -511,7 +520,7 @@ describe("the room against the main process", () => {
 
   it("says that the recordings are nothing but pauses, and leads to the timeline", async () => {
     await openRoom({ sessionExportOverview: { exportability: "onlyPauses" } });
-    await settle();
+    await act(settle);
     expect(getMainText()).toContain("Feldspur hört in den Aufnahmen dieses Einsatzes nur Pausen.");
     expect(document.querySelector('main a[href$="/timeline"]')?.textContent).toBe("Zur Zeitachse");
   });

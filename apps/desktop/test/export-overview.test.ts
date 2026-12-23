@@ -198,6 +198,22 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
     expect(getSession()).toMatchObject({ exportState: "stale" });
   });
 
+  it("says how much the export of all sessions deletes once a file is no longer chosen", async () => {
+    // Given
+    setDefaults({ exportDir: out });
+    await exportSession();
+    const getSession = () => getProjectExportOverview(store).sessions[0]!;
+    expect(getSession().deletedSizeBytes).toBeNull();
+    const record = store.getExportRecord(sessionId)!;
+    // When
+    setDefaults({ exportDir: out, readme: false });
+    // Then
+    expect(getSession()).toMatchObject({
+      exportState: "stale",
+      deletedSizeBytes: statSync(join(record.dir, "LIESMICH.html")).size,
+    });
+  });
+
   it("is stale for a project whose export folder is another one now", async () => {
     setDefaults({ exportDir: out });
     await exportSession();
