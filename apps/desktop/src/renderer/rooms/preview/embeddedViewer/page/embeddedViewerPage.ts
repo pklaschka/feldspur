@@ -38,8 +38,8 @@ function handleRoomMessage(message: RoomToEmbeddedViewerMessage): void {
     isContextWanted = message.isShowing;
     loadedEmbeddedViewer?.showContext(message.isShowing);
   } else if (message.type === "pause") loadedEmbeddedViewer?.pause();
-  else if (message.type === "runAction") loadedEmbeddedViewer?.runAction(message.action, message.trackIndex);
-  else if (message.type === "seek") loadedEmbeddedViewer?.seekToPlainDateTimeMs(message.plainDateTimeMs);
+  else if (message.type === "runAction") loadedEmbeddedViewer?.runAction(message.action, message.deviceTrackIndex);
+  else if (message.type === "seek") loadedEmbeddedViewer?.seekToPosition(message.positionSeconds);
   else if (message.type === "imageRefJPEG")
     loadedEmbeddedViewer?.showImageRefJPEG(message.imageRefIndex, message.jpegBytes);
 }

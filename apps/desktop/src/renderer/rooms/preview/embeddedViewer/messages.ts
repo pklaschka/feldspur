@@ -5,14 +5,14 @@
  * The viewer runs in a frame of its own so that it is the very script and skeleton of the exported HTML file. The
  * frame has no bridge to the main process (`window.feldspur` of the app does not exist there): whatever it needs or
  * triggers goes through the room as a message (`postMessage`). Both sides accept a message only from the other window
- * (`event.source`) and from their own origin (`event.origin === location.origin`).
+ * (`event.source`) and from the app's own origin (`isMessageFromOwnOrigin`).
  *
- * The room counts in session time (`PlainDateTimeMs`), the viewer in seconds of the montage; the room converts
+ * The room counts in session time (`PlainDateTimeMs`), the viewer in seconds of the montage (`…Seconds`, also its
+ * `ViewerViewState`). Every message speaks the viewer's scale, and only the room converts
  * (`montagePosition.ts`, `rememberedPreviewView.ts`).
  */
-import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
-import type { ViewerActionName } from "@feldspur/media/viewer-runtime";
+import type { ViewerActionName, ViewerViewState } from "@feldspur/media/viewer-runtime";
 import type { SessionPreview } from "../../../../shared/api.ts";
 
 /**
@@ -29,28 +29,6 @@ export const EMBEDDED_VIEWER_PAGE_ACTION_NAMES = {
 
 /** Name of something the room can have done in the frame: by the viewer's script or by the page around it. */
 export type EmbeddedViewerActionName = ViewerActionName | keyof typeof EMBEDDED_VIEWER_PAGE_ACTION_NAMES;
-
-/**
- * What is seen in the embedded viewer, in seconds of the montage (the viewer's own scale; `restore` of the viewer takes
- * it).
- */
-export interface ViewerViewState {
-  /** Playback position, in seconds from the start of the montage. */
-  positionSeconds: number;
-  /** “läuft mit”: the session transcript follows the playback. */
-  isFollowing: boolean;
-  /**
-   * The line at the top of the session transcript: its position in seconds of the montage and its distance to the
-   * upper edge of the list in px. `null`: none in particular, the current line counts.
-   */
-  topLine: { positionSeconds: number; offsetFromTopPx: number } | null;
-  /**
-   * The current line, as index in `SessionPreview.sessionTranscriptEntryOrigins`; `null`: none, or the position alone
-   * decides. Several lines can begin at the same time (a recording and a photo), and the position would always mean the
-   * last of them.
-   */
-  currentSessionTranscriptEntryIndex: number | null;
-}
 
 /** What the room gives the frame once after `ready`: everything to show, and where to open. */
 export interface LoadEmbeddedViewerMessage {
@@ -83,16 +61,17 @@ export type RoomToEmbeddedViewerMessage =
   /** Stop playing (the room is left). */
   | { type: "pause" }
   /**
-   * Do what a command of the app asks for. `trackIndex` (from 0, as in `SessionPreview.audioTrackIndexBySourceId`)
-   * only with `soloTrack` and `muteTrack`: that device track instead of the one under focus or pointer.
+   * Do what a command of the app asks for. `deviceTrackIndex` (from 0, counted from the top of the time line) only with
+   * `soloTrack` and `muteTrack`: that device track instead of the one under focus or pointer.
    */
-  | { type: "runAction"; action: EmbeddedViewerActionName; trackIndex?: number }
-  /** Go to this session time, with “läuft mit” on (a jump target arrived while the frame is open). */
-  | { type: "seek"; plainDateTimeMs: PlainDateTimeMs }
+  | { type: "runAction"; action: EmbeddedViewerActionName; deviceTrackIndex?: number }
+  /** Go to this position of the montage, with “läuft mit” on (a jump target arrived while the frame is open). */
+  | { type: "seek"; positionSeconds: number }
   /** Open or close the column “Kontext”. */
   | { type: "showContext"; isShowing: boolean }
   /**
-   * Answer to `imageRefJPEGNeeded`: the picture as JPEG (the buffer is transferred), or `null` when it could not be read.
+   * Answer to `imageRefJPEGNeeded`: the picture as JPEG (the buffer is transferred), or `null` when it could not be
+   * read.
    */
   | { type: "imageRefJPEG"; imageRefIndex: number; jpegBytes: ArrayBuffer | null };
 
@@ -108,11 +87,12 @@ export type EmbeddedViewerToRoomMessage =
   /** The column “Kontext” was opened or closed in the frame. */
   | { type: "contextShown"; isShowing: boolean }
   /**
-   * The pencil at a line was pressed; `sessionTranscriptEntryIndex` as in `SessionPreview.sessionTranscriptEntryOrigins`. Before it the frame has paused,
-   * made the line the current one and reported the view with “läuft mit” on and without `topLine`.
+   * The pencil at a line was pressed; the index is that of `SessionPreview.sessionTranscriptEntryOrigins`. Before it
+   * the frame has paused, made the line the current one and reported the view with “läuft mit” on and without
+   * `topLine`.
    */
   | { type: "editRequested"; sessionTranscriptEntryIndex: number }
-  /** “Uhr abgleichen” at a line whose file lies uncertain; `sessionTranscriptEntryIndex` as in `SessionPreview.sessionTranscriptEntryOrigins`. */
+  /** “Uhr abgleichen” at a line whose file lies uncertain; the index as for `editRequested`. */
   | { type: "deviceClockSyncRequested"; sessionTranscriptEntryIndex: number }
   /** “Im Material zeigen” in the note on originals that are not at their place. */
   | { type: "missingOriginalsRequested" }

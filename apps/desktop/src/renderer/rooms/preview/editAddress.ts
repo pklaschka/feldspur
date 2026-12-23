@@ -14,9 +14,10 @@ const getDeviceClocksTaskAddress = (sessionId: string, search: { source?: string
   ({ to: "/session/$sessionId/timeline/clocks", params: { sessionId }, search }) as const;
 
 /**
- * The address the pencil at a line leads to, by the line's origin (`SessionPreview.sessionTranscriptEntryOrigins`): a transcript line and
- * a diary entry open in the room “Transkription”, as does a photo (image description and stack live there); the start
- * of a recording, a sync signal and the head of an episode are shown on the time axis, in its task “Uhren”.
+ * The address the pencil at a line leads to, by the line's origin
+ * (`SessionPreview.sessionTranscriptEntryOrigins`): a transcript line and a diary entry open in the room
+ * “Transkription”, as does a photo (image description and stack live there); the start of a recording, a sync signal
+ * and the head of an episode are shown on the time axis, in its task “Uhren”.
  */
 export function getEditAddress(sessionId: string, origin: SessionTranscriptEntryOrigin) {
   if (origin.kind === "diary") return getTranscriptionAddress(sessionId, { diaryEntry: origin.id });

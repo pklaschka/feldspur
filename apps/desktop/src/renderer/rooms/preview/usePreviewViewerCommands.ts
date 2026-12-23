@@ -29,8 +29,8 @@ export function usePreviewViewerCommands(
       ...VIEWER_ACTION_BY_COMMAND.map(([command, action]) =>
         attachHandler(command, () => send({ type: "runAction", action })),
       ),
-      ...SOLO_TRACK_COMMANDS.map((command, trackIndex) =>
-        attachHandler(command, () => send({ type: "runAction", action: "soloTrack", trackIndex })),
+      ...SOLO_TRACK_COMMANDS.map((command, deviceTrackIndex) =>
+        attachHandler(command, () => send({ type: "runAction", action: "soloTrack", deviceTrackIndex })),
       ),
     ];
     return () => {

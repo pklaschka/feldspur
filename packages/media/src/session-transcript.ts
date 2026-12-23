@@ -1,15 +1,13 @@
 /**
  * Session transcript (= “Einsatztranskript”): everything of a session in one order, with the position in the montage
- * video.
- * From it the .docx for MAXQDA and the overlays in the video are created.
+ * video. From it the .docx for MAXQDA and the overlays in the video are created.
  *
- * Context: hub of the “Ausgeben” (export) step. `createSessionTranscript` reads the session from the project file,
- * has `packages/core/src/resolve.ts` compute the position of all sources from the time evidence and `planMontage`
- * (core)
- * plan the montage, and puts everything in one order. The result (`SessionTranscript`) is never stored,
- * but rebuilt whenever needed. Built on it: `export.ts` (all files of the export), `docx.ts`,
- * `montage-video.ts` and `montage-preview.ts`, `fcpxml.ts`, `viewer/html.ts`, `readme.ts`, `methods-summary.ts`
- * (overview) and `export-state.ts` (is the last export still current?), all in `packages/media/src/`.
+ * Context: hub of the “Ausgeben” (export) step. `createSessionTranscript` reads the session from the project file, has
+ * `packages/core/src/resolve.ts` compute the position of all sources from the time evidence and `planMontage` (core)
+ * plan the montage, and puts everything in one order. The result (`SessionTranscript`) is never stored, but rebuilt
+ * whenever needed. Built on it: `export.ts` (all files of the export), `docx.ts`, `montage-video.ts` and
+ * `montage-preview.ts`, `fcpxml.ts`, `viewer/html.ts`, `readme.ts`, `methods-summary.ts` (overview) and
+ * `export-state.ts` (is the last export still current?), all in `packages/media/src/`.
  *
  * The montage ID is also created here (`montage-id.ts`).
  */
@@ -30,13 +28,13 @@ import {
 import { getSessionEpisodes } from "./analyze.ts";
 import { formatContextBody, formatContextHeadDetails, getLabelledContextItems } from "./context.ts";
 import {
-  createDiaryEntries,
-  createSegmentEntries,
-  createSourceEntries,
-  createSyncEntries,
-  createTranscriptLineEntries,
-  type DraftEntry,
-  type EntryBasis,
+  createDiaryEntryDrafts,
+  createSegmentDrafts,
+  createSourceDrafts,
+  createSyncSignalDrafts,
+  createTranscriptLineDrafts,
+  type SessionTranscriptEntryDraft,
+  type SessionTranscriptEntryBasis,
 } from "./session-transcript-entries.ts";
 import { getDatasetLines, getSessionDataset } from "./dataset.ts";
 
@@ -128,8 +126,7 @@ export interface SessionTranscriptHeader {
   /**
    * Identifier of the export in three blocks, e.g. “FS-7KQ2-M9XD-3F8A”. The first two blocks describe the
    * montage (session, kind, position of the sources), the third the text state of the session transcript. Appears in
-   * the head
-   * of the document, in the viewer and in the document variables. Same state → same identifier.
+   * the head of the document, in the viewer and in the document variables. Same state → same identifier.
    */
   montageId: string;
   /**
@@ -150,8 +147,7 @@ export interface SessionTranscriptHeader {
 
 /**
  * Context item in the session transcript: stands before the first time mark, without time mark and without position in
- * the video.
- * Deliberately no SessionTranscriptEntry: those carry a position in the video and feed the overlays.
+ * the video. Deliberately no SessionTranscriptEntry: those carry a position in the video and feed the overlays.
  */
 export interface SessionTranscriptContext {
   /** Key of the context item; diary entries refer to it through this (`contextRefs`). */
@@ -218,6 +214,21 @@ export interface SessionTranscriptOptions {
 }
 
 /**
+ * How the montage of a session is made: cut by episodes only if the session forms episodes, otherwise in real time.
+ *
+ * @param montageMode The kind asked for; real time by default.
+ * @returns The options for `createSessionTranscript`, the same for export, preview and comparison with an export.
+ */
+export function getSessionTranscriptOptions(
+  store: ProjectStore,
+  sessionId: Id,
+  montageMode: MontageMode = "realtime",
+): Required<SessionTranscriptOptions> {
+  const { episodes } = store.getSession(sessionId);
+  return { montageMode: episodes ? montageMode : "realtime", episodes };
+}
+
+/**
  * Builds the session transcript from the current state of the project. Reads only from the project file (and, for notes
  * in the context, their original files); writes nothing. The same state yields the same montage ID.
  */
@@ -229,7 +240,7 @@ export function createSessionTranscript(
   const input = store.loadResolveInput(sessionId);
   const resolvedTimeline = resolveTimeline(input);
   const analyses = store.listAudioAnalyses(sessionId);
-  const loud = new Map(analyses.map((analysis) => [analysis.sourceId, analysis.loudInIdle]));
+  const loudEventsBySourceId = new Map(analyses.map((analysis) => [analysis.sourceId, analysis.loudInIdle]));
   const episodes = getSessionEpisodes(store, sessionId, { input, resolvedTimeline, analyses });
   const photos = new Set(
     input.sources.filter((source) => source.kind === "photo" && !source.mainImageId).map((source) => source.id),
@@ -253,7 +264,7 @@ export function createSessionTranscript(
         : resolvedTimeline.diary.get(id)?.notedAtPlainDateTimeMs,
     { montageMode: options.montageMode, lastEventPlainDateTimeMs: events.length ? Math.max(...events) : undefined },
   );
-  const named = plan.montageMode === "episodes" || options.episodes === true;
+  const areEpisodesNamed = plan.montageMode === "episodes" || options.episodes === true;
 
   const sourceById = new Map(input.sources.map((source) => [source.id, source]));
   const devices = new Map(input.devices.map((device) => [device.id, device]));
@@ -277,14 +288,21 @@ export function createSessionTranscript(
     images: contextItem.images,
   }));
 
-  const basis: EntryBasis = { input, resolvedTimeline, plan, sourceById, getPersonName, getSourceLabel };
+  const basis: SessionTranscriptEntryBasis = {
+    input,
+    resolvedTimeline,
+    plan,
+    sourceById,
+    getPersonName,
+    getSourceLabel,
+  };
   const contextNameByKey = new Map(labelledItems.map((labelledItem) => [labelledItem.item.key, labelledItem.name]));
-  const drafts: DraftEntry[] = [
-    ...createSegmentEntries(basis, named, loud),
-    ...createSourceEntries(basis),
-    ...createDiaryEntries(basis, scanPages, contextNameByKey),
-    ...createSyncEntries(basis),
-    ...createTranscriptLineEntries(basis, store.listTranscriptLines(sessionId)),
+  const drafts: SessionTranscriptEntryDraft[] = [
+    ...createSegmentDrafts(basis, areEpisodesNamed, loudEventsBySourceId),
+    ...createSourceDrafts(basis),
+    ...createDiaryEntryDrafts(basis, scanPages, contextNameByKey),
+    ...createSyncSignalDrafts(basis),
+    ...createTranscriptLineDrafts(basis, store.listTranscriptLines(sessionId)),
     {
       entry: {
         montageMs: plan.durationMs,
@@ -345,13 +363,13 @@ export function createSessionTranscript(
     ...(dataset.length ? { dataset } : {}),
   };
   // First the montage's identifier, then the block for the text: the video carries only the first (`montageVideoId`).
-  const montageVideoId = getMontageId(sessionId, plan, named, input.sources, resolvedTimeline);
+  const montageVideoId = getMontageId(sessionId, plan, areEpisodesNamed, input.sources, resolvedTimeline);
   // Images via the file's checksum, not via the source's internal identifier.
   const toImageKey = (imageRef: ImageRef) => [
     sourceById.get(imageRef.sourceId)?.sha256 ?? imageRef.sourceId,
     imageRef.diaryEntryFrame ? toFrameAsInMontageId(imageRef.diaryEntryFrame) : null,
   ];
-  const text = getTextBlock({
+  const textBlock = getTextBlock({
     ...stated,
     entries: entries.map((entry) => [
       entry.montageMs,
@@ -369,13 +387,13 @@ export function createSessionTranscript(
   return {
     header: {
       ...stated,
-      montageId: `${montageVideoId}-${text}`,
+      montageId: `${montageVideoId}-${textBlock}`,
       montageVideoId,
       montageModeLabel: MONTAGE_MODES[plan.montageMode],
       ...(context.length ? { contextCount: context.length } : {}),
     },
     plan,
-    episodes: named,
+    episodes: areEpisodesNamed,
     entries,
     context,
     input,

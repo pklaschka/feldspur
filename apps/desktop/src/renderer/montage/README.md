@@ -9,10 +9,11 @@ Dokument ohne React. Über die Tür von `session` lüde sie die Stylesheets alle
 deshalb nichts aus anderen Modulen ein, nur Typen aus `shared` und die Pakete, und jeder darf es über `index.ts`
 einbinden (`feldspur/module-boundaries`, Tabelle in `../README.md`).
 
-| Datei               | Aufgabe                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `overlayFrameAt.ts` | laufender Abschnitt an einer Stelle (`findShotIndexAt`), Einblendung in diesem Moment (`getOverlayFrameAt`) |
-| `index.ts`          | die Tür                                                                                                     |
+| Datei               | Aufgabe                                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `shots.ts`          | der laufende Abschnitt an einer Stelle (`findShotIndexAt`), die Aufnahmen, die die Montage spielt (`getMontagePreviewMediaBySourceId`) |
+| `overlayFrameAt.ts` | die Einblendung an einer Stelle (`getOverlayFrameAt`)                                                                                  |
+| `index.ts`          | die Tür                                                                                                                                |
 
 `getOverlayFrameAt(montagePreviewShot, montageMs)` liefert Uhrzeit, Art des Abschnitts, die laufenden Videos und die
 Tonquellen ohne eigenes Bild, in ganzen Sekunden ab Beginn des Abschnitts wie im Montagevideo.

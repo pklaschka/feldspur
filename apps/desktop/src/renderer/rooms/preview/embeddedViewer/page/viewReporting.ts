@@ -1,11 +1,15 @@
 /**
- * Tells the room what is seen in the embedded viewer: position, “läuft mit”, the current line and the line at the top of
- * the session transcript. The room remembers it, so the view is the same after a change of room or a reload of the frame.
+ * Tells the room what is seen in the embedded viewer: position, “läuft mit”, the current line and the line at the top
+ * of the session transcript. The room remembers it, so the view is the same after a change of room or a reload of the
+ * frame.
  */
 import { toMilliseconds } from "@feldspur/core/time";
-import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
-import type { ViewerViewState } from "../messages.ts";
-import { getLinePositionSeconds, TRANSCRIPT_LINE_SELECTOR, type SendToRoom } from "./viewerPage.ts";
+import type { ViewerHandle, ViewerViewState } from "@feldspur/media/viewer-runtime";
+import {
+  getSessionTranscriptLinePositionSeconds,
+  SESSION_TRANSCRIPT_LINE_SELECTOR,
+  type SendToRoom,
+} from "./viewerPage.ts";
 
 /** How often the page looks whether the view changed, in ms; a jump is reported at once. */
 const REPORT_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 400 });
@@ -20,32 +24,49 @@ function findTopLine(frameDocument: Document): ViewerViewState["topLine"] {
   const scroller = frameDocument.getElementById("scroll");
   if (!scroller) return null;
   const scrollerTop = scroller.getBoundingClientRect().top;
-  const transcriptLines = frameDocument.querySelectorAll<HTMLElement>(TRANSCRIPT_LINE_SELECTOR);
+  const sessionTranscriptLines = frameDocument.querySelectorAll<HTMLElement>(SESSION_TRANSCRIPT_LINE_SELECTOR);
   let firstIndex = 0;
-  let lastIndex = transcriptLines.length - 1;
+  let lastIndex = sessionTranscriptLines.length - 1;
   while (firstIndex < lastIndex) {
     const middleIndex = (firstIndex + lastIndex) >> 1;
-    if (transcriptLines[middleIndex]!.getBoundingClientRect().bottom > scrollerTop) lastIndex = middleIndex;
+    if (sessionTranscriptLines[middleIndex]!.getBoundingClientRect().bottom > scrollerTop) lastIndex = middleIndex;
     else firstIndex = middleIndex + 1;
   }
-  const topLine = transcriptLines[firstIndex];
+  const topLine = sessionTranscriptLines[firstIndex];
   if (!topLine) return null;
   return {
-    positionSeconds: getLinePositionSeconds(topLine),
+    positionSeconds: getSessionTranscriptLinePositionSeconds(topLine),
     offsetFromTopPx: Math.round(topLine.getBoundingClientRect().top - scrollerTop),
   };
 }
 
-/** Reports the view to the room: right away with `reportNow`, and by itself whenever it changed. */
+/** Reports the view to the room at once; by itself it is reported whenever it changed. */
 export interface ViewReporting {
+  /** Reports the view now, also when it did not change. */
+  reportNow: () => void;
   /**
-   * Reports the view now, also when it did not change.
-   *
-   * @param isAtCurrentLine The view to come back to is the current line with “läuft mit” on, wherever the list is
-   *   scrolled to (the room is about to be left through a line).
+   * Reports the current line as the view to come back to, with “läuft mit” on, wherever the list is scrolled to: the
+   * room is about to be left through this line.
    */
-  reportNow: (isAtCurrentLine?: boolean) => void;
+  reportCurrentLine: () => void;
 }
+
+/** What is seen in the viewer right now. */
+function getViewerViewState(frameDocument: Document, { state }: ViewerHandle): ViewerViewState {
+  return {
+    positionSeconds: state.time,
+    isFollowing: state.isFollowing,
+    topLine: findTopLine(frameDocument),
+    currentSessionTranscriptEntryIndex: state.currentIndex < 0 ? null : state.currentIndex,
+  };
+}
+
+/** What tells one report from the next: equal key, and the room knows this view already. */
+const getReportKey = (viewerViewState: ViewerViewState, isPlaying: boolean) =>
+  JSON.stringify([
+    { ...viewerViewState, positionSeconds: Math.round(viewerViewState.positionSeconds * POSITION_STEPS_PER_SECOND) },
+    isPlaying,
+  ]);
 
 /**
  * Starts reporting the view of the viewer in `frameWindow` to the room: every 400 ms if it changed, and right after a
@@ -62,53 +83,29 @@ export function startViewReporting(
   const frameDocument = frameWindow.document;
   let reportedKey = "";
   let reportedPositionSeconds = 0;
-  const report = (viewerViewState: ViewerViewState, isForced: boolean) => {
-    const isPlaying = viewerHandle.state.playing;
-    const key = JSON.stringify([
-      Math.round(viewerViewState.positionSeconds * POSITION_STEPS_PER_SECOND),
-      viewerViewState.isFollowing,
-      viewerViewState.topLine,
-      viewerViewState.currentSessionTranscriptEntryIndex,
-      isPlaying,
-    ]);
-    if (key === reportedKey && !isForced) return;
-    reportedKey = key;
+  const report = (viewerViewState: ViewerViewState) => {
+    const { isPlaying } = viewerHandle.state;
+    reportedKey = getReportKey(viewerViewState, isPlaying);
     reportedPositionSeconds = viewerViewState.positionSeconds;
     sendToRoom({ type: "viewChanged", viewerViewState, isPlaying });
   };
-  const getPositionSeconds = () => viewerHandle.state.time;
-  const getCurrentEntryIndex = () => (viewerHandle.state.currentIndex < 0 ? null : viewerHandle.state.currentIndex);
   const reportChange = () => {
     // While the viewer still restores a view unseen, there is nothing new to remember.
     if (frameDocument.getElementById("scroll")?.style.visibility === "hidden") return;
-    report(
-      {
-        positionSeconds: getPositionSeconds(),
-        isFollowing: viewerHandle.state.follow,
-        topLine: findTopLine(frameDocument),
-        currentSessionTranscriptEntryIndex: getCurrentEntryIndex(),
-      },
-      false,
-    );
+    const viewerViewState = getViewerViewState(frameDocument, viewerHandle);
+    if (getReportKey(viewerViewState, viewerHandle.state.isPlaying) !== reportedKey) report(viewerViewState);
   };
   frameWindow.setInterval(reportChange, REPORT_INTERVAL_DURATION_MS);
   // The viewer still sets “läuft mit” and the current line after it moved the video: report once it is through. What
-  // the pencil has reported meanwhile (`reportNow`, to come back to the line) is not reported over.
+  // the pencil has reported meanwhile (`reportCurrentLine`) is not reported over.
   video.addEventListener("seeked", () =>
     queueMicrotask(() => {
-      if (getPositionSeconds() !== reportedPositionSeconds) reportChange();
+      if (viewerHandle.state.time !== reportedPositionSeconds) reportChange();
     }),
   );
   return {
-    reportNow: (isAtCurrentLine = false) =>
-      report(
-        {
-          positionSeconds: getPositionSeconds(),
-          isFollowing: isAtCurrentLine || viewerHandle.state.follow,
-          topLine: isAtCurrentLine ? null : findTopLine(frameDocument),
-          currentSessionTranscriptEntryIndex: getCurrentEntryIndex(),
-        },
-        true,
-      ),
+    reportNow: () => report(getViewerViewState(frameDocument, viewerHandle)),
+    reportCurrentLine: () =>
+      report({ ...getViewerViewState(frameDocument, viewerHandle), isFollowing: true, topLine: null }),
   };
 }

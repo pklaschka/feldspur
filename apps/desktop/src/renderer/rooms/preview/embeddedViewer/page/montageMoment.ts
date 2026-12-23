@@ -1,6 +1,6 @@
 /**
  * What the montage plays at one of its positions: which originals run as picture, which only as sound, and where in
- * each file. Pure; `MontagePreviewPlayer` leads its media elements after it.
+ * each file. Pure; `MontageMediaElements` plays it.
  */
 import { MAX_TILES } from "@feldspur/media/layout";
 import type { MontagePreview, MontagePreviewMedia } from "../../../../../shared/api.ts";
@@ -21,8 +21,8 @@ export interface MontageMoment {
   /** The videos in the order of their cells (`getVideoTiles`), at most `MAX_TILES`. Each sounds from its own cell. */
   videos: RunningOriginal[];
   /**
-   * The audio sources that do not run as a video already, main source first. All of them, as in the mix of the montage video: a
-   * fifth video has no cell, but it is heard.
+   * The audio sources that do not run as a video already, main source first. All of them, as in the mix of the montage
+   * video: a fifth video has no cell, but it is heard.
    */
   sounds: RunningOriginal[];
 }

@@ -5,11 +5,29 @@
 import { ProjectStore, type MontageMode } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { formatPhotoStack } from "../src/image-description.ts";
-import { createSessionTranscript } from "../src/session-transcript.ts";
+import { createSessionTranscript, getSessionTranscriptOptions } from "../src/session-transcript.ts";
 
 const fakeSha256 = (seedNumber: number) => seedNumber.toString(16).padStart(64, "0");
 const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0) =>
   Date.UTC(2026, 8, 14, hours, minutes, seconds);
+
+describe("How the montage of a session is made", () => {
+  it.each`
+    episodes | askedMontageMode | montageMode   | reason
+    ${true}  | ${"episodes"}    | ${"episodes"} | ${"a session with episodes is cut as asked"}
+    ${true}  | ${"realtime"}    | ${"realtime"} | ${"a session with episodes is cut as asked"}
+    ${true}  | ${undefined}     | ${"realtime"} | ${"real time unless asked otherwise"}
+    ${false} | ${"episodes"}    | ${"realtime"} | ${"without episodes there is nothing to skip"}
+  `("episodes $episodes, asked for $askedMontageMode: $montageMode ($reason)", (row) => {
+    const store = ProjectStore.open(":memory:");
+    const sessionId = store.addSession({ title: "Test", date: "2026-09-14", episodes: row.episodes }).id;
+    expect(getSessionTranscriptOptions(store, sessionId, row.askedMontageMode)).toEqual({
+      montageMode: row.montageMode,
+      episodes: row.episodes,
+    });
+    store.close();
+  });
+});
 
 describe("Session transcript by episodes", () => {
   it("orders lines at the same position (interval card) by time of day, not by kind (issue #153)", () => {

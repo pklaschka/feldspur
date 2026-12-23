@@ -1,6 +1,7 @@
 /**
- * The made-up session of the designs `vorschau` and `vorschau-kontext` (Wochenmarkt, 14.09.2026) as a project in memory,
- * for `gallery-preview-fixture.ts`; its parts (project, devices, recordings) also make the poorer sessions there.
+ * The made-up session of the designs `vorschau` and `vorschau-kontext` (Wochenmarkt, 14.09.2026) as a project in
+ * memory, for `gallery-preview-fixture.ts`; its parts (project, devices, recordings) also make the poorer sessions
+ * there.
  */
 import { createHash } from "node:crypto";
 import { ProjectStore, type Source } from "@feldspur/core";

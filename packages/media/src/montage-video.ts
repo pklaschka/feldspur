@@ -34,7 +34,14 @@
  * viewer (`viewer/viewer-data.ts`); it stands in `montage-shots.ts`.
  */
 import { DEVICE_TRACK_KBPS, MIX_KBPS } from "./montage-size.ts";
-import { type MediaRef, type MontageShot, getDeviceTracks, getFrameDurationMs, planShots } from "./montage-shots.ts";
+import {
+  type MediaRef,
+  type MontageShot,
+  getDeviceTracks,
+  getFrameDurationMs,
+  planShots,
+  type MontageShotKind,
+} from "./montage-shots.ts";
 import { findVideoEncoder } from "./montage-encoder.ts";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
@@ -80,8 +87,8 @@ export interface OverlayFrame {
   montageMs: number;
   /** Date and time at the session's place at this position (`PlainDateTimeMs`); in cards the start of the interval. */
   plainDateTimeMs: PlainDateTimeMs;
-  /** episode: episode; gap: interval in real time; card: short card for an interval. */
-  kind: "episode" | "gap" | "card";
+  /** What kind of shot runs. */
+  kind: MontageShotKind;
   title: string;
   /** Text of a card. */
   body: string;

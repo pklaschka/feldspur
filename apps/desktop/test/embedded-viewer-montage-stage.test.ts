@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { toPlainDateTimeMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT } from "@feldspur/media/layout";
 import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../src/shared/api.ts";
-import { ORIGINAL_PROBLEMS } from "../src/renderer/rooms/preview/embeddedViewer/page/montageMediaElements.ts";
 import { getMontageMomentAt } from "../src/renderer/rooms/preview/embeddedViewer/page/montageMoment.ts";
 import { formatRecordingTag, MontageStage } from "../src/renderer/rooms/preview/embeddedViewer/page/montageStage.ts";
 
@@ -72,10 +71,10 @@ const MONTAGE_PREVIEW: MontagePreview = {
   ],
 };
 
-/** The stage at a position of the montage; `problemSourceId` names an original that is not at its place. */
+/** The stage at a position of the montage; `missingSourceId` names an original that is not at its place. */
 function showStageAt(montageMs: number, montageStage = createStage(), missingSourceId = "") {
   montageStage.show(getMontageMomentAt(MONTAGE_PREVIEW, montageMs), montageMs, (sourceId) =>
-    sourceId === missingSourceId ? ORIGINAL_PROBLEMS.missing : null,
+    sourceId === missingSourceId ? "missing" : null,
   );
   return montageStage;
 }

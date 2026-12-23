@@ -2,7 +2,7 @@
  * States of the gallery for the room “Vorschau” (preview): the room as it opens and with the column “Kontext”, what
  * stands in the viewer's place (placeholder, error, the two messages), the sessions that show less (an original gone,
  * nothing uncertain, one device), and the note in the lead in each of its wordings. The main process's answers are the
- * real ones of `previewFixture.ts`; the page in the frame is the viewer itself. Listed by `states.tsx`.
+ * real ones of `preview-fixture.ts`; the page in the frame is the viewer itself. Listed by `states.tsx`.
  */
 import type { ReactNode } from "react";
 import type { SessionView, SourceView } from "../../shared/api.ts";
@@ -19,7 +19,7 @@ import {
   SESSION_PREVIEW,
   SESSION_PREVIEW_STAND_INS,
   UNDATED_SESSION_PREVIEW,
-} from "./previewFixture.ts";
+} from "./preview-fixture.ts";
 import {
   PREVIEW_VIEW,
   PREVIEW_VIEW_ALL_CERTAIN,
@@ -127,8 +127,9 @@ const runContextCommand: Platform["onMenuCommand"] = (runCommand) => {
 };
 
 /**
- * The answers of a main process that can build the preview once in real time, and then no more. The preview is asked for
- * again when “Zwischenzeiten überspringen” goes on and off: `onMenuCommand` does that as soon as the viewer is loaded.
+ * The answers of a main process that can build the preview once in real time, and then no more. The preview is asked
+ * for again when “Zwischenzeiten überspringen” goes on and off: `onMenuCommand` does that as soon as the viewer is
+ * loaded.
  */
 function createFailingRebuildStandIns(): Pick<Platform, "getSessionPreview" | "onMenuCommand"> {
   let realtimeAnswerCount = 0;

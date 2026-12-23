@@ -207,9 +207,9 @@ export type {
 } from "@feldspur/media";
 
 /**
- * What the room “Vorschau” (preview) shows of a session (issue #131): the viewer in its app version and the montage for
- * playing from the originals. Built by `getSessionPreview` (`apps/desktop/src/main/session-preview.ts`), shown in a frame
- * of its own (`apps/desktop/src/renderer/rooms/preview/`).
+ * What the room “Vorschau” (preview) shows of a session (issue #131): the viewer in its app version and the montage
+ * for playing from the originals. Built by `getSessionPreview` (`apps/desktop/src/main/session-preview.ts`), shown in
+ * a frame of its own (`apps/desktop/src/renderer/rooms/preview/`).
  */
 export interface SessionPreview {
   /** Checksum over everything else in this answer; equal key: nothing to reload in the embedded viewer. */
@@ -218,7 +218,7 @@ export interface SessionPreview {
   bodyHtml: string;
   /** Playlist of the montage: shots with their videos and audio sources. */
   montagePreview: MontagePreview;
-  /** Pictures in the order of the `data-img` numbers; `isPDF`: FFmpeg cannot read it, pdf.js draws it. */
+  /** Pictures in the order of the `data-img` numbers. */
   imageRefs: SessionPreviewImageRef[];
   /** Origin per line of the session transcript (index like `data-i`); `null`: nothing to edit. */
   sessionTranscriptEntryOrigins: (SessionTranscriptEntryOrigin | null)[];

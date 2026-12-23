@@ -5,9 +5,11 @@
  */
 import { DEFAULT_FORMAT, MAX_TILES } from "./layout.ts";
 import { type Id, type Placement, type Source } from "@feldspur/core";
-import { type OverlayFrame } from "./montage-video.ts";
 import { type PlainDateTimeMs } from "@feldspur/core/time";
 import { type SessionTranscript } from "./session-transcript.ts";
+
+/** episode: episode; gap: interval in real time; card: short card for a skipped interval. */
+export type MontageShotKind = "episode" | "gap" | "card";
 
 /** Duration of one frame in ms at `fps` frames per second. */
 export const getFrameDurationMs = (fps: number) => 1000 / fps;
@@ -26,10 +28,10 @@ export interface MediaRef {
  * layout does not change (which videos in which cell, which audio sources).
  */
 export interface MontageShot {
-  /** Boundaries in frames from the start of the montage (`f1` exclusive). */
+  /** Boundaries in frames from the start of the montage; `endFrame` no longer belongs to the shot. */
   startFrame: number;
   endFrame: number;
-  kind: OverlayFrame["kind"];
+  kind: MontageShotKind;
   /** Time point at the start of the shot in session time (`plainDateTimeMs`); it runs along except in cards. */
   startPlainDateTimeMs: PlainDateTimeMs;
   title: string;

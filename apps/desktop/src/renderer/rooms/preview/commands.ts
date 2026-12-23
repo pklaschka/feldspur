@@ -1,8 +1,8 @@
 /**
  * Commands of the room “Vorschau”. They are registered here and listed in `shell/commands.ts`; the room attaches what
- * they do while it is open (`usePreviewCommands.ts`). Nearly all of them only ask the embedded viewer to do something
- * (`runAction`): the keys are bound in the app's registry, not in the frame, so the sheet “Alle Tasten”, the layout
- * test and the key itself cannot disagree.
+ * they do while it is open (`usePreviewViewerCommands.ts`). Nearly all of them only ask the embedded viewer to do
+ * something (`runAction`): the keys are bound in the app's registry, not in the frame, so the sheet “Alle Tasten”, the
+ * layout test and the key itself cannot disagree.
  *
  * Bare letters and digits are bound as positions (`[KeyE]`), arrows and function keys are the same on every layout.
  */
@@ -81,8 +81,8 @@ export const VIEWER_ACTION_BY_COMMAND = [
 ] as const satisfies readonly (readonly [Command, EmbeddedViewerActionName])[];
 
 /**
- * The commands on the digits 1 to 9 in the order of the device tracks: the command at index `trackIndex` lets only
- * that track be heard.
+ * The commands on the digits 1 to 9 in the order of the device tracks: the command at index `deviceTrackIndex` lets
+ * only that track be heard.
  */
 export const SOLO_TRACK_COMMANDS: readonly Command[] = [
   PREVIEW_COMMANDS.soloTrack1,

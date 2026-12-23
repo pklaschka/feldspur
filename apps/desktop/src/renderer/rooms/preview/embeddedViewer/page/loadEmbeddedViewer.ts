@@ -4,19 +4,20 @@
  * tooltips).
  */
 import { createBugError } from "@feldspur/core/errors";
-import type { PlainDateTimeMs } from "@feldspur/core/time";
-import { runViewer } from "@feldspur/media/viewer-runtime";
+import { runViewer, type ViewerHandle, type ViewerViewState } from "@feldspur/media/viewer-runtime";
+import { getMontagePreviewMediaBySourceId } from "../../../../montage/index.ts";
 import {
   EMBEDDED_VIEWER_PAGE_ACTION_NAMES,
   type EmbeddedViewerActionName,
   type LoadEmbeddedViewerMessage,
 } from "../messages.ts";
+import { reportContextColumn, showContextColumn } from "./contextColumn.ts";
 import { attachLineRequests } from "./lineRequests.ts";
-import { createMontagePreviewPlayer } from "./montagePreviewPlayer.ts";
+import { createMontagePreviewPlayer, type MontagePreviewPlayer } from "./montagePreviewPlayer.ts";
 import { showOriginalNotes } from "./originalNotes.ts";
 import { requestImageRefJPEGsInSight, type ImageRefJPEGs } from "./imageRefJPEGs.ts";
 import { startViewReporting } from "./viewReporting.ts";
-import { findCurrentTranscriptLine, getViewerHandle, type SendToRoom } from "./viewerPage.ts";
+import { findCurrentSessionTranscriptLine, getViewerHandle, type SendToRoom } from "./viewerPage.ts";
 import { addViewerStyle } from "./viewerStyle.ts";
 
 /** What the page can do with the viewer once it stands; one entry per message of the room after `load`. */
@@ -29,21 +30,10 @@ export interface LoadedEmbeddedViewer extends ImageRefJPEGs {
    * @param deviceTrackIndex Only with `soloTrack` and `muteTrack`: that device track of the time line, from 0.
    */
   runAction: (actionName: EmbeddedViewerActionName, deviceTrackIndex?: number) => void;
-  /** Goes to a session time, with “läuft mit” on. */
-  seekToPlainDateTimeMs: (plainDateTimeMs: PlainDateTimeMs) => void;
+  /** Goes to a position of the montage, in seconds from its start, with “läuft mit” on. */
+  seekToPosition: (positionSeconds: number) => void;
   /** Opens or closes the column “Kontext”. */
   showContext: (isShowing: boolean) => void;
-}
-
-/**
- * The file name of each original of the montage, by source id: for the note on an original that cannot be played.
- */
-function getFileNameBySourceId(message: LoadEmbeddedViewerMessage): Map<string, string> {
-  const fileNameBySourceId = new Map<string, string>();
-  for (const montagePreviewShot of message.sessionPreview.montagePreview.shots)
-    for (const montagePreviewMedia of [...montagePreviewShot.videos, ...montagePreviewShot.audios])
-      fileNameBySourceId.set(montagePreviewMedia.sourceId, montagePreviewMedia.fileName);
-  return fileNameBySourceId;
 }
 
 /** Gives the controls that are commands of the app the tooltips the room sent, with the keys of this keyboard. */
@@ -58,76 +48,67 @@ function setTooltips(
 }
 
 /**
- * Whether this is an element that can hold the focus. Asked by what it can do, not with `instanceof`: the element is of
- * the frame's document, whose `HTMLElement` is another than this script's wherever the two documents differ.
+ * Builds the playback of the montage on the stage of the skeleton. An original that cannot be played is noted in the
+ * page and told to the room.
  */
-const isHTMLElement = (element: Element | null): element is HTMLElement =>
-  element !== null && "focus" in element && "blur" in element;
-
-/** Tells the room when the column “Kontext” opens or closes in the frame (`#app[data-context]`). */
-function reportContext(frameDocument: Document, sendToRoom: SendToRoom): void {
-  const appElement = frameDocument.getElementById("app");
-  if (!appElement) return;
-  let isShowing = appElement.dataset.context === "open";
-  new MutationObserver(() => {
-    const isNowShowing = appElement.dataset.context === "open";
-    if (isNowShowing === isShowing) return;
-    isShowing = isNowShowing;
-    sendToRoom({ type: "contextShown", isShowing });
-  }).observe(appElement, { attributes: true, attributeFilter: ["data-context"] });
-}
-
-/**
- * Puts the viewer into the page of `frameWindow` and starts it at the view the room names. Call it once per
- * document. The room hears `viewChanged` as soon as the viewer shows the preview.
- */
-// long-function: the steps of building the page in their order; each is one call
-export function loadEmbeddedViewer(
-  frameWindow: Window,
+function createPlayer(
+  frameDocument: Document,
   message: LoadEmbeddedViewerMessage,
   sendToRoom: SendToRoom,
-): LoadedEmbeddedViewer {
-  const frameDocument = frameWindow.document;
-  const { sessionPreview } = message;
-  addViewerStyle(frameDocument);
-  // The skeleton comes finished from the main process (`getViewerParts`); every text in it is escaped there.
-  frameDocument.body.innerHTML = sessionPreview.bodyHtml;
-
-  const fileNameBySourceId = getFileNameBySourceId(message);
+): MontagePreviewPlayer {
+  const { montagePreview, audioTrackIndexBySourceId } = message.sessionPreview;
   const originalNotes = showOriginalNotes(frameDocument, message.missingSourceIds.length, sendToRoom);
-  const montagePreviewPlayer = createMontagePreviewPlayer({
+  const montagePreviewMediaBySourceId = getMontagePreviewMediaBySourceId(montagePreview);
+  return createMontagePreviewPlayer({
     stageElement: frameDocument.getElementById("video-element")!,
-    montagePreview: sessionPreview.montagePreview,
+    montagePreview,
     montageOriginals: {
       mediaAddressBySourceId: message.mediaAddressBySourceId,
       appliedVolumeBySourceId: message.appliedVolumeBySourceId,
       missingSourceIds: new Set(message.missingSourceIds),
-      audioTrackIndexBySourceId: sessionPreview.audioTrackIndexBySourceId,
+      audioTrackIndexBySourceId,
     },
     onUnplayable: (sourceId) => {
-      originalNotes.addUnplayable(fileNameBySourceId.get(sourceId) ?? sourceId);
+      originalNotes.addUnplayable(montagePreviewMediaBySourceId.get(sourceId)?.fileName ?? sourceId);
       sendToRoom({ type: "unplayable", sourceId });
     },
   });
+}
+
+/** Starts the viewer's script on the skeleton in the page and shows the view the room names. */
+function startViewer(
+  frameWindow: Window,
+  montagePreviewPlayer: MontagePreviewPlayer,
+  viewerViewState: ViewerViewState | null,
+): ViewerHandle {
   // There is no video file to grant in the app: the player plays the device tracks itself.
   runViewer(
     () => Promise.reject(createBugError("rooms/preview", "the embedded viewer has no video file to read")),
     montagePreviewPlayer,
   );
   const viewerHandle = getViewerHandle(frameWindow);
-  if (message.viewerViewState)
-    viewerHandle.restore({
-      t: message.viewerViewState.positionSeconds,
-      follow: message.viewerViewState.isFollowing,
-      top: message.viewerViewState.topLine && {
-        t: message.viewerViewState.topLine.positionSeconds,
-        dy: message.viewerViewState.topLine.offsetFromTopPx,
-      },
-      line: message.viewerViewState.currentSessionTranscriptEntryIndex ?? undefined,
-    });
+  if (viewerViewState) viewerHandle.restore(viewerViewState);
+  return viewerHandle;
+}
 
+/**
+ * Puts the viewer into the page of `frameWindow` and starts it at the view the room names. Call it once per
+ * document. The room hears `viewChanged` as soon as the viewer shows the preview.
+ */
+export function loadEmbeddedViewer(
+  frameWindow: Window,
+  message: LoadEmbeddedViewerMessage,
+  sendToRoom: SendToRoom,
+): LoadedEmbeddedViewer {
+  const frameDocument = frameWindow.document;
+  addViewerStyle(frameDocument);
+  // The skeleton comes finished from the main process (`getViewerParts`); every text in it is escaped there.
+  frameDocument.body.innerHTML = message.sessionPreview.bodyHtml;
+
+  const montagePreviewPlayer = createPlayer(frameDocument, message, sendToRoom);
+  const viewerHandle = startViewer(frameWindow, montagePreviewPlayer, message.viewerViewState);
   setTooltips(frameDocument, message.tooltipByViewerAction);
-  reportContext(frameDocument, sendToRoom);
+  reportContextColumn(frameDocument, sendToRoom);
   const viewReporting = startViewReporting(frameWindow, viewerHandle, montagePreviewPlayer.video, sendToRoom);
   const lineRequests = attachLineRequests({
     frameDocument,
@@ -148,20 +129,8 @@ export function loadEmbeddedViewer(
       if (actionName === EMBEDDED_VIEWER_PAGE_ACTION_NAMES.editCurrentLine) lineRequests.editCurrentLine();
       else viewerHandle.run(actionName, deviceTrackIndex);
     },
-    seekToPlainDateTimeMs: (plainDateTimeMs) =>
-      viewerHandle.seek(viewerHandle.getSecondsAtPlainDateTimeMs(plainDateTimeMs), true),
-    showContext: (isShowing) => {
-      const isNowShowing = frameDocument.getElementById("app")?.dataset.context === "open";
-      if (isShowing === isNowShowing) return;
-      // The viewer moves the focus into the column it opens, as someone opening it by hand wants. Here the room
-      // brings back what was open before: the focus stays where it is (the current line, or outside the frame).
-      const focusedElement = frameDocument.activeElement;
-      viewerHandle.toggleContext(isShowing);
-      if (!isShowing || frameDocument.activeElement === focusedElement) return;
-      if (isHTMLElement(focusedElement) && focusedElement !== frameDocument.body)
-        focusedElement.focus({ preventScroll: true });
-      else if (isHTMLElement(frameDocument.activeElement)) frameDocument.activeElement.blur();
-    },
+    seekToPosition: (positionSeconds) => viewerHandle.seek(positionSeconds, { shouldFollow: true }),
+    showContext: (isShowing) => showContextColumn(frameDocument, viewerHandle, isShowing),
   };
 }
 
@@ -176,7 +145,7 @@ function focusCurrentLine(frameWindow: Window): void {
     frameWindow.requestAnimationFrame(() => focusCurrentLine(frameWindow));
     return;
   }
-  const currentLine = findCurrentTranscriptLine(frameWindow.document);
+  const currentLine = findCurrentSessionTranscriptLine(frameWindow.document);
   if (!currentLine) return;
   currentLine.tabIndex = -1;
   frameWindow.focus();

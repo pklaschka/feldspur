@@ -15,10 +15,10 @@ import styles from "./PreviewLead.module.css";
 
 /**
  * The line at the top of the room “Vorschau”: the room's heading “Hier kommt alles zusammen.”, the sentence that
- * others get this same view as the viewer, the notes on files whose place is uncertain and on provisional episodes, and at the end the switch
- * “Zwischenzeiten überspringen”, which shows the montage cut by episodes (only here, not in the export). A session
- * that forms no episodes has nothing to skip: the switch is then locked and says so. The line wraps in a narrow window
- * instead of cutting anything off. The heading is where the focus lands when the room opens.
+ * others get this same view as the viewer, the notes on files whose place is uncertain and on provisional episodes, and
+ * at the end the switch “Zwischenzeiten überspringen”, which shows the montage cut by episodes (only here, not in the
+ * export). A session that forms no episodes has nothing to skip: the switch is then locked and says so. The line wraps
+ * in a narrow window instead of cutting anything off. The heading is where the focus lands when the room opens.
  *
  * @param props.headingId The id the heading gets, so the room can name itself by it.
  */

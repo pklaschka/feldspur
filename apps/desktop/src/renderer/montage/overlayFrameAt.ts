@@ -11,7 +11,8 @@ import type { MontagePreviewMedia, MontagePreviewShot } from "../../shared/api.t
  * The overlay at a position of the montage, as in the montage video: by whole seconds from the start of the shot. The
  * time of day runs along except in a card; each file has its position in the original.
  *
- * @param montagePreviewShot The shot that runs at `montageMs` (`findShotIndexAt`); before its start, its first second counts.
+ * @param montagePreviewShot The shot that runs at `montageMs` (`findShotIndexAt`); before its start, its first second
+ *   counts.
  * @param montageMs Position in the montage, in ms from its start.
  */
 export function getOverlayFrameAt(montagePreviewShot: MontagePreviewShot, montageMs: number): OverlayFrame {
@@ -36,18 +37,3 @@ export function getOverlayFrameAt(montagePreviewShot: MontagePreviewShot, montag
     sounds: montagePreviewShot.audios.filter((audio) => !shownSourceIds.has(audio.sourceId)).map(toOverlayMedia),
   };
 }
-
-/**
- * Which shot runs at a position of the montage.
- *
- * @param shots The shots in their order, without gaps between them (`MontagePreview.shots`).
- * @param montageMs Position in the montage, in ms from its start.
- * @returns The index in `shots`: the first before the start, the last after the end; -1 without shots.
- */
-export const findShotIndexAt = (shots: readonly MontagePreviewShot[], montageMs: number): number =>
-  shots.length === 0
-    ? -1
-    : Math.max(
-        0,
-        shots.findLastIndex((shot) => shot.fromMontageMs <= montageMs),
-      );

@@ -6,6 +6,7 @@
  */
 import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type { MontagePreview, MontagePreviewShot } from "../../../shared/api.ts";
+import { findShotIndexAt } from "../../montage/index.ts";
 
 /** Whether a shot stands for a skipped gap: a card that shows the start of the gap, however far it has run. */
 const isGapCard = (montagePreviewShot: MontagePreviewShot) => montagePreviewShot.kind === "card";
@@ -21,8 +22,7 @@ export function getPlainDateTimeMsAtMontageMs(
   montagePreview: MontagePreview,
   montageMs: number,
 ): PlainDateTimeMs | null {
-  const montagePreviewShot =
-    montagePreview.shots.find((candidate) => montageMs < candidate.toMontageMs) ?? montagePreview.shots.at(-1);
+  const montagePreviewShot = montagePreview.shots[findShotIndexAt(montagePreview.shots, montageMs)];
   if (!montagePreviewShot) return null;
   if (isGapCard(montagePreviewShot)) return montagePreviewShot.startPlainDateTimeMs;
   const shotDurationMs = montagePreviewShot.toMontageMs - montagePreviewShot.fromMontageMs;

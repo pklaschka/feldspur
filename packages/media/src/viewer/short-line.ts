@@ -8,23 +8,11 @@
  * Built from the line's origin and the session's sources, not by taking the full wording apart: only the two time
  * texts that exist as text alone are read back (`getDiaryTimesText`).
  */
-import type { Id } from "@feldspur/core";
-import { toPlainTimeString } from "@feldspur/core";
+import { toPlainTimeString, type Id, type Source } from "@feldspur/core";
 import type { SessionTranscript, SessionTranscriptEntry } from "../session-transcript.ts";
 
-/** The kinds of things a short label names; the app colours the label by it (`.source-<kind>`). */
-const SHORT_LABEL_KINDS = {
-  /** An audio recording, “A-01”. */
-  audio: "audio",
-  /** A video recording, “V-02”. */
-  video: "video",
-  /** A photo, “F-010”. */
-  photo: "photo",
-  /** A diary entry, “T-02 · 2”. */
-  diary: "diary",
-} as const satisfies Record<string, string>;
-/** What a short label names (`SHORT_LABEL_KINDS`). */
-type ShortLabelKind = keyof typeof SHORT_LABEL_KINDS;
+/** What a short label names: a recording (“A-01”, “V-02”), a photo (“F-010”) or a diary entry (“T-02 · 2”). */
+type ShortLabelKind = Extract<Source["kind"], "audio" | "video" | "photo" | "diary">;
 
 /** A line of the session transcript in its short form. */
 export interface ShortLine {
@@ -51,8 +39,9 @@ function getDiaryTimesText(plainTimeString: string): string {
 }
 
 /**
- * The text of a diary line or a context item without the word “Volltext: ”: the full text is what one expects, so only what differs is
- * said (“Kurzform: …”, “nur Scan”, “Randnotiz: …”). Every entry and margin note begins its own line with its form.
+ * The text of a diary line or a context item without the word “Volltext: ”: the full text is what one expects, so only
+ * what differs is said (“Kurzform: …”, “nur Scan”, “Randnotiz: …”). Every entry and margin note begins its own line
+ * with its form.
  */
 export const omitFullTextLabel = (body: string): string =>
   body.replace(/^Volltext: /, "").replace(/^(Randnotiz: )Volltext: /gm, "$1");
@@ -110,7 +99,7 @@ export function getShortLine(
     const diaryEntryLabel = diaryEntryLabelById.get(origin.id);
     return diaryEntryLabel
       ? {
-          shortLabel: { text: diaryEntryLabel, kind: SHORT_LABEL_KINDS.diary },
+          shortLabel: { text: diaryEntryLabel, kind: "diary" },
           title: getDiaryTimesText(entry.plainTimeString),
           details: entry.head,
           body: omitFullTextLabel(entry.body),
@@ -122,7 +111,7 @@ export function getShortLine(
       ? sessionTranscript.input.sources.find(({ id }) => id === origin.id)
       : undefined;
   if (!source || (source.kind !== "audio" && source.kind !== "video" && source.kind !== "photo")) return null;
-  const shortLabel = { text: source.label, kind: SHORT_LABEL_KINDS[source.kind] };
+  const shortLabel = { text: source.label, kind: source.kind };
   if (entry.kind === "line") {
     const deviceLabel = sessionTranscript.input.devices.find((device) => device.id === source.deviceId)?.label;
     return {

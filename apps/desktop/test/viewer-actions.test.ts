@@ -10,7 +10,7 @@
  */
 import { ProjectStore } from "@feldspur/core";
 import { createSessionTranscript, getViewerParts, type getViewerData } from "@feldspur/media";
-import { runViewer, type ViewerHandle, type ViewerHost } from "@feldspur/media/viewer-runtime";
+import { runViewer, type ViewerHandle, type ViewerHost, type ViewerViewState } from "@feldspur/media/viewer-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 import { readMp4Audio } from "../../../packages/media/src/viewer/mp4-audio.ts";
 
@@ -18,6 +18,14 @@ const HOUR_MS = 3_600_000;
 /** Session time on the field day (or `day` of September 2026) as `PlainDateTimeMs`. */
 const getPlainDateTimeMsAt = (hours: number, minutes: number, seconds = 0, day = 14) =>
   Date.UTC(2026, 8, day, hours, minutes, seconds);
+
+/** A view to restore, following along; without a line the position decides which one is the current. */
+const createViewerViewState = (positionSeconds: number, currentLineIndex: number | null = null): ViewerViewState => ({
+  positionSeconds,
+  isFollowing: true,
+  topLine: null,
+  currentSessionTranscriptEntryIndex: currentLineIndex,
+});
 
 /** The data the page carries for its script (`ViewerData` in `viewer/viewer-data.ts`). */
 type ViewerData = ReturnType<typeof getViewerData>;
@@ -280,10 +288,10 @@ describe("Viewer: buttons « » and the timeline", () => {
 
   it("restores the current line that was seen, also when others begin at the same time", () => {
     const { viewer } = showViewer("realtime", {}, LINE_SECONDS_WITH_SAME_TIME);
-    viewer.restore({ t: 60, follow: true, line: 1 });
+    viewer.restore(createViewerViewState(60, 1));
     expect(viewer.state.currentIndex).toBe(1);
     // When: the line lies somewhere else by now, the position counts
-    viewer.restore({ t: 450, follow: true, line: 1 });
+    viewer.restore(createViewerViewState(450, 1));
     expect(viewer.state.currentIndex).toBe(4);
   });
 
@@ -304,7 +312,7 @@ describe("Viewer: buttons « » and the timeline", () => {
     vi.spyOn(scroller, "clientHeight", "get").mockReturnValue(1000);
     const scrollTo = vi.spyOn(scroller, "scrollTo").mockImplementation(() => {});
     // When: the text scrolls smoothly to the next line, but does not arrive
-    viewer.seek(60, true);
+    viewer.seek(60, { shouldFollow: true });
     expect(scrollTo).toHaveBeenCalled();
     const scrollTopBefore = scroller.scrollTop;
     vi.advanceTimersByTime(1000);
@@ -370,14 +378,14 @@ describe("Viewer: time of day field", () => {
     ({ cut, typedText, positionSeconds, shownPlainTime, toastText }) => {
       const { viewer } = showViewer(cut as keyof typeof SEGMENTS_BY_CUT);
       getElement("follow").click();
-      expect(viewer.state.follow).toBe(false);
+      expect(viewer.state.isFollowing).toBe(false);
       // When: the time is typed and confirmed
       typePlainTime(typedText as string);
       // Then: the position is there, the field shows the full time and keeps the focus, the text follows again
       expect(viewer.state.time).toBeCloseTo(positionSeconds as number, 3);
       expect(getPlainTimeField().value).toBe(shownPlainTime);
       expect(document.activeElement).toBe(getPlainTimeField());
-      expect(viewer.state.follow).toBe(true);
+      expect(viewer.state.isFollowing).toBe(true);
       expect(getPlainTimeField().hasAttribute("aria-invalid")).toBe(false);
       expect(getToastText()).toBe(toastText);
     },
@@ -464,17 +472,13 @@ describe("Viewer: time of day field", () => {
     expect(document.activeElement).toBe(getElement("play"));
   });
 
-  it("converts between session time and position in both directions", () => {
-    const { viewer } = showViewer("episodes");
-    for (const positionSeconds of [0, 450, 3599, 3605, 5000])
-      expect(viewer.getSecondsAtPlainDateTimeMs(viewer.getPlainDateTimeMsAt(positionSeconds))).toBeCloseTo(
-        positionSeconds,
-        3,
-      );
-    // Inside the skipped gap: the start of what follows; before the start and after the end: the ends
-    expect(viewer.getSecondsAtPlainDateTimeMs(getPlainDateTimeMsAt(11, 0))).toBe(3605);
-    expect(viewer.getSecondsAtPlainDateTimeMs(getPlainDateTimeMsAt(8, 0))).toBe(0);
-    expect(viewer.getSecondsAtPlainDateTimeMs(getPlainDateTimeMsAt(14, 0))).toBe(7205);
+  it.each([0, 450, 3599, 3605, 5000])("shows at %i s a time that, typed again, leads back there", (positionSeconds) => {
+    const { viewer } = showViewer("episodes", {}, []);
+    viewer.seek(positionSeconds);
+    const shownPlainTimeString = getPlainTimeField().value;
+    viewer.seek(6000);
+    typePlainTime(shownPlainTimeString);
+    expect(viewer.state.time).toBeCloseTo(positionSeconds, 3);
   });
 });
 
@@ -721,10 +725,10 @@ describe("Viewer: restoring the view", () => {
     // Given: the view is restored at the second line, and the list is still settling there
     const { viewer } = showViewer();
     const scroller = layOutLines();
-    viewer.restore({ t: LINE_SECONDS[1]!, follow: true });
+    viewer.restore(createViewerViewState(LINE_SECONDS[1]!));
     expect(scroller.style.visibility).toBe("hidden");
     // When: it is restored at the fourth line right away
-    viewer.restore({ t: LINE_SECONDS[3]!, follow: true });
+    viewer.restore(createViewerViewState(LINE_SECONDS[3]!));
     await waitForFrames(4);
     // Then: the fourth line stands a good quarter below the top edge, and the list shows again
     const fourthLineTop = 3 * LINE_HEIGHT - scroller.scrollTop;

@@ -6,30 +6,28 @@ der sie überdauert: die Wiedergabe und die Bauform für den Store eines Raums.
 
 **Nach außen** (`index.ts`):
 
-Daneben die schmale Tür `volume/index.ts` (`applyVolume`) für die Seite des eingebetteten Viewers
-(`rooms/preview/embeddedViewer/page`): sie läuft in einem eigenen Rahmen und darf weder React noch Stores laden.
-
 - `bridge()`: die echte Schnittstelle, für `main.tsx`.
 - `PlatformProvider`, `usePlatform()`: stellt sie bereit und holt sie.
 - `createFakePlatform(aufrufe)`: Attrappe für Tests und die Zustandsgalerie. Ein nicht vorgesehener Aufruf wirft.
 - `createQueryClient()`, `getProjectQuery()`, `setProject()`: der Projektstand im Zwischenspeicher von TanStack Query.
   `setProject()` wirft bei einem anderen Projekt alles weg, was zum alten gehörte.
 - `getHistoryQuery()`: die Schritte, die Rückgängig und Wiederholen als Nächstes träfen. Wird als Einziges nach jeder
-  Mutation neu gefragt, weil keine Antwort es mitbringt. `getSessionViewQuery()` holt die Ansicht eines Einsatzes, `setSessionView()` setzt sie ein.
-  Die Ansicht ist immer die letzte Antwort: was sich an ihr gegenüber früher geändert hat (`placementsBeforeChange`),
-  sagt der Hauptprozess selbst; niemand vergleicht dafür mit einer älteren Ansicht aus dem Zwischenspeicher.
+  Mutation neu gefragt, weil keine Antwort es mitbringt. `getSessionViewQuery()` holt die Ansicht eines Einsatzes,
+  `setSessionView()` setzt sie ein. Die Ansicht ist immer die letzte Antwort: was sich an ihr gegenüber früher
+  geändert hat (`placementsBeforeChange`), sagt der Hauptprozess selbst; niemand vergleicht dafür mit einer älteren
+  Ansicht aus dem Zwischenspeicher.
 - `getSessionPreviewQuery()`: was der Raum „Vorschau“ von einem Einsatz zeigt (Viewer und Montage zum Abspielen aus den
   Originalen), je eine Antwort mit und ohne Zwischenzeiten. Veraltet mit jeder neuen Ansicht des Einsatzes
   (`setSessionView()`) und mit neuen Hüllkurven (`invalidateEnvelopes()`); solange neu gefragt wird, bleibt die alte
   Antwort stehen. Ob sich etwas geändert hat, sagt ihr `contentKey`.
-- `invalidateOtherSessionViews()`: nach einem Schritt, der über den offenen Einsatz hinausreicht (Dateien in einen anderen
-  Einsatz, Rückgängig), gelten die Ansichten der anderen Einsätze als veraltet.
+- `invalidateOtherSessionViews()`: nach einem Schritt, der über den offenen Einsatz hinausreicht (Dateien in einen
+  anderen Einsatz, Rückgängig), gelten die Ansichten der anderen Einsätze als veraltet.
 - `removeSessionQueries()`: nach dem Löschen eines Einsatzes fällt alles unter seinem Schlüssel weg, auch die Hinweise,
   die nur im Zwischenspeicher leben; hier ist das breite Präfix gewollt.
 - `getCollectingQuery()`: das laufende Einsammeln (Fortschritt, „bricht ab“), wie der Hauptprozess es ansagt; einmal
   gefragt, danach hält `followCollecting()` es für die ganze App aktuell (`PlatformProvider`). `getCollectedQuery()`,
-  `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging (die Antwort des Hauptprozesses). `keepOtherDay()` räumt die Frage nach einem
-  anderen Tag weg.
+  `setCollected()`: wie das letzte Einsammeln eines Einsatzes ausging (die Antwort des Hauptprozesses).
+  `keepOtherDay()` räumt die Frage nach einem anderen Tag weg.
 - `getFileCheckRunQuery()`: was an Originalen läuft (prüfen, suchen) mit Fortschritt, wie der Hauptprozess es ansagt;
   einmal gefragt, danach hält `followFileCheckRun()` es aktuell (`PlatformProvider`). `getFileCheckOutcomeQuery()`,
   `setFileCheckOutcome()`: wie der letzte Lauf eines Einsatzes ausging (die Antwort des Hauptprozesses).
@@ -37,16 +35,16 @@ Daneben die schmale Tür `volume/index.ts` (`applyVolume`) für die Seite des ei
   wieder, gemerkt auf diesem Rechner (`stored.ts`); gezeichnet wird er mit `OneTimeHint` aus `ui`. `resetOneTimeHints()`
   für Tests.
 - `useSaveBeforeWindowCloses(sichern)`: sichert, was getippt ist, bevor das Fenster schließt oder ein anderes Projekt
-  öffnet (auch per Doppelklick auf die Datei, `main/project-switch.ts`). Nur nötig für Felder, die
-  nicht (nur) beim Verlassen sichern; das Feld mit dem Fokus verlässt `followWindowClosing()` selbst (`PlatformProvider`),
-  sobald der Hauptprozess das Schließen ansagt (`main/window-closing.ts`). Vorher läuft noch einmal, was das Band „Nicht
+  öffnet (auch per Doppelklick auf die Datei, `main/project-switch.ts`). Nur nötig für Felder, die nicht (nur) beim
+  Verlassen sichern; das Feld mit dem Fokus verlässt `followWindowClosing()` selbst (`PlatformProvider`), sobald der
+  Hauptprozess das Schließen ansagt (`main/window-closing.ts`). Vorher läuft noch einmal, was das Band „Nicht
   gespeichert“ hält. Schlägt etwas davon fehl, dauert es länger als fünf Sekunden oder steht noch Text nur in der
-  Oberfläche (`askBeforeLosingText(prüfen)`), fragt der Hauptprozess: „Zurück“ oder „Trotzdem schließen“ (bzw. „Trotzdem öffnen“).
-  Beim Abmelden oder Herunterfahren schließt das Fenster ebenso: unter Windows über `query-session-end`, unter Linux über
-  `powerMonitor` („shutdown“) und SIGTERM, unter macOS über das gewöhnliche Beenden. Das System wartet dabei nur eine
-  Weile. Verloren gehen kann Getipptes, wenn jemand das Herunterfahren trotzdem erzwingt, die Frist des Systems abläuft,
-  bevor gespeichert ist oder jemand auf die Frage geantwortet hat, oder der Strom ausfällt. Windows und macOS sind
-  darauf nicht getestet, unter Linux nur SIGTERM.
+  Oberfläche (`askBeforeLosingText(prüfen)`), fragt der Hauptprozess: „Zurück“ oder „Trotzdem schließen“ (bzw.
+  „Trotzdem öffnen“). Beim Abmelden oder Herunterfahren schließt das Fenster ebenso: unter Windows über
+  `query-session-end`, unter Linux über `powerMonitor` („shutdown“) und SIGTERM, unter macOS über das gewöhnliche
+  Beenden. Das System wartet dabei nur eine Weile. Verloren gehen kann Getipptes, wenn jemand das Herunterfahren
+  trotzdem erzwingt, die Frist des Systems abläuft, bevor gespeichert ist oder jemand auf die Frage geantwortet hat,
+  oder der Strom ausfällt. Windows und macOS sind darauf nicht getestet, unter Linux nur SIGTERM.
 - `PROJECT_SWITCH_META`: `meta` jeder Mutation, die ein anderes Projekt öffnet; sonst wartete das Sichern auf sie.
 - `getProjectOriginalsQuery()`, `setProjectOriginals()`, `invalidateProjectOriginals()`: wie die Originale des ganzen
   Projekts stehen (Seite „Originaldateien“).
@@ -65,26 +63,30 @@ Daneben die schmale Tür `volume/index.ts` (`applyVolume`) für die Seite des ei
 - `playback`, `usePlayback()`, `onPosition()`: die Wiedergabe (Position, läuft oder steht), außerhalb von React.
 - `useMediaAddress()`, `MediaAddressProvider`: die Adresse eines Originals für `<img>`, `<audio>`, `<video>`; die
   Zustandsgalerie setzt dort ein Ersatzbild ein.
-- `usePDFPagePainter()`, `PDFPagePainterProvider`: zeichnet eine Seite eines PDF-Scans auf ein Canvas (`PaintPDFPage`). In
-  der App macht das pdf.js aus dem Original (`pdfPages.tsx`, erst beim ersten PDF nachgeladen, Worker als `?url`);
-  Zustandsgalerie und Tests setzen dort ein Ersatzbild ein.
+- `usePDFPagePainter()`, `PDFPagePainterProvider`: zeichnet eine Seite eines PDF-Scans auf ein Canvas
+  (`PaintPDFPage`). In der App macht das pdf.js aus dem Original (`pdfPages.tsx`, erst beim ersten PDF nachgeladen,
+  Worker als `?url`); Zustandsgalerie und Tests setzen dort ein Ersatzbild ein.
 - `renderImageRefJPEG()`: ein Bild des Einsatztranskripts (`ImageRef`: Foto, Scan oder umrahmter Ausschnitt, auch aus
   einer PDF-Seite) als JPEG, für die Bilder im eingebetteten Viewer der Vorschau. Adresse und PDF-Zeichner reicht der
   Aufrufer herein (`useMediaAddress()`, `usePDFPagePainter()`), damit die Zustandsgalerie auch hier Ersatz bekommt.
 - `applyVolume()`, `releaseVolume()`: geben einem Player beim Anhören die Lautstärke, die die Aufnahme im Montagevideo
   hat (Web Audio), und nehmen ihn aus dem Graphen, solange er nicht gebraucht wird (ein späteres `applyVolume()`
-  verbindet ihn wieder, denn Web Audio nimmt ein Medienelement nur einmal an); `getAppliedVolumeOfSource()` liest sie aus der Ansicht, `createVolumeRouting()` baut die Kette für
-  einen eigenen `AudioContext`. Die Zahlen kommen aus `@feldspur/core` (`getAppliedVolume`), nicht von hier.
+  verbindet ihn wieder, denn Web Audio nimmt ein Medienelement nur einmal an); `getAppliedVolumeOfSource()` liest sie
+  aus der Ansicht, `createVolumeRouting()` baut die Kette für einen eigenen `AudioContext`. Die Zahlen kommen aus
+  `@feldspur/core` (`getAppliedVolume`), nicht von hier.
 - `getDeviceClockState()`: wie die Uhr eines Geräts steht (Referenzuhr, abgeglichen, Vorschlag, nicht abgeglichen), aus
   der Ansicht des Einsatzes gelesen; „Material“ und „Zeitachse“ sagen es beide, die Worte stehen dort.
   `findDeviceProposal()`: der Vorschlag, der für ein Gerät zählt (der sicherste, bei Gleichstand der erste, wie der
   Hauptprozess beim Übernehmen mehrerer wählt); steht hier, weil `getDeviceClockState()` seine Abweichung zeigt.
   `findAnchoredDevice()`: das Gerät, dessen Uhr ein Anker stellt; `getDeviceClockState()` zählt nur diese Anker
   („1 Anker“), nicht einen, der ein anderes Gerät an einer Datei dieses Geräts misst.
-- `setPendingUndoMessageText()`, `takePendingUndoMessageText()`: was ein Raum zu dem Schritt sagt, den er eben gemacht hat
-  („Handy Testperson A geht 0:12 vor. …“). Der Raum legt seine Sätze ab, der Rahmen holt sie für die Meldung mit
+- `setPendingUndoMessageText()`, `takePendingUndoMessageText()`: was ein Raum zu dem Schritt sagt, den er eben gemacht
+  hat („Handy Testperson A geht 0:12 vor. …“). Der Raum legt seine Sätze ab, der Rahmen holt sie für die Meldung mit
   „Rückgängig“ ab (`shell/History.tsx`); ohne Sätze zeigt die Meldung den Namen des Schritts.
 - `createRoomStore()`, `resetRoomStores()`: Store eines Raums aus Anfangszustand und reiner Ablauf-Funktion.
+
+Daneben die schmale Tür `volume/index.ts` (`applyVolume`) für die Seite des eingebetteten Viewers
+(`rooms/preview/embeddedViewer/page`): sie läuft in einem eigenen Rahmen und darf weder React noch Stores laden.
 
 **Regeln:**
 
@@ -97,8 +99,8 @@ Daneben die schmale Tür `volume/index.ts` (`applyVolume`) für die Seite des ei
 ## Laufende Vorgänge
 
 Was im Hauptprozess länger läuft und unterwegs berichtet (Einsammeln, Originale prüfen, Tonspuren vergleichen, später
-die Ausgabe), gehört dem Hauptprozess, auch der Stand „läuft gerade“. Die Oberfläche setzt ihn nie selbst zusammen. Jeder solche Vorgang hat
-dieselben drei Teile:
+die Ausgabe), gehört dem Hauptprozess, auch der Stand „läuft gerade“. Die Oberfläche setzt ihn nie selbst zusammen.
+Jeder solche Vorgang hat dieselben drei Teile:
 
 1. **Der Hauptprozess führt den Stand** (`main/collecting.ts`) und sagt ihn bei jeder Änderung vollständig an: läuft
    für welchen Einsatz, Fortschritt, „bricht ab“, am Ende `null`. Auf Nachfrage nennt er ihn (`getCollecting`), damit

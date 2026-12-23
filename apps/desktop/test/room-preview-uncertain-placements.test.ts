@@ -77,7 +77,8 @@ describe("the files of a session that lie uncertain", () => {
   });
 
   it("name the first file that waits for a device's clock, and every such device once", () => {
-    // Given: a photo whose place rests on a typed time, then two that wait for the phone's clock and one for the camera's
+    // Given: a photo whose place rests on a typed time, then two that wait for the phone's clock and one for the
+    // camera's
     const sources = [
       createUncertainSource("f1", "photo", "phone", { placementClock: "reference" }),
       createUncertainSource("f2", "photo", "phone"),

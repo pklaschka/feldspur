@@ -5,16 +5,8 @@
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
 import type { MontagePreview, SessionPreview, SessionView, SourceView } from "../../../shared/api.ts";
+import { getMontagePreviewMediaBySourceId } from "../../montage/index.ts";
 import { getAppliedVolumeOfSource } from "../../platform/index.ts";
-
-/** The ids of the recordings a montage plays, each once, in the order they first appear. */
-function getMontageSourceIds(montagePreview: MontagePreview): string[] {
-  const sourceIds = new Set<string>();
-  for (const montagePreviewShot of montagePreview.shots)
-    for (const montagePreviewMedia of [...montagePreviewShot.videos, ...montagePreviewShot.audios])
-      sourceIds.add(montagePreviewMedia.sourceId);
-  return [...sourceIds];
-}
 
 /** Whether a file's original cannot be loaded from its place: it is gone or cannot be read. */
 const isOriginalOutOfReach = (source: SourceView) => source.file === "missing" || source.file === "unreadable";
@@ -45,7 +37,7 @@ export function getEmbeddedViewerSources(
     appliedVolumeBySourceId: {},
     missingSourceIds: [],
   };
-  for (const sourceId of getMontageSourceIds(montagePreview)) {
+  for (const sourceId of getMontagePreviewMediaBySourceId(montagePreview).keys()) {
     embeddedViewerSources.mediaAddressBySourceId[sourceId] = getMediaAddress(sourceId);
     const source = sourceById.get(sourceId);
     if (!source) continue;

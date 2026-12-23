@@ -40,7 +40,8 @@ const designPage = pathToFileURL(resolve(import.meta.dirname, "../../../docs/red
 const COMPARE_SIZE = { width: 1440, height: 900 };
 const sandbox = process.env.CI || process.getuid?.() === 0 ? ["--no-sandbox"] : [];
 const only = (process.env.FELDSPUR_GALLERY_ONLY ?? "").split(",").filter(Boolean);
-// One window per core, at most four. Measured on 4 cores with 270 views: 1 window 110 s, 2 windows 60 s, 4 windows 38 s.
+// One window per core, at most four. Measured on 4 cores with 270 views: 1 window 110 s, 2 windows 60 s, 4 windows 38
+// s.
 const windows = Number(process.env.FELDSPUR_GALLERY_WINDOWS) || Math.min(4, cpus().length);
 
 /** One view to check: a state (empty for the overview) in a language and color scheme. */

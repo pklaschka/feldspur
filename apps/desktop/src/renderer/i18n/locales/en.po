@@ -203,32 +203,32 @@ msgid "{count, plural, one {# Foto liegt noch unsicher} other {# Fotos liegen no
 msgstr "{count, plural, one {# photo still has an uncertain placement} other {# photos still have an uncertain placement}}"
 
 #. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceCount}: number of devices whose clock is not synced, always more than one
-#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+#: apps/desktop/src/renderer/rooms/preview/UnsyncedClockReason.tsx
 msgid "{count, plural, one {Das Foto liegt unsicher, weil {deviceCount} Uhren nicht abgeglichen sind} other {Die Fotos liegen unsicher, weil {deviceCount} Uhren nicht abgeglichen sind}}"
 msgstr "{count, plural, one {The photo's placement is uncertain because {deviceCount} clocks are not synced} other {The photos' placement is uncertain because {deviceCount} clocks are not synced}}"
 
 #. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceName}: name of the device whose clock is not synced, such as “Fotos Marktstand”
-#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+#: apps/desktop/src/renderer/rooms/preview/UnsyncedClockReason.tsx
 msgid "{count, plural, one {Das Foto liegt unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist} other {Die Fotos liegen unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist}}"
 msgstr "{count, plural, one {The photo's placement is uncertain because the clock of {deviceName} is not synced} other {The photos' placement is uncertain because the clock of {deviceName} is not synced}}"
 
 #. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceCount}: number of devices whose clock is not synced, always more than one
-#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+#: apps/desktop/src/renderer/rooms/preview/UnsyncedClockReason.tsx
 msgid "{count, plural, one {Die Aufnahme liegt unsicher, weil {deviceCount} Uhren nicht abgeglichen sind} other {Die Aufnahmen liegen unsicher, weil {deviceCount} Uhren nicht abgeglichen sind}}"
 msgstr "{count, plural, one {The recording's placement is uncertain because {deviceCount} clocks are not synced} other {The recordings' placement is uncertain because {deviceCount} clocks are not synced}}"
 
 #. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceName}: name of the device whose clock is not synced, such as “Kamera Stativ”
-#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+#: apps/desktop/src/renderer/rooms/preview/UnsyncedClockReason.tsx
 msgid "{count, plural, one {Die Aufnahme liegt unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist} other {Die Aufnahmen liegen unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist}}"
 msgstr "{count, plural, one {The recording's placement is uncertain because the clock of {deviceName} is not synced} other {The recordings' placement is uncertain because the clock of {deviceName} is not synced}}"
 
 #. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceCount}: number of devices whose clock is not synced, always more than one
-#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+#: apps/desktop/src/renderer/rooms/preview/UnsyncedClockReason.tsx
 msgid "{count, plural, one {Die Datei liegt unsicher, weil {deviceCount} Uhren nicht abgeglichen sind} other {Die Dateien liegen unsicher, weil {deviceCount} Uhren nicht abgeglichen sind}}"
 msgstr "{count, plural, one {The file's placement is uncertain because {deviceCount} clocks are not synced} other {The files' placement is uncertain because {deviceCount} clocks are not synced}}"
 
 #. Tooltip of “Uhr abgleichen” in the room “Vorschau”; {deviceName}: name of the device whose clock is not synced
-#: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
+#: apps/desktop/src/renderer/rooms/preview/UnsyncedClockReason.tsx
 msgid "{count, plural, one {Die Datei liegt unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist} other {Die Dateien liegen unsicher, weil die Uhr von {deviceName} nicht abgeglichen ist}}"
 msgstr "{count, plural, one {The file's placement is uncertain because the clock of {deviceName} is not synced} other {The files' placement is uncertain because the clock of {deviceName} is not synced}}"
 

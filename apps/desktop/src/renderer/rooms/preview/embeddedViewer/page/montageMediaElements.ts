@@ -1,19 +1,20 @@
 /**
- * The media elements of the montage player: the originals themselves, led after the player's clock. The
- * `<video>` elements (one per cell) and `<audio>` elements are reused; which original runs in which of them follows
- * from the moment of the montage (`montageMoment.ts`).
+ * The media elements of the montage player: the originals themselves, kept in step with the player's
+ * playhead. The `<video>` elements (one per cell) and `<audio>` elements are reused; which original runs in which of
+ * them follows from the moment of the montage (`montageMoment.ts`).
  */
+import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { MAX_TILES } from "@feldspur/media/layout";
 import { applyVolume } from "../../../../platform/volume/index.ts";
 import type { MontageMoment, RunningOriginal } from "./montageMoment.ts";
 
 /**
- * From this distance between the clock and a playing original on, the original is set anew; in seconds at normal
+ * From this distance between the playhead and a playing original on, the original is set anew; in seconds at normal
  * speed. Below it the original runs on by itself, which sounds better than constant correcting.
  */
 const PLAYING_DRIFT_SECONDS = 0.3;
-/** While paused the picture shall be the one at the clock's position: about one frame of tolerance, in seconds. */
+/** While paused the picture shall be the one at the playhead: about one frame of tolerance, in seconds. */
 const PAUSED_DRIFT_SECONDS = 0.04;
 
 /** What the player knows about the originals of the montage (from the message `load`). */
@@ -28,24 +29,28 @@ export interface MontageOriginals {
   audioTrackIndexBySourceId: Readonly<Record<string, number>>;
 }
 
-/** How the montage shall sound and run right now. */
-export interface MontagePlaybackState {
-  isPlaying: boolean;
-  playbackRate: number;
+/** How the montage shall sound, as set in the viewer. */
+export interface MontageSoundSettings {
   /** 0 … 1, as a media element takes it. */
   volume: number;
   isMuted: boolean;
   /** The audio tracks to be heard (solo and mute at the device tracks); `null`: all sources. */
-  audibleTrackIndexes: ReadonlySet<number> | null;
+  audibleAudioTrackIndexes: ReadonlySet<number> | null;
 }
 
-/** Why an original shows no picture and gives no sound. */
+/** How the montage shall sound and run right now. */
+export interface MontagePlaybackState extends Readonly<MontageSoundSettings> {
+  isPlaying: boolean;
+  playbackRate: number;
+}
+
+/** Why an original shows no picture and gives no sound, each with the notice in its cell, by the name of its file. */
 export const ORIGINAL_PROBLEMS = {
   /** The file is not at its place (the room said so with `load`). */
-  missing: "missing",
+  missing: (fileName) => `Original fehlt: ${fileName}`,
   /** The file is there, but the media element reported an error. */
-  unplayable: "unplayable",
-} as const satisfies Record<string, string>;
+  unplayable: (fileName) => `${fileName} lässt sich nicht abspielen`,
+} as const satisfies Record<string, (fileName: string) => string>;
 /** Why an original shows no picture and gives no sound (`ORIGINAL_PROBLEMS`). */
 export type OriginalProblem = keyof typeof ORIGINAL_PROBLEMS;
 
@@ -58,8 +63,8 @@ export interface StageCell {
 }
 
 /**
- * The originals as media elements inside the stage. `lead` brings them to a moment of the montage; an original that
- * cannot play is reported once and from then on left out.
+ * The originals as media elements inside the stage. `playMoment` brings them to a moment of the montage; an original
+ * that cannot play is reported once and from then on left out.
  */
 export class MontageMediaElements {
   readonly #originals: MontageOriginals;
@@ -110,16 +115,20 @@ export class MontageMediaElements {
   /** Why an original cannot run; `null`: nothing known against it. */
   getOriginalProblem(sourceId: string): OriginalProblem | null {
     if (this.#originals.missingSourceIds.has(sourceId) || !this.#originals.mediaAddressBySourceId[sourceId])
-      return ORIGINAL_PROBLEMS.missing;
-    return this.#unplayableSourceIds.has(sourceId) ? ORIGINAL_PROBLEMS.unplayable : null;
+      return "missing";
+    return this.#unplayableSourceIds.has(sourceId) ? "unplayable" : null;
   }
 
   /**
-   * Brings picture and sound to a moment of the montage.
+   * Lets picture and sound be those of a moment of the montage, running or standing as `playbackState` says.
    *
    * @param videoCells The cell of each video of `montageMoment.videos`, in the same order.
    */
-  lead(montageMoment: MontageMoment, videoCells: readonly StageCell[], playbackState: MontagePlaybackState): void {
+  playMoment(
+    montageMoment: MontageMoment,
+    videoCells: readonly StageCell[],
+    playbackState: MontagePlaybackState,
+  ): void {
     const videoElementByOriginal = assignElements(this.#videoElements, montageMoment.videos);
     for (const videoElement of this.#videoElements) videoElement.style.visibility = "hidden";
     montageMoment.videos.forEach((video, videoIndex) => {
@@ -134,15 +143,15 @@ export class MontageMediaElements {
         height: `${videoCell.heightPercent}%`,
       });
     });
-    this.#leadElements(this.#videoElements, videoElementByOriginal, playbackState);
+    this.#playOriginals(this.#videoElements, videoElementByOriginal, playbackState);
     while (this.#audioElements.length < montageMoment.sounds.length)
       this.#audioElements.push(
         this.#addMediaElement(this.#stageElement, this.#stageElement.ownerDocument.createElement("audio")),
       );
-    this.#leadElements(this.#audioElements, assignElements(this.#audioElements, montageMoment.sounds), playbackState);
+    this.#playOriginals(this.#audioElements, assignElements(this.#audioElements, montageMoment.sounds), playbackState);
   }
 
-  #leadElements(
+  #playOriginals(
     mediaElements: readonly HTMLMediaElement[],
     mediaElementByOriginal: ReadonlyMap<RunningOriginal, HTMLMediaElement>,
     playbackState: MontagePlaybackState,
@@ -151,13 +160,13 @@ export class MontageMediaElements {
     for (const [runningOriginal, mediaElement] of mediaElementByOriginal) {
       if (this.getOriginalProblem(runningOriginal.sourceId)) continue;
       runningElements.add(mediaElement);
-      this.#leadElement(mediaElement, runningOriginal, playbackState);
+      this.#playOriginal(mediaElement, runningOriginal, playbackState);
     }
     for (const mediaElement of mediaElements)
       if (!runningElements.has(mediaElement) && !mediaElement.paused) mediaElement.pause();
   }
 
-  #leadElement(
+  #playOriginal(
     mediaElement: HTMLMediaElement,
     runningOriginal: RunningOriginal,
     playbackState: MontagePlaybackState,
@@ -170,12 +179,12 @@ export class MontageMediaElements {
     applyVolume(mediaElement, this.#originals.appliedVolumeBySourceId[sourceId] ?? null);
     const audioTrackIndex = this.#originals.audioTrackIndexBySourceId[sourceId];
     const isAudible =
-      playbackState.audibleTrackIndexes === null ||
-      (audioTrackIndex !== undefined && playbackState.audibleTrackIndexes.has(audioTrackIndex));
+      playbackState.audibleAudioTrackIndexes === null ||
+      (audioTrackIndex !== undefined && playbackState.audibleAudioTrackIndexes.has(audioTrackIndex));
     mediaElement.muted = playbackState.isMuted || !isAudible;
     mediaElement.volume = playbackState.volume;
     mediaElement.playbackRate = playbackState.playbackRate;
-    const wantedSeconds = runningOriginal.atMediaMs / 1000;
+    const wantedSeconds = runningOriginal.atMediaMs / SECOND_DURATION_MS;
     const toleratedDriftSeconds = playbackState.isPlaying
       ? PLAYING_DRIFT_SECONDS * Math.max(1, playbackState.playbackRate)
       : PAUSED_DRIFT_SECONDS;

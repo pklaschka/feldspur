@@ -2,13 +2,13 @@
 /**
  * The page inside the frame of the room “Vorschau” (`rooms/preview/embeddedViewer/page/loadEmbeddedViewer.ts`), fed
  * with the message `load` as the room sends it: what it reports to the room and what it does on the room's messages.
- * The preview is the main process's real answer for the session of the designs (`gallery/previewFixture.ts`); the
+ * The preview is the main process's real answer for the session of the designs (`gallery/preview-fixture.ts`); the
  * originals are never loaded here, the app's DOM stand-in plays nothing.
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ViewerHandle } from "@feldspur/media/viewer-runtime";
 import { createManyLinesSessionPreview } from "../src/renderer/gallery/preview-many-lines.ts";
-import { SESSION_PREVIEW } from "../src/renderer/gallery/previewFixture.ts";
+import { SESSION_PREVIEW } from "../src/renderer/gallery/preview-fixture.ts";
 import type {
   EmbeddedViewerToRoomMessage,
   LoadEmbeddedViewerMessage,
@@ -49,10 +49,14 @@ function findLine(
   const sessionTranscriptEntryIndex = SESSION_PREVIEW.sessionTranscriptEntryOrigins.findIndex(
     (origin, originIndex) => originIndex > afterIndex && origin?.kind === kind,
   );
-  const transcriptLine = document.querySelector<HTMLElement>(
+  const sessionTranscriptLine = document.querySelector<HTMLElement>(
     `#scroll li.transcript-line[data-i="${sessionTranscriptEntryIndex}"]`,
   )!;
-  return { sessionTranscriptEntryIndex, transcriptLine, positionSeconds: Number(transcriptLine.dataset.m) / 1000 };
+  return {
+    sessionTranscriptEntryIndex,
+    sessionTranscriptLine,
+    positionSeconds: Number(sessionTranscriptLine.dataset.m) / 1000,
+  };
 }
 
 /** The viewer lays its time line out anew a frame after the column “Kontext” opened or closed: lets that happen. */
@@ -124,7 +128,7 @@ describe("page of the embedded viewer: after load", () => {
   it("reports a jump at once, so a room left right after it still knows the place", async () => {
     const { messages, viewerHandle } = loadPage();
     // When: the viewer goes elsewhere, and only what is waiting anyway runs
-    viewerHandle.seek(120, true);
+    viewerHandle.seek(120, { shouldFollow: true });
     await Promise.resolve();
     // Then: the room has heard it already
     expect(messages.at(-1)).toMatchObject({ type: "viewChanged", viewerViewState: { positionSeconds: 120 } });
@@ -146,13 +150,13 @@ describe("page of the embedded viewer: after load", () => {
 describe("page of the embedded viewer: what a line asks of the room", () => {
   it("pencil: makes the line the current one, reports the view to come back to, then asks to edit", () => {
     const { messages, viewerHandle } = loadPage();
-    const { sessionTranscriptEntryIndex, transcriptLine, positionSeconds } = findLine("line");
+    const { sessionTranscriptEntryIndex, sessionTranscriptLine, positionSeconds } = findLine("line");
     void viewerHandle.run("togglePlayback");
     messages.length = 0;
     // When: the pencil of a line that is not the current one
-    transcriptLine.querySelector<HTMLElement>(".edit")!.click();
+    sessionTranscriptLine.querySelector<HTMLElement>(".edit")!.click();
     // Then: paused there, the view reported with “läuft mit” and without a top line, then the request
-    expect(viewerHandle.state).toMatchObject({ playing: false, time: positionSeconds });
+    expect(viewerHandle.state).toMatchObject({ isPlaying: false, time: positionSeconds });
     expect(messages).toEqual([
       {
         type: "viewChanged",
@@ -226,15 +230,15 @@ describe("page of the embedded viewer: what the room asks of it", () => {
   it("runs an action of the viewer's script, with the device track where one is named", () => {
     const { loadedEmbeddedViewer, viewerHandle } = loadPage();
     loadedEmbeddedViewer.runAction("togglePlayback");
-    expect(viewerHandle.state.playing).toBe(true);
+    expect(viewerHandle.state.isPlaying).toBe(true);
     loadedEmbeddedViewer.pause();
-    expect(viewerHandle.state.playing).toBe(false);
+    expect(viewerHandle.state.isPlaying).toBe(false);
     // When: “Nur Spur 2 hören”
     loadedEmbeddedViewer.runAction("soloTrack", 1);
     expect(document.getElementById("mix-state")!.textContent).toBe("Nur Kamera Stativ");
   });
 
-  it("goes to a session time with “läuft mit” on", () => {
+  it("goes to a position with “läuft mit” on", () => {
     const { loadedEmbeddedViewer, viewerHandle } = loadPage({
       viewerViewState: {
         positionSeconds: 0,
@@ -243,8 +247,8 @@ describe("page of the embedded viewer: what the room asks of it", () => {
         currentSessionTranscriptEntryIndex: null,
       },
     });
-    loadedEmbeddedViewer.seekToPlainDateTimeMs(Date.UTC(2026, 8, 14, 10, 41, 7));
-    expect(viewerHandle.state).toMatchObject({ time: DESIGN_POSITION_SECONDS, follow: true });
+    loadedEmbeddedViewer.seekToPosition(DESIGN_POSITION_SECONDS);
+    expect(viewerHandle.state).toMatchObject({ time: DESIGN_POSITION_SECONDS, isFollowing: true });
   });
 
   it("opens and closes the column “Kontext” and tells the room, also when it was done in the frame", async () => {
@@ -360,22 +364,25 @@ describe("gallery: the preview with very many lines", () => {
   it("adds the lines in the order of the montage, each with a number and an origin of its own", () => {
     const manyLinesSessionPreview = createManyLinesSessionPreview(SESSION_PREVIEW, 500);
     document.body.innerHTML = manyLinesSessionPreview.bodyHtml;
-    const transcriptLines = [...document.querySelectorAll<HTMLElement>("li.transcript-line")];
-    expect(transcriptLines).toHaveLength(SESSION_PREVIEW.sessionTranscriptEntryOrigins.length + 500);
-    expect(manyLinesSessionPreview.sessionTranscriptEntryOrigins).toHaveLength(transcriptLines.length);
-    expect(transcriptLines.map((transcriptLine) => Number(transcriptLine.dataset.i))).toEqual(
-      transcriptLines.map((_, sessionTranscriptEntryIndex) => sessionTranscriptEntryIndex),
+    const sessionTranscriptLines = [...document.querySelectorAll<HTMLElement>("li.transcript-line")];
+    expect(sessionTranscriptLines).toHaveLength(SESSION_PREVIEW.sessionTranscriptEntryOrigins.length + 500);
+    expect(manyLinesSessionPreview.sessionTranscriptEntryOrigins).toHaveLength(sessionTranscriptLines.length);
+    expect(sessionTranscriptLines.map((sessionTranscriptLine) => Number(sessionTranscriptLine.dataset.i))).toEqual(
+      sessionTranscriptLines.map((_, sessionTranscriptEntryIndex) => sessionTranscriptEntryIndex),
     );
-    const montagePositions = transcriptLines.map((transcriptLine) => Number(transcriptLine.dataset.m));
+    const montagePositions = sessionTranscriptLines.map((sessionTranscriptLine) =>
+      Number(sessionTranscriptLine.dataset.m),
+    );
     expect(montagePositions).toEqual(montagePositions.toSorted((a, b) => a - b));
     expect(manyLinesSessionPreview.contentKey).not.toBe(SESSION_PREVIEW.contentKey);
     // And: an added line names its own time of day, which is that of its origin
-    const addedLineIndex = transcriptLines.findIndex(
-      (transcriptLine) => transcriptLine.querySelector(".body")?.textContent === "Wer entscheidet das denn?",
+    const addedLineIndex = sessionTranscriptLines.findIndex(
+      (sessionTranscriptLine) =>
+        sessionTranscriptLine.querySelector(".body")?.textContent === "Wer entscheidet das denn?",
     );
     const addedOrigin = manyLinesSessionPreview.sessionTranscriptEntryOrigins[addedLineIndex];
     expect(addedOrigin).toMatchObject({ kind: "line" });
-    const plainTimeString = transcriptLines[addedLineIndex]!.querySelector(".line-plain-time")!.textContent;
+    const plainTimeString = sessionTranscriptLines[addedLineIndex]!.querySelector(".line-plain-time")!.textContent;
     expect(new Date(addedOrigin!.kind === "line" ? addedOrigin!.plainDateTimeMs : 0).toISOString()).toContain(
       `T${plainTimeString}`,
     );

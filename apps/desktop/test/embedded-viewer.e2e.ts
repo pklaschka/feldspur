@@ -104,12 +104,12 @@ interface FrameReading {
 /** Reads the state of the viewer and of the originals it plays. */
 const readFrame = (frame: Frame): Promise<FrameReading> =>
   frame.evaluate(() => {
-    const viewerState = (window as unknown as { feldspur: { state: { time: number; playing: boolean } } }).feldspur
+    const viewerState = (window as unknown as { feldspur: { state: { time: number; isPlaying: boolean } } }).feldspur
       .state;
     const currentLine = document.querySelector<HTMLElement>('#scroll li[aria-current="true"]');
     return {
       positionSeconds: viewerState.time,
-      isPlaying: viewerState.playing,
+      isPlaying: viewerState.isPlaying,
       runningOriginals: [...document.querySelectorAll<HTMLMediaElement>("#video-element video, #video-element audio")]
         .filter((mediaElement) => !mediaElement.paused)
         .map((mediaElement) => ({

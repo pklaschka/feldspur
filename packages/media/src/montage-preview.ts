@@ -1,6 +1,6 @@
 /**
  * Montage for watching in the app: the same sequence as in the montage video, but without rendering.
- * The UI plays the originals at the right positions and draws the overlays itself.
+ * The UI plays the originals at the right positions and sets its tags over the picture itself.
  *
  * Context: room “Vorschau” (preview, issue #131). The main process builds the plan (`getSessionPreview` in
  * `apps/desktop/src/main/session-preview.ts`) and sends it via IPC to the UI
@@ -8,10 +8,10 @@
  * the rendered video (`packages/media/src/montage-shots.ts`), here only reduced to what can go over IPC (ids and
  * numbers instead of whole sources, ms instead of frames).
  */
-import { type MediaRef, type MontageShot, planShots } from "./montage-shots.ts";
-import type { PlainDateTimeMs } from "@feldspur/core/time";
+import { type MediaRef, type MontageShot, type MontageShotKind, planShots } from "./montage-shots.ts";
+import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, type MontageFormat } from "./layout.ts";
-import { getOverlayHeader, type OverlayFrame, type OverlayHeader } from "./montage-video.ts";
+import { getOverlayHeader, type OverlayHeader } from "./montage-video.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** A running recording in one shot of the preview. */
@@ -30,13 +30,13 @@ export interface MontagePreviewShot {
   /** Boundaries in ms from the start of the montage. */
   fromMontageMs: number;
   toMontageMs: number;
-  kind: OverlayFrame["kind"];
+  kind: MontageShotKind;
   /** Time point at the start of the shot in session time (`plainDateTimeMs`). */
   startPlainDateTimeMs: PlainDateTimeMs;
   title: string;
   body: string;
   videos: MontagePreviewMedia[];
-  /** Hauptquelle zuerst. */
+  /** Running audio sources, the main source first. */
   audios: MontagePreviewMedia[];
 }
 
@@ -58,8 +58,8 @@ const toMontagePreviewMedia = (mediaRef: MediaRef): MontagePreviewMedia => ({
 });
 
 const toMontagePreviewShot = (shot: MontageShot, fps: number): MontagePreviewShot => ({
-  fromMontageMs: (shot.startFrame * 1000) / fps,
-  toMontageMs: (shot.endFrame * 1000) / fps,
+  fromMontageMs: (shot.startFrame * SECOND_DURATION_MS) / fps,
+  toMontageMs: (shot.endFrame * SECOND_DURATION_MS) / fps,
   kind: shot.kind,
   startPlainDateTimeMs: shot.startPlainDateTimeMs,
   title: shot.title,
@@ -78,6 +78,6 @@ export function getMontagePreview(
     durationMs: shots.at(-1)?.toMontageMs ?? 0,
     format,
     header: getOverlayHeader(sessionTranscript),
-    shots: shots,
+    shots,
   };
 }

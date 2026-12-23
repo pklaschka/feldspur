@@ -4,8 +4,8 @@
  * shots of the montage (`montagePosition.ts`), so the remembered view also holds when the montage is cut differently.
  */
 import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
+import type { ViewerViewState } from "@feldspur/media/viewer-runtime";
 import type { SessionPreview } from "../../../shared/api.ts";
-import type { ViewerViewState } from "./embeddedViewer/messages.ts";
 import { getMontageMsAtPlainDateTimeMs, getPlainDateTimeMsAtMontageMs } from "./montagePosition.ts";
 
 /** The parts of a preview the conversions need. */

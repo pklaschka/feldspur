@@ -1,18 +1,18 @@
 /**
- * The clock of the montage player: where in the montage the playback stands, in ms from its start. It runs by the
- * time it is told (`performance.now()` of the page), never by a media element: the originals are led after it. Pure,
- * without a timer of its own; `MontagePreviewPlayer` advances it at every frame.
+ * The playhead of the montage player: where in the montage the playback stands, in ms from its start. It runs by the
+ * time it is told (`performance.now()` of the page), never by a media element: the originals are kept in step with it.
+ * Pure, without a timer of its own; the player advances it at every frame (`montagePreviewPlayer.ts`).
  */
 
-/** The clock of a montage of a given length. It stands at the start and is paused until it is started. */
-export class MontageClock {
+/** The playhead of a montage of a given length. It stands at the start and is paused until it is started. */
+export class MontagePlayhead {
   readonly #durationMs: number;
   #positionMontageMs = 0;
   #playbackRate = 1;
   /** The time the position was last brought up to; `null` while paused. */
   #advancedAtMs: number | null = null;
 
-  /** @param durationMs Length of the montage in ms; the clock never leaves `0 … durationMs`. */
+  /** @param durationMs Length of the montage in ms; the playhead never leaves `0 … durationMs`. */
   constructor(durationMs: number) {
     this.#durationMs = Math.max(0, durationMs);
   }
@@ -48,7 +48,7 @@ export class MontageClock {
   /**
    * Brings the position up to `nowMs`: the time passed since the last call, times the playback rate.
    *
-   * @returns Whether the clock reached the end of the montage with this step; it then stands at the end, paused.
+   * @returns Whether the playhead reached the end of the montage with this step; it then stands at the end, paused.
    */
   advanceTo(nowMs: number): boolean {
     if (this.#advancedAtMs === null) return false;

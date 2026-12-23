@@ -146,7 +146,8 @@ describe("what was last seen in the room “Vorschau”", () => {
       topLine: { plainDateTimeMs: getSessionTime("10:32:00"), offsetFromTopPx: 12 },
       currentSessionTranscriptEntryOrigin: lineOrigin,
     });
-    // And: in the montage that skips the gap, whose transcript has cards without an origin, the same line is found; the same moments lie twenty minutes less three seconds earlier
+    // And: in the montage that skips the gap, whose transcript has cards without an origin, the same line is found;
+    // the same moments lie twenty minutes less three seconds earlier
     expect(
       toViewerViewState(
         {

@@ -7,6 +7,7 @@ import type { ExportSettings, MontageMode, ProjectStore } from "@feldspur/core";
 import {
   compareExport,
   getMethodsSummary,
+  getSessionTranscriptOptions,
   toValidMontageFormat,
   type ExportStatus,
   type MontageFormat,
@@ -17,17 +18,6 @@ import { getProjectFormat } from "./montage-format.ts";
 /** The format that an export with these settings renders. */
 export const getMontageFormat = (settings: ExportSettings): MontageFormat =>
   toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps });
-
-/**
- * How the montage of a session is made: cut by episodes only if the session forms episodes, otherwise in real time.
- *
- * @param montageMode The kind asked for; real time by default.
- * @returns The options `createSessionTranscript` takes.
- */
-export function getExportMode(store: ProjectStore, sessionId: string, montageMode: MontageMode = "realtime") {
-  const episodes = store.getSession(sessionId).episodes;
-  return { montageMode: episodes ? montageMode : "realtime", episodes } as const;
-}
 
 /** The kind of montage an export choice names (`ExportChoices.realtime`): real time unless it was switched off. */
 export const getChosenMontageMode = (options: Pick<ExportChoices, "realtime">): MontageMode =>
@@ -45,7 +35,7 @@ export function getExportSettings(store: ProjectStore, sessionId: string, option
     video: options.video,
     resolve: options.resolve === true,
     mixAudio: options.mixAudio !== false,
-    realtime: getExportMode(store, sessionId, getChosenMontageMode(options)).montageMode === "realtime",
+    realtime: getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(options)).montageMode === "realtime",
     // Without video there are no audio tracks: then the setting does not matter.
     deviceTracks: options.video && options.deviceTracks !== false,
     // The viewer belongs to the video.
