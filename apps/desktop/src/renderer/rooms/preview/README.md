@@ -90,6 +90,7 @@ und von der eigenen Herkunft kommt.
 | Raum → Seite | `showContext`               | Spalte „Kontext“ öffnen oder schließen (nach `load`, bei Esc)                                                                                                                                 |
 | Seite → Raum | `playbackSettingsChanged`   | Tempo, Lautstärke, Solo oder Stumm wurden geändert; der Raum merkt es sich bis zum Beenden der App und gibt es beim nächsten `load` mit                                                       |
 | Seite → Raum | `contextShown`              | die Spalte „Kontext“ wurde geöffnet oder geschlossen; der Raum merkt es sich                                                                                                                  |
+| Seite → Raum | `messageShown`              | eine kurze Meldung des Viewers; die App zeigt sie als ihre eigene Benachrichtigung (im Vollbild zeigt die Seite sie selbst)                                                                   |
 | Seite → Raum | `editRequested`             | Stift an einer Zeile; der Raum schlägt ihre Herkunft nach (`sessionTranscriptEntryOrigins`) und geht dorthin                                                                                  |
 | Seite → Raum | `deviceClockSyncRequested`  | „Uhr abgleichen“ an einer Zeile; der Raum geht zur Aufgabe „Uhren“ der Zeitachse                                                                                                              |
 | Seite → Raum | `missingOriginalsRequested` | „Im Material zeigen“ am Hinweis auf fehlende Originale; der Raum geht ins Material                                                                                                            |
@@ -189,7 +190,14 @@ Zeile (`keySheetHint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
   in der Zeile. Tagebuch und Kontext stehen ohne „Volltext:“ da, „Kurzform:“ und „Randnotiz:“ bleiben. Die Kurzzeichen
   der Tagebucheinträge gibt der Hauptprozess mit (`ViewerOptions.diaryEntryLabelById`). Die ausgegebene HTML-Datei
   behält ihren ausführlichen Wortlaut.
-- **Meldungen** (etwa „Der Einsatz läuft von 10:00 bis 12:31.“) stehen wie die der App mittig am oberen Rand, nicht
-  über der ersten Zeile des Einsatztranskripts.
+- **Meldungen** (etwa „Der Einsatz läuft von 10:00 bis 12:31.“) zeigt die App als ihre Benachrichtigungen
+  (`messageShown`); nur im Vollbild, wo von der App nichts zu sehen ist, zeigt sie die Seite selbst.
+- **Über Mitternacht** steht vor der Uhrzeit im Bild der Tag, und auf der Zeitleiste trägt Mitternacht den neuen Tag als
+  Schildchen.
+- **Fenstergrößen** (`columns.css`): ab 1250 px Fensterbreite die Spalten des Entwurfs; der Kontext nimmt sich seinen
+  Platz vom Bild, das dadurch nie größer wird. In kleineren Fenstern stehen Bild und Einsatztranskript nebeneinander,
+  Wiedergabeleiste und Zeitleiste darunter über die volle Breite, und der Kontext liegt an der Stelle des Bildes.
+- **Speicher:** Verlässt jemand den Raum, gibt die Seite Originale, Ton und Bilder sofort frei (`release` in
+  `loadEmbeddedViewer.ts`), statt auf das Aufräumen des Browsers zu warten.
 - **Rahmen:** `allow="fullscreen *; autoplay *"`, weil die gebaute App ihre Seiten als Dateien lädt und jede Datei
   eine eigene Herkunft hat.

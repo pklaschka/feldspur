@@ -6,7 +6,7 @@
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { MAX_TILES } from "@feldspur/media/layout";
-import { applyVolume } from "../../../../platform/volume/index.ts";
+import { applyVolume, closeSharedAudioContext } from "../../../../platform/volume/index.ts";
 import type { MontageMoment, RunningOriginal } from "./montageMoment.ts";
 
 /**
@@ -149,6 +149,20 @@ export class MontageMediaElements {
         this.#addMediaElement(this.#stageElement, this.#stageElement.ownerDocument.createElement("audio")),
       );
     this.#playOriginals(this.#audioElements, assignElements(this.#audioElements, montageMoment.sounds), playbackState);
+  }
+
+  /**
+   * Lets go of the originals as the page goes away: what they have loaded and decoded is given back at once instead of
+   * whenever Chromium tidies up. Nothing can be played afterwards.
+   */
+  release(): void {
+    for (const mediaElement of [...this.#videoElements, ...this.#audioElements]) {
+      delete mediaElement.dataset.sourceId;
+      mediaElement.pause();
+      mediaElement.removeAttribute("src");
+      mediaElement.load();
+    }
+    closeSharedAudioContext();
   }
 
   #playOriginals(

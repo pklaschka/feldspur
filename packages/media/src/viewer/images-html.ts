@@ -11,7 +11,7 @@ export interface ImagesHtmlInput {
   imageRefs: readonly ImageRef[];
   /** The rendered images in the order of `imageRefs`; `null` or missing: not embedded. */
   stills: readonly (Still | null)[];
-  /** What the enlarged image is named by. */
+  /** What the enlarged image is named by; with several images each also says which of them it is. */
   caption: string;
   /** A diary page that is there only as a scan, not typed up. */
   isScanOnly: boolean;
@@ -39,11 +39,13 @@ const formatImagePlaceHtml = (imageRef: ImageRef, imageRefIndex: number, caption
 export function formatImagesHtml(input: ImagesHtmlInput, imageRefsToLoad?: ImageRef[]): string {
   const { imageRefs, stills, isScanOnly } = input;
   if (!imageRefs.length) return "";
-  const caption = isScanOnly ? `${input.caption} (nur Scan, nicht abgetippt)` : input.caption;
-  const imagesHtml = imageRefs.map((imageRef, imageIndex) =>
-    imageRefsToLoad
+  const sharedCaption = isScanOnly ? `${input.caption} (nur Scan, nicht abgetippt)` : input.caption;
+  const imagesHtml = imageRefs.map((imageRef, imageIndex) => {
+    const caption =
+      imageRefs.length > 1 ? `${sharedCaption} · Bild ${imageIndex + 1} von ${imageRefs.length}` : sharedCaption;
+    return imageRefsToLoad
       ? formatImagePlaceHtml(imageRef, imageRefsToLoad.push(imageRef) - 1, caption)
-      : formatEmbeddedImageHtml(imageRef, stills[imageIndex] ?? null, caption),
-  );
+      : formatEmbeddedImageHtml(imageRef, stills[imageIndex] ?? null, caption);
+  });
   return `<div class="images">${imagesHtml.join("")}</div>`;
 }

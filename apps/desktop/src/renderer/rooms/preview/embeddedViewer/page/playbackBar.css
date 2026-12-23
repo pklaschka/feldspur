@@ -106,8 +106,8 @@
     }
   }
 
-  /* With the context open the column is narrow in larger windows, too: “Alle Tasten” would fall into a second row. */
-  @container (width < 560px) {
+  /* With the context open the column is narrow in larger windows, too: the bar would fall into a second row. */
+  @container stage-column (width < 660px) {
     #current-video-position {
       display: none;
     }
@@ -149,8 +149,33 @@
     }
   }
 
-  /* With the context open the design gives the room of the volume to the picture's column. */
-  .app[data-context="open"] .volume {
-    display: none;
+  /* In a small window the bar has the full width (`columns.css`): room for all its controls. */
+  @media (600px <= width <= 860px) {
+    .volume,
+    #previous-line,
+    #next-line {
+      display: inline-flex;
+    }
+  }
+
+  @media (width < 720px) {
+    #all-keys-button .button-text {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  /* In the narrowest columns “Alle Tasten” shows its key alone, so the volume stays in every window. */
+  @container stage-column (width < 540px) {
+    #all-keys-button .button-text {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 }

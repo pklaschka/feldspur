@@ -35,6 +35,11 @@ export interface ViewerHost {
   handlesShortcuts?: boolean;
   /** Called whenever someone changed how the viewer sounds or how fast it plays. */
   onPlaybackSettingsChange?: (playbackSettings: ViewerPlaybackSettings) => void;
+  /**
+   * Shows a short message (“Der Einsatz läuft von … bis …”) where the app shows its own. Without it, and in full
+   * screen, where nothing of the app is seen, the viewer shows the message itself.
+   */
+  showMessage?: (text: string) => void;
 }
 
 /**
@@ -760,12 +765,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       const line = createElement("i");
       line.style.left = `${tickX}px`;
       const plainDateTimeMs = getPlainDateTimeMsAt(time);
-      // Midnight names the day that begins.
-      const plainTimeText =
-        plainDateTimeMs % DAY_MS === 0 ? formatDay(plainDateTimeMs) : toPlainTimeString(plainDateTimeMs, step < 60);
+      // Midnight names the day that begins, and stands out: it is not one more time of day.
+      const isMidnight = viewerData.realtime && plainDateTimeMs % DAY_MS === 0;
+      const plainTimeText = isMidnight ? formatDay(plainDateTimeMs) : toPlainTimeString(plainDateTimeMs, step < 60);
       const labelText = viewerData.realtime ? plainTimeText : formatVideoTime(time);
       const labelElement = createElement("span", "tabular-digits", labelText);
       labelElement.style.left = `${tickX}px`;
+      line.classList.toggle("midnight", isMidnight);
+      labelElement.classList.toggle("midnight", isMidnight);
       grid.append(line, labelElement);
     }
   }
@@ -804,22 +811,52 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     );
   };
   let drag: "seek" | "pan" | null = null;
-  let panFrom = { x: 0, viewFrom: 0 };
+  let panFrom = { x: 0, viewFrom: 0, y: 0, stageScrollTop: 0 };
+  const LEFT_BUTTON = 0;
+  const MIDDLE_BUTTON = 1;
+  /** The middle mouse button in the bit mask `PointerEvent.buttons`. */
+  const MIDDLE_BUTTON_FLAG = 4;
+  let isMiddleButtonPan = false;
+  function startPan(event: PointerEvent) {
+    drag = "pan";
+    panFrom = {
+      x: event.clientX,
+      viewFrom: state.viewFrom,
+      y: event.clientY,
+      stageScrollTop: getElement("stage").scrollTop,
+    };
+    timeline.classList.add("panning");
+  }
   timeline.addEventListener("pointerdown", (event) => {
     const target = event.target as HTMLElement;
-    if (target.closest("button") || !target.closest(".timeline-track")) return;
+    if (!target.closest(".timeline-track")) return;
+    // The middle button shifts from everywhere, also from an episode, as on the time axis of the app.
+    if (event.button === MIDDLE_BUTTON) {
+      event.preventDefault();
+      timeline.setPointerCapture(event.pointerId);
+      isMiddleButtonPan = true;
+      startPan(event);
+      return;
+    }
+    if (event.button !== LEFT_BUTTON || target.closest("button")) return;
     timeline.setPointerCapture(event.pointerId);
     if (target.closest("#ruler")) {
-      drag = "pan";
-      panFrom = { x: event.clientX, viewFrom: state.viewFrom };
-      timeline.classList.add("panning");
+      startPan(event);
       return;
     }
     drag = "seek";
     seek(getTimeAtPointer(event));
   });
+  // The middle button's `mousedown` would still start the browser's own scrolling with a round cursor.
+  timeline.addEventListener("mousedown", (event) => {
+    if (event.button === MIDDLE_BUTTON) event.preventDefault();
+  });
   timeline.addEventListener("pointermove", (event) => {
+    // Let go while another button was held: that reports a move, not a `pointerup`.
+    if (isMiddleButtonPan && (event.buttons & MIDDLE_BUTTON_FLAG) === 0) endDrag();
     if (drag === "pan") {
+      // Many device tracks: up and down, the stage scrolls along.
+      if (isMiddleButtonPan) getElement("stage").scrollTop = panFrom.stageScrollTop - (event.clientY - panFrom.y);
       const viewLength = state.viewTo - state.viewFrom;
       const fromSeconds = panFrom.viewFrom - ((event.clientX - panFrom.x) / (state.trackWidth || 1)) * viewLength;
       setView(fromSeconds, fromSeconds + viewLength);
@@ -836,12 +873,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     tip.style.left = `${state.labelWidth + ((time - state.viewFrom) / (state.viewTo - state.viewFrom)) * state.trackWidth}px`;
     tip.textContent = `${toPlainTimeStringAt(time)} · Video ${formatVideoTime(time)}`;
   });
-  const endDrag = () => {
+  function endDrag() {
     drag = null;
+    isMiddleButtonPan = false;
     timeline.classList.remove("panning");
-  };
+  }
   timeline.addEventListener("pointerup", endDrag);
   timeline.addEventListener("pointercancel", endDrag);
+  timeline.addEventListener("lostpointercapture", endDrag);
   timeline.addEventListener("pointerleave", () => (getElement("tooltip").style.display = "none"));
   // Mouse wheel zooms (without Ctrl), Shift+wheel or sideways swiping shifts.
   timeline.addEventListener(
@@ -1345,12 +1384,15 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     }
   });
   let toastTimer = 0;
+  /** How long a message of the viewer stays, in ms: long enough to look up from the field and read a sentence. */
+  const TOAST_DURATION_MS = 6000;
   function showToast(text: string) {
+    if (host?.showMessage && !document.fullscreenElement) return host.showMessage(text);
     const toastElement = getElement("toast");
     toastElement.textContent = text;
     toastElement.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastElement.classList.remove("show"), 2600) as unknown as number;
+    toastTimer = setTimeout(() => toastElement.classList.remove("show"), TOAST_DURATION_MS) as unknown as number;
   }
   getElement("copy").addEventListener("click", async () => {
     const citation = `${viewerData.title} ${viewerData.date} · Uhrzeit ${toPlainTimeStringAt(state.time)} · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
@@ -2031,9 +2073,20 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     queryInput.select();
   }
   searchButton?.addEventListener("click", focusSearch);
-  // With text the field stays open; empty it folds away as soon as the focus leaves it.
-  searchField.addEventListener("focusout", (event) => {
-    if (!queryInput.value && !searchField.contains(event.relatedTarget as Node | null)) setSearchOpen(false);
+  // With text the field stays open; empty it folds away as soon as the focus leaves it. Not within the event: the
+  // browser is still moving the focus out of the field then.
+  searchField.addEventListener("focusout", () => {
+    setTimeout(() => {
+      if (!queryInput.value && !searchField.contains(document.activeElement)) setSearchOpen(false);
+    });
+  });
+  // The cross in the field empties it and says so with `search`: whoever clicks it is through with searching.
+  queryInput.addEventListener("search", () => {
+    setTimeout(() => {
+      if (!searchButton || queryInput.value || searchField.hidden) return;
+      setSearchOpen(false);
+      searchButton.focus();
+    });
   });
   queryInput.addEventListener("input", search);
   queryInput.addEventListener("keydown", (event) => {

@@ -116,24 +116,19 @@
     white-space: nowrap;
   }
 
-  /* Design: beside the context, in a narrow window (1250 px) and a low one (780 px) the facts make room. */
-  .app[data-context="open"] {
-    & .timeline-legend {
-      padding-inline-start: 0;
-    }
-
-    & .facts {
-      display: none;
-    }
+  .app[data-context="open"] .timeline-legend {
+    padding-inline-start: 0;
   }
 
-  @media (width < 1034px) or (height < 623px) {
+  /* In a narrow window (1250 px) and a low one (845 px) the facts make room for the picture. Not beside the context:
+     the picture must not grow when the context opens. */
+  @media (width < 1034px) or (height < 680px) {
     .facts {
       display: none;
     }
   }
 
-  @media (width < 1034px) {
+  @media (width < 1212px) {
     .timeline-legend {
       padding-inline-start: 0;
     }

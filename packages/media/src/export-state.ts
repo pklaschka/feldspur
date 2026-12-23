@@ -37,8 +37,8 @@ import {
  * pages and reaches an export only through the page labels in the entries' text, so the hashed sources differ from 3
  * even where nothing exported changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames'
  * `scanPageIndex` (before `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources'
- * `mainImageId` (before `partOf`, migration 29) and the header's `montageModeLabel` (before `modeLabel`) joined 4
- * while it was unreleased.
+ * `mainImageId` (before `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`) and the further photos of a stack
+ * in the entries' images joined 4 while it was unreleased.
  */
 export const FINGERPRINT_VERSION = 4;
 

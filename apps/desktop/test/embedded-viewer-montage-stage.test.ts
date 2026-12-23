@@ -172,3 +172,32 @@ describe("tags over the picture of the preview", () => {
     expect(document.querySelector(".stage-recording-tag")).toBeNull();
   });
 });
+
+describe("a montage that runs past midnight", () => {
+  it("shows the day in front of the time of day, before and after midnight", () => {
+    // Given: ten seconds before midnight the first shot begins, ten seconds after it the second one ends
+    const startPlainDateTimeMs = toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-12-22T23:59:50"));
+    const montagePreview: MontagePreview = {
+      ...MONTAGE_PREVIEW,
+      durationMs: 20_000,
+      shots: [
+        createShot({ fromMontageMs: 0, toMontageMs: 10_000, videos: [STAND_CAMERA], startPlainDateTimeMs }),
+        createShot({
+          fromMontageMs: 10_000,
+          toMontageMs: 20_000,
+          videos: [STAND_CAMERA],
+          startPlainDateTimeMs: startPlainDateTimeMs + 10_000,
+        }),
+      ],
+    };
+    const stageElement = document.createElement("div");
+    const montageStage = new MontageStage(stageElement, montagePreview);
+    const readPlainTimeTagAt = (montageMs: number) => {
+      montageStage.show(getMontageMomentAt(montagePreview, montageMs), montageMs, () => null);
+      return stageElement.querySelector(".stage-plain-time-tag")!.textContent;
+    };
+    // Then
+    expect(readPlainTimeTagAt(5000)).toBe("22.12. 23:59:55");
+    expect(readPlainTimeTagAt(11_000)).toBe("23.12. 00:00:01");
+  });
+});

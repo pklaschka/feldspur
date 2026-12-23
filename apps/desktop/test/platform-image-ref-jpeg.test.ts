@@ -21,11 +21,12 @@ class StandInOffscreenCanvas {
   convertToBlob = async (options: { type: string }) => new Blob(["jpeg"], { type: options.type });
 }
 
-/** Lets every `<img>` load as a picture of this size. */
-function loadImagesWithSize(naturalWidth: number, naturalHeight: number) {
-  vi.spyOn(HTMLImageElement.prototype, "decode").mockResolvedValue();
-  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(naturalWidth);
-  vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(naturalHeight);
+const closeBitmap = vi.fn();
+
+/** Lets every original load as a picture of this size. */
+function loadImagesWithSize(width: number, height: number) {
+  vi.stubGlobal("fetch", async () => new Response("photo"));
+  vi.stubGlobal("createImageBitmap", async () => ({ width, height, close: closeBitmap }));
 }
 
 const paintPDFPage = vi.fn<PaintPDFPage>(async (canvas, _pdfPage, widthPx) => {
@@ -72,8 +73,25 @@ describe("a picture of the session transcript", () => {
   });
 
   it("fails when the original cannot be read, so the caller can show the placeholder", async () => {
-    vi.spyOn(HTMLImageElement.prototype, "decode").mockRejectedValue(new DOMException("no image", "EncodingError"));
+    loadImagesWithSize(1, 1);
+    vi.stubGlobal("createImageBitmap", async () => Promise.reject(new DOMException("no image", "EncodingError")));
     await expect(renderImageRefJPEG({ sourceId: "photo" }, PHOTO_OPTIONS)).rejects.toThrow("no image");
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
+    await expect(renderImageRefJPEG({ sourceId: "photo" }, PHOTO_OPTIONS)).rejects.toThrow("404");
+  });
+
+  it("holds at most two originals at once and lets each go as soon as it is copied", async () => {
+    loadImagesWithSize(4000, 3000);
+    let openCount = 0;
+    let mostOpenCount = 0;
+    vi.stubGlobal("createImageBitmap", async () => {
+      mostOpenCount = Math.max(mostOpenCount, ++openCount);
+      return { width: 4000, height: 3000, close: () => openCount-- };
+    });
+    const pictures = Array.from({ length: 7 }, () => renderImageRefJPEG({ sourceId: "photo" }, PHOTO_OPTIONS));
+    expect(await Promise.all(pictures)).toHaveLength(7);
+    expect(mostOpenCount).toBe(2);
+    expect(openCount).toBe(0);
   });
 });
 

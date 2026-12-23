@@ -151,6 +151,21 @@ describe("Photos in the session transcript", () => {
     const montageId = createSessionTranscript(store, sessionId).header.montageId;
     expect(montageId).not.toBe(undescribedMontageId);
     expect(montageId.split("-").slice(0, 3)).toEqual(undescribedMontageId.split("-").slice(0, 3));
+    // When: a second photo of the same goes below it
+    const furtherPhoto = store.addSource({
+      ...base,
+      kind: "photo",
+      fileName: "IMG_2.jpg",
+      sha256: fakeSha256(3),
+      durationMs: null,
+    });
+    store.updateSource(furtherPhoto.id, { mainImageId: photo.id });
+    // Then: the one entry shows both, the photo on top first
+    expect(createSessionTranscript(store, sessionId).entries.filter(({ kind }) => kind === "photo")).toHaveLength(1);
+    expect(getPhotoEntry().images).toEqual([
+      { sourceId: photo.id, imageDescription: "Zwei Kisten vor dem Stand" },
+      { sourceId: furtherPhoto.id },
+    ]);
     store.close();
   });
 });

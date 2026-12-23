@@ -211,9 +211,13 @@ describe("room “Vorschau”: the lead", () => {
   it("locks “Zwischenzeiten überspringen” in a session without episodes and says why", async () => {
     await openRoomWithFrame(ROOM, {}, PREVIEW_VIEW_WITHOUT_EPISODES);
     expect(getGapSwitch().disabled).toBe(true);
-    expect(getGapSwitch().getAttribute("aria-description")).toBe(
-      "Dieser Einsatz hat keine Episoden, es gibt nichts zu überspringen.",
-    );
+    expect(getLead().textContent).toContain("Dieser Einsatz bildet keine Episoden.");
+    const reasonId = getGapSwitch().getAttribute("aria-describedby")!;
+    expect(document.getElementById(reasonId)!.textContent).toBe("Dieser Einsatz bildet keine Episoden.");
+    const wayToEpisodes = [...getLead().querySelectorAll("a")].find(
+      (link) => link.textContent === "Auf der Zeitachse einschalten",
+    )!;
+    expect(wayToEpisodes.getAttribute("href")).toContain("/timeline");
   });
 });
 

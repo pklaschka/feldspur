@@ -32,6 +32,7 @@ import {
 } from "./state.ts";
 import { openProjectFromOutside, setProjectSaving } from "./project-switch.ts";
 import { closeWhenSystemSessionEnds, saveBeforeClosing } from "./window-closing.ts";
+import { recoverWindow } from "./window-recovery.ts";
 
 /**
  * App icon for the window (Linux/Windows) and “About Feldspur”: in the package under resources/, during development
@@ -73,6 +74,25 @@ function isLeavingConfirmed(
     detail: getNativeText(detail),
   });
   return buttonIndex === 1;
+}
+
+/** The texts of a question about a page that crashed or hangs. */
+type RecoveryQuestionTexts = Record<"yesButton" | "noButton" | "message" | "detail", NativeTextKey>;
+
+/** Asks in a system message box about the page of `window`; Escape means no. */
+async function askInMessageBox(
+  window: BrowserWindow,
+  { yesButton, noButton, message, detail }: RecoveryQuestionTexts,
+): Promise<boolean> {
+  const { response } = await dialog.showMessageBox(window, {
+    type: "warning",
+    buttons: [getNativeText(yesButton), getNativeText(noButton)],
+    defaultId: 0,
+    cancelId: 1,
+    message: getNativeText(message),
+    detail: getNativeText(detail),
+  });
+  return response === 0;
 }
 
 /**
@@ -127,6 +147,29 @@ function createWindow(): void {
     }),
   );
   closeWhenSystemSessionEnds(window);
+  recoverWindow(window, {
+    mayLoadAgain: () =>
+      askInMessageBox(window, {
+        yesButton: "loadWindowAgain",
+        noButton: "quitApp",
+        message: "windowCrashedAgainMessage",
+        detail: "windowCrashedAgainDetail",
+      }),
+    mayGiveUpHanging: () =>
+      askInMessageBox(window, {
+        yesButton: "loadWindowAgain",
+        noButton: "waitForWindow",
+        message: "windowHangsMessage",
+        detail: "windowHangsDetail",
+      }),
+    onLoadedAnew: () =>
+      void dialog.showMessageBox(window, {
+        type: "info",
+        message: getNativeText("windowRecoveredMessage"),
+        detail: getNativeText("windowRecoveredDetail"),
+      }),
+    quit: () => app.quit(),
+  });
   // No navigation away from the app, no new windows.
   window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));

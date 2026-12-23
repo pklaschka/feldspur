@@ -245,9 +245,10 @@ try {
     expectThat(reached.currentLineText.includes("Bis nächste Woche"), `Current: ${reached.currentLineText}`);
     // When: a time behind the end, then something that is no time
     await goToPlainTime(frame, "1305");
-    await frame.getByText("Der Einsatz läuft von 10:00 bis 10:21.").waitFor();
+    // Then: the app says so where it shows all its messages
+    await page.getByText("Der Einsatz läuft von 10:00 bis 10:21.").waitFor();
     await goToPlainTime(frame, "2970");
-    await frame.locator("#toast", { hasText: "Das ist keine Uhrzeit. Tippe etwa 1305." }).waitFor();
+    await page.getByText("Das ist keine Uhrzeit. Tippe etwa 1305.").waitFor();
     await page.keyboard.press("Escape");
   });
 
@@ -256,14 +257,17 @@ try {
     expectThat((await readViewer(frame)).currentLineText.includes("F-001"), "The photo is not current at its time");
     const photoLine = getLines(frame, "F-001");
     const diaryLine = getLines(frame, DIARY_TEXT);
-    expectThat((await photoLine.count()) === 1 && (await photoLine.locator("img").count()) === 1, "Photo not once");
+    expectThat(
+      (await photoLine.count()) === 1 && (await photoLine.locator("img").count()) === 2,
+      "Photo stack not once",
+    );
     expectThat((await diaryLine.count()) === 1 && (await diaryLine.locator("img").count()) === 1, "Page not once");
-    for (const picture of [photoLine.locator("img"), diaryLine.locator("img")]) {
+    for (const picture of [...(await photoLine.locator("img").all()), diaryLine.locator("img")]) {
       await picture.scrollIntoViewIfNeeded();
       const pictureElement = (await picture.elementHandle())!;
       await frame.waitForFunction((image) => (image as HTMLImageElement).naturalWidth > 0, pictureElement);
     }
-    // And: the photo stands for its stack and says in words what it shows; the margin note stands with its entry
+    // And: the photo stands with the other photo of its stack and says in words what it shows; the margin note stands with its entry
     await photoLine.getByText(PHOTO_DESCRIPTION).waitFor();
     await photoLine.getByText("Stapel aus 2 Fotos").waitFor();
     await diaryLine.getByText(`Randnotiz: ${MARGIN_NOTE_TEXT}`).waitFor();
@@ -509,7 +513,7 @@ try {
     expectThat(cut.currentLineText.includes("Bis nächste Woche"), `Current: ${cut.currentLineText}`);
     // And: a time inside the gap goes on where the next episode begins, and says so
     await goToPlainTime(frame, "1010");
-    await frame.getByText(/^10:10 liegt in einer Zwischenzeit\. Weiter bei 10:(19|20)\.$/).waitFor();
+    await page.getByText(/^10:10 liegt in einer Zwischenzeit\. Weiter bei 10:(19|20)\.$/).waitFor();
     // And: it plays through the card into the next episode
     await goToPlainTime(frame, "100058");
     await frame.getByRole("button", { name: "Abspielen" }).click();

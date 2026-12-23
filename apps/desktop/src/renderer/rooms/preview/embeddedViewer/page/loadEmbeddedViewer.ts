@@ -24,6 +24,8 @@ import { addViewerStyle } from "./viewerStyle.ts";
 export interface LoadedEmbeddedViewer extends ImageRefJPEGs {
   /** Stops the playback. */
   pause: () => void;
+  /** Gives back what the page holds (originals, sound, pictures), as it goes away. */
+  release: () => void;
   /**
    * Does what a command of the app asks for.
    *
@@ -92,6 +94,7 @@ function startViewer(
       // While the viewer starts it reports its own defaults: those are not what someone chose.
       if (hasRestoredPlaybackSettings) sendToRoom({ type: "playbackSettingsChanged", playbackSettings });
     },
+    showMessage: (text) => sendToRoom({ type: "messageShown", text }),
   });
   const viewerHandle = getViewerHandle(frameWindow);
   if (rememberedPlaybackSettings) viewerHandle.restorePlaybackSettings(rememberedPlaybackSettings);
@@ -134,6 +137,10 @@ export function loadEmbeddedViewer(
   return {
     ...imageRefJPEGs,
     pause: montagePreviewPlayer.pause,
+    release: () => {
+      montagePreviewPlayer.release();
+      imageRefJPEGs.releaseImageRefJPEGs();
+    },
     setTooltips: (tooltipByViewerAction) => setTooltips(frameDocument, tooltipByViewerAction),
     runAction: (actionName, deviceTrackIndex) => {
       if (actionName === EMBEDDED_VIEWER_PAGE_ACTION_NAMES.editCurrentLine) lineRequests.editCurrentLine();

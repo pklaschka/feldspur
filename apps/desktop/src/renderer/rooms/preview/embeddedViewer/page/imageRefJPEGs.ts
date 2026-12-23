@@ -14,6 +14,8 @@ const NO_PICTURE_TEXT = "[Bild lässt sich hier nicht zeigen, siehe Originaldate
 export interface ImageRefJPEGs {
   /** Shows a picture the room delivered, or the note that it cannot be shown (`jpegBytes: null`). */
   showImageRefJPEG: (imageRefIndex: number, jpegBytes: ArrayBuffer | null) => void;
+  /** Lets go of all pictures, as the page goes away. */
+  releaseImageRefJPEGs: () => void;
 }
 
 /** Asks the room for each picture of the skeleton as it comes into sight, once. */
@@ -32,12 +34,16 @@ export function requestImageRefJPEGsInSight(frameDocument: Document, sendToRoom:
     { rootMargin: `${SIGHT_MARGIN_PX}px` },
   );
   for (const image of frameDocument.querySelectorAll("img[data-img]")) sightObserver.observe(image);
+  const jpegAddresses: string[] = [];
   return {
+    releaseImageRefJPEGs: () => jpegAddresses.splice(0).forEach((jpegAddress) => URL.revokeObjectURL(jpegAddress)),
     showImageRefJPEG: (imageRefIndex, jpegBytes) => {
       const image = frameDocument.querySelector<HTMLImageElement>(`img[data-img="${imageRefIndex}"]`);
       if (!image) return;
       if (jpegBytes) {
-        image.src = URL.createObjectURL(new Blob([jpegBytes], { type: "image/jpeg" }));
+        const jpegAddress = URL.createObjectURL(new Blob([jpegBytes], { type: "image/jpeg" }));
+        jpegAddresses.push(jpegAddress);
+        image.src = jpegAddress;
         return;
       }
       const note = frameDocument.createElement("span");

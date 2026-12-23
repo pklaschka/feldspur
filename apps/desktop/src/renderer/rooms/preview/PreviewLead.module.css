@@ -40,7 +40,22 @@
 
   /* The switch stands at the end of the line; after a wrap at the end of its own. */
   .gapSwitch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: end;
+    gap: var(--space-1) var(--space-3);
     margin-inline-start: auto;
     white-space: nowrap;
+  }
+
+  /* Why the switch is locked, with the way to change it. */
+  .lockedReason {
+    color: var(--ink-2);
+    font-size: var(--text-small);
+
+    & a {
+      color: var(--accent);
+    }
   }
 }

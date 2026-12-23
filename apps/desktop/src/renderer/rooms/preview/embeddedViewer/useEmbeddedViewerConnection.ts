@@ -10,6 +10,7 @@ import { useEffect, useEffectEvent, type RefObject } from "react";
 import type { SessionPreview, SessionView } from "../../../../shared/api.ts";
 import { HELP_COMMANDS, runCommand } from "../../../commands/index.ts";
 import { playback } from "../../../platform/index.ts";
+import { showToast } from "../../../ui/index.ts";
 import { getDeviceClockSyncAddress, getEditAddress, getMaterialRoomAddress } from "../editAddress.ts";
 import { getMontageMsAtPlainDateTimeMs } from "../montagePosition.ts";
 import { getViewAtPlainDateTimeMs, toRememberedPreviewView } from "../rememberedPreviewView.ts";
@@ -114,6 +115,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
       return preview.send({ type: message.isShowing ? "showContext" : "hideContext" });
     if (message.type === "playbackSettingsChanged")
       return preview.send({ type: "rememberPlaybackSettings", viewerPlaybackSettings: message.playbackSettings });
+    if (message.type === "messageShown") return void showToast({ tone: "info", text: message.text });
     if (message.type === "missingOriginalsRequested") return void navigate(getMaterialRoomAddress(sessionId));
     if (message.type === "keySheetRequested") return runCommand(HELP_COMMANDS.keys);
     // What follows is about the preview the frame shows; without one it is a late word of the document before.

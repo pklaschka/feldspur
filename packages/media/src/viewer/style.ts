@@ -169,6 +169,8 @@ svg.no-shrink { flex: none; }
 .grid { position: absolute; left: var(--label-width); width: var(--track-width, 0px); top: 10px; bottom: 12px; pointer-events: none; }
 .grid i { position: absolute; top: 15px; bottom: 0; width: 1px; background: var(--line); }
 .grid span { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.72rem; line-height: 14px; color: var(--muted); font-style: normal; white-space: nowrap; }
+.grid i.midnight { background: var(--ink-2); }
+.grid span.midnight { color: var(--ink); font-weight: 700; }
 .timeline-row.ruler { min-height: 14px; } .timeline-row.ruler .timeline-track { height: 14px; }
 .timeline-row.marks { min-height: 12px; } .timeline-row.marks .timeline-track { height: 12px; }
 .timeline-row.episodes .timeline-track { height: 24px; cursor: pointer; }
@@ -450,7 +452,7 @@ kbd { font: 600 0.82rem/1 "Source Sans 3", system-ui, sans-serif; border: 1px so
   .stage[data-tracks="closed"] .timeline-label { padding: 0; }
   .stage[data-tracks="closed"] #lanes > .lane, .stage[data-tracks="closed"] .timeline .lanes-header, .stage[data-tracks="closed"] .track-control-remembered { display: none; }
   .lanes-header .timeline-label:first-child { display: none; } .lanes-header .timeline-label:last-child { grid-column: 1 / -1; }
-  .grid span:nth-of-type(even) { display: none; }
+  .grid span:nth-of-type(even):not(.midnight) { display: none; }
   .stage[data-tracks="open"] .lane .name { display: block; max-width: 9ch; font-size: 0.8rem; }
   .stage[data-tracks="open"] .timeline-label { gap: 4px; padding-right: 6px; }
   .timeline-legend, .facts { display: none; }

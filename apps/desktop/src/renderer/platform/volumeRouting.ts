@@ -86,6 +86,15 @@ export function createVolumeRouting(audioContext: AudioContext, appliedVolume: A
 /** One audio context for every player routed by `applyVolume`, made when the first one needs it. */
 let sharedAudioContext: AudioContext | null = null;
 
+/**
+ * Closes that audio context for good. Only for a page that goes away as a whole (the embedded viewer): a running one
+ * keeps the players connected to it, and with them the document, until Chromium tidies up by itself.
+ */
+export function closeSharedAudioContext(): void {
+  // Rejected when it is closed already: then there is nothing left to do.
+  void sharedAudioContext?.close().catch(() => undefined);
+}
+
 /** A player that `applyVolume` handed to Web Audio: the node it became there, and the routing behind it. */
 interface PlayerRouting {
   mediaSource: MediaElementAudioSourceNode;

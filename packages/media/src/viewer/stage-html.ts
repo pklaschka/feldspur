@@ -71,7 +71,7 @@ function formatPlaybackBarHtml(isApp: boolean): string {
         <input type="range" id="volume" min="0" max="100" value="100" aria-label="Lautstärke" title="Lautstärke">
       </span>
       <button class="button icon" id="fullscreen" type="button"${isApp ? " hidden" : ""} aria-label="Vollbild" title="Vollbild (F, Doppelklick ins Video)">${formatSvg("M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10", "svg-icon fullscreen-on-icon")}${formatSvg("M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5", "svg-icon fullscreen-off-icon")}</button>
-      ${isApp ? '<button class="button line" id="all-keys-button" type="button">Alle Tasten <kbd>F1</kbd></button>' : ""}
+      ${isApp ? '<button class="button line" id="all-keys-button" type="button"><span class="button-text">Alle Tasten</span> <kbd>F1</kbd></button>' : ""}
     </div>`;
 }
 

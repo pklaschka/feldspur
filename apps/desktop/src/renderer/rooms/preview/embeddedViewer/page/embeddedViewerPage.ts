@@ -52,4 +52,6 @@ window.addEventListener("message", (event: MessageEvent<RoomToEmbeddedViewerMess
   if (event.source !== window.parent || !isMessageFromOwnOrigin(event)) return;
   handleRoomMessage(event.data);
 });
+// The room is left, or the frame starts anew: without this every visit's videos would stay in memory for a while.
+window.addEventListener("pagehide", () => loadedEmbeddedViewer?.release());
 sendToRoom({ type: "ready" });

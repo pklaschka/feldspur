@@ -183,7 +183,7 @@ interface ShownViewer {
  */
 function showViewer(
   cut: keyof typeof SEGMENTS_BY_CUT = "realtime",
-  hostOptions: Pick<ViewerHost, "handlesShortcuts" | "onPlaybackSettingsChange"> = {},
+  hostOptions: Pick<ViewerHost, "handlesShortcuts" | "onPlaybackSettingsChange" | "showMessage"> = {},
   lineSecondsList: readonly number[] = LINE_SECONDS,
   diaryEntryReferredRanges: ViewerData["diaryEntryReferredRanges"] = [DIARY_ENTRY_REFERRED_RANGE],
   firstLineText = "Zeile 1",
@@ -609,6 +609,19 @@ describe("Viewer: actions by name", () => {
     Reflect.deleteProperty(document, "exitFullscreen");
   });
 
+  it("hands its messages to the app, but shows them itself in full screen", () => {
+    const showMessage = vi.fn<(text: string) => void>();
+    showViewer("realtime", { showMessage });
+    typePlainTime("2300");
+    expect(showMessage).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^Der Einsatz läuft von /));
+    expect(getToastText()).toBe("");
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, value: getElement("video-stage") });
+    typePlainTime("2300");
+    Reflect.deleteProperty(document, "fullscreenElement");
+    expect(showMessage).toHaveBeenCalledOnce();
+    expect(getToastText()).toMatch(/^Der Einsatz läuft von /);
+  });
+
   it("shows its messages inside the full screen and puts them back afterwards", () => {
     showViewer();
     let fullscreenElement: Element | null = getElement("video-stage");
@@ -715,7 +728,7 @@ describe("Viewer in the app: folded search", () => {
     expect(document.activeElement).toBe(searchButton);
   });
 
-  it("stays open with text when the focus leaves, and folds away without", () => {
+  it("stays open with text when the focus leaves, and folds away without", async () => {
     showViewer();
     const searchField = getElement("search");
     const searchQuery = getElement<HTMLInputElement>("search-query");
@@ -728,7 +741,20 @@ describe("Viewer in the app: folded search", () => {
     searchQuery.value = "";
     searchQuery.dispatchEvent(new Event("input", { bubbles: true }));
     getElement("play").focus();
-    expect(searchField.hidden).toBe(true);
+    await vi.waitFor(() => expect(searchField.hidden).toBe(true));
+  });
+
+  it("folds away when the cross in the field empties it", async () => {
+    showViewer();
+    const searchField = getElement("search");
+    const searchQuery = getElement<HTMLInputElement>("search-query");
+    getElement("search-button").click();
+    // Chromium empties the field and tells it with both events.
+    searchQuery.value = "";
+    searchQuery.dispatchEvent(new Event("input", { bubbles: true }));
+    searchQuery.dispatchEvent(new Event("search", { bubbles: true }));
+    await vi.waitFor(() => expect(searchField.hidden).toBe(true));
+    expect(document.activeElement).toBe(getElement("search-button"));
   });
 });
 
@@ -842,6 +868,49 @@ describe("Viewer: the ruler of the timeline", () => {
     showViewer("overnight");
     const labelTexts = [...document.querySelectorAll("#grid span")].map((label) => label.textContent);
     expect(labelTexts.slice(3, 7)).toEqual(["23:40", "23:50", "15.09.", "00:10"]);
+  });
+});
+
+describe("Viewer: dragging the timeline", () => {
+  const MIDDLE_BUTTON = { button: 1, buttons: 4 };
+  const RIGHT_BUTTON = { button: 2, buttons: 2 };
+  /** Shows the viewer with a timeline zoomed in to its half, and fires pointer events on it. */
+  function showZoomedTimeline() {
+    const layout = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 20));
+    onTestFinished(() => layout.mockRestore());
+    const { video } = showViewer();
+    getElement("zoom-in").click();
+    const timeline = getElement("timeline");
+    timeline.setPointerCapture = () => {};
+    const firePointer = (type: string, target: Element, init: PointerEventInit) =>
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, ...init }));
+    const getFirstTickOffset = () => document.querySelector<HTMLElement>("#grid span")!.style.left;
+    return { video, timeline, firePointer, getFirstTickOffset };
+  }
+
+  it("shifts with the middle button from anywhere on the tracks, without jumping", () => {
+    const { video, timeline, firePointer, getFirstTickOffset } = showZoomedTimeline();
+    const offsetBefore = getFirstTickOffset();
+    const episode = document.querySelector("#episodes .segment.episode")!;
+    // When: the middle button drags to the left, starting on an episode
+    firePointer("pointerdown", episode, { ...MIDDLE_BUTTON, clientX: 500 });
+    expect(timeline.classList).toContain("panning");
+    firePointer("pointermove", timeline, { buttons: 4, clientX: 463 });
+    // Then: the section moved and the playback stayed
+    const offsetWhilePanning = getFirstTickOffset();
+    expect(offsetWhilePanning).not.toBe(offsetBefore);
+    expect(video.currentTime).toBe(0);
+    // And: a move without the button ends it
+    firePointer("pointermove", timeline, { buttons: 0, clientX: 300 });
+    expect(timeline.classList).not.toContain("panning");
+    expect(getFirstTickOffset()).toBe(offsetWhilePanning);
+  });
+
+  it("leaves the right button alone", () => {
+    const { video, timeline, firePointer } = showZoomedTimeline();
+    firePointer("pointerdown", document.querySelector(".lane .timeline-track")!, { ...RIGHT_BUTTON, clientX: 500 });
+    expect(video.currentTime).toBe(0);
+    expect(timeline.classList).not.toContain("panning");
   });
 });
 

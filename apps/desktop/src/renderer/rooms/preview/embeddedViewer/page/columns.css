@@ -21,19 +21,69 @@
     padding-inline: var(--space-1);
   }
 
-  /* Below this width the viewer's own last step stands: everything below one another. */
-  @media (width > 860px) {
+  /* A small window (narrower than 1250 px, where the design's columns get tight): picture and session transcript stay
+     side by side, the playback bar and the time line go below both over the full width. The context takes the place of
+     the picture, so the text it belongs to stays in view. Only a frame narrower than the smallest window gives (zoomed
+     in far) gets the viewer's own last step, everything below one another. */
+  @media (600px <= width < 1034px) {
+    .app,
+    .app[data-context="open"] {
+      --side-by-side-min-height: 180px;
+
+      grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+      grid-template-rows: minmax(var(--side-by-side-min-height), 1fr) auto auto;
+      gap: var(--space-3) var(--space-4);
+      overflow: hidden auto;
+    }
+
+    .stage,
+    .video-stage:not(:fullscreen) {
+      display: contents;
+    }
+
+    .video-stage:not(:fullscreen) .video {
+      grid-area: 1 / 1;
+      align-self: start;
+      inline-size: 100%;
+      max-block-size: 100%;
+    }
+
+    .sheet {
+      grid-area: 1 / 2;
+    }
+
+    .context {
+      position: static;
+      grid-area: 1 / 1;
+      inline-size: auto;
+      box-shadow: var(--shadow-sheet);
+    }
+
+    .app[data-context="open"] .video-stage:not(:fullscreen) .video {
+      opacity: 0;
+    }
+
+    .stage .transport,
+    .stage .controls {
+      grid-column: 1 / -1;
+      margin-block-start: 0;
+    }
+  }
+
+  /* In every other window: the columns of the design. */
+  @media (width >= 1034px) {
     .app {
       --transcript-min-width: 430px;
       --transcript-width: 36%;
 
       grid-template-columns: minmax(0, 1fr) minmax(var(--transcript-min-width), var(--transcript-width));
 
-      /* With the context beside it the chronology stays in view: three columns, never a layer over the text. */
+      /* With the context beside it the chronology stays in view: three columns, never a layer over the text. The
+         context takes its room from the picture, which never grows by it; on a wide window both sheets grow along. */
       &[data-context="open"] {
         --stage-min-width: 480px;
-        --context-transcript-width: 400px;
-        --context-width: 252px;
+        --context-transcript-width: max(400px, 32%);
+        --context-width: max(252px, 16%);
 
         grid-template-columns: minmax(var(--stage-min-width), 1fr) var(--context-transcript-width) var(--context-width);
       }
@@ -55,15 +105,6 @@
       }
     }
 
-    /* Design: window narrower than 1250 px. */
-    @media (width < 1034px) {
-      .app {
-        --transcript-narrow-width: 300px;
-
-        grid-template-columns: minmax(0, 1fr) var(--transcript-narrow-width);
-      }
-    }
-
     .context {
       position: static;
       inline-size: auto;
@@ -74,7 +115,8 @@
        the height the others leave, as far as its width allows; what is left over stays empty at the bottom. */
     .stage {
       overflow: hidden auto;
-      container-type: inline-size;
+      /* By name: the video stage in between is a container of the viewer's own, but has no box here to measure. */
+      container: stage-column / inline-size;
     }
 
     .video-stage:not(:fullscreen) {

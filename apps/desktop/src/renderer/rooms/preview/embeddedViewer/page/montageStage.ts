@@ -1,6 +1,6 @@
 /**
  * The stage of the montage player: the cells the videos run in, and the tags over the picture (design: `.frame .tag`):
- * the time of day at the top left, the montage ID at the top right, and at the bottom left of each cell the recording
+ * the time of day at the top left (past midnight with its day), the montage ID at the top right, and at the bottom left of each cell the recording
  * that runs there. Videos beyond the last cell, which are only heard, are named where the cells meet. Where no picture
  * runs, the stage says why in the same words everywhere: only sound, the card of a skipped gap, an original that is
  * not at its place or does not play.
@@ -8,7 +8,7 @@
  * The tags are elements of the page, not part of the picture: they keep one size for reading, however large the
  * picture is, also in full screen. Their look stands in `stageTags.css`.
  */
-import { toPlainTimeString } from "@feldspur/core/time";
+import { toPlainDateString, toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import { getMontageLayout, getVideoTiles, MAX_TILES, type Box, type MontageLayout } from "@feldspur/media/layout";
 import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../../../../../shared/api.ts";
 import { getOverlayFrameAt } from "../../../../montage/index.ts";
@@ -31,6 +31,24 @@ export function formatRecordingTag(montagePreviewMediaLabel: string): string {
   return deviceWords.length > 0 ? `${shortLabel} · ${deviceWords.join(" ")}` : shortLabel;
 }
 
+/** “14.09.”: the day of a moment, as the time line writes it at midnight. */
+function formatDay(plainDateTimeMs: PlainDateTimeMs): string {
+  const [, month, day] = toPlainDateString(plainDateTimeMs).split("-");
+  return `${day}.${month}.`;
+}
+
+/** Whether the montage begins on one day and ends on another. */
+function isAcrossDays(montagePreviewShots: readonly MontagePreviewShot[]): boolean {
+  const firstShot = montagePreviewShots[0];
+  const lastShot = montagePreviewShots.at(-1);
+  if (!firstShot || !lastShot) return false;
+  const lastShotDurationMs = lastShot.kind === "card" ? 0 : lastShot.toMontageMs - lastShot.fromMontageMs;
+  return (
+    toPlainDateString(firstShot.startPlainDateTimeMs) !==
+    toPlainDateString(lastShot.startPlainDateTimeMs + lastShotDurationMs)
+  );
+}
+
 /** The whole picture as the area the videos share: the preview has no bars above and below them. */
 const getStageLayout = (montageLayout: MontageLayout): MontageLayout => ({
   ...montageLayout,
@@ -44,6 +62,8 @@ const getStageLayout = (montageLayout: MontageLayout): MontageLayout => ({
 export class MontageStage {
   readonly #montagePreview: MontagePreview;
   readonly #stageLayout: MontageLayout;
+  /** Past midnight the time of day alone does not say when: the day stands in front of it, from the first moment on. */
+  readonly #isAcrossDays: boolean;
   readonly #plainTimeTagElement: HTMLElement;
   /** Holds what changes with the shot: the tags of the cells, the notices, the message without a picture. */
   readonly #shotElement: HTMLElement;
@@ -54,6 +74,7 @@ export class MontageStage {
   constructor(stageElement: HTMLElement, montagePreview: MontagePreview) {
     this.#montagePreview = montagePreview;
     this.#stageLayout = getStageLayout(getMontageLayout(montagePreview.format));
+    this.#isAcrossDays = isAcrossDays(montagePreview.shots);
     const stageTagsElement = this.#createElement(stageElement.ownerDocument, "div", "stage-tags");
     this.#plainTimeTagElement = this.#createElement(
       stageElement.ownerDocument,
@@ -120,7 +141,10 @@ export class MontageStage {
       overlayFrame.kind === "card"
         ? `≈ ${toPlainTimeString(overlayFrame.plainDateTimeMs, { smallestUnit: "minute" })}`
         : toPlainTimeString(overlayFrame.plainDateTimeMs);
-    if (this.#plainTimeTagElement.textContent !== plainTimeText) this.#plainTimeTagElement.textContent = plainTimeText;
+    const momentText = this.#isAcrossDays
+      ? `${formatDay(overlayFrame.plainDateTimeMs)} ${plainTimeText}`
+      : plainTimeText;
+    if (this.#plainTimeTagElement.textContent !== momentText) this.#plainTimeTagElement.textContent = momentText;
 
     const noticeByCell = montageMoment.videos.map((video) => {
       const originalProblem = getOriginalProblem(video.sourceId);

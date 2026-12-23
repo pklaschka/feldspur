@@ -279,6 +279,21 @@ try {
     await page.keyboard.press("Space");
   });
 
+  await step("A window whose process crashes comes back by itself, in the same room", async () => {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.forcefullyCrashRenderer());
+    // Playwright gives up a page that crashed: whether it is there again, the main process has to say.
+    const askWindow = (script: string): Promise<unknown> =>
+      app.evaluate(
+        ({ BrowserWindow }, code) => BrowserWindow.getAllWindows()[0]!.webContents.executeJavaScript(code),
+        script,
+      );
+    await waitUntil(
+      () => askWindow('document.querySelector("main iframe[data-loaded]") !== null').then(Boolean, () => false),
+      "the preview is there again",
+    );
+    expectThat(await askWindow('document.body.innerText.includes("Markt")'), "The session is shown again");
+  });
+
   if (consoleErrors.length) throw new Error("Errors in the UI console");
   console.log("Vorschau unter widrigen Umständen ok");
 } catch (error) {

@@ -185,7 +185,7 @@ export function createSourceDrafts(basis: SessionTranscriptEntryBasis): SessionT
           body: [`${fileAndPerson}. ${timeBasisText}`, formatPhotoStack(furtherImages), formatImageDescription(source)]
             .filter(Boolean)
             .join("\n"),
-          images: [toImageRef(source)],
+          images: [source, ...furtherImages].map(toImageRef),
         },
         startPlainDateTimeMs,
       );

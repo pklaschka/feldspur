@@ -65,6 +65,24 @@ export const NATIVE_TEXT_KEYS = {
   openingUnsavedDetail: "message box",
   /** Button that opens the other project without the unsaved changes. */
   openAnyway: "button",
+  /** Told after the window's page crashed and was loaded anew: what happened. */
+  windowRecoveredMessage: "message box",
+  /** What is still there and what may be missing. */
+  windowRecoveredDetail: "message box",
+  /** Question when the page crashes again right after that. */
+  windowCrashedAgainMessage: "message box",
+  /** What to do about it. */
+  windowCrashedAgainDetail: "message box",
+  /** Question when the page does not answer any more. */
+  windowHangsMessage: "message box",
+  /** What loading it anew then does. */
+  windowHangsDetail: "message box",
+  /** Button that loads the page anew. */
+  loadWindowAgain: "button",
+  /** Button that waits for the hanging page. */
+  waitForWindow: "button",
+  /** Button that ends the app. */
+  quitApp: "button",
   /** Licence line of the about panel. */
   aboutLicense: "about panel",
 } as const satisfies Record<string, string>;

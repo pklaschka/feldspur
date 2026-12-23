@@ -105,6 +105,9 @@ const getManyLinesSessionPreview = () =>
 /** How often the gallery looks whether the embedded viewer shows the preview, in ms. */
 const LOOK_DURATION_MS = 20;
 
+/** The frames in which the column was opened: the app may subscribe anew meanwhile, and a second run would close it. */
+const framesWithContextOpened = new WeakSet<HTMLIFrameElement>();
+
 /**
  * Runs “Kontext ein- oder ausblenden” like the application menu does, as soon as the embedded viewer is loaded. The
  * viewer then puts the focus on the column's “✕”, as after the key, a moment later; the state shows the column as the
@@ -112,12 +115,11 @@ const LOOK_DURATION_MS = 20;
  * its ring).
  */
 const runContextCommand: Platform["onMenuCommand"] = (runCommand) => {
-  let isCommandRun = false;
   const timer = setInterval(() => {
     const frame = document.querySelector<HTMLIFrameElement>("main iframe[data-loaded]");
     if (!frame) return;
-    if (!isCommandRun) runCommand(PREVIEW_COMMANDS.toggleContext.id);
-    isCommandRun = true;
+    if (!framesWithContextOpened.has(frame)) runCommand(PREVIEW_COMMANDS.toggleContext.id);
+    framesWithContextOpened.add(frame);
     const focusedElement = frame.contentDocument?.querySelector<HTMLElement>(":focus");
     if (!focusedElement) return;
     focusedElement.blur();

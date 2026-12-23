@@ -2134,6 +2134,11 @@ msgstr "The page has dated entries."
 msgid "Auf der Zeitachse ändern"
 msgstr "Change on the timeline"
 
+#. Link in the room “Vorschau” after “Dieser Einsatz bildet keine Episoden.”: leads to the time axis, where the switch for the episodes is
+#: apps/desktop/src/renderer/rooms/preview/PreviewLead.tsx
+msgid "Auf der Zeitachse einschalten"
+msgstr "Turn them on on the timeline"
+
 #. Link in the room “Vorschau” behind “3 Dateien liegen noch unsicher”, when no device clock is the reason: leads to the task “Zu entscheiden” of the time axis
 #: apps/desktop/src/renderer/rooms/preview/UncertainPlacementNote.tsx
 msgid "Auf der Zeitachse prüfen"
@@ -2664,6 +2669,21 @@ msgstr "That would make a loop of continuations."
 msgid "das Ergebnis abspielen, bevor es ausgegeben wird"
 msgstr "play the result before it is exported"
 
+#. System message box after the window's content crashed and was loaded anew: what happened
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Das Fenster ist abgestürzt und wurde neu geladen."
+msgstr "The window crashed and was reloaded."
+
+#. System message box when the window's content crashes a second time within a minute: what happened
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Das Fenster ist gleich noch einmal abgestürzt."
+msgstr "The window crashed again right away."
+
+#. System message box when the window's content no longer reacts to clicks and keys: what is wrong
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Das Fenster reagiert nicht mehr."
+msgstr "The window no longer responds."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Fenster wurde während der Ausgabe neu geladen oder geschlossen."
 msgstr "The window was reloaded or closed during the output."
@@ -2910,6 +2930,16 @@ msgstr "Put in between"
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "dB"
 msgstr "dB"
+
+#. System message box when the window's content crashes a second time within a minute: what is still there and what helps
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Dein Projekt ist unbeschädigt. Hilft Neuladen nicht, beende Feldspur und starte es neu."
+msgstr "Your project is unharmed. If reloading does not help, quit Feldspur and start it again."
+
+#. System message box after the window's content crashed and was loaded anew: what is still there
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Dein Projekt ist unbeschädigt. Nur was du zuletzt getippt hast, kann fehlen."
+msgstr "Your project is unharmed. Only what you typed last may be missing."
 
 #. Heading in the list “Offen” above the researcher's own work notes, which are not counted
 #: apps/desktop/src/renderer/shell/OpenWorkSheet.tsx
@@ -3461,9 +3491,10 @@ msgstr "this recording"
 msgid "Dieser Einsatz"
 msgstr "This field session"
 
+#. Room “Vorschau”, before the locked switch “Zwischenzeiten überspringen”: why it is locked; a link “Auf der Zeitachse einschalten” follows
 #: apps/desktop/src/renderer/rooms/preview/PreviewLead.tsx
-msgid "Dieser Einsatz hat keine Episoden, es gibt nichts zu überspringen."
-msgstr "This session has no episodes, there is nothing to skip."
+msgid "Dieser Einsatz bildet keine Episoden."
+msgstr "This session does not form episodes."
 
 #. In the task “Uhren” in place of the table of clocks, while the session has no file and so no device with a clock
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockTable.tsx
@@ -4213,8 +4244,10 @@ msgstr "Save field calendar"
 msgid "Feldspur ausblenden"
 msgstr "Hide Feldspur"
 
+#. Button of the system message box when the window crashed twice: end the app
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Feldspur beenden"
 msgstr "Quit Feldspur"
 
@@ -5976,6 +6009,11 @@ msgstr "No, the entry ends here"
 #: apps/desktop/src/renderer/rooms/timeline/EvidenceListItem.tsx
 msgid "nennt {observedPlainTimeString}"
 msgstr "names {observedPlainTimeString}"
+
+#. Button of the system message box when the window crashed or hangs: load its content anew
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Neu laden"
+msgstr "Reload"
 
 #. Mark at the head of the sidebar of a contradiction whose decision needs a second look
 #: apps/desktop/src/renderer/rooms/timeline/decisions/ConflictInspector.tsx
@@ -8143,6 +8181,11 @@ msgstr "Video"
 msgid "Videos, Tonaufnahmen, Fotos, Tagebuchscans und Notizen, einzeln oder als ganze Ordner. {appName} liest die Dateien nur und lässt sie, wo sie sind."
 msgstr "Videos, audio recordings, photos, diary scans and notes, one by one or as whole folders. {appName} only reads the files and leaves them where they are."
 
+#. System message box when the window's content no longer reacts: what the two buttons “Neu laden” and “Warten” lead to
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Vielleicht rechnet es nur lange. Lädst du es neu, kann fehlen, was du zuletzt getippt hast."
+msgstr "It may just be busy. If you reload it, what you typed last may be missing."
+
 #. Progress of an export: name of the work step running right now
 #: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 msgid "Viewer"
@@ -8380,6 +8423,11 @@ msgstr "When"
 #: apps/desktop/src/renderer/rooms/transcription/context/ContextFileSheet.tsx
 msgid "Wann oder wie es entstanden ist, in deinen Worten. Steht im Einsatztranskript beim Stück."
 msgstr "When or how it came about, in your words. Appears with the piece in the session transcript."
+
+#. Button of the system message box when the window hangs: leave it alone and wait
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Warten"
+msgstr "Wait"
 
 #. Mark of a row in the list of decision points: these files wait for their device's clock to be synced
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/WaitingRow.tsx

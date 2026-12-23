@@ -29,22 +29,25 @@ export interface MontagePreviewPlayerInput {
   onUnplayable: (sourceId: string) => void;
 }
 
-/** The playback as the viewer needs it, and `pause` for the page (room left, pencil). */
+/** The playback as the viewer needs it, and what the page does with it (room left, pencil, page going away). */
 export interface MontagePreviewPlayer extends ViewerHost {
   /** Stops playing; nothing happens while paused. */
   pause: () => void;
+  /** Stops playing for good and lets go of the originals, as the page goes away. */
+  release: () => void;
 }
 
 /**
  * Puts the originals and the tags on the stage.
  *
- * @returns Brings picture, sound and tags to where the playhead stands now.
+ * @returns `syncStage` brings picture, sound and tags to where the playhead stands now, `release` lets go of the
+ *   originals.
  */
 function createStageSync(
   input: MontagePreviewPlayerInput,
   montagePlayheadController: MontagePlayheadController,
   soundSettings: Readonly<MontageSoundSettings>,
-): () => void {
+): { syncStage: () => void; release: () => void } {
   const { stageElement, montagePreview, montageOriginals, onUnplayable } = input;
   const montageStage = new MontageStage(stageElement, montagePreview);
   const syncStage = () => {
@@ -61,7 +64,7 @@ function createStageSync(
     syncStage();
     onUnplayable(sourceId);
   });
-  return syncStage;
+  return { syncStage, release: () => montageMediaElements.release() };
 }
 
 /**
@@ -120,7 +123,7 @@ export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): Mo
   const soundSettings: MontageSoundSettings = { volume: 1, isMuted: false, audibleAudioTrackIndexes: null };
   const videoEvents = new EventTarget();
   const emitVideoEvent = (eventName: string) => videoEvents.dispatchEvent(new Event(eventName));
-  const syncStage = createStageSync(input, montagePlayheadController, soundSettings);
+  const { syncStage, release } = createStageSync(input, montagePlayheadController, soundSettings);
   const { play, pause } = createPlayPause(frameWindow, montagePlayheadController, syncStage, emitVideoEvent);
 
   // The stage shows the first moment without playing.
@@ -143,5 +146,9 @@ export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): Mo
     },
     handlesShortcuts: true,
     pause,
+    release: () => {
+      pause();
+      release();
+    },
   };
 }

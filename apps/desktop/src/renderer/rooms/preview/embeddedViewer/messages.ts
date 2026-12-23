@@ -102,6 +102,8 @@ export type EmbeddedViewerToRoomMessage =
   | { type: "deviceClockSyncRequested"; sessionTranscriptEntryIndex: number }
   /** “Im Material zeigen” in the note on originals that are not at their place. */
   | { type: "missingOriginalsRequested" }
+  /** The viewer has a short message to show (“Der Einsatz läuft von … bis …”), in the language of the viewer. */
+  | { type: "messageShown"; text: string }
   /** “Alle Tasten” at the end of the playback bar. */
   | { type: "keySheetRequested" }
   /** Picture `imageRefIndex` (`SessionPreview.imageRefs`) comes into sight and is needed. */

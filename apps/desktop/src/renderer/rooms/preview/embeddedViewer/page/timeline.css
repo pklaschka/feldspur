@@ -62,6 +62,22 @@
     }
   }
 
+  /* A small window shows the tracks on demand (“Tonspuren”); until then the labels need no more room than − and +. */
+  @media (600px <= width <= 860px) {
+    .stage[data-tracks="closed"] .timeline {
+      --timeline-label-width: 76px;
+    }
+
+    .zoom {
+      display: flex;
+    }
+
+    .app .zoom #zoom-all,
+    .app .zoom .session-range {
+      display: none;
+    }
+  }
+
   .timeline-row,
   #lanes > .timeline-row {
     min-block-size: var(--timeline-row-height);
@@ -148,6 +164,20 @@
 
     & i {
       inset-block-start: var(--timeline-head-height);
+    }
+
+    /* The day that begins at midnight, between times of day: a chip of its own, and a line that is seen. */
+    & span.midnight {
+      z-index: 1;
+      border-radius: var(--radius-row);
+      padding-inline: var(--space-1);
+      background-color: var(--ink-2);
+      color: var(--panel);
+      font-weight: var(--weight-strong);
+    }
+
+    & i.midnight {
+      background-color: var(--ink-2);
     }
   }
 

@@ -312,7 +312,9 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       for (const hiddenId of ["fullscreen", "lanes-header", "search", "view-menu", "keyboard-shortcuts-button", "meta"])
         expect(parts.body).toMatch(new RegExp(`id="${hiddenId}"[^>]* hidden`));
       expect(parts.body).toContain('<h2 class="sheet-heading">Einsatztranskript</h2>');
-      expect(parts.body).toContain('id="all-keys-button" type="button">Alle Tasten <kbd>F1</kbd></button>');
+      expect(parts.body).toContain(
+        'id="all-keys-button" type="button"><span class="button-text">Alle Tasten</span> <kbd>F1</kbd></button>',
+      );
       expect(parts.body).toContain("· im Bild stehen die ersten beiden Blöcke</dd>");
       // “Zu hören: …” stands in the legend there, once
       expect(parts.body.match(/id="mix-state"/g)).toHaveLength(1);
