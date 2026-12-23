@@ -1347,7 +1347,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     reportListeningSettings();
   };
   getElement("mute").addEventListener("click", toggleMute);
+  /** Tells the style how far the volume slider is filled: Chromium offers no part of its own for that. */
+  function showVolume() {
+    const volumeSlider = getElement<HTMLInputElement>("volume");
+    volumeSlider.style.setProperty("--volume", `${volumeSlider.value}%`);
+  }
   getElement<HTMLInputElement>("volume").addEventListener("input", (event) => {
+    showVolume();
     state.volume = Number((event.target as HTMLInputElement).value) / 100;
     applyVolume();
     reportListeningSettings();
@@ -1683,6 +1689,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     state.userMuted = listeningSettings.isMuted;
     state.volume = listeningSettings.volume;
     getElement<HTMLInputElement>("volume").value = String(Math.round(listeningSettings.volume * 100));
+    showVolume();
     lanes.forEach(({ lane }, laneIndex) => {
       if (lane.audio <= 0) return;
       if (listeningSettings.soloTrackTitles.includes(lane.title)) state.solo.add(laneIndex);

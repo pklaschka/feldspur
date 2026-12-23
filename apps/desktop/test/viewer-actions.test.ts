@@ -830,5 +830,6 @@ describe("Viewer in the app: listening settings", () => {
     expect(isPressed(1, "solo") && isPressed(0, "mute")).toBe(true);
     expect(getElement("rate-value").textContent).toBe("1,25×");
     expect(getElement<HTMLInputElement>("volume").value).toBe("40");
+    expect(getElement("volume").style.getPropertyValue("--volume")).toBe("40%");
   });
 });
