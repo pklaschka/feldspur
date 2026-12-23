@@ -145,6 +145,9 @@ export function getSessionOutputOverview(store: ProjectStore, sessionId: string)
     montageDurationMs,
     formsEpisodes: store.getSession(sessionId).episodes,
     sessionTranscriptLineCount: sessionTranscript.entries.length,
+    firstLinePlainDateTimeMs:
+      sessionTranscript.entries.find((transcriptEntry) => transcriptEntry.plainDateTimeMs !== undefined)
+        ?.plainDateTimeMs ?? null,
     montageVideoEstimate: {
       sizeBytes: nextSessionExport.montageVideoBytes,
       renderDurationMs: estimateMontageRenderDurationMs(montageDurationMs, getMontageFormat(settings)),

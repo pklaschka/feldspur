@@ -5,7 +5,7 @@
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { ExportChangeReason, ExportSettingChange, ExportSettings } from "../../../shared/api.ts";
-import { formatLabelList, formatStepName } from "../../i18n/index.ts";
+import { formatDurationDigitsWithDays, formatLabelList, formatStepName } from "../../i18n/index.ts";
 import { EXPORT_FILE_ROWS } from "./exportFileRows.ts";
 import { formatMontageCut, formatVideoHeight, MONTAGE_QUALITY_TEXT } from "./outputTexts.ts";
 
@@ -65,6 +65,61 @@ type ChangeReasonOfKind<Kind extends ExportChangeReason["kind"]> = ExportChangeR
     : never
   : never;
 
+/** How many lines of a transcript are new, changed and gone: “12 Zeilen neu, 1 Zeile geändert”. */
+function formatLineCounts(
+  lineCounts: Pick<
+    ChangeReasonOfKind<"transcriptLinesChanged">,
+    "addedLineCount" | "changedLineCount" | "removedLineCount"
+  >,
+  i18n: I18n,
+): string {
+  const { addedLineCount, changedLineCount, removedLineCount } = lineCounts;
+  const countTexts = [
+    addedLineCount > 0 &&
+      msg({
+        comment: "Room “Ausgabe”, “Seitdem geändert”: lines added to a transcript, inside brackets",
+        message: plural(addedLineCount, { one: "# Zeile neu", other: "# Zeilen neu" }),
+      }),
+    changedLineCount > 0 &&
+      msg({
+        comment: "Room “Ausgabe”, “Seitdem geändert”: lines of a transcript that changed, inside brackets",
+        message: plural(changedLineCount, { one: "# Zeile geändert", other: "# Zeilen geändert" }),
+      }),
+    removedLineCount > 0 &&
+      msg({
+        comment: "Room “Ausgabe”, “Seitdem geändert”: lines deleted from a transcript, inside brackets",
+        message: plural(removedLineCount, { one: "# Zeile gelöscht", other: "# Zeilen gelöscht" }),
+      }),
+  ];
+  return countTexts.flatMap((countText) => (countText ? [i18n._(countText)] : [])).join(", ");
+}
+
+/** How far a clock is off, as a phrase inside brackets: “2:47 vor”, “0:10 nach”, “richtig”. */
+function formatClockOffset(offsetMs: number, i18n: I18n): string {
+  const clockOffsetDigits = formatDurationDigitsWithDays(offsetMs, i18n.locale);
+  if (offsetMs === 0)
+    return i18n._(
+      msg({
+        comment:
+          "Room “Ausgabe”, “Seitdem geändert”: a clock that shows the right time, as in “2:47 vor statt richtig”",
+        message: "richtig",
+      }),
+    );
+  return offsetMs > 0
+    ? i18n._(
+        msg({
+          comment: "Room “Ausgabe”, “Seitdem geändert”: a clock runs ahead by {clockOffsetDigits} (m:ss)",
+          message: `${clockOffsetDigits} vor`,
+        }),
+      )
+    : i18n._(
+        msg({
+          comment: "Room “Ausgabe”, “Seitdem geändert”: a clock runs behind by {clockOffsetDigits} (m:ss)",
+          message: `${clockOffsetDigits} nach`,
+        }),
+      );
+}
+
 /** The sentence of each reason, by its kind. */
 const REASON_TEXT = {
   olderVersion: (_reason, i18n) =>
@@ -89,6 +144,31 @@ const REASON_TEXT = {
         comment:
           "Room “Ausgabe”, “Seitdem geändert”: a kind of change that happened several times; {stepName}: its name as in the change log; {stepCount}: how often",
         message: `${stepName} (${stepCount}-mal)`,
+      }),
+    );
+  },
+  transcriptLinesChanged: ({ sourceLabel, ...lineCounts }, i18n) => {
+    const lineCountText = formatLineCounts(lineCounts, i18n);
+    return i18n._(
+      msg({
+        comment:
+          "Room “Ausgabe”, “Seitdem geändert”: the transcript of a recording changed; {sourceLabel}: its short label like V-02; {lineCountText}: like “12 Zeilen neu, 1 Zeile geändert”",
+        message: `Transkript von ${sourceLabel} (${lineCountText})`,
+      }),
+    );
+  },
+  deviceClockChanged: ({ deviceLabel, beforeOffsetMs, nowOffsetMs }, i18n) => {
+    const nowOffset = formatClockOffset(nowOffsetMs, i18n);
+    const beforeOffset =
+      // “2:47 vor statt 2:45”: the direction is said once where it stayed.
+      Math.sign(nowOffsetMs) === Math.sign(beforeOffsetMs)
+        ? formatDurationDigitsWithDays(beforeOffsetMs, i18n.locale)
+        : formatClockOffset(beforeOffsetMs, i18n);
+    return i18n._(
+      msg({
+        comment:
+          "Room “Ausgabe”, “Seitdem geändert”: the clock of a device was set anew; {deviceLabel}: like “Kamera Stativ”; {nowOffset}: like “2:47 vor”; {beforeOffset}: like “2:45” or “0:10 nach”",
+        message: `Uhr von ${deviceLabel} (${nowOffset} statt ${beforeOffset})`,
       }),
     );
   },

@@ -189,6 +189,7 @@ export const IPC = {
   getProjectOutputOutcome: "export:project-outcome",
   dismissProjectOutputOutcome: "export:dismiss-project-outcome",
   openProjectReadme: "export:project-open-readme",
+  showProjectOutputDir: "export:project-show-folder",
   overlayRequest: "overlay:request",
   overlayReply: "overlay:reply",
   stillRequest: "still:request",

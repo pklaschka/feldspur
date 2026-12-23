@@ -4,7 +4,7 @@ import { MONTAGE_QUALITIES } from "@feldspur/core/montage";
 import { FRAME_RATES, RESOLUTIONS } from "@feldspur/media/layout";
 import type { ExportDefaults, MontageQuality } from "../../../shared/api.ts";
 import { formatBytes } from "../../i18n/index.ts";
-import { LinkButton, Segmented } from "../../ui/index.ts";
+import { cx, getInvokerProps, getTooltipProps, LinkButton, Segmented, Tooltip } from "../../ui/index.ts";
 import { MontageAudioMenu } from "./MontageAudioMenu.tsx";
 import {
   formatMontageAudio,
@@ -37,15 +37,34 @@ export interface MontageVideoSettingsProps {
   onChangeExportDefaults: (patch: Partial<ExportDefaults>) => void;
 }
 
-/** One choice of the settings with its small caption above; the hint explains the choice to screen readers. */
+/**
+ * One choice of the settings with its small caption above. With a hint the caption is a button that shows it as a
+ * tooltip, on hovering, on focus and on a press; otherwise the choice alone carries the caption as its name.
+ */
 function SettingGroup(props: { caption: string; hint?: string; children: ReactNode }) {
+  const tooltipId = useId();
   return (
     <div className={styles.settingGroup}>
-      <span className={styles.caption} aria-hidden="true">
-        {props.caption}
-      </span>
+      {props.hint ? (
+        <span>
+          <button
+            type="button"
+            className={cx(styles.caption, styles.captionWithHint)}
+            {...getTooltipProps(tooltipId, true)}
+            {...getInvokerProps(tooltipId, "toggle-popover")}
+          >
+            {props.caption}
+          </button>
+          <Tooltip id={tooltipId} describes>
+            {props.hint}
+          </Tooltip>
+        </span>
+      ) : (
+        <span className={styles.caption} aria-hidden="true">
+          {props.caption}
+        </span>
+      )}
       {props.children}
-      {props.hint && <span data-visually-hidden>{props.hint}</span>}
     </div>
   );
 }

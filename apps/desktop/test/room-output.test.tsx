@@ -3,16 +3,24 @@
  * The room “Ausgabe” (`apps/desktop/src/renderer/rooms/output`): which state it is in, what the list of files shows
  * in each, what a failed export offers, the citation, and the room itself against the stand-ins of the main process.
  */
+import { i18n } from "@lingui/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createOutputStandIns, resetRoomStores, type OutputStandInOptions } from "../src/renderer/platform/index.ts";
+import { formatChangeReason } from "../src/renderer/rooms/output/changeReasonText.ts";
 import { formatPlaceCitation } from "../src/renderer/rooms/output/citationText.ts";
 import { getExportFileListRows } from "../src/renderer/rooms/output/exportFileListRows.ts";
 import { getOutputRoomState, isOnlyTextChanged } from "../src/renderer/rooms/output/outputState.ts";
 import { getExportFailure } from "../src/renderer/rooms/output/status/failure.ts";
-import type { LastSessionExport, OutputRun, SessionOutputOutcome, SessionOutputOverview } from "../src/shared/api.ts";
-import { click, closeApps, openApp, settle } from "./shell-app.tsx";
+import type {
+  ExportChangeReason,
+  LastSessionExport,
+  OutputRun,
+  SessionOutputOutcome,
+  SessionOutputOverview,
+} from "../src/shared/api.ts";
+import { click, closeApps, getToasts, openApp, settle } from "./shell-app.tsx";
 
 const ROOM = `/session/${SESSION_ID}/output`;
 
@@ -188,9 +196,40 @@ describe("the citation of a place", () => {
     );
   });
 
+  it("names no place while no line has a time of day", () => {
+    expect(formatPlaceCitation({ ...PARTS, plainDateTimeMs: null })).toMatch(/Einsatztranskript, FS-53SQ-NM6H-MSXX\.$/);
+  });
+
   it("begins with the title when nobody is entered", () => {
     expect(formatPlaceCitation({ ...PARTS, creators: undefined })).toBe(
       "Wochenmarkt, zweiter Besuch (2026). Einsatztranskript, FS-53SQ-NM6H-MSXX, 10:41:03.",
+    );
+  });
+});
+
+describe("“Seitdem geändert”", () => {
+  const getText = (changeReason: ExportChangeReason) => formatChangeReason(changeReason, i18n).replace(/\s/g, " ");
+  const LINES = { kind: "transcriptLinesChanged", sourceLabel: "V-02" } as const;
+  const CLOCK = { kind: "deviceClockChanged", deviceLabel: "Kamera Stativ" } as const;
+
+  it("counts what became of the lines of a transcript", () => {
+    expect(getText({ ...LINES, addedLineCount: 12, changedLineCount: 0, removedLineCount: 0 })).toBe(
+      "Transkript von V-02 (12 Zeilen neu)",
+    );
+    expect(getText({ ...LINES, addedLineCount: 1, changedLineCount: 2, removedLineCount: 3 })).toBe(
+      "Transkript von V-02 (1 Zeile neu, 2 Zeilen geändert, 3 Zeilen gelöscht)",
+    );
+  });
+
+  it("says how far a clock is off now and was, the direction twice only where it changed", () => {
+    expect(getText({ ...CLOCK, beforeOffsetMs: 165_000, nowOffsetMs: 167_000 })).toBe(
+      "Uhr von Kamera Stativ (2:47 vor statt 2:45)",
+    );
+    expect(getText({ ...CLOCK, beforeOffsetMs: 10_000, nowOffsetMs: -10_000 })).toBe(
+      "Uhr von Kamera Stativ (0:10 nach statt 0:10 vor)",
+    );
+    expect(getText({ ...CLOCK, beforeOffsetMs: 0, nowOffsetMs: 10_000 })).toBe(
+      "Uhr von Kamera Stativ (0:10 vor statt richtig)",
     );
   });
 });
@@ -244,6 +283,49 @@ describe("the room against the main process", () => {
     expect(document.querySelectorAll('main li input[type="checkbox"]').length).toBe(0);
     await click(getButton("Abbrechen"));
     expect(cancelOutputRun).toHaveBeenCalled();
+  });
+
+  it("names the session being exported at the disabled “Ausgeben”", async () => {
+    // Given: another session of the project is exported
+    const otherSession = PROJECT.sessions.find((session) => session.id !== SESSION_ID)!;
+
+    // When
+    await openRoom({ outputRun: { ...OUTPUT_RUN, sessionId: otherSession.id } });
+    await settle();
+
+    // Then
+    expect(getButton("Ausgeben")?.disabled).toBe(true);
+    expect(document.querySelector("main")?.textContent).toContain(`Es läuft schon eine Ausgabe: ${otherSession.title}`);
+  });
+
+  it("is one alert for any failure, with the ways out inside it", async () => {
+    await openRoom({
+      sessionOutputOutcome: {
+        kind: "failed",
+        error: { code: "media/somewhere.unknown", origin: "media", kind: "bug", params: {}, message: "" },
+        exportFiles: [],
+        parentDir: "/Volumes/Feld/Ausgabe",
+        missingBytes: null,
+      },
+    });
+    await settle();
+    const alerts = document.querySelectorAll('main [role="alert"]');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.textContent).toContain("Erneut versuchen");
+  });
+
+  it("says so when “Ordner zeigen” finds no folder", async () => {
+    // Given
+    const overview = await getOverview({ lastExport: LAST_EXPORT });
+    await openRoom({}, { getSessionOutputOverview: async () => overview, showSessionOutputDir: async () => false });
+    await settle();
+
+    // When
+    await click(getButton("Ordner zeigen"));
+    await settle();
+
+    // Then
+    expect(getToasts()).toEqual([expect.stringContaining("Feldspur kann den Ordner nicht öffnen.")]);
   });
 
   it("offers the ways out of an export that lacked space, the first as the main button", async () => {

@@ -1,6 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import type { ExportDefaults, OutputRun, SessionOutputOverview, SessionView } from "../../../shared/api.ts";
+import { getProjectQuery, usePlatform } from "../../platform/index.ts";
 import { ExportFileList } from "./ExportFileList.tsx";
 import { getExportFileListRows } from "./exportFileListRows.ts";
 import { MontageVideoSettings } from "./MontageVideoSettings.tsx";
@@ -44,6 +46,25 @@ function useFocusOnRunChange(outputRoomState: OutputRoomState) {
     headingRef.current?.focus();
   }, [isRunning]);
   return headingRef;
+}
+
+/**
+ * Why “Ausgeben” is off while something else is being exported: “Es läuft schon eine Ausgabe: Wochenmarkt”.
+ *
+ * @param otherOutputRun The export that is not this session's; `null`: none runs.
+ * @returns `undefined` while nothing else is exported.
+ */
+function useExportBlockedReason(otherOutputRun: OutputRun | null): string | undefined {
+  const { t } = useLingui();
+  const { data: project } = useSuspenseQuery(getProjectQuery(usePlatform()));
+  if (!otherOutputRun) return undefined;
+  const sessionTitle = project?.sessions.find((session) => session.id === otherOutputRun.sessionId)?.title;
+  // Between two sessions of “Alle Einsätze ausgeben” there is none to name.
+  if (!sessionTitle) return t`Es läuft schon eine Ausgabe.`;
+  return t({
+    comment: "Room “Ausgabe”, at the disabled button “Ausgeben”; {sessionTitle}: the session being exported",
+    message: `Es läuft schon eine Ausgabe: ${sessionTitle}`,
+  });
 }
 
 /** The row “Originale geprüft” of the list, while an export runs and directly after it; nothing otherwise. */
@@ -103,7 +124,6 @@ function OutputFileList(props: {
  * chooses the room's state, and attaches the room's commands.
  */
 export function OutputRoomContent(props: OutputRoomContentProps) {
-  const { t } = useLingui();
   const { sessionView, sessionOutputOverview } = props;
   const sessionId = sessionView.session.id;
   const { exportDefaults, changeExportDefaults, chooseOutputDir } = useExportDefaults();
@@ -111,7 +131,7 @@ export function OutputRoomContent(props: OutputRoomContentProps) {
   const outputFolderCheck = useOutputFolderCheck();
   const { outputRun, sessionOutputOutcome } = sessionExport;
   const outputRoomState = getOutputRoomState(sessionId, sessionOutputOverview, outputRun, sessionOutputOutcome);
-  const { citation, citesLastViewedPlace } = useCitation(sessionView, sessionOutputOverview);
+  const { citation, citedPlace } = useCitation(sessionView, sessionOutputOverview);
   const actions = useOutputRoomActions({
     sessionId,
     outputRoomState,
@@ -125,7 +145,7 @@ export function OutputRoomContent(props: OutputRoomContentProps) {
   const headingRef = useFocusOnRunChange(outputRoomState);
   const failureReason = useFailureReason(sessionOutputOutcome);
   const isExportBlocked = outputRun !== null || sessionExport.isStarting;
-  const isOtherSessionRunning = outputRun !== null && outputRoomState.kind !== "running";
+  const exportBlockedReason = useExportBlockedReason(outputRoomState.kind === "running" ? null : outputRun);
   return (
     <>
       <OutputDirBar sessionOutputOverview={sessionOutputOverview} headingId={props.headingId} />
@@ -144,9 +164,9 @@ export function OutputRoomContent(props: OutputRoomContentProps) {
         sessionOutputOverview={sessionOutputOverview}
         exportDefaults={exportDefaults}
         isExportBlocked={isExportBlocked}
-        exportBlockedReason={isOtherSessionRunning ? t`Es läuft schon eine Ausgabe.` : undefined}
+        exportBlockedReason={exportBlockedReason}
         citation={citation}
-        citesLastViewedPlace={citesLastViewedPlace}
+        citedPlace={citedPlace}
         openPointCount={props.openPointCount}
         outputFolderCheckRun={outputFolderCheck.outputFolderCheckRun}
         onCancelFolderCheck={outputFolderCheck.cancelOutputFolderCheck}

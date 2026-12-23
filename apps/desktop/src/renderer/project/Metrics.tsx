@@ -18,6 +18,7 @@ import {
   formatSoftwareLine,
   type MethodsTable,
 } from "../../shared/methods-table.ts";
+import { HELP_COMMANDS, useCommandInfo } from "../commands/index.ts";
 import { useErrorToast } from "../errors/index.ts";
 import { usePlatform } from "../platform/index.ts";
 import { Button, cx, LinkButton, Sheet, Table } from "../ui/index.ts";
@@ -175,10 +176,11 @@ function CopyButtons(props: { disabled: boolean; onCopy: (copyFormat: CopyFormat
   );
 }
 
-/** What the numbers are, and the way to the handbook's sample text. */
+/** What the numbers are, the way to the handbook's sample text, and the citation of Feldspur itself. */
 function MetricsFooter() {
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
+  const citeCommand = useCommandInfo(HELP_COMMANDS.cite);
   return (
     <p className={styles.footer}>
       <Trans>Feldspur zählt und misst den jetzigen Stand im Projekt, es bewertet nicht.</Trans>{" "}
@@ -186,6 +188,10 @@ function MetricsFooter() {
         <Trans comment="Link below the key figures: opens the handbook's sample text for a methods section in the browser">
           Mustertext im Handbuch
         </Trans>
+      </LinkButton>
+      {" · "}
+      <LinkButton disabled={!citeCommand.active} onClick={citeCommand.run}>
+        {citeCommand.label}
       </LinkButton>
     </p>
   );

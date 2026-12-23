@@ -148,8 +148,7 @@ export function FailedCard(props: {
   return (
     <StatusCard
       tone="bad"
-      // The error's own note is an alert already; one inside another would be read twice.
-      role={exportFailure.isAboutSpace ? "alert" : undefined}
+      role="alert"
       headingRef={props.headingRef}
       onDismiss={props.actions.dismissOutcome}
       heading={
@@ -163,7 +162,7 @@ export function FailedCard(props: {
           <SpaceFailureSentence missingBytes={failedOutcome.missingBytes} exportFailure={exportFailure} />
         </p>
       ) : (
-        <ErrorNote error={failedOutcome.error} />
+        <ErrorNote error={failedOutcome.error} isInsideAlert />
       )}
       <WrittenFilesNote failedOutcome={failedOutcome} />
       <StatusCardActions>

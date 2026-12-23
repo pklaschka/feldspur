@@ -134,9 +134,9 @@ export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: 
 
 /**
  * Why the last export no longer matches the session and the chosen settings, as keys and values; the UI writes the
- * sentence. `compareExport` finds all but the steps of the change log: `changeLogSteps` and `moreChangeLogSteps` take
- * the place of `contentChanged` in the app, which knows which steps concern a session
- * (`apps/desktop/src/main/changelog.ts`).
+ * sentence. `compareExport` finds all but what the change log tells: `changeLogSteps`, `transcriptLinesChanged`,
+ * `deviceClockChanged` and `moreChangeLogSteps` take the place of `contentChanged` in the app, which knows which steps
+ * concern a session (`apps/desktop/src/main/export-change-reasons.ts`).
  */
 export type ExportChangeReason =
   /** Exported by a version of Feldspur that exported differently. */
@@ -145,6 +145,17 @@ export type ExportChangeReason =
   | { kind: "incomplete" }
   /** Steps of the change log since the export, grouped by name; `newestStep` stands for the group. */
   | { kind: "changeLogSteps"; newestStep: ChangeStep; stepCount: number }
+  /** Lines of the transcript of a recording, as they came out since the export, however many steps it took. */
+  | {
+      kind: "transcriptLinesChanged";
+      /** Short label of the recording. */
+      sourceLabel: string;
+      addedLineCount: number;
+      changedLineCount: number;
+      removedLineCount: number;
+    }
+  /** The clock of a device was set by hand then and is now; positive offsets run ahead of the reference clock. */
+  | { kind: "deviceClockChanged"; deviceLabel: string; beforeOffsetMs: number; nowOffsetMs: number }
   /** Further steps beyond the groups listed. */
   | { kind: "moreChangeLogSteps"; stepCount: number }
   /** The content differs, and no step of the change log explains it. */

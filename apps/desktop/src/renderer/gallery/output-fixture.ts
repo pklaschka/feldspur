@@ -85,14 +85,17 @@ export const LAST_EXPORT: LastSessionExport = {
   missingFileNames: [],
   changeReasons: [
     {
-      kind: "changeLogSteps",
-      newestStep: { step: 41, at: "2026-09-17T09:12:00Z", label: "Transkript von V-02 importiert", changes: [] },
-      stepCount: 1,
+      kind: "transcriptLinesChanged",
+      sourceLabel: "V-02",
+      addedLineCount: 12,
+      changedLineCount: 0,
+      removedLineCount: 0,
     },
     {
-      kind: "changeLogSteps",
-      newestStep: { step: 44, at: "2026-09-17T09:40:00Z", label: "Uhr von Kamera Stativ gestellt", changes: [] },
-      stepCount: 1,
+      kind: "deviceClockChanged",
+      deviceLabel: "Kamera Stativ",
+      beforeOffsetMs: toMilliseconds({ minutes: 2, seconds: 45 }),
+      nowOffsetMs: toMilliseconds({ minutes: 2, seconds: 47 }),
     },
   ],
   montageIdChange: { videoBlocks: true, textBlock: true },

@@ -3,6 +3,7 @@ import type { ReactNode, Ref } from "react";
 import type { ExportDefaults, OutputFolderCheckRun, SessionOutputOverview, SessionView } from "../../../shared/api.ts";
 import { useCommandInfo, type Command } from "../../commands/index.ts";
 import { Icon, LinkButton, type IconName } from "../../ui/index.ts";
+import type { CitedPlace } from "./citationText.ts";
 import { OUTPUT_COMMANDS } from "./commands.ts";
 import { OutputFolderCheckLink } from "./OutputFolderCheckLink.tsx";
 import type { OutputRoomActions } from "./outputRoomActions.ts";
@@ -30,7 +31,7 @@ export interface OutputStatusColumnProps {
   /** Why “Ausgeben” is off while another session is being exported; `undefined`: it is not. */
   exportBlockedReason: string | undefined;
   citation: string;
-  citesLastViewedPlace: boolean;
+  citedPlace: CitedPlace | null;
   openPointCount: number;
   outputFolderCheckRun: OutputFolderCheckRun | null;
   onCancelFolderCheck: () => void;
@@ -126,7 +127,7 @@ function StatusCardOfState(props: OutputStatusColumnProps) {
         <FinishedCard
           lastExport={outputRoomState.lastExport}
           citation={props.citation}
-          citesLastViewedPlace={props.citesLastViewedPlace}
+          citedPlace={props.citedPlace}
           actions={actions}
           headingRef={headingRef}
         />

@@ -4,7 +4,7 @@
  * a case says only what differs. The rules of the main process are not repeated here, except the one the list of
  * files is drawn from: the viewer needs the montage video.
  */
-import { toMilliseconds } from "@feldspur/core/time";
+import { createPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 import { EXPORT_FILE_KINDS } from "@feldspur/media/export-files";
 import type {
   ExportDefaults,
@@ -40,6 +40,7 @@ type OutputStandIns = Pick<
   | "getProjectOutputOutcome"
   | "dismissProjectOutputOutcome"
   | "openProjectReadme"
+  | "showProjectOutputDir"
   | "checkOutputFolder"
   | "getOutputFolderCheckRun"
   | "cancelOutputFolderCheck"
@@ -127,6 +128,7 @@ const createSessionOutputOverview = (exportDefaults: ExportDefaults): SessionOut
   montageDurationMs: toMilliseconds({ hours: 3, minutes: 45 }),
   formsEpisodes: true,
   sessionTranscriptLineCount: 240,
+  firstLinePlainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 9, 57, 12),
   montageVideoEstimate: { sizeBytes: MONTAGE_VIDEO_BYTES, renderDurationMs: null },
   nextExportDurationMs: null,
   lastExport: null,
@@ -141,6 +143,14 @@ const createOutputFolderCheckStandIns = (
   getOutputFolderCheckRun: async () => options.outputFolderCheckRun ?? null,
   cancelOutputFolderCheck: async () => {},
 });
+
+/** Every file and folder that is opened is where the last export left it. */
+const FOUND_ON_OPENING = {
+  openExportFile: async () => true,
+  showSessionOutputDir: async () => true,
+  openProjectReadme: async () => true,
+  showProjectOutputDir: async () => true,
+} satisfies Partial<OutputStandIns>;
 
 /**
  * Builds the stand-ins, to be spread into `createFakePlatform`: `createFakePlatform({ ...createOutputStandIns(), … })`.
@@ -165,8 +175,6 @@ export function createOutputStandIns(options: OutputStandInOptions = {}): Output
       ...createSessionOutputOverview(exportDefaults),
       ...options.sessionOutputOverview,
     }),
-    openExportFile: async () => true,
-    showSessionOutputDir: async () => true,
     exportSession: async () => {
       sessionOutputOutcome = options.sessionOutputOutcome ?? {
         kind: "written",
@@ -202,7 +210,7 @@ export function createOutputStandIns(options: OutputStandInOptions = {}): Output
     dismissProjectOutputOutcome: async () => {
       projectExportResult = null;
     },
-    openProjectReadme: async () => true,
+    ...FOUND_ON_OPENING,
     ...createOutputFolderCheckStandIns(options),
   };
 }

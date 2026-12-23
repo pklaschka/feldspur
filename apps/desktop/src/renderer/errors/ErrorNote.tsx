@@ -51,13 +51,19 @@ type CopyOutcome = keyof typeof COPY_OUTCOMES;
  *
  * @param props.renderPartAction For an aggregate error: a way on behind one individual error (a link), by its code and
  *   its place in the list; nothing for none.
+ * @param props.isInsideAlert The note stands in something that is an alert itself; a second one inside it would be read
+ *   twice.
  */
-export function ErrorNote(props: { error: unknown; renderPartAction?: (code: string, index: number) => ReactNode }) {
+export function ErrorNote(props: {
+  error: unknown;
+  renderPartAction?: (code: string, index: number) => ReactNode;
+  isInsideAlert?: boolean;
+}) {
   const { i18n } = useLingui();
   const shown = getShownError(props.error, i18n);
   return (
     <div data-error-code={shown.code} data-error-kind={shown.kind} className={styles.errorNote}>
-      <Note tone={TONE[shown.kind]} role="alert" title={shown.title}>
+      <Note tone={TONE[shown.kind]} role={props.isInsideAlert ? undefined : "alert"} title={shown.title}>
         {shown.hint && <p>{shown.hint}</p>}
         {shown.parts.length > 0 && <Parts parts={shown.parts} renderAction={props.renderPartAction} />}
         {shown.details && <Details text={shown.details} />}

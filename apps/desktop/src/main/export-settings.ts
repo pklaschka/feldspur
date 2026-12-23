@@ -9,13 +9,11 @@ import {
   getMethodsSummary,
   getSessionTranscriptOptions,
   toValidMontageFormat,
-  type ExportChangeReason,
   type ExportStatus,
   type MontageFormat,
 } from "@feldspur/media";
 import type { OverviewSession } from "../shared/api.ts";
-import { formatStepLabel } from "../shared/changelog.ts";
-import { getSessionStepsSince } from "./changelog.ts";
+import { getChangeLogReasons } from "./export-change-reasons.ts";
 import { getExportDefaults } from "./export-defaults.ts";
 
 /** The format that an export with these settings renders. */
@@ -51,47 +49,6 @@ export function getExportSettings(
     videoFps: montageFormat.fps,
     videoQuality: montageFormat.quality,
   };
-}
-
-/** This many groups of steps are named; the rest is only counted. */
-const NAMED_STEP_GROUP_COUNT = 4;
-
-/**
- * What changed in a session since its last export, as the steps of the change log: grouped by name, the largest groups,
- * newest first, and how many further steps there are.
- *
- * @returns Empty if no step concerns the session, for example because a person was renamed for the whole project.
- */
-function getChangeLogReasons(
-  store: ProjectStore,
-  sessionId: string,
-  lastExport: ExportStatus["record"],
-): ExportChangeReason[] {
-  // Exported is the state from the start; steps from during the export are not in it.
-  const exportStartedAt = Temporal.Instant.from(lastExport.exportedAt)
-    .subtract({ milliseconds: lastExport.tookDurationMs ?? 0 })
-    .toString();
-  const steps = getSessionStepsSince(store, sessionId, exportStartedAt);
-  const stepsByLabel = new Map<string, typeof steps>();
-  for (const step of steps) {
-    const label = formatStepLabel(step);
-    stepsByLabel.set(label, [...(stepsByLabel.get(label) ?? []), step]);
-  }
-  const stepGroups = [...stepsByLabel.values()];
-  const namedGroups = new Set(stepGroups.toSorted((a, b) => b.length - a.length).slice(0, NAMED_STEP_GROUP_COUNT));
-  const unnamedStepCount = stepGroups
-    .filter((stepGroup) => !namedGroups.has(stepGroup))
-    .reduce((stepSum, stepGroup) => stepSum + stepGroup.length, 0);
-  return [
-    ...stepGroups
-      .filter((stepGroup) => namedGroups.has(stepGroup))
-      .map((stepGroup) => ({
-        kind: "changeLogSteps" as const,
-        newestStep: stepGroup[0]!,
-        stepCount: stepGroup.length,
-      })),
-    ...(unnamedStepCount ? [{ kind: "moreChangeLogSteps" as const, stepCount: unnamedStepCount }] : []),
-  ];
 }
 
 /**

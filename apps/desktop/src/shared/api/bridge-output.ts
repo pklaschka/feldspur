@@ -92,6 +92,8 @@ export interface OutputApi {
   dismissProjectOutputOutcome(): Promise<void>;
   /** Open the shared LIESMICH (readme) of the last export of all sessions in the browser; false if it is not there. */
   openProjectReadme(): Promise<boolean>;
+  /** Show the output folder of the last export of all sessions in the file manager; false if it is not there. */
+  showProjectOutputDir(): Promise<boolean>;
 
   /**
    * “Prüfsummen prüfen…” (issue #208): choose a folder and check it against its manifest-sha256.txt. Needs no open

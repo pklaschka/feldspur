@@ -28,6 +28,16 @@
     font-size: var(--text-label);
   }
 
+  /* A caption that explains its choice in a tooltip: dotted below, like an abbreviation. */
+  .captionWithHint {
+    border: 0;
+    padding: 0;
+    background: none;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+    cursor: help;
+  }
+
   /* Beside the last choice, on the line of the buttons. */
   .estimate {
     align-self: flex-end;

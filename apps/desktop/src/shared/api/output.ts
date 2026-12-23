@@ -7,6 +7,7 @@
  */
 import type { WireError } from "@feldspur/core/errors";
 import type { ExportSettings } from "@feldspur/core";
+import type { PlainDateTimeMs } from "@feldspur/core/time";
 import type {
   ExportChangeReason,
   ExportFileKind,
@@ -94,6 +95,8 @@ export interface SessionOutputOverview {
   formsEpisodes: boolean;
   /** Lines of the session transcript, each with a time mark. */
   sessionTranscriptLineCount: number;
+  /** Date and time of its first line with a time of day; null: none has one. */
+  firstLinePlainDateTimeMs: PlainDateTimeMs | null;
   /**
    * Estimates for the montage video with the defaults, also while it is not chosen. `sizeBytes` includes the device
    * tracks if they are chosen; `renderDurationMs` is null until this computer has rendered a montage video.

@@ -69,11 +69,20 @@ function MontageIdChangeNote(props: { sessionOutputOverview: SessionOutputOvervi
             Bisher {previousMontageId}.
           </Trans>
         )}{" "}
+        {lastExport.changeReasons.some(({ kind }) => kind === "deviceClockChanged") ? (
+          <Trans comment="Room “Ausgabe”, below the montage ID when its video part changed after a device clock was set anew">
+            Eine Uhr wurde korrigiert, Aufnahmen liegen jetzt anders.
+          </Trans>
+        ) : (
+          <Trans comment="Room “Ausgabe”, below the montage ID when its video part changed">
+            Aufnahmen liegen jetzt anders.
+          </Trans>
+        )}{" "}
         <Plural
           comment="Room “Ausgabe”, below the montage ID when the video part of the ID changed; #: number of files of the export"
           value={fileCount}
-          one="Aufnahmen liegen jetzt anders. Deshalb wird die Datei neu geschrieben."
-          other="Aufnahmen liegen jetzt anders. Deshalb werden alle # Dateien neu geschrieben, auch das Montagevideo. Hätte sich nur Text geändert, bliebe das Montagevideo liegen."
+          one="Deshalb wird die Datei neu geschrieben."
+          other="Deshalb werden alle # Dateien neu geschrieben, auch das Montagevideo. Hätte sich nur Text geändert, bliebe das Montagevideo liegen."
         />
       </StatusCardNote>
     );

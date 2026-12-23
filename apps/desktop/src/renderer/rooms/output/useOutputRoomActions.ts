@@ -7,6 +7,7 @@ import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
 import type { SessionOutputOverview } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform } from "../../platform/index.ts";
+import { OUTPUT_DIR_GONE_TEXT } from "../../i18n/index.ts";
 import { showToast } from "../../ui/index.ts";
 import type { OutputRoomActions } from "./outputRoomActions.ts";
 import type { OutputRoomState } from "./outputState.ts";
@@ -35,6 +36,26 @@ function getSessionDir(sessionOutputOverview: SessionOutputOverview): string | u
   return `${sessionOutputDir.parentDir}${separator}${sessionOutputDir.folderName}`;
 }
 
+/** Opens what the last export of a session left on the computer; what is not there any more is said in a message. */
+function useOpenLastExportFunctions(sessionId: string) {
+  const { t } = useLingui();
+  const platform = usePlatform();
+  const showErrorToast = useErrorToast();
+  const showOutputDir = () =>
+    void platform.showSessionOutputDir(sessionId).then((isOpened) => {
+      if (!isOpened) showToast({ tone: "bad", text: t(OUTPUT_DIR_GONE_TEXT) });
+    }, showErrorToast);
+  const openViewer = () =>
+    void platform.openExportFile(sessionId, "viewer").then((isOpened) => {
+      if (!isOpened)
+        showToast({
+          tone: "bad",
+          text: t`Feldspur kann den Viewer nicht öffnen. Vielleicht liegt er nicht mehr im Ordner.`,
+        });
+    }, showErrorToast);
+  return { showOutputDir, openViewer };
+}
+
 /**
  * Builds the room's actions and attaches the handlers of its commands for as long as the room is mounted.
  * “Ausgeben” (Mod+Enter) applies while nothing runs and there is something to export: never exported, stale, or after
@@ -46,6 +67,7 @@ export function useOutputRoomActions(input: OutputRoomActionsInput): OutputRoomA
   const showErrorToast = useErrorToast();
   const { sessionId, outputRoomState, sessionOutputOverview, sessionExport, outputFolderCheck } = input;
   const { lastExport } = sessionOutputOverview;
+  const { showOutputDir, openViewer } = useOpenLastExportFunctions(sessionId);
   const isExportBlocked = sessionExport.outputRun !== null || sessionExport.isStarting;
   const stoppedOutcome = outputRoomState.kind === "stopped" ? outputRoomState.sessionOutputOutcome : null;
   const canExport =
@@ -72,10 +94,8 @@ export function useOutputRoomActions(input: OutputRoomActionsInput): OutputRoomA
     cancelExport:
       outputRoomState.kind === "running" && !outputRoomState.outputRun.isCancelling ? sessionExport.cancelExport : null,
     changeOutputDir: isExportBlocked ? null : input.chooseOutputDir,
-    showOutputDir: lastExport ? () => void platform.showSessionOutputDir(sessionId).catch(showErrorToast) : null,
-    openViewer: lastExport?.fileKindsInFolder.includes("viewer")
-      ? () => void platform.openExportFile(sessionId, "viewer").catch(showErrorToast)
-      : null,
+    showOutputDir: lastExport ? showOutputDir : null,
+    openViewer: lastExport?.fileKindsInFolder.includes("viewer") ? openViewer : null,
     copyMontageId: () => copyText(sessionOutputOverview.montageId),
     copyCitation: outputRoomState.kind === "current" ? () => copyText(input.citation) : null,
     checkOutputFolder: outputFolderCheck.isOutputFolderCheckBusy

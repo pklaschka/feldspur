@@ -3,6 +3,7 @@ import type { Ref } from "react";
 import type { LastSessionExport } from "../../../../shared/api.ts";
 import { formatBytes, formatDateTime } from "../../../i18n/index.ts";
 import { Badge, CommandButton, CommandIconButton, LinkButton } from "../../../ui/index.ts";
+import type { CitedPlace } from "../citationText.ts";
 import { OUTPUT_COMMANDS } from "../commands.ts";
 import { MontageIdText } from "../MontageIdText.tsx";
 import type { OutputRoomActions } from "../outputRoomActions.ts";
@@ -46,7 +47,7 @@ function LastExportFigures(props: { lastExport: LastSessionExport }) {
 }
 
 /** How a place is cited: the citation of one place, “Kopieren” and the link into the handbook. */
-function CitationSection(props: { citation: string; citesLastViewedPlace: boolean; actions: OutputRoomActions }) {
+function CitationSection(props: { citation: string; citedPlace: CitedPlace | null; actions: OutputRoomActions }) {
   return (
     <StatusCardSection
       caption={
@@ -55,15 +56,15 @@ function CitationSection(props: { citation: string; citesLastViewedPlace: boolea
         </Trans>
       }
       captionDetail={
-        props.citesLastViewedPlace ? (
+        props.citedPlace === "lastViewed" ? (
           <Trans comment="Room “Ausgabe”, behind “So zitierst du eine Stelle”: which place the citation shows">
             hier die zuletzt angesehene
           </Trans>
-        ) : (
+        ) : props.citedPlace === "firstLine" ? (
           <Trans comment="Room “Ausgabe”, behind “So zitierst du eine Stelle”: which place the citation shows">
             hier die erste Zeile
           </Trans>
-        )
+        ) : undefined
       }
     >
       <p className={styles.citation}>{props.citation}</p>
@@ -114,13 +115,12 @@ function ImportNote(props: { hasMontageVideo: boolean; actions: OutputRoomAction
  * Viewer ansehen”; and that the folder explains itself.
  *
  * @param props.citation The citation of a place of the session.
- * @param props.citesLastViewedPlace Whether that place is the one looked at last in the room “Vorschau”; otherwise
- *   it is the first line.
+ * @param props.citedPlace Which place that is; `null`: the citation names none.
  */
 export function FinishedCard(props: {
   lastExport: LastSessionExport;
   citation: string;
-  citesLastViewedPlace: boolean;
+  citedPlace: CitedPlace | null;
   actions: OutputRoomActions;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -152,7 +152,7 @@ export function FinishedCard(props: {
           <CommandIconButton command={OUTPUT_COMMANDS.copyMontageId} icon="copy" size="sm" variant="ghost" />
         </div>
       </StatusCardSection>
-      <CitationSection citation={props.citation} citesLastViewedPlace={props.citesLastViewedPlace} actions={actions} />
+      <CitationSection citation={props.citation} citedPlace={props.citedPlace} actions={actions} />
       <ImportNote hasMontageVideo={kindsInFolder.has("montageVideo")} actions={actions} />
       <StatusCardActions>
         <CommandButton command={OUTPUT_COMMANDS.showOutputDir} variant="primary" icon="folder" />

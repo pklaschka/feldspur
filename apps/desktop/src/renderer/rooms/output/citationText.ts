@@ -4,6 +4,16 @@
  */
 import { toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 
+/** The places the card “Der Ordner steht.” can cite. */
+const CITED_PLACES = {
+  /** The place looked at last in the room “Vorschau” since the project was opened. */
+  lastViewed: true,
+  /** The first line of the session transcript, while no place was looked at. */
+  firstLine: true,
+} as const satisfies Record<string, true>;
+/** The place a citation names (`CITED_PLACES`). */
+export type CitedPlace = keyof typeof CITED_PLACES;
+
 /** What a citation is built from. */
 export interface CitationParts {
   /** The creators as entered in the details of the dataset: one per line, optionally followed by an ORCID. */
@@ -12,8 +22,8 @@ export interface CitationParts {
   sessionPlainDateString: string;
   sessionTitle: string;
   montageId: string;
-  /** The cited place, as date and time at the session's place. */
-  plainDateTimeMs: PlainDateTimeMs;
+  /** The cited place, as date and time at the session's place; `null`: the citation names none. */
+  plainDateTimeMs: PlainDateTimeMs | null;
 }
 
 /** An ORCID at the end of a line, bare or as an address, with what separates it from the name. */
@@ -35,8 +45,8 @@ function getCreatorNames(creators: string | undefined): string[] {
 export function formatPlaceCitation(parts: CitationParts): string {
   const creatorNames = getCreatorNames(parts.creators).join("; ");
   const year = parts.sessionPlainDateString.slice(0, 4);
-  const plainTimeString = toPlainTimeString(parts.plainDateTimeMs);
   const lead = creatorNames ? `${creatorNames} (${year}): ${parts.sessionTitle}` : `${parts.sessionTitle} (${year})`;
   const closedLead = /[.!?]$/.test(lead) ? lead : `${lead}.`;
-  return `${closedLead} Einsatztranskript, ${parts.montageId}, ${plainTimeString}.`;
+  const place = parts.plainDateTimeMs === null ? "" : `, ${toPlainTimeString(parts.plainDateTimeMs)}`;
+  return `${closedLead} Einsatztranskript, ${parts.montageId}${place}.`;
 }

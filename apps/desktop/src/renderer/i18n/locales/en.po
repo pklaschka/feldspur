@@ -97,6 +97,11 @@ msgstr "(default: by episodes)"
 msgid "{addedCount, plural, one {# Datei dazugekommen} other {# Dateien dazugekommen}}, {removedCount} entfernt"
 msgstr "{addedCount, plural, one {# file added} other {# files added}}, {removedCount} removed"
 
+#. Room “Ausgabe”, “Seitdem geändert”: lines added to a transcript, inside brackets
+#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
+msgid "{addedLineCount, plural, one {# Zeile neu} other {# Zeilen neu}}"
+msgstr "{addedLineCount, plural, one {# new line} other {# new lines}}"
+
 #. Result of exporting all sessions: the check of the originals stopped this one before writing
 #: apps/desktop/src/renderer/project/ProjectOutputOutcomeRow.tsx
 msgid "{affectedCount, plural, one {hält an: # Original fehlt oder ist geändert} other {hält an: # Originale fehlen oder sind geändert}}"
@@ -172,6 +177,11 @@ msgstr "{changedCount, plural, one {It is no longer the file that was collected:
 msgid "{changedCount} geändert, {missingCount} fehlen, {okCount} unverändert."
 msgstr "{changedCount} changed, {missingCount} missing, {okCount} unchanged."
 
+#. Room “Ausgabe”, “Seitdem geändert”: lines of a transcript that changed, inside brackets
+#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
+msgid "{changedLineCount, plural, one {# Zeile geändert} other {# Zeilen geändert}}"
+msgstr "{changedLineCount, plural, one {# line changed} other {# lines changed}}"
+
 #. Entry in a device's menu: removes the mark “geprüft” from its files; {checkedCount}: how many files carry it
 #: apps/desktop/src/renderer/rooms/material/DeviceMenu.tsx
 msgid "{checkedCount, plural, one {Bestätigung entfernen (# Datei)} other {Bestätigungen entfernen (# Dateien)}}"
@@ -211,6 +221,16 @@ msgstr "{chosenCountText}, about {sizeText}"
 #: apps/desktop/src/renderer/project/ProjectOutputSummary.tsx
 msgid "{chosenCountText}, etwa {sizeText}, etwa {durationText}"
 msgstr "{chosenCountText}, about {sizeText}, about {durationText}"
+
+#. Room “Ausgabe”, “Seitdem geändert”: a clock runs behind by {clockOffsetDigits} (m:ss)
+#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
+msgid "{clockOffsetDigits} nach"
+msgstr "{clockOffsetDigits} behind"
+
+#. Room “Ausgabe”, “Seitdem geändert”: a clock runs ahead by {clockOffsetDigits} (m:ss)
+#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
+msgid "{clockOffsetDigits} vor"
+msgstr "{clockOffsetDigits} ahead"
 
 #. Tooltip and name of a recording's short label behind “Läuft gleichzeitig:” above the transcript lines: a click opens that recording at the moment heard right now; {concurrentLabel}: the label like A-01
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/ConcurrentRecordings.tsx
@@ -603,8 +623,8 @@ msgstr "{fileCount, plural, one {# other file} other {# other files}}"
 
 #. Room “Ausgabe”, below the montage ID when the video part of the ID changed; #: number of files of the export
 #: apps/desktop/src/renderer/rooms/output/status/LastExportCard.tsx
-msgid "{fileCount, plural, one {Aufnahmen liegen jetzt anders. Deshalb wird die Datei neu geschrieben.} other {Aufnahmen liegen jetzt anders. Deshalb werden alle # Dateien neu geschrieben, auch das Montagevideo. Hätte sich nur Text geändert, bliebe das Montagevideo liegen.}}"
-msgstr "{fileCount, plural, one {Recordings now lie differently. That is why the file is written anew.} other {Recordings now lie differently. That is why all # files are written anew, the montage video too. Had only text changed, the montage video would stay.}}"
+msgid "{fileCount, plural, one {Deshalb wird die Datei neu geschrieben.} other {Deshalb werden alle # Dateien neu geschrieben, auch das Montagevideo. Hätte sich nur Text geändert, bliebe das Montagevideo liegen.}}"
+msgstr "{fileCount, plural, one {That is why the file is written anew.} other {That is why all # files are written anew, the montage video too. Had only text changed, the montage video would stay.}}"
 
 #. Tooltip of “Uhr von … stimmt” in the list of decision points: what follows; {fileCountText}: a count of files like “9 Fotos”
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/WaitingRow.tsx
@@ -1127,6 +1147,11 @@ msgstr "{relinkedCount, plural, one {# missing original is back.} other {# missi
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "{relinkedCount, plural, one {# Original wieder verknüpft: {relinkedLabelsText}.} other {# Originale wieder verknüpft: {relinkedLabelsText}.}}"
 msgstr "{relinkedCount, plural, one {# original linked again: {relinkedLabelsText}.} other {# originals linked again: {relinkedLabelsText}.}}"
+
+#. Room “Ausgabe”, “Seitdem geändert”: lines deleted from a transcript, inside brackets
+#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
+msgid "{removedLineCount, plural, one {# Zeile gelöscht} other {# Zeilen gelöscht}}"
+msgstr "{removedLineCount, plural, one {# line deleted} other {# lines deleted}}"
 
 #. Screen reader: {removedTag} is the tag just removed
 #: apps/desktop/src/renderer/ui/TagInput.tsx
@@ -2528,6 +2553,11 @@ msgstr "Recordings"
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Aufnahmen abtippen"
 msgstr "type up the recordings"
+
+#. Room “Ausgabe”, below the montage ID when its video part changed
+#: apps/desktop/src/renderer/rooms/output/status/LastExportCard.tsx
+msgid "Aufnahmen liegen jetzt anders."
+msgstr "Recordings now lie differently."
 
 #. Name of the list on the left of the room “Transkription”, for screen readers
 #: apps/desktop/src/renderer/rooms/transcription/list/TranscriptionList.tsx
@@ -4296,6 +4326,11 @@ msgstr "A point in {deviceLabel}"
 msgid "Eine Tagebuchseite liegt nach den Uhrzeiten ihrer Einträge."
 msgstr "A diary page lies by the times of its entries."
 
+#. Room “Ausgabe”, below the montage ID when its video part changed after a device clock was set anew
+#: apps/desktop/src/renderer/rooms/output/status/LastExportCard.tsx
+msgid "Eine Uhr wurde korrigiert, Aufnahmen liegen jetzt anders."
+msgstr "A clock was corrected, recordings now lie differently."
+
 #. Search, at the foot of the dialog: how to search by time of day
 #: apps/desktop/src/renderer/shell/Search.tsx
 msgid "Eine Uhrzeit wie 10:15 zeigt alles aus dieser Minute."
@@ -4755,6 +4790,11 @@ msgstr "The project’s defaults apply. Open points hold nothing up; the provena
 msgid "Es läuft noch eine Ausgabe."
 msgstr "An export is still running."
 
+#. Room “Ausgabe”, at the disabled button “Ausgeben”; {sessionTitle}: the session being exported
+#: apps/desktop/src/renderer/rooms/output/OutputRoomContent.tsx
+msgid "Es läuft schon eine Ausgabe: {sessionTitle}"
+msgstr "An output is already running: {sessionTitle}"
+
 #. Dialog that exports all sessions: why the main button is off
 #: apps/desktop/src/renderer/errors/texts/main.ts
 #: apps/desktop/src/renderer/project/ProjectOutputSummary.tsx
@@ -4915,6 +4955,15 @@ msgstr "Feldspur cannot find the output folder {folderPath}."
 #: apps/desktop/src/renderer/rooms/output/OutputDirBar.tsx
 msgid "Feldspur findet diesen Ordner nicht."
 msgstr "Feldspur cannot find this folder."
+
+#. After “Ordner zeigen”: the output folder of the last export did not open
+#: apps/desktop/src/renderer/i18n/folderTexts.ts
+msgid "Feldspur kann den Ordner nicht öffnen. Vielleicht liegt er nicht mehr am selben Ort."
+msgstr "Feldspur cannot open the folder. It may no longer be in the same place."
+
+#: apps/desktop/src/renderer/rooms/output/useOutputRoomActions.ts
+msgid "Feldspur kann den Viewer nicht öffnen. Vielleicht liegt er nicht mehr im Ordner."
+msgstr "Feldspur cannot open the viewer. It may no longer be in the folder."
 
 #. Behind a file in a format the app window cannot show or play (HEIC, AVI, ProRes …); it was taken over
 #: apps/desktop/src/renderer/rooms/material/collectText.ts
@@ -8054,6 +8103,11 @@ msgstr "Right"
 msgid "Referenzuhr"
 msgstr "Reference clock"
 
+#. Room “Ausgabe”, “Seitdem geändert”: a clock that shows the right time, as in “2:47 vor statt richtig”
+#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
+msgid "richtig"
+msgstr "correct"
+
 #. Wrong date of a device's clock: label of the date field
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "Richtiger Tag"
@@ -8954,6 +9008,11 @@ msgstr "Import transcript"
 msgid "Transkript importieren…"
 msgstr "Import transcript…"
 
+#. Room “Ausgabe”, “Seitdem geändert”: the transcript of a recording changed; {sourceLabel}: its short label like V-02; {lineCountText}: like “12 Zeilen neu, 1 Zeile geändert”
+#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
+msgid "Transkript von {sourceLabel} ({lineCountText})"
+msgstr "Transcript of {sourceLabel} ({lineCountText})"
+
 #. Heading of the right part of the room “Transkription” while nothing is open
 #. Name of one of the five rooms (work steps) of a session, on its tab in the header
 #: apps/desktop/src/renderer/rooms/transcription/Room.tsx
@@ -9059,6 +9118,11 @@ msgstr "Clock not synced"
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockMenu.tsx
 msgid "Uhr stimmt"
 msgstr "Clock is right"
+
+#. Room “Ausgabe”, “Seitdem geändert”: the clock of a device was set anew; {deviceLabel}: like “Kamera Stativ”; {nowOffset}: like “2:47 vor”; {beforeOffset}: like “2:45” or “0:10 nach”
+#: apps/desktop/src/renderer/rooms/output/changeReasonText.ts
+msgid "Uhr von {deviceLabel} ({nowOffset} statt {beforeOffset})"
+msgstr "Clock of {deviceLabel} ({nowOffset} instead of {beforeOffset})"
 
 #. Button in the list of decision points: this device's clock showed the right time; {deviceLabel}: name of the device
 #: apps/desktop/src/renderer/rooms/timeline/decisions/rows/WaitingRow.tsx

@@ -210,7 +210,7 @@ function registerOutputRunIpc(): void {
 
 /** “Alle Einsätze ausgeben” (export all sessions) in the overview (issue #209), and the readme it writes. */
 function registerProjectExportIpc(): void {
-  // The folder this run of the app exported the project into last; only its readme may be opened.
+  // The folder this run of the app exported the project into last; only it and its readme may be opened.
   let lastProjectDir: string | null = null;
   handle(IPC.getProjectOutputOverview, () => getProjectOutputOverview(requireStore()));
   handle(IPC.exportProject, async (event, request: ProjectExportRequest) => {
@@ -235,6 +235,10 @@ function registerProjectExportIpc(): void {
     const path = lastProjectDir && findProjectReadmePath(lastProjectDir);
     if (!path) return false;
     return (await shell.openPath(path)) === "";
+  });
+  handle(IPC.showProjectOutputDir, async () => {
+    if (!lastProjectDir || !existsSync(lastProjectDir)) return false;
+    return (await shell.openPath(lastProjectDir)) === "";
   });
 }
 

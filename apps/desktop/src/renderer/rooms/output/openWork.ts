@@ -18,6 +18,8 @@ const STALE_REASON_KINDS = {
   incomplete: false,
   /** Something in the session changed since (times, transcript, diary, episodes, details), step by step. */
   changeLogSteps: true,
+  transcriptLinesChanged: true,
+  deviceClockChanged: true,
   moreChangeLogSteps: true,
   /** The same, without a step of the change log that explains it. */
   contentChanged: true,

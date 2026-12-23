@@ -5,7 +5,8 @@ und allem, was danach zu sagen ist: fertig, veraltet, angehalten, abgebrochen, g
 
 **Nach außen** (`index.ts`): die Raum-Komponente `OutputRoom`, die Befehle `OUTPUT_COMMANDS`, die Karte der laufenden
 Ausgabe für die Leiste (`OutputRunCard`), die offenen Punkte des Raums (`getOutputOpenWorkGroups`) und
-`EXPORT_STEP_TEXT`, die Namen der Arbeitsschritte einer Ausgabe. Der Hauptprozess meldet den laufenden Schritt als
+`EXPORT_STEP_TEXT`, die Namen der Arbeitsschritte einer Ausgabe; dazu die Ordnerprüfung, die überall gilt:
+`useStartOutputFolderCheckFunction` und `OutputFolderCheckOutcomeDialog` (einmal im Rahmen). Der Hauptprozess meldet den laufenden Schritt als
 Schlüssel (`ExportProgress.step`, Liste `EXPORT_STEPS` in `packages/media/src/export-steps.ts`); den Namen schreibt die
 Oberfläche.
 

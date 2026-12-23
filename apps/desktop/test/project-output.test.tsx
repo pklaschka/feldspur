@@ -243,12 +243,12 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
 
   it("shows the folder and the readme, and forgets the result when closed", async () => {
     // Given
-    const showInFolder = vi.fn(async () => {});
+    const showProjectOutputDir = vi.fn(async () => true);
     const openProjectReadme = vi.fn(async () => false);
     const dismissProjectOutputOutcome = vi.fn(async () => {});
     await openApp("/overview", PROJECT, {
       ...createOutputStandIns({ projectExportResult: createResult() }),
-      showInFolder,
+      showProjectOutputDir,
       openProjectReadme,
       dismissProjectOutputOutcome,
     });
@@ -257,7 +257,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
     await click(getDialogButton("Ordner zeigen"));
     await click(getDialogButton("LIESMICH öffnen"));
     // Then
-    expect(showInFolder).toHaveBeenCalledWith(OUTPUT_DIR);
+    expect(showProjectOutputDir).toHaveBeenCalledOnce();
     expect(getDialog()?.textContent).toContain("Die LIESMICH liegt nicht mehr im Ausgabeordner.");
 
     // When
@@ -312,7 +312,10 @@ describe("the result of “Ordner prüfen…”", () => {
 
   /** Starts the check on the start page; `finish` ends it with `FOLDER_CHECK`. */
   const startCheck = async () => {
-    const { promise, resolve } = Promise.withResolvers<FolderCheck>();
+    let resolve: (folderCheck: FolderCheck) => void = () => {};
+    const promise = new Promise<FolderCheck>((resolvePromise) => {
+      resolve = resolvePromise;
+    });
     const app = await openApp("/overview", PROJECT, { ...createOutputStandIns(), checkOutputFolder: () => promise });
     await act(async () => {
       runCommand(PROJECT_COMMANDS.checkOutputFolder);
