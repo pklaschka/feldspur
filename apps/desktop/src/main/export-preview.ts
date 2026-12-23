@@ -7,13 +7,14 @@ import { getSessionSegments, type MontageMode, type ProjectStore } from "@feldsp
 import {
   countOriginalsBytes,
   createSessionTranscript,
+  getSessionTranscriptOptions,
   formatEntryText,
   formatTimeMark,
   getBaseName,
 } from "@feldspur/media";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { ExportCard, SessionTranscriptPreview } from "../shared/api.ts";
-import { getExportSettings, getExportMode } from "./export-settings.ts";
+import { getChosenMontageMode, getExportSettings } from "./export-settings.ts";
 import { getProjectFormat } from "./montage-format.ts";
 import { estimateMontageSize } from "./montage-size.ts";
 
@@ -26,7 +27,11 @@ export function getSessionTranscriptPreview(
   sessionId: string,
   montageMode?: MontageMode,
 ): SessionTranscriptPreview {
-  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, montageMode));
+  const sessionTranscript = createSessionTranscript(
+    store,
+    sessionId,
+    getSessionTranscriptOptions(store, sessionId, montageMode),
+  );
   return {
     fileNamePrefix: getBaseName(sessionTranscript),
     durationMs: sessionTranscript.plan.durationMs,
@@ -66,10 +71,11 @@ export function getExportCard(
 ): ExportCard {
   const settings = getExportSettings(store, sessionId, options);
   const session = store.getSession(sessionId);
-  const sessionTranscript = createSessionTranscript(store, sessionId, {
-    montageMode: session.episodes && !settings.realtime ? "episodes" : "realtime",
-    episodes: session.episodes,
-  });
+  const sessionTranscript = createSessionTranscript(
+    store,
+    sessionId,
+    getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings)),
+  );
   const { input } = sessionTranscript;
   // Without tail: the end is the end of the session, not of the video.
   const segments = getSessionSegments(sessionTranscript.plan);

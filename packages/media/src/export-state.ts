@@ -20,7 +20,12 @@ import type { ExportFingerprint, ExportRecord, ExportSettings, Id, ProjectStore,
 import { getBaseName, getDocumentVariables, formatProtocolCsv } from "./export.ts";
 import { getSessionDataset } from "./dataset.ts";
 import { formatText, toValidMontageFormat } from "./layout.ts";
-import { createSessionTranscript, formatEntryText, type SessionTranscript } from "./session-transcript.ts";
+import {
+  createSessionTranscript,
+  formatEntryText,
+  getSessionTranscriptOptions,
+  type SessionTranscript,
+} from "./session-transcript.ts";
 
 /**
  * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
@@ -109,11 +114,12 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
 
 /** Fingerprint of the current state for the settings `settings`. */
 export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: ExportSettings): ExportFingerprint {
-  const episodes = store.getSession(sessionId).episodes;
-  const sessionTranscript = createSessionTranscript(store, sessionId, {
-    montageMode: episodes && !settings.realtime ? "episodes" : "realtime",
-    episodes,
-  });
+  const montageMode = settings.realtime ? "realtime" : "episodes";
+  const sessionTranscript = createSessionTranscript(
+    store,
+    sessionId,
+    getSessionTranscriptOptions(store, sessionId, montageMode),
+  );
   const originals: Record<string, string> = {};
   for (const source of sessionTranscript.input.sources) originals[source.id] = getFileStampText(source.originalPath);
   return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, sessionTranscript), originals };

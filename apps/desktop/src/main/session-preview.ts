@@ -8,6 +8,7 @@ import type { Id, MontageMode, ProjectStore } from "@feldspur/core";
 import {
   canRenderStill,
   createSessionTranscript,
+  getSessionTranscriptOptions,
   formatMixTrackTitle,
   getDeviceTracks,
   getMontagePreview,
@@ -17,7 +18,6 @@ import {
   type SessionTranscript,
 } from "@feldspur/media";
 import type { SessionPreview } from "../shared/api.ts";
-import { getExportMode } from "./export-settings.ts";
 import { getProjectFormat } from "./montage-format.ts";
 import { getSessionViewBasis } from "./view-basis.ts";
 import { getDiaryEntryViews } from "./view-diary.ts";
@@ -34,7 +34,11 @@ interface MontageAudioTrack {
  * @param montageMode In real time or cut by episodes; a session that forms no episodes always plays in real time.
  */
 export function getSessionPreview(store: ProjectStore, sessionId: Id, montageMode: MontageMode): SessionPreview {
-  const sessionTranscript = createSessionTranscript(store, sessionId, getExportMode(store, sessionId, montageMode));
+  const sessionTranscript = createSessionTranscript(
+    store,
+    sessionId,
+    getSessionTranscriptOptions(store, sessionId, montageMode),
+  );
   const format = getProjectFormat(store);
   // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
   // audio.
