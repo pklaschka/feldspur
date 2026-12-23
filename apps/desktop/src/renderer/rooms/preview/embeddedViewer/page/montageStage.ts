@@ -8,10 +8,9 @@
  * The tags are elements of the page, not part of the picture: they keep one size for reading, however large the
  * picture is, also in full screen. Their look stands in `stageTags.css`.
  */
-import { convertPlainDateTimeMsToEpochMs, toPlainTimeString, type PlainDateTimeMs } from "@feldspur/core/time";
 import { getMontageLayout, getVideoTiles, MAX_TILES, type Box, type MontageLayout } from "@feldspur/media/layout";
 import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../../../../../shared/api.ts";
-import { getOverlayFrameAt } from "../../../../montage/index.ts";
+import { createMomentFormatter, getOverlayFrameAt } from "../../../../montage/index.ts";
 import { ORIGINAL_PROBLEMS, type OriginalProblem, type StageCell } from "./montageMediaElements.ts";
 import type { MontageMoment } from "./montageMoment.ts";
 
@@ -29,27 +28,6 @@ const VIDEOS_WITHOUT_CELL_EXPLANATION = `Das Bild zeigt höchstens ${MAX_TILES} 
 export function formatRecordingTag(montagePreviewMediaLabel: string): string {
   const [shortLabel = "", ...deviceWords] = montagePreviewMediaLabel.split(" ");
   return deviceWords.length > 0 ? `${shortLabel} · ${deviceWords.join(" ")}` : shortLabel;
-}
-
-/**
- * Gives the function that writes when a moment is: “14.09.2026, 10:41:07 MESZ”. The day and the time zone always stand
- * beside the time of day, so every picture of the montage says by itself when it was; the zone in the short form German
- * has for it at that moment (“MEZ”, “MESZ”), otherwise as the distance to world time (“GMT-5”).
- */
-function createMomentFormatter(timeZone: string): (plainDateTimeMs: PlainDateTimeMs, plainTimeText: string) => string {
-  const dateTimeFormat = new Intl.DateTimeFormat("de", {
-    timeZone,
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZoneName: "short",
-  });
-  return (plainDateTimeMs, plainTimeText) => {
-    const dateTimeParts = dateTimeFormat.formatToParts(convertPlainDateTimeMsToEpochMs(plainDateTimeMs, timeZone));
-    const getPart = (type: Intl.DateTimeFormatPartTypes) =>
-      dateTimeParts.find((dateTimePart) => dateTimePart.type === type)?.value ?? "";
-    return `${getPart("day")}.${getPart("month")}.${getPart("year")}, ${plainTimeText} ${getPart("timeZoneName")}`;
-  };
 }
 
 /** The whole picture as the area the videos share: the preview has no bars above and below them. */
@@ -78,7 +56,7 @@ export class MontageStage {
   constructor(stageElement: HTMLElement, montagePreview: MontagePreview) {
     this.#montagePreview = montagePreview;
     this.#stageLayout = getStageLayout(getMontageLayout(montagePreview.format));
-    this.#formatMoment = createMomentFormatter(montagePreview.timeZone);
+    this.#formatMoment = createMomentFormatter(montagePreview.header.timeZone);
     const stageTagsElement = this.#createElement(stageElement.ownerDocument, "div", "stage-tags");
     this.#plainTimeTagElement = this.#createElement(
       stageElement.ownerDocument,
@@ -145,12 +123,7 @@ export class MontageStage {
     const momentKey = `${overlayFrame.kind} ${overlayFrame.plainDateTimeMs}`;
     if (momentKey !== this.#shownMomentKey) {
       this.#shownMomentKey = momentKey;
-      // A card stands for a whole gap: only about when it begins.
-      const plainTimeText =
-        overlayFrame.kind === "card"
-          ? `≈ ${toPlainTimeString(overlayFrame.plainDateTimeMs, { smallestUnit: "minute" })}`
-          : toPlainTimeString(overlayFrame.plainDateTimeMs);
-      this.#plainTimeTagElement.textContent = this.#formatMoment(overlayFrame.plainDateTimeMs, plainTimeText);
+      this.#plainTimeTagElement.textContent = this.#formatMoment(overlayFrame);
     }
 
     const noticeByCell = montageMoment.videos.map((video) => {

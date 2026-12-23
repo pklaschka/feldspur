@@ -45,7 +45,6 @@ function createMontagePreviewShot(
 const createMontagePreview = (shots: MontagePreviewShot[]): MontagePreview => ({
   durationMs: shots.at(-1)?.toMontageMs ?? 0,
   format: { height: 720, fps: 25, quality: "balanced" },
-  timeZone: "Europe/Berlin",
   header: {} as MontagePreview["header"],
   shots,
 });

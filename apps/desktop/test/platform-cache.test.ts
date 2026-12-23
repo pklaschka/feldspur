@@ -28,9 +28,8 @@ const SESSION_PREVIEW: SessionPreview = {
   bodyHtml: "",
   montagePreview: {
     durationMs: 0,
-    timeZone: "Europe/Berlin",
     format: { height: 720, fps: 25, quality: "balanced" },
-    header: { title: "", montageId: "", montageModeLabel: "" },
+    header: { title: "", montageId: "", montageModeLabel: "", timeZone: "Europe/Berlin" },
     shots: [],
   },
   imageRefs: [],

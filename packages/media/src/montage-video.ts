@@ -70,6 +70,8 @@ export interface OverlayHeader {
    */
   montageId: string;
   montageModeLabel: string;
+  /** Time zone of the session (IANA name): in it the day and time of day in the picture count. */
+  timeZone: string;
 }
 
 /** Origin of a running file at one position: for finding it again in the original. */
@@ -161,6 +163,7 @@ export function getOverlayHeader(sessionTranscript: SessionTranscript): OverlayH
     title: header.title,
     montageId: header.montageVideoId,
     montageModeLabel: header.montageModeLabel,
+    timeZone: sessionTranscript.input.session.timeZone,
   };
 }
 
