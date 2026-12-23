@@ -195,6 +195,8 @@ try {
         }
       }
       await page.keyboard.press("Escape");
+      // The key goes over the app and back to the frame, so the column does not close at once.
+      await frame.getByRole("complementary", { name: "Kontext" }).waitFor({ state: "hidden" });
     }
   });
 
