@@ -2,7 +2,7 @@
  * The right half of the viewer's page (`html.ts`) as HTML: the session transcript with the bar above it. The IDs are
  * the interface to `runtime.ts` and `style.ts`.
  */
-import { escapeHtml, formatSvg } from "./html-parts.ts";
+import { escapeHtml, formatKeyTooltipAttributes, formatSvg } from "./html-parts.ts";
 
 const SEARCH_ICON = formatSvg("M10.5 10.5 14 14M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z");
 
@@ -30,10 +30,10 @@ function formatSheetBarHtml(contextCount: number, isApp: boolean): string {
       <button class="button icon" id="search-previous" type="button" aria-label="Voriger Treffer" hidden>${formatSvg("m4 10 4-4 4 4")}</button>
       <button class="button icon" id="search-next" type="button" aria-label="Nächster Treffer" hidden>${formatSvg("m4 6 4 4 4-4")}</button>
       ${isApp ? "" : '<span class="grow"></span>'}
-      <button class="button switch" id="follow" type="button" role="switch" aria-checked="true" data-viewer-action="toggleFollowing" title="${isApp ? "Das Einsatztranskript läuft beim Abspielen mit" : "Text läuft mit (T)"}"><span class="knob" aria-hidden="true"></span><span>${isApp ? "" : '<span class="wide-only">Text </span>'}läuft mit</span></button>
+      <button class="button switch" id="follow" type="button" role="switch" aria-checked="true" data-viewer-action="toggleFollowing" ${isApp ? 'title="Das Einsatztranskript läuft beim Abspielen mit"' : formatKeyTooltipAttributes("Text läuft mit (T)", "Text läuft mit ", ["T"])}><span class="knob" aria-hidden="true"></span><span>${isApp ? "" : '<span class="wide-only">Text </span>'}läuft mit</span></button>
 ${formatViewMenuHtml(isApp)}
-      ${contextCount ? `<button class="button line" id="context-button" type="button" aria-expanded="false" aria-controls="context" data-viewer-action="toggleContext" title="${isApp ? "Kontextstücke daneben ein- oder ausblenden" : "Kontext (C)"}"><span class="context-mark" aria-hidden="true">K</span>Kontext <span class="tabular-digits">${contextCount}</span></button>` : ""}
-      <button class="button icon" id="keyboard-shortcuts-button" type="button"${isApp ? " hidden" : ""} aria-label="Tastenkürzel" title="Tastenkürzel (?)"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01M5 9.8h6"/></svg></button>
+      ${contextCount ? `<button class="button line" id="context-button" type="button" aria-expanded="false" aria-controls="context" data-viewer-action="toggleContext" ${isApp ? 'title="Kontextstücke daneben ein- oder ausblenden"' : formatKeyTooltipAttributes("Kontext (C)", "Kontext ", ["C"])}><span class="context-mark" aria-hidden="true">K</span>Kontext <span class="tabular-digits">${contextCount}</span></button>` : ""}
+      <button class="button icon" id="keyboard-shortcuts-button" type="button"${isApp ? " hidden" : ""} aria-label="Tastenkürzel" ${formatKeyTooltipAttributes("Tastenkürzel (?)", "Tastenkürzel ", ["?"])}><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01M5 9.8h6"/></svg></button>
     </div>`;
 }
 

@@ -210,6 +210,9 @@ svg.no-shrink { flex: none; }
 .tooltip { position: absolute; top: -12px; transform: translate(-50%, -100%); background: var(--rail); color: var(--rail-ink); padding: 2px 8px; border-radius: 5px; font-size: 0.78rem; white-space: nowrap; pointer-events: none; display: none; z-index: 3; }
 /* Die Tooltips der Seite (tooltips.ts): dunkel auf Hell und umgekehrt, wie in der App. */
 .title-tooltip { position: fixed; inset: auto; margin: 0; max-width: 22rem; border: 0; border-radius: 6px; padding: 4px 8px; background: var(--ink); color: var(--panel); font-size: 0.86rem; line-height: 1.4; white-space: pre-line; overflow-wrap: break-word; box-shadow: 0 10px 30px -8px rgb(var(--shadow) / 0.4); }
+/* Eine Taste im dunklen Tooltip ist hell gezeichnet. */
+.title-tooltip kbd { padding: 1px 5px; border-color: color-mix(in srgb, var(--panel) 40%, transparent); background: none; color: inherit; }
+.title-tooltip .key-combination { display: inline-flex; gap: 2px; border: 0; padding: 0; }
 .title-tooltip:popover-open { animation: title-tooltip-appear 0.15s; }
 @keyframes title-tooltip-appear { from { opacity: 0; } }
 #seek { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }

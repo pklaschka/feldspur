@@ -1,8 +1,15 @@
 /** Small parts every piece of the viewer's page is made of: escaped text, video time, icons. */
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
+import type { KeyTooltip } from "./tooltips.ts";
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => ESC[character]!);
+/**
+ * The attributes of an element whose explanation names keys: the plain `title`, and beside it which words are keys.
+ * An explanation without keys needs only a `title`.
+ */
+export const formatKeyTooltipAttributes = (text: KeyTooltip["text"], ...parts: KeyTooltip["parts"]) =>
+  `title="${escapeHtml(text)}" data-tooltip-parts="${escapeHtml(JSON.stringify(parts))}"`;
 const padTwoDigits = (value: number) => String(value).padStart(2, "0");
 
 /** Video time like “1:02:03”. */

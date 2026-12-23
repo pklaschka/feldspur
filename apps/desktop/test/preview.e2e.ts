@@ -298,6 +298,9 @@ try {
       // The browser has no title left to show a second tooltip.
       expectThat((await frame.locator(`${selector}[title]:hover`).count()) === 0, `${selector} kept its title`);
     }
+    // Then: the key of a command is drawn as a key
+    await frame.locator("#play").hover();
+    await tooltip.locator("kbd", { hasText: "Leertaste" }).waitFor();
     // When / Then: a key the app takes closes it
     await page.keyboard.press("ArrowDown");
     await tooltip.waitFor({ state: "hidden" });

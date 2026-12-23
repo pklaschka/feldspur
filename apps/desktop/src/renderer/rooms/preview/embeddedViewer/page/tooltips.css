@@ -9,5 +9,17 @@
     padding: var(--space-1) var(--space-2);
     font-size: var(--text-small);
     box-shadow: var(--shadow-floating);
+
+    & kbd {
+      border-color: color-mix(in oklab, var(--panel) 40%, transparent);
+      padding: 0 var(--space-1);
+      background-color: transparent;
+      color: inherit;
+    }
+
+    & .key-combination {
+      border: 0;
+      padding: 0;
+    }
   }
 }

@@ -322,8 +322,11 @@ describe("room “Vorschau”: the embedded viewer", () => {
     ]);
     expect(loadMessage.missingSourceIds).toEqual([]);
     // And: the tooltips of the controls that are commands, with their keys
-    expect(loadMessage.tooltipByViewerAction.showPreviousLine).toBe("Zur vorigen Zeile (↑)");
-    expect(loadMessage.tooltipByViewerAction.soloTrack).toBe("Solo: nur diese Spur hören (S)");
+    expect(loadMessage.tooltipByViewerAction.showPreviousLine).toEqual({
+      text: "Zur vorigen Zeile (↑)",
+      parts: ["Zur vorigen Zeile ", ["↑"]],
+    });
+    expect(loadMessage.tooltipByViewerAction.soloTrack?.text).toBe("Solo: nur diese Spur hören (S)");
   });
 
   it("names the recordings whose original is not at its place", async () => {

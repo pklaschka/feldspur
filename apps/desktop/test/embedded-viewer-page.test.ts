@@ -141,9 +141,16 @@ describe("page of the embedded viewer: after load", () => {
 
   it("gives the controls that are commands the tooltips with the keys of this keyboard", () => {
     loadPage({
-      tooltipByViewerAction: { togglePlayback: "Abspielen oder anhalten (Leertaste)", soloTrack: "Solo (S)" },
+      tooltipByViewerAction: {
+        togglePlayback: {
+          text: "Abspielen oder anhalten (Leertaste)",
+          parts: ["Abspielen oder anhalten ", ["Leertaste"]],
+        },
+        soloTrack: { text: "Solo (S)", parts: ["Solo ", ["S"]] },
+      },
     });
     expect(document.getElementById("play")!.title).toBe("Abspielen oder anhalten (Leertaste)");
+    expect(document.getElementById("play")!.dataset.tooltipParts).toBe('["Abspielen oder anhalten ",["Leertaste"]]');
     const soloButtons = [...document.querySelectorAll<HTMLElement>('[data-viewer-action="soloTrack"]')];
     expect(soloButtons.length).toBeGreaterThan(1);
     expect(soloButtons.every((soloButton) => soloButton.title === "Solo (S)")).toBe(true);
@@ -152,8 +159,12 @@ describe("page of the embedded viewer: after load", () => {
   });
 
   it("takes other tooltips while it stands, as after a change of language", () => {
-    const { loadedEmbeddedViewer } = loadPage({ tooltipByViewerAction: { togglePlayback: "Abspielen (Leertaste)" } });
-    loadedEmbeddedViewer.setTooltips({ togglePlayback: "Play (Space)" });
+    const { loadedEmbeddedViewer } = loadPage({
+      tooltipByViewerAction: {
+        togglePlayback: { text: "Abspielen (Leertaste)", parts: ["Abspielen ", ["Leertaste"]] },
+      },
+    });
+    loadedEmbeddedViewer.setTooltips({ togglePlayback: { text: "Play (Space)", parts: ["Play ", ["Space"]] } });
     expect(document.getElementById("play")!.title).toBe("Play (Space)");
   });
 });

@@ -4,8 +4,20 @@
  *
  * The app builds its tooltips on `interestfor`, which only Chromium knows. The exported file must run in every current
  * browser, so the script opens and places them itself. The explanations stay `title` attributes, in the skeleton as in
- * the scripts: without script, or in a browser without popovers, the browser shows them as before.
+ * the scripts: without script, or in a browser without popovers, the browser shows them as before. Where an explanation
+ * names keys, the attribute `data-tooltip-parts` beside the `title` says which of its words are keys (`TooltipPart`).
  */
+
+/** A piece of an explanation: text, or the keys pressed together, each to be drawn as a key. */
+export type TooltipPart = string | readonly string[];
+
+/** An explanation that names keys, both ways it is needed. */
+export interface KeyTooltip {
+  /** As plain text, for the `title` and screen readers: “Abspielen (Leertaste)”. */
+  text: string;
+  /** As the tooltip shows it, spaces included: `["Abspielen ", ["Leertaste"]]`. */
+  parts: readonly TooltipPart[];
+}
 
 /**
  * Shows every `title` of the page as a tooltip of the page itself, under the pointer and with the keyboard focus. Call
@@ -75,11 +87,35 @@ export function attachTooltips(): void {
     bubble.style.top = `${isRoomBelow ? box.bottom + GAP_PX : Math.max(EDGE_PX, box.top - GAP_PX - height)}px`;
   }
 
+  /** Writes the explanation of the element into the tooltip, with its keys drawn as keys. */
+  function fillBubble(element: Element) {
+    const partsJson = element.getAttribute("data-tooltip-parts");
+    if (partsJson === null) {
+      bubble.textContent = element.getAttribute("data-tooltip");
+      return;
+    }
+    const createKey = (keyLabel: string) => {
+      const keyElement = document.createElement("kbd");
+      keyElement.textContent = keyLabel;
+      return keyElement;
+    };
+    const nodes = (JSON.parse(partsJson) as TooltipPart[]).map((part) => {
+      if (typeof part === "string") return part;
+      if (part.length === 1) return createKey(part[0]!);
+      // Keys pressed together: one `<kbd>` for the whole, one in it per key, as in the app (`ui/Kbd.tsx`).
+      const combinationElement = document.createElement("kbd");
+      combinationElement.className = "key-combination";
+      combinationElement.append(...part.map(createKey));
+      return combinationElement;
+    });
+    bubble.replaceChildren(...nodes);
+  }
+
   // A control can change its explanation while its tooltip is open or about to (a language, a mode).
   const titleObserver = new MutationObserver(() => {
     if (!explainedElement?.hasAttribute("title")) return;
     takeTitle(explainedElement);
-    bubble.textContent = explainedElement.getAttribute("data-tooltip");
+    fillBubble(explainedElement);
     if (bubble.matches(":popover-open")) placeBubble(explainedElement);
   });
 
@@ -87,7 +123,7 @@ export function attachTooltips(): void {
     if (!explainedElement?.isConnected) return;
     // Only now, and again if need be: the app fills the page after this function has run.
     if (!bubble.isConnected) document.body.append(bubble);
-    bubble.textContent = explainedElement.getAttribute("data-tooltip");
+    fillBubble(explainedElement);
     // On the timeline the row below lies right under it: there the pointer goes through, so S and M stay in reach.
     bubble.style.pointerEvents = explainedElement.closest(".timeline") ? "none" : "";
     if (!bubble.matches(":popover-open")) bubble.showPopover();

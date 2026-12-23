@@ -13,6 +13,7 @@
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
 import type { ViewerActionName, ViewerPlaybackSettings, ViewerViewState } from "@feldspur/media/viewer-runtime";
+import type { KeyTooltip } from "@feldspur/media/viewer-tooltips";
 import type { SessionPreview } from "../../../../shared/api.ts";
 
 /**
@@ -54,7 +55,7 @@ export interface LoadEmbeddedViewerMessage {
    * Tooltips of the controls that are commands, with the key as the person's keyboard shows it (“Abspielen
    * (Leertaste)”); a control without an entry keeps the tooltip of the skeleton.
    */
-  tooltipByViewerAction: Partial<Record<EmbeddedViewerActionName, string>>;
+  tooltipByViewerAction: Partial<Record<EmbeddedViewerActionName, KeyTooltip>>;
 }
 
 /** Room → embedded viewer. */

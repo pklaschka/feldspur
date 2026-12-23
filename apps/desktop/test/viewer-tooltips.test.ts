@@ -100,6 +100,17 @@ describe("Viewer: tooltips", () => {
     expect(getShownTooltip()).toBe("Abspielen (Leertaste)");
   });
 
+  it("draws the keys an explanation names as keys, and those pressed together in one", () => {
+    getElement("play").title = "Tempo (F7 langsamer, Umschalt+F7 schneller)";
+    getElement("play").dataset.tooltipParts = '["Tempo: ",["F7"]," langsamer, ",["Umschalt","F7"]," schneller"]';
+    rest(getElement("play"));
+    expect(document.querySelector(".title-tooltip")!.innerHTML).toBe(
+      'Tempo: <kbd>F7</kbd> langsamer, <kbd class="key-combination"><kbd>Umschalt</kbd><kbd>F7</kbd></kbd> schneller',
+    );
+    // Screen readers hear the plain sentence.
+    expect(getElement("play").getAttribute("aria-description")).toBe("Tempo (F7 langsamer, Umschalt+F7 schneller)");
+  });
+
   it("stays away for a finger", () => {
     rest(getElement("play"), "touch");
     expect(getShownTooltip()).toBe(null);

@@ -20,7 +20,7 @@ import {
 } from "../rememberedPreviewView.ts";
 import { preview } from "../store.ts";
 import { useLeaveToEditFunction } from "../useLeaveToEditFunction.ts";
-import type { EmbeddedViewerActionName, EmbeddedViewerToRoomMessage } from "./messages.ts";
+import type { EmbeddedViewerToRoomMessage, LoadEmbeddedViewerMessage } from "./messages.ts";
 import { useFrameContent, type FrameContent } from "./useFrameContent.ts";
 import { createSendToEmbeddedViewer, useFrameMessages, type SendToEmbeddedViewer } from "./useFrameMessages.ts";
 import { useImageRefJPEGDelivery } from "./useImageRefJPEGDelivery.ts";
@@ -37,7 +37,7 @@ export interface EmbeddedViewerConnectionInput {
    */
   arrivalPlainDateTimeMs: PlainDateTimeMs | undefined;
   /** Tooltips of the frame's controls that are commands of the app, by action. */
-  tooltipByViewerAction: Partial<Record<EmbeddedViewerActionName, string>>;
+  tooltipByViewerAction: LoadEmbeddedViewerMessage["tooltipByViewerAction"];
 }
 
 /** What the connection gives the room. */

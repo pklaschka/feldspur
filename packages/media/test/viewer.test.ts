@@ -225,7 +225,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       )![0];
       // Then: the line carries the pencil without a text of its own, named by where it leads; the app knows its origin
       expect(lineHtml).toContain(
-        `<button class="edit" type="button" title="${hint as string} (Taste E)" aria-label="${hint as string}"><svg`,
+        `<button class="edit" type="button" title="${hint as string} (Taste E)" data-tooltip-parts="[&quot;${hint as string} &quot;,[&quot;E&quot;]]" aria-label="${hint as string}"><svg`,
       );
       expect(lineHtml).not.toContain('class="label"');
       expect(parts.origins[lineIndex]?.kind).toBe(kind);
@@ -366,7 +366,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       );
       expect(body).not.toMatch(/back-5s|forward-5s/);
       expect(body).toMatch(
-        /<input class="tabular-digits" id="current-plain-time" type="text" inputmode="numeric"[^>]* aria-label="Uhrzeit" title="Uhrzeit tippen, etwa 1305, dann Enter">/,
+        /<input class="tabular-digits" id="current-plain-time" type="text" inputmode="numeric"[^>]* aria-label="Uhrzeit" title="Uhrzeit tippen, etwa 1305, dann Enter"[^>]*>/,
       );
       expect(body).toContain('<span class="narrow-hidden">Tempo </span><span id="rate-value">1,0×</span></button>');
     });

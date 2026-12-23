@@ -58,7 +58,10 @@ function setTooltips(
 ): void {
   for (const control of frameDocument.querySelectorAll<HTMLElement>("[data-viewer-action]")) {
     const tooltip = tooltipByViewerAction[control.dataset.viewerAction as EmbeddedViewerActionName];
-    if (tooltip) control.title = tooltip;
+    if (!tooltip) continue;
+    // The parts first: a tooltip that is open is written anew as soon as the title changes.
+    control.dataset.tooltipParts = JSON.stringify(tooltip.parts);
+    control.title = tooltip.text;
   }
 }
 

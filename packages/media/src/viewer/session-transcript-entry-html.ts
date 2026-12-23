@@ -10,7 +10,14 @@ import {
 } from "../session-transcript.ts";
 import type { Still } from "../stills.ts";
 import type { ContextItemTarget } from "./context-html.ts";
-import { ICON, escapeHtml, formatIconSvg, formatSvg, formatVideoTime } from "./html-parts.ts";
+import {
+  ICON,
+  escapeHtml,
+  formatIconSvg,
+  formatKeyTooltipAttributes,
+  formatSvg,
+  formatVideoTime,
+} from "./html-parts.ts";
 import { formatImagesHtml } from "./images-html.ts";
 import { type ShortLine, getShortLine } from "./short-line.ts";
 import { formatDisplayDay, getPlainDateTimeMsAtMontage } from "./viewer-data.ts";
@@ -265,8 +272,8 @@ function formatShortLineHeadHtml(shortLine: ShortLine, kind: SessionTranscriptEn
  * Only in the app: the pencil, the way to where this line is made. Its name and tooltip say where it leads.
  */
 function formatPencilHtml(origin: SessionTranscriptEntryOrigin): string {
-  const editHint = escapeHtml(getEditHint(origin));
-  return `<button class="edit" type="button" title="${editHint} (Taste E)" aria-label="${editHint}">${formatSvg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}</button>`;
+  const editHint = getEditHint(origin);
+  return `<button class="edit" type="button" ${formatKeyTooltipAttributes(`${editHint} (Taste E)`, `${editHint} `, ["E"])} aria-label="${escapeHtml(editHint)}">${formatSvg("M3 13l.6-2.9 7-7a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7 7ZM9.6 4.1l2.3 2.3")}</button>`;
 }
 
 /**

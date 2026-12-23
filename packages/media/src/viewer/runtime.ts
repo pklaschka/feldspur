@@ -640,9 +640,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       }
       soloButton.setAttribute("aria-label", `Solo: nur ${lane.title} hören`);
       soloButton.title = "Solo: nur diese Spur hören (Taste S)";
+      soloButton.dataset.tooltipParts = '["Solo: nur diese Spur hören ", ["S"]]';
       soloButton.dataset.viewerAction = "soloTrack";
       muteButton.setAttribute("aria-label", `Stumm: ${lane.title} nicht hören`);
       muteButton.title = "Stumm: diese Spur nicht hören (Taste M)";
+      muteButton.dataset.tooltipParts = '["Stumm: diese Spur nicht hören ", ["M"]]';
       muteButton.dataset.viewerAction = "muteTrack";
       soloButton.addEventListener("click", () => {
         toggleSet(state.solo, laneIndex);
