@@ -4737,7 +4737,7 @@ msgstr "Done: {sourceNoteText}"
 #: apps/desktop/src/renderer/rooms/output/status/CancelledCard.tsx
 #: apps/desktop/src/renderer/rooms/output/status/LastExportCard.tsx
 msgid "Erneut ausgeben"
-msgstr "Output again"
+msgstr "Export again"
 
 #. Button at the sentence that a picture or a page of a PDF cannot be shown: loads it once more
 #: apps/desktop/src/renderer/session/scan/ScanPagePicture.tsx

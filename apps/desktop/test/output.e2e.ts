@@ -138,6 +138,16 @@ try {
     await main.getByRole("radio", { name: "360p" }).click({ force: true });
     await main.getByRole("radio", { name: "360p", checked: true }).waitFor({ state: "attached" });
     await shoot("noch-nie");
+    // And: in a small window only the room scrolls, neither the window with its bar nor the main area around the room
+    await page.setViewportSize({ width: 1280, height: 640 });
+    const overflowPxs = await main.evaluate((mainArea) =>
+      [document.documentElement, mainArea].map((element) => element.scrollHeight - element.clientHeight),
+    );
+    expectThat(
+      overflowPxs.every((overflowPx) => overflowPx === 0),
+      `Window and main area scroll by ${overflowPxs.join(" and ")} px`,
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
     await answerFolderDialog(outputDir);
 
     // When

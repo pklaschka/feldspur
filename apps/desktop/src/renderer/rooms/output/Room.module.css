@@ -22,6 +22,8 @@
     gap: var(--space-4) var(--space-5);
     block-size: 100%;
     min-block-size: 0;
+    /* Texts out of sight (`[data-visually-hidden]`) scroll with the room; without this they make the window scroll. */
+    position: relative;
     overflow-y: auto;
     padding: var(--space-4) var(--space-6) var(--space-6);
 
