@@ -9,8 +9,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app } from "electron";
-import { createSessionTranscript, estimateMontageBytes, log, type MontageFormat } from "@feldspur/media";
-import type { ProjectStore } from "@feldspur/core";
+import { estimateMontageBytes, log, type MontageFormat, type SessionTranscript } from "@feldspur/media";
 
 /** This many exports feed into the factor (the most recent). */
 const KEPT_RATIO_COUNT = 5;
@@ -37,7 +36,7 @@ export function getSizeFactor(ratios: number[] = getStoredSizeRatios()): number 
 
 /** Estimate for the preview in format `format` (resolution, frame rate, quality), with the learned factor. */
 export function estimateMontageSize(
-  sessionTranscript: Parameters<typeof estimateMontageBytes>[0],
+  sessionTranscript: SessionTranscript,
   format: MontageFormat,
 ): {
   video: number;
@@ -50,15 +49,13 @@ export function estimateMontageSize(
 
 /** After an export: compare the video's real size with the estimate and update the factor. */
 export function learnMontageSize(
-  store: ProjectStore,
-  sessionId: string,
-  mode: Parameters<typeof createSessionTranscript>[2],
+  sessionTranscript: SessionTranscript,
   videoPath: string,
   deviceTracks: boolean,
   format: MontageFormat,
 ): void {
   try {
-    const raw = estimateMontageBytes(createSessionTranscript(store, sessionId, mode), format);
+    const raw = estimateMontageBytes(sessionTranscript, format);
     const estimated = raw.video + (deviceTracks ? raw.deviceTracks : 0);
     const actual = statSync(videoPath).size;
     if (estimated <= 0 || actual <= 0) return;

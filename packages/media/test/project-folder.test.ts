@@ -29,7 +29,6 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
       },
     ],
     output: {
-      base: `2026-09-1${3 + dayNumber}_Markt_${dayNumber}`,
       lines: 10 * dayNumber,
       context: 0,
       durationMs: 60_000,

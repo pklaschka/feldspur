@@ -19,6 +19,7 @@ import {
   getBaseName,
   getProjectFileName,
   getSessionTranscriptOptions,
+  isSamePath,
   log,
   planExportFiles,
   README_NAME,
@@ -27,7 +28,7 @@ import {
 } from "@feldspur/media";
 import type { ProjectExportOutcome, ProjectExportSession, SessionExportOutcome } from "../shared/api.ts";
 import { exportSessionInRun } from "./export.ts";
-import { getSessionExportDir, isSamePath } from "./export-folder.ts";
+import { getSessionExportDir } from "./export-folder.ts";
 import type { ExportRunStretch } from "./export-progress.ts";
 import { keepProjectExportOutcome, trackExportRun, type ExportRunReporter } from "./export-run.ts";
 import { getChosenMontageMode, getExportSettings } from "./export-settings.ts";
@@ -87,7 +88,8 @@ function getWorkloadInFolder(
   const plannedExportFiles = planExportFiles(store, session.id, {
     settings,
     lastExport: store.getExportRecord(session.id),
-    sessionExportDir: getSessionExportDir(store, session.id, dir, getBaseName(sessionTranscript)),
+    sessionExportDir: getSessionExportDir(store, session.id, dir, getBaseName(store, sessionTranscript)),
+    sessionTranscript,
   });
   return getExportWorkload(sessionTranscript, settings, plannedExportFiles);
 }

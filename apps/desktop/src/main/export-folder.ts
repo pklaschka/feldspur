@@ -4,10 +4,10 @@
  * what the UI shows before one (`session-export-overview.ts`, `project-export-overview.ts`).
  */
 import { accessSync, constants, readdirSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { app } from "electron";
 import type { ProjectStore } from "@feldspur/core";
-import { EXPORT_FILE_NAME_BY_KIND } from "@feldspur/media";
+import { EXPORT_FILE_NAME_BY_KIND, isSamePath, getExportSessionIds, toPathKey } from "@feldspur/media";
 import type { ExportDirState } from "../shared/api.ts";
 
 /** Whether `path` is a folder; false also if it cannot be looked at. */
@@ -36,38 +36,52 @@ export function getExportDirState(exportDir: string | null): ExportDirState {
   return isWritable(exportDir) ? "ready" : "notWritable";
 }
 
-/** Whether two paths name the same folder, regardless of case (macOS and Windows mostly do not distinguish it). */
-export const isSamePath = (pathA: string, pathB: string) =>
-  resolve(pathA).toLowerCase() === resolve(pathB).toLowerCase();
-
 /** What the system puts into folders by itself; does not make a folder someone's own. */
 const SYSTEM_FILE_NAME = /^(?:\..*|Thumbs\.db|desktop\.ini)$/i;
 
+/** A folder a session could be exported into. */
+interface SessionFolder {
+  dir: string;
+  /** Common name prefix of the export's files. */
+  baseName: string;
+  sessionId: string;
+}
+
 /**
- * Whether something lies at `dir` that no export of Feldspur made: a folder like “2026-09-14_Wochenmarkt” is easily one
- * the person created, with their own files in it. An export's folder shows by the names of its document variables or
- * companion log; an empty one is free.
+ * Whether the export in a folder says that it comes from another session (`getExportSessionIds`): one of another
+ * project with the same date and title, for example of a colleague on a shared network drive.
  */
-function isForeignFolder(dir: string, baseName: string): boolean {
+const isOfOtherSession = ({ dir, baseName, sessionId }: SessionFolder): boolean =>
+  [...getExportSessionIds(dir, baseName)].some((exportedSessionId) => exportedSessionId !== sessionId);
+
+/**
+ * Whether something lies in a folder that no export of this session made: a folder like “2026-09-14_Wochenmarkt” is
+ * easily one the person created, with their own files in it. An empty one is free. An export says itself which session
+ * it comes from; one from up to v0.5.0 does not and counts as this session's by the names of its document variables or
+ * companion log.
+ */
+function isForeignFolder(sessionFolder: SessionFolder): boolean {
+  const { dir, baseName } = sessionFolder;
   let fileNames: string[];
   try {
     fileNames = readdirSync(dir).filter((fileName) => !SYSTEM_FILE_NAME.test(fileName));
   } catch (error) {
     return (error as NodeJS.ErrnoException).code !== "ENOENT";
   }
-  const exportFileNames = [
+  if (!fileNames.length) return false;
+  const pathKeysInFolder = new Set(fileNames.map((fileName) => toPathKey(join(dir, fileName))));
+  const isExport = [
     EXPORT_FILE_NAME_BY_KIND.documentVariables(baseName),
     EXPORT_FILE_NAME_BY_KIND.companionLog(baseName),
-  ];
-  return fileNames.length > 0 && !exportFileNames.some((fileName) => fileNames.includes(fileName));
+  ].some((fileName) => pathKeysInFolder.has(toPathKey(join(dir, fileName))));
+  return !isExport || isOfOtherSession(sessionFolder);
 }
 
 /**
- * Export folder inside the chosen folder `targetExportDir`: `<baseName>`, unless another session of this project has
- * already exported there (same date and same title, or titles that differ only in what a file name leaves out), or a
+ * Export folder inside the chosen folder `targetExportDir`: `<baseName>`, unless an export of another session or a
  * folder of the person's own has that name. Then `<baseName> (2)`, `<baseName> (3)` …: the first folder that is free
- * (#230). Case does not matter because macOS and Windows mostly do not distinguish it in file names. If this session
- * has already exported into one of these folders, it stays there even if a lower one has become free.
+ * (#230). Sessions of this project with the same date and title already differ in `baseName` (`getBaseName`). If this
+ * session has already exported into one of these folders, it stays there even if a lower one has become free.
  */
 export function getSessionExportDir(
   store: ProjectStore,
@@ -75,24 +89,24 @@ export function getSessionExportDir(
   targetExportDir: string,
   baseName: string,
 ): string {
-  const toFolderKey = (dir: string) => resolve(dir).toLowerCase();
-  const takenFolderKeys = new Set<string>();
+  const takenPathKeys = new Set<string>();
   for (const otherSession of store.listSessions()) {
     const otherDir = otherSession.id === sessionId ? undefined : store.getExportRecord(otherSession.id)?.dir;
-    if (otherDir) takenFolderKeys.add(toFolderKey(otherDir));
+    if (otherDir) takenPathKeys.add(toPathKey(otherDir));
   }
   const ownDir = store.getExportRecord(sessionId)?.dir;
-  const baseFolderKey = toFolderKey(join(targetExportDir, baseName));
+  const basePathKey = toPathKey(join(targetExportDir, baseName));
   if (
     ownDir &&
-    !takenFolderKeys.has(toFolderKey(ownDir)) &&
-    toFolderKey(ownDir).startsWith(baseFolderKey) &&
-    /^(?: \(\d+\))?$/.test(toFolderKey(ownDir).slice(baseFolderKey.length))
+    !takenPathKeys.has(toPathKey(ownDir)) &&
+    toPathKey(ownDir).startsWith(basePathKey) &&
+    /^(?: \(\d+\))?$/.test(toPathKey(ownDir).slice(basePathKey.length)) &&
+    !isOfOtherSession({ dir: ownDir, baseName, sessionId })
   )
     return ownDir;
   for (let attempt = 1; ; attempt++) {
     const dir = join(targetExportDir, attempt === 1 ? baseName : `${baseName} (${attempt})`);
-    if (!takenFolderKeys.has(toFolderKey(dir)) && !isForeignFolder(dir, baseName)) return dir;
+    if (!takenPathKeys.has(toPathKey(dir)) && !isForeignFolder({ dir, baseName, sessionId })) return dir;
   }
 }
 

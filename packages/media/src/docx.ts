@@ -15,6 +15,7 @@ import {
   type SessionTranscriptContext,
   type SessionTranscriptEntry,
 } from "./session-transcript.ts";
+import { getSessionProperty } from "./export-identity.ts";
 import type { Still } from "./stills.ts";
 
 export interface DocxOptions {
@@ -189,6 +190,7 @@ export async function createSessionTranscriptDocx(
   const document = new Document({
     creator: "Feldspur",
     title: `${header.title} ${header.date}`,
+    customProperties: [getSessionProperty(sessionTranscript.input.session.id)],
     styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
     sections: [
       {

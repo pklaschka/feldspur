@@ -4,7 +4,6 @@
  * `apps/desktop/src/main/`) announces what then happens.
  */
 import { statSync } from "node:fs";
-import { resolve } from "node:path";
 import {
   ReusableFileKeys,
   type ExportRecord,
@@ -25,6 +24,7 @@ import {
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
 import { getOutPath } from "./export-write.ts";
 import { toValidMontageFormat } from "./layout.ts";
+import { isSamePath } from "./same-path.ts";
 import { planOriginals, type OriginalCopy } from "./originals-copy.ts";
 import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
 
@@ -36,6 +36,8 @@ export interface ExportPlanOptions {
   lastExport: ExportRecord | null;
   /** The session's folder the next export would write; null while no export folder is chosen. */
   sessionExportDir: string | null;
+  /** The session as the export with these settings would tell it, if the caller has it already. */
+  sessionTranscript?: SessionTranscript;
 }
 
 /** The files of one export by name. */
@@ -57,7 +59,7 @@ export function getExportNames(
   chosenKinds: ReadonlySet<ExportFileKind>,
   options: { hasProjectFile: boolean },
 ): ExportNames {
-  const base = getBaseName(sessionTranscript);
+  const base = getBaseName(store, sessionTranscript);
   const hasOriginals = chosenKinds.has("originals");
   // Copies of the originals (issue #208): all sources of the session, as in the companion log.
   const copies = hasOriginals ? planOriginals(sessionTranscript.input.sources, sessionTranscript.input.devices) : [];
@@ -178,16 +180,17 @@ function planUnchosenFile(
     : { nextAction: "none", sizeBytes: null };
 }
 
-/** Whether two paths name the same folder, regardless of case (macOS and Windows mostly do not distinguish it). */
-const isSameDir = (dirA: string, dirB: string) => resolve(dirA).toLowerCase() === resolve(dirB).toLowerCase();
-
 /** What the next export would write in a session with these settings: names, and the keys of the files that can stay. */
-function getNextExport(store: ProjectStore, sessionId: Id, settings: ExportSettings) {
-  const sessionTranscript = createSessionTranscript(
+function getNextExport(
+  store: ProjectStore,
+  sessionId: Id,
+  settings: ExportSettings,
+  sessionTranscript: SessionTranscript = createSessionTranscript(
     store,
     sessionId,
     getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
-  );
+  ),
+) {
   const chosenKinds = new Set(
     (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).filter((kind) => isKindChosen(kind, settings)),
   );
@@ -225,15 +228,15 @@ function getNextExport(store: ProjectStore, sessionId: Id, settings: ExportSetti
 export function planExportFiles(
   store: ProjectStore,
   sessionId: Id,
-  { settings, lastExport, sessionExportDir }: ExportPlanOptions,
+  { settings, lastExport, sessionExportDir, sessionTranscript }: ExportPlanOptions,
 ): PlannedExportFile[] {
-  const { exportNames, reusableFileKeys } = getNextExport(store, sessionId, settings);
+  const { exportNames, reusableFileKeys } = getNextExport(store, sessionId, settings, sessionTranscript);
   const lastFolder: LastFolder | null =
     sessionExportDir === null
       ? null
       : {
           dir: sessionExportDir,
-          state: lastExport && isSameDir(lastExport.dir, sessionExportDir) ? lastExport : undefined,
+          state: lastExport && isSamePath(lastExport.dir, sessionExportDir) ? lastExport : undefined,
           isProtected: createProtectionCheck(store),
         };
   const leftoverFileNames = getLeftoverFileNames(exportNames, lastFolder?.state?.files ?? []);

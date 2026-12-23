@@ -17,6 +17,7 @@ import {
   log,
   PROJECT_README_MARK,
   getMethodsSummary,
+  isSamePath,
   getProjectDataset,
   getProjectFileName,
   formatProjectReadmeHtml,
@@ -28,7 +29,6 @@ import {
   type ProjectFolder,
 } from "@feldspur/media";
 import { getNowIso } from "@feldspur/core/time";
-import { isSamePath } from "./export-folder.ts";
 import { getExportSettings } from "./export-settings.ts";
 
 /**

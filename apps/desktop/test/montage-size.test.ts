@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
-import { applyImport, DEFAULT_FORMAT, scanPaths } from "@feldspur/media";
+import { applyImport, createSessionTranscript, DEFAULT_FORMAT, scanPaths } from "@feldspur/media";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
@@ -52,7 +52,7 @@ describe.skipIf(!hasFFmpeg())("size estimate after an export", () => {
     // When: the exported video is 1.7 times as big as estimated
     const mp4 = join(dir, "Montage.mp4");
     writeFileSync(mp4, Buffer.alloc(Math.round(before * 1.7)));
-    learnMontageSize(store, sessionId, { montageMode: "realtime", episodes: false }, mp4, true, DEFAULT_FORMAT);
+    learnMontageSize(createSessionTranscript(store, sessionId), mp4, true, DEFAULT_FORMAT);
     // Then: one factor is remembered, and the next estimate hits the real size
     expect(JSON.parse(readFileSync(join(userData, "groessenschaetzung.json"), "utf8")).ratios).toHaveLength(1);
     expect(getSessionExportOverview(store, sessionId).montageVideoEstimate.sizeBytes / statSync(mp4).size).toBeCloseTo(

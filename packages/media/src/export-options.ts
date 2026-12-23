@@ -7,7 +7,7 @@ import type { ExportFolderState } from "./export-keep.ts";
 import type { ExportStep } from "./export-steps.ts";
 import type { MontageFormat } from "./layout.ts";
 import type { MontagePosition, OverlayRenderer } from "./montage-video.ts";
-import type { ImageRef } from "./session-transcript.ts";
+import type { ImageRef, SessionTranscript } from "./session-transcript.ts";
 
 /** What an export contains and whom it tells how far it is. */
 export interface ExportOptions {
@@ -49,6 +49,11 @@ export interface ExportOptions {
   resolve?: boolean;
   /** Cache for finished video segments (one folder of its own per session). */
   cacheDir?: string;
+  /**
+   * The session as it is exported, if the caller has built it already (`createSessionTranscript`); `montageMode` and
+   * `episodes` then no longer matter.
+   */
+  sessionTranscript?: SessionTranscript;
   /** Everything in real time (default) or episodes with short cards in between. */
   montageMode?: MontageMode;
   /** Name episodes in real time too (see SessionTranscriptOptions.episodes). */

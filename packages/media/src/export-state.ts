@@ -83,7 +83,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
     .map((person) => person.id);
   return getSha256(
     toStableJson({
-      base: getBaseName(sessionTranscript),
+      base: getBaseName(store, sessionTranscript),
       header: sessionTranscript.header,
       entries: sessionTranscript.entries.map((entry) => [
         entry.montageMs,
@@ -113,21 +113,28 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
       levels,
       // Companion log computed here without the applied volume; the measured volume levels go in via `levels`.
       protocol: formatProtocolCsv(store, sessionTranscript),
-      variables: getDocumentVariables(sessionTranscript, getBaseName(sessionTranscript)),
+      variables: getDocumentVariables(sessionTranscript, getBaseName(store, sessionTranscript)),
       ...(Object.keys(dataset).length ? { dataset } : {}),
       ...(presentPersonIds.length ? { present: presentPersonIds } : {}),
     }),
   );
 }
 
-/** Fingerprint of the current state for the settings `settings`. */
-export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: ExportSettings): ExportFingerprint {
-  const montageMode = settings.realtime ? "realtime" : "episodes";
-  const sessionTranscript = createSessionTranscript(
+/**
+ * Fingerprint of the current state for the settings `settings`.
+ *
+ * @param sessionTranscript The session as an export with these settings tells it, if the caller has it already.
+ */
+export function exportFingerprint(
+  store: ProjectStore,
+  sessionId: Id,
+  settings: ExportSettings,
+  sessionTranscript: SessionTranscript = createSessionTranscript(
     store,
     sessionId,
-    getSessionTranscriptOptions(store, sessionId, montageMode),
-  );
+    getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
+  ),
+): ExportFingerprint {
   const originals: Record<string, string> = {};
   for (const source of sessionTranscript.input.sources) originals[source.id] = getFileStampText(source.originalPath);
   return { version: FINGERPRINT_VERSION, content: getContentHash(store, sessionId, sessionTranscript), originals };

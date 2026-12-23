@@ -10,8 +10,7 @@
  * (`SessionTranscript`); nothing is stored.
  */
 import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
-import { getBaseName } from "./export-names.ts";
-import { compareExport } from "./export-state.ts";
+import { compareExport, exportFingerprint } from "./export-state.ts";
 import { getPresentPerson, getPresentPersons, type PresentPerson } from "./present-persons.ts";
 import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
 import { getCalendarMarks, countFarFromDate, type CalendarMark } from "./field-calendar.ts";
@@ -52,8 +51,6 @@ export interface MethodsSessionSummary {
   unsynced: number;
   /** What the export with the chosen settings would yield now. */
   output: {
-    /** File name without extension. */
-    base: string;
     /** Lines of the session transcript (chronology). */
     lines: number;
     /** Context items before the chronology. */
@@ -157,7 +154,6 @@ export function getMethodsNumbers(
       );
     }).length,
     output: {
-      base: getBaseName(sessionTranscript),
       lines: sessionTranscript.entries.length,
       context: sessionTranscript.context.length,
       durationMs: sessionTranscript.plan.durationMs,
@@ -183,7 +179,10 @@ export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: 
   );
   const exportRecord = store.getExportRecord(sessionId);
   const empty = sessionTranscript.plan.durationMs <= 0;
-  const status = exportRecord && !empty ? compareExport(store, exportRecord, settings) : undefined;
+  const status =
+    exportRecord && !empty
+      ? compareExport(store, exportRecord, settings, exportFingerprint(store, sessionId, settings, sessionTranscript))
+      : undefined;
   // Missing files weigh more than a changed state: then there is no export at all that could be cited.
   const exported = !status
     ? "none"

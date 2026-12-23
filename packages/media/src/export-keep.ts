@@ -159,7 +159,8 @@ export function getKeepableFiles(
       montageVideo: montageVideoOptions
         ? getMontageVideoKey(sessionTranscript, { ...montageVideoOptions, appliedVolumes })
         : null,
-      documentVariables: toKey(documentVariables),
+      // With the session's id, which the file carries as a property (`export-identity.ts`).
+      documentVariables: toKey([sessionTranscript.input.session.id, documentVariables]),
       companionLog: toKey(companionLog),
     },
   };
