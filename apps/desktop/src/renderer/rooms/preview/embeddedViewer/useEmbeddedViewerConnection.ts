@@ -13,7 +13,11 @@ import { playback } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
 import { getDeviceClockSyncAddress, getEditAddress, getMaterialRoomAddress } from "../editAddress.ts";
 import { getMontageMsAtPlainDateTimeMs } from "../montagePosition.ts";
-import { getViewAtPlainDateTimeMs, toRememberedPreviewView } from "../rememberedPreviewView.ts";
+import {
+  findSessionTranscriptEntryIndexAt,
+  getViewAtPlainDateTimeMs,
+  toRememberedPreviewView,
+} from "../rememberedPreviewView.ts";
 import { preview } from "../store.ts";
 import { useLeaveToEditFunction } from "../useLeaveToEditFunction.ts";
 import type { EmbeddedViewerActionName, EmbeddedViewerToRoomMessage } from "./messages.ts";
@@ -69,7 +73,11 @@ function useArrival(
     const shownSessionPreview = getShownSessionPreview();
     if (!shownSessionPreview || isSeenAlready) return;
     const montageMs = getMontageMsAtPlainDateTimeMs(shownSessionPreview.montagePreview, plainDateTimeMs);
-    sendToEmbeddedViewer({ type: "seek", positionSeconds: montageMs / SECOND_DURATION_MS });
+    sendToEmbeddedViewer({
+      type: "seek",
+      positionSeconds: montageMs / SECOND_DURATION_MS,
+      sessionTranscriptEntryIndex: findSessionTranscriptEntryIndexAt(shownSessionPreview, plainDateTimeMs),
+    });
   });
   // Syncs the place shown in the frame with the jump target in the address: the frame is outside React, and the
   // address is the source of the place only at the moment someone is led there, so an effect follows it.

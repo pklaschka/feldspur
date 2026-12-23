@@ -49,7 +49,7 @@ export interface ViewerHost {
 export interface ViewerPlaybackSettings {
   /** 1 is real time. */
   playbackRate: number;
-  /** 0 … 1. */
+  /** Where the slider stands, 0 … 1. */
   volume: number;
   /** All sound is off. */
   isMuted: boolean;
@@ -285,6 +285,58 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return `#${padTwoDigits(Math.floor(wholeSeconds / 3600))}:${padTwoDigits(Math.floor(wholeSeconds / 60) % 60)}:${padTwoDigits(wholeSeconds % 60)}-${tenths % 10}#`;
   };
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  /** How long the text or the context scrolls to a line, in ms. */
+  const SCROLL_DURATION_MS = 350;
+  /** Stops the scrolling `animateScrollTo` has under way; `null` while nothing scrolls by itself. */
+  let stopScrollAnimation: (() => void) | null = null;
+  /**
+   * Scrolls `item` smoothly to `getWantedOffset()` px below the top edge of `scrollContainer`; with less motion at
+   * once. Whoever scrolls themselves meanwhile stops it, and so does the next call.
+   *
+   * Frame by frame and not with the browser's `behavior: "smooth"`: when the cross in the search field was clicked
+   * while that one ran, the page's process crashed in Chromium on the Mac (Electron 45; why is not known). It also aims at where the line was estimated to be; here the way is measured anew in every frame, so the line is
+   * met although lines on the way get their real height only once shown.
+   *
+   * @param onArrived Called at the end, unless it was stopped.
+   */
+  function animateScrollTo(
+    scrollContainer: HTMLElement,
+    item: HTMLElement,
+    getWantedOffset: () => number,
+    onArrived = () => {},
+  ) {
+    stopScrollAnimation?.();
+    const getDistance = () =>
+      item.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top - getWantedOffset();
+    const whole = getDistance();
+    if (reducedMotion.matches) {
+      scrollContainer.scrollTop += whole;
+      onArrived();
+      return;
+    }
+    const listeners = new AbortController();
+    const stop = () => {
+      listeners.abort();
+      if (stopScrollAnimation === stop) stopScrollAnimation = null;
+    };
+    stopScrollAnimation = stop;
+    for (const eventName of ["wheel", "touchstart", "pointerdown", "keydown"])
+      scrollContainer.addEventListener(eventName, stop, { passive: true, signal: listeners.signal });
+    const startedAt = performance.now();
+    const step = () => {
+      if (stopScrollAnimation !== stop) return;
+      const share = Math.min(1, Math.max(0, (performance.now() - startedAt) / SCROLL_DURATION_MS));
+      // What is left of the way: fast at first, gently at the end.
+      scrollContainer.scrollTop += getDistance() - whole * (1 - share) ** 3;
+      if (share < 1) {
+        requestAnimationFrame(step);
+        return;
+      }
+      stop();
+      onArrived();
+    };
+    requestAnimationFrame(step);
+  }
   const formatPercent = (seconds: number) => `${(seconds / DURATION_SECONDS) * 100}%`;
   const app = getElement("app");
   const video = host ? host.video : getElement<HTMLVideoElement>("video-element");
@@ -488,7 +540,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     toggleContext(true);
     const item = document.getElementById(id);
     if (!item) return;
-    item.scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "auto" : "smooth" });
+    // As far below the edge as its `scroll-margin-top`.
+    animateScrollTo(getElement("context-list"), item, () => parseFloat(getComputedStyle(item).scrollMarginTop) || 0);
     // The item a reference jumped to stays marked until another one is chosen.
     for (const contextItem of contextItems) contextItem.li.removeAttribute("aria-current");
     item.setAttribute("aria-current", "true");
@@ -829,8 +882,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   timeline.addEventListener("pointerdown", (event) => {
     const target = event.target as HTMLElement;
-    if (!target.closest(".timeline-track")) return;
-    // The middle button shifts from everywhere, also from an episode, as on the time axis of the app.
+    // The middle button shifts from everywhere, also from an episode and between the tracks, as on the time axis of
+    // the app.
     if (event.button === MIDDLE_BUTTON) {
       event.preventDefault();
       timeline.setPointerCapture(event.pointerId);
@@ -838,7 +891,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       startPan(event);
       return;
     }
-    if (event.button !== LEFT_BUTTON || target.closest("button")) return;
+    if (event.button !== LEFT_BUTTON || !target.closest(".timeline-track") || target.closest("button")) return;
     timeline.setPointerCapture(event.pointerId);
     if (target.closest("#ruler")) {
       startPan(event);
@@ -998,6 +1051,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     keepInView();
     requestAnimationFrame(tick);
   }
+  /** How far (s) a position to restore may lie before its current line: shots begin on whole frames, lines do not. */
+  const FRAME_ROUNDING_SECONDS = 0.05;
   /** A view was restored: its place in the text holds, also when the fonts arrive after it. */
   let isViewRestored = false;
   /**
@@ -1015,8 +1070,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       search();
       setSearchOpen(!!searchText);
     }
-    state.time = clamp(positionSeconds);
     chosenLineIndex = currentSessionTranscriptEntryIndex ?? -1;
+    const secondsUntilChosenLine = (entries[chosenLineIndex]?.time ?? positionSeconds) - positionSeconds;
+    const isJustBeforeChosenLine = secondsUntilChosenLine > 0 && secondsUntilChosenLine <= FRAME_ROUNDING_SECONDS;
+    state.time = clamp(isJustBeforeChosenLine ? positionSeconds + secondsUntilChosenLine : positionSeconds);
     if (!state.missing && video.readyState > 0) video.currentTime = state.time;
     keepInView();
     // Determine the current line; it does not scroll there yet.
@@ -1120,7 +1177,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
    * Therefore it is adjusted without animation in the next frames until the line stays put.
    */
   function scrollLineTo(item: HTMLElement, want: number, done?: (wasSuperseded: boolean) => void) {
-    scrollTarget = null;
+    stopScrollAnimation?.();
     // A later call takes over: two of them adjusting towards different lines would move the text back and forth
     // frame by frame, and neither would see its line stay still.
     const scrollLineRun = ++lastScrollLineRun;
@@ -1133,8 +1190,10 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       const distance = getOffsetInScroller(item) - want;
       if (Math.abs(distance) >= 1) {
         state.scriptScrollUntil = performance.now() + 300;
+        const scrollTopBefore = scroller.scrollTop;
         scroller.scrollTop += distance;
-        calm = 0;
+        // At the end of a text (or in one that fits as a whole) the line cannot get any nearer.
+        calm = Math.abs(scroller.scrollTop - scrollTopBefore) < 1 ? calm + 1 : 0;
       } else calm++;
       if (calm < 2 && ++rounds < 60) requestAnimationFrame(adjust);
       else done?.(false);
@@ -1149,29 +1208,15 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     // Only shift when the line leaves the calm area: that way the text stands still most of the time.
     if (!always && top > Math.max(height * 0.12, 70) && top + item.offsetHeight < height * 0.7) return;
     const want = getFollowOffset();
-    // Do not animate long distances: across estimated heights a smooth scroll lands off target and would have to
-    // jump at the end. Smooth only when the target is almost in view already.
+    // Do not animate long distances: smooth only when the target is almost in view already.
     if (reducedMotion.matches || Math.abs(top - want) > height * 1.5) return scrollLineTo(item, want);
     const maxScrollTop = scroller.scrollHeight - height;
     const wantedScrollTop = Math.max(0, Math.min(scroller.scrollTop + top - want, maxScrollTop));
-    // Already as near as the text allows: nothing would move, and no `scrollend` would ever release `scrollTarget`.
+    // Already as near as the text allows: nothing would move.
     if (Math.abs(wantedScrollTop - scroller.scrollTop) < 1) return;
     state.scriptScrollUntil = performance.now() + 900;
-    scrollTarget = item;
-    scroller.scrollTo({ top: wantedScrollTop, behavior: "smooth" });
-    // Safari before 26.2 never says that scrolling ended; without it the text would no longer keep its place either.
-    if (!("onscrollend" in scroller)) setTimeout(settleScrolling, 900);
+    animateScrollTo(scroller, item, getFollowOffset);
   }
-  // Lines outside the view have only an estimated height (content-visibility, images load late). If the
-  // line is not where it should be after scrolling, adjust once without animation.
-  let scrollTarget: HTMLElement | null = null;
-  function settleScrolling() {
-    const item = scrollTarget;
-    scrollTarget = null;
-    if (!item || !state.isFollowing || state.currentIndex < 0 || entries[state.currentIndex]!.item !== item) return;
-    if (Math.abs(getOffsetInScroller(item) - getFollowOffset()) >= 24) scrollLineTo(item, getFollowOffset());
-  }
-  scroller.addEventListener("scrollend", settleScrolling);
   function setFollow(on: boolean, quiet?: boolean) {
     state.isFollowing = on;
     getElement("sheet").dataset.follows = String(on);
@@ -1198,6 +1243,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const noteUserScroll = () => {
     userAt = performance.now();
     state.scriptScrollUntil = 0;
+    // Whoever scrolls takes over from `scrollLineTo`, which would otherwise pull the text back for up to a second.
+    lastScrollLineRun++;
   };
   for (const eventName of ["wheel", "touchstart", "touchmove"])
     scroller.addEventListener(eventName, noteUserScroll, { passive: true });
@@ -1240,8 +1287,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     });
   }
   new ResizeObserver(() => {
-    // During smooth scrolling `scrollend` catches up; an intervention here would cancel the scrolling.
-    if (!anchor || scrollTarget || noting) return;
+    // `animateScrollTo` measures its way anew in every frame.
+    if (!anchor || stopScrollAnimation || noting) return;
     const scrollOffset = getOffsetInScroller(anchor.li) - anchor.dy;
     if (Math.abs(scrollOffset) < 1) return;
     state.scriptScrollUntil = Math.max(state.scriptScrollUntil, performance.now() + 100);
@@ -1422,12 +1469,17 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     return true;
   };
   getElement("rate").addEventListener("click", () => setRate(RATES[(RATES.indexOf(state.rate) + 1) % RATES.length]!));
+  /**
+   * The gain for a position of the volume slider. Hearing judges in ratios: used as the gain itself, the upper half of
+   * the slider would hardly be heard. Squared, each half of the way down takes away 12 dB.
+   */
+  const toListeningGain = (sliderVolume: number) => sliderVolume ** 2;
   function applyVolume() {
     // If the viewer plays the device tracks itself, the video stays muted, otherwise the mix would be heard twice.
     const engineOn = isEngineWanted();
     video.muted = state.userMuted || engineOn;
-    video.volume = state.volume;
-    if (engine) engine.master.gain.value = state.userMuted ? 0 : state.volume;
+    video.volume = toListeningGain(state.volume);
+    if (engine) engine.master.gain.value = state.userMuted ? 0 : toListeningGain(state.volume);
     getElement("mute").setAttribute("aria-pressed", String(state.userMuted));
   }
   const toggleMute = () => {
@@ -2047,10 +2099,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     getElement("search-count").textContent = `${state.hitIndex + 1} von ${state.hits.length}`;
     if (state.isFollowing) setFollow(false);
     state.scriptScrollUntil = performance.now() + 900;
-    scroller.scrollTo({
-      top: Math.max(0, scroller.scrollTop + getOffsetInScroller(hit.entry.item) - scroller.clientHeight * 0.3),
-      behavior: reducedMotion.matches ? "auto" : "smooth",
-    });
+    const getHitOffset = () => scroller.clientHeight * 0.3;
+    // Lines around the hit are drawn for the first time only as it arrives: stay until it stands still.
+    animateScrollTo(scroller, hit.entry.item, getHitOffset, () => scrollLineTo(hit.entry.item, getHitOffset()));
   }
   const queryInput = getElement<HTMLInputElement>("search-query");
   // Only in the app: the field is folded away behind the magnifier button and opens in its place.

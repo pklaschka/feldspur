@@ -16,6 +16,7 @@ import {
   playback,
   releaseVolume,
   resetRoomStores,
+  setListeningGain,
 } from "../src/renderer/platform/index.ts";
 import { connectToEars, getStereoPair, setEarVolumes } from "../src/renderer/rooms/timeline/stereoPair.ts";
 import type { SessionView, SourceView, VolumeLevelsMeasurement, VolumeView } from "../src/shared/api.ts";
@@ -143,6 +144,22 @@ describe("the routing of a player through its volume", () => {
     // Then: the sound passes untouched, without the limiter
     expect(players.getRouteOf(player)).toEqual(["destination"]);
     expect(players.createMediaElementSource).toHaveBeenCalledTimes(1);
+  });
+
+  it("turns a raised sound down behind the limiter, and any other at the player itself", () => {
+    // Given: one player that is raised, one that sounds as in the file
+    const raisedPlayer = document.createElement("audio");
+    applyVolume(raisedPlayer, { gainDb: 6, isCompressed: false });
+    const plainPlayer = document.createElement("audio");
+    applyVolume(plainPlayer, null);
+
+    // When
+    for (const player of [raisedPlayer, plainPlayer]) setListeningGain(player, 0.25);
+
+    // Then: before the limiter it would make up for part of it
+    expect(players.getRouteOf(raisedPlayer)).toEqual(["gain ×2.00", LIMITER_ON_ROUTE, "gain ×0.25", "destination"]);
+    expect(raisedPlayer.volume).toBe(1);
+    expect(plainPlayer.volume).toBe(0.25);
   });
 
   it("takes a released player out of the audio graph", () => {

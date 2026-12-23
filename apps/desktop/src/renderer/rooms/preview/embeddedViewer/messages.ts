@@ -67,8 +67,12 @@ export type RoomToEmbeddedViewerMessage =
    * `soloTrack` and `muteTrack`: that device track instead of the one under focus or pointer.
    */
   | { type: "runAction"; action: EmbeddedViewerActionName; deviceTrackIndex?: number }
-  /** Go to this position of the montage, with “läuft mit” on (a jump target arrived while the frame is open). */
-  | { type: "seek"; positionSeconds: number }
+  /**
+   * Go to this position of the montage, with “läuft mit” on (a jump target arrived while the frame is open). With
+   * `sessionTranscriptEntryIndex` (that of `SessionPreview.sessionTranscriptEntryOrigins`) this line is meant: it
+   * becomes the current one, and the position is where it begins. `null`: the position alone counts.
+   */
+  | { type: "seek"; positionSeconds: number; sessionTranscriptEntryIndex: number | null }
   /** Other tooltips than `load` brought: the language of the app or the keyboard layout changed. */
   | { type: "setTooltips"; tooltipByViewerAction: LoadEmbeddedViewerMessage["tooltipByViewerAction"] }
   /** Open or close the column “Kontext”. */

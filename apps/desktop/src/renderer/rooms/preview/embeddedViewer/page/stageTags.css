@@ -1,5 +1,5 @@
 /*
- * The tags over the picture (design: `.frame .tag`): the time of day at the top left, the montage ID at the top right,
+ * The tags over the picture (design: `.frame .tag`): day, time of day and time zone at the top left, the montage ID at the top right,
  * the recording at the bottom left of each cell; and what the stage says where no picture runs. The page builds the
  * elements (`montageStage.ts`). They keep their size however large the picture is, also in full screen.
  * Part of `embeddedViewer.css`, which says how the layers stand.
@@ -45,9 +45,24 @@
     text-overflow: ellipsis;
   }
 
-  .stage-plain-time-tag {
+  /* In a small picture the two do not fit side by side: then the montage ID stands below the moment. */
+  .stage-top-tags {
+    display: flex;
+    position: absolute;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: start;
+    gap: var(--space-1) var(--space-2);
     inset-block-start: var(--stage-tag-inset);
-    inset-inline-start: var(--stage-tag-inset);
+    inset-inline: var(--stage-tag-inset);
+  }
+
+  .stage-top-tags > .stage-tag {
+    position: static;
+    max-inline-size: 100%;
+  }
+
+  .stage-plain-time-tag {
     padding-inline: var(--space-2);
     font-weight: var(--weight-strong);
     font-size: var(--text-dialog-title);
@@ -55,8 +70,6 @@
 
   /* The montage ID explains itself under the pointer, so it alone takes the pointer. */
   .stage-montage-id-tag {
-    inset-block-start: var(--stage-tag-inset);
-    inset-inline-end: var(--stage-tag-inset);
     cursor: help;
     pointer-events: auto;
   }

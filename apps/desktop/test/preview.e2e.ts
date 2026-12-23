@@ -41,6 +41,11 @@ import {
 } from "./previewWalk.ts";
 import { step } from "./step.ts";
 
+/**
+ * The camera's clock, off by less than half a frame (20 ms at 25 fps), as every measured offset is: its shots begin on
+ * the frame before, its lines do not.
+ */
+const CAMERA_OFFSET_MS = -13;
 const TYPO_TEXT = "Guten Morgen am Stant.";
 const CORRECTED_TEXT = "Guten Morgen am Stand.";
 const DIARY_TEXT = "Am Stand war es voll, die Händlerin kennt jeden.";
@@ -99,7 +104,7 @@ try {
         const { feldspur } = window as unknown as { feldspur: FeldspurApi };
         await feldspur.setAsReferenceClock(ids.recorder);
         // The cameras are synced; the clock of the photos is not.
-        await feldspur.setDeviceOffset(ids.camera, 0);
+        await feldspur.setDeviceOffset(ids.camera, texts.cameraOffsetMs);
         await feldspur.setDeviceOffset(ids.actionCamera, 0);
         await feldspur.addTranscriptLine(ids.recording, { atMediaMs: 5000, speaker: "B1", text: texts.typo });
         await feldspur.addTranscriptLine(ids.video, { atMediaMs: 8000, speaker: "B2", text: "Drei Euro das Kilo." });
@@ -147,6 +152,7 @@ try {
           stackedPhoto: getSource(/100032/).id,
         },
         {
+          cameraOffsetMs: CAMERA_OFFSET_MS,
           typo: TYPO_TEXT,
           diary: DIARY_TEXT,
           marginNote: MARGIN_NOTE_TEXT,
@@ -360,6 +366,9 @@ try {
         async () => (await readViewer(frame)).plainTimeString === "10:00:18",
         `the preview at the hit of the app's search, chosen the ${attempt} time`,
       );
+      // And: the hit itself is the current line, not the one above it
+      const { currentLineText } = await readViewer(frame);
+      expectThat(currentLineText.includes("Drei Euro das Kilo"), `Current: ${currentLineText}`);
     }
   });
 
@@ -489,6 +498,23 @@ try {
       expectThat(raised.preview - quiet.preview > 3, "The raised recording is not louder");
       for (const { preview, montage } of [quiet, raised])
         expectThat(Math.abs(preview - montage) < MAX_LEVEL_DIFFERENCE_DB, `Preview ${preview}, montage ${montage} dB`);
+      // When: the slider of the preview stands in its middle
+      const listeningSlider = frame.getByRole("slider", { name: "Lautstärke" });
+      const measureAtSlider = async (sliderPercent: number) => {
+        await listeningSlider.fill(String(sliderPercent));
+        await goToPlainTime(frame, "100000");
+        await frame.getByRole("button", { name: "Abspielen" }).click();
+        await playOn(frame, 3);
+        const levelDb = await measureOutputLevelDb(frame);
+        await frame.getByRole("button", { name: "Anhalten" }).click();
+        return levelDb;
+      };
+      const fullDb = await measureAtSlider(100);
+      const loweredDb = fullDb - (await measureAtSlider(50));
+      console.log(`   Regler in der Mitte: ${loweredDb.toFixed(1)} dB leiser`);
+      // Then: the raised recording is quieter by as much as any other, whatever the limiter does
+      expectThat(Math.abs(loweredDb - 12) < 1.5, `Half the slider takes away ${loweredDb.toFixed(1)} dB`);
+      await listeningSlider.fill("100");
       // When: the step is taken back while the room is open
       await frame.getByRole("heading", { name: "Einsatztranskript" }).click();
       await page.keyboard.press("Control+z");

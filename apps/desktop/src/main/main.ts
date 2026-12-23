@@ -8,7 +8,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { app, BrowserWindow, dialog, protocol } from "electron";
+import { app, BrowserWindow, crashReporter, dialog, protocol } from "electron";
 import { pruneMontageCache, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
 import type { NativeTextKey } from "../shared/native-texts.ts";
@@ -209,6 +209,10 @@ function registerMediaProtocol(): void {
 
 // Tests: own user data folder, so that e.g. “Zuletzt geöffnet” (recent) takes nothing from the machine.
 if (process.env.FELDSPUR_USER_DATA) app.setPath("userData", process.env.FELDSPUR_USER_DATA);
+// While developing, a crash of a process leaves a report on this machine (`Crashpad` in the user data folder), which
+// names the place in Chromium; `window-problems.log` only says that it crashed. Nothing is sent. Not in the packaged
+// app: such a report holds pieces of the memory, so also of what stood in the window.
+if (!app.isPackaged) crashReporter.start({ uploadToServer: false });
 // Before the app is ready, and after the user data folder is set: native date fields write dates in the UI's language.
 applyRememberedUILocale();
 

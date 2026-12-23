@@ -6,7 +6,7 @@
 import { SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { AppliedVolume } from "@feldspur/core/volume";
 import { MAX_TILES } from "@feldspur/media/layout";
-import { applyVolume, closeSharedAudioContext } from "../../../../platform/volume/index.ts";
+import { applyVolume, closeSharedAudioContext, setListeningGain } from "../../../../platform/volume/index.ts";
 import type { MontageMoment, RunningOriginal } from "./montageMoment.ts";
 
 /**
@@ -191,12 +191,12 @@ export class MontageMediaElements {
       mediaElement.src = this.#originals.mediaAddressBySourceId[sourceId]!;
     }
     applyVolume(mediaElement, this.#originals.appliedVolumeBySourceId[sourceId] ?? null);
+    setListeningGain(mediaElement, playbackState.volume);
     const audioTrackIndex = this.#originals.audioTrackIndexBySourceId[sourceId];
     const isAudible =
       playbackState.audibleAudioTrackIndexes === null ||
       (audioTrackIndex !== undefined && playbackState.audibleAudioTrackIndexes.has(audioTrackIndex));
     mediaElement.muted = playbackState.isMuted || !isAudible;
-    mediaElement.volume = playbackState.volume;
     mediaElement.playbackRate = playbackState.playbackRate;
     const wantedSeconds = runningOriginal.atMediaMs / SECOND_DURATION_MS;
     const toleratedDriftSeconds = playbackState.isPlaying

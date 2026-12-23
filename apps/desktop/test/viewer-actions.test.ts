@@ -315,23 +315,6 @@ describe("Viewer: buttons « » and the timeline", () => {
     );
   });
 
-  it("puts the text right in browsers that never say that scrolling ended", () => {
-    // Given: a text pane 1000 px high; the DOM stand-in has no `scrollend`, like Safari before 26.2
-    vi.useFakeTimers({ toFake: ["setTimeout"] });
-    const { viewer } = showViewer();
-    const scroller = getElement("scroll");
-    vi.spyOn(scroller, "clientHeight", "get").mockReturnValue(1000);
-    const scrollTo = vi.spyOn(scroller, "scrollTo").mockImplementation(() => {});
-    // When: the text scrolls smoothly to the next line, but does not arrive
-    viewer.seek(60, { shouldFollow: true });
-    expect(scrollTo).toHaveBeenCalled();
-    const scrollTopBefore = scroller.scrollTop;
-    vi.advanceTimersByTime(1000);
-    vi.useRealTimers();
-    // Then: it is put right afterwards
-    expect(scroller.scrollTop).not.toBe(scrollTopBefore);
-  });
-
   it("labels episodes “E1”, marks the reference clock and draws the time a diary entry refers to", () => {
     showViewer();
     expect([...document.querySelectorAll("#episodes .segment.episode")].map((bar) => bar.textContent)).toEqual([
@@ -816,6 +799,73 @@ describe("Viewer: restoring the view", () => {
     expect(scroller.style.visibility).toBe("");
   });
 
+  it("makes the named line the current one, although its shot begins up to half a frame earlier", async () => {
+    const { viewer } = showViewer();
+    layOutLines();
+    // When: a position 13 ms before the third line is restored, with this line as the current one
+    viewer.restore({ ...createViewerViewState(LINE_SECONDS[2]! - 0.013), currentSessionTranscriptEntryIndex: 2 });
+    expect(viewer.state).toMatchObject({ currentIndex: 2, time: LINE_SECONDS[2]! });
+    // But: a position clearly before the line counts as it is
+    viewer.restore({ ...createViewerViewState(LINE_SECONDS[2]! - 5), currentSessionTranscriptEntryIndex: 2 });
+    expect(viewer.state).toMatchObject({ currentIndex: 1, time: LINE_SECONDS[2]! - 5 });
+    await waitForFrames(4);
+  });
+
+  /**
+   * Searches for the last line, goes to it with Enter and lets the smooth scrolling run for 100 ms, by a clock of its
+   * own: `passTime` lets it run on.
+   */
+  async function startScrollingToHit() {
+    let nowMs = performance.now();
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => nowMs);
+    onTestFinished(() => clock.mockRestore());
+    const passTime = async (durationMs: number) => {
+      nowMs += durationMs;
+      await waitForFrames(4);
+    };
+    showViewer();
+    const scroller = layOutLines();
+    const queryInput = getElement<HTMLInputElement>("search-query");
+    queryInput.value = "Zeile 4";
+    queryInput.dispatchEvent(new Event("input"));
+    queryInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await passTime(100);
+    return { scroller, queryInput, passTime };
+  }
+  const HIT_SCROLL_TOP = 3 * LINE_HEIGHT - LIST_HEIGHT * 0.3;
+
+  it("scrolls smoothly to a hit without the browser's own smooth scrolling", async () => {
+    const scrollTo = vi.spyOn(Element.prototype, "scrollTo");
+    const { scroller, passTime } = await startScrollingToHit();
+    // Then: it is under way
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+    expect(scroller.scrollTop).toBeLessThan(HIT_SCROLL_TOP);
+    // And: it arrives with the hit a good quarter below the top edge
+    await passTime(400);
+    expect(scroller.scrollTop).toBeCloseTo(HIT_SCROLL_TOP);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("empties the search while the text still scrolls to the hit", async () => {
+    const { scroller, queryInput, passTime } = await startScrollingToHit();
+    // When: the cross in the field is clicked
+    queryInput.value = "";
+    queryInput.dispatchEvent(new Event("input"));
+    queryInput.dispatchEvent(new Event("search"));
+    // Then: the marks are gone, and the text comes to rest where the hit was
+    expect(document.querySelectorAll("#transcript mark")).toHaveLength(0);
+    await passTime(400);
+    expect(scroller.scrollTop).toBeCloseTo(HIT_SCROLL_TOP);
+  });
+
+  it("stops scrolling to the hit as soon as someone scrolls themselves", async () => {
+    const { scroller, passTime } = await startScrollingToHit();
+    scroller.dispatchEvent(new Event("wheel"));
+    const stoppedAt = scroller.scrollTop;
+    await passTime(400);
+    expect(scroller.scrollTop).toBe(stoppedAt);
+  });
+
   it("brings back what was searched for and the section of the timeline", async () => {
     const { viewer } = showViewer();
     layOutLines();
@@ -906,6 +956,22 @@ describe("Viewer: dragging the timeline", () => {
     expect(getFirstTickOffset()).toBe(offsetWhilePanning);
   });
 
+  it("shifts with the middle button from between the tracks, too, where the left one does nothing", () => {
+    const { video, timeline, firePointer, getFirstTickOffset } = showZoomedTimeline();
+    const offsetBefore = getFirstTickOffset();
+    // When: the left button is pressed between two tracks, which is the ground of the timeline itself
+    firePointer("pointerdown", timeline, { button: 0, buttons: 1, clientX: 500 });
+    firePointer("pointermove", timeline, { buttons: 1, clientX: 463 });
+    firePointer("pointerup", timeline, { button: 0, clientX: 463 });
+    expect(getFirstTickOffset()).toBe(offsetBefore);
+    // And: then the middle one
+    firePointer("pointerdown", timeline, { ...MIDDLE_BUTTON, clientX: 500 });
+    firePointer("pointermove", timeline, { buttons: 4, clientX: 463 });
+    // Then
+    expect(getFirstTickOffset()).not.toBe(offsetBefore);
+    expect(video.currentTime).toBe(0);
+  });
+
   it("leaves the right button alone", () => {
     const { video, timeline, firePointer } = showZoomedTimeline();
     firePointer("pointerdown", document.querySelector(".lane .timeline-track")!, { ...RIGHT_BUTTON, clientX: 500 });
@@ -967,7 +1033,9 @@ describe("Viewer in the app: playback settings", () => {
       soloTrackTitles: [...playbackSettings.soloTrackTitles, "Verkaufte Kamera"],
     });
     // Then: it sounds and looks the same
-    expect(restored.video).toMatchObject({ playbackRate: 1.25, volume: 0.4, muted: true });
+    expect(restored.video).toMatchObject({ playbackRate: 1.25, muted: true });
+    // Two fifths of the slider: by ear, not as the gain itself
+    expect(restored.video.volume).toBeCloseTo(0.16);
     expect(restored.mix).toHaveBeenLastCalledWith([2]);
     expect(isPressed(1, "solo") && isPressed(0, "mute")).toBe(true);
     expect(getElement("rate-value").textContent).toBe("1,25×");

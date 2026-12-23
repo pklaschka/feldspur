@@ -36,7 +36,8 @@ const LIMITER = { ratio: 20, kneeDb: 0, attackSeconds: 0.005, releaseSeconds: 0.
  */
 export interface VolumeRouting {
   input: AudioNode;
-  output: AudioNode;
+  /** Its gain is free for how loud someone listens (`setListeningGain`). */
+  output: GainNode;
   /** Changes what is done to the sound; `null` passes it through unchanged. */
   setAppliedVolume: (appliedVolume: AppliedVolume | null) => void;
 }
@@ -136,6 +137,21 @@ export function applyVolume(player: HTMLMediaElement, appliedVolume: AppliedVolu
   player.addEventListener("play", () => void audioContext.resume());
   if (!player.paused) void audioContext.resume();
   routingsByPlayer.set(player, playerRouting);
+}
+
+/**
+ * Sets how loud a player is heard, on top of the volume of its recording. Behind the routing and not with the player's
+ * own `volume`, which lies before it: there the compressor and the limiter would make up for most of it, and a raised
+ * recording would stay as loud until the sound falls below their threshold.
+ *
+ * Call it after `applyVolume`, which decides whether the player has a routing.
+ *
+ * @param listeningGain Factor for the sound, 0 … 1.
+ */
+export function setListeningGain(player: HTMLMediaElement, listeningGain: number): void {
+  const playerRouting = routingsByPlayer.get(player);
+  if (playerRouting) playerRouting.volumeRouting.output.gain.value = listeningGain;
+  player.volume = playerRouting ? 1 : listeningGain;
 }
 
 /**

@@ -4,4 +4,4 @@
  * bridge to the main process; through `platform/index.ts` it would load and start all of them. Everyone else imports
  * the same from `platform/index.ts`.
  */
-export { applyVolume, closeSharedAudioContext } from "../volumeRouting.ts";
+export { applyVolume, closeSharedAudioContext, setListeningGain } from "../volumeRouting.ts";

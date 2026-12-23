@@ -45,6 +45,7 @@ function createMontagePreviewShot(
 const createMontagePreview = (shots: MontagePreviewShot[]): MontagePreview => ({
   durationMs: shots.at(-1)?.toMontageMs ?? 0,
   format: { height: 720, fps: 25 },
+  timeZone: "Europe/Berlin",
   header: {} as MontagePreview["header"],
   shots,
 });
@@ -81,6 +82,12 @@ describe("the session time at a position of the montage", () => {
     expect(getPlainDateTimeMsAtMontageMs(MONTAGES[montage as keyof typeof MONTAGES], montageMs)).toBe(
       getSessionTime(plainTime),
     );
+  });
+
+  it("is the start of the episode in the last half frame of the card before it", () => {
+    const cardEndMontageMs = 10 * MINUTE_DURATION_MS + CARD_DURATION_MS;
+    expect(getPlainDateTimeMsAtMontageMs(MONTAGE_BY_EPISODES, cardEndMontageMs - 20)).toBe(getSessionTime("10:30:00"));
+    expect(getPlainDateTimeMsAtMontageMs(MONTAGE_BY_EPISODES, cardEndMontageMs - 21)).toBe(getSessionTime("10:10:00"));
   });
 
   it("is unknown in a montage without shots", () => {
@@ -198,6 +205,27 @@ describe("what was last seen in the room “Vorschau”", () => {
       searchText: "",
       visibleTimelineRange: null,
     });
+  });
+
+  it("at a session time someone was led to names the line that begins there as the current one", () => {
+    const plainDateTimeMs = getSessionTime("10:33:00");
+    const lineOrigin = { kind: "line", id: "a1", atMediaMs: 5000, plainDateTimeMs } as const;
+    const photoOrigin = { kind: "source", id: "f1", isPhoto: true, plainDateTimeMs } as const;
+    const episodeOrigin = {
+      kind: "episode",
+      episodeNumber: 2,
+      plainDateTimeMs,
+      endPlainDateTimeMs: getSessionTime("10:40:00"),
+    } as const;
+    const getCurrentIndex = (
+      sessionTranscriptEntryOrigins: Parameters<typeof toViewerViewState>[0]["sessionTranscriptEntryOrigins"],
+    ) =>
+      toViewerViewState(
+        { montagePreview: MONTAGE_IN_REAL_TIME, sessionTranscriptEntryOrigins },
+        getViewAtPlainDateTimeMs(plainDateTimeMs, null),
+      ).currentSessionTranscriptEntryIndex;
+    expect(getCurrentIndex([null, lineOrigin, photoOrigin, episodeOrigin])).toBe(2);
+    expect(getCurrentIndex([null, { ...lineOrigin, plainDateTimeMs: plainDateTimeMs - 1 }, episodeOrigin])).toBeNull();
   });
 
   it("at a session time someone was led to keeps the search and the section of the time line", () => {

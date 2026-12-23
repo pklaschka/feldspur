@@ -162,6 +162,23 @@ try {
     await page.keyboard.press("Escape");
   });
 
+  await step("The cross in the search field empties it while the text still scrolls to the hit", async () => {
+    const searchField = frame.locator("#search-query");
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await frame.evaluate(() => document.getElementById("scroll")!.scrollTo(0, 0));
+      await page.keyboard.press("Control+f");
+      await searchField.fill(" Rand");
+      const fieldBox = (await searchField.boundingBox())!;
+      await page.mouse.move(fieldBox.x + fieldBox.width - 9, fieldBox.y + fieldBox.height / 2);
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(attempt * 60);
+      await page.mouse.down();
+      await page.mouse.up();
+      await waitUntil(() => frame.locator("#search").isHidden(), "the search field folds away");
+      expectThat((await searchField.inputValue()) === "", `Still searched for: ${await searchField.inputValue()}`);
+    }
+  });
+
   await step("Volume, speed and place outlast undo in quick succession while the preview is built anew", async () => {
     await goToPlainTime(frame, "100009");
     await page.keyboard.press("Escape");

@@ -557,6 +557,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
       expect(getSentMessages(frameStandIn).at(-1)).toEqual({
         type: "seek",
         positionSeconds: positionSeconds ?? gapCard.fromMontageMs / 1000,
+        sessionTranscriptEntryIndex: null,
       });
     },
   );
@@ -580,8 +581,8 @@ describe("room “Vorschau”: the embedded viewer", () => {
     await openAddress();
     // Then: the frame goes there again
     expect(getSentMessages(frameStandIn).filter(({ type }) => type === "seek")).toEqual([
-      { type: "seek", positionSeconds: 44 * 60 + 7 },
-      { type: "seek", positionSeconds: 44 * 60 + 7 },
+      { type: "seek", positionSeconds: 44 * 60 + 7, sessionTranscriptEntryIndex: null },
+      { type: "seek", positionSeconds: 44 * 60 + 7, sessionTranscriptEntryIndex: null },
     ]);
   });
 

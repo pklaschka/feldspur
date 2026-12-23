@@ -24,6 +24,7 @@ export {
   createVolumeRouting,
   getAppliedVolumeOfSource,
   releaseVolume,
+  setListeningGain,
   type VolumeRouting,
 } from "./volumeRouting.ts";
 export type { Platform } from "./platform.ts";

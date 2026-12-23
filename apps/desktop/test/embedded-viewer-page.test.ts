@@ -262,8 +262,14 @@ describe("page of the embedded viewer: what the room asks of it", () => {
         visibleTimelineRange: null,
       },
     });
-    loadedEmbeddedViewer.seekToPosition(DESIGN_POSITION_SECONDS);
+    loadedEmbeddedViewer.seekToPosition(DESIGN_POSITION_SECONDS, null);
     expect(viewerHandle.state).toMatchObject({ time: DESIGN_POSITION_SECONDS, isFollowing: true });
+    // When: a line is meant whose position was rounded to the frame before it
+    const { currentIndex } = viewerHandle.state;
+    const lineSeconds = Number(document.querySelector<HTMLElement>(`[data-i="${currentIndex}"]`)!.dataset.m) / 1000;
+    loadedEmbeddedViewer.seekToPosition(lineSeconds - 0.013, currentIndex);
+    // Then: it is the current one, not the line above it
+    expect(viewerHandle.state).toMatchObject({ time: lineSeconds, currentIndex });
   });
 
   it("opens and closes the column “Kontext” and tells the room, also when it was done in the frame", async () => {

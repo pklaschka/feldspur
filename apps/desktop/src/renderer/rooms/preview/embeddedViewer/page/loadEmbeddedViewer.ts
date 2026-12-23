@@ -17,7 +17,13 @@ import { createMontagePreviewPlayer, type MontagePreviewPlayer } from "./montage
 import { showOriginalNotes } from "./originalNotes.ts";
 import { requestImageRefJPEGsInSight, type ImageRefJPEGs } from "./imageRefJPEGs.ts";
 import { startViewReporting } from "./viewReporting.ts";
-import { findCurrentSessionTranscriptLine, getViewerHandle, type SendToRoom } from "./viewerPage.ts";
+import {
+  findCurrentSessionTranscriptLine,
+  getSessionTranscriptLinePositionSeconds,
+  getViewerHandle,
+  SESSION_TRANSCRIPT_LINE_SELECTOR,
+  type SendToRoom,
+} from "./viewerPage.ts";
 import { addViewerStyle } from "./viewerStyle.ts";
 
 /** What the page can do with the viewer once it stands; one entry per message of the room after `load`. */
@@ -32,8 +38,13 @@ export interface LoadedEmbeddedViewer extends ImageRefJPEGs {
    * @param deviceTrackIndex Only with `soloTrack` and `muteTrack`: that device track of the time line, from 0.
    */
   runAction: (actionName: EmbeddedViewerActionName, deviceTrackIndex?: number) => void;
-  /** Goes to a position of the montage, in seconds from its start, with “läuft mit” on. */
-  seekToPosition: (positionSeconds: number) => void;
+  /**
+   * Goes to a position of the montage, in seconds from its start, with “läuft mit” on.
+   *
+   * @param sessionTranscriptEntryIndex The line that is meant: the viewer goes to its beginning and makes it the
+   *   current one. `null`: none in particular.
+   */
+  seekToPosition: (positionSeconds: number, sessionTranscriptEntryIndex: number | null) => void;
   /** Puts other tooltips on the controls that are commands of the app. */
   setTooltips: (tooltipByViewerAction: LoadEmbeddedViewerMessage["tooltipByViewerAction"]) => void;
   /** Opens or closes the column “Kontext”. */
@@ -146,7 +157,18 @@ export function loadEmbeddedViewer(
       if (actionName === EMBEDDED_VIEWER_PAGE_ACTION_NAMES.editCurrentLine) lineRequests.editCurrentLine();
       else viewerHandle.run(actionName, deviceTrackIndex);
     },
-    seekToPosition: (positionSeconds) => viewerHandle.seek(positionSeconds, { shouldFollow: true }),
+    seekToPosition: (positionSeconds, sessionTranscriptEntryIndex) => {
+      const sessionTranscriptLine =
+        sessionTranscriptEntryIndex === null
+          ? null
+          : frameDocument.querySelector<HTMLElement>(
+              `${SESSION_TRANSCRIPT_LINE_SELECTOR}[data-i="${sessionTranscriptEntryIndex}"]`,
+            );
+      viewerHandle.seek(
+        sessionTranscriptLine ? getSessionTranscriptLinePositionSeconds(sessionTranscriptLine) : positionSeconds,
+        { shouldFollow: true, lineIndex: sessionTranscriptEntryIndex ?? undefined },
+      );
+    },
     showContext: (isShowing) => showContextColumn(frameDocument, viewerHandle, isShowing),
   };
 }

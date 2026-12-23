@@ -54,7 +54,7 @@ interface View {
 }
 
 const app = await electron.launch({
-  args: [join(import.meta.dirname, "gallery-window.cjs"), ...sandbox],
+  args: ["--js-flags=--expose-gc", join(import.meta.dirname, "gallery-window.cjs"), ...sandbox],
   env: { ...process.env, FELDSPUR_GALLERY_WINDOWS: String(windows) },
 });
 const errors: string[] = [];
@@ -165,6 +165,13 @@ async function waitForEmbeddedViewer(page: Page): Promise<boolean> {
   }
 }
 
+/**
+ * Gives back the memory of the views before. Chromium keeps the pages a window has left until it runs short, and does
+ * not see that the windows beside it do the same: with several hundred views they took 16 GB together, and the machine
+ * ended one of them.
+ */
+const freeMemory = (page: Page): Promise<void> => page.evaluate(() => (window as unknown as { gc: () => void }).gc());
+
 /** Opens one view in `page`, runs axe over it and notes its findings. */
 async function check(page: Page, base: string, { id, lang, scheme }: View): Promise<void> {
   const name = `${id || "uebersicht"}-${lang}-${scheme}`;
@@ -174,6 +181,7 @@ async function check(page: Page, base: string, { id, lang, scheme }: View): Prom
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await page.goto(id ? `${base}?state=${id}&lang=${lang}` : base);
   await page.locator("#root > *").first().waitFor();
+  await freeMemory(page);
   // The read error appears only after the “Lädt …” (loading) placeholder; the message is checked, not the placeholder.
   if (id === "start-error") await page.getByRole("alert").waitFor();
   // “Lädt …” only appears when the answer takes noticeably long; happy-dom never shows it, so it is checked here.

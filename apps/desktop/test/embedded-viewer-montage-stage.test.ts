@@ -47,6 +47,7 @@ const createShot = (
 /** One video, then two side by side, then only sound, then the card of a skipped gap, then nothing at all, then five videos. */
 const MONTAGE_PREVIEW: MontagePreview = {
   format: DEFAULT_FORMAT,
+  timeZone: "Europe/Berlin",
   durationMs: 60_000,
   header: { title: "Wochenmarkt", date: "2026-09-14", montageId: "FS-53SQ-NM6H", montageModeLabel: "Episoden" },
   shots: [
@@ -99,7 +100,7 @@ describe("tags over the picture of the preview", () => {
 
   it("shows the time of day, the montage ID with its explanation and the recording of the running video", () => {
     showStageAt(7400);
-    expect(getTexts(".stage-plain-time-tag")).toEqual(["10:41:07"]);
+    expect(getTexts(".stage-plain-time-tag")).toEqual(["14.09.2026, 10:41:07 MESZ"]);
     const montageIdTag = document.querySelector<HTMLElement>(".stage-montage-id-tag")!;
     expect(montageIdTag.textContent).toBe("FS-53SQ-NM6H");
     expect(montageIdTag.title).toMatch(/^Die ersten beiden Blöcke der Montage-ID stehen in jedem Bild des Videos\./);
@@ -109,11 +110,18 @@ describe("tags over the picture of the preview", () => {
     expect(document.querySelector(".stage-message")).toBeNull();
   });
 
+  it("names the time zone of the session, by its distance to world time where German has no short form", () => {
+    const stageElement = document.createElement("div");
+    const montageStage = new MontageStage(stageElement, { ...MONTAGE_PREVIEW, timeZone: "Asia/Kolkata" });
+    montageStage.show(getMontageMomentAt(MONTAGE_PREVIEW, 0), 0, () => null);
+    expect(stageElement.querySelector(".stage-plain-time-tag")!.textContent).toBe("14.09.2026, 10:41:00 GMT+5:30");
+  });
+
   it("moves the time of day on without building the tags of the shot anew", () => {
     const montageStage = showStageAt(1000);
     const recordingTag = document.querySelector(".stage-recording-tag");
     showStageAt(2000, montageStage);
-    expect(getTexts(".stage-plain-time-tag")).toEqual(["10:41:02"]);
+    expect(getTexts(".stage-plain-time-tag")).toEqual(["14.09.2026, 10:41:02 MESZ"]);
     expect(document.querySelector(".stage-recording-tag")).toBe(recordingTag);
   });
 
@@ -160,7 +168,7 @@ describe("tags over the picture of the preview", () => {
 
   it("shows the card of a skipped gap with its text, the time of day standing at about its start", () => {
     showStageAt(32_000);
-    expect(getTexts(".stage-plain-time-tag")).toEqual(["≈ 10:58"]);
+    expect(getTexts(".stage-plain-time-tag")).toEqual(["14.09.2026, ≈ 10:58 MESZ"]);
     expect(getTexts(".stage-message-title")).toEqual(["Zwischenzeit übersprungen"]);
     expect(getTexts(".stage-message-text")).toEqual(["10:58:00–11:40:00\n42:00 ohne Episode"]);
     expect(document.querySelector(".stage-recording-tag")).toBeNull();
@@ -174,7 +182,7 @@ describe("tags over the picture of the preview", () => {
 });
 
 describe("a montage that runs past midnight", () => {
-  it("shows the day in front of the time of day, before and after midnight", () => {
+  it("shows the day the moment belongs to, before and after midnight", () => {
     // Given: ten seconds before midnight the first shot begins, ten seconds after it the second one ends
     const startPlainDateTimeMs = toPlainDateTimeMs(Temporal.PlainDateTime.from("2026-12-22T23:59:50"));
     const montagePreview: MontagePreview = {
@@ -197,7 +205,7 @@ describe("a montage that runs past midnight", () => {
       return stageElement.querySelector(".stage-plain-time-tag")!.textContent;
     };
     // Then
-    expect(readPlainTimeTagAt(5000)).toBe("22.12. 23:59:55");
-    expect(readPlainTimeTagAt(11_000)).toBe("23.12. 00:00:01");
+    expect(readPlainTimeTagAt(5000)).toBe("22.12.2026, 23:59:55 MEZ");
+    expect(readPlainTimeTagAt(11_000)).toBe("23.12.2026, 00:00:01 MEZ");
   });
 });

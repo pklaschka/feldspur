@@ -4,7 +4,7 @@
  * hands on is always the session time (`PlainDateTimeMs`); with it one stays at the same moment of the session when
  * “Zwischenzeiten überspringen” switches. Pure functions over the shots of the montage (`MontagePreview.shots`).
  */
-import type { PlainDateTimeMs } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, type PlainDateTimeMs } from "@feldspur/core/time";
 import type { MontagePreview, MontagePreviewShot } from "../../../shared/api.ts";
 import { findShotIndexAt } from "../../montage/index.ts";
 
@@ -16,15 +16,23 @@ const isGapCard = (montagePreviewShot: MontagePreviewShot) => montagePreviewShot
  *
  * @param montageMs Position in ms from the start of the montage; before the start counts as the start, after the end
  *   as the end.
- * @returns In a card the start of the gap it stands for. `null` for a montage without shots.
+ * @returns In a card the start of the gap it stands for; in the last half frame of a card the start of the shot after
+ *   it, because shots begin on whole frames and the lines of the session transcript do not: the first line of an
+ *   episode may begin that much before its shot. `null` for a montage without shots.
  */
 export function getPlainDateTimeMsAtMontageMs(
   montagePreview: MontagePreview,
   montageMs: number,
 ): PlainDateTimeMs | null {
-  const montagePreviewShot = montagePreview.shots[findShotIndexAt(montagePreview.shots, montageMs)];
+  const shotIndex = findShotIndexAt(montagePreview.shots, montageMs);
+  const montagePreviewShot = montagePreview.shots[shotIndex];
   if (!montagePreviewShot) return null;
-  if (isGapCard(montagePreviewShot)) return montagePreviewShot.startPlainDateTimeMs;
+  if (isGapCard(montagePreviewShot)) {
+    const isRoundedIntoCard =
+      montagePreviewShot.toMontageMs - montageMs <= SECOND_DURATION_MS / montagePreview.format.fps / 2;
+    const nextShot = isRoundedIntoCard ? montagePreview.shots[shotIndex + 1] : undefined;
+    return (nextShot ?? montagePreviewShot).startPlainDateTimeMs;
+  }
   const shotDurationMs = montagePreviewShot.toMontageMs - montagePreviewShot.fromMontageMs;
   const intoShotMs = Math.min(Math.max(montageMs - montagePreviewShot.fromMontageMs, 0), shotDurationMs);
   return montagePreviewShot.startPlainDateTimeMs + intoShotMs;

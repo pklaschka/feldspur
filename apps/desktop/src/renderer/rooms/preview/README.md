@@ -192,8 +192,16 @@ Zeile (`keySheetHint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
   behält ihren ausführlichen Wortlaut.
 - **Meldungen** (etwa „Der Einsatz läuft von 10:00 bis 12:31.“) zeigt die App als ihre Benachrichtigungen
   (`messageShown`); nur im Vollbild, wo von der App nichts zu sehen ist, zeigt sie die Seite selbst.
-- **Über Mitternacht** steht vor der Uhrzeit im Bild der Tag, und auf der Zeitleiste trägt Mitternacht den neuen Tag als
-  Schildchen.
+- **Zeitpunkt im Bild:** Immer mit Tag und Zeitzone des Einsatzes („14.09.2026, 10:41:07 MESZ“). Auf der Zeitleiste
+  trägt Mitternacht den neuen Tag als Schildchen.
+- **Sprung an eine Stelle** (`?plainDateTimeMs=`): Beginnt dort eine Zeile, wird genau sie die aktuelle
+  (`findSessionTranscriptEntryIndexAt`). Die Position allein reicht nicht: Die Abschnitte der Montage beginnen auf ganzen
+  Videobildern, die Zeilen nicht, und die Umrechnung landet bis zu ein halbes Bild davor, also auf der Zeile darüber.
+- **Weiches Scrollen** macht das Skript Bild für Bild selbst (`animateScrollTo` in `runtime.ts`), nicht der Browser mit
+  `behavior: "smooth"`: Ein Klick auf das X im Suchfeld während dessen Scrollens ließ auf dem Mac den Prozess der Seite
+  abstürzen (Electron 45, Ursache in Chromium nicht bekannt).
+- **Lautstärkeregler:** wirkt hinter dem Anheben leiser Aufnahmen und im Quadrat, damit er über den ganzen Weg gleichmäßig
+  leiser wird (Mitte: 12 dB).
 - **Fenstergrößen** (`columns.css`): ab 1250 px Fensterbreite die Spalten des Entwurfs; der Kontext nimmt sich seinen
   Platz vom Bild, das dadurch nie größer wird. In kleineren Fenstern stehen Bild und Einsatztranskript nebeneinander,
   Wiedergabeleiste und Zeitleiste darunter über die volle Breite, und der Kontext liegt an der Stelle des Bildes.

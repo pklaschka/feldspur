@@ -46,6 +46,8 @@ export interface MontagePreview {
   /** Resolution and frame rate of the montage video: the preview shows the same layout. */
   format: MontageFormat;
   header: OverlayHeader;
+  /** Time zone of the session (IANA name): in it the time of day in the picture counts. */
+  timeZone: string;
   shots: MontagePreviewShot[];
 }
 
@@ -78,6 +80,7 @@ export function getMontagePreview(
     durationMs: shots.at(-1)?.toMontageMs ?? 0,
     format,
     header: getOverlayHeader(sessionTranscript),
+    timeZone: sessionTranscript.input.session.timeZone,
     shots,
   };
 }
