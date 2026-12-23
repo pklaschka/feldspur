@@ -3,7 +3,7 @@
  * `packages/media/src/montage-size.ts`).
  */
 import { type MontageShot } from "../src/montage-shots.ts";
-import { estimateMontageBytes } from "../src/montage-size.ts";
+import { estimateMontageBytes, estimateMontageBytesPerHour } from "../src/montage-size.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_FORMAT } from "../src/layout.ts";
 import type { SessionTranscript } from "../src/session-transcript.ts";
@@ -43,5 +43,23 @@ describe("Estimating the size of the montage video", () => {
     const parts = [createMontageShot(30, { audios: ["rec", "handy"] }), createMontageShot(30, { audios: ["rec"] })];
     // Then: 1.5 hours at 128 kbit/s
     expect(estimateBytes(parts).deviceTracks).toBe(86_400_000);
+  });
+
+  it("estimates one hour with running video as large as such a shot, times what the computer learned", () => {
+    const shot = createMontageShot(60, { videos: 1, audios: ["rec"] });
+    for (const quality of ["small", "balanced", "high"] as const) {
+      const format = { ...DEFAULT_FORMAT, quality };
+      expect(estimateMontageBytesPerHour(format, 0.5)).toBe(estimateBytes([shot], format).video / 2);
+    }
+  });
+
+  it("counts running video smaller in low and larger in high quality, the audio the same", () => {
+    const shot = createMontageShot(60, { videos: 1 });
+    const balancedBytes = estimateBytes([shot]).video;
+    expect(estimateBytes([shot], { ...DEFAULT_FORMAT, quality: "small" }).video / balancedBytes).toBeCloseTo(0.55);
+    expect(estimateBytes([shot], { ...DEFAULT_FORMAT, quality: "high" }).video / balancedBytes).toBeCloseTo(1.7);
+    expect(
+      estimateBytes([createMontageShot(60, { audios: ["a", "b"] })], { ...DEFAULT_FORMAT, quality: "high" }),
+    ).toMatchObject({ deviceTracks: estimateBytes([createMontageShot(60, { audios: ["a", "b"] })]).deviceTracks });
   });
 });

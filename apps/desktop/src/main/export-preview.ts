@@ -13,7 +13,8 @@ import {
   getBaseName,
 } from "@feldspur/media";
 import type { SessionTranscriptPreview } from "./export-choices.ts";
-import { getProjectFormat } from "./montage-format.ts";
+import { getExportDefaults } from "./export-defaults.ts";
+import { getMontageFormat } from "./export-settings.ts";
 import { estimateMontageSize } from "./montage-size.ts";
 
 /**
@@ -39,7 +40,7 @@ export function getSessionTranscriptPreview(
     cardCount: sessionTranscript.episodes
       ? getSessionSegments(sessionTranscript.plan).filter((segment) => segment.kind === "card").length
       : 0,
-    videoBytes: estimateMontageSize(sessionTranscript, getProjectFormat(store)),
+    videoBytes: estimateMontageSize(sessionTranscript, getMontageFormat(getExportDefaults(store))),
     originalsBytes: countOriginalsBytes(sessionTranscript.input.sources),
     lines: sessionTranscript.entries.map(formatEntryText),
     entries: sessionTranscript.entries.map((entry) => ({

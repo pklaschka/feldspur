@@ -14,7 +14,7 @@ import {
 } from "@feldspur/media";
 import type { OverviewSession } from "../shared/api.ts";
 import type { ExportChoices } from "./export-choices.ts";
-import { getProjectFormat } from "./montage-format.ts";
+import { getExportDefaults } from "./export-defaults.ts";
 
 /** The format that an export with these settings renders. */
 export const getMontageFormat = (settings: ExportSettings): MontageFormat =>
@@ -27,7 +27,7 @@ export const getChosenMontageMode = (options: Pick<ExportChoices, "realtime">): 
 /** Settings as they determine the result (episode cut only if the session forms episodes). */
 export function getExportSettings(store: ProjectStore, sessionId: string, options: ExportChoices): ExportSettings {
   // Without a value, the format chosen for the project applies.
-  const projectFormat = getProjectFormat(store);
+  const projectFormat = getMontageFormat(getExportDefaults(store));
   const format = toValidMontageFormat({
     height: options.videoHeight ?? projectFormat.height,
     fps: options.videoFps ?? projectFormat.fps,

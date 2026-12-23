@@ -50,7 +50,7 @@ import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import { toPlainTimeString, getSessionSegments, type AppliedVolume, type Id, type Source } from "@feldspur/core";
 import type { SessionTranscript } from "./session-transcript.ts";
-import { DEFAULT_FORMAT, isDefaultFormat, getMontageLayout, getVideoTiles, type MontageFormat } from "./layout.ts";
+import { DEFAULT_FORMAT, getMontageLayout, getVideoTiles, type MontageFormat } from "./layout.ts";
 import { encodeAacParts, createLimiter } from "./aac-parts.ts";
 import { getAppliedVolumeFFmpegFilter } from "./audio.ts";
 import { log, logSince } from "./log.ts";
@@ -213,7 +213,7 @@ export interface MontageVideoOptions {
   deviceTracks?: boolean;
   /** How many segments at the same time; default: one core stays free, at most 4. */
   parallel?: number;
-  /** Resolution and frame rate (issue #250); default 1280 × 720 at 25 frames/s. */
+  /** Resolution, frame rate and quality level; default 1280 × 720 at 25 frames/s, balanced. */
   format?: MontageFormat;
   /** What is done to the sound per source (`getAppliedVolume`); if a source is missing, its audio stays unchanged. */
   appliedVolumes?: Map<string, AppliedVolume | null>;
@@ -240,7 +240,7 @@ export interface MontagePosition {
 /** Longer shots are split into segments of this length (in seconds): renderable in parallel, fine progress. */
 const CHUNK_S = 60;
 /** Increase when the look or structure of the segments changes, so old ones are not reused. */
-export const LOOK_VERSION = 6;
+export const LOOK_VERSION = 7;
 
 /** Splits shots into segments of at most `CHUNK_S` seconds; time of day and positions in the files move along. */
 function splitIntoChunks(shots: MontageShot[], fps: number): MontageShot[] {
@@ -313,8 +313,8 @@ export interface MontageResult {
   /** Audio tracks in their order; track 1 is the mix, then one per device. */
   audioTracks: { title: string; deviceId?: Id }[];
   /**
-   * How long rendering took; null if a part of it came from the cache, because then it says nothing about how long
-   * this computer takes. Not measured yet, so always null.
+   * How long rendering took, from the start to the joined file; null if a segment or an audio track came from the
+   * cache, because then it says nothing about how long this computer takes.
    */
   renderDurationMs: number | null;
 }
@@ -414,6 +414,8 @@ export async function renderMontage(
   // the encoder is saturated (measured for issue #249; with VideoToolbox already at three).
   const parallel = options.parallel ?? Math.max(1, Math.min(4, availableParallelism() - 1));
 
+  // Whether something was taken from the cache: then the time this took is no measure for the next export.
+  let isPartlyFromCache = false;
   // Files in the cache that this export needs; everything else is deleted at the end.
   const used = new Set<string>();
   // Identifier of an original file for the keys: path, size, modification time (fast, without reading the file).
@@ -460,6 +462,7 @@ export async function renderMontage(
     used.add(basename(cached));
     if (await isFilePresent(cached)) {
       log("montage", `audio from the cache: ${cached}`);
+      isPartlyFromCache = true;
       return cached;
     }
     log("montage", `mixes audio anew: ${cached}`);
@@ -594,9 +597,7 @@ export async function renderMontage(
               // them.
               frames: frames?.map(({ montageMs: _montageMs, ...withoutPosition }) => withoutPosition),
               header: frames ? header : null,
-              // The frame rate is already part of `frameCount` and the positions; the size is not. In the default
-              // format the format is left out of the key, so segments from before issue #250 stay valid.
-              ...(isDefaultFormat(format) ? {} : { format }),
+              format,
             }),
           )
           .digest("hex");
@@ -606,6 +607,7 @@ export async function renderMontage(
         const what = `segment ${partIndex + 1}/${parts.length} (${durS.toFixed(1)} s, ${part.videos.length} ${part.videos.length === 1 ? "video" : "videos"})`;
         if (await isFilePresent(vOut)) {
           log("montage", `${what} from the cache: ${vOut}`);
+          isPartlyFromCache = true;
           doneFrames.set(partIndex, frameCount);
           report();
           return;
@@ -804,6 +806,7 @@ export async function renderMontage(
       await rm(outFile, { force: true, maxRetries: 10, retryDelay: 100 }).catch(() => {});
       throw error;
     });
+    const renderDurationMs = isPartlyFromCache ? null : Math.round(performance.now() - started);
     // Clean up the cache: keep only what this export needed.
     for (const fileName of await readdir(cacheDir)) {
       if (used.has(fileName)) continue;
@@ -821,7 +824,7 @@ export async function renderMontage(
           deviceId: deviceAudio.track.deviceId,
         })),
       ],
-      renderDurationMs: null,
+      renderDurationMs,
     };
   } catch (errorWhileRendering) {
     // Only return once the audio is done too: afterwards exportSession deletes the working folder.

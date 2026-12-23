@@ -1,6 +1,5 @@
 /**
- * Montage video in selectable resolution and frame rate (issue #250, `MontageFormat` in
- * `packages/media/src/layout.ts`):
+ * Montage video in selectable resolution, frame rate and quality (`MontageFormat` in `packages/media/src/layout.ts`):
  * size and frame timing of the file, overlays in matching size, audio and image the same length, cache per format.
  */
 import { estimateMontageBytes } from "../src/montage-size.ts";
@@ -12,7 +11,7 @@ import { join } from "node:path";
 import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { getMontageLayout, type MontageFormat } from "../src/layout.ts";
+import { getMontageLayout, type MontageFormat, type MontageQuality } from "../src/layout.ts";
 import { renderMontage, type OverlayRenderer } from "../src/montage-video.ts";
 import { createSessionTranscript, type SessionTranscript } from "../src/session-transcript.ts";
 import { hasFFmpeg, makeAudio, makeVideo } from "./fixtures.ts";
@@ -151,6 +150,32 @@ describe.skipIf(!hasFFmpeg())("Montage video in another resolution and frame rat
       expect([probe(out).width, probe(out).height]).toEqual([640, 360]);
       const after = readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
       expect(after.some((fileName) => before.includes(fileName))).toBe(false);
+    },
+  );
+
+  it(
+    "another quality renders the segments anew, and only a whole rendering is a measure of its duration",
+    { timeout: 120_000 },
+    async () => {
+      // Given: the session was exported in low quality
+      const cacheDir = join(dir, "zwischenspeicher-qualitaet");
+      const renderInQuality = (quality: MontageQuality) =>
+        renderMontage(sessionTranscript, join(dir, `${quality}.mp4`), {
+          workDir: join(dir, `arbeit-${quality}`),
+          cacheDir,
+          format: { height: 360, fps: 10, quality },
+        });
+      const getSegmentNames = () => readdirSync(cacheDir).filter((fileName) => !fileName.startsWith("audio-"));
+      const firstResult = await renderInQuality("small");
+      const smallSegmentNames = getSegmentNames();
+      // Then: everything was rendered, so its duration is known
+      expect(firstResult.renderDurationMs).toBeGreaterThan(0);
+      // When: the same again, then everything comes from the cache and says nothing about the duration
+      expect((await renderInQuality("small")).renderDurationMs).toBeNull();
+      expect(getSegmentNames()).toEqual(smallSegmentNames);
+      // When: in high quality, then no segment of the low quality was taken over, but the audio was
+      expect((await renderInQuality("high")).renderDurationMs).toBeNull();
+      expect(getSegmentNames().some((fileName) => smallSegmentNames.includes(fileName))).toBe(false);
     },
   );
 

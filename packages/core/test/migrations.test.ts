@@ -759,6 +759,33 @@ describe("migrations of the project file", () => {
     store.close();
   });
 
+  it.each`
+    storedMontageFormat          | exportDefaults
+    ${'{"height":540,"fps":15}'} | ${{ videoHeight: 540, videoFps: 15 }}
+    ${'{"height":1080}'}         | ${{ videoHeight: 1080, videoFps: null }}
+    ${"not JSON"}                | ${null}
+    ${null}                      | ${null}
+  `(
+    "turn the stored montage format $storedMontageFormat into the defaults for the export $exportDefaults (stage 31)",
+    ({ storedMontageFormat, exportDefaults }: { storedMontageFormat: string | null; exportDefaults: unknown }) => {
+      // Given: a project file of stage 30, in which resolution and frame rate were stored on their own
+      const db = new Database(file);
+      for (let stage = 0; stage < 30; stage++) db.exec(MIGRATIONS[stage]!);
+      db.pragma("user_version = 30");
+      const insertMeta = db.prepare("INSERT INTO project_meta (key, value) VALUES (?, ?)");
+      insertMeta.run("name", "Alt");
+      if (storedMontageFormat !== null) insertMeta.run("montage_format", storedMontageFormat);
+      db.close();
+      // When: Feldspur opens it
+      const store = ProjectStore.open(file);
+      // Then: the values are part of the defaults, and the old key is gone
+      const storedDefaults = store.getMeta("export_defaults");
+      expect(storedDefaults === undefined ? null : JSON.parse(storedDefaults)).toEqual(exportDefaults);
+      expect(store.getMeta("montage_format")).toBeUndefined();
+      store.close();
+    },
+  );
+
   it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, index) => index + 1))(
     "lift an empty file from state %i to today's without errors",
     (version) => {
