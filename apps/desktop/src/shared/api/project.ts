@@ -169,26 +169,6 @@ export type CitationLookup =
   | { state: "offline" }
   | { state: "cancelled" };
 
-/**
- * Receipt card after an export (issue #192): the session in a few counted facts, counted from the current state.
- * Applies to the current state, so only while the export is current.
- */
-export interface ExportCard {
-  title: string;
-  /** Calendar day, "2026-09-14". */
-  plainDateString: string;
-  place: string;
-  /** First and last time of day of the montage, "10:15"; null if nothing lies on the timeline. */
-  startPlainTimeString: string | null;
-  endPlainTimeString: string | null;
-  /** Files of the session and the devices they come from (without the diary). */
-  sourceCount: number;
-  deviceCount: number;
-  /** Lines of the session transcript (chronology). */
-  lineCount: number;
-  montageId: string;
-}
-
 /** A session in the overview (issue #203): its key figures, plus the facts also shown on its tabs. */
 export interface OverviewSession extends MethodsSessionSummary {
   place: string;

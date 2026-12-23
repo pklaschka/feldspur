@@ -13,7 +13,7 @@ import {
   getBaseName,
 } from "@feldspur/media";
 import { toPlainTimeString } from "@feldspur/core/time";
-import type { ExportCard, SessionTranscriptPreview } from "../shared/api.ts";
+import type { ExportCard, SessionTranscriptPreview } from "./export-choices.ts";
 import { getChosenMontageMode, getExportSettings } from "./export-settings.ts";
 import { getProjectFormat } from "./montage-format.ts";
 import { estimateMontageSize } from "./montage-size.ts";

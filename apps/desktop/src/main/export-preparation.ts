@@ -4,7 +4,7 @@
  */
 import type { ProjectStore } from "@feldspur/core";
 import { getSessionAppliedVolumes } from "@feldspur/media";
-import type { ExportChoices, ExportRunResult } from "../shared/api.ts";
+import type { ExportChoices, ExportRunResult } from "./export-choices.ts";
 import { checkOriginals } from "./originals.ts";
 import { throttleProgress, type ExportProgressReporter } from "./export-progress.ts";
 
@@ -41,7 +41,7 @@ export async function prepareExport(
     signal,
     checkOriginals(store, sessionId, { video: options.video, signal, onBytes: reportCheckedBytes }),
   );
-  if (!originalsCheck) return { cancelled: true };
+  if (!originalsCheck) return { cancelled: true, exportFiles: [] };
   if (originalsCheck.blocking.length || (originalsCheck.warnings.length && !options.acceptOriginals))
     return { originals: originalsCheck, parentDir };
   // Measure missing volume levels first: they are part of the export's state (loudness in the video, companion log).
@@ -54,5 +54,5 @@ export async function prepareExport(
       onProgress: (done, total) => progress.reportStep("volumeLevelMeasurement", done, total),
     }).then(() => true),
   );
-  return volumeLevelsMeasured ? null : { cancelled: true };
+  return volumeLevelsMeasured ? null : { cancelled: true, exportFiles: [] };
 }

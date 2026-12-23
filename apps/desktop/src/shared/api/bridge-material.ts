@@ -1,7 +1,6 @@
 /** The part of `FeldspurApi` (`bridge.ts`) for the room “Material”. */
 import type { WireError } from "@feldspur/core/errors";
 import type { StampMeaning, VolumeSetting } from "@feldspur/core";
-import type { FolderCheck } from "@feldspur/media";
 import type {
   DecideInput,
   DecideManyInput,
@@ -13,7 +12,6 @@ import type {
 } from "./material.ts";
 import type { AlignRefineInput, AlignResult, AnchorInput, AnalysisRun } from "./clocks.ts";
 import type {
-  FolderCheckProgress,
   OriginalsCheck,
   FileCheckRun,
   OriginalsSearch,
@@ -201,12 +199,4 @@ export interface MaterialApi {
   onFileCheckRun(callback: (announcedRun: FileCheckRun | null) => void): () => void;
   /** Asks the running check over the whole project to stop; what was read so far counts. */
   cancelFileCheckRun(): Promise<void>;
-  /**
-   * “Ordner prüfen…” (check folder, issue #208): choose a folder (default `dir`) and check it against its
-   * manifest-sha256.txt. null when the dialog is cancelled or with `cancelFolderCheck`; throws with an understandable
-   * message if the list is missing.
-   */
-  checkFolder(dir?: string): Promise<FolderCheck | null>;
-  cancelFolderCheck(): Promise<void>;
-  onFolderCheckProgress(callback: (progress: FolderCheckProgress) => void): () => void;
 }

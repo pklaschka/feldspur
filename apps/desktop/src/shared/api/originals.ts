@@ -70,12 +70,6 @@ export interface ProjectOriginals {
 
 export type { FolderCheck, Mismatch } from "@feldspur/media";
 
-/** Progress of “Ordner prüfen…” (check folder) in bytes (`onFolderCheckProgress`, issue #208). */
-export interface FolderCheckProgress {
-  done: number;
-  total: number;
-}
-
 /**
  * A check or search of originals that runs. The main process holds it and says it in full whenever it changes
  * (`onFileCheckRun`, `getFileCheckRun`); at most one runs at a time.

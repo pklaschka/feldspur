@@ -144,7 +144,6 @@ export const VIEW: SessionView = {
   episodes: null,
   gaps: [],
   episodeEditCount: 0,
-  montageFormat: { height: 720, fps: 25 },
   projectDataset: {},
 };
 

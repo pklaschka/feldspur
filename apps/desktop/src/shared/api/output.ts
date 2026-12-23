@@ -1,48 +1,205 @@
 /**
- * Rooms “Vorschau” (preview) and “Ausgabe” (output): requests and result of an export (session and project), its
- * progress and the montage preview.
+ * Rooms “Vorschau” (preview) and “Ausgabe” (output): the defaults of an export, what the room shows of a session, the
+ * running export and how it ended (session and project), the check of an output folder, and the montage preview.
  *
  * Part of the interface between UI and main process; overview in `apps/desktop/src/shared/api.ts`. Everything here must
  * be transferable via IPC (JSON-like data only).
  */
 import type { WireError } from "@feldspur/core/errors";
+import type { ExportDefaults, ExportSettings } from "@feldspur/core";
 import type {
+  ExportChangeReason,
+  ExportFileKind,
   ExportFileProgress,
   ExportStep,
   ImageRef,
   MontagePosition,
   MontagePreview,
+  PlannedExportFile,
   SessionTranscriptEntryOrigin,
-  SessionTranscriptKind,
 } from "@feldspur/media";
 import type { OriginalsCheck } from "./originals.ts";
 
-/** A finished export. */
-export interface ExportOutcome {
-  /** The session's folder inside the chosen folder. */
-  dir: string;
-  /** Written files as full paths. */
-  files: string[];
-  /** Length of the montage. */
-  durationMs: number;
+export type { ExportDefaults, ExportSettings } from "@feldspur/core";
+export type {
+  ExportChangeReason,
+  ExportFileKind,
+  ExportFileNextAction,
+  ExportFileProgress,
+  ExportFileState,
+  ExportSettingChange,
+  ExportSpaceNeed,
+  ExportStatus,
+  ExportStep,
+  MontagePosition,
+  OverlayFrame,
+  OverlayHeader,
+  PlannedExportFile,
+} from "@feldspur/media";
+export type { MontageFormat, MontageQuality } from "@feldspur/media/layout";
+
+/**
+ * What one export of a session may deviate in, this one time; the project's defaults (`ExportDefaults`) say the rest
+ * and stay as they are.
+ */
+export interface SessionExportRequest {
+  /** Ask for another folder this time (“In anderen Ordner ausgeben…”); the default folder stays. */
+  askForOtherDir?: boolean;
+  /** Into this folder without asking (retry into the folder of the failed or held export). */
+  parentDir?: string;
+  /** Skip findings about the originals (“Trotzdem ausgeben”); missing required originals still stop it. */
+  acceptOriginals?: boolean;
+  /** Write every file, also those that could stay in the folder (“Trotzdem alles neu schreiben”). */
+  rewriteAll?: boolean;
+  /** One-off deviation from the defaults (“Dieses Mal in 540p ausgeben”). */
+  overrides?: Partial<Pick<ExportSettings, "videoHeight">>;
 }
 
-/** Export cancelled: it does not count as exported; finished video segments stay in the cache. */
-interface ExportCancelled {
-  cancelled: true;
+/** Whether a session has something to export. */
+const SESSION_EXPORTABILITIES = {
+  exportable: true,
+  /** No source has a time of day. */
+  nothingTimed: true,
+  /** There is only context, nothing on the timeline. */
+  onlyContext: true,
+} as const satisfies Record<string, true>;
+/** Whether a session has something to export: a key of `SESSION_EXPORTABILITIES`. */
+export type SessionExportability = keyof typeof SESSION_EXPORTABILITIES;
+
+/** How the project's output folder stands on this computer. */
+const OUTPUT_DIR_STATES = {
+  ready: true,
+  /** Not there: the project comes from another computer, or a drive is unplugged. */
+  missing: true,
+  notWritable: true,
+  /** The project has no output folder yet; “Ausgeben” asks for one first. */
+  notChosen: true,
+} as const satisfies Record<string, true>;
+/** How the project's output folder stands: a key of `OUTPUT_DIR_STATES`. */
+export type OutputDirState = keyof typeof OUTPUT_DIR_STATES;
+
+/** Everything the room “Ausgabe” shows of a session while no export of it runs. */
+export interface SessionOutputOverview {
+  exportability: SessionExportability;
+  /**
+   * The folder the next export writes: the project's output folder and the session's subfolder in it; null while no
+   * output folder is chosen.
+   */
+  sessionOutputDir: { parentDir: string; folderName: string } | null;
+  outputDirState: OutputDirState;
+  /** Montage ID of the state as it is now, all three blocks. */
+  montageId: string;
+  /** One entry per kind of file, in the order of the list. */
+  plannedExportFiles: PlannedExportFile[];
+  /** Length of the montage with the defaults. */
+  montageDurationMs: number;
+  /** Whether the session forms episodes; without them “Nach Episoden” cannot be chosen. */
+  formsEpisodes: boolean;
+  /** Lines of the session transcript, each with a time mark. */
+  sessionTranscriptLineCount: number;
+  /**
+   * Estimates for the montage video with the defaults, also while it is not chosen. `sizeBytes` includes the device
+   * tracks if they are chosen; `renderDurationMs` is null until this computer has rendered a montage video.
+   */
+  montageVideoEstimate: { sizeBytes: number; renderDurationMs: number | null };
+  /** How long the next export takes with what it writes; null until this computer has rendered a montage video. */
+  nextExportDurationMs: number | null;
+  /** The last export; null: never exported. */
+  lastExport: LastSessionExport | null;
+}
+
+/** The last export of a session, compared with the session and the defaults as they are now. */
+export interface LastSessionExport {
+  /** ISO time (UTC). */
+  exportedAt: string;
+  /** The session's folder it was written into. */
+  dir: string;
+  montageId: string;
+  fileCount: number;
+  totalSizeBytes: number;
+  /** How long it took; null for exports from before v0.6.0. */
+  tookDurationMs: number | null;
+  /** Kinds of the files that lie in the folder now, for the links to them (viewer, checksum list, LIESMICH). */
+  fileKindsInFolder: ExportFileKind[];
+  /** Files of it that are no longer in the folder. */
+  missingFileNames: string[];
+  /** Empty: the folder matches the session and the defaults (“aktuell”), unless files are missing. */
+  changeReasons: ExportChangeReason[];
+  /** Which part of the montage ID differs from the exported one: the two blocks of the video, the one of the text. */
+  montageIdChange: { videoBlocks: boolean; textBlock: boolean };
+}
+
+/** How far the running export of a session has come. */
+export interface ExportProgress {
+  /** The running work step; the UI writes its name. What `done` and `total` count depends on it (`EXPORT_STEPS`). */
+  step: ExportStep;
+  done: number;
+  total: number;
+  /** Files of this export with their state (issue #199); null while checking, before anything is written. */
+  exportFiles: ExportFileProgress[] | null;
+  /** Only in the step `montageVideo`: segment and time of day of the field day where the montage currently is. */
+  montagePosition: MontagePosition | null;
+}
+
+/** What an export runs for. */
+const OUTPUT_RUN_KINDS = {
+  /** One session, from its room “Ausgabe”. */
+  session: true,
+  /** “Alle Einsätze ausgeben” (export all sessions): the chosen sessions one after the other. */
+  project: true,
+} as const satisfies Record<string, true>;
+/** What an export runs for: a key of `OUTPUT_RUN_KINDS`. */
+export type OutputRunKind = keyof typeof OUTPUT_RUN_KINDS;
+
+/** What the originals check at the start of an export found, for the row “Originale geprüft”. */
+export interface OriginalsCheckCounts {
+  unchangedCount: number;
+  missingCount: number;
+  changedCount: number;
 }
 
 /**
- * The originals check (first step of the export) found something; nothing has been written yet. `parentDir` is the
- * chosen folder: “Trotzdem ausgeben” (export anyway) goes there with `dir = parentDir` without asking again.
+ * The export that runs, of one session or of all. The main process holds it and says it in full whenever it changes
+ * (`onOutputRun`, `getOutputRun`); at most one runs at a time.
  */
-interface ExportNeedsDecision {
-  originals: OriginalsCheck;
-  parentDir: string;
+export interface OutputRun {
+  kind: OutputRunKind;
+  /** The session being exported right now; null between two sessions and while the shared files are written. */
+  sessionId: string | null;
+  /** “Abbrechen” was asked for and the run is winding down. */
+  isCancelling: boolean;
+  /** Of the session being exported; null before the first report. */
+  exportProgress: ExportProgress | null;
+  /** Of the session being exported; null until its originals are checked. */
+  originalsCheckCounts: OriginalsCheckCounts | null;
+  /** Share of the whole run that is done, 0 to 1, for the bars; weighted by expected time, never going back. */
+  doneFraction: number;
+  /** Null while it cannot be said. */
+  remainingDurationMs: number | null;
+  /** Only for kind `project`: the chosen sessions in order and how each ended so far (`pending`: not yet). */
+  projectSessions: ProjectExportSession[] | null;
 }
 
-/** What `exportSession` replies: finished, cancelled or stopped by the originals check. */
-export type ExportRunResult = ExportOutcome | ExportCancelled | ExportNeedsDecision;
+/**
+ * How the last export of a session ended, as far as the room still has something to say. The main process keeps it
+ * until the next export of the session, `dismissSessionOutputOutcome` or the project closes.
+ */
+export type SessionOutputOutcome =
+  /** Finished; the counts are for the row “Originale geprüft”. */
+  | { kind: "written"; dir: string; tookDurationMs: number; originalsCheckCounts: OriginalsCheckCounts | null }
+  /** Cancelled; finished files stay in the folder. `exportFiles` is empty if nothing had been written yet. */
+  | { kind: "cancelled"; exportFiles: ExportFileProgress[] }
+  /** The originals check found something; nothing has been written. */
+  | { kind: "held"; originalsCheck: OriginalsCheck; parentDir: string }
+  | {
+      kind: "failed";
+      error: WireError;
+      /** Empty if it failed before writing. */
+      exportFiles: ExportFileProgress[];
+      parentDir: string;
+      /** For errors about space: how much is missing, if known. */
+      missingBytes: number | null;
+    };
 
 /** How the export of one session ended in “Alle Einsätze ausgeben…” (export all sessions). */
 const PROJECT_EXPORT_OUTCOMES = {
@@ -58,7 +215,7 @@ const PROJECT_EXPORT_OUTCOMES = {
   failed: true,
   /** Cancelled while it ran. */
   cancelled: true,
-  /** Not started any more after a cancel. */
+  /** Not started yet, or not started any more after a cancel. */
   pending: true,
 } as const satisfies Record<string, true>;
 
@@ -105,98 +262,59 @@ export interface ProjectExportResult {
   cancelled: boolean;
 }
 
-/**
- * State of “Alle Einsätze ausgeben…” (export all sessions): which session is being exported right now
- * (`onProjectExportProgress`).
- */
-export interface ProjectExportProgress {
-  /** Position of the session among the chosen ones, from 0; at the end equal to `total`. */
-  index: number;
-  total: number;
-  /** Session whose export starts now; null once the shared LIESMICH is due. */
-  sessionId: string | null;
-}
-
-/**
- * Request for “Alle Einsätze ausgeben…” (export all sessions): the switches of the “Ausgeben” (export) step, plus
- * folder and deliberate exceptions.
- */
-export type ProjectExportRequest = ExportChoices & {
-  /** Into this project folder without a folder dialog (a further run after an incomplete one). */
-  dir?: string;
+/** Request for “Alle Einsätze ausgeben” (export all sessions): the project's defaults say the rest. */
+export interface ProjectExportRequest {
+  sessionIds: string[];
   /** Sessions for which findings about the originals are skipped. */
-  accept?: string[];
-};
-
-/**
- * All switches of the “Ausgeben” (export) step in one place. A new option only goes here (see AGENTS.md, “Neue
- * Ausgabe-Option”); the main process reads it in `getExportSettings` (`apps/desktop/src/main/export-settings.ts`).
- */
-export interface ExportRequestOptions {
-  /** Write the montage video; without it, only the session transcript and companion log. */
-  video: boolean;
-  /** Additionally an edit list for DaVinci Resolve. */
-  resolve: boolean;
-  /** Mix the audio of all running devices; false = only the main source. */
-  mixAudio: boolean;
-  /** Montage in real time; false = cut by episodes (only if the session forms episodes). */
-  realtime: boolean;
-  /** One audio track of its own per device in the montage video. */
-  deviceTracks: boolean;
-  /** Viewer (.html) next to the montage video. */
-  viewer: boolean;
-  /** LIESMICH.html with the table for the methods section. */
-  readme: boolean;
-  /** Change log of this session (…_Aenderungsprotokoll.csv). */
-  changeLog: boolean;
-  /** Checksum list of all files (manifest-sha256.txt). */
-  manifest: boolean;
-  /** Metadata as RO-Crate (ro-crate-metadata.json, issue #206). If not given, off. */
-  roCrate: boolean;
-  /** Copies of the originals under Originale/ (issue #208). If not given, off. */
-  originals: boolean;
-  /** Frame height of the montage video in pixels (360, 540, 720, 1080); if missing, the project's applies. */
-  videoHeight: number;
-  /** Frames per second in the montage video (10, 15, 25, 30); if not given, the project's applies. */
-  videoFps: number;
-  /** Into the folder of the last export without a folder dialog. */
-  reuseDir?: boolean;
-  /** Into this folder without a folder dialog (e.g. after “Trotzdem ausgeben”, export anyway). */
-  dir?: string;
-  /** Skip findings of the check; missing required files still stop the export. */
-  acceptOriginals?: boolean;
+  acceptOriginalsSessionIds?: string[];
 }
 
-/**
- * What an export contains, as main process, export state and fingerprint see it. Only `video` is required; missing
- * switches count as on, except the edit list (`resolve`). A new option goes into `ExportRequestOptions` and thereby
- * applies everywhere.
- */
-export type ExportChoices = Pick<ExportRequestOptions, "video"> &
-  Partial<Omit<ExportRequestOptions, "video" | "reuseDir" | "dir" | "acceptOriginals">>;
+/** Whether a session needs exporting, in the dialog “Alle Einsätze ausgeben”. */
+const PROJECT_EXPORT_STATES = {
+  /** Lies in the output folder and matches the session and the defaults. */
+  current: true,
+  never: true,
+  stale: true,
+  /** Nothing to export: no source has a time of day. */
+  empty: true,
+} as const satisfies Record<string, true>;
+/** Whether a session needs exporting: a key of `PROJECT_EXPORT_STATES`. */
+export type ProjectExportState = keyof typeof PROJECT_EXPORT_STATES;
 
-/** Request from the UI: the selection including target folder and handling of the check. */
-export type ExportRequest = ExportChoices & Pick<ExportRequestOptions, "reuseDir" | "dir" | "acceptOriginals">;
-
-export type { ExportStatus, ExportStep } from "@feldspur/media";
-
-/** Progress of the running export (`onExportProgress`). */
-export interface ExportProgress {
+/** A session in the dialog “Alle Einsätze ausgeben”. */
+export interface ProjectOutputSession {
   sessionId: string;
-  /** The running work step; the UI writes its name. What `done` and `total` count depends on it (`EXPORT_STEPS`). */
-  step: ExportStep;
-  done: number;
-  total: number;
-  /**
-   * Files of this export with their state (issue #199); missing while checking is still going on and nothing has been
-   * written.
-   */
-  files?: ExportFileProgress[];
-  /** Only in the step `montageVideo`: segment and time of day of the field day where the montage currently is. */
-  montage?: MontagePosition;
+  title: string;
+  /** Calendar day, "2026-09-14". */
+  plainDateString: string;
+  exportState: ProjectExportState;
+  /** Estimated size of its export with the defaults; null for `empty`. */
+  sizeBytes: number | null;
+  /** Estimated duration of its export; null for `empty` and until this computer has rendered a montage video. */
+  exportDurationMs: number | null;
 }
 
-export type { ExportFileProgress } from "@feldspur/media";
+/** What the dialog “Alle Einsätze ausgeben” shows before it starts. */
+export interface ProjectOutputOverview {
+  /** The project's output folder; null: none chosen yet. */
+  outputDir: string | null;
+  outputDirState: OutputDirState;
+  /** All sessions of the project, by date. */
+  sessions: ProjectOutputSession[];
+}
+
+/**
+ * A check of an output folder against its checksum list that runs (“Prüfsummen prüfen…”). The main process holds it and
+ * says it in full whenever it changes (`onOutputFolderCheckRun`, `getOutputFolderCheckRun`); at most one runs at a time.
+ */
+export interface OutputFolderCheckRun {
+  dir: string;
+  /** Files of the checksum list read so far, and how many it lists. */
+  doneCount: number;
+  totalCount: number;
+  /** “Abbrechen” was asked for; it is over once reading has stopped. */
+  isCancelling: boolean;
+}
 
 /** The montage for playing from the originals, and where a line of the session transcript comes from. */
 export type {
@@ -230,40 +348,4 @@ export interface SessionPreview {
 export interface SessionPreviewImageRef extends ImageRef {
   /** Page of a PDF scan: FFmpeg cannot read it, pdf.js draws it. */
   isPDF: boolean;
-}
-
-/** A preview line, in parts, so it can be coloured as in the .docx. */
-export interface SessionTranscriptPreviewEntry {
-  kind: SessionTranscriptKind;
-  /** Time mark („Zeitmarke“) of the line in the montage, „#00:12:04-0#“. */
-  timestamp: string;
-  plainTimeString: string;
-  head: string;
-  body: string;
-}
-
-/**
- * Preview of the session transcript in the “Ausgeben” (export) step (`getSessionTranscriptPreview`), without anything
- * being written.
- */
-export interface SessionTranscriptPreview {
-  /** Common name prefix of all files of the export, also the name of the output folder. */
-  fileNamePrefix: string;
-  /** Length of the montage. */
-  durationMs: number;
-  /** Number of episodes and of the short cards for skipped gaps; both 0 without episodes. */
-  episodeCount: number;
-  cardCount: number;
-  /**
-   * Estimated size of the montage video in bytes; `deviceTracks` is added with “Tonspur je Gerät” (audio track per
-   * device).
-   */
-  videoBytes: { video: number; deviceTracks: number };
-  /** Size of all originals of the session in bytes (switch “Originale”, issue #208). */
-  originalsBytes: number;
-  /** Every line as plain text, as MAXQDA reads it; also used for the comparison with the last export. */
-  lines: string[];
-  entries: SessionTranscriptPreviewEntry[];
-  /** “Kontext” section before the first time mark (issue #108); empty = none. */
-  context: { key: string; head: string; details: string; body: string }[];
 }

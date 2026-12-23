@@ -2,8 +2,8 @@
  * Resolution and frame rate of the montage video per project (issue #250). Stored in the project file (`project_meta`)
  * so they travel with the project and the export is the same on every machine.
  *
- * Read by `export.ts` (preview, size estimate, export settings) and `view.ts` (`montageFormat` in the view); written
- * via `ipc/export.ts` as an undo step. The selectable values live in `packages/media/src/layout.ts`.
+ * Read by `export-preview.ts` (size estimate), `export-settings.ts` and `export-defaults.ts`; nothing in the UI writes it
+ * any more, because it belongs to the defaults of the export (`setExportDefaults`). The selectable values live in `packages/media/src/layout.ts`.
  */
 import type { ProjectStore } from "@feldspur/core";
 import { toValidMontageFormat, type MontageFormat } from "@feldspur/media";

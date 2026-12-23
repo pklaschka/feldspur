@@ -18,9 +18,10 @@ import {
   exportFingerprint,
   exportSession,
   getSessionDataset,
+  type ExportResult,
 } from "@feldspur/media";
 import { getNowIso } from "@feldspur/core/time";
-import type { ExportRunResult, ExportChoices } from "../shared/api.ts";
+import type { ExportChoices, ExportRunResult } from "./export-choices.ts";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
 import { learnMontageSize } from "./montage-size.ts";
 import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
@@ -109,6 +110,8 @@ type RunExportOptions = ExportChoices & {
   softwareRef?: { version: string; url: string };
   /** Deliberately skip findings of the check (missing required files still stop the export). */
   acceptOriginals?: boolean;
+  /** Write every file, also those that could stay in the folder. */
+  rewriteAll?: boolean;
   /** Copy of the project file next to the originals (default yes); the project folder stores it once for all. */
   projectFile?: boolean;
 };
@@ -159,7 +162,8 @@ function writeExportFiles(
     onProgress: progress.reportStep,
     onFiles: progress.reportFiles,
     onMontagePosition: progress.noteMontagePosition,
-    previousFiles: previousExport && isSamePath(previousExport.dir, dir) ? previousExport.files : [],
+    previousExport: previousExport && isSamePath(previousExport.dir, dir) ? previousExport : undefined,
+    rewriteAll: options.rewriteAll,
     // As soon as files are written into the same folder, the old state no longer holds: if the export fails, is
     // cancelled or the app crashes, half-written files would otherwise lie there under the note “aktuell” (current).
     // If the pre-check already fails, nothing has been written yet: keep the state.
@@ -185,7 +189,7 @@ function saveLastExport(
     options: RunExportOptions;
     fingerprint: ReturnType<typeof exportFingerprint>;
   },
-  writtenExport: { dir: string; files: string[]; durationMs: number },
+  writtenExport: ExportResult,
 ): void {
   const { settings, options, fingerprint } = exportState;
   // Cannot be undone and is not research data: stored outside the history in the project file.
@@ -197,6 +201,9 @@ function saveLastExport(
     durationMs: writtenExport.durationMs,
     options: settings,
     fingerprint,
+    montageId: writtenExport.montageId,
+    keptFileKeys: writtenExport.keptFileKeys,
+    fileStamps: writtenExport.fileStamps,
   });
   const montageFile = writtenExport.files.find((fileName) => fileName.endsWith(".mp4"));
   if (montageFile)
@@ -230,7 +237,7 @@ export async function runExport(
   const { signal } = exportController;
   const sleepAgain = keepAwake(webContents);
   try {
-    const progress = createExportProgress(webContents, sessionId);
+    const progress = createExportProgress(webContents);
     const stopBeforeWriting = await prepareExport(store, sessionId, parentDir, { options, signal }, progress);
     if (stopBeforeWriting) return stopBeforeWriting;
     // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
@@ -250,7 +257,7 @@ export async function runExport(
       { settings, options, signal },
       progress,
     );
-    if (!writtenExport) return { cancelled: true };
+    if (!writtenExport) return { cancelled: true, exportFiles: progress.getExportFiles() };
     saveLastExport(store, sessionId, { settings, options, fingerprint }, writtenExport);
     return {
       dir: writtenExport.dir,

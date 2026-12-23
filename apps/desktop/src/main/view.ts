@@ -15,7 +15,6 @@
 import type { Id, PlainDateTimeMs, ProjectStore } from "@feldspur/core";
 import { getProjectDataset } from "@feldspur/media";
 import type { SessionView } from "../shared/api.ts";
-import { getProjectFormat } from "./montage-format.ts";
 import { getAnchorViews, getProposalViews } from "./view-anchors.ts";
 import { getSessionViewBasis } from "./view-basis.ts";
 import { getDeviceViews, getDevicesWithClock, getConflictGroupViews } from "./view-devices.ts";
@@ -61,7 +60,6 @@ export function getSessionView(
     episodeEditCount: session.episodes ? store.listEpisodeEdits(sessionId).length : 0,
     analyzedCount: basis.analyses.length,
     avCount: basis.input.sources.filter((source) => source.kind === "audio" || source.kind === "video").length,
-    montageFormat: getProjectFormat(store),
     projectDataset: getProjectDataset(store),
   };
 }

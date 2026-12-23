@@ -20,7 +20,7 @@ import {
   toSafeName,
   type ProjectFolder,
 } from "@feldspur/media";
-import type { ExportChoices } from "../shared/api.ts";
+import type { ExportChoices } from "./export-choices.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { isSamePath } from "./export-folder.ts";
 

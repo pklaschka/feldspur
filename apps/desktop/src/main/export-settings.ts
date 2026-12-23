@@ -12,12 +12,13 @@ import {
   type ExportStatus,
   type MontageFormat,
 } from "@feldspur/media";
-import type { ExportChoices, OverviewSession } from "../shared/api.ts";
+import type { OverviewSession } from "../shared/api.ts";
+import type { ExportChoices } from "./export-choices.ts";
 import { getProjectFormat } from "./montage-format.ts";
 
 /** The format that an export with these settings renders. */
 export const getMontageFormat = (settings: ExportSettings): MontageFormat =>
-  toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps });
+  toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps, quality: settings.videoQuality });
 
 /** The kind of montage an export choice names (`ExportChoices.realtime`): real time unless it was switched off. */
 export const getChosenMontageMode = (options: Pick<ExportChoices, "realtime">): MontageMode =>
@@ -30,6 +31,7 @@ export function getExportSettings(store: ProjectStore, sessionId: string, option
   const format = toValidMontageFormat({
     height: options.videoHeight ?? projectFormat.height,
     fps: options.videoFps ?? projectFormat.fps,
+    quality: projectFormat.quality,
   });
   return {
     video: options.video,
@@ -49,6 +51,7 @@ export function getExportSettings(store: ProjectStore, sessionId: string, option
     originals: options.originals === true,
     videoHeight: format.height,
     videoFps: format.fps,
+    videoQuality: format.quality,
   };
 }
 

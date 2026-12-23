@@ -65,3 +65,14 @@ export function estimateMontageBytes(
     deviceTracks: tracks.length >= 2 ? Math.round(tracks.reduce((byteSum, trackBytes) => byteSum + trackBytes, 0)) : 0,
   };
 }
+
+/**
+ * Approximate size of one hour of montage video in bytes, with video running all the time and the mix as the only
+ * audio track (“etwa 0,6 GB je Stunde” on the page “Vorgaben für die Ausgabe”).
+ *
+ * @param sizeFactor What this computer learned about the estimate (`getSizeFactor` in the app); 1 without it.
+ */
+export function estimateMontageBytesPerHour(format: MontageFormat, sizeFactor: number): number {
+  const kbps = VIDEO_KBPS * getPictureScale(format) + MIX_KBPS;
+  return Math.round(((kbps * 1000) / 8) * 3600 * sizeFactor);
+}

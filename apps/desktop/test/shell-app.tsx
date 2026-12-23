@@ -69,7 +69,6 @@ export function createSessionView(sessionId: string, more: Partial<SessionView> 
     episodeEditCount: 0,
     analyzedCount: 0,
     avCount: 0,
-    montageFormat: { height: 720, fps: 25 },
     projectDataset: {},
   };
   return { ...emptySessionView, ...more };

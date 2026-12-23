@@ -12,7 +12,7 @@
  */
 import type { WireError } from "@feldspur/core/errors";
 import type { ChangeStep, DatasetInfo, FieldSession } from "@feldspur/core";
-import type { ImportWarning, MontageFormat, ScanTally } from "@feldspur/media";
+import type { ImportWarning, ScanTally } from "@feldspur/media";
 import type { ConflictGroupView, SourceView } from "./material.ts";
 import type { AnchorView, DeviceView, ProposalView } from "./clocks.ts";
 import type { ProjectInfo } from "./project.ts";
@@ -72,11 +72,6 @@ export interface SessionView {
   /** This many of the `avCount` audio and video sources are already analysed. */
   analyzedCount: number;
   avCount: number;
-  /**
-   * Resolution and frame rate of the montage video (issue #250). Applies to the whole project; it is here so that
-   * changing and undoing reach the “Ausgeben” (export) step via the same new view.
-   */
-  montageFormat: MontageFormat;
   /**
    * Dataset details for the whole project (issue #206). The session details show them as defaults below the fields the
    * session can override.

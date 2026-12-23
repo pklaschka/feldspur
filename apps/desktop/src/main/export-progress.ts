@@ -5,7 +5,7 @@
 import type { WebContents } from "electron";
 import type { ExportFileProgress, ExportStep, MontagePosition } from "@feldspur/media";
 import { toMilliseconds } from "@feldspur/core/time";
-import { IPC } from "../shared/api.ts";
+import { IPC, type ExportProgress } from "../shared/api.ts";
 
 /** Progress goes out at most this often, besides its start and its end. */
 const PROGRESS_INTERVAL_DURATION_MS = toMilliseconds({ milliseconds: 100 });
@@ -33,30 +33,31 @@ function sendSafely(webContents: WebContents, channel: string, ...args: unknown[
  * The progress of one export as the UI reads it: every message carries the current step, the file list and the
  * position in the montage (issue #199), so the UI can read the whole state from the last message.
  */
-export function createExportProgress(webContents: WebContents, sessionId: string) {
+export function createExportProgress(webContents: WebContents) {
   let lastStep: { step: ExportStep; done: number; total: number } = { step: "originalsCheck", done: 0, total: 1 };
-  let fileList: ExportFileProgress[] | undefined;
-  let montagePosition: MontagePosition | undefined;
+  let exportFiles: ExportFileProgress[] | null = null;
+  let montagePosition: MontagePosition | null = null;
   const sendState = () =>
     sendSafely(webContents, IPC.exportProgress, {
-      sessionId,
       ...lastStep,
-      files: fileList,
-      montage: lastStep.step === "montageVideo" ? montagePosition : undefined,
-    });
+      exportFiles,
+      montagePosition: lastStep.step === "montageVideo" ? montagePosition : null,
+    } satisfies ExportProgress);
   return {
     reportStep: (step: ExportStep, done: number, total: number) => {
       lastStep = { step, done, total };
       sendState();
     },
     reportFiles: (files: ExportFileProgress[]) => {
-      fileList = files;
+      exportFiles = files;
       sendState();
     },
     /** Kept for the next message; on its own it sends nothing. */
     noteMontagePosition: (position: MontagePosition) => {
       montagePosition = position;
     },
+    /** The files of the export with their state as last reported; empty before anything is written. */
+    getExportFiles: () => exportFiles ?? [],
   };
 }
 
