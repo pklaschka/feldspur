@@ -14,7 +14,7 @@
  * compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same comparison for the overview.
  */
 import { createHash } from "node:crypto";
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   type ChangeStep,
@@ -25,7 +25,9 @@ import {
   type ProjectStore,
   type Source,
 } from "@feldspur/core";
-import { getBaseName, getDocumentVariables, formatProtocolCsv } from "./export.ts";
+import { getFileStampText } from "./export-keep.ts";
+import { getBaseName } from "./export-names.ts";
+import { formatProtocolCsv, getDocumentVariables } from "./export-tables.ts";
 import { getSessionDataset } from "./dataset.ts";
 import {
   createSessionTranscript,
@@ -62,16 +64,6 @@ function toStableJson(value: unknown): string {
 
 const getSha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
-/** “size:mtime” of the file, or “missing”. Does not read the file. */
-export function getFileStampText(path: string): string {
-  try {
-    const stats = statSync(path);
-    return stats.isFile() ? `${stats.size}:${Math.round(stats.mtimeMs)}` : "missing";
-  } catch {
-    return "missing";
-  }
-}
-
 /**
  * The part of the fingerprint about the content: computed from the finished session transcript, not from individual
  * tables. If a new table of the project file determines what is exported, it must go in here (checklist in AGENTS.md).
@@ -82,6 +74,12 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
     .map((analysis) => [analysis.sourceId, analysis.volumeLevelDb, analysis.version]);
   // Dataset details (issue #206) only if some are entered: that way the fingerprint otherwise stays as before.
   const dataset = getSessionDataset(store, sessionId);
+  // Who was present (= „Dabei waren“) stands in LIESMICH and metadata; only if someone is entered, as with the dataset.
+  const presentSessionIdsByPerson = store.getPresentSessionIdsByPerson();
+  const persons = store.listPersons();
+  const presentPersonIds = persons
+    .filter((person) => presentSessionIdsByPerson.get(person.id)?.includes(sessionId))
+    .map((person) => person.id);
   return getSha256(
     toStableJson({
       base: getBaseName(sessionTranscript),
@@ -110,12 +108,13 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
         ({ role: _r, contextOrder: _o, contextMade: _m, imageDescription: _d, ...rest }) => rest,
       ),
       devices: sessionTranscript.input.devices,
-      persons: store.listPersons(),
+      persons,
       levels,
       // Companion log computed here without the applied volume; the measured volume levels go in via `levels`.
       protocol: formatProtocolCsv(store, sessionTranscript),
       variables: getDocumentVariables(sessionTranscript, getBaseName(sessionTranscript)),
       ...(Object.keys(dataset).length ? { dataset } : {}),
+      ...(presentPersonIds.length ? { present: presentPersonIds } : {}),
     }),
   );
 }

@@ -6,7 +6,7 @@
  * Types only, so the UI can import the file without pulling in Node modules.
  */
 import type { AnalyzeErrors } from "./analyze.ts";
-import type { MediaExportErrors } from "./export.ts";
+import type { MediaExportErrors } from "./export-errors.ts";
 import type { ImportErrors } from "./import.ts";
 import type { OriginalsCopyErrors } from "./originals-copy.ts";
 import type { PDFPagesErrors } from "./pdf-pages.ts";

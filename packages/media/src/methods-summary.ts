@@ -10,7 +10,7 @@
  * (`SessionTranscript`); nothing is stored.
  */
 import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
-import { getBaseName } from "./export.ts";
+import { getBaseName } from "./export-names.ts";
 import { compareExport } from "./export-state.ts";
 import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
 import { getCalendarMarks, countFarFromDate, type CalendarMark } from "./field-calendar.ts";

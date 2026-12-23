@@ -1,0 +1,161 @@
+/**
+ * The folder of a running export: writes its files, keeps the list with their states for the UI, and remembers what
+ * lies in the folder at each moment, so that the project file knows it even if the export ends early.
+ *
+ * Context: created by `exportSession` (`export.ts`), filled by `export-writers.ts`.
+ */
+import { stat } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import type { KeptFileKeys } from "@feldspur/core";
+import { createBugError } from "@feldspur/core/errors";
+import {
+  getExportFileKind,
+  type ExportFileKind,
+  type ExportFileProgress,
+  type ExportFileState,
+} from "./export-files.ts";
+import { getFileStampText, type ExportFolderState } from "./export-keep.ts";
+import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
+import type { ExportNames } from "./export-plan.ts";
+import { getOutPath, writeViaPartFile } from "./export-write.ts";
+import { log, logSize } from "./log.ts";
+
+/** What `ExportFolder` needs to know and whom it tells. */
+export interface ExportFolderOptions {
+  dir: string;
+  exportNames: ExportNames;
+  /** Keys of the files as this export writes them. */
+  keptFileKeys: KeptFileKeys;
+  /** What the last export left in this folder; undefined if there was none. */
+  lastExportState: ExportFolderState | undefined;
+  onFiles: ((exportFiles: ExportFileProgress[]) => void) | undefined;
+  onFolderStateChange: ((exportFolderState: ExportFolderState) => void) | undefined;
+  signal: AbortSignal | undefined;
+}
+
+/** Whether a kind of file has a key under which it can stay in the folder. */
+const hasKey = (kind: ExportFileKind | null, keys: KeptFileKeys): kind is keyof KeptFileKeys =>
+  kind !== null && kind in keys;
+
+export class ExportFolder {
+  readonly #options: ExportFolderOptions;
+  readonly #stateByKind: Map<ExportFileKind, ExportFileState>;
+  /** The names of the finished kinds; those of the originals are only known once they are copied. */
+  readonly #finishedNamesByKind = new Map<ExportFileKind, readonly string[]>();
+  /** Files in the folder that belong to this or the last export, with their stamps (undefined: none known). */
+  readonly #stampByFileName: Map<string, string | undefined>;
+  readonly #keysInFolder: KeptFileKeys;
+
+  constructor(options: ExportFolderOptions) {
+    this.#options = options;
+    const { exportNames, lastExportState } = options;
+    this.#stateByKind = new Map([...exportNames.fileNamesByKind.keys()].map((kind) => [kind, "pending"]));
+    this.#stampByFileName = new Map(
+      (lastExportState?.files ?? [])
+        .filter((fileName) => existsSync(this.getPath(fileName)))
+        .map((fileName) => [fileName, lastExportState!.fileStamps[fileName]]),
+    );
+    this.#keysInFolder = lastExportState
+      ? { ...lastExportState.keptFileKeys }
+      : { montageVideo: null, documentVariables: null, companionLog: null };
+  }
+
+  getPath(fileName: string): string {
+    return getOutPath(this.#options.dir, fileName);
+  }
+
+  /** The finished files of this export, in the order of writing. */
+  getFinishedFileNames(): string[] {
+    return [...this.#stateByKind.keys()].flatMap((kind) => this.#finishedNamesByKind.get(kind) ?? []);
+  }
+
+  /** What lies in the folder now: finished files of this export, and those of the last one not replaced yet. */
+  getFolderState(): ExportFolderState {
+    return {
+      files: [...this.#stampByFileName.keys()],
+      keptFileKeys: { ...this.#keysInFolder },
+      fileStamps: Object.fromEntries(
+        [...this.#stampByFileName].filter((entry): entry is [string, string] => entry[1] !== undefined),
+      ),
+    };
+  }
+
+  reportFolderState(): void {
+    this.#options.onFolderStateChange?.(this.getFolderState());
+  }
+
+  reportFiles(): void {
+    this.#options.onFiles?.(
+      [...this.#stateByKind].map(([kind, state]) => ({
+        kind,
+        name: EXPORT_FILE_NAME_BY_KIND[kind](this.#options.exportNames.base),
+        state,
+      })),
+    );
+  }
+
+  /** The export begins to create a kind of file. */
+  start(kind: ExportFileKind): void {
+    this.#setState(kind, "active");
+  }
+
+  /**
+   * All files of a kind lie complete in the folder.
+   *
+   * @param fileNames Which ones; by default the planned ones.
+   */
+  finish(
+    kind: ExportFileKind,
+    state: "done" | "kept",
+    fileNames: readonly string[] = this.#options.exportNames.fileNamesByKind.get(kind) ?? [],
+  ): void {
+    this.#finishedNamesByKind.set(kind, fileNames);
+    // A file that stays keeps the stamp it was recognized by; a new one would vouch for a change made just now.
+    for (const fileName of fileNames)
+      if (state === "done" || !this.#stampByFileName.has(fileName))
+        this.#stampByFileName.set(fileName, getFileStampText(this.getPath(fileName)));
+    if (hasKey(kind, this.#keysInFolder)) this.#keysInFolder[kind] = this.#options.keptFileKeys[kind];
+    // First the project file, then the UI: what counts as being in the folder is remembered.
+    this.reportFolderState();
+    this.#setState(kind, state);
+  }
+
+  /** One of the originals' copies lies in the folder, while others are still missing. */
+  addCopy(fileName: string): void {
+    this.#stampByFileName.set(fileName, getFileStampText(this.getPath(fileName)));
+    this.reportFolderState();
+  }
+
+  /** A file of the last export is no longer in the folder. */
+  forget(fileName: string): void {
+    if (!this.#stampByFileName.delete(fileName)) return;
+    const kind = getExportFileKind(fileName);
+    if (hasKey(kind, this.#keysInFolder)) this.#keysInFolder[kind] = null;
+  }
+
+  /** The export ends before its time: what it was writing is not there (cancelled) or could not be written (failed). */
+  endEarly(isCancelled: boolean): void {
+    for (const [kind, state] of this.#stateByKind)
+      if (state === "active") this.#setState(kind, isCancelled ? "pending" : "failed");
+  }
+
+  /** Writes the file of a kind via its part file; `what` names it in the log. */
+  async writeFile(
+    kind: ExportFileKind,
+    what: string,
+    writePartFile: (partPath: string) => Promise<void>,
+  ): Promise<void> {
+    const [fileName] = this.#options.exportNames.fileNamesByKind.get(kind) ?? [];
+    if (!fileName) throw createBugError("media/export", `File that is not part of the export: ${kind}`);
+    this.start(kind);
+    const path = this.getPath(fileName);
+    await writeViaPartFile(path, writePartFile, this.#options.signal);
+    log("export", `writes ${what} ${path} (${logSize((await stat(path)).size)})`);
+    this.finish(kind, "done");
+  }
+
+  #setState(kind: ExportFileKind, state: ExportFileState): void {
+    this.#stateByKind.set(kind, state);
+    this.reportFiles();
+  }
+}

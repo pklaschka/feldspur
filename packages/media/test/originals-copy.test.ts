@@ -17,9 +17,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type Device, type Source } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { copyOriginals, ensureSpace, parseManifest, planOriginals, verifyFolder } from "../src/originals-copy.ts";
+import { copyOriginals, parseManifest, planOriginals, verifyFolder } from "../src/originals-copy.ts";
 import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "../src/dataset.ts";
-import { exportSession, getProjectFileName } from "../src/export.ts";
+import { exportSession } from "../src/export.ts";
+import { getProjectFileName } from "../src/export-names.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
@@ -141,22 +142,38 @@ describe("Copying", () => {
     expect(existsSync(join(out, "Originale", "Ohne_Gerät", "V3_clip.mp4"))).toBe(false);
   });
 
+  it("copies anew if the file in the folder has the same size but other content", async () => {
+    // Given: a copy of the last export; since then another recording of the same name and length was collected
+    const out = join(dir, "gleich-gross");
+    const plan = planOriginals([createSource("V6", "clip.mp4", null, "Aufnahme A")], []);
+    await copyOriginals(out, plan);
+    const nextPlan = planOriginals([createSource("V6", "clip.mp4", null, "Aufnahme B")], []);
+    expect(nextPlan[0]!.path).toBe(plan[0]!.path);
+    // When: exported again
+    const result = await copyOriginals(out, nextPlan, { previousFiles: [plan[0]!.path] });
+    // Then: the folder has the new recording
+    expect(result.kept).toEqual([]);
+    expect(readFileSync(join(out, ...plan[0]!.path.split("/")), "utf8")).toBe("Aufnahme B");
+  });
+
+  it("keeps a valid copy even if its original is not there now", async () => {
+    // Given: a copy of the last export; the card with the original is unplugged
+    const plannedSource = createSource("V7", "clip.mp4", null);
+    const plan = planOriginals([plannedSource], []);
+    const out = join(dir, "karte-fehlt");
+    await copyOriginals(out, plan);
+    rmSync(plannedSource.originalPath);
+    // When: exported again, then the copy still counts
+    const result = await copyOriginals(out, plan, { previousFiles: [plan[0]!.path] });
+    expect(result).toEqual({ files: [plan[0]!.path], kept: [plan[0]!.path], missing: [] });
+  });
+
   it("skips a missing original and names it", async () => {
     const plannedSource = createSource("V4", "weg.mp4", null);
     rmSync(plannedSource.originalPath);
     const result = await copyOriginals(join(dir, "fehlt"), planOriginals([plannedSource], []));
     expect(result.files).toEqual([]);
     expect(result.missing.map((source) => source.label)).toEqual(["V4"]);
-  });
-});
-
-describe("Space check", () => {
-  it("lets small originals through and reports too large ones understandably", async () => {
-    await expect(ensureSpace(join(dir, "does-not-exist-yet", "tief"), 1000)).resolves.toBeUndefined();
-    await expect(ensureSpace(dir, 1024 ** 5)).rejects.toMatchObject({
-      code: "media/originals-copy.notEnoughSpace",
-      params: { needed: "1048576,0 GB", free: expect.any(String) },
-    });
   });
 });
 
@@ -242,10 +259,10 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       roCrate: true,
       manifest: true,
     });
-    // Then: the copies are at the front of the file list and lie in the folder
+    // Then: the copies come after the files that are always included, and lie in the folder
     const copies = result.files.filter((file) => file.startsWith("Originale/"));
     expect(copies).toHaveLength(2);
-    expect(result.files.slice(0, 2)).toEqual(copies);
+    expect(result.files.slice(3, 5)).toEqual(copies);
     for (const source of store.listSources(sessionId))
       expect(copies.some((copy) => copy.endsWith(`/${source.label}_${source.fileName}`))).toBe(true);
     // And: the LIESMICH sums them up in one entry
@@ -284,14 +301,14 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
       manifest: true,
       onFiles: (list) => (last = list),
     });
-    // Then: the last list covers exactly the result, the copies summed up under “Originale/”
+    // Then: the last list covers exactly the result, copies and project file summed up under “Originale/”
+    const isSummedUp = (fileName: string) =>
+      fileName.startsWith("Originale/") || fileName === getProjectFileName(store);
     const expanded = last.flatMap((file) =>
-      file.name === "Originale/"
-        ? result.files.filter((copiedFile) => copiedFile.startsWith("Originale/"))
-        : [file.name],
+      file.name === "Originale/" ? result.files.filter(isSummedUp) : [file.name],
     );
     expect(expanded).toEqual(result.files);
-    expect(last.map((file) => file.name)).toEqual(expect.arrayContaining(["Originale/", getProjectFileName(store)]));
+    expect(result.files).toContain(getProjectFileName(store));
     expect(last.some((file) => file.name.endsWith(".fcpxml"))).toBe(true);
     // And: everything is done (freshly copied, not taken over)
     expect(last.every((file) => file.state === "done")).toBe(true);

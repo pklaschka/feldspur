@@ -19,6 +19,7 @@ import {
   type ProjectStore,
   type ResolveInput,
   type ResolveResult,
+  type Source,
   type AppliedVolume,
   getAppliedVolume,
   getVolumeLevelDb,
@@ -256,12 +257,26 @@ export async function getSessionAppliedVolumes(
     }
     if (unmeasuredSources.length) options.onProgress?.(unmeasuredSources.length, unmeasuredSources.length);
   }
+  return toAppliedVolumes(sources, volumeLevelDbBySourceId);
+}
+
+/** The applied volume per source from its setting and its volume level; not measured counts as `null`. */
+function toAppliedVolumes(
+  sources: readonly Source[],
+  volumeLevelDbBySourceId: ReadonlyMap<Id, number | null>,
+): Map<Id, AppliedVolume | null> {
   return new Map(
     sources.map((source) => [
       source.id,
       getAppliedVolume(getVolumeSetting(source), volumeLevelDbBySourceId.get(source.id) ?? null),
     ]),
   );
+}
+
+/** Like `getSessionAppliedVolumes` without measuring: with the volume levels known so far, at once. */
+export function getKnownAppliedVolumes(store: ProjectStore, sessionId: Id): Map<Id, AppliedVolume | null> {
+  const sources = store.listSources(sessionId).filter((source) => source.kind === "audio" || source.kind === "video");
+  return toAppliedVolumes(sources, getVolumeLevels(store, sessionId));
 }
 
 /** “+12,0 dB, Kompressor” for companion log and UI. */

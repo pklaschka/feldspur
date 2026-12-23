@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { getDocumentVariables, formatProtocolCsv } from "../src/export.ts";
+import { getDocumentVariables, formatProtocolCsv } from "../src/export-tables.ts";
 import { exportFingerprint } from "../src/export-state.ts";
 import { createSessionTranscript, formatEntryText } from "../src/session-transcript.ts";
 

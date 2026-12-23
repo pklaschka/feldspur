@@ -239,7 +239,9 @@ warten.
 **Neue Ausgabe-Option:** in `ExportSettings` (`packages/core/src/model.ts`) mit Vorgabewert ergänzen; `ExportDefaults`
 (die Vorgaben des Projekts) und die Schnittstelle zur Oberfläche leiten sich davon ab. Danach `getExportSettings`
 (`apps/desktop/src/main/export-settings.ts`), die Attrappe `EXPORT_DEFAULTS` (`renderer/platform/fakeOutput.ts`) und, falls
-sie das Ergebnis ändert, den Fingerabdruck (`packages/media/src/export-state.ts`) nachziehen.
+sie das Ergebnis ändert, den Fingerabdruck (`packages/media/src/export-state.ts`) nachziehen. Ändert sie Montagevideo,
+Dokumentvariablen oder Begleitprotokoll, gehört sie außerdem in deren Schlüssel (`packages/media/src/export-keep.ts`, mit
+einer Zeile in `export-keep.test.ts`): sonst bleibt eine veraltete Datei im Ordner liegen.
 
 ## Aus Reviews gelernt
 

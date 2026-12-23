@@ -154,4 +154,27 @@ describe("identifiers that leave the app", () => {
       "7dc836d57cbb65266a4900987441570e2251d248adbcfd47430da1fa01de7180",
     );
   });
+
+  it("keep the montage ID whatever the settings and whoever was present; only the fingerprint notices the people", () => {
+    // Given: the fingerprint without anyone entered as present
+    const before = exportFingerprint(store, SESSION_ID, SETTINGS).content;
+    // When: a person is entered as present in the field
+    store.setPersonPresent(SESSION_ID, "person-1", true);
+    // Then: LIESMICH and metadata name them, so the export is outdated; the montage is the same
+    expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).not.toBe(before);
+    const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
+    expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
+    // When: the entry is taken back, then the fingerprint is the pinned one again
+    store.setPersonPresent(SESSION_ID, "person-1", false);
+    expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(before);
+  });
+
+  it.each<Partial<ExportSettings>>([{ videoHeight: 360 }, { videoFps: 10 }, { videoQuality: "high" }, { video: true }])(
+    "say nothing about the settings %j, which are compared on their own",
+    (settings) => {
+      expect(exportFingerprint(store, SESSION_ID, { ...SETTINGS, ...settings }).content).toBe(
+        "7dc836d57cbb65266a4900987441570e2251d248adbcfd47430da1fa01de7180",
+      );
+    },
+  );
 });

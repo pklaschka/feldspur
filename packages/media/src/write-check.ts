@@ -4,9 +4,12 @@
  * Context: “Ausgeben” (export) step, used by `exportSession` (`packages/media/src/export.ts`). The case it is
  * mainly about: an earlier export in the same folder is still open in Word, Excel or MAXQDA.
  */
-import { open } from "node:fs/promises";
-import { basename, dirname, resolve, sep } from "node:path";
+import { randomUUID } from "node:crypto";
+import { open, rm } from "node:fs/promises";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { defineErrors, type ErrorsOf, outside } from "@feldspur/core/errors";
+import { getPartFilePath, getShownFileName } from "./export-write.ts";
+import { ToolError } from "./process.ts";
 
 const E = defineErrors("media/write-check", {
   fileOpenElsewhere: outside<{ file: string }>(),
@@ -18,21 +21,31 @@ const E = defineErrors("media/write-check", {
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type WriteCheckErrors = ErrorsOf<typeof E>;
 
+/** The error for a full drive, where no amount can be named. */
+export const createDiskFullError = () => E.diskFull();
+
+/** What ffmpeg reports about a full drive, on Linux and macOS and on Windows. */
+const TOOL_DISK_FULL_MESSAGE = /No space left on device|not enough space on the disk/i;
+
 /**
  * Turns the known write errors (EBUSY/EPERM, ENOSPC, EACCES) into an error with its own code, for which the
  * UI has an understandable text; the cause stays attached. Everything else comes back unchanged.
  * `fallbackDir` names the folder if the error carries no path.
  */
 export function toFriendlyWriteError(failure: unknown, fallbackDir = ""): unknown {
+  if (failure instanceof ToolError && TOOL_DISK_FULL_MESSAGE.test(failure.stderr))
+    return E.diskFull({}, { cause: failure });
   const error = failure as NodeJS.ErrnoException;
   const path = typeof error?.path === "string" ? error.path : "";
   switch (error?.code) {
     case "EBUSY":
     case "EPERM":
       return path
-        ? E.fileOpenElsewhere({ file: basename(path) }, { cause: failure })
+        ? E.fileOpenElsewhere({ file: getShownFileName(path) }, { cause: failure })
         : E.someFileOpenElsewhere({}, { cause: failure });
     case "ENOSPC":
+    // The copy of the project file is written by SQLite, with codes of its own.
+    case "SQLITE_FULL":
       return E.diskFull({}, { cause: failure });
     case "EACCES":
       return E.noWriteAccess({ dir: path ? dirname(path) : fallbackDir }, { cause: failure });
@@ -72,5 +85,24 @@ export async function ensureWritable(paths: string[]): Promise<void> {
     const isDir = (await fileHandle.stat()).isDirectory();
     await fileHandle.close();
     if (isDir) throw E.isFolder({ file: basename(path) });
+  }
+}
+
+/**
+ * Checks whether new files can be created in an existing folder, by creating one and removing it again: neither
+ * permissions nor attributes say so reliably on Windows and network drives.
+ */
+export async function ensureFolderWritable(dir: string): Promise<void> {
+  const probePath = getPartFilePath(join(dir, `${randomUUID()}.txt`));
+  try {
+    await (await open(probePath, "wx")).close();
+  } catch (error) {
+    // A missing permission is meant here, never a file someone has open: the file did not exist before.
+    const { code } = error as NodeJS.ErrnoException;
+    throw code === "EPERM" || code === "EROFS"
+      ? E.noWriteAccess({ dir }, { cause: error })
+      : toFriendlyWriteError(error, dir);
+  } finally {
+    await rm(probePath, { force: true, maxRetries: 3, retryDelay: 100 }).catch(() => {});
   }
 }

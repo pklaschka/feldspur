@@ -1,0 +1,96 @@
+/**
+ * Checks before an export writes anything: names, protected files, path length, drive, space, locked files,
+ * permissions. If one fails, the folder and what lies in it are as before.
+ *
+ * Context: `exportSession` (`export.ts`) runs them once it knows which files it writes and which ones stay.
+ */
+import { mkdir, rmdir } from "node:fs/promises";
+import { basename, dirname, resolve } from "node:path";
+import { EXPORT_ERRORS } from "./export-errors.ts";
+import { isSameFile, type ProtectionCheck } from "./export-protection.ts";
+import { ensureSpace, type SpaceNeed } from "./export-space.ts";
+import { getOutPath, getPartFilePath, isFolderReachable } from "./export-write.ts";
+import type { OriginalCopy } from "./originals-copy.ts";
+import { ensureFolderWritable, ensureWritable } from "./write-check.ts";
+
+/** Longest path most Windows programs can open, in characters (260 with the closing zero). */
+const MAX_WINDOWS_PATH_LENGTH = 259;
+
+/**
+ * Throws `media/export.pathTooLong` if a path is too long for Windows, counting the slightly longer part file too.
+ *
+ * @param platform For tests; elsewhere than on Windows (`win32`) nothing is checked.
+ */
+export function ensurePathLengths(paths: readonly string[], platform: NodeJS.Platform = process.platform): void {
+  if (platform !== "win32") return;
+  const longestPath = paths.toSorted((a, b) => getPartFilePath(b).length - getPartFilePath(a).length)[0];
+  if (longestPath && getPartFilePath(longestPath).length > MAX_WINDOWS_PATH_LENGTH)
+    throw EXPORT_ERRORS.pathTooLong({ longestPath });
+}
+
+/** What `prepareFolder` checks. */
+export interface FolderChecks {
+  outDir: string;
+  /** Names of the files this export writes; without those that stay. */
+  fileNamesToWrite: readonly string[];
+  /** Names of the files it takes out. */
+  fileNamesToRemove: readonly string[];
+  copies: readonly OriginalCopy[];
+  /** Name of the project file's copy and path of the open project file. */
+  projectFile: { copyName: string | null; openPath: string };
+  spaceNeeds: readonly SpaceNeed[];
+  isProtected: ProtectionCheck;
+}
+
+/** Throws if the export would overwrite the open project file or an original. */
+function ensureNothingProtectedOverwritten({
+  outDir,
+  fileNamesToWrite,
+  copies,
+  projectFile,
+  isProtected,
+}: FolderChecks): void {
+  if (projectFile.copyName && isSameFile(getOutPath(outDir, projectFile.copyName), projectFile.openPath))
+    throw EXPORT_ERRORS.projectFileInFolder();
+  const sourceByCopyPath = new Map(copies.map((copy) => [copy.path, copy.source]));
+  for (const fileName of fileNamesToWrite) {
+    const path = getOutPath(outDir, fileName);
+    if (!isProtected(path)) continue;
+    // An original that lies in the place of its own copy is not written.
+    const source = sourceByCopyPath.get(fileName);
+    if (!source || !isSameFile(source.originalPath, path))
+      throw EXPORT_ERRORS.originalInFolder({ fileName: basename(path) });
+  }
+}
+
+/**
+ * Runs all checks and creates the folder if it is missing.
+ *
+ * @returns Takes back a folder created here, as long as nothing lies in it; for an export that ends before writing.
+ */
+export async function prepareFolder(folderChecks: FolderChecks): Promise<() => Promise<void>> {
+  const { outDir, fileNamesToWrite, fileNamesToRemove, isProtected } = folderChecks;
+  ensureNothingProtectedOverwritten(folderChecks);
+  const pathsToWrite = fileNamesToWrite.map((fileName) => getOutPath(outDir, fileName));
+  ensurePathLengths(pathsToWrite);
+  const parentDir = dirname(resolve(outDir));
+  if (!isFolderReachable(parentDir)) throw EXPORT_ERRORS.outputDirMissing({ dir: parentDir });
+  await ensureSpace(folderChecks.spaceNeeds);
+  // Report locked or read-only files (e.g. still open in Word) right away, not only after the video.
+  const pathsToRemove = fileNamesToRemove.map((fileName) => getOutPath(outDir, fileName));
+  await ensureWritable([...pathsToWrite, ...pathsToRemove].filter((path) => !isProtected(path)));
+  const firstCreatedDir = await mkdir(outDir, { recursive: true });
+  const removeCreatedDirs = async () => {
+    if (firstCreatedDir === undefined) return;
+    // `rmdir` only removes empty folders.
+    await rmdir(outDir).catch(() => {});
+    if (resolve(firstCreatedDir) !== resolve(outDir)) await rmdir(firstCreatedDir).catch(() => {});
+  };
+  try {
+    await ensureFolderWritable(outDir);
+  } catch (error) {
+    await removeCreatedDirs();
+    throw error;
+  }
+  return removeCreatedDirs;
+}
