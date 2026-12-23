@@ -1,38 +1,11 @@
-/*
- * “Feldspur zitieren” (`Citation.tsx`): the facts of this version, the citation in the chosen format, and the note
- * on the DOI below it.
- */
+/* “Feldspur zitieren” (`Citation.tsx`): the citation, its buttons, and which DOI it carries. */
 @layer app {
   .citation {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
-  }
-
-  /* Said beside the button after copying; red when copying failed. */
-  .copied {
-    align-self: center;
-    margin-inline-end: auto;
-    font-size: var(--text-small);
-
-    &[data-failed] {
-      color: var(--bad);
-    }
-  }
-
-  .format {
-    align-self: flex-start;
-  }
-
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-8);
-
-    & dd {
-      font-weight: var(--weight-strong);
-      font-variant-numeric: tabular-nums;
-    }
+    /* The dialog has no buttons at its foot that would keep the last line off the edge. */
+    padding-block-end: var(--space-3);
   }
 
   /* The citation itself: can be selected and copied by hand; a long DOI breaks instead of widening the dialog. */
@@ -43,33 +16,29 @@
     background-color: var(--panel-2);
     font-family: var(--font-reading);
     font-size: var(--text-title);
-    line-height: 1.625;
     overflow-wrap: anywhere;
     user-select: text;
 
-    /* BibTeX and the bare DOI are code: the UI face, digits of equal width, line breaks kept. */
-    &:not([data-format="apa"]) {
-      font-family: var(--font-ui);
-      font-size: var(--text-small);
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.01em;
-      white-space: pre-wrap;
+    & > mark {
+      background-color: transparent;
+      color: inherit;
     }
 
-    /* The DOI inside the citation; in the accent when it is the one of exactly this version. */
-    & > mark {
+    /* The DOI is the one of exactly this version. */
+    &[data-exact] > mark {
       /* Room either side of the marked DOI, half a step of the grid. */
       --padding: 2px;
 
       border-radius: var(--radius-row);
       padding-inline: var(--padding);
-      background-color: var(--sunken);
+      background-color: var(--accent-soft);
       color: var(--ink);
     }
+  }
 
-    &[data-exact] > mark {
-      background-color: var(--accent-soft);
-    }
+  .lookup {
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block-start: var(--space-3);
   }
 
   .aside {

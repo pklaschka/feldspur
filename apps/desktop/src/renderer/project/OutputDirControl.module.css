@@ -1,0 +1,40 @@
+/* The output folder as a field that only shows it, with its button beside it (`OutputDirControl.tsx`). */
+@layer app {
+  .outputDirControl {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .pathField {
+    display: grid;
+    flex: 1;
+    align-items: center;
+    min-inline-size: 0;
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+
+    /* A path that does not fit is cut at its end; the tooltip has it in full. */
+    & > input {
+      text-overflow: ellipsis;
+    }
+  }
+
+  /* The folder's icon lies in the field, in front of the path. */
+  .withIcon {
+    --icon-inset: var(--space-3);
+
+    & > svg {
+      z-index: 1;
+      margin-inline-start: var(--icon-inset);
+      color: var(--ink-2);
+      pointer-events: none;
+    }
+
+    & > input {
+      padding-inline-start: calc(var(--icon-inset) + var(--icon-size) + var(--space-2));
+    }
+  }
+}

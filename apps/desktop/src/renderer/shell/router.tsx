@@ -4,8 +4,8 @@
  *
  * - `/`: the start, as long as no project is open; with a project it leads on to where work stopped.
  * - `/overview`: overview of the project.
- * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, researchers, backups, change log, original
- *   files).
+ * - `/project/<part>`: a part of “Projekt und Datensatz” (dataset details, researchers, defaults for the
+ *   export, backups, change log, original files).
  * - `/session/<session>/<room>`: a room of a session.
  * - `/session/<session>/timeline/<task>`: the room “Zeitachse” with one of its tasks (`clocks`, `diary`, `decisions`)
  *   in the task panel; the room has a route of its own, since its tasks are parts of its address.
@@ -28,7 +28,15 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { Backups, ChangeLog, DatasetPart, Originals, getChangeLogSearch, Researchers } from "../project/index.ts";
+import {
+  Backups,
+  ChangeLog,
+  DatasetPart,
+  getChangeLogSearch,
+  Originals,
+  OutputDefaultsPart,
+  Researchers,
+} from "../project/index.ts";
 import {
   DecisionsTask,
   DeviceClockTask,
@@ -119,6 +127,7 @@ const researchersRoute = createRoute({
   path: "researchers",
   component: Researchers,
 });
+const outputRoute = createRoute({ getParentRoute: () => projectRoute, path: "output", component: OutputDefaultsPart });
 const backupsRoute = createRoute({ getParentRoute: () => projectRoute, path: "backups", component: Backups });
 const logRoute = createRoute({
   getParentRoute: () => projectRoute,
@@ -205,6 +214,7 @@ const routeTree = rootRoute.addChildren([
       projectIndexRoute,
       datasetRoute,
       researchersRoute,
+      outputRoute,
       backupsRoute,
       logRoute,
       originalsRoute,

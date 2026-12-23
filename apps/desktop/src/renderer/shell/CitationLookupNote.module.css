@@ -1,0 +1,13 @@
+/* Which DOI the citation of Feldspur carries, and the lookup of the one of this version (`CitationLookupNote.tsx`). */
+@layer app {
+  .citationLookupNote {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+
+    & > button {
+      flex: none;
+    }
+  }
+}

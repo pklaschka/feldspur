@@ -18,9 +18,10 @@ export interface CheckboxProps {
   disabled?: boolean;
   /**
    * Always on and not to be changed, such as the session transcript in the output: shown with a lock instead of a
-   * tick, so “fixed” does not look like “chosen but greyed out”.
+   * tick, so “fixed” does not look like “chosen but greyed out”. `"off"`: never on and not to be changed, with the same
+   * lock, such as a session without anything to export.
    */
-  locked?: boolean;
+  locked?: boolean | "off";
   className?: string;
   /** The label. */
   children: ReactNode;
@@ -39,9 +40,9 @@ export function Checkbox(props: CheckboxProps) {
         ref={inputRef}
         type="checkbox"
         className={styles.box}
-        data-locked={props.locked || undefined}
-        checked={props.locked ? true : props.checked}
-        disabled={props.disabled || props.locked}
+        data-locked={Boolean(props.locked) || undefined}
+        checked={props.locked ? props.locked !== "off" : props.checked}
+        disabled={props.disabled || Boolean(props.locked)}
         onChange={(event) => props.onChange(event.target.checked, (event.nativeEvent as MouseEvent).shiftKey === true)}
       />
       <span data-visually-hidden={props.labelHidden || undefined}>{props.children}</span>

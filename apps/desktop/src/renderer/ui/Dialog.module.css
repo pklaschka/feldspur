@@ -43,6 +43,10 @@
       --width: 34rem;
     }
 
+    &.list {
+      --width: 37.5rem;
+    }
+
     &.large {
       --width: 46rem;
     }

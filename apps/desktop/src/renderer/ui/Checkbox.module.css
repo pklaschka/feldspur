@@ -88,7 +88,7 @@
       opacity: 0.5;
     }
 
-    /* Always on: a lock on a quiet ground instead of a tick in the accent. */
+    /* Always on, or never: a lock on a quiet ground instead of a tick in the accent. */
     &[data-locked] {
       border-color: var(--muted);
       background-color: var(--muted);
@@ -96,6 +96,7 @@
       &::before {
         background-color: var(--panel);
         mask-image: var(--lock-shape);
+        scale: 1;
       }
     }
 

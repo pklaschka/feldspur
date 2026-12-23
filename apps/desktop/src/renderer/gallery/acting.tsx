@@ -4,7 +4,12 @@
  */
 import { createMemoryHistory } from "@tanstack/react-router";
 import { useLayoutEffect, type ReactNode } from "react";
-import { createFakePlatform, createTranscriptionStandIns, type Platform } from "../platform/index.ts";
+import {
+  createFakePlatform,
+  createOutputStandIns,
+  createTranscriptionStandIns,
+  type Platform,
+} from "../platform/index.ts";
 import { App } from "../shell/index.ts";
 import { CITATION, ENVELOPES, PROJECT, RECENT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { OVERVIEW } from "./overview-fixture.ts";
@@ -12,6 +17,7 @@ import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
+  ...createOutputStandIns(),
   getCurrentProject: async () => PROJECT,
   getRecentProjects: async () => [...RECENT],
   getCitationInfo: async () => CITATION,

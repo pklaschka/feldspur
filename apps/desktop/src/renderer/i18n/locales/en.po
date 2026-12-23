@@ -9307,3 +9307,332 @@ msgstr "It was loud for a moment between two episodes. A click creates a mini ep
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
 msgid "Zwischenzeiten überspringen"
 msgstr "Skip gaps"
+
+#. Result of exporting all sessions: the check of the originals stopped this one before writing
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeRow.tsx
+msgid "{affectedCount, plural, one {hält an: # Original fehlt oder ist geändert} other {hält an: # Originale fehlen oder sind geändert}}"
+msgstr "{affectedCount, plural, one {on hold: # original is missing or changed} other {on hold: # originals are missing or changed}}"
+
+#. Main button of the dialog that exports all sessions: starts with the chosen ones
+#: apps/desktop/src/renderer/project/ProjectOutputDialog.tsx
+msgid "{chosenCount, plural, one {# Einsatz ausgeben} other {# Einsätze ausgeben}}"
+msgstr "{chosenCount, plural, one {Output # session} other {Output # sessions}}"
+
+#. Dialog that exports all sessions: how many are chosen; size and duration follow after a comma
+#: apps/desktop/src/renderer/project/ProjectOutputSummary.tsx
+msgid "{chosenCount, plural, one {# Einsatz} other {# Einsätze}}"
+msgstr "{chosenCount, plural, one {# session} other {# sessions}}"
+
+#. {chosenCountText}: “2 Einsätze”; {sizeText}: estimated size, such as “3,4 GB”
+#: apps/desktop/src/renderer/project/ProjectOutputSummary.tsx
+msgid "{chosenCountText}, etwa {sizeText}"
+msgstr "{chosenCountText}, about {sizeText}"
+
+#. {chosenCountText}: “2 Einsätze”; {sizeText}, {durationText}: estimates, such as “3,4 GB” and “25 Min.”
+#: apps/desktop/src/renderer/project/ProjectOutputSummary.tsx
+msgid "{chosenCountText}, etwa {sizeText}, etwa {durationText}"
+msgstr "{chosenCountText}, about {sizeText}, about {durationText}"
+
+#. Dialog that exports all sessions: how much of the list “Offen” is still open in the session
+#: apps/desktop/src/renderer/project/ProjectOutputSessionRow.tsx
+msgid "{openWorkCount, plural, one {# Punkt offen} other {# Punkte offen}}"
+msgstr "{openWorkCount, plural, one {# point open} other {# points open}}"
+
+#. Result of exporting all sessions, after a session's name: what became of it
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeRow.tsx
+msgid "abgebrochen"
+msgstr "cancelled"
+
+#. Heading of a box beside the export settings
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Alle Einsätze auf einmal"
+msgstr "All sessions at once"
+
+#. Heading of the dialog that exports all sessions
+#: apps/desktop/src/renderer/project/ProjectOutputDialog.tsx
+msgid "Alle Einsätze ausgeben"
+msgstr "Output all sessions"
+
+#. Command, main button of the project overview and menu entry: opens a dialog to choose which sessions
+#: apps/desktop/src/renderer/project/commands.ts
+msgid "Alle Einsätze ausgeben…"
+msgstr "Output all sessions…"
+
+#. Heading of a dialog, and a message: the export of all sessions is done
+#: apps/desktop/src/renderer/project/projectOutputTexts.ts
+msgid "Alle Einsätze ausgegeben"
+msgstr "All sessions are output"
+
+#. Button beside the output folder: opens the system's folder dialog
+#: apps/desktop/src/renderer/project/OutputDirControl.tsx
+msgid "Ändern…"
+msgstr "Change…"
+
+#: apps/desktop/src/renderer/project/ProjectOutputDialog.tsx
+msgid "Angehakt ist, was neu geschrieben werden muss. Jeder Einsatz bekommt einen eigenen Unterordner."
+msgstr "Ticked is what has to be written anew. Each session gets a subfolder of its own."
+
+#. Button of a message on how an export ended: leads to the overview, where a dialog says more
+#: apps/desktop/src/renderer/project/useProjectOutputMessage.ts
+msgid "Ansehen"
+msgstr "View"
+
+#. Montage video: label of the choice from 360p to 1080p
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Auflösung"
+msgstr "Resolution"
+
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Auflösung und Bildrate ändern die Montage-ID nicht. Sie stehen in der LIESMICH neben dem Video."
+msgstr "Resolution and frame rate do not change the montage ID. The README (LIESMICH) next to the video states them."
+
+#. Dialog that exports all sessions, after a session's name: the folder is up to date, nothing is written
+#: apps/desktop/src/renderer/project/ProjectOutputSessionRow.tsx
+msgid "Ausgabe aktuell, bleibt liegen"
+msgstr "output up to date, stays as it is"
+
+#. Defaults for the export: heading of the group on the folder
+#. Dialog that exports all sessions: label of the output folder
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+#: apps/desktop/src/renderer/project/ProjectOutputDialog.tsx
+msgid "Ausgabeordner"
+msgstr "Output folder"
+
+#. Quality of the montage video: between small and high
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Ausgewogen"
+msgstr "Balanced"
+
+#. Button: copies the citation as a BibTeX entry; “BibTeX” is a proper name
+#: apps/desktop/src/renderer/shell/CitationCopyButtons.tsx
+msgid "BibTeX kopieren"
+msgstr "Copy BibTeX"
+
+#. Montage video: label of the frame rate
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Bilder je Sekunde"
+msgstr "Frames per second"
+
+#. Result of exporting all sessions, after a session's name: what became of it
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeRow.tsx
+msgid "bleibt liegen"
+msgstr "stays as it is"
+
+#. Button: shows the file with the citation details below; “CITATION.cff” is its name
+#: apps/desktop/src/renderer/shell/CitationCopyButtons.tsx
+msgid "CITATION.cff zeigen"
+msgstr "Show CITATION.cff"
+
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Der Viewer braucht das Montagevideo."
+msgstr "The viewer needs the montage video."
+
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeDialog.tsx
+msgid "Die gemeinsame LIESMICH beschreibt alle Einsätze im Ordner."
+msgstr "The shared README (LIESMICH) describes all sessions in the folder."
+
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeDialog.tsx
+msgid "Die gemeinsame LIESMICH fehlt, bis alle gewählten Einsätze im Ordner stehen."
+msgstr "The shared README (LIESMICH) is missing until all chosen sessions are in the folder."
+
+#. After “LIESMICH öffnen”: the file was moved or deleted since the export
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeDialog.tsx
+msgid "Die LIESMICH liegt nicht mehr im Ausgabeordner."
+msgstr "The README (LIESMICH) is no longer in the output folder."
+
+#. Citation: offer to look up the DOI of this version; {versionNumber}: such as 0.6.0
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
+msgid "Diese DOI gilt für alle Versionen. Die DOI genau der Version {versionNumber} holt Feldspur auf Wunsch von Zenodo."
+msgstr "This DOI applies to all versions. On request, Feldspur fetches the DOI of exactly version {versionNumber} from Zenodo."
+
+#. Defaults for the export: always included, cannot be switched off
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Einsatztranskript und Begleitprotokoll"
+msgstr "Session transcript and provenance log"
+
+#: apps/desktop/src/renderer/project/ProjectOutputDialog.tsx
+msgid "Es gelten die Vorgaben des Projekts. Offene Punkte halten nichts auf, sie stehen im Begleitprotokoll."
+msgstr "The project’s defaults apply. Open points hold nothing up; the provenance log lists them."
+
+#. Tooltip of “Alle Einsätze ausgeben…” while an export runs: why the button rests
+#: apps/desktop/src/renderer/shell/ProjectOutputButton.tsx
+msgid "Es läuft schon eine Ausgabe. Wie weit sie ist, steht links in der Leiste."
+msgstr "An output is already running. The bar on the left shows how far it is."
+
+#. How large the montage video becomes; {sizeText}: such as “0,6 GB”
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "etwa {sizeText} je Stunde"
+msgstr "about {sizeText} per hour"
+
+#. Below the path of the output folder: it is not there (another computer, a drive is unplugged)
+#: apps/desktop/src/renderer/project/ProjectOutputDialog.tsx
+msgid "Feldspur findet diesen Ordner nicht."
+msgstr "Feldspur cannot find this folder."
+
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
+msgid "Fragt einmal bei zenodo.org an. Sonst verbindet sich Feldspur mit nichts."
+msgstr "Asks zenodo.org once. Otherwise Feldspur connects to nothing."
+
+#. {neededSize}, {freeSize}: sizes with unit, e.g. “12,4 GB”
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Für die Originale fehlt Platz: Sie brauchen {neededSize}, frei sind {freeSize}."
+msgstr "Not enough space for the originals: they need {neededSize}, {freeSize} is free."
+
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner."
+msgstr "For the archive, the output copies the originals and the project file into the folder too."
+
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Gelten für jeden Einsatz dieses Projekts. Im Raum Ausgabe siehst du dieselben Einstellungen und kannst sie dort ändern."
+msgstr "They apply to every session of this project. The room “Output” shows the same settings, and you can change them there."
+
+#. Quality of the montage video: a sharp picture, a large file
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Hoch"
+msgstr "High"
+
+#. Link below the box on handing the originals over: leads to the part “Vorgaben für die Ausgabe”
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "In den Vorgaben für die Ausgabe einschalten"
+msgstr "Switch on in the output defaults"
+
+#. Below the path of the output folder
+#: apps/desktop/src/renderer/project/ProjectOutputDialog.tsx
+msgid "In diesen Ordner kann Feldspur nicht schreiben."
+msgstr "Feldspur cannot write to this folder."
+
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Jeder Einsatz bekommt darin einen Unterordner mit Datum und Namen."
+msgstr "Each session gets a subfolder in it, with its date and name."
+
+#. Quality of the montage video: a small file
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Klein"
+msgstr "Small"
+
+#. Defaults for the export: a file that can be chosen
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "LIESMICH"
+msgstr "README (LIESMICH)"
+
+#. Button that opens the readme of the exported project in the browser
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeDialog.tsx
+msgid "LIESMICH öffnen"
+msgstr "Open README (LIESMICH)"
+
+#. Defaults for the export: a file that can be chosen
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Metadaten für Archive (RO-Crate)"
+msgstr "Metadata for archives (RO-Crate)"
+
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Mit diesen Vorgaben gibst du in der Übersicht alle Einsätze in einem Zug aus."
+msgstr "With these defaults you output all sessions in one go from the overview."
+
+#. Switch: off, the video runs as long as the session
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Nach Episoden schneiden, Zwischenzeiten weglassen"
+msgstr "Cut by episodes, leave out the gaps"
+
+#. Result of exporting all sessions, after a session's name: what became of it
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeRow.tsx
+msgid "neu geschrieben"
+msgstr "written anew"
+
+#. Heading of a dialog, and a message: the export of all sessions ended before all were written
+#: apps/desktop/src/renderer/project/projectOutputTexts.ts
+msgid "Nicht alle Einsätze sind fertig geworden"
+msgstr "Not all sessions were finished"
+
+#. Result of exporting all sessions; {errorText}: one or two sentences on what went wrong
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeRow.tsx
+msgid "nicht fertig geworden: {errorText}"
+msgstr "not finished: {errorText}"
+
+#. Result of exporting all sessions, after a session's name: what became of it
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeRow.tsx
+msgid "nicht mehr begonnen"
+msgstr "not begun"
+
+#. Dialog that exports all sessions, after a session's name: there is nothing to export
+#. Result of exporting all sessions, after a session's name: what became of it
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeRow.tsx
+#: apps/desktop/src/renderer/project/ProjectOutputSessionRow.tsx
+msgid "noch kein Material"
+msgstr "no material yet"
+
+#. In the field of the output folder while the project has none
+#: apps/desktop/src/renderer/project/OutputDirControl.tsx
+msgid "noch keiner gewählt"
+msgstr "none chosen yet"
+
+#. Command and entry of the help menu: asks for a folder and compares its files with the checksum list (manifest-sha256.txt) in it
+#: apps/desktop/src/renderer/project/commands.ts
+msgid "Ordner prüfen…"
+msgstr "Check folder…"
+
+#. Defaults for the export: copies of all originals and of the project file
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Originale und Projektdatei"
+msgstr "Originals and project file"
+
+#. Montage video: label of the quality level
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Qualität"
+msgstr "Quality"
+
+#. Montage video: label of the choice on how it is cut
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Schnitt"
+msgstr "Cut"
+
+#. Defaults for the export: a file that can be chosen
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Schnittliste für DaVinci Resolve"
+msgstr "Edit list for DaVinci Resolve"
+
+#. Switch: the main sound track mixes all devices instead of using the best one
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Ton aller Geräte mischen"
+msgstr "Mix the sound of all devices"
+
+#. Button: asks zenodo.org for the DOI of exactly this version of the app
+#: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
+msgid "Versions-DOI abrufen"
+msgstr "Fetch version DOI"
+
+#. Heading of the form with the project's export settings
+#. Part of “Projekt und Datensatz”
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "Vorgaben für die Ausgabe"
+msgstr "Output defaults"
+
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Wähle einen anderen Ordner oder gib ohne Originale aus."
+msgstr "Choose a different folder or output without originals."
+
+#. Button beside the output folder while none is chosen: opens the system's folder dialog
+#: apps/desktop/src/renderer/project/OutputDirControl.tsx
+msgid "Wählen…"
+msgstr "Choose…"
+
+#. Defaults for the export: heading of the list of files every export writes
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Was in den Ordner kommt"
+msgstr "What goes into the folder"
+
+#. Title of the system's folder dialog for an export that brings originals and project file along
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Wohin soll der Projektordner?"
+msgstr "Where should the project folder go?"
+
+#. Link in the result of exporting all sessions: leads to the session's room “Ausgabe”
+#: apps/desktop/src/renderer/project/ProjectOutputOutcomeRow.tsx
+msgid "Zum Einsatz"
+msgstr "Go to the session"
+
+#. Switch: the montage video gets a sound track of its own for every device
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Zusätzlich eine Tonspur je Gerät"
+msgstr "An additional sound track per device"

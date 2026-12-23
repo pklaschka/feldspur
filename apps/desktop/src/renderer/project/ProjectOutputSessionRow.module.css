@@ -1,0 +1,34 @@
+/* One session in the dialog “Alle Einsätze ausgeben” (`ProjectOutputSessionRow.tsx`). */
+@layer app {
+  .projectOutputSessionRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block: var(--space-2);
+  }
+
+  /* The box with its label: the whole row but the size answers a click. */
+  .choice {
+    flex: 1;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  /* Stays readable where the box is off: the row still says how the session stands. */
+  .title {
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .state,
+  .size {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .size {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -14,6 +14,7 @@ import { MONTAGE_OVERLAY_STATES } from "./montageOverlayStates.tsx";
 import { PREVIEW_ROOM_STATES } from "./preview-room.tsx";
 import { TIMELINE_STATES } from "./timeline.tsx";
 import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
+import { PROJECT_OUTPUT_STATES } from "./projectOutputStates.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
 import { TRANSCRIPTION_ROOM_STATES } from "./transcription-room.tsx";
@@ -219,6 +220,12 @@ export const STATES: readonly GalleryState[] = [
     render: showHelp("/overview", "> button:last-child"),
   },
   {
+    id: "cite-file",
+    group: "shell",
+    title: "Cite Feldspur: the file CITATION.cff",
+    render: showHelp("/overview", "> button:last-child", [{ click: "dialog[open] button[aria-expanded]" }]),
+  },
+  {
     id: "cite-found",
     group: "shell",
     title: "Cite Feldspur: DOI of this version looked up",
@@ -245,6 +252,7 @@ export const STATES: readonly GalleryState[] = [
   ...SESSION_STATES,
   ...RESEARCHER_STATES,
   ...PROJECT_ORIGINALS_STATES,
+  ...PROJECT_OUTPUT_STATES,
   {
     id: "session-unknown",
     group: "shell",

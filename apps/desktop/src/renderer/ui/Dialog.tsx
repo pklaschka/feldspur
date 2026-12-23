@@ -45,7 +45,8 @@ export interface DialogProps {
    */
   dismiss?: DialogDismiss;
   /**
-   * Width: `sm` for a question, `md` for a form, `wide` for one with its labels beside the fields, `lg` for something
+   * Width: `sm` for a question, `md` for a form, `wide` for one with its labels beside the fields, `list` for a list
+   * whose rows carry a name, a state and a number, `lg` for something
    * to look through.
    */
   size?: keyof typeof SIZES;
@@ -71,6 +72,8 @@ const SIZES = {
   md: undefined,
   /** For a form with its labels beside the fields. */
   wide: styles.wide,
+  /** For a list to choose from or to read, each row with a name, a state and a number. */
+  list: styles.list,
   /** For something to look through. */
   lg: styles.large,
 } as const satisfies Record<string, string | undefined>;

@@ -50,6 +50,7 @@ describe("the parts of “Projekt und Datensatz”", () => {
     expect(getParts()).toEqual([
       "Angaben zum Datensatz*",
       "Forschende",
+      "Vorgaben für die Ausgabe",
       "Sicherungen",
       "Änderungsprotokoll",
       "Originaldateien",
@@ -63,6 +64,7 @@ describe("the parts of “Projekt und Datensatz”", () => {
     expect(getParts()).toEqual([
       "Angaben zum Datensatz",
       "Forschende",
+      "Vorgaben für die Ausgabe",
       "Sicherungen*",
       "Änderungsprotokoll",
       "Originaldateien",

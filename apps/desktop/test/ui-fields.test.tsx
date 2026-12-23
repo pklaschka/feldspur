@@ -112,6 +112,18 @@ describe("Checkbox and radio group", () => {
     expect(input.disabled).toBe(true);
   });
 
+  it("a checkbox locked off stays off, whatever it is told, and cannot be changed", async () => {
+    const host = await show(
+      <Checkbox checked onChange={vi.fn()} locked="off">
+        Sommerfest
+      </Checkbox>,
+    );
+    const input = host.querySelector("input")!;
+    expect(input.checked).toBe(false);
+    expect(input.disabled).toBe(true);
+    expect(input.dataset.locked).toBe("true");
+  });
+
   it("a radio group is a fieldset named by its legend and reports the chosen value", async () => {
     const onChange = vi.fn();
     const host = await show(

@@ -7,7 +7,7 @@ import { toMilliseconds } from "@feldspur/core/time";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { createFakePlatform, type Platform } from "../src/renderer/platform/index.ts";
+import { createFakePlatform, createOutputStandIns, type Platform } from "../src/renderer/platform/index.ts";
 import { App } from "../src/renderer/shell/index.ts";
 import type { ProjectInfo, ProjectOverview, SessionView } from "../src/shared/api.ts";
 
@@ -18,6 +18,7 @@ export const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 /** What the main process answers unless a test says otherwise. */
 const REPLIES: Partial<Platform> = {
+  ...createOutputStandIns(),
   getRecentProjects: async () => [],
   getCitationInfo: async () => ({ version: "0.6.0", releasePlainDateString: "2026-12-01", versionDoi: null }),
   getHistoryState: async () => ({ undo: null, redo: null, serial: 0 }),

@@ -138,7 +138,7 @@ function getMacAppMenu({ toRoleEntry }: MenuEntryMaker): AppMenu {
   };
 }
 
-/** The menu “Datei”: projects, sessions, collecting and the originals, backups. */
+/** The menu “Datei”: projects, sessions, collecting and the originals, exporting all sessions, backups. */
 function getFileEntries({ toCommandEntry }: MenuEntryMaker): MenuEntry[] {
   return [
     toCommandEntry(PROJECT_COMMANDS.newProject),
@@ -154,6 +154,9 @@ function getFileEntries({ toCommandEntry }: MenuEntryMaker): MenuEntry[] {
     toCommandEntry(MATERIAL_COMMANDS.checkOriginals),
     toCommandEntry(MATERIAL_COMMANDS.searchOriginals),
     toCommandEntry(TRANSCRIPTION_COMMANDS.importRecordingTranscript),
+    SEPARATOR,
+    toCommandEntry(PROJECT_COMMANDS.exportAllSessions),
+    toCommandEntry(PROJECT_COMMANDS.checkOutputFolder),
     SEPARATOR,
     toCommandEntry(PROJECT_COMMANDS.openBackup),
   ];

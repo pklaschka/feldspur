@@ -11,6 +11,7 @@ export {
   formatDurationWithDaysAndUnit,
   formatDurationWithUnit,
   formatLabelList,
+  formatOutputSize,
   formatSecondsDigits,
   toIntlLocale,
 } from "./format.ts";

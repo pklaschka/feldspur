@@ -18,8 +18,8 @@ export const ALL_VERSIONS_DOI = "10.5281/zenodo.24289969";
 /** Id of the same record in the Zenodo API (`conceptrecid`). */
 const ZENODO_CONCEPT_ID = "24289969";
 const SOFTWARE_TITLE = "Feldspur: Multimediale Feldaufzeichnungen auf einer gemeinsamen Zeitachse zusammenführen";
-/** License of the software as it appears in the BibTeX entry and in the dialog. */
-export const SOFTWARE_LICENSE = "EUPL-1.2";
+/** License of the software as it appears in the BibTeX entry. */
+const SOFTWARE_LICENSE = "EUPL-1.2";
 const AUTHOR = { family: "Klaschka", given: "Zuri Nimca", initials: "Z. N." } as const;
 
 /** Formats in which the “Feldspur zitieren” (cite Feldspur) dialog offers the citation, each with its label. */
@@ -28,8 +28,6 @@ export const FORMAT_LABEL = {
   apa: "APA",
   /** An entry for a BibTeX file. */
   bibtex: "BibTeX",
-  /** The address of the DOI alone. */
-  doi: "Nur DOI",
 } as const satisfies Record<string, string>;
 
 /** A format in which the citation is offered. */
@@ -74,7 +72,6 @@ export interface CitationInput {
 export function getCitationParts(format: CitationFormat, citation: CitationInput): CitationPart[] {
   const year = Temporal.PlainDate.from(citation.releasePlainDateString).year;
   const url = getDoiUrl(citation.doi);
-  if (format === "doi") return [{ text: url, doi: true }];
   if (format === "apa")
     return [
       { text: `${AUTHOR.family}, ${AUTHOR.initials} (${year}). ` },

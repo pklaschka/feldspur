@@ -1,0 +1,12 @@
+/* One group of the page “Vorgaben für die Ausgabe” (`OutputDefaultsGroup.tsx`): its heading and its fields. */
+@layer app {
+  .outputDefaultsGroup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+
+    & + & {
+      margin-block-start: var(--space-5);
+    }
+  }
+}
