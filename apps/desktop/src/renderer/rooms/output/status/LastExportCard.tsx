@@ -136,6 +136,8 @@ export function LastExportCard(props: {
   lastExport: LastSessionExport;
   actions: OutputRoomActions;
   isExportBlocked: boolean;
+  /** Why “Erneut ausgeben” is off while another session is being exported; `undefined`: it is not. */
+  exportBlockedReason: string | undefined;
   openPointsNote: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -166,7 +168,7 @@ export function LastExportCard(props: {
         <MontageIdChangeNote sessionOutputOverview={sessionOutputOverview} lastExport={lastExport} />
       </StatusCardSection>
       <StatusCardActions>
-        <CommandButton command={OUTPUT_COMMANDS.startExport} variant="primary">
+        <CommandButton command={OUTPUT_COMMANDS.startExport} variant="primary" detail={props.exportBlockedReason}>
           <Trans comment="Room “Ausgabe”: main button of a session that was exported before">Erneut ausgeben</Trans>
         </CommandButton>
         <CommandButton command={OUTPUT_COMMANDS.exportIntoOtherDir} />

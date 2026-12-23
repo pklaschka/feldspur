@@ -1,0 +1,32 @@
+/* The dialog “Ordner geprüft” (`FolderCheckDialog.tsx`): the folder, the result, and the lists of file names. */
+@layer app {
+  .folderCheckDialog {
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .dir {
+    color: var(--muted);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .fileNameList {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+
+    /* What is no error steps back. */
+    &[data-quiet] {
+      color: var(--muted);
+    }
+  }
+
+  .caption {
+    font-family: var(--font-ui);
+    font-size: var(--text-small);
+    font-weight: var(--weight-strong);
+  }
+}

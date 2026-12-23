@@ -1,0 +1,53 @@
+/*
+ * The room “Ausgabe” (`Room.tsx`): the bar “Ausgabeordner” on top, below it the list of files and the status column
+ * side by side. The room scrolls as a whole; the status column stays in view.
+ */
+@layer app {
+  .room {
+    /* The status column: 26 % of the window, between the narrowest card that still reads and the widest that helps. */
+    --status-column-min-width: 340px;
+    --status-column-max-width: 480px;
+    --status-column-width: clamp(var(--status-column-min-width), 26vw, var(--status-column-max-width));
+    /* The list of files grows with the window up to here. */
+    --file-list-max-width: 1200px;
+
+    display: grid;
+    grid-template-columns: minmax(0, var(--file-list-max-width)) var(--status-column-width);
+    align-content: start;
+    gap: var(--space-4) var(--space-5);
+    block-size: 100%;
+    min-block-size: 0;
+    overflow-y: auto;
+    padding: var(--space-4) var(--space-6) var(--space-6);
+
+    /* The bar spans both columns. */
+    & > header {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* The placeholder: the same columns, filled with muted surfaces. */
+  .skeleton {
+    --status-column-width: clamp(340px, 26vw, 480px);
+    --sheet-height: 60vh;
+    --card-height: 30vh;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--status-column-width);
+    align-items: start;
+    gap: var(--space-5);
+    padding: var(--space-8) var(--space-6) var(--space-6);
+  }
+
+  .skeletonSheet {
+    block-size: var(--sheet-height);
+    border-radius: var(--radius-surface);
+    background-color: var(--sunken);
+  }
+
+  .skeletonCard {
+    block-size: var(--card-height);
+    border-radius: var(--radius-surface);
+    background-color: var(--sunken);
+  }
+}

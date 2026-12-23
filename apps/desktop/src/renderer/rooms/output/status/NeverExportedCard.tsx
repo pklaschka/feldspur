@@ -52,6 +52,8 @@ export function NextExportDurationNote(props: { sessionOutputOverview: SessionOu
 export function NeverExportedCard(props: {
   sessionOutputOverview: SessionOutputOverview;
   includesVideo: boolean;
+  /** Why “Ausgeben” is off while another session is being exported; `undefined`: it is not. */
+  exportBlockedReason: string | undefined;
   openPointsNote: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -76,7 +78,7 @@ export function NeverExportedCard(props: {
         </StatusCardNote>
       </StatusCardSection>
       <StatusCardActions>
-        <CommandButton command={OUTPUT_COMMANDS.startExport} variant="primary" />
+        <CommandButton command={OUTPUT_COMMANDS.startExport} variant="primary" detail={props.exportBlockedReason} />
       </StatusCardActions>
       <NextExportDurationNote sessionOutputOverview={props.sessionOutputOverview} includesVideo={props.includesVideo} />
       {props.openPointsNote}

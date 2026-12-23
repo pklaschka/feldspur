@@ -1,8 +1,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useId } from "react";
-import { getTooltipProps, Icon, Tooltip } from "../../ui/index.ts";
+import { Icon } from "../../ui/index.ts";
 import type { ExportFileMark } from "./exportFileListRows.ts";
 import styles from "./ExportFileMarkSign.module.css";
 
@@ -18,8 +17,8 @@ export const EXPORT_FILE_MARK_TEXT = {
 
 /**
  * The mark in front of a row of the list of files while an export runs or after it ended: a tick (in the folder), a
- * filled dot (being written), a ring (not written yet) or a cross (not written). What it means stands in its tooltip
- * and is read out; the mark can be focused, so the tooltip is reachable with the keyboard.
+ * filled dot (being written), a ring (not written yet) or a cross (not written). What it means is read out; it has
+ * no tooltip, since the platform's tooltips (`interestfor`) only attach to buttons and links.
  */
 export function ExportFileMarkSign(props: {
   exportFileMark: ExportFileMark;
@@ -27,23 +26,16 @@ export function ExportFileMarkSign(props: {
   label?: string;
 }) {
   const { t } = useLingui();
-  const tooltipId = useId();
   const { exportFileMark } = props;
-  const text = props.label ?? t(EXPORT_FILE_MARK_TEXT[exportFileMark]);
   return (
-    <>
-      <span
-        role="img"
-        aria-label={text}
-        tabIndex={0}
-        data-mark={exportFileMark}
-        className={styles.exportFileMarkSign}
-        {...getTooltipProps(tooltipId)}
-      >
-        {exportFileMark === "inFolder" && <Icon name="check" />}
-        {exportFileMark === "notWritten" && <Icon name="close" />}
-      </span>
-      <Tooltip id={tooltipId}>{text}</Tooltip>
-    </>
+    <span
+      role="img"
+      aria-label={props.label ?? t(EXPORT_FILE_MARK_TEXT[exportFileMark])}
+      data-mark={exportFileMark}
+      className={styles.exportFileMarkSign}
+    >
+      {exportFileMark === "inFolder" && <Icon name="check" />}
+      {exportFileMark === "notWritten" && <Icon name="close" />}
+    </span>
   );
 }
