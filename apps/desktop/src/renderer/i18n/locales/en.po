@@ -1638,6 +1638,11 @@ msgstr "all field sessions"
 msgid "Alle Einsätze"
 msgstr "All field sessions"
 
+#. Heading of a box beside the export settings
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Alle Einsätze auf einmal"
+msgstr "All sessions at once"
+
 #. Menu of the project's researchers: entry when every researcher is already chosen
 #: apps/desktop/src/renderer/project/AddPersonMenu.tsx
 msgid "Alle Forschenden stehen schon da"
@@ -1879,6 +1884,11 @@ msgstr "Other device"
 msgid "Anderes Gerät…"
 msgstr "Other device…"
 
+#. Button beside the output folder: opens the system's folder dialog
+#: apps/desktop/src/renderer/project/OutputDirControl.tsx
+msgid "Ändern…"
+msgstr "Change…"
+
 #. Change log: column with the changed values of a step, folded
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "Änderung"
@@ -1889,9 +1899,11 @@ msgstr "Change"
 msgid "Änderungen verwerfen"
 msgstr "Discard changes"
 
+#. Defaults for the export: a file that can be chosen
 #. Heading of the change log of a project
 #. Part of “Projekt und Datensatz”
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
 #: apps/desktop/src/renderer/project/ProjectSettings.tsx
 msgid "Änderungsprotokoll"
 msgstr "Change log"
@@ -2214,6 +2226,15 @@ msgstr "Task “To decide”"
 msgid "aufgenommen {takenAtPlainTimeString}"
 msgstr "taken {takenAtPlainTimeString}"
 
+#. Montage video: label of the choice from 360p to 1080p
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Auflösung"
+msgstr "Resolution"
+
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Auflösung und Bildrate ändern die Montage-ID nicht. Sie stehen in der LIESMICH neben dem Video."
+msgstr "Resolution and frame rate do not change the montage ID. The README (LIESMICH) next to the video states them."
+
 #. Legend of the time axis: name of a shape, or the sentence that explains it
 #. Name of the list in “Anker setzen” that chooses the recording with the known time
 #: apps/desktop/src/renderer/rooms/timeline/Legend.tsx
@@ -2336,6 +2357,11 @@ msgstr "Output out of date"
 msgid "Ausgabe vom {exportDateText} ist <0>veraltet</0>"
 msgstr "Output of {exportDateText} is <0>out of date</0>"
 
+#. Defaults for the export: heading of the group on the folder
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Ausgabeordner"
+msgstr "Output folder"
+
 #. Title of the system's folder dialog that checks an export folder
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Ausgabeordner prüfen"
@@ -2350,6 +2376,11 @@ msgstr "You can output anyway"
 #: apps/desktop/src/renderer/rooms/timeline/FileInspector.tsx
 msgid "Ausgewählte Datei"
 msgstr "Selected file"
+
+#. Quality of the montage video: between small and high
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Ausgewogen"
+msgstr "Balanced"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -2513,6 +2544,11 @@ msgstr "Page Up"
 #: apps/desktop/src/renderer/rooms/transcription/photo/ImageDescriptionField.tsx
 msgid "Bildbeschreibung"
 msgstr "Image description"
+
+#. Montage video: label of the frame rate
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Bilder je Sekunde"
+msgstr "Frames per second"
 
 #. Button at a work note: until when the note applies; {toText}: 10:52, or a point like 9:10
 #: apps/desktop/src/renderer/rooms/transcription/notes/SourceNoteSpanFields.tsx
@@ -3048,6 +3084,10 @@ msgstr "The title must not be empty."
 #: apps/desktop/src/renderer/rooms/timeline/VolumeControl.tsx
 msgid "Der Ton klingt genau wie in der Datei."
 msgstr "The audio sounds exactly as it does in the file."
+
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Der Viewer braucht das Montagevideo."
+msgstr "The viewer needs the montage video."
 
 #. On the card of an anchor whose files have no position on the time axis yet: how the anchor was found and how exactly; {anchorPrecision}: a short length with its unit, like 0,1 s
 #: apps/desktop/src/renderer/rooms/timeline/AnchorCard.tsx
@@ -3877,6 +3917,11 @@ msgstr "Ticked field sessions count in the key figures and the graphic."
 msgid "Einsatztranskript"
 msgstr "Session transcript"
 
+#. Defaults for the export: always included, cannot be switched off
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Einsatztranskript und Begleitprotokoll"
+msgstr "Session transcript and provenance log"
+
 #. Half a sentence after a room's name on what happens there
 #: apps/desktop/src/renderer/shell/rooms.ts
 msgid "Einsatztranskript und Montagevideo erstellen"
@@ -4197,6 +4242,11 @@ msgstr "Esc"
 #: apps/desktop/src/renderer/shell/KeySheet.tsx
 msgid "Esc schließt, was gerade offen ist. Tab und Umschalt+Tab gehen durch alle Bedienelemente."
 msgstr "Esc closes whatever is open. Tab and Shift+Tab move through all controls."
+
+#. How large the montage video becomes; {sizeText}: such as “0,6 GB”
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "etwa {sizeText} je Stunde"
+msgstr "about {sizeText} per hour"
 
 #. Heading of the page that appears instead of the app when it could not load
 #: apps/desktop/src/renderer/shell/pages/Root.tsx
@@ -4574,8 +4624,8 @@ msgid "Für sie gibt es keine Vorschläge für Anker. Alle anderen sind analysie
 msgstr "There are no anchor suggestions for them. All others have been analyzed."
 
 #: apps/desktop/src/renderer/project/Originals.tsx
-msgid "Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner. Das schaltest du beim Ausgeben ein."
-msgstr "For the archive, the output copies the originals and the project file into the folder too. You switch that on when you output."
+msgid "Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner."
+msgstr "For the archive, the output copies the originals and the project file into the folder too."
 
 #. Command in the task “Tagebuch”: shows the whole scan page again after zooming in
 #. Switch above the diary transcription sheet: shows the whole scanned page with all frames instead of only the part framed for this entry
@@ -4668,6 +4718,10 @@ msgstr "deleted"
 #: apps/desktop/src/renderer/project/ChangeLog.tsx
 msgid "gelöschter Einsatz"
 msgstr "deleted session"
+
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Gelten für jeden Einsatz dieses Projekts. Im Raum Ausgabe siehst du dieselben Einstellungen und kannst sie dort ändern."
+msgstr "They apply to every session of this project. The room “Output” shows the same settings, and you can change them there."
 
 #. Citation: offer to look up the DOI of this version; {versionNumber}: such as 0.6.0
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
@@ -4996,6 +5050,11 @@ msgstr "Close notice"
 msgid "Hinzufügen"
 msgstr "Add"
 
+#. Quality of the montage video: a sharp picture, a large file
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Hoch"
+msgstr "High"
+
 #. Room “Transkription” of a session without recordings, diary entries and context, below the heading
 #: apps/desktop/src/renderer/rooms/transcription/EmptyRoomMessage.tsx
 msgid "Hol zuerst Aufnahmen oder Tagebuchseiten ins Material."
@@ -5172,6 +5231,11 @@ msgstr "In the dataset details, everyone who carried a device counts as a creato
 msgid "In den folgenden Scans weiterzählen"
 msgstr "Count on into the following scans"
 
+#. Link below the box on handing the originals over: leads to the part “Vorgaben für die Ausgabe”
+#: apps/desktop/src/renderer/project/Originals.tsx
+msgid "In den Vorgaben für die Ausgabe einschalten"
+msgstr "Switch on in the output defaults"
+
 #. After a search for originals that found none
 #. After a search for originals that found none
 #: apps/desktop/src/renderer/project/Originals.tsx
@@ -5245,6 +5309,10 @@ msgstr "Every change to the project, newest first, with the values before and af
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsHelp.tsx
 msgid "Jede Entscheidung steht mit deiner Begründung im Begleitprotokoll und lässt sich unter „Entschieden“ zurücknehmen. Was auf eine Uhr wartet, klärst du bei den Uhren."
 msgstr "Every decision goes into the provenance log with your reason and can be taken back under “Decided”. What waits for a clock you settle at the clocks."
+
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Jeder Einsatz bekommt darin einen Unterordner mit Datum und Namen."
+msgstr "Each session gets a subfolder in it, with its date and name."
 
 #. Explanation of syncing clocks, first paragraph. “Referenzuhr” and “Anker” are set bold.
 #: apps/desktop/src/renderer/rooms/timeline/DeviceClockHelp.tsx
@@ -5368,6 +5436,11 @@ msgstr "No line of the file lies within {sourceLabel}."
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Kennwerte für den Methodenteil"
 msgstr "Key figures for the methods section"
+
+#. Quality of the montage video: a small file
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Klein"
+msgstr "Small"
 
 #. Badge on a file kept without a time of day on purpose, beside the chronology
 #. Bar above the diary transcription sheet of the room “Transkription”: what is open is a context item
@@ -5650,6 +5723,11 @@ msgstr "If the clock of {deviceLabel} ran in another time zone than the field se
 msgid "Liegen sie richtig, verschmelzen beide zu einem Klang."
 msgstr "When they lie right, both merge into one sound."
 
+#. Defaults for the export: a file that can be chosen
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "LIESMICH"
+msgstr "README (LIESMICH)"
+
 #. Choice of “Skala” in fine alignment: heights as measured
 #: apps/desktop/src/renderer/rooms/timeline/AnchorRefinementControls.tsx
 msgid "linear"
@@ -5795,6 +5873,11 @@ msgstr "Metadata"
 msgid "Metadaten der Datei"
 msgstr "File metadata"
 
+#. Defaults for the export: a file that can be chosen
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Metadaten für Archive (RO-Crate)"
+msgstr "Metadata for archives (RO-Crate)"
+
 #. After the number field “Bezieht sich auf” on the card of a diary entry without a noted time: the number counts minutes before the noted time
 #: apps/desktop/src/renderer/rooms/timeline/diary/LookbackInput.tsx
 msgid "Min. davor"
@@ -5851,6 +5934,10 @@ msgstr "Merge with another device"
 msgid "Mit anderem Gerät zusammenlegen…"
 msgstr "Merge with another device…"
 
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+msgid "Mit diesen Vorgaben gibst du in der Übersicht alle Einsätze in einem Zug aus."
+msgstr "With these defaults you output all sessions in one go from the overview."
+
 #: apps/desktop/src/renderer/project/SessionDetailsForm.tsx
 msgid "Mit einem anderen Tag wandern von Hand eingetragene Uhrzeiten und die Notierzeiten im Tagebuch mit. Zeiten aus Dateien bleiben, wie sie sind."
 msgstr "With another day, times entered by hand and the noted times in the diary move along. Times from files stay as they are."
@@ -5900,7 +5987,11 @@ msgstr "Possible are .srt, .vtt, .json and .tsv (e.g. from Whisper)."
 msgid "Montage und Einsatztranskript"
 msgstr "Montage and session transcript"
 
+#. Defaults for the export: a file that can be chosen
+#. Defaults for the export: heading of the group on the video
 #. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
 #: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 msgid "Montagevideo"
 msgstr "Montage video"
@@ -5928,6 +6019,11 @@ msgstr "After a version is released, this takes a few minutes."
 #: apps/desktop/src/renderer/rooms/material/DeviceDate.tsx
 msgid "Nach der Geräteuhr beginnt die erste Datei am <0>{clockDayText}</0>."
 msgstr "By the device's clock, the first file begins on <0>{clockDayText}</0>."
+
+#. Switch: off, the video runs as long as the session
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Nach Episoden schneiden, Zwischenzeiten weglassen"
+msgstr "Cut by episodes, leave out the gaps"
 
 #. Button beside the tiles of a stack of photos: the photo shown becomes the one on top, which stands for the stack
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackActions.tsx
@@ -6251,6 +6347,11 @@ msgstr "No backups yet. The first one is written on the next closing or after 30
 #: apps/desktop/src/renderer/rooms/transcription/recordingTranscript/RecordingTranscriptBar.tsx
 msgid "Noch keine Zeile"
 msgstr "No line yet"
+
+#. In the field of the output folder while the project has none
+#: apps/desktop/src/renderer/project/OutputDirControl.tsx
+msgid "noch keiner gewählt"
+msgstr "none chosen yet"
 
 #. Heading in the room “Vorschau” of a session whose files have no time of day yet
 #. Heading of the room “Zeitachse” while nothing can be shown on the time axis
@@ -6637,8 +6738,10 @@ msgstr "Without a time, the entry is missing from the session transcript."
 msgid "ORCID iD"
 msgstr "ORCID iD"
 
+#. Defaults for the export: label of the output folder
 #. Table of folders with originals: column with the folder's path
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
 msgid "Ordner"
 msgstr "Folder"
 
@@ -6767,6 +6870,11 @@ msgstr "Check originals"
 #: apps/desktop/src/renderer/rooms/material/openWork.ts
 msgid "Originale suchen…"
 msgstr "Find originals…"
+
+#. Defaults for the export: copies of all originals and of the project file
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Originale und Projektdatei"
+msgstr "Originals and project file"
 
 #. Entry in the application menu (menu bar), named as usual on desktop systems
 #: apps/desktop/src/renderer/shell/menu.ts
@@ -6924,7 +7032,9 @@ msgstr "Only an output folder that was output with a checksum list can be checke
 msgid "Prüfsumme weicht ab."
 msgstr "Checksum differs."
 
+#. Defaults for the export: a file that can be chosen
 #. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
 #: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 msgid "Prüfsummenliste"
 msgstr "Checksum list"
@@ -6938,6 +7048,11 @@ msgstr "Show points"
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
 msgid "Punkte zu entscheiden"
 msgstr "Points to decide"
+
+#. Montage video: label of the quality level
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Qualität"
+msgstr "Quality"
 
 #. Change log: name of a changed field, in front of its value before and after
 #. Change log: name of the area of the project a change was made in
@@ -7166,6 +7281,16 @@ msgstr "Faster"
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionKeyHint.tsx
 msgid "Schneller geht es mit der Tastatur: <0/> hält fest und geht zum nächsten Punkt. <1/> springt weiter, ohne festzuhalten."
 msgstr "The keyboard is faster: <0/> records and goes to the next point. <1/> moves on without recording."
+
+#. Montage video: label of the choice on how it is cut
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Schnitt"
+msgstr "Cut"
+
+#. Defaults for the export: a file that can be chosen
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Schnittliste für DaVinci Resolve"
+msgstr "Edit list for DaVinci Resolve"
 
 #. Screen reader: the tag just typed is already in the list
 #: apps/desktop/src/renderer/ui/TagInput.tsx
@@ -7735,10 +7860,17 @@ msgstr "Title and text disappear from the context. This can be undone."
 
 #. Field calendar, legend: a kind of material
 #. Filter above the list of a session's files; a count follows the word
+#. Montage video: label of the choices on its sound
 #: apps/desktop/src/renderer/project/FieldCalendarLegend.tsx
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
 #: apps/desktop/src/renderer/rooms/material/Filters.tsx
 msgid "Ton"
 msgstr "Audio"
+
+#. Switch: the main sound track mixes all devices instead of using the best one
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Ton aller Geräte mischen"
+msgstr "Mix the sound of all devices"
 
 #. Label of the choice in the room “Transkription” of whose sound runs with the picture of the open recording; the choice follows, like “dieser Aufnahme” or “A-01 ZOOM0001”
 #: apps/desktop/src/renderer/rooms/transcription/recording/AudioSourceChoice.tsx
@@ -8205,7 +8337,9 @@ msgstr "Videos, audio recordings, photos, diary scans and notes, one by one or a
 msgid "Vielleicht rechnet es nur lange. Lädst du es neu, kann fehlen, was du zuletzt getippt hast."
 msgstr "It may just be busy. If you reload it, what you typed last may be missing."
 
+#. Defaults for the export: a file that can be chosen
 #. Progress of an export: name of the work step running right now
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
 #: apps/desktop/src/renderer/rooms/output/exportStepText.ts
 msgid "Viewer"
 msgstr "Viewer"
@@ -8286,6 +8420,13 @@ msgstr "From: here"
 #: apps/desktop/src/renderer/project/Backups.tsx
 msgid "vor neuer Version"
 msgstr "before new version"
+
+#. Heading of the form with the project's export settings
+#. Part of “Projekt und Datensatz”
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
+#: apps/desktop/src/renderer/project/ProjectSettings.tsx
+msgid "Vorgaben für die Ausgabe"
+msgstr "Output defaults"
 
 #. Command in the room “Vorschau” (preview), on the sheet “Alle Tasten” and in the tooltip of its button in the embedded viewer
 #: apps/desktop/src/renderer/rooms/preview/commands.ts
@@ -8433,6 +8574,11 @@ msgstr "Choose an output folder that is closer to the top level."
 msgid "wählen"
 msgstr "select"
 
+#. Button beside the output folder while none is chosen: opens the system's folder dialog
+#: apps/desktop/src/renderer/project/OutputDirControl.tsx
+msgid "Wählen…"
+msgstr "Choose…"
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Während einer Ausgabe lässt sich kein anderes Projekt öffnen."
 msgstr "No other project can be opened during an output."
@@ -8471,6 +8617,11 @@ msgstr "What the picture shows, in your own words. It appears in the session tra
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectSheet.tsx
 msgid "Was auf dem Bild zu sehen ist, in deinen Worten. Steht im Einsatztranskript unter dem Foto und wird in der Suche gefunden."
 msgstr "What the picture shows, in your own words. It appears in the session transcript below the photo and can be found by search."
+
+#. Defaults for the export: heading of the list of files every export writes
+#: apps/desktop/src/renderer/project/OutputDefaultsFiles.tsx
+msgid "Was in den Ordner kommt"
+msgstr "What goes into the folder"
 
 #. Explanation of the task “Tagebuch”, second paragraph. “Kontext” and “Randnotiz” are set bold.
 #: apps/desktop/src/renderer/rooms/timeline/diary/DiaryHelp.tsx
@@ -9211,7 +9362,9 @@ msgstr "To the next line"
 msgid "Zur Stelle"
 msgstr "To current point"
 
+#. Button that leads to the project overview
 #. Link on the “not found” message inside an open project
+#: apps/desktop/src/renderer/project/OutputDefaultsPage.tsx
 #: apps/desktop/src/renderer/shell/pages/NotFound.tsx
 msgid "Zur Übersicht"
 msgstr "Go to the overview"
@@ -9261,6 +9414,11 @@ msgstr "Take back"
 #: apps/desktop/src/renderer/rooms/material/DeviceMerge.tsx
 msgid "Zusammenlegen"
 msgstr "Merge"
+
+#. Switch: the montage video gets a sound track of its own for every device
+#: apps/desktop/src/renderer/project/OutputDefaultsVideo.tsx
+msgid "Zusätzlich eine Tonspur je Gerät"
+msgstr "An additional sound track per device"
 
 #. Table of folders with originals: column with how the files stand
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx

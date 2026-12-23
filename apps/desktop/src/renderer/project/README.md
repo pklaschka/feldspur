@@ -52,9 +52,9 @@ Projekt ohne Einsatz.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
 
-**Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): fünf Teile mit eigener Adresse unter `/project`
-(`/project/dataset`, `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`); `/project`
-allein führt zu den Angaben zum Datensatz. Die Teile stehen wie im Entwurf links in einer Spalte; die Zeichen des
+**Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): sechs Teile mit eigener Adresse unter
+`/project` (`/project/dataset`, `/project/researchers`, `/project/output`, `/project/backups`, `/project/log`,
+`/project/originals`); `/project` allein führt zu den Angaben zum Datensatz. Die Teile stehen wie im Entwurf links in einer Spalte; die Zeichen des
 Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
 
 - **Forschende** (`Researchers.tsx`, `ResearcherDialog.tsx`, `useResearchers.ts`): wer im Feld war, mit Kürzel, ORCID iD
@@ -90,6 +90,12 @@ Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
   Ausgabe stehen. Ein Feld wird gespeichert, wenn man es verlässt, eine Auswahl sofort; jede Speicherung ist ein
   Schritt für Rückgängig, und das Formular folgt, wenn Rückgängig das Projekt ändert.
 
+- **Vorgaben für die Ausgabe** (`OutputDefaultsPage.tsx`, Entwurf `projekt-vorgaben`): Ausgabeordner, Montagevideo
+  (`OutputDefaultsVideo.tsx`) und welche Dateien in den Ordner kommen (`OutputDefaultsFiles.tsx`). Jede Wahl speichert
+  sofort und ist ein Schritt für Rückgängig (`useExportDefaults.ts`). Der Raum „Ausgabe“ zeigt und ändert dieselben
+  Werte mit eigenen Bausteinen, weil Räume und Projekt einander nicht einbinden; dass der Viewer nicht ohne
+  Montagevideo geht, setzt der Hauptprozess durch. Anders als im Entwurf ist das Montagevideo wählbar.
+
 - `DatasetFields.tsx`: die acht Felder in drei Gruppen, gemeinsam für Projekt und Einsatz. Welche Felder es gibt,
   steht in `packages/media/src/dataset.ts`.
 - `PeopleField.tsx`: Personen als Zeilen mit Name und ORCID iD (eine Zeile in `PersonRow.tsx`, die Zeilen und ihre
@@ -101,5 +107,5 @@ Entwurfs vor den Einträgen fehlen, weil `ui` sie nicht hat (Abweichung).
 - `SessionDataset.tsx`: der Teil der Einsatzdaten für das, was nur für einen Einsatz gilt. Leere Felder zeigen
   kursiv, was aus dem Projekt gilt.
 
-Die Vorgaben für die Ausgabe aus dem Entwurf kommen mit Stufe 8, in der der Raum „Ausgabe“ entsteht. Vor dem Bau den Abschnitt
-„Start, Übersicht, Projekt und Datensatz“ in `docs/redesign/bestandsliste.md` an der laufenden v0.5.0 gegenprüfen.
+Vor einem Umbau den Abschnitt „Start, Übersicht, Projekt und Datensatz“ in `docs/redesign/bestandsliste.md` an der
+laufenden v0.5.0 gegenprüfen.

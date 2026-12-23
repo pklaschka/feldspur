@@ -1,0 +1,20 @@
+/* The group “Montagevideo” of the page “Vorgaben für die Ausgabe” (`OutputDefaultsVideo.tsx`). */
+@layer app {
+  /* The quality levels and the size they lead to. */
+  .quality {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  /* A switch is lower than a field, so the label beside it stands higher (`--label-drop` of `Field`). */
+  .switches {
+    --label-drop: 1px;
+  }
+
+  .sizePerHour {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

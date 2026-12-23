@@ -13,6 +13,7 @@ import { MATERIAL_STATES } from "./material.tsx";
 import { PREVIEW_ROOM_STATES } from "./preview-room.tsx";
 import { TIMELINE_STATES } from "./timeline.tsx";
 import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
+import { PROJECT_OUTPUT_STATES } from "./projectOutputStates.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
 import { TRANSCRIPTION_ROOM_STATES } from "./transcription-room.tsx";
@@ -244,6 +245,7 @@ export const STATES: readonly GalleryState[] = [
   ...SESSION_STATES,
   ...RESEARCHER_STATES,
   ...PROJECT_ORIGINALS_STATES,
+  ...PROJECT_OUTPUT_STATES,
   {
     id: "session-unknown",
     group: "shell",

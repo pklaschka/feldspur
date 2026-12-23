@@ -1,9 +1,9 @@
 /**
  * “Projekt und Datensatz”: what belongs to the project as a whole, in parts with an address each (`/project/dataset`,
- * `/project/researchers`, `/project/backups`, `/project/log`, `/project/originals`): the dataset details, the
- * researchers, the backups, the change log and the original files. The router hangs the parts below `/project`; this
- * file draws the navigation at the side and leaves the place beside it to the part that is open. The defaults for the
- * export come with the stage in which the room “Ausgabe” is built.
+ * `/project/researchers`, `/project/output`, `/project/backups`, `/project/log`, `/project/originals`): the dataset
+ * details, the researchers, the defaults for the export, the backups, the change log and the original files. The router
+ * hangs the parts below `/project`; this file draws the navigation at the side and leaves the place beside it to the
+ * part that is open.
  */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -20,6 +20,8 @@ const PART_LABEL = {
   dataset: msg({ comment: "Part of “Projekt und Datensatz”", message: "Angaben zum Datensatz" }),
   /** Who was in the field and which devices they carried. */
   researchers: msg({ comment: "Part of “Projekt und Datensatz”", message: "Forschende" }),
+  /** What every export writes, how and into which folder. */
+  output: msg({ comment: "Part of “Projekt und Datensatz”", message: "Vorgaben für die Ausgabe" }),
   /** The backups of the project. */
   backups: msg({ comment: "Part of “Projekt und Datensatz”", message: "Sicherungen" }),
   /** The log of everything that was changed in the project. */

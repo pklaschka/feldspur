@@ -6,6 +6,7 @@
  * The values come from the main process (`apps/desktop/src/main/project-originals.ts`).
  */
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { Link } from "@tanstack/react-router";
 import type { FileCheckRun, OriginalsSearch, ProjectOriginals } from "../../shared/api.ts";
 import { ErrorNote, getMismatchText } from "../errors/index.ts";
 import { formatDateTime } from "../i18n/index.ts";
@@ -91,10 +92,14 @@ function OriginalsHints(props: { hasNoOriginals: boolean }) {
       )}
       <Sheet quiet heading={<Trans comment="Heading of a box beside the originals">Originale mitgeben</Trans>}>
         <p>
-          <Trans>
-            Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner. Das schaltest du beim
-            Ausgeben ein.
-          </Trans>
+          <Trans>Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner.</Trans>
+        </p>
+        <p>
+          <Link to="/project/output">
+            <Trans comment="Link below the box on handing the originals over: leads to the part “Vorgaben für die Ausgabe”">
+              In den Vorgaben für die Ausgabe einschalten
+            </Trans>
+          </Link>
         </p>
       </Sheet>
     </aside>
