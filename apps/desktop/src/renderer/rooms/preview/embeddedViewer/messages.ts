@@ -12,7 +12,7 @@
  * (`montagePosition.ts`, `rememberedPreviewView.ts`).
  */
 import type { AppliedVolume } from "@feldspur/core/volume";
-import type { ViewerActionName, ViewerListeningSettings, ViewerViewState } from "@feldspur/media/viewer-runtime";
+import type { ViewerActionName, ViewerPlaybackSettings, ViewerViewState } from "@feldspur/media/viewer-runtime";
 import type { SessionPreview } from "../../../../shared/api.ts";
 
 /**
@@ -43,7 +43,7 @@ export interface LoadEmbeddedViewerMessage {
    */
   takesFocusAtCurrentLine: boolean;
   /** Speed, volume, solo and mute as they were last set; `null`: never set since the app started. */
-  listeningSettings: ViewerListeningSettings | null;
+  playbackSettings: ViewerPlaybackSettings | null;
   /** Address of each original (`useMediaAddress`) by source id, so the gallery can put stand-ins there. */
   mediaAddressBySourceId: Record<string, string>;
   /** Volume as set on the time axis (`getAppliedVolumeOfSource`), by source id; missing: unchanged. */
@@ -89,7 +89,7 @@ export type EmbeddedViewerToRoomMessage =
    */
   | { type: "viewChanged"; viewerViewState: ViewerViewState; isPlaying: boolean }
   /** Speed, volume, solo or mute was changed in the frame. */
-  | { type: "listeningChanged"; listeningSettings: ViewerListeningSettings }
+  | { type: "playbackSettingsChanged"; playbackSettings: ViewerPlaybackSettings }
   /** The column “Kontext” was opened or closed in the frame. */
   | { type: "contextShown"; isShowing: boolean }
   /**

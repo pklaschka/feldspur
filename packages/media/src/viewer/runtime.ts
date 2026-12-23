@@ -34,11 +34,14 @@ export interface ViewerHost {
    */
   handlesShortcuts?: boolean;
   /** Called whenever someone changed how the viewer sounds or how fast it plays. */
-  onListeningChange?: (listeningSettings: ViewerListeningSettings) => void;
+  onPlaybackSettingsChange?: (playbackSettings: ViewerPlaybackSettings) => void;
 }
 
-/** How someone listens to the montage in the viewer: speed, volume, and the device tracks switched to S and M. */
-export interface ViewerListeningSettings {
+/**
+ * How the montage sounds and how fast it plays in the viewer: speed, volume, and the device tracks switched to S and
+ * M. Whether it plays and where it stands is not part of it.
+ */
+export interface ViewerPlaybackSettings {
   /** 1 is real time. */
   playbackRate: number;
   /** 0 … 1. */
@@ -170,8 +173,8 @@ export interface ViewerHandle {
   seek: (seconds: number, options?: SeekOptions) => void;
   /** Restores a view seen before, without animation. */
   restore: (viewerViewState: ViewerViewState) => void;
-  /** Takes over remembered listening settings; tracks that are not there any more are left out. */
-  restoreListeningSettings: (listeningSettings: ViewerListeningSettings) => void;
+  /** Takes over remembered playback settings; tracks that are not there any more are left out. */
+  restorePlaybackSettings: (playbackSettings: ViewerPlaybackSettings) => void;
   /** Opens or closes the context column; without argument it toggles. */
   toggleContext: (shouldOpen?: boolean) => void;
 }
@@ -1388,7 +1391,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const toggleMute = () => {
     state.userMuted = !state.userMuted;
     applyVolume();
-    reportListeningSettings();
+    reportPlaybackSettings();
   };
   getElement("mute").addEventListener("click", toggleMute);
   /** Tells the style how far the volume slider is filled: Chromium offers no part of its own for that. */
@@ -1400,7 +1403,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     showVolume();
     state.volume = Number((event.target as HTMLInputElement).value) / 100;
     applyVolume();
-    reportListeningSettings();
+    reportPlaybackSettings();
   });
   getElement("tracks-button").addEventListener("click", () => {
     const isOpen = getElement("stage").dataset.tracks !== "open";
@@ -1718,12 +1721,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     host?.mix(custom ? getWantedTracks() : null);
     applyVolume();
     restartEngine();
-    reportListeningSettings();
+    reportPlaybackSettings();
   }
-  function reportListeningSettings() {
+  function reportPlaybackSettings() {
     const getTitles = (laneIndexes: Set<number>) =>
       lanes.filter((_, laneIndex) => laneIndexes.has(laneIndex)).map((laneRow) => laneRow.lane.title);
-    host?.onListeningChange?.({
+    host?.onPlaybackSettingsChange?.({
       playbackRate: state.rate,
       volume: state.volume,
       isMuted: state.userMuted,
@@ -1731,17 +1734,17 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       mutedTrackTitles: getTitles(state.mute),
     });
   }
-  function restoreListeningSettings(listeningSettings: ViewerListeningSettings) {
-    state.userMuted = listeningSettings.isMuted;
-    state.volume = listeningSettings.volume;
-    getElement<HTMLInputElement>("volume").value = String(Math.round(listeningSettings.volume * 100));
+  function restorePlaybackSettings(playbackSettings: ViewerPlaybackSettings) {
+    state.userMuted = playbackSettings.isMuted;
+    state.volume = playbackSettings.volume;
+    getElement<HTMLInputElement>("volume").value = String(Math.round(playbackSettings.volume * 100));
     showVolume();
     lanes.forEach(({ lane }, laneIndex) => {
       if (lane.audio <= 0) return;
-      if (listeningSettings.soloTrackTitles.includes(lane.title)) state.solo.add(laneIndex);
-      if (listeningSettings.mutedTrackTitles.includes(lane.title)) state.mute.add(laneIndex);
+      if (playbackSettings.soloTrackTitles.includes(lane.title)) state.solo.add(laneIndex);
+      if (playbackSettings.mutedTrackTitles.includes(lane.title)) state.mute.add(laneIndex);
     });
-    if (RATES.includes(listeningSettings.playbackRate)) setRate(listeningSettings.playbackRate);
+    if (RATES.includes(playbackSettings.playbackRate)) setRate(playbackSettings.playbackRate);
     applyMix();
   }
   const hearAllTracks = () => {
@@ -2245,7 +2248,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     run,
     seek,
     restore,
-    restoreListeningSettings,
+    restorePlaybackSettings,
     toggleContext,
     setView,
     mix: applyMix,

@@ -1,11 +1,15 @@
 /**
- * The playhead of the montage player: where in the montage the playback stands, in ms from its start. It runs by the
- * time it is told (`performance.now()` of the page), never by a media element: the originals are kept in step with it.
+ * Controls the playhead of the montage player: where in the montage the playback stands, in ms from its start. It draws
+ * nothing (the visible mark is `#playhead` of the viewer). The playhead runs by the time the controller is told
+ * (`performance.now()` of the page), never by a media element: the originals are kept in step with it.
  * Pure, without a timer of its own; the player advances it at every frame (`montagePreviewPlayer.ts`).
  */
 
-/** The playhead of a montage of a given length. It stands at the start and is paused until it is started. */
-export class MontagePlayhead {
+/**
+ * Starts, stops and moves the playhead of a montage of a given length. The playhead stands at the start and is paused
+ * until it is started.
+ */
+export class MontagePlayheadController {
   readonly #durationMs: number;
   #positionMontageMs = 0;
   #playbackRate = 1;

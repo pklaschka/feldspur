@@ -601,20 +601,20 @@ describe("room “Vorschau”: the embedded viewer", () => {
 
   it("hands speed, volume, solo and mute back to a frame that starts anew; another session gets no tracks", async () => {
     const { frameStandIn } = await openRoomWithFrame();
-    const listeningSettings = {
+    const playbackSettings = {
       playbackRate: 1.5,
       volume: 0.4,
       isMuted: false,
       soloTrackTitles: ["Kamera Stativ"],
       mutedTrackTitles: [],
     };
-    await sayFromFrame(frameStandIn, { type: "listeningChanged", listeningSettings });
+    await sayFromFrame(frameStandIn, { type: "playbackSettingsChanged", playbackSettings });
     // When: the frame is loaded again, as after every change of the session
     await sayFromFrame(frameStandIn, { type: "ready" });
-    expect(getLoadMessages(frameStandIn).at(-1)!.listeningSettings).toEqual(listeningSettings);
+    expect(getLoadMessages(frameStandIn).at(-1)!.playbackSettings).toEqual(playbackSettings);
     // When: the stores of the rooms are emptied, as when the session changes
     resetRoomStores();
-    expect(preview.get().viewerListeningSettings).toEqual({ ...listeningSettings, soloTrackTitles: [] });
+    expect(preview.get().viewerPlaybackSettings).toEqual({ ...playbackSettings, soloTrackTitles: [] });
   });
 
   it("never shows the preview of the session before under the next one, nor remembers its place there", async () => {

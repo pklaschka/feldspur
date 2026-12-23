@@ -24,7 +24,7 @@ const createLoadMessage = (given: Partial<LoadEmbeddedViewerMessage> = {}): Load
   sessionPreview: SESSION_PREVIEW,
   viewerViewState: null,
   takesFocusAtCurrentLine: false,
-  listeningSettings: null,
+  playbackSettings: null,
   mediaAddressBySourceId: {},
   appliedVolumeBySourceId: {},
   missingSourceIds: [],

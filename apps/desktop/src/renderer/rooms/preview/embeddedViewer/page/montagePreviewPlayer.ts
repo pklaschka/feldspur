@@ -3,7 +3,7 @@
  * would stand in the montage video, with tags over the picture that say what runs. Nothing is rendered.
  *
  * To the viewer's script the playback looks like a `<video>` (`videoStandIn.ts`). Inside, a playhead of its own sets
- * the pace (`montagePlayhead.ts`), and the media elements of the originals are kept in step with it
+ * the pace (`montagePlayheadController.ts`), and the media elements of the originals are kept in step with it
  * (`montageMediaElements.ts`) instead of setting the time themselves. The tags over the picture come from
  * `montageStage.ts`.
  */
@@ -12,7 +12,7 @@ import type { ViewerHost } from "@feldspur/media/viewer-runtime";
 import type { MontagePreview } from "../../../../../shared/api.ts";
 import { MontageMediaElements, type MontageOriginals, type MontageSoundSettings } from "./montageMediaElements.ts";
 import { getMontageMomentAt } from "./montageMoment.ts";
-import { MontagePlayhead } from "./montagePlayhead.ts";
+import { MontagePlayheadController } from "./montagePlayheadController.ts";
 import { MontageStage } from "./montageStage.ts";
 import { createVideoStandIn } from "./videoStandIn.ts";
 
@@ -42,17 +42,17 @@ export interface MontagePreviewPlayer extends ViewerHost {
  */
 function createStageSync(
   input: MontagePreviewPlayerInput,
-  montagePlayhead: MontagePlayhead,
+  montagePlayheadController: MontagePlayheadController,
   soundSettings: Readonly<MontageSoundSettings>,
 ): () => void {
   const { stageElement, montagePreview, montageOriginals, onUnplayable } = input;
   const montageStage = new MontageStage(stageElement, montagePreview);
   const syncStage = () => {
-    const montageMs = montagePlayhead.positionMontageMs;
+    const montageMs = montagePlayheadController.positionMontageMs;
     const montageMoment = getMontageMomentAt(montagePreview, montageMs);
     montageMediaElements.playMoment(montageMoment, montageStage.getVideoCells(montageMoment.videos.length), {
-      isPlaying: montagePlayhead.isPlaying,
-      playbackRate: montagePlayhead.playbackRate,
+      isPlaying: montagePlayheadController.isPlaying,
+      playbackRate: montagePlayheadController.playbackRate,
       ...soundSettings,
     });
     montageStage.show(montageMoment, montageMs, (sourceId) => montageMediaElements.getOriginalProblem(sourceId));
@@ -71,14 +71,14 @@ function createStageSync(
  */
 function createPlayPause(
   frameWindow: Window,
-  montagePlayhead: MontagePlayhead,
+  montagePlayheadController: MontagePlayheadController,
   syncStage: () => void,
   emitVideoEvent: (eventName: string) => void,
 ): { play: () => void; pause: () => void } {
   let animationFrameId = 0;
   let syncedAtMs = 0;
   const runOneFrame = (nowMs: number) => {
-    if (montagePlayhead.advanceTo(nowMs)) {
+    if (montagePlayheadController.advanceTo(nowMs)) {
       syncStage();
       emitVideoEvent("pause");
       emitVideoEvent("ended");
@@ -92,8 +92,8 @@ function createPlayPause(
   };
   return {
     play: () => {
-      if (montagePlayhead.isPlaying) return;
-      montagePlayhead.start(frameWindow.performance.now());
+      if (montagePlayheadController.isPlaying) return;
+      montagePlayheadController.start(frameWindow.performance.now());
       syncedAtMs = 0;
       syncStage();
       emitVideoEvent("play");
@@ -101,8 +101,8 @@ function createPlayPause(
       animationFrameId = frameWindow.requestAnimationFrame(runOneFrame);
     },
     pause: () => {
-      if (!montagePlayhead.isPlaying) return;
-      montagePlayhead.stop(frameWindow.performance.now());
+      if (!montagePlayheadController.isPlaying) return;
+      montagePlayheadController.stop(frameWindow.performance.now());
       frameWindow.cancelAnimationFrame(animationFrameId);
       syncStage();
       emitVideoEvent("pause");
@@ -116,19 +116,19 @@ function createPlayPause(
  */
 export function createMontagePreviewPlayer(input: MontagePreviewPlayerInput): MontagePreviewPlayer {
   const frameWindow = input.stageElement.ownerDocument.defaultView ?? window;
-  const montagePlayhead = new MontagePlayhead(input.montagePreview.durationMs);
+  const montagePlayheadController = new MontagePlayheadController(input.montagePreview.durationMs);
   const soundSettings: MontageSoundSettings = { volume: 1, isMuted: false, audibleAudioTrackIndexes: null };
   const videoEvents = new EventTarget();
   const emitVideoEvent = (eventName: string) => videoEvents.dispatchEvent(new Event(eventName));
-  const syncStage = createStageSync(input, montagePlayhead, soundSettings);
-  const { play, pause } = createPlayPause(frameWindow, montagePlayhead, syncStage, emitVideoEvent);
+  const syncStage = createStageSync(input, montagePlayheadController, soundSettings);
+  const { play, pause } = createPlayPause(frameWindow, montagePlayheadController, syncStage, emitVideoEvent);
 
   // The stage shows the first moment without playing.
   syncStage();
 
   return {
     video: createVideoStandIn({
-      montagePlayhead,
+      montagePlayheadController,
       soundSettings,
       videoEvents,
       emitVideoEvent,

@@ -183,7 +183,7 @@ interface ShownViewer {
  */
 function showViewer(
   cut: keyof typeof SEGMENTS_BY_CUT = "realtime",
-  hostOptions: Pick<ViewerHost, "handlesShortcuts" | "onListeningChange"> = {},
+  hostOptions: Pick<ViewerHost, "handlesShortcuts" | "onPlaybackSettingsChange"> = {},
   lineSecondsList: readonly number[] = LINE_SECONDS,
   diaryEntryReferredRanges: ViewerData["diaryEntryReferredRanges"] = [DIARY_ENTRY_REFERRED_RANGE],
   firstLineText = "Zeile 1",
@@ -870,10 +870,10 @@ describe("Viewer: what the search finds", () => {
   });
 });
 
-describe("Viewer in the app: listening settings", () => {
+describe("Viewer in the app: playback settings", () => {
   it("reports speed, volume, solo and mute, and a new viewer takes them over", () => {
-    const onListeningChange = vi.fn<NonNullable<ViewerHost["onListeningChange"]>>();
-    const { viewer } = showViewer("realtime", { onListeningChange });
+    const onPlaybackSettingsChange = vi.fn<NonNullable<ViewerHost["onPlaybackSettingsChange"]>>();
+    const { viewer } = showViewer("realtime", { onPlaybackSettingsChange });
     // When: faster, quieter, one track solo, the other mute, and all sound off
     viewer.run("speedUp");
     const volumeSlider = getElement<HTMLInputElement>("volume");
@@ -883,8 +883,8 @@ describe("Viewer in the app: listening settings", () => {
     getDeviceTrackRow(0).querySelector<HTMLElement>(".mute")!.click();
     getElement("mute").click();
     // Then: the app hears it
-    const listeningSettings = onListeningChange.mock.lastCall![0];
-    expect(listeningSettings).toEqual({
+    const playbackSettings = onPlaybackSettingsChange.mock.lastCall![0];
+    expect(playbackSettings).toEqual({
       playbackRate: 1.25,
       volume: 0.4,
       isMuted: true,
@@ -893,9 +893,9 @@ describe("Viewer in the app: listening settings", () => {
     });
     // When: a new viewer gets them, with a track that is gone
     const restored = showViewer();
-    restored.viewer.restoreListeningSettings({
-      ...listeningSettings,
-      soloTrackTitles: [...listeningSettings.soloTrackTitles, "Verkaufte Kamera"],
+    restored.viewer.restorePlaybackSettings({
+      ...playbackSettings,
+      soloTrackTitles: [...playbackSettings.soloTrackTitles, "Verkaufte Kamera"],
     });
     // Then: it sounds and looks the same
     expect(restored.video).toMatchObject({ playbackRate: 1.25, volume: 0.4, muted: true });

@@ -81,21 +81,21 @@ function createPlayer(
 function startViewer(
   frameWindow: Window,
   montagePreviewPlayer: MontagePreviewPlayer,
-  { listeningSettings: rememberedListeningSettings, viewerViewState }: LoadEmbeddedViewerMessage,
+  { playbackSettings: rememberedPlaybackSettings, viewerViewState }: LoadEmbeddedViewerMessage,
   sendToRoom: SendToRoom,
 ): ViewerHandle {
-  let isListeningRestored = false;
+  let hasRestoredPlaybackSettings = false;
   // There is no video file to grant in the app: the player plays the device tracks itself.
   runViewer(() => Promise.reject(createBugError("rooms/preview", "the embedded viewer has no video file to read")), {
     ...montagePreviewPlayer,
-    onListeningChange: (listeningSettings) => {
+    onPlaybackSettingsChange: (playbackSettings) => {
       // While the viewer starts it reports its own defaults: those are not what someone chose.
-      if (isListeningRestored) sendToRoom({ type: "listeningChanged", listeningSettings });
+      if (hasRestoredPlaybackSettings) sendToRoom({ type: "playbackSettingsChanged", playbackSettings });
     },
   });
   const viewerHandle = getViewerHandle(frameWindow);
-  if (rememberedListeningSettings) viewerHandle.restoreListeningSettings(rememberedListeningSettings);
-  isListeningRestored = true;
+  if (rememberedPlaybackSettings) viewerHandle.restorePlaybackSettings(rememberedPlaybackSettings);
+  hasRestoredPlaybackSettings = true;
   if (viewerViewState) viewerHandle.restore(viewerViewState);
   return viewerHandle;
 }

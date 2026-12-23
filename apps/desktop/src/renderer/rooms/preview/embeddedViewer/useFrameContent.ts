@@ -97,14 +97,14 @@ export function useFrameContent(
   /** Hands the waiting frame the preview the room has (if any), at the view remembered for the session. */
   const loadIntoFrame = () => {
     if (!sessionPreview || !embeddedViewerSources) return;
-    const { rememberedPreviewView, isShowingContext, isAwayEditing, viewerListeningSettings } = preview.get();
+    const { rememberedPreviewView, isShowingContext, isAwayEditing, viewerPlaybackSettings } = preview.get();
     frameState.current = { shownSessionPreview: sessionPreview, shownLoadKey: loadKey, isWaitingForLoad: false };
     sendToEmbeddedViewer({
       type: "load",
       sessionPreview,
       viewerViewState: rememberedPreviewView && toViewerViewState(sessionPreview, rememberedPreviewView),
       takesFocusAtCurrentLine: askForFocusAtLoad(isAwayEditing),
-      listeningSettings: viewerListeningSettings,
+      playbackSettings: viewerPlaybackSettings,
       ...embeddedViewerSources,
       tooltipByViewerAction,
     });

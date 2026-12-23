@@ -6,7 +6,7 @@
  */
 import { isMontageMode, type MontageMode } from "@feldspur/core/montage";
 import { createRoomStore, readStored, writeStored } from "../../platform/index.ts";
-import type { ViewerListeningSettings } from "@feldspur/media/viewer-runtime";
+import type { ViewerPlaybackSettings } from "@feldspur/media/viewer-runtime";
 import type { RememberedPreviewView } from "./rememberedPreviewView.ts";
 
 /** What the room remembers while a session is open. */
@@ -21,7 +21,7 @@ export interface PreviewState {
    * How the montage is listened to (speed, volume, solo, mute): the frame starts anew with every change of the session
    * and every visit of the room, and the sound shall not jump back to full volume then. `null`: never changed.
    */
-  viewerListeningSettings: ViewerListeningSettings | null;
+  viewerPlaybackSettings: ViewerPlaybackSettings | null;
   /**
    * The room was left through the pencil at a line or “Uhr abgleichen”: when it opens again, the focus goes to the
    * current line of the session transcript.
@@ -33,8 +33,8 @@ export interface PreviewState {
 export type PreviewEvent =
   /** The frame reported what is seen, or a jump target named where to open. */
   | { type: "rememberView"; rememberedPreviewView: RememberedPreviewView }
-  /** The frame reported other settings for listening. */
-  | { type: "rememberListening"; viewerListeningSettings: ViewerListeningSettings }
+  /** The frame reported other playback settings. */
+  | { type: "rememberPlaybackSettings"; viewerPlaybackSettings: ViewerPlaybackSettings }
   /** The switch “Zwischenzeiten überspringen” was turned. */
   | { type: "switchMontageMode"; montageMode: MontageMode }
   /** The column “Kontext” was opened. */
@@ -59,7 +59,8 @@ function getStoredMontageMode(): MontageMode {
 /** The next state of the room after an event. */
 function stepPreview(state: PreviewState, event: PreviewEvent): PreviewState {
   if (event.type === "rememberView") return { ...state, rememberedPreviewView: event.rememberedPreviewView };
-  if (event.type === "rememberListening") return { ...state, viewerListeningSettings: event.viewerListeningSettings };
+  if (event.type === "rememberPlaybackSettings")
+    return { ...state, viewerPlaybackSettings: event.viewerPlaybackSettings };
   if (event.type === "switchMontageMode")
     // The other montage has another length: the section zoomed in on would be another one there, and back again.
     return {
@@ -86,16 +87,16 @@ export const preview = createRoomStore<PreviewState, PreviewEvent>(
     rememberedPreviewView: null,
     montageMode: getStoredMontageMode(),
     isShowingContext: readStored(CONTEXT_STORAGE_KEY) === STORED_TRUE,
-    viewerListeningSettings: null,
+    viewerPlaybackSettings: null,
     isAwayEditing: false,
   },
   stepPreview,
-  ({ montageMode, isShowingContext, viewerListeningSettings }) => ({
+  ({ montageMode, isShowingContext, viewerPlaybackSettings }) => ({
     montageMode,
     isShowingContext,
     // The device tracks belong to the session: another one may have a camera of the same name.
-    viewerListeningSettings: viewerListeningSettings && {
-      ...viewerListeningSettings,
+    viewerPlaybackSettings: viewerPlaybackSettings && {
+      ...viewerPlaybackSettings,
       soloTrackTitles: [],
       mutedTrackTitles: [],
     },
