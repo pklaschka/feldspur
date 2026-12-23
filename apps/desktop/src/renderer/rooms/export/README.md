@@ -6,9 +6,9 @@ und allem, was danach zu sagen ist: fertig, veraltet, angehalten, abgebrochen, g
 **Nach außen** (`index.ts`): die Raum-Komponente `ExportRoom`, die Befehle `EXPORT_COMMANDS`, die Karte der laufenden
 Ausgabe für die Leiste (`ExportRunCard`), die offenen Punkte des Raums (`getExportOpenWorkGroups`) und
 `EXPORT_STEP_TEXT`, die Namen der Arbeitsschritte einer Ausgabe; dazu die Ordnerprüfung, die überall gilt:
-`useStartExportFolderCheckFunction` und `ExportFolderCheckOutcomeDialog` (einmal im Rahmen). Der Hauptprozess meldet den laufenden Schritt als
-Schlüssel (`ExportProgress.step`, Liste `EXPORT_STEPS` in `packages/media/src/export-steps.ts`); den Namen schreibt die
-Oberfläche.
+`useStartExportFolderCheckFunction` und `ExportFolderCheckOutcomeDialog` (einmal im Rahmen). Der Hauptprozess meldet
+den laufenden Schritt als Schlüssel (`ExportProgress.step`, Liste `EXPORT_STEPS` in
+`packages/media/src/export-steps.ts`); den Namen schreibt die Oberfläche.
 
 **Aufbau:** `Room.tsx` lädt die Übersicht (`SessionExportOverview`) und zeigt Gerippe oder Fehler; `ExportRoomContent`
 setzt Leiste (`ExportDirBar`), Liste der Dateien (`ExportFileList`) und Statusspalte (`ExportStatusColumn`) zusammen.
@@ -32,7 +32,7 @@ Videoeinstellungen sind die Vorgaben des Projekts (`ProjectExportDefaults`) und 
 | `Room.tsx`, `ExportRoomContent.tsx`                                                                                   | lädt, setzt zusammen und gibt der Karte den Fokus, wenn eine Ausgabe beginnt oder endet |
 | `exportRoomState.ts`                                                                                                  | der eine Zustand des Raums                                                              |
 | `exportFileListRows.ts`, `exportFileRows.ts`                                                                          | was jede Zeile zeigt; die elf Zeilen mit Gruppe, Zeichen, Name und Zweck                |
-| `ExportDirBar.tsx`                                                                                                    | Leiste mit dem Ordner des Einsatzes und „Ausgabeordner ändern…“                         |
+| `ExportDirBar.tsx`, `sessionDirPath.ts`                                                                               | Leiste mit dem Ordner des Einsatzes, sein ganzer Pfad, „Ausgabeordner ändern…“          |
 | `ExportFileList.tsx`, `ExportFileRow.tsx`, `ExportFilePurpose.tsx`, `ExportFileProgressMarkSign.tsx`                  | Liste, Zeile, Zweck mit Zahlen, Zeichen für den Stand einer Datei                       |
 | `MontageVideoSettings.tsx`, `MontageAudioMenu.tsx`                                                                    | Auflösung, Bilder je Sekunde, Qualität, Schnitt und Ton an der Zeile „Montagevideo“     |
 | `OriginalsCheckedRow.tsx`                                                                                             | die Zeile „Originale geprüft“ während und direkt nach einer Ausgabe                     |
