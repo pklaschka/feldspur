@@ -10,46 +10,49 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 
 ## Aufbau
 
-| Datei                    | Was                                                                                                                                                        |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `router.tsx`             | Nur die Adressen: welche Seite hinter welcher steht und was vorher geladen wird                                                                            |
-| `pages/`                 | Je Adresse eine Seite: Start, Rahmen, Übersicht, Projekt, Einsatz mit Raum, nicht gefunden                                                                 |
-| `Frame.tsx`              | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite                                                                       |
-| `Rail.tsx`               | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“, „Handbuch“, die Version und „Zitieren“                                            |
-| `ProjectMenu.tsx`        | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog                                                             |
-| `SessionHead.tsx`        | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                                                                                   |
-| `PageHead.tsx`           | Schlichter Kopf (Übersicht, Projekt) und `HeaderTools`: im Einsatz „N offen“, Rückgängig, Wiederholen, Suche, Hilfe                                        |
-| `OpenWorkButton.tsx`     | Knopf „N offen“ / „Nichts offen“ im Kopf eines Einsatzes vor Rückgängig, F6; öffnet die Liste „Offen“                                                      |
-| `OpenWorkSheet.tsx`      | Die Liste „Offen“: offene Aufgaben aller Räume in Gruppen, je mit Link an ihre Stelle, darunter die eigenen Notizen (nicht gezählt)                        |
-| `useOpenWork.ts`         | Sammelt die offenen Aufgaben der Räume (`RoomEntry.getOpenWorkGroups`) mit Ansicht und Ausgabestand des Einsatzes und zählt sie                            |
-| `History.tsx`            | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                                                                               |
-| `history.ts`             | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                                                                                     |
-| `Search.tsx`             | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                                                                                    |
-| `SearchResults.tsx`      | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                                                                               |
-| `search.ts`              | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                                                                               |
-| `searchQuery.ts`         | Uhrzeiten in der Anfrage; Wörter vergleichen und Treffer markieren steht in `platform` (`text.ts`)                                                         |
-| `jumpTarget.ts`          | Eine Stelle in einem Einsatz als Teil der Adresse: Ort (Raum, bei der Zeitachse mit Aufgabe) und `?source=…&at=…`                                          |
-| `useOpenRoomId.ts`       | Welcher Raum offen ist, aus `$room` oder der eigenen Route der Zeitachse                                                                                   |
-| `useSeekToJumpTarget.ts` | Die Stelle in der Adresse setzt den gemeinsamen Abspielstand dorthin, in jedem Raum (Suche, Feldkalender, „Zeigen“)                                        |
-| `HelpMenu.tsx`           | Das „?“ im Kopf: Handbuch, Alle Tasten, Sprache, Feldspur zitieren                                                                                         |
-| `Help.tsx`               | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                                                                              |
-| `KeySheet.tsx`           | Blatt „Alle Tasten“ (F1), gelesen aus dem Befehlsregister                                                                                                  |
-| `Citation.tsx`           | Dialog „Feldspur zitieren“                                                                                                                                 |
-| `CitationLookupNote.tsx` | Hinweis unter dem Zitat: welche DOI es trägt, Nachschlagen der Versions-DOI bei Zenodo und was daraus wurde                                                |
-| `help.ts`                | Adresse des Handbuchs je Raum, Ordnung der Befehle auf dem Tastenblatt                                                                                     |
-| `menu.ts`                | Das Anwendungsmenü (Menüleiste) aus den Befehlen, in der Sprache der Oberfläche                                                                            |
-| `NativeMenu.tsx`         | Schickt das Menü an den Hauptprozess und führt aus, was dort gewählt wird (einmal an der Wurzel)                                                           |
-| `nativeTexts.ts`         | Texte der Fenster des Systems (Dateidialoge, Frage beim Schließen), von `NativeMenu` geschickt                                                             |
-| `StrayDrop.tsx`          | Dateien neben einer Ablagefläche: Zeiger „hier nicht“ und ein Hinweis, wo sie hingehören                                                                   |
-| `Messages.tsx`           | Setzt die Meldungen (`ToastRegion`) einmal in die App, hängt die Sprungtaste daran und zeigt, wenn ein Projekt von außen (Doppelklick, Dock) nicht aufging |
-| `UnsavedChangesBand.tsx` | Das Band „Nicht gespeichert“ zwischen Kopf und Hauptbereich jeder Seite: rot mit „Erneut versuchen“, grün mit „Wieder gespeichert.“                        |
-| `useUnsavedChanges.ts`   | Hält im Rahmen die Änderungen, die die Projektdatei nicht annahm, schreibt die Sätze des Bands und sagt sie an                                             |
-| `unsavedChanges.ts`      | Dasselbe ohne React: welche Änderungen das Band hält und was „Erneut versuchen“ mit ihnen tut                                                              |
-| `place.ts`               | Orte im Projekt, wo ein Projekt öffnet, und die gemerkte Breite der Leiste                                                                                 |
-| `useReportedPlace.ts`    | Meldet jeden neuen Ort dem Hauptprozess, der ihn in „Zuletzt geöffnet“ behält                                                                              |
-| `rooms.ts`               | Die fünf Räume in ihrer Reihenfolge, mit Name, „Weiter zu …“ und ob die Arbeit eines Raums getan ist (dann ist „Weiter zu …“ der Hauptknopf)               |
-| `commands.ts`            | Die Befehle des Rahmens und `ALL_COMMANDS`, die Liste aller Befehlslisten                                                                                  |
-| `Devtools.tsx`           | Nur im Entwicklungsbau: TanStack DevTools, Panels in `DevtoolsPanels.tsx`                                                                                  |
+| Datei                            | Was                                                                                                                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `router.tsx`                     | Nur die Adressen: welche Seite hinter welcher steht und was vorher geladen wird                                                                                              |
+| `pages/`                         | Je Adresse eine Seite: Start, Rahmen, Übersicht, Projekt, Einsatz mit Raum, nicht gefunden                                                                                   |
+| `Frame.tsx`                      | `Frame`: Leiste, Griff, daneben die Seite. `Page`: Kopf und Hauptbereich einer Seite                                                                                         |
+| `Rail.tsx`                       | Die Leiste: Projekt, Übersicht, Einsätze, unten „Projekt und Datensatz“, „Handbuch“, die Version und „Zitieren“                                                              |
+| `ProjectMenu.tsx`                | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog                                                                               |
+| `SessionHead.tsx`                | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                                                                                                     |
+| `PageHead.tsx`                   | Schlichter Kopf (Übersicht, Projekt) und `HeaderTools`: im Einsatz „N offen“, Rückgängig, Wiederholen, Suche, in der Übersicht der Hauptknopf (`action`), Hilfe              |
+| `ProjectOutputButton.tsx`        | Hauptknopf der Übersicht „Alle Einsätze ausgeben…“ mit seinem Dialog aus `project`; hängt den Befehl an                                                                      |
+| `OpenWorkButton.tsx`             | Knopf „N offen“ / „Nichts offen“ im Kopf eines Einsatzes vor Rückgängig, F6; öffnet die Liste „Offen“                                                                        |
+| `OpenWorkSheet.tsx`              | Die Liste „Offen“: offene Aufgaben aller Räume in Gruppen, je mit Link an ihre Stelle, darunter die eigenen Notizen (nicht gezählt)                                          |
+| `useOpenWork.ts`                 | Sammelt die offenen Aufgaben der Räume (`RoomEntry.getOpenWorkGroups`) mit Ansicht und Ausgabestand des Einsatzes und zählt sie; `useOpenWorkCounts` zählt für alle Einsätze |
+| `History.tsx`                    | Rückgängig und Wiederholen: hängt die Befehle an und zeigt die Hinweise dazu                                                                                                 |
+| `history.ts`                     | Welche Schritte sich mit einem Hinweis melden und wohin „Zeigen“ führt                                                                                                       |
+| `Search.tsx`                     | Die Suche (Strg+K): Feld, Wahl „Dieser Einsatz / Alle Einsätze“, Tasten                                                                                                      |
+| `SearchResults.tsx`              | Trefferliste je Einsatz und die Zeile, die das Ergebnis sagt                                                                                                                 |
+| `search.ts`                      | Was sich finden lässt und was zu einer Anfrage passt (aus v0.5.0 übernommen)                                                                                                 |
+| `searchQuery.ts`                 | Uhrzeiten in der Anfrage; Wörter vergleichen und Treffer markieren steht in `platform` (`text.ts`)                                                                           |
+| `jumpTarget.ts`                  | Eine Stelle in einem Einsatz als Teil der Adresse: Ort (Raum, bei der Zeitachse mit Aufgabe) und `?source=…&at=…`                                                            |
+| `useOpenRoomId.ts`               | Welcher Raum offen ist, aus `$room` oder der eigenen Route der Zeitachse                                                                                                     |
+| `useSeekToJumpTarget.ts`         | Die Stelle in der Adresse setzt den gemeinsamen Abspielstand dorthin, in jedem Raum (Suche, Feldkalender, „Zeigen“)                                                          |
+| `HelpMenu.tsx`                   | Das „?“ im Kopf: Handbuch, Alle Tasten, Ordner prüfen, Sprache, Feldspur zitieren                                                                                            |
+| `Help.tsx`                       | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                                                                                                |
+| `KeySheet.tsx`                   | Blatt „Alle Tasten“ (F1), gelesen aus dem Befehlsregister                                                                                                                    |
+| `Citation.tsx`                   | Dialog „Feldspur zitieren“                                                                                                                                                   |
+| `CitationLookupNote.tsx`         | Hinweis unter dem Zitat: welche DOI es trägt, Nachschlagen der Versions-DOI bei Zenodo und was daraus wurde                                                                  |
+| `CitationCopyButtons.tsx`        | „Zitat kopieren“, „BibTeX kopieren“ und „CITATION.cff zeigen“ (die Datei aus dem Repository, beim Bau eingesetzt)                                                            |
+| `useOutputFolderCheckCommand.ts` | „Ordner prüfen…“ im Hilfe-Menü: fragt nach dem Ordner, prüft ihn und legt das Ergebnis in den Zwischenspeicher                                                               |
+| `help.ts`                        | Adresse des Handbuchs je Raum, Ordnung der Befehle auf dem Tastenblatt                                                                                                       |
+| `menu.ts`                        | Das Anwendungsmenü (Menüleiste) aus den Befehlen, in der Sprache der Oberfläche                                                                                              |
+| `NativeMenu.tsx`                 | Schickt das Menü an den Hauptprozess und führt aus, was dort gewählt wird (einmal an der Wurzel)                                                                             |
+| `nativeTexts.ts`                 | Texte der Fenster des Systems (Dateidialoge, Frage beim Schließen), von `NativeMenu` geschickt                                                                               |
+| `StrayDrop.tsx`                  | Dateien neben einer Ablagefläche: Zeiger „hier nicht“ und ein Hinweis, wo sie hingehören                                                                                     |
+| `Messages.tsx`                   | Setzt die Meldungen (`ToastRegion`) einmal in die App, hängt die Sprungtaste daran und zeigt, wenn ein Projekt von außen (Doppelklick, Dock) nicht aufging                   |
+| `UnsavedChangesBand.tsx`         | Das Band „Nicht gespeichert“ zwischen Kopf und Hauptbereich jeder Seite: rot mit „Erneut versuchen“, grün mit „Wieder gespeichert.“                                          |
+| `useUnsavedChanges.ts`           | Hält im Rahmen die Änderungen, die die Projektdatei nicht annahm, schreibt die Sätze des Bands und sagt sie an                                                               |
+| `unsavedChanges.ts`              | Dasselbe ohne React: welche Änderungen das Band hält und was „Erneut versuchen“ mit ihnen tut                                                                                |
+| `place.ts`                       | Orte im Projekt, wo ein Projekt öffnet, und die gemerkte Breite der Leiste                                                                                                   |
+| `useReportedPlace.ts`            | Meldet jeden neuen Ort dem Hauptprozess, der ihn in „Zuletzt geöffnet“ behält                                                                                                |
+| `rooms.ts`                       | Die fünf Räume in ihrer Reihenfolge, mit Name, „Weiter zu …“ und ob die Arbeit eines Raums getan ist (dann ist „Weiter zu …“ der Hauptknopf)                                 |
+| `commands.ts`                    | Die Befehle des Rahmens und `ALL_COMMANDS`, die Liste aller Befehlslisten                                                                                                    |
+| `Devtools.tsx`                   | Nur im Entwicklungsbau: TanStack DevTools, Panels in `DevtoolsPanels.tsx`                                                                                                    |
 
 ## Regeln
 
@@ -61,7 +64,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   markiert den offenen. Der Strich darunter gleitet über Anker-Positionierung (`shell.css`).
 - **Ein Kopf je Seite trägt die `h1`.** Was im Hauptbereich steht, beginnt bei `h2`.
 - **Die Werkzeuge im Kopf stehen überall in derselben Reihenfolge:** Rückgängig, Wiederholen, Suche, Hilfe
-  (`HeaderTools`). So wünschte es Zuri für den Kopf eines Einsatzes (Entwurf `zeitachse-uebernommen`); die Übersicht
+  (`HeaderTools`); ein Hauptknopf der Seite steht zwischen Suche und Hilfe. So wünschte es Zuri für den Kopf eines Einsatzes (Entwurf `zeitachse-uebernommen`); die Übersicht
   im Entwurf (`uebersicht`) zeigt die Suche vorn, aber Werkzeuge, die von Seite zu Seite die Plätze tauschen, findet
   die Hand nicht wieder. Deshalb gilt eine Reihenfolge für alle Seiten.
 - **Der Ort je Projekt liegt im Hauptprozess** (`useReportedPlace.ts`, `main/recent.ts`): Der Rahmen meldet jeden
@@ -113,7 +116,8 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   Tastaturlayout folgt (unter macOS bindet das System sie zusätzlich, dort sieht das Fenster die Taste zuerst). Ein
   neuer Befehl gehört auch in `menu.ts`; ein Test prüft, dass keiner fehlt (bis auf die Reihe gleichartiger Tasten,
   `isOneOfKeySeries`). „Rückgängig“ und „Wiederholen“ wirken im Textfeld auf das Getippte.
-- **Hilfe** ist überall dieselbe: drei Befehle (`HELP_COMMANDS`), die im Hilfe-Menü stehen und die `Help.tsx` anhängt.
+- **Hilfe** ist überall dieselbe: drei Befehle (`HELP_COMMANDS`), die im Hilfe-Menü stehen und die `Help.tsx` anhängt, dazu
+  mit offenem Projekt „Ordner prüfen…“ (`PROJECT_COMMANDS`).
   „Alle Tasten“ liest das Befehlsregister (`ALL_COMMANDS`), zuerst die Befehle des offenen Raums (Bereich
   `rooms/<id>`), dann die für überall; was dort nicht angemeldet ist, steht nicht auf dem Blatt. Das Handbuch öffnet
   im Browser am Abschnitt des offenen Raums (`help.ts`). Hilfe, die zu einem Raum gehört (Zeichenerklärung, „Wie

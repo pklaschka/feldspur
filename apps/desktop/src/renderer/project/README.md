@@ -5,7 +5,7 @@
 **Nach außen** (`index.ts`): `Start` (hinter `/`, solange kein Projekt offen ist), `Overview` (`/overview`),
 `ProjectSettings` (`/project`), `SessionDateRange` (die Zeile „3 Einsätze · 14.09. bis 21.09.“ für den Kopf),
 `SessionActionsProvider`, `SessionMenu`, `SessionName`, `SESSION_COMMANDS`, `PROJECT_COMMANDS` (neues Projekt, Projekt
-öffnen mit Strg+O, Sicherung als Kopie öffnen) und `useProject()`: das offene Projekt und die Wege, es zu wechseln, mit
+öffnen mit Strg+O, Sicherung als Kopie öffnen, alle Einsätze ausgeben, Ordner prüfen) und `useProject()`: das offene Projekt und die Wege, es zu wechseln, mit
 dem Fehler des letzten Versuchs.
 
 **Start** (`Start.tsx`, `Recent.tsx`): wofür Feldspur da ist, die zwei Wege hinein und „Zuletzt geöffnet“. Ein Eintrag
@@ -51,6 +51,14 @@ Projekt ohne Einsatz.
   gespeicherte Grafik eingeht. Die Arten unterscheiden sich in der Form (Balken, Raute, Strich), nicht nur in der Farbe.
 - **Kennwerte** (`Metrics.tsx`): zwei Tabellen zum Kopieren in den Methodenteil, als Tabelle für Word oder als
   Markdown. Die Tabellen baut `shared/methods-table.ts`; ihr Wortlaut ist deutsch, bis die Stufe „Englisch“ kommt.
+- **Alle Einsätze ausgeben** (`ProjectOutputDialog.tsx`, Entwurf `alle-ausgeben`): Der Hauptknopf im Kopf öffnet eine
+  Liste aller Einsätze. Angehakt ist, was neu geschrieben werden muss; ein Einsatz ohne Material trägt ein Schloss.
+  Darunter der Ausgabeordner (`OutputDirControl.tsx`, derselbe Baustein wie auf der Seite „Vorgaben für die Ausgabe“)
+  und die Summe (`ProjectOutputSummary.tsx`). Zustand und geschätzte Größe je Einsatz rechnet der Hauptprozess
+  (`getProjectOutputOverview`), die offenen Punkte zählt der Rahmen wie im Kopf eines Einsatzes und reicht sie herein.
+  Der Lauf liegt in `platform` und übersteht den Wechsel der Seite; seinen Fortschritt zeigt die Leiste. Danach sagt
+  `ProjectOutputOutcomeDialog.tsx`, was aus jedem Einsatz wurde; wer inzwischen woanders ist, bekommt es als Meldung
+  mit dem Weg dorthin (`useProjectOutputMessage.ts`).
 
 **Projekt und Datensatz** (`ProjectSettings.tsx`, Entwurf `projekt`): sechs Teile mit eigener Adresse unter
 `/project` (`/project/dataset`, `/project/researchers`, `/project/output`, `/project/backups`, `/project/log`,

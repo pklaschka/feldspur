@@ -1,8 +1,9 @@
 /**
- * Commands that switch the project or concern its output as a whole, and commands for its sessions. The first apply on the start page and, with a
- * project open, through the project menu in the bar; whoever shows the result (and a failure) attaches them. The
- * session commands are attached by `SessionActions.tsx`: creating one applies in every open project, the other three
- * act on the open session.
+ * Commands that switch the project or concern its output as a whole, and commands for its sessions. Those that switch
+ * apply on the start page and, with a project open, through the project menu in the bar; whoever shows the result (and
+ * a failure) attaches them. Exporting all sessions is attached by the project overview, checking a folder by the help
+ * of the frame. The session commands are attached by `SessionActions.tsx`: creating one applies in every open project,
+ * the other three act on the open session.
  */
 import { msg } from "@lingui/core/macro";
 import { defineCommands } from "../commands/index.ts";

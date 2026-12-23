@@ -127,7 +127,7 @@ function Choices() {
           />
         </Column>
       </Row>
-      <Row label="Checkbox: on, off, always on, not available" column>
+      <Row label="Checkbox: on, off, always on, always off, not available" column>
         <Checkbox checked={viewer} onChange={setViewer}>
           Viewer
         </Checkbox>
@@ -136,6 +136,9 @@ function Choices() {
         </Checkbox>
         <Checkbox checked onChange={() => {}} locked>
           Einsatztranskript und Begleitprotokoll
+        </Checkbox>
+        <Checkbox checked={false} onChange={() => {}} locked="off">
+          Einsatz ohne Material
         </Checkbox>
         <Checkbox checked={false} onChange={() => {}} disabled>
           Schnittliste für DaVinci Resolve
