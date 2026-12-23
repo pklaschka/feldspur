@@ -1,6 +1,6 @@
 /**
  * Change log (`apps/desktop/src/main/changelog.ts`): the pages the UI shows, with their sessions and narrowed by
- * session and search, the .csv in a session's output folder, and the German labels of the tables and steps in it
+ * session and search, the .csv in a session's export folder, and the German labels of the tables and steps in it
  * (`apps/desktop/src/shared/changelog.ts`).
  */
 import { mkdtempSync, rmSync } from "node:fs";
@@ -49,7 +49,7 @@ function seed(title: string, checksum: string) {
   });
 }
 
-describe("change log in a session's output folder", () => {
+describe("change log in a session's export folder", () => {
   it("contains only changes to this session, including its deleted sources", () => {
     // Given: two sessions, transcribing in both
     const weeklyMarket = seed("Wochenmarkt", "1");

@@ -1,9 +1,9 @@
 /*
  * What only the exported HTML file shows, and what only the app's frame hides: the file stands alone in a browser
- * window, without the frame of the app around it. Hangs on `data-viewer-host` at the root (`file` or `app`).
- * Part of the viewer's look; `style.ts` says how the layers stand.
+ * window, without the frame of the app around it. Hangs on `data-viewer-variant` at the root (`standalone` or
+ * `embedded`). Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer dress {
+@layer design {
   /* ───── The HTML file: a page of its own ───── */
   :root {
     /* Measures only this part knows. */
@@ -30,7 +30,7 @@
     --text-title: round(calc(var(--text-body) * var(--text-step)), var(--text-grid));
   }
 
-  [data-viewer-host="file"] {
+  [data-viewer-variant="standalone"] {
     /* The window's ground, the head above, the columns of the design below it. */
     & body {
       display: flex;
@@ -288,7 +288,7 @@
   }
 
   /* ───── In the app ───── */
-  [data-viewer-host="app"] {
+  [data-viewer-variant="embedded"] {
     /* The title stands in the head of the app, and the app plays the originals itself: no video file can be missing. */
     & .title,
     & .video-missing {
@@ -309,7 +309,7 @@
       block-size: auto;
     }
 
-    [data-viewer-host="file"] body,
+    [data-viewer-variant="standalone"] body,
     body {
       display: block;
       overflow: visible;
@@ -336,7 +336,7 @@
       display: none;
     }
 
-    [data-viewer-host="file"] .title {
+    [data-viewer-variant="standalone"] .title {
       padding-inline: 0;
     }
 

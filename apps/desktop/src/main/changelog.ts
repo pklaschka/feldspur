@@ -6,7 +6,7 @@
  * - For the list of backups (`getBackupChangeSummaries`): which steps each backup holds that the one before it does not.
  * - As CSV: one row per changed field, like the companion log (= „Begleitprotokoll“) with semicolons and a BOM, so that
  *   Excel and LibreOffice read umlauts correctly. Two users: “Änderungsprotokoll speichern” (save change log) for the
- *   whole project (`ipc/project.ts`) and the file `…_Aenderungsprotokoll.csv` in a session's output folder
+ *   whole project (`ipc/project.ts`) and the file `…_Aenderungsprotokoll.csv` in a session's export folder
  *   (`export.ts`).
  *
  * Both use the German names of `apps/desktop/src/shared/changelog.ts`; the UI writes its own in its language. The
@@ -72,7 +72,7 @@ function getAllSteps(history: History): ChangeStep[] {
   return steps;
 }
 
-/** Column heads of the CSV file; German like every output of Feldspur. */
+/** Column heads of the CSV file; German like every export of Feldspur. */
 const CSV_HEADER = ["Zeit (UTC)", "Schritt", "Aktion", "Bereich", "Art", "Zeile", "Feld", "vorher", "nachher"];
 
 /** Change log of the whole project, oldest steps first. */
@@ -128,7 +128,7 @@ function getChangeSessionIds(change: ChangeEntry, sessionIdsBySource: SessionIds
 /**
  * Only the changes that concern a session (issue #204): the session itself, everything with its session_id and
  * everything on its sources (including ones deleted since). Project-wide things such as persons stay out, so that a
- * session's output folder reveals nothing about other sessions.
+ * session's export folder reveals nothing about other sessions.
  */
 function filterSessionSteps(steps: ChangeStep[], sessionId: string, sourceIds: Iterable<string> = []): ChangeStep[] {
   const sessionIdsBySource = getSessionIdsBySource(
@@ -252,7 +252,7 @@ export function getBackupChangeSummaries(history: History, backups: readonly Bac
   });
 }
 
-/** Change log of a session for its output folder. */
+/** Change log of a session for its export folder. */
 export function formatSessionChangeLogCsv(
   history: History,
   sessionId: string,

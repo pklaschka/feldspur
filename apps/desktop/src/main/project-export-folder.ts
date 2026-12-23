@@ -1,5 +1,5 @@
 /**
- * The output folder as the shared folder of all sessions: its top with the LIESMICH (readme) across all sessions, the
+ * The export folder as the shared folder of all sessions: its top with the LIESMICH (readme) across all sessions, the
  * metadata (RO-Crate) and, with the originals, the copy of the project file. An export of all sessions
  * (`project-export.ts`) writes this top; the export of a single session (`export.ts`) into the same folder keeps it
  * honest: it never creates one, but renews the one that is there, or takes it away when it no longer holds. The session
@@ -31,7 +31,9 @@ import { getNowIso } from "@feldspur/core/time";
 import { isSamePath } from "./export-folder.ts";
 import { getExportSettings } from "./export-settings.ts";
 
-/** What the top of the output folder is written from: the project's defaults and the software for LIESMICH and metadata. */
+/**
+ * What the top of the export folder is written from: the project's defaults and the software for LIESMICH and metadata.
+ */
 export interface ProjectFolderTopOptions {
   settings: ExportSettings;
   /** Line about the software (version, DOI) for the LIESMICH (readme). */
@@ -96,7 +98,7 @@ export function removeProjectFolderTop(store: ProjectStore, dir: string): void {
   }
 }
 
-/** The state of a session's last export, if it lies in the output folder. */
+/** The state of a session's last export, if it lies in the export folder. */
 interface ExportInFolder {
   /** Key figures of the session with the settings of the next export. */
   methodsSummary: ReturnType<typeof getMethodsSummary>;
@@ -159,7 +161,7 @@ function getOtherSessionFolders(
 }
 
 /**
- * Writes the top of the output folder once every session it describes lies in it: the LIESMICH, on request the metadata
+ * Writes the top of the export folder once every session it describes lies in it: the LIESMICH, on request the metadata
  * (RO-Crate), and with the originals a copy of the project file. The LIESMICH comes first, because it is what tells
  * later that the others are Feldspur's own.
  *
@@ -207,19 +209,19 @@ export async function writeProjectFolderTop(
 }
 
 /**
- * Keeps the shared top of the output folder honest while a single session is exported into it.
+ * Keeps the shared top of the export folder honest while a single session is exported into it.
  *
- * Only a top that speaks for this project counts: two projects may share an output folder, and the LIESMICH of the
+ * Only a top that speaks for this project counts: two projects may share an export folder, and the LIESMICH of the
  * other one stays as it is.
  */
-export function createSharedTopKeeper(store: ProjectStore, dir: string, options: ProjectFolderTopOptions) {
+export function createProjectFolderTopGuard(store: ProjectStore, dir: string, options: ProjectFolderTopOptions) {
   let hadTop = false;
   return {
     /** Before the first file changes: takes the top away, if there is one. */
-    removeOutdatedTop: (sessionOutputDir: string): void => {
+    removeOutdatedTop: (sessionExportDir: string): void => {
       const readmeHtml = findProjectReadmeHtml(dir);
       const ownFolderNames = [
-        basename(sessionOutputDir),
+        basename(sessionExportDir),
         ...getSessionsExportedInto(store, dir).map((session) => basename(store.getExportRecord(session.id)!.dir)),
       ];
       if (readmeHtml === null || !namesSessionFolder(readmeHtml, ownFolderNames)) return;

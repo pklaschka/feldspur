@@ -67,11 +67,11 @@ export const STALE_EXPORT: ExportStatus = {
     fingerprint: { version: 1, content: "", originals: {} },
     montageId: "",
     tookDurationMs: null,
-    keptFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
+    reusableFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
     fileStamps: {},
     isIncomplete: false,
   },
-  changeReasons: [{ kind: "contentChanged" }],
+  staleReasons: [{ kind: "contentChanged" }],
   missingFileNames: [],
 };
 
@@ -123,7 +123,7 @@ export const TIMELINE_OPEN_WORK_STATES: GalleryState[] = [
     id: "timeline-nothing-open",
     design: "offen-leer",
     group: "rooms/timeline",
-    title: "The list “Offen” with nothing open: “Nichts offen.”, the way on to the output, and the notes",
+    title: "The list “Offen” with nothing open: “Nichts offen.”, the way on to the export, and the notes",
     render: showAfterSteps(
       [{ click: OPEN_WORK_BUTTON_SELECTOR }],
       showApp(ROOM, { getSession: async () => VIEW_WITH_NOTHING_OPEN }),

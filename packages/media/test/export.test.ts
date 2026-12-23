@@ -1,6 +1,6 @@
 /**
  * Export step from start to end (`packages/media/src/export.ts`): a field day generated with FFmpeg is
- * collected, aligned and exported; the files in the export folder are checked. The larger part runs only
+ * collected, aligned and exported; the files in the session's export folder are checked. The larger part runs only
  * if ffmpeg is available.
  */
 import { getDeviceTracks } from "../src/montage-shots.ts";
@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { KeptFileKeys, toPlainTimeString, ProjectStore } from "@feldspur/core";
+import { ReusableFileKeys, toPlainTimeString, ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { analyzeSession } from "../src/analyze.ts";
 import { exportSession } from "../src/export.ts";
@@ -196,7 +196,7 @@ describe.skipIf(!hasFFmpeg())("Export of a generated field day", () => {
     // When: exported without video and without edit list
     const result = await exportSession(store, sessionId, out, {
       video: false,
-      previousExport: { files: earlierExportFiles, keptFileKeys: KeptFileKeys.parse({}), fileStamps: {} },
+      previousExport: { files: earlierExportFiles, reusableFileKeys: ReusableFileKeys.parse({}), fileStamps: {} },
     });
     // Then: only the new files and the foreign file are in the folder
     expect(readdirSync(out).sort()).toEqual([...result.files, "eigene-notiz.txt"].sort());

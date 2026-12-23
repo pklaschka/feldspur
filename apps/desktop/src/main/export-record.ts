@@ -8,7 +8,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { ExportRecord, ExportSettings, KeptFileKeys, ProjectStore } from "@feldspur/core";
+import type { ExportRecord, ExportSettings, ReusableFileKeys, ProjectStore } from "@feldspur/core";
 import { getNowIso } from "@feldspur/core/time";
 import {
   getExportFileKind,
@@ -45,8 +45,8 @@ function getFolderStateWithPreviousFiles(
     (fileName) => !newFiles.has(fileName) && existsSync(join(dir, fileName)),
   );
   const newKinds = new Set(exportFolderState.files.map(getExportFileKind));
-  const getKey = (kind: keyof KeptFileKeys) =>
-    newKinds.has(kind) ? exportFolderState.keptFileKeys[kind] : previousExport.keptFileKeys[kind];
+  const getKey = (kind: keyof ReusableFileKeys) =>
+    newKinds.has(kind) ? exportFolderState.reusableFileKeys[kind] : previousExport.reusableFileKeys[kind];
   const untouchedStamps = Object.fromEntries(
     untouchedFiles.flatMap((fileName) => {
       const fileStamp = previousExport.fileStamps[fileName];
@@ -55,7 +55,7 @@ function getFolderStateWithPreviousFiles(
   );
   return {
     files: [...exportFolderState.files, ...untouchedFiles],
-    keptFileKeys: {
+    reusableFileKeys: {
       montageVideo: getKey("montageVideo"),
       documentVariables: getKey("documentVariables"),
       companionLog: getKey("companionLog"),
@@ -67,7 +67,7 @@ function getFolderStateWithPreviousFiles(
 /** Nothing written yet. */
 const EMPTY_FOLDER_STATE: ExportFolderState = {
   files: [],
-  keptFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
+  reusableFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
   fileStamps: {},
 };
 
@@ -77,7 +77,7 @@ const EMPTY_FOLDER_STATE: ExportFolderState = {
  * As long as the export writes into another folder than the last one, the record of the last one stays: that folder is
  * untouched and still what it was. Only the finished export takes its place.
  */
-export function createExportRecordKeeper(store: ProjectStore, exportStart: ExportStart) {
+export function createExportRecordSaver(store: ProjectStore, exportStart: ExportStart) {
   const { sessionId, dir, settings, fingerprint, montageId, montageDurationMs } = exportStart;
   const lastExport = store.getExportRecord(sessionId);
   const previousExport = lastExport && isSamePath(lastExport.dir, dir) ? lastExport : null;
@@ -97,7 +97,7 @@ export function createExportRecordKeeper(store: ProjectStore, exportStart: Expor
       ...rest,
       // Exactly these fields: a result of the exporter says more than belongs into the project file.
       files: exportFolderState.files,
-      keptFileKeys: exportFolderState.keptFileKeys,
+      reusableFileKeys: exportFolderState.reusableFileKeys,
       fileStamps: exportFolderState.fileStamps,
     });
   const saveIncomplete = (exportFolderState: ExportFolderState) => {

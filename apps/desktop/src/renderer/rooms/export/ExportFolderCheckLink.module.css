@@ -1,0 +1,8 @@
+/* The link “Prüfsummen prüfen…” below the status card, or the running check in its place (`ExportFolderCheckLink.tsx`). */
+@layer app {
+  .exportFolderCheckLink {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}

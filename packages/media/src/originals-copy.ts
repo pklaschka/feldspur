@@ -1,5 +1,5 @@
 /**
- * Copy originals into the export folder and check an export folder later (issue #208, overall concept #202).
+ * Copy originals into the session's export folder and check an export folder later (issue #208, overall concept #202).
  *
  * On request the export puts copies of the original files into the subfolder `Originale/`, one folder per device. The
  * file name begins with the source's short label (as in the companion log), so two `C0001.MP4` from different cards do
@@ -35,7 +35,7 @@ const E = defineErrors("media/originals-copy", {
 /** Errors from this module; their texts are in `apps/desktop/src/renderer/errors/texts/`. */
 export type OriginalsCopyErrors = ErrorsOf<typeof E>;
 
-/** Subfolder of the copies in the export folder. */
+/** Subfolder of the copies in the session's export folder. */
 export const ORIGINALS_DIR = "Originale";
 
 /** Longest folder or file name, in characters and in bytes (Linux allows 255, the part file needs a few). */
@@ -59,7 +59,7 @@ function toSafePathPart(text: string): string {
   return escapeReservedName(stem.replace(/[._]+$/, "") + extension);
 }
 
-/** One copy: which source goes where (path in the export folder, with “/”). */
+/** One copy: which source goes where (path in the session's export folder, with “/”). */
 export interface OriginalCopy {
   source: Source;
   path: string;
@@ -96,7 +96,7 @@ export function countOriginalsBytes(sources: readonly Source[]): number {
 
 /** What `copyOriginals` did. */
 export interface CopyResult {
-  /** Paths in the export folder, in the order of the sources. */
+  /** Paths in the session's export folder, in the order of the sources. */
   files: string[];
   /** Of those, taken over unchanged from the last export. */
   kept: string[];
@@ -173,7 +173,7 @@ export async function copyOriginals(
   for (const { source, path } of plan) {
     signal?.throwIfAborted();
     const dest = join(outDir, ...path.split("/"));
-    // The original itself lies at this place (project opened from the export folder and the copies linked as
+    // The original itself lies at this place (project opened from the session's export folder and the copies linked as
     // originals): it is its own copy.
     const isOriginalItself = existsSync(dest) && isSameFile(source.originalPath, dest);
     if (isOriginalItself || (await isCopyOf(source, path, dest))) {

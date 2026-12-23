@@ -6,7 +6,7 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { useLayoutEffect, type ReactNode } from "react";
 import {
   createFakePlatform,
-  createOutputStandIns,
+  createExportStandIns,
   createTranscriptionStandIns,
   type Platform,
 } from "../platform/index.ts";
@@ -17,7 +17,7 @@ import { WAITING_STEP_ATTRIBUTE } from "./waitingStep.ts";
 
 /** What the main process answers in every state unless the state says otherwise. */
 const REPLIES: Partial<Platform> = {
-  ...createOutputStandIns(),
+  ...createExportStandIns(),
   getCurrentProject: async () => PROJECT,
   getRecentProjects: async () => [...RECENT],
   getCitationInfo: async () => CITATION,

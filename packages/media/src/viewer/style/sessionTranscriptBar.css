@@ -2,7 +2,7 @@
  * The sheet of the session transcript and the bar at its top (design: `.eth`): heading, search, “läuft mit”, “Kontext”.
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer dress {
+@layer design {
   :root {
     /* Measures of the design that only this part knows. */
     --bar-height: calc(11 * var(--grid));

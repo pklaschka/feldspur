@@ -20,7 +20,7 @@ import styles from "./OpenWorkSheet.module.css";
  * The list “Offen” below the button “10 offen” in a session's header (designs `zeitachse-offen`, `offen-leer`): how
  * many open work items there are and that exporting works anyway; the rooms' groups (“Material”, “Zeitachse · Uhren”
  * …), each open work item with its sentence and the link to its exact place; last the researcher's notes, which do not
- * count, each with a box that marks it done. With nothing open it says so and leads on to the output. A popover in the
+ * count, each with a box that marks it done. With nothing open it says so and leads on to the export. A popover in the
  * top layer, hung at its button, which names it by `id`; Esc, a click elsewhere and following a link close it, and the
  * focus moves into it on opening.
  *
@@ -156,7 +156,7 @@ function OpenCountHeader(props: { headingId: string; openCount: number }) {
   );
 }
 
-/** The head of the list when nothing is open: “Nichts offen.”, why, and the way on to the output. */
+/** The head of the list when nothing is open: “Nichts offen.”, why, and the way on to the export. */
 function NothingOpen(props: {
   headingId: string;
   sessionId: string;
@@ -181,7 +181,7 @@ function NothingOpen(props: {
           iconEnd="arrow"
           onClick={(event) => {
             props.onLeave(event);
-            void navigate(getRoomAddress(props.sessionId, "output"));
+            void navigate(getRoomAddress(props.sessionId, "export"));
           }}
         >
           <Trans comment="Button in the list “Offen” when nothing is open: opens the room “Ausgabe”">Zur Ausgabe</Trans>

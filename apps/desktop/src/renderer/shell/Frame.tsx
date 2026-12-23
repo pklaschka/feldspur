@@ -8,7 +8,7 @@ import { use, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ProjectInfo } from "../../shared/api.ts";
 import { useCommand } from "../commands/index.ts";
 import { UnsavedChangesBandContext } from "../errors/index.ts";
-import { SessionActionsProvider, useProjectOutputMessage } from "../project/index.ts";
+import { SessionActionsProvider, useProjectExportMessage } from "../project/index.ts";
 import { Resizer } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
 import { History } from "./History.tsx";
@@ -38,7 +38,7 @@ export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   useCommand(NAV_COMMANDS.search, () => setIsSearchOpen(true));
   // Reopening the project leads back to where work stopped.
   useReportedPlace(props.project);
-  useProjectOutputMessage();
+  useProjectExportMessage();
   const unsavedChanges = useUnsavedChanges(props.project.path);
   return (
     <UnsavedChangesContext value={unsavedChanges}>

@@ -33,7 +33,7 @@ export * from "./export-files.ts";
 export * from "./export-plan.ts";
 export { getFileStampText, type ExportFolderState } from "./export-keep.ts";
 export { ensureSpace } from "./export-space.ts";
-export { requireOutputDir } from "./export-check.ts";
+export { requireExportDir } from "./export-check.ts";
 export { writeViaPartFile } from "./export-write.ts";
 export * from "./export-steps.ts";
 export * from "./write-check.ts";

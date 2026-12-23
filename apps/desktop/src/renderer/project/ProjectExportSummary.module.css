@@ -1,0 +1,11 @@
+/* The sum at the foot of the dialog “Alle Einsätze ausgeben” (`ProjectExportSummary.tsx`). */
+@layer app {
+  /* At the left of the foot, the buttons at its right. */
+  .projectExportSummary {
+    flex: 1;
+    align-self: center;
+    min-inline-size: 0;
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

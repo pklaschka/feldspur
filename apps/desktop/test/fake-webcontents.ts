@@ -4,7 +4,7 @@
  */
 import { EventEmitter } from "node:events";
 import type { BrowserWindow, WebContents } from "electron";
-import { IPC, type OutputRun } from "../src/shared/api.ts";
+import { IPC, type ExportRun } from "../src/shared/api.ts";
 
 /** Stand-in for the UI: receives messages and knows the events the export listens to. */
 export function fakeWebContents(send: (channel: string, ...args: never[]) => unknown = () => {}): WebContents {
@@ -21,24 +21,24 @@ export function fakeWebContents(send: (channel: string, ...args: never[]) => unk
  * Makes a stand-in the app's main window, which hears of the running export.
  *
  * @param setWindow From `main/state.ts`, which a test imports only once Electron is replaced.
- * @param onOutputRun Told what the main process says about the run; null: it is over.
+ * @param onExportRun Told what the main process says about the run; null: it is over.
  * @param onRequest Told every other message, such as the request for overlays.
  * @returns The window's page and everything that was said about the run, in order.
  */
-export function openOutputWindow(
+export function openExportWindow(
   setWindow: (window: BrowserWindow) => void,
-  onOutputRun: (outputRun: OutputRun | null) => void = () => {},
+  onExportRun: (exportRun: ExportRun | null) => void = () => {},
   onRequest: (channel: string, ...args: never[]) => unknown = () => {},
-): { webContents: WebContents; outputRuns: (OutputRun | null)[] } {
-  const outputRuns: (OutputRun | null)[] = [];
+): { webContents: WebContents; exportRuns: (ExportRun | null)[] } {
+  const exportRuns: (ExportRun | null)[] = [];
   const webContents = fakeWebContents((channel: string, ...args: never[]) => {
-    if (channel !== IPC.outputRun) return onRequest(channel, ...args);
-    const [outputRun] = args as unknown as [OutputRun | null];
-    outputRuns.push(outputRun);
-    onOutputRun(outputRun);
+    if (channel !== IPC.exportRun) return onRequest(channel, ...args);
+    const [exportRun] = args as unknown as [ExportRun | null];
+    exportRuns.push(exportRun);
+    onExportRun(exportRun);
   });
   setWindow({ isDestroyed: () => false, webContents } as unknown as BrowserWindow);
-  return { webContents, outputRuns };
+  return { webContents, exportRuns };
 }
 
 /** The UI's page is loaded anew, as Electron says it. */

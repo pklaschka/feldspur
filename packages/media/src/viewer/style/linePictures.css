@@ -3,7 +3,7 @@
  * floats over the session transcript.
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer dress {
+@layer design {
   :root {
     /* Measures of the design that only this part knows. */
     --picture-width: 170px;

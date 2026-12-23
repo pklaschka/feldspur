@@ -26,7 +26,7 @@ import { runViewer } from "./runtime.ts";
 import { formatSessionTranscriptEntriesHtml } from "./session-transcript-entry-html.ts";
 import { formatSheetHtml } from "./sheet-html.ts";
 import { formatStageHtml, formatViewerHeadHtml } from "./stage-html.ts";
-import { VIEWER_CSS, VIEWER_FILE_TOKENS_CSS } from "./style.ts";
+import { VIEWER_CSS, STANDALONE_VIEWER_TOKENS_CSS } from "./style.ts";
 import { attachTooltips } from "./tooltips.ts";
 import { formatDisplayDate, getViewerData } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
@@ -79,7 +79,7 @@ export function getViewerScript(): string {
 export function formatSessionTranscriptHtml(sessionTranscript: SessionTranscript, options: ViewerOptions): string {
   const parts = getViewerParts(sessionTranscript, options);
   return `<!doctype html>
-<html lang="de" data-viewer-host="file">
+<html lang="de" data-viewer-variant="standalone">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -177,7 +177,7 @@ ${formatDialogsHtml({ mediaFileName: options.mediaFileName, hasContext: contextI
 <script type="application/json" id="feldspur-daten">${json}</script>`;
   return {
     title: `${header.title} · ${formatDisplayDate(header.date)} – Einsatztranskript mit Video`,
-    css: isApp ? VIEWER_CSS : `${formatFontCSS()}\n${VIEWER_FILE_TOKENS_CSS}\n${VIEWER_CSS}`,
+    css: isApp ? VIEWER_CSS : `${formatFontCSS()}\n${STANDALONE_VIEWER_TOKENS_CSS}\n${VIEWER_CSS}`,
     body,
     images: imageRefsToLoad,
     origins: isApp ? sessionTranscript.entries.map((entry) => entry.origin ?? null) : [],

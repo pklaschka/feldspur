@@ -199,7 +199,7 @@ describe("the list “Offen”", () => {
     expect(getNoteBox().checked).toBe(false);
   });
 
-  it("says “Nichts offen” when no room names anything, and leads on to the output", async () => {
+  it("says “Nichts offen” when no room names anything, and leads on to the export", async () => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_NOTHING_OPEN });
     await settle();
@@ -212,7 +212,7 @@ describe("the list “Offen”", () => {
     await click([...getSheet().querySelectorAll("button")].find((button) => button.textContent === "Zur Ausgabe"));
 
     // Then
-    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/output`);
+    expect(history.location.pathname).toBe(`/session/${SESSION_ID}/export`);
   });
 });
 

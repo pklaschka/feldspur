@@ -11,11 +11,11 @@ import { ERROR_STATES, createFailure } from "./errors.tsx";
 import { CITATION, PROJECT, SESSION_ID, VIEW } from "./fixtures.ts";
 import { MATERIAL_STATES } from "./material.tsx";
 import { MONTAGE_OVERLAY_STATES } from "./montageOverlayStates.tsx";
-import { OUTPUT_STATES } from "./outputStates.tsx";
+import { EXPORT_GALLERY_STATES } from "./exportStates.tsx";
 import { PREVIEW_ROOM_STATES } from "./preview-room.tsx";
 import { TIMELINE_STATES } from "./timeline.tsx";
 import { PROJECT_ORIGINALS_STATES } from "./project-originals.tsx";
-import { PROJECT_OUTPUT_STATES } from "./projectOutputStates.tsx";
+import { PROJECT_EXPORT_GALLERY_STATES } from "./projectExportStates.tsx";
 import { RESEARCHER_STATES } from "./researchers.tsx";
 import { SESSION_STATES } from "./sessions.tsx";
 import { TRANSCRIPTION_ROOM_STATES } from "./transcription-room.tsx";
@@ -76,7 +76,7 @@ const ROOM_TITLES = {
   material: "Material",
   timeline: "Zeitachse",
   transcription: "Transkription",
-  output: "Ausgabe",
+  export: "Ausgabe",
 };
 
 /** The design screen of each room as it opens. */
@@ -84,7 +84,7 @@ const ROOM_DESIGNS: Record<keyof typeof ROOM_TITLES, string> = {
   material: "material",
   timeline: "zeitachse",
   transcription: "text-mitschreiben",
-  output: "ordner",
+  export: "ordner",
 };
 
 /** All states of the gallery in the order of the overview. */
@@ -253,7 +253,7 @@ export const STATES: readonly GalleryState[] = [
   ...SESSION_STATES,
   ...RESEARCHER_STATES,
   ...PROJECT_ORIGINALS_STATES,
-  ...PROJECT_OUTPUT_STATES,
+  ...PROJECT_EXPORT_GALLERY_STATES,
   {
     id: "session-unknown",
     group: "shell",
@@ -289,7 +289,7 @@ export const STATES: readonly GalleryState[] = [
   })),
   ...MATERIAL_STATES,
   ...TIMELINE_STATES,
-  ...OUTPUT_STATES,
+  ...EXPORT_GALLERY_STATES,
   ...TRANSCRIPTION_ROOM_STATES,
   ...TRANSCRIPTION_LIST_STATES,
   ...TRANSCRIPTION_RECORDING_STATES,

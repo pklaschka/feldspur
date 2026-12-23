@@ -19,7 +19,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `ProjectMenu.tsx`                | Das Projektmenü in der Leiste: zuletzt geöffnete Projekte, öffnen, neu; Fehler in einem Dialog                                                                               |
 | `SessionHead.tsx`                | Kopf eines Einsatzes: Datum, Titel, Ort, Reiter der Räume, „Weiter zu …“                                                                                                     |
 | `PageHead.tsx`                   | Schlichter Kopf (Übersicht, Projekt) und `HeaderTools`: im Einsatz „N offen“, Rückgängig, Wiederholen, Suche, in der Übersicht der Hauptknopf (`action`), Hilfe              |
-| `ProjectOutputButton.tsx`        | Hauptknopf der Übersicht „Alle Einsätze ausgeben…“ mit seinem Dialog aus `project`; hängt den Befehl an                                                                      |
+| `ProjectExportButton.tsx`        | Hauptknopf der Übersicht „Alle Einsätze ausgeben…“ mit seinem Dialog aus `project`; hängt den Befehl an                                                                      |
 | `OpenWorkButton.tsx`             | Knopf „N offen“ / „Nichts offen“ im Kopf eines Einsatzes vor Rückgängig, F6; öffnet die Liste „Offen“                                                                        |
 | `OpenWorkSheet.tsx`              | Die Liste „Offen“: offene Aufgaben aller Räume in Gruppen, je mit Link an ihre Stelle, darunter die eigenen Notizen (nicht gezählt)                                          |
 | `useOpenWork.ts`                 | Sammelt die offenen Aufgaben der Räume (`RoomEntry.getOpenWorkGroups`) mit Ansicht und Ausgabestand des Einsatzes und zählt sie; `useOpenWorkCounts` zählt für alle Einsätze |
@@ -38,7 +38,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `Citation.tsx`                   | Dialog „Feldspur zitieren“                                                                                                                                                   |
 | `CitationLookupNote.tsx`         | Hinweis unter dem Zitat: welche DOI es trägt, Nachschlagen der Versions-DOI bei Zenodo und was daraus wurde                                                                  |
 | `CitationCopyButtons.tsx`        | „Zitat kopieren“, „BibTeX kopieren“ und „CITATION.cff zeigen“ (die Datei aus dem Repository, beim Bau eingesetzt)                                                            |
-| `useOutputFolderCheckCommand.ts` | „Ordner prüfen…“ im Hilfe-Menü und im Menü „Datei“; das Ergebnis zeigt `OutputFolderCheckOutcomeDialog` (`rooms/output`) in `Help.tsx`                                       |
+| `useExportFolderCheckCommand.ts` | „Ordner prüfen…“ im Hilfe-Menü und im Menü „Datei“; das Ergebnis zeigt `ExportFolderCheckOutcomeDialog` (`rooms/export`) in `Help.tsx`                                       |
 | `help.ts`                        | Adresse des Handbuchs je Raum, Ordnung der Befehle auf dem Tastenblatt                                                                                                       |
 | `menu.ts`                        | Das Anwendungsmenü (Menüleiste) aus den Befehlen, in der Sprache der Oberfläche                                                                                              |
 | `NativeMenu.tsx`                 | Schickt das Menü an den Hauptprozess und führt aus, was dort gewählt wird (einmal an der Wurzel)                                                                             |

@@ -51,7 +51,7 @@ export function HelpMenu() {
     >
       <CommandMenuItem command={HELP_COMMANDS.handbook} />
       <CommandMenuItem command={HELP_COMMANDS.keys} />
-      <CommandMenuItem command={PROJECT_COMMANDS.checkOutputFolder} />
+      <CommandMenuItem command={PROJECT_COMMANDS.checkExportFolder} />
       {isOnTimeline && <CommandMenuItem command={TIMELINE_COMMANDS.showLegend} />}
       <MenuSeparator />
       <MenuGroup

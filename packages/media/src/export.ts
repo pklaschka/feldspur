@@ -181,7 +181,7 @@ export async function exportSession(
     const folder = new ExportFolder({
       dir: outDir,
       exportNames,
-      keptFileKeys: keepableFiles.keptFileKeys,
+      reusableFileKeys: keepableFiles.reusableFileKeys,
       lastExportState: options.previousExport,
       onFiles: options.onFiles,
       onFolderStateChange: options.onFolderStateChange,
@@ -217,7 +217,7 @@ export async function exportSession(
       files,
       durationMs: sessionTranscript.plan.durationMs,
       montageId: sessionTranscript.header.montageId,
-      keptFileKeys: keepableFiles.keptFileKeys,
+      reusableFileKeys: keepableFiles.reusableFileKeys,
       fileStamps: getStampsOf(files, folder),
       montageRenderDurationMs: exportJob.montageResult?.renderDurationMs ?? null,
     };

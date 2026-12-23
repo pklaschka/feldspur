@@ -68,7 +68,7 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     }),
     hint: msg`Wähle einen anderen Ordner.`,
   }),
-  "media/export.outputDirMissing": ({ dir: folderPath }) => ({
+  "media/export.exportDirMissing": ({ dir: folderPath }) => ({
     title: msg({
       comment: "{folderPath}: path of the output folder",
       message: `Feldspur findet den Ausgabeordner ${folderPath} nicht.`,

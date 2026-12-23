@@ -311,7 +311,7 @@ function getStillTimes(stills: number, frameCount: number, fps: number): string[
   return ["-bsf:v", `setts=pts=PTS*${fps}:dts=PTS*${fps}-(PTS-DTS):duration=${duration}`];
 }
 
-/** What is in the finished video, as far as other outputs need it (the viewer). */
+/** What is in the finished video, as far as other files of the export need it (the viewer). */
 export interface MontageResult {
   /** Audio tracks in their order; track 1 is the mix, then one per device. */
   audioTracks: { title: string; deviceId?: Id }[];
@@ -768,7 +768,7 @@ export async function renderMontage(
           ]
         : [];
     log("montage", `joins ${vFiles.length} segments and ${tracks.length} audio tracks: ${outFile}`);
-    // Cancelled or failed: do not leave a half video file in the export folder.
+    // Cancelled or failed: do not leave a half video file in the session's export folder.
     await runFFmpeg(
       [
         "-f",

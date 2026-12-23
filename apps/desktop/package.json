@@ -9,7 +9,7 @@
     "build": "vp build && vp pack",
     "start": "electron .",
     "native": "node ../../scripts/fetch-electron-sqlite.mjs",
-    "e2e": "vp run build && vpx test/smoke.e2e.ts && vpx test/transcription.e2e.ts && vpx test/transcription-notes-context.e2e.ts && vpx test/transcription-resilience.e2e.ts && vpx test/embedded-viewer.e2e.ts && vpx test/preview.e2e.ts && vpx test/preview-playback.e2e.ts && vpx test/preview-keyboard.e2e.ts && vpx test/preview-resilience.e2e.ts && vpx test/output.e2e.ts",
+    "e2e": "vp run build && vpx test/smoke.e2e.ts && vpx test/transcription.e2e.ts && vpx test/transcription-notes-context.e2e.ts && vpx test/transcription-resilience.e2e.ts && vpx test/embedded-viewer.e2e.ts && vpx test/preview.e2e.ts && vpx test/preview-playback.e2e.ts && vpx test/preview-keyboard.e2e.ts && vpx test/preview-resilience.e2e.ts && vpx test/export.e2e.ts",
     "gallery": "vp build -c vite.gallery.config.ts && vpx test/gallery.a11y.ts"
   },
   "dependencies": {

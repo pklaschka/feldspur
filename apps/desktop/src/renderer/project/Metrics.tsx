@@ -1,6 +1,6 @@
 /**
  * Key figures of the overview: two tables over the chosen sessions, made to be copied into a methods section. The
- * first says what went in, the second what Feldspur outputs from it. The tables and their versions for the clipboard
+ * first says what went in, the second what Feldspur exports from it. The tables and their versions for the clipboard
  * (HTML, text, Markdown) are built by `apps/desktop/src/shared/methods-table.ts`; their wording is German until the
  * stage “Englisch”, like the export itself.
  */
@@ -75,7 +75,7 @@ function useMethodsTablesCopy(
 /**
  * The sheet “Kennwerte für den Methodenteil” on the overview: two tables over the sessions that have a tick in the
  * field calendar, made to be copied into the methods section of a paper. The first says what went in (sources,
- * durations), the second what Feldspur outputs from it. Buttons copy them as tables for a word processor or as
+ * durations), the second what Feldspur exports from it. Buttons copy them as tables for a word processor or as
  * Markdown. Without a ticked session the sheet says how to choose one.
  *
  * @param props.sessionCount Number of all sessions of the project.

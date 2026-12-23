@@ -95,7 +95,7 @@ function OriginalsHints(props: { hasNoOriginals: boolean }) {
           <Trans>Fürs Archiv kopiert die Ausgabe die Originale und die Projektdatei mit in den Ordner.</Trans>
         </p>
         <p>
-          <Link to="/project/output">
+          <Link to="/project/export">
             <Trans comment="Link below the box on handing the originals over: leads to the part “Vorgaben für die Ausgabe”">
               In den Vorgaben für die Ausgabe einschalten
             </Trans>

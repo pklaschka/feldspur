@@ -8,8 +8,8 @@ import { createContext, use, useEffect, type ReactNode } from "react";
 import { followAnalysisRun } from "./analysis.ts";
 import { followCollecting } from "./collecting.ts";
 import { followFileCheckRun } from "./file-check.ts";
-import { followOutputFolderCheckRun } from "./outputFolderCheck.ts";
-import { followOutputRun } from "./outputRun.ts";
+import { followExportFolderCheckRun } from "./exportFolderCheck.ts";
+import { followExportRun } from "./exportRun.ts";
 import type { Platform } from "./platform.ts";
 import { followVolumeLevelsMeasurement } from "./volume-measurement.ts";
 import { followWindowClosing } from "./windowClosing.ts";
@@ -19,7 +19,7 @@ const PlatformContext = createContext<Platform | null>(null);
 /**
  * Provides `Platform` and the TanStack Query cache to everything below, and keeps the cache in step with what the main
  * process says without being asked (the collecting run, the audio analysis, the file check, “Alle Dateien messen”, the running export, the check of an
- * output folder).
+ * export folder).
  */
 export function PlatformProvider(props: { platform: Platform; queryClient: QueryClient; children: ReactNode }) {
   const { platform, queryClient } = props;
@@ -32,9 +32,9 @@ export function PlatformProvider(props: { platform: Platform; queryClient: Query
   // Syncs the cache with “Alle Dateien messen”.
   useEffect(() => followVolumeLevelsMeasurement(platform, queryClient), [platform, queryClient]);
   // Syncs the cache with the running export; once it is over, asks again for what it changed.
-  useEffect(() => followOutputRun(platform, queryClient), [platform, queryClient]);
-  // Syncs the cache with the check of an output folder.
-  useEffect(() => followOutputFolderCheckRun(platform, queryClient), [platform, queryClient]);
+  useEffect(() => followExportRun(platform, queryClient), [platform, queryClient]);
+  // Syncs the cache with the check of an export folder.
+  useEffect(() => followExportFolderCheckRun(platform, queryClient), [platform, queryClient]);
   // Before the window closes, what is typed goes into the project.
   useEffect(() => followWindowClosing(platform, queryClient), [platform, queryClient]);
   return (

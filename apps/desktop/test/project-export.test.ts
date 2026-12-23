@@ -14,12 +14,12 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { ExportDefaults, ProjectStore } from "@feldspur/core";
+import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths, setProjectDataset } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
-import { openOutputWindow } from "./fake-webcontents.ts";
-import { createOutputDir } from "./output-dir.ts";
+import { openExportWindow } from "./fake-webcontents.ts";
+import { createExportDir } from "./export-dir.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -28,14 +28,14 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { getProjectOutputOutcome, isExportRunning } = await import("../src/main/export-run.ts");
+const { getProjectExportOutcome, isExportRunning } = await import("../src/main/export-run.ts");
 const { runProjectExport } = await import("../src/main/project-export.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
 describe.skipIf(!hasFFmpeg())("export all sessions", () => {
   let dir: string;
   let callCount = 0;
-  const OPTS = ExportDefaults.parse({ video: false, roCrate: false });
+  const OPTS = ProjectExportDefaults.parse({ video: false, roCrate: false });
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-project-folder-"));
@@ -60,16 +60,16 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
       applyImport(store, id, await scanPaths([folder]));
       ids.push(id);
     }
-    return { store, ids, raw, out: createOutputDir(dir, `out-${callCount}`) };
+    return { store, ids, raw, out: createExportDir(dir, `out-${callCount}`) };
   };
   /** Exports the sessions into the folder, with a window that hears of it. */
   const exportAll = (
     store: ProjectStore,
     sessionIds: string[],
     out: string,
-    settings: ExportDefaults,
+    settings: ProjectExportDefaults,
     more: { software?: string; acceptOriginalsSessionIds?: string[] } = {},
-  ) => runProjectExport(store, openOutputWindow(setWindow).webContents, out, { settings, sessionIds, ...more });
+  ) => runProjectExport(store, openExportWindow(setWindow).webContents, out, { settings, sessionIds, ...more });
   const getOutcomes = (projectExport: { sessions: { outcome: string }[] }) =>
     projectExport.sessions.map((session) => session.outcome);
 
@@ -77,7 +77,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     // Given: two sessions and a title for the dataset
     const { store, ids, out } = await createProject();
     setProjectDataset(store, { title: "Marktgespräche in der Südstadt" });
-    const { webContents, outputRuns } = openOutputWindow(setWindow);
+    const { webContents, exportRuns } = openExportWindow(setWindow);
     // When: both are exported into the project folder, with metadata
     const result = await runProjectExport(store, webContents, out, {
       settings: { ...OPTS, roCrate: true },
@@ -115,10 +115,10 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
       "2026-09-15_Flohmarkt/",
     ]);
     // And: the UI learned which session was being exported, and the app is free again afterwards
-    const exportedIds = outputRuns.flatMap((outputRun) => outputRun?.sessionId ?? []);
+    const exportedIds = exportRuns.flatMap((exportRun) => exportRun?.sessionId ?? []);
     expect([...new Set(exportedIds)]).toEqual(ids);
-    expect(outputRuns.at(-1)).toBeNull();
-    expect(getProjectOutputOutcome()).toEqual(result);
+    expect(exportRuns.at(-1)).toBeNull();
+    expect(getProjectExportOutcome()).toEqual(result);
     expect(isExportRunning()).toBe(false);
     store.close();
   });

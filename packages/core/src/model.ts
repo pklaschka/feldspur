@@ -593,11 +593,11 @@ export type ExportSettings = z.infer<typeof ExportSettings>;
 
 /**
  * What the project exports by default (= „Vorgaben für die Ausgabe“): the settings of an export, plus where it goes.
- * Stored in the project file (`project_meta`) and valid for all of its sessions. `ExportDefaults.parse({})` are the
- * defaults of a new project: a switch missing here is on or off as a new export wants it, while a switch missing in
+ * Stored in the project file (`project_meta`) and valid for all of its sessions. `ProjectExportDefaults.parse({})` are
+ * the defaults of a new project: a switch missing here is on or off as a new export wants it, while a switch missing in
  * `ExportSettings` says how an older version exported.
  */
-export const ExportDefaults = ExportSettings.extend({
+export const ProjectExportDefaults = ExportSettings.extend({
   video: ExportSettings.shape.video.default(true),
   resolve: ExportSettings.shape.resolve.default(false),
   mixAudio: ExportSettings.shape.mixAudio.default(true),
@@ -608,12 +608,12 @@ export const ExportDefaults = ExportSettings.extend({
   readme: z.boolean().default(true),
   changeLog: z.boolean().default(true),
   manifest: z.boolean().default(true),
-  /** The output folder; each session gets a subfolder in it. null: none chosen yet. */
-  outputDir: z.string().nullable().default(null),
+  /** The export folder; each session gets a subfolder in it. null: none chosen yet. */
+  exportDir: z.string().nullable().default(null),
   /** Language of the exported texts; there is only German so far. */
-  outputLanguage: z.literal("de").default("de"),
+  exportLanguage: z.literal("de").default("de"),
 });
-export type ExportDefaults = z.infer<typeof ExportDefaults>;
+export type ProjectExportDefaults = z.infer<typeof ProjectExportDefaults>;
 
 /**
  * Fingerprint of an export, in parts, so it can be said what has changed since:
@@ -634,12 +634,12 @@ export type ExportFingerprint = z.infer<typeof ExportFingerprint>;
  * everything that determines the file. null: not part of the export, or written by a version without keys; such a file
  * is written anew.
  */
-export const KeptFileKeys = z.object({
+export const ReusableFileKeys = z.object({
   montageVideo: z.string().nullable().default(null),
   documentVariables: z.string().nullable().default(null),
   companionLog: z.string().nullable().default(null),
 });
-export type KeptFileKeys = z.infer<typeof KeptFileKeys>;
+export type ReusableFileKeys = z.infer<typeof ReusableFileKeys>;
 
 /** What the project file holds about a session's last export. */
 export const ExportRecord = z.object({
@@ -658,7 +658,7 @@ export const ExportRecord = z.object({
   /** How long the export took; null for exports from before v0.6.0. */
   tookDurationMs: z.number().int().nonnegative().nullable().default(null),
   /** Keys of the files that can stay in the folder at the next export. */
-  keptFileKeys: KeptFileKeys.default(KeptFileKeys.parse({})),
+  reusableFileKeys: ReusableFileKeys.default(ReusableFileKeys.parse({})),
   /** “size:modification time” per file name of `files` at the export; tells whether someone touched a file since. */
   fileStamps: z.record(z.string(), z.string()).default({}),
   /** The export has not (yet) been finished: `files` are those already in the folder. Never counts as current. */

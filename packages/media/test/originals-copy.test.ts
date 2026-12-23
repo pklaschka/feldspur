@@ -1,5 +1,5 @@
 /**
- * Copying originals into the export folder and checking the folder later (issue #208,
+ * Copying originals into the session's export folder and checking the folder later (issue #208,
  * `packages/media/src/originals-copy.ts`, wired into `packages/media/src/export.ts`).
  */
 import { createHash } from "node:crypto";
@@ -87,7 +87,7 @@ describe("Copy plan with very long names", () => {
 
 describe("Copying", () => {
   it("does not touch an original that itself already lies in the place of the copy", async () => {
-    // Given: the project from the export folder is open, the copy in “Originale” is now the original
+    // Given: the project from the session's export folder is open, the copy in “Originale” is now the original
     const out = join(dir, "self");
     const plannedSource = createSource("V5", "clip.mp4", null, "unersetzlich");
     const plan = planOriginals([plannedSource], []);

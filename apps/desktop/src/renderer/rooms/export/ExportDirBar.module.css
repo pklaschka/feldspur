@@ -1,0 +1,47 @@
+/* The bar “Ausgabeordner” at the top of the room “Ausgabe” (`ExportDirBar.tsx`). */
+@layer app {
+  .exportDirBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .heading {
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+
+  .path {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    border-radius: var(--radius-row);
+    color: var(--muted);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .sessionFolder {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+  }
+
+  .noDir {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .warning {
+    color: var(--warn);
+    font-size: var(--text-small);
+    font-weight: var(--weight-strong);
+  }
+
+  .change {
+    font-size: var(--text-small);
+  }
+}

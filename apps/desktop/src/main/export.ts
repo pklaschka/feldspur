@@ -1,5 +1,5 @@
 /**
- * Exporting a session from the app: into its folder inside the output folder, as the running export
+ * Exporting a session from the app: into its folder inside the export folder, as the running export
  * (`export-run.ts`), with every way it can end as an answer.
  *
  * `ipc/export.ts` receives the UI's calls and calls `runSessionExport`; an export of all sessions (`project-export.ts`)
@@ -21,29 +21,29 @@ import {
   exportSession,
   log,
   planExportFiles,
-  requireOutputDir,
+  requireExportDir,
   type ExportFileProgress,
   type ExportResult,
 } from "@feldspur/media";
 import { toFeldspurError, toWire, type FeldspurError } from "@feldspur/core/errors";
-import type { SessionOutputOutcome } from "../shared/api.ts";
+import type { SessionExportOutcome } from "../shared/api.ts";
 import { getExportContents } from "./export-contents.ts";
 import { learnMontageRenderDuration } from "./export-duration.ts";
-import { getExportDir, getMontageCacheRoot } from "./export-folder.ts";
+import { getSessionExportDir, getMontageCacheRoot } from "./export-folder.ts";
 import { countOriginalsCheck, prepareExport } from "./export-preparation.ts";
-import { createExportProgress, WHOLE_OUTPUT_RUN, type OutputRunStretch } from "./export-progress.ts";
-import { createExportRecordKeeper } from "./export-record.ts";
+import { createExportProgress, WHOLE_EXPORT_RUN, type ExportRunStretch } from "./export-progress.ts";
+import { createExportRecordSaver } from "./export-record.ts";
 import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
 import {
-  forgetSessionOutputOutcome,
-  keepSessionOutputOutcome,
-  trackOutputRun,
-  type OutputRunReporter,
+  forgetSessionExportOutcome,
+  keepSessionExportOutcome,
+  trackExportRun,
+  type ExportRunReporter,
 } from "./export-run.ts";
 import { getChosenMontageMode, getExportSettings, getMontageFormat } from "./export-settings.ts";
 import { getExportWorkload } from "./export-workload.ts";
 import { estimateMontageSize, learnMontageSize } from "./montage-size.ts";
-import { createSharedTopKeeper } from "./project-export-folder.ts";
+import { createProjectFolderTopGuard } from "./project-export-folder.ts";
 
 /** What the export of a session is given besides the session and the folder. */
 interface SessionExportOptions {
@@ -67,16 +67,16 @@ export interface SessionExportJob {
   /** The window page that draws overlays and stills. */
   webContents: WebContents;
   sessionId: string;
-  /** The output folder; the session gets a subfolder in it. */
-  parentDir: string;
+  /** The export folder; the session gets a subfolder in it. */
+  targetExportDir: string;
   options: SessionExportOptions;
 }
 
 /** What an export of a session does beyond its own folder, and which part of the run it is. */
 interface SessionExportSurroundings {
-  runStretch?: OutputRunStretch;
+  runStretch?: ExportRunStretch;
   /** The session's folder, right before the first file is written. */
-  onWriting?: (sessionOutputDir: string) => void;
+  onWriting?: (sessionExportDir: string) => void;
 }
 
 /** Lets the estimates of size and duration learn from a montage video that was just rendered. */
@@ -108,24 +108,24 @@ function learnFromMontageVideo(
  * @param noteExportFiles Told how to get the files with their state, for the answer when the export ends early.
  */
 async function writeSessionExport(
-  outputRunReporter: OutputRunReporter,
-  { store, webContents, sessionId, parentDir, options }: SessionExportJob,
-  { runStretch = WHOLE_OUTPUT_RUN, onWriting }: SessionExportSurroundings,
+  exportRunReporter: ExportRunReporter,
+  { store, webContents, sessionId, targetExportDir, options }: SessionExportJob,
+  { runStretch = WHOLE_EXPORT_RUN, onWriting }: SessionExportSurroundings,
   noteExportFiles: (getExportFiles: () => ExportFileProgress[]) => void,
-): Promise<SessionOutputOutcome> {
-  const { signal, changeOutputRun } = outputRunReporter;
+): Promise<SessionExportOutcome> {
+  const { signal, changeExportRun } = exportRunReporter;
   const startedEpochMs = Date.now();
-  requireOutputDir(parentDir);
+  requireExportDir(targetExportDir);
   const settings = getExportSettings(store, sessionId, options.settings);
   const montageOptions = getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings));
   const plannedTranscript = createSessionTranscript(store, sessionId, montageOptions);
   const plannedExportFiles = planExportFiles(store, sessionId, {
     settings,
     lastExport: store.getExportRecord(sessionId),
-    sessionOutputDir: getExportDir(store, sessionId, parentDir, getBaseName(plannedTranscript)),
+    sessionExportDir: getSessionExportDir(store, sessionId, targetExportDir, getBaseName(plannedTranscript)),
   });
   const exportWorkload = getExportWorkload(plannedTranscript, settings, plannedExportFiles, options.rewriteAll);
-  const progress = createExportProgress(outputRunReporter, exportWorkload, runStretch);
+  const progress = createExportProgress(exportRunReporter, exportWorkload, runStretch);
   noteExportFiles(progress.getExportFiles);
   const { originalsCheck, isHeld } = await prepareExport(
     store,
@@ -134,12 +134,12 @@ async function writeSessionExport(
     progress,
   );
   const originalsCheckCounts = countOriginalsCheck(originalsCheck);
-  if (isHeld) return { kind: "held", originalsCheck, parentDir };
-  changeOutputRun({ originalsCheckCounts });
+  if (isHeld) return { kind: "held", originalsCheck, targetExportDir };
+  changeExportRun({ originalsCheckCounts });
   // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
   const sessionTranscript = createSessionTranscript(store, sessionId, montageOptions);
-  const dir = getExportDir(store, sessionId, parentDir, getBaseName(sessionTranscript));
-  const recordKeeper = createExportRecordKeeper(store, {
+  const dir = getSessionExportDir(store, sessionId, targetExportDir, getBaseName(sessionTranscript));
+  const exportRecordSaver = createExportRecordSaver(store, {
     sessionId,
     dir,
     settings,
@@ -159,16 +159,16 @@ async function writeSessionExport(
     onProgress: progress.reportStep,
     onFiles: progress.reportFiles,
     onMontagePosition: progress.noteMontagePosition,
-    previousExport: recordKeeper.previousExport ?? undefined,
+    previousExport: exportRecordSaver.previousExport ?? undefined,
     rewriteAll: options.rewriteAll,
     onWriting: () => {
-      recordKeeper.noteWriting();
+      exportRecordSaver.noteWriting();
       onWriting?.(dir);
     },
-    onFolderStateChange: recordKeeper.noteFolderState,
+    onFolderStateChange: exportRecordSaver.noteFolderState,
   });
   const tookDurationMs = Date.now() - startedEpochMs;
-  recordKeeper.saveFinished(exportResult, tookDurationMs);
+  exportRecordSaver.saveFinished(exportResult, tookDurationMs);
   const isMontageVideoKept = progress
     .getExportFiles()
     .some((exportFile) => exportFile.kind === "montageVideo" && exportFile.state === "kept");
@@ -187,7 +187,7 @@ const MONTAGE_VIDEO_SPACE_FACTOR = 1.15;
  */
 function getMissingBytes(
   error: FeldspurError,
-  { store, sessionId, parentDir, options }: SessionExportJob,
+  { store, sessionId, targetExportDir, options }: SessionExportJob,
   exportFiles: readonly ExportFileProgress[],
 ): number | null {
   if (error.code === "media/export.notEnoughSpace") {
@@ -209,7 +209,7 @@ function getMissingBytes(
       getMontageFormat(settings),
     );
     const montageVideoBytes = estimate.video + (settings.deviceTracks ? estimate.deviceTracks : 0);
-    const { bavail, bsize } = statfsSync(parentDir);
+    const { bavail, bsize } = statfsSync(targetExportDir);
     const missingBytes = Math.round(montageVideoBytes * MONTAGE_VIDEO_SPACE_FACTOR - bavail * bsize);
     return missingBytes > 0 ? missingBytes : null;
   } catch {
@@ -228,57 +228,57 @@ const getExportFilesAtEnd = (
 
 /**
  * Exports one session within a run, from the check of the originals to the record in the project file. Never throws:
- * however it ends is the answer, and it is kept for a window that asks later (`getSessionOutputOutcome`).
+ * however it ends is the answer, and it is kept for a window that asks later (`getSessionExportOutcome`).
  *
  * @param surroundings Which part of the run it is, and what else is due before the first file is written.
  */
 export async function exportSessionInRun(
-  outputRunReporter: OutputRunReporter,
+  exportRunReporter: ExportRunReporter,
   sessionExportJob: SessionExportJob,
   surroundings: SessionExportSurroundings = {},
-): Promise<SessionOutputOutcome> {
-  const { sessionId, parentDir } = sessionExportJob;
-  const { signal, changeOutputRun } = outputRunReporter;
+): Promise<SessionExportOutcome> {
+  const { sessionId, targetExportDir } = sessionExportJob;
+  const { signal, changeExportRun } = exportRunReporter;
   let getExportFiles = (): ExportFileProgress[] => [];
-  forgetSessionOutputOutcome(sessionId);
-  changeOutputRun({ sessionId, exportProgress: null, originalsCheckCounts: null });
-  const sessionOutputOutcome = await writeSessionExport(
-    outputRunReporter,
+  forgetSessionExportOutcome(sessionId);
+  changeExportRun({ sessionId, exportProgress: null, originalsCheckCounts: null });
+  const sessionExportOutcome = await writeSessionExport(
+    exportRunReporter,
     sessionExportJob,
     surroundings,
     (getFiles) => (getExportFiles = getFiles),
-  ).catch((failure: unknown): SessionOutputOutcome => {
+  ).catch((failure: unknown): SessionExportOutcome => {
     if (signal.aborted) return { kind: "cancelled", exportFiles: getExportFilesAtEnd(getExportFiles(), "pending") };
     const error = toFeldspurError(failure, "main/export");
     log("export", `failed: ${error.code}`);
     const exportFiles = getExportFilesAtEnd(getExportFiles(), "failed");
     const missingBytes = getMissingBytes(error, sessionExportJob, exportFiles);
-    return { kind: "failed", error: toWire(error), exportFiles, parentDir, missingBytes };
+    return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, missingBytes };
   });
-  keepSessionOutputOutcome(sessionId, sessionOutputOutcome);
-  return sessionOutputOutcome;
+  keepSessionExportOutcome(sessionId, sessionExportOutcome);
+  return sessionExportOutcome;
 }
 
 /**
- * Exports one session as the running export. If the output folder holds the shared LIESMICH (readme) of an earlier
+ * Exports one session as the running export. If the export folder holds the shared LIESMICH (readme) of an earlier
  * export of all sessions, that is taken away before the first file changes, and written anew if afterwards every
  * session in the folder is current again.
  *
  * @returns How it ended, also when it failed.
  * @throws `main/export-run.exportRunning` while another export runs.
  */
-export async function runSessionExport(sessionExportJob: SessionExportJob): Promise<SessionOutputOutcome> {
-  const { store, webContents, sessionId, parentDir, options } = sessionExportJob;
-  return trackOutputRun(
+export async function runSessionExport(sessionExportJob: SessionExportJob): Promise<SessionExportOutcome> {
+  const { store, webContents, sessionId, targetExportDir, options } = sessionExportJob;
+  return trackExportRun(
     { kind: "session", sessionId, projectSessions: null },
     webContents,
-    async (outputRunReporter) => {
-      const sharedTopKeeper = createSharedTopKeeper(store, parentDir, options);
-      const sessionOutputOutcome = await exportSessionInRun(outputRunReporter, sessionExportJob, {
-        onWriting: (sessionOutputDir) => sharedTopKeeper.removeOutdatedTop(sessionOutputDir),
+    async (exportRunReporter) => {
+      const projectFolderTopGuard = createProjectFolderTopGuard(store, targetExportDir, options);
+      const sessionExportOutcome = await exportSessionInRun(exportRunReporter, sessionExportJob, {
+        onWriting: (sessionExportDir) => projectFolderTopGuard.removeOutdatedTop(sessionExportDir),
       });
-      if (sessionOutputOutcome.kind === "written") await sharedTopKeeper.restoreTop();
-      return sessionOutputOutcome;
+      if (sessionExportOutcome.kind === "written") await projectFolderTopGuard.restoreTop();
+      return sessionExportOutcome;
     },
   );
 }

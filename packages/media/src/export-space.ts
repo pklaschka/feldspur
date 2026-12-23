@@ -99,7 +99,7 @@ async function readCache(cacheDir: string | undefined): Promise<{ bytes: number;
 }
 
 /**
- * What a montage video needs: itself in the output folder, its segments in the cache and the uncompressed sound of all
+ * What a montage video needs: itself in the export folder, its segments in the cache and the uncompressed sound of all
  * tracks in the working folder. What already lies in the cache counts as reusable; if it is not, the export still ends
  * with an understandable error, only later.
  *

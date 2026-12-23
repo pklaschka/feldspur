@@ -10,7 +10,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, type RefObject } from "react";
 import type { SessionPreview, SessionView } from "../../../../shared/api.ts";
 import { HELP_COMMANDS, runCommand } from "../../../commands/index.ts";
-import { playback, setLastViewedPlainDateTimeMs } from "../../../platform/index.ts";
+import { playback, setLastViewedInPreviewPlainDateTimeMs } from "../../../platform/index.ts";
 import { showToast } from "../../../ui/index.ts";
 import { getDeviceClockSyncAddress, getEditAddress, getMaterialRoomAddress } from "../editAddress.ts";
 import { getMontageMsAtPlainDateTimeMs } from "../montagePosition.ts";
@@ -137,9 +137,10 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     if (!shownSessionPreview) return;
     if (message.type === "viewChanged") {
       markAsLoaded();
-      // The room “Ausgabe” cites the place looked at last.
+      // The room “Ausgabe” cites the moment looked at last.
       const seenPlainDateTimeMs = rememberSeenView(shownSessionPreview, message);
-      if (seenPlainDateTimeMs !== null) setLastViewedPlainDateTimeMs(queryClient, sessionId, seenPlainDateTimeMs);
+      if (seenPlainDateTimeMs !== null)
+        setLastViewedInPreviewPlainDateTimeMs(queryClient, sessionId, seenPlainDateTimeMs);
     } else if (message.type === "imageRefJPEGNeeded")
       void deliverImageRefJPEG(shownSessionPreview, message.imageRefIndex, getReloadSignal());
     else if (message.type === "editRequested") {

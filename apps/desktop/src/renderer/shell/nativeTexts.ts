@@ -38,11 +38,11 @@ const NATIVE_TEXT = {
     comment: "Title of the system's save dialog that chooses where the copy of a backup goes",
     message: "Wiederhergestellte Kopie speichern unter",
   }),
-  chooseExportFolder: msg({
+  chooseTargetExportFolder: msg({
     comment: "Title of the system's folder dialog that chooses where a session is exported to",
     message: "Wohin ausgeben?",
   }),
-  chooseOutputFolder: msg({
+  chooseProjectExportFolder: msg({
     comment: "Title of the system's folder dialog for the folder all exports of the project go into",
     message: "Ausgabeordner wählen",
   }),

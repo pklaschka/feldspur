@@ -752,7 +752,7 @@ describe("migrations of the project file", () => {
       options: { video: false, videoQuality: "balanced" },
       montageId: "",
       tookDurationMs: null,
-      keptFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
+      reusableFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
       fileStamps: {},
       isIncomplete: false,
     });
@@ -760,14 +760,20 @@ describe("migrations of the project file", () => {
   });
 
   it.each`
-    storedMontageFormat          | exportDefaults
+    storedMontageFormat          | projectExportDefaults
     ${'{"height":540,"fps":15}'} | ${{ videoHeight: 540, videoFps: 15 }}
     ${'{"height":1080}'}         | ${{ videoHeight: 1080, videoFps: null }}
     ${"not JSON"}                | ${null}
     ${null}                      | ${null}
   `(
-    "turn the stored montage format $storedMontageFormat into the defaults for the export $exportDefaults (stage 31)",
-    ({ storedMontageFormat, exportDefaults }: { storedMontageFormat: string | null; exportDefaults: unknown }) => {
+    "turn the stored montage format $storedMontageFormat into the defaults for the export $projectExportDefaults (stage 31)",
+    ({
+      storedMontageFormat,
+      projectExportDefaults,
+    }: {
+      storedMontageFormat: string | null;
+      projectExportDefaults: unknown;
+    }) => {
       // Given: a project file of stage 30, in which resolution and frame rate were stored on their own
       const db = new Database(file);
       for (let stage = 0; stage < 30; stage++) db.exec(MIGRATIONS[stage]!);
@@ -780,7 +786,7 @@ describe("migrations of the project file", () => {
       const store = ProjectStore.open(file);
       // Then: the values are part of the defaults, and the old key is gone
       const storedDefaults = store.getMeta("export_defaults");
-      expect(storedDefaults === undefined ? null : JSON.parse(storedDefaults)).toEqual(exportDefaults);
+      expect(storedDefaults === undefined ? null : JSON.parse(storedDefaults)).toEqual(projectExportDefaults);
       expect(store.getMeta("montage_format")).toBeUndefined();
       store.close();
     },

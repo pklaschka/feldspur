@@ -34,7 +34,7 @@ import {
   DatasetPart,
   getChangeLogSearch,
   Originals,
-  OutputDefaultsPart,
+  ProjectExportDefaultsPart,
   Researchers,
 } from "../project/index.ts";
 import {
@@ -127,7 +127,11 @@ const researchersRoute = createRoute({
   path: "researchers",
   component: Researchers,
 });
-const outputRoute = createRoute({ getParentRoute: () => projectRoute, path: "output", component: OutputDefaultsPart });
+const exportRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: "export",
+  component: ProjectExportDefaultsPart,
+});
 const backupsRoute = createRoute({ getParentRoute: () => projectRoute, path: "backups", component: Backups });
 const logRoute = createRoute({
   getParentRoute: () => projectRoute,
@@ -214,7 +218,7 @@ const routeTree = rootRoute.addChildren([
       projectIndexRoute,
       datasetRoute,
       researchersRoute,
-      outputRoute,
+      exportRoute,
       backupsRoute,
       logRoute,
       originalsRoute,

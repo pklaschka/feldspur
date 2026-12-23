@@ -14,36 +14,36 @@ export { PlatformProvider, usePlatform } from "./context.tsx";
 export { findAnchoredDevice, findDeviceProposal, getDeviceClockState } from "./device-clock.ts";
 export { createFakePlatform } from "./fake.ts";
 export { createTranscriptionStandIns } from "./fakeTranscription.ts";
-export { createOutputStandIns, type OutputStandInOptions } from "./fakeOutput.ts";
+export { createExportStandIns, type ExportStandInOptions } from "./fakeExport.ts";
 export {
-  getExportDefaultsQuery,
+  getProjectExportDefaultsQuery,
   getMontageVideoBytesPerHourQuery,
-  setExportDefaultsInCache,
-} from "./exportDefaults.ts";
+  setProjectExportDefaultsInCache,
+} from "./projectExportDefaults.ts";
 export {
   getExportStatusQuery,
-  getLastViewedPlainDateTimeMsQuery,
-  getProjectOutputOverviewQuery,
-  getSessionOutputOverviewQuery,
-  setLastViewedPlainDateTimeMs,
-} from "./output.ts";
+  getLastViewedInPreviewPlainDateTimeMsQuery,
+  getProjectExportOverviewQuery,
+  getSessionExportOverviewQuery,
+  setLastViewedInPreviewPlainDateTimeMs,
+} from "./export.ts";
 export {
-  getOutputFolderCheckOutcomeQuery,
-  getOutputFolderCheckRunQuery,
-  OUTPUT_FOLDER_CHECK_MUTATION_KEY,
-  setOutputFolderCheckOutcome,
-  type OutputFolderCheckOutcome,
-} from "./outputFolderCheck.ts";
+  getExportFolderCheckOutcomeQuery,
+  getExportFolderCheckRunQuery,
+  EXPORT_FOLDER_CHECK_MUTATION_KEY,
+  setExportFolderCheckOutcome,
+  type ExportFolderCheckOutcome,
+} from "./exportFolderCheck.ts";
 export {
-  getOutputRunQuery,
-  getProjectOutputOutcomeQuery,
-  getSessionOutputOutcomeQuery,
-  OUTPUT_RUN_MUTATION_KEY,
-  setProjectOutputOutcome,
-  setSessionOutputOutcome,
-} from "./outputRun.ts";
+  getExportRunQuery,
+  getProjectExportOutcomeQuery,
+  getSessionExportOutcomeQuery,
+  EXPORT_RUN_MUTATION_KEY,
+  setProjectExportOutcome,
+  setSessionExportOutcome,
+} from "./exportRun.ts";
 export { renderImageRefJPEG } from "./imageRefJPEG.ts";
-export { OutputDrawingResponder } from "./OutputDrawingResponder.tsx";
+export { MontageVideoImageRenderer } from "./MontageVideoImageRenderer.tsx";
 export { KIND_ICON } from "./kinds.ts";
 export { MediaAddressProvider, useMediaAddress } from "./media.tsx";
 export { PDFPagePainterProvider, usePDFPagePainter, type PaintPDFPage } from "./pdfPages.tsx";

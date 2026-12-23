@@ -17,7 +17,7 @@ export interface CheckboxProps {
   labelHidden?: boolean;
   disabled?: boolean;
   /**
-   * Always on and not to be changed, such as the session transcript in the output: shown with a lock instead of a
+   * Always on and not to be changed, such as the session transcript in the export: shown with a lock instead of a
    * tick, so “fixed” does not look like “chosen but greyed out”. `"off"`: never on and not to be changed, with the same
    * lock, such as a session without anything to export.
    */

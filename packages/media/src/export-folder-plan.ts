@@ -2,7 +2,7 @@
  * What a running export does in its folder: which files it writes, which stay from the last export and which it takes
  * out, and how much space that needs. `export-plan.ts` predicts the same for the UI from the project's settings.
  */
-import type { KeptFileKeys, ProjectStore } from "@feldspur/core";
+import type { ReusableFileKeys, ProjectStore } from "@feldspur/core";
 import type { ExportFileKind } from "./export-files.ts";
 import { canFileStay, getKeepableFiles, type ExportFolderState, type KeepableFiles } from "./export-keep.ts";
 import { getChosenKinds, type ExportOptions } from "./export-options.ts";
@@ -19,7 +19,7 @@ export interface FolderPlan {
   /** The last export in this folder, as far as its files may stay; undefined with `rewriteAll`. */
   reusableState: ExportFolderState | undefined;
   /** Of the files that can stay, those that do. */
-  stayingKinds: (keyof KeptFileKeys)[];
+  stayingKinds: (keyof ReusableFileKeys)[];
   leftoverFileNames: string[];
 }
 
@@ -27,11 +27,11 @@ export interface FolderPlan {
 export function getStayingKinds(
   { exportNames, keepableFiles, reusableState }: Omit<FolderPlan, "stayingKinds" | "leftoverFileNames">,
   outDir: string,
-): (keyof KeptFileKeys)[] {
-  const { keptFileKeys } = keepableFiles;
-  return (Object.keys(keptFileKeys) as (keyof KeptFileKeys)[]).filter((kind) => {
+): (keyof ReusableFileKeys)[] {
+  const { reusableFileKeys } = keepableFiles;
+  return (Object.keys(reusableFileKeys) as (keyof ReusableFileKeys)[]).filter((kind) => {
     const [fileName] = exportNames.fileNamesByKind.get(kind) ?? [];
-    return fileName && canFileStay(kind, fileName, outDir, keptFileKeys, reusableState);
+    return fileName && canFileStay(kind, fileName, outDir, reusableFileKeys, reusableState);
   });
 }
 

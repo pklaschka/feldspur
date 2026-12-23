@@ -56,7 +56,7 @@ export function toFriendlyWriteError(failure: unknown, fallbackDir = ""): unknow
 
 /**
  * Like friendlyWriteError, but only for errors on files under `dir` (or without a path); a locked
- * cache or working folder is not a problem of the export folder. A full disk stays understandable.
+ * cache or working folder is not a problem of the session's export folder. A full disk stays understandable.
  */
 export function toFriendlyWriteErrorIn(failure: unknown, dir: string): unknown {
   const error = failure as NodeJS.ErrnoException;

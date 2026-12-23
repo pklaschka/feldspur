@@ -10,10 +10,10 @@ const getRoomLinkTarget = (sessionId: string, room: string) =>
   ({ to: "/session/$sessionId/$room", params: { sessionId, room } }) as const;
 
 /**
- * The facts of a session: how many sources and lines of output it has, then badges for what needs attention (clocks
- * not synced, sources far from the date) and for the state of the last export, each followed by a link to the room
- * that deals with it. A session without material only says so and links to collecting. Stands in the column `facts`
- * of a row of the field calendar (`CalendarRow`).
+ * The facts of a session: how many sources and lines of session transcript it has, then badges for what needs attention
+ * (clocks not synced, sources far from the date) and for the state of the last export, each followed by a link to the
+ * room that deals with it. A session without material only says so and links to collecting. Stands in the column
+ * `facts` of a row of the field calendar (`CalendarRow`).
  */
 export function CalendarSessionFacts(props: { session: OverviewSession }) {
   const { session } = props;
@@ -54,7 +54,7 @@ export function CalendarSessionFacts(props: { session: OverviewSession }) {
         <AttentionBadges session={session} />
         <ExportStateBadge session={session} />
         {session.exported !== "current" && session.output.durationMs > 0 && (
-          <Link {...getRoomLinkTarget(session.sessionId, "output")}>
+          <Link {...getRoomLinkTarget(session.sessionId, "export")}>
             <Trans>Zur Ausgabe</Trans>
           </Link>
         )}

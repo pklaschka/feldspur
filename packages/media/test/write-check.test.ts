@@ -1,5 +1,5 @@
 /**
- * Pre-check of the export folder and understandable error texts when writing
+ * Pre-check of the session's export folder and understandable error texts when writing
  * (`packages/media/src/write-check.ts`).
  */
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -52,7 +52,7 @@ describe("friendlyWriteErrorIn", () => {
   `("$code at $path, export folder /ziel/Tag: $expected", ({ code, path, expected }) => {
     const error = createErrnoError(code, path);
     const friendly = toFriendlyWriteErrorIn(error, "/ziel/Tag");
-    // Errors outside the export folder (expected null) stay unchanged; a full disk applies everywhere.
+    // Errors outside the session's export folder (expected null) stay unchanged; a full disk applies everywhere.
     if (expected === null) expect(friendly).toBe(error);
     else expect(friendly).toMatchObject({ code: expected });
   });

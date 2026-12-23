@@ -1,0 +1,44 @@
+/* What became of one session in “Alle Einsätze ausgeben” (`ProjectExportOutcomeRow.tsx`). */
+@layer app {
+  .projectExportOutcomeRow {
+    /* How far the sign moves down to stand on the first line of the sentence. */
+    --sign-drop: 3px;
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    border-block-start: var(--hairline) solid var(--line);
+    padding-block: var(--space-2);
+    color: var(--muted);
+
+    & > svg {
+      flex: none;
+      margin-block-start: var(--sign-drop);
+    }
+
+    &:is([data-outcome="written"], [data-outcome="unchanged"]) > svg {
+      color: var(--good);
+    }
+
+    &[data-outcome="held"] > svg {
+      color: var(--warn);
+    }
+
+    &[data-outcome="failed"] > svg {
+      color: var(--bad);
+    }
+  }
+
+  .sentence {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+
+    & > strong {
+      color: var(--ink);
+    }
+  }
+
+  .outcome {
+    font-size: var(--text-small);
+  }
+}

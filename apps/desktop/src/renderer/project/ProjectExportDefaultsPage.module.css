@@ -1,0 +1,15 @@
+/* The page “Vorgaben für die Ausgabe” (`ProjectExportDefaultsPage.tsx`): its groups, and the box beside them. */
+@layer app {
+  .projectExportDefaultsPage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: var(--space-2);
+  }
+
+  /* Its button is only as wide as its text. */
+  .allSessions {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+  }
+}

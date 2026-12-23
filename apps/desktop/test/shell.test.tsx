@@ -131,7 +131,7 @@ describe("UI shell", () => {
     ${"timeline"}      | ${"Zeitachse"}     | ${"Weiter zur Transkription"}
     ${"transcription"} | ${"Transkription"} | ${"Weiter zur Vorschau"}
     ${"preview"}       | ${"Vorschau"}      | ${"Weiter zur Ausgabe"}
-    ${"output"}        | ${"Ausgabe"}       | ${undefined}
+    ${"export"}        | ${"Ausgabe"}       | ${undefined}
   `("opens the room “$title” behind /session/s1/$room and marks its tab", async ({ room, title, onward }) => {
     const { host } = await openShell(`/session/s1/${room}`);
     const tabs = host.querySelector('nav[aria-label="Räume"]')!;

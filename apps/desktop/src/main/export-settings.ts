@@ -13,8 +13,8 @@ import {
   type MontageFormat,
 } from "@feldspur/media";
 import type { OverviewSession } from "../shared/api.ts";
-import { getChangeLogReasons } from "./export-change-reasons.ts";
-import { getExportDefaults } from "./export-defaults.ts";
+import { getChangeLogReasons } from "./stale-export-reasons.ts";
+import { getProjectExportDefaults } from "./project-export-defaults.ts";
 
 /** The format that an export with these settings renders. */
 export const getMontageFormat = (settings: ExportSettings): MontageFormat =>
@@ -29,12 +29,12 @@ export const getChosenMontageMode = (settings: Pick<ExportSettings, "realtime">)
  * and viewer only with a montage video.
  *
  * @param chosenSettings The project's defaults, or them with a one-off deviation; anything beyond `ExportSettings`
- *   (output folder, language) is left out.
+ *   (export folder, language) is left out.
  */
 export function getExportSettings(
   store: ProjectStore,
   sessionId: string,
-  chosenSettings: ExportSettings = getExportDefaults(store),
+  chosenSettings: ExportSettings = getProjectExportDefaults(store),
 ): ExportSettings {
   const settings = ExportSettings.parse(chosenSettings);
   const montageFormat = getMontageFormat(settings);
@@ -61,10 +61,10 @@ export function getExportStatus(store: ProjectStore, sessionId: string): ExportS
   const exportStatus = compareExport(store, lastExport, getExportSettings(store, sessionId));
   return {
     ...exportStatus,
-    changeReasons: exportStatus.changeReasons.flatMap((changeReason) => {
-      if (changeReason.kind !== "contentChanged") return [changeReason];
+    staleReasons: exportStatus.staleReasons.flatMap((staleReason) => {
+      if (staleReason.kind !== "contentChanged") return [staleReason];
       const changeLogReasons = getChangeLogReasons(store, sessionId, lastExport);
-      return changeLogReasons.length ? changeLogReasons : [changeReason];
+      return changeLogReasons.length ? changeLogReasons : [staleReason];
     }),
   };
 }

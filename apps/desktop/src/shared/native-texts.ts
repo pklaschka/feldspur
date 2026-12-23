@@ -22,12 +22,12 @@ export const NATIVE_TEXT_KEYS = {
   /** Save dialog for the copy of a backup. */
   saveBackupCopy: "dialog title",
   /** Folder dialog for exporting a session into another folder this one time. */
-  chooseExportFolder: "dialog title",
-  /** Folder dialog for the project's output folder, which holds the exports of all sessions. */
-  chooseOutputFolder: "dialog title",
+  chooseTargetExportFolder: "dialog title",
+  /** Folder dialog for the project's export folder, which holds the exports of all sessions. */
+  chooseProjectExportFolder: "dialog title",
   /** Button of either dialog when the export starts right after it. */
   exportHere: "button",
-  /** Button of the dialog for the project's output folder when only the folder is changed. */
+  /** Button of the dialog for the project's export folder when only the folder is changed. */
   useThisFolder: "button",
   /** Folder dialog that checks an export folder. */
   checkExportFolder: "dialog title",

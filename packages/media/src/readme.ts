@@ -1,6 +1,6 @@
 /**
- * LIESMICH.html (readme) in the export folder (issue #130, with the table for the methods section from issue #149):
- * explains to people
+ * LIESMICH.html (readme) in the session's export folder (issue #130, with the table for the methods section from issue
+ * #149): explains to people
  * what is in the folder, how the parts belong together and how to cite from it. Below are the figures for the
  * session as tables, because they carry the montage ID of this version and are kept with it that way.
  *

@@ -31,7 +31,10 @@ export type MontageMode = keyof typeof MONTAGE_MODES;
 /** Whether a text (a stored setting) names a kind of montage. */
 export const isMontageMode = (text: string): text is MontageMode => Object.hasOwn(MONTAGE_MODES, text);
 
-/** The quality levels of the montage video (= „Klein“, „Ausgewogen“, „Hoch“); chosen per project (`ExportDefaults`). */
+/**
+ * The quality levels of the montage video (= „Klein“, „Ausgewogen“, „Hoch“); chosen per project
+ * (`ProjectExportDefaults`).
+ */
 export const MONTAGE_QUALITIES = {
   /** Small files, for passing on. */
   small: true,

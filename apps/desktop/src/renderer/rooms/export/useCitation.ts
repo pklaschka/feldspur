@@ -1,0 +1,40 @@
+/** The citation of a moment of the session that the card “Der Ordner steht.” offers (`citationText.ts`). */
+import { useQuery } from "@tanstack/react-query";
+import type { SessionExportOverview, SessionView } from "../../../shared/api.ts";
+import {
+  getLastViewedInPreviewPlainDateTimeMsQuery,
+  getProjectOverviewQuery,
+  usePlatform,
+} from "../../platform/index.ts";
+import { type CitedMoment, formatMomentCitation } from "./citationText.ts";
+
+/**
+ * The citation of the moment looked at last in the room “Vorschau”; while none was looked at since the project was
+ * opened, of the first line of the session transcript. The creators are those of the session's dataset details,
+ * otherwise the project's.
+ *
+ * @returns `citation`, and `citedMoment`: which moment it names, `null` for none (no line has a time of day).
+ */
+export function useCitation(sessionView: SessionView, sessionExportOverview: SessionExportOverview) {
+  const platform = usePlatform();
+  const { session } = sessionView;
+  const { data: lastViewedInPreviewPlainDateTimeMs = null } = useQuery(
+    getLastViewedInPreviewPlainDateTimeMsQuery(session.id),
+  );
+  const { data: projectOverview } = useQuery(getProjectOverviewQuery(platform));
+  const { firstSessionTranscriptLinePlainDateTimeMs } = sessionExportOverview;
+  const citation = formatMomentCitation({
+    creators: session.dataset?.creators || projectOverview?.dataset?.creators,
+    sessionPlainDateString: session.date,
+    sessionTitle: session.title,
+    montageId: sessionExportOverview.lastExport?.montageId || sessionExportOverview.montageId,
+    plainDateTimeMs: lastViewedInPreviewPlainDateTimeMs ?? firstSessionTranscriptLinePlainDateTimeMs,
+  });
+  const citedMoment: CitedMoment | null =
+    lastViewedInPreviewPlainDateTimeMs !== null
+      ? "lastViewedInPreview"
+      : firstSessionTranscriptLinePlainDateTimeMs !== null
+        ? "firstSessionTranscriptLine"
+        : null;
+  return { citation, citedMoment };
+}

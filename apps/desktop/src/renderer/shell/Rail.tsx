@@ -13,7 +13,7 @@ import { APP_NAME, formatDate } from "../i18n/index.ts";
 import { getCitationQuery, usePlatform } from "../platform/index.ts";
 import { SESSION_COMMANDS, SessionMenu } from "../project/index.ts";
 import { CollectingCard } from "../rooms/material/index.ts";
-import { OutputRunCard } from "../rooms/output/index.ts";
+import { ExportRunCard } from "../rooms/export/index.ts";
 import { useOpenTask } from "../rooms/timeline/index.ts";
 import { Caption, toCSSVars, Icon, LinkButton } from "../ui/index.ts";
 import { NAV_COMMANDS } from "./commands.ts";
@@ -63,7 +63,7 @@ export function Rail(props: { project: ProjectInfo; width: number; edge: ReactNo
         </button>
         <footer className={styles.footer}>
           <CollectingCard sessions={props.project.sessions} />
-          <OutputRunCard sessions={props.project.sessions} />
+          <ExportRunCard sessions={props.project.sessions} />
           <Link to="/project" className={styles.entry}>
             <Icon name="settings" />
             <Trans comment="Entry at the foot of the bar: settings of the project and details of the dataset">

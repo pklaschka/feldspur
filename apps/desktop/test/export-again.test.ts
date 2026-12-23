@@ -6,12 +6,12 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, 
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { ExportDefaults, ProjectStore } from "@feldspur/core";
+import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, compareExport, getMethodsSummary, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
-import { openOutputWindow } from "./fake-webcontents.ts";
-import { createOutputDir } from "./output-dir.ts";
+import { openExportWindow } from "./fake-webcontents.ts";
+import { createExportDir } from "./export-dir.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -42,7 +42,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   let dir: string;
   let raw: string;
   let store: ProjectStore;
-  const ALL = ExportDefaults.parse({ video: false, roCrate: false });
+  const ALL = ProjectExportDefaults.parse({ video: false, roCrate: false });
 
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), "feldspur-again-"));
@@ -62,9 +62,9 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     applyImport(store, id, await scanPaths([raw]));
     return id;
   };
-  const exportTo = async (id: string, out: string, settings: ExportDefaults) => {
-    const { webContents } = openOutputWindow(setWindow);
-    const job = { store, webContents, sessionId: id, parentDir: out, options: { settings } };
+  const exportTo = async (id: string, out: string, settings: ProjectExportDefaults) => {
+    const { webContents } = openExportWindow(setWindow);
+    const job = { store, webContents, sessionId: id, targetExportDir: out, options: { settings } };
     const outcome = await runSessionExport(job);
     if (outcome.kind !== "written") throw new Error(`no export: ${JSON.stringify(outcome)}`);
     return { dir: outcome.dir, files: store.getExportRecord(id)!.files };
@@ -79,7 +79,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     async ({ deselected, gone }) => {
       // Given: a session, exported with all records, and a foreign file in the same folder
       const id = await createSession("Weniger");
-      const out = createOutputDir(dir, `weniger-${gone.length}`);
+      const out = createExportDir(dir, `weniger-${gone.length}`);
       const first = await exportTo(id, out, ALL);
       for (const fileName of gone) expect(first.files).toContain(fileName);
       writeFileSync(join(first.dir, "eigene-notiz.txt"), "stays");
@@ -98,13 +98,13 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   it("also cleans up after a cancelled export (#227)", async () => {
     // Given: an export with all records; the next one into the same folder is cancelled during the video
     const id = await createSession("Abbruch");
-    const out = createOutputDir(dir, "abbruch");
+    const out = createExportDir(dir, "abbruch");
     const first = await exportTo(id, out, ALL);
-    const { webContents } = openOutputWindow(setWindow, (outputRun) => {
-      if (outputRun?.exportProgress?.step === "montageVideo") abortExport();
+    const { webContents } = openExportWindow(setWindow, (exportRun) => {
+      if (exportRun?.exportProgress?.step === "montageVideo") abortExport();
     });
     const settings = { ...ALL, video: true };
-    const job = { store, webContents, sessionId: id, parentDir: out, options: { settings } };
+    const job = { store, webContents, sessionId: id, targetExportDir: out, options: { settings } };
     expect(await runSessionExport(job)).toMatchObject({ kind: "cancelled" });
     expect(store.getExportRecord(id)).toMatchObject({ isIncomplete: true });
     // When: afterwards exported without LIESMICH and checksum list
@@ -115,10 +115,10 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   });
 
   it("leaves a folder of the person's own with the same name alone", async () => {
-    // Given: in the output folder lies a folder named like the session's, with the person's files, one of them called
+    // Given: in the export folder lies a folder named like the session's, with the person's files, one of them called
     // like a file of every export
     const id = await createSession("Eigenes", "2026-09-21");
-    const out = createOutputDir(dir, "eigenes");
+    const out = createExportDir(dir, "eigenes");
     const ownDir = join(out, "2026-09-21_Eigenes");
     mkdirSync(ownDir, { recursive: true });
     writeFileSync(join(ownDir, "LIESMICH.html"), "my own");
@@ -135,7 +135,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
   it("leaves the folder an export from before v0.6 made and writes a new one next to it", async () => {
     // Given: an export whose folder has the old name
     const id = await createSession("Früher", "2026-09-22");
-    const out = createOutputDir(dir, "frueher");
+    const out = createExportDir(dir, "frueher");
     const first = await exportTo(id, out, ALL);
     const oldDir = join(out, "Feldtag_2026-09-22_Früher");
     renameSync(first.dir, oldDir);
@@ -153,7 +153,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     // file name
     const one = await createSession("Doppelt", "2026-09-20");
     const two = await createSession("Doppelt?", "2026-09-20");
-    const out = createOutputDir(dir, "doppelt");
+    const out = createExportDir(dir, "doppelt");
     // When: both are exported into the same folder
     const firstOutcome = await exportTo(one, out, ALL);
     const secondOutcome = await exportTo(two, out, ALL);
@@ -165,8 +165,8 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     for (const id of [one, two]) {
       const lastExport = store.getExportRecord(id)!;
       const status = compareExport(store, lastExport, getExportSettings(store, id, ALL));
-      expect({ changeReasons: status.changeReasons, missingFileNames: status.missingFileNames }).toEqual({
-        changeReasons: [],
+      expect({ staleReasons: status.staleReasons, missingFileNames: status.missingFileNames }).toEqual({
+        staleReasons: [],
         missingFileNames: [],
       });
       expect(getMethodsSummary(store, id, lastExport.options).exported).toBe("current");
@@ -174,7 +174,7 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
     // When: the second one is exported again, it stays in its folder
     expect((await exportTo(two, out, ALL)).dir).toBe(secondOutcome.dir);
     // When: the first one moves to another folder, the second one still stays in its own
-    await exportTo(one, createOutputDir(dir, "anderswo"), ALL);
+    await exportTo(one, createExportDir(dir, "anderswo"), ALL);
     expect((await exportTo(two, out, ALL)).dir).toBe(secondOutcome.dir);
   });
 });

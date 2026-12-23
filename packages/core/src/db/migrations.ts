@@ -554,7 +554,7 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE export_records ADD COLUMN montage_id TEXT NOT NULL DEFAULT '';
   ALTER TABLE export_records ADD COLUMN took_duration_ms INTEGER;
-  ALTER TABLE export_records ADD COLUMN kept_file_keys TEXT NOT NULL DEFAULT '{}';
+  ALTER TABLE export_records ADD COLUMN reusable_file_keys TEXT NOT NULL DEFAULT '{}';
   ALTER TABLE export_records ADD COLUMN file_stamps TEXT NOT NULL DEFAULT '{}';
   ALTER TABLE export_records ADD COLUMN is_incomplete INTEGER NOT NULL DEFAULT 0;
   `,

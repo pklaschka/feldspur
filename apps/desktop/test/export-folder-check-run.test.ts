@@ -1,0 +1,78 @@
+/**
+ * The check of an export folder that runs (`apps/desktop/src/main/export-folder-check-run.ts`): announced, askable at
+ * any time, cancellable, one at a time.
+ */
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import type { BrowserWindow } from "electron";
+import { IPC, type ExportFolderCheckRun } from "../src/shared/api.ts";
+import { fakeWebContents } from "./fake-webcontents.ts";
+
+vi.mock("electron", () => ({ app: { getPath: () => "" }, powerSaveBlocker: {} }));
+const { cancelExportFolderCheck, checkExportFolder, getCurrentExportFolderCheckRun } =
+  await import("../src/main/export-folder-check-run.ts");
+const { setWindow } = await import("../src/main/state.ts");
+
+describe("the check of an export folder", () => {
+  let dir: string;
+  let checkRuns: (ExportFolderCheckRun | null)[] = [];
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "feldspur-folder-check-"));
+    const lines = ["a.txt", "b.txt"].map((fileName) => {
+      writeFileSync(join(dir, fileName), fileName);
+      return `${createHash("sha256").update(fileName).digest("hex")}  ${fileName}`;
+    });
+    writeFileSync(join(dir, "manifest-sha256.txt"), `${lines.join("\n")}\n`);
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  /** A window that hears of the check. */
+  const openWindow = (onCheckRun: (checkRun: ExportFolderCheckRun | null) => void = () => {}) => {
+    checkRuns = [];
+    const webContents = fakeWebContents((channel: string, ...[checkRun]: never[]) => {
+      if (channel !== IPC.exportFolderCheckRun) return;
+      checkRuns.push(checkRun!);
+      onCheckRun(checkRun!);
+    });
+    setWindow({ isDestroyed: () => false, webContents } as unknown as BrowserWindow);
+  };
+
+  it("says how far it is and can be asked for", async () => {
+    // Given
+    openWindow();
+    // When
+    const check = checkExportFolder(dir);
+    // Then
+    expect(getCurrentExportFolderCheckRun()).toEqual({ dir, doneCount: 0, totalCount: 0, isCancelling: false });
+    expect(await check).toMatchObject({ listed: 2, ok: 2, missing: [], changed: [] });
+    expect(checkRuns.at(-2)).toMatchObject({ doneCount: 2, totalCount: 2 });
+    expect(checkRuns.at(-1)).toBeNull();
+    expect(getCurrentExportFolderCheckRun()).toBeNull();
+  });
+
+  it("admits no second check at the same time", async () => {
+    openWindow();
+    const check = checkExportFolder(dir);
+    await expect(checkExportFolder(dir)).rejects.toThrow("main/export-folder-check-run.exportFolderCheckRunning");
+    expect(await check).toMatchObject({ ok: 2 });
+  });
+
+  it("ends without a result when cancelled", async () => {
+    // Given: cancelled once the first files are to be read
+    openWindow((checkRun) => checkRun?.totalCount && cancelExportFolderCheck());
+    // When, Then
+    expect(await checkExportFolder(dir)).toBeNull();
+    expect(checkRuns.at(-2)).toMatchObject({ isCancelling: true });
+    expect(getCurrentExportFolderCheckRun()).toBeNull();
+  });
+
+  it("is over after an error, too", async () => {
+    openWindow();
+    await expect(checkExportFolder(join(dir, "fehlt"))).rejects.toThrow("noManifest");
+    expect(checkRuns.at(-1)).toBeNull();
+    expect(getCurrentExportFolderCheckRun()).toBeNull();
+  });
+});

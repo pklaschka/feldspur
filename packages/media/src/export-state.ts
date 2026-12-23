@@ -137,9 +137,9 @@ export function exportFingerprint(store: ProjectStore, sessionId: Id, settings: 
  * Why the last export no longer matches the session and the chosen settings, as keys and values; the UI writes the
  * sentence. `compareExport` finds all but what the change log tells: `changeLogSteps`, `transcriptLinesChanged`,
  * `deviceClockChanged` and `moreChangeLogSteps` take the place of `contentChanged` in the app, which knows which steps
- * concern a session (`apps/desktop/src/main/export-change-reasons.ts`).
+ * concern a session (`apps/desktop/src/main/stale-export-reasons.ts`).
  */
-export type ExportChangeReason =
+export type StaleExportReason =
   /** Exported by a version of Feldspur that exported differently. */
   | { kind: "olderVersion" }
   /** The last export was not finished (`ExportRecord.isIncomplete`). */
@@ -166,7 +166,7 @@ export type ExportChangeReason =
   | { kind: "originalsChanged" | "originalsMissing"; sourceLabels: string[] }
   | { kind: "sourcesAddedOrRemoved"; addedCount: number; removedCount: number };
 
-/** One setting that was different at the last export; a reason of `ExportChangeReason`. */
+/** One setting that was different at the last export; a reason of `StaleExportReason`. */
 export type ExportSettingChange = {
   [Setting in keyof ExportSettings]: {
     kind: "settingChanged";
@@ -181,7 +181,7 @@ export interface ExportStatus {
   /** The last export as stored in the project file. */
   record: ExportRecord;
   /** Empty = the export still matches the project. */
-  changeReasons: ExportChangeReason[];
+  staleReasons: StaleExportReason[];
   /** Files of the export that are no longer in the folder. */
   missingFileNames: string[];
 }
@@ -223,12 +223,12 @@ export function compareExport(
   settings: ExportSettings,
   now: ExportFingerprint = exportFingerprint(store, exportRecord.sessionId, settings),
 ): ExportStatus {
-  const changeReasons: ExportChangeReason[] = [];
-  if (exportRecord.isIncomplete) changeReasons.push({ kind: "incomplete" });
+  const staleReasons: StaleExportReason[] = [];
+  if (exportRecord.isIncomplete) staleReasons.push({ kind: "incomplete" });
   const then = exportRecord.fingerprint;
-  if (then.version !== now.version) changeReasons.push({ kind: "olderVersion" });
-  else if (then.content !== now.content) changeReasons.push({ kind: "contentChanged" });
-  changeReasons.push(...getSettingChanges(exportRecord.options, settings));
+  if (then.version !== now.version) staleReasons.push({ kind: "olderVersion" });
+  else if (then.content !== now.content) staleReasons.push({ kind: "contentChanged" });
+  staleReasons.push(...getSettingChanges(exportRecord.options, settings));
   // Originals: size and modification time per source, compared with the state at export.
   const sources = new Map<Id, Source>(store.listSources(exportRecord.sessionId).map((source) => [source.id, source]));
   const getSourceLabel = (id: Id) => sources.get(id)?.label ?? "?";
@@ -240,12 +240,12 @@ export function compareExport(
     if (stamp === "missing" && before !== "missing") missing.push(id);
     else if (stamp !== "missing" && stamp !== before) changed.push(id);
   }
-  if (changed.length) changeReasons.push({ kind: "originalsChanged", sourceLabels: changed.map(getSourceLabel) });
-  if (missing.length) changeReasons.push({ kind: "originalsMissing", sourceLabels: missing.map(getSourceLabel) });
+  if (changed.length) staleReasons.push({ kind: "originalsChanged", sourceLabels: changed.map(getSourceLabel) });
+  if (missing.length) staleReasons.push({ kind: "originalsMissing", sourceLabels: missing.map(getSourceLabel) });
   const addedCount = Object.keys(now.originals).filter((id) => !(id in then.originals)).length;
   const removedCount = Object.keys(then.originals).filter((id) => !(id in now.originals)).length;
   if (then.version === now.version && (addedCount || removedCount))
-    changeReasons.push({ kind: "sourcesAddedOrRemoved", addedCount, removedCount });
+    staleReasons.push({ kind: "sourcesAddedOrRemoved", addedCount, removedCount });
   const missingFileNames = exportRecord.files.filter((file) => !existsSync(join(exportRecord.dir, file)));
-  return { record: exportRecord, changeReasons, missingFileNames };
+  return { record: exportRecord, staleReasons, missingFileNames };
 }

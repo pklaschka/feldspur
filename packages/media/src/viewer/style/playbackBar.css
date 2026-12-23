@@ -2,7 +2,7 @@
  * The playback bar below the picture (design: `.ctl`): play, line steps, the time of day field, speed, volume, keys.
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer dress {
+@layer design {
   :root {
     /* Measures of the design that only this part knows. */
     --play-width: 42px;

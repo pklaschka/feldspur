@@ -5,7 +5,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ExportDefaults, type ProjectStore } from "@feldspur/core";
+import { ProjectExportDefaults, type ProjectStore } from "@feldspur/core";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { IPC, type IpcReply } from "../src/shared/api.ts";
 import type { SessionExportJob } from "../src/main/export.ts";
@@ -17,7 +17,7 @@ const electron = vi.hoisted(() => ({
   showOpenDialog: vi.fn<(...args: unknown[]) => unknown>(),
 }));
 const work = vi.hoisted(() => ({ runSessionExport: vi.fn(), runProjectExport: vi.fn() }));
-const exportRun = vi.hoisted(() => ({ requireNoOutputRun: vi.fn() }));
+const exportRunMocks = vi.hoisted(() => ({ requireNoExportRun: vi.fn() }));
 const userData = mkdtempSync(join(tmpdir(), "feldspur-ipc-export-"));
 vi.mock("electron", () => ({
   app: {
@@ -43,17 +43,17 @@ vi.mock("../src/main/project-export.ts", () => ({
 }));
 vi.mock("../src/main/export-run.ts", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  requireNoOutputRun: exportRun.requireNoOutputRun,
+  requireNoExportRun: exportRunMocks.requireNoExportRun,
 }));
 // Kept in the project's own words, so that only this file's rules are tested, not how the defaults are stored.
-vi.mock("../src/main/export-defaults.ts", () => {
-  const getExportDefaults = (store: ProjectStore) =>
-    ExportDefaults.parse(JSON.parse(store.getMeta("test_defaults") ?? "{}"));
+vi.mock("../src/main/project-export-defaults.ts", () => {
+  const getProjectExportDefaults = (store: ProjectStore) =>
+    ProjectExportDefaults.parse(JSON.parse(store.getMeta("test_defaults") ?? "{}"));
   return {
-    getExportDefaults,
-    setExportDefaults: (store: ProjectStore, patch: Partial<ExportDefaults>) => {
-      store.setMeta("test_defaults", JSON.stringify({ ...getExportDefaults(store), ...patch }));
-      return getExportDefaults(store);
+    getProjectExportDefaults,
+    setProjectExportDefaults: (store: ProjectStore, patch: Partial<ProjectExportDefaults>) => {
+      store.setMeta("test_defaults", JSON.stringify({ ...getProjectExportDefaults(store), ...patch }));
+      return getProjectExportDefaults(store);
     },
   };
 });
@@ -74,13 +74,13 @@ async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
   throw new Error(reply.error.code);
 }
 const getLastJob = () => work.runSessionExport.mock.lastCall![0] as SessionExportJob;
-const getOutputDir = async () => (await invoke<ExportDefaults>(IPC.getExportDefaults)).outputDir;
+const getExportDir = async () => (await invoke<ProjectExportDefaults>(IPC.getProjectExportDefaults)).exportDir;
 
 describe("exporting over IPC", () => {
   let projectCount = 0;
   beforeEach(() => {
     vi.clearAllMocks();
-    exportRun.requireNoOutputRun.mockReset();
+    exportRunMocks.requireNoExportRun.mockReset();
     vi.spyOn(console, "error").mockImplementation(() => {});
     electron.showOpenDialog.mockImplementation(async () => ({
       canceled: electron.chosenDir === null,
@@ -94,22 +94,22 @@ describe("exporting over IPC", () => {
   });
   afterAll(() => rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
-  it("asks for the output folder at the first export and remembers it as an undo step", async () => {
+  it("asks for the export folder at the first export and remembers it as an undo step", async () => {
     // Given
     electron.chosenDir = DEFAULT_DIR;
     // When
     await invoke(IPC.exportSession, "s1", {});
     // Then
-    expect(getLastJob()).toMatchObject({ sessionId: "s1", parentDir: DEFAULT_DIR });
-    expect(await getOutputDir()).toBe(DEFAULT_DIR);
+    expect(getLastJob()).toMatchObject({ sessionId: "s1", targetExportDir: DEFAULT_DIR });
+    expect(await getExportDir()).toBe(DEFAULT_DIR);
     expect(requireStore().history.undo()).toBe("Vorgaben für die Ausgabe geändert");
-    expect(await getOutputDir()).toBeNull();
+    expect(await getExportDir()).toBeNull();
   });
 
-  it("does not ask again once there is an output folder", async () => {
+  it("does not ask again once there is an export folder", async () => {
     // Given
     electron.chosenDir = DEFAULT_DIR;
-    await invoke(IPC.chooseOutputDir);
+    await invoke(IPC.chooseExportDir);
     electron.showOpenDialog.mockClear();
     // When
     await invoke(IPC.exportSession, "s1", { overrides: { videoHeight: 540 }, rewriteAll: true });
@@ -118,38 +118,38 @@ describe("exporting over IPC", () => {
     expect(electron.showOpenDialog).not.toHaveBeenCalled();
     expect(getLastJob().options).toMatchObject({ settings: { videoHeight: 540 }, rewriteAll: true });
     expect(work.runProjectExport.mock.lastCall![2]).toBe(DEFAULT_DIR);
-    expect(await invoke(IPC.getExportDefaults)).toMatchObject({ videoHeight: 720 });
+    expect(await invoke(IPC.getProjectExportDefaults)).toMatchObject({ videoHeight: 720 });
   });
 
   it("exports into another folder this one time without remembering it", async () => {
     // Given
     electron.chosenDir = DEFAULT_DIR;
-    await invoke(IPC.chooseOutputDir);
+    await invoke(IPC.chooseExportDir);
     // When: chosen in the dialog, then named by the request itself
     electron.chosenDir = OTHER_DIR;
     await invoke(IPC.exportSession, "s1", { askForOtherDir: true });
-    expect(getLastJob().parentDir).toBe(OTHER_DIR);
+    expect(getLastJob().targetExportDir).toBe(OTHER_DIR);
     electron.showOpenDialog.mockClear();
-    await invoke(IPC.exportSession, "s1", { parentDir: OTHER_DIR, acceptOriginals: true });
+    await invoke(IPC.exportSession, "s1", { targetExportDir: OTHER_DIR, acceptOriginals: true });
     // Then
     expect(electron.showOpenDialog).not.toHaveBeenCalled();
-    expect(getLastJob()).toMatchObject({ parentDir: OTHER_DIR, options: { acceptOriginals: true } });
-    expect(await getOutputDir()).toBe(DEFAULT_DIR);
+    expect(getLastJob()).toMatchObject({ targetExportDir: OTHER_DIR, options: { acceptOriginals: true } });
+    expect(await getExportDir()).toBe(DEFAULT_DIR);
   });
 
   it("does nothing when the dialog is cancelled", async () => {
     electron.chosenDir = null;
     expect(await invoke(IPC.exportSession, "s1", {})).toBeNull();
     expect(await invoke(IPC.exportProject, { sessionIds: ["s1"] })).toBeNull();
-    expect(await invoke(IPC.chooseOutputDir)).toBeNull();
+    expect(await invoke(IPC.chooseExportDir)).toBeNull();
     expect(work.runSessionExport).not.toHaveBeenCalled();
     expect(work.runProjectExport).not.toHaveBeenCalled();
-    expect(await getOutputDir()).toBeNull();
+    expect(await getExportDir()).toBeNull();
   });
 
   it("asks for no folder while an export runs", async () => {
     // Given
-    exportRun.requireNoOutputRun.mockImplementation(() => {
+    exportRunMocks.requireNoExportRun.mockImplementation(() => {
       throw new Error("running");
     });
     // When, Then
@@ -167,6 +167,6 @@ describe("exporting over IPC", () => {
     // When, Then
     await expect(invoke(IPC.exportSession, "s1", {})).rejects.toThrow("projectSwitched");
     expect(work.runSessionExport).not.toHaveBeenCalled();
-    expect(await getOutputDir()).toBeNull();
+    expect(await getExportDir()).toBeNull();
   });
 });

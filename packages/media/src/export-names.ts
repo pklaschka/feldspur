@@ -63,18 +63,19 @@ export function getBaseName({ header, plan }: SessionTranscript): string {
 }
 
 /**
- * Name of the project file copy in the export folder: the project name with extension `.feldspur`. It contains paths of
- * one's own computer; when opened, “Originale suchen” (find originals) finds the copies under `Originale/` by their
- * checksum.
+ * Name of the project file copy in the session's export folder: the project name with extension `.feldspur`. It
+ * contains paths of one's own computer; when opened, “Originale suchen” (find originals) finds the copies under
+ * `Originale/` by their checksum.
  */
 export function getProjectFileName(store: ProjectStore): string {
   return `${toSafeName(store.getMeta("name") || "Projekt")}.feldspur`;
 }
 
 /**
- * Name of each kind of file in the export folder, in the order the export writes them: first the small files that are
- * always included, so that they already lie in the folder if the long montage video fails; at the end the files that
- * describe all others. `Originale/` stands for all copies of the originals and the project file next to them.
+ * Name of each kind of file in the session's export folder, in the order the export writes them: first the small files
+ * that are always included, so that they already lie in the folder if the long montage video fails; at the end the
+ * files that describe all others. `Originale/` stands for all copies of the originals and the project file next to
+ * them.
  */
 export const EXPORT_FILE_NAME_BY_KIND = {
   sessionTranscript: (base) => `${base}.docx`,

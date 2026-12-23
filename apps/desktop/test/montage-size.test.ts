@@ -18,7 +18,7 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { learnMontageSize, getSizeFactor } = await import("../src/main/montage-size.ts");
-const { getSessionOutputOverview } = await import("../src/main/session-output-overview.ts");
+const { getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
 
 describe("size estimate learns from the last exports", () => {
   it("stays with the estimate without exports", () => {
@@ -48,14 +48,14 @@ describe.skipIf(!hasFFmpeg())("size estimate after an export", () => {
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14", extra: {} }).id;
     applyImport(store, sessionId, await scanPaths([raw]));
-    const before = getSessionOutputOverview(store, sessionId).montageVideoEstimate.sizeBytes;
+    const before = getSessionExportOverview(store, sessionId).montageVideoEstimate.sizeBytes;
     // When: the exported video is 1.7 times as big as estimated
     const mp4 = join(dir, "Montage.mp4");
     writeFileSync(mp4, Buffer.alloc(Math.round(before * 1.7)));
     learnMontageSize(store, sessionId, { montageMode: "realtime", episodes: false }, mp4, true, DEFAULT_FORMAT);
     // Then: one factor is remembered, and the next estimate hits the real size
     expect(JSON.parse(readFileSync(join(userData, "groessenschaetzung.json"), "utf8")).ratios).toHaveLength(1);
-    expect(getSessionOutputOverview(store, sessionId).montageVideoEstimate.sizeBytes / statSync(mp4).size).toBeCloseTo(
+    expect(getSessionExportOverview(store, sessionId).montageVideoEstimate.sizeBytes / statSync(mp4).size).toBeCloseTo(
       1,
       3,
     );

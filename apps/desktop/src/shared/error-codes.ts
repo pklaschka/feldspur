@@ -29,7 +29,7 @@ import type { SessionsIpcErrors } from "../main/ipc/sessions.ts";
 import type { SyncIpcErrors } from "../main/ipc/sync.ts";
 import type { NotesErrors } from "../main/notes.ts";
 import type { OriginalsErrors } from "../main/originals.ts";
-import type { OutputFolderCheckRunErrors } from "../main/output-folder-check-run.ts";
+import type { ExportFolderCheckRunErrors } from "../main/export-folder-check-run.ts";
 import type { PageImagesErrors } from "../main/page-images.ts";
 import type { FileCheckRunErrors } from "../main/file-check-run.ts";
 import type { ProjectExportErrors } from "../main/project-export.ts";
@@ -65,7 +65,7 @@ export type MainErrors = AnchorsErrors &
   SyncIpcErrors &
   NotesErrors &
   OriginalsErrors &
-  OutputFolderCheckRunErrors &
+  ExportFolderCheckRunErrors &
   PageImagesErrors &
   FileCheckRunErrors &
   ProjectExportErrors &

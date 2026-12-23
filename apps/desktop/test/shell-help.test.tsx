@@ -56,7 +56,7 @@ describe("help menu", () => {
     ${"timeline"}      | ${"https://purl.archive.org/feldspur#sec-abgleichen"}
     ${"transcription"} | ${"https://purl.archive.org/feldspur#sec-mitschreiben"}
     ${"preview"}       | ${"https://purl.archive.org/feldspur#sec-ansehen"}
-    ${"output"}        | ${"https://purl.archive.org/feldspur#sec-ausgeben"}
+    ${"export"}        | ${"https://purl.archive.org/feldspur#sec-ausgeben"}
     ${"unknown"}       | ${"https://purl.archive.org/feldspur#sec-handbuch"}
   `("the handbook opens at $address in room $room", ({ room, address }) => {
     expect(getHandbookUrl(room)).toBe(address);

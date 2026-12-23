@@ -5,7 +5,13 @@
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ExportDefaults, ProjectStore, type ExportSettings, type Id, type KeptFileKeys } from "@feldspur/core";
+import {
+  ProjectExportDefaults,
+  ProjectStore,
+  type ExportSettings,
+  type Id,
+  type ReusableFileKeys,
+} from "@feldspur/core";
 import { exportSession } from "../src/export.ts";
 import type { ExportOptions, ExportResult } from "../src/export-options.ts";
 import { planExportFiles } from "../src/export-plan.ts";
@@ -21,7 +27,7 @@ export const BASE_NAME = "2026-09-14_Testmarkt";
 
 /** Only the three small files and the smallest video; each test adds what it is about. */
 export const DAY_SETTINGS: ExportSettings = {
-  ...ExportDefaults.parse({}),
+  ...ProjectExportDefaults.parse({}),
   viewer: false,
   readme: false,
   changeLog: false,
@@ -88,7 +94,7 @@ export function branchExportDay(day: ExportDay, name: string): ExportDay {
   return { ...day, projectPath, store: ProjectStore.open(projectPath) };
 }
 
-/** Another output folder with the same day, as if copied with everything in it. */
+/** Another export folder with the same day, as if copied with everything in it. */
 export function copyFolder(fromDir: string, toDir: string): void {
   mkdirSync(toDir, { recursive: true });
   for (const fileName of readdirSync(fromDir)) copyFileSync(join(fromDir, fileName), join(toDir, fileName));
@@ -121,7 +127,11 @@ export async function exportDay(
 ): Promise<ExportResult> {
   const lastExport = store.getExportRecord(sessionId);
   const fingerprint = exportFingerprint(store, sessionId, settings);
-  const saveRecord = (record: { files: string[]; keptFileKeys: KeptFileKeys; fileStamps: Record<string, string> }) =>
+  const saveRecord = (record: {
+    files: string[];
+    reusableFileKeys: ReusableFileKeys;
+    fileStamps: Record<string, string>;
+  }) =>
     store.saveExportRecord({
       sessionId,
       exportedAt: new Date().toISOString(),
@@ -131,7 +141,7 @@ export async function exportDay(
       fingerprint,
       isIncomplete: true,
       files: record.files,
-      keptFileKeys: record.keptFileKeys,
+      reusableFileKeys: record.reusableFileKeys,
       fileStamps: record.fileStamps,
     });
   const result = await exportSession(store, sessionId, outDir, {
@@ -166,7 +176,7 @@ export function getNextActions({ store, sessionId, outDir }: ExportDay, settings
   const plannedFiles = planExportFiles(store, sessionId, {
     settings,
     lastExport: store.getExportRecord(sessionId),
-    sessionOutputDir: outDir,
+    sessionExportDir: outDir,
   });
   return Object.fromEntries(plannedFiles.map(({ kind, nextAction }) => [kind, nextAction]));
 }

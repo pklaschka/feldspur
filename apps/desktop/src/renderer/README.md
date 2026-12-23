@@ -7,7 +7,7 @@ nach außen nur seine `index.ts` und hat eine eigene `README.md`.
 | ---------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `shell`    | Rahmen: Router, Leiste, Kopf; setzt Räume und Projekt zusammen                                                | alles                                                                         |
 | `project`  | Start, Übersicht, Projekt und Datensatz                                                                       | `errors`, `ui`, `commands`, `i18n`, `platform`                                |
-| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `output`                  | `session`, `montage`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform` |
+| `rooms/*`  | Die fünf Räume eines Einsatzes: `material`, `timeline`, `transcription`, `preview`, `export`                  | `session`, `montage`, `files`, `errors`, `ui`, `commands`, `i18n`, `platform` |
 | `session`  | Was mehr als ein Raum vom ganzen Einsatz zeigt (Tagesleiste, Scanseite mit Rahmen, Tonabgleich)               | `files`, `errors`, `ui`, `commands`, `i18n`, `platform`                       |
 | `montage`  | Was die Montage an einer Stelle zeigt, ohne React und Stylesheets (auch für die Seite im Rahmen der Vorschau) | nichts                                                                        |
 | `files`    | Was mehr als ein Raum mit einer Datei des Einsatzes tut („Uhrzeit eintragen“)                                 | `errors`, `ui`, `commands`, `i18n`, `platform`                                |

@@ -197,13 +197,13 @@ export function getMaterialTable(sessions: MethodsNumbers[]): MethodsTable {
 }
 
 /** Sessions from which something can be exported (at least one source with a time of day). */
-export const filterSessionsWithOutput = <T extends MethodsNumbers>(sessions: T[]): T[] =>
+export const filterSessionsWithExport = <T extends MethodsNumbers>(sessions: T[]): T[] =>
   sessions.filter((session) => session.output.durationMs > 0);
 
 /** Output: per session the session transcript and, if it is exported too, the montage video. */
 export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
   const rows: string[][] = [];
-  for (const session of filterSessionsWithOutput(sessions).sort(
+  for (const session of filterSessionsWithExport(sessions).sort(
     (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title),
   )) {
     const output = session.output;

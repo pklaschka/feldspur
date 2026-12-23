@@ -275,7 +275,7 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
     hint: getMismatchText({ kind: reason, code }),
   }),
 
-  "main/output-folder-check-run.outputFolderCheckRunning": {
+  "main/export-folder-check-run.exportFolderCheckRunning": {
     title: msg`Es wird schon ein Ausgabeordner geprüft.`,
     hint: msg`Warte, bis die Prüfung fertig ist, oder brich sie ab.`,
   },

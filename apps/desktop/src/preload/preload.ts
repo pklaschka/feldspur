@@ -21,8 +21,8 @@ import {
   type AnalysisRun,
   type Collecting,
   type FileCheckRun,
-  type OutputFolderCheckRun,
-  type OutputRun,
+  type ExportFolderCheckRun,
+  type ExportRun,
   type VolumeLevelsMeasurement,
 } from "../shared/api.ts";
 
@@ -206,30 +206,30 @@ const api: FeldspurApi = {
   setProjectDataset: (dataset) => call(IPC.setProjectDataset, dataset),
   saveFieldCalendar: (days) => call(IPC.saveFieldCalendar, days),
   getSessionPreview: (id, montageMode) => call(IPC.getSessionPreview, id, montageMode),
-  getExportDefaults: () => call(IPC.getExportDefaults),
-  setExportDefaults: (patch) => call(IPC.setExportDefaults, patch),
-  chooseOutputDir: () => call(IPC.chooseOutputDir),
+  getProjectExportDefaults: () => call(IPC.getProjectExportDefaults),
+  setProjectExportDefaults: (patch) => call(IPC.setProjectExportDefaults, patch),
+  chooseExportDir: () => call(IPC.chooseExportDir),
   getMontageVideoBytesPerHour: () => call(IPC.getMontageVideoBytesPerHour),
-  getSessionOutputOverview: (sessionId) => call(IPC.getSessionOutputOverview, sessionId),
+  getSessionExportOverview: (sessionId) => call(IPC.getSessionExportOverview, sessionId),
   getExportStatus: (sessionId) => call(IPC.getExportStatus, sessionId),
   openExportFile: (sessionId, exportFileKind) => call(IPC.openExportFile, sessionId, exportFileKind),
-  showSessionOutputDir: (sessionId) => call(IPC.showSessionOutputDir, sessionId),
+  showSessionExportDir: (sessionId) => call(IPC.showSessionExportDir, sessionId),
   exportSession: (sessionId, request) => call(IPC.exportSession, sessionId, request),
-  getSessionOutputOutcome: (sessionId) => call(IPC.getSessionOutputOutcome, sessionId),
-  dismissSessionOutputOutcome: (sessionId) => call(IPC.dismissSessionOutputOutcome, sessionId),
-  getOutputRun: () => call(IPC.getOutputRun),
-  onOutputRun: (callback) => {
-    const listener = (_event: unknown, outputRun: OutputRun | null) => callback(outputRun);
-    ipcRenderer.on(IPC.outputRun, listener);
-    return () => ipcRenderer.removeListener(IPC.outputRun, listener);
+  getSessionExportOutcome: (sessionId) => call(IPC.getSessionExportOutcome, sessionId),
+  dismissSessionExportOutcome: (sessionId) => call(IPC.dismissSessionExportOutcome, sessionId),
+  getExportRun: () => call(IPC.getExportRun),
+  onExportRun: (callback) => {
+    const listener = (_event: unknown, exportRun: ExportRun | null) => callback(exportRun);
+    ipcRenderer.on(IPC.exportRun, listener);
+    return () => ipcRenderer.removeListener(IPC.exportRun, listener);
   },
-  cancelOutputRun: () => call(IPC.cancelOutputRun),
-  getProjectOutputOverview: () => call(IPC.getProjectOutputOverview),
+  cancelExportRun: () => call(IPC.cancelExportRun),
+  getProjectExportOverview: () => call(IPC.getProjectExportOverview),
   exportProject: (request) => call(IPC.exportProject, request),
-  getProjectOutputOutcome: () => call(IPC.getProjectOutputOutcome),
-  dismissProjectOutputOutcome: () => call(IPC.dismissProjectOutputOutcome),
+  getProjectExportOutcome: () => call(IPC.getProjectExportOutcome),
+  dismissProjectExportOutcome: () => call(IPC.dismissProjectExportOutcome),
   openProjectReadme: () => call(IPC.openProjectReadme),
-  showProjectOutputDir: () => call(IPC.showProjectOutputDir),
+  showProjectExportDir: () => call(IPC.showProjectExportDir),
   // Request and reply belong together via `requestId`; the main process waits for the reply (`askRenderer` in
   // main/export-renderer-bridge.ts).
   onOverlayRequest: (render) => {
@@ -266,15 +266,15 @@ const api: FeldspurApi = {
   getProjectOriginals: () => call(IPC.getProjectOriginals),
   checkProjectOriginals: () => call(IPC.checkProjectOriginals),
   searchProjectOriginals: (dir) => call(IPC.searchProjectOriginals, dir),
-  checkOutputFolder: (suggestedDir) => call(IPC.checkOutputFolder, suggestedDir),
-  getOutputFolderCheckRun: () => call(IPC.getOutputFolderCheckRun),
-  onOutputFolderCheckRun: (callback) => {
-    const listener = (_event: unknown, outputFolderCheckRun: OutputFolderCheckRun | null) =>
-      callback(outputFolderCheckRun);
-    ipcRenderer.on(IPC.outputFolderCheckRun, listener);
-    return () => ipcRenderer.removeListener(IPC.outputFolderCheckRun, listener);
+  checkExportFolder: (suggestedDir) => call(IPC.checkExportFolder, suggestedDir),
+  getExportFolderCheckRun: () => call(IPC.getExportFolderCheckRun),
+  onExportFolderCheckRun: (callback) => {
+    const listener = (_event: unknown, exportFolderCheckRun: ExportFolderCheckRun | null) =>
+      callback(exportFolderCheckRun);
+    ipcRenderer.on(IPC.exportFolderCheckRun, listener);
+    return () => ipcRenderer.removeListener(IPC.exportFolderCheckRun, listener);
   },
-  cancelOutputFolderCheck: () => call(IPC.cancelOutputFolderCheck),
+  cancelExportFolderCheck: () => call(IPC.cancelExportFolderCheck),
   getFileCheckRun: () => call(IPC.getFileCheckRun),
   cancelFileCheckRun: () => call(IPC.cancelFileCheckRun),
   onFileCheckRun: (callback) => {

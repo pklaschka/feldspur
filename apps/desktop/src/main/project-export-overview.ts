@@ -1,0 +1,54 @@
+/**
+ * What the dialog “Alle Einsätze ausgeben” (export all sessions) shows before it starts (`getProjectExportOverview`):
+ * the export folder, and for each session whether it needs exporting, how large and how long. Read-only.
+ */
+import type { FieldSession, ProjectStore } from "@feldspur/core";
+import type { ProjectExportState, ProjectExportOverview, ProjectExportOverviewSession } from "../shared/api.ts";
+import { getProjectExportDefaults } from "./project-export-defaults.ts";
+import { getExportDirState } from "./export-folder.ts";
+import { estimateExportDurationMs } from "./export-workload.ts";
+import { getExportInFolder } from "./project-export-folder.ts";
+import { getNextSessionExport, type NextSessionExport } from "./session-export-overview.ts";
+
+/**
+ * Estimated size of an export: montage video and copies of the originals, as far as they are chosen.
+ *
+ * @returns null if neither is: the small files alone are not estimated.
+ */
+function estimateExportBytes({ settings, montageVideoBytes, originalsBytes }: NextSessionExport): number | null {
+  if (!settings.video && !settings.originals) return null;
+  return (settings.video ? montageVideoBytes : 0) + (settings.originals ? originalsBytes : 0);
+}
+
+/** One session in the dialog. */
+function getProjectExportOverviewSession(store: ProjectStore, session: FieldSession): ProjectExportOverviewSession {
+  const nextSessionExport = getNextSessionExport(store, session.id);
+  const { exportDir, ...settings } = getProjectExportDefaults(store);
+  const isEmpty = nextSessionExport.sessionTranscript.plan.durationMs <= 0;
+  const getExportState = (): ProjectExportState => {
+    if (isEmpty) return "empty";
+    if (!store.getExportRecord(session.id)) return "never";
+    return exportDir && getExportInFolder(store, session, exportDir, settings).sessionInFolder ? "current" : "stale";
+  };
+  return {
+    sessionId: session.id,
+    title: session.title,
+    plainDateString: session.date,
+    exportState: getExportState(),
+    sizeBytes: isEmpty ? null : estimateExportBytes(nextSessionExport),
+    exportDurationMs: isEmpty ? null : estimateExportDurationMs(nextSessionExport.exportWorkload),
+  };
+}
+
+/** What the dialog “Alle Einsätze ausgeben” shows before it starts: every session of the project, by date. */
+export function getProjectExportOverview(store: ProjectStore): ProjectExportOverview {
+  const { exportDir } = getProjectExportDefaults(store);
+  return {
+    exportDir,
+    exportDirState: getExportDirState(exportDir),
+    sessions: store
+      .listSessions()
+      .toSorted((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
+      .map((session) => getProjectExportOverviewSession(store, session)),
+  };
+}

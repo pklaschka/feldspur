@@ -1,9 +1,9 @@
 /*
- * The tooltips of the page (`packages/media/src/viewer/tooltips.ts`), dressed as those of the app
+ * The tooltips of the page (`packages/media/src/viewer/tooltips.ts`), styled as those of the app
  * (`ui/Tooltip.module.css`). The script places them, so nothing here says where they stand.
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer dress {
+@layer design {
   .title-tooltip {
     border-radius: var(--radius-control);
     padding: var(--space-1) var(--space-2);

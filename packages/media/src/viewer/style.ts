@@ -1,19 +1,19 @@
 /**
  * Look of the viewer: one look for the exported HTML file and for the room “Vorschau” (preview) of the app, which
- * shows the same skeleton in a frame. Both take `VIEWER_CSS` from here; nothing else dresses the viewer.
+ * shows the same skeleton in a frame. Both take `VIEWER_CSS` from here; nothing else styles the viewer.
  *
  * Two cascade layers. `skeleton` (`skeleton.css`) holds what the skeleton needs to stand at all: how its parts lie,
  * what the script switches via `data-` attributes and variables (`--font-scale`, `--zoom-offset`, `--zoom-width`,
- * `--label-width`, `--track-width`), and the dialogs. `dress` (`style/*.css`) lays the approved design over it
+ * `--label-width`, `--track-width`), and the dialogs. `design` (`style/*.css`) lays the approved design over it
  * (`docs/redesign/entwurf/mock.html?s=vorschau`, `?s=vorschau-kontext`): a later layer wins whatever the
  * specificity, so a plain selector there restyles any part. (`!important` runs the other way round.)
  *
  * The values come from the app's tokens (`apps/desktop/src/renderer/styles/tokens.css`). The app's frame loads that
- * file itself; the HTML file carries a copy (`tokens.css` here, kept equal by a test) as `VIEWER_FILE_TOKENS_CSS`.
- * Both stand outside the layers.
+ * file itself; the HTML file carries a copy (`tokens.css` here, kept equal by a test) as
+ * `STANDALONE_VIEWER_TOKENS_CSS`. Both stand outside the layers.
  *
- * What only one of the two shows hangs on `data-viewer-host` at the root (`file` or `app`): the head with title, day
- * and place, the hint for a missing video, one column on a phone, print (`style/standalone.css`).
+ * What only one of the two shows hangs on `data-viewer-variant` at the root (`standalone` or `embedded`): the head with
+ * title, day and place, the hint for a missing video, one column on a phone, print (`style/standalone.css`).
  */
 import SKELETON_CSS from "./skeleton.css?raw";
 import COLUMNS_CSS from "./style/columns.css?raw";
@@ -30,8 +30,8 @@ import TOOLTIPS_CSS from "./style/tooltips.css?raw";
 import TRANSCRIPT_LINES_CSS from "./style/transcriptLines.css?raw";
 import TOKENS_CSS from "./tokens.css?raw";
 
-/** The files of the layer `dress`, in the order of the cascade. */
-const DRESS_CSS_FILES = [
+/** The files of the layer `design`, in the order of the cascade. */
+const DESIGN_CSS_FILES = [
   GROUND_CSS,
   COLUMNS_CSS,
   STAGE_TAGS_CSS,
@@ -62,7 +62,7 @@ function compactCSS(css: string): string {
 
 /** The rules of the viewer, both layers; the tokens they name are not in it. */
 export const VIEWER_CSS = compactCSS(
-  `@layer skeleton, dress;\n@layer skeleton {\n${SKELETON_CSS}\n}\n${DRESS_CSS_FILES.join("\n")}`,
+  `@layer skeleton, design;\n@layer skeleton {\n${SKELETON_CSS}\n}\n${DESIGN_CSS_FILES.join("\n")}`,
 );
 
 /** What the app's tokens call the dark colours: the body of this block is taken over. */
@@ -87,7 +87,7 @@ const getDeclaredName = (declaration: string): string => declaration.slice(0, de
  * “Ansicht” (`data-theme` at the root, set by the script), and the fonts are the fixed cuts the file embeds
  * (`fonts.ts`) instead of the app's variable ones.
  */
-function formatFileTokensCSS(): string {
+function formatStandaloneTokensCSS(): string {
   const darkTokens = DARK_TOKENS_PATTERN.exec(TOKENS_CSS)?.[1];
   if (darkTokens === undefined) throw new Error("tokens.css: no block for the dark colour scheme");
   const tokensFollowingChoice = TOKENS_CSS.replace(
@@ -111,4 +111,4 @@ function formatFileTokensCSS(): string {
 }
 
 /** The tokens as the HTML file carries them, before `VIEWER_CSS`. */
-export const VIEWER_FILE_TOKENS_CSS = formatFileTokensCSS();
+export const STANDALONE_VIEWER_TOKENS_CSS = formatStandaloneTokensCSS();

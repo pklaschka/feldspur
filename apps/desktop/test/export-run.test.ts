@@ -6,8 +6,8 @@
 import { DEFAULT_FORMAT, type ExportFileProgress } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
-import { openOutputWindow, reloadPage } from "./fake-webcontents.ts";
-import { IPC, type ExportProgress, type SessionOutputOutcome } from "../src/shared/api.ts";
+import { openExportWindow, reloadPage } from "./fake-webcontents.ts";
+import { IPC, type ExportProgress, type SessionExportOutcome } from "../src/shared/api.ts";
 
 const electron = vi.hoisted(() => ({ listeners: new Map<string, (...args: unknown[]) => void>() }));
 const learned = vi.hoisted(() => ({ renderDurationMs: null as number | null }));
@@ -22,105 +22,105 @@ vi.mock("electron", () => ({
 vi.mock("../src/main/export-duration.ts", () => ({
   estimateMontageRenderDurationMs: () => learned.renderDurationMs,
 }));
-const exportRun = await import("../src/main/export-run.ts");
-const { createExportProgress, WHOLE_OUTPUT_RUN } = await import("../src/main/export-progress.ts");
+const exportRunModule = await import("../src/main/export-run.ts");
+const { createExportProgress, WHOLE_EXPORT_RUN } = await import("../src/main/export-progress.ts");
 const { estimateExportDurationMs, getExportTimeProgress } = await import("../src/main/export-workload.ts");
 const { askRendererForOverlays, askRendererForStills, registerOverlayBridge } =
   await import("../src/main/export-renderer-bridge.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
 const NEW_RUN = { kind: "session", sessionId: "s1", projectSessions: null } as const;
-const CANCELLED: SessionOutputOutcome = { kind: "cancelled", exportFiles: [] };
+const CANCELLED: SessionExportOutcome = { kind: "cancelled", exportFiles: [] };
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => {
   vi.useRealTimers();
   learned.renderDurationMs = null;
-  exportRun.forgetOutputOutcomes();
+  exportRunModule.forgetExportOutcomes();
 });
 
 describe("the running export", () => {
   it("can be asked for at any time, also what the window was not told yet", async () => {
     // Given
-    const { webContents, outputRuns } = openOutputWindow(setWindow);
-    expect(exportRun.getCurrentOutputRun()).toBeNull();
-    await exportRun.trackOutputRun(NEW_RUN, webContents, async ({ changeOutputRun }) => {
+    const { webContents, exportRuns } = openExportWindow(setWindow);
+    expect(exportRunModule.getCurrentExportRun()).toBeNull();
+    await exportRunModule.trackExportRun(NEW_RUN, webContents, async ({ changeExportRun }) => {
       // When: two changes follow each other at once, the second of them can wait
-      changeOutputRun({ doneFraction: 0.2 });
-      changeOutputRun({ doneFraction: 0.3 }, { canWait: true });
+      changeExportRun({ doneFraction: 0.2 });
+      changeExportRun({ doneFraction: 0.3 }, { canWait: true });
       // Then: the window heard the start and the first change, but asking gives the newest state
-      expect(outputRuns.map((outputRun) => outputRun?.doneFraction)).toEqual([0, 0.2]);
-      expect(exportRun.getCurrentOutputRun()).toMatchObject({ ...NEW_RUN, doneFraction: 0.3 });
+      expect(exportRuns.map((exportRun) => exportRun?.doneFraction)).toEqual([0, 0.2]);
+      expect(exportRunModule.getCurrentExportRun()).toMatchObject({ ...NEW_RUN, doneFraction: 0.3 });
       // When: a while later
       vi.advanceTimersByTime(200);
-      changeOutputRun({ doneFraction: 0.4 }, { canWait: true });
+      changeExportRun({ doneFraction: 0.4 }, { canWait: true });
       // Then
-      expect(outputRuns.at(-1)).toMatchObject({ doneFraction: 0.4 });
+      expect(exportRuns.at(-1)).toMatchObject({ doneFraction: 0.4 });
     });
     // Then: it is over, and the window knows
-    expect(outputRuns.at(-1)).toBeNull();
-    expect(exportRun.getCurrentOutputRun()).toBeNull();
+    expect(exportRuns.at(-1)).toBeNull();
+    expect(exportRunModule.getCurrentExportRun()).toBeNull();
   });
 
   it("never lets the bar go back", async () => {
-    const { webContents } = openOutputWindow(setWindow);
-    await exportRun.trackOutputRun(NEW_RUN, webContents, async ({ changeOutputRun }) => {
-      changeOutputRun({ doneFraction: 0.5 });
-      changeOutputRun({ doneFraction: 0.4 });
-      expect(exportRun.getCurrentOutputRun()?.doneFraction).toBe(0.5);
+    const { webContents } = openExportWindow(setWindow);
+    await exportRunModule.trackExportRun(NEW_RUN, webContents, async ({ changeExportRun }) => {
+      changeExportRun({ doneFraction: 0.5 });
+      changeExportRun({ doneFraction: 0.4 });
+      expect(exportRunModule.getCurrentExportRun()?.doneFraction).toBe(0.5);
     });
   });
 
   it("admits no second export and is free again after an error", async () => {
-    const { webContents, outputRuns } = openOutputWindow(setWindow);
+    const { webContents, exportRuns } = openExportWindow(setWindow);
     // Given: an export that fails, during which another one is asked for
-    const failingRun = exportRun.trackOutputRun(NEW_RUN, webContents, async () => {
-      await expect(exportRun.trackOutputRun(NEW_RUN, webContents, async () => {})).rejects.toThrow(
+    const failingRun = exportRunModule.trackExportRun(NEW_RUN, webContents, async () => {
+      await expect(exportRunModule.trackExportRun(NEW_RUN, webContents, async () => {})).rejects.toThrow(
         "main/export-run.exportRunning",
       );
       throw new Error("disk gone");
     });
     // When, Then
     await expect(failingRun).rejects.toThrow("disk gone");
-    expect(outputRuns.at(-1)).toBeNull();
-    expect(exportRun.isExportRunning()).toBe(false);
+    expect(exportRuns.at(-1)).toBeNull();
+    expect(exportRunModule.isExportRunning()).toBe(false);
   });
 
   it("says that it is being cancelled until it is over", async () => {
     // Given: work that ends a moment after the signal
-    const { webContents, outputRuns } = openOutputWindow(setWindow);
-    const run = exportRun.trackOutputRun(NEW_RUN, webContents, async ({ signal }) => {
+    const { webContents, exportRuns } = openExportWindow(setWindow);
+    const run = exportRunModule.trackExportRun(NEW_RUN, webContents, async ({ signal }) => {
       await new Promise<void>((done) => signal.addEventListener("abort", () => setTimeout(done, 500)));
     });
     // When: cancelled twice
-    exportRun.abortExport();
-    exportRun.abortExport();
+    exportRunModule.abortExport();
+    exportRunModule.abortExport();
     // Then: said once, and still running
-    expect(outputRuns.map((outputRun) => outputRun?.isCancelling)).toEqual([false, true]);
-    expect(exportRun.isExportRunning()).toBe(true);
+    expect(exportRuns.map((exportRun) => exportRun?.isCancelling)).toEqual([false, true]);
+    expect(exportRunModule.isExportRunning()).toBe(true);
     await vi.advanceTimersByTimeAsync(500);
     await run;
-    expect(exportRun.isExportRunning()).toBe(false);
+    expect(exportRunModule.isExportRunning()).toBe(false);
   });
 
   it("goes on when its window is gone", async () => {
     // Given
-    const { webContents } = openOutputWindow(setWindow);
+    const { webContents } = openExportWindow(setWindow);
     setWindow({ isDestroyed: () => true } as never);
     // When, Then
-    expect(await exportRun.trackOutputRun(NEW_RUN, webContents, async () => "done")).toBe("done");
+    expect(await exportRunModule.trackExportRun(NEW_RUN, webContents, async () => "done")).toBe("done");
   });
 
   it("keeps how exports ended per session until that is dismissed or the project closes", () => {
     // Given
-    exportRun.keepSessionOutputOutcome("s1", CANCELLED);
-    exportRun.keepSessionOutputOutcome("s2", CANCELLED);
+    exportRunModule.keepSessionExportOutcome("s1", CANCELLED);
+    exportRunModule.keepSessionExportOutcome("s2", CANCELLED);
     // When, Then
-    exportRun.forgetSessionOutputOutcome("s1");
-    expect(exportRun.getSessionOutputOutcome("s1")).toBeNull();
-    expect(exportRun.getSessionOutputOutcome("s2")).toEqual(CANCELLED);
-    exportRun.forgetOutputOutcomes();
-    expect(exportRun.getSessionOutputOutcome("s2")).toBeNull();
+    exportRunModule.forgetSessionExportOutcome("s1");
+    expect(exportRunModule.getSessionExportOutcome("s1")).toBeNull();
+    expect(exportRunModule.getSessionExportOutcome("s2")).toEqual(CANCELLED);
+    exportRunModule.forgetExportOutcomes();
+    expect(exportRunModule.getSessionExportOutcome("s2")).toBeNull();
   });
 });
 
@@ -167,26 +167,26 @@ describe("how far an export is", () => {
   it("puts a session into its stretch of an export of all sessions", () => {
     // Given: the second half of the run, with 40 s after it
     learned.renderDurationMs = 200_000;
-    const changeOutputRun = vi.fn();
-    const outputRunReporter = { signal: new AbortController().signal, changeOutputRun };
+    const changeExportRun = vi.fn();
+    const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
     const runStretch = { startFraction: 0.5, lengthFraction: 0.5, remainingAfterwardsDurationMs: 40_000 };
-    const progress = createExportProgress(outputRunReporter, WORKLOAD, runStretch);
+    const progress = createExportProgress(exportRunReporter, WORKLOAD, runStretch);
     // When: half the montage video is rendered
     progress.reportFiles(createFiles("active"));
     progress.reportStep("montageVideo", 50, 100);
     // Then
-    const [change] = changeOutputRun.mock.lastCall!;
+    const [change] = changeExportRun.mock.lastCall!;
     expect(change.doneFraction).toBeCloseTo(0.5 + (0.5 * 130) / 230, 5);
     expect(change.remainingDurationMs).toBe(140_000);
   });
 
   it("names the position in the montage only while the montage video is rendered", () => {
     // Given
-    const changeOutputRun = vi.fn();
-    const outputRunReporter = { signal: new AbortController().signal, changeOutputRun };
-    const progress = createExportProgress(outputRunReporter, WORKLOAD, WHOLE_OUTPUT_RUN);
+    const changeExportRun = vi.fn();
+    const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
+    const progress = createExportProgress(exportRunReporter, WORKLOAD, WHOLE_EXPORT_RUN);
     const montagePosition = { segmentIndex: 1 } as never;
-    const getPosition = () => changeOutputRun.mock.lastCall![0].exportProgress.montagePosition;
+    const getPosition = () => changeExportRun.mock.lastCall![0].exportProgress.montagePosition;
     // When, Then
     progress.noteMontagePosition(montagePosition);
     progress.reportStep("originalsCopy", 1, 2);
@@ -204,7 +204,7 @@ describe("asking the window for pictures", () => {
   it("asks for a still again when the page was reloaded meanwhile", async () => {
     // Given: a page that reloads at the first request, does not listen at the second yet and answers the third
     let requestCount = 0;
-    const { webContents } = openOutputWindow(setWindow, undefined, (channel, ...[requestId]) => {
+    const { webContents } = openExportWindow(setWindow, undefined, (channel, ...[requestId]) => {
       if (channel !== IPC.stillRequest) return;
       requestCount++;
       if (requestCount === 1) queueMicrotask(() => reloadPage(webContents));
@@ -218,7 +218,7 @@ describe("asking the window for pictures", () => {
   });
 
   it("gives up on a still when nobody answers, and at once on a cancel", async () => {
-    const { webContents } = openOutputWindow(setWindow);
+    const { webContents } = openExportWindow(setWindow);
     const controller = new AbortController();
     const askForStill = askRendererForStills(webContents, controller.signal);
     // When: no answer for two minutes
@@ -236,7 +236,7 @@ describe("asking the window for pictures", () => {
   it("fails the montage video at once if the page was reloaded between two requests", async () => {
     // Given: the overlays of an export, before the first request
     const onRequest = vi.fn();
-    const { webContents } = openOutputWindow(setWindow, undefined, onRequest);
+    const { webContents } = openExportWindow(setWindow, undefined, onRequest);
     const askForOverlays = askRendererForOverlays(webContents, new AbortController().signal);
     // When
     reloadPage(webContents);

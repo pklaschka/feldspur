@@ -236,12 +236,13 @@ Antwort prüft also `tsc`. Offenes Projekt, Fenster und laufende Arbeiten nur ü
 offen ist; schreibt die erwartete Arbeit selbst nach einem `await` ins Projekt, mit `await runWhileOpen(store, …)` auf sie
 warten.
 
-**Neue Ausgabe-Option:** in `ExportSettings` (`packages/core/src/model.ts`) mit Vorgabewert ergänzen; `ExportDefaults`
-(die Vorgaben des Projekts) und die Schnittstelle zur Oberfläche leiten sich davon ab. Danach `getExportSettings`
-(`apps/desktop/src/main/export-settings.ts`), die Attrappe `EXPORT_DEFAULTS` (`renderer/platform/fakeOutput.ts`) und, falls
-sie das Ergebnis ändert, den Fingerabdruck (`packages/media/src/export-state.ts`) nachziehen. Ändert sie Montagevideo,
-Dokumentvariablen oder Begleitprotokoll, gehört sie außerdem in deren Schlüssel (`packages/media/src/export-keep.ts`, mit
-einer Zeile in `export-keep.test.ts`): sonst bleibt eine veraltete Datei im Ordner liegen.
+**Neue Ausgabe-Option:** in `ExportSettings` (`packages/core/src/model.ts`) mit Vorgabewert ergänzen;
+`ProjectExportDefaults` (die Vorgaben des Projekts) und die Schnittstelle zur Oberfläche leiten sich davon ab. Danach
+`getExportSettings` (`apps/desktop/src/main/export-settings.ts`), die Attrappe `PROJECT_EXPORT_DEFAULTS`
+(`renderer/platform/fakeExport.ts`) und, falls sie das Ergebnis ändert, den Fingerabdruck
+(`packages/media/src/export-state.ts`) nachziehen. Ändert sie Montagevideo, Dokumentvariablen oder Begleitprotokoll,
+gehört sie außerdem in deren Schlüssel (`packages/media/src/export-keep.ts`, mit einer Zeile in `export-keep.test.ts`):
+sonst bleibt eine veraltete Datei im Ordner liegen.
 
 ## Aus Reviews gelernt
 

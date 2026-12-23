@@ -2,7 +2,7 @@
  * The context as the third sheet (design: `.kx`) and the enlarged picture.
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer dress {
+@layer design {
   :root {
     /* Measures of the design that only this part knows. */
     --picture-gap: 6px;

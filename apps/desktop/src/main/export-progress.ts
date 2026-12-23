@@ -5,11 +5,11 @@
  */
 import type { ExportFileProgress, ExportStep, MontagePosition } from "@feldspur/media";
 import type { ExportProgress } from "../shared/api.ts";
-import type { OutputRunReporter } from "./export-run.ts";
+import type { ExportRunReporter } from "./export-run.ts";
 import { getExportTimeProgress, type ExportWorkload } from "./export-workload.ts";
 
 /** Which part of the running export one session is: the whole of it, or a stretch of an export of all sessions. */
-export interface OutputRunStretch {
+export interface ExportRunStretch {
   /** Where the bar stands when the session starts, and how much of it the session fills; shares of the whole bar. */
   startFraction: number;
   lengthFraction: number;
@@ -18,7 +18,7 @@ export interface OutputRunStretch {
 }
 
 /** An export of a single session: it is the whole run. */
-export const WHOLE_OUTPUT_RUN: OutputRunStretch = {
+export const WHOLE_EXPORT_RUN: ExportRunStretch = {
   startFraction: 0,
   lengthFraction: 1,
   remainingAfterwardsDurationMs: 0,
@@ -26,9 +26,9 @@ export const WHOLE_OUTPUT_RUN: OutputRunStretch = {
 
 /** Reports the progress of one session's export to the run. */
 export function createExportProgress(
-  { changeOutputRun }: OutputRunReporter,
+  { changeExportRun }: ExportRunReporter,
   exportWorkload: ExportWorkload,
-  runStretch: OutputRunStretch,
+  runStretch: ExportRunStretch,
 ) {
   let exportProgress: ExportProgress = {
     step: "originalsCheck",
@@ -50,7 +50,7 @@ export function createExportProgress(
       montageVideoElapsedMs,
     );
     const { startFraction, lengthFraction, remainingAfterwardsDurationMs } = runStretch;
-    changeOutputRun(
+    changeExportRun(
       {
         exportProgress,
         doneFraction: startFraction + lengthFraction * doneFraction,

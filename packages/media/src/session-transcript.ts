@@ -164,7 +164,7 @@ export interface SessionTranscriptContext {
   images: ImageRef[];
 }
 
-/** The whole session transcript with everything the other outputs need from it. */
+/** The whole session transcript with everything the other files of the export need from it. */
 export interface SessionTranscript {
   header: SessionTranscriptHeader;
   /**

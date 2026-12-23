@@ -22,7 +22,7 @@ export const RESOLUTIONS = [360, 540, 720, 1080] as const;
 /** Selectable frame rates of the montage video, in frames per second (issue #250). */
 export const FRAME_RATES = [10, 15, 25, 30] as const;
 
-/** Resolution, frame rate and quality level of the montage video; applies per project (`ExportDefaults`). */
+/** Resolution, frame rate and quality level of the montage video; applies per project (`ProjectExportDefaults`). */
 export interface MontageFormat {
   /** Frame height in pixels, one of `RESOLUTIONS`. */
   height: number;

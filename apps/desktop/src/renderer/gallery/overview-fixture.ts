@@ -1,6 +1,6 @@
 /**
  * Sample key figures for the project overview in the gallery: the three sessions of `PROJECT`, one with a current
- * output, one that still needs something, one without material.
+ * export, one that still needs something, one without material.
  */
 import { toPlainDateTimeMs, toMilliseconds } from "@feldspur/core/time";
 import type { CalendarKind, CalendarMark } from "@feldspur/media/field-calendar";

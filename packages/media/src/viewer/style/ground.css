@@ -3,7 +3,7 @@
  * only this page knows, the base type and the app's buttons (`ui/Button`: plain, ghost, primary).
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer dress {
+@layer design {
   :root {
     /* What the viewer names and the tokens do not: said with the tokens. */
     --rail-line: var(--rail-hover);

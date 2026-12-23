@@ -30,13 +30,13 @@ export function ensurePathLengths(paths: readonly string[], platform: NodeJS.Pla
 }
 
 /**
- * Makes sure the output folder is there. An export never creates it: a missing one mostly means that a drive is not
+ * Makes sure the export folder is there. An export never creates it: a missing one mostly means that a drive is not
  * connected, and a new folder of the same name would fill the wrong disk.
  *
- * @throws `media/export.outputDirMissing`
+ * @throws `media/export.exportDirMissing`
  */
-export function requireOutputDir(dir: string): void {
-  if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) throw EXPORT_ERRORS.outputDirMissing({ dir });
+export function requireExportDir(dir: string): void {
+  if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) throw EXPORT_ERRORS.exportDirMissing({ dir });
 }
 
 /** What `prepareFolder` checks. */
@@ -85,7 +85,7 @@ export async function prepareFolder(folderChecks: FolderChecks): Promise<() => P
   const pathsToWrite = fileNamesToWrite.map((fileName) => getOutPath(outDir, fileName));
   ensurePathLengths(pathsToWrite);
   const parentDir = dirname(resolve(outDir));
-  requireOutputDir(parentDir);
+  requireExportDir(parentDir);
   await ensureSpace(folderChecks.spaceNeeds);
   // Report locked or read-only files (e.g. still open in Word) right away, not only after the video.
   const pathsToRemove = fileNamesToRemove.map((fileName) => getOutPath(outDir, fileName));

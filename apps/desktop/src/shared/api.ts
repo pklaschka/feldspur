@@ -10,10 +10,10 @@
  * - `api/originals.ts`: the originals and their checks
  * - `api/transcription.ts`: transcript, diary, context, notes
  * - `api/timeline.ts`: episodes and gaps
- * - `api/output.ts`: export of a session and of all sessions
+ * - `api/export.ts`: export of a session and of all sessions
  * - `api/preview.ts`: what the room “Vorschau” shows
  * - `api/bridge.ts`: `FeldspurApi`, all calls behind `window.feldspur`, made of one partial interface per area in
- *   `api/bridge-project.ts`, `api/bridge-material.ts`, `api/bridge-review.ts` and `api/bridge-output.ts`
+ *   `api/bridge-project.ts`, `api/bridge-material.ts`, `api/bridge-review.ts` and `api/bridge-export.ts`
  * - `api/ipc.ts`: `IPC`, the matching channel names; it notes which file under `apps/desktop/src/main/ipc/` answers
  *   which channel
  * - `api/media.ts`: addresses for displaying and playing the originals
@@ -29,12 +29,12 @@ export * from "./api/clocks.ts";
 export * from "./api/originals.ts";
 export * from "./api/transcription.ts";
 export * from "./api/timeline.ts";
-export * from "./api/output.ts";
+export * from "./api/export.ts";
 export * from "./api/preview.ts";
 export * from "./api/bridge.ts";
 export * from "./api/bridge-project.ts";
 export * from "./api/bridge-material.ts";
 export * from "./api/bridge-review.ts";
-export * from "./api/bridge-output.ts";
+export * from "./api/bridge-export.ts";
 export * from "./api/ipc.ts";
 export * from "./api/media.ts";

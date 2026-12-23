@@ -2,7 +2,7 @@
  * The sheet of the time line (design: `.vtl`): its head, the episodes and a track per device.
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer dress {
+@layer design {
   :root {
     /* Measures of the design that only this part knows. */
     --timeline-row-height: calc(7 * var(--grid));

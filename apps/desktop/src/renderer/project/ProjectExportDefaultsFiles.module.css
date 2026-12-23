@@ -1,0 +1,20 @@
+/* The group “Was in den Ordner kommt” of the page “Vorgaben für die Ausgabe” (`ProjectExportDefaultsFiles.tsx`). */
+@layer app {
+  .projectExportDefaultsFiles {
+    /* Widest the two columns grow, so that a pair stays together in a wide window. */
+    --choices-max-width: 47.5rem;
+  }
+
+  /* Read from left to right, two in a row, as in the design. */
+  .fileChoices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-5);
+    max-inline-size: var(--choices-max-width);
+  }
+
+  .viewerNote {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+}

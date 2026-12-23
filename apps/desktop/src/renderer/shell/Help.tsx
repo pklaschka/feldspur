@@ -7,12 +7,12 @@ import { useState } from "react";
 import { useCommand, HELP_COMMANDS, type Command } from "../commands/index.ts";
 import { useErrorToast } from "../errors/index.ts";
 import { usePlatform } from "../platform/index.ts";
-import { OutputFolderCheckOutcomeDialog } from "../rooms/output/index.ts";
+import { ExportFolderCheckOutcomeDialog } from "../rooms/export/index.ts";
 import { Citation } from "./Citation.tsx";
 import { getHandbookUrl } from "./help.ts";
 import { KeySheet } from "./KeySheet.tsx";
 import { useOpenRoomId } from "./useOpenRoomId.ts";
-import { useOutputFolderCheckCommand } from "./useOutputFolderCheckCommand.ts";
+import { useExportFolderCheckCommand } from "./useExportFolderCheckCommand.ts";
 
 /** The dialogs of the help, each with the command that opens it. */
 const HELP_DIALOG_COMMANDS = {
@@ -36,7 +36,7 @@ export function Help() {
   const showErrorToast = useErrorToast();
   const room = useOpenRoomId();
   const [openHelpDialog, setOpenHelpDialog] = useState<HelpDialog | null>(null);
-  useOutputFolderCheckCommand();
+  useExportFolderCheckCommand();
   useCommand(HELP_DIALOG_COMMANDS.keySheetDialog, () => setOpenHelpDialog("keySheetDialog"));
   useCommand(HELP_DIALOG_COMMANDS.citationDialog, () => setOpenHelpDialog("citationDialog"));
   // The main process only opens addresses of the handbook, of doi.org and of Zenodo.
@@ -45,7 +45,7 @@ export function Help() {
     <>
       <KeySheet open={openHelpDialog === "keySheetDialog"} onClose={() => setOpenHelpDialog(null)} />
       <Citation open={openHelpDialog === "citationDialog"} onClose={() => setOpenHelpDialog(null)} />
-      <OutputFolderCheckOutcomeDialog />
+      <ExportFolderCheckOutcomeDialog />
     </>
   );
 }

@@ -1,10 +1,10 @@
 /** The page at `/overview`: the project's name in the header, below it the overview of its sessions;
  * and how an export of all sessions ended. */
 import { useLingui } from "@lingui/react/macro";
-import { Overview, ProjectOutputOutcomeDialog, SessionDateRange, useProject } from "../../project/index.ts";
+import { Overview, ProjectExportOutcomeDialog, SessionDateRange, useProject } from "../../project/index.ts";
 import { Page } from "../Frame.tsx";
 import { PageHead } from "../PageHead.tsx";
-import { ProjectOutputButton } from "../ProjectOutputButton.tsx";
+import { ProjectExportButton } from "../ProjectExportButton.tsx";
 import { ROOMS } from "../rooms.ts";
 
 /** Header and content of the project overview. */
@@ -19,12 +19,12 @@ export function OverviewPage() {
         <PageHead
           title={project.name}
           detail={<SessionDateRange sessions={project.sessions} />}
-          action={project.sessions.length > 0 && <ProjectOutputButton project={project} />}
+          action={project.sessions.length > 0 && <ProjectExportButton project={project} />}
         />
       }
     >
       <Overview rooms={ROOMS.map((room) => ({ name: i18n._(room.label), workSummary: i18n._(room.workSummary) }))} />
-      <ProjectOutputOutcomeDialog />
+      <ProjectExportOutcomeDialog />
     </Page>
   );
 }

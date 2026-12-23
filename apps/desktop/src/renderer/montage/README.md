@@ -29,6 +29,6 @@ aus dem Einsatz, stimmt also auch nach Mitternacht. Wird es eng, entfällt zuers
 Stelle im Original bleiben immer. Die Worte sind deutsch und die Farben (`--montage-overlay-…`) hell wie dunkel dieselben,
 denn beides wird Teil des Videos. Wer das Aussehen ändert, erhöht `LOOK_VERSION` (`packages/media/src/montage-video.ts`),
 sonst nimmt die nächste Ausgabe alte Abschnitte aus dem Zwischenspeicher. Angefragt werden die Leisten vom Hauptprozess,
-`OutputDrawingResponder` (`platform`) antwortet; `shell/App.tsx` verbindet beide.
+`MontageVideoImageRenderer` (`platform`) antwortet; `shell/App.tsx` verbindet beide.
 
 **Regel:** Hierher kommt nur, was ohne React, Stores und Stylesheets auskommt.

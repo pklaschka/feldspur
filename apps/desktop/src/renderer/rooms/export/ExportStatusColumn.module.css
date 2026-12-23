@@ -1,0 +1,17 @@
+/* The right column of the room “Ausgabe” (`ExportStatusColumn.tsx`): the status card and the links below it. */
+@layer app {
+  .exportStatusColumn {
+    position: sticky;
+    inset-block-start: 0;
+    display: grid;
+    align-self: start;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .commandLink {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}

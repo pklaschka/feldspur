@@ -2,7 +2,7 @@
  * The columns of the embedded viewer (design: `.vgrid`, `.vleft`) and the picture in the left one.
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer dress {
+@layer design {
   :root {
     /* Measures of the design that only this part knows. */
     --video-min-height: 160px;

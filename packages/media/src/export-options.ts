@@ -1,7 +1,7 @@
 /**
  * What an export is asked to do and what it answers (`exportSession`, `export.ts`).
  */
-import type { DatasetInfo, KeptFileKeys, MontageMode, Person, Source } from "@feldspur/core";
+import type { DatasetInfo, ReusableFileKeys, MontageMode, Person, Source } from "@feldspur/core";
 import type { ExportFileKind, ExportFileProgress } from "./export-files.ts";
 import type { ExportFolderState } from "./export-keep.ts";
 import type { ExportStep } from "./export-steps.ts";
@@ -102,7 +102,7 @@ export interface ExportOptions {
   renderImage?: (source: Source, ref: ImageRef) => Promise<Buffer | null>;
   /**
    * Cancel: exportSession then throws an AbortError (running ffmpeg processes are terminated).
-   * Finished video segments stay in cacheDir; individual files may be missing in the export folder.
+   * Finished video segments stay in cacheDir; individual files may be missing in the session's export folder.
    */
   signal?: AbortSignal;
 }
@@ -116,7 +116,7 @@ export interface ExportResult {
   /** Montage ID of the exported state, all three blocks. */
   montageId: string;
   /** For the next export, as in `ExportFolderState`. */
-  keptFileKeys: KeptFileKeys;
+  reusableFileKeys: ReusableFileKeys;
   fileStamps: Record<string, string>;
   /**
    * How long rendering the montage video took; null if there is none, it stayed in the folder, or a part of it came

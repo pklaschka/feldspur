@@ -18,7 +18,7 @@ import {
   type SessionTranscript,
 } from "@feldspur/media";
 import type { SessionPreview } from "../shared/api.ts";
-import { getExportDefaults } from "./export-defaults.ts";
+import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { getMontageFormat } from "./export-settings.ts";
 import { getSessionViewBasis } from "./view-basis.ts";
 import { getDiaryEntryViews } from "./view-diary.ts";
@@ -40,7 +40,7 @@ export function getSessionPreview(store: ProjectStore, sessionId: Id, montageMod
     sessionId,
     getSessionTranscriptOptions(store, sessionId, montageMode),
   );
-  const format = getMontageFormat(getExportDefaults(store));
+  const format = getMontageFormat(getProjectExportDefaults(store));
   // Device tracks as in the montage video with “Tonspur je Gerät” (audio track per device): only from two devices with
   // audio.
   const deviceTracks = getDeviceTracks(sessionTranscript, planShots(sessionTranscript, format.fps));

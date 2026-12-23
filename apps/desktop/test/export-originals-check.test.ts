@@ -5,13 +5,13 @@
 import { mkdirSync, mkdtempSync, openSync, readdirSync, renameSync, rmSync, writeSync, closeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ExportDefaults, ProjectStore } from "@feldspur/core";
+import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, compareExport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
 import type { ExportProgress } from "../src/shared/api.ts";
-import { openOutputWindow } from "./fake-webcontents.ts";
-import { createOutputDir } from "./output-dir.ts";
+import { openExportWindow } from "./fake-webcontents.ts";
+import { createExportDir } from "./export-dir.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -48,27 +48,27 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  const WITHOUT_VIDEO = ExportDefaults.parse({ video: false });
+  const WITHOUT_VIDEO = ProjectExportDefaults.parse({ video: false });
   /** Exports into the folder; `steps` is the progress as the window heard it. */
   const exportInto = async (
-    parentDir: string,
+    targetExportDir: string,
     { onStep = () => {}, ...options }: { video?: boolean; acceptOriginals?: boolean; onStep?: () => void } = {},
   ) => {
     const steps: ExportProgress[] = [];
-    const { webContents } = openOutputWindow(setWindow, (outputRun) => {
-      if (!outputRun?.exportProgress) return;
-      steps.push(outputRun.exportProgress);
+    const { webContents } = openExportWindow(setWindow, (exportRun) => {
+      if (!exportRun?.exportProgress) return;
+      steps.push(exportRun.exportProgress);
       onStep();
     });
     const settings = { ...WITHOUT_VIDEO, video: options.video ?? false };
     const { acceptOriginals } = options;
-    const job = { store, webContents, sessionId, parentDir, options: { settings, acceptOriginals } };
+    const job = { store, webContents, sessionId, targetExportDir, options: { settings, acceptOriginals } };
     return { outcome: await runSessionExport(job), steps };
   };
 
   it("checks the originals first (progress in bytes) and then exports", async () => {
     // When: exporting
-    const { outcome, steps } = await exportInto(createOutputDir(dir, "ok"));
+    const { outcome, steps } = await exportInto(createExportDir(dir, "ok"));
     expect(outcome).toMatchObject({
       kind: "written",
       originalsCheckCounts: { unchangedCount: 1, missingCount: 0, changedCount: 0 },
@@ -89,11 +89,11 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     writeSync(fd, Buffer.from("FELDSPUR"), 0, 8, 2000);
     closeSync(fd);
     // When: exporting, the export stops without creating the folder, and names it
-    const parent = createOutputDir(dir, "veraendert");
+    const parent = createExportDir(dir, "veraendert");
     const { outcome } = await exportInto(parent);
     expect(outcome).toMatchObject({
       kind: "held",
-      parentDir: parent,
+      targetExportDir: parent,
       originalsCheck: { blocking: [], warnings: [expect.any(String)] },
     });
     expect(readdirSync(parent)).toEqual([]);
@@ -104,7 +104,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     expect(acceptedOutcome).toMatchObject({ kind: "written", originalsCheckCounts: { changedCount: 1 } });
     // Then: the export counts as current (the check changes nothing in the state)
     const settings = getExportSettings(store, sessionId, WITHOUT_VIDEO);
-    expect(compareExport(store, store.getExportRecord(sessionId)!, settings).changeReasons).toEqual([]);
+    expect(compareExport(store, store.getExportRecord(sessionId)!, settings).staleReasons).toEqual([]);
   });
 
   it("stops on a missing required file even with acceptOriginals", async () => {
@@ -113,7 +113,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     renameSync(video, away);
     try {
       // When: exporting anyway, the export stops without writing
-      const { outcome } = await exportInto(createOutputDir(dir, "fehlt"), { video: true, acceptOriginals: true });
+      const { outcome } = await exportInto(createExportDir(dir, "fehlt"), { video: true, acceptOriginals: true });
       expect(outcome).toMatchObject({ kind: "held", originalsCheck: { blocking: [expect.any(String)] } });
       expect(readdirSync(join(dir, "fehlt"))).toEqual([]);
     } finally {
@@ -127,7 +127,7 @@ describe.skipIf(!hasFFmpeg())("export: checking originals as the first step", ()
     writeSync(fd, Buffer.from("feldspur"), 0, 8, 2000);
     closeSync(fd);
     // When: cancelled during the check
-    const { outcome } = await exportInto(createOutputDir(dir, "abbruch"), { onStep: abortExport });
+    const { outcome } = await exportInto(createExportDir(dir, "abbruch"), { onStep: abortExport });
     // Then: the app reports the cancellation and has written nothing
     expect(outcome).toEqual({ kind: "cancelled", exportFiles: [] });
     expect(readdirSync(join(dir, "abbruch"))).toEqual([]);

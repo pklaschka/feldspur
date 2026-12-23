@@ -125,7 +125,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     // When: the app restarts
     restart();
     // Then: the export is current, no file is missing
-    expect(getStatus()).toMatchObject({ changeReasons: [], missingFileNames: [] });
+    expect(getStatus()).toMatchObject({ staleReasons: [], missingFileNames: [] });
   });
 
   it("a change to the session makes the export outdated even after the restart", () => {
@@ -136,7 +136,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     store.updateSession(sessionId, { place: "Marktplatz" });
     restart();
     // Then: the export is outdated (content)
-    expect(getStatus().changeReasons.map((changeReason) => changeReason.kind)).toEqual(["contentChanged"]);
+    expect(getStatus().staleReasons.map((staleReason) => staleReason.kind)).toEqual(["contentChanged"]);
   });
 
   it("once undone it is current again", () => {
@@ -144,10 +144,10 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     saveLastExport();
     // When: the place is changed, then it is outdated
     store.history.record("Ort", () => store.updateSession(sessionId, { place: "Marktplatz" }));
-    expect(getStatus().changeReasons).toHaveLength(1);
+    expect(getStatus().staleReasons).toHaveLength(1);
     // When: that is undone, then it is current again
     store.history.undo();
-    expect(getStatus().changeReasons).toEqual([]);
+    expect(getStatus().staleReasons).toEqual([]);
   });
 
   it("typing up and reading marks are work state and leave it current", () => {
@@ -165,7 +165,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     store.updateDiaryEntry(diaryEntry.id, { isTranscribed: true });
     store.markTranscriptLinesRead([line.id]);
     // Then: the export still matches
-    expect(getStatus().changeReasons).toEqual([]);
+    expect(getStatus().staleReasons).toEqual([]);
   });
 
   it("different settings count as outdated", () => {
@@ -174,9 +174,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     // When: it is now to be exported without montage video
     const exportStatus = getStatus({ ...SETTINGS, video: false });
     // Then: it is outdated and the difference is named
-    expect(exportStatus.changeReasons).toEqual([
-      { kind: "settingChanged", setting: "video", before: true, now: false },
-    ]);
+    expect(exportStatus.staleReasons).toEqual([{ kind: "settingChanged", setting: "video", before: true, now: false }]);
   });
 
   it("names changed and missing originals with short labels", () => {
@@ -188,7 +186,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     unlinkSync(deletedSource!.originalPath);
     const exportStatus = getStatus();
     // Then: both are named with short labels
-    expect(exportStatus.changeReasons).toEqual([
+    expect(exportStatus.staleReasons).toEqual([
       { kind: "originalsChanged", sourceLabels: [changedSource!.label] },
       { kind: "originalsMissing", sourceLabels: [deletedSource!.label] },
     ]);
@@ -200,7 +198,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     // When: another photo is collected
     makePhoto(join(raw, "IMG_20260914_103000.jpg"), "0x112233");
     applyImport(store, sessionId, await scanPaths([join(raw, "IMG_20260914_103000.jpg")]));
-    const kinds = getStatus().changeReasons.map((changeReason) => changeReason.kind);
+    const kinds = getStatus().staleReasons.map((staleReason) => staleReason.kind);
     // Then: it is outdated (content and sources)
     expect(kinds).toContain("contentChanged");
     expect(kinds).toContain("sourcesAddedOrRemoved");
@@ -214,7 +212,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
       fingerprint: { ...lastExport.fingerprint, version: FINGERPRINT_VERSION - 1 },
     });
     // Then: it counts as outdated (version)
-    expect(getStatus().changeReasons.map((changeReason) => changeReason.kind)).toEqual(["olderVersion"]);
+    expect(getStatus().staleReasons.map((staleReason) => staleReason.kind)).toEqual(["olderVersion"]);
   });
 
   it("an export that was not finished never counts as current", () => {
@@ -222,15 +220,15 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
     store.saveExportRecord({ ...saveLastExport(), isIncomplete: true });
     // Then: the record says so, also after the restart
     restart();
-    expect(getStatus().changeReasons).toEqual([{ kind: "incomplete" }]);
+    expect(getStatus().staleReasons).toEqual([{ kind: "incomplete" }]);
   });
 
-  it("reports files missing in the export folder", () => {
+  it("reports files missing in the session's export folder", () => {
     // Given: an export is stored
     saveLastExport();
-    // When: the .docx in the export folder is deleted
+    // When: the .docx in the session's export folder is deleted
     unlinkSync(join(out, "Feldtag.docx"));
     // Then: it is reported as missing, the content stays current
-    expect(getStatus()).toMatchObject({ changeReasons: [], missingFileNames: ["Feldtag.docx"] });
+    expect(getStatus()).toMatchObject({ staleReasons: [], missingFileNames: ["Feldtag.docx"] });
   });
 });

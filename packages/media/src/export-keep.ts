@@ -9,7 +9,7 @@
  */
 import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
-import type { AppliedVolume, ExportRecord, Id, KeptFileKeys, ProjectStore } from "@feldspur/core";
+import type { AppliedVolume, ExportRecord, Id, ReusableFileKeys, ProjectStore } from "@feldspur/core";
 import { formatProtocolCsv, getDocumentVariables } from "./export-tables.ts";
 import { getOutPath } from "./export-write.ts";
 import type { MontageFormat } from "./layout.ts";
@@ -26,10 +26,10 @@ import type { Cell } from "./xlsx.ts";
 const KEPT_FILES_VERSION = 1;
 
 /**
- * What lies in the export folder from an export, as the project file remembers it: which files, and what tells the next
- * export whether it may leave them there.
+ * What lies in the session's export folder from an export, as the project file remembers it: which files, and what
+ * tells the next export whether it may leave them there.
  */
-export type ExportFolderState = Pick<ExportRecord, "files" | "keptFileKeys" | "fileStamps">;
+export type ExportFolderState = Pick<ExportRecord, "files" | "reusableFileKeys" | "fileStamps">;
 
 /** What `getFileStampText` says about a file that is not there. */
 const MISSING_FILE_STAMP = "missing";
@@ -115,24 +115,24 @@ export function isFileUntouched(outDir: string, fileName: string, lastExportStat
 /**
  * Whether a file of the last export may stay in the folder.
  *
- * @param keptFileKeys The keys of the state now; null for a file that is not part of the export.
+ * @param reusableFileKeys The keys of the state now; null for a file that is not part of the export.
  * @param lastExportState What the last export left in this folder; undefined if there was none.
  */
 export function canFileStay(
-  kind: keyof KeptFileKeys,
+  kind: keyof ReusableFileKeys,
   fileName: string,
   outDir: string,
-  keptFileKeys: KeptFileKeys,
+  reusableFileKeys: ReusableFileKeys,
   lastExportState: ExportFolderState | undefined,
 ): boolean {
-  const key = keptFileKeys[kind];
-  if (key === null || !lastExportState || lastExportState.keptFileKeys[kind] !== key) return false;
+  const key = reusableFileKeys[kind];
+  if (key === null || !lastExportState || lastExportState.reusableFileKeys[kind] !== key) return false;
   return isFileUntouched(outDir, fileName, lastExportState);
 }
 
 /** The three files that can stay: their keys, and the content of the two that are ready at once. */
 export interface KeepableFiles {
-  keptFileKeys: KeptFileKeys;
+  reusableFileKeys: ReusableFileKeys;
   documentVariables: Cell[][];
   companionLog: string;
 }
@@ -155,7 +155,7 @@ export function getKeepableFiles(
   return {
     documentVariables,
     companionLog,
-    keptFileKeys: {
+    reusableFileKeys: {
       montageVideo: montageVideoOptions
         ? getMontageVideoKey(sessionTranscript, { ...montageVideoOptions, appliedVolumes })
         : null,

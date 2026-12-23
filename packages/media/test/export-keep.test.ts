@@ -226,7 +226,7 @@ describe.skipIf(!hasFFmpeg())("Files that stay in the folder", () => {
     expect(getNextActions(day)).toMatchObject(allWritten);
     // Then: without keys neither
     const noKeys = { montageVideo: null, documentVariables: null, companionLog: null };
-    day.store.saveExportRecord({ ...record, keptFileKeys: noKeys });
+    day.store.saveExportRecord({ ...record, reusableFileKeys: noKeys });
     expect(getNextActions(day)).toMatchObject(allWritten);
     // Then: another folder, and no export at all
     day.store.saveExportRecord(record);

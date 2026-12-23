@@ -11,12 +11,12 @@ export {
   formatDurationWithDaysAndUnit,
   formatDurationWithUnit,
   formatLabelList,
-  formatOutputSize,
+  formatExportSize,
   formatSecondsDigits,
   toIntlLocale,
 } from "./format.ts";
 export { formatChangeLogValue, formatFieldName, formatRowChange, formatStepName } from "./changeLogTexts.ts";
-export { OUTPUT_DIR_GONE_TEXT } from "./folderTexts.ts";
+export { EXPORT_DIR_GONE_TEXT } from "./folderTexts.ts";
 export { KIND_COUNT, KINDS } from "./kinds.ts";
 export { formatPrecisionChoice, formatUncertainty, getPrecisionChoices, PRECISION_QUESTION } from "./uncertainty.ts";
 export { APP_NAME } from "./names.ts";

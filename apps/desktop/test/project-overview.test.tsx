@@ -96,7 +96,7 @@ describe("field calendar", () => {
       ),
     ]);
     const links = [...getCalendarRows()[1]!.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect(links).toEqual(["/session/session-2", "/session/session-2/timeline/clocks", "/session/session-2/output"]);
+    expect(links).toEqual(["/session/session-2", "/session/session-2/timeline/clocks", "/session/session-2/export"]);
   });
 
   it("draws the marks of a day into its track", async () => {

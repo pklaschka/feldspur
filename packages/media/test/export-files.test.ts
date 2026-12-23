@@ -2,7 +2,7 @@
  * The files of an export by kind (`packages/media/src/export-files.ts`, `export-plan.ts`): which name belongs to which
  * row of the list in the room “Ausgabe”, and which rows the settings choose.
  */
-import { ExportDefaults, ProjectStore } from "@feldspur/core";
+import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { describe, expect, it } from "vite-plus/test";
 import { EXPORT_FILE_KINDS, getExportFileKind } from "../src/export-files.ts";
 import { planExportFiles } from "../src/export-plan.ts";
@@ -30,13 +30,13 @@ describe("kinds of the files of an export", () => {
 });
 
 describe("plan of the next export", () => {
-  const getChosenKinds = (patch: Partial<ExportDefaults> = {}) => {
+  const getChosenKinds = (patch: Partial<ProjectExportDefaults> = {}) => {
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Testmarkt", date: "2026-09-14" }).id;
     const plannedExportFiles = planExportFiles(store, sessionId, {
-      settings: ExportDefaults.parse(patch),
+      settings: ProjectExportDefaults.parse(patch),
       lastExport: null,
-      sessionOutputDir: null,
+      sessionExportDir: null,
     });
     store.close();
     // Every kind has its row, in the order of the list

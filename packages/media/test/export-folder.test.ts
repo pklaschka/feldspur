@@ -318,7 +318,7 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   });
 
   it("does not replace the open project file by its copy, also via a link", async () => {
-    // Given: the project was opened from the export folder; the folder is reached by another path
+    // Given: the project was opened from the session's export folder; the folder is reached by another path
     mkdirSync(day.outDir);
     const openPath = join(day.outDir, "Test.feldspur");
     day.store.backupTo(openPath);
@@ -335,11 +335,11 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
   });
 
   it("says when the drive is not there instead of creating its folder", async () => {
-    // Given: an output folder on a drive that is unplugged
+    // Given: an export folder on a drive that is unplugged
     const outDir = join(day.dir, "Laufwerk", "Ausgabe", "Testmarkt");
     // Then: the error names the folder, and nothing is created
     await expect(exportDay({ ...day, outDir })).rejects.toMatchObject({
-      code: "media/export.outputDirMissing",
+      code: "media/export.exportDirMissing",
       params: { dir: join(day.dir, "Laufwerk", "Ausgabe") },
     });
     expect(existsSync(join(day.dir, "Laufwerk"))).toBe(false);

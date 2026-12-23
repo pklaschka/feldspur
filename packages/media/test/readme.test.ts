@@ -1,5 +1,5 @@
 /**
- * LIESMICH.html and checksum list in the export folder (`packages/media/src/readme.ts`, written by
+ * LIESMICH.html and checksum list in the session's export folder (`packages/media/src/readme.ts`, written by
  * `packages/media/src/export.ts`).
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -16,7 +16,7 @@ import { computeFileSha256 } from "../src/hash.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
-describe.skipIf(!hasFFmpeg())("LIESMICH in the export folder", () => {
+describe.skipIf(!hasFFmpeg())("LIESMICH in the session's export folder", () => {
   let dir: string;
   let store: ProjectStore;
   let sessionId: string;

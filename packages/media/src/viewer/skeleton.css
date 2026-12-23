@@ -1,7 +1,7 @@
 /*
  * Skeleton of the viewer: how its parts lie, what the script switches, the dialogs. The look lies over it in the
- * layer `dress` (`style/*.css`), the colours and measures come from the app's tokens; see `style.ts`.
- * Sizes written out here are what the dress has not taken over.
+ * layer `design` (`style/*.css`), the colours and measures come from the app's tokens; see `style.ts`.
+ * Sizes written out here are what the design has not taken over.
  */
 :root {
   --font-scale: 1;

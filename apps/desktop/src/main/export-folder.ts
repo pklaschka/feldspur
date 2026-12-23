@@ -1,14 +1,14 @@
 /**
- * Where exports are written: the project's output folder and how it stands, the folder of a session's export inside
+ * Where exports are written: the project's export folder and how it stands, the folder of a session's export inside
  * it, and the montage caches. Used by the export of a session (`export.ts`), of all sessions (`project-export.ts`) and
- * what the UI shows before one (`session-output-overview.ts`, `project-output-overview.ts`).
+ * what the UI shows before one (`session-export-overview.ts`, `project-export-overview.ts`).
  */
 import { accessSync, constants, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { app } from "electron";
 import type { ProjectStore } from "@feldspur/core";
 import { EXPORT_FILE_NAME_BY_KIND } from "@feldspur/media";
-import type { OutputDirState } from "../shared/api.ts";
+import type { ExportDirState } from "../shared/api.ts";
 
 /** Whether `path` is a folder; false also if it cannot be looked at. */
 function isFolder(path: string): boolean {
@@ -29,11 +29,11 @@ function isWritable(dir: string): boolean {
   }
 }
 
-/** How a folder to export into stands; an export never creates it (`requireOutputDir` in `packages/media`). */
-export function getOutputDirState(outputDir: string | null): OutputDirState {
-  if (!outputDir) return "notChosen";
-  if (!isFolder(outputDir)) return "missing";
-  return isWritable(outputDir) ? "ready" : "notWritable";
+/** How a folder to export into stands; an export never creates it (`requireExportDir` in `packages/media`). */
+export function getExportDirState(exportDir: string | null): ExportDirState {
+  if (!exportDir) return "notChosen";
+  if (!isFolder(exportDir)) return "missing";
+  return isWritable(exportDir) ? "ready" : "notWritable";
 }
 
 /** Whether two paths name the same folder, regardless of case (macOS and Windows mostly do not distinguish it). */
@@ -63,13 +63,18 @@ function isForeignFolder(dir: string, baseName: string): boolean {
 }
 
 /**
- * Export folder inside the chosen folder `parentDir`: `<baseName>`, unless another session of this project has already
- * exported there (same date and same title, or titles that differ only in what a file name leaves out), or a folder of
- * the person's own has that name. Then `<baseName> (2)`, `<baseName> (3)` …: the first folder that is free (#230). Case
- * does not matter because macOS and Windows mostly do not distinguish it in file names. If this session has already
- * exported into one of these folders, it stays there even if a lower one has become free.
+ * Export folder inside the chosen folder `targetExportDir`: `<baseName>`, unless another session of this project has
+ * already exported there (same date and same title, or titles that differ only in what a file name leaves out), or a
+ * folder of the person's own has that name. Then `<baseName> (2)`, `<baseName> (3)` …: the first folder that is free
+ * (#230). Case does not matter because macOS and Windows mostly do not distinguish it in file names. If this session
+ * has already exported into one of these folders, it stays there even if a lower one has become free.
  */
-export function getExportDir(store: ProjectStore, sessionId: string, parentDir: string, baseName: string): string {
+export function getSessionExportDir(
+  store: ProjectStore,
+  sessionId: string,
+  targetExportDir: string,
+  baseName: string,
+): string {
   const toFolderKey = (dir: string) => resolve(dir).toLowerCase();
   const takenFolderKeys = new Set<string>();
   for (const otherSession of store.listSessions()) {
@@ -77,7 +82,7 @@ export function getExportDir(store: ProjectStore, sessionId: string, parentDir: 
     if (otherDir) takenFolderKeys.add(toFolderKey(otherDir));
   }
   const ownDir = store.getExportRecord(sessionId)?.dir;
-  const baseFolderKey = toFolderKey(join(parentDir, baseName));
+  const baseFolderKey = toFolderKey(join(targetExportDir, baseName));
   if (
     ownDir &&
     !takenFolderKeys.has(toFolderKey(ownDir)) &&
@@ -86,7 +91,7 @@ export function getExportDir(store: ProjectStore, sessionId: string, parentDir: 
   )
     return ownDir;
   for (let attempt = 1; ; attempt++) {
-    const dir = join(parentDir, attempt === 1 ? baseName : `${baseName} (${attempt})`);
+    const dir = join(targetExportDir, attempt === 1 ? baseName : `${baseName} (${attempt})`);
     if (!takenFolderKeys.has(toFolderKey(dir)) && !isForeignFolder(dir, baseName)) return dir;
   }
 }

@@ -5,12 +5,12 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ExportDefaults, ProjectStore } from "@feldspur/core";
+import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import type { ExportResult } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("electron", () => ({ app: { getPath: () => "" } }));
-const { createExportRecordKeeper } = await import("../src/main/export-record.ts");
+const { createExportRecordSaver } = await import("../src/main/export-record.ts");
 
 const NO_KEYS = { montageVideo: null, documentVariables: null, companionLog: null };
 
@@ -29,10 +29,10 @@ describe("the record of an export that writes", () => {
   });
 
   const startExport = (dir: string) =>
-    createExportRecordKeeper(store, {
+    createExportRecordSaver(store, {
       sessionId,
       dir,
-      settings: ExportDefaults.parse({}),
+      settings: ProjectExportDefaults.parse({}),
       fingerprint: { version: 1, content: "", originals: {} } as never,
       montageId: "FS-AAAA-BBBB-CCCC",
       montageDurationMs: 60_000,
@@ -45,7 +45,7 @@ describe("the record of an export that writes", () => {
     const exportResult = {
       dir,
       files: ["Einsatz.mp4", "Einsatz.docx"],
-      keptFileKeys: { ...NO_KEYS, montageVideo: "video-1" },
+      reusableFileKeys: { ...NO_KEYS, montageVideo: "video-1" },
       fileStamps: { "Einsatz.mp4": "1:1", "Einsatz.docx": "1:2" },
     } as unknown as ExportResult;
     startExport(dir).saveFinished(exportResult, 90_000);
@@ -55,22 +55,22 @@ describe("the record of an export that writes", () => {
   it("keeps what the export has not touched yet, and only that", () => {
     // Given: a finished export, and a new one into the same folder
     const dir = finishExport("Einsatz");
-    const recordKeeper = startExport(dir);
-    expect(recordKeeper.previousExport).toMatchObject({ files: ["Einsatz.mp4", "Einsatz.docx"] });
+    const exportRecordSaver = startExport(dir);
+    expect(exportRecordSaver.previousExport).toMatchObject({ files: ["Einsatz.mp4", "Einsatz.docx"] });
     // When: it is about to write
-    recordKeeper.noteWriting();
+    exportRecordSaver.noteWriting();
     // Then: nothing changed yet, but it no longer counts as finished
     expect(store.getExportRecord(sessionId)).toMatchObject({
       isIncomplete: true,
       tookDurationMs: null,
-      keptFileKeys: { montageVideo: "video-1" },
+      reusableFileKeys: { montageVideo: "video-1" },
       fileStamps: { "Einsatz.mp4": "1:1", "Einsatz.docx": "1:2" },
     });
     // When: the session transcript is written, and the montage video was taken out of the folder
     rmSync(join(dir, "Einsatz.mp4"));
-    recordKeeper.noteFolderState({
+    exportRecordSaver.noteFolderState({
       files: ["Einsatz.docx"],
-      keptFileKeys: NO_KEYS,
+      reusableFileKeys: NO_KEYS,
       fileStamps: { "Einsatz.docx": "2:3" },
     });
     // Then: the new stamp counts, and the video is no longer named
@@ -86,11 +86,11 @@ describe("the record of an export that writes", () => {
     finishExport("alt");
     const lastExport = store.getExportRecord(sessionId);
     // When: the next one goes elsewhere
-    const recordKeeper = startExport(join(parentDir, "neu"));
-    recordKeeper.noteWriting();
-    recordKeeper.noteFolderState({ files: ["Einsatz.docx"], keptFileKeys: NO_KEYS, fileStamps: {} });
+    const exportRecordSaver = startExport(join(parentDir, "neu"));
+    exportRecordSaver.noteWriting();
+    exportRecordSaver.noteFolderState({ files: ["Einsatz.docx"], reusableFileKeys: NO_KEYS, fileStamps: {} });
     // Then
-    expect(recordKeeper.previousExport).toBeNull();
+    expect(exportRecordSaver.previousExport).toBeNull();
     expect(store.getExportRecord(sessionId)).toEqual(lastExport);
   });
 });

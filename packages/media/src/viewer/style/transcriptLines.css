@@ -3,7 +3,7 @@
  * the episode's band, the pen and “Lage unsicher”.
  * Part of the viewer's look; `style.ts` says how the layers stand.
  */
-@layer dress {
+@layer design {
   :root {
     /* Measures of the design that only this part knows. */
     --line-padding-block: 7px;

@@ -3,7 +3,7 @@
  * each. Without Node dependencies, so the UI can use the lists (`@feldspur/media/export-files`).
  *
  * Context: the room “Ausgabe” shows one row per kind. `export.ts` reports the kinds while writing, `export-plan.ts`
- * plans them, `apps/desktop/src/main/` hands both to the UI (`shared/api/output.ts`).
+ * plans them, `apps/desktop/src/main/` hands both to the UI (`shared/api/export.ts`).
  */
 
 /** The files an export can contain, in the order of the list in the room “Ausgabe”. */
@@ -50,7 +50,7 @@ const KIND_BY_NAME_PATTERN: readonly [RegExp, ExportFileKind][] = [
 ];
 
 /**
- * The kind of a file of an export, by its name in the export folder (as in `ExportRecord.files`).
+ * The kind of a file of an export, by its name in the session's export folder (as in `ExportRecord.files`).
  *
  * @returns null for a name no export writes.
  */
@@ -77,7 +77,7 @@ export type ExportFileState = keyof typeof EXPORT_FILE_STATES;
 /** A file of the running (or just ended) export with its state. */
 export interface ExportFileProgress {
   kind: ExportFileKind;
-  /** Name in the export folder; `Originale/` for all copies of the originals together. */
+  /** Name in the session's export folder; `Originale/` for all copies of the originals together. */
   name: string;
   state: ExportFileState;
 }
@@ -109,9 +109,9 @@ export interface PlannedExportFile {
 
 /** What an export needs disk space for; names the reason in `media/export.notEnoughSpace`. */
 export const EXPORT_SPACE_NEEDS = {
-  /** The montage video in the output folder. */
+  /** The montage video in the export folder. */
   montageVideo: true,
-  /** The copies of the originals in the output folder. */
+  /** The copies of the originals in the export folder. */
   originals: true,
   /** The audio tracks in the working folder (the system's temp directory). */
   workDir: true,

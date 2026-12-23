@@ -189,7 +189,7 @@ export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: 
     ? "none"
     : status.missingFileNames.length
       ? "missing"
-      : status.changeReasons.length
+      : status.staleReasons.length
         ? "stale"
         : "current";
   return {

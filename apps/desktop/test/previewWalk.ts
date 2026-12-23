@@ -1,8 +1,8 @@
 /**
  * What the walks through the rooms “Vorschau” and “Ausgabe” in the built app share (`preview*.e2e.ts`,
- * `output.e2e.ts`): the app with a project of its own, real little files made by ffmpeg, a way to prepare a session over the app's bridge
- * where the preparing is not what is walked through, and reading from the frame of the embedded viewer: the state of
- * the viewer, the originals it plays, and how loud the sound is that leaves for the loudspeakers.
+ * `export.e2e.ts`): the app with a project of its own, real little files made by ffmpeg, a way to prepare a session
+ * over the app's bridge where the preparing is not what is walked through, and reading from the frame of the embedded
+ * viewer: the state of the viewer, the originals it plays, and how loud the sound is that leaves for the loudspeakers.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";

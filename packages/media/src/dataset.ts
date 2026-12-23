@@ -20,7 +20,7 @@ import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
 import { getPresentPerson, type PresentPerson } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
-/** File name of the LIESMICH in the export folder. */
+/** File name of the LIESMICH in the session's export folder. */
 export const README_NAME = "LIESMICH.html";
 /** Checksum list in the folder (issue #204). */
 export const MANIFEST_NAME = "manifest-sha256.txt";
@@ -255,7 +255,10 @@ export interface DescribedSource {
   start: string | null;
   end: string | null;
   sizeBytes: number;
-  /** Path of the copy in the export folder (`Originale/…`, issue #208); null if the original was not copied along. */
+  /**
+   * Path of the copy in the session's export folder (`Originale/…`, issue #208); null if the original was not copied
+   * along.
+   */
   copy: string | null;
 }
 

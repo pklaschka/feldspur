@@ -1,17 +1,17 @@
 /**
- * The top of the output folder with the shared LIESMICH (`apps/desktop/src/main/project-export-folder.ts`): an export of
- * a single session into the same folder keeps it honest, and nothing that Feldspur did not write is touched. Needs
+ * The top of the export folder with the shared LIESMICH (`apps/desktop/src/main/project-export-folder.ts`): an export
+ * of a single session into the same folder keeps it honest, and nothing that Feldspur did not write is touched. Needs
  * ffmpeg for the test recordings, otherwise skipped.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ExportDefaults, ProjectStore } from "@feldspur/core";
+import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
-import { openOutputWindow } from "./fake-webcontents.ts";
-import { createOutputDir } from "./output-dir.ts";
+import { openExportWindow } from "./fake-webcontents.ts";
+import { createExportDir } from "./export-dir.ts";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
 
 const userData = mkdtempSync(join(tmpdir(), "feldspur-userdata-"));
@@ -21,13 +21,13 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { runSessionExport } = await import("../src/main/export.ts");
-const { abortExport, getCurrentOutputRun, getProjectOutputOutcome } = await import("../src/main/export-run.ts");
+const { abortExport, getCurrentExportRun, getProjectExportOutcome } = await import("../src/main/export-run.ts");
 const { runProjectExport } = await import("../src/main/project-export.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
-const SETTINGS = ExportDefaults.parse({ video: false, roCrate: true, originals: true });
+const SETTINGS = ProjectExportDefaults.parse({ video: false, roCrate: true, originals: true });
 
-describe.skipIf(!hasFFmpeg())("the shared top of the output folder", () => {
+describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
   let dir: string;
   let raw: string;
   let out: string;
@@ -45,7 +45,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the output folder", () => {
     for (const path of [dir, userData]) rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   beforeEach(async () => {
-    out = createOutputDir(dir, `ausgabe-${++projectCount}`);
+    out = createExportDir(dir, `ausgabe-${++projectCount}`);
     store = ProjectStore.open(":memory:");
     store.setMeta("name", "Marktstudie");
     sessionIds = [];
@@ -58,13 +58,13 @@ describe.skipIf(!hasFFmpeg())("the shared top of the output folder", () => {
   });
 
   const exportAll = (settings = SETTINGS) =>
-    runProjectExport(store, openOutputWindow(setWindow).webContents, out, { settings, sessionIds });
+    runProjectExport(store, openExportWindow(setWindow).webContents, out, { settings, sessionIds });
   const exportOne = (sessionId: string, settings = SETTINGS, givenStore = store) =>
     runSessionExport({
       store: givenStore,
-      webContents: openOutputWindow(setWindow).webContents,
+      webContents: openExportWindow(setWindow).webContents,
       sessionId,
-      parentDir: out,
+      targetExportDir: out,
       options: { settings },
     });
   const TOP_FILES = ["LIESMICH.html", "ro-crate-metadata.json", "Marktstudie.feldspur"];
@@ -118,13 +118,13 @@ describe.skipIf(!hasFFmpeg())("the shared top of the output folder", () => {
     await expect(exportAll()).rejects.toThrow("main/project-export.foreignReadme");
     await exportOne(sessionIds[0]!);
     expect(readFileSync(join(out, fileName), "utf8")).toBe("eigene Datei");
-    expect(getCurrentOutputRun()).toBeNull();
+    expect(getCurrentExportRun()).toBeNull();
   });
 
   it("is missing after a cancel in the middle, and the result says how far it came", async () => {
     // Given: an export of all sessions, cancelled once the first one is done
-    const { webContents, outputRuns } = openOutputWindow(setWindow, (outputRun) => {
-      if (outputRun?.projectSessions?.[0]?.outcome === "written") abortExport();
+    const { webContents, exportRuns } = openExportWindow(setWindow, (exportRun) => {
+      if (exportRun?.projectSessions?.[0]?.outcome === "written") abortExport();
     });
     // When
     const result = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
@@ -133,8 +133,8 @@ describe.skipIf(!hasFFmpeg())("the shared top of the output folder", () => {
     expect(result.sessions.map(({ outcome }) => outcome)).toEqual(["written", "pending"]);
     expect(getTopFiles()).toEqual([]);
     // And: the window was told session by session, the bar only went forward, and a reloaded one can ask for the result
-    const doneFractions = outputRuns.flatMap((outputRun) => outputRun?.doneFraction ?? []);
+    const doneFractions = exportRuns.flatMap((exportRun) => exportRun?.doneFraction ?? []);
     expect(doneFractions).toEqual(doneFractions.toSorted((a, b) => a - b));
-    expect(getProjectOutputOutcome()).toEqual(result);
+    expect(getProjectExportOutcome()).toEqual(result);
   });
 });

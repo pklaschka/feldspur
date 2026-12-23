@@ -6,7 +6,7 @@
  */
 import { stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import type { KeptFileKeys } from "@feldspur/core";
+import type { ReusableFileKeys } from "@feldspur/core";
 import { createBugError } from "@feldspur/core/errors";
 import {
   getExportFileKind,
@@ -25,7 +25,7 @@ export interface ExportFolderOptions {
   dir: string;
   exportNames: ExportNames;
   /** Keys of the files as this export writes them. */
-  keptFileKeys: KeptFileKeys;
+  reusableFileKeys: ReusableFileKeys;
   /** What the last export left in this folder; undefined if there was none. */
   lastExportState: ExportFolderState | undefined;
   onFiles: ((exportFiles: ExportFileProgress[]) => void) | undefined;
@@ -34,7 +34,7 @@ export interface ExportFolderOptions {
 }
 
 /** Whether a kind of file has a key under which it can stay in the folder. */
-const hasKey = (kind: ExportFileKind | null, keys: KeptFileKeys): kind is keyof KeptFileKeys =>
+const hasKey = (kind: ExportFileKind | null, keys: ReusableFileKeys): kind is keyof ReusableFileKeys =>
   kind !== null && kind in keys;
 
 export class ExportFolder {
@@ -44,7 +44,7 @@ export class ExportFolder {
   readonly #finishedNamesByKind = new Map<ExportFileKind, readonly string[]>();
   /** Files in the folder that belong to this or the last export, with their stamps (undefined: none known). */
   readonly #stampByFileName: Map<string, string | undefined>;
-  readonly #keysInFolder: KeptFileKeys;
+  readonly #keysInFolder: ReusableFileKeys;
 
   constructor(options: ExportFolderOptions) {
     this.#options = options;
@@ -56,7 +56,7 @@ export class ExportFolder {
         .map((fileName) => [fileName, lastExportState!.fileStamps[fileName]]),
     );
     this.#keysInFolder = lastExportState
-      ? { ...lastExportState.keptFileKeys }
+      ? { ...lastExportState.reusableFileKeys }
       : { montageVideo: null, documentVariables: null, companionLog: null };
   }
 
@@ -73,7 +73,7 @@ export class ExportFolder {
   getFolderState(): ExportFolderState {
     return {
       files: [...this.#stampByFileName.keys()],
-      keptFileKeys: { ...this.#keysInFolder },
+      reusableFileKeys: { ...this.#keysInFolder },
       fileStamps: Object.fromEntries(
         [...this.#stampByFileName].filter((entry): entry is [string, string] => entry[1] !== undefined),
       ),
@@ -114,7 +114,7 @@ export class ExportFolder {
     for (const fileName of fileNames)
       if (state === "done" || !this.#stampByFileName.has(fileName))
         this.#stampByFileName.set(fileName, getFileStampText(this.getPath(fileName)));
-    if (hasKey(kind, this.#keysInFolder)) this.#keysInFolder[kind] = this.#options.keptFileKeys[kind];
+    if (hasKey(kind, this.#keysInFolder)) this.#keysInFolder[kind] = this.#options.reusableFileKeys[kind];
     // First the project file, then the UI: what counts as being in the folder is remembered.
     this.reportFolderState();
     this.#setState(kind, state);
