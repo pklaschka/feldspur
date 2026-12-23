@@ -60,6 +60,12 @@
     line-height: var(--line-leading);
   }
 
+  /* The day above the first time of each day of a session that runs past midnight. */
+  .line-day {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+  }
+
   /* The short label says the kind at every line (design); the viewer's mark of the kind would say it twice. */
   .line-kind-icon {
     display: none;

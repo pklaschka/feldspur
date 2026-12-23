@@ -77,6 +77,8 @@ const createViewerViewState = (positionSeconds: number): ViewerViewState => ({
   isFollowing: true,
   topLine: null,
   currentSessionTranscriptEntryIndex: null,
+  searchText: "",
+  visibleTimelineRange: null,
 });
 
 const getSessionTimeAt = (sessionPreview: SessionPreview, positionSeconds: number) =>
@@ -333,6 +335,24 @@ describe("room “Vorschau”: the embedded viewer", () => {
     expect(getLoadMessages(frameStandIn)[0]!.viewerViewState).toEqual(createViewerViewState(44 * 60 + 7));
   });
 
+  it("keeps the search and shows the whole time line again when the montage is switched", async () => {
+    const { frameStandIn } = await openRoomWithFrame();
+    // Given: something is searched for, and the time line is zoomed in
+    await sayFromFrame(frameStandIn, {
+      type: "viewChanged",
+      viewerViewState: {
+        ...createViewerViewState(600),
+        searchText: "tomaten",
+        visibleTimelineRange: { fromSeconds: 300, toSeconds: 1200 },
+      },
+      isPlaying: false,
+    });
+    // When: the montage is the one by episodes
+    act(() => preview.send({ type: "switchMontageMode", montageMode: "episodes" }));
+    // Then: the section, which would be another one there, is gone
+    expect(preview.get().rememberedPreviewView).toMatchObject({ searchText: "tomaten", visibleTimelineRange: null });
+  });
+
   it("remembers what the frame reports and marks the frame as loaded", async () => {
     const { frameStandIn } = await openRoomWithFrame();
     expect(getFrame().hasAttribute("data-loaded")).toBe(false);
@@ -349,6 +369,8 @@ describe("room “Vorschau”: the embedded viewer", () => {
       isFollowing: true,
       topLine: null,
       currentSessionTranscriptEntryOrigin: null,
+      searchText: "",
+      visibleTimelineRange: null,
     });
     expect(playback.get()).toEqual({ positionPlainDateTimeMs, playing: false });
     expect(getFrame().hasAttribute("data-loaded")).toBe(true);
@@ -672,13 +694,15 @@ describe("room “Vorschau”: the pencil and the way back", () => {
     expect(loadMessage.takesFocusAtCurrentLine).toBe(true);
   });
 
-  it("comes back to the very line that was left, by where the line comes from", async () => {
+  it("comes back to the very line that was left, with what was searched for and the section of the time line", async () => {
     const { frameStandIn, history } = await openRoomWithFrame();
     // Given: the frame stands at a photo's line, which is the current one
     const sessionTranscriptEntryIndex = findLineIndex("source", true);
     const viewerViewState = {
       ...createViewerViewState(600),
       currentSessionTranscriptEntryIndex: sessionTranscriptEntryIndex,
+      searchText: "tomaten",
+      visibleTimelineRange: { fromSeconds: 300, toSeconds: 1200 },
     };
     await sayFromFrame(frameStandIn, { type: "viewChanged", viewerViewState, isPlaying: false });
     // When: its pencil is pressed, and one goes back

@@ -11,7 +11,7 @@
 import { ProjectStore } from "@feldspur/core";
 import { createSessionTranscript, getViewerParts, type getViewerData } from "@feldspur/media";
 import { runViewer, type ViewerHandle, type ViewerHost, type ViewerViewState } from "@feldspur/media/viewer-runtime";
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type MockInstance } from "vite-plus/test";
 import { readMp4Audio } from "../../../packages/media/src/viewer/mp4-audio.ts";
 
 const HOUR_MS = 3_600_000;
@@ -25,6 +25,8 @@ const createViewerViewState = (positionSeconds: number, currentLineIndex: number
   isFollowing: true,
   topLine: null,
   currentSessionTranscriptEntryIndex: currentLineIndex,
+  searchText: "",
+  visibleTimelineRange: null,
 });
 
 /** The data the page carries for its script (`ViewerData` in `viewer/viewer-data.ts`). */
@@ -774,6 +776,60 @@ describe("Viewer: restoring the view", () => {
     const fourthLineTop = 3 * LINE_HEIGHT - scroller.scrollTop;
     expect(fourthLineTop).toBeCloseTo(LIST_HEIGHT * 0.28);
     expect(scroller.style.visibility).toBe("");
+  });
+
+  it("brings back what was searched for and the section of the timeline", async () => {
+    const { viewer } = showViewer();
+    layOutLines();
+    viewer.restore({
+      ...createViewerViewState(700),
+      searchText: "Zeile",
+      visibleTimelineRange: { fromSeconds: 600, toSeconds: 1500 },
+    });
+    expect(getElement<HTMLInputElement>("search-query").value).toBe("Zeile");
+    expect(document.querySelectorAll("#transcript mark")).toHaveLength(LINE_SECONDS.length);
+    expect(viewer.state).toMatchObject({ searchText: "Zeile", viewFrom: 600, viewTo: 1500 });
+    // And: the position is the one named, not that of the first hit
+    expect(viewer.state.time).toBe(700);
+    await waitForFrames(4);
+  });
+
+  it("stays where it was read when the fonts arrive after it", async () => {
+    // Given: the fonts are still loading when the viewer starts
+    let finishLoadingFonts = () => {};
+    const fontsReady = new Promise<void>((resolve) => (finishLoadingFonts = resolve));
+    const fontsBefore = Object.getOwnPropertyDescriptor(document, "fonts");
+    Object.defineProperty(document, "fonts", { value: { ready: fontsReady }, configurable: true });
+    onTestFinished(() => {
+      if (fontsBefore) Object.defineProperty(document, "fonts", fontsBefore);
+      else Reflect.deleteProperty(document, "fonts");
+    });
+    const { viewer } = showViewer();
+    const scroller = layOutLines();
+    // Given: someone had scrolled on to the third line while the first is the current one
+    viewer.restore({
+      ...createViewerViewState(0),
+      isFollowing: false,
+      topLine: { positionSeconds: LINE_SECONDS[2]!, offsetFromTopPx: 0 },
+    });
+    await waitForFrames(4);
+    const scrollTopBefore = scroller.scrollTop;
+    expect(scrollTopBefore).toBeGreaterThan(LINE_HEIGHT);
+    // When: the fonts are there
+    finishLoadingFonts();
+    await waitForFrames(4);
+    expect(scroller.scrollTop).toBe(scrollTopBefore);
+  });
+});
+
+describe("Viewer: the ruler of the timeline", () => {
+  it("names the day at midnight, the time of day everywhere else", () => {
+    // Given: a session from 23:00 to 01:00, and a track wide enough for labels
+    const layout = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 20));
+    onTestFinished(() => layout.mockRestore());
+    showViewer("overnight");
+    const labelTexts = [...document.querySelectorAll("#grid span")].map((label) => label.textContent);
+    expect(labelTexts.slice(3, 7)).toEqual(["23:40", "23:50", "15.09.", "00:10"]);
   });
 });
 

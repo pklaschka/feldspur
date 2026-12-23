@@ -60,7 +60,16 @@ function getStoredMontageMode(): MontageMode {
 function stepPreview(state: PreviewState, event: PreviewEvent): PreviewState {
   if (event.type === "rememberView") return { ...state, rememberedPreviewView: event.rememberedPreviewView };
   if (event.type === "rememberListening") return { ...state, viewerListeningSettings: event.viewerListeningSettings };
-  if (event.type === "switchMontageMode") return { ...state, montageMode: event.montageMode };
+  if (event.type === "switchMontageMode")
+    // The other montage has another length: the section zoomed in on would be another one there, and back again.
+    return {
+      ...state,
+      montageMode: event.montageMode,
+      rememberedPreviewView: state.rememberedPreviewView && {
+        ...state.rememberedPreviewView,
+        visibleTimelineRange: null,
+      },
+    };
   if (event.type === "showContext") return { ...state, isShowingContext: true };
   if (event.type === "hideContext") return { ...state, isShowingContext: false };
   if (event.type === "leaveToEdit") return { ...state, isAwayEditing: true };

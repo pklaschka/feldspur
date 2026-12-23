@@ -73,9 +73,18 @@
     }
   }
 
+  /* The open search has a row of its own below the other controls, which stay where they are: beside them the count of
+     the hits would leave room for a few letters only. */
+  .search,
+  #search-previous,
+  #search-next {
+    order: 1;
+  }
+
   .search {
-    flex: 1 1 140px;
+    flex: 1 1 60%;
     min-inline-size: 0;
+    max-inline-size: none;
     border-color: var(--control-border);
     border-radius: var(--radius-control);
     background-color: var(--panel);

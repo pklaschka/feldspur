@@ -128,6 +128,10 @@ export interface ViewerViewState {
    * always mean the last of them.
    */
   currentSessionTranscriptEntryIndex: number | null;
+  /** What stands in the search field of the session transcript, as typed; empty: nothing is searched for. */
+  searchText: string;
+  /** The section of the timeline that is zoomed in on, in seconds of the montage; `null`: the whole montage. */
+  visibleTimelineRange: { fromSeconds: number; toSeconds: number } | null;
 }
 
 /** How a jump lands (`ViewerHandle.seek`), beside its position. */
@@ -140,8 +144,19 @@ interface SeekOptions {
 
 /** What `runViewer` hangs on `window.feldspur`, as far as the app's embedded viewer and the tests use it. */
 export interface ViewerHandle {
-  /** `time`: position in s of the montage; `currentIndex`: index of the current line (`data-i`), −1 = none. */
-  state: { time: number; isPlaying: boolean; isFollowing: boolean; currentIndex: number };
+  /**
+   * `time`: position in s of the montage; `currentIndex`: index of the current line (`data-i`), −1 = none;
+   * `searchText`: as typed; `viewFrom`, `viewTo`: visible section of the timeline in s of the montage.
+   */
+  state: {
+    time: number;
+    isPlaying: boolean;
+    isFollowing: boolean;
+    currentIndex: number;
+    searchText: string;
+    viewFrom: number;
+    viewTo: number;
+  };
   /**
    * Carries out an action.
    *
@@ -243,8 +258,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const isWithinOneMinute = Math.floor(startPlainDateTimeMs / 60_000) === Math.floor(endPlainDateTimeMs / 60_000);
     const plainTimeString = toPlainTimeString(plainDateTimeMs, isWithinOneMinute);
     if (firstDay === lastDay) return plainTimeString;
+    return `${formatDay(plainDateTimeMs)} ${plainTimeString}`;
+  };
+  /** “14.09.”: the day of a moment, where a session runs past midnight. */
+  const formatDay = (plainDateTimeMs: number) => {
     const [, month, day] = new Date(plainDateTimeMs).toISOString().slice(0, 10).split("-");
-    return `${day}.${month}. ${plainTimeString}`;
+    return `${day}.${month}.`;
   };
   const toPlainTimeStringAt = (seconds: number, withSeconds = true) =>
     toPlainTimeString(getPlainDateTimeMsAt(seconds), withSeconds);
@@ -274,7 +293,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     isFollowing: true,
     // Index of the current line in `entries`, −1 = none.
     currentIndex: -1,
-    // What is searched for, as `toSearchableText` folds it.
+    // What is searched for: as typed, and as `toSearchableText` folds it.
+    searchText: "",
     query: "",
     hits: [] as { entry: Entry; mark: HTMLElement }[],
     hitIndex: -1,
@@ -736,7 +756,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       if (tickX < 30 || tickX > state.trackWidth - 20) continue;
       const line = createElement("i");
       line.style.left = `${tickX}px`;
-      const labelText = viewerData.realtime ? toPlainTimeStringAt(time, step < 60) : formatVideoTime(time);
+      const plainDateTimeMs = getPlainDateTimeMsAt(time);
+      // Midnight names the day that begins.
+      const plainTimeText =
+        plainDateTimeMs % DAY_MS === 0 ? formatDay(plainDateTimeMs) : toPlainTimeString(plainDateTimeMs, step < 60);
+      const labelText = viewerData.realtime ? plainTimeText : formatVideoTime(time);
       const labelElement = createElement("span", "tabular-digits", labelText);
       labelElement.style.left = `${tickX}px`;
       grid.append(line, labelElement);
@@ -932,18 +956,28 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     keepInView();
     requestAnimationFrame(tick);
   }
+  /** A view was restored: its place in the text holds, also when the fonts arrive after it. */
+  let isViewRestored = false;
   /**
    * Restores a view seen before (the preview in the app after changing rooms). Nothing is animated, because one was
    * already there; until the text is in place, it stays invisible.
    */
   function restore(viewerViewState: ViewerViewState) {
     const { positionSeconds, isFollowing, topLine, currentSessionTranscriptEntryIndex } = viewerViewState;
+    const { searchText, visibleTimelineRange } = viewerViewState;
+    isViewRestored = true;
+    state.isFollowing = false;
+    if (visibleTimelineRange) setView(visibleTimelineRange.fromSeconds, visibleTimelineRange.toSeconds);
+    if (searchText !== state.searchText) {
+      queryInput.value = searchText;
+      search();
+      setSearchOpen(!!searchText);
+    }
     state.time = clamp(positionSeconds);
     chosenLineIndex = currentSessionTranscriptEntryIndex ?? -1;
     if (!state.missing && video.readyState > 0) video.currentTime = state.time;
     keepInView();
-    // Determine the current line without following already scrolling.
-    state.isFollowing = false;
+    // Determine the current line; it does not scroll there yet.
     updateForPosition();
     state.isFollowing = isFollowing;
     getElement("sheet").dataset.follows = String(isFollowing);
@@ -1921,7 +1955,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
 
   // ───── Suche ─────
   function search() {
-    state.query = toSearchableText(getElement<HTMLInputElement>("search-query").value.trim()).folded;
+    state.searchText = getElement<HTMLInputElement>("search-query").value;
+    state.query = toSearchableText(state.searchText.trim()).folded;
     state.hits = [];
     for (const entry of entries)
       for (const body of entry.bodies) {
@@ -2184,6 +2219,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   scrollToCurrent(true);
   void document.fonts?.ready.then(() => {
     layoutTimeline();
+    if (isViewRestored || !state.isFollowing) return;
     state.scriptScrollUntil = performance.now() + 500;
     scrollToCurrent(true);
   });

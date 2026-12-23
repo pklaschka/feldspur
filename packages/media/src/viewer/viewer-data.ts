@@ -5,6 +5,7 @@
 import { DEFAULT_FORMAT } from "../layout.ts";
 import { type Envelope, getStoredPercentile } from "../audio.ts";
 import { type Id, type MontagePlan } from "@feldspur/core";
+import { toPlainDateString } from "@feldspur/core/time";
 import { type SessionTranscript } from "../session-transcript.ts";
 import { type ViewerOptions } from "./viewer-options.ts";
 import { getDeviceTracks, planShots } from "../montage-shots.ts";
@@ -82,6 +83,10 @@ export function formatDisplayDate(plainDateString: string): string {
   const [year, month, day] = plainDateString.split("-");
   return year && month && day ? `${day}.${month}.${year}` : plainDateString;
 }
+
+/** The day of a moment without its year, as it stands before a time of day: “14.09.”. */
+export const formatDisplayDay = (plainDateTimeMs: number): string =>
+  formatDisplayDate(toPlainDateString(plainDateTimeMs)).slice(0, "14.09.".length);
 
 /** Waveform: at most this many values per recording, not finer than WAVE_STEP_MS. */
 const WAVE_MAX = 4000;

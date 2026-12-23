@@ -86,6 +86,8 @@ describe("page of the embedded viewer: after load", () => {
         isFollowing: false,
         topLine: null,
         currentSessionTranscriptEntryIndex: null,
+        searchText: "",
+        visibleTimelineRange: null,
       },
     });
     expect(viewerHandle.state.time).toBe(DESIGN_POSITION_SECONDS);
@@ -103,6 +105,8 @@ describe("page of the embedded viewer: after load", () => {
         isFollowing: true,
         topLine: null,
         currentSessionTranscriptEntryIndex: null,
+        searchText: "",
+        visibleTimelineRange: null,
       },
       takesFocusAtCurrentLine: true,
     });
@@ -172,6 +176,8 @@ describe("page of the embedded viewer: what a line asks of the room", () => {
           isFollowing: true,
           topLine: null,
           currentSessionTranscriptEntryIndex: sessionTranscriptEntryIndex,
+          searchText: "",
+          visibleTimelineRange: null,
         },
         isPlaying: false,
       },
@@ -252,6 +258,8 @@ describe("page of the embedded viewer: what the room asks of it", () => {
         isFollowing: false,
         topLine: null,
         currentSessionTranscriptEntryIndex: null,
+        searchText: "",
+        visibleTimelineRange: null,
       },
     });
     loadedEmbeddedViewer.seekToPosition(DESIGN_POSITION_SECONDS);
@@ -279,6 +287,8 @@ describe("page of the embedded viewer: what the room asks of it", () => {
         isFollowing: true,
         topLine: null,
         currentSessionTranscriptEntryIndex: null,
+        searchText: "",
+        visibleTimelineRange: null,
       },
       takesFocusAtCurrentLine: true,
     });

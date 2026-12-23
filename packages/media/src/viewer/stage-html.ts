@@ -5,7 +5,7 @@
 import { toPlainDateString, toPlainTimeString } from "@feldspur/core/time";
 import type { SessionTranscript } from "../session-transcript.ts";
 import { ICON, escapeHtml, formatSvg } from "./html-parts.ts";
-import { formatDisplayDate } from "./viewer-data.ts";
+import { formatDisplayDate, formatDisplayDay } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
 
 /** The app icon for the title bar, embedded as a drawing (the page must not load an image file). */
@@ -26,7 +26,7 @@ function formatSessionRange(segments: SessionTranscript["plan"]["segments"]): st
   const formatMoment = (moment: number) => {
     const plainTimeString = toPlainTimeString(moment, { smallestUnit });
     if (startDay === endDay) return plainTimeString;
-    return `${formatDisplayDate(toPlainDateString(moment)).slice(0, "14.09.".length)}\u00a0${plainTimeString}`;
+    return `${formatDisplayDay(moment)}\u00a0${plainTimeString}`;
   };
   return moments.map(formatMoment).join(" – ");
 }

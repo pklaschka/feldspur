@@ -278,6 +278,7 @@ svg.no-shrink { flex: none; }
 .transcript[data-line-time="mark"] { --time-column-width: calc(108px * var(--font-scale)); }
 .transcript-line:hover { background: var(--panel-2); }
 .line-time-button { position: relative; border: none; background: none; padding: 0; text-align: left; color: var(--session-transcript-plain-time-color); align-self: start; font-size: calc(14.7px * var(--font-scale)); line-height: calc(24px * var(--font-scale)); white-space: nowrap; }
+.line-day { display: block; color: var(--ink-2); font-weight: 600; }
 .transcript-line:hover .line-time-button { text-decoration: underline; text-underline-offset: 3px; }
 .line-kind-icon { align-self: start; height: calc(24px * var(--font-scale)); display: grid; place-items: center; color: var(--line-kind-color, var(--line-2)); }
 .line-kind-icon svg { width: 17px; height: 17px; }

@@ -13,7 +13,7 @@ import type { ContextItemTarget } from "./context-html.ts";
 import { ICON, escapeHtml, formatIconSvg, formatSvg, formatVideoTime } from "./html-parts.ts";
 import { formatImagesHtml } from "./images-html.ts";
 import { type ShortLine, getShortLine } from "./short-line.ts";
-import { getPlainDateTimeMsAtMontage } from "./viewer-data.ts";
+import { formatDisplayDay, getPlainDateTimeMsAtMontage } from "./viewer-data.ts";
 
 /** What the lines of the page share. */
 export interface SessionTranscriptEntriesInput {
@@ -40,11 +40,34 @@ interface SessionTranscriptLine {
   shortLine: ShortLine | null;
   /** Whether a transcript line names its recording: only where that differs from the transcript line before it. */
   isSourceNamed: boolean;
+  /** “15.09.” at the first line of each day of a session that runs past midnight; `null` at every other line. */
+  dayText: string | null;
+}
+
+/**
+ * The day before the time of the first line of each day (as the strip with the whole session names the day at midnight),
+ * by the entry. Empty for a session on a single day: there the time alone says enough. The head of an episode carries
+ * none, the line below it does.
+ */
+function getDayTextByEntry({ plan, entries }: SessionTranscript): ReadonlyMap<SessionTranscriptEntry, string> {
+  const dayTextByEntry = new Map<SessionTranscriptEntry, string>();
+  let lastDayText = "";
+  for (const entry of entries) {
+    if (entry.kind === "episode") continue;
+    // By the line's own time where it has one: in a skipped gap the montage stands still at the gap's start.
+    const dayText = formatDisplayDay(
+      entry.origin?.plainDateTimeMs ?? getPlainDateTimeMsAtMontage(plan, entry.montageMs),
+    );
+    if (dayText !== lastDayText) dayTextByEntry.set(entry, dayText);
+    lastDayText = dayText;
+  }
+  return dayTextByEntry.size > 1 ? dayTextByEntry : new Map();
 }
 
 /** All lines of the session transcript, in their order. */
 export function formatSessionTranscriptEntriesHtml(input: SessionTranscriptEntriesInput): string {
   const { sessionTranscript, app } = input;
+  const dayTextByEntry = getDayTextByEntry(sessionTranscript);
   let lastSourceName = "";
   return sessionTranscript.entries
     .map((entry, sessionTranscriptEntryIndex) => {
@@ -52,7 +75,8 @@ export function formatSessionTranscriptEntriesHtml(input: SessionTranscriptEntri
       const isSourceNamed = sourceName !== "" && sourceName !== lastSourceName;
       if (isSourceNamed) lastSourceName = sourceName;
       const shortLine = app ? getShortLine(sessionTranscript, entry, app.diaryEntryLabelById) : null;
-      return formatEntryHtml(input, { entry, shortLine, isSourceNamed }, sessionTranscriptEntryIndex);
+      const dayText = dayTextByEntry.get(entry) ?? null;
+      return formatEntryHtml(input, { entry, shortLine, isSourceNamed, dayText }, sessionTranscriptEntryIndex);
     })
     .join("\n");
 }
@@ -72,21 +96,24 @@ function formatEntryHtml(
       ? formatEpisodeContentHtml(input.sessionTranscript, line)
       : formatLineContentHtml(input, line);
   const pencilHtml = input.app && entry.origin ? formatPencilHtml(entry.origin) : "";
-  return `<li class="transcript-line kind-${entry.kind}" data-i="${sessionTranscriptEntryIndex}" data-m="${Math.round(entry.montageMs)}">${formatTimeButtonHtml(input.sessionTranscript, entry)}${formatKindIconHtml(entry)}<div class="line-content">${contentHtml}</div>${pencilHtml}</li>`;
+  return `<li class="transcript-line kind-${entry.kind}" data-i="${sessionTranscriptEntryIndex}" data-m="${Math.round(entry.montageMs)}">${formatTimeButtonHtml(input.sessionTranscript, line)}${formatKindIconHtml(entry)}<div class="line-content">${contentHtml}</div>${pencilHtml}</li>`;
 }
 
 /**
  * The time in the margin, a button that jumps there, in three notations: time of day, video time, time mark as in the
- * .docx. Which one is visible is chosen in the viewer under “Ansicht” (view) (CSS via `data-line-time`).
+ * .docx. Which one is visible is chosen in the viewer under “Ansicht” (view) (CSS via `data-line-time`). The day stands
+ * above the time of day where a new one begins.
  */
-function formatTimeButtonHtml({ plan }: SessionTranscript, entry: SessionTranscriptEntry): string {
+function formatTimeButtonHtml({ plan }: SessionTranscript, { entry, dayText }: SessionTranscriptLine): string {
   const plainTimeText =
     entry.kind === "diary"
       ? entry.plainTimeString.slice(0, 5)
       : (entry.plainTimeString.split("–")[0] ?? "") ||
         toPlainTimeString(getPlainDateTimeMsAtMontage(plan, entry.montageMs));
-  const label = entry.kind === "end" ? "Zum Ende springen" : `Zu ${plainTimeText} springen`;
-  return `<button class="line-time-button tabular-digits" type="button" aria-label="${escapeHtml(label)}"><span class="line-plain-time">${escapeHtml(plainTimeText)}</span><span class="line-video-time">${formatVideoTime(entry.montageMs)}</span><span class="line-time-mark">${formatTimeMark(entry.montageMs)}</span></button>`;
+  const moment = dayText ? `${dayText} ${plainTimeText}` : plainTimeText;
+  const label = entry.kind === "end" ? "Zum Ende springen" : `Zu ${moment} springen`;
+  const dayHtml = dayText ? `<span class="line-day">${dayText}</span>` : "";
+  return `<button class="line-time-button tabular-digits" type="button" aria-label="${escapeHtml(label)}"><span class="line-plain-time">${dayHtml}${escapeHtml(plainTimeText)}</span><span class="line-video-time">${formatVideoTime(entry.montageMs)}</span><span class="line-time-mark">${formatTimeMark(entry.montageMs)}</span></button>`;
 }
 
 /** The icon of the line kind; a dot at a transcript line. */

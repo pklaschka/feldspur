@@ -7,9 +7,9 @@ import { preview } from "./store.ts";
 
 /**
  * Gives the function that leaves the room for another address of the app. Before the change it writes the place that
- * is seen into the room's own address (`?plainDateTimeMs=`, replacing the entry), so going back in the history
- * (Alt + ←) leads to this very place; the playing position itself is never written there while one watches. It also
- * notes that the room was left to edit: when it opens again, the focus goes to the current line.
+ * is seen into the room's own address (`?plainDateTimeMs=`, replacing the entry), so going back in the history leads
+ * to this very place; the playing position itself is never written there while one watches. It also notes that the room
+ * was left to edit: when it opens again, the focus goes to the current line.
  *
  * @returns `leaveToEdit(address)`; `address` in the shape the router's `navigate` takes (`editAddress.ts`).
  */

@@ -126,6 +126,8 @@ describe("what was last seen in the room “Vorschau”", () => {
       isFollowing: false,
       topLine: { positionSeconds: 32 * 60, offsetFromTopPx: 12 },
       currentSessionTranscriptEntryIndex: 1,
+      searchText: "tomaten",
+      visibleTimelineRange: { fromSeconds: 30 * 60, toSeconds: 36 * 60 },
     };
     const lineOrigin = {
       kind: "line",
@@ -145,6 +147,11 @@ describe("what was last seen in the room “Vorschau”", () => {
       isFollowing: false,
       topLine: { plainDateTimeMs: getSessionTime("10:32:00"), offsetFromTopPx: 12 },
       currentSessionTranscriptEntryOrigin: lineOrigin,
+      searchText: "tomaten",
+      visibleTimelineRange: {
+        startPlainDateTimeMs: getSessionTime("10:30:00"),
+        endPlainDateTimeMs: getSessionTime("10:36:00"),
+      },
     });
     // And: in the montage that skips the gap, whose transcript has cards without an origin, the same line is found;
     // the same moments lie twenty minutes less three seconds earlier
@@ -161,6 +168,8 @@ describe("what was last seen in the room “Vorschau”", () => {
       isFollowing: false,
       topLine: { positionSeconds: 12 * 60 + 3, offsetFromTopPx: 12 },
       currentSessionTranscriptEntryIndex: 3,
+      searchText: "tomaten",
+      visibleTimelineRange: { fromSeconds: 10 * 60 + 3, toSeconds: 16 * 60 + 3 },
     });
   });
 
@@ -168,7 +177,14 @@ describe("what was last seen in the room “Vorschau”", () => {
     expect(
       toRememberedPreviewView(
         { montagePreview: EMPTY_MONTAGE, sessionTranscriptEntryOrigins: [] },
-        { positionSeconds: 0, isFollowing: true, topLine: null, currentSessionTranscriptEntryIndex: null },
+        {
+          positionSeconds: 0,
+          isFollowing: true,
+          topLine: null,
+          currentSessionTranscriptEntryIndex: null,
+          searchText: "",
+          visibleTimelineRange: null,
+        },
       ),
     ).toBeNull();
   });
@@ -179,6 +195,25 @@ describe("what was last seen in the room “Vorschau”", () => {
       isFollowing: true,
       topLine: null,
       currentSessionTranscriptEntryOrigin: null,
+      searchText: "",
+      visibleTimelineRange: null,
+    });
+  });
+
+  it("at a session time someone was led to keeps the search and the section of the time line", () => {
+    const visibleTimelineRange = {
+      startPlainDateTimeMs: getSessionTime("10:30:00"),
+      endPlainDateTimeMs: getSessionTime("10:36:00"),
+    };
+    const viewBefore = {
+      ...getViewAtPlainDateTimeMs(getSessionTime("10:34:00"), null),
+      searchText: "tomaten",
+      visibleTimelineRange,
+    };
+    expect(getViewAtPlainDateTimeMs(getSessionTime("10:41:07"), viewBefore)).toMatchObject({
+      positionPlainDateTimeMs: getSessionTime("10:41:07"),
+      searchText: "tomaten",
+      visibleTimelineRange,
     });
   });
 });

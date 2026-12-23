@@ -1,7 +1,7 @@
 /**
- * Tells the room what is seen in the embedded viewer: position, “läuft mit”, the current line and the line at the top
- * of the session transcript. The room remembers it, so the view is the same after a change of room or a reload of the
- * frame.
+ * Tells the room what is seen in the embedded viewer: position, “läuft mit”, the current line, the line at the top of
+ * the session transcript, what is searched for and the section of the time line. The room remembers it, so the view is
+ * the same after a change of room or a reload of the frame.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import type { ViewerHandle, ViewerViewState } from "@feldspur/media/viewer-runtime";
@@ -51,13 +51,25 @@ export interface ViewReporting {
   reportCurrentLine: () => void;
 }
 
+/** The section of the time line that is zoomed in on; `null`: all of the montage is seen. */
+function getVisibleTimelineRange(
+  frameDocument: Document,
+  { state }: ViewerHandle,
+): ViewerViewState["visibleTimelineRange"] {
+  const isWholeMontage = frameDocument.getElementById("timeline")?.dataset.zoom === "1";
+  return isWholeMontage ? null : { fromSeconds: state.viewFrom, toSeconds: state.viewTo };
+}
+
 /** What is seen in the viewer right now. */
-function getViewerViewState(frameDocument: Document, { state }: ViewerHandle): ViewerViewState {
+function getViewerViewState(frameDocument: Document, viewerHandle: ViewerHandle): ViewerViewState {
+  const { state } = viewerHandle;
   return {
     positionSeconds: state.time,
     isFollowing: state.isFollowing,
     topLine: findTopLine(frameDocument),
     currentSessionTranscriptEntryIndex: state.currentIndex < 0 ? null : state.currentIndex,
+    searchText: state.searchText,
+    visibleTimelineRange: getVisibleTimelineRange(frameDocument, viewerHandle),
   };
 }
 

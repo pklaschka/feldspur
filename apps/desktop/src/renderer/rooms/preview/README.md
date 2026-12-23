@@ -52,7 +52,7 @@ beides auskommt: `montage/index.ts` (was an einer Stelle der Montage einzublende
 | `contextColumn.ts`                           | die Spalte „Kontext“: öffnen, schließen und melden, dass es geschah                                                                                                                                     |
 | `montageMediaElements.ts`, `montageStage.ts` | die `<video>`- und `<audio>`-Elemente der Originale (Kachel, Stelle, Lautstärke, Abweichung nachziehen); darüber die Schildchen (`stageTags.css`): Uhrzeit, Montage-ID, Aufnahme und Hinweise je Kachel |
 | `keyForwarding.ts`                           | bietet jeden Tastendruck zuerst der App an; die Regeln, welche Tasten im Rahmen bleiben (Tippen, Knöpfe, Regler, offener Dialog)                                                                        |
-| `viewReporting.ts`                           | meldet `viewChanged`, sobald sich Stelle, „läuft mit“, oberste Zeile oder Abspielen ändern                                                                                                              |
+| `viewReporting.ts`                           | meldet `viewChanged`, sobald sich Stelle, „läuft mit“, oberste Zeile, Suchtext, Ausschnitt der Zeitleiste oder Abspielen ändern                                                                         |
 | `lineRequests.ts`                            | Stift, „Uhr abgleichen“ und „Alle Tasten“: hält an, macht die Zeile zur aktuellen, meldet die Ansicht und bittet dann den Raum                                                                          |
 | `imageRefJPEGs.ts`                           | bittet um Bilder, kurz bevor sie in Sicht kommen, und setzt sie ein (oder den Satz, dass sich das Bild nicht zeigen lässt)                                                                              |
 | `originalNotes.ts`                           | der Hinweis unter der Abspielleiste: Originale fehlen („Im Material zeigen“) oder lassen sich nicht abspielen                                                                                           |
@@ -71,32 +71,33 @@ im Raum (`montagePosition.ts`, `rememberedPreviewView.ts`); die Seite im Rahmen 
 Uhrzeit in einer übersprungenen Zwischenzeit führt an den Anfang ihrer Tafel.
 
 Die gemerkte Ansicht steht in Uhrzeit, damit sie den Wechsel von „Zwischenzeiten überspringen“ übersteht: die andere
-Montage hat andere Sekunden, aber dieselben Uhrzeiten.
+Montage hat andere Sekunden, aber dieselben Uhrzeiten. Suchtext und Ausschnitt der Zeitleiste gehören dazu; der
+Ausschnitt endet mit dem Umschalten, weil dieselben Uhrzeiten dort eine andere Breite ergäben.
 
 ## Nachrichten
 
 Alle über `postMessage`, Typen in `embeddedViewer/messages.ts`. Der Raum nimmt nur an, was vom Fenster seines Rahmens
 und von der eigenen Herkunft kommt.
 
-| Richtung     | Nachricht                   | Wann, und was daraufhin geschieht                                                                                                                        |
-| ------------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Seite → Raum | `ready`                     | die Seite kann Nachrichten annehmen; der Raum schickt `load` und, ob der Kontext offen ist                                                               |
-| Raum → Seite | `load`                      | die Vorschau, die Ansicht zum Öffnen (oder keine: Anfang), Adressen und Lautstärken der Originale, fehlende Originale, Tooltips mit Tasten               |
-| Seite → Raum | `viewChanged`               | einmal gleich nach `load`, dann bei jeder Änderung von Stelle, „läuft mit“ oder oberster Zeile; der Raum merkt sie sich und zeigt den Rahmen als geladen |
-| Raum → Seite | `runAction`                 | ein Befehl des Raums wurde ausgelöst (Taste, Menü, Suche); `deviceTrackIndex` bei den Ziffern                                                            |
-| Raum → Seite | `seek`                      | die Adresse des Raums nennt eine andere Uhrzeit, während der Rahmen schon steht; der Raum rechnet sie in `positionSeconds` um                            |
-| Raum → Seite | `setTooltips`               | Sprache der App oder Tastaturlayout haben gewechselt, während der Rahmen steht                                                                           |
-| Raum → Seite | `showContext`               | Spalte „Kontext“ öffnen oder schließen (nach `load`, bei Esc)                                                                                            |
-| Seite → Raum | `listeningChanged`          | Tempo, Lautstärke, Solo oder Stumm wurden geändert; der Raum merkt es sich bis zum Beenden der App und gibt es beim nächsten `load` mit                  |
-| Seite → Raum | `contextShown`              | die Spalte „Kontext“ wurde geöffnet oder geschlossen; der Raum merkt es sich                                                                             |
-| Seite → Raum | `editRequested`             | Stift an einer Zeile; der Raum schlägt ihre Herkunft nach (`sessionTranscriptEntryOrigins`) und geht dorthin                                             |
-| Seite → Raum | `deviceClockSyncRequested`  | „Uhr abgleichen“ an einer Zeile; der Raum geht zur Aufgabe „Uhren“ der Zeitachse                                                                         |
-| Seite → Raum | `missingOriginalsRequested` | „Im Material zeigen“ am Hinweis auf fehlende Originale; der Raum geht ins Material                                                                       |
-| Seite → Raum | `keySheetRequested`         | „Alle Tasten“; der Raum öffnet das Tastenblatt des Raums                                                                                                 |
-| Seite → Raum | `imageRefJPEGNeeded`        | ein Bild kommt in Sicht; der Raum rendert es (`renderImageRefJPEG`) und antwortet mit `imageRefJPEG`                                                     |
-| Raum → Seite | `imageRefJPEG`              | die Bytes eines Bildes als JPEG, oder `null`, wenn es sich nicht zeichnen lässt                                                                          |
-| Seite → Raum | `unplayable`                | ein Original lässt sich nicht abspielen; die Seite zeigt es selbst, der Raum tut nichts                                                                  |
-| Raum → Seite | `pause`                     | der Raum wird verlassen                                                                                                                                  |
+| Richtung     | Nachricht                   | Wann, und was daraufhin geschieht                                                                                                                                                             |
+| ------------ | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seite → Raum | `ready`                     | die Seite kann Nachrichten annehmen; der Raum schickt `load` und, ob der Kontext offen ist                                                                                                    |
+| Raum → Seite | `load`                      | die Vorschau, die Ansicht zum Öffnen (oder keine: Anfang), Adressen und Lautstärken der Originale, fehlende Originale, Tooltips mit Tasten                                                    |
+| Seite → Raum | `viewChanged`               | einmal gleich nach `load`, dann bei jeder Änderung von Stelle, „läuft mit“, oberster Zeile, Suchtext oder Ausschnitt der Zeitleiste; der Raum merkt sie sich und zeigt den Rahmen als geladen |
+| Raum → Seite | `runAction`                 | ein Befehl des Raums wurde ausgelöst (Taste, Menü, Suche); `deviceTrackIndex` bei den Ziffern                                                                                                 |
+| Raum → Seite | `seek`                      | die Adresse des Raums nennt eine andere Uhrzeit, während der Rahmen schon steht; der Raum rechnet sie in `positionSeconds` um                                                                 |
+| Raum → Seite | `setTooltips`               | Sprache der App oder Tastaturlayout haben gewechselt, während der Rahmen steht                                                                                                                |
+| Raum → Seite | `showContext`               | Spalte „Kontext“ öffnen oder schließen (nach `load`, bei Esc)                                                                                                                                 |
+| Seite → Raum | `listeningChanged`          | Tempo, Lautstärke, Solo oder Stumm wurden geändert; der Raum merkt es sich bis zum Beenden der App und gibt es beim nächsten `load` mit                                                       |
+| Seite → Raum | `contextShown`              | die Spalte „Kontext“ wurde geöffnet oder geschlossen; der Raum merkt es sich                                                                                                                  |
+| Seite → Raum | `editRequested`             | Stift an einer Zeile; der Raum schlägt ihre Herkunft nach (`sessionTranscriptEntryOrigins`) und geht dorthin                                                                                  |
+| Seite → Raum | `deviceClockSyncRequested`  | „Uhr abgleichen“ an einer Zeile; der Raum geht zur Aufgabe „Uhren“ der Zeitachse                                                                                                              |
+| Seite → Raum | `missingOriginalsRequested` | „Im Material zeigen“ am Hinweis auf fehlende Originale; der Raum geht ins Material                                                                                                            |
+| Seite → Raum | `keySheetRequested`         | „Alle Tasten“; der Raum öffnet das Tastenblatt des Raums                                                                                                                                      |
+| Seite → Raum | `imageRefJPEGNeeded`        | ein Bild kommt in Sicht; der Raum rendert es (`renderImageRefJPEG`) und antwortet mit `imageRefJPEG`                                                                                          |
+| Raum → Seite | `imageRefJPEG`              | die Bytes eines Bildes als JPEG, oder `null`, wenn es sich nicht zeichnen lässt                                                                                                               |
+| Seite → Raum | `unplayable`                | ein Original lässt sich nicht abspielen; die Seite zeigt es selbst, der Raum tut nichts                                                                                                       |
+| Raum → Seite | `pause`                     | der Raum wird verlassen                                                                                                                                                                       |
 
 Ob der Rahmen neu geladen wird, entscheidet `getLoadKey` (`embeddedViewerLoad.ts`): `contentKey` der Vorschau,
 Lautstärken und fehlende Originale. Gleicher Schlüssel, nichts geschieht; neuer Schlüssel, der Rahmen lädt neu, meldet
@@ -188,5 +189,7 @@ Zeile (`keySheetHint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
   in der Zeile. Tagebuch und Kontext stehen ohne „Volltext:“ da, „Kurzform:“ und „Randnotiz:“ bleiben. Die Kurzzeichen
   der Tagebucheinträge gibt der Hauptprozess mit (`ViewerOptions.diaryEntryLabelById`). Die ausgegebene HTML-Datei
   behält ihren ausführlichen Wortlaut.
+- **Meldungen** („Kopiert“, „Hier gibt es nichts zu bearbeiten.“) stehen wie die der App mittig am oberen Rand, nicht
+  über der ersten Zeile des Einsatztranskripts.
 - **Rahmen:** `allow="fullscreen *; autoplay *"`, weil die gebaute App ihre Seiten als Dateien lädt und jede Datei
   eine eigene Herkunft hat.

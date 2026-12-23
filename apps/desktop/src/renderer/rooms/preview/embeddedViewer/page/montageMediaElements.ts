@@ -190,8 +190,10 @@ export class MontageMediaElements {
       : PAUSED_DRIFT_SECONDS;
     if (Math.abs(mediaElement.currentTime - wantedSeconds) > toleratedDriftSeconds)
       mediaElement.currentTime = wantedSeconds;
-    // An original that refuses to play stays silent; its `error` event says so where there is a reason.
-    if (playbackState.isPlaying && mediaElement.paused) void mediaElement.play().catch(() => undefined);
+    // At its end it stands still until the next shot: `play()` would start the file from its beginning. An original
+    // that refuses to play stays silent; its `error` event says so where there is a reason.
+    if (playbackState.isPlaying && mediaElement.paused && !mediaElement.ended)
+      void mediaElement.play().catch(() => undefined);
     if (!playbackState.isPlaying && !mediaElement.paused) mediaElement.pause();
   }
 }
