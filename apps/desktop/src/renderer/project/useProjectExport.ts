@@ -27,7 +27,7 @@ export function useIsExportRunning(): boolean {
  * @returns `startProjectExport(request)`. A failed start is shown as a message; how the run ends arrives in the
  *   cache (`useProjectExportOutcome`).
  */
-export function useStartProjectExport(): (request: ProjectExportRequest) => void {
+export function useStartProjectExportFunction(): (request: ProjectExportRequest) => void {
   const platform = usePlatform();
   const queryClient = useQueryClient();
   const showErrorToast = useErrorToast();
@@ -53,7 +53,7 @@ export function useStartProjectExport(): (request: ProjectExportRequest) => void
 /**
  * How the last export of all sessions ended.
  *
- * @returns `projectExportOutcome`: `null` when there is nothing left to say; `dismiss()`: the dialog about it was
+ * @returns `projectExportOutcome`: `null` when there is nothing left to say; `dismissOutcome()`: the dialog about it was
  *   closed.
  */
 export function useProjectExportOutcome() {
@@ -63,7 +63,7 @@ export function useProjectExportOutcome() {
   const { data: projectExportOutcome = null } = useQuery(getProjectExportOutcomeQuery(platform));
   return {
     projectExportOutcome,
-    dismiss: () => {
+    dismissOutcome: () => {
       setProjectExportOutcome(queryClient, null);
       platform.dismissProjectExportOutcome().catch(showErrorToast);
     },

@@ -14,7 +14,7 @@ import { usePlatform } from "../platform/index.ts";
 import { Button, Dialog, Note } from "../ui/index.ts";
 import { ProjectExportOutcomeRow } from "./ProjectExportOutcomeRow.tsx";
 import { getProjectExportOutcomeTitle, isNotBegun } from "./projectExportTexts.ts";
-import { useIsExportRunning, useProjectExportOutcome, useStartProjectExport } from "./useProjectExport.ts";
+import { useIsExportRunning, useProjectExportOutcome, useStartProjectExportFunction } from "./useProjectExport.ts";
 import { useProjectExportDefaults } from "./useProjectExportDefaults.ts";
 import styles from "./ProjectExportOutcomeDialog.module.css";
 
@@ -29,13 +29,15 @@ const isReadmeWritten = ({ files }: ProjectExportOutcome) =>
  * the export ended. Takes no props.
  */
 export function ProjectExportOutcomeDialog() {
-  const { projectExportOutcome, dismiss } = useProjectExportOutcome();
+  const { projectExportOutcome, dismissOutcome } = useProjectExportOutcome();
   // While the dialog closes, it still shows what it was about.
   const [lastOutcome, setLastOutcome] = useState(projectExportOutcome);
   if (projectExportOutcome && projectExportOutcome !== lastOutcome) setLastOutcome(projectExportOutcome);
   const shownOutcome = projectExportOutcome ?? lastOutcome;
   if (!shownOutcome) return null;
-  return <OutcomeDialog open={projectExportOutcome !== null} projectExportOutcome={shownOutcome} onClose={dismiss} />;
+  return (
+    <OutcomeDialog open={projectExportOutcome !== null} projectExportOutcome={shownOutcome} onClose={dismissOutcome} />
+  );
 }
 
 /** The ways into the folder. What fails there is said in the dialog, since messages wait while a dialog is open. */
@@ -167,7 +169,7 @@ function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExpo
   const { projectExportOutcome } = props;
   const { exportDirError, sessions } = projectExportOutcome;
   const folderLinks = useFolderLinks();
-  const startProjectExport = useStartProjectExport();
+  const startProjectExport = useStartProjectExportFunction();
   const isExportRunning = useIsExportRunning();
   const sessionIds = sessions.map(({ sessionId }) => sessionId);
   return (

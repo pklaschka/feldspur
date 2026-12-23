@@ -28,10 +28,10 @@ type CopyOutcome = keyof typeof COPY_OUTCOME_TEXTS;
 
 /** Copying to the clipboard and how it ended, as `useCopyOutcome` returns it. */
 interface CopyOutcomeHandle {
-  /** `null` before copying and after `clear`. */
+  /** `null` before copying and after `clearCopyOutcome`. */
   copyOutcome: CopyOutcome | null;
   copyText: (text: string) => void;
-  clear: () => void;
+  clearCopyOutcome: () => void;
 }
 
 /** Copying to the clipboard and how it ended, said beside the buttons until something changes the citation. */
@@ -45,7 +45,7 @@ export function useCopyOutcome(): CopyOutcomeHandle {
         () => setCopyOutcome("copied"),
         () => setCopyOutcome("failed"),
       ),
-    clear: () => setCopyOutcome(null),
+    clearCopyOutcome: () => setCopyOutcome(null),
   };
 }
 

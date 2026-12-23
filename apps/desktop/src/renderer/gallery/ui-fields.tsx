@@ -137,7 +137,7 @@ function Choices() {
         <Checkbox checked onChange={() => {}} locked>
           Einsatztranskript und Begleitprotokoll
         </Checkbox>
-        <Checkbox checked={false} onChange={() => {}} locked="off">
+        <Checkbox checked={false} onChange={() => {}} locked>
           Einsatz ohne Material
         </Checkbox>
         <Checkbox checked={false} onChange={() => {}} disabled>

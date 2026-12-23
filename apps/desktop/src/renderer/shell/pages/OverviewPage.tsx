@@ -1,5 +1,7 @@
-/** The page at `/overview`: the project's name in the header, below it the overview of its sessions;
- * and how an export of all sessions ended. */
+/**
+ * The page at `/overview`: the project's name in the header, below it the overview of its sessions, and over it how an
+ * export of all sessions ended.
+ */
 import { useLingui } from "@lingui/react/macro";
 import { Overview, ProjectExportOutcomeDialog, SessionDateRange, useProject } from "../../project/index.ts";
 import { Page } from "../Frame.tsx";
