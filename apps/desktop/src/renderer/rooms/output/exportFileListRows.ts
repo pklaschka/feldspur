@@ -14,7 +14,7 @@ import type {
 import type { OutputRoomState } from "./outputState.ts";
 
 /** How far a file of a running or ended export is, as the mark in front of its row shows it. */
-export const EXPORT_FILE_MARKS = {
+const EXPORT_FILE_MARKS = {
   /** ✓ In the folder: written, or left there because it still matches. */
   inFolder: true,
   /** ● Being written right now. */

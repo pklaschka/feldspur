@@ -12,10 +12,7 @@ import { StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from
  * How long the next export takes, below the button “Ausgeben”: with the montage video the estimate and why; without
  * it that the viewer is missing then; without a learned duration only that the video takes longest.
  */
-export function NextExportDurationNote(props: {
-  sessionOutputOverview: SessionOutputOverview;
-  includesVideo: boolean;
-}) {
+function NextExportDurationNote(props: { sessionOutputOverview: SessionOutputOverview; includesVideo: boolean }) {
   const { i18n } = useLingui();
   const { nextExportDurationMs } = props.sessionOutputOverview;
   if (!props.includesVideo) {

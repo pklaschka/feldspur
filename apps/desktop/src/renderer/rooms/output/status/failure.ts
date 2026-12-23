@@ -7,7 +7,7 @@ import { RESOLUTIONS } from "@feldspur/media/layout";
 import type { ExportSpaceNeed } from "../../../../shared/api.ts";
 
 /** The ways out a failed export can offer, in no order. */
-export const FAILURE_WAYS_OUT = {
+const FAILURE_WAYS_OUT = {
   /** “Erneut versuchen”, into the same folder. */
   retry: true,
   /** “Platz geschaffen, erneut versuchen”: the same, worded for a full drive. */
