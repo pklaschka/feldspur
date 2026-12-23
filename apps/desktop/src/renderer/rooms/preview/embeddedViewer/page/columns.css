@@ -15,6 +15,12 @@
     padding: 0 var(--space-6) var(--space-4);
   }
 
+  /* The left column scrolls and cuts off at its edges: room for the focus ring of a control that stands there. */
+  .stage {
+    margin-inline: calc(-1 * var(--space-1));
+    padding-inline: var(--space-1);
+  }
+
   /* Below this width the viewer's own last step stands: everything below one another. */
   @media (width > 860px) {
     .app {

@@ -96,6 +96,8 @@
 
     & input {
       block-size: calc(var(--control-height-small) - 2 * var(--hairline));
+      /* The ring stands around the whole field. */
+      outline: none;
     }
 
     & .count {

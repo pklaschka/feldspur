@@ -167,6 +167,11 @@
     border-radius: var(--radius-round);
     font-size: var(--text-small);
     box-shadow: var(--shadow-floating);
+
+    /* The app's accent is made for light ground; here the text stands on the dark one. */
+    & .tabular-digits {
+      color: inherit;
+    }
   }
 
   /* A message stands where the app's own stand (`ui/Toast.module.css`): centred at the upper edge, dark on every

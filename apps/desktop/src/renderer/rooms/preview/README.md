@@ -189,7 +189,7 @@ Zeile (`keySheetHint` in `shell/rooms.ts`, `isOneOfKeySeries` an den Befehlen).
   in der Zeile. Tagebuch und Kontext stehen ohne „Volltext:“ da, „Kurzform:“ und „Randnotiz:“ bleiben. Die Kurzzeichen
   der Tagebucheinträge gibt der Hauptprozess mit (`ViewerOptions.diaryEntryLabelById`). Die ausgegebene HTML-Datei
   behält ihren ausführlichen Wortlaut.
-- **Meldungen** („Kopiert“, „Hier gibt es nichts zu bearbeiten.“) stehen wie die der App mittig am oberen Rand, nicht
+- **Meldungen** (etwa „Der Einsatz läuft von 10:00 bis 12:31.“) stehen wie die der App mittig am oberen Rand, nicht
   über der ersten Zeile des Einsatztranskripts.
 - **Rahmen:** `allow="fullscreen *; autoplay *"`, weil die gebaute App ihre Seiten als Dateien lädt und jede Datei
   eine eigene Herkunft hat.
