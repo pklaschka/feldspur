@@ -137,12 +137,12 @@ export interface ExportTimeProgress {
 /**
  * How far a running export is.
  *
- * @param montageVideoElapsedMs How long the montage video has been rendering; 0 before it.
+ * @param montageVideoElapsedDurationMs How long the montage video has been rendering; 0 before it.
  */
 export function getExportTimeProgress(
   exportWorkload: ExportWorkload,
   exportProgress: ExportProgress,
-  montageVideoElapsedMs: number,
+  montageVideoElapsedDurationMs: number,
 ): ExportTimeProgress {
   if (exportProgress.step === "finished") return { doneFraction: 1, remainingDurationMs: 0 };
   const partDurationsMs = getPartDurationsMs(exportWorkload);
@@ -153,26 +153,26 @@ export function getExportTimeProgress(
     totalDurationMs += partDurationsMs[part];
     doneDurationMs += partDurationsMs[part] * partFractions[part];
   }
-  const getRemainingMs = (part: ExportPart) => partDurationsMs[part] * (1 - partFractions[part]);
+  const getRemainingDurationMs = (part: ExportPart) => partDurationsMs[part] * (1 - partFractions[part]);
   const montageFraction = partFractions.montageVideo;
-  const getMontageVideoRemainingMs = (): number | null => {
+  const getMontageVideoRemainingDurationMs = (): number | null => {
     if (!exportWorkload.montageVideo || montageFraction === 1) return 0;
-    if (estimateMontageVideoDurationMs(exportWorkload) !== null) return getRemainingMs("montageVideo");
+    if (estimateMontageVideoDurationMs(exportWorkload) !== null) return getRemainingDurationMs("montageVideo");
     // Nothing learned: the speed so far, once it is worth something.
-    if (montageVideoElapsedMs < SPEED_KNOWN_AFTER_DURATION_MS || montageFraction === 0) return null;
-    return (montageVideoElapsedMs * (1 - montageFraction)) / montageFraction;
+    if (montageVideoElapsedDurationMs < SPEED_KNOWN_AFTER_DURATION_MS || montageFraction === 0) return null;
+    return (montageVideoElapsedDurationMs * (1 - montageFraction)) / montageFraction;
   };
-  const montageVideoRemainingMs = getMontageVideoRemainingMs();
+  const montageVideoRemainingDurationMs = getMontageVideoRemainingDurationMs();
   return {
     doneFraction: Math.min(1, doneDurationMs / totalDurationMs),
     remainingDurationMs:
-      montageVideoRemainingMs === null
+      montageVideoRemainingDurationMs === null
         ? null
         : Math.round(
-            montageVideoRemainingMs +
-              getRemainingMs("otherFiles") +
-              getRemainingMs("originalsCopy") +
-              (isBeforeWriting(exportProgress) ? getRemainingMs("originalsCheck") : 0),
+            montageVideoRemainingDurationMs +
+              getRemainingDurationMs("otherFiles") +
+              getRemainingDurationMs("originalsCopy") +
+              (isBeforeWriting(exportProgress) ? getRemainingDurationMs("originalsCheck") : 0),
           ),
   };
 }

@@ -412,11 +412,11 @@ it("“Ordner prüfen…” asks for a folder from anywhere, also without a proj
 describe("the result of “Ordner prüfen…”", () => {
   const FOLDER_CHECK: FolderCheck = {
     dir: "/Volumes/Feld/Ausgabe/2026-09-14_Wochenmarkt",
-    listed: 8,
-    ok: 7,
-    changed: ["Begleitprotokoll.csv"],
-    missing: [],
-    extra: [],
+    listedFileCount: 8,
+    unchangedFileCount: 7,
+    changedFileNames: ["Begleitprotokoll.csv"],
+    missingFileNames: [],
+    unlistedFileNames: [],
   };
 
   /** Starts the check on the start page; `finish` ends it with `FOLDER_CHECK`. */

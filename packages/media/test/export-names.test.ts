@@ -17,7 +17,7 @@ describe("sessions with the same date and title", () => {
   const addSession = (title: string, date = "2026-09-14") => store.addSession({ title, date });
   const getName = ({ id }: FieldSession) => getBaseName(store, createSessionTranscript(store, id));
   /** Records an export of the session into this folder. */
-  const recordExport = ({ id }: FieldSession, folderName: string) =>
+  const saveExportIntoFolder = ({ id }: FieldSession, folderName: string) =>
     store.saveExportRecord({
       sessionId: id,
       exportedAt: "2026-09-20T10:00:00.000Z",
@@ -68,7 +68,7 @@ describe("sessions with the same date and title", () => {
     // Given: two sessions, the second one exported
     const first = addSession("Wochenmarkt");
     const second = addSession("Wochenmarkt");
-    recordExport(second, folderName);
+    saveExportIntoFolder(second, folderName);
     // When
     store.deleteSession(first.id);
     // Then
@@ -79,7 +79,7 @@ describe("sessions with the same date and title", () => {
     // Given
     const first = addSession("Flohmarkt");
     const second = addSession("Wochenmarkt");
-    recordExport(second, "2026-09-14_Wochenmarkt");
+    saveExportIntoFolder(second, "2026-09-14_Wochenmarkt");
     // When
     store.updateSession(first.id, { title: "Wochenmarkt" });
     // Then

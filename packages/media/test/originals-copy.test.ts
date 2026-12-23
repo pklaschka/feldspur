@@ -196,11 +196,11 @@ describe("Checking a folder", () => {
     writeFileSync(join(folderPath, ".DS_Store"), "");
     expect(await verifyFolder(folderPath)).toEqual({
       dir: folderPath,
-      listed: 2,
-      ok: 2,
-      missing: [],
-      changed: [],
-      extra: [],
+      listedFileCount: 2,
+      unchangedFileCount: 2,
+      missingFileNames: [],
+      changedFileNames: [],
+      unlistedFileNames: [],
     });
   });
 
@@ -211,12 +211,12 @@ describe("Checking a folder", () => {
     writeFileSync(join(folderPath, "notiz.txt"), "later");
     const folderCheck = await verifyFolder(folderPath);
     expect(folderCheck).toMatchObject({
-      listed: 2,
-      ok: 0,
-      missing: ["a.docx"],
-      changed: ["Originale/Kamera/A1_c.mp4"],
+      listedFileCount: 2,
+      unchangedFileCount: 0,
+      missingFileNames: ["a.docx"],
+      changedFileNames: ["Originale/Kamera/A1_c.mp4"],
     });
-    expect(folderCheck.extra).toEqual(["notiz.txt"]);
+    expect(folderCheck.unlistedFileNames).toEqual(["notiz.txt"]);
   });
 
   it("finds files whose names a detour over a Mac has decomposed (umlauts as NFD)", async () => {
@@ -230,10 +230,10 @@ describe("Checking a folder", () => {
     writeFileSync(join(folderPath, MANIFEST_NAME), `${computeSha256("eins")}  ${listedPath}\n`);
     // When, Then: only what was really added is noted
     expect(await verifyFolder(folderPath)).toMatchObject({
-      ok: 1,
-      missing: [],
-      changed: [],
-      extra: ["Märkte.txt".normalize("NFD")],
+      unchangedFileCount: 1,
+      missingFileNames: [],
+      changedFileNames: [],
+      unlistedFileNames: ["Märkte.txt".normalize("NFD")],
     });
   });
 
@@ -304,7 +304,12 @@ describe.skipIf(!hasFFmpeg())("Export with originals", () => {
     expect(readme).toContain(`<dt>${project}</dt><dd>Projektdatei:`);
     // And: the checksum list covers it, “Ordner prüfen” (check folder) finds everything unchanged
     const folderCheck = await verifyFolder(out);
-    expect(folderCheck).toMatchObject({ listed: result.files.length - 1, missing: [], changed: [], extra: [] });
+    expect(folderCheck).toMatchObject({
+      listedFileCount: result.files.length - 1,
+      missingFileNames: [],
+      changedFileNames: [],
+      unlistedFileNames: [],
+    });
   });
 
   it("lists originals, Resolve file and project file in the file list during the export (#199)", async () => {

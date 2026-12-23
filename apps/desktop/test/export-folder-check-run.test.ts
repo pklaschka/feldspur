@@ -47,7 +47,12 @@ describe("the check of an export folder", () => {
     const check = checkExportFolder(dir);
     // Then
     expect(getCurrentExportFolderCheckRun()).toEqual({ dir, doneCount: 0, totalCount: 0, isCancelling: false });
-    expect(await check).toMatchObject({ listed: 2, ok: 2, missing: [], changed: [] });
+    expect(await check).toMatchObject({
+      listedFileCount: 2,
+      unchangedFileCount: 2,
+      missingFileNames: [],
+      changedFileNames: [],
+    });
     expect(checkRuns.at(-2)).toMatchObject({ doneCount: 2, totalCount: 2 });
     expect(checkRuns.at(-1)).toBeNull();
     expect(getCurrentExportFolderCheckRun()).toBeNull();
@@ -57,7 +62,7 @@ describe("the check of an export folder", () => {
     openWindow();
     const check = checkExportFolder(dir);
     await expect(checkExportFolder(dir)).rejects.toThrow("main/export-folder-check-run.exportFolderCheckRunning");
-    expect(await check).toMatchObject({ ok: 2 });
+    expect(await check).toMatchObject({ unchangedFileCount: 2 });
   });
 
   it("ends without a result when cancelled", async () => {

@@ -43,11 +43,12 @@ export function createExportProgress(
     exportProgress = { ...exportProgress, ...change };
     if (exportProgress.step === "montageVideo") montageVideoStartedEpochMs ??= Date.now();
     exportProgress.montagePosition = exportProgress.step === "montageVideo" ? montagePosition : null;
-    const montageVideoElapsedMs = montageVideoStartedEpochMs === null ? 0 : Date.now() - montageVideoStartedEpochMs;
+    const montageVideoElapsedDurationMs =
+      montageVideoStartedEpochMs === null ? 0 : Date.now() - montageVideoStartedEpochMs;
     const { doneFraction, remainingDurationMs } = getExportTimeProgress(
       exportWorkload,
       exportProgress,
-      montageVideoElapsedMs,
+      montageVideoElapsedDurationMs,
     );
     const { startFraction, lengthFraction, remainingAfterwardsDurationMs } = runStretch;
     changeExportRun(

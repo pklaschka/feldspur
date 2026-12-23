@@ -26,10 +26,10 @@ function FolderCheckResult(props: { folderCheck: FolderCheck }) {
   const { t } = useLingui();
   const { folderCheck } = props;
   const [changedCount, missingCount, okCount, listedCount] = [
-    folderCheck.changed.length,
-    folderCheck.missing.length,
-    folderCheck.ok,
-    folderCheck.listed,
+    folderCheck.changedFileNames.length,
+    folderCheck.missingFileNames.length,
+    folderCheck.unchangedFileCount,
+    folderCheck.listedFileCount,
   ];
   return (
     <>
@@ -51,11 +51,11 @@ function FolderCheckResult(props: { folderCheck: FolderCheck }) {
       )}
       <FileNameList
         caption={t({ comment: "Dialog “Ordner geprüft”: caption of the list of changed files", message: "Geändert" })}
-        fileNames={folderCheck.changed}
+        fileNames={folderCheck.changedFileNames}
       />
       <FileNameList
         caption={t({ comment: "Dialog “Ordner geprüft”: caption of the list of missing files", message: "Fehlt" })}
-        fileNames={folderCheck.missing}
+        fileNames={folderCheck.missingFileNames}
       />
       <FileNameList
         isQuiet
@@ -64,7 +64,7 @@ function FolderCheckResult(props: { folderCheck: FolderCheck }) {
             "Dialog “Ordner geprüft”: caption of the list of files in the folder that the checksum list does not name",
           message: "Nicht in der Liste (kein Fehler)",
         })}
-        fileNames={folderCheck.extra}
+        fileNames={folderCheck.unlistedFileNames}
       />
     </>
   );

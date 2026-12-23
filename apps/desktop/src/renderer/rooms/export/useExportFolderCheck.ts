@@ -20,7 +20,7 @@ import { showToast } from "../../ui/index.ts";
 
 /** How many files of a checked folder differ from its checksum list: changed or missing. */
 export const countDeviatingFiles = (folderCheck: FolderCheck) =>
-  folderCheck.changed.length + folderCheck.missing.length;
+  folderCheck.changedFileNames.length + folderCheck.missingFileNames.length;
 
 /**
  * The message after a check ended while the person was at another place: “Ordner geprüft: alle 8 Dateien unverändert.”
@@ -30,7 +30,7 @@ export const countDeviatingFiles = (folderCheck: FolderCheck) =>
  */
 function showCheckedToast(folderCheck: FolderCheck, i18n: I18n, onShow: () => void): void {
   const deviatingFileCount = countDeviatingFiles(folderCheck);
-  const listedCount = folderCheck.listed;
+  const listedCount = folderCheck.listedFileCount;
   const text =
     deviatingFileCount > 0
       ? msg({
