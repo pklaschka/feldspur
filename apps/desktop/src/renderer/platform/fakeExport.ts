@@ -201,9 +201,8 @@ export function createExportStandIns(options: ExportStandInOptions = {}): Export
       projectExportOutcome = options.projectExportOutcome ?? {
         dir: EXPORT_DIR,
         sessions: [],
-        complete: true,
+        isComplete: true,
         files: [],
-        cancelled: false,
         exportDirError: null,
       };
       return projectExportOutcome;

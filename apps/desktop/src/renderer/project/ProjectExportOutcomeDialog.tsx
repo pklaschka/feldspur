@@ -128,7 +128,7 @@ function OutcomeActions(props: {
           <Trans comment="Button that opens the readme of the exported project in the browser">LIESMICH öffnen</Trans>
         </Button>
       )}
-      {!projectExportOutcome.complete && (
+      {!projectExportOutcome.isComplete && (
         <Button disabled={props.isExportRunning} onClick={props.onExportAgain}>
           <Trans comment="Button in the result of exporting all sessions: exports once more what is not finished">
             Erneut ausgeben
@@ -146,7 +146,7 @@ function OutcomeActions(props: {
 function ReadmeNote(props: { projectExportOutcome: ProjectExportOutcome }) {
   const { projectExportOutcome } = props;
   if (projectExportOutcome.exportDirError) return null;
-  if (!isReadmeWritten(projectExportOutcome) && projectExportOutcome.complete) return null;
+  if (!isReadmeWritten(projectExportOutcome) && projectExportOutcome.isComplete) return null;
   return (
     <p className={styles.readmeNote}>
       {isReadmeWritten(projectExportOutcome) ? (

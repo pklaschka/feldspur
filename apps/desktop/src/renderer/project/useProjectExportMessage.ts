@@ -31,7 +31,7 @@ export function useProjectExportMessage(): void {
     toldResultRef.current = projectExportOutcome;
     if (isOnOverview || !outcomeTitle) return;
     showToast({
-      tone: projectExportOutcome.complete ? "good" : "bad",
+      tone: projectExportOutcome.isComplete ? "good" : "bad",
       text: `${outcomeTitle}.`,
       action: { label: showLabel, run: () => void navigate({ to: OVERVIEW_PATHNAME }) },
       persistent: true,

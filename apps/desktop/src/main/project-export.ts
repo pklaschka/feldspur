@@ -11,7 +11,7 @@
  *   disappears at the start; if a session remains open (originals check, error, cancel), it is missing until a further
  *   run has exported everything. So it never describes a state that is not in the folder.
  */
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import type { WebContents } from "electron";
 import type { FieldSession, ProjectStore } from "@feldspur/core";
 import {
@@ -22,7 +22,12 @@ import {
   requireExportDir,
   type ProjectFolder,
 } from "@feldspur/media";
-import type { ProjectExportOutcome, ProjectExportSession, SessionExportOutcome } from "../shared/api.ts";
+import type {
+  ProjectExportOutcome,
+  ProjectExportSession,
+  ProjectExportSessionResult,
+  SessionExportOutcome,
+} from "../shared/api.ts";
 import { exportSessionInRun } from "./export.ts";
 import type { ExportRunStretch } from "./export-progress.ts";
 import { keepProjectExportOutcome, trackExportRun, type ExportRunReporter } from "./export-run.ts";
@@ -94,21 +99,16 @@ function getRunStretch(chosenSessions: readonly ChosenSession[], sessionIndex: n
 }
 
 /** How the export of a session ended, as the result of all sessions names it. */
-function toProjectExportSessionOutcome(sessionExportOutcome: SessionExportOutcome): Partial<ProjectExportSession> {
+function toProjectExportSessionResult(sessionExportOutcome: SessionExportOutcome): ProjectExportSessionResult {
   switch (sessionExportOutcome.kind) {
     case "written":
-      return { outcome: "written", folder: basename(sessionExportOutcome.dir) };
     case "cancelled":
-      return { outcome: "cancelled" };
+      return { outcome: sessionExportOutcome.kind };
     case "failed":
       return { outcome: "failed", error: sessionExportOutcome.error };
     case "held": {
       const { blocking, warnings } = sessionExportOutcome.originalsCheck;
-      return {
-        outcome: "held",
-        blocking: blocking.length > 0,
-        originalsCheckCounts: { blockingCount: blocking.length, warningCount: warnings.length },
-      };
+      return { outcome: "held", blockingOriginalCount: blocking.length, warningOriginalCount: warnings.length };
     }
   }
 }
@@ -131,12 +131,12 @@ async function exportSessionIntoFolder(
   exportRunReporter: ExportRunReporter,
   { store, webContents, dir, options, chosenSessions }: ProjectExportJob,
   sessionIndex: number,
-): Promise<Partial<ProjectExportSession>> {
+): Promise<ProjectExportSessionResult> {
   const { session } = chosenSessions[sessionIndex]!;
   try {
     const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, dir, options.settings);
     if (methodsSummary.output.durationMs <= 0) return { outcome: "empty" };
-    if (sessionInFolder) return { outcome: "unchanged", folder: sessionInFolder.folder };
+    if (sessionInFolder) return { outcome: "unchanged" };
     const sessionExportOutcome = await exportSessionInRun(
       exportRunReporter,
       {
@@ -156,7 +156,7 @@ async function exportSessionIntoFolder(
       },
       { runStretch: getRunStretch(chosenSessions, sessionIndex) },
     );
-    return toProjectExportSessionOutcome(sessionExportOutcome);
+    return toProjectExportSessionResult(sessionExportOutcome);
   } catch (error) {
     return { outcome: "failed", error: toWire(toFeldspurError(error, "main/project-export")) };
   }
@@ -221,9 +221,9 @@ async function exportSessionsIntoFolder(
   let projectSessions = getPendingSessions(chosenSessions);
   for (const [sessionIndex] of chosenSessions.entries()) {
     if (signal.aborted) break;
-    const sessionOutcome = await exportSessionIntoFolder(exportRunReporter, projectExportJob, sessionIndex);
+    const sessionResult = await exportSessionIntoFolder(exportRunReporter, projectExportJob, sessionIndex);
     projectSessions = projectSessions.map((projectSession, index) =>
-      index === sessionIndex ? { ...projectSession, ...sessionOutcome } : projectSession,
+      index === sessionIndex ? { ...projectSession, ...sessionResult } : projectSession,
     );
     changeExportRun({ sessionId: null, exportProgress: null, originalsCheckCounts: null, projectSessions });
   }
@@ -232,14 +232,14 @@ async function exportSessionsIntoFolder(
     projectSessions,
   );
   const isComplete = sessionsInFolder.length > 0 && unfinishedCount === 0 && !signal.aborted;
-  const projectExportOutcome = { dir, sessions: checkedSessions, cancelled: signal.aborted };
-  if (!isComplete) return { ...projectExportOutcome, complete: false, files: [], exportDirError: null };
+  const projectExportOutcome = { dir, sessions: checkedSessions };
+  if (!isComplete) return { ...projectExportOutcome, isComplete: false, files: [], exportDirError: null };
   try {
     const files = await writeProjectFolderTop(store, dir, sessionsInFolder, options);
-    return { ...projectExportOutcome, complete: true, files, exportDirError: null };
+    return { ...projectExportOutcome, isComplete: true, files, exportDirError: null };
   } catch (error) {
     // The sessions are exported all the same; only what stands on top of them is missing.
-    return { ...projectExportOutcome, complete: false, files: [], exportDirError: toExportDirError(error) };
+    return { ...projectExportOutcome, isComplete: false, files: [], exportDirError: toExportDirError(error) };
   }
 }
 
@@ -271,9 +271,8 @@ async function exportProjectInRun(
     return {
       dir,
       sessions: getPendingSessions(chosenSessions),
-      complete: false,
+      isComplete: false,
       files: [],
-      cancelled: false,
       exportDirError: toExportDirError(error),
     };
   }

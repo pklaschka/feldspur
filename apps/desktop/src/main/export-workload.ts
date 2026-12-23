@@ -12,6 +12,7 @@ import {
   type MontageFormat,
   type PlannedExportFile,
   type SessionTranscript,
+  isExportFileInFolder,
 } from "@feldspur/media";
 import type { ExportProgress } from "../shared/api.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
@@ -111,10 +112,9 @@ const isBeforeWriting = ({ step, exportFiles }: ExportProgress) =>
 function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, number> {
   const { step, done, total, exportFiles } = exportProgress;
   const stepFraction = total > 0 ? Math.min(1, done / total) : 0;
-  const isInFolder = (exportFile: { state: string }) => exportFile.state === "done" || exportFile.state === "kept";
   const getFileFraction = (kind: "originals" | "montageVideo", ownStep: ExportProgress["step"]) => {
     const filesOfKind = exportFiles?.filter((exportFile) => exportFile.kind === kind) ?? [];
-    if (filesOfKind.length > 0 && filesOfKind.every(isInFolder)) return 1;
+    if (filesOfKind.length > 0 && filesOfKind.every(isExportFileInFolder)) return 1;
     return step === ownStep ? stepFraction : 0;
   };
   const otherFiles = exportFiles?.filter(({ kind }) => kind !== "originals" && kind !== "montageVideo") ?? [];
@@ -122,7 +122,7 @@ function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, nu
     originalsCheck: step === "originalsCheck" ? stepFraction : 1,
     originalsCopy: getFileFraction("originals", "originalsCopy"),
     montageVideo: getFileFraction("montageVideo", "montageVideo"),
-    otherFiles: otherFiles.length ? otherFiles.filter(isInFolder).length / otherFiles.length : 0,
+    otherFiles: otherFiles.length ? otherFiles.filter(isExportFileInFolder).length / otherFiles.length : 0,
   };
 }
 

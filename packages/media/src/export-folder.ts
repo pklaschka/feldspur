@@ -10,6 +10,7 @@ import type { ReusableFileKeys } from "@feldspur/core";
 import { createBugError } from "@feldspur/core/errors";
 import {
   getExportFileKind,
+  isExportFileInFolder,
   type ExportFileKind,
   type ExportFileProgress,
   type ExportFileState,
@@ -90,7 +91,7 @@ export class ExportFolder {
         kind,
         name: EXPORT_FILE_NAME_BY_KIND[kind](this.#options.exportNames.base),
         state,
-        sizeBytes: state === "done" || state === "kept" ? this.#getSizeBytes(kind) : null,
+        sizeBytes: isExportFileInFolder({ state }) ? this.#getSizeBytes(kind) : null,
       })),
     );
   }

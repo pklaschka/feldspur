@@ -4,17 +4,11 @@ import type { SessionExportOverview } from "../../../shared/api.ts";
 import { useCommandInfo } from "../../commands/index.ts";
 import { getTooltipProps, Icon, LinkButton, Tooltip } from "../../ui/index.ts";
 import { EXPORT_COMMANDS } from "./commands.ts";
+import { getSessionDirPath } from "./sessionDirPath.ts";
 import styles from "./ExportDirBar.module.css";
 
 /** The last folder of a path, whichever separator the system uses. */
 const getLastFolderName = (dir: string) => dir.split(/[\\/]/).findLast((part) => part !== "") ?? dir;
-
-/** The whole path of the session's folder, with the separator the parent folder uses. */
-function getSessionDirPath(sessionExportDir: NonNullable<SessionExportOverview["sessionExportDir"]>): string {
-  const { parentDir, folderName } = sessionExportDir;
-  const separator = parentDir.includes("\\") ? "\\" : "/";
-  return `${parentDir.replace(/[\\/]+$/, "")}${separator}${folderName}`;
-}
 
 /**
  * The path of the session's folder, shortened: “…/{export folder}/” muted, the session's subfolder in bold. A button,

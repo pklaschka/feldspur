@@ -9,7 +9,7 @@ export const isNotBegun = ({ exportDirError, sessions }: ProjectExportOutcome): 
 
 /** What the export of all sessions came to, in one line, untranslated. */
 export function getProjectExportOutcomeTitle(projectExportOutcome: ProjectExportOutcome): MessageDescriptor {
-  if (projectExportOutcome.complete)
+  if (projectExportOutcome.isComplete)
     return msg({
       comment: "Heading of a dialog, and a message: the export of all sessions is done",
       message: "Alle Einsätze ausgegeben",
