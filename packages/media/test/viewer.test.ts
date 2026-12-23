@@ -317,12 +317,12 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       // And: the file carries the tokens itself, dark by the system or by the menu “Ansicht”, light on paper
       expect(file.css).toContain(VIEWER_FILE_TOKENS_CSS);
       expect(VIEWER_FILE_TOKENS_CSS).toContain(
-        '@media (prefers-color-scheme: dark) {\n:root:not([data-theme="light"]) {',
+        '@media (prefers-color-scheme: dark) {:root:not([data-theme="light"]) {',
       );
       expect(VIEWER_FILE_TOKENS_CSS).toContain(':root[data-theme="dark"] {');
-      expect(VIEWER_FILE_TOKENS_CSS).toContain("@media print {\n:root:root {");
+      expect(VIEWER_FILE_TOKENS_CSS).toContain("@media print {:root:root {--panel:");
       // And: its fonts are the cuts it embeds, not the variable ones of the app
-      expect(VIEWER_FILE_TOKENS_CSS).toContain('--font-ui: "Source Sans 3",');
+      expect(VIEWER_FILE_TOKENS_CSS).toContain('--font-ui:"Source Sans 3",');
       expect(app.css).not.toContain("--font-ui:");
       // And: the bar of the session transcript and the context read as in the app
       for (const shared of ["sheet-heading", 'id="search-button"', "context-hint", "context-note"]) {
