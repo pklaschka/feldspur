@@ -26,10 +26,10 @@ import {
   setProjectDataset,
 } from "../src/dataset.ts";
 import { exportSession } from "../src/export.ts";
-import { exportFingerprint } from "../src/export-state.ts";
+import { getExportFingerprint } from "../src/export-state.ts";
 import { getPresentPersons } from "../src/present-persons.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { exportReadmeHtml } from "../src/readme.ts";
+import { formatReadmeHtml } from "../src/readme.ts";
 import { createRoCrateJson } from "../src/ro-crate.ts";
 import { NO_LICENSE, PROFILE_URL, toCrateId } from "../src/ro-crate-graph.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
@@ -197,7 +197,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
 
   it("shows only entered details in the LIESMICH, with line breaks", () => {
     const formatHtml = (dataset = {}) =>
-      exportReadmeHtml(createTestSessionTranscript(), {
+      formatReadmeHtml(createTestSessionTranscript(), {
         files: ["Feldtag.docx"],
         video: false,
         description: getExportDescription(createTestSessionTranscript(), {
@@ -239,7 +239,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
 
     it("stands in the LIESMICH among the details and below the input table, only if someone is entered", () => {
       const formatHtml = (description = getDescription()) =>
-        exportReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.docx"], video: false, description });
+        formatReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.docx"], video: false, description });
       expect(formatHtml()).toContain("<dt>Dabei waren</dt><dd>Mara Beispiel (MB), Jo &lt;Ost&gt; (JO)</dd>");
       expect(formatHtml()).toContain('<p class="note">Im Feld dabei: Mara Beispiel (MB), Jo &lt;Ost&gt; (JO)</p>');
       // And: neither who was absent nor the project's remark on a person leaves the project
@@ -408,13 +408,13 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       videoFps: 25,
       videoQuality: "balanced" as const,
     };
-    const before = exportFingerprint(store, sessionId, settings).content;
+    const before = getExportFingerprint(store, sessionId, settings).content;
     // When: empty details are stored, then the fingerprint stays
     setProjectDataset(store, { title: "  " });
-    expect(exportFingerprint(store, sessionId, settings).content).toBe(before);
+    expect(getExportFingerprint(store, sessionId, settings).content).toBe(before);
     // When: a title is added, then it changes
     setProjectDataset(store, { title: "Marktstudie" });
-    expect(exportFingerprint(store, sessionId, settings).content).not.toBe(before);
+    expect(getExportFingerprint(store, sessionId, settings).content).not.toBe(before);
     setProjectDataset(store, {});
   });
 

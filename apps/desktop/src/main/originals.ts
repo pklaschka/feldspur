@@ -13,7 +13,7 @@ import { stat } from "node:fs/promises";
 import type { Id, ProjectStore, Source } from "@feldspur/core";
 import {
   checkSources,
-  exportVerdict,
+  getExportVerdict,
   findOriginals,
   HashCache,
   log,
@@ -64,7 +64,7 @@ export function getExpectedOriginalStates(sources: Source[]): Map<Id, FileState>
 
 /** Sort check results for the UI: what blocks the export and what is merely noticeable. */
 function summarize(sources: Source[], checks: FileCheck[], video: boolean): OriginalsCheck {
-  const { blocking, warnings } = exportVerdict(sources, checks, { video });
+  const { blocking, warnings } = getExportVerdict(sources, checks, { video });
   return {
     checks,
     blocking: blocking.map((check) => check.sourceId),
@@ -98,7 +98,7 @@ export async function checkOriginals(
 export function exportBlockers(store: ProjectStore, sessionId: Id, video: boolean): string[] {
   const sources = store.listSources(sessionId);
   const states = getQuickFileChecks(sources);
-  const { blocking } = exportVerdict(sources, [...states.values()], { video });
+  const { blocking } = getExportVerdict(sources, [...states.values()], { video });
   return blocking.map((check) => sources.find((source) => source.id === check.sourceId)?.label ?? "?");
 }
 

@@ -14,7 +14,7 @@ import {
 } from "@feldspur/core";
 import { getKnownAppliedVolumes } from "./analyze.ts";
 import { EXPORT_FILE_KINDS, getExportFileKind, type ExportFileKind, type PlannedExportFile } from "./export-files.ts";
-import { canFileStay, getKeepableFiles, type ExportFolderState } from "./export-keep.ts";
+import { canKeepFile, getKeepableFiles, type ExportFolderState } from "./export-keep.ts";
 import {
   EXPORT_FILE_KINDS_IN_WRITING_ORDER,
   EXPORT_FILE_NAME_BY_KIND,
@@ -155,16 +155,16 @@ function planChosenFile(
     state?.files.includes(fileName) ? getFileSizeBytes(getOutPath(dir, fileName)) : null,
   );
   const areAllThere = sizes.length > 0 && !sizes.includes(null);
-  const staysInFolder =
+  const canBeKept =
     kind === "originals"
       ? copies.length > 0 && copies.every((copy) => isCopyInFolder(copy, dir, state))
       : kind in reusableFileKeys &&
-        canFileStay(kind as keyof ReusableFileKeys, fileNames[0]!, dir, reusableFileKeys, state);
+        canKeepFile(kind as keyof ReusableFileKeys, fileNames[0]!, dir, reusableFileKeys, state);
   // A video or copies that are created anew can come out much larger or smaller than those in the folder: the caller
   // estimates them.
-  const isSizeUnknown = !staysInFolder && (kind === "montageVideo" || kind === "originals");
+  const isSizeUnknown = !canBeKept && (kind === "montageVideo" || kind === "originals");
   return {
-    nextAction: staysInFolder ? "keep" : "write",
+    nextAction: canBeKept ? "keep" : "write",
     sizeBytes: areAllThere && !isSizeUnknown ? sizes.reduce<number>((byteSum, size) => byteSum + (size ?? 0), 0) : null,
   };
 }
@@ -183,7 +183,7 @@ function planUnchosenFile(
     : { nextAction: "none", sizeBytes: null };
 }
 
-/** What the next export would write in a session with these settings: names, and the keys of the files that can stay. */
+/** What the next export would write in a session with these settings: names, and the keys of the files that can be kept. */
 function getNextExport(
   store: ProjectStore,
   sessionId: Id,
@@ -226,7 +226,7 @@ function getNextExport(
  * montage video or copies of the originals are written anew, the size is null: estimating it is the caller's, because
  * it depends on what this computer learned.
  *
- * “originals” counts as `keep` if every copy can stay; the copy of the project file next to them is always fresh.
+ * “originals” counts as `keep` if every copy can be kept; the copy of the project file next to them is always fresh.
  */
 export function planExportFiles(
   store: ProjectStore,

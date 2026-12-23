@@ -12,7 +12,7 @@
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { exportFingerprint } from "../src/export-state.ts";
+import { getExportFingerprint } from "../src/export-state.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 
 const SETTINGS: ExportSettings = {
@@ -119,7 +119,7 @@ describe("identifiers that leave the app", () => {
   });
 
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
-    const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
+    const fingerprint = getExportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(4);
     expect(fingerprint.content).toBe("16fa7c6210cb8eb30840cd64f74deeabf1faf763cb51569c277a7da9f6d099f8");
   });
@@ -138,7 +138,7 @@ describe("identifiers that leave the app", () => {
     // Then: both identifiers are the ones the same session had with the clock stored as “true”
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
-    expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
+    expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
       "e7b7565114e8340afe793367463ef17e27706cf048a906a2bdd56461a0c3fb1c",
     );
   });
@@ -156,29 +156,29 @@ describe("identifiers that leave the app", () => {
     // Then: whether the date was typed or read from the material says nothing about what is exported
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
-    expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
+    expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
       "16fa7c6210cb8eb30840cd64f74deeabf1faf763cb51569c277a7da9f6d099f8",
     );
   });
 
   it("keep the montage ID whatever the settings and whoever was present; only the fingerprint notices the people", () => {
     // Given: the fingerprint without anyone entered as present
-    const before = exportFingerprint(store, SESSION_ID, SETTINGS).content;
+    const before = getExportFingerprint(store, SESSION_ID, SETTINGS).content;
     // When: a person is entered as present in the field
     store.setPersonPresent(SESSION_ID, "person-1", true);
     // Then: LIESMICH and metadata name them, so the export is outdated; the montage is the same
-    expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).not.toBe(before);
+    expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).not.toBe(before);
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     // When: the entry is taken back, then the fingerprint is the pinned one again
     store.setPersonPresent(SESSION_ID, "person-1", false);
-    expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(before);
+    expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(before);
   });
 
   it.each<Partial<ExportSettings>>([{ videoHeight: 360 }, { videoFps: 10 }, { videoQuality: "high" }, { video: true }])(
     "say nothing about the settings %j, which are compared on their own",
     (settings) => {
-      expect(exportFingerprint(store, SESSION_ID, { ...SETTINGS, ...settings }).content).toBe(
+      expect(getExportFingerprint(store, SESSION_ID, { ...SETTINGS, ...settings }).content).toBe(
         "16fa7c6210cb8eb30840cd64f74deeabf1faf763cb51569c277a7da9f6d099f8",
       );
     },

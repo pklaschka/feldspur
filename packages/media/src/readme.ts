@@ -154,7 +154,7 @@ function formatFileList(files: string[], role: (fileName: string) => string, mis
 }
 
 /** The LIESMICH as a complete HTML file. */
-export function exportReadmeHtml(sessionTranscript: SessionTranscript, options: ReadmeOptions): string {
+export function formatReadmeHtml(sessionTranscript: SessionTranscript, options: ReadmeOptions): string {
   const header = sessionTranscript.header;
   const title = `${header.title} · ${formatGermanDate(header.date)}`;
   const files = options.files.includes(README_NAME) ? options.files : [...options.files, README_NAME];

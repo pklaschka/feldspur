@@ -10,7 +10,7 @@
  * Context: everything here is called by the main process (`apps/desktop/src/main/originals.ts`). The quick check
  * (`getQuickFileCheck`) provides the state for the view and the guard before the export, the full one (`checkSources`)
  * runs when researchers have the originals checked or searched (`apps/desktop/src/renderer/project/Originals.tsx`).
- * `findOriginals` and `verifyOriginal` serve relinking, `exportVerdict` decides what blocks an export.
+ * `findOriginals` and `verifyOriginal` serve relinking, `getExportVerdict` decides what blocks an export.
  */
 import { stat, readdir } from "node:fs/promises";
 import { statSync } from "node:fs";
@@ -348,7 +348,7 @@ export async function findOriginals(sources: Source[], dir: string, options: Fin
 }
 
 /** Splits the check results for an export into blocks and warnings (see manual “Originaldateien”). */
-export function exportVerdict(
+export function getExportVerdict(
   sources: Source[],
   checks: FileCheck[],
   options: { video: boolean },

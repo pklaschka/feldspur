@@ -16,7 +16,7 @@ import {
   getBaseName,
   createSessionTranscript,
   getSessionTranscriptOptions,
-  exportFingerprint,
+  getExportFingerprint,
   ensureSpace,
   exportSession,
   getMontageVideoSpaceNeeds,
@@ -60,7 +60,7 @@ interface SessionExportOptions {
   overrides?: SessionExportOverrides;
   /** Deliberately skip findings of the check (missing required files still stop the export). */
   acceptOriginals?: boolean;
-  /** Write every file, also those that could stay in the folder. */
+  /** Write every file, also those that could be kept in the folder. */
   rewriteAll?: boolean;
   /** Copy of the project file next to the originals (default yes); the project folder stores it once for all. */
   projectFile?: boolean;
@@ -142,7 +142,7 @@ async function writeSessionExport(
     sessionId,
     dir,
     settings,
-    fingerprint: exportFingerprint(store, sessionId, settings, sessionTranscript),
+    fingerprint: getExportFingerprint(store, sessionId, settings, sessionTranscript),
     montageId: sessionTranscript.header.montageId,
     montageDurationMs: sessionTranscript.plan.durationMs,
   });
@@ -223,15 +223,6 @@ async function getMissingBytes(
   }
 }
 
-/** The files of an export that ended early: the one being written then is not in the folder. */
-const getExportFilesAtEnd = (
-  exportFiles: readonly ExportFileProgress[],
-  stateOfUnfinishedFile: "pending" | "failed",
-): ExportFileProgress[] =>
-  exportFiles.map((exportFile) =>
-    exportFile.state === "active" ? { ...exportFile, state: stateOfUnfinishedFile } : exportFile,
-  );
-
 /**
  * Exports one session within a run, from the check of the originals to the record in the project file. Never throws:
  * however it ends is the answer, and it is kept for a window that asks later (`getSessionExportOutcome`).
@@ -259,12 +250,11 @@ export async function exportSessionInRun(
     (getFiles) => (getExportFiles = getFiles),
   ).catch(async (failure: unknown): Promise<SessionExportOutcome> => {
     if (signal.aborted) {
-      const exportFiles = getExportFilesAtEnd(getExportFiles(), "pending");
-      return { kind: "cancelled", exportFiles, targetExportDir, overrides };
+      return { kind: "cancelled", exportFiles: getExportFiles(), targetExportDir, overrides };
     }
     const error = toFeldspurError(failure, "main/export");
     log("export", `failed: ${error.code}`);
-    const exportFiles = getExportFilesAtEnd(getExportFiles(), "failed");
+    const exportFiles = getExportFiles();
     const missingBytes = await getMissingBytes(error, sessionExportJob, exportFiles);
     return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, overrides, missingBytes };
   });

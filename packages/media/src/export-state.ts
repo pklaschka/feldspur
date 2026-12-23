@@ -9,8 +9,8 @@
  * The fingerprint is deliberately cautious: better “Veraltet” (outdated) once too often than showing an old export as
  * current.
  *
- * Context: “Ausgeben” (export) step and overview. `apps/desktop/src/main/export.ts` computes the fingerprint at the
- * start of an export (`exportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
+ * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export.ts` computes the fingerprint at the
+ * start of an export (`getExportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
  * compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same comparison for the overview.
  */
 import { createHash } from "node:crypto";
@@ -26,7 +26,7 @@ import {
   type Source,
 } from "@feldspur/core";
 import { getOpenPointTexts } from "./open-points.ts";
-import { getFileStampText } from "./export-keep.ts";
+import { getFileStampText, MISSING_FILE_STAMP } from "./export-keep.ts";
 import { getBaseName } from "./export-names.ts";
 import { formatProtocolForFingerprint, getDocumentVariables } from "./export-tables.ts";
 import { getSessionDataset } from "./dataset.ts";
@@ -130,7 +130,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
  *
  * @param sessionTranscript The session as an export with these settings tells it, if the caller has it already.
  */
-export function exportFingerprint(
+export function getExportFingerprint(
   store: ProjectStore,
   sessionId: Id,
   settings: ExportSettings,
@@ -233,7 +233,7 @@ export function compareExport(
   store: ProjectStore,
   exportRecord: ExportRecord,
   settings: ExportSettings,
-  now: ExportFingerprint = exportFingerprint(store, exportRecord.sessionId, settings),
+  now: ExportFingerprint = getExportFingerprint(store, exportRecord.sessionId, settings),
 ): ExportStatus {
   const staleReasons: StaleExportReason[] = [];
   if (exportRecord.isIncomplete) staleReasons.push({ kind: "incomplete" });
@@ -249,8 +249,8 @@ export function compareExport(
   for (const [id, stamp] of Object.entries(now.originals)) {
     const before = then.originals[id];
     if (before === undefined) continue; // new source: already part of the content
-    if (stamp === "missing" && before !== "missing") missing.push(id);
-    else if (stamp !== "missing" && stamp !== before) changed.push(id);
+    if (stamp === MISSING_FILE_STAMP && before !== MISSING_FILE_STAMP) missing.push(id);
+    else if (stamp !== MISSING_FILE_STAMP && stamp !== before) changed.push(id);
   }
   if (changed.length) staleReasons.push({ kind: "originalsChanged", sourceLabels: changed.map(getSourceLabel) });
   if (missing.length) staleReasons.push({ kind: "originalsMissing", sourceLabels: missing.map(getSourceLabel) });

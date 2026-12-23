@@ -7,7 +7,7 @@
  *
  * - `export-options.ts`: what is asked for and what comes back
  * - `export-plan.ts`, `export-folder-plan.ts`, `export-names.ts`: which files, under which names, in which order
- * - `export-keep.ts`: which of them can stay from the last export
+ * - `export-keep.ts`: which of them can be kept from the last export
  * - `export-check.ts`, `export-space.ts`, `export-protection.ts`: what must hold before anything is written
  * - `export-folder.ts`, `export-write.ts`: creating each file complete, and the state of the folder
  * - `export-writers.ts`: one function per kind of file, `export-tables.ts` and `export-stills.ts` some of the content
@@ -26,7 +26,7 @@ import type { ExportFileKind } from "./export-files.ts";
 import {
   getFileNamesToWrite,
   getSpaceNeeds,
-  getStayingKinds,
+  getKindsToKeep,
   planFolder,
   type FolderPlan,
 } from "./export-folder-plan.ts";
@@ -78,15 +78,13 @@ async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProte
   await clearFolder(outDir, folderPlan.leftoverFileNames, folder, isProtected);
   folder.reportFolderState();
   // Once more, because someone may have opened and saved one of the files while the stills were made.
-  const stayingKinds: ExportFileKind[] = getStayingKinds(folderPlan, outDir);
-  for (const kind of stayingKinds) {
-    log("export", `stays in the folder: ${folderPlan.exportNames.fileNamesByKind.get(kind)?.join(", ")}`);
+  const kindsToKeep: ExportFileKind[] = getKindsToKeep(folderPlan, outDir);
+  for (const kind of kindsToKeep) {
+    log("export", `kept in the folder: ${folderPlan.exportNames.fileNamesByKind.get(kind)?.join(", ")}`);
     folder.finish(kind, "kept");
   }
   folder.reportFiles();
-  const kindsToWrite = [...folderPlan.exportNames.fileNamesByKind.keys()].filter(
-    (kind) => !stayingKinds.includes(kind),
-  );
+  const kindsToWrite = [...folderPlan.exportNames.fileNamesByKind.keys()].filter((kind) => !kindsToKeep.includes(kind));
   try {
     for (const kind of kindsToWrite) {
       options.signal?.throwIfAborted();
@@ -127,7 +125,7 @@ async function removeWorkDir(workDir: string): Promise<void> {
 
 /**
  * Export a session (`FieldSession`) to `outDir`. Up to and including the stills nothing in the folder changes: session
- * transcript, volume levels, the plan which files are written and which stay, all checks. Then what does not belong to
+ * transcript, volume levels, the plan which files are written and which are kept, all checks. Then what does not belong to
  * this export is taken out, and the files follow one after the other (`EXPORT_FILE_NAME_BY_KIND`), LIESMICH, metadata
  * and checksum list last. An export that ends early leaves the files already finished, whole.
  *
@@ -237,7 +235,7 @@ export async function exportSession(
   }
 }
 
-/** The stamps of the files of this export; without those of files that merely stay (an original in the folder). */
+/** The stamps of the files of this export; without those of protected files (an original in the folder). */
 function getStampsOf(fileNames: readonly string[], folder: ExportFolder): Record<string, string> {
   const { fileStamps } = folder.getFolderState();
   return Object.fromEntries(

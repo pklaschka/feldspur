@@ -2,7 +2,7 @@
  * Checks before an export writes anything: names, protected files, path length, drive, space, locked files,
  * permissions. If one fails, the folder and what lies in it are as before.
  *
- * Context: `exportSession` (`export.ts`) runs them once it knows which files it writes and which ones stay.
+ * Context: `exportSession` (`export.ts`) runs them once it knows which files it writes and which ones it keeps.
  */
 import { statSync } from "node:fs";
 import { mkdir, rmdir } from "node:fs/promises";
@@ -42,7 +42,7 @@ export function requireExportDir(dir: string): void {
 /** What `prepareFolder` checks. */
 export interface FolderChecks {
   outDir: string;
-  /** Names of the files this export writes; without those that stay. */
+  /** Names of the files this export writes; without the kept ones. */
   fileNamesToWrite: readonly string[];
   /** Names of the files it takes out. */
   fileNamesToRemove: readonly string[];

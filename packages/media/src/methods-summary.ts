@@ -10,8 +10,8 @@
  * (`SessionTranscript`); nothing is stored.
  */
 import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
-import { compareExport, exportFingerprint } from "./export-state.ts";
-import { getPresentPerson, getPresentPersons, type PresentPerson } from "./present-persons.ts";
+import { compareExport, getExportFingerprint } from "./export-state.ts";
+import { toPresentPerson, getPresentPersons, type PresentPerson } from "./present-persons.ts";
 import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
 import { getCalendarMarks, countFarFromDate, type CalendarMark } from "./field-calendar.ts";
 
@@ -181,7 +181,12 @@ export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: 
   const empty = sessionTranscript.plan.durationMs <= 0;
   const status =
     exportRecord && !empty
-      ? compareExport(store, exportRecord, settings, exportFingerprint(store, sessionId, settings, sessionTranscript))
+      ? compareExport(
+          store,
+          exportRecord,
+          settings,
+          getExportFingerprint(store, sessionId, settings, sessionTranscript),
+        )
       : undefined;
   // Missing files weigh more than a changed state: then there is no export at all that could be cited.
   const exported = !status
@@ -196,7 +201,7 @@ export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: 
     ...getMethodsNumbers(sessionTranscript, settings.video),
     exported,
     exportedAt: exportRecord && !empty ? exportRecord.exportedAt : null,
-    presentPersons: getPresentPersons(store, sessionId).map(getPresentPerson),
+    presentPersons: getPresentPersons(store, sessionId).map(toPresentPerson),
     marks: getCalendarMarks(sessionTranscript),
   };
 }

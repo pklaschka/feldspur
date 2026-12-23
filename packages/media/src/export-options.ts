@@ -34,7 +34,7 @@ export interface ExportOptions {
    * cancelled export). Other files in the folder stay untouched.
    */
   previousExport?: ExportFolderState;
-  /** Write every file, also those that could stay in the folder. */
+  /** Write every file, also those that could be kept in the folder. */
   rewriteAll?: boolean;
   /** The originals as the check before the export found them, for the companion log. */
   originalStates?: ReadonlyMap<Id, FileState>;
@@ -127,7 +127,7 @@ export interface ExportResult {
   reusableFileKeys: ReusableFileKeys;
   fileStamps: Record<string, string>;
   /**
-   * How long rendering the montage video took; null if there is none, it stayed in the folder, or a part of it came
+   * How long rendering the montage video took; null if there is none, it was kept in the folder, or a part of it came
    * from the cache. Only a whole one teaches the estimate how long this computer takes.
    */
   montageRenderDurationMs: number | null;

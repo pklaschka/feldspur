@@ -9,7 +9,7 @@ import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { isNearDay } from "../src/field-calendar.ts";
 import { analyzeSession } from "../src/analyze.ts";
-import { exportFingerprint } from "../src/export-state.ts";
+import { getExportFingerprint } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { getMethodsSummary } from "../src/methods-summary.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
@@ -166,7 +166,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
       files: [],
       durationMs: 1000,
       options: SETTINGS,
-      fingerprint: exportFingerprint(store, sessionId, SETTINGS),
+      fingerprint: getExportFingerprint(store, sessionId, SETTINGS),
     });
     expect(getSummary()).toMatchObject({ exported: "current", exportedAt: "2026-09-15T08:00:00.000Z" });
     // When: asked with different settings or the session changes, then no longer
@@ -184,7 +184,7 @@ describe.skipIf(!hasFFmpeg())("Figures for the methods section table", () => {
       files: ["2026-09-14_Testmarkt.docx"],
       durationMs: 1000,
       options: SETTINGS,
-      fingerprint: exportFingerprint(store, sessionId, SETTINGS),
+      fingerprint: getExportFingerprint(store, sessionId, SETTINGS),
     });
     // Then: it counts as missing, not as current
     expect(getSummary().exported).toBe("missing");

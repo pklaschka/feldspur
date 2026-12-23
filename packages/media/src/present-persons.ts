@@ -21,7 +21,7 @@ export function getPresentPersons(store: ProjectStore, sessionId: Id): Person[] 
 }
 
 /** What the export says of a present person: without the remark and the id of the project. */
-export function getPresentPerson(person: Person): PresentPerson {
+export function toPresentPerson(person: Person): PresentPerson {
   return { name: person.name, short: getPersonShort(person), ...(person.orcid ? { orcid: person.orcid } : {}) };
 }
 

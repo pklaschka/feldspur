@@ -4,7 +4,7 @@
  */
 import { ExportSettings, ProjectExportDefaults, ProjectStore, type Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { exportFingerprint } from "../src/export-state.ts";
+import { getExportFingerprint } from "../src/export-state.ts";
 import { formatProtocolCsv, type CompanionLogDetails } from "../src/export-tables.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 
@@ -108,7 +108,7 @@ describe("Companion log", () => {
     // Given: a scan page without an entry
     const scan = addSource("diary", recorderId, { fileName: "Tagebuch.jpg" });
     const getContent = () =>
-      exportFingerprint(store, sessionId, ExportSettings.parse(ProjectExportDefaults.parse({}))).content;
+      getExportFingerprint(store, sessionId, ExportSettings.parse(ProjectExportDefaults.parse({}))).content;
     const contentBefore = getContent();
     // When: it is marked as empty
     store.updateScanPage(scan.id, 0, { hasNoDiaryEntry: true });

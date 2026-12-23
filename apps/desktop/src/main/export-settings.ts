@@ -6,7 +6,7 @@
 import { ExportSettings, type MontageMode, type ProjectStore } from "@feldspur/core";
 import {
   compareExport,
-  exportFingerprint,
+  getExportFingerprint,
   getMethodsSummary,
   getSessionTranscriptOptions,
   toValidMontageFormat,
@@ -71,7 +71,7 @@ export function getExportStatus(
     store,
     lastExport,
     settings,
-    exportFingerprint(store, sessionId, settings, sessionTranscript),
+    getExportFingerprint(store, sessionId, settings, sessionTranscript),
   );
   return {
     ...exportStatus,

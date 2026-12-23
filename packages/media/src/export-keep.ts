@@ -1,6 +1,6 @@
 /**
- * Files an export leaves in the folder instead of writing them anew (= „bleibt liegen“): montage video, document
- * variables and companion log. One stays only if everything that determines it is as at the last export (its key) and
+ * Files an export keeps in the folder instead of writing them anew (= „bleibt liegen“): montage video, document
+ * variables and companion log. One is kept only if everything that determines it is as at the last export (its key) and
  * nobody touched the file since (its stamp). Whatever cannot be proven is written anew: a file too many costs time, an
  * outdated one the research.
  *
@@ -32,7 +32,7 @@ const KEPT_FILES_VERSION = 1;
 export type ExportFolderState = Pick<ExportRecord, "files" | "reusableFileKeys" | "fileStamps">;
 
 /** What `getFileStampText` says about a file that is not there. */
-const MISSING_FILE_STAMP = "missing";
+export const MISSING_FILE_STAMP = "missing";
 
 /** “size:mtime” of the file, or “missing”. Does not read the file. */
 export function getFileStampText(path: string): string {
@@ -42,6 +42,12 @@ export function getFileStampText(path: string): string {
   } catch {
     return MISSING_FILE_STAMP;
   }
+}
+
+/** The size of a file in bytes as its stamp says (`getFileStampText`); null if the file was missing or has no stamp. */
+export function getSizeBytesFromStamp(fileStamp: string | undefined): number | null {
+  const sizeBytes = Number.parseInt(fileStamp ?? "", 10);
+  return Number.isFinite(sizeBytes) ? sizeBytes : null;
 }
 
 const toKey = (content: unknown) =>
@@ -113,12 +119,12 @@ export function isFileUntouched(outDir: string, fileName: string, lastExportStat
 }
 
 /**
- * Whether a file of the last export may stay in the folder.
+ * Whether a file of the last export can be kept in the folder.
  *
  * @param reusableFileKeys The keys of the state now; null for a file that is not part of the export.
  * @param lastExportState What the last export left in this folder; undefined if there was none.
  */
-export function canFileStay(
+export function canKeepFile(
   kind: keyof ReusableFileKeys,
   fileName: string,
   outDir: string,
@@ -130,7 +136,7 @@ export function canFileStay(
   return isFileUntouched(outDir, fileName, lastExportState);
 }
 
-/** The three files that can stay: their keys, and the content of the two that are ready at once. */
+/** The three files that can be kept: their keys, and the content of the two that are ready at once. */
 export interface KeepableFiles {
   reusableFileKeys: ReusableFileKeys;
   documentVariables: Cell[][];
@@ -138,7 +144,7 @@ export interface KeepableFiles {
 }
 
 /**
- * Builds the files that can stay from the current state, up to writing them, and their keys. Content and key come from
+ * Builds the files that can be kept from the current state, up to writing them, and their keys. Content and key come from
  * the same data, so the key cannot say something else than what is written.
  *
  * @param montageVideoOptions null for an export without montage video.

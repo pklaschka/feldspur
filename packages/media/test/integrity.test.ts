@@ -10,7 +10,7 @@ import type { Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   checkSources,
-  exportVerdict,
+  getExportVerdict,
   findOriginals,
   HashCache,
   getQuickFileCheck,
@@ -167,12 +167,12 @@ describe("Check before the export", () => {
     ];
     const all = [audio, photo, gps, changed];
     // When: with montage video, then the missing audio blocks; GPS and change only warn
-    const withVideo = exportVerdict(all, checks, { video: true });
+    const withVideo = getExportVerdict(all, checks, { video: true });
     expect(withVideo.blocking.map((check) => check.sourceId)).toEqual([audio.id]);
     expect(withVideo.warnings.map((check) => check.sourceId)).toEqual([gps.id, changed.id]);
     // When: without montage video, then the audio does not block, but a missing photo does
-    expect(exportVerdict(all, checks, { video: false }).blocking).toEqual([]);
+    expect(getExportVerdict(all, checks, { video: false }).blocking).toEqual([]);
     const missingPhoto = [{ sourceId: photo.id, state: "missing" as const, mismatch: null }];
-    expect(exportVerdict(all, missingPhoto, { video: false }).blocking).toHaveLength(1);
+    expect(getExportVerdict(all, missingPhoto, { video: false }).blocking).toHaveLength(1);
   });
 });

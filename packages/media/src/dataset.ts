@@ -17,7 +17,7 @@ import { getSessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
 import { isPlainDateString, convertPlainDateTimeMsToEpochMs } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
-import { getPresentPerson, type PresentPerson } from "./present-persons.ts";
+import { toPresentPerson, type PresentPerson } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** File name of the LIESMICH in the session's export folder. */
@@ -397,7 +397,7 @@ export function getExportDescription(
     creators: creators.length ? creators : header.researchers.map((name) => ({ name })),
     creatorsEntered: creators.length > 0,
     contributors: parsePeople(dataset.contributors),
-    presentPersons: (options.presentPersons ?? []).map(getPresentPerson),
+    presentPersons: (options.presentPersons ?? []).map(toPresentPerson),
     description: dataset.description ?? null,
     keywords: toKeywordList(dataset.keywords),
     license: dataset.license ? { name: dataset.license, url: findLicenseUrl(dataset.license) } : null,

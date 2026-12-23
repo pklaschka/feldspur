@@ -22,7 +22,7 @@ export interface ExportWorkload {
   checkedBytes: number;
   /** Originals that are copied into the folder; 0 without copies. */
   copiedBytes: number;
-  /** The montage video, if it is rendered; null if it is not chosen or stays in the folder. */
+  /** The montage video, if it is rendered; null if it is not chosen or kept in the folder. */
   montageVideo: { montageDurationMs: number; montageFormat: MontageFormat } | null;
 }
 
@@ -41,7 +41,7 @@ const getOriginalsDurationMs = (bytes: number) => (bytes / ORIGINALS_BYTES_PER_S
  * What an export with these settings has to do.
  *
  * @param plannedExportFiles What it does with each kind of file (`planExportFiles`).
- * @param rewriteAll Also what could stay is written.
+ * @param rewriteAll Also what could be kept is written.
  */
 export function getExportWorkload(
   sessionTranscript: SessionTranscript,

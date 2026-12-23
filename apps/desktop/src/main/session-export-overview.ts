@@ -10,6 +10,7 @@ import {
   createSessionTranscript,
   getBaseName,
   getExportFileKind,
+  getSizeBytesFromStamp,
   getSessionTranscriptOptions,
   planExportFiles,
   type PlannedExportFile,
@@ -91,10 +92,10 @@ export function getSessionExportability(sessionTranscript: SessionTranscript): S
 }
 
 /** Size of a file of an export: as noted at the export, for older ones as it is now; 0 if neither is known. */
-function getExportFileBytes({ dir, fileStamps }: ExportRecord, fileName: string): number {
-  const notedBytes = Number.parseInt(fileStamps[fileName] ?? "", 10);
-  if (Number.isFinite(notedBytes)) return notedBytes;
-  return statSync(join(dir, fileName), { throwIfNoEntry: false })?.size ?? 0;
+function getExportFileSizeBytes({ dir, fileStamps }: ExportRecord, fileName: string): number {
+  return (
+    getSizeBytesFromStamp(fileStamps[fileName]) ?? statSync(join(dir, fileName), { throwIfNoEntry: false })?.size ?? 0
+  );
 }
 
 /**
@@ -129,7 +130,7 @@ function getLastSessionExport(
     montageId: lastExport.montageId,
     fileCount: lastExport.files.length,
     totalSizeBytes: lastExport.files.reduce(
-      (byteSum, fileName) => byteSum + getExportFileBytes(lastExport, fileName),
+      (byteSum, fileName) => byteSum + getExportFileSizeBytes(lastExport, fileName),
       0,
     ),
     tookDurationMs: lastExport.tookDurationMs,

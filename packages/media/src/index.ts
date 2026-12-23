@@ -31,7 +31,7 @@ export * from "./export-names.ts";
 export * from "./export-tables.ts";
 export * from "./export-files.ts";
 export * from "./export-plan.ts";
-export { getFileStampText, type ExportFolderState } from "./export-keep.ts";
+export { getFileStampText, getSizeBytesFromStamp, type ExportFolderState } from "./export-keep.ts";
 export { getExportSessionIds } from "./export-identity.ts";
 export { ensureSpace, getMontageVideoSpaceNeeds } from "./export-space.ts";
 export { requireExportDir } from "./export-check.ts";

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { getDocumentVariables, formatProtocolCsv } from "../src/export-tables.ts";
-import { exportFingerprint } from "../src/export-state.ts";
+import { getExportFingerprint } from "../src/export-state.ts";
 import { createSessionTranscript, formatEntryText } from "../src/session-transcript.ts";
 
 const SETTINGS: ExportSettings = {
@@ -194,20 +194,20 @@ describe("Context in the session transcript (issue #108)", () => {
     expect(formatProtocolCsv(store, sessionTranscript)).not.toContain("Rolle");
     expect(getDocumentVariables(sessionTranscript, "x")[0]).not.toContain("Kontextstücke");
     // Then: stored context fields do not change the fingerprint as long as nothing is context
-    const before = exportFingerprint(store, sessionId, SETTINGS).content;
+    const before = getExportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.photo, { contextMade: "egal", contextOrder: 4 });
-    expect(exportFingerprint(store, sessionId, SETTINGS).content).toBe(before);
+    expect(getExportFingerprint(store, sessionId, SETTINGS).content).toBe(before);
   });
 
   it("fingerprint: changing the title or order of the context makes the export outdated", () => {
     // Given: the photo is context
     store.updateSource(ids.photo, { role: "context", contextOrder: 2 });
-    const fingerprintBefore = exportFingerprint(store, sessionId, SETTINGS).content;
+    const fingerprintBefore = getExportFingerprint(store, sessionId, SETTINGS).content;
     // When: title, then order are changed
     store.updateSource(ids.photo, { title: "Lageplan" });
-    const fingerprintAfterTitle = exportFingerprint(store, sessionId, SETTINGS).content;
+    const fingerprintAfterTitle = getExportFingerprint(store, sessionId, SETTINGS).content;
     store.updateSource(ids.photo, { contextOrder: 0 });
-    const fingerprintAfterOrder = exportFingerprint(store, sessionId, SETTINGS).content;
+    const fingerprintAfterOrder = getExportFingerprint(store, sessionId, SETTINGS).content;
     // Then: every change changes the fingerprint
     expect(new Set([fingerprintBefore, fingerprintAfterTitle, fingerprintAfterOrder]).size).toBe(3);
   });
