@@ -32,6 +32,9 @@ const WAYS_OUT_BY_CODE: Readonly<Record<string, readonly FailureWayOut[]>> = {
   "media/write-check.noWriteAccess": ["otherDir", "retry"],
   "media/write-check.isFolder": ["otherDir", "retry"],
   "media/export.pathTooLong": ["otherDir", "retry"],
+  "media/export.outputDirMissing": ["otherDir", "retry"],
+  "media/export.originalInFolder": ["otherDir", "retry"],
+  "media/export.projectFileInFolder": ["otherDir", "retry"],
 };
 
 /** What the space is missing for, as far as the error says. */

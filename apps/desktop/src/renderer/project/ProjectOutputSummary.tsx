@@ -33,6 +33,19 @@ export function ProjectOutputSummary(props: {
   );
 }
 
+/** The sum where the size is not known: “2 Einsätze, etwa 1 Min.”, without a duration only “2 Einsätze”. */
+function SumWithoutSize(props: { chosenCountText: string; exportDurationMs: number | null }) {
+  const { i18n } = useLingui();
+  const { chosenCountText, exportDurationMs } = props;
+  if (exportDurationMs === null) return chosenCountText;
+  const durationText = formatDurationShort(exportDurationMs, i18n.locale);
+  return (
+    <Trans comment="{chosenCountText}: “2 Einsätze”; {durationText}: estimate, such as “25 Min.”">
+      {chosenCountText}, etwa {durationText}
+    </Trans>
+  );
+}
+
 /** How many sessions are chosen, how large their exports become and, where known, how long they take. */
 function ChosenSum(props: { chosenSessions: readonly ProjectOutputSession[] }) {
   const { i18n, t } = useLingui();
@@ -42,9 +55,11 @@ function ChosenSum(props: { chosenSessions: readonly ProjectOutputSession[] }) {
     comment: "Dialog that exports all sessions: how many are chosen; size and duration follow after a comma",
     message: plural(chosenCount, { one: "# Einsatz", other: "# Einsätze" }),
   });
-  const sizeBytes = sumIfKnown(chosenSessions.map((session) => session.sizeBytes)) ?? 0;
-  const sizeText = formatOutputSize(sizeBytes, i18n.locale);
+  const sizeBytes = chosenSessions.reduce((sum, session) => sum + (session.sizeBytes ?? 0), 0);
   const exportDurationMs = sumIfKnown(chosenSessions.map((session) => session.exportDurationMs));
+  // Without montage video and originals only small files are written, whose size nobody estimates.
+  if (sizeBytes === 0) return <SumWithoutSize chosenCountText={chosenCountText} exportDurationMs={exportDurationMs} />;
+  const sizeText = formatOutputSize(sizeBytes, i18n.locale);
   if (exportDurationMs === null) {
     return (
       <Trans comment="{chosenCountText}: “2 Einsätze”; {sizeText}: estimated size, such as “3,4 GB”">

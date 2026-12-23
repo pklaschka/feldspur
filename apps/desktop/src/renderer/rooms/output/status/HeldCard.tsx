@@ -5,7 +5,7 @@ import type { SessionOutputOutcome, SessionView } from "../../../../shared/api.t
 import { getMismatchText } from "../../../errors/index.ts";
 import { Button } from "../../../ui/index.ts";
 import type { OutputRoomActions } from "../outputRoomActions.ts";
-import { StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
+import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 import styles from "./HeldCard.module.css";
 
 /** The export the originals check stopped, as the main process answered it. */
@@ -55,6 +55,8 @@ export function HeldCard(props: {
   heldOutcome: HeldOutcome;
   sessionView: SessionView;
   isExportBlocked: boolean;
+  /** Why no export can start while another session is being exported; `undefined`: none is. */
+  exportBlockedReason: string | undefined;
   actions: OutputRoomActions;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -105,6 +107,7 @@ export function HeldCard(props: {
         onExportAnyway={() => actions.startExport({ acceptOriginals: true, parentDir: heldOutcome.parentDir })}
         onDismiss={actions.dismissOutcome}
       />
+      <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
     </StatusCard>
   );
 }

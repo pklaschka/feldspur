@@ -57,8 +57,9 @@ export function getOutputRoomState(
   sessionOutputOutcome: SessionOutputOutcome | null,
 ): OutputRoomState {
   const { exportability, lastExport } = sessionOutputOverview;
-  if (exportability !== "exportable") return { kind: "nothingToExport", exportability };
+  // First of all: whatever happens to the session meanwhile, its running export must stay in sight and be cancellable.
   if (outputRun?.sessionId === sessionId) return { kind: "running", outputRun };
+  if (exportability !== "exportable") return { kind: "nothingToExport", exportability };
   if (sessionOutputOutcome && sessionOutputOutcome.kind !== "written") return { kind: "stopped", sessionOutputOutcome };
   if (!lastExport) return { kind: "neverExported" };
   if (isStale(lastExport)) return { kind: "stale", lastExport };

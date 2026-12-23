@@ -1,4 +1,5 @@
 import type { MessageDescriptor } from "@lingui/core";
+import { restoreFromWire } from "@feldspur/core/errors";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Ref } from "react";
@@ -9,7 +10,7 @@ import { Button } from "../../../ui/index.ts";
 import type { OutputRoomActions } from "../outputRoomActions.ts";
 import { formatVideoHeight } from "../outputTexts.ts";
 import { getExportFailure, type ExportFailure, type FailureWayOut } from "./failure.ts";
-import { StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
+import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 
 /** The export that failed, as the main process answered it. */
 type FailedOutcome = Extract<SessionOutputOutcome, { kind: "failed" }>;
@@ -140,6 +141,8 @@ export function FailedCard(props: {
   failedOutcome: FailedOutcome;
   exportDefaults: ExportDefaults;
   isExportBlocked: boolean;
+  /** Why no export can start while another session is being exported; `undefined`: none is. */
+  exportBlockedReason: string | undefined;
   actions: OutputRoomActions;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -162,7 +165,7 @@ export function FailedCard(props: {
           <SpaceFailureSentence missingBytes={failedOutcome.missingBytes} exportFailure={exportFailure} />
         </p>
       ) : (
-        <ErrorNote error={failedOutcome.error} isInsideAlert />
+        <ErrorNote error={restoreFromWire(failedOutcome.error)} isInsideAlert />
       )}
       <WrittenFilesNote failedOutcome={failedOutcome} />
       <StatusCardActions>
@@ -179,6 +182,7 @@ export function FailedCard(props: {
           />
         ))}
       </StatusCardActions>
+      <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
     </StatusCard>
   );
 }

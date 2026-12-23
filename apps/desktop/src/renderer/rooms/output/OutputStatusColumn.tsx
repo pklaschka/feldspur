@@ -64,6 +64,7 @@ function StoppedCard(
         heldOutcome={sessionOutputOutcome}
         sessionView={props.sessionView}
         isExportBlocked={props.isExportBlocked}
+        exportBlockedReason={props.exportBlockedReason}
         actions={actions}
         headingRef={headingRef}
       />
@@ -74,11 +75,19 @@ function StoppedCard(
         failedOutcome={sessionOutputOutcome}
         exportDefaults={props.exportDefaults}
         isExportBlocked={props.isExportBlocked}
+        exportBlockedReason={props.exportBlockedReason}
         actions={actions}
         headingRef={headingRef}
       />
     );
-  return <CancelledCard cancelledOutcome={sessionOutputOutcome} actions={actions} headingRef={headingRef} />;
+  return (
+    <CancelledCard
+      cancelledOutcome={sessionOutputOutcome}
+      exportBlockedReason={props.exportBlockedReason}
+      actions={actions}
+      headingRef={headingRef}
+    />
+  );
 }
 
 /** The card of the room's state. */

@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ExportDefaults, ProjectStore } from "@feldspur/core";
+import { createPlainDateTimeMs } from "@feldspur/core/time";
 import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hasFFmpeg, makeSyncVideo } from "../../../packages/media/test/fixtures.ts";
@@ -116,6 +117,8 @@ describe.skipIf(!hasFFmpeg())("a session with a recording", () => {
       sessionOutputDir: { parentDir: out, folderName: "2026-09-14_Testmarkt" },
       outputDirState: "ready",
       lastExport: null,
+      // The camera wrote 08:18:47 UTC, in Berlin two hours more
+      firstLinePlainDateTimeMs: createPlainDateTimeMs(2026, 9, 14, 10, 18, 47),
     });
     const getPlannedFile = (kind: string) =>
       overview.plannedExportFiles.find((plannedFile) => plannedFile.kind === kind);

@@ -46,8 +46,9 @@ import {
  * pages and reaches an export only through the page labels in the entries' text, so the hashed sources differ from 3
  * even where nothing exported changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames'
  * `scanPageIndex` (before `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources'
- * `mainImageId` (before `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`) and the further photos of a stack
- * in the entries' images joined 4 while it was unreleased.
+ * `mainImageId` (before `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack
+ * in the entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was
+ * unreleased.
  */
 export const FINGERPRINT_VERSION = 4;
 
@@ -185,8 +186,13 @@ export interface ExportStatus {
   missingFileNames: string[];
 }
 
-/** The settings of the montage video's format: they only count with a montage video then and now. */
-const FORMAT_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set(["videoHeight", "videoFps", "videoQuality"]);
+/** The settings that describe the montage video: they only count with a montage video then and now. */
+const VIDEO_DETAIL_SETTINGS: ReadonlySet<keyof ExportSettings> = new Set([
+  "videoHeight",
+  "videoFps",
+  "videoQuality",
+  "deviceTracks",
+]);
 
 /** The settings that differ between two exports, in the order of `ExportSettings`. */
 export function getSettingChanges(before: ExportSettings, now: ExportSettings): ExportSettingChange[] {
@@ -194,7 +200,7 @@ export function getSettingChanges(before: ExportSettings, now: ExportSettings): 
   const completeBefore = ExportSettings.parse(before);
   return (Object.keys(ExportSettings.shape) as (keyof ExportSettings)[])
     .filter((setting) => completeBefore[setting] !== now[setting])
-    .filter((setting) => !FORMAT_SETTINGS.has(setting) || (completeBefore.video && now.video))
+    .filter((setting) => !VIDEO_DETAIL_SETTINGS.has(setting) || (completeBefore.video && now.video))
     .map(
       (setting) =>
         // The setting's name and its two values belong together; TypeScript cannot follow that through the variable.

@@ -16,7 +16,7 @@ In welchem Zustand der Raum ist, rechnet `outputState.ts` aus Übersicht, laufen
 jede Zeile der Liste zeigt, rechnet `exportFileListRows.ts`. Beides ist rein und einzeln getestet
 (`apps/desktop/test/room-output.test.tsx`). Die Karten der Statusspalte liegen in `status/`, eine je Zustand.
 
-**Zustände** (`OutputRoomState`), in dieser Rangfolge: nichts auszugeben, Ausgabe läuft, Ausgabe hat angehalten
+**Zustände** (`OutputRoomState`), in dieser Rangfolge: Ausgabe läuft, nichts auszugeben, Ausgabe hat angehalten
 (Originalprüfung, Fehler, abgebrochen), noch nie ausgegeben, veraltet, aktuell. Dazu: Ordner nicht gewählt, Ordner
 fehlt oder ist nicht beschreibbar, Prüfung des Ordners läuft, Übersicht lädt oder lässt sich nicht laden. Alle stehen
 in der Galerie (`gallery/outputStates.tsx`, Kennungen `output-…`).

@@ -211,6 +211,11 @@ msgstr "{chosenCount, plural, one {# Einsatz ausgeben} other {# Einsätze ausgeb
 msgid "{chosenCount, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{chosenCount, plural, one {# Einsatz} other {# Einsätze}}"
 
+#. {chosenCountText}: “2 Einsätze”; {durationText}: estimate, such as “25 Min.”
+#: apps/desktop/src/renderer/project/ProjectOutputSummary.tsx
+msgid "{chosenCountText}, etwa {durationText}"
+msgstr "{chosenCountText}, etwa {durationText}"
+
 #. {chosenCountText}: “2 Einsätze”; {sizeText}: estimated size, such as “3,4 GB”
 #: apps/desktop/src/renderer/project/ProjectOutputSummary.tsx
 msgid "{chosenCountText}, etwa {sizeText}"

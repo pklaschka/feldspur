@@ -62,6 +62,12 @@ describe("Settings compared", () => {
     ]);
   });
 
+  it("names the device tracks only if a video is included then and now, since they are tracks of the video", () => {
+    expect(getSettingChanges(SETTINGS, { ...SETTINGS, video: false, deviceTracks: false })).toEqual([
+      { kind: "settingChanged", setting: "video", before: true, now: false },
+    ]);
+  });
+
   it("compares the format only if a video is included then and now", () => {
     const without = { ...SETTINGS, video: false };
     expect(getSettingChanges(without, { ...without, videoHeight: 1080 })).toEqual([]);

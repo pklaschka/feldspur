@@ -4,7 +4,7 @@ import type { SessionOutputOutcome } from "../../../../shared/api.ts";
 import { CommandButton } from "../../../ui/index.ts";
 import { OUTPUT_COMMANDS } from "../commands.ts";
 import type { OutputRoomActions } from "../outputRoomActions.ts";
-import { StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
+import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 
 /**
  * The card of a cancelled export: “Ausgabe abgebrochen.”, how many files lie in the folder and stay there, with a
@@ -13,6 +13,8 @@ import { StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx"
  */
 export function CancelledCard(props: {
   cancelledOutcome: Extract<SessionOutputOutcome, { kind: "cancelled" }>;
+  /** Why no export can start while another session is being exported; `undefined`: none is. */
+  exportBlockedReason: string | undefined;
   actions: OutputRoomActions;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -52,6 +54,7 @@ export function CancelledCard(props: {
           <Trans comment="Room “Ausgabe”: main button of a session that was exported before">Erneut ausgeben</Trans>
         </CommandButton>
       </StatusCardActions>
+      <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
     </StatusCard>
   );
 }

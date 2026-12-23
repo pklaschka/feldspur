@@ -11,7 +11,7 @@ import { MontageIdText } from "../MontageIdText.tsx";
 import type { OutputRoomActions } from "../outputRoomActions.ts";
 import { isOnlyTextChanged } from "../outputState.ts";
 import { formatEstimatedMinutes } from "../outputTexts.ts";
-import { StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";
+import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";
 import styles from "./LastExportCard.module.css";
 
 /** How many files the next export writes, and how many it handles at all (written or left in the folder). */
@@ -209,11 +209,12 @@ export function LastExportCard(props: {
       </StatusCardSection>
       <MontageIdSection sessionOutputOverview={sessionOutputOverview} lastExport={lastExport} />
       <StatusCardActions>
-        <CommandButton command={OUTPUT_COMMANDS.startExport} variant="primary" detail={props.exportBlockedReason}>
+        <CommandButton command={OUTPUT_COMMANDS.startExport} variant="primary">
           <Trans comment="Room “Ausgabe”: main button of a session that was exported before">Erneut ausgeben</Trans>
         </CommandButton>
         <CommandButton command={OUTPUT_COMMANDS.exportIntoOtherDir} />
       </StatusCardActions>
+      <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
       {isOnlyTextChanged(lastExport) && (
         <StatusCardNote>
           <RewriteAllLink

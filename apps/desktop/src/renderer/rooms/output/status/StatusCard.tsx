@@ -98,6 +98,11 @@ export function StatusCardActions(props: { children: ReactNode }) {
   return <div className={styles.actions}>{props.children}</div>;
 }
 
+/** Below the buttons of a card: why none of them can start an export right now; nothing while they can. */
+export function ExportBlockedNote(props: { exportBlockedReason: string | undefined }) {
+  return props.exportBlockedReason ? <StatusCardNote>{props.exportBlockedReason}</StatusCardNote> : null;
+}
+
 /** The small links below the status card (“Ordner zeigen”, “Prüfsummen prüfen…”), side by side. */
 export function StatusLinks(props: { children: ReactNode }) {
   return <div className={styles.links}>{props.children}</div>;

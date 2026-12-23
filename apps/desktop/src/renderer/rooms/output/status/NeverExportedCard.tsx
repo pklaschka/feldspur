@@ -6,7 +6,7 @@ import { CommandButton } from "../../../ui/index.ts";
 import { OUTPUT_COMMANDS } from "../commands.ts";
 import { MontageIdText } from "../MontageIdText.tsx";
 import { formatEstimatedMinutes } from "../outputTexts.ts";
-import { StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";
+import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";
 
 /**
  * How long the next export takes, below the button “Ausgeben”: with the montage video the estimate and why; without
@@ -84,8 +84,9 @@ export function NeverExportedCard(props: {
         </StatusCardNote>
       </StatusCardSection>
       <StatusCardActions>
-        <CommandButton command={OUTPUT_COMMANDS.startExport} variant="primary" detail={props.exportBlockedReason} />
+        <CommandButton command={OUTPUT_COMMANDS.startExport} variant="primary" />
       </StatusCardActions>
+      <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
       <NextExportDurationNote sessionOutputOverview={props.sessionOutputOverview} includesVideo={props.includesVideo} />
       {props.openPointsNote}
     </StatusCard>

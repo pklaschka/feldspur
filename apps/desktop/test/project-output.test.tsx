@@ -145,6 +145,20 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     expect(getSummary()).toBe("1 Einsatz, etwa 1 GB");
   });
 
+  it("leaves the size out when only small files are written", async () => {
+    // Given: no montage video and no originals, so nobody estimates it
+    await openDialog(
+      {},
+      {
+        ...OVERVIEW,
+        sessions: [createOutputSession({ sessionId: "session-2", sizeBytes: null, exportDurationMs: 30_000 })],
+      },
+    );
+    // Then
+    expect(getSummary()).toBe("1 Einsatz, etwa 30 Sek.");
+    expect(getRows()[0]?.textContent).toMatch(/–$/);
+  });
+
   it("says when the folder is not there, and shows another one after it was chosen", async () => {
     // Given
     let overview: ProjectOutputOverview = { ...OVERVIEW, outputDirState: "missing" };

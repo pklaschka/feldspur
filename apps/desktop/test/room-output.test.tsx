@@ -73,10 +73,11 @@ const OUTPUT_RUN: OutputRun = {
 const CANCELLED: SessionOutputOutcome = { kind: "cancelled", exportFiles: [] };
 
 describe("the state of the room", () => {
-  it("puts nothing to export first, then the running export, then one that stopped", async () => {
+  it("puts the running export first, then nothing to export, then one that stopped", async () => {
     const overview = await getOverview();
     const nothingTimed = { ...overview, exportability: "nothingTimed" as const };
-    expect(getOutputRoomState(SESSION_ID, nothingTimed, OUTPUT_RUN, CANCELLED).kind).toBe("nothingToExport");
+    expect(getOutputRoomState(SESSION_ID, nothingTimed, OUTPUT_RUN, CANCELLED).kind).toBe("running");
+    expect(getOutputRoomState(SESSION_ID, nothingTimed, null, CANCELLED).kind).toBe("nothingToExport");
     expect(getOutputRoomState(SESSION_ID, overview, OUTPUT_RUN, CANCELLED).kind).toBe("running");
     expect(getOutputRoomState(SESSION_ID, overview, null, CANCELLED).kind).toBe("stopped");
     expect(getOutputRoomState(SESSION_ID, overview, null, null).kind).toBe("neverExported");
@@ -312,6 +313,29 @@ describe("the room against the main process", () => {
     const alerts = document.querySelectorAll('main [role="alert"]');
     expect(alerts).toHaveLength(1);
     expect(alerts[0]!.textContent).toContain("Erneut versuchen");
+  });
+
+  it("says what went wrong in the words of the error, not that it was unexpected", async () => {
+    await openRoom({
+      sessionOutputOutcome: {
+        kind: "failed",
+        error: {
+          code: "media/export.outputDirMissing",
+          origin: "media/export",
+          kind: "missing",
+          params: { dir: "/Volumes/Feld/Ausgabe" },
+          message: "",
+        },
+        exportFiles: [],
+        parentDir: "/Volumes/Feld/Ausgabe",
+        missingBytes: null,
+      },
+    });
+    await settle();
+    expect(document.querySelector('main [role="alert"]')?.textContent).toContain(
+      "Feldspur findet den Ausgabeordner /Volumes/Feld/Ausgabe nicht.",
+    );
+    expect(getButton("In anderen Ordner ausgeben…")).toBeDefined();
   });
 
   it("says so when “Ordner zeigen” finds no folder", async () => {

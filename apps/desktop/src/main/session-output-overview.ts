@@ -145,9 +145,9 @@ export function getSessionOutputOverview(store: ProjectStore, sessionId: string)
     montageDurationMs,
     formsEpisodes: store.getSession(sessionId).episodes,
     sessionTranscriptLineCount: sessionTranscript.entries.length,
+    // A card between episodes has no origin; it never comes first.
     firstLinePlainDateTimeMs:
-      sessionTranscript.entries.find((transcriptEntry) => transcriptEntry.plainDateTimeMs !== undefined)
-        ?.plainDateTimeMs ?? null,
+      sessionTranscript.entries.find((transcriptEntry) => transcriptEntry.origin)?.origin?.plainDateTimeMs ?? null,
     montageVideoEstimate: {
       sizeBytes: nextSessionExport.montageVideoBytes,
       renderDurationMs: estimateMontageRenderDurationMs(montageDurationMs, getMontageFormat(settings)),

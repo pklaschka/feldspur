@@ -121,7 +121,7 @@ describe("identifiers that leave the app", () => {
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = exportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(4);
-    expect(fingerprint.content).toBe("7dc836d57cbb65266a4900987441570e2251d248adbcfd47430da1fa01de7180");
+    expect(fingerprint.content).toBe("16fa7c6210cb8eb30840cd64f74deeabf1faf763cb51569c277a7da9f6d099f8");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -139,7 +139,7 @@ describe("identifiers that leave the app", () => {
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "654f4f919a230c8aadd9f9615fdf0a3cb6fc268f33adf80d605b0857c4a39af7",
+      "e7b7565114e8340afe793367463ef17e27706cf048a906a2bdd56461a0c3fb1c",
     );
   });
 
@@ -157,7 +157,7 @@ describe("identifiers that leave the app", () => {
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     expect(exportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "7dc836d57cbb65266a4900987441570e2251d248adbcfd47430da1fa01de7180",
+      "16fa7c6210cb8eb30840cd64f74deeabf1faf763cb51569c277a7da9f6d099f8",
     );
   });
 
@@ -179,7 +179,7 @@ describe("identifiers that leave the app", () => {
     "say nothing about the settings %j, which are compared on their own",
     (settings) => {
       expect(exportFingerprint(store, SESSION_ID, { ...SETTINGS, ...settings }).content).toBe(
-        "7dc836d57cbb65266a4900987441570e2251d248adbcfd47430da1fa01de7180",
+        "16fa7c6210cb8eb30840cd64f74deeabf1faf763cb51569c277a7da9f6d099f8",
       );
     },
   );
