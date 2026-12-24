@@ -10,7 +10,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { app, BrowserWindow, crashReporter, dialog, protocol } from "electron";
 import { toMilliseconds } from "@feldspur/core/time";
-import { pruneMontageCache, removeLeftWorkDirs, setLogEnabled, setToolPaths } from "@feldspur/media";
+import { pruneMontageCache, removeOutdatedWorkDirs, setLogEnabled, setToolPaths } from "@feldspur/media";
 import { MEDIA_SCHEME } from "../shared/api.ts";
 import type { NativeTextKey } from "../shared/native-texts.ts";
 import { abortExport, isExportRunning, waitForExportRunEnd } from "./export-run.ts";
@@ -275,7 +275,7 @@ void app.whenReady().then(async () => {
   setInterval(() => autoBackup.tick(), AUTO_BACKUP_CHECK_INTERVAL_DURATION_MS).unref();
   // Clear caches of sessions not exported for a long time; an error here does no harm.
   void pruneMontageCache(getMontageCacheRoot()).catch(() => {});
-  void removeLeftWorkDirs().catch(() => {});
+  void removeOutdatedWorkDirs().catch(() => {});
 });
 
 // macOS: open a project from the Dock (“Recent”) or by double-clicking in the Finder.

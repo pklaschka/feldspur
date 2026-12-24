@@ -1,7 +1,7 @@
 /**
  * The working folder of an export in the temp directory, for stills and uncompressed sound. For a long session it holds
  * gigabytes, so it must not stay behind: `exportSession` (`export.ts`) removes its own, and at its start the app removes
- * those of an app that crashed or was killed (`removeLeftWorkDirs`).
+ * those of an app that crashed or was killed (`removeOutdatedWorkDirs`).
  */
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -38,7 +38,7 @@ function isProcessRunning(processId: number): boolean {
 }
 
 /** Removes the working folders whose app no longer runs. One whose number another program has by now stays until later. */
-export async function removeLeftWorkDirs(): Promise<void> {
+export async function removeOutdatedWorkDirs(): Promise<void> {
   const entries = await readdir(tmpdir(), { withFileTypes: true }).catch(() => []);
   for (const entry of entries) {
     const processId = WORK_DIR_NAME.exec(entry.name)?.groups?.processId;

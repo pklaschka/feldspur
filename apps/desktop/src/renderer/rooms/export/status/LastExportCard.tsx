@@ -60,7 +60,7 @@ const isMontageVideoKept = (sessionExportOverview: SessionExportOverview): boole
   );
 
 /** What the difference between the last montage ID and the one now says; an export up to v0.5.0 has no last one. */
-function MontageIdDifference(props: { lastExport: LastSessionExport }) {
+function MontageIdDifferenceSentence(props: { lastExport: LastSessionExport }) {
   const { montageId: previousMontageId, montageIdChange, staleReasons } = props.lastExport;
   if (previousMontageId === "") return null;
   if (!montageIdChange.videoBlocks && !montageIdChange.textBlock)
@@ -92,7 +92,10 @@ function MontageIdDifference(props: { lastExport: LastSessionExport }) {
 }
 
 /** What the next export writes: everything because the montage changed, only the texts, or some of the files. */
-function NextExportScope(props: { sessionExportOverview: SessionExportOverview; lastExport: LastSessionExport }) {
+function NextExportScopeSentence(props: {
+  sessionExportOverview: SessionExportOverview;
+  lastExport: LastSessionExport;
+}) {
   const { i18n } = useLingui();
   const { lastExport, sessionExportOverview } = props;
   const { fileCount, writtenFileCount } = countNextExportFiles(sessionExportOverview);
@@ -208,8 +211,8 @@ function MontageIdSection(props: { sessionExportOverview: SessionExportOverview;
     >
       <MontageIdText montageId={sessionExportOverview.montageId} previousMontageId={lastExport.montageId} />
       <StatusCardNote>
-        <MontageIdDifference lastExport={lastExport} />{" "}
-        <NextExportScope sessionExportOverview={sessionExportOverview} lastExport={lastExport} />
+        <MontageIdDifferenceSentence lastExport={lastExport} />{" "}
+        <NextExportScopeSentence sessionExportOverview={sessionExportOverview} lastExport={lastExport} />
       </StatusCardNote>
     </StatusCardSection>
   );

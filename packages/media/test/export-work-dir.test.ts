@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { createWorkDir, removeLeftWorkDirs } from "../src/export-work-dir.ts";
+import { createWorkDir, removeOutdatedWorkDirs } from "../src/export-work-dir.ts";
 
 let tempDir: string;
 beforeEach(() => {
@@ -24,15 +24,15 @@ it("removes only the working folders whose app no longer runs", async () => {
   // Given: the folder of this app, and one of an app that ended, with a still in it
   const ownWorkDir = await createWorkDir();
   const endedProcessId = spawnSync(process.execPath, ["--version"]).pid;
-  const leftWorkDir = ownWorkDir.replace(`-${process.pid}-`, `-${endedProcessId}-`);
+  const outdatedWorkDir = ownWorkDir.replace(`-${process.pid}-`, `-${endedProcessId}-`);
   // And: what is not from Feldspur, or not a working folder
   const otherDirs = ["feldspur-export-Notizen", `feldspur-export-${endedProcessId}`, "feldspur-export-day-a1b2c3"];
-  for (const dir of [leftWorkDir, ...otherDirs.map((name) => join(tempDir, name))]) mkdirSync(dir);
-  writeFileSync(join(leftWorkDir, "still.png"), "Bild");
+  for (const dir of [outdatedWorkDir, ...otherDirs.map((name) => join(tempDir, name))]) mkdirSync(dir);
+  writeFileSync(join(outdatedWorkDir, "still.png"), "Bild");
   // When
-  await removeLeftWorkDirs();
+  await removeOutdatedWorkDirs();
   // Then
-  expect(existsSync(leftWorkDir)).toBe(false);
+  expect(existsSync(outdatedWorkDir)).toBe(false);
   expect(existsSync(ownWorkDir)).toBe(true);
   expect(otherDirs.filter((name) => existsSync(join(tempDir, name)))).toEqual(otherDirs);
   expect(basename(ownWorkDir)).toMatch(/^feldspur-export-\d+-/);
