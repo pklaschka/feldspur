@@ -82,16 +82,22 @@ ${formatTrackControlDoneHtml()}
 }
 
 /** The keys of the viewer; the app shows its own sheet “Alle Tasten” instead. */
-function formatKeyboardShortcutsHtml(hasContext: boolean): string {
+function formatKeyboardShortcutsHtml({
+  hasContext,
+  hasEpisodes,
+}: {
+  hasContext: boolean;
+  hasEpisodes: boolean;
+}): string {
   return `<dialog id="keyboard-shortcuts" aria-labelledby="keyboard-shortcuts-heading">
   <div class="dialog-header"><h2 id="keyboard-shortcuts-heading">Tastenkürzel</h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE_ICON}</button></div>
   <div class="dialog-body"><dl class="keyboard-shortcut-list">
     <dt><kbd>Leertaste</kbd> <kbd>K</kbd></dt><dd>Abspielen / anhalten</dd>
-    <dt><kbd>←</kbd> <kbd>→</kbd> · <kbd>F8</kbd> <kbd>F9</kbd></dt><dd>5 Sekunden zurück / vor (wie in Feldspur)</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd> · <kbd>F8</kbd> <kbd>F9</kbd></dt><dd>5 Sekunden zurück / vor</dd>
     <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>30 Sekunden zurück / vor</dd>
-    <dt><kbd>↑</kbd> <kbd>↓</kbd> · « »</dt><dd>zur Zeile davor / danach</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd> oder die Knöpfe « »</dt><dd>zur Zeile davor / danach</dd>
     <dt><kbd>G</kbd></dt><dd>Uhrzeit tippen, etwa 1305, dann <kbd>Enter</kbd></dd>
-    <dt><kbd>N</kbd> · <kbd>Umschalt</kbd>+<kbd>N</kbd></dt><dd>nächste / vorige Episode</dd>
+    ${hasEpisodes ? "<dt><kbd>N</kbd> · <kbd>Umschalt</kbd>+<kbd>N</kbd></dt><dd>nächste / vorige Episode</dd>" : ""}
     <dt><kbd>F7</kbd> · <kbd>Umschalt</kbd>+<kbd>F7</kbd></dt><dd>langsamer / schneller</dd>
     <dt><kbd>1</kbd> … <kbd>9</kbd> · <kbd>0</kbd></dt><dd>nur diese Tonspur hören · wieder alle (nach der Freigabe der Einzelspuren)</dd>
     <dt><kbd>S</kbd> · <kbd>M</kbd></dt><dd>mit dem Zeiger über einer Gerätespur: nur diese Spur hören · diese Spur stumm</dd>
@@ -99,7 +105,7 @@ function formatKeyboardShortcutsHtml(hasContext: boolean): string {
     <dt><kbd>F</kbd></dt><dd>Vollbild an / aus (auch Doppelklick ins Video)</dd>
     <dt><kbd>T</kbd></dt><dd>Text läuft mit: an / aus</dd>
     <dt><kbd>+</kbd> <kbd>−</kbd> · Mausrad</dt><dd>Zeitleiste vergrößern / verkleinern; Umschalt+Mausrad oder Ziehen mit der mittleren Maustaste verschiebt</dd>
-    <dt><kbd>/</kbd> · <kbd>Strg</kbd>+<kbd>F</kbd></dt><dd>suchen; <kbd>Enter</kbd> nächster Treffer, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> voriger</dd>
+    <dt><kbd>/</kbd> · <kbd id="search-modifier-key">Strg</kbd>+<kbd>F</kbd></dt><dd>suchen; <kbd>Enter</kbd> nächster Treffer, <kbd>Umschalt</kbd>+<kbd>Enter</kbd> voriger</dd>
     ${hasContext ? "<dt><kbd>C</kbd></dt><dd>Kontext zeigen / schließen</dd>" : ""}
     <dt><kbd>Esc</kbd></dt><dd>Suche leeren, Fenster schließen, Vollbild verlassen</dd>
   </dl></div>
@@ -107,10 +113,15 @@ function formatKeyboardShortcutsHtml(hasContext: boolean): string {
 }
 
 /** All dialogs of the page, closed. */
-export function formatDialogsHtml(input: { mediaFileName: string; hasContext: boolean; isApp: boolean }): string {
+export function formatDialogsHtml(input: {
+  mediaFileName: string;
+  hasContext: boolean;
+  hasEpisodes: boolean;
+  isApp: boolean;
+}): string {
   return `${LIGHTBOX_HTML}
 
 ${formatTrackControlHtml(input.mediaFileName)}
 
-${input.isApp ? "" : formatKeyboardShortcutsHtml(input.hasContext)}`;
+${input.isApp ? "" : formatKeyboardShortcutsHtml(input)}`;
 }

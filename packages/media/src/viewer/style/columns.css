@@ -70,6 +70,72 @@
     }
   }
 
+  /* A phone: everything below one another, and the page itself scrolls, so that the session transcript keeps half of
+     the window at least. The picture stays in view at the top. The text comes right below it and the time line after
+     the text, as in the small window: whoever swipes over the text scrolls the text, not the page, and would never get
+     past a time line above it. On paper nothing of this applies. */
+  @media screen and (width < 600px) {
+    html,
+    body {
+      block-size: auto;
+    }
+
+    body {
+      min-block-size: 100dvh;
+      overflow: hidden auto;
+    }
+
+    .app,
+    .app[data-context="open"] {
+      --transcript-min-height: 50dvh;
+
+      display: flex;
+      flex-direction: column;
+      block-size: auto;
+      min-block-size: 100dvh;
+    }
+
+    .stage {
+      display: contents;
+    }
+
+    .video-stage:not(:fullscreen) {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      padding-block-end: var(--space-2);
+      background-color: var(--background);
+    }
+
+    .sheet {
+      flex: 1 0 var(--transcript-min-height);
+    }
+
+    .controls {
+      order: 1;
+    }
+
+    /* Where the bar breaks, the button of the menu “Ansicht” stands at the left: the menu hangs on the bar, so that
+       it never reaches out of the window. */
+    .bar {
+      position: relative;
+    }
+
+    .menu {
+      position: static;
+    }
+
+    /* The menu may be longer than what is left of the sheet, which otherwise cuts off at its edge. */
+    .sheet:has(.menu[open]) {
+      overflow: visible;
+    }
+
+    .popover {
+      inset-inline: auto var(--space-3);
+      inset-block-start: 100%;
+    }
+  }
+
   /* In every other window: the columns of the design. */
   @media (width >= 1034px) {
     .app {

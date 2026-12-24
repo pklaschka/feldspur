@@ -16,6 +16,7 @@
  * (`context-html.ts`), dialogs (`dialogs-html.ts`), data for the script (`viewer-data.ts`). Described for researchers
  * in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer (.html)”).
  */
+import { MONTAGE_MODE_EXPLANATIONS } from "../montage-mode-explanation.ts";
 import { type ImageRef, type SessionTranscript, type SessionTranscriptEntryOrigin } from "../session-transcript.ts";
 import { formatContextColumnHtml, getContextItemTargetByKey } from "./context-html.ts";
 import { formatDialogsHtml } from "./dialogs-html.ts";
@@ -102,29 +103,38 @@ ${getViewerScript()}
 }
 
 /** The facts of the session as label and value, as they stand below the timeline. */
-function getFacts({ header }: SessionTranscript, { app: isApp, mediaFileName }: ViewerOptions): [string, string][] {
-  const montageHint = isApp ? " · im Bild stehen die ersten beiden Blöcke" : "";
+function getFacts(
+  { header, plan }: SessionTranscript,
+  { app: isApp, mediaFileName }: ViewerOptions,
+): [string, string][] {
+  const { montageId, montageModeLabel } = header;
+  const montageIdHint = "im Bild stehen die ersten beiden Blöcke";
   const facts: [string, string][] = [
     ["Forschende", header.researchers.join(", ")],
     ["Referenzuhr", header.reference ?? ""],
     ["Mediendatei", isApp ? "" : mediaFileName],
-    ["Montage", `${header.montageId} · ${header.montageModeLabel}${montageHint}`],
+    [
+      "Montage",
+      isApp
+        ? `${montageId} · ${montageModeLabel} · ${montageIdHint}`
+        : // Whoever only has the file does not know the words of Feldspur.
+          `${montageId} (${montageIdHint}) · ${montageModeLabel} (${MONTAGE_MODE_EXPLANATIONS[plan.montageMode]})`,
+    ],
     ["Quellen", header.sources.join(", ")],
     ...Object.entries(header.extra).filter(([label]) => label.trim()),
   ];
   return [...facts.filter(([, value]) => value.trim()), ...(header.dataset ?? [])];
 }
 
-/** What stands above the first line, one sentence each: day, facts, and how the page is read. */
+/** What stands above the first line, one sentence each: day and facts. */
 function getMeta({ header }: SessionTranscript, facts: readonly [string, string][], isApp: boolean): string[] {
   const { place, contextCount } = header;
   return [
     `Feldtag: ${formatDisplayDate(header.date)}${place ? `, ${place}` : ""}`,
     ...facts.map(([label, value]) => `${label}: ${value}`),
     contextCount
-      ? `Kontext: ${contextCount} ${contextCount === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, im Fenster „Kontext“.`
+      ? `Kontext: ${contextCount} ${contextCount === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, unter „Kontext“.`
       : "",
-    "Am Rand steht die Uhrzeit. Ein Klick auf eine Zeile springt zur Stelle im Video.",
     isApp
       ? "Das ist eine Vorschau aus den Originalen. Zitiert wird aus der Ausgabe: Erst sie hält diesen Stand fest."
       : "",
@@ -172,7 +182,7 @@ ${formatSheetHtml({ entriesHtml, meta, contextCount: contextItems.length, isApp 
 ${contextColumnHtml}
 </div>
 
-${formatDialogsHtml({ mediaFileName: options.mediaFileName, hasContext: contextItems.length > 0, isApp })}
+${formatDialogsHtml({ mediaFileName: options.mediaFileName, hasContext: contextItems.length > 0, hasEpisodes: Boolean(sessionTranscript.episodes), isApp })}
 
 <script type="application/json" id="feldspur-daten">${json}</script>`;
   return {

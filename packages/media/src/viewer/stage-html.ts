@@ -34,7 +34,7 @@ function formatVideoHtml(mediaFileName: string, isApp: boolean): string {
       <div class="video-play" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4.5 2.5v11l9-5.5z"/></svg></div>
       <div class="video-missing">
         <b>Das Montagevideo liegt nicht neben dieser Datei.</b>
-        <p>Erwartet wird <code>${escapeHtml(mediaFileName)}</code> im selben Ordner. Das Einsatztranskript rechts lässt sich auch ohne Video lesen.</p>
+        <p>Erwartet wird <code>${escapeHtml(mediaFileName)}</code> im selben Ordner. Das Einsatztranskript lässt sich auch ohne Video lesen.</p>
         <button class="button line" type="button" id="pick-video">Videodatei wählen…</button>
       </div>
     </div>`;
@@ -90,7 +90,9 @@ ${formatLanesHeaderHtml(isApp)}
 /** What the marks of the timeline mean. */
 function formatTimelineLegendHtml(sessionTranscript: SessionTranscript, isApp: boolean): string {
   const hasDiaryEntryReferredRanges = sessionTranscript.entries.some((entry) => entry.referredRangeMontageMs);
-  return `    <div class="timeline-legend"><span><i class="legend-photo"></i>Foto</span><span><i class="legend-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="legend-hit"></i>Treffer</span><span><i class="legend-gap"></i>Zwischenzeit</span>${hasDiaryEntryReferredRanges ? '<span><i class="legend-diary-entry-referred-range"></i>Zeit, auf die sich ein Tagebucheintrag bezieht</span>' : ""}${isApp ? `<span class="legend-mix">${MIX_STATE_HTML}</span>` : ""}</div>`;
+  // The app explains the word where one sets the episodes; the file stands alone.
+  const gapLabel = !isApp && sessionTranscript.episodes ? "Zwischenzeit (Zeit zwischen den Episoden)" : "Zwischenzeit";
+  return `    <div class="timeline-legend"><span><i class="legend-photo"></i>Foto</span><span><i class="legend-diary"></i>Tagebuch</span><span id="hit-legend" hidden><i class="legend-hit"></i>Treffer</span><span><i class="legend-gap"></i>${gapLabel}</span>${hasDiaryEntryReferredRanges ? '<span><i class="legend-diary-entry-referred-range"></i>Zeit, auf die sich ein Tagebucheintrag bezieht</span>' : ""}${isApp ? `<span class="legend-mix">${MIX_STATE_HTML}</span>` : ""}</div>`;
 }
 
 /** The facts of the session below the timeline, as label and value. */

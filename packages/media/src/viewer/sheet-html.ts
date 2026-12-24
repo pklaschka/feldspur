@@ -47,13 +47,17 @@ export interface SheetInput {
   isApp: boolean;
 }
 
+/** How the page is read; below the details of the session, and not on paper. */
+const USAGE_HINT_HTML =
+  '<div class="usage-hint">Am Rand steht die Uhrzeit. Ein Klick auf eine Zeile springt zur Stelle im Video.</div>';
+
 /** The session transcript with its bar, the notes that appear over it and the way back to the current line. */
 export function formatSheetHtml({ entriesHtml, meta, contextCount, isApp }: SheetInput): string {
   return `  <main class="sheet" id="sheet" data-follows="true" aria-label="Einsatztranskript">
 ${formatSheetBarHtml(contextCount, isApp)}
     <div class="scroll" id="scroll" tabindex="-1">
       <p class="filtered" id="filtered" hidden><span id="filtered-text"></span> <button class="context-ref" type="button" id="show-all">alle zeigen</button></p>
-      <div class="meta" id="meta"${isApp ? " hidden" : ""}>${meta.map((metaLine) => `<div>${escapeHtml(metaLine)}</div>`).join("")}</div>
+      <div class="meta" id="meta"${isApp ? " hidden" : ""}>${meta.map((metaLine) => `<div>${escapeHtml(metaLine)}</div>`).join("")}${USAGE_HINT_HTML}</div>
       <ol class="transcript" id="transcript" data-line-time="plain-time">
 ${entriesHtml}
       </ol>

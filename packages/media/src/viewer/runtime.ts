@@ -444,7 +444,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     ["line", "Mitschrift", "var(--ink-2)"],
     ["diary", "Tagebuch", "var(--session-transcript-diary-color)"],
     ["photo", "Fotos", "var(--session-transcript-photo-color)"],
-    ["tech", "Beginn, Sync, Leerlauf", "var(--session-transcript-start-color)"],
+    ["tech", "Aufnahmebeginn, Uhrenabgleich, Zwischenzeiten", "var(--session-transcript-start-color)"],
   ];
   for (const [group, label, color] of GROUPS) {
     const count = entries.filter((entry) => (GROUP_OF[entry.kind] ?? entry.kind) === group).length;
@@ -1086,6 +1086,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     updateForPosition();
     if (shouldFollow) setFollow(true, true);
   }
+  /** Until the page stands for the first time: what then scrolls is decided at “Start” below. */
+  let isOpening = true;
   /** Update everything that depends on the current position: clock, playhead, episode, current line. */
   function updateForPosition() {
     // While someone types a time of day, the running one does not overwrite it.
@@ -1125,7 +1127,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       if (state.currentIndex >= 0) entries[state.currentIndex]?.item.removeAttribute("aria-current");
       state.currentIndex = current;
       if (current >= 0) entries[current]!.item.setAttribute("aria-current", "true");
-      if (state.isFollowing) scrollToCurrent(false);
+      if (state.isFollowing && !isOpening) scrollToCurrent(false);
       noteAnchor();
     }
     updateBackButton();
@@ -2384,6 +2386,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   });
 
   // ───── Start ─────
+  // The search takes both keys; the list of the keys names the one of this computer.
+  const searchModifierKey = document.getElementById("search-modifier-key");
+  if (searchModifierKey && /^(Mac|iP)/.test(navigator.platform)) searchModifierKey.textContent = "⌘";
   // An address with “#t=seconds” opens at this position (the button “Stelle kopieren” (copy position) sets it).
   const match = /^#t=(\d+)/.exec(location.hash);
   if (match) state.time = clamp(Number(match[1]));
@@ -2392,13 +2397,17 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   setView(0, DURATION_SECONDS);
   applyMix();
   updateForPosition();
-  state.scriptScrollUntil = performance.now() + 500;
-  scrollToCurrent(true);
-  void document.fonts?.ready.then(() => {
-    layoutTimeline();
-    if (isViewRestored || !state.isFollowing) return;
+  isOpening = false;
+  // At the very beginning the text stays at its top: there stand the details of the session.
+  const scrollToOpenedPosition = () => {
+    if (state.time === 0) return;
     state.scriptScrollUntil = performance.now() + 500;
     scrollToCurrent(true);
+  };
+  scrollToOpenedPosition();
+  void document.fonts?.ready.then(() => {
+    layoutTimeline();
+    if (!isViewRestored && state.isFollowing) scrollToOpenedPosition();
   });
   // Already granted once? Then only ask briefly (Chrome, Edge).
   if (!host && controllable.length >= 2 && "showOpenFilePicker" in window && canUseEngine())

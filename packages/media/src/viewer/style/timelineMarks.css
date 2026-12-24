@@ -146,4 +146,9 @@
 
     grid-template-columns: max(calc(var(--label-width) - var(--space-2)), var(--facts-label-min-width)) minmax(0, 1fr);
   }
+
+  /* The file explains the montage ID and the kind of montage here: that line is never cut. */
+  [data-viewer-variant="standalone"] .facts dd.tabular-digits {
+    white-space: normal;
+  }
 }

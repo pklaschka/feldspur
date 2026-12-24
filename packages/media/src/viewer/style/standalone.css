@@ -42,6 +42,11 @@
       flex: 1 1 0;
       min-block-size: 0;
       block-size: auto;
+
+      /* On a phone the page scrolls (`columns.css`): as high as its parts. */
+      @media screen and (width < 600px) {
+        flex: 1 0 auto;
+      }
     }
 
     /* The head: what the head of the app's window says about the session, and whose file this is. */
@@ -112,6 +117,10 @@
         color: var(--muted);
         font-size: var(--text-label);
       }
+    }
+
+    & .kind i {
+      flex: none;
     }
 
     & .segmented {
@@ -356,6 +365,10 @@
     .scroll,
     .context-list {
       overflow: visible;
+    }
+
+    .usage-hint {
+      display: none;
     }
 
     /* The facts of the session, which on the screen stand under the time line. */

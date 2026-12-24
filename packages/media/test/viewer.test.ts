@@ -406,6 +406,36 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       };
     };
 
+    it("explains in the file what people without Feldspur cannot know, once", () => {
+      // Given: the HTML file of a session without episodes
+      const { body, sessionTranscript } = getFile();
+      const { montageId } = sessionTranscript.header;
+      // Then: the facts below the time line and above the first line explain the montage ID and the kind of montage
+      const montage = `${montageId} (im Bild stehen die ersten beiden Blöcke) · Echtzeit (ungeschnitten, so lang wie der Einsatz)`;
+      expect(body).toContain(`<dt>Montage</dt><dd class="tabular-digits">${montage}</dd>`);
+      expect(body).toContain(`<div>Montage: ${montage}</div>`);
+      // Then: nothing refers to the app, or to a place where the text only stands in a wide window
+      expect(body).not.toContain("wie in Feldspur");
+      expect(body).toContain("Das Einsatztranskript lässt sich auch ohne Video lesen.");
+      expect(body).toContain("<kbd>↓</kbd> oder die Knöpfe « »</dt>");
+    });
+
+    it("names the keys for episodes only in a session that has some", () => {
+      const sessionTranscript = createSessionTranscript(store, sessionId);
+      const options = { mediaFileName: "x.mp4", stills: new Map() };
+      const getBody = (episodes: boolean) => getViewerParts({ ...sessionTranscript, episodes }, options).body;
+      expect(getBody(false)).not.toContain("nächste / vorige Episode");
+      expect(getBody(true)).toContain("nächste / vorige Episode");
+      expect(getBody(true)).toContain("Zwischenzeit (Zeit zwischen den Episoden)</span>");
+    });
+
+    it("does not print how the page is used on the screen", () => {
+      const { body } = getFile();
+      expect(body).toContain('<div class="usage-hint">Am Rand steht die Uhrzeit. Ein Klick auf eine Zeile');
+      const printRules = VIEWER_CSS.slice(VIEWER_CSS.lastIndexOf("@media print"));
+      expect(printRules.replace(/\s/g, "")).toContain(".usage-hint{display:none;}");
+    });
+
     it("has « » as steps by line and the time of day as a field", () => {
       const { body } = getFile();
       expect(body).toContain(

@@ -192,8 +192,9 @@ function showViewer(
   lineSecondsList: readonly number[] = LINE_SECONDS,
   diaryEntryReferredRanges: ViewerData["diaryEntryReferredRanges"] = [DIARY_ENTRY_REFERRED_RANGE],
   firstLineText = "Zeile 1",
+  fileOnlyHtml = "",
 ): ShownViewer {
-  document.body.innerHTML = getAppBodyHtml();
+  document.body.innerHTML = getAppBodyHtml() + fileOnlyHtml;
   const segments = SEGMENTS_BY_CUT[cut];
   const [sessionStartText, sessionEndText] = formatSessionEdges(
     segments.map(({ c0, c1 }) => ({ startPlainDateTimeMs: c0, endPlainDateTimeMs: c1 })),
@@ -333,11 +334,12 @@ describe("Viewer: buttons « » and the timeline", () => {
   });
 
   it("puts the text right in browsers that never say that scrolling ended", () => {
-    // Given: a text pane 1000 px high; the DOM stand-in has no `scrollend`, like Safari before 26.2
+    // Given: a text pane 1000 px high, scrolled down; the DOM stand-in has no `scrollend`, like Safari before 26.2
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     const { viewer } = showViewer();
     const scroller = getElement("scroll");
     vi.spyOn(scroller, "clientHeight", "get").mockReturnValue(1000);
+    scroller.scrollTop = 300;
     const scrollTo = vi.spyOn(scroller, "scrollTo").mockImplementation(() => {});
     // When: the text scrolls smoothly to the next line, but does not arrive
     viewer.seek(60, { shouldFollow: true });
@@ -838,6 +840,46 @@ describe("Viewer in the app: folded search", () => {
     searchQuery.dispatchEvent(new Event("search", { bubbles: true }));
     await vi.waitFor(() => expect(searchField.hidden).toBe(true));
     expect(document.activeElement).toBe(getElement("search-button"));
+  });
+});
+
+describe("Viewer: opening", () => {
+  /** Lays the lines far below the top edge of the text, as details of the session above them do. */
+  const layLinesBelowTheView = () =>
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, this.classList.contains("transcript-line") ? 500 : 0, 300, 20);
+    });
+
+  it.each`
+    hash        | hasScrolled | circumstance
+    ${""}       | ${false}    | ${"at the beginning the details above the first line stay in view"}
+    ${"#t=450"} | ${true}     | ${"an address with a position brings its line into view"}
+  `("$circumstance", ({ hash, hasScrolled }: { hash: string; hasScrolled: boolean }) => {
+    // Given: a page whose lines begin below the view
+    const layout = layLinesBelowTheView();
+    onTestFinished(() => {
+      layout.mockRestore();
+      location.hash = "";
+    });
+    location.hash = hash;
+    // When: it opens
+    showViewer();
+    // Then
+    expect(getElement("scroll").scrollTop > 0).toBe(hasScrolled);
+  });
+
+  it.each`
+    platform      | keyName
+    ${"MacIntel"} | ${"⌘"}
+    ${"Win32"}    | ${"Strg"}
+  `("names the key of the search as on $platform", ({ platform, keyName }: { platform: string; keyName: string }) => {
+    // Given: the list of the keys, which only the HTML file has
+    vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
+    onTestFinished(() => void vi.restoreAllMocks());
+    // When: the page opens
+    showViewer("realtime", {}, undefined, undefined, undefined, '<kbd id="search-modifier-key">Strg</kbd>');
+    // Then
+    expect(getElement("search-modifier-key").textContent).toBe(keyName);
   });
 });
 
