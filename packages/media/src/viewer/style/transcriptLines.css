@@ -7,8 +7,6 @@
   :root {
     /* Measures of the design that only this part knows. */
     --line-padding-block: 7px;
-    --line-time-width: 60px;
-    --line-time-narrow-width: 52px;
     --line-leading: 1.5em;
     --edit-width: calc(7 * var(--grid));
     --band-height: calc(7 * var(--grid));
@@ -18,7 +16,8 @@
 
   /* A line: time of day, the text behind its short label, and at the right the room of the pen. */
   .transcript-line {
-    --time-column-width: var(--line-time-width);
+    /* “10:41:07 Uhr” on one line, in every size of the text: counted here, where `--text-small` is the chosen one. */
+    --time-column-width: calc(5.6 * var(--text-small));
 
     position: relative;
     grid-template-columns: var(--time-column-width) minmax(0, 72ch);
@@ -43,14 +42,19 @@
   /* A narrow sheet (context open in a small window): the text keeps its width, the margins give way. */
   @container (inline-size < 340px) {
     .transcript-line {
-      --time-column-width: var(--line-time-narrow-width);
-
       column-gap: var(--space-1);
       padding-inline: var(--space-3) calc(var(--space-2) + var(--edit-width));
 
       & .edit {
         inset-inline-end: var(--space-1);
       }
+    }
+  }
+
+  /* The band keeps its times whole, “10:02 – 10:58 Uhr”: in a narrow sheet the small map beside them gives way. */
+  @container (inline-size < 360px) {
+    .kind-episode {
+      --where-width: 44px;
     }
   }
 
@@ -147,7 +151,7 @@
     }
   }
 
-  /* An episode's band: small capitals on the sunken ground, the episode's place in the session at its right. The
+  /* An episode's band: its name in small capitals on the sunken ground, the episode's place in the session at its right. The
      time button lies over the whole band, so the band is what jumps. */
   .kind-episode {
     position: sticky;
@@ -162,7 +166,6 @@
     font-weight: var(--weight-strong);
     font-size: var(--text-label);
     letter-spacing: 0.05em;
-    text-transform: uppercase;
     box-shadow: 0 var(--hairline) 0 var(--line);
 
     &:hover,
@@ -188,10 +191,12 @@
       gap: var(--space-2);
     }
 
+    /* Only the name is set in capitals: the times beside it end on “Uhr”, not “UHR”. */
     & h2 {
       color: inherit;
       font: inherit;
       letter-spacing: inherit;
+      text-transform: uppercase;
 
       &::after {
         content: "·";

@@ -10,9 +10,12 @@ import type { OverlayFrame } from "@feldspur/media";
  * MESZ”.
  *
  * @param timeZone Time zone of the session (IANA name).
+ * @param clockWord What stands behind the time of day, with its space: “ Uhr” in the preview. The montage video has
+ *   nothing there: its pictures stay as they are in videos already cited.
  */
 export function createMomentFormatter(
   timeZone: string,
+  clockWord = "",
 ): (overlayFrame: Pick<OverlayFrame, "kind" | "plainDateTimeMs">) => string {
   const dateTimeFormat = new Intl.DateTimeFormat("de", {
     timeZone,
@@ -29,6 +32,6 @@ export function createMomentFormatter(
       kind === "card"
         ? `≈ ${toPlainTimeString(plainDateTimeMs, { smallestUnit: "minute" })}`
         : toPlainTimeString(plainDateTimeMs);
-    return `${getPart("day")}.${getPart("month")}.${getPart("year")}, ${plainTimeText} ${getPart("timeZoneName")}`;
+    return `${getPart("day")}.${getPart("month")}.${getPart("year")}, ${plainTimeText}${clockWord} ${getPart("timeZoneName")}`;
   };
 }

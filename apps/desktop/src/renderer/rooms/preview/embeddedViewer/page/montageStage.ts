@@ -8,6 +8,7 @@
  * The tags are elements of the page, not part of the picture: they keep one size for reading, however large the
  * picture is, also in full screen. Their look stands in `stageTags.css`.
  */
+import { CLOCK_WORD_ON_SCREEN, toLineTextWithClockWord, toTextWithClockWord } from "@feldspur/media/clock-word";
 import { getMontageLayout, getVideoTiles, MAX_TILES, type Box, type MontageLayout } from "@feldspur/media/layout";
 import type { MontagePreview, MontagePreviewMedia, MontagePreviewShot } from "../../../../../shared/api.ts";
 import { createMomentFormatter, getOverlayFrameAt } from "../../../../montage/index.ts";
@@ -28,6 +29,18 @@ const VIDEOS_WITHOUT_CELL_EXPLANATION = `Das Bild zeigt höchstens ${MAX_TILES} 
 export function formatRecordingTag(montagePreviewMediaLabel: string): string {
   const [shortLabel = "", ...deviceWords] = montagePreviewMediaLabel.split(" ");
   return deviceWords.length > 0 ? `${shortLabel} · ${deviceWords.join(" ")}` : shortLabel;
+}
+
+/**
+ * The text on the card of a skipped gap, with “Uhr” behind its times of day: “10:58:00–11:40:00 Uhr” in its first line,
+ * below it what the session transcript says about the gap, durations among it.
+ */
+function formatCardText(cardBody: string): string {
+  const [plainTimesText = "", ...gapTextLines] = cardBody.split("\n");
+  return [
+    toTextWithClockWord(plainTimesText, "screen"),
+    ...gapTextLines.map((gapTextLine) => toLineTextWithClockWord({ kind: "card", body: gapTextLine }, "screen")),
+  ].join("\n");
 }
 
 /** The whole picture as the area the videos share: the preview has no bars above and below them. */
@@ -56,7 +69,7 @@ export class MontageStage {
   constructor(stageElement: HTMLElement, montagePreview: MontagePreview) {
     this.#montagePreview = montagePreview;
     this.#stageLayout = getStageLayout(getMontageLayout(montagePreview.format));
-    this.#formatMoment = createMomentFormatter(montagePreview.header.timeZone);
+    this.#formatMoment = createMomentFormatter(montagePreview.header.timeZone, CLOCK_WORD_ON_SCREEN);
     const stageTagsElement = this.#createElement(stageElement.ownerDocument, "div", "stage-tags");
     this.#plainTimeTagElement = this.#createElement(
       stageElement.ownerDocument,
@@ -200,7 +213,7 @@ export class MontageStage {
     if (montagePreviewShot.kind === "card") {
       messageElement.append(
         this.#createElement(frameDocument, "b", "stage-message-title", montagePreviewShot.title),
-        this.#createElement(frameDocument, "span", "stage-message-text", montagePreviewShot.body),
+        this.#createElement(frameDocument, "span", "stage-message-text", formatCardText(montagePreviewShot.body)),
       );
       return [messageElement];
     }

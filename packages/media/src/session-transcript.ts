@@ -159,7 +159,8 @@ export interface SessionTranscriptContext {
   key: string;
   position: number;
   /**
-   * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed (for searching in MAXQDA).
+   * Bold: “Kontext · Karte 2: Standplan”. The wording “Kontext · ” at the beginning is fixed: it goes into the montage ID.
+   * The document writes “Kontext: Karte 2: Standplan”, as the diary entries that refer to it do (`f4-transcript.ts`).
    */
   head: string;
   /** Grey after it: location, person, created, noted, mentioned at. */

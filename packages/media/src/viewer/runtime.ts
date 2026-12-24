@@ -262,6 +262,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   };
   const toPlainTimeString = (plainDateTimeMs: number, withSeconds = true) =>
     new Date(plainDateTimeMs).toISOString().slice(11, withSeconds ? 19 : 16);
+  /**
+   * The word behind a time of day, behind a space that does not break; once at the end of a span. Not at the ruler,
+   * which is a scale, and never in the time of day field. The same as `CLOCK_WORD_ON_SCREEN` (`clock-word.ts`): the
+   * script embedded in the HTML file can refer to nothing outside of it.
+   */
+  const CLOCK_WORD = "\u00a0Uhr";
   const DAY_MS = 86_400_000;
   /** “14.09.”: the day of a moment, where a session runs past midnight. */
   const formatDay = (plainDateTimeMs: number) => {
@@ -364,8 +370,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   );
 
   /**
-   * A text as the search compares it: without case and accents, “ß” as “ss” (as the searches of the app do). One
-   * letter can become two or none, so `starts` and `ends` say for each character where its letter stands in the text.
+   * A text as the search compares it: without case and accents, “ß” as “ss” (as the searches of the app do), the space
+   * that does not break before “Uhr” as the one people type. One letter can become two or none, so `starts` and `ends` say for each character where its letter stands in the text.
    */
   interface SearchableText {
     folded: string;
@@ -379,7 +385,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const searchableText: SearchableText = { folded: "", starts: [], ends: [] };
     // A letter with the accents that follow it as characters of their own (names from a Mac are written so).
     for (const { 0: letter, index } of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
-      const foldedLetter = letter.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
+      const foldedLetter = letter
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .toLowerCase()
+        .replace(/ß/g, "ss")
+        .replace(/\u00a0/g, " ");
       searchableText.folded += foldedLetter;
       for (let unitIndex = 0; unitIndex < foldedLetter.length; unitIndex++) {
         searchableText.starts.push(index);
@@ -601,14 +612,15 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     segmentElement.style.width = `calc(${formatPercent((segment.m1 - segment.m0) / 1000)} - 2px)`;
     if (isEpisode) {
       (segmentElement as HTMLButtonElement).type = "button";
-      segmentElement.title = `${segment.n ? `Episode ${segment.n}` : "Aufnahmen"}: ${toPlainTimeString(segment.c0)}–${toPlainTimeString(segment.c1)}`;
+      segmentElement.title = `${segment.n ? `Episode ${segment.n}` : "Aufnahmen"}: ${toPlainTimeString(segment.c0)}–${toPlainTimeString(segment.c1)}${CLOCK_WORD}`;
       segmentElement.addEventListener("click", (event) => {
         event.stopPropagation();
         seek(segment.m0 / 1000, { shouldFollow: true });
       });
       segmentElement.dataset.m0 = String(segment.m0);
       segmentElement.dataset.m1 = String(segment.m1);
-    } else segmentElement.title = `Zwischenzeit ${toPlainTimeString(segment.c0)}–${toPlainTimeString(segment.c1)}`;
+    } else
+      segmentElement.title = `Zwischenzeit ${toPlainTimeString(segment.c0)}–${toPlainTimeString(segment.c1)}${CLOCK_WORD}`;
     episodeTrack.append(segmentElement);
   }
   // The time a diary entry refers to, as a bar that fades out towards its start; below the marks.
@@ -617,14 +629,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     spanElement.style.left = formatPercent(diaryEntryReferredRange.m0 / 1000);
     spanElement.style.width = formatPercent((diaryEntryReferredRange.m1 - diaryEntryReferredRange.m0) / 1000);
     // The entry's own times: the edges of the bar may lie on a card, where the time of day stands still.
-    spanElement.title = `Tagebucheintrag bezieht sich auf ${toPlainTimeString(diaryEntryReferredRange.c0, false)}–${toPlainTimeString(diaryEntryReferredRange.c1, false)}`;
+    spanElement.title = `Tagebucheintrag bezieht sich auf ${toPlainTimeString(diaryEntryReferredRange.c0, false)}–${toPlainTimeString(diaryEntryReferredRange.c1, false)}${CLOCK_WORD}`;
     getElement("marks").append(spanElement);
   }
   for (const entry of entries) {
     if (entry.kind !== "photo" && entry.kind !== "diary") continue;
     const tickMark = createElement("i", `tick ${entry.kind}`);
     tickMark.style.left = formatPercent(entry.time);
-    tickMark.title = `${entry.item.querySelector(".line-title")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${toPlainTimeStringAt(entry.time, false)}`;
+    tickMark.title = `${entry.item.querySelector(".line-title")?.textContent?.replace(/:\s*$/, "") ?? ""} · ${toPlainTimeStringAt(entry.time, false)}${CLOCK_WORD}`;
     getElement("marks").append(tickMark);
   }
   const AUDIO_ICON_PATH = "M8 2.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4.5a2 2 0 0 1 2-2ZM4 8a4 4 0 0 0 8 0M8 12v2.5";
@@ -687,7 +699,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       const clipElement = createElement("div", "clip");
       clipElement.style.left = formatPercent(clip.m0 / 1000);
       clipElement.style.width = formatPercent((clip.m1 - clip.m0) / 1000);
-      clipElement.title = `${clip.label} · ${clip.file} · ${toPlainTimeStringAt(clip.m0 / 1000)}–${toPlainTimeStringAt(clip.m1 / 1000 - 0.001)}`;
+      clipElement.title = `${clip.label} · ${clip.file} · ${toPlainTimeStringAt(clip.m0 / 1000)}–${toPlainTimeStringAt(clip.m1 / 1000 - 0.001)}${CLOCK_WORD}`;
       if (clip.w && clip.ws) {
         // Envelope of the recording; only the visible section is drawn (drawWaves).
         const binary = atob(clip.w);
@@ -922,7 +934,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const time = getTimeAtPointer(event);
     tip.style.display = "block";
     tip.style.left = `${state.labelWidth + ((time - state.viewFrom) / (state.viewTo - state.viewFrom)) * state.trackWidth}px`;
-    tip.textContent = `${toPlainTimeStringAt(time)} · Video ${formatVideoTime(time)}`;
+    tip.textContent = `${toPlainTimeStringAt(time)}${CLOCK_WORD} · Video ${formatVideoTime(time)}`;
   });
   function endDrag() {
     drag = null;
@@ -1127,7 +1139,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     seekSlider.value = String(Math.floor(state.time));
     seekSlider.setAttribute(
       "aria-valuetext",
-      `Uhrzeit ${toPlainTimeStringAt(state.time)}, Video ${formatVideoTime(state.time)}`,
+      `${toPlainTimeStringAt(state.time)}${CLOCK_WORD}, Video ${formatVideoTime(state.time)}`,
     );
     placeHead();
     const montageMs = toMontageMs(state.time);
@@ -1255,7 +1267,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     const isOutOfView = top + item.offsetHeight < 30 || top > scroller.clientHeight - 10;
     button.classList.toggle("show", !state.isFollowing && isOutOfView);
     button.dataset.dir = top < 0 ? "up" : "down";
-    getElement("back-text").textContent = `· ${toPlainTimeStringAt(state.time)}`;
+    getElement("back-text").textContent = `· ${toPlainTimeStringAt(state.time)}${CLOCK_WORD}`;
   }
   // Following ends only when someone scrolls themselves (wheel, finger, scroll bar, page keys).
   let userAt = -1e9;
@@ -1421,7 +1433,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       seek(isNearerToStart(typedPlainTime.fromDayStartMs, first.c0, last.c1) ? 0 : DURATION_SECONDS, {
         shouldFollow: true,
       });
-      showToast(`Der Einsatz läuft von ${viewerData.sessionStartText} bis ${viewerData.sessionEndText}.`);
+      showToast(`Der Einsatz läuft von ${viewerData.sessionStartText} bis ${viewerData.sessionEndText}${CLOCK_WORD}.`);
     } else {
       // The message about the time typed before does not fit any more.
       hideToast();
@@ -1433,7 +1445,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       const reachedPlainDateTimeMs = getPlainDateTimeMsAt(state.time);
       if (reachedPlainDateTimeMs - targetPlainDateTimeMs >= 1000)
         showToast(
-          `${toPlainTimeString(targetPlainDateTimeMs, false)} liegt in einer Zwischenzeit. Weiter bei ${toPlainTimeString(reachedPlainDateTimeMs, false)}.`,
+          `${toPlainTimeString(targetPlainDateTimeMs, false)}${CLOCK_WORD} liegt in einer Zwischenzeit. Weiter bei ${toPlainTimeString(reachedPlainDateTimeMs, false)}${CLOCK_WORD}.`,
         );
     }
     plainTimeInput.value = toPlainTimeStringAt(state.time);
@@ -1528,7 +1540,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     getElement("toast").classList.remove("show");
   }
   getElement("copy").addEventListener("click", async () => {
-    const citation = `${viewerData.title} ${viewerData.date} · Uhrzeit ${toPlainTimeStringAt(state.time)} · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
+    // With a plain space before “Uhr”: the text goes into other documents, where one that does not break is not found
+    // by a search for “10:41:07 Uhr”.
+    const citation = `${viewerData.title} ${viewerData.date} · ${toPlainTimeStringAt(state.time)} Uhr · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
     try {
       history.replaceState(null, "", `#t=${Math.floor(state.time)}`);
     } catch {

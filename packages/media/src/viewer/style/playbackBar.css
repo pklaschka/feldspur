@@ -12,6 +12,7 @@
     --slider-thumb-size: 14px;
     --slider-thumb-border-width: 1.5px;
     --slider-width: 64px;
+    --slider-min-width: 36px;
     --press-shift: 1px;
   }
 
@@ -64,9 +65,22 @@
     /* The ring of the field must not be cut. */
     overflow: visible;
 
-    & small,
     & #current-video-position > .wide-only:first-child {
       display: none;
+    }
+  }
+
+  /* The time of day in its field, and “Uhr” behind it. */
+  .current-plain-time-field {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+
+    & small {
+      display: inline;
+      color: var(--muted);
+      font-size: var(--text-small);
     }
   }
 
@@ -117,7 +131,13 @@
     gap: 0.3em;
   }
 
+  /* Where the bar has too little room, the slider gets shorter before a control falls into a second row. */
   .volume {
+    --mute-width: calc(var(--control-height) + var(--space-1));
+
+    flex: 1 1 calc(var(--mute-width) + var(--slider-min-width));
+    min-inline-size: 0;
+    max-inline-size: calc(var(--mute-width) + var(--slider-width));
     gap: 0;
     color: var(--ink-2);
 
@@ -125,7 +145,8 @@
       --volume: 100%; /* Until the viewer's script says otherwise: the volume a montage starts with. */
 
       appearance: none;
-      inline-size: var(--slider-width);
+      flex: 1 1 0;
+      min-inline-size: 0;
       block-size: var(--slider-thumb-size);
       margin: 0 var(--space-1) 0 0;
       background: none;
@@ -177,6 +198,13 @@
     #previous-line,
     #next-line {
       display: inline-flex;
+    }
+  }
+
+  /* A phone of 360 px takes the bar in one row with the controls closer together. */
+  @media (width < 600px) {
+    .transport {
+      column-gap: var(--space-1);
     }
   }
 

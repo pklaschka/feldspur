@@ -2,15 +2,18 @@
  * The left half of the viewer's page (`html.ts`) as HTML: title, video, playback bar and timeline. The IDs are the
  * interface to `runtime.ts` and `style.ts`.
  */
+import { CLOCK_WORD_ON_SCREEN } from "../clock-word.ts";
 import type { SessionTranscript } from "../session-transcript.ts";
 import APP_ICON_SVG from "./app-icon.svg?raw";
 import { ICON, escapeHtml, formatKeyTooltipAttributes, formatSvg } from "./html-parts.ts";
 import { formatDisplayDate, formatSessionEdges } from "./viewer-data.ts";
 import type { ViewerOptions } from "./viewer-options.ts";
 
-/** “09:57 – 13:42”: start and end of the montage as time of day. */
-const formatSessionRange = (plan: SessionTranscript["plan"]): string =>
-  formatSessionEdges(plan.segments).filter(Boolean).join(" – ");
+/** “09:57 – 13:42 Uhr”: start and end of the montage as time of day; empty while nothing lies on the time axis. */
+function formatSessionRange({ segments }: SessionTranscript["plan"]): string {
+  const [startText, endText] = formatSessionEdges(segments);
+  return startText && `${startText} – ${endText}${CLOCK_WORD_ON_SCREEN}`;
+}
 
 /**
  * The head of the HTML file: symbol, title, day and place of the session. The file stands alone in a browser window;
@@ -46,7 +49,7 @@ function formatPlaybackBarHtml(isApp: boolean): string {
       <button class="play" id="play" type="button" data-viewer-action="togglePlayback" aria-label="Abspielen" ${formatKeyTooltipAttributes("Abspielen (Leertaste)", "Abspielen ", ["Leertaste"])}><svg viewBox="0 0 16 16" id="play-icon"><path d="M4.5 2.5v11l9-5.5z"/></svg></button>
       <button class="button icon" id="previous-line" type="button" data-viewer-action="showPreviousLine" aria-label="Zur vorigen Zeile" ${formatKeyTooltipAttributes("Zur vorigen Zeile (Pfeil nach oben)", "Zur vorigen Zeile ", ["↑"])}>${formatSvg("M7.5 4 3.5 8l4 4M12.5 4l-4 4 4 4")}</button>
       <button class="button icon" id="next-line" type="button" data-viewer-action="showNextLine" aria-label="Zur nächsten Zeile" ${formatKeyTooltipAttributes("Zur nächsten Zeile (Pfeil nach unten)", "Zur nächsten Zeile ", ["↓"])}>${formatSvg("m8.5 4 4 4-4 4M3.5 4l4 4-4 4")}</button>
-      <div class="current-position"><input class="tabular-digits" id="current-plain-time" type="text" inputmode="numeric" size="8" maxlength="8" autocomplete="off" spellcheck="false" data-viewer-action="focusPlainTime" aria-label="Uhrzeit" ${formatKeyTooltipAttributes("Uhrzeit tippen, etwa 1305, dann Enter", "Uhrzeit tippen, etwa 1305, dann ", ["Enter"])}><span class="visually-hidden" id="current-plain-time-error"></span><small>Uhrzeit</small><span class="tabular-digits" id="current-video-position"><span class="wide-only">Video </span><span id="current-video-time"></span><span class="wide-only" id="video-duration"></span></span></div>
+      <div class="current-position"><span class="current-plain-time-field"><input class="tabular-digits" id="current-plain-time" type="text" inputmode="numeric" size="8" maxlength="8" autocomplete="off" spellcheck="false" data-viewer-action="focusPlainTime" aria-label="Uhrzeit" ${formatKeyTooltipAttributes("Uhrzeit tippen, etwa 1305, dann Enter", "Uhrzeit tippen, etwa 1305, dann ", ["Enter"])}><span class="visually-hidden" id="current-plain-time-error"></span><small>Uhr</small></span><span class="tabular-digits" id="current-video-position"><span class="wide-only">Video </span><span id="current-video-time"></span><span class="wide-only" id="video-duration"></span></span></div>
       <button class="button icon" id="copy" type="button"${isApp ? " hidden" : ""} aria-label="Stelle kopieren" title="Stelle kopieren (Uhrzeit, Zeitmarke, Montage-ID)">${formatSvg("M5.5 5.5V3.8a1.3 1.3 0 0 1 1.3-1.3h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3h-1.7M3.8 5.5h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3H3.8a1.3 1.3 0 0 1-1.3-1.3V6.8a1.3 1.3 0 0 1 1.3-1.3Z")}</button>
       <button class="button only-narrow" id="tracks-button" type="button" aria-expanded="false">${formatSvg(ICON.audio!)}<span class="narrow-hidden">Tonspuren</span></button>
       <button class="button tabular-digits" id="rate" type="button" ${formatKeyTooltipAttributes("Tempo (F7 langsamer, Umschalt+F7 schneller)", "Tempo: ", ["F7"], " langsamer, ", ["Umschalt", "F7"], " schneller")}><span class="narrow-hidden">Tempo </span><span id="rate-value">1,0×</span></button>

@@ -284,7 +284,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       expect(photoDetails[2]).toBe(photoDetails[1]);
       // And: the diary entry carries the app's label and its times in a few words
       expect(body).toMatch(
-        /<span class="line-title" title="Tagebuch T-01[^"]*"><span class="source source-diary">T-01 · 1<\/span><\/span> <span class="inline-plain-time tabular-digits">notiert 10:16, bezieht sich auf \d\d:\d\d – 10:16<\/span>/,
+        /<span class="line-title" title="Tagebuch T-01[^"]*"><span class="source source-diary">T-01 · 1<\/span><\/span> <span class="inline-plain-time tabular-digits">notiert 10:16\u00a0Uhr, bezieht sich auf \d\d:\d\d – 10:16\u00a0Uhr<\/span>/,
       );
       // And: the start of a recording names its file
       expect(body).toMatch(/<span class="source source-audio">A-01<\/span> Audio ZOOM0001\.m4a beginnt<\/span>/);
@@ -468,7 +468,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       const last = sessionTranscript.plan.segments.at(-1)!;
       const toMinutes = (plainDateTimeMs: number) => new Date(plainDateTimeMs).toISOString().slice(11, 16);
       expect(body).toContain(
-        `id="session-range" title="Anfang und Ende des Einsatzes">${toMinutes(first.startPlainDateTimeMs)} – ${toMinutes(last.endPlainDateTimeMs)}</span>`,
+        `id="session-range" title="Anfang und Ende des Einsatzes">${toMinutes(first.startPlainDateTimeMs)} – ${toMinutes(last.endPlainDateTimeMs)}\u00a0Uhr</span>`,
       );
       // Within one minute only the seconds tell start and end apart
       const shortSegment = { ...first, endPlainDateTimeMs: first.startPlainDateTimeMs + 200 };
@@ -477,7 +477,7 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
         plan: { ...sessionTranscript.plan, segments: [shortSegment] },
       };
       expect(getViewerParts(shortSessionTranscript, { mediaFileName: "x.mp4", stills: new Map() }).body).toMatch(
-        /id="session-range"[^>]*>\d\d:\d\d:\d\d – \d\d:\d\d:\d\d<\/span>/,
+        /id="session-range"[^>]*>\d\d:\d\d:\d\d – \d\d:\d\d:\d\d\u00a0Uhr<\/span>/,
       );
       // The reference clock is a mark on its track now, not an entry of the legend
       expect(/<div class="timeline-legend">.*?<\/div>/s.exec(body)![0]).not.toContain("Referenzuhr");

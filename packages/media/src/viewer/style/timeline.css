@@ -133,7 +133,8 @@
 
   .zoom {
     inset-block-start: calc((var(--timeline-head-height) - var(--target)) / 2);
-    gap: var(--label-gap);
+    /* Close together: “09:57 – 13:42 Uhr” stands on one line also in the narrow column of labels. */
+    gap: var(--space-1);
 
     & .button.small {
       min-inline-size: var(--target);
@@ -152,13 +153,13 @@
     /* “Alles” comes and goes with the zoom; behind the span, so the span does not move. */
     & #zoom-all {
       order: 1;
-      padding: 0 var(--space-2);
+      padding: 0 var(--space-1);
       color: var(--ink-2);
     }
 
     & .session-range {
       display: inline;
-      margin-inline-start: var(--space-1);
+      margin-inline-start: 0;
       color: var(--muted);
       font-size: var(--text-label);
       line-height: var(--leading-tight);

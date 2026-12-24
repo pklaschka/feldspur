@@ -329,7 +329,7 @@ describe("Viewer: buttons « » and the timeline", () => {
       { m0: 1097, m1: 20_000, c0: getPlainDateTimeMsAt(10, 25), c1: getPlainDateTimeMsAt(11, 0, 16) },
     ]);
     expect(document.querySelector<HTMLElement>("#marks .diary-entry-referred-range")!.title).toBe(
-      "Tagebucheintrag bezieht sich auf 10:25–11:00",
+      "Tagebucheintrag bezieht sich auf 10:25–11:00\u00a0Uhr",
     );
   });
 
@@ -358,7 +358,7 @@ describe("Viewer: buttons « » and the timeline", () => {
       "E2",
     ]);
     expect(document.querySelector("#episodes .segment.episode")!.getAttribute("title")).toBe(
-      "Episode 1: 09:57:30–10:57:30",
+      "Episode 1: 09:57:30–10:57:30\u00a0Uhr",
     );
     expect(getDeviceTrackRow(0).querySelector(".reference-clock-mark")?.textContent).toBe("Referenzuhr");
     expect(getDeviceTrackRow(1).querySelector(".reference-clock-mark")).toBeNull();
@@ -366,7 +366,7 @@ describe("Viewer: buttons « » and the timeline", () => {
     const diaryEntryReferredRange = document.querySelector<HTMLElement>("#marks .diary-entry-referred-range")!;
     expect(Number.parseFloat(diaryEntryReferredRange.style.left)).toBeCloseTo(6.667, 2);
     expect(Number.parseFloat(diaryEntryReferredRange.style.width)).toBeCloseTo(10, 2);
-    expect(diaryEntryReferredRange.title).toBe("Tagebucheintrag bezieht sich auf 10:07–10:22");
+    expect(diaryEntryReferredRange.title).toBe("Tagebucheintrag bezieht sich auf 10:07–10:22\u00a0Uhr");
   });
 
   it("marks one current line also after its kind was hidden and shown again", () => {
@@ -417,21 +417,21 @@ describe("Viewer: time of day field", () => {
     ${"realtime"}  | ${"105910"}   | ${3700.5}       | ${"10:59:10"}  | ${""}
     ${"realtime"}  | ${"1105"}     | ${4050}         | ${"11:05:00"}  | ${""}
     ${"realtime"}  | ${"0957"}     | ${0}            | ${"09:57:30"}  | ${""}
-    ${"realtime"}  | ${"905"}      | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
-    ${"realtime"}  | ${"1305"}     | ${9000}         | ${"12:27:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
-    ${"episodes"}  | ${"1105"}     | ${3605}         | ${"11:27:30"}  | ${"11:05 liegt in einer Zwischenzeit. Weiter bei 11:27."}
+    ${"realtime"}  | ${"905"}      | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27 Uhr."}
+    ${"realtime"}  | ${"1305"}     | ${9000}         | ${"12:27:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27 Uhr."}
+    ${"episodes"}  | ${"1105"}     | ${3605}         | ${"11:27:30"}  | ${"11:05 Uhr liegt in einer Zwischenzeit. Weiter bei 11:27 Uhr."}
     ${"episodes"}  | ${"1127"}     | ${3605}         | ${"11:27:30"}  | ${""}
     ${"episodes"}  | ${"1130"}     | ${3755}         | ${"11:30:00"}  | ${""}
     ${"overnight"} | ${"0030"}     | ${5400}         | ${"00:30:00"}  | ${""}
     ${"overnight"} | ${"2330"}     | ${1800}         | ${"23:30:00"}  | ${""}
-    ${"realtime"}  | ${"095700"}   | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27."}
-    ${"short"}     | ${"0900"}     | ${0}            | ${"10:00:10"}  | ${"Der Einsatz läuft von 10:00:10 bis 10:00:30."}
-    ${"overnight"} | ${"0200"}     | ${7200}         | ${"01:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
-    ${"overnight"} | ${"2200"}     | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
-    ${"odd"}       | ${"1030"}     | ${4.007}        | ${"11:00:00"}  | ${"10:30 liegt in einer Zwischenzeit. Weiter bei 11:00."}
+    ${"realtime"}  | ${"095700"}   | ${0}            | ${"09:57:30"}  | ${"Der Einsatz läuft von 09:57 bis 12:27 Uhr."}
+    ${"short"}     | ${"0900"}     | ${0}            | ${"10:00:10"}  | ${"Der Einsatz läuft von 10:00:10 bis 10:00:30 Uhr."}
+    ${"overnight"} | ${"0200"}     | ${7200}         | ${"01:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00 Uhr."}
+    ${"overnight"} | ${"2200"}     | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00 Uhr."}
+    ${"odd"}       | ${"1030"}     | ${4.007}        | ${"11:00:00"}  | ${"10:30 Uhr liegt in einer Zwischenzeit. Weiter bei 11:00 Uhr."}
     ${"twoDays"}   | ${"1115"}     | ${6305}         | ${"11:15:00"}  | ${""}
-    ${"twoDays"}   | ${"0900"}     | ${3605}         | ${"10:30:00"}  | ${"09:00 liegt in einer Zwischenzeit. Weiter bei 10:30."}
-    ${"overnight"} | ${"12"}       | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00."}
+    ${"twoDays"}   | ${"0900"}     | ${3605}         | ${"10:30:00"}  | ${"09:00 Uhr liegt in einer Zwischenzeit. Weiter bei 10:30 Uhr."}
+    ${"overnight"} | ${"12"}       | ${0}            | ${"23:00:00"}  | ${"Der Einsatz läuft von 14.09. 23:00 bis 15.09. 01:00 Uhr."}
   `(
     "$cut: “$typedText” and Enter jumps to $positionSeconds s and shows $shownPlainTime",
     ({ cut, typedText, positionSeconds, shownPlainTime, toastText }) => {
@@ -504,7 +504,7 @@ describe("Viewer: time of day field", () => {
   it("takes back the message about a wrong time once the next one is right", () => {
     showViewer();
     typePlainTime("17");
-    expect(getToastText()).toBe("Der Einsatz läuft von 09:57 bis 12:27.");
+    expect(getToastText()).toBe("Der Einsatz läuft von 09:57 bis 12:27 Uhr.");
     typePlainTime("12");
     expect(getToastText()).toBe("");
     expect(getPlainTimeField().value).toBe("12:00:00");
@@ -601,6 +601,33 @@ describe("Viewer: time of day field", () => {
     viewer.seek(6000);
     typePlainTime(shownPlainTimeString);
     expect(viewer.state.time).toBeCloseTo(positionSeconds, 3);
+  });
+});
+
+describe("Viewer: “Uhr” behind the time of day", () => {
+  it("stands beside the field, not in it, and in what is read out for the position", () => {
+    const { viewer } = showViewer();
+    viewer.seek(450);
+    expect(getPlainTimeField().value).toBe("10:05:00");
+    expect(getPlainTimeField().getAttribute("aria-label")).toBe("Uhrzeit");
+    expect(getPlainTimeField().parentElement!.querySelector("small")!.textContent).toBe("Uhr");
+    expect(getElement("seek").getAttribute("aria-valuetext")).toBe("10:05:00\u00a0Uhr, Video 0:07:30");
+    expect(getElement("back-text").textContent).toBe("· 10:05:00\u00a0Uhr");
+  });
+
+  it("stands in the copied position, behind a plain space", async () => {
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    onTestFinished(() => {
+      writeText.mockRestore();
+      // Copying puts the position into the address, where the next viewer would open.
+      history.replaceState(null, "", "#");
+    });
+    const { viewer } = showViewer();
+    viewer.seek(450);
+    getElement("copy").click();
+    await vi.waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith("Test 14.09.2026 · 10:05:00 Uhr · #00:07:30-0# · FS-AAAA-BBBB-CCCC"),
+    );
   });
 });
 
@@ -1199,6 +1226,7 @@ describe("Viewer: what the search finds", () => {
     ${"a.b (50 %) <b>"}      | ${"(50 %) <b>"}            | ${["(50 %) <b>"]}
     ${"a.b, a-b"}            | ${"a.b"}                   | ${["a.b"]}
     ${"Zeile"}               | ${"\u0301"}                | ${[]}
+    ${"bis 10:58\u00a0Uhr"}  | ${"10:58 uhr"}             | ${["10:58\u00a0Uhr"]}
   `("“$typedText” in “$lineText” marks $markedTexts", ({ lineText, typedText, markedTexts }) => {
     showViewer("realtime", {}, [0], [], lineText);
     const searchQuery = getElement<HTMLInputElement>("search-query");

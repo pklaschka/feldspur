@@ -2117,7 +2117,6 @@ kbd {
   #current-video-position .wide-only {
     display: none;
   }
-  .current-position small,
   .volume,
   #previous-line,
   #next-line,
@@ -2395,18 +2394,13 @@ kbd {
 .video-stage {
   container: video-stage / inline-size;
 }
-/* Der Vollbild-Knopf braucht Platz: erst wird der Lautstärkeregler kürzer, dann fallen die Beiworte der Uhr weg. */
+/* Der Vollbild-Knopf braucht Platz: erst wird der Lautstärkeregler kürzer, dann fällt die Videozeit weg. „Uhr“ bleibt. */
 #current-plain-time {
   flex: none;
 }
 @container video-stage (max-width: 740px) {
   .volume input {
     width: 48px;
-  }
-}
-@container video-stage (max-width: 674px) {
-  .current-position small {
-    display: none;
   }
 }
 @container video-stage (max-width: 628px) {

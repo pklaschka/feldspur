@@ -50,8 +50,10 @@ import { formatEntryText, type SessionTranscript } from "./session-transcript.ts
  * ID stay; the number alone says that a .docx from before has the old form.
  * 6: in the .docx “Uhr” stands behind the times of day, and the images of a line stand before its time mark. Again only
  * the form is new; the montage video, whose key does not contain this number, stays in the folder.
+ * 7: in the .docx no line reads as a false speaker in f4: the first time mark has a line of its own (“Beginn”), and the
+ * head of a line stands once more after a line break. Again only the form is new.
  */
-export const FINGERPRINT_VERSION = 6;
+export const FINGERPRINT_VERSION = 7;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function toStableJson(value: unknown): string {

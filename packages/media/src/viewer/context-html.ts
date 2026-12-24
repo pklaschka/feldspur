@@ -1,21 +1,27 @@
 /** The column “Kontext” (context) as HTML for the viewer's page (`html.ts`), and where references to its items lead. */
+import { CLOCK_WORD_ON_SCREEN, toContextDetailsWithClockWord } from "../clock-word.ts";
 import type { ImageRef, SessionTranscript, SessionTranscriptContext } from "../session-transcript.ts";
 import type { Still } from "../stills.ts";
 import { CLOSE_ICON, escapeHtml } from "./html-parts.ts";
 import { formatImagesHtml } from "./images-html.ts";
 import { omitFullTextLabel } from "./short-line.ts";
 
-/** Details of the context item; the times after “erwähnt um” (mentioned at) jump to the mentioning line. */
+/**
+ * Details of the context item; the times after “erwähnt um” (mentioned at) jump to the mentioning line. “Uhr” stands
+ * once, in the last of them; the name of each button has it.
+ */
 function formatContextDetailsHtml(details: string, mentionsMontageMs: readonly number[]): string {
-  const text = details.replace(/^[\s·,]+/, "");
+  const text = toContextDetailsWithClockWord(details, "screen").replace(/^[\s·,]+/, "");
   const match = /^(.*erwähnt um )(.+)$/s.exec(text);
-  const times = match?.[2]!.split(", ") ?? [];
-  if (!match || times.length !== mentionsMontageMs.length) return escapeHtml(text);
-  return `${escapeHtml(match[1]!)}${times
-    .map(
-      (plainTimeString, index) =>
-        `<button class="tabular-digits" type="button" data-m="${Math.round(mentionsMontageMs[index]!)}" title="Zur Stelle im Einsatztranskript">${escapeHtml(plainTimeString)}</button>`,
-    )
+  const plainTimeTexts = match?.[2]!.split(", ") ?? [];
+  if (!match || plainTimeTexts.length !== mentionsMontageMs.length) return escapeHtml(text);
+  return `${escapeHtml(match[1]!)}${plainTimeTexts
+    .map((plainTimeText, index) => {
+      const nameAttribute = plainTimeText.endsWith(CLOCK_WORD_ON_SCREEN)
+        ? ""
+        : ` aria-label="${escapeHtml(plainTimeText)}${CLOCK_WORD_ON_SCREEN}"`;
+      return `<button class="tabular-digits" type="button"${nameAttribute} data-m="${Math.round(mentionsMontageMs[index]!)}" title="Zur Stelle im Einsatztranskript">${escapeHtml(plainTimeText)}</button>`;
+    })
     .join(", ")}`;
 }
 
