@@ -15,6 +15,7 @@ import { join } from "node:path";
 import type { WebContents } from "electron";
 import type { FieldSession, ProjectStore } from "@feldspur/core";
 import {
+  createSessionTranscriptForExport,
   getProjectFileName,
   isSamePath,
   log,
@@ -31,21 +32,26 @@ import type {
 import { exportSessionInRun } from "./export.ts";
 import type { ExportRunStretch } from "./export-progress.ts";
 import { keepProjectExportOutcome, trackExportRun, type ExportRunReporter } from "./export-run.ts";
+import { getExportSettings } from "./export-settings.ts";
 import { estimateExportDurationMs, getExportWeightMs, type ExportWorkload } from "./export-workload.ts";
 import { planSessionExport } from "./session-export-plan.ts";
 import {
   findForeignTopFile,
   getExportInFolder,
   hasProjectReadme,
+  isTopOfOtherProject,
   removeProjectFolderTop,
   writeProjectFolderTop,
   type ProjectFolderTopOptions,
 } from "./project-export-folder.ts";
+import { findNothingToExportReason } from "./session-export-overview.ts";
 import { defineErrors, type ErrorsOf, state, toFeldspurError, toWire, type WireError } from "@feldspur/core/errors";
 
 const E = defineErrors("main/project-export", {
   /** A file the export would write at the top of the folder lies there already and is not Feldspur's own. */
   foreignReadme: state<{ dir: string; name: string }>(),
+  /** The export of all sessions of another project lies in the folder; its LIESMICH would be replaced. */
+  otherProjectInFolder: state<{ dir: string }>(),
   projectFileInFolder: state(),
   sessionChangedDuringExport: state(),
 });
@@ -135,7 +141,15 @@ async function exportSessionIntoFolder(
   const { session } = chosenSessions[sessionIndex]!;
   try {
     const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, dir, options.settings);
-    if (methodsSummary.output.durationMs <= 0) return { outcome: "empty" };
+    if (methodsSummary.output.durationMs <= 0) {
+      const sessionTranscript = createSessionTranscriptForExport(
+        store,
+        session.id,
+        getExportSettings(store, session.id, options.settings),
+      );
+      const nothingToExportReason = findNothingToExportReason(store, session.id, sessionTranscript);
+      return { outcome: "empty", nothingToExportReason: nothingToExportReason ?? "noMaterial" };
+    }
     if (sessionInFolder) return { outcome: "unchanged" };
     const sessionExportOutcome = await exportSessionInRun(
       exportRunReporter,
@@ -199,13 +213,14 @@ function checkSessionsInFolder(
 }
 
 /**
- * Makes the export folder ready: refuses one in which the export would have to replace files that are not its own, or
- * the open project file with its copy, and takes away the top of an earlier export.
+ * Makes the export folder ready: refuses one in which the export would have to replace files that are not its own, those
+ * of another project, or the open project file with its copy, and takes away the top of an earlier export.
  */
 function prepareProjectFolder(store: ProjectStore, dir: string, options: ProjectExportOptions): void {
   requireExportDir(dir);
   const { settings } = options;
   if (settings.originals && isSamePath(join(dir, getProjectFileName(store)), store.path)) throw E.projectFileInFolder();
+  if (isTopOfOtherProject(store, dir)) throw E.otherProjectInFolder({ dir });
   const foreignFile = findForeignTopFile(store, dir, settings);
   if (foreignFile) throw E.foreignReadme({ dir, name: foreignFile });
   removeProjectFolderTop(store, dir);

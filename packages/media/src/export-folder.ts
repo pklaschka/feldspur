@@ -145,10 +145,19 @@ export class ExportFolder {
     if (hasKey(kind, this.#keysInFolder)) this.#keysInFolder[kind] = null;
   }
 
-  /** The export ends before its time: what it was writing is not there (cancelled) or could not be written (failed). */
+  /**
+   * The export ends before its time: what it was writing is not there (cancelled) or could not be written (failed), and
+   * finished files are only there if the folder still is.
+   */
   endEarly(isCancelled: boolean): void {
     for (const [kind, state] of this.#stateByKind)
       if (state === "active") this.#setState(kind, isCancelled ? "pending" : "failed");
+      else if (state !== "pending" && !this.#isInFolder(kind)) this.#setState(kind, "pending");
+  }
+
+  /** Whether all finished files of a kind lie in the folder. */
+  #isInFolder(kind: ExportFileKind): boolean {
+    return (this.#finishedNamesByKind.get(kind) ?? []).every((fileName) => existsSync(this.getPath(fileName)));
   }
 
   /** Writes the file of a kind via its part file; `what` names it in the log. */

@@ -91,10 +91,10 @@ msgstr "(noch nicht abgetippt)"
 msgid "(Vorgabe: nach Episoden)"
 msgstr "(Vorgabe: nach Episoden)"
 
-#. Room “Ausgabe”, “Seitdem geändert”: files came into the session or left it; both are counts
+#. Room “Ausgabe”, “Seitdem geändert”: files came into the session since the last export
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
-msgid "{addedCount, plural, one {# Datei dazugekommen} other {# Dateien dazugekommen}}, {removedCount} entfernt"
-msgstr "{addedCount, plural, one {# Datei dazugekommen} other {# Dateien dazugekommen}}, {removedCount} entfernt"
+msgid "{addedCount, plural, one {# Datei dazugekommen} other {# Dateien dazugekommen}}"
+msgstr "{addedCount, plural, one {# Datei dazugekommen} other {# Dateien dazugekommen}}"
 
 #. Room “Ausgabe”, “Seitdem geändert”: lines added to a transcript, inside brackets
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
@@ -173,8 +173,8 @@ msgstr "{changedCount, plural, one {Sie ist nicht mehr die Datei vom Einsammeln:
 
 #. Dialog “Ordner geprüft”: files differ from the checksum list; all three are counts of files
 #: apps/desktop/src/renderer/rooms/export/FolderCheckDialog.tsx
-msgid "{changedCount} geändert, {missingCount} fehlen, {okCount} unverändert."
-msgstr "{changedCount} geändert, {missingCount} fehlen, {okCount} unverändert."
+msgid "{changedCount} geändert, {missingCount, plural, one {# fehlt} other {# fehlen}}, {okCount} unverändert."
+msgstr "{changedCount} geändert, {missingCount, plural, one {# fehlt} other {# fehlen}}, {okCount} unverändert."
 
 #. Room “Ausgabe”, “Seitdem geändert”: lines of a transcript that changed, inside brackets
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
@@ -1152,6 +1152,11 @@ msgstr "{relinkedCount, plural, one {# fehlendes Original ist wieder da.} other 
 msgid "{relinkedCount, plural, one {# Original wieder verknüpft: {relinkedLabelsText}.} other {# Originale wieder verknüpft: {relinkedLabelsText}.}}"
 msgstr "{relinkedCount, plural, one {# Original wieder verknüpft: {relinkedLabelsText}.} other {# Originale wieder verknüpft: {relinkedLabelsText}.}}"
 
+#. Room “Ausgabe”, “Seitdem geändert”: files left the session since the last export
+#: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
+msgid "{removedCount, plural, one {# Datei entfernt} other {# Dateien entfernt}}"
+msgstr "{removedCount, plural, one {# Datei entfernt} other {# Dateien entfernt}}"
+
 #. Room “Ausgabe”, “Seitdem geändert”: lines deleted from a transcript, inside brackets
 #: apps/desktop/src/renderer/rooms/export/staleReasonText.ts
 msgid "{removedLineCount, plural, one {# Zeile gelöscht} other {# Zeilen gelöscht}}"
@@ -1450,6 +1455,16 @@ msgstr "{withoutTranscriptLinesCount, plural, one {# noch ohne Zeilen} other {# 
 #: apps/desktop/src/renderer/rooms/transcription/diary/DiaryTranscriptionTally.tsx
 msgid "{withTextCount} mit Text, {scanOnlyCount} als Scan"
 msgstr "{withTextCount} mit Text, {scanOnlyCount} als Scan"
+
+#. Room “Ausgabe”, below the montage ID when only text changed; {writtenFileCount}, {fileCount}: numbers of files; {estimatedDuration}: like “1 Minute”
+#: apps/desktop/src/renderer/rooms/export/status/LastExportCard.tsx
+msgid "{writtenFileCount} von {fileCount} Dateien werden neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa {estimatedDuration}."
+msgstr "{writtenFileCount} von {fileCount} Dateien werden neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa {estimatedDuration}."
+
+#. Room “Ausgabe”, below the montage ID of a stale export; {writtenFileCount}, {fileCount}: numbers of files
+#: apps/desktop/src/renderer/rooms/export/status/LastExportCard.tsx
+msgid "{writtenFileCount} von {fileCount} Dateien werden neu geschrieben."
+msgstr "{writtenFileCount} von {fileCount} Dateien werden neu geschrieben."
 
 #. Mark below the scan in the diary transcription sheet: this diary entry goes on in another frame; {followingDiaryPageLabel}: the page of the notebook it goes on at, like 4
 #: apps/desktop/src/renderer/rooms/transcription/diary/scan/DiaryEntryScanCaption.tsx
@@ -2868,8 +2883,8 @@ msgstr "Beim Öffnen, beim Schließen und alle 30 Minuten, wenn sich etwas geän
 
 #. System message box when the window closes during an export: what closing does
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
-msgid "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig."
-msgstr "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig."
+msgid "Beim Schließen bricht sie ab. Fertige Dateien bleiben im Ordner, halb geschriebene löscht Feldspur."
+msgstr "Beim Schließen bricht sie ab. Fertige Dateien bleiben im Ordner, halb geschriebene löscht Feldspur."
 
 #. Moving files: below the choice of a new session
 #: apps/desktop/src/renderer/rooms/material/SessionMove.tsx
@@ -2954,7 +2969,6 @@ msgstr "Bis: hier"
 msgid "bisher {previousDigits}"
 msgstr "bisher {previousDigits}"
 
-#. Room “Ausgabe”, below the montage ID of a stale export; {previousMontageId}: the ID of the last export
 #. Room “Ausgabe”, below the montage ID of a stale export; {previousMontageId}: the ID of the last export
 #: apps/desktop/src/renderer/rooms/export/status/LastExportCard.tsx
 msgid "Bisher {previousMontageId}."
@@ -3489,6 +3503,11 @@ msgstr "Der Moment war um"
 msgid "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
 msgstr "Der nächste Rahmen auf dieser Scanseite gehört zu {diaryEntryLabel}. Esc bricht ab."
 
+#. {folderName}: name of the folder of this session's export
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Der Ordner „{folderName}“ ist während der Ausgabe verschwunden."
+msgstr "Der Ordner „{folderName}“ ist während der Ausgabe verschwunden."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Der Ordner der Sicherungen lässt sich nicht öffnen."
 msgstr "Der Ordner der Sicherungen lässt sich nicht öffnen."
@@ -3828,10 +3847,10 @@ msgstr "Die letzten Änderungen stehen noch nicht in der Projektdatei. Schließt
 msgid "Die LIESMICH liegt nicht mehr im Ausgabeordner."
 msgstr "Die LIESMICH liegt nicht mehr im Ausgabeordner."
 
-#. Room “Ausgabe”, below the montage ID of a stale export whose ID did not change; {writtenFileCount}, {fileCount}: numbers of files
+#. Room “Ausgabe”, below the montage ID of a stale export whose ID did not change
 #: apps/desktop/src/renderer/rooms/export/status/LastExportCard.tsx
-msgid "Die Montage-ID bleibt dieselbe. {writtenFileCount} von {fileCount} Dateien werden neu geschrieben."
-msgstr "Die Montage-ID bleibt dieselbe. {writtenFileCount} von {fileCount} Dateien werden neu geschrieben."
+msgid "Die Montage-ID bleibt dieselbe."
+msgstr "Die Montage-ID bleibt dieselbe."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Die Notiz ist leer."
@@ -4996,11 +5015,6 @@ msgstr "Feldspur findet diesen Ordner nicht."
 msgid "Feldspur findet keine Datei der letzten Ausgabe mehr. Vielleicht wurde der Ordner verschoben oder umbenannt."
 msgstr "Feldspur findet keine Datei der letzten Ausgabe mehr. Vielleicht wurde der Ordner verschoben oder umbenannt."
 
-#. Room “Ausgabe”, card of a session with nothing to export: there are recordings, but every stretch of them counts as a pause
-#: apps/desktop/src/renderer/rooms/export/status/NothingToExportCard.tsx
-msgid "Feldspur hört in den Aufnahmen dieses Einsatzes nur Pausen. Auf der Zeitachse kannst du festlegen, was dazugehört."
-msgstr "Feldspur hört in den Aufnahmen dieses Einsatzes nur Pausen. Auf der Zeitachse kannst du festlegen, was dazugehört."
-
 #. After “Ordner zeigen”: the export folder of the last export did not open
 #: apps/desktop/src/renderer/i18n/folderTexts.ts
 msgid "Feldspur kann den Ordner nicht öffnen. Vielleicht liegt er nicht mehr am selben Ort."
@@ -5943,6 +5957,11 @@ msgstr "In „Anker setzen“ ist gerade keine Aufnahme zu sehen, die sich abspi
 msgid "In {fileName} steht keine Zeile für {recordingLabel}."
 msgstr "In {fileName} steht keine Zeile für {recordingLabel}."
 
+#. {folderPath}: path of the export folder
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "In {folderPath} liegt schon die Ausgabe eines anderen Projekts."
+msgstr "In {folderPath} liegt schon die Ausgabe eines anderen Projekts."
+
 #. {folderPath}: path of the folder; {fileName}: file name
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "In {folderPath} liegt schon eine {fileName}, die nicht von Feldspur stammt."
@@ -6836,8 +6855,8 @@ msgstr "Montagevideo"
 
 #. Room “Ausgabe”, list of files: what the viewer is
 #: apps/desktop/src/renderer/rooms/export/exportFileRows.ts
-msgid "Montagevideo und Einsatztranskript zusammen im Browser · braucht das Montagevideo"
-msgstr "Montagevideo und Einsatztranskript zusammen im Browser · braucht das Montagevideo"
+msgid "Montagevideo und Einsatztranskript zusammen im Browser · braucht das Video"
+msgstr "Montagevideo und Einsatztranskript zusammen im Browser · braucht das Video"
 
 #. Bar above the photo subject sheet of the room “Transkription”: which of the session's photo subjects is open; a subject (= “Motiv”) is a single photo or a stack of photos that show the same
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoSubjectBar.tsx
@@ -6853,6 +6872,11 @@ msgstr "Motiv {photoSubjectNumber} von {photoSubjectCount} · Foto {photoNumber}
 #: apps/desktop/src/renderer/project/Metrics.tsx
 msgid "Mustertext im Handbuch"
 msgstr "Mustertext im Handbuch"
+
+#. Room “Ausgabe”, card of a session with nothing to export: every episode was taken out by hand; “Anpassungen zurücksetzen” is the item of the menu “Mehr zu den Episoden” in the room “Zeitachse”
+#: apps/desktop/src/renderer/rooms/export/status/NothingToExportCard.tsx
+msgid "Nach deinen Anpassungen auf der Zeitachse gehört in diesem Einsatz nichts mehr zu einer Episode. „Anpassungen zurücksetzen“ im Menü der Episoden holt sie zurück."
+msgstr "Nach deinen Anpassungen auf der Zeitachse gehört in diesem Einsatz nichts mehr zu einer Episode. „Anpassungen zurücksetzen“ im Menü der Episoden holt sie zurück."
 
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "Nach dem Erscheinen einer Version dauert das einige Minuten."
@@ -7148,6 +7172,16 @@ msgstr "Nichts gefunden für „{searchText}“."
 msgid "Nichts gefunden für „{shownQuery}“."
 msgstr "Nichts gefunden für „{shownQuery}“."
 
+#. Dialogs that export all sessions, after a session's name: why it has nothing to export
+#: apps/desktop/src/renderer/project/projectExportTexts.ts
+msgid "nichts gehört mehr zu einer Episode"
+msgstr "nichts gehört mehr zu einer Episode"
+
+#. Dialogs that export all sessions, after a session's name: why it has nothing to export
+#: apps/desktop/src/renderer/project/projectExportTexts.ts
+msgid "nichts hat eine Uhrzeit"
+msgstr "nichts hat eine Uhrzeit"
+
 #. In the list of decision points when nothing is left: no contradiction, no file without a time
 #: apps/desktop/src/renderer/rooms/timeline/decisions/DecisionsTask.tsx
 msgid "Nichts mehr zu entscheiden. Kein Widerspruch zwischen Zeitbelegen, keine Datei ohne Uhrzeit."
@@ -7220,10 +7254,8 @@ msgstr "Noch kein Einsatz."
 msgid "Noch kein Kontext."
 msgstr "Noch kein Kontext."
 
-#. Dialog that exports all sessions, after a session's name: there is nothing to export
-#. Result of exporting all sessions, after a session's name: what became of it
-#: apps/desktop/src/renderer/project/ProjectExportOutcomeRow.tsx
-#: apps/desktop/src/renderer/project/ProjectExportSessionRow.tsx
+#. Dialogs that export all sessions, after a session's name: why it has nothing to export
+#: apps/desktop/src/renderer/project/projectExportTexts.ts
 msgid "noch kein Material"
 msgstr "noch kein Material"
 
@@ -7467,6 +7499,11 @@ msgstr "Nur Fotos und Tagebuchseiten lassen sich umstellen."
 msgid "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
 msgstr "Nur Fotos und Tagebuchseiten lassen sich zu einer Seite verbinden."
 
+#. Dialogs that export all sessions, after a session's name: why it has nothing to export
+#: apps/desktop/src/renderer/project/projectExportTexts.ts
+msgid "nur Kontext, nichts auf der Zeitachse"
+msgstr "nur Kontext, nichts auf der Zeitachse"
+
 #. Link in the note about originals: narrows the list to the files whose original is not found
 #: apps/desktop/src/renderer/rooms/material/FileCheckNote.tsx
 msgid "Nur nicht gefundene zeigen"
@@ -7528,10 +7565,10 @@ msgstr "Nur Spur 8 hören"
 msgid "Nur Spur 9 hören"
 msgstr "Nur Spur 9 hören"
 
-#. Room “Ausgabe”, below the montage ID when only its third block changed; {writtenFileCount}, {fileCount}: numbers of files; {estimatedDuration}: like “1 Minute”
+#. Room “Ausgabe”, below the montage ID when only its third block changed
 #: apps/desktop/src/renderer/rooms/export/status/LastExportCard.tsx
-msgid "Nur Text hat sich geändert, also nur der dritte Block. {writtenFileCount} von {fileCount} Dateien werden neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa {estimatedDuration}."
-msgstr "Nur Text hat sich geändert, also nur der dritte Block. {writtenFileCount} von {fileCount} Dateien werden neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa {estimatedDuration}."
+msgid "Nur Text hat sich geändert, also nur der dritte Block."
+msgstr "Nur Text hat sich geändert, also nur der dritte Block."
 
 #. Room “Ausgabe”, video settings: only the main source is heard
 #: apps/desktop/src/renderer/rooms/export/exportTexts.ts
@@ -9453,6 +9490,10 @@ msgstr "Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wä
 msgid "Vielleicht rechnet es nur lange. Lädst du es neu, kann fehlen, was du zuletzt getippt hast."
 msgstr "Vielleicht rechnet es nur lange. Lädst du es neu, kann fehlen, was du zuletzt getippt hast."
 
+#: apps/desktop/src/renderer/errors/texts/media.ts
+msgid "Vielleicht wurde er umbenannt, verschoben oder gelöscht. Beim nächsten Versuch legt Feldspur ihn neu an."
+msgstr "Vielleicht wurde er umbenannt, verschoben oder gelöscht. Beim nächsten Versuch legt Feldspur ihn neu an."
+
 #. Defaults for the export: a file that can be chosen
 #. Progress of an export: name of the work step running right now
 #. Room “Ausgabe”, list of files: name of a file
@@ -9695,6 +9736,10 @@ msgstr "Wähle einen Ausgabeordner, der weiter oben liegt."
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Wähle unter „Alle Einsätze ausgeben…“ einen anderen Ausgabeordner oder leg die Datei woandershin."
 msgstr "Wähle unter „Alle Einsätze ausgeben…“ einen anderen Ausgabeordner oder leg die Datei woandershin."
+
+#: apps/desktop/src/renderer/errors/texts/main.ts
+msgid "Wähle unter „Alle Einsätze ausgeben…“ einen eigenen Ausgabeordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt."
+msgstr "Wähle unter „Alle Einsätze ausgeben…“ einen eigenen Ausgabeordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt."
 
 #. Search, key hint after the arrow keys
 #: apps/desktop/src/renderer/shell/Search.tsx

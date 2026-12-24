@@ -104,4 +104,14 @@ describe("Writing via a part file", () => {
     expect(readFileSync(path, "utf8")).toBe("alt");
     expect(readdirSync(dir)).toEqual(["Tag.docx"]);
   });
+
+  it.each`
+    code        | whatIsWrong                            | expectedError
+    ${"EROFS"}  | ${"the drive can only be read"}        | ${{ code: "media/write-check.noWriteAccess" }}
+    ${"EACCES"} | ${"the folder must not be changed"}    | ${{ code: "media/write-check.noWriteAccess" }}
+    ${"EISDIR"} | ${"a folder has the name of the file"} | ${{ code: "media/write-check.isFolder", params: { file: "Tag.docx" } }}
+  `("names it if $whatIsWrong ($code)", ({ code, expectedError }) => {
+    const systemError = Object.assign(new Error(code), { code, path });
+    expect(toFriendlyWriteError(systemError)).toMatchObject(expectedError);
+  });
 });

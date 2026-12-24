@@ -45,7 +45,8 @@ function FolderCheckResult(props: { folderCheck: FolderCheck }) {
       ) : (
         <Note tone="warn" role="alert">
           <Trans comment="Dialog “Ordner geprüft”: files differ from the checksum list; all three are counts of files">
-            {changedCount} geändert, {missingCount} fehlen, {okCount} unverändert.
+            {changedCount} geändert, <Plural value={missingCount} one="# fehlt" other="# fehlen" />, {okCount}{" "}
+            unverändert.
           </Trans>
         </Note>
       )}

@@ -75,6 +75,13 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     }),
     hint: msg`Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wähle einen anderen Ordner.`,
   }),
+  "media/export.sessionExportDirGone": ({ folderName }) => ({
+    title: msg({
+      comment: "{folderName}: name of the folder of this session's export",
+      message: `Der Ordner „${folderName}“ ist während der Ausgabe verschwunden.`,
+    }),
+    hint: msg`Vielleicht wurde er umbenannt, verschoben oder gelöscht. Beim nächsten Versuch legt Feldspur ihn neu an.`,
+  }),
   "media/export.notEnoughSpace": ({ missingBytes, forWhat }) => ({
     title: NOT_ENOUGH_SPACE_TEXT[forWhat](formatBytes(missingBytes, i18n.locale)),
   }),

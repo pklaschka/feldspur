@@ -94,7 +94,7 @@ const NATIVE_TEXT = {
   }),
   exportRunningDetail: msg({
     comment: "System message box when the window closes during an export: what closing does",
-    message: "Beim Schließen bricht sie ab; die halb geschriebenen Dateien bleiben unvollständig.",
+    message: "Beim Schließen bricht sie ab. Fertige Dateien bleiben im Ordner, halb geschriebene löscht Feldspur.",
   }),
   keepExporting: msg({
     comment: "Button of the system message box when the window closes during an export: keep the window open",

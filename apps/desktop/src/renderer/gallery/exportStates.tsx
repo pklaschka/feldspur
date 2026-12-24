@@ -177,7 +177,7 @@ const FURTHER_STATES: readonly GalleryState[] = [
   {
     id: "export-only-pauses",
     group: "rooms/export",
-    title: "Ausgabe: nothing to export, the recordings are nothing but pauses",
+    title: "Ausgabe: nothing to export, every episode was taken out by hand",
     render: showRoom({ sessionExportOverview: { exportability: "onlyPauses" } }),
   },
   {

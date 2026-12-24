@@ -39,6 +39,7 @@ export { ensureSpace, getMontageVideoSpaceNeeds } from "./export-space.ts";
 export { requireExportDir } from "./export-check.ts";
 export { writeViaPartFile } from "./export-write.ts";
 export * from "./export-steps.ts";
+export { removeOutdatedWorkDirs } from "./export-work-dir.ts";
 export * from "./write-check.ts";
 export * from "./recording-transcript-import.ts";
 export * from "./fcpxml.ts";

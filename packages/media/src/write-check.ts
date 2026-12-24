@@ -28,7 +28,7 @@ export const createDiskFullError = () => E.diskFull();
 const TOOL_DISK_FULL_MESSAGE = /No space left on device|not enough space on the disk/i;
 
 /**
- * Turns the known write errors (EBUSY/EPERM, ENOSPC, EACCES) into an error with its own code, for which the
+ * Turns the known write errors (EBUSY/EPERM, ENOSPC, EACCES/EROFS, EISDIR) into an error with its own code, for which the
  * UI has an understandable text; the cause stays attached. Everything else comes back unchanged.
  * `fallbackDir` names the folder if the error carries no path.
  */
@@ -47,7 +47,11 @@ export function toFriendlyWriteError(failure: unknown, fallbackDir = ""): unknow
     // The copy of the project file is written by SQLite, with codes of its own.
     case "SQLITE_FULL":
       return E.diskFull({}, { cause: failure });
+    case "EISDIR":
+      return E.isFolder({ file: getShownFileName(path || fallbackDir) }, { cause: failure });
     case "EACCES":
+    // A drive that can only be read, or that the system switched to that after an error.
+    case "EROFS":
       return E.noWriteAccess({ dir: path ? dirname(path) : fallbackDir }, { cause: failure });
     default:
       return failure;
@@ -99,9 +103,7 @@ export async function ensureFolderWritable(dir: string): Promise<void> {
   } catch (error) {
     // A missing permission is meant here, never a file someone has open: the file did not exist before.
     const { code } = error as NodeJS.ErrnoException;
-    throw code === "EPERM" || code === "EROFS"
-      ? E.noWriteAccess({ dir }, { cause: error })
-      : toFriendlyWriteError(error, dir);
+    throw code === "EPERM" ? E.noWriteAccess({ dir }, { cause: error }) : toFriendlyWriteError(error, dir);
   } finally {
     await rm(probePath, { force: true, maxRetries: 3, retryDelay: 100 }).catch(() => {});
   }

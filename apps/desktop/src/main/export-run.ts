@@ -32,6 +32,13 @@ export const getCurrentExportRun = (): ExportRun | null => activeRun?.exportRun 
 /** Is an export running? Then do not close without asking. */
 export const isExportRunning = (): boolean => activeRun !== null;
 
+/** Those who wait for the running export to be over (`waitForExportRunEnd`). */
+let runEndListeners: (() => void)[] = [];
+
+/** Waits until no export runs: a cancelled one still stops ffmpeg and deletes what is half written. */
+export const waitForExportRunEnd = (): Promise<void> =>
+  activeRun ? new Promise((resolve) => runEndListeners.push(resolve)) : Promise.resolve();
+
 /** Session being exported right now; null while none is, also between two sessions of an export of all. */
 export const getExportingSessionId = (): string | null => activeRun?.exportRun.sessionId ?? null;
 
@@ -123,6 +130,9 @@ export async function trackExportRun<T>(
     sleepAgain();
     activeRun = null;
     announceExportRun(null);
+    const endedListeners = runEndListeners;
+    runEndListeners = [];
+    for (const notifyRunEnd of endedListeners) notifyRunEnd();
   }
 }
 

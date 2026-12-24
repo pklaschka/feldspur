@@ -103,6 +103,25 @@ describe("the running export", () => {
     expect(exportRunModule.isExportRunning()).toBe(false);
   });
 
+  it("lets the app wait for its end before it quits", async () => {
+    // Given
+    const { webContents } = openExportWindow(setWindow);
+    await exportRunModule.waitForExportRunEnd();
+    const run = exportRunModule.trackExportRun(NEW_RUN, webContents, async ({ signal }) => {
+      await new Promise<void>((done) => signal.addEventListener("abort", () => setTimeout(done, 500)));
+    });
+    // When
+    const onEnd = vi.fn();
+    void exportRunModule.waitForExportRunEnd().then(onEnd);
+    exportRunModule.abortExport();
+    // Then: over only once the cancelled work is
+    await vi.advanceTimersByTimeAsync(400);
+    expect(onEnd).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(100);
+    await run;
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
   it("goes on when its window is gone", async () => {
     // Given
     const { webContents } = openExportWindow(setWindow);

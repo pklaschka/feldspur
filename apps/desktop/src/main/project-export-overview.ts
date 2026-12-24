@@ -8,7 +8,7 @@ import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { getExportDirState } from "./export-folder.ts";
 import { estimateExportDurationMs } from "./export-workload.ts";
 import { getExportInFolder } from "./project-export-folder.ts";
-import { getNextSessionExport, type NextSessionExport } from "./session-export-overview.ts";
+import { findNothingToExportReason, getNextSessionExport, type NextSessionExport } from "./session-export-overview.ts";
 
 /**
  * Estimated size of an export: montage video and copies of the originals, as far as they are chosen.
@@ -31,7 +31,8 @@ function getDeletedBytes({ plannedExportFiles }: NextSessionExport): number | nu
 function getProjectExportOverviewSession(store: ProjectStore, session: FieldSession): ProjectExportOverviewSession {
   const nextSessionExport = getNextSessionExport(store, session.id);
   const { exportDir, ...settings } = getProjectExportDefaults(store);
-  const isEmpty = nextSessionExport.sessionTranscript.plan.durationMs <= 0;
+  const nothingToExportReason = findNothingToExportReason(store, session.id, nextSessionExport.sessionTranscript);
+  const isEmpty = nothingToExportReason !== null;
   const getExportState = (): ProjectExportState => {
     if (isEmpty) return "empty";
     if (!store.getExportRecord(session.id)) return "never";
@@ -42,6 +43,7 @@ function getProjectExportOverviewSession(store: ProjectStore, session: FieldSess
     title: session.title,
     plainDateString: session.date,
     exportState: getExportState(),
+    nothingToExportReason,
     sizeBytes: isEmpty ? null : estimateExportBytes(nextSessionExport),
     deletedSizeBytes: isEmpty ? null : getDeletedBytes(nextSessionExport),
     exportDurationMs: isEmpty ? null : estimateExportDurationMs(nextSessionExport.exportWorkload),

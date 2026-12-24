@@ -53,66 +53,85 @@ function StaleReasonList(props: { lastExport: LastSessionExport; sessionId: stri
   );
 }
 
-/**
- * The sentences below the montage ID of a stale export: the ID of the last export, and what follows from the
- * difference for the next one (everything is written anew, or only the texts while the montage video stays).
- */
-function MontageIdChangeNote(props: { sessionExportOverview: SessionExportOverview; lastExport: LastSessionExport }) {
+/** Whether the next export leaves the montage video of the last one in the folder. */
+const isMontageVideoKept = (sessionExportOverview: SessionExportOverview): boolean =>
+  sessionExportOverview.plannedExportFiles.some(
+    ({ kind, nextAction }) => kind === "montageVideo" && nextAction === "keep",
+  );
+
+/** What the difference between the last montage ID and the one now says; an export up to v0.5.0 has no last one. */
+function MontageIdDifferenceSentence(props: { lastExport: LastSessionExport }) {
+  const { montageId: previousMontageId, montageIdChange, staleReasons } = props.lastExport;
+  if (previousMontageId === "") return null;
+  if (!montageIdChange.videoBlocks && !montageIdChange.textBlock)
+    return (
+      <Trans comment="Room “Ausgabe”, below the montage ID of a stale export whose ID did not change">
+        Die Montage-ID bleibt dieselbe.
+      </Trans>
+    );
+  return (
+    <>
+      <Trans comment="Room “Ausgabe”, below the montage ID of a stale export; {previousMontageId}: the ID of the last export">
+        Bisher {previousMontageId}.
+      </Trans>{" "}
+      {!montageIdChange.videoBlocks ? (
+        <Trans comment="Room “Ausgabe”, below the montage ID when only its third block changed">
+          Nur Text hat sich geändert, also nur der dritte Block.
+        </Trans>
+      ) : staleReasons.some(({ kind }) => kind === "deviceClockChanged") ? (
+        <Trans comment="Room “Ausgabe”, below the montage ID when its video part changed after a device clock was set anew">
+          Eine Uhr wurde korrigiert, Aufnahmen liegen jetzt anders.
+        </Trans>
+      ) : (
+        <Trans comment="Room “Ausgabe”, below the montage ID when its video part changed">
+          Aufnahmen liegen jetzt anders.
+        </Trans>
+      )}
+    </>
+  );
+}
+
+/** What the next export writes: everything because the montage changed, only the texts, or some of the files. */
+function NextExportScopeSentence(props: {
+  sessionExportOverview: SessionExportOverview;
+  lastExport: LastSessionExport;
+}) {
   const { i18n } = useLingui();
   const { lastExport, sessionExportOverview } = props;
   const { fileCount, writtenFileCount } = countNextExportFiles(sessionExportOverview);
-  const previousMontageId = lastExport.montageId;
-  const hasPreviousId = previousMontageId !== "";
-  if (lastExport.montageIdChange.videoBlocks)
+  const isMontageVideoWritten = sessionExportOverview.plannedExportFiles.some(
+    ({ kind, nextAction }) => kind === "montageVideo" && nextAction === "write",
+  );
+  if (
+    lastExport.montageId !== "" &&
+    lastExport.montageIdChange.videoBlocks &&
+    isMontageVideoWritten &&
+    writtenFileCount === fileCount
+  )
     return (
-      <StatusCardNote>
-        {hasPreviousId && (
-          <Trans comment="Room “Ausgabe”, below the montage ID of a stale export; {previousMontageId}: the ID of the last export">
-            Bisher {previousMontageId}.
-          </Trans>
-        )}{" "}
-        {lastExport.staleReasons.some(({ kind }) => kind === "deviceClockChanged") ? (
-          <Trans comment="Room “Ausgabe”, below the montage ID when its video part changed after a device clock was set anew">
-            Eine Uhr wurde korrigiert, Aufnahmen liegen jetzt anders.
-          </Trans>
-        ) : (
-          <Trans comment="Room “Ausgabe”, below the montage ID when its video part changed">
-            Aufnahmen liegen jetzt anders.
-          </Trans>
-        )}{" "}
-        <Plural
-          comment="Room “Ausgabe”, below the montage ID when the video part of the ID changed; #: number of files of the export"
-          value={fileCount}
-          one="Deshalb wird die Datei neu geschrieben."
-          other="Deshalb werden alle # Dateien neu geschrieben, auch das Montagevideo. Hätte sich nur Text geändert, bliebe das Montagevideo liegen."
-        />
-      </StatusCardNote>
+      <Plural
+        comment="Room “Ausgabe”, below the montage ID when the video part of the ID changed; #: number of files of the export"
+        value={fileCount}
+        one="Deshalb wird die Datei neu geschrieben."
+        other="Deshalb werden alle # Dateien neu geschrieben, auch das Montagevideo. Hätte sich nur Text geändert, bliebe das Montagevideo liegen."
+      />
     );
-  if (isOnlyTextChanged(lastExport)) {
+  if (isOnlyTextChanged(lastExport) && isMontageVideoKept(sessionExportOverview)) {
     const estimatedDuration = formatEstimatedMinutes(
       sessionExportOverview.nextExportDurationMs ?? MINUTE_DURATION_MS,
       i18n,
     );
     return (
-      <StatusCardNote>
-        {hasPreviousId && (
-          <Trans comment="Room “Ausgabe”, below the montage ID of a stale export; {previousMontageId}: the ID of the last export">
-            Bisher {previousMontageId}.
-          </Trans>
-        )}{" "}
-        <Trans comment="Room “Ausgabe”, below the montage ID when only its third block changed; {writtenFileCount}, {fileCount}: numbers of files; {estimatedDuration}: like “1 Minute”">
-          Nur Text hat sich geändert, also nur der dritte Block. {writtenFileCount} von {fileCount} Dateien werden neu
-          geschrieben, das Montagevideo bleibt liegen. Dauert etwa {estimatedDuration}.
-        </Trans>
-      </StatusCardNote>
+      <Trans comment="Room “Ausgabe”, below the montage ID when only text changed; {writtenFileCount}, {fileCount}: numbers of files; {estimatedDuration}: like “1 Minute”">
+        {writtenFileCount} von {fileCount} Dateien werden neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa{" "}
+        {estimatedDuration}.
+      </Trans>
     );
   }
   return (
-    <StatusCardNote>
-      <Trans comment="Room “Ausgabe”, below the montage ID of a stale export whose ID did not change; {writtenFileCount}, {fileCount}: numbers of files">
-        Die Montage-ID bleibt dieselbe. {writtenFileCount} von {fileCount} Dateien werden neu geschrieben.
-      </Trans>
-    </StatusCardNote>
+    <Trans comment="Room “Ausgabe”, below the montage ID of a stale export; {writtenFileCount}, {fileCount}: numbers of files">
+      {writtenFileCount} von {fileCount} Dateien werden neu geschrieben.
+    </Trans>
   );
 }
 
@@ -191,7 +210,10 @@ function MontageIdSection(props: { sessionExportOverview: SessionExportOverview;
       }
     >
       <MontageIdText montageId={sessionExportOverview.montageId} previousMontageId={lastExport.montageId} />
-      <MontageIdChangeNote sessionExportOverview={sessionExportOverview} lastExport={lastExport} />
+      <StatusCardNote>
+        <MontageIdDifferenceSentence lastExport={lastExport} />{" "}
+        <NextExportScopeSentence sessionExportOverview={sessionExportOverview} lastExport={lastExport} />
+      </StatusCardNote>
     </StatusCardSection>
   );
 }
@@ -199,8 +221,8 @@ function MontageIdSection(props: { sessionExportOverview: SessionExportOverview;
 /**
  * The card of a session whose last export no longer matches (designs `ordner`, `ordner-nur-text`): “Letzte Ausgabe”
  * with the badge “veraltet”, when it was, what changed since, the montage ID of the state as it is with the changed
- * blocks marked, what the next export writes and deletes, the main button “Erneut ausgeben” and “In anderen Ordner
- * ausgeben…”; when only text changed, also “Trotzdem alles neu schreiben”.
+ * blocks marked, what the next export writes and deletes, the main button “Erneut ausgeben” and “In anderen Ordner ausgeben…”;
+ * when only text changed and the montage video stays, also “Trotzdem alles neu schreiben”.
  *
  * @param props.openPointsNote The sentence about open points of the time axis; nothing while none are open.
  */
@@ -249,7 +271,7 @@ export function LastExportCard(props: {
         <CommandButton command={EXPORT_COMMANDS.exportIntoOtherDir} />
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
-      {isOnlyTextChanged(lastExport) && (
+      {isOnlyTextChanged(lastExport) && isMontageVideoKept(sessionExportOverview) && (
         <StatusCardNote>
           <RewriteAllLink
             isDisabled={props.isExportBlocked}

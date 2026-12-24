@@ -115,13 +115,19 @@ export interface CopyOriginalsOptions {
   onCopyInFolder?: (path: string) => void;
 }
 
-/** Copies one original to `dest`, reads the copy again and checks it against the checksum from collecting. */
+/**
+ * Copies one original to `dest` in the session's folder `outDir`, reads the copy again and checks it against the checksum
+ * from collecting.
+ */
 async function copyOriginal(
   source: Source,
+  outDir: string,
   dest: string,
   signal: AbortSignal | undefined,
   onBytes: (bytes: number) => void,
 ): Promise<void> {
+  // The folders below the session's are made as needed, but never that one: if it is gone, so are the files before.
+  await stat(outDir);
   await mkdir(dirname(dest), { recursive: true });
   let writtenBytes = 0;
   await writeViaPartFile(
@@ -147,7 +153,7 @@ async function copyOriginal(
 }
 
 /**
- * Copies the planned originals to `outDir`. Progress in bytes: writing and re-checking each count the size once, so
+ * Copies the planned originals to `outDir`, which must exist. Progress in bytes: writing and re-checking each count the size once, so
  * `total` is twice the originals. Cancel via `signal`; a half-written copy is removed.
  */
 export async function copyOriginals(
@@ -185,7 +191,7 @@ export async function copyOriginals(
       log("export", `original missing, no copy: ${source.label} ${source.originalPath}`);
       result.missing.push(source);
     } else {
-      await copyOriginal(source, dest, signal, (bytes) => onProgress?.(done + bytes, total));
+      await copyOriginal(source, outDir, dest, signal, (bytes) => onProgress?.(done + bytes, total));
       log("export", `copied and checked: ${path} (${logSize(source.sizeBytes)})`);
       result.files.push(path);
       options.onCopyInFolder?.(path);

@@ -231,7 +231,7 @@ try {
 
     // When, Then
     await checkFolder();
-    await dialog.getByText(/^1 geändert, 1 fehlen, \d+ unverändert\.$/).waitFor();
+    await dialog.getByText(/^1 geändert, 1 fehlt, \d+ unverändert\.$/).waitFor();
     await dialog.getByRole("listitem").filter({ hasText: companionLogName }).waitFor();
     await dialog.getByRole("listitem").filter({ hasText: "LIESMICH.html" }).waitFor();
     await shoot("ordner-veraendert");

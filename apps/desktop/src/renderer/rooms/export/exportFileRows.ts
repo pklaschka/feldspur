@@ -82,7 +82,7 @@ export const EXPORT_FILE_ROWS = {
     fileEnding: ".html",
     purpose: msg({
       comment: "Room “Ausgabe”, list of files: what the viewer is",
-      message: "Montagevideo und Einsatztranskript zusammen im Browser · braucht das Montagevideo",
+      message: "Montagevideo und Einsatztranskript zusammen im Browser · braucht das Video",
     }),
     defaultsKey: "viewer",
   },

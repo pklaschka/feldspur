@@ -125,11 +125,13 @@ export function getMethodsNumbers(
     if (placement?.deviceCorrectionMs && !row.correctionsMs.includes(placement.deviceCorrectionMs))
       row.correctionsMs.push(placement.deviceCorrectionMs);
   }
-  // Diary entries count also without scan (“Text ohne Scan”): then there is a row without files.
-  if (input.diaryEntries.length) {
+  // Diary entries count also without scan (“Text ohne Scan”): then there is a row without files. A context text typed in
+  // the app is stored as an entry too, but does not come from the diary.
+  const diaryEntries = input.diaryEntries.filter((entry) => entry.role !== "context" || entry.frames.length > 0);
+  if (diaryEntries.length) {
     const key = "diary\n";
     const row = rows.get(key) ?? { kind: "diary", device: "", files: 0, durationMs: 0, basis: {}, correctionsMs: [] };
-    row.diaryEntries = input.diaryEntries.length;
+    row.diaryEntries = diaryEntries.length;
     rows.set(key, row);
   }
   const material = [...rows.values()].sort(
