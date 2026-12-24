@@ -38,9 +38,10 @@ const NATIVE_TEXT = {
     comment: "Title of the system's save dialog that chooses where the copy of a backup goes",
     message: "Wiederhergestellte Kopie speichern unter",
   }),
-  chooseTargetExportFolder: msg({
-    comment: "Title of the system's folder dialog that chooses where a session is exported to",
-    message: "Wohin ausgeben?",
+  chooseOneTimeExportFolder: msg({
+    comment:
+      "Title of the system's folder dialog for another folder than usual, into which the next export of a session goes this one time; nothing starts yet",
+    message: "Ordner für diese eine Ausgabe wählen",
   }),
   chooseProjectExportFolder: msg({
     comment: "Title of the system's folder dialog for the folder all exports of the project go into",
@@ -51,12 +52,12 @@ const NATIVE_TEXT = {
     message: "Hier ausgeben",
   }),
   useThisFolder: msg({
-    comment: "Button of the system's folder dialog: take this folder as the project's export folder",
+    comment: "Button of the system's folder dialog: take this folder to export into; nothing starts yet",
     message: "Diesen Ordner nehmen",
   }),
   checkExportFolder: msg({
     comment: "Title of the system's folder dialog that checks an export folder",
-    message: "Ausgabeordner prüfen",
+    message: "Prüfsummen einer Ausgabe prüfen",
   }),
   checkThisFolder: msg({
     comment: "Button of the system's folder dialog: check this export folder",

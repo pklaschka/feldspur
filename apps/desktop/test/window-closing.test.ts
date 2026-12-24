@@ -24,6 +24,7 @@ vi.mock("../src/main/state.ts", () => state);
 vi.mock("../src/main/export-run.ts", () => ({ isExportRunning: () => false }));
 const { openProjectFromOutside, setProjectSaving, switchProject } = await import("../src/main/project-switch.ts");
 const { isCalledByOutdatedWindowPage } = await import("../src/main/outdated-window-page.ts");
+const { keepAtFullSpeed } = await import("../src/main/background-throttling.ts");
 const { closeWhenSystemSessionEnds, saveBeforeClosing } = await import("../src/main/window-closing.ts");
 
 /** A window that closes unless a listener prevents it. The answers of the person are given up front. */
@@ -36,6 +37,7 @@ function createWindow({ isCrashed = false, isLoadingMainFrame = false } = {}) {
     webContents: {
       isCrashed: () => isCrashed,
       isLoadingMainFrame: () => isLoadingMainFrame,
+      isDestroyed: () => false,
       setBackgroundThrottling: vi.fn(),
       send,
       reload: vi.fn<() => void>(() => void page.emit("did-navigate")),
@@ -131,6 +133,28 @@ describe("closing the window", () => {
     vi.advanceTimersByTime(1);
     expect(mayCloseUnsaved).toHaveBeenCalledOnce();
     expect(isClosed()).toBe(true);
+  });
+
+  it.each`
+    exportStarts                | startsBefore
+    ${"before the UI is asked"} | ${true}
+    ${"while the UI is saving"} | ${false}
+  `("keeps the page at full speed for an export that starts $exportStarts, until both are over", ({ startsBefore }) => {
+    // Given: a window that stays open, and an export that needs its page
+    const { window, browserWindow, answer } = createWindow();
+    const { setBackgroundThrottling } = window.webContents;
+    let endExport = () => {};
+    const startExport = () => (endExport = keepAtFullSpeed(browserWindow.webContents));
+    if (startsBefore) startExport();
+    window.close();
+    if (!startsBefore) startExport();
+    // When: not everything could be saved, and the person goes back
+    answer(1, false);
+    // Then
+    expect(setBackgroundThrottling.mock.calls).toEqual([[false]]);
+    // When, Then: the export is over
+    endExport();
+    expect(setBackgroundThrottling.mock.calls).toEqual([[false], [true]]);
   });
 
   it("ignores closing and answers while the question is open", () => {

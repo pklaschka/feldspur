@@ -29,22 +29,25 @@ interface ExportRoomContentProps {
 }
 
 /**
- * Moves the focus to the heading of the status card when an export of this session starts or ends, so screen readers
- * read the new card and the keyboard goes on from there.
+ * Moves the focus to the heading of the status card when an export of this session starts or ends, and when another
+ * folder is chosen for the next export or given up again, so screen readers read the new card and the keyboard goes on
+ * from there.
  *
  * @returns The ref for the heading.
  */
-function useFocusOnRunChange(exportRoomState: ExportRoomState) {
+function useFocusOnCardChange(exportRoomState: ExportRoomState) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const isRunning = exportRoomState.kind === "running";
-  const wasRunningRef = useRef(isRunning);
-  // Syncs the focus with the room's state: when “running” begins or ends, the card's heading takes the focus. An
-  // effect, because the new card must be in the page before it can be focused.
+  const { kind } = exportRoomState;
+  // Every other state counts as one: a change of the choice must not take the focus from the checkbox.
+  const focusedKind = kind === "running" || kind === "oneTime" ? kind : null;
+  const previousFocusedKindRef = useRef(focusedKind);
+  // Syncs the focus with the room's state: when “running” or “oneTime” begins or ends, the card's heading takes the
+  // focus. An effect, because the new card must be in the page before it can be focused.
   useEffect(() => {
-    if (wasRunningRef.current === isRunning) return;
-    wasRunningRef.current = isRunning;
+    if (previousFocusedKindRef.current === focusedKind) return;
+    previousFocusedKindRef.current = focusedKind;
     headingRef.current?.focus();
-  }, [isRunning]);
+  }, [focusedKind]);
   return headingRef;
 }
 
@@ -153,7 +156,7 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
     chooseExportDir,
     onShowOpenWork: props.onShowOpenWork,
   });
-  const headingRef = useFocusOnRunChange(exportRoomState);
+  const headingRef = useFocusOnCardChange(exportRoomState);
   const isExportBlocked = exportRun !== null || sessionExport.isStarting;
   const exportBlockedReason = useExportBlockedReason(exportRoomState.kind === "running" ? null : exportRun);
   return (

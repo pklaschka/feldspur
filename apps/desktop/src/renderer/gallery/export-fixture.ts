@@ -182,6 +182,7 @@ export const NO_SPACE: Extract<SessionExportEnd, { kind: "failed" }> = {
   exportFiles: createExportFiles(3, "failed"),
   targetExportDir: EXPORT_DIR,
   missingBytes: 1.2e9,
+  pathToFix: null,
 };
 
 const [FIRST_SOURCE, SECOND_SOURCE] = VIEW.sources;

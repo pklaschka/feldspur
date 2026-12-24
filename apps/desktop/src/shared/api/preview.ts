@@ -34,6 +34,18 @@ export interface SessionPreview {
   audioTrackIndexBySourceId: Record<string, number>;
 }
 
+/** Why a picture of the preview is still missing, for the work log (`logImageRefJPEGFailure`). */
+export interface ImageRefJPEGFailure {
+  /** The photo or scan the picture is drawn from. */
+  sourceId: string;
+  /** Which attempt this was, from 1. */
+  attemptNumber: number;
+  /** After this many the picture is given up. */
+  attemptLimitCount: number;
+  /** What went wrong, for developers. */
+  causeText: string;
+}
+
 /** A picture the embedded viewer needs: a photo or a frame on a scan page. */
 export interface SessionPreviewImageRef extends ImageRef {
   /** Page of a PDF scan: FFmpeg cannot read it, pdf.js draws it. */

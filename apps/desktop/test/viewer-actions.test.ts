@@ -898,6 +898,26 @@ describe("Viewer: space on a control", () => {
   });
 });
 
+describe("Viewer: a picture enlarged", () => {
+  it.each`
+    circumstance                           | sourceAttribute                   | statusText
+    ${"says when a picture has come"}      | ${""}                             | ${"Das Bild ist geladen."}
+    ${"says nothing of one that is there"} | ${'src="data:image/png;base64,"'} | ${""}
+  `("$circumstance", ({ sourceAttribute, statusText }) => {
+    // Given: a line with a picture; in the app it has no address until it is drawn
+    const pictureHtml = `<button class="image" type="button"><img ${sourceAttribute} data-img="0" alt="F-001 · Stand"></button>`;
+    showViewer("realtime", {}, LINE_SECONDS, [], "Zeile 1", pictureHtml);
+    // When
+    document.querySelector<HTMLElement>("button.image")!.click();
+    // Then
+    expect(getElement("lightbox-status").textContent).toBe("");
+    // When: the picture has loaded
+    getElement("lightbox-image").querySelector("img")!.dispatchEvent(new Event("load"));
+    // Then
+    expect(getElement("lightbox-status").textContent).toBe(statusText);
+  });
+});
+
 describe("Viewer: closing a dialog beside it", () => {
   const INSIDE = 300;
   const BESIDE = 10;

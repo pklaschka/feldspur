@@ -2,12 +2,12 @@
  * The IPC calls for exporting (`apps/desktop/src/main/ipc/export.ts`): which folder an export goes into, when a dialog
  * asks for it and what is remembered, and that nothing is asked while an export runs. The export itself is made up.
  */
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectExportDefaults, type ProjectStore } from "@feldspur/core";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { IPC, type IpcReply } from "../src/shared/api.ts";
+import { IPC, type IpcReply, type SessionExportOutcome } from "../src/shared/api.ts";
 import type { SessionExportJob } from "../src/main/export.ts";
 
 const electron = vi.hoisted(() => ({
@@ -15,6 +15,8 @@ const electron = vi.hoisted(() => ({
   /** What the person chooses in the next folder dialog; null: “Abbrechen”. */
   chosenDir: null as string | null,
   showOpenDialog: vi.fn<(...args: unknown[]) => unknown>(),
+  showItemInFolder: vi.fn(),
+  openPath: vi.fn(async () => ""),
 }));
 const work = vi.hoisted(() => ({ runSessionExport: vi.fn(), runProjectExport: vi.fn() }));
 const exportRunMocks = vi.hoisted(() => ({ requireNoExportRun: vi.fn() }));
@@ -32,7 +34,7 @@ vi.mock("electron", () => ({
     handle: (channel: string, handler: (...args: unknown[]) => unknown) => electron.handlers.set(channel, handler),
   },
   dialog: { showOpenDialog: electron.showOpenDialog },
-  shell: {},
+  shell: { showItemInFolder: electron.showItemInFolder, openPath: electron.openPath },
   powerSaveBlocker: {},
 }));
 vi.mock("../src/main/native-texts.ts", () => ({ getNativeText: (key: string) => key }));
@@ -58,7 +60,9 @@ vi.mock("../src/main/project-export-defaults.ts", () => {
   };
 });
 const { registerExportIpc } = await import("../src/main/ipc/export.ts");
+const { getSessionExportOutcome, keepSessionExportOutcome } = await import("../src/main/export-run.ts");
 const { closeStore, openStore, requireStore, setWindow } = await import("../src/main/state.ts");
+const { getOneTimeExportDir } = await import("../src/main/one-time-export-dir.ts");
 registerExportIpc();
 
 // Set by the build (`vite.config.ts`); part of the software line every export gets.
@@ -121,20 +125,65 @@ describe("exporting over IPC", () => {
     expect(await invoke(IPC.getProjectExportDefaults)).toMatchObject({ videoHeight: 720 });
   });
 
-  it("exports into another folder this one time without remembering it", async () => {
+  it("chooses another folder for one export without starting it or changing the export folder", async () => {
     // Given
     electron.chosenDir = DEFAULT_DIR;
     await invoke(IPC.chooseExportDir);
-    // When: chosen in the dialog, then named by the request itself
+    // When
     electron.chosenDir = OTHER_DIR;
-    await invoke(IPC.exportSession, "s1", { askForOtherDir: true });
-    expect(getLastJob().targetExportDir).toBe(OTHER_DIR);
+    expect(await invoke(IPC.chooseOneTimeExportDir, "s1")).toBe("chosen");
+    // Then
+    expect(work.runSessionExport).not.toHaveBeenCalled();
+    expect(getOneTimeExportDir(requireStore(), "s1")).toBe(OTHER_DIR);
+    expect(getOneTimeExportDir(requireStore(), "s2")).toBeNull();
+    expect(await getExportDir()).toBe(DEFAULT_DIR);
+    // When: “Ausgeben” names the folder the room shows
     electron.showOpenDialog.mockClear();
     await invoke(IPC.exportSession, "s1", { targetExportDir: OTHER_DIR, acceptOriginals: true });
     // Then
     expect(electron.showOpenDialog).not.toHaveBeenCalled();
     expect(getLastJob()).toMatchObject({ targetExportDir: OTHER_DIR, options: { acceptOriginals: true } });
     expect(await getExportDir()).toBe(DEFAULT_DIR);
+  });
+
+  it("forgets how an export stopped when the same folder is chosen again, not when it is another one", async () => {
+    // Given: an export into the folder for one time failed
+    keepSessionExportOutcome("s1", { kind: "failed", targetExportDir: OTHER_DIR } as SessionExportOutcome);
+    // When, Then
+    electron.chosenDir = join(userData, "Archiv");
+    await invoke(IPC.chooseOneTimeExportDir, "s1");
+    expect(getSessionExportOutcome("s1")).not.toBeNull();
+    electron.chosenDir = OTHER_DIR;
+    await invoke(IPC.chooseOneTimeExportDir, "s1");
+    expect(getSessionExportOutcome("s1")).toBeNull();
+    expect(getOneTimeExportDir(requireStore(), "s1")).toBe(OTHER_DIR);
+  });
+
+  it("goes back to the export folder: asked to, by choosing it, or with the project; not by “Abbrechen”", async () => {
+    // Given
+    electron.chosenDir = DEFAULT_DIR;
+    await invoke(IPC.chooseExportDir);
+    const chooseOtherDir = async () => {
+      electron.chosenDir = OTHER_DIR;
+      await invoke(IPC.chooseOneTimeExportDir, "s1");
+      expect(getOneTimeExportDir(requireStore(), "s1")).toBe(OTHER_DIR);
+    };
+    // When, Then: asked to
+    await chooseOtherDir();
+    await invoke(IPC.forgetOneTimeExportDir, "s1");
+    expect(getOneTimeExportDir(requireStore(), "s1")).toBeNull();
+    // When, Then: “Abbrechen” keeps it, choosing the export folder itself gives it up
+    await chooseOtherDir();
+    electron.chosenDir = null;
+    expect(await invoke(IPC.chooseOneTimeExportDir, "s1")).toBe("cancelled");
+    expect(getOneTimeExportDir(requireStore(), "s1")).toBe(OTHER_DIR);
+    electron.chosenDir = DEFAULT_DIR;
+    expect(await invoke(IPC.chooseOneTimeExportDir, "s1")).toBe("isExportDir");
+    expect(getOneTimeExportDir(requireStore(), "s1")).toBeNull();
+    // When, Then: another project starts without it
+    await chooseOtherDir();
+    openStore(join(userData, `Projekt-${++projectCount}.feldspur`), { create: true });
+    expect(getOneTimeExportDir(requireStore(), "s1")).toBeNull();
   });
 
   it("does nothing when the dialog is cancelled", async () => {
@@ -147,6 +196,27 @@ describe("exporting over IPC", () => {
     expect(await getExportDir()).toBeNull();
   });
 
+  it("shows only what the main process knows to be in the way of an export", async () => {
+    // Given: a failed export that names a file, and one that names none
+    const ownPath = join(userData, "LIESMICH.html");
+    writeFileSync(ownPath, "my own");
+    const keepFailure = (sessionId: string, pathToFix: string | null) =>
+      keepSessionExportOutcome(sessionId, { kind: "failed", pathToFix } as SessionExportOutcome);
+    keepFailure("s1", ownPath);
+    keepFailure("s2", null);
+    // When, Then
+    expect(await invoke(IPC.showPathToFix, "s1")).toBe(true);
+    expect(electron.showItemInFolder).toHaveBeenCalledExactlyOnceWith(ownPath);
+    expect(await invoke(IPC.showPathToFix, "s2")).toBe(false);
+    expect(await invoke(IPC.showPathToFix, "/etc/passwd")).toBe(false);
+    expect(await invoke(IPC.showPathToFix, null)).toBe(false);
+    expect(electron.showItemInFolder).toHaveBeenCalledOnce();
+    // When: the person has moved the file away already, then its folder opens
+    rmSync(ownPath);
+    expect(await invoke(IPC.showPathToFix, "s1")).toBe(true);
+    expect(electron.openPath).toHaveBeenCalledExactlyOnceWith(userData);
+  });
+
   it("asks for no folder while an export runs", async () => {
     // Given
     exportRunMocks.requireNoExportRun.mockImplementation(() => {
@@ -155,6 +225,7 @@ describe("exporting over IPC", () => {
     // When, Then
     await expect(invoke(IPC.exportSession, "s1", {})).rejects.toThrow();
     await expect(invoke(IPC.exportProject, { sessionIds: ["s1"] })).rejects.toThrow();
+    await expect(invoke(IPC.chooseOneTimeExportDir, "s1")).rejects.toThrow();
     expect(electron.showOpenDialog).not.toHaveBeenCalled();
   });
 

@@ -199,7 +199,7 @@ ${formatFileList(files, getFileRoleText, options.missingOriginals ?? [])}
 </dl>
 
 <h2>Wie die Teile zusammengehören</h2>
-<p>Die Aufzeichnungen dieses Einsatzes wurden anhand ihrer Uhrzeiten auf eine gemeinsame Zeitachse gelegt. Das Einsatztranskript führt Mitschrift, Tagebucheinträge und Fotos in zeitlicher Folge; jede Zeile endet mit ihrer Uhrzeit in Klammern. Dahinter steht eine Zeitmarke der Form <code>#hh:mm:ss-z#</code>. Sie nennt den Anfang der nächsten Zeile; die erste steht hinter der Überschrift „Chronologie“.${
+<p>Die Aufzeichnungen dieses Einsatzes wurden anhand ihrer Uhrzeiten auf eine gemeinsame Zeitachse gelegt. Das Einsatztranskript führt Mitschrift, Tagebucheinträge und Fotos in zeitlicher Folge; am Ende jeder Zeile steht ihre Uhrzeit in Klammern, etwa „(10:41:09 Uhr)“, bei Zeilen mit Bildern unter dem letzten Bild. Dahinter folgt eine Zeitmarke der Form <code>#hh:mm:ss-z#</code>. Sie nennt den Anfang der nächsten Zeile; die erste steht hinter der Überschrift „Chronologie“.${
     options.video
       ? " Die Zeitmarke zeigt auf die Stelle im Montagevideo, das die Aufnahmen aller Geräte zeigt, gleichzeitige nebeneinander."
       : " Diese Ausgabe enthält kein Montagevideo; die Zeitmarken gelten für das Video, das zu dieser Montage gehört."

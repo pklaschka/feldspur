@@ -32,13 +32,13 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
 | `jumpTarget.ts`                  | Eine Stelle in einem Einsatz als Teil der Adresse: Ort (Raum, bei der Zeitachse mit Aufgabe) und `?source=…&at=…`                                                            |
 | `useOpenRoomId.ts`               | Welcher Raum offen ist, aus `$room` oder der eigenen Route der Zeitachse                                                                                                     |
 | `useSeekToJumpTarget.ts`         | Die Stelle in der Adresse setzt den gemeinsamen Abspielstand dorthin, in jedem Raum (Suche, Feldkalender, „Zeigen“)                                                          |
-| `HelpMenu.tsx`                   | Das „?“ im Kopf: Handbuch, Alle Tasten, Ordner prüfen, Sprache, Feldspur zitieren                                                                                            |
+| `HelpMenu.tsx`                   | Das „?“ im Kopf: Handbuch, Alle Tasten, Prüfsummen einer Ausgabe prüfen, Sprache, Feldspur zitieren                                                                          |
 | `Help.tsx`                       | Hängt die Hilfe-Befehle an und zeichnet den offenen Dialog (einmal im Rahmen)                                                                                                |
 | `KeySheet.tsx`                   | Blatt „Alle Tasten“ (F1), gelesen aus dem Befehlsregister                                                                                                                    |
 | `Citation.tsx`                   | Dialog „Feldspur zitieren“                                                                                                                                                   |
 | `CitationLookupNote.tsx`         | Hinweis unter dem Zitat: welche DOI es trägt, Nachschlagen der Versions-DOI bei Zenodo und was daraus wurde                                                                  |
 | `CitationCopyButtons.tsx`        | „Zitat kopieren“, „BibTeX kopieren“ und „CITATION.cff zeigen“ (die Datei aus dem Repository, beim Bau eingesetzt)                                                            |
-| `useExportFolderCheckCommand.ts` | „Ordner prüfen…“ im Hilfe-Menü und im Menü „Datei“; das Ergebnis zeigt `ExportFolderCheckOutcomeDialog` (`rooms/export`) in `Help.tsx`                                       |
+| `useExportFolderCheckCommand.ts` | „Prüfsummen einer Ausgabe prüfen…“ im Hilfe-Menü und im Menü „Datei“; das Ergebnis zeigt `ExportFolderCheckOutcomeDialog` (`rooms/export`) in `Help.tsx`                     |
 | `help.ts`                        | Adresse des Handbuchs je Raum, Ordnung der Befehle auf dem Tastenblatt                                                                                                       |
 | `menu.ts`                        | Das Anwendungsmenü (Menüleiste) aus den Befehlen, in der Sprache der Oberfläche                                                                                              |
 | `NativeMenu.tsx`                 | Schickt das Menü an den Hauptprozess und führt aus, was dort gewählt wird (einmal an der Wurzel)                                                                             |
@@ -117,7 +117,7 @@ fünf Räume und setzt Räume und Projekt zusammen. Nur dieses Modul kennt alle 
   neuer Befehl gehört auch in `menu.ts`; ein Test prüft, dass keiner fehlt (bis auf die Reihe gleichartiger Tasten,
   `isOneOfKeySeries`). „Rückgängig“ und „Wiederholen“ wirken im Textfeld auf das Getippte.
 - **Hilfe** ist überall dieselbe: drei Befehle (`HELP_COMMANDS`), die im Hilfe-Menü stehen und die `Help.tsx` anhängt, dazu
-  mit offenem Projekt „Ordner prüfen…“ (`PROJECT_COMMANDS`).
+  mit offenem Projekt „Prüfsummen einer Ausgabe prüfen…“ (`PROJECT_COMMANDS`).
   „Alle Tasten“ liest das Befehlsregister (`ALL_COMMANDS`), zuerst die Befehle des offenen Raums (Bereich
   `rooms/<id>`), dann die für überall; was dort nicht angemeldet ist, steht nicht auf dem Blatt. Das Handbuch öffnet
   im Browser am Abschnitt des offenen Raums (`help.ts`). Hilfe, die zu einem Raum gehört (Zeichenerklärung, „Wie

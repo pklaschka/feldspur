@@ -13,6 +13,7 @@ import type {
   ProjectExportDefaults,
   ExportFolderCheckRun,
   ExportRun,
+  OneTimeExportDirAnswer,
   ProjectExportRequest,
   ProjectExportOutcome,
   ProjectExportOverview,
@@ -20,7 +21,7 @@ import type {
   SessionExportOutcome,
   SessionExportOverview,
 } from "./export.ts";
-import type { SessionPreview } from "./preview.ts";
+import type { ImageRefJPEGFailure, SessionPreview } from "./preview.ts";
 
 /** Rooms “Vorschau” (preview) and “Ausgabe” (export): watch the montage, export session and project. */
 export interface ExportApi {
@@ -31,6 +32,8 @@ export interface ExportApi {
    * @param montageMode In real time or cut by episodes; a session that forms no episodes always plays in real time.
    */
   getSessionPreview(sessionId: string, montageMode: MontageMode): Promise<SessionPreview>;
+  /** Notes in the work log that a picture of the preview could not be drawn: the UI has no log of its own. */
+  logImageRefJPEGFailure(imageRefJPEGFailure: ImageRefJPEGFailure): Promise<void>;
 
   /** What the project exports by default (= „Vorgaben für die Ausgabe“), including its export folder. */
   getProjectExportDefaults(): Promise<ProjectExportDefaults>;
@@ -65,6 +68,14 @@ export interface ExportApi {
   showSessionExportDir(sessionId: string, dir: string): Promise<boolean>;
 
   /**
+   * The system's folder dialog for a folder the session's next export goes into this one time; starts nothing. From then
+   * on `getSessionExportOverview` speaks of that folder, until an export into it is finished, `forgetOneTimeExportDir` or
+   * the project closes.
+   */
+  chooseOneTimeExportDir(sessionId: string): Promise<OneTimeExportDirAnswer>;
+  /** The session's next export goes into the project's export folder again. */
+  forgetOneTimeExportDir(sessionId: string): Promise<void>;
+  /**
    * Exports a session into its subfolder of the export folder; asks for the folder if none is chosen (and keeps it as
    * the default). Progress via `onExportRun`. Whatever goes wrong during the export is an outcome, not an error; only
    * a call that cannot start (another export is running) is rejected.
@@ -76,6 +87,14 @@ export interface ExportApi {
   getSessionExportOutcome(sessionId: string): Promise<SessionExportOutcome | null>;
   /** Forgets how the last export of the session ended: the note about it was closed. */
   dismissSessionExportOutcome(sessionId: string): Promise<void>;
+  /**
+   * Shows in the file manager what the person has to clear after an export stopped (`pathToFix` of its outcome), marked
+   * in its folder. The main process looks up the path itself.
+   *
+   * @param sessionId The session whose export failed; null: the last export of all sessions.
+   * @returns false if neither the file nor its folder is there any more.
+   */
+  showPathToFix(sessionId: string | null): Promise<boolean>;
   /** The export that runs right now, of a session or of all; `null` while none runs. */
   getExportRun(): Promise<ExportRun | null>;
   /** The running export in full, whenever it changes; `null` once it is over. */
@@ -104,7 +123,7 @@ export interface ExportApi {
   showProjectExportDir(): Promise<boolean>;
 
   /**
-   * “Prüfsummen prüfen…” (issue #208): choose a folder and check it against its manifest-sha256.txt. Needs no open
+   * “Prüfsummen einer Ausgabe prüfen…” (issue #208): choose a folder and check it against its manifest-sha256.txt. Needs no open
    * project. Progress via `onExportFolderCheckRun`; rejected if the folder has no checksum list.
    *
    * @param suggestedDir Where the folder dialog starts.

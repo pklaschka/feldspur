@@ -1,5 +1,4 @@
-import { Trans } from "@lingui/react/macro";
-import type { ReactNode, Ref } from "react";
+import type { Ref } from "react";
 import type {
   ProjectExportDefaults,
   ExportFolderCheckRun,
@@ -12,7 +11,7 @@ import type { CitedMoment } from "./citationText.ts";
 import { EXPORT_COMMANDS } from "./commands.ts";
 import { ExportFolderCheckLink } from "./ExportFolderCheckLink.tsx";
 import type { ExportRoomActions } from "./exportRoomActions.ts";
-import { goesIntoExportDir, type ExportRoomState } from "./exportRoomState.ts";
+import type { ExportRoomState } from "./exportRoomState.ts";
 import { CancelledCard } from "./status/CancelledCard.tsx";
 import { DeletedFilesNote } from "./status/DeletedFilesNote.tsx";
 import { FailedCard } from "./status/FailedCard.tsx";
@@ -21,6 +20,7 @@ import { HeldCard } from "./status/HeldCard.tsx";
 import { LastExportCard } from "./status/LastExportCard.tsx";
 import { NeverExportedCard } from "./status/NeverExportedCard.tsx";
 import { NothingToExportCard } from "./status/NothingToExportCard.tsx";
+import { OneTimeExportCard } from "./status/OneTimeExportCard.tsx";
 import { OpenPointsNote } from "./status/OpenPointsNote.tsx";
 import { RunningCard } from "./status/RunningCard.tsx";
 import { StatusLinks } from "./status/StatusCard.tsx";
@@ -68,9 +68,7 @@ function StoppedCard(
     exportBlockedReason,
     actions,
     headingRef,
-    deletedFilesNote: goesIntoExportDir(sessionExportOutcome) && (
-      <DeletedFilesNote plannedExportFiles={props.sessionExportOverview.plannedExportFiles} />
-    ),
+    deletedFilesNote: <DeletedFilesNote plannedExportFiles={props.sessionExportOverview.plannedExportFiles} />,
   };
   if (sessionExportOutcome.kind === "held")
     return (
@@ -99,6 +97,14 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
   const { exportRoomState, sessionExportOverview, actions, headingRef } = props;
   const sessionId = props.sessionView.session.id;
   const openPointsNote = <OpenPointsNote openPointCount={props.openPointCount} onShowOpenWork={actions.showOpenWork} />;
+  // For the cards that are about an export into a folder that has not begun.
+  const nextExportProps = {
+    sessionExportOverview,
+    includesVideo: props.projectExportDefaults.video,
+    exportBlockedReason: props.exportBlockedReason,
+    openPointsNote,
+    headingRef,
+  };
   switch (exportRoomState.kind) {
     case "nothingToExport":
       return (
@@ -112,17 +118,10 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
       return <RunningCard exportRun={exportRoomState.exportRun} headingRef={headingRef} />;
     case "stopped":
       return <StoppedCard {...props} sessionExportOutcome={exportRoomState.sessionExportOutcome} />;
+    case "oneTime":
+      return <OneTimeExportCard {...nextExportProps} oneTimeExportDir={exportRoomState.oneTimeExportDir} />;
     case "neverExported":
-      return (
-        <NeverExportedCard
-          sessionExportOverview={sessionExportOverview}
-          includesVideo={props.projectExportDefaults.video}
-          exportBlockedReason={props.exportBlockedReason}
-          openPointsNote={openPointsNote}
-          actions={actions}
-          headingRef={headingRef}
-        />
-      );
+      return <NeverExportedCard {...nextExportProps} actions={actions} />;
     case "stale":
       return (
         <LastExportCard
@@ -151,53 +150,32 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
   }
 }
 
-/** The links below the card: what can be done with the folder of the last export, by the room's state. */
+/**
+ * The links below the card: what can be done with the folder of the last export, by the room's state, and always the
+ * check of a folder against its checksum list. It asks for the folder, so it applies whatever stands with this session.
+ */
 function LinksOfState(props: ExportStatusColumnProps) {
-  const { exportRoomState, exportFolderCheckRun } = props;
-  const folderCheckLink = (wording: ReactNode) => (
-    <ExportFolderCheckLink exportFolderCheckRun={exportFolderCheckRun} onCancel={props.onCancelFolderCheck}>
-      {wording}
-    </ExportFolderCheckLink>
+  const { exportRoomState } = props;
+  return (
+    <StatusLinks>
+      {exportRoomState.kind === "stale" && (
+        <>
+          {exportRoomState.lastExport.fileKindsInFolder.includes("viewer") && (
+            <CommandLink command={EXPORT_COMMANDS.openViewer} icon="eye" />
+          )}
+          <CommandLink command={EXPORT_COMMANDS.showExportDir} icon="folder" />
+        </>
+      )}
+      <ExportFolderCheckLink exportFolderCheckRun={props.exportFolderCheckRun} onCancel={props.onCancelFolderCheck} />
+      {exportRoomState.kind === "current" && <CommandLink command={EXPORT_COMMANDS.chooseOneTimeExportDir} />}
+    </StatusLinks>
   );
-  // Without its checksum list there is nothing to check the folder against. A check that runs shows all the same.
-  const offersCheck =
-    exportFolderCheckRun !== null ||
-    ("lastExport" in exportRoomState && exportRoomState.lastExport.fileKindsInFolder.includes("checksumList"));
-  if (exportRoomState.kind === "stale") {
-    const kindsInFolder = new Set(exportRoomState.lastExport.fileKindsInFolder);
-    return (
-      <StatusLinks>
-        {kindsInFolder.has("viewer") && <CommandLink command={EXPORT_COMMANDS.openViewer} icon="eye" />}
-        <CommandLink command={EXPORT_COMMANDS.showExportDir} icon="folder" />
-        {offersCheck &&
-          folderCheckLink(
-            <Trans comment="Room “Ausgabe”: link below the card that checks a folder against its checksum list">
-              Prüfsummen prüfen…
-            </Trans>,
-          )}
-      </StatusLinks>
-    );
-  }
-  if (exportRoomState.kind === "current")
-    return (
-      <StatusLinks>
-        {offersCheck &&
-          folderCheckLink(
-            <Trans comment="Room “Ausgabe”: link below the card “Der Ordner steht.” that checks the folder against its checksum list">
-              Prüfsummen der Ausgabe prüfen…
-            </Trans>,
-          )}
-        <CommandLink command={EXPORT_COMMANDS.exportIntoOtherDir} />
-      </StatusLinks>
-    );
-  // A check that still runs shows in every state, so it can be followed and cancelled.
-  return exportFolderCheckRun ? <StatusLinks>{folderCheckLink(null)}</StatusLinks> : null;
 }
 
 /**
  * The right column of the room “Ausgabe”: the one card that says how the export of the session stands, chosen by the
  * room's state, and below it the small links to the folder of the last export (“Im Viewer ansehen”, “Ordner
- * zeigen”, “Prüfsummen prüfen…”). The column stays in view while the list of files scrolls.
+ * zeigen”) and “Prüfsummen einer Ausgabe prüfen…”, which is always there. The column stays in view while the list of files scrolls.
  */
 export function ExportStatusColumn(props: ExportStatusColumnProps) {
   return (

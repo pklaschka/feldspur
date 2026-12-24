@@ -29,8 +29,8 @@ function getDeletedBytes({ plannedExportFiles }: NextSessionExport): number | nu
 
 /** One session in the dialog. */
 function getProjectExportOverviewSession(store: ProjectStore, session: FieldSession): ProjectExportOverviewSession {
-  const nextSessionExport = getNextSessionExport(store, session.id);
   const { exportDir } = getProjectExportDefaults(store);
+  const nextSessionExport = getNextSessionExport(store, session.id, exportDir);
   const nothingToExportReason = findNothingToExportReason(store, session.id, nextSessionExport.sessionTranscript);
   const isEmpty = nothingToExportReason !== null;
   const getExportState = (): ProjectExportState => {

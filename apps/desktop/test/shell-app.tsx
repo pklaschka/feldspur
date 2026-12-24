@@ -5,7 +5,7 @@
 import nodeConsole from "node:console";
 import { toMilliseconds } from "@feldspur/core/time";
 import { createMemoryHistory } from "@tanstack/react-router";
-import { act } from "react";
+import { act, Fragment, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createFakePlatform, createExportStandIns, type Platform } from "../src/renderer/platform/index.ts";
 import { App } from "../src/renderer/shell/index.ts";
@@ -112,8 +112,15 @@ export function createEmptyOverview(project: ProjectInfo | null): ProjectOvervie
  * @param at Address to start at, such as `/session/s1/material`.
  * @param project The open project; `null` for none.
  * @param calls Replies of the main process this test needs beyond the defaults.
+ * @param options.isInStrictMode As the window runs it with `vp run dev`: React then runs every effect of a new
+ *   component, its clean-up, and the effect again. What a clean-up ends for good stays ended there.
  */
-export async function openApp(at: string, project: ProjectInfo | null, calls: Partial<Platform> = {}) {
+export async function openApp(
+  at: string,
+  project: ProjectInfo | null,
+  calls: Partial<Platform> = {},
+  { isInStrictMode = false } = {},
+) {
   // happy-dom has no popovers; the shell only needs the calls to exist
   HTMLElement.prototype.showPopover ??= () => {};
   HTMLElement.prototype.hidePopover ??= () => {};
@@ -128,8 +135,13 @@ export async function openApp(at: string, project: ProjectInfo | null, calls: Pa
     ...calls,
   });
   const root = createRoot(host);
+  const Mode = isInStrictMode ? StrictMode : Fragment;
   await act(async () => {
-    root.render(<App platform={platform} history={history} />);
+    root.render(
+      <Mode>
+        <App platform={platform} history={history} />
+      </Mode>,
+    );
     await settle();
   });
   // The frame's own queries (recent projects, version, history) start only once the project is there.

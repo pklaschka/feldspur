@@ -4,7 +4,12 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
-import type { LastSessionExport, ProjectExportDefaults, SessionExportOverview } from "../../../shared/api.ts";
+import type {
+  LastSessionExport,
+  ProjectExportDefaults,
+  SessionExportOverview,
+  SessionExportRequest,
+} from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { EXPORT_DIR_GONE_TEXT } from "../../i18n/index.ts";
@@ -14,6 +19,7 @@ import { getRepeatedRequest, type ExportRoomActions } from "./exportRoomActions.
 import type { ExportRoomState } from "./exportRoomState.ts";
 import { useExportCommands } from "./useExportCommands.ts";
 import type { useExportFolderCheck } from "./useExportFolderCheck.ts";
+import { useOneTimeExportDir } from "./useOneTimeExportDir.ts";
 import type { useSessionExport } from "./useSessionExport.ts";
 
 /** What the actions are built from. */
@@ -40,6 +46,17 @@ function getSuggestedCheckDir(
   return sessionExportDir ? getSessionDirPath(sessionExportDir) : undefined;
 }
 
+/** What “Ausgeben” asks for: the stopped export again, the folder chosen for this one time, or simply the defaults. */
+function getNextRequest(
+  exportRoomState: ExportRoomState,
+  projectExportDefaults: ProjectExportDefaults,
+): SessionExportRequest {
+  if (exportRoomState.kind === "stopped")
+    return getRepeatedRequest(exportRoomState.sessionExportOutcome, projectExportDefaults);
+  // The folder the room shows, named outright: whatever happens meanwhile, the export goes nowhere else.
+  return exportRoomState.kind === "oneTime" ? { targetExportDir: exportRoomState.oneTimeExportDir } : {};
+}
+
 /** Opens what an export of a session left on the computer; what is not there any more is said in a message. */
 function useOpenExportFunctions(sessionId: string) {
   const { t } = useLingui();
@@ -57,28 +74,36 @@ function useOpenExportFunctions(sessionId: string) {
           text: t`Feldspur kann den Viewer nicht öffnen. Vielleicht liegt er nicht mehr im Ordner.`,
         });
     }, showErrorToast);
-  return { showSessionExportDir, openViewer };
+  const showPathToFix = () =>
+    void platform.showPathToFix(sessionId).then((isShown) => {
+      if (!isShown) showToast({ tone: "bad", text: t(EXPORT_DIR_GONE_TEXT) });
+    }, showErrorToast);
+  return { showSessionExportDir, showPathToFix, openViewer };
 }
 
 /**
  * Builds the room's actions and attaches the handlers of its commands for as long as the room is mounted.
- * “Ausgeben” (Mod+Enter) applies while nothing runs and there is something to export: never exported, stale, or after
- * a cancelled or failed export (then into the same folder again); a held export waits for the decision on its card.
+ * “Ausgeben” (Mod+Enter) applies while nothing runs and there is something to export: never exported, stale, another
+ * folder chosen for this one time, or after a cancelled or failed export (then into the same folder again); a held
+ * export waits for the decision on its card.
  */
 export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomActions {
   const { t } = useLingui();
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
   const { sessionId, exportRoomState, sessionExportOverview, shownExport, sessionExport, exportFolderCheck } = input;
-  const { showSessionExportDir, openViewer } = useOpenExportFunctions(sessionId);
+  const { chooseOneTimeExportDir, forgetOneTimeExportDir } = useOneTimeExportDir(sessionId);
+  const { showSessionExportDir, showPathToFix, openViewer } = useOpenExportFunctions(sessionId);
   const isExportBlocked = sessionExport.exportRun !== null || sessionExport.isStarting;
   const stoppedOutcome = exportRoomState.kind === "stopped" ? exportRoomState.sessionExportOutcome : null;
   const canExport =
     !isExportBlocked &&
     (exportRoomState.kind === "neverExported" ||
+      exportRoomState.kind === "oneTime" ||
       exportRoomState.kind === "stale" ||
       stoppedOutcome?.kind === "cancelled" ||
       stoppedOutcome?.kind === "failed");
+  const isExportDirUsed = sessionExportOverview.oneTimeExportDir === null;
   const canExportElsewhere = canExport || (!isExportBlocked && exportRoomState.kind === "current");
   const copyText = (text: string) =>
     void platform.copyText(text).then(
@@ -90,15 +115,14 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
     );
   useExportCommands({
     startExport: canExport
-      ? () =>
-          sessionExport.startExport(
-            stoppedOutcome ? getRepeatedRequest(stoppedOutcome, input.projectExportDefaults) : {},
-          )
+      ? () => sessionExport.startExport(getNextRequest(exportRoomState, input.projectExportDefaults))
       : null,
-    exportIntoOtherDir: canExportElsewhere ? () => sessionExport.startExport({ askForOtherDir: true }) : null,
+    chooseOneTimeExportDir: canExportElsewhere ? chooseOneTimeExportDir : null,
+    forgetOneTimeExportDir: isExportBlocked || isExportDirUsed ? null : forgetOneTimeExportDir,
     cancelExport:
       exportRoomState.kind === "running" && !exportRoomState.exportRun.isCancelling ? sessionExport.cancelExport : null,
-    changeExportDir: isExportBlocked ? null : input.chooseExportDir,
+    // While another folder counts this one time, the bar is about that one and offers the way back instead.
+    changeExportDir: isExportBlocked || !isExportDirUsed ? null : input.chooseExportDir,
     showExportDir: shownExport ? () => showSessionExportDir(shownExport.dir) : null,
     openViewer: shownExport?.fileKindsInFolder.includes("viewer") ? () => openViewer(shownExport.dir) : null,
     copyMontageId: () => copyText(sessionExportOverview.montageId),
@@ -111,6 +135,7 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
     startExport: sessionExport.startExport,
     dismissOutcome: sessionExport.dismissOutcome,
     showSessionExportDir,
+    showPathToFix,
     copyText,
     openHandbookSection: (anchor) =>
       void platform.openCitationLink(getHandbookSectionUrl(anchor)).catch(showErrorToast),

@@ -38,6 +38,7 @@ import type {
 import { getExportContents } from "./export-contents.ts";
 import { learnMontageRenderDuration } from "./export-duration.ts";
 import { findFormerSessionExportDir, getSessionExportDir, getMontageCacheRoot } from "./export-folder.ts";
+import { findPathToFix } from "./export-path-to-fix.ts";
 import { countOriginalsCheck, prepareExport } from "./export-preparation.ts";
 import {
   createExportProgress,
@@ -56,6 +57,7 @@ import {
 import { getExportSettings } from "./export-settings.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { getSizeFactor, learnMontageSize } from "./montage-size.ts";
+import { setAsideOneTimeExportDirs, useUpOneTimeExportDir } from "./one-time-export-dir.ts";
 import { createProjectFolderTopGuard } from "./project-export-folder.ts";
 import { planSessionExport } from "./session-export-plan.ts";
 
@@ -75,6 +77,14 @@ interface SessionExportOptions {
   rewriteAll?: boolean;
   /** Copy of the project file next to the originals (default yes); the project folder stores it once for all. */
   projectFile?: boolean;
+}
+
+/** What is known of an export while it runs, for the answer when it ends early. */
+interface ExportTrace {
+  /** For the files with their state, and to stop it; null until there is one. */
+  exportProgress: ExportProgressReporter | null;
+  /** The session's folder; null before the check of the originals is over. */
+  sessionExportDir: string | null;
 }
 
 /** One export of a session: the project, whose window page draws, which session, into which folder. */
@@ -119,14 +129,13 @@ function learnFromMontageVideo(
  * The export itself, as far as it goes well: check originals, measure missing volume levels, record the state, have
  * the files written, record the export. Cancel and errors are thrown.
  *
- * @param noteExportProgress Given the progress once there is one: for the files with their state in the answer when the
- *   export ends early, and to stop it.
+ * @param exportTrace Filled in on the way.
  */
 async function writeSessionExport(
   exportRunReporter: ExportRunReporter,
   { store, webContents, sessionId, targetExportDir, options }: SessionExportJob,
   { runStretch = WHOLE_EXPORT_RUN, onWriting }: SessionExportSurroundings,
-  noteExportProgress: (exportProgress: ExportProgressReporter) => void,
+  exportTrace: ExportTrace,
 ): Promise<SessionExportEnd> {
   const { signal, changeExportRun } = exportRunReporter;
   const startedEpochMs = Date.now();
@@ -137,7 +146,7 @@ async function writeSessionExport(
     rewriteAll: options.rewriteAll,
   });
   const progress = createExportProgress(exportRunReporter, exportWorkload, runStretch);
-  noteExportProgress(progress);
+  exportTrace.exportProgress = progress;
   const { originalsCheck, isHeld } = await prepareExport(
     store,
     sessionId,
@@ -150,6 +159,7 @@ async function writeSessionExport(
   // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
   const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
   const dir = getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, sessionTranscript));
+  exportTrace.sessionExportDir = dir;
   const formerSessionExportDir = findFormerSessionExportDir(store, sessionId, dir);
   const exportRecordSaver = createExportRecordSaver(store, {
     sessionId,
@@ -248,19 +258,14 @@ export async function exportSessionInRun(
     options: { overrides },
   } = sessionExportJob;
   const { signal, changeExportRun } = exportRunReporter;
-  let exportProgress: ExportProgressReporter | null = null;
-  const getExportFiles = (): ExportFileProgress[] => exportProgress?.getExportFiles() ?? [];
+  const exportTrace: ExportTrace = { exportProgress: null, sessionExportDir: null };
+  const getExportFiles = (): ExportFileProgress[] => exportTrace.exportProgress?.getExportFiles() ?? [];
   forgetSessionExportOutcome(sessionId);
   changeExportRun({ sessionId, exportProgress: null, originalsCheckCounts: null });
   const { exportDir, videoHeight } = getProjectExportDefaults(sessionExportJob.store);
   const startDefaults: ExportStartDefaults = { exportDir, videoHeight };
-  const sessionExportEnd = await writeSessionExport(
-    exportRunReporter,
-    sessionExportJob,
-    surroundings,
-    (startedProgress) => (exportProgress = startedProgress),
-  )
-    .finally(() => exportProgress?.stop())
+  const sessionExportEnd = await writeSessionExport(exportRunReporter, sessionExportJob, surroundings, exportTrace)
+    .finally(() => exportTrace.exportProgress?.stop())
     .catch(async (failure: unknown): Promise<SessionExportEnd> => {
       if (signal.aborted) {
         return { kind: "cancelled", exportFiles: getExportFiles(), targetExportDir, overrides };
@@ -269,7 +274,8 @@ export async function exportSessionInRun(
       log("export", `failed: ${error.code}`);
       const exportFiles = getExportFiles();
       const missingBytes = await getMissingBytes(error, sessionExportJob, exportFiles);
-      return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, overrides, missingBytes };
+      const pathToFix = findPathToFix(error, { targetExportDir, sessionExportDir: exportTrace.sessionExportDir });
+      return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, overrides, missingBytes, pathToFix };
     });
   const sessionExportOutcome: SessionExportOutcome = { ...sessionExportEnd, startDefaults };
   keepSessionExportOutcome(sessionId, sessionExportOutcome);
@@ -291,10 +297,15 @@ export async function runSessionExport(sessionExportJob: SessionExportJob): Prom
     webContents,
     async (exportRunReporter) => {
       const projectFolderTopGuard = createProjectFolderTopGuard(store, targetExportDir, options);
+      const takeUpOneTimeExportDirs = setAsideOneTimeExportDirs([sessionId], targetExportDir);
       const sessionExportOutcome = await exportSessionInRun(exportRunReporter, sessionExportJob, {
         onWriting: (sessionExportDir) => projectFolderTopGuard.removeOutdatedTop(sessionExportDir),
       });
-      if (sessionExportOutcome.kind === "written") await projectFolderTopGuard.restoreTop();
+      takeUpOneTimeExportDirs();
+      if (sessionExportOutcome.kind === "written") {
+        useUpOneTimeExportDir(sessionId, targetExportDir);
+        await projectFolderTopGuard.restoreTop();
+      }
       return sessionExportOutcome;
     },
   );

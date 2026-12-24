@@ -5,7 +5,8 @@ import { EXPORT_COMMANDS } from "./commands.ts";
 /** What each command of the room does right now; `null`: the command does not apply (its button is greyed out). */
 export interface ExportCommandHandlers {
   startExport: (() => void) | null;
-  exportIntoOtherDir: (() => void) | null;
+  chooseOneTimeExportDir: (() => void) | null;
+  forgetOneTimeExportDir: (() => void) | null;
   cancelExport: (() => void) | null;
   changeExportDir: (() => void) | null;
   showExportDir: (() => void) | null;
@@ -25,9 +26,14 @@ const doNothing = () => {};
 export function useExportCommands(handlers: ExportCommandHandlers): void {
   useCommand(EXPORT_COMMANDS.startExport, handlers.startExport ?? doNothing, handlers.startExport !== null);
   useCommand(
-    EXPORT_COMMANDS.exportIntoOtherDir,
-    handlers.exportIntoOtherDir ?? doNothing,
-    handlers.exportIntoOtherDir !== null,
+    EXPORT_COMMANDS.chooseOneTimeExportDir,
+    handlers.chooseOneTimeExportDir ?? doNothing,
+    handlers.chooseOneTimeExportDir !== null,
+  );
+  useCommand(
+    EXPORT_COMMANDS.forgetOneTimeExportDir,
+    handlers.forgetOneTimeExportDir ?? doNothing,
+    handlers.forgetOneTimeExportDir !== null,
   );
   useCommand(EXPORT_COMMANDS.cancelExport, handlers.cancelExport ?? doNothing, handlers.cancelExport !== null);
   useCommand(EXPORT_COMMANDS.changeExportDir, handlers.changeExportDir ?? doNothing, handlers.changeExportDir !== null);

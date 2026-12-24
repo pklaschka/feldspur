@@ -644,6 +644,9 @@ Daraus folgt für den Code:
   neue bereit ist.
 - `useEffect` nur zum Abgleich mit etwas außerhalb von React (DOM, Medienelement, Abonnement). Abgeleitetes wird im
   Rendern berechnet, Reaktionen auf Handlungen gehören in den Handler.
+- Was das Aufräumen eines Effekts endgültig beendet (ein `AbortController`, eine Verbindung), legt der Effekt selbst neu
+  an. `vp run dev` führt jeden Effekt beim Einhängen zweimal aus (StrictMode), der fertige Bau nicht: Sonst geht etwas
+  nur beim Entwickeln nicht, wie die leeren Bilder der „Vorschau“ am 24.12.2026.
 - Refs werden nicht im Rendern gelesen oder geschrieben. `ref` ist eine gewöhnliche Eigenschaft, `forwardRef`
   entfällt; Kontext wird mit `use()` gelesen.
 - `useMemo`, `useCallback` und `memo` nicht vorsorglich, sondern nur mit gemessenem Grund.

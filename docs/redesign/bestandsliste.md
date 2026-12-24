@@ -156,17 +156,17 @@ Abschnitt „Arbeitsbereich und Uhren“.
 
 ## Ausgabe (`rooms/export`, Stufe 8)
 
-| ✓   | Feinheit                                                                                           | Heute                                    | Neu                                                                                            |
-| --- | -------------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [x] | Fertig-Moment: Beleg-Karte mit Montage-ID und „Im Viewer ansehen“, Versatzschatten nur hier (#192) | `export/ExportReceipt.tsx`, `styles.css` | `rooms/export`                                                                                 |
-| [x] | Während der Ausgabe steht, welche Dateien schon fertig sind (#199)                                 | `export/ExportProgress.tsx`              | `rooms/export`                                                                                 |
-| [x] | Ist die letzte Ausgabe nicht mehr aktuell, steht da, was sich geändert hat                         | `export/ExportResult.tsx`                | `rooms/export`                                                                                 |
-| [x] | Schalter der Ausgabe bleiben auf diesem Rechner gemerkt                                            | `export/options.ts`                      | `rooms/export`; im Projekt statt auf dem Rechner (Entwurf)                                     |
-| [x] | Reihenfolge der Kontextstücke umsortieren                                                          | `export/ContextCard.tsx`                 | `rooms/transcription` (Liste, Griff und Alt + Pfeil), Stufe 6                                  |
-| [x] | Ausgabe hält an, wenn Originale fehlen, und sagt, welche                                           | `export/PreCheckResult.tsx`              | `rooms/export`                                                                                 |
-| [x] | „Ordner prüfen…“ gegen die Prüfsummenliste, mit Ansage des Ergebnisses                             | `export/FolderCheck.tsx`                 | `rooms/export`                                                                                 |
-| [x] | „Alle Einsätze ausgeben…“ mit Fortschritt, der den Wechsel in einen Einsatz übersteht              | `overview/ProjectExport.tsx`             | `project` (`ProjectExportDialog.tsx`), Lauf in `platform`, Fortschritt in der Leiste (`shell`) |
-| [x] | Standbilder aus PDF-Seiten für die Ausgabe rendert die Oberfläche                                  | `stillRender.ts`, `pdf.tsx`              | `platform/MontageVideoImageRenderer.tsx`; bleibt, weil ffmpeg keine PDFs liest                 |
+| ✓   | Feinheit                                                                                                           | Heute                                    | Neu                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [x] | Fertig-Moment: Beleg-Karte mit Montage-ID und „Im Viewer ansehen“, Versatzschatten nur hier (#192)                 | `export/ExportReceipt.tsx`, `styles.css` | `rooms/export`                                                                                 |
+| [x] | Während der Ausgabe steht, welche Dateien schon fertig sind (#199)                                                 | `export/ExportProgress.tsx`              | `rooms/export`                                                                                 |
+| [x] | Ist die letzte Ausgabe nicht mehr aktuell, steht da, was sich geändert hat                                         | `export/ExportResult.tsx`                | `rooms/export`                                                                                 |
+| [x] | Schalter der Ausgabe bleiben auf diesem Rechner gemerkt                                                            | `export/options.ts`                      | `rooms/export`; im Projekt statt auf dem Rechner (Entwurf)                                     |
+| [x] | Reihenfolge der Kontextstücke umsortieren                                                                          | `export/ContextCard.tsx`                 | `rooms/transcription` (Liste, Griff und Alt + Pfeil), Stufe 6                                  |
+| [x] | Ausgabe hält an, wenn Originale fehlen, und sagt, welche                                                           | `export/PreCheckResult.tsx`              | `rooms/export`                                                                                 |
+| [x] | „Prüfsummen einer Ausgabe prüfen…“ (früher „Ordner prüfen…“) gegen die Prüfsummenliste, mit Ansage des Ergebnisses | `export/FolderCheck.tsx`                 | `rooms/export`                                                                                 |
+| [x] | „Alle Einsätze ausgeben…“ mit Fortschritt, der den Wechsel in einen Einsatz übersteht                              | `overview/ProjectExport.tsx`             | `project` (`ProjectExportDialog.tsx`), Lauf in `platform`, Fortschritt in der Leiste (`shell`) |
+| [x] | Standbilder aus PDF-Seiten für die Ausgabe rendert die Oberfläche                                                  | `stillRender.ts`, `pdf.tsx`              | `platform/MontageVideoImageRenderer.tsx`; bleibt, weil ffmpeg keine PDFs liest                 |
 
 ## Entfällt
 

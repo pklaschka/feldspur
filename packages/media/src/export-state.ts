@@ -48,8 +48,10 @@ import { formatEntryText, type SessionTranscript } from "./session-transcript.ts
  * entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was unreleased.
  * 5: the session transcript is written as an f4 transcript (`f4-transcript.ts`). Same content, so the hash and the montage
  * ID stay; the number alone says that a .docx from before has the old form.
+ * 6: in the .docx “Uhr” stands behind the times of day, and the images of a line stand before its time mark. Again only
+ * the form is new; the montage video, whose key does not contain this number, stays in the folder.
  */
-export const FINGERPRINT_VERSION = 5;
+export const FINGERPRINT_VERSION = 6;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function toStableJson(value: unknown): string {

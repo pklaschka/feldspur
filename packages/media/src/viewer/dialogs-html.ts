@@ -8,6 +8,7 @@ import { CLOSE_ICON, ICON, escapeHtml, formatSvg } from "./html-parts.ts";
 const LIGHTBOX_HTML = `<dialog id="lightbox" aria-labelledby="lightbox-heading">
   <div class="dialog-header"><h2 id="lightbox-heading"></h2><button class="button icon" type="button" data-close aria-label="Schließen">${CLOSE_ICON}</button></div>
   <figure class="dialog-body" style="margin:0"><div class="big" id="lightbox-image"></div><figcaption id="lightbox-caption"></figcaption></figure>
+  <p class="visually-hidden" id="lightbox-status" role="status"></p>
 </dialog>`;
 
 /** First step of the wizard: what it is about. */
@@ -20,7 +21,7 @@ function formatTrackControlPurposeHtml(): string {
       <li style="--kind-color:var(--kind-video)"><span class="gain-icon">${formatSvg("M2 12.5h12M3.5 10V6.5M6.5 10V4M9.5 10V7.5M12.5 10V5")}</span><p><b>Sehen, welches Gerät gerade zu hören ist</b><span>Stumme Spuren sind in der Zeitleiste grau und durchgestrichen.</span></p></li>
     </ul>
     <div class="why" id="track-control-why">
-      <p><b>Warum ein Extra-Schritt?</b> Chrome und Firefox spielen aus einer Videodatei von sich aus nur die erste Tonspur, die Mischung. Für die übrigen muss der Browser die Datei selbst lesen dürfen, und das erlaubt er nur nach einer ausdrücklichen Freigabe.</p>
+      <p><b>Warum ein Extra-Schritt?</b> <span data-for-browser="other">Chrome und Firefox spielen aus einer Videodatei von sich aus nur die erste Tonspur, die Mischung. Für die übrigen muss der Browser die Datei selbst lesen dürfen, und das erlaubt er nur nach einer ausdrücklichen Freigabe.</span><span data-for-browser="safari" hidden>Safari spielt aus einer Videodatei immer nur eine Tonspur: ein Gerät allein oder die Mischung aller Geräte. Für mehrere, aber nicht alle Geräte zugleich muss diese Seite die Datei selbst lesen dürfen, und das erlaubt Safari nur nach einer ausdrücklichen Freigabe.</span></p>
       <p class="privacy"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7.5h8a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1ZM5.5 7.5V5.2a2.5 2.5 0 0 1 5 0v2.3"/></svg><span><b>Nichts verlässt diesen Rechner.</b> Diese Seite hat keinen Netzzugang. Das Video wird nur hier im Browser gelesen, nicht kopiert und nicht hochgeladen.</span></p>
     </div>
     <p class="wizard-error" id="track-control-unsupported" hidden>${formatSvg("M8 2.5 14 13H2ZM8 6.5v3M8 11.3h.01")}<span>Dieser Browser kann Tonspuren nicht einzeln abspielen. Es bleibt bei der Mischung. Aktuelle Fassungen von Chrome, Edge, Firefox und Safari können es.</span></p>
@@ -46,17 +47,18 @@ function formatTrackControlGrantHtml(mediaFileName: string): string {
       </div>
     </div>
     <p class="hint" id="track-control-wait" hidden>Das Video wird gelesen…</p>
-    <p class="hint">Chrome und Edge merken sich die Freigabe und fragen beim nächsten Öffnen nur kurz nach. Safari braucht sie nur, um mehrere, aber nicht alle Geräte zugleich abzuspielen.</p>
+    <p class="hint" data-for-browser="other">Chrome und Edge merken sich die Freigabe und fragen beim nächsten Öffnen nur kurz nach. Safari braucht sie nur, um mehrere, aber nicht alle Geräte zugleich abzuspielen.</p>
+    <p class="hint" data-for-browser="safari" hidden>Safari merkt sich die Freigabe nicht: Sie gilt, bis du diese Seite schließt. Ohne sie spielt Safari ein Gerät allein oder alle zusammen.</p>
   </div>
-  <div class="wizard-footer" data-step="2"><button class="button" type="button" id="track-control-previous">Zurück</button><span class="grow"></span></div>`;
+  <div class="wizard-footer" data-step="2"><button class="button" type="button" id="track-control-previous">Zurück</button><span class="grow"></span><button class="button" type="button" id="track-control-without-video" hidden>Ohne Freigabe weiter</button></div>`;
 }
 
 /** Third step: how the device tracks are heard now. */
 function formatTrackControlDoneHtml(): string {
   return `  <div class="wizard-body" data-step="3">
-    <div class="done-top"><span class="ok"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span><div><h3>Die Einzelspuren sind frei</h3><p class="hint" id="track-control-found"></p></div></div>
+    <div class="done-top"><span class="ok"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span><div><h3 id="track-control-done-heading">Die Einzelspuren sind frei</h3><p class="hint" id="track-control-found"></p></div></div>
     <dl class="howto">
-      <dt><span class="track-button solo" aria-hidden="true">S</span></dt><dd>Nur diese Spur hören. Mehrere S ergeben eine eigene Auswahl.</dd>
+      <dt><span class="track-button solo" aria-hidden="true">S</span></dt><dd>Nur diese Spur hören. <span id="track-control-several-solo">Mehrere S ergeben eine eigene Auswahl.</span></dd>
       <dt><span class="track-button mute" aria-hidden="true">M</span></dt><dd>Diese Spur stumm schalten.</dd>
       <dt><kbd>1</kbd> … <kbd>9</kbd></dt><dd>Nur diese Tonspur, <kbd>0</kbd> oder „Alle hören“ bringt die Mischung zurück.</dd>
     </dl>

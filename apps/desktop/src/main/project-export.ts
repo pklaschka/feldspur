@@ -30,6 +30,8 @@ import type {
   SessionExportOutcome,
 } from "../shared/api.ts";
 import { exportSessionInRun } from "./export.ts";
+import { findPathToFix } from "./export-path-to-fix.ts";
+import { setAsideOneTimeExportDirs } from "./one-time-export-dir.ts";
 import type { ExportRunStretch } from "./export-progress.ts";
 import { keepProjectExportOutcome, trackExportRun, type ExportRunReporter } from "./export-run.ts";
 import { getExportSettings } from "./export-settings.ts";
@@ -248,21 +250,28 @@ async function exportSessionsIntoFolder(
   );
   const isComplete = sessionsInFolder.length > 0 && unfinishedCount === 0 && !signal.aborted;
   const projectExportOutcome = { dir, sessions: checkedSessions };
-  if (!isComplete) return { ...projectExportOutcome, isComplete: false, files: [], exportDirError: null };
+  if (!isComplete)
+    return { ...projectExportOutcome, isComplete: false, files: [], exportDirError: null, pathToFix: null };
   try {
     const files = await writeProjectFolderTop(store, dir, sessionsInFolder, options);
-    return { ...projectExportOutcome, isComplete: true, files, exportDirError: null };
+    return { ...projectExportOutcome, isComplete: true, files, exportDirError: null, pathToFix: null };
   } catch (error) {
     // The sessions are exported all the same; only what stands on top of them is missing.
-    return { ...projectExportOutcome, isComplete: false, files: [], exportDirError: toExportDirError(error) };
+    return { ...projectExportOutcome, isComplete: false, files: [], ...toExportDirFailure(error, dir) };
   }
 }
 
-/** An error about the export folder itself, as the outcome of an export of all sessions carries it. */
-function toExportDirError(error: unknown): WireError {
+/** An error about the export folder `dir` itself, as the outcome of an export of all sessions carries it. */
+function toExportDirFailure(
+  error: unknown,
+  dir: string,
+): Pick<ProjectExportOutcome, "pathToFix"> & { exportDirError: WireError } {
   const exportDirError = toFeldspurError(error, "main/project-export");
   log("export", `project folder: ${exportDirError.code}`);
-  return toWire(exportDirError);
+  return {
+    exportDirError: toWire(exportDirError),
+    pathToFix: findPathToFix(exportDirError, { targetExportDir: dir, sessionExportDir: null }),
+  };
 }
 
 /** The chosen sessions as they stand before the first one is exported. */
@@ -288,7 +297,7 @@ async function exportProjectInRun(
       sessions: getPendingSessions(chosenSessions),
       isComplete: false,
       files: [],
-      exportDirError: toExportDirError(error),
+      ...toExportDirFailure(error, dir),
     };
   }
   log("export", `project folder ${dir}: ${chosenSessions.length} sessions`);
@@ -319,8 +328,11 @@ export async function runProjectExport(
     webContents,
     async (exportRunReporter) => {
       keepProjectExportOutcome(null);
+      const takeUpOneTimeExportDirs = setAsideOneTimeExportDirs(options.sessionIds, dir);
       const projectExportJob = { store, webContents, dir, options, chosenSessions };
-      const projectExportOutcome = await exportProjectInRun(exportRunReporter, projectExportJob);
+      const projectExportOutcome = await exportProjectInRun(exportRunReporter, projectExportJob).finally(
+        takeUpOneTimeExportDirs,
+      );
       keepProjectExportOutcome(projectExportOutcome);
       return projectExportOutcome;
     },

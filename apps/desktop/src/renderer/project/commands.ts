@@ -43,8 +43,8 @@ export const PROJECT_COMMANDS = defineCommands("app", {
   checkExportFolder: {
     label: msg({
       comment:
-        "Command and entry of the help menu: asks for a folder and compares its files with the checksum list (manifest-sha256.txt) in it",
-      message: "Ordner prüfen…",
+        "Command and entry of the help menu and the menu “Datei”: asks for the folder of any export and compares its files with the checksum list (manifest-sha256.txt) in it",
+      message: "Prüfsummen einer Ausgabe prüfen…",
     }),
     keys: [],
   },

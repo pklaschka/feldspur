@@ -73,6 +73,7 @@ export function FailedCard(props: {
     // After “Dieses Mal in 540p ausgeben” the next smaller one is 360p.
     repeatedRequest.overrides?.videoHeight ?? projectExportDefaults.videoHeight,
     projectExportDefaults.video,
+    failedOutcome.pathToFix !== null,
   );
   return (
     <StatusCard
@@ -104,6 +105,7 @@ export function FailedCard(props: {
             projectExportDefaults={projectExportDefaults}
             isExportBlocked={props.isExportBlocked}
             onStartExport={props.actions.startExport}
+            onShowPathToFix={props.actions.showPathToFix}
           />
         ))}
       </StatusCardActions>

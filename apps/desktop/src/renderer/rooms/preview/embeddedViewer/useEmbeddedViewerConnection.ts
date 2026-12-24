@@ -121,7 +121,7 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
     sendToEmbeddedViewer,
   );
   useArrival(input.arrivalPlainDateTimeMs, getShownSessionPreview, sendToEmbeddedViewer);
-  const deliverImageRefJPEG = useImageRefJPEGDelivery(sendToEmbeddedViewer);
+  const { deliverImageRefJPEG, stopImageRefJPEGDelivery } = useImageRefJPEGDelivery(sendToEmbeddedViewer);
 
   useFrameMessages(input.frameRef, (message) => {
     if (message.type === "ready") return loadIntoReadyFrame();
@@ -142,7 +142,8 @@ export function useEmbeddedViewerConnection(input: EmbeddedViewerConnectionInput
       if (seenPlainDateTimeMs !== null)
         setLastViewedInPreviewPlainDateTimeMs(queryClient, sessionId, seenPlainDateTimeMs);
     } else if (message.type === "imageRefJPEGNeeded")
-      void deliverImageRefJPEG(shownSessionPreview, message.imageRefIndex, getReloadSignal());
+      void deliverImageRefJPEG(shownSessionPreview, message, getReloadSignal());
+    else if (message.type === "imageRefJPEGNoLongerNeeded") stopImageRefJPEGDelivery(message.imageRefIndex);
     else if (message.type === "editRequested") {
       const origin = shownSessionPreview.sessionTranscriptEntryOrigins[message.sessionTranscriptEntryIndex];
       if (origin) leaveToEdit(getEditAddress(sessionId, origin));

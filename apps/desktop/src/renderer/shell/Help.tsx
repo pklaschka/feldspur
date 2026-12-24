@@ -27,7 +27,7 @@ type HelpDialog = keyof typeof HELP_DIALOG_COMMANDS;
 
 /**
  * Makes the help commands work everywhere in the app: “Handbuch im Browser öffnen” (at the section of the open
- * room), “Alle Tasten” (F1), “Ordner prüfen…” and “Feldspur zitieren”. It draws the key sheet, the citation dialog or
+ * room), “Alle Tasten” (F1), “Prüfsummen einer Ausgabe prüfen…” and “Feldspur zitieren”. It draws the key sheet, the citation dialog or
  * the result of a checked folder while one of them is open, otherwise nothing. Mount it exactly once at the root, so
  * the commands also apply on the start page and the dialogs stay open when the help menu that opened them closes.
  */

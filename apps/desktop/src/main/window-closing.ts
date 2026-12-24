@@ -8,6 +8,7 @@
 import { toMilliseconds } from "@feldspur/core/time";
 import { app, ipcMain, powerMonitor, type BrowserWindow } from "electron";
 import { IPC } from "../shared/api.ts";
+import { keepAtFullSpeed } from "./background-throttling.ts";
 
 /** How long the UI may take to save before the person is asked: it may hang, or the project file may be locked. */
 const SAVING_LIMIT_DURATION_MS = toMilliseconds({ seconds: 5 });
@@ -52,6 +53,7 @@ export function saveBeforeClosing(
   let attemptNumber = 0;
   let limitTimer: NodeJS.Timeout | undefined;
   let savingRequest: SavingRequest | null = null;
+  let endFullSpeed = () => {};
 
   // Nobody there who could save: nothing typed in a page that is still loading, nothing left of a crashed one.
   const canSave = () => !window.webContents.isCrashed() && !window.webContents.isLoadingMainFrame();
@@ -61,7 +63,7 @@ export function saveBeforeClosing(
     attemptNumber += 1;
     limitTimer = setTimeout(() => endSaving(false), SAVING_LIMIT_DURATION_MS);
     // A minimized window runs its timers once a second only, and saving takes several.
-    window.webContents.setBackgroundThrottling(false);
+    endFullSpeed = keepAtFullSpeed(window.webContents);
     window.webContents.send(IPC.windowClosing, attemptNumber);
   };
   const endSaving = (isEverythingSaved: boolean) => {
@@ -71,7 +73,7 @@ export function saveBeforeClosing(
     state = "asking";
     const goesOn = isEverythingSaved || mayLoseUnsaved();
     state = "open";
-    if (!window.isDestroyed()) window.webContents.setBackgroundThrottling(true);
+    endFullSpeed();
     onDecided(goesOn);
   };
   const handleAnswer = (_event: unknown, answeredAttemptNumber: number, isEverythingSaved: boolean) => {

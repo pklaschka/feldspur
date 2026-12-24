@@ -224,7 +224,7 @@ export async function pruneOriginalsDir(outDir: string): Promise<void> {
   if (await walk(root)) await rm(root, { recursive: true });
 }
 
-/** Result of “Ordner prüfen…” (check folder). */
+/** Result of “Prüfsummen einer Ausgabe prüfen…” (check folder). */
 export interface FolderCheck {
   dir: string;
   /** Number of files in the checksum list. */

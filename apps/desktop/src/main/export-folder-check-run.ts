@@ -1,5 +1,5 @@
 /**
- * The check of an export folder against its checksum list (“Prüfsummen prüfen…”, issue #208) that runs, as the UI gets
+ * The check of an export folder against its checksum list (“Prüfsummen einer Ausgabe prüfen…”, issue #208) that runs, as the UI gets
  * to know it: the main process holds the state and says it in full whenever it changes, like the check of originals
  * (`file-check-run.ts`). Needs no open project and only reads. `ipc/export.ts` asks for the folder and answers with the
  * result.

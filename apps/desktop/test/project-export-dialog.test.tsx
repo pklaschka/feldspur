@@ -2,7 +2,7 @@
 /**
  * “Alle Einsätze ausgeben” (`apps/desktop/src/renderer/project/ProjectExportDialog.tsx`): the main button of the
  * overview, the choice of sessions, and how the export ended (`ProjectExportOutcomeDialog.tsx`); also the command
- * “Ordner prüfen…”.
+ * “Prüfsummen einer Ausgabe prüfen…”.
  */
 import { FeldspurError, toWire } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
@@ -64,6 +64,7 @@ const createResult = (part: Partial<ProjectExportOutcome> = {}): ProjectExportOu
   isComplete: true,
   files: ["LIESMICH.html"],
   exportDirError: null,
+  pathToFix: null,
   ...part,
 });
 
@@ -376,6 +377,25 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
     expect(getDialog()?.textContent).not.toContain("Feldspur findet den Ausgabeordner");
   });
 
+  it.each(["main/project-export.foreignReadme", "main/project-export.otherProjectInFolder"])(
+    "names in the advice the button that stands below it: %s",
+    async (code) => {
+      const folderError = toWire(
+        new FeldspurError({
+          code,
+          origin: "main/project-export",
+          kind: "state",
+          params: { dir: EXPORT_DIR, name: "LIESMICH.html" },
+        }),
+      );
+      const projectExportOutcome = createResult({ isComplete: false, files: [], exportDirError: folderError });
+      await openApp("/overview", PROJECT, createExportStandIns({ projectExportOutcome }));
+      const namedButton = /„([^“]+…)“/.exec(getDialog()!.textContent)?.[1];
+      expect(namedButton).toBe("Ausgabeordner ändern…");
+      expect(getDialogButton(namedButton!)).toBeDefined();
+    },
+  );
+
   it("says that only the shared readme is missing when the folder failed after the sessions", async () => {
     const projectExportOutcome = createResult({ isComplete: false, files: [], exportDirError });
     await openApp("/overview", PROJECT, createExportStandIns({ projectExportOutcome }));
@@ -427,7 +447,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
   });
 });
 
-it("“Ordner prüfen…” asks for a folder from anywhere, also without a project", async () => {
+it("“Prüfsummen einer Ausgabe prüfen…” asks for a folder from anywhere, also without a project", async () => {
   // Given
   const checkExportFolder = vi.fn(async () => null);
   await openApp("/", null, { checkExportFolder });
@@ -442,7 +462,7 @@ it("“Ordner prüfen…” asks for a folder from anywhere, also without a proj
   expect(checkExportFolder).toHaveBeenCalledExactlyOnceWith();
 });
 
-describe("the result of “Ordner prüfen…”", () => {
+describe("the result of “Prüfsummen einer Ausgabe prüfen…”", () => {
   const FOLDER_CHECK: FolderCheck = {
     dir: "/Volumes/Feld/Ausgabe/2026-09-14_Wochenmarkt",
     listedFileCount: 8,

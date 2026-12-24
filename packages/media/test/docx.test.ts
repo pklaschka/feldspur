@@ -5,6 +5,7 @@
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
 import { createSessionTranscriptDocx } from "../src/docx.ts";
+import type { Still } from "../src/stills.ts";
 import type { SessionTranscript, SessionTranscriptContext, SessionTranscriptEntry } from "../src/session-transcript.ts";
 
 /** Only the part of SessionTranscript that createSessionTranscriptDocx reads. */
@@ -49,13 +50,14 @@ function getDocumentXml(buffer: Buffer): string {
   throw new Error("document.xml missing");
 }
 
-/** The paragraphs of the document as text, soft line breaks as “\n”; without empty paragraphs. */
+/** The paragraphs of the document as text, soft line breaks as “\n”, images as “[Bild]”; without empty paragraphs. */
 const getParagraphTexts = (xml: string): string[] =>
   xml
     .split("</w:p>")
     .map((paragraphXml) =>
       paragraphXml
         .replaceAll("<w:br/>", "\n")
+        .replaceAll("<w:drawing>", "[Bild]")
         .replace(/<[^>]+>/g, "")
         .replaceAll("&quot;", '"')
         .replaceAll("&amp;", "&"),
@@ -63,11 +65,14 @@ const getParagraphTexts = (xml: string): string[] =>
     .filter(Boolean);
 
 /** The paragraphs from the heading “Chronologie” on. */
-async function getChronology(entries: SessionTranscriptEntry[]): Promise<string[]> {
+async function getChronology(
+  entries: SessionTranscriptEntry[],
+  stills: Map<SessionTranscriptEntry, (Still | null)[]> = new Map(),
+): Promise<string[]> {
   const docx = await createSessionTranscriptDocx(fake(entries), {
     mediaFileName: "m.mp4",
     isMontageVideoIncluded: true,
-    stills: new Map(),
+    stills,
   });
   const paragraphTexts = getParagraphTexts(getDocumentXml(docx));
   return paragraphTexts.slice(paragraphTexts.findIndex((paragraphText) => paragraphText.startsWith("Chronologie")));
@@ -118,9 +123,9 @@ describe("Session transcript .docx: an f4 transcript", () => {
       ]),
     ).toEqual([
       "Chronologie #00:00:00-0#",
-      "Audio A-01 beginnt: ZOOM0001.m4a. Zeit: Metadaten (10:41:09) #00:00:06-0#",
-      "B1: Guten Morgen. (A-01, 10:41:09) #00:00:22-5#",
-      "Foto F-001: IMG_1.jpg (10:41:09) #00:01:00-0#",
+      "Audio A-01 beginnt: ZOOM0001.m4a. Zeit: Metadaten (10:41:09 Uhr) #00:00:06-0#",
+      "B1: Guten Morgen. (A-01, 10:41:09 Uhr) #00:00:22-5#",
+      "Foto F-001: IMG_1.jpg (10:41:09 Uhr) #00:01:00-0#",
       "Ende: Ende der Montage",
     ]);
   });
@@ -134,23 +139,23 @@ describe("Session transcript .docx: an f4 transcript", () => {
       body: "Kurzform: Es riecht nach Brot.",
     });
     expect((await getChronology([diaryEntry]))[1]).toBe(
-      "Tagebuch T-01 · S. 3: Kurzform: Es riecht nach Brot. (Block: A5, blau, Testperson A, 10:42, notiert, bezieht sich auf ca. 10:27–10:42)",
+      "Tagebuch T-01 · S. 3: Kurzform: Es riecht nach Brot. (Block: A5, blau, Testperson A, 10:42 Uhr, notiert, bezieht sich auf ca. 10:27–10:42 Uhr)",
     );
   });
 
   it.each`
     situation                                   | entry                                                  | text
-    ${"a line without a speaker"}               | ${createLine(0, "", "Um 10:40: Regen.")}               | ${"Mitschrift: Um 10:40: Regen. (A-01, 10:41:09)"}
-    ${"a line without text"}                    | ${createLine(0, "B1", "")}                             | ${"B1: (A-01, 10:41:09)"}
-    ${"a line of the only transcription"}       | ${createLine(0, "B1", "Ja.", { head: "" })}            | ${"B1: Ja. (10:41:09)"}
-    ${"a speaker with a time of day"}           | ${createLine(0, "Gast 10:40", "Ja.")}                  | ${"Gast 10.40: Ja. (A-01, 10:41:09)"}
-    ${"an interval without text"}               | ${createEntry({ kind: "card", head: "Leerlauf" })}     | ${"Leerlauf: (10:41:09)"}
-    ${"a time of day in the text"}              | ${createLine(0, "B1", "Seit 06:15:30.")}               | ${"B1: Seit 06:15:30. (A-01, 10:41:09)"}
-    ${"a hash sign in the text"}                | ${createLine(0, "B1", "Stand #4, #Markt")}             | ${"B1: Stand #4, #Markt (A-01, 10:41:09)"}
-    ${"a time mark in the text"}                | ${createLine(0, "B1", "Siehe #00:09:00-0#.")}          | ${"B1: Siehe 00:09:00-0. (A-01, 10:41:09)"}
-    ${"time marks without space between"}       | ${createLine(0, "B1", "dort#00:09:00#00:10:00#")}      | ${"B1: dort 00:09:00 00:10:00# (A-01, 10:41:09)"}
-    ${"a time mark between doubled hash signs"} | ${createLine(0, "B1", "Siehe ##00:09:00-0##.")}        | ${"B1: Siehe 00:09:00-0. (A-01, 10:41:09)"}
-    ${"several lines, blank ones at the end"}   | ${createLine(0, "B1", "Eins.\r\nUm 10:40: zwei.\n\n")} | ${"B1: Eins.\nUm 10:40: zwei. (A-01, 10:41:09)"}
+    ${"a line without a speaker"}               | ${createLine(0, "", "Um 10:40: Regen.")}               | ${"Mitschrift: Um 10:40: Regen. (A-01, 10:41:09 Uhr)"}
+    ${"a line without text"}                    | ${createLine(0, "B1", "")}                             | ${"B1: (A-01, 10:41:09 Uhr)"}
+    ${"a line of the only transcription"}       | ${createLine(0, "B1", "Ja.", { head: "" })}            | ${"B1: Ja. (10:41:09 Uhr)"}
+    ${"a speaker with a time of day"}           | ${createLine(0, "Gast 10:40", "Ja.")}                  | ${"Gast 10.40: Ja. (A-01, 10:41:09 Uhr)"}
+    ${"an interval without text"}               | ${createEntry({ kind: "card", head: "Leerlauf" })}     | ${"Leerlauf: (10:41:09 Uhr)"}
+    ${"a time of day in the text"}              | ${createLine(0, "B1", "Seit 06:15:30.")}               | ${"B1: Seit 06:15:30. (A-01, 10:41:09 Uhr)"}
+    ${"a hash sign in the text"}                | ${createLine(0, "B1", "Stand #4, #Markt")}             | ${"B1: Stand #4, #Markt (A-01, 10:41:09 Uhr)"}
+    ${"a time mark in the text"}                | ${createLine(0, "B1", "Siehe #00:09:00-0#.")}          | ${"B1: Siehe 00:09:00-0. (A-01, 10:41:09 Uhr)"}
+    ${"time marks without space between"}       | ${createLine(0, "B1", "dort#00:09:00#00:10:00#")}      | ${"B1: dort 00:09:00 00:10:00# (A-01, 10:41:09 Uhr)"}
+    ${"a time mark between doubled hash signs"} | ${createLine(0, "B1", "Siehe ##00:09:00-0##.")}        | ${"B1: Siehe 00:09:00-0. (A-01, 10:41:09 Uhr)"}
+    ${"several lines, blank ones at the end"}   | ${createLine(0, "B1", "Eins.\r\nUm 10:40: zwei.\n\n")} | ${"B1: Eins.\nUm 10:40: zwei. (A-01, 10:41:09 Uhr)"}
   `("writes $situation", async ({ entry, text }: { entry: SessionTranscriptEntry; text: string }) => {
     expect((await getChronology([entry, END]))[1]).toBe(`${text} #00:01:00-0#`);
   });
@@ -164,9 +169,9 @@ describe("Session transcript .docx: an f4 transcript", () => {
       ]),
     ).toEqual([
       "Chronologie #00:00:01-0#",
-      "B1: Spät. (A-01, 23:59:59) #00:00:03-0#",
-      "I: Früh. (A-01, 00:00:01) #00:00:03-0#",
-      "B1: Ja. (A-01, 00:00:01)",
+      "B1: Spät. (A-01, 23:59:59 Uhr) #00:00:03-0#",
+      "I: Früh. (A-01, 00:00:01 Uhr) #00:00:03-0#",
+      "B1: Ja. (A-01, 00:00:01 Uhr)",
     ]);
   });
 
@@ -174,12 +179,108 @@ describe("Session transcript .docx: an f4 transcript", () => {
     expect(await getChronology([])).toEqual(["Chronologie"]);
   });
 
-  it("puts the note on a missing image below the line, after its time mark", async () => {
-    const photo = createEntry({ kind: "photo", head: "Foto F-001", images: [{ sourceId: "photo-1" }] });
-    expect((await getChronology([photo, END])).slice(1, 3)).toEqual([
-      "Foto F-001: (10:41:09) #00:01:00-0#",
-      "[Scan nicht eingebettet, siehe Originaldatei]",
-    ]);
+  describe("with images", () => {
+    const STILL: Still = { data: Buffer.from("jpg"), width: 640, height: 400 };
+    const createImageEntry = (imageCount: number, entry: Partial<SessionTranscriptEntry> = {}) =>
+      createEntry({
+        kind: "photo",
+        head: "Foto F-001",
+        body: "IMG_1.jpg",
+        images: Array.from({ length: imageCount }, (_, index) => ({ sourceId: `photo-${index}` })),
+        ...entry,
+      });
+    const diaryEntry = {
+      kind: "diary",
+      head: "Tagebuch T-01 · S. 1",
+      body: "nur Scan",
+      plainTimeString: "10:42 (notiert, bezieht sich auf ca. 10:27–10:42)",
+    } as const;
+
+    // MAXQDA counts everything behind a time mark to the next line; f4 cuts off a mark at the front of a line.
+    it.each`
+      situation                         | entry                                | stills            | text
+      ${"a photo"}                      | ${createImageEntry(1)}               | ${[STILL]}        | ${"Foto F-001: IMG_1.jpg\n[Bild]\n(10:41:09 Uhr)"}
+      ${"a stack of photos"}            | ${createImageEntry(2)}               | ${[STILL, STILL]} | ${"Foto F-001: IMG_1.jpg\n[Bild]\n[Bild]\n(10:41:09 Uhr)"}
+      ${"a diary entry"}                | ${createImageEntry(1, diaryEntry)}   | ${[STILL]}        | ${"Tagebuch T-01 · S. 1: nur Scan\n[Bild]\n(10:42 Uhr, notiert, bezieht sich auf ca. 10:27–10:42 Uhr)"}
+      ${"an image without text"}        | ${createImageEntry(1, { body: "" })} | ${[STILL]}        | ${"Foto F-001: \n[Bild]\n(10:41:09 Uhr)"}
+      ${"an image that is missing"}     | ${createImageEntry(1)}               | ${[null]}         | ${"Foto F-001: IMG_1.jpg\n[Scan nicht eingebettet, siehe Originaldatei]\n(10:41:09 Uhr)"}
+      ${"one image there, one missing"} | ${createImageEntry(2)}               | ${[STILL, null]}  | ${"Foto F-001: IMG_1.jpg\n[Bild]\n[Scan nicht eingebettet, siehe Originaldatei]\n(10:41:09 Uhr)"}
+    `(
+      "writes $situation before the time and the time mark, all in one paragraph",
+      async ({ entry, stills, text }: { entry: SessionTranscriptEntry; stills: (Still | null)[]; text: string }) => {
+        expect(await getChronology([entry, END], new Map([[entry, stills]]))).toEqual([
+          "Chronologie #00:00:00-0#",
+          `${text} #00:01:00-0#`,
+          "Ende: Ende der Montage",
+        ]);
+      },
+    );
+
+    it("writes the image of the last line without a time mark", async () => {
+      const photo = createImageEntry(1);
+      expect((await getChronology([photo], new Map([[photo, [STILL]]]))).slice(1)).toEqual([
+        "Foto F-001: IMG_1.jpg\n[Bild]\n(10:41:09 Uhr)",
+      ]);
+    });
+
+    it("keeps the time mark behind the image of a line without a time of day", async () => {
+      const photo = createImageEntry(1, { plainTimeString: "" });
+      expect((await getChronology([photo, END], new Map([[photo, [STILL]]])))[1]).toBe(
+        "Foto F-001: IMG_1.jpg\n[Bild] #00:01:00-0#",
+      );
+    });
+
+    it.each`
+      shape                     | still                                      | size
+      ${"a landscape photo"}    | ${{ ...STILL, width: 1600, height: 1000 }} | ${{ width: 420, height: 263 }}
+      ${"a small image"}        | ${{ ...STILL, width: 200, height: 100 }}   | ${{ width: 200, height: 100 }}
+      ${"a narrow, high frame"} | ${{ ...STILL, width: 400, height: 4000 }}  | ${{ width: 80, height: 800 }}
+    `("fits $shape on a page", async ({ still, size }: { still: Still; size: { width: number; height: number } }) => {
+      const photo = createImageEntry(1);
+      const xml = getDocumentXml(
+        await createSessionTranscriptDocx(fake([photo]), {
+          mediaFileName: "m.mp4",
+          isMontageVideoIncluded: true,
+          stills: new Map([[photo, [still]]]),
+        }),
+      );
+      const [, width, height] = /<wp:extent cx="(\d+)" cy="(\d+)"/.exec(xml)!;
+      const EMU_PER_PX = 9525;
+      expect({ width: Number(width) / EMU_PER_PX, height: Number(height) / EMU_PER_PX }).toEqual(size);
+    });
+  });
+
+  it.each`
+    situation                            | entry                                                                                                                                                                | text
+    ${"the span of an interval"}         | ${{ kind: "card", head: "Leerlauf", plainTimeString: "23:58:00–00:10:00" }}                                                                                          | ${"Leerlauf: (23:58:00–00:10:00 Uhr)"}
+    ${"the loud spots of an interval"}   | ${{ kind: "card", head: "Leerlauf", body: "A-01 lief weiter (Leerlauf). Prüfhinweis: laut um 10:41:09, 10:42:10" }}                                                  | ${"Leerlauf: A-01 lief weiter (Leerlauf). Prüfhinweis: laut um 10:41:09 Uhr, 10:42:10 Uhr (10:41:09 Uhr)"}
+    ${"the span of an episode"}          | ${{ kind: "episode", head: "Episode 1", body: "10:41:09–10:55:00, Quellen: A-01" }}                                                                                  | ${"Episode 1: 10:41:09–10:55:00 Uhr, Quellen: A-01 (10:41:09 Uhr)"}
+    ${"the time a decision settled on"}  | ${{ kind: "photo", head: "Foto F-001", body: "a.jpg. Zeit: Entschieden: EXIF gilt (10:41:09). Dateiname weicht ab (+1:00 min). Begründung: Uhr zeigt (10:40:00)." }} | ${"Foto F-001: a.jpg. Zeit: Entschieden: EXIF gilt (10:41:09 Uhr). Dateiname weicht ab (+1:00 min). Begründung: Uhr zeigt (10:40:00). (10:41:09 Uhr)"}
+    ${"a time in a file name or a text"} | ${{ kind: "diary", head: "Tagebuch", body: "Volltext: Um 10:40 Regen, 11:00 Uhr Sonne" }}                                                                            | ${"Tagebuch: Volltext: Um 10:40 Regen, 11:00 Uhr Sonne (10:41:09 Uhr)"}
+  `("writes “Uhr” behind $situation, and nowhere into what people wrote", async ({ entry, text }) => {
+    expect((await getChronology([createEntry(entry), END]))[1]).toBe(`${text} #00:01:00-0#`);
+  });
+
+  it("writes “Uhr” behind the times of a context item, not into what someone entered", async () => {
+    const contextItem: SessionTranscriptContext = {
+      key: "k",
+      position: 1,
+      head: "Kontext · Plan von 10:00",
+      details: " · entstanden: gegen 9:30 · notiert 10:05 · erwähnt um 10:24, 10:30",
+      body: "Volltext: Treffen 10:15",
+      images: [],
+    };
+    const docx = await createSessionTranscriptDocx(fake([END], [contextItem]), {
+      mediaFileName: "m.mp4",
+      isMontageVideoIncluded: true,
+      stills: new Map(),
+    });
+    expect(getParagraphTexts(getDocumentXml(docx))).toEqual(
+      expect.arrayContaining([
+        "Kontext · Plan von 10:00 · entstanden: gegen 9:30 · notiert 10:05 Uhr · erwähnt um 10:24 Uhr, 10:30 Uhr",
+        "Volltext: Treffen 10:15",
+      ]),
+    );
   });
 
   it("writes no time mark from the header details or the context as one", async () => {
@@ -220,8 +321,8 @@ describe("Session transcript .docx: how the time marks are to be read", () => {
     expect(guide).toEqual([
       "So sind die Zeitmarken zu lesen",
       "Eine Zeitmarke steht zwischen zwei Rauten und nennt Stunden, Minuten, Sekunden und nach dem Bindestrich Zehntelsekunden. Sie zeigt auf eine Stelle im Video (oben „Mediendatei“), gezählt ab dessen Anfang.",
-      "Jede Zeitmarke steht am Ende einer Zeile und gilt für die nächste Zeile. Die erste steht hinter der Überschrift „Chronologie“.",
-      "Uhrzeiten im Text und in den Klammern sind keine Zeitmarken. Die Uhrzeit in der Klammer nennt, wann am Feldtag ihre Zeile beginnt.",
+      "Jede Zeitmarke steht am Ende einer Zeile und gilt für die nächste Zeile. Hat eine Zeile Bilder, steht die Zeitmarke unter dem letzten Bild. Die erste steht hinter der Überschrift „Chronologie“.",
+      "Uhrzeiten im Text und in den Klammern sind keine Zeitmarken. Die Uhrzeit in der Klammer endet auf „Uhr“ und nennt, wann am Feldtag ihre Zeile beginnt.",
       "Import in MAXQDA als „f4/f5-Transkript“. In f4 mit „Text öffnen“ öffnen und das vorgeschlagene Format mit Rauten und Zehnteln bestätigen.",
     ]);
   });

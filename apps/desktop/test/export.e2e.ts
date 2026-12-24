@@ -1,6 +1,7 @@
 /**
  * Walk through the room “Ausgabe” in the built desktop app, with real files made by ffmpeg and real exports into a
- * folder on disk: the first export, a change of text alone, checking the folder, reloading and changing room and
+ * folder on disk: the first export, a change of text alone, another folder for one
+ * export, a file in the way, checking the folder, reloading and changing room and
  * session while an export runs, cancelling in the middle of the montage video, an export without a video, all
  * sessions at once, and an export folder that is gone or not writable. Needs ffmpeg on the path. Run like
  * `smoke.e2e.ts`:
@@ -17,9 +18,11 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -51,6 +54,8 @@ const SHORT_MONTAGE_SECONDS = 12;
 const LONG_MONTAGE_SECONDS = 280;
 
 const exportDir = mkdtempSync(join(tmpdir(), "feldspur-e2e-export-"));
+/** Another folder, for a single export. */
+const otherDir = mkdtempSync(join(tmpdir(), "feldspur-e2e-anderswo-"));
 /** Where the export folder stands while the walk has it moved away. */
 const movedDir = `${exportDir}-weg`;
 const FIRST_FOLDER_NAME = `${TODAY}_Testmarkt`;
@@ -207,6 +212,87 @@ try {
       "The video was written",
     );
     expectThat(statSync(transcriptPath).mtimeMs > transcriptBefore.mtimeMs, "The transcript was not written");
+  });
+
+  /** Lets “Im Ordner zeigen” note the paths instead of opening the file manager. */
+  const noteShownPaths = () =>
+    app.evaluate(({ shell }) => {
+      const shownPaths: string[] = [];
+      (globalThis as unknown as { shownPaths: string[] }).shownPaths = shownPaths;
+      shell.showItemInFolder = (path) => void shownPaths.push(path);
+    });
+  const getShownPaths = () => app.evaluate(() => (globalThis as unknown as { shownPaths: string[] }).shownPaths.join());
+  const readmeBox = main
+    .getByRole("listitem")
+    .filter({ has: page.getByText("LIESMICH", { exact: true }) })
+    .getByRole("checkbox");
+  const chooseOtherDir = async () => {
+    await answerFolderDialog(otherDir);
+    await getMainButton("Einmalig in anderen Ordner ausgeben…").click();
+    await getCardHeading("Einmalig in einen anderen Ordner").waitFor();
+  };
+
+  await step("Another folder for one export: nothing starts before “Ausgeben”, and it can be given up", async () => {
+    // When: another folder is chosen
+    await chooseOtherDir();
+
+    // Then: the room is about it, and it stays empty
+    await main.getByText(otherDir, { exact: true }).waitFor();
+    await shoot("einmalig");
+    expectThat(readdirSync(otherDir).length === 0, "Something was written before “Ausgeben”");
+
+    // When, Then: given up
+    await getMainButton("Doch in den Ausgabeordner").first().click();
+    await getCardHeading("Der Ordner steht.").waitFor();
+
+    // When, Then: chosen again, it outlives another room and a reload
+    await chooseOtherDir();
+    await openRoom("Zeitachse");
+    await openRoom("Ausgabe");
+    await getCardHeading("Einmalig in einen anderen Ordner").waitFor();
+    await page.reload();
+    await getCardHeading("Einmalig in einen anderen Ordner").waitFor();
+
+    // When: a file is left out before the start
+    await readmeBox.click();
+    await getMainButton("Ausgeben").click();
+
+    // Then: the export lies there without it, and the next one goes into the export folder again
+    await main.getByText("Diese Ausgabe liegt in einem anderen Ordner").waitFor({ timeout: EXPORT_TIMEOUT_MS });
+    await shoot("einmalig-fertig");
+    const fileNames = readdirSync(join(otherDir, FIRST_FOLDER_NAME));
+    expectThat(fileNames.includes(`${FIRST_FOLDER_NAME}.mp4`), `No video in ${fileNames.join(", ")}`);
+    expectThat(!fileNames.includes("LIESMICH.html"), `LIESMICH in ${fileNames.join(", ")}`);
+    await main.getByRole("heading", { name: "Ausgabeordner", exact: true }).waitFor();
+  });
+
+  await step("A file of the person's own in the way can be shown, and then the export goes on", async () => {
+    // Given: the person put a LIESMICH of their own there, and the export would write one
+    const ownPath = join(otherDir, FIRST_FOLDER_NAME, "LIESMICH.html");
+    writeFileSync(ownPath, "my own");
+    await chooseOtherDir();
+    await readmeBox.click();
+    await noteShownPaths();
+
+    // When
+    await getMainButton("Ausgeben").click();
+
+    // Then: it stops, the file is untouched and can be shown
+    await getCardHeading("Die Ausgabe ist nicht fertig geworden.").waitFor({ timeout: EXPORT_TIMEOUT_MS });
+    await shoot("fremde-datei");
+    await getMainButton("Im Ordner zeigen").click();
+    await waitUntil(async () => (await getShownPaths()) === ownPath, "“Im Ordner zeigen” shows the file in the way");
+    expectThat(readFileSync(ownPath, "utf8") === "my own", "The person's file was changed");
+
+    // When: it is put away
+    rmSync(ownPath);
+    await getMainButton("Erneut versuchen").click();
+
+    // Then: done there, and the room can go back to the export folder
+    await main.getByText("Diese Ausgabe liegt in einem anderen Ordner").waitFor({ timeout: EXPORT_TIMEOUT_MS });
+    expectThat(existsSync(ownPath), "LIESMICH was not written");
+    await main.getByRole("button", { name: "Schließen" }).click();
+    await getCardHeading("Der Ordner steht.").waitFor();
   });
 
   const checkFolder = async () => {
@@ -426,7 +512,7 @@ try {
       // Then
       await getCardHeading("Die Ausgabe ist nicht fertig geworden.").waitFor({ timeout: 30_000 });
       await shoot("kein-schreibrecht");
-      await getMainButton("In anderen Ordner ausgeben…").first().waitFor();
+      await getMainButton("Einmalig in anderen Ordner ausgeben…").first().waitFor();
     });
 
   if (consoleErrors.length) throw new Error("Errors in the UI console");
@@ -439,7 +525,7 @@ try {
   if (consoleErrors.length) console.error(`Konsole:\n${consoleErrors.join("\n")}`);
   await app.close();
   removeFiles();
-  for (const dir of [exportDir, movedDir].filter(existsSync)) {
+  for (const dir of [exportDir, movedDir, otherDir].filter(existsSync)) {
     for (const lockedDir of [dir, join(dir, FIRST_FOLDER_NAME)].filter(existsSync)) chmodSync(lockedDir, 0o755);
     rmSync(dir, { recursive: true, force: true });
   }

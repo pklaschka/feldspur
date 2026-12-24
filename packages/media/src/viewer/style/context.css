@@ -136,6 +136,23 @@
       background-color: var(--panel-2);
     }
 
+    /* A picture the app is still drawing: the sentence after it stands in its place. */
+    & img:not([src]),
+    & .picture-pending {
+      display: none;
+    }
+
+    & img:not([src]) + .picture-pending,
+    & .no-image {
+      display: block;
+      margin: 0;
+      padding: var(--space-4);
+      color: var(--muted);
+      font-size: var(--text-small);
+      line-height: var(--leading-body);
+      text-align: center;
+    }
+
     & figcaption {
       color: var(--ink-2);
       font-size: var(--text-small);

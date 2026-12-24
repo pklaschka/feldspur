@@ -16,6 +16,8 @@ import { handle } from "./handle.ts";
 import {
   IPC,
   type ExportFileKind,
+  type ImageRefJPEGFailure,
+  type OneTimeExportDirAnswer,
   type ProjectExportRequest,
   type SessionExportRequest,
   type SessionExportOutcome,
@@ -32,8 +34,16 @@ import {
   requireNoExportRun,
 } from "../export-run.ts";
 import { getExportStatus } from "../export-settings.ts";
+import { showPathInFileManager } from "../export-path-to-fix.ts";
+import {
+  forgetOneTimeExportDir,
+  getOneTimeExportDir,
+  isProjectExportDir,
+  keepOneTimeExportDir,
+  takeUpOneTimeExportDir,
+} from "../one-time-export-dir.ts";
 import { registerOverlayBridge } from "../export-renderer-bridge.ts";
-import { getSessionPreview } from "../session-preview.ts";
+import { getSessionPreview, logImageRefJPEGFailure } from "../session-preview.ts";
 import { getSessionExportOverview } from "../session-export-overview.ts";
 import { findProjectReadmePath, runProjectExport } from "../project-export.ts";
 import { getProjectExportOverview } from "../project-export-overview.ts";
@@ -45,7 +55,7 @@ import {
 } from "../export-folder-check-run.ts";
 import { getSizeFactor } from "../montage-size.ts";
 import { handleUndoableChange } from "./undoable.ts";
-import { estimateMontageBytesPerHour, getExportFileKind, getMontageFormat } from "@feldspur/media";
+import { estimateMontageBytesPerHour, getExportFileKind, getMontageFormat, isSamePath } from "@feldspur/media";
 import { getCitationInfo } from "../citation.ts";
 import { formatSoftwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
@@ -88,7 +98,7 @@ const DEFAULTS_STEP_LABEL = "Vorgaben für die Ausgabe geändert";
  * @returns null if it was cancelled.
  */
 async function askForFolderToExportInto(
-  titleKey: "chooseTargetExportFolder" | "chooseProjectExportFolder",
+  titleKey: "chooseOneTimeExportFolder" | "chooseProjectExportFolder",
   buttonKey: "exportHere" | "useThisFolder",
   defaultPath: string | null,
 ): Promise<string | null> {
@@ -125,16 +135,44 @@ async function askForExportDir(
 const getOrAskForExportDir = async (store: ProjectStore): Promise<string | null> =>
   getProjectExportDefaults(store).exportDir ?? (await askForExportDir(store, "exportHere"))?.exportDir ?? null;
 
-/** The folder a session's export goes into, as the request names it; null: a folder dialog was cancelled. */
+/** The folder a session's export goes into, as the request names it; null: the folder dialog was cancelled. */
 async function getRequestedTargetExportDir(store: ProjectStore, request: SessionExportRequest): Promise<string | null> {
   if (request.targetExportDir) return request.targetExportDir;
-  if (request.askForOtherDir)
-    return askForFolderToExportInto(
-      "chooseTargetExportFolder",
-      "exportHere",
-      getProjectExportDefaults(store).exportDir,
-    );
   return getOrAskForExportDir(store);
+}
+
+/** “Einmalig in anderen Ordner ausgeben…”: asks for the folder of the session's next export; starts nothing. */
+async function askForOneTimeExportDir(sessionId: string): Promise<OneTimeExportDirAnswer> {
+  const store = requireStore();
+  requireNoExportRun();
+  const chosenDir = await askForFolderToExportInto(
+    "chooseOneTimeExportFolder",
+    "useThisFolder",
+    getOneTimeExportDir(store, sessionId) ?? getProjectExportDefaults(store).exportDir,
+  );
+  if (!chosenDir) return "cancelled";
+  requireStillOpen(store);
+  if (isProjectExportDir(store, chosenDir)) {
+    forgetOneTimeExportDir(sessionId);
+    return "isExportDir";
+  }
+  // Chosen anew after an export there stopped: the room shows what the next one does, not how that one ended.
+  const sessionExportOutcome = getSessionExportOutcome(sessionId);
+  if (
+    sessionExportOutcome &&
+    sessionExportOutcome.kind !== "written" &&
+    isSamePath(sessionExportOutcome.targetExportDir, chosenDir)
+  )
+    forgetSessionExportOutcome(sessionId);
+  keepOneTimeExportDir(sessionId, chosenDir);
+  return "chosen";
+}
+
+/** Shows what the person has to clear after an export stopped; the path is looked up in its outcome kept here. */
+async function showPathToFix(sessionId: string | null): Promise<boolean> {
+  const exportOutcome = sessionId === null ? getProjectExportOutcome() : getSessionExportOutcome(sessionId);
+  const pathToFix = exportOutcome && "pathToFix" in exportOutcome ? exportOutcome.pathToFix : null;
+  return pathToFix !== null && showPathInFileManager(pathToFix);
 }
 
 /** Exports a session with the project's defaults and what the request says differently this time. */
@@ -189,6 +227,9 @@ function registerSessionExportIpc(): void {
   handle(IPC.getSessionPreview, (_event, sessionId: string, montageMode: MontageMode) =>
     getSessionPreview(requireStore(), sessionId, montageMode),
   );
+  handle(IPC.logImageRefJPEGFailure, (_event, imageRefJPEGFailure: ImageRefJPEGFailure) =>
+    logImageRefJPEGFailure(requireStore(), imageRefJPEGFailure),
+  );
   handle(IPC.getSessionExportOverview, (_event, sessionId: string) =>
     getSessionExportOverview(requireStore(), sessionId),
   );
@@ -207,6 +248,9 @@ function registerSessionExportIpc(): void {
     if (!exportRecord || !existsSync(exportRecord.dir)) return false;
     return (await shell.openPath(exportRecord.dir)) === "";
   });
+  handle(IPC.chooseOneTimeExportDir, (_event, sessionId: string) => askForOneTimeExportDir(sessionId));
+  handle(IPC.forgetOneTimeExportDir, (_event, sessionId: string) => forgetOneTimeExportDir(sessionId));
+  handle(IPC.showPathToFix, (_event, sessionId: string | null) => showPathToFix(sessionId));
   handle(IPC.exportSession, (event, sessionId: string, request: SessionExportRequest) =>
     exportSessionAsRequested(event.sender, sessionId, request),
   );
@@ -217,7 +261,10 @@ function registerExportRunIpc(): void {
   handle(IPC.getExportRun, () => getCurrentExportRun());
   handle(IPC.cancelExportRun, () => abortExport());
   handle(IPC.getSessionExportOutcome, (_event, sessionId: string) => getSessionExportOutcome(sessionId));
-  handle(IPC.dismissSessionExportOutcome, (_event, sessionId: string) => forgetSessionExportOutcome(sessionId));
+  handle(IPC.dismissSessionExportOutcome, (_event, sessionId: string) => {
+    forgetSessionExportOutcome(sessionId);
+    takeUpOneTimeExportDir(sessionId);
+  });
   handle(IPC.getProjectExportOutcome, () => getProjectExportOutcome());
   handle(IPC.dismissProjectExportOutcome, () => keepProjectExportOutcome(null));
 }
@@ -256,7 +303,7 @@ function registerProjectExportIpc(): void {
   });
 }
 
-/** “Prüfsummen prüfen…” (check folder, issue #208): needs no open project, read-only. */
+/** “Prüfsummen einer Ausgabe prüfen…” (check folder, issue #208): needs no open project, read-only. */
 function registerExportFolderCheckIpc(): void {
   handle(IPC.getExportFolderCheckRun, () => getCurrentExportFolderCheckRun());
   handle(IPC.checkExportFolder, async (_event, suggestedDir?: string) => {

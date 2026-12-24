@@ -12,7 +12,7 @@ import type {
   LastSessionExport,
   PlannedExportFile,
 } from "../../../shared/api.ts";
-import { goesIntoExportDir, type ExportRoomState } from "./exportRoomState.ts";
+import type { ExportRoomState } from "./exportRoomState.ts";
 
 /** How far a file of a running or ended export is, as the mark in front of its row shows it. */
 const EXPORT_FILE_PROGRESS_MARKS = {
@@ -128,19 +128,15 @@ function getRunningRows(
 /**
  * The rows of a stopped export: every kind of file can be chosen for the next attempt, and those the export handled
  * say what became of them.
- *
- * @param announcesDeletion Whether the next attempt goes into the folder the plan speaks of; an export into another
- *   folder this one time does not.
  */
 function getStoppedRows(
   plannedExportFiles: readonly PlannedExportFile[],
   exportFiles: readonly ExportFileProgress[],
-  announcesDeletion: boolean,
 ): ExportFileListRow[] {
   return getChoiceRows(plannedExportFiles, false).map((choiceRow, rowIndex) => {
     const { kind, nextAction, isChosen } = plannedExportFiles[rowIndex]!;
     const exportFileProgressMark = getExportFileProgressMark(exportFiles, kind);
-    const isDeleted = announcesDeletion && nextAction === "remove";
+    const isDeleted = nextAction === "remove";
     const isInFolder = exportFileProgressMark === "inFolder";
     const writtenSizeBytes = exportFiles.find((exportFile) => exportFile.kind === kind)?.sizeBytes;
     // That a file taken out of the choice was not written says nothing any more.
@@ -189,12 +185,14 @@ export function getExportFileListRows(
       const { sessionExportOutcome } = exportRoomState;
       // Held: nothing was written, so there is nothing to say about the files.
       const exportFiles = sessionExportOutcome.kind === "held" ? [] : sessionExportOutcome.exportFiles;
-      return getStoppedRows(orderedFiles, exportFiles, goesIntoExportDir(sessionExportOutcome));
+      return getStoppedRows(orderedFiles, exportFiles);
     }
     case "current":
       return getCurrentRows(orderedFiles, exportRoomState.lastExport);
     case "stale":
       return getChoiceRows(orderedFiles, true);
+    case "oneTime":
+      return exportRoomState.holdsExport ? getChoiceRows(orderedFiles, true) : getFirstExportRows(orderedFiles);
     case "neverExported":
       return getFirstExportRows(orderedFiles);
     case "nothingToExport":

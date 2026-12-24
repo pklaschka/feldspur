@@ -339,32 +339,102 @@ describe("Viewer: a browser that switches the audio tracks itself (Safari)", () 
     return dialog.open ? dialog.dataset.at : null;
   };
 
-  it("lets a single device be heard without asking for the video", () => {
-    const getEnabledTracks = showPageWithBrowserTracks(3);
+  const click = (id: string) => document.getElementById(id)!.click();
+  const isHidden = (id: string) => document.getElementById(id)!.hidden;
+  /** The steps the wizard announces in its header. */
+  const getAnnouncedSteps = () =>
+    [...document.querySelectorAll<HTMLElement>("#track-control-steps li")]
+      .filter((stepElement) => !stepElement.hidden)
+      .map((stepElement) => stepElement.textContent);
+
+  it("needs no video with two devices: every choice is one of them or both", () => {
+    const getEnabledTracks = showPageWithBrowserTracks(2);
     // When: the wizard is opened and followed
-    document.getElementById("track-control-button")!.click();
-    expect(document.getElementById("track-control-why")!.hidden).toBe(true);
-    document.getElementById("track-control-next")!.click();
+    click("track-control-button");
+    expect(getAnnouncedSteps()).toEqual(["Worum es geht", "Einzelspuren hören"]);
+    expect(isHidden("track-control-why")).toBe(true);
+    click("track-control-next");
     // Then: it is at the end at once
     expect(getStep()).toBe("3");
-    // When / Then: solo switches the track, “Alle hören” back to the mix
+    expect(isHidden("track-control-several-solo")).toBe(false);
+    document.querySelector<HTMLDialogElement>("#track-control")!.close();
+    // When / Then: solo switches the track, both together are the mix, and nothing asks for the video
     clickSolo(1);
-    expect(getEnabledTracks()).toEqual([false, false, true, false]);
-    document.getElementById("mix-reset")!.click();
-    expect(getEnabledTracks()).toEqual([true, false, false, false]);
+    expect(getEnabledTracks()).toEqual([false, false, true]);
+    clickSolo(0);
+    expect(getEnabledTracks()).toEqual([true, false, false]);
+    expect(getStep()).toBeNull();
+    expect(getToastText()).toBe("");
   });
 
-  it("asks for the video once several devices, but not all, are chosen", () => {
-    const getEnabledTracks = showPageWithBrowserTracks(3);
-    getViewer().setTrackControl("free");
-    clickSolo(0);
-    expect(getStep()).toBeNull();
-    // When: a second device
-    clickSolo(2);
-    // Then: the mix plays meanwhile, and the page says so
+  it("shows the whole wizard with granting the video at once where a choice can need it", async () => {
+    showPageWithBrowserTracks(3);
+    // When
+    click("track-control-button");
+    // Then: the first step already says that and why the video is to be granted, for Safari
+    expect(getAnnouncedSteps()).toEqual(["Worum es geht", "Video freigeben", "Einzelspuren hören"]);
+    expect(isHidden("track-control-why")).toBe(false);
+    const shownReason = document.querySelector("#track-control-why [data-for-browser]:not([hidden])")!.textContent;
+    expect(shownReason).toContain("Safari spielt aus einer Videodatei immer nur eine Tonspur");
+    click("track-control-next");
     expect(getStep()).toBe("2");
+    // When: the video is granted, and several devices are chosen
+    await getViewer().grant(new File([], "Markt.mp4"), null);
+    document.querySelector<HTMLDialogElement>("#track-control")!.close();
+    // Then: the short guide says that several devices can be chosen
+    click("track-control-button");
+    expect(getStep()).toBe("3");
+    expect(getText("track-control-done-heading")).toBe("Die Einzelspuren sind frei");
+    expect(isHidden("track-control-several-solo")).toBe(false);
+    document.querySelector<HTMLDialogElement>("#track-control")!.close();
+    clickSolo(0);
+    clickSolo(2);
+    // Then: no second dialog
+    expect(getStep()).toBeNull();
+    expect(getText("mix-state")).toBe("Nur Gerät 1, Gerät 3");
+  });
+
+  it("changes nothing when the wizard is closed instead of granting", () => {
+    showPageWithBrowserTracks(3);
+    click("track-control-button");
+    click("track-control-next");
+    // When
+    document.querySelector<HTMLDialogElement>("#track-control")!.close();
+    // Then: as before, and the button begins at the beginning
+    expect(getText("mix-state")).toBe("Zu hören: Mischung");
+    click("track-control-button");
+    expect(getStep()).toBe("1");
+  });
+
+  it("goes on without the video when asked to, and opens no dialog by itself afterwards", () => {
+    const getEnabledTracks = showPageWithBrowserTracks(3);
+    click("track-control-button");
+    click("track-control-next");
+    // When
+    click("track-control-without-video");
+    // Then: at the end, without claiming that the video was granted; the way there stays open
+    expect(getStep()).toBe("3");
+    expect(getAnnouncedSteps()).toEqual(["Worum es geht", "Einzelspuren hören"]);
+    expect(getText("track-control-done-heading")).toBe("Du kannst jedes Gerät einzeln hören");
+    expect(isHidden("track-control-grant")).toBe(false);
+    // And: the short guide does not promise a choice of several devices, which only the video can play
+    expect(isHidden("track-control-several-solo")).toBe(true);
+    document.querySelector<HTMLDialogElement>("#track-control")!.close();
+    // When / Then: a single device plays
+    clickSolo(0);
+    expect(getEnabledTracks()).toEqual([false, true, false, false]);
+    // When: a second one
+    clickSolo(2);
+    // Then: a message instead of a dialog, and the mix meanwhile
+    expect(getStep()).toBeNull();
+    expect(getToastText()).toBe(
+      "Für diese Auswahl braucht Safari das Video: Gib es über „Einzelspuren“ frei. Zu hören ist die Mischung.",
+    );
     expect(getEnabledTracks()).toEqual([true, false, false, false]);
     expect(getText("mix-state")).toBe("Zu hören: Mischung, das Video ist nicht freigegeben");
+    // And: the button leads straight to granting
+    click("track-control-button");
+    expect(getStep()).toBe("2");
   });
 
   it("does not ask for the video where the browser could not read it (Safari before 26)", () => {
@@ -381,6 +451,8 @@ describe("Viewer: a browser that switches the audio tracks itself (Safari)", () 
     expect(getText("mix-state")).toBe("Zu hören: Mischung, dieser Browser spielt nur ein Gerät oder alle");
     document.getElementById("track-control-button")!.click();
     expect(getStep()).toBe("3");
+    expect(getText("track-control-limits")).toBe("Dieser Browser spielt nur ein Gerät oder alle zusammen.");
+    expect(isHidden("track-control-several-solo")).toBe(true);
   });
 
   it("offers the way over the file for a browser that switches, but plays the wrong track", () => {

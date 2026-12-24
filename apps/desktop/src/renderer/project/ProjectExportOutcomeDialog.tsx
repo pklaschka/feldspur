@@ -45,14 +45,17 @@ function useFolderLinks() {
   const platform = usePlatform();
   const showDirMutation = useMutation({ mutationFn: () => platform.showProjectExportDir() });
   const openReadmeMutation = useMutation({ mutationFn: () => platform.openProjectReadme() });
+  const showPathToFixMutation = useMutation({ mutationFn: () => platform.showPathToFix(null) });
   return {
     showDir: () => showDirMutation.mutate(),
     openReadme: () => openReadmeMutation.mutate(),
+    /** Shows what is in the way of the export in the file manager, marked in its folder. */
+    showPathToFix: () => showPathToFixMutation.mutate(),
     /** “LIESMICH öffnen” found no file: it was moved or deleted since the export. */
     isReadmeMissing: openReadmeMutation.data === false,
-    /** “Ordner zeigen” did not open the folder: it was moved or deleted since the export. */
-    isDirMissing: showDirMutation.data === false,
-    error: showDirMutation.error ?? openReadmeMutation.error,
+    /** “Ordner zeigen” or “Im Ordner zeigen” opened no folder: it was moved or deleted since the export. */
+    isDirMissing: showDirMutation.data === false || showPathToFixMutation.data === false,
+    error: showDirMutation.error ?? openReadmeMutation.error ?? showPathToFixMutation.error,
   };
 }
 
@@ -80,10 +83,13 @@ function FolderLinksNotes(props: { folderLinks: ReturnType<typeof useFolderLinks
 }
 
 /**
- * Why the export folder could not be used, with “Ausgabeordner ändern…”; once another one is chosen, its path instead.
- * What fails there is said here, since messages wait while a dialog is open.
+ * Why the export folder could not be used, with “Im Ordner zeigen” where something in it is in the way, and
+ * “Ausgabeordner ändern…”; once another one is chosen, its path instead. What fails there is said here, since messages
+ * wait while a dialog is open.
+ *
+ * @param props.onShowPathToFix Shows what is in the way; `null`: there is nothing to show.
  */
-function ExportDirErrorSection(props: { exportDirError: WireError }) {
+function ExportDirErrorSection(props: { exportDirError: WireError; onShowPathToFix: (() => void) | null }) {
   const { projectExportDefaults, savedAt, error, isChanging, chooseExportDir } = useProjectExportDefaults();
   const newExportDir = savedAt > 0 ? projectExportDefaults?.exportDir : null;
   const shownExportDir = newExportDir && shortenHomeDir(newExportDir);
@@ -98,7 +104,14 @@ function ExportDirErrorSection(props: { exportDirError: WireError }) {
         )}
       </p>
       {error && <ErrorNote error={error} />}
-      <div>
+      <div className={styles.exportDirErrorActions}>
+        {!shownExportDir && props.onShowPathToFix && (
+          <Button icon="folder" onClick={props.onShowPathToFix}>
+            <Trans comment="Button in the result of exporting all sessions: shows the file that is in the way in the system's file manager">
+              Im Ordner zeigen
+            </Trans>
+          </Button>
+        )}
         <Button icon="folder" disabled={isChanging} onClick={chooseExportDir}>
           <Trans comment="Button in the result of exporting all sessions when the export folder could not be used: asks for another one">
             Ausgabeordner ändern…
@@ -189,7 +202,12 @@ function OutcomeDialog(props: { open: boolean; projectExportOutcome: ProjectExpo
       }
     >
       <div className={styles.projectExportOutcomeDialog}>
-        {exportDirError && <ExportDirErrorSection exportDirError={exportDirError} />}
+        {exportDirError && (
+          <ExportDirErrorSection
+            exportDirError={exportDirError}
+            onShowPathToFix={projectExportOutcome.pathToFix === null ? null : folderLinks.showPathToFix}
+          />
+        )}
         {!isNotBegun(projectExportOutcome) && (
           <ul>
             {sessions.map((session) => (

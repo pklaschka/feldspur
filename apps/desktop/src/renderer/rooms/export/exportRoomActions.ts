@@ -24,6 +24,8 @@ export interface ExportRoomActions {
   dismissOutcome: () => void;
   /** Shows the folder of an export of the session in the file manager. */
   showSessionExportDir: (dir: string) => void;
+  /** Shows in the file manager what the person has to clear after the session's export failed. */
+  showPathToFix: () => void;
   /** Copies a text to the clipboard and says “Kopiert”. */
   copyText: (text: string) => void;
   /** Opens a section of the handbook in the browser, by the id of its heading. */

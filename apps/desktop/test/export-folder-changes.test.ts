@@ -21,6 +21,8 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { runSessionExport } = await import("../src/main/export.ts");
+const { getSessionExportOutcome } = await import("../src/main/export-run.ts");
+const { getOneTimeExportDir, keepOneTimeExportDir } = await import("../src/main/one-time-export-dir.ts");
 const { setWindow } = await import("../src/main/state.ts");
 const { getExportStatus, getOverviewSessions } = await import("../src/main/export-settings.ts");
 const { runProjectExport } = await import("../src/main/project-export.ts");
@@ -170,6 +172,8 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
       params: { folderName: "2026-09-14_Wochenmarkt", fileName: "LIESMICH.html" },
     });
     expect(readFolder(sessionExportDir)).toEqual(filesBefore);
+    // And: the main process knows which file to show
+    expect(getSessionExportOutcome(sessionId)).toMatchObject({ kind: "failed", pathToFix: ownPath });
     // When: without LIESMICH, then it stays; once it is put away, everything goes on as usual
     await exportTo(out, settings);
     expect(readFileSync(ownPath, "hex")).toBe(filesBefore[ownPath]);
@@ -292,6 +296,52 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     // When: the export is out of date, then the dialog says so like the others
     store.updateSession(sessionId, { title: "Wochenmarkt am Main" });
     expect(getLastExports()).toMatchObject({ isStaleInRoom: true, inOverview: "stale", inDialog: "stale" });
+  });
+
+  it("shows in the room what an export into another folder this one time does, until it is finished", async () => {
+    // Given: a current export in the export folder; the other folder holds an earlier one with a file less chosen now
+    const firstDir = await exportTo(out);
+    const otherOut = createExportDir(dir, `ausgabe-${testNumber}-einmalig`);
+    const otherDir = await exportTo(otherOut);
+    await exportTo(out);
+    setProjectExportDefaults(store, { ...SETTINGS, readme: false, exportDir: out });
+    // When
+    keepOneTimeExportDir(sessionId, otherOut);
+    // Then: folder, last export and what happens to each file are about the other folder
+    const overview = getSessionExportOverview(store, sessionId);
+    expect(overview).toMatchObject({
+      oneTimeExportDir: otherOut,
+      sessionExportDir: { parentDir: otherOut, folderName: basename(otherDir) },
+      exportDirState: "ready",
+      lastExport: { dir: otherDir },
+    });
+    expect(overview.plannedExportFiles.find(({ kind }) => kind === "readme")?.nextAction).toBe("remove");
+    // And: “Alle Einsätze ausgeben” stays with the export folder
+    expect(getProjectExportOverview(store).exportDir).toBe(out);
+    // When: exported there
+    expect(await exportTo(otherOut, { ...SETTINGS, readme: false })).toBe(otherDir);
+    // Then: the next one goes into the export folder again
+    expect(getSessionExportOverview(store, sessionId)).toMatchObject({
+      oneTimeExportDir: null,
+      sessionExportDir: { parentDir: out },
+      lastExport: { dir: firstDir },
+      lastExportElsewhere: { dir: otherDir },
+    });
+  });
+
+  it("keeps the folder for this one time while the export there failed or went elsewhere", async () => {
+    // Given: a folder that is gone again, like an unplugged drive
+    const goneDir = join(dir, `ausgabe-${testNumber}-weg`);
+    keepOneTimeExportDir(sessionId, goneDir);
+    expect(getSessionExportOverview(store, sessionId)).toMatchObject({ exportDirState: "missing" });
+    // When
+    await expect(exportTo(goneDir)).rejects.toThrow("exportDirMissing");
+    await exportTo(out);
+    // Then
+    expect(getOneTimeExportDir(store, sessionId)).toBe(goneDir);
+    // When: it becomes the export folder for good, then nothing is one-time about it
+    setProjectExportDefaults(store, { ...SETTINGS, exportDir: goneDir });
+    expect(getOneTimeExportDir(store, sessionId)).toBeNull();
   });
 
   it("says everywhere that a newly chosen export folder holds no export yet", async () => {

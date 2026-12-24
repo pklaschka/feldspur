@@ -147,7 +147,7 @@ function ExportedElsewhereNote({ dir }: { dir: string }) {
   return (
     <Note
       title={
-        <Trans comment="Room “Ausgabe”, card “Der Ordner steht.”: title of the note after “In anderen Ordner ausgeben…”">
+        <Trans comment="Room “Ausgabe”, card “Der Ordner steht.”: title of the note after “Einmalig in anderen Ordner ausgeben…”">
           Diese Ausgabe liegt in einem anderen Ordner
         </Trans>
       }

@@ -1,8 +1,9 @@
 /** The ways out of a failed export (`FailedCard.tsx`), each as a button. Which ones, `exportFailureDiagnosis.ts` says. */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ExportSpaceNeed, ProjectExportDefaults, SessionExportRequest } from "../../../../shared/api.ts";
-import { Button } from "../../../ui/index.ts";
+import { Button, CommandButton } from "../../../ui/index.ts";
 import { formatVideoHeight } from "../../../i18n/index.ts";
+import { EXPORT_COMMANDS } from "../commands.ts";
 import type { ExportFailureDiagnosis, ExportFailureRemedy } from "./exportFailureDiagnosis.ts";
 
 /** What every button of a remedy is given. */
@@ -15,16 +16,12 @@ interface RemedyButtonProps {
   onStartExport: (request: SessionExportRequest) => void;
 }
 
-/** “In anderen Ordner ausgeben…”. */
-function OtherDirButton({ isMain, isExportBlocked, repeatedRequest, onStartExport }: RemedyButtonProps) {
+/** “Im Ordner zeigen”: shows what is in the way, marked in the file manager, for the person to clear. */
+function ShowPathToFixButton({ isMain, onShowPathToFix }: { isMain: boolean; onShowPathToFix: () => void }) {
   return (
-    <Button
-      variant={isMain ? "primary" : undefined}
-      disabled={isExportBlocked}
-      onClick={() => onStartExport({ askForOtherDir: true, overrides: repeatedRequest.overrides })}
-    >
-      <Trans comment="Room “Ausgabe”, card of a failed export: asks for another folder and exports there">
-        In anderen Ordner ausgeben…
+    <Button variant={isMain ? "primary" : undefined} icon="folder" onClick={onShowPathToFix}>
+      <Trans comment="Room “Ausgabe”, card of a failed export: shows the file that is in the way in the system's file manager">
+        Im Ordner zeigen
       </Trans>
     </Button>
   );
@@ -96,14 +93,24 @@ export function RemedyButton({
   remedy,
   exportFailureDiagnosis,
   projectExportDefaults,
+  onShowPathToFix,
   ...buttonProps
 }: RemedyButtonProps & {
   remedy: ExportFailureRemedy;
   exportFailureDiagnosis: ExportFailureDiagnosis;
   projectExportDefaults: ProjectExportDefaults;
+  onShowPathToFix: () => void;
 }) {
   const { spaceNeed, smallerVideoHeight } = exportFailureDiagnosis;
-  if (remedy === "otherDir") return <OtherDirButton {...buttonProps} />;
+  if (remedy === "showPathToFix")
+    return <ShowPathToFixButton isMain={buttonProps.isMain} onShowPathToFix={onShowPathToFix} />;
+  if (remedy === "otherDir")
+    return (
+      <CommandButton
+        command={EXPORT_COMMANDS.chooseOneTimeExportDir}
+        variant={buttonProps.isMain ? "primary" : undefined}
+      />
+    );
   if (remedy === "retryAfterFreeingSpace")
     return <RetryAfterFreeingSpaceButton {...buttonProps} spaceNeed={spaceNeed} />;
   if (remedy === "smallerVideo" && smallerVideoHeight !== null)

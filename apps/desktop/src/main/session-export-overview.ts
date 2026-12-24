@@ -26,6 +26,7 @@ import { estimateMontageRenderDurationMs } from "./export-duration.ts";
 import { findExportRecordInFolder, getExportDirState, isFolder } from "./export-folder.ts";
 import { getStatusOfExport } from "./export-settings.ts";
 import { estimateExportDurationMs } from "./export-workload.ts";
+import { getOneTimeExportDir } from "./one-time-export-dir.ts";
 import { estimateMontageSize } from "./montage-size.ts";
 import { planSessionExport, type SessionExportPlan } from "./session-export-plan.ts";
 
@@ -37,12 +38,20 @@ export interface NextSessionExport extends SessionExportPlan {
   originalsBytes: number;
 }
 
-/** Works out the next export of a session: what it writes where, how large and how much there is to do. */
-export function getNextSessionExport(store: ProjectStore, sessionId: string): NextSessionExport {
+/**
+ * Works out the next export of a session: what it writes where, how large and how much there is to do.
+ *
+ * @param targetExportDir The export folder it goes into; null while none is chosen.
+ */
+export function getNextSessionExport(
+  store: ProjectStore,
+  sessionId: string,
+  targetExportDir: string | null,
+): NextSessionExport {
   const projectExportDefaults = getProjectExportDefaults(store);
   const sessionExportPlan = planSessionExport(store, sessionId, {
     chosenSettings: projectExportDefaults,
-    targetExportDir: projectExportDefaults.exportDir,
+    targetExportDir,
   });
   const { settings, sessionTranscript } = sessionExportPlan;
   const sizeEstimate = estimateMontageSize(sessionTranscript, getMontageFormat(settings));
@@ -162,7 +171,9 @@ function findLastExportRecords(store: ProjectStore, sessionId: string, sessionEx
 
 /** Everything the room “Ausgabe” shows of a session while no export of it runs. */
 export function getSessionExportOverview(store: ProjectStore, sessionId: string): SessionExportOverview {
-  const nextSessionExport = getNextSessionExport(store, sessionId);
+  const oneTimeExportDir = getOneTimeExportDir(store, sessionId);
+  const targetExportDir = oneTimeExportDir ?? getProjectExportDefaults(store).exportDir;
+  const nextSessionExport = getNextSessionExport(store, sessionId, targetExportDir);
   const { settings, sessionTranscript, sessionExportDir, exportWorkload } = nextSessionExport;
   const montageDurationMs = sessionTranscript.plan.durationMs;
   const montageFormat = getMontageFormat(settings);
@@ -170,6 +181,7 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
   const { recordInFolder, recordElsewhere } = findLastExportRecords(store, sessionId, sessionExportDir);
   return {
     exportability: getSessionExportability(sessionTranscript),
+    oneTimeExportDir,
     sessionExportDir: sessionExportDir
       ? { parentDir: dirname(sessionExportDir), folderName: basename(sessionExportDir) }
       : null,

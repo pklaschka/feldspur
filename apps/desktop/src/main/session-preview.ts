@@ -14,11 +14,12 @@ import {
   getDeviceTracks,
   getMontagePreview,
   getViewerParts,
+  log,
   planShots,
   unpackEnvelope,
   type SessionTranscript,
 } from "@feldspur/media";
-import type { SessionPreview } from "../shared/api.ts";
+import type { ImageRefJPEGFailure, SessionPreview } from "../shared/api.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { getSessionViewBasis } from "./view-basis.ts";
 import { getDiaryEntryViews } from "./view-diary.ts";
@@ -83,6 +84,19 @@ export function getSessionPreview(store: ProjectStore, sessionId: Id, montageMod
     contentKey: createHash("sha1").update(JSON.stringify(sessionPreviewContent)).digest("hex"),
     ...sessionPreviewContent,
   };
+}
+
+/**
+ * Notes in the work log that the UI could not draw a picture of the preview: a missing picture otherwise leaves no trace
+ * anywhere, and nobody could say afterwards why it was missing.
+ */
+export function logImageRefJPEGFailure(store: ProjectStore, imageRefJPEGFailure: ImageRefJPEGFailure): void {
+  const { sourceId, attemptNumber, attemptLimitCount, causeText } = imageRefJPEGFailure;
+  const originalPath = store.getSource(sourceId).originalPath;
+  log(
+    "preview",
+    `picture from ${originalPath} failed (attempt ${attemptNumber} of ${attemptLimitCount}): ${causeText}`,
+  );
 }
 
 /**

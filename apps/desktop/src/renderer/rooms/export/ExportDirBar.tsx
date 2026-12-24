@@ -45,16 +45,26 @@ function SessionDirPath(props: { sessionExportDir: NonNullable<SessionExportOver
  * The bar at the top of the room “Ausgabe”: the heading “Ausgabeordner”, the folder this session is written into
  * (shortened, the session's subfolder in bold, the whole path in the tooltip), and the link “Ausgabeordner ändern…”,
  * which changes the project's default. Without a chosen folder it says so and offers “Ausgabeordner wählen…”; a
- * folder that is not there or not writable gets a warning behind the path. The link is off while an export runs
- * (the command does not apply then).
+ * folder that is not there or not writable gets a warning behind the path. While the next export goes into another
+ * folder this one time, the bar is about that folder: “Einmaliger Ordner”, and the link leads back to the export folder.
+ * The link is off while an export runs (the command does not apply then).
  */
 export function ExportDirBar(props: { sessionExportOverview: SessionExportOverview; headingId: string }) {
   const changeExportDir = useCommandInfo(EXPORT_COMMANDS.changeExportDir);
-  const { sessionExportDir, exportDirState } = props.sessionExportOverview;
+  const forgetOneTimeExportDir = useCommandInfo(EXPORT_COMMANDS.forgetOneTimeExportDir);
+  const { sessionExportDir, exportDirState, oneTimeExportDir } = props.sessionExportOverview;
+  const isOneTime = oneTimeExportDir !== null;
+  const folderCommand = isOneTime ? forgetOneTimeExportDir : changeExportDir;
   return (
     <header className={styles.exportDirBar}>
       <h2 id={props.headingId} className={styles.heading}>
-        <Trans comment="Room “Ausgabe”: heading of the bar with the export folder">Ausgabeordner</Trans>
+        {isOneTime ? (
+          <Trans comment="Room “Ausgabe”: heading of the bar while it shows the folder chosen for the next export only">
+            Einmaliger Ordner
+          </Trans>
+        ) : (
+          <Trans comment="Room “Ausgabe”: heading of the bar with the export folder">Ausgabeordner</Trans>
+        )}
       </h2>
       {sessionExportDir ? (
         <SessionDirPath sessionExportDir={sessionExportDir} />
@@ -79,9 +89,9 @@ export function ExportDirBar(props: { sessionExportOverview: SessionExportOvervi
           </Trans>
         </strong>
       )}
-      <LinkButton className={styles.change} disabled={!changeExportDir.active} onClick={changeExportDir.run}>
+      <LinkButton className={styles.change} disabled={!folderCommand.active} onClick={folderCommand.run}>
         {sessionExportDir ? (
-          changeExportDir.label
+          folderCommand.label
         ) : (
           <Trans comment="Room “Ausgabe”, bar at the top: link that asks for the export folder while none is chosen">
             Ausgabeordner wählen…

@@ -366,6 +366,7 @@ describe("the room against the main process", () => {
         exportFiles: [],
         targetExportDir: "/Volumes/Feld/Ausgabe",
         missingBytes: null,
+        pathToFix: null,
       },
     });
     await act(settle);
@@ -388,13 +389,14 @@ describe("the room against the main process", () => {
         exportFiles: [],
         targetExportDir: "/Volumes/Feld/Ausgabe",
         missingBytes: null,
+        pathToFix: null,
       },
     });
     await act(settle);
     expect(document.querySelector('main [role="alert"]')?.textContent).toContain(
       "Feldspur findet den Ausgabeordner /Volumes/Feld/Ausgabe nicht.",
     );
-    expect(getButton("In anderen Ordner ausgeben…")).toBeDefined();
+    expect(getButton("Einmalig in anderen Ordner ausgeben…")).toBeDefined();
   });
 
   it("says so when “Ordner zeigen” finds no folder", async () => {
@@ -427,6 +429,7 @@ describe("the room against the main process", () => {
           exportFiles: [],
           targetExportDir: "/Volumes/Feld/Ausgabe",
           missingBytes: 1.2e9,
+          pathToFix: null,
         },
       },
       { exportSession },
@@ -456,6 +459,7 @@ describe("the room against the main process", () => {
       exportFiles: [],
       targetExportDir: "/Volumes/Feld/Ausgabe",
       missingBytes: 1.2e9,
+      pathToFix: null,
       ...more,
     }) as const satisfies SessionExportEnd;
   const getMainText = () => document.querySelector("main")!.textContent.replace(/\s/g, " ");
@@ -465,7 +469,7 @@ describe("the room against the main process", () => {
     await act(settle);
     expect(getMainText()).toContain("Systemlaufwerk");
     expect(getMainText()).not.toContain("in den Ausgabeordner");
-    expect(getButton("In anderen Ordner ausgeben…")).toBeUndefined();
+    expect(getButton("Einmalig in anderen Ordner ausgeben…")).toBeUndefined();
     expect(getButton("Platz geschaffen, erneut versuchen")).toBeDefined();
   });
 
@@ -494,7 +498,8 @@ describe("the room against the main process", () => {
     const exportSession = vi.fn(async () => null);
     const exportFiles = [{ kind: "sessionTranscript", name: "a.docx", state: "pending", sizeBytes: null } as const];
     const sessionExportOutcome = { kind: "cancelled", exportFiles, targetExportDir: "/Volumes/USB" } as const;
-    await openRoom({ sessionExportOutcome }, { exportSession });
+    const sessionExportOverview = { oneTimeExportDir: "/Volumes/USB" };
+    await openRoom({ sessionExportOutcome, sessionExportOverview }, { exportSession });
     await act(settle);
     expect(getMainText()).toContain("Es wurde noch nichts in den Ordner geschrieben.");
     // When

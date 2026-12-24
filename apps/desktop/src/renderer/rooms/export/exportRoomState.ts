@@ -13,12 +13,12 @@ import type {
 } from "../../../shared/api.ts";
 
 /** The outcomes of an export the room keeps showing until the next one or until they are closed. */
-export type LastingSessionExportOutcome = Exclude<SessionExportOutcome, { kind: "written" }>;
+type LastingSessionExportOutcome = Exclude<SessionExportOutcome, { kind: "written" }>;
 
 /**
  * The state of the room “Ausgabe” of a session, each with what its card shows. In the order they win over each other:
- * a session with nothing to export, the running export, an export that stopped (held, failed, cancelled), then what
- * the last export says (never exported, stale, current).
+ * a session with nothing to export, the running export, an export that stopped (held, failed, cancelled), a
+ * folder chosen for the next export only, then what the last export says (never exported, stale, current).
  */
 export type ExportRoomState =
   /** Why, the exportability says. */
@@ -27,6 +27,11 @@ export type ExportRoomState =
   | { kind: "running"; exportRun: ExportRun }
   /** The originals check found something, the export failed, or it was cancelled. */
   | { kind: "stopped"; sessionExportOutcome: LastingSessionExportOutcome }
+  /**
+   * The next export goes into another folder this one time; it has not started yet. `holdsExport`: an earlier export of
+   * the session lies there already.
+   */
+  | { kind: "oneTime"; oneTimeExportDir: string; holdsExport: boolean }
   /** Nothing of the session lies in the export folder yet; another folder may hold an earlier export. */
   | { kind: "neverExported" }
   /** The last export no longer matches, or files of it are missing in the folder. */
@@ -43,18 +48,24 @@ export type ExportRoomState =
     };
 
 /**
- * Whether a stopped export, and with it the next attempt, goes into the project's export folder, the one the room's plan
- * speaks of; false for one that went into another folder this one time.
+ * How the session's last export stopped, as long as the next one goes into the same folder: another folder is a new
+ * start, whether chosen for good or for this one time.
  */
-export const goesIntoExportDir = ({ targetExportDir, startDefaults }: LastingSessionExportOutcome): boolean =>
-  targetExportDir === startDefaults.exportDir;
+const findStoppedOutcome = (
+  sessionExportOutcome: SessionExportOutcome | null,
+  nextTargetExportDir: string | null,
+): LastingSessionExportOutcome | null =>
+  sessionExportOutcome &&
+  sessionExportOutcome.kind !== "written" &&
+  sessionExportOutcome.targetExportDir === nextTargetExportDir
+    ? sessionExportOutcome
+    : null;
 
-/**
- * How the session's last export ended, as long as that still says something: a new export folder is a new start, and
- * what became of an export into the one before is over.
- */
-const getLastingOutcome = (sessionExportOutcome: SessionExportOutcome | null, exportDir: string | null) =>
-  sessionExportOutcome?.startDefaults.exportDir === exportDir ? sessionExportOutcome : null;
+/** How the session's last export was written, as long as the project's export folder is the one it started with. */
+const findWrittenOutcome = (sessionExportOutcome: SessionExportOutcome | null, exportDir: string | null) =>
+  sessionExportOutcome?.kind === "written" && sessionExportOutcome.startDefaults.exportDir === exportDir
+    ? sessionExportOutcome
+    : null;
 
 /** An export into another folder this one time, right after it and while it matches; `null`: there is none. */
 function findExportElsewhere(
@@ -80,20 +91,21 @@ export function getExportRoomState(
   sessionExportOutcome: SessionExportOutcome | null,
   exportDir: string | null,
 ): ExportRoomState {
-  const { exportability, lastExport } = sessionExportOverview;
+  const { exportability, lastExport, oneTimeExportDir } = sessionExportOverview;
   // First of all: whatever happens to the session meanwhile, its running export must stay in sight and be cancellable.
   if (exportRun?.sessionId === sessionId) return { kind: "running", exportRun };
   if (exportability !== "exportable") return { kind: "nothingToExport", exportability };
-  const lastingOutcome = getLastingOutcome(sessionExportOutcome, exportDir);
-  if (lastingOutcome && lastingOutcome.kind !== "written")
-    return { kind: "stopped", sessionExportOutcome: lastingOutcome };
-  const exportElsewhere = findExportElsewhere(sessionExportOverview, lastingOutcome);
+  const stoppedOutcome = findStoppedOutcome(sessionExportOutcome, oneTimeExportDir ?? exportDir);
+  if (stoppedOutcome) return { kind: "stopped", sessionExportOutcome: stoppedOutcome };
+  if (oneTimeExportDir !== null) return { kind: "oneTime", oneTimeExportDir, holdsExport: lastExport !== null };
+  const lastWrittenOutcome = findWrittenOutcome(sessionExportOutcome, exportDir);
+  const exportElsewhere = findExportElsewhere(sessionExportOverview, lastWrittenOutcome);
   if (exportElsewhere)
-    return { kind: "current", lastExport: exportElsewhere, writtenOutcome: lastingOutcome, isElsewhere: true };
+    return { kind: "current", lastExport: exportElsewhere, writtenOutcome: lastWrittenOutcome, isElsewhere: true };
   if (!lastExport) return { kind: "neverExported" };
   if (!isExportCurrent(lastExport)) return { kind: "stale", lastExport };
   // An outcome about another folder says nothing about this one.
-  const writtenOutcome = lastingOutcome?.dir === lastExport.dir ? lastingOutcome : null;
+  const writtenOutcome = lastWrittenOutcome?.dir === lastExport.dir ? lastWrittenOutcome : null;
   return { kind: "current", lastExport, writtenOutcome, isElsewhere: false };
 }
 

@@ -9,6 +9,7 @@ import { useErrorToast } from "../../errors/index.ts";
 import {
   getExportRunQuery,
   getSessionExportOutcomeQuery,
+  getSessionExportOverviewQuery,
   EXPORT_RUN_MUTATION_KEY,
   setSessionExportOutcome,
   usePlatform,
@@ -61,7 +62,13 @@ export function useSessionExport(sessionId: string) {
     },
     dismissOutcome: () => {
       setSessionExportOutcome(queryClient, sessionId, null);
-      platform.dismissSessionExportOutcome(sessionId).catch(showErrorToast);
+      // A folder chosen for one time counts again now, which the overview says.
+      platform
+        .dismissSessionExportOutcome(sessionId)
+        .then(() =>
+          queryClient.invalidateQueries({ queryKey: getSessionExportOverviewQuery(platform, sessionId).queryKey }),
+        )
+        .catch(showErrorToast);
     },
   };
 }

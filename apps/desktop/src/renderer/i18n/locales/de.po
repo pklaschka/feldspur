@@ -2751,11 +2751,6 @@ msgstr "Ausgabeordner"
 msgid "Ausgabeordner ändern…"
 msgstr "Ausgabeordner ändern…"
 
-#. Title of the system's folder dialog that checks an export folder
-#: apps/desktop/src/renderer/shell/nativeTexts.ts
-msgid "Ausgabeordner prüfen"
-msgstr "Ausgabeordner prüfen"
-
 #. Title of the system's folder dialog for the folder all exports of the project go into
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Ausgabeordner wählen"
@@ -3236,6 +3231,10 @@ msgstr "Das ist keine Feldspur-Projektdatei, oder ihr Anfang ist beschädigt."
 msgid "Das ist keine Tagebuchseite."
 msgstr "Das ist keine Tagebuchseite."
 
+#: apps/desktop/src/renderer/rooms/export/useOneTimeExportDir.ts
+msgid "Das ist schon dein Ausgabeordner. Die nächste Ausgabe geht wie immer dorthin."
+msgstr "Das ist schon dein Ausgabeordner. Die nächste Ausgabe geht wie immer dorthin."
+
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Das Kontextstück gehört zu einem anderen Einsatz."
 msgstr "Das Kontextstück gehört zu einem anderen Einsatz."
@@ -3250,7 +3249,7 @@ msgid "Das Laufwerk mit der Projektdatei ist nicht erreichbar. Sobald es wieder 
 msgstr "Das Laufwerk mit der Projektdatei ist nicht erreichbar. Sobald es wieder da ist, versuch es erneut."
 
 #. Room “Ausgabe”, below “Ausgeben” while this computer has not rendered a montage video yet
-#: apps/desktop/src/renderer/rooms/export/status/NeverExportedCard.tsx
+#: apps/desktop/src/renderer/rooms/export/status/NextExportDurationNote.tsx
 msgid "Das Montagevideo braucht am längsten. Du kannst währenddessen weiterarbeiten."
 msgstr "Das Montagevideo braucht am längsten. Du kannst währenddessen weiterarbeiten."
 
@@ -3367,6 +3366,11 @@ msgstr "Dateien filtern"
 msgid "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
 msgstr "Dateien sammelst du in einem Einsatz ein, im Raum „Material“."
 
+#. Room “Ausgabe”, card about an export into another folder this one time: the ticks of the files and the video settings are to the left of the card; unlike the folder, they stay changed for every later export of every session
+#: apps/desktop/src/renderer/rooms/export/status/OneTimeExportCard.tsx
+msgid "Dateien und Video kannst du links noch ändern. Das gilt dann auch für spätere Ausgaben aller Einsätze."
+msgstr "Dateien und Video kannst du links noch ändern. Das gilt dann auch für spätere Ausgaben aller Einsätze."
+
 #. Name of a device's table of files for screen readers; {deviceLabel}: the device
 #. Name of the row of a device's files to choose from in “Anker setzen”; {deviceLabel}: name of the device
 #: apps/desktop/src/renderer/rooms/material/DeviceCard.tsx
@@ -3430,7 +3434,7 @@ msgid "Dauer {tookDuration}"
 msgstr "Dauer {tookDuration}"
 
 #. Room “Ausgabe”, below “Ausgeben”; {estimatedDuration}: like “20 Minuten”
-#: apps/desktop/src/renderer/rooms/export/status/NeverExportedCard.tsx
+#: apps/desktop/src/renderer/rooms/export/status/NextExportDurationNote.tsx
 msgid "Dauert etwa {estimatedDuration}, vor allem wegen des Montagevideos. Du kannst währenddessen weiterarbeiten."
 msgstr "Dauert etwa {estimatedDuration}, vor allem wegen des Montagevideos. Du kannst währenddessen weiterarbeiten."
 
@@ -3876,6 +3880,11 @@ msgstr "Die LIESMICH liegt nicht mehr im Ausgabeordner."
 msgid "Die Montage-ID bleibt dieselbe."
 msgstr "Die Montage-ID bleibt dieselbe."
 
+#. Room “Ausgabe”, card about an export into another folder this one time; {oneTimeExportDir}: path of the chosen folder, set bold
+#: apps/desktop/src/renderer/rooms/export/status/OneTimeExportCard.tsx
+msgid "Die nächste Ausgabe geht nach <0>{oneTimeExportDir}</0>, die danach wieder in den Ausgabeordner."
+msgstr "Die nächste Ausgabe geht nach <0>{oneTimeExportDir}</0>, die danach wieder in den Ausgabeordner."
+
 #. Room “Ausgabe”, above “Erneut ausgeben”: files of the last export whose tick was taken away; {deletedFileList}: names of files like “Montagevideo und Viewer”; {deletedSize}: like “2,1 GB”
 #: apps/desktop/src/renderer/rooms/export/status/DeletedFilesNote.tsx
 msgid "Die nächste Ausgabe löscht die Dateien aus dem Ordner, die kein Häkchen mehr haben: {deletedFileList} ({deletedSize})."
@@ -4068,7 +4077,7 @@ msgstr "Die Zeitbelege stimmen schon mit den Dateien überein."
 msgid "Diese Aufnahme hat noch keinen Platz auf der Zeitachse."
 msgstr "Diese Aufnahme hat noch keinen Platz auf der Zeitachse."
 
-#. Room “Ausgabe”, card “Der Ordner steht.”: title of the note after “In anderen Ordner ausgeben…”
+#. Room “Ausgabe”, card “Der Ordner steht.”: title of the note after “Einmalig in anderen Ordner ausgeben…”
 #: apps/desktop/src/renderer/rooms/export/status/FinishedCard.tsx
 msgid "Diese Ausgabe liegt in einem anderen Ordner"
 msgstr "Diese Ausgabe liegt in einem anderen Ordner"
@@ -4113,7 +4122,7 @@ msgstr "Dieselbe Ansicht bekommen andere später als Viewer."
 msgid "dieselbe Montage zum Weiterschneiden in DaVinci Resolve"
 msgstr "dieselbe Montage zum Weiterschneiden in DaVinci Resolve"
 
-#. Button of the system's folder dialog: take this folder as the project's export folder
+#. Button of the system's folder dialog: take this folder to export into; nothing starts yet
 #: apps/desktop/src/renderer/shell/nativeTexts.ts
 msgid "Diesen Ordner nehmen"
 msgstr "Diesen Ordner nehmen"
@@ -4188,6 +4197,11 @@ msgstr "Dieses Format kennt Feldspur nicht."
 msgid "Dieses Mal in {smallerHeightName} ausgeben"
 msgstr "Dieses Mal in {smallerHeightName} ausgeben"
 
+#. Command in the room “Ausgabe” (output), on the sheet “Alle Tasten” and in the command search
+#: apps/desktop/src/renderer/rooms/export/commands.ts
+msgid "Doch in den Ausgabeordner"
+msgstr "Doch in den Ausgabeordner"
+
 #. Citation: the DOI of this version was filled in; {versionNumber}: such as 0.6.0
 #: apps/desktop/src/renderer/shell/CitationLookupNote.tsx
 msgid "DOI von Version {versionNumber} eingesetzt."
@@ -4225,6 +4239,11 @@ msgstr "Doppelseite"
 #: apps/desktop/src/renderer/errors/texts/main.ts
 msgid "Dort läuft keine Aufnahme."
 msgstr "Dort läuft keine Aufnahme."
+
+#. Room “Ausgabe”, card about an export into another folder this one time: an earlier export of the session lies there; {exportedAtText}: date and time
+#: apps/desktop/src/renderer/rooms/export/status/OneTimeExportCard.tsx
+msgid "Dort liegt schon deine Ausgabe vom {exportedAtText}. Feldspur bringt sie auf den jetzigen Stand."
+msgstr "Dort liegt schon deine Ausgabe vom {exportedAtText}. Feldspur bringt sie auf den jetzigen Stand."
 
 #: apps/desktop/src/renderer/errors/texts/core.ts
 msgid "Dort liegt schon ein Feldspur-Projekt."
@@ -4473,6 +4492,21 @@ msgstr "Einklappen"
 #: apps/desktop/src/renderer/project/DatasetPage.tsx
 msgid "Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den Metadaten."
 msgstr "Einmal fürs Projekt, alles freiwillig. Jede Ausgabe nennt sie im Kopf, in der LIESMICH und in den Metadaten."
+
+#. Command in the room “Ausgabe” (output), on the sheet “Alle Tasten” and in the command search
+#: apps/desktop/src/renderer/rooms/export/commands.ts
+msgid "Einmalig in anderen Ordner ausgeben…"
+msgstr "Einmalig in anderen Ordner ausgeben…"
+
+#. Room “Ausgabe”: heading of the card after another folder was chosen for the next export only
+#: apps/desktop/src/renderer/rooms/export/status/OneTimeExportCard.tsx
+msgid "Einmalig in einen anderen Ordner"
+msgstr "Einmalig in einen anderen Ordner"
+
+#. Room “Ausgabe”: heading of the bar while it shows the folder chosen for the next export only
+#: apps/desktop/src/renderer/rooms/export/ExportDirBar.tsx
+msgid "Einmaliger Ordner"
+msgstr "Einmaliger Ordner"
 
 #. Link at an open work item in the list “Offen”: leads to the scan page in the diary
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
@@ -5922,8 +5956,12 @@ msgstr "Im Material zeigen"
 msgid "Im Ordner „{folderName}“ liegt schon eine Datei „{fileName}“, die nicht von Feldspur stammt."
 msgstr "Im Ordner „{folderName}“ liegt schon eine Datei „{fileName}“, die nicht von Feldspur stammt."
 
+#. Button in the result of exporting all sessions: shows the file that is in the way in the system's file manager
 #. Button: shows the saved file in the system's file manager
+#. Room “Ausgabe”, card of a failed export: shows the file that is in the way in the system's file manager
 #: apps/desktop/src/renderer/project/FieldCalendar.tsx
+#: apps/desktop/src/renderer/project/ProjectExportOutcomeDialog.tsx
+#: apps/desktop/src/renderer/rooms/export/status/RemedyButton.tsx
 msgid "Im Ordner zeigen"
 msgstr "Im Ordner zeigen"
 
@@ -6042,13 +6080,6 @@ msgstr "In anderen Einsatz legen"
 #: apps/desktop/src/renderer/rooms/material/FileMenu.tsx
 msgid "In anderen Einsatz legen…"
 msgstr "In anderen Einsatz legen…"
-
-#. Command in the room “Ausgabe” (output), on the sheet “Alle Tasten” and in the command search
-#. Room “Ausgabe”, card of a failed export: asks for another folder and exports there
-#: apps/desktop/src/renderer/rooms/export/commands.ts
-#: apps/desktop/src/renderer/rooms/export/status/RemedyButton.tsx
-msgid "In anderen Ordner ausgeben…"
-msgstr "In anderen Ordner ausgeben…"
 
 #: apps/desktop/src/renderer/project/Researchers.tsx
 msgid "In den Angaben zum Datensatz gelten alle, die ein Gerät geführt haben, als Urheber*innen, solange du dort niemanden einträgst."
@@ -7725,7 +7756,7 @@ msgid "Ohne Gerät"
 msgstr "Ohne Gerät"
 
 #. Room “Ausgabe”, below “Ausgeben” while the montage video is not chosen; {estimatedDuration}: like “1 Minute”
-#: apps/desktop/src/renderer/rooms/export/status/NeverExportedCard.tsx
+#: apps/desktop/src/renderer/rooms/export/status/NextExportDurationNote.tsx
 msgid "Ohne Montagevideo dauert es etwa {estimatedDuration}. Den Viewer gibt es dann nicht: Wer mitlesen soll, braucht MAXQDA oder Word."
 msgstr "Ohne Montagevideo dauert es etwa {estimatedDuration}. Den Viewer gibt es dann nicht: Wer mitlesen soll, braucht MAXQDA oder Word."
 
@@ -7823,6 +7854,11 @@ msgstr "Ordner einsammeln"
 msgid "Ordner einsammeln…"
 msgstr "Ordner einsammeln…"
 
+#. Title of the system's folder dialog for another folder than usual, into which the next export of a session goes this one time; nothing starts yet
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Ordner für diese eine Ausgabe wählen"
+msgstr "Ordner für diese eine Ausgabe wählen"
+
 #. Title of the dialog with the result of checking an export folder
 #: apps/desktop/src/renderer/rooms/export/FolderCheckDialog.tsx
 msgid "Ordner geprüft"
@@ -7837,11 +7873,6 @@ msgstr "Ordner mit den Originalen wählen"
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
 msgid "Ordner mit Originalen"
 msgstr "Ordner mit Originalen"
-
-#. Command and entry of the help menu: asks for a folder and compares its files with the checksum list (manifest-sha256.txt) in it
-#: apps/desktop/src/renderer/project/commands.ts
-msgid "Ordner prüfen…"
-msgstr "Ordner prüfen…"
 
 #. Table of folders: link that opens a folder dialog to find the files of this folder
 #: apps/desktop/src/renderer/project/OriginalFolders.tsx
@@ -8138,17 +8169,17 @@ msgstr "Prüfsumme jeder Datei, prüfbar auch ohne Feldspur"
 msgid "Prüfsumme weicht ab."
 msgstr "Prüfsumme weicht ab."
 
-#. Room “Ausgabe”: link below the card “Der Ordner steht.” that checks the folder against its checksum list
-#: apps/desktop/src/renderer/rooms/export/ExportStatusColumn.tsx
-msgid "Prüfsummen der Ausgabe prüfen…"
-msgstr "Prüfsummen der Ausgabe prüfen…"
+#. Title of the system's folder dialog that checks an export folder
+#: apps/desktop/src/renderer/shell/nativeTexts.ts
+msgid "Prüfsummen einer Ausgabe prüfen"
+msgstr "Prüfsummen einer Ausgabe prüfen"
 
+#. Command and entry of the help menu and the menu “Datei”: asks for the folder of any export and compares its files with the checksum list (manifest-sha256.txt) in it
 #. Command in the room “Ausgabe” (output), on the sheet “Alle Tasten” and in the command search
-#. Room “Ausgabe”: link below the card that checks a folder against its checksum list
+#: apps/desktop/src/renderer/project/commands.ts
 #: apps/desktop/src/renderer/rooms/export/commands.ts
-#: apps/desktop/src/renderer/rooms/export/ExportStatusColumn.tsx
-msgid "Prüfsummen prüfen…"
-msgstr "Prüfsummen prüfen…"
+msgid "Prüfsummen einer Ausgabe prüfen…"
+msgstr "Prüfsummen einer Ausgabe prüfen…"
 
 #. Defaults for the export: a file that can be chosen
 #. Progress of an export: name of the work step running right now
@@ -9825,12 +9856,12 @@ msgid "Wähle einen Ausgabeordner, der weiter oben liegt."
 msgstr "Wähle einen Ausgabeordner, der weiter oben liegt."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Wähle unter „Alle Einsätze ausgeben…“ einen anderen Ausgabeordner oder leg die Datei woandershin."
-msgstr "Wähle unter „Alle Einsätze ausgeben…“ einen anderen Ausgabeordner oder leg die Datei woandershin."
+msgid "Wähle mit „Ausgabeordner ändern…“ einen anderen Ordner oder leg die Datei woandershin."
+msgstr "Wähle mit „Ausgabeordner ändern…“ einen anderen Ordner oder leg die Datei woandershin."
 
 #: apps/desktop/src/renderer/errors/texts/main.ts
-msgid "Wähle unter „Alle Einsätze ausgeben…“ einen eigenen Ausgabeordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt."
-msgstr "Wähle unter „Alle Einsätze ausgeben…“ einen eigenen Ausgabeordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt."
+msgid "Wähle mit „Ausgabeordner ändern…“ einen eigenen Ordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt."
+msgstr "Wähle mit „Ausgabeordner ändern…“ einen eigenen Ordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt."
 
 #. Search, key hint after the arrow keys
 #: apps/desktop/src/renderer/shell/Search.tsx
@@ -10167,11 +10198,6 @@ msgstr "Woher die Uhrzeit bekannt ist"
 #: apps/desktop/src/renderer/files/TimeEntry.tsx
 msgid "Woher weißt du sie?"
 msgstr "Woher weißt du sie?"
-
-#. Title of the system's folder dialog that chooses where a session is exported to
-#: apps/desktop/src/renderer/shell/nativeTexts.ts
-msgid "Wohin ausgeben?"
-msgstr "Wohin ausgeben?"
 
 #. Placeholder of the search field: what can be found
 #: apps/desktop/src/renderer/shell/Search.tsx

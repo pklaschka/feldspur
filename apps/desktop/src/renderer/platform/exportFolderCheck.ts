@@ -1,5 +1,5 @@
 /**
- * The check of an export folder against its checksum list (“Prüfsummen prüfen…”) in the TanStack Query cache: what
+ * The check of an export folder against its checksum list (“Prüfsummen einer Ausgabe prüfen…”) in the TanStack Query cache: what
  * runs, and how the last one ended. Built like the file check (`file-check.ts`); it belongs to no session, because any
  * folder can be checked.
  */

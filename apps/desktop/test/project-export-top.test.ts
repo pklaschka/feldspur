@@ -5,7 +5,7 @@
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { ProjectExportDefaults, ProjectStore } from "@feldspur/core";
 import { applyImport, scanPaths } from "@feldspur/media";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -21,8 +21,13 @@ vi.mock("electron", () => ({
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
 const { runSessionExport } = await import("../src/main/export.ts");
-const { abortExport, getCurrentExportRun, getProjectExportOutcome } = await import("../src/main/export-run.ts");
+const { abortExport, getCurrentExportRun, getProjectExportOutcome, getSessionExportOutcome } =
+  await import("../src/main/export-run.ts");
+const { setProjectExportDefaults } = await import("../src/main/project-export-defaults.ts");
 const { runProjectExport } = await import("../src/main/project-export.ts");
+const { getOneTimeExportDir, keepOneTimeExportDir, takeUpOneTimeExportDir } =
+  await import("../src/main/one-time-export-dir.ts");
+const { getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
 const { setWindow } = await import("../src/main/state.ts");
 
 const SETTINGS = ProjectExportDefaults.parse({ video: false, roCrate: true, originals: true });
@@ -116,7 +121,11 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     writeFileSync(join(out, fileName), "eigene Datei");
     // When, Then
     const outcome = await exportAll();
-    expect(outcome).toMatchObject({ isComplete: false, exportDirError: { code: "main/project-export.foreignReadme" } });
+    expect(outcome).toMatchObject({
+      isComplete: false,
+      exportDirError: { code: "main/project-export.foreignReadme" },
+      pathToFix: join(out, fileName),
+    });
     expect(outcome.sessions.map((session) => session.outcome)).toEqual(["pending", "pending"]);
     expect(getProjectExportOutcome()).toEqual(outcome);
     await exportOne(sessionIds[0]!);
@@ -206,5 +215,37 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     const doneFractions = exportRuns.flatMap((exportRun) => exportRun?.doneFraction ?? []);
     expect(doneFractions).toEqual(doneFractions.toSorted((a, b) => a - b));
     expect(getProjectExportOutcome()).toEqual(result);
+  });
+
+  it("sets folders for one time aside while all sessions go into the export folder, and while a stop there is shown", async () => {
+    // Given: in the first session's folder lies a file of the person with the name of a copy; both have a folder for one time
+    setProjectExportDefaults(store, { ...SETTINGS, exportDir: out });
+    const [stoppedId, writtenId] = sessionIds as [string, string];
+    const written = await exportOne(stoppedId);
+    if (written.kind !== "written") throw new Error("no export");
+    const copyName = store.getExportRecord(stoppedId)!.files.find((fileName) => fileName.startsWith("Originale/"))!;
+    await exportOne(stoppedId, { ...SETTINGS, originals: false });
+    const ownPath = join(written.dir, copyName);
+    mkdirSync(dirname(ownPath), { recursive: true });
+    writeFileSync(ownPath, "my own");
+    const oneTimeDir = createExportDir(dir, `einmalig-${projectCount}`);
+    for (const sessionId of sessionIds) keepOneTimeExportDir(sessionId, oneTimeDir);
+    // When: all sessions are exported
+    const parentDirsWhileRunning = new Set<string | undefined>();
+    const { webContents } = openExportWindow(setWindow, (exportRun) => {
+      if (exportRun?.sessionId)
+        parentDirsWhileRunning.add(getSessionExportOverview(store, exportRun.sessionId).sessionExportDir?.parentDir);
+    });
+    const { sessions } = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
+    // Then: the room named the export folder all the time
+    expect([...parentDirsWhileRunning]).toEqual([out]);
+    expect(sessions.map(({ outcome }) => outcome).toSorted()).toEqual(["failed", "written"]);
+    // And: it goes on doing so for the session that stopped, with the file to be shown; for the other one it is over
+    expect(getSessionExportOutcome(stoppedId)).toMatchObject({ targetExportDir: out, pathToFix: ownPath });
+    expect(getSessionExportOverview(store, stoppedId).oneTimeExportDir).toBeNull();
+    expect(getOneTimeExportDir(store, writtenId)).toBe(oneTimeDir);
+    // When, Then: the card about the stop is closed
+    takeUpOneTimeExportDir(stoppedId);
+    expect(getOneTimeExportDir(store, stoppedId)).toBe(oneTimeDir);
   });
 });

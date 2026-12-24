@@ -39,7 +39,7 @@ describe("help menu", () => {
     expect(getHelpItems()).toEqual([
       "Handbuch im Browser öffnen",
       expect.stringMatching(/^Alle Tasten.*F1$/),
-      "Ordner prüfen…",
+      "Prüfsummen einer Ausgabe prüfen…",
       "Deutsch",
       "English",
       "Feldspur zitieren",

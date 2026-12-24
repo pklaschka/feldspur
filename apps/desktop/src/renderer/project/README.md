@@ -5,7 +5,7 @@
 **Nach außen** (`index.ts`): `Start` (hinter `/`, solange kein Projekt offen ist), `Overview` (`/overview`),
 `ProjectSettings` (`/project`), `SessionDateRange` (die Zeile „3 Einsätze · 14.09. bis 21.09.“ für den Kopf),
 `SessionActionsProvider`, `SessionMenu`, `SessionName`, `SESSION_COMMANDS`, `PROJECT_COMMANDS` (neues Projekt, Projekt
-öffnen mit Strg+O, Sicherung als Kopie öffnen, alle Einsätze ausgeben, Ordner prüfen) und `useProject()`: das offene Projekt und die Wege, es zu wechseln, mit
+öffnen mit Strg+O, Sicherung als Kopie öffnen, alle Einsätze ausgeben, Prüfsummen einer Ausgabe prüfen) und `useProject()`: das offene Projekt und die Wege, es zu wechseln, mit
 dem Fehler des letzten Versuchs.
 
 **Start** (`Start.tsx`, `Recent.tsx`): wofür Feldspur da ist, die zwei Wege hinein und „Zuletzt geöffnet“. Ein Eintrag

@@ -7,6 +7,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   createExportFiles,
+  createWireError,
   CURRENT_OVERVIEW,
   EXPORT_DIR,
   EXPORT_ELSEWHERE,
@@ -213,18 +214,163 @@ describe("another export folder", () => {
   });
 });
 
-describe("the check of the checksums below “Der Ordner steht.”", () => {
-  it.each([
-    { hasChecksumList: true, offered: "is offered" },
-    { hasChecksumList: false, offered: "is not offered without a checksum list, there is nothing to check against" },
-  ])("$offered", async ({ hasChecksumList }) => {
-    const fileKindsInFolder = CURRENT_EXPORT.fileKindsInFolder.filter(
-      (kind) => hasChecksumList || kind !== "checksumList",
-    );
+describe("“Einmalig in anderen Ordner ausgeben…”", () => {
+  const OTHER_DIR = "/Volumes/USB";
+
+  it("starts nothing, shows the folder, leaves the choice open and exports there with “Ausgeben”", async () => {
+    // Given
+    const exportSession = vi.fn(async () => null);
+    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, chosenOneTimeExportDir: OTHER_DIR }, () => ({
+      exportSession,
+    }));
+    // When
+    await click(getButton("Einmalig in anderen Ordner ausgeben…"));
+    await act(settle);
+    // Then: nothing has started, the room is about the other folder
+    expect(exportSession).not.toHaveBeenCalled();
+    expect(getMainText()).toContain("Einmalig in einen anderen Ordner");
+    expect(getMainText()).toContain(OTHER_DIR);
+    expect(document.activeElement?.textContent).toBe("Einmalig in einen anderen Ordner");
+    // And: files can still be chosen
+    await click(getRow("LIESMICH")?.querySelector("input"));
+    await act(settle);
+    expect(getRow("LIESMICH")?.querySelector("input")?.checked).toBe(false);
+    // When, Then
+    await click(getButton("Ausgeben"));
+    expect(exportSession).toHaveBeenCalledExactlyOnceWith(SESSION_ID, { targetExportDir: OTHER_DIR });
+  });
+
+  it("goes back to the export folder without having written anything", async () => {
+    // Given
+    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, chosenOneTimeExportDir: OTHER_DIR });
+    await click(getButton("Einmalig in anderen Ordner ausgeben…"));
+    await act(settle);
+    // When
+    await click(getButton("Doch in den Ausgabeordner"));
+    await act(settle);
+    // Then
+    expect(getMainText()).toContain("Der Ordner steht.");
+    expect(getMainText()).not.toContain(OTHER_DIR);
+    expect(getButton("Ausgabeordner ändern…")?.disabled).toBe(false);
+  });
+
+  it("says so when the chosen folder is the export folder already", async () => {
+    await openRoom({ sessionExportOverview: CURRENT_OVERVIEW, chosenOneTimeExportDir: EXPORT_DIR });
+    await click(getButton("Einmalig in anderen Ordner ausgeben…"));
+    await act(settle);
+    expect(getMainText()).toContain("Der Ordner steht.");
+    expect(document.body.textContent).toContain("Das ist schon dein Ausgabeordner.");
+  });
+
+  it("takes the same way out of a failed export", async () => {
+    // Given: no space in the export folder
+    const exportSession = vi.fn(async () => null);
+    await openRoom({ sessionExportOutcome: NO_SPACE, chosenOneTimeExportDir: OTHER_DIR }, () => ({ exportSession }));
+    // When
+    await click(getButton("Einmalig in anderen Ordner ausgeben…"));
+    await act(settle);
+    // Then: the failure is about the folder before
+    expect(exportSession).not.toHaveBeenCalled();
+    expect(getMainText()).not.toContain("Die Ausgabe ist nicht fertig geworden.");
+    expect(getMainText()).toContain("Einmalig in einen anderen Ordner");
+  });
+
+  it("shows the prepared export when the folder of a failed one is chosen again", async () => {
+    // Given
     await openRoom({
-      sessionExportOverview: { ...CURRENT_OVERVIEW, lastExport: { ...CURRENT_EXPORT, fileKindsInFolder } },
+      sessionExportOverview: { oneTimeExportDir: OTHER_DIR },
+      sessionExportOutcome: { ...NO_SPACE, targetExportDir: OTHER_DIR } as SessionExportEnd,
+      chosenOneTimeExportDir: OTHER_DIR,
     });
-    expect(getButton("Prüfsummen der Ausgabe prüfen…") !== undefined).toBe(hasChecksumList);
-    expect(getButton("In anderen Ordner ausgeben…")).toBeDefined();
+    expect(getMainText()).toContain("Die Ausgabe ist nicht fertig geworden.");
+    // When
+    await click(getButton("Einmalig in anderen Ordner ausgeben…"));
+    await act(settle);
+    // Then
+    expect(getMainText()).not.toContain("Die Ausgabe ist nicht fertig geworden.");
+    expect(document.activeElement?.textContent).toBe("Einmalig in einen anderen Ordner");
+  });
+
+  it("asks for the overview again once a failure is closed: the folder for one time may count again", async () => {
+    // Given: “Alle Einsätze ausgeben” failed while the main process has the folder for one time set aside
+    let isDismissed = false;
+    await openRoom({ sessionExportOutcome: NO_SPACE }, (stand) => ({
+      getSessionExportOverview: async (sessionId) => ({
+        ...(await stand.getSessionExportOverview(sessionId)),
+        oneTimeExportDir: isDismissed ? OTHER_DIR : null,
+      }),
+      dismissSessionExportOutcome: async () => void (isDismissed = true),
+    }));
+    expect(getMainText()).toContain("Die Ausgabe ist nicht fertig geworden.");
+    // When
+    await click(document.querySelector<HTMLElement>('main aside button[aria-label="Schließen"]'));
+    await act(settle);
+    // Then
+    expect(getMainText()).toContain("Einmalig in einen anderen Ordner");
+  });
+
+  it("says after a failure there which folder it is about, and offers the way back", async () => {
+    await openRoom({
+      sessionExportOverview: { oneTimeExportDir: OTHER_DIR },
+      sessionExportOutcome: { ...CANCELLED, targetExportDir: OTHER_DIR },
+    });
+    expect(getMainText()).toContain("Ausgabe abgebrochen.");
+    expect(getMainText()).toContain("Einmaliger Ordner");
+    expect(getButton("Doch in den Ausgabeordner")?.disabled).toBe(false);
+  });
+});
+
+describe("“Prüfsummen einer Ausgabe prüfen…”", () => {
+  const WITHOUT_CHECKSUM_LIST: LastSessionExport = {
+    ...CURRENT_EXPORT,
+    fileKindsInFolder: CURRENT_EXPORT.fileKindsInFolder.filter((kind) => kind !== "checksumList"),
+  };
+  it.each<{ state: string; options: ExportStandInOptions }>([
+    { state: "never exported", options: {} },
+    { state: "current", options: { sessionExportOverview: CURRENT_OVERVIEW } },
+    {
+      state: "current without a checksum list",
+      options: { sessionExportOverview: { ...CURRENT_OVERVIEW, lastExport: WITHOUT_CHECKSUM_LIST } },
+    },
+    { state: "running", options: { exportRun: EXPORT_RUN } },
+    { state: "failed", options: { sessionExportOutcome: NO_SPACE } },
+    { state: "held", options: { sessionExportOutcome: HELD } },
+    { state: "nothing to export", options: { sessionExportOverview: { exportability: "nothingTimed" } } },
+    { state: "into another folder", options: { sessionExportOverview: { oneTimeExportDir: "/Volumes/USB" } } },
+  ])("can always be clicked: $state", async ({ options }) => {
+    const checkExportFolder = vi.fn(async () => null);
+    await openRoom(options, () => ({ checkExportFolder }));
+    await click(getButton("Prüfsummen einer Ausgabe prüfen…"));
+    expect(checkExportFolder).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a file in the folder that stops the export", () => {
+  const createFailure = (pathToFix: string | null): SessionExportEnd => ({
+    kind: "failed",
+    error: createWireError("media/export.foreignFileInFolder", {
+      folderName: "2026-09-14_Wochenmarkt",
+      fileName: "LIESMICH.html",
+    }),
+    exportFiles: [],
+    targetExportDir: EXPORT_DIR,
+    missingBytes: null,
+    pathToFix,
+  });
+
+  it("can be shown in the file manager before trying again", async () => {
+    const showPathToFix = vi.fn(async () => true);
+    await openRoom({ sessionExportOutcome: createFailure(`${SESSION_EXPORT_DIR}/LIESMICH.html`) }, () => ({
+      showPathToFix,
+    }));
+    await click(getButton("Im Ordner zeigen"));
+    // Only the session is named: which path that is, the main process knows itself.
+    expect(showPathToFix).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
+    expect(getButton("Erneut versuchen")?.disabled).toBe(false);
+  });
+
+  it("offers nothing to show where the main process knows no path", async () => {
+    await openRoom({ sessionExportOutcome: createFailure(null) });
+    expect(getButton("Im Ordner zeigen")).toBeUndefined();
   });
 });

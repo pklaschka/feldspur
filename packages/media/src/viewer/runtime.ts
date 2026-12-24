@@ -540,7 +540,19 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       big.removeAttribute("loading");
       big.removeAttribute("width");
       big.removeAttribute("height");
-      getElement("lightbox-image").replaceChildren(big);
+      // Only in the app: the picture is still being drawn. The app fills in the copy here together with the one at the
+      // line; until then the look shows the sentence instead of the empty picture.
+      const pendingNote = document.createElement("p");
+      pendingNote.className = "picture-pending";
+      pendingNote.textContent = "Das Bild wird noch geladen …";
+      // Screen readers have read that sentence and would not learn that the picture has taken its place.
+      const lightboxStatus = getElement("lightbox-status");
+      lightboxStatus.textContent = "";
+      if (!big.hasAttribute("src"))
+        big.addEventListener("load", () => {
+          if (big.isConnected) lightboxStatus.textContent = "Das Bild ist geladen.";
+        });
+      getElement("lightbox-image").replaceChildren(big, pendingNote);
       getElement("lightbox-caption").textContent = caption;
       // What was marked on the page before must not reach into the dialog (Safari).
       getSelection()?.removeAllRanges();
@@ -660,12 +672,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       soloButton.addEventListener("click", () => {
         toggleSet(state.solo, laneIndex);
         applyMix();
-        askForVideoIfNeeded();
+        announceMissingVideo();
       });
       muteButton.addEventListener("click", () => {
         toggleSet(state.mute, laneIndex);
         applyMix();
-        askForVideoIfNeeded();
+        announceMissingVideo();
       });
       labelCell.append(soloButton, muteButton);
     }
@@ -1727,6 +1739,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     state.trackControl === "free" &&
     getWantedTracks().length > 1 &&
     getWantedTracks().length < controllable.length;
+  /**
+   * Whether a choice of these devices can need the file (`isVideoFileNeeded`) and the browser could read it. With two
+   * devices every choice is one of them or both, which the browser plays by itself.
+   */
+  const canVideoFileBeNeeded = () => hasBrowserTracks() && controllable.length > 2 && canUseEngine();
   function createEngine(file: File, info: Mp4AudioInfo): Engine {
     const audioContext = new AudioContext({ latencyHint: "playback" });
     const master = audioContext.createGain();
@@ -2045,12 +2062,17 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (RATES.includes(playbackSettings.playbackRate)) setRate(playbackSettings.playbackRate);
     applyMix();
   }
-  /** After a choice of tracks: asks for the video if only the file can play that choice. */
-  function askForVideoIfNeeded() {
+  /**
+   * After a choice of tracks: says so if only the file can play that choice. No dialog: whoever gets here has gone on
+   * without the video in the wizard.
+   */
+  function announceMissingVideo() {
     if (!isVideoFileNeeded()) return;
-    if (state.picked) void grantTracks(state.picked, state.pickedHandle, true);
-    else if (canUseEngine()) openTrackControlDialog(2);
-    else showToast("Dieser Browser spielt nur ein Gerät oder alle zusammen. Zu hören ist die Mischung.");
+    showToast(
+      canUseEngine()
+        ? "Für diese Auswahl braucht Safari das Video: Gib es über „Einzelspuren“ frei. Zu hören ist die Mischung."
+        : "Dieser Browser spielt nur ein Gerät oder alle zusammen. Zu hören ist die Mischung.",
+    );
   }
   const hearAllTracks = () => {
     state.solo.clear();
@@ -2079,7 +2101,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       if (!isOnlyOne) set.add(laneIndex);
     }
     applyMix();
-    askForVideoIfNeeded();
+    announceMissingVideo();
     return true;
   }
 
@@ -2096,7 +2118,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       mode === "free" ? "Einzelspuren" : "Erweiterte Tonspurkontrolle";
     getElement("track-control-button").title =
       mode === "free"
-        ? "Die Einzelspuren sind freigegeben. Klick zeigt die Kurzanleitung."
+        ? "Jedes Gerät lässt sich einzeln hören. Klick zeigt die Kurzanleitung."
         : "Jedes Gerät einzeln hören, stumm oder solo schalten";
     applyMix();
     layoutTimeline();
@@ -2112,20 +2134,32 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   function openTrackControlDialog(stepNumber: number) {
     showTrackControlStep(stepNumber);
-    // Where the browser switches the tracks itself, nothing is said about granting until it is needed.
-    const isGrantShown = !hasBrowserTracks() || stepNumber === 2 || !!engine;
+    // Where the browser switches the tracks itself, granting is a step only if a choice can need it, and then from the
+    // start; at the end it is named only if it took place.
+    const isGrantShown =
+      !hasBrowserTracks() || !!engine || stepNumber === 2 || (stepNumber === 1 && canVideoFileBeNeeded());
     getElement("track-control-steps").children[1]!.toggleAttribute("hidden", !isGrantShown);
     getElement("track-control-why").hidden = !isGrantShown;
     // Whether the browser really plays the track it switched to, the page cannot measure: the way over the file stays.
     getElement("track-control-grant").hidden = isGrantShown || !canUseEngine();
     getElement("track-control-limits").textContent = isGrantShown
       ? "Bei anderem Tempo als 1× ist wieder die Mischung zu hören."
-      : [
-          controllable.length > 2 ? "Für mehrere, aber nicht alle Geräte zugleich fragt die Seite nach dem Video." : "",
-          canUseEngine() ? "Klingt ein Gerät falsch oder gar nicht, gib das Video frei." : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
+      : canVideoFileBeNeeded()
+        ? "Ohne das Video spielt Safari nur ein Gerät allein oder alle zusammen. Gib es frei, um mehrere, aber nicht alle zugleich zu hören, oder wenn ein Gerät falsch klingt."
+        : controllable.length > 2
+          ? "Dieser Browser spielt nur ein Gerät oder alle zusammen."
+          : canUseEngine()
+            ? "Klingt ein Gerät falsch oder gar nicht, gib das Video frei."
+            : "";
+    // Without the file such a browser plays one device or all: the guide must not promise a choice of several.
+    const isLimitedWithoutVideo = !isGrantShown && controllable.length > 2;
+    getElement("track-control-several-solo").hidden = isLimitedWithoutVideo;
+    getElement("track-control-done-heading").textContent = isLimitedWithoutVideo
+      ? "Du kannst jedes Gerät einzeln hören"
+      : "Die Einzelspuren sind frei";
+    for (const element of trackControlDialog.querySelectorAll<HTMLElement>("[data-for-browser]"))
+      element.hidden = (element.dataset.forBrowser === "safari") !== canVideoFileBeNeeded();
+    getElement("track-control-without-video").hidden = !canVideoFileBeNeeded();
     const supported = hasBrowserTracks() || canUseEngine();
     getElement("track-control-unsupported").hidden = supported;
     getElement("track-control-next").hidden = !supported;
@@ -2268,11 +2302,15 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     // Straight to granting only where the browser can read the file at all.
     openTrackControlDialog(isVideoFileNeeded() && canUseEngine() ? 2 : state.trackControl === "free" ? 3 : 1),
   );
+  /** Frees the tracks as far as the browser plays them itself. */
+  function goOnWithoutVideo() {
+    setTrackControl("free");
+    openTrackControlDialog(3);
+  }
+  getElement("track-control-without-video").addEventListener("click", goOnWithoutVideo);
   getElement("track-control-next").addEventListener("click", () => {
-    if (hasBrowserTracks()) {
-      setTrackControl("free");
-      openTrackControlDialog(3);
-    } else if (state.picked) {
+    if (hasBrowserTracks() && !canVideoFileBeNeeded()) goOnWithoutVideo();
+    else if (state.picked) {
       showTrackControlStep(2);
       void grantTracksAndShow(state.picked, state.pickedHandle);
     } else openTrackControlDialog(2);

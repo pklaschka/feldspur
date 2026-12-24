@@ -285,14 +285,14 @@ export const MAIN_TEXTS: ErrorTexts<MainErrors> = {
       comment: "{folderPath}: path of the folder; {fileName}: file name",
       message: `In ${folderPath} liegt schon eine ${fileName}, die nicht von Feldspur stammt.`,
     }),
-    hint: msg`Wähle unter „Alle Einsätze ausgeben…“ einen anderen Ausgabeordner oder leg die Datei woandershin.`,
+    hint: msg`Wähle mit „Ausgabeordner ändern…“ einen anderen Ordner oder leg die Datei woandershin.`,
   }),
   "main/project-export.otherProjectInFolder": ({ dir: folderPath }) => ({
     title: msg({
       comment: "{folderPath}: path of the export folder",
       message: `In ${folderPath} liegt schon die Ausgabe eines anderen Projekts.`,
     }),
-    hint: msg`Wähle unter „Alle Einsätze ausgeben…“ einen eigenen Ausgabeordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt.`,
+    hint: msg`Wähle mit „Ausgabeordner ändern…“ einen eigenen Ordner für dieses Projekt. Sonst würde die gemeinsame LIESMICH des anderen ersetzt.`,
   }),
   "main/project-export.projectFileInFolder": {
     title: msg`Die Projektdatei liegt selbst in diesem Ordner und kann nicht durch ihre Kopie ersetzt werden.`,

@@ -195,7 +195,8 @@ function MontageIdSection(props: { sessionExportOverview: SessionExportOverview;
 /**
  * The card of a session whose last export no longer matches (designs `ordner`, `ordner-nur-text`): “Letzte Ausgabe”
  * with the badge “veraltet”, when it was, what changed since, the montage ID of the state as it is with the changed
- * blocks marked, what the next export writes and deletes, the main button “Erneut ausgeben” and “In anderen Ordner ausgeben…”;
+ * blocks marked, what the next export writes and deletes, the main button “Erneut ausgeben” and “Einmalig in anderen
+ * Ordner ausgeben…”;
  * when only text changed and the montage video stays, also “Trotzdem alles neu schreiben”.
  *
  * @param props.openPointsNote The sentence about open points of the time axis; nothing while none are open.
@@ -242,7 +243,7 @@ export function LastExportCard(props: {
         <CommandButton command={EXPORT_COMMANDS.startExport} variant="primary">
           <Trans comment="Room “Ausgabe”: main button of a session that was exported before">Erneut ausgeben</Trans>
         </CommandButton>
-        <CommandButton command={EXPORT_COMMANDS.exportIntoOtherDir} />
+        <CommandButton command={EXPORT_COMMANDS.chooseOneTimeExportDir} />
       </StatusCardActions>
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />
       {isOnlyTextChanged(lastExport) && isMontageVideoKept(sessionExportOverview) && (

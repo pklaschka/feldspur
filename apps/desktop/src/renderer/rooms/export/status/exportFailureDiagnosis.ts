@@ -12,7 +12,9 @@ const EXPORT_FAILURE_REMEDIES = {
   retry: true,
   /** “Platz geschaffen, erneut versuchen”: the same, worded for a full drive. */
   retryAfterFreeingSpace: true,
-  /** “In anderen Ordner ausgeben…”. */
+  /** “Im Ordner zeigen”: the file or folder in the way, in the file manager; only where the main process knows it. */
+  showPathToFix: true,
+  /** “Einmalig in anderen Ordner ausgeben…”: chooses the folder, starts nothing. */
   otherDir: true,
   /** “Dieses Mal in 540p ausgeben”: the next smaller resolution, once. */
   smallerVideo: true,
@@ -31,14 +33,14 @@ const SPACE_ERROR_CODES: ReadonlySet<string> = new Set([NOT_ENOUGH_SPACE_CODE, D
 const REMEDIES_BY_CODE: Readonly<Record<string, readonly ExportFailureRemedy[]>> = {
   [NOT_ENOUGH_SPACE_CODE]: ["otherDir", "retryAfterFreeingSpace", "smallerVideo"],
   [DISK_FULL_CODE]: ["otherDir", "retryAfterFreeingSpace", "smallerVideo"],
-  "media/write-check.fileOpenElsewhere": ["retry", "otherDir"],
-  "media/write-check.someFileOpenElsewhere": ["retry", "otherDir"],
-  "media/write-check.noWriteAccess": ["otherDir", "retry"],
-  "media/write-check.isFolder": ["otherDir", "retry"],
+  "media/write-check.fileOpenElsewhere": ["retry", "showPathToFix", "otherDir"],
+  "media/write-check.someFileOpenElsewhere": ["retry", "showPathToFix", "otherDir"],
+  "media/write-check.noWriteAccess": ["otherDir", "showPathToFix", "retry"],
+  "media/write-check.isFolder": ["showPathToFix", "retry", "otherDir"],
   "media/export.pathTooLong": ["otherDir", "retry"],
   "media/export.exportDirMissing": ["otherDir", "retry"],
   "media/export.sessionExportDirGone": ["retry", "otherDir"],
-  "media/export.foreignFileInFolder": ["retry", "otherDir"],
+  "media/export.foreignFileInFolder": ["showPathToFix", "retry", "otherDir"],
   "media/export.originalInFolder": ["otherDir", "retry"],
   "media/export.projectFileInFolder": ["otherDir", "retry"],
 };
@@ -66,18 +68,23 @@ export interface ExportFailureDiagnosis {
  *
  * @param videoHeight The frame height the export was asked for; the next smaller one is offered once, unless it is the smallest
  *   already or the space is missing for something else. Another folder does not help where the system drive is full.
+ * @param hasPathToFix Whether the main process can show what is in the way.
  */
 export function diagnoseExportFailure(
   error: WireError,
   videoHeight: number,
   includesVideo: boolean,
+  hasPathToFix = false,
 ): ExportFailureDiagnosis {
   const isAboutSpace = SPACE_ERROR_CODES.has(error.code);
   const spaceNeed = isAboutSpace ? getSpaceNeed(error) : null;
   const smallerVideoHeight = RESOLUTIONS.findLast((height) => height < videoHeight) ?? null;
   const offersSmallerVideo = includesVideo && smallerVideoHeight !== null && spaceNeed !== "originals";
   const remedies = (REMEDIES_BY_CODE[error.code] ?? ["retry"]).filter(
-    (remedy) => (remedy !== "smallerVideo" || offersSmallerVideo) && (remedy !== "otherDir" || spaceNeed !== "workDir"),
+    (remedy) =>
+      (remedy !== "smallerVideo" || offersSmallerVideo) &&
+      (remedy !== "otherDir" || spaceNeed !== "workDir") &&
+      (remedy !== "showPathToFix" || hasPathToFix),
   );
   return { isAboutSpace, spaceNeed, remedies, smallerVideoHeight: offersSmallerVideo ? smallerVideoHeight : null };
 }

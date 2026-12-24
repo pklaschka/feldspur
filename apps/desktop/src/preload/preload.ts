@@ -206,6 +206,7 @@ const api: FeldspurApi = {
   setProjectDataset: (dataset) => call(IPC.setProjectDataset, dataset),
   saveFieldCalendar: (days) => call(IPC.saveFieldCalendar, days),
   getSessionPreview: (id, montageMode) => call(IPC.getSessionPreview, id, montageMode),
+  logImageRefJPEGFailure: (imageRefJPEGFailure) => call(IPC.logImageRefJPEGFailure, imageRefJPEGFailure),
   getProjectExportDefaults: () => call(IPC.getProjectExportDefaults),
   setProjectExportDefaults: (patch) => call(IPC.setProjectExportDefaults, patch),
   chooseExportDir: () => call(IPC.chooseExportDir),
@@ -217,6 +218,9 @@ const api: FeldspurApi = {
   exportSession: (sessionId, request) => call(IPC.exportSession, sessionId, request),
   getSessionExportOutcome: (sessionId) => call(IPC.getSessionExportOutcome, sessionId),
   dismissSessionExportOutcome: (sessionId) => call(IPC.dismissSessionExportOutcome, sessionId),
+  chooseOneTimeExportDir: (sessionId) => call(IPC.chooseOneTimeExportDir, sessionId),
+  forgetOneTimeExportDir: (sessionId) => call(IPC.forgetOneTimeExportDir, sessionId),
+  showPathToFix: (sessionId) => call(IPC.showPathToFix, sessionId),
   getExportRun: () => call(IPC.getExportRun),
   onExportRun: (callback) => {
     const listener = (_event: unknown, exportRun: ExportRun | null) => callback(exportRun);

@@ -1,5 +1,4 @@
 import { Trans } from "@lingui/react/macro";
-import type { ReactNode } from "react";
 import type { ExportFolderCheckRun } from "../../../shared/api.ts";
 import { useCommandInfo } from "../../commands/index.ts";
 import { Icon, LinkButton } from "../../ui/index.ts";
@@ -7,14 +6,13 @@ import { EXPORT_COMMANDS } from "./commands.ts";
 import styles from "./ExportFolderCheckLink.module.css";
 
 /**
- * The link below the status card that checks a folder against its checksum list (“Prüfsummen prüfen…”, in `children`
- * the wording of the state). While a check runs, “Prüft 3 von 8 Dateien …” with “Abbrechen” stands in its place;
+ * The link below the status card that checks a folder against its checksum list (“Prüfsummen einer Ausgabe
+ * prüfen…”): any folder, whatever the session's own export is like. While a check runs, “Prüft 3 von 8 Dateien …” with “Abbrechen” stands in its place;
  * that also holds after a change of room or session, since the run belongs to the main process.
  */
 export function ExportFolderCheckLink(props: {
   exportFolderCheckRun: ExportFolderCheckRun | null;
   onCancel: () => void;
-  children: ReactNode;
 }) {
   const checkExportFolder = useCommandInfo(EXPORT_COMMANDS.checkExportFolder);
   const { exportFolderCheckRun } = props;
@@ -40,7 +38,7 @@ export function ExportFolderCheckLink(props: {
       onClick={checkExportFolder.run}
     >
       <Icon name="shield" />
-      {props.children}
+      {checkExportFolder.label}
     </LinkButton>
   );
 }

@@ -1,6 +1,6 @@
 /**
  * Session transcript as .docx for f4 and MAXQDA: an f4 transcript (`f4-transcript.ts`) with time marks of the format
- * #hh:mm:ss-z#, each line a paragraph of its own, images directly below their line.
+ * #hh:mm:ss-z#, each line a paragraph of its own together with its images.
  *
  * Context: export of a session. `export-writers.ts` calls
  * `createSessionTranscriptDocx`. Content and order are already fixed (`SessionTranscript` from
@@ -15,7 +15,12 @@ import {
   type SessionTranscriptContext,
   type SessionTranscriptEntry,
 } from "./session-transcript.ts";
-import { getTimeMarkGuide, toF4TranscriptLine, toTextWithoutTimeMarks } from "./f4-transcript.ts";
+import {
+  formatContextDetailsForDocument,
+  getTimeMarkGuide,
+  toF4TranscriptLine,
+  toTextWithoutTimeMarks,
+} from "./f4-transcript.ts";
 import { getSessionProperty } from "./export-identity.ts";
 import type { Still } from "./stills.ts";
 
@@ -57,17 +62,20 @@ const toTimeMarkRuns = (nextEntry: SessionTranscriptEntry | undefined): TextRun[
   nextEntry ? [new TextRun({ text: ` ${formatTimeMark(nextEntry.montageMs)}` })] : [];
 
 /**
- * One line of the chronology: head, text, source with time of day and the time mark in one paragraph, its images below.
+ * One line of the chronology as one paragraph: head, text, its images, then source with time of day and the time mark.
+ * MAXQDA counts what stands behind the time mark to the next line, so the images stand before it. Source and time
+ * stand below them, so that the time mark is not at the front of a line in f4, which leaves the images out.
  *
  * @param nextEntry The line after it, whose time mark ends the paragraph; undefined for the last one.
  */
-function toEntryParagraphs(
+function toEntryParagraph(
   entry: SessionTranscriptEntry,
   nextEntry: SessionTranscriptEntry | undefined,
   stills: (Still | null)[],
   width: number,
-): Paragraph[] {
+): Paragraph {
   const { head, text, reference } = toF4TranscriptLine(entry);
+  const imageRuns = toImageRuns(entry.images, stills, width);
   const runs = [
     new TextRun({ text: `${head}: `, bold: entry.kind !== "line", color: SESSION_TRANSCRIPT_KIND_COLOR[entry.kind] }),
     // Line breaks in the text as a break within the same paragraph: raw in <w:t> Word and MAXQDA read them as
@@ -78,15 +86,19 @@ function toEntryParagraphs(
         (textLine, index) =>
           new TextRun({ text: textLine, italics: entry.kind === "card", break: index > 0 ? 1 : undefined }),
       ),
+    ...imageRuns.flatMap((imageRun) => [new TextRun({ break: 1 }), imageRun]),
     ...(reference
-      ? [new TextRun({ text: text ? ` ${reference}` : reference, color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR })]
+      ? [
+          new TextRun({
+            text: text && !imageRuns.length ? ` ${reference}` : reference,
+            break: imageRuns.length ? 1 : undefined,
+            color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR,
+          }),
+        ]
       : []),
     ...toTimeMarkRuns(nextEntry),
   ];
-  return [
-    new Paragraph({ children: runs, spacing: { before: entry.kind === "episode" ? 240 : 60 } }),
-    ...toImageParagraphs(entry.images, stills, width),
-  ];
+  return new Paragraph({ children: runs, spacing: { before: entry.kind === "episode" ? 240 : 60 } });
 }
 
 /** Section “Chronologie”: its heading carries the time mark of the first line, each line that of the one after it. */
@@ -96,48 +108,38 @@ function toChronologySection(entries: SessionTranscriptEntry[], options: DocxOpt
       heading: HeadingLevel.HEADING_2,
       children: [new TextRun({ text: "Chronologie" }), ...toTimeMarkRuns(entries[0])],
     }),
-    ...entries.flatMap((entry, index) =>
-      toEntryParagraphs(entry, entries[index + 1], options.stills.get(entry) ?? [], width),
+    ...entries.map((entry, index) =>
+      toEntryParagraph(entry, entries[index + 1], options.stills.get(entry) ?? [], width),
     ),
   ];
 }
 
-/** One paragraph per image; if the still is missing (null), a note pointing to the original file stands there. */
-function toImageParagraphs(images: ImageRef[], stills: (Still | null)[], width: number): Paragraph[] {
-  const out: Paragraph[] = [];
-  images.forEach((ref, index) => {
+/** Greatest height of an image in px: with a line of text above and below it still fits on a page (A4, 930 px). */
+const MAX_IMAGE_HEIGHT = 800;
+
+/** Size of a still in the document: at most `width` wide and `MAX_IMAGE_HEIGHT` high, never enlarged. */
+function getImageSize(still: Still, width: number): { width: number; height: number } {
+  const scale = Math.min(1, width / still.width, MAX_IMAGE_HEIGHT / still.height);
+  return { width: Math.round(still.width * scale), height: Math.round(still.height * scale) };
+}
+
+/** One run per image; if the still is missing (null), a note pointing to the original file stands there. */
+function toImageRuns(images: ImageRef[], stills: (Still | null)[], width: number): (ImageRun | TextRun)[] {
+  return images.map((ref, index) => {
     const still = stills[index];
-    if (!still) {
-      out.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: `[Scan ${ref.diaryEntryFrame ? `S. ${ref.diaryEntryFrame.scanPageIndex + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
-              italics: true,
-              color: "6B7A80",
-            }),
-          ],
-        }),
-      );
-      return;
-    }
-    const stillWidth = Math.min(width, still.width);
-    out.push(
-      new Paragraph({
-        children: [
-          new ImageRun({
-            type: "jpg",
-            data: still.data,
-            transformation: { width: stillWidth, height: Math.round((still.height / still.width) * stillWidth) },
-            ...(ref.imageDescription
-              ? { altText: { name: "Bild", title: "", description: ref.imageDescription } }
-              : {}),
-          }),
-        ],
-      }),
-    );
+    if (!still)
+      return new TextRun({
+        text: `[Scan ${ref.diaryEntryFrame ? `S. ${ref.diaryEntryFrame.scanPageIndex + 1} ` : ""}nicht eingebettet, siehe Originaldatei]`,
+        italics: true,
+        color: "6B7A80",
+      });
+    return new ImageRun({
+      type: "jpg",
+      data: still.data,
+      transformation: getImageSize(still, width),
+      ...(ref.imageDescription ? { altText: { name: "Bild", title: "", description: ref.imageDescription } } : {}),
+    });
   });
-  return out;
 }
 
 /** A context item: heading line without time mark, images, text with soft line breaks. */
@@ -152,11 +154,16 @@ function toContextParagraphs(context: SessionTranscriptContext, stills: (Still |
           color: SESSION_TRANSCRIPT_CONTEXT_COLOR,
         }),
         ...(context.details
-          ? [new TextRun({ text: toTextWithoutTimeMarks(context.details), color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR })]
+          ? [
+              new TextRun({
+                text: formatContextDetailsForDocument(context.details),
+                color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR,
+              }),
+            ]
           : []),
       ],
     }),
-    ...toImageParagraphs(context.images, stills, width),
+    ...toImageRuns(context.images, stills, width).map((imageRun) => new Paragraph({ children: [imageRun] })),
   ];
   if (context.body)
     out.push(

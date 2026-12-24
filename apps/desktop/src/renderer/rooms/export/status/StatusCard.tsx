@@ -103,7 +103,7 @@ export function ExportBlockedNote(props: { exportBlockedReason: string | undefin
   return props.exportBlockedReason ? <StatusCardNote>{props.exportBlockedReason}</StatusCardNote> : null;
 }
 
-/** The small links below the status card (“Ordner zeigen”, “Prüfsummen prüfen…”), side by side. */
+/** The small links below the status card (“Ordner zeigen”, “Prüfsummen einer Ausgabe prüfen…”), side by side. */
 export function StatusLinks(props: { children: ReactNode }) {
   return <div className={styles.links}>{props.children}</div>;
 }

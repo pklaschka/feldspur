@@ -1,4 +1,4 @@
-/** “Ordner prüfen…” from anywhere: any folder with a checksum list, also one that came back from someone else. */
+/** “Prüfsummen einer Ausgabe prüfen…” from anywhere: any folder with a checksum list, also one that came back from someone else. */
 import { useCommand } from "../commands/index.ts";
 import { PROJECT_COMMANDS } from "../project/index.ts";
 import { useStartExportFolderCheckFunction } from "../rooms/export/index.ts";

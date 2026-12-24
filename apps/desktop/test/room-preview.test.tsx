@@ -21,6 +21,7 @@ import {
   PREVIEW_VIEW_WITHOUT_EPISODES,
   PREVIEW_VIEW_WITH_MISSING_ORIGINALS,
 } from "../src/renderer/gallery/preview-view-fixture.ts";
+import { toMilliseconds } from "@feldspur/core/time";
 import { VIEWER_ACTION_NAMES, type ViewerViewState } from "@feldspur/media/viewer-runtime";
 import { playback, resetRoomStores, type Platform } from "../src/renderer/platform/index.ts";
 import { VIEWER_ACTION_BY_COMMAND } from "../src/renderer/rooms/preview/commands.ts";
@@ -71,6 +72,9 @@ const getSentMessageTypes = (frameStandIn: FrameStandIn) => getSentMessages(fram
 const getLoadMessages = (frameStandIn: FrameStandIn) =>
   getSentMessages(frameStandIn).filter((message): message is LoadEmbeddedViewerMessage => message.type === "load");
 
+const getSentImageRefJPEGs = (frameStandIn: FrameStandIn) =>
+  getSentMessages(frameStandIn).filter(({ type }) => type === "imageRefJPEG");
+
 /** The view the frame reports at a position of the montage, following along. */
 const createViewerViewState = (positionSeconds: number): ViewerViewState => ({
   positionSeconds,
@@ -85,15 +89,27 @@ const getSessionTimeAt = (sessionPreview: SessionPreview, positionSeconds: numbe
   getPlainDateTimeMsAtMontageMs(sessionPreview.montagePreview, positionSeconds * 1000)!;
 
 /** Opens the room with the session of the designs and a frame that has said `ready`. */
-async function openRoomWithFrame(at = ROOM, calls: Partial<Platform> = {}, sessionView: SessionView = PREVIEW_VIEW) {
-  const app = await openApp(at, PROJECT, {
-    getSession: async () => sessionView,
-    ...SESSION_PREVIEW_STAND_INS,
-    ...calls,
-  });
+async function openRoomWithFrame(
+  at = ROOM,
+  calls: Partial<Platform> = {},
+  sessionView: SessionView = PREVIEW_VIEW,
+  options: Parameters<typeof openApp>[3] = {},
+) {
+  const app = await openApp(
+    at,
+    PROJECT,
+    { getSession: async () => sessionView, ...SESSION_PREVIEW_STAND_INS, ...calls },
+    options,
+  );
   const frameStandIn = putFrameStandIn();
   await sayFromFrame(frameStandIn, { type: "ready" });
   return { ...app, frameStandIn };
+}
+
+/** Takes the place of the canvas the pictures are drawn on: happy-dom draws nothing. */
+class StandInOffscreenCanvas {
+  getContext = () => ({ fillRect: () => {}, drawImage: () => {} });
+  convertToBlob = async () => new Blob(["jpeg"], { type: "image/jpeg" });
 }
 
 const getLead = () => document.querySelector("main header")!;
@@ -107,6 +123,7 @@ afterEach(() => {
   preview.send({ type: "switchMontageMode", montageMode: "realtime" });
   preview.send({ type: "hideContext" });
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("room “Vorschau”: the lead", () => {
@@ -650,7 +667,7 @@ describe("room “Vorschau”: the embedded viewer", () => {
       getSessionPreview: (sessionId) =>
         sessionId === SESSION_ID ? Promise.resolve(SESSION_PREVIEW) : new Promise(() => {}),
     });
-    await sayFromFrame(frameStandIn, { type: "imageRefJPEGNeeded", imageRefIndex: 0 });
+    await sayFromFrame(frameStandIn, { type: "imageRefJPEGNeeded", imageRefIndex: 0, isOverdue: false });
     // When: another session opens in the same room, and only then the original answers
     await act(async () => {
       history.push("/session/session-2/preview");
@@ -663,6 +680,96 @@ describe("room “Vorschau”: the embedded viewer", () => {
     });
     // Then
     expect(getSentMessageTypes(frameStandIn)).not.toContain("imageRefJPEG");
+  });
+});
+
+describe("room “Vorschau”: the pictures for the frame", () => {
+  it.each`
+    isInStrictMode | windowKind
+    ${false}       | ${"the built app"}
+    ${true}        | ${"the app started with `vp run dev`"}
+  `("answers the first frame of the room with the pictures it asks for, in $windowKind", async ({ isInStrictMode }) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("photo"));
+    putDrawingStandIns();
+    const { frameStandIn } = await openRoomWithFrame(ROOM, {}, PREVIEW_VIEW, { isInStrictMode });
+    await sayFromFrame(frameStandIn, { type: "imageRefJPEGNeeded", imageRefIndex: 0, isOverdue: false });
+    expect(getSentImageRefJPEGs(frameStandIn)).toEqual([
+      { type: "imageRefJPEG", imageRefIndex: 0, jpegBytes: expect.any(ArrayBuffer) },
+    ]);
+  });
+});
+
+/** Lets the pictures be drawn without a canvas; what `fetch` answers is up to the test. */
+function putDrawingStandIns(): void {
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 400, height: 300, close: () => {} }));
+  vi.stubGlobal("OffscreenCanvas", StandInOffscreenCanvas);
+}
+
+describe("room “Vorschau”: a picture that fails", () => {
+  /** Lets the waits between two attempts (1 s and 4 s) pass at once; everything shorter takes its time. */
+  function skipRetryDelays(): void {
+    const startTimer = globalThis.setTimeout;
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((handler: () => void, delayMs = 0) =>
+      startTimer(handler, delayMs === 1000 || delayMs === 4000 ? 0 : delayMs)) as typeof setTimeout);
+  }
+  /** Says that the frame needs picture 0. */
+  const askForPicture = (frameStandIn: FrameStandIn, isOverdue = false) =>
+    sayFromFrame(frameStandIn, { type: "imageRefJPEGNeeded", imageRefIndex: 0, isOverdue });
+
+  it("is drawn anew after a while, and the failure is in the work log", async () => {
+    const fetchOriginal = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 404 }));
+    fetchOriginal.mockResolvedValue(new Response("photo"));
+    putDrawingStandIns();
+    const logImageRefJPEGFailure = vi.fn(async () => {});
+    const { frameStandIn } = await openRoomWithFrame(ROOM, { logImageRefJPEGFailure });
+    skipRetryDelays();
+    await askForPicture(frameStandIn);
+    expect(logImageRefJPEGFailure).toHaveBeenCalledExactlyOnceWith({
+      sourceId: SESSION_PREVIEW.imageRefs[0]!.sourceId,
+      attemptNumber: 1,
+      attemptLimitCount: 3,
+      causeText: expect.stringContaining("404"),
+    });
+    expect(getSentImageRefJPEGs(frameStandIn)).toMatchObject([{ jpegBytes: expect.any(ArrayBuffer) }]);
+  });
+
+  it("is given up after three attempts, and the frame is told", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 404 }));
+    const logImageRefJPEGFailure = vi.fn(async () => {});
+    const { frameStandIn } = await openRoomWithFrame(ROOM, { logImageRefJPEGFailure });
+    skipRetryDelays();
+    await askForPicture(frameStandIn);
+    expect(logImageRefJPEGFailure).toHaveBeenCalledTimes(3);
+    expect(getSentImageRefJPEGs(frameStandIn)).toMatchObject([{ jpegBytes: null }]);
+  });
+
+  it("is not tried again once the frame no longer needs it, and is drawn when it is needed again", async () => {
+    const fetchOriginal = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 404 }));
+    putDrawingStandIns();
+    const { frameStandIn } = await openRoomWithFrame(ROOM, { logImageRefJPEGFailure: async () => {} });
+    await askForPicture(frameStandIn);
+    await sayFromFrame(frameStandIn, { type: "imageRefJPEGNoLongerNeeded", imageRefIndex: 0 });
+    await new Promise((resolve) => setTimeout(resolve, toMilliseconds({ milliseconds: 1200 })));
+    expect(fetchOriginal).toHaveBeenCalledTimes(1);
+    expect(getSentImageRefJPEGs(frameStandIn)).toEqual([]);
+    // When: its line is back in sight
+    fetchOriginal.mockResolvedValue(new Response("photo"));
+    await askForPicture(frameStandIn);
+    expect(getSentImageRefJPEGs(frameStandIn)).toMatchObject([{ jpegBytes: expect.any(ArrayBuffer) }]);
+  });
+
+  it("is started over when the frame has waited too long for it, and that is in the work log", async () => {
+    // Given: an original that never answers
+    const fetchOriginal = vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise(() => {}));
+    putDrawingStandIns();
+    const logImageRefJPEGFailure = vi.fn<Platform["logImageRefJPEGFailure"]>(async () => {});
+    const { frameStandIn } = await openRoomWithFrame(ROOM, { logImageRefJPEGFailure });
+    await askForPicture(frameStandIn);
+    // When: the frame asks again, and now the original answers
+    fetchOriginal.mockResolvedValue(new Response("photo"));
+    await askForPicture(frameStandIn, true);
+    expect(logImageRefJPEGFailure.mock.lastCall![0].causeText).toContain("never delivered");
+    expect(getSentImageRefJPEGs(frameStandIn)).toMatchObject([{ jpegBytes: expect.any(ArrayBuffer) }]);
   });
 });
 

@@ -44,9 +44,10 @@ export type SessionExportOverrides = Partial<Pick<ExportSettings, "videoHeight">
  * rest and stay as they are.
  */
 export interface SessionExportRequest {
-  /** Ask for another folder this time (“In anderen Ordner ausgeben…”); the default folder stays. */
-  askForOtherDir?: boolean;
-  /** Into this folder without asking (retry into the folder of the failed or held export). */
+  /**
+   * Into this folder instead of the project's export folder: the one chosen for this one time, or the one of the failed
+   * or held export that is tried again.
+   */
   targetExportDir?: string;
   /** Skip findings about the originals (“Trotzdem ausgeben”); missing required originals still stop it. */
   acceptOriginals?: boolean;
@@ -83,6 +84,18 @@ const NOTHING_TO_EXPORT_REASONS = {
 /** Why a session has nothing to export: a key of `NOTHING_TO_EXPORT_REASONS`. */
 export type NothingToExportReason = keyof typeof NOTHING_TO_EXPORT_REASONS;
 
+/** What came of asking for a folder for one export (“Einmalig in anderen Ordner ausgeben…”). */
+const ONE_TIME_EXPORT_DIR_ANSWERS = {
+  /** The session's next export goes there. */
+  chosen: true,
+  /** It is the project's export folder: there is nothing to do differently. */
+  isExportDir: true,
+  /** The folder dialog was cancelled; everything stays as it was. */
+  cancelled: true,
+} as const satisfies Record<string, true>;
+/** What came of asking for a folder for one export: a key of `ONE_TIME_EXPORT_DIR_ANSWERS`. */
+export type OneTimeExportDirAnswer = keyof typeof ONE_TIME_EXPORT_DIR_ANSWERS;
+
 /** How the project's export folder stands on this computer. */
 const EXPORT_DIR_STATES = {
   ready: true,
@@ -99,8 +112,14 @@ export type ExportDirState = keyof typeof EXPORT_DIR_STATES;
 export interface SessionExportOverview {
   exportability: SessionExportability;
   /**
-   * The folder the next export writes: the project's export folder and the session's subfolder in it; null while no
-   * export folder is chosen.
+   * The folder the next export goes into this one time instead of the project's export folder; null: into that, also
+   * while an export of the session into the export folder runs or its stop is still shown. While there is one,
+   * everything below that speaks of the export folder is about this folder.
+   */
+  oneTimeExportDir: string | null;
+  /**
+   * The folder the next export writes: the export folder and the session's subfolder in it; null while no export folder
+   * is chosen.
    */
   sessionExportDir: { parentDir: string; folderName: string } | null;
   exportDirState: ExportDirState;
@@ -256,6 +275,11 @@ export type SessionExportEnd =
       exportFiles: ExportFileProgress[];
       /** For errors about space: how much is missing, if known. */
       missingBytes: number | null;
+      /**
+       * The file or folder in which the person can clear what stopped the export (`showPathToFix`): a file of their own in
+       * the way, one open in another program, a folder without write access. Null: there is nothing to do in a folder.
+       */
+      pathToFix: string | null;
     } & StoppedExportTarget);
 
 /**
@@ -327,6 +351,8 @@ export interface ProjectExportOutcome {
    * as they say, and only the shared LIESMICH and what belongs next to it could not be written.
    */
   exportDirError: WireError | null;
+  /** For `exportDirError`: the file or folder in which the person can clear it (`showPathToFix`); otherwise null. */
+  pathToFix: string | null;
 }
 
 /** Request for “Alle Einsätze ausgeben” (export all sessions): the project's defaults say the rest. */
@@ -381,7 +407,7 @@ export interface ProjectExportOverview {
 }
 
 /**
- * A check of an export folder against its checksum list that runs (“Prüfsummen prüfen…”). The main process holds it and
+ * A check of an export folder against its checksum list that runs (“Prüfsummen einer Ausgabe prüfen…”). The main process holds it and
  * says it in full whenever it changes (`onExportFolderCheckRun`, `getExportFolderCheckRun`); at most one runs at a
  * time.
  */

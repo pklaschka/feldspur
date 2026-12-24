@@ -11,6 +11,7 @@ import { powerSaveBlocker, type WebContents } from "electron";
 import { busy, defineErrors, type ErrorsOf } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
 import { IPC, type ExportRun, type ProjectExportOutcome, type SessionExportOutcome } from "../shared/api.ts";
+import { keepAtFullSpeed } from "./background-throttling.ts";
 import { getMainWindow } from "./state.ts";
 
 const E = defineErrors("main/export-run", {
@@ -74,11 +75,10 @@ export interface ExportRunReporter {
  */
 function keepAwake(webContents: WebContents): () => void {
   const blocker = powerSaveBlocker.start("prevent-app-suspension");
-  const wasThrottled = webContents.isDestroyed() ? null : webContents.getBackgroundThrottling();
-  if (wasThrottled) webContents.setBackgroundThrottling(false);
+  const endFullSpeed = keepAtFullSpeed(webContents);
   return () => {
     if (powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker);
-    if (wasThrottled && !webContents.isDestroyed()) webContents.setBackgroundThrottling(true);
+    endFullSpeed();
   };
 }
 
