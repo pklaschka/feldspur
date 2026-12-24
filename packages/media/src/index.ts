@@ -48,6 +48,7 @@ export * from "./layout.ts";
 export * from "./waveform.ts";
 export * from "./align.ts";
 export * from "./csv.ts";
+export { formatShortOriginalPath } from "./original-path.ts";
 export { isSamePath, toPathKey } from "./same-path.ts";
 export { escapeHtml } from "./xml.ts";
 export * from "./integrity.ts";

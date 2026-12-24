@@ -232,7 +232,10 @@ const FILE_ROLE: [RegExp, string][] = [
     /^[^/]+\.feldspur$/,
     "Projektdatei: Arbeitsstand in Feldspur zum Zeitpunkt der Ausgabe; enthält Pfade des Rechners, auf dem sie entstand",
   ],
-  [/_Resolve\.fcpxml$/, "Schnittliste für DaVinci Resolve: dieselbe Montage ohne Einblendungen"],
+  [
+    /_Resolve\.fcpxml$/,
+    "Schnittliste für DaVinci Resolve: dieselbe Montage ohne Einblendungen; enthält Pfade des Rechners, auf dem sie entstand",
+  ],
   [/\.docx$/, "Einsatztranskript: Mitschrift, Tagebuch und Fotos in zeitlicher Folge, mit Zeitmarken zum Video"],
 ];
 

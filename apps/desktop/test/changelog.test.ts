@@ -8,7 +8,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type BackupInfo, ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { formatSessionChangeLogCsv, getBackupChangeSummaries, getChangeLogSteps } from "../src/main/changelog.ts";
+import {
+  formatChangeLogCsv,
+  formatSessionChangeLogCsv,
+  getBackupChangeSummaries,
+  getChangeLogSteps,
+} from "../src/main/changelog.ts";
 import { MIGRATIONS } from "../../../packages/core/src/db/migrations.ts";
 import { addTranscriptLine } from "../src/main/recording-transcript.ts";
 import { formatStepLabel, TABLE_LABEL } from "../src/shared/changelog.ts";
@@ -72,6 +77,24 @@ describe("change log in a session's export folder", () => {
     expect(csv).toContain("Quelle entfernt");
     expect(csv).not.toContain("Flohmarkt");
     expect(csv).not.toContain("Teller");
+  });
+
+  it("names of an original only the last folder and the file, not the folders of the computer", () => {
+    // Given: a source collected from a user's folder, then found again on another drive
+    const { session, audio } = seed("Wochenmarkt", "1");
+    store.history.record("Original gesucht", () =>
+      store.updateSource(audio.id, { originalPath: "/Users/mara/Feld/Rekorder/ZOOM0004.WAV" }),
+    );
+    store.history.record("Original gesucht", () =>
+      store.updateSource(audio.id, { originalPath: "E:\\Sicherung mara\\Rekorder 2\\ZOOM0004.WAV" }),
+    );
+    // When
+    const exportedCsv = formatSessionChangeLogCsv(store.history, session.id);
+    // Then
+    expect(exportedCsv).toContain("original_path;Rekorder/ZOOM0004.WAV;Rekorder 2/ZOOM0004.WAV");
+    expect(exportedCsv).not.toContain("mara");
+    // And: the change log of the whole project, which the person saves for themselves, keeps the paths
+    expect(formatChangeLogCsv(store.history)).toContain("/Users/mara/Feld/Rekorder/ZOOM0004.WAV");
   });
 });
 

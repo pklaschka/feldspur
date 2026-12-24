@@ -7,7 +7,8 @@
  * Context: export of a session, only with the option “Schnittliste für Resolve” (edit list for Resolve).
  * `export-writers.ts` calls `createMontageFcpxml` with the same shots the montage video is
  * made from (`planShots`, `packages/media/src/montage-shots.ts`). The file refers to the original files at their
- * current location; it contains no material itself.
+ * current location; it contains no material itself. `src` keeps the whole path on purpose, although it names folders of
+ * the computer (the LIESMICH says so): with less, Resolve finds none of the originals and every clip is offline.
  */
 import { type MontageShot } from "./montage-shots.ts";
 import { pathToFileURL } from "node:url";

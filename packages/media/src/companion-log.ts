@@ -17,6 +17,7 @@ import { formatExcelCsv } from "./csv.ts";
 import type { FileState } from "./integrity.ts";
 import { getOpenPointTexts } from "./open-points.ts";
 import { formatHms } from "./methods-table.ts";
+import { formatShortOriginalPath } from "./original-path.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** The kind of one file, in words; the methods section (`methods-table.ts`) names the kinds of many. */
@@ -55,7 +56,7 @@ const COLUMN_NAMES = [
   "Kurzzeichen",
   "Art",
   "Datei",
-  "Originalpfad",
+  "Originalpfad (letzter Ordner und Datei)",
   "SHA-256",
   EXPORT_STATE_COLUMNS.originalState,
   "Gerät",
@@ -152,7 +153,7 @@ function getCompanionLogTable(
       source.label,
       KIND_NAMES[source.kind],
       source.fileName,
-      source.originalPath,
+      formatShortOriginalPath(source.originalPath),
       source.sha256,
       originalState ? ORIGINAL_STATE_TEXTS[originalState] : "",
       device?.label ?? "",

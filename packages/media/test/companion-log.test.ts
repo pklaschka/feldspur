@@ -141,6 +141,11 @@ describe("Companion log", () => {
     );
   });
 
+  it("names of an original only the last folder and the file", () => {
+    const photo = addSource("photo", recorderId, { originalPath: "/Users/mara/Feld/Kamera/IMG_0221.jpg" });
+    expect(getColumn("Originalpfad (letzter Ordner und Datei)")).toEqual({ [photo.label]: "Kamera/IMG_0221.jpg" });
+  });
+
   it("says durations with hours, and corrections and gains with a word first, so that no cell needs an apostrophe", () => {
     // Given: a recording of the reference device, and one of a camera whose clock is 2:47 slow
     const reference = addSource("audio", recorderId, { durationMs: 600_000 });

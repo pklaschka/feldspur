@@ -121,7 +121,7 @@ describe("identifiers that leave the app", () => {
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = getExportFingerprint(store, SESSION_ID, SETTINGS);
     expect(fingerprint.version).toBe(4);
-    expect(fingerprint.content).toBe("57fb5ed262818baa4c96c94a7533a3c7962dd6a3ab38525a8cf235ce1ee63f34");
+    expect(fingerprint.content).toBe("db88ebedf5a4c3076552d607be9c96281a57c453ebef74bbb29fe7703d08ab98");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -139,7 +139,7 @@ describe("identifiers that leave the app", () => {
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "e5ed78a1cd05fa5944d2096fc832800f1a677fdd5be76ccfdf362db042699f35",
+      "82b3c12798ba11a87d35f1e7cba86dd75d28ef64b106c672678d57b03dc77597",
     );
   });
 
@@ -157,7 +157,7 @@ describe("identifiers that leave the app", () => {
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "57fb5ed262818baa4c96c94a7533a3c7962dd6a3ab38525a8cf235ce1ee63f34",
+      "db88ebedf5a4c3076552d607be9c96281a57c453ebef74bbb29fe7703d08ab98",
     );
   });
 
@@ -179,7 +179,7 @@ describe("identifiers that leave the app", () => {
     "say nothing about the settings %j, which are compared on their own",
     (settings) => {
       expect(getExportFingerprint(store, SESSION_ID, { ...SETTINGS, ...settings }).content).toBe(
-        "57fb5ed262818baa4c96c94a7533a3c7962dd6a3ab38525a8cf235ce1ee63f34",
+        "db88ebedf5a4c3076552d607be9c96281a57c453ebef74bbb29fe7703d08ab98",
       );
     },
   );
