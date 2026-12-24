@@ -5,7 +5,7 @@ name: Release
 #   0. plattformen   Prüfungen und Tests unter Linux, Windows und macOS (ci.yml)
 #   1. vorbereiten   prüfen, testen, Changelog aus den Pull Requests erzeugen, Versionen setzen,
 #                    Commit „Release vX“ auf main und Tag vX pushen
-#   2. pakete        Installer für Windows, macOS (Apple-Chip, Intel) und Linux (package.yml)
+#   2. pakete        Installer für Windows, macOS (Apple-Chip) und Linux (package.yml)
 #      handbuch      PDF-Handbuch, von Quarto gerendert (handbook.yml)
 #   3. veröffentlichen  GitHub-Release mit Installern, Handbuch und SHA256SUMS.txt: Herkunftsnachweise
 #                    (Build Attestations) für alle Dateien, erst als Entwurf mit allen Dateien, dann geprüft und
