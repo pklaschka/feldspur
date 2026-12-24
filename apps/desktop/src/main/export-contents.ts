@@ -30,6 +30,6 @@ export function getExportContents(store: ProjectStore, sessionId: string, settin
     dataset: getSessionDataset(store, sessionId),
     presentPersons: getPresentPersons(store, sessionId),
     // The check for space reckons with what this computer learned, like the size shown before.
-    montageSizeFactor: getSizeFactor(),
+    montageSizeFactor: getSizeFactor(settings.videoQuality),
   };
 }

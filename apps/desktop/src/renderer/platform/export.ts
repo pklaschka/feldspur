@@ -8,27 +8,34 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Platform } from "./platform.ts";
 import { getExportComparisonKey, OVERVIEW_KEY, SESSION_KEY } from "./queries.ts";
 
+const getExportStatusKey = (sessionId: string) => [...getExportComparisonKey(sessionId), "status"] as const;
+
 /**
- * The session's last export compared with the session and the project's defaults as they are now (`getExportStatus`);
- * `null` if it was never exported. Every new view of the session (`setSessionView`) marks it as out of date, since any
- * change can make the export stale.
+ * The session's last export into the project's export folder, compared with the session and the project's defaults as
+ * they are now (`getExportStatus`); `null` if there is none. Every new view of the session (`setSessionView`) marks it as out of date, since any
+ * change can make the export stale. So can what happens in the export folder without Feldspur, hence `staleTime: 0`.
  */
 export function getExportStatusQuery(platform: Platform, sessionId: string) {
   return queryOptions({
-    queryKey: [...getExportComparisonKey(sessionId), "status"],
+    queryKey: getExportStatusKey(sessionId),
     queryFn: () => platform.getExportStatus(sessionId),
+    staleTime: 0,
   });
 }
 
 /**
  * Everything the room “Ausgabe” shows of a session while no export of it runs. Marked as out of date like
  * `getExportStatusQuery`; it also says what lies in the export folder, which changes without Feldspur, so whoever
- * shows it asks anew each time (`staleTime: 0`) and meanwhile shows the last answer.
+ * shows it asks anew each time (`staleTime: 0`) and meanwhile shows the last answer. With it the list “Offen” asks again,
+ * so that it says the same as the room.
  */
 export function getSessionExportOverviewQuery(platform: Platform, sessionId: string) {
   return queryOptions({
     queryKey: [...getExportComparisonKey(sessionId), "overview"],
-    queryFn: () => platform.getSessionExportOverview(sessionId),
+    queryFn: ({ client }) => {
+      void client.invalidateQueries({ queryKey: getExportStatusKey(sessionId) });
+      return platform.getSessionExportOverview(sessionId);
+    },
     staleTime: 0,
   });
 }

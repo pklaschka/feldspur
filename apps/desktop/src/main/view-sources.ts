@@ -14,7 +14,7 @@ import {
   type Role,
   type Source,
 } from "@feldspur/core";
-import { getVolumeLevels } from "@feldspur/media";
+import { getVolumeLevels, isRecordingWithSound } from "@feldspur/media";
 import type { DecisionView, EvidenceView, PlacementBeforeChangeView, SourceView, VolumeView } from "../shared/api.ts";
 import { getQuickFileChecks } from "./originals.ts";
 import {
@@ -42,7 +42,8 @@ function getVolumeView(source: Source, volumeLevels: Map<Id, number | null>): Vo
   return {
     setting,
     volumeLevelDb,
-    isVolumeLevelMeasured: volumeLevels.has(source.id),
+    // Without an audio track there is nothing to measure: the recording is known to be silent.
+    isVolumeLevelMeasured: volumeLevels.has(source.id) || !isRecordingWithSound(source),
     appliedGainDb: getAppliedGainDb(setting, volumeLevelDb),
   };
 }

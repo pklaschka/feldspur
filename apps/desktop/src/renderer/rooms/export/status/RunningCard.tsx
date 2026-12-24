@@ -6,7 +6,7 @@ import { formatBytes } from "../../../i18n/index.ts";
 import { CommandButton, Progress } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
 import { EXPORT_STEP_TEXT } from "../exportStepText.ts";
-import { formatEstimatedMinutes } from "../exportTexts.ts";
+import { formatEstimatedDuration } from "../exportTexts.ts";
 import { StatusCard, StatusCardNote } from "./StatusCard.tsx";
 import styles from "./RunningCard.module.css";
 
@@ -55,34 +55,36 @@ function RunningHeading(props: { exportRun: ExportRun }) {
 }
 
 /**
- * The card while the export of this session runs (design `ordner-laeuft`): “Ausgabe läuft”, the remaining time and
- * that the computer stays awake, the bar, how many files lie in the folder, “Abbrechen” with the note that finished
- * files stay, and that work can go on. After “Abbrechen” the button is off and the card says “Bricht ab …”. While all
+ * The card while the export of this session runs (design `ordner-laeuft`): “Ausgabe läuft”, the bar, below it how many
+ * files lie in the folder and the remaining time, “Abbrechen” with the note that finished files stay, and that work can
+ * go on while the computer stays awake. After “Abbrechen” the button is off and the card says “Bricht ab …”. While all
  * sessions are being exported the heading also says which one this is, and “Abbrechen” cancels them all.
  */
 export function RunningCard(props: { exportRun: ExportRun; headingRef: Ref<HTMLHeadingElement> }) {
   const { i18n, t } = useLingui();
   const { exportRun } = props;
   const remainingDuration =
-    exportRun.remainingDurationMs === null ? null : formatEstimatedMinutes(exportRun.remainingDurationMs, i18n);
+    exportRun.remainingDurationMs === null ? null : formatEstimatedDuration(exportRun.remainingDurationMs, i18n);
   return (
     <StatusCard headingRef={props.headingRef} heading={<RunningHeading exportRun={exportRun} />}>
       <div className={styles.runningCard}>
-        <StatusCardNote>
-          {remainingDuration ? (
-            <Trans comment="Room “Ausgabe”, card “Ausgabe läuft”; {remainingDuration}: like “12 Minuten”">
-              noch etwa {remainingDuration} · der Rechner bleibt wach
-            </Trans>
-          ) : (
-            <Trans comment="Room “Ausgabe”, card “Ausgabe läuft”, while the remaining time is not known">
-              der Rechner bleibt wach
-            </Trans>
-          )}
-        </StatusCardNote>
-        <Progress label={t`Fortschritt der Ausgabe`} value={exportRun.doneFraction} className={styles.progressBar} />
-        <StatusCardNote>
-          <RunningCount exportProgress={exportRun.exportProgress} />
-        </StatusCardNote>
+        <Progress label={t`Fortschritt der Ausgabe`} value={exportRun.doneFraction} />
+        <div className={styles.runningFigures}>
+          <StatusCardNote>
+            <RunningCount exportProgress={exportRun.exportProgress} />
+          </StatusCardNote>
+          <p className={styles.remainingDuration} data-known={remainingDuration !== null || undefined}>
+            {remainingDuration ? (
+              <Trans comment="Room “Ausgabe”, card “Ausgabe läuft”, beside “3 von 8 Dateien liegen im Ordner”; {remainingDuration}: like “12 Minuten” or “40 Sekunden”">
+                noch etwa {remainingDuration}
+              </Trans>
+            ) : (
+              <Trans comment="Room “Ausgabe”, card “Ausgabe läuft”, beside “3 von 8 Dateien liegen im Ordner”, while the remaining time cannot be said">
+                Restzeit noch unbekannt
+              </Trans>
+            )}
+          </p>
+        </div>
       </div>
       <div className={styles.cancel}>
         <CommandButton
@@ -105,7 +107,7 @@ export function RunningCard(props: { exportRun: ExportRun; headingRef: Ref<HTMLH
       </div>
       <StatusCardNote>
         <Trans comment="Room “Ausgabe”, card “Ausgabe läuft”">
-          Du kannst weiterarbeiten. Ausgegeben wird der Stand vom Start der Ausgabe.
+          Du kannst weiterarbeiten, der Rechner bleibt wach. Ausgegeben wird der Stand vom Start der Ausgabe.
         </Trans>
       </StatusCardNote>
     </StatusCard>

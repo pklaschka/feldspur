@@ -11,7 +11,7 @@ import {
   type PlannedExportFile,
   type SessionTranscript,
 } from "@feldspur/media";
-import { getSessionExportDir } from "./export-folder.ts";
+import { findExportRecordInFolder, getSessionExportDir } from "./export-folder.ts";
 import { getExportSettings } from "./export-settings.ts";
 import { getExportWorkload, type ExportWorkload } from "./export-workload.ts";
 import { getExpectedOriginalStates } from "./originals.ts";
@@ -41,13 +41,20 @@ export function planSessionExport(
 ): SessionExportPlan {
   const settings = getExportSettings(store, sessionId, options.chosenSettings);
   const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
+  const { targetExportDir } = options;
   const sessionExportDir =
-    options.targetExportDir === null
+    targetExportDir === null
       ? null
-      : getSessionExportDir(store, sessionId, options.targetExportDir, getBaseName(store, sessionTranscript));
+      : getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, sessionTranscript));
   const plannedExportFiles = planExportFiles(store, sessionId, {
     settings,
-    lastExport: store.getExportRecord(sessionId),
+    lastExport:
+      targetExportDir === null || sessionExportDir === null
+        ? null
+        : findExportRecordInFolder(store, sessionId, {
+            exportDir: targetExportDir,
+            getSessionExportDir: () => sessionExportDir,
+          }),
     sessionExportDir,
     sessionTranscript,
     originalStates: getExpectedOriginalStates(sessionTranscript.input.sources),

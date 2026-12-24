@@ -46,8 +46,10 @@ import { formatEntryText, type SessionTranscript } from "./session-transcript.ts
  * `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources' `mainImageId` (before
  * `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack in the
  * entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was unreleased.
+ * 5: the session transcript is written as an f4 transcript (`f4-transcript.ts`). Same content, so the hash and the montage
+ * ID stay; the number alone says that a .docx from before has the old form.
  */
-export const FINGERPRINT_VERSION = 4;
+export const FINGERPRINT_VERSION = 5;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function toStableJson(value: unknown): string {

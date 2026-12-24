@@ -259,6 +259,28 @@ try {
     await page.keyboard.press("Escape");
   });
 
+  await step("Space plays after a click on a button, and presses a button reached with the keyboard", async () => {
+    // Given: a click on “Zeile danach” gave it the focus; the montage stands
+    await frame.locator("#next-line").click();
+    const { currentLineIndex } = await readFrame(frame);
+    // When / Then: space plays and pauses
+    await page.keyboard.press("Space");
+    await frame.getByRole("button", { name: "Anhalten" }).waitFor();
+    await page.keyboard.press("Space");
+    await frame.getByRole("button", { name: "Abspielen" }).waitFor();
+    // When: the same button, reached with Tab
+    await frame.locator("#next-line").press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    // Then: it goes one line on and nothing plays
+    await frame.waitForFunction(
+      (indexBefore) =>
+        document.querySelector<HTMLElement>('#scroll li[aria-current="true"]')?.dataset.i !== indexBefore,
+      currentLineIndex,
+    );
+    expectThat(!(await readFrame(frame)).isPlaying, "Space on a button reached with Tab plays");
+  });
+
   await step("A letter typed into the frame's search field stays there", async () => {
     await frame.getByRole("button", { name: "Im Einsatztranskript suchen" }).click();
     await page.keyboard.type("e t");

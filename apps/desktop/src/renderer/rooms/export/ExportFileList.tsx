@@ -66,11 +66,18 @@ function ExportFileAside(props: { exportFileListRow: ExportFileListRow; i18n: I1
   return sizeBytes === null ? null : formatBytes(sizeBytes, props.i18n.locale);
 }
 
-/** What stands behind the name of a row whose export stopped: what became of the file. */
+/** What stands behind the name of a row whose export stopped: what became of the file, with its mark. */
 function ExportFileOutcome(props: { exportFileListRow: ExportFileListRow; failureReason: string | null }) {
   const { t } = useLingui();
   const exportFileProgressMark = props.exportFileListRow.exportFileProgressMark ?? "notYetWritten";
-  if (exportFileProgressMark !== "failedToWrite") return t(EXPORT_FILE_PROGRESS_MARK_TEXT[exportFileProgressMark]);
+  if (exportFileProgressMark === "notYetWritten") return t(EXPORT_FILE_PROGRESS_MARK_TEXT.notYetWritten);
+  if (exportFileProgressMark !== "failedToWrite")
+    return (
+      <span className={styles.outcome}>
+        <Icon name="check" />
+        {t(EXPORT_FILE_PROGRESS_MARK_TEXT[exportFileProgressMark])}
+      </span>
+    );
   return (
     <>
       <strong className={styles.failedToWrite}>{t(EXPORT_FILE_PROGRESS_MARK_TEXT.failedToWrite)}</strong>
@@ -99,7 +106,7 @@ function ExportFilePurposeOfRow(props: ExportFileListProps & { exportFileListRow
         isInFolder={exportFileListRow.exportFileProgressMark === "inFolder"}
       />
     );
-  if (kind === "viewer" && !projectExportDefaults.video && exportFileListRow.exportFileProgressMark === null)
+  if (kind === "viewer" && !projectExportDefaults.video && exportFileListRow.isChoosable)
     return (
       <ViewerNeedsVideoNote
         isDisabled={props.isChoiceDisabled}
@@ -114,15 +121,15 @@ function ExportFilePurposeOfRow(props: ExportFileListProps & { exportFileListRow
 function ExportFileListRowItem(props: ExportFileListProps & { exportFileListRow: ExportFileListRow }) {
   const { i18n, t } = useLingui();
   const { exportFileListRow } = props;
-  const { kind, exportFileProgressMark, isChosen } = exportFileListRow;
+  const { kind, exportFileProgressMark, isChosen, isChoosable } = exportFileListRow;
   const rowText = EXPORT_FILE_ROWS[kind];
   const name = t(rowText.name);
-  const showsSettings = kind === "montageVideo" && isChosen && exportFileProgressMark === null;
+  const showsSettings = kind === "montageVideo" && isChosen && isChoosable;
   return (
     <ExportFileRow
       lead={
-        exportFileProgressMark ? (
-          <ExportFileProgressMarkSign exportFileProgressMark={exportFileProgressMark} />
+        !isChoosable ? (
+          <ExportFileProgressMarkSign exportFileProgressMark={exportFileProgressMark ?? "notYetWritten"} />
         ) : (
           <Checkbox
             labelHidden
@@ -149,9 +156,10 @@ function ExportFileListRowItem(props: ExportFileListProps & { exportFileListRow:
 
 /**
  * The list of files in the room “Ausgabe”, one sheet: the row “Originale geprüft” (during and after an export), then
- * the three groups “Immer dabei” (with a lock: cannot be left out), “Montagevideo” and “Nachweise”. While files can be
- * chosen each row has a checkbox, and a tick saves at once into the project's defaults; during and after an export a
- * mark says how far each file is. A group without rows is left out.
+ * the three groups “Immer dabei” (with a lock: cannot be left out), “Montagevideo” and “Nachweise”. Each row has a
+ * checkbox, and a tick saves at once into the project's defaults; only while an export runs a mark stands there and says
+ * how far each file is. After an export that stopped the mark stands behind the name, with what became of the file. A
+ * group without rows is left out.
  */
 export function ExportFileList(props: ExportFileListProps) {
   const { t } = useLingui();

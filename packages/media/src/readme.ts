@@ -155,6 +155,13 @@ function formatFileList(files: string[], role: (fileName: string) => string, mis
   return rows.join("\n");
 }
 
+/**
+ * How the session transcript gets into f4 and MAXQDA, for both LIESMICH files. “Transkripte mit Zeitmarken” is named
+ * because it lies next to the right entry and takes the times of day for time marks (tried out on 24.12.2026).
+ */
+export const F4_IMPORT_TEXT =
+  "Das Einsatztranskript (.docx) ist ein f4-Transkript. f4 öffnet es direkt, zeigt aber keine Bilder. In MAXQDA wird es im Tab „Import“ unter „Transkripte“ als „f4/f5-Transkript“ importiert, nicht über „Transkripte mit Zeitmarken“: Dort hält MAXQDA auch die Uhrzeiten im Text für Zeitmarken.";
+
 /** The LIESMICH as a complete HTML file. */
 export function formatReadmeHtml(sessionTranscript: SessionTranscript, options: ReadmeOptions): string {
   const header = sessionTranscript.header;
@@ -192,12 +199,15 @@ ${formatFileList(files, getFileRoleText, options.missingOriginals ?? [])}
 </dl>
 
 <h2>Wie die Teile zusammengehören</h2>
-<p>Die Aufzeichnungen dieses Einsatzes wurden anhand ihrer Uhrzeiten auf eine gemeinsame Zeitachse gelegt. Das Einsatztranskript führt Mitschrift, Tagebucheinträge und Fotos in zeitlicher Folge; jede Zeile trägt die Uhrzeit und eine Zeitmarke der Form <code>#hh:mm:ss-z#</code>.${
+<p>Die Aufzeichnungen dieses Einsatzes wurden anhand ihrer Uhrzeiten auf eine gemeinsame Zeitachse gelegt. Das Einsatztranskript führt Mitschrift, Tagebucheinträge und Fotos in zeitlicher Folge; jede Zeile endet mit ihrer Uhrzeit in Klammern. Dahinter steht eine Zeitmarke der Form <code>#hh:mm:ss-z#</code>. Sie nennt den Anfang der nächsten Zeile; die erste steht hinter der Überschrift „Chronologie“.${
     options.video
       ? " Die Zeitmarke zeigt auf die Stelle im Montagevideo, das die Aufnahmen aller Geräte zeigt, gleichzeitige nebeneinander."
       : " Diese Ausgabe enthält kein Montagevideo; die Zeitmarken gelten für das Video, das zu dieser Montage gehört."
   } „${esc(header.montageModeLabel)}“ heißt: ${MONTAGE_MODE_EXPLANATIONS[sessionTranscript.plan.montageMode]}.</p>
 <p>Die Montage-ID hält die Fassung fest. Die ersten beiden Blöcke stehen für die Montage, also dafür, welche Quelle wo auf der Zeitachse liegt${options.video ? "; so sind sie auch im Video eingeblendet" : ""}. Der dritte Block steht für den Wortlaut des Einsatztranskripts. Tragen zwei Ausgaben dieselbe ID, stimmen Zeitmarken und Wortlaut überein.</p>
+
+<h2>Das Einsatztranskript in f4 und MAXQDA</h2>
+<p>${F4_IMPORT_TEXT}${options.video ? " Dann fragt MAXQDA nach der Mediendatei: Das ist das Montagevideo." : ""}</p>
 
 <h2>Aus dieser Ausgabe zitieren</h2>
 <p>Zitiert wird die Stelle in dieser Ausgabe: Einsatz, Datum, Uhrzeit, Zeitmarke und die ganze Montage-ID <span class="id">${esc(header.montageId)}</span>. Dazu gehört der Ort, an dem genau diese Fassung aufbewahrt wird, etwa ein Archiv mit dauerhafter Adresse. Der Ordner bleibt dafür als Ganzes und unverändert zusammen.${

@@ -16,7 +16,7 @@
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import Database from "better-sqlite3";
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import {
@@ -661,13 +661,13 @@ export class ProjectStore {
 
   // ── Last export ──────────────────────────────────────────────────────────
 
-  /** Store the state of the last export (replaces this session's previous one). */
+  /** Store the state of an export (replaces this session's previous one in the same folder). */
   saveExportRecord(input: In<typeof ExportRecord>): ExportRecord {
     const exportRecord = ExportRecord.parse(input);
     this.db
       .insert(schema.exportRecords)
       .values(exportRecord)
-      .onConflictDoUpdate({ target: schema.exportRecords.sessionId, set: exportRecord })
+      .onConflictDoUpdate({ target: [schema.exportRecords.sessionId, schema.exportRecords.dir], set: exportRecord })
       .run();
     return exportRecord;
   }
@@ -676,12 +676,24 @@ export class ProjectStore {
     this.db.delete(schema.exportRecords).where(eq(schema.exportRecords.sessionId, sessionId)).run();
   }
 
-  /** null if the session was never exported or the stored state can no longer be read. */
+  /** The session's exports, one per folder, the newest first; without those whose state can no longer be read. */
+  listExportRecords(sessionId: Id): ExportRecord[] {
+    return this.db
+      .select()
+      .from(schema.exportRecords)
+      .where(eq(schema.exportRecords.sessionId, sessionId))
+      .orderBy(desc(schema.exportRecords.exportedAt), desc(sql`rowid`))
+      .all()
+      .flatMap((row) => ExportRecord.safeParse(row).data ?? []);
+  }
+
+  /**
+   * The session's last export, whichever folder it went into: the newest that is finished, otherwise the newest at all.
+   * Null if there is none that can be read.
+   */
   getExportRecord(sessionId: Id): ExportRecord | null {
-    const row = this.db.select().from(schema.exportRecords).where(eq(schema.exportRecords.sessionId, sessionId)).get();
-    if (!row) return null;
-    const parsed = ExportRecord.safeParse(row);
-    return parsed.success ? parsed.data : null;
+    const exportRecords = this.listExportRecords(sessionId);
+    return exportRecords.find((exportRecord) => !exportRecord.isIncomplete) ?? exportRecords[0] ?? null;
   }
 
   // ── Tagebuch ─────────────────────────────────────────────────────────────

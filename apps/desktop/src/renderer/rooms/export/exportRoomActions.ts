@@ -2,23 +2,28 @@
  * What the cards and links of the room “Ausgabe” can ask the room to do; built once for the whole room
  * (`useExportRoomActions.ts`).
  */
-import type { SessionExportOutcome, SessionExportRequest } from "../../../shared/api.ts";
+import type { ProjectExportDefaults, SessionExportOutcome, SessionExportRequest } from "../../../shared/api.ts";
 
 /**
  * The request that tries a stopped export again: into the same folder, with the same deviations from the defaults
- * (“Dieses Mal in 540p ausgeben”).
+ * (“Dieses Mal in 540p ausgeben”), unless another resolution was chosen since: the later choice counts.
  */
-export const getRepeatedRequest = ({
+export const getRepeatedRequest = (
+  { targetExportDir, overrides, startDefaults }: Exclude<SessionExportOutcome, { kind: "written" }>,
+  { videoHeight }: ProjectExportDefaults,
+): SessionExportRequest => ({
   targetExportDir,
-  overrides,
-}: Exclude<SessionExportOutcome, { kind: "written" }>): SessionExportRequest => ({ targetExportDir, overrides });
+  overrides: startDefaults.videoHeight === videoHeight ? overrides : undefined,
+});
 
 /** The calls of the room “Ausgabe” that its parts trigger with a button or link. */
 export interface ExportRoomActions {
   /** Starts the export with what differs from the defaults this one time; does nothing while an export runs. */
   startExport: (request?: SessionExportRequest) => void;
-  /** Closes the card about a held, failed or cancelled export. */
+  /** Closes the card about a held, failed or cancelled export, or one into another folder this one time. */
   dismissOutcome: () => void;
+  /** Shows the folder of an export of the session in the file manager. */
+  showSessionExportDir: (dir: string) => void;
   /** Copies a text to the clipboard and says “Kopiert”. */
   copyText: (text: string) => void;
   /** Opens a section of the handbook in the browser, by the id of its heading. */

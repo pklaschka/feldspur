@@ -56,7 +56,7 @@ export const DatasetInfo = z.object({
   title: z.string().optional(),
   /** Creators, one person per line, optionally followed by an ORCID. */
   creators: z.string().optional(),
-  /** Contributors, like `creators`. */
+  /** Contributors, like `creators`, each optionally followed by a tab and the role in which they contributed. */
   contributors: z.string().optional(),
   description: z.string().optional(),
   /** Keywords, separated by commas. */
@@ -641,7 +641,7 @@ export const ReusableFileKeys = z.object({
 });
 export type ReusableFileKeys = z.infer<typeof ReusableFileKeys>;
 
-/** What the project file holds about a session's last export. */
+/** What the project file holds about the last export of a session into one folder. */
 export const ExportRecord = z.object({
   sessionId: Id,
   exportedAt: z.iso.datetime(),

@@ -223,9 +223,11 @@ describe("newest changes per backup", () => {
 
 describe("labels in the change log", () => {
   it("every table of the project file has a German name, except caches and the log itself", () => {
-    const tables = [...MIGRATIONS.join("\n").matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/g)].map(
-      (tableMatch) => tableMatch[1]!,
-    );
+    const migrationsSQL = MIGRATIONS.join("\n");
+    const getTableNames = (pattern: RegExp) => [...migrationsSQL.matchAll(pattern)].map((tableMatch) => tableMatch[1]!);
+    // A migration that rebuilds a table creates it under a name it gives up again within the same stage.
+    const renamedTables = new Set(getTableNames(/ALTER TABLE (\w+) RENAME TO/g));
+    const tables = getTableNames(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/g).filter((table) => !renamedTables.has(table));
     const without = new Set(["audio_analysis", "export_records", "scan_page_counts", "change_log"]);
     expect(tables.filter((table) => !without.has(table) && !(table in TABLE_LABEL))).toEqual([]);
     expect(Object.keys(TABLE_LABEL).filter((table) => !tables.includes(table))).toEqual([]);

@@ -30,7 +30,12 @@ const { askRendererForOverlays, askRendererForStills, registerOverlayBridge } =
 const { setWindow } = await import("../src/main/state.ts");
 
 const NEW_RUN = { kind: "session", sessionId: "s1", projectSessions: null } as const;
-const CANCELLED: SessionExportOutcome = { kind: "cancelled", exportFiles: [], targetExportDir: "/Ausgabe" };
+const CANCELLED: SessionExportOutcome = {
+  kind: "cancelled",
+  exportFiles: [],
+  targetExportDir: "/Ausgabe",
+  startDefaults: { exportDir: "/Ausgabe", videoHeight: 720 },
+};
 
 beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => {
@@ -147,7 +152,8 @@ describe("how far an export is", () => {
   const WORKLOAD = {
     checkedBytes: 0,
     copiedBytes: 0,
-    montageVideo: { montageDurationMs: 600_000, montageFormat: DEFAULT_FORMAT },
+    imageCount: 0,
+    montageVideo: { renderWorkSeconds: 600, montageFormat: DEFAULT_FORMAT },
   };
   const createFiles = (montageVideo: ExportFileProgress["state"]): ExportFileProgress[] => [
     { kind: "sessionTranscript", name: "Einsatz.docx", state: "done", sizeBytes: 18_000 },
@@ -162,10 +168,9 @@ describe("how far an export is", () => {
   };
 
   it.each`
-    situation                                         | renderDurationMs | elapsedMs  | doneFraction | remainingDurationMs
-    ${"with a learned duration"}                      | ${200_000}       | ${10_000}  | ${130 / 230} | ${100_000}
-    ${"without one, while the speed says nothing"}    | ${null}          | ${30_000}  | ${180 / 330} | ${null}
-    ${"without one, by the speed after some minutes"} | ${null}          | ${120_000} | ${180 / 330} | ${120_000}
+    situation                    | renderDurationMs | elapsedMs  | doneFraction | remainingDurationMs
+    ${"with a learned duration"} | ${200_000}       | ${120_000} | ${104 / 204} | ${120_000}
+    ${"without one"}             | ${null}          | ${120_000} | ${154 / 304} | ${120_000}
   `(
     "weighs the montage video by time: $situation",
     ({ renderDurationMs, elapsedMs, doneFraction, remainingDurationMs }) => {
@@ -176,11 +181,73 @@ describe("how far an export is", () => {
     },
   );
 
+  it.each`
+    situation                                     | renderDurationMs | done | total  | remainingDurationMs
+    ${"nothing learned, too little done to tell"} | ${null}          | ${9} | ${100} | ${null}
+    ${"learned, too little done to tell"}         | ${200_000}       | ${5} | ${100} | ${190_000}
+    ${"every segment from the cache"}             | ${null}          | ${0} | ${0}   | ${0}
+  `("says what remains of the montage video: $situation", ({ renderDurationMs, done, total, remainingDurationMs }) => {
+    learned.renderDurationMs = renderDurationMs;
+    const exportProgress = { ...HALF_RENDERED, done, total };
+    expect(getExportTimeProgress(WORKLOAD, exportProgress, 60_000).remainingDurationMs).toBe(remainingDurationMs);
+  });
+
+  it("names no remaining time while volume levels are measured", () => {
+    learned.renderDurationMs = 200_000;
+    const measuring: ExportProgress = {
+      ...HALF_RENDERED,
+      step: "volumeLevelMeasurement",
+      done: 1,
+      total: 3,
+      exportFiles: null,
+    };
+    expect(getExportTimeProgress(WORKLOAD, measuring, 0).remainingDurationMs).toBeNull();
+    expect(getExportTimeProgress(WORKLOAD, { ...measuring, done: 3 }, 0).remainingDurationMs).toBe(204_000);
+  });
+
+  it("counts down between two reports, and names no time any more once only the sound is missing", () => {
+    // Given: the last segment is rendered
+    const changeExportRun = vi.fn();
+    const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
+    const progress = createExportProgress(exportRunReporter, { ...WORKLOAD, imageCount: 20 }, WHOLE_EXPORT_RUN);
+    const getRemainingDurationMs = () => changeExportRun.mock.lastCall![0].remainingDurationMs;
+    progress.reportFiles([{ kind: "montageVideo", name: "Einsatz.mp4", state: "active", sizeBytes: null }]);
+    progress.reportStep("montageVideo", 100, 100);
+    expect(getRemainingDurationMs()).toBe(8000);
+    // When, Then: a few seconds later without a report
+    vi.advanceTimersByTime(3000);
+    expect(getRemainingDurationMs()).toBe(5000);
+    // When, Then: the sound of the video still is not done
+    vi.advanceTimersByTime(8000);
+    expect(getRemainingDurationMs()).toBeNull();
+    // When, Then: stopped, it reports nothing more
+    progress.stop();
+    const callCount = changeExportRun.mock.calls.length;
+    vi.advanceTimersByTime(5000);
+    expect(changeExportRun.mock.calls.length).toBe(callCount);
+  });
+
+  it("says at once how little is left when the montage video turns out to be cached", () => {
+    // Given: an export that is expected to render for 200 s
+    learned.renderDurationMs = 200_000;
+    const changeExportRun = vi.fn();
+    const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
+    const progress = createExportProgress(exportRunReporter, WORKLOAD, WHOLE_EXPORT_RUN);
+    progress.reportFiles(createFiles("active"));
+    progress.reportStep("sessionTranscript", 0, 1);
+    expect(changeExportRun.mock.lastCall![0].remainingDurationMs).toBe(200_000);
+    // When: every segment comes from the cache
+    progress.reportStep("montageVideo", 0, 0);
+    progress.stop();
+    // Then: only the other files are left
+    expect(changeExportRun.mock.lastCall![0].remainingDurationMs).toBeLessThanOrEqual(4000);
+  });
+
   it("estimates the whole export only once the montage video can be estimated", () => {
     expect(estimateExportDurationMs(WORKLOAD)).toBeNull();
-    expect(estimateExportDurationMs({ ...WORKLOAD, montageVideo: null, copiedBytes: 300e6 })).toBe(32_000);
+    expect(estimateExportDurationMs({ ...WORKLOAD, montageVideo: null, copiedBytes: 300e6 })).toBe(6000);
     learned.renderDurationMs = 200_000;
-    expect(estimateExportDurationMs(WORKLOAD)).toBe(230_000);
+    expect(estimateExportDurationMs(WORKLOAD)).toBe(204_000);
   });
 
   it("puts a session into its stretch of an export of all sessions", () => {
@@ -190,13 +257,19 @@ describe("how far an export is", () => {
     const exportRunReporter = { signal: new AbortController().signal, changeExportRun };
     const runStretch = { startFraction: 0.5, lengthFraction: 0.5, remainingAfterwardsDurationMs: 40_000 };
     const progress = createExportProgress(exportRunReporter, WORKLOAD, runStretch);
-    // When: half the montage video is rendered
+    // When: half the montage video is rendered, as fast as learned
+    vi.setSystemTime(1_000_000);
     progress.reportFiles(createFiles("active"));
+    for (let done = 0; done < 50; done++) {
+      progress.reportStep("montageVideo", done, 100);
+      vi.advanceTimersByTime(2000);
+    }
     progress.reportStep("montageVideo", 50, 100);
+    progress.stop();
     // Then
     const [change] = changeExportRun.mock.lastCall!;
-    expect(change.doneFraction).toBeCloseTo(0.5 + (0.5 * 130) / 230, 5);
-    expect(change.remainingDurationMs).toBe(140_000);
+    expect(change.doneFraction).toBeCloseTo(0.5 + (0.5 * 104) / 204, 5);
+    expect(change.remainingDurationMs).toBeCloseTo(140_000, -3);
   });
 
   it("names the position in the montage only while the montage video is rendered", () => {
@@ -212,6 +285,7 @@ describe("how far an export is", () => {
     expect(getPosition()).toBeNull();
     progress.reportStep("montageVideo", 1, 2);
     expect(getPosition()).toEqual(montagePosition);
+    progress.stop();
   });
 });
 

@@ -12,7 +12,7 @@ import type {
   LastSessionExport,
   ExportRun,
   PlannedExportFile,
-  SessionExportOutcome,
+  SessionExportEnd,
 } from "../../shared/api.ts";
 import type { ExportStandInOptions } from "../platform/index.ts";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
@@ -81,6 +81,7 @@ export const LAST_EXPORT: LastSessionExport = {
   montageId: "FS-53SQ-KK2P-9RTA",
   fileCount: 8,
   totalSizeBytes: 2.1e9,
+  sizeBytesByKind: Object.fromEntries(CHOSEN_FILE_KINDS.map((kind) => [kind, FILE_SIZE_BYTES[kind]])),
   tookDurationMs: toMilliseconds({ minutes: 19 }),
   fileKindsInFolder: [...CHOSEN_FILE_KINDS],
   missingFileNames: [],
@@ -144,7 +145,7 @@ export const createWireError = (code: string, params: WireError["params"]): Wire
 });
 
 /** An export that just finished, with two originals missing. */
-export const WRITTEN: Extract<SessionExportOutcome, { kind: "written" }> = {
+export const WRITTEN: Extract<SessionExportEnd, { kind: "written" }> = {
   kind: "written",
   dir: SESSION_EXPORT_DIR,
   tookDurationMs: toMilliseconds({ minutes: 19 }),
@@ -152,21 +153,30 @@ export const WRITTEN: Extract<SessionExportOutcome, { kind: "written" }> = {
   formerSessionExportDir: null,
 };
 
+/** An export that matches the session as it is. */
+const CURRENT_EXPORT: LastSessionExport = {
+  ...LAST_EXPORT,
+  exportedAt: "2026-11-30T13:32:00Z",
+  montageId: "FS-53SQ-NM6H-MSXX",
+  staleReasons: [],
+  montageIdChange: { videoBlocks: false, textBlock: false },
+};
+
 /** The session as it is right after an export: everything lies in the folder and matches. */
 export const CURRENT_OVERVIEW: ExportStandInOptions["sessionExportOverview"] = {
   montageId: "FS-53SQ-NM6H-MSXX",
   plannedExportFiles: createPlannedExportFiles(CHOSEN_FILE_KINDS),
-  lastExport: {
-    ...LAST_EXPORT,
-    exportedAt: "2026-11-30T13:32:00Z",
-    montageId: "FS-53SQ-NM6H-MSXX",
-    staleReasons: [],
-    montageIdChange: { videoBlocks: false, textBlock: false },
-  },
+  lastExport: CURRENT_EXPORT,
+};
+
+/** The export right now, in a folder that is not the project's export folder. */
+export const EXPORT_ELSEWHERE: LastSessionExport = {
+  ...CURRENT_EXPORT,
+  dir: "/Volumes/Archiv/Weitergabe/2026-09-14_Wochenmarkt",
 };
 
 /** An export that stopped at the montage video for lack of space; three files are written. */
-export const NO_SPACE: SessionExportOutcome = {
+export const NO_SPACE: Extract<SessionExportEnd, { kind: "failed" }> = {
   kind: "failed",
   error: createWireError("media/export.notEnoughSpace", { missingBytes: 1.2e9, forWhat: "montageVideo" }),
   exportFiles: createExportFiles(3, "failed"),
@@ -177,7 +187,7 @@ export const NO_SPACE: SessionExportOutcome = {
 const [FIRST_SOURCE, SECOND_SOURCE] = VIEW.sources;
 
 /** An export the originals check holds: one file is gone, one has changed. */
-export const HELD: SessionExportOutcome = {
+export const HELD: SessionExportEnd = {
   kind: "held",
   targetExportDir: EXPORT_DIR,
   originalsCheck: {

@@ -13,6 +13,7 @@ import {
   LAST_EXPORT,
   LAST_EXPORT_ONLY_TEXT,
   NO_SPACE,
+  EXPORT_ELSEWHERE,
   EXPORT_RUN,
   SESSION_EXPORT_DIR,
   WRITTEN,
@@ -57,6 +58,14 @@ const DESIGN_STATES: readonly GalleryState[] = [
     render: showRoom({
       exportRun: EXPORT_RUN,
       sessionExportOverview: { plannedExportFiles: createPlannedExportFiles([]) },
+    }),
+  },
+  {
+    id: "export-running-last-seconds",
+    group: "rooms/export",
+    title: "Ausgabe: an export runs, less than a minute remains",
+    render: showRoom({
+      exportRun: { ...EXPORT_RUN, doneFraction: 0.93, remainingDurationMs: toMilliseconds({ seconds: 40 }) },
     }),
   },
   {
@@ -126,6 +135,44 @@ const FURTHER_STATES: readonly GalleryState[] = [
           staleReasons: [],
           missingFileNames: ["2026-09-14_Wochenmarkt.docx", "LIESMICH.html"],
           montageIdChange: { videoBlocks: false, textBlock: false },
+        },
+      },
+    }),
+  },
+  {
+    id: "export-new-folder",
+    group: "rooms/export",
+    title: "Ausgabe: another export folder was chosen, nothing lies there yet",
+    render: showRoom({
+      projectExportDefaults: { exportDir: "/Volumes/Feld/Abgabe" },
+      sessionExportOverview: { montageId: "FS-53SQ-NM6H-MSXX", lastExportElsewhere: EXPORT_ELSEWHERE },
+    }),
+  },
+  {
+    id: "export-current-settings-open",
+    group: "rooms/export",
+    title: "Ausgabe: current, video settings opened with “Ändern”",
+    render: showAfterSteps(
+      [{ click: "main button[aria-expanded][aria-controls]" }],
+      showRoom({ sessionExportOverview: CURRENT_OVERVIEW }),
+    ),
+  },
+  {
+    id: "export-current-without-checksums",
+    group: "rooms/export",
+    title: "Ausgabe: current, exported without a checksum list",
+    render: showRoom({
+      projectExportDefaults: { manifest: false },
+      sessionExportOverview: {
+        ...CURRENT_OVERVIEW,
+        plannedExportFiles: CURRENT_OVERVIEW?.plannedExportFiles?.map((plannedExportFile) =>
+          plannedExportFile.kind === "checksumList" ? { ...plannedExportFile, isChosen: false } : plannedExportFile,
+        ),
+        lastExport: {
+          ...LAST_EXPORT,
+          ...CURRENT_OVERVIEW?.lastExport,
+          fileCount: 7,
+          fileKindsInFolder: LAST_EXPORT.fileKindsInFolder.filter((kind) => kind !== "checksumList"),
         },
       },
     }),

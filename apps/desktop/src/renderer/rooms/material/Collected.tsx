@@ -84,10 +84,12 @@ function CancelledNote(props: { readCount: number; totalCount: number; closeLink
     >
       {totalCount > 0 && (
         <p>
-          <Trans comment="Note after a cancelled collecting run; {readCount}, {totalCount}: counts of files">
-            {readCount} von {totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch
-            einmal.
-          </Trans>
+          <Plural
+            comment="Note after a cancelled collecting run; #, {totalCount}: counts of files, how many were read of how many"
+            value={readCount}
+            one={`# von ${totalCount} Dateien war gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.`}
+            other={`# von ${totalCount} Dateien waren gelesen. Beim nächsten Versuch liest Feldspur sie nicht noch einmal.`}
+          />
         </p>
       )}
     </Note>
@@ -125,7 +127,7 @@ function CollectWarnings(props: { warnings: Extract<CollectOutcome, { kind: "don
         <Plural
           comment="Note after collecting, above a list of files with what could not be read about each"
           value={warnedFileCount}
-          one="Bei # Datei fehlt noch etwas."
+          one="Bei einer Datei fehlt noch etwas."
           other="Bei # Dateien fehlt noch etwas."
         />
       }

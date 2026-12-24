@@ -119,13 +119,18 @@ export const drawNothing: OverlayRenderer = async (_header, frames, format) => {
   return frames.map(() => transparentPng!);
 };
 
+/** The session's export into the folder of the day, as the app looks it up: every folder has its own record. */
+const findRecordOfOutDir = ({ store, sessionId, outDir }: ExportDay) =>
+  store.listExportRecords(sessionId).find(({ dir }) => dir === outDir) ?? null;
+
 /** Exports as the app does: options from the settings, with the session's last export in the same folder. */
 export async function exportDay(
-  { store, sessionId, outDir }: ExportDay,
+  day: ExportDay,
   settings: ExportSettings = DAY_SETTINGS,
   options: ExportOptions = {},
 ): Promise<ExportResult> {
-  const lastExport = store.getExportRecord(sessionId);
+  const { store, sessionId, outDir } = day;
+  const lastExport = findRecordOfOutDir(day);
   const fingerprint = getExportFingerprint(store, sessionId, settings);
   const saveRecord = (record: {
     files: string[];
@@ -162,20 +167,21 @@ export async function exportDay(
     }),
     overlay: drawNothing,
     ...getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
-    previousExport: lastExport?.dir === outDir ? lastExport : undefined,
+    previousExport: lastExport ?? undefined,
     onFolderStateChange: saveRecord,
     ...options,
   });
   saveRecord(result);
-  store.saveExportRecord({ ...store.getExportRecord(sessionId)!, isIncomplete: false });
+  store.saveExportRecord({ ...findRecordOfOutDir(day)!, isIncomplete: false });
   return result;
 }
 
 /** What the room “Ausgabe” announces for the next export, by kind. */
-export function getNextActions({ store, sessionId, outDir }: ExportDay, settings: ExportSettings = DAY_SETTINGS) {
+export function getNextActions(day: ExportDay, settings: ExportSettings = DAY_SETTINGS) {
+  const { store, sessionId, outDir } = day;
   const plannedFiles = planExportFiles(store, sessionId, {
     settings,
-    lastExport: store.getExportRecord(sessionId),
+    lastExport: findRecordOfOutDir(day),
     sessionExportDir: outDir,
   });
   return Object.fromEntries(plannedFiles.map(({ kind, nextAction }) => [kind, nextAction]));

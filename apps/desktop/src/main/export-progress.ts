@@ -4,9 +4,19 @@
  * from the last message. The share that is done and the time that is left come from `export-workload.ts`.
  */
 import type { ExportFileProgress, ExportStep, MontagePosition } from "@feldspur/media";
+import { toMilliseconds } from "@feldspur/core/time";
 import type { ExportProgress } from "../shared/api.ts";
 import type { ExportRunReporter } from "./export-run.ts";
 import { getExportTimeProgress, type ExportWorkload } from "./export-workload.ts";
+import { createRemainingDurationCountdown } from "./remaining-duration.ts";
+
+/** The remaining time also runs down while the export reports nothing (joining the video, reading a large file). */
+const COUNTDOWN_INTERVAL_DURATION_MS = toMilliseconds({ seconds: 1 });
+/**
+ * If the montage video is not in the folder this long after its last segment, its sound is still being made (a long
+ * session without video). How long that takes is unknown, so no remaining time is shown any more.
+ */
+const JOINING_DURATION_MS = toMilliseconds({ seconds: 10 });
 
 /** Which part of the running export one session is: the whole of it, or a stretch of an export of all sessions. */
 export interface ExportRunStretch {
@@ -24,7 +34,10 @@ export const WHOLE_EXPORT_RUN: ExportRunStretch = {
   remainingAfterwardsDurationMs: 0,
 };
 
-/** Reports the progress of one session's export to the run. */
+/**
+ * Reports the progress of one session's export to the run, also between the exporter's reports, until it is stopped
+ * (`stop`): the remaining time counts down.
+ */
 export function createExportProgress(
   { changeExportRun }: ExportRunReporter,
   exportWorkload: ExportWorkload,
@@ -39,12 +52,27 @@ export function createExportProgress(
   };
   let montagePosition: MontagePosition | null = null;
   let montageVideoStartedEpochMs: number | null = null;
+  let montageVideoRenderedEpochMs: number | null = null;
+  let countdownTimer: ReturnType<typeof setInterval> | null = null;
+  let countDown = createRemainingDurationCountdown();
   const report = (change: Partial<ExportProgress>, options: { canWait: boolean }) => {
     exportProgress = { ...exportProgress, ...change };
-    if (exportProgress.step === "montageVideo") montageVideoStartedEpochMs ??= Date.now();
-    exportProgress.montagePosition = exportProgress.step === "montageVideo" ? montagePosition : null;
+    countdownTimer ??= setInterval(() => report({}, { canWait: true }), COUNTDOWN_INTERVAL_DURATION_MS);
+    const nowEpochMs = Date.now();
+    const isMontageVideoStep = exportProgress.step === "montageVideo";
+    if (isMontageVideoStep && montageVideoStartedEpochMs === null) {
+      montageVideoStartedEpochMs = nowEpochMs;
+      // Only now it is known what comes from the cache. That can be nearly everything: no slow drift toward it.
+      countDown = createRemainingDurationCountdown();
+    }
+    if (isMontageVideoStep && exportProgress.done >= exportProgress.total) montageVideoRenderedEpochMs ??= nowEpochMs;
+    const isSoundAwaited =
+      isMontageVideoStep &&
+      montageVideoRenderedEpochMs !== null &&
+      nowEpochMs - montageVideoRenderedEpochMs > JOINING_DURATION_MS;
+    exportProgress.montagePosition = isMontageVideoStep ? montagePosition : null;
     const montageVideoElapsedDurationMs =
-      montageVideoStartedEpochMs === null ? 0 : Date.now() - montageVideoStartedEpochMs;
+      montageVideoStartedEpochMs === null ? 0 : nowEpochMs - montageVideoStartedEpochMs;
     const { doneFraction, remainingDurationMs } = getExportTimeProgress(
       exportWorkload,
       exportProgress,
@@ -55,15 +83,21 @@ export function createExportProgress(
       {
         exportProgress,
         doneFraction: startFraction + lengthFraction * doneFraction,
-        remainingDurationMs:
-          remainingDurationMs === null || remainingAfterwardsDurationMs === null
+        remainingDurationMs: countDown(
+          remainingDurationMs === null || remainingAfterwardsDurationMs === null || isSoundAwaited
             ? null
             : remainingDurationMs + remainingAfterwardsDurationMs,
+          nowEpochMs,
+        ),
       },
       options,
     );
   };
   return {
+    /** The export is over, however it ended: nothing is reported any more. */
+    stop: () => {
+      if (countdownTimer !== null) clearInterval(countdownTimer);
+    },
     /** Start and end of a step reach the window at once, what lies between them only now and then. */
     reportStep: (step: ExportStep, done: number, total: number) =>
       report({ step, done, total }, { canWait: step === exportProgress.step && done !== 0 && done !== total }),

@@ -8,6 +8,7 @@ import {
   getFileRole,
   toKeywordList,
   findLicenseUrl,
+  parseContributors,
   parsePeople,
   README_NAME,
   RO_CRATE_NAME,
@@ -38,7 +39,7 @@ function getProjectPeople(folder: ProjectFolder) {
   const creators = parsePeople(dataset.creators);
   return {
     creators: creators.length ? creators : folder.researchers.map((name) => ({ name })),
-    contributors: parsePeople(dataset.contributors),
+    contributors: parseContributors(dataset.contributors),
   };
 }
 
@@ -51,7 +52,7 @@ function setProjectDatasetFields(
   root: Node,
   folder: ProjectFolder,
   exportedAt: string,
-  { add, getFreeId, getPersonNode }: CrateGraph,
+  { add, getFreeId, getPersonNode, getContributorNodes }: CrateGraph,
 ): Map<string, { "@id": string }> {
   const dataset = cleanDataset(folder.dataset);
   const { creators, contributors } = getProjectPeople(folder);
@@ -66,7 +67,7 @@ function setProjectDatasetFields(
   root.datePublished = exportedAt;
   root.conformsTo = toRef(PROFILE_URL);
   root.author = creators.map(getPersonNode);
-  if (contributors.length) root.contributor = contributors.map(getPersonNode);
+  if (contributors.length) root.contributor = getContributorNodes(contributors);
   if (keywords.length) root.keywords = keywords.join(", ");
   root.license = dataset.license
     ? add({ "@id": findLicenseUrl(dataset.license) ?? "#lizenz", "@type": "CreativeWork", name: dataset.license })

@@ -569,4 +569,41 @@ export const MIGRATIONS: readonly string[] = [
     WHERE key = 'montage_format' AND json_valid(value) AND json_type(value) = 'object';
   DELETE FROM project_meta WHERE key = 'montage_format';
   `,
+  // 32: Role of a contributor (= „Rolle“): in the text of the contributors a tab now separates the person from the role.
+  // A tab that stood in there before was part of a name and becomes a space, so nobody gets a role they were not given.
+  // Everything else stays as it is. The stage also keeps an older Feldspur from opening the file: it would take the
+  // role for a part of the name.
+  `
+  UPDATE project_meta SET value = json_set(value, '$.contributors', replace(json_extract(value, '$.contributors'), char(9), ' '))
+    WHERE key = 'dataset' AND json_valid(value) AND instr(json_extract(value, '$.contributors'), char(9)) > 0;
+  UPDATE sessions
+    SET dataset = json_set(dataset, '$.contributors', replace(json_extract(dataset, '$.contributors'), char(9), ' '))
+    WHERE json_valid(dataset) AND instr(json_extract(dataset, '$.contributors'), char(9)) > 0;
+  `,
+  // 33: Exports of a session are remembered per folder, not only the last one: whoever goes back to an earlier export
+  // folder finds what lies there still recognised.
+  `
+  CREATE TABLE export_records_by_dir (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    exported_at TEXT NOT NULL,
+    dir TEXT NOT NULL,
+    files TEXT NOT NULL DEFAULT '[]',
+    duration_ms INTEGER NOT NULL,
+    options TEXT NOT NULL DEFAULT '{}',
+    fingerprint TEXT NOT NULL DEFAULT '{}',
+    montage_id TEXT NOT NULL DEFAULT '',
+    took_duration_ms INTEGER,
+    reusable_file_keys TEXT NOT NULL DEFAULT '{}',
+    file_stamps TEXT NOT NULL DEFAULT '{}',
+    is_incomplete INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (session_id, dir)
+  );
+  INSERT INTO export_records_by_dir (session_id, exported_at, dir, files, duration_ms, options, fingerprint, montage_id,
+      took_duration_ms, reusable_file_keys, file_stamps, is_incomplete)
+    SELECT session_id, exported_at, dir, files, duration_ms, options, fingerprint, montage_id, took_duration_ms,
+      reusable_file_keys, file_stamps, is_incomplete
+    FROM export_records;
+  DROP TABLE export_records;
+  ALTER TABLE export_records_by_dir RENAME TO export_records;
+  `,
 ];

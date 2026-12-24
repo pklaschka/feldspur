@@ -108,7 +108,7 @@ export function Metrics(props: {
           <Plural
             comment="Key figures: below the heading when every session is ticked; #: how many sessions"
             value={sessionCount}
-            one="zu # Einsatz"
+            one="zu einem Einsatz"
             other="zu allen # Einsätzen"
           />
         ) : (

@@ -11,7 +11,8 @@ const TEXT_EDITING_KEYS = new Set(["z", "y", "a", "c", "x", "v"]);
 const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
 const TEXT_FIELD_SELECTOR =
   "input:not([type='range'], [type='checkbox'], [type='radio'], [type='button']), textarea, select, [contenteditable]:not([contenteditable='false'])";
-const PRESSABLE_SELECTOR = "button, summary, a[href], [role='button'], [role='switch']";
+const PRESSABLE_SELECTOR =
+  "button, summary, a[href], [role='button'], [role='switch'], input[type='checkbox'], input[type='radio']";
 const isFunctionKey = (key: string) => /^F\d{1,2}$/.test(key);
 
 /**
@@ -19,8 +20,9 @@ const isFunctionKey = (key: string) => /^F\d{1,2}$/.test(key);
  *
  * Never offered: input with a dead key or input method; anything while a dialog of the frame is open (the enlarged
  * picture; Esc closes it there); Esc in full screen, which it leaves; in a text field a key without Ctrl or ⌘ unless
- * it is a function key, and the keys of editing with Ctrl or ⌘ (undo, redo, select all, clipboard); space and Enter on
- * a button, the moving keys on a slider. Everything else is offered.
+ * it is a function key, and the keys of editing with Ctrl or ⌘ (undo, redo, select all, clipboard); Enter on a button,
+ * and space there if the keyboard brought the focus; the moving keys on a slider. Everything else is offered: also
+ * space on a button that was clicked with the mouse, because then it plays and pauses.
  */
 export function isKeyOfferedToApp(event: KeyboardEvent): boolean {
   if (event.isComposing) return false;
@@ -32,7 +34,10 @@ export function isKeyOfferedToApp(event: KeyboardEvent): boolean {
     if (!event.ctrlKey && !event.metaKey) return isFunctionKey(event.key);
     return !TEXT_EDITING_KEYS.has(event.key.toLowerCase());
   }
-  if ((event.key === " " || event.key === "Enter") && target?.closest(PRESSABLE_SELECTOR)) return false;
+  // The viewer's script notes at the root what brought the focus (`noteFocusOrigin` in `viewer/runtime.ts`).
+  const hasPointerFocus = frameDocument?.documentElement.dataset.focusOrigin === "pointer";
+  const isPressingKey = event.key === "Enter" || (event.key === " " && !hasPointerFocus);
+  if (isPressingKey && target?.closest(PRESSABLE_SELECTOR)) return false;
   if (SLIDER_KEYS.has(event.key) && target?.closest("input[type='range']")) return false;
   return true;
 }

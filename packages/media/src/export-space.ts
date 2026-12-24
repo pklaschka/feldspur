@@ -103,7 +103,7 @@ async function readCache(cacheDir: string | undefined): Promise<{ bytes: number;
  * tracks in the working folder. What already lies in the cache counts as reusable; if it is not, the export still ends
  * with an understandable error, only later.
  *
- * @param options.sizeFactor What this computer learned about the estimate; 1 without it.
+ * @param options.sizeFactor What this computer learned about the size of the image; 1 without it.
  */
 export async function getMontageVideoSpaceNeeds(
   sessionTranscript: SessionTranscript,
@@ -111,8 +111,9 @@ export async function getMontageVideoSpaceNeeds(
   options: { format: MontageFormat; deviceTracks: boolean; cacheDir: string | undefined; sizeFactor: number },
 ): Promise<SpaceNeed[]> {
   const shots = planShots(sessionTranscript, options.format.fps);
-  const estimate = estimateMontageBytes(sessionTranscript, options.format, shots);
-  const videoBytes = (estimate.video + (options.deviceTracks ? estimate.deviceTracks : 0)) * options.sizeFactor;
+  const { sizeFactor } = options;
+  const estimate = estimateMontageBytes(sessionTranscript, options.format, { shots, sizeFactor });
+  const videoBytes = estimate.video + (options.deviceTracks ? estimate.deviceTracks : 0);
   const deviceTrackCount = options.deviceTracks ? getDeviceTracks(sessionTranscript, shots).length : 0;
   const trackCount = 1 + (deviceTrackCount >= 2 ? deviceTrackCount : 0);
   const cache = await readCache(options.cacheDir);

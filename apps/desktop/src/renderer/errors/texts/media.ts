@@ -68,6 +68,14 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     }),
     hint: msg`Wähle einen anderen Ordner.`,
   }),
+  "media/export.foreignFileInFolder": ({ folderName, fileName }) => ({
+    title: msg({
+      comment:
+        "{folderName}: name of the folder of this session's export; {fileName}: name of a file the export would write there, but one that the person put there has it already",
+      message: `Im Ordner „${folderName}“ liegt schon eine Datei „${fileName}“, die nicht von Feldspur stammt.`,
+    }),
+    hint: msg`Feldspur überschreibt sie nicht. Benenne sie um oder leg sie woandershin und versuch es noch einmal.`,
+  }),
   "media/export.exportDirMissing": ({ dir: folderPath }) => ({
     title: msg({
       comment: "{folderPath}: path of the export folder",

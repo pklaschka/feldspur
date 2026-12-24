@@ -73,6 +73,9 @@ const COLUMN_NAMES = [
   "Lautstärke im Montagevideo",
 ];
 
+/** What every companion log begins with, by which Feldspur recognizes one in a folder. */
+export const COMPANION_LOG_START = COLUMN_NAMES.slice(0, 3).join(";");
+
 /** The columns on context (issue #108), only if the session has some. */
 const CONTEXT_COLUMN_NAMES = ["Rolle", "Kontext", "Kontext entstanden"];
 

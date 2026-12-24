@@ -5,10 +5,12 @@
  * counts with fixed values.
  */
 import type { ExportSettings } from "@feldspur/core";
-import { toMilliseconds } from "@feldspur/core/time";
+import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
 import {
   countOriginalsBytes,
   getMontageFormat,
+  getMontageRenderWorkSeconds,
+  getPictureScale,
   type MontageFormat,
   type PlannedExportFile,
   type SessionTranscript,
@@ -23,18 +25,31 @@ export interface ExportWorkload {
   checkedBytes: number;
   /** Originals that are copied into the folder; 0 without copies. */
   copiedBytes: number;
+  /** Images of the session transcript and the context, each made into a still. */
+  imageCount: number;
   /** The montage video, if it is rendered; null if it is not chosen or kept in the folder. */
-  montageVideo: { montageDurationMs: number; montageFormat: MontageFormat } | null;
+  montageVideo: {
+    /** The work of rendering it (`getMontageRenderWorkSeconds`). */
+    renderWorkSeconds: number;
+    montageFormat: MontageFormat;
+  } | null;
 }
 
-/** All files besides montage video and copies of the originals, together. */
-const OTHER_FILES_DURATION_MS = toMilliseconds({ seconds: 30 });
+/** All files besides montage video and copies of the originals, together, without the stills in them. */
+const OTHER_FILES_DURATION_MS = toMilliseconds({ seconds: 4 });
+/** Making one still. */
+const STILL_DURATION_MS = toMilliseconds({ milliseconds: 200 });
 /** Reading or copying originals. */
 const ORIGINALS_BYTES_PER_SECOND = 150e6;
-/** Rendering time per montage time for the bar, while this computer has not learned its own. */
+/** Rendering time per second of rendering work for the bar, while this computer has not learned its own. */
 const UNLEARNED_RENDER_RATIO = 0.5;
-/** Only after this long does the speed so far say something about the rest of the montage video. */
-const SPEED_KNOWN_AFTER_DURATION_MS = toMilliseconds({ minutes: 1 });
+/**
+ * Once this much of the rendering work is done, its speed so far says something about the rest. Not a time: a field day
+ * often begins with an hour without video that is rendered within seconds, and promises far too little for the rest.
+ */
+const SPEED_KNOWN_AFTER_WORK_FRACTION = 0.1;
+/** From this much of the rendering work on, only the speed so far counts and no longer what earlier exports taught. */
+const ONLY_SPEED_COUNTS_AFTER_WORK_FRACTION = 0.5;
 
 const getOriginalsDurationMs = (bytes: number) => (bytes / ORIGINALS_BYTES_PER_SECOND) * 1000;
 
@@ -56,19 +71,36 @@ export function getExportWorkload(
         plannedFile.kind === kind && plannedFile.isChosen && (rewriteAll || plannedFile.nextAction === "write"),
     );
   const originalsBytes = countOriginalsBytes(sessionTranscript.input.sources);
+  const montageFormat = getMontageFormat(settings);
   return {
     checkedBytes: originalsBytes,
     copiedBytes: isWritten("originals") ? originalsBytes : 0,
+    imageCount: [...sessionTranscript.entries, ...sessionTranscript.context].reduce(
+      (imageSum, { images }) => imageSum + images.length,
+      0,
+    ),
     montageVideo: isWritten("montageVideo")
-      ? { montageDurationMs: sessionTranscript.plan.durationMs, montageFormat: getMontageFormat(settings) }
+      ? { renderWorkSeconds: getMontageRenderWorkSeconds(sessionTranscript, montageFormat), montageFormat }
       : null,
   };
 }
 
+const getOtherFilesDurationMs = ({ imageCount }: ExportWorkload) =>
+  OTHER_FILES_DURATION_MS + imageCount * STILL_DURATION_MS;
+
+/** A rough duration of rendering for the bar, while this computer has not learned it. */
+const getUnlearnedRenderDurationMs = ({ montageVideo }: ExportWorkload) =>
+  montageVideo
+    ? montageVideo.renderWorkSeconds *
+      SECOND_DURATION_MS *
+      getPictureScale(montageVideo.montageFormat) *
+      UNLEARNED_RENDER_RATIO
+    : 0;
+
 /** How long the montage video takes; 0 if none is rendered, null while this computer has not learned it. */
 function estimateMontageVideoDurationMs({ montageVideo }: ExportWorkload): number | null {
   if (!montageVideo) return 0;
-  return estimateMontageRenderDurationMs(montageVideo.montageDurationMs, montageVideo.montageFormat);
+  return estimateMontageRenderDurationMs(montageVideo.renderWorkSeconds, montageVideo.montageFormat);
 }
 
 /**
@@ -79,7 +111,11 @@ function estimateMontageVideoDurationMs({ montageVideo }: ExportWorkload): numbe
 export function estimateExportDurationMs(exportWorkload: ExportWorkload): number | null {
   const montageVideoDurationMs = estimateMontageVideoDurationMs(exportWorkload);
   if (montageVideoDurationMs === null) return null;
-  return OTHER_FILES_DURATION_MS + getOriginalsDurationMs(exportWorkload.copiedBytes) + montageVideoDurationMs;
+  return (
+    getOtherFilesDurationMs(exportWorkload) +
+    getOriginalsDurationMs(exportWorkload.copiedBytes) +
+    montageVideoDurationMs
+  );
 }
 
 /** Expected duration of each part of an export, for weighting them in the bar; never null, so the bar always moves. */
@@ -87,10 +123,8 @@ function getPartDurationsMs(exportWorkload: ExportWorkload) {
   return {
     originalsCheck: getOriginalsDurationMs(exportWorkload.checkedBytes),
     originalsCopy: getOriginalsDurationMs(exportWorkload.copiedBytes),
-    otherFiles: OTHER_FILES_DURATION_MS,
-    montageVideo:
-      estimateMontageVideoDurationMs(exportWorkload) ??
-      (exportWorkload.montageVideo?.montageDurationMs ?? 0) * UNLEARNED_RENDER_RATIO,
+    otherFiles: getOtherFilesDurationMs(exportWorkload),
+    montageVideo: estimateMontageVideoDurationMs(exportWorkload) ?? getUnlearnedRenderDurationMs(exportWorkload),
   };
 }
 
@@ -111,7 +145,8 @@ const isBeforeWriting = ({ step, exportFiles }: ExportProgress) =>
 /** The share of each part that is done, 0 to 1. */
 function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, number> {
   const { step, done, total, exportFiles } = exportProgress;
-  const stepFraction = total > 0 ? Math.min(1, done / total) : 0;
+  // A montage video whose segments all come from the cache is 0 of 0: nothing is left to render.
+  const stepFraction = total > 0 ? Math.min(1, done / total) : step === "montageVideo" ? 1 : 0;
   const getFileFraction = (kind: "originals" | "montageVideo", ownStep: ExportProgress["step"]) => {
     const filesOfKind = exportFiles?.filter((exportFile) => exportFile.kind === kind) ?? [];
     if (filesOfKind.length > 0 && filesOfKind.every(isExportFileInFolder)) return 1;
@@ -135,6 +170,33 @@ export interface ExportTimeProgress {
 }
 
 /**
+ * How long rendering the rest of the montage video takes: at the beginning by what earlier exports taught, the further
+ * it is the more by the speed of this one.
+ *
+ * @param montageFraction Share of the rendering that is done.
+ * @param elapsedDurationMs How long it has been rendering.
+ * @returns null while neither is known.
+ */
+function getMontageVideoRemainingDurationMs(
+  { montageVideo }: ExportWorkload,
+  { step, total }: ExportProgress,
+  montageFraction: number,
+  elapsedDurationMs: number,
+): number | null {
+  if (!montageVideo || montageFraction === 1) return 0;
+  // While it is rendered, the work that is left is known exactly: segments from the cache are not part of it.
+  const renderWorkSeconds = step === "montageVideo" ? total : montageVideo.renderWorkSeconds;
+  const learnedDurationMs = estimateMontageRenderDurationMs(renderWorkSeconds, montageVideo.montageFormat);
+  if (montageFraction < SPEED_KNOWN_AFTER_WORK_FRACTION)
+    return learnedDurationMs === null ? null : learnedDurationMs * (1 - montageFraction);
+  const durationBySpeedMs = elapsedDurationMs / montageFraction;
+  const speedWeight = Math.min(1, montageFraction / ONLY_SPEED_COUNTS_AFTER_WORK_FRACTION);
+  const wholeDurationMs =
+    durationBySpeedMs * speedWeight + (learnedDurationMs ?? durationBySpeedMs) * (1 - speedWeight);
+  return wholeDurationMs * (1 - montageFraction);
+}
+
+/**
  * How far a running export is.
  *
  * @param montageVideoElapsedDurationMs How long the montage video has been rendering; 0 before it.
@@ -144,7 +206,8 @@ export function getExportTimeProgress(
   exportProgress: ExportProgress,
   montageVideoElapsedDurationMs: number,
 ): ExportTimeProgress {
-  if (exportProgress.step === "finished") return { doneFraction: 1, remainingDurationMs: 0 };
+  const { step, done, total } = exportProgress;
+  if (step === "finished") return { doneFraction: 1, remainingDurationMs: 0 };
   const partDurationsMs = getPartDurationsMs(exportWorkload);
   const partFractions = getPartFractions(exportProgress);
   let totalDurationMs = 0;
@@ -153,26 +216,24 @@ export function getExportTimeProgress(
     totalDurationMs += partDurationsMs[part];
     doneDurationMs += partDurationsMs[part] * partFractions[part];
   }
+  const doneFraction = Math.min(1, doneDurationMs / totalDurationMs);
+  const montageVideoRemainingDurationMs = getMontageVideoRemainingDurationMs(
+    exportWorkload,
+    exportProgress,
+    partFractions.montageVideo,
+    montageVideoElapsedDurationMs,
+  );
+  // Measuring volume levels decodes whole recordings; nobody knows how long the rest of it takes.
+  const isMeasuring = step === "volumeLevelMeasurement" && done < total;
+  if (montageVideoRemainingDurationMs === null || isMeasuring) return { doneFraction, remainingDurationMs: null };
   const getRemainingDurationMs = (part: ExportPart) => partDurationsMs[part] * (1 - partFractions[part]);
-  const montageFraction = partFractions.montageVideo;
-  const getMontageVideoRemainingDurationMs = (): number | null => {
-    if (!exportWorkload.montageVideo || montageFraction === 1) return 0;
-    if (estimateMontageVideoDurationMs(exportWorkload) !== null) return getRemainingDurationMs("montageVideo");
-    // Nothing learned: the speed so far, once it is worth something.
-    if (montageVideoElapsedDurationMs < SPEED_KNOWN_AFTER_DURATION_MS || montageFraction === 0) return null;
-    return (montageVideoElapsedDurationMs * (1 - montageFraction)) / montageFraction;
-  };
-  const montageVideoRemainingDurationMs = getMontageVideoRemainingDurationMs();
   return {
-    doneFraction: Math.min(1, doneDurationMs / totalDurationMs),
-    remainingDurationMs:
-      montageVideoRemainingDurationMs === null
-        ? null
-        : Math.round(
-            montageVideoRemainingDurationMs +
-              getRemainingDurationMs("otherFiles") +
-              getRemainingDurationMs("originalsCopy") +
-              (isBeforeWriting(exportProgress) ? getRemainingDurationMs("originalsCheck") : 0),
-          ),
+    doneFraction,
+    remainingDurationMs: Math.round(
+      montageVideoRemainingDurationMs +
+        getRemainingDurationMs("otherFiles") +
+        getRemainingDurationMs("originalsCopy") +
+        (isBeforeWriting(exportProgress) ? getRemainingDurationMs("originalsCheck") : 0),
+    ),
   };
 }

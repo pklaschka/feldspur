@@ -1,5 +1,5 @@
 /**
- * The record of a session's last export in the project file (`ExportRecord`), kept while an export writes: from the
+ * The record of a session's export into a folder in the project file (`ExportRecord`), kept while an export writes: from the
  * first file on it counts as incomplete, with every file it says what lies in the folder, and only the finished export
  * makes it complete. So neither a cancel nor an error nor a crash leaves a mixed folder as “aktuell” (current), and the
  * next export still knows what it may leave there.
@@ -30,14 +30,13 @@ const EMPTY_FOLDER_STATE: ExportFolderState = {
 /**
  * Keeps the record of one export up to date while it writes.
  *
- * As long as the export writes into another folder than the last one, the record of the last one stays: that folder is
- * untouched and still what it was. Only the finished export takes its place.
+ * An export into another folder than those before leaves their records alone: those folders are untouched and still what
+ * they were (`getExportRecord` goes on naming the last finished one).
  */
 export function createExportRecordSaver(store: ProjectStore, exportStart: ExportStart) {
   const { sessionId, dir, settings, fingerprint, montageId, montageDurationMs } = exportStart;
-  const lastExport = store.getExportRecord(sessionId);
-  const previousExport = lastExport && isSamePath(lastExport.dir, dir) ? lastExport : null;
-  const keepsOtherFolder = lastExport !== null && previousExport === null;
+  const previousExport =
+    store.listExportRecords(sessionId).find((exportRecord) => isSamePath(exportRecord.dir, dir)) ?? null;
   const saveRecord = (
     exportFolderState: ExportFolderState,
     rest: Pick<ExportRecord, "isIncomplete" | "tookDurationMs">,
@@ -45,7 +44,8 @@ export function createExportRecordSaver(store: ProjectStore, exportStart: Export
     store.saveExportRecord({
       sessionId,
       exportedAt: getNowIso(),
-      dir,
+      // As it was spelled the last time: one folder, one record.
+      dir: previousExport?.dir ?? dir,
       durationMs: montageDurationMs,
       options: settings,
       fingerprint,
@@ -56,11 +56,10 @@ export function createExportRecordSaver(store: ProjectStore, exportStart: Export
       reusableFileKeys: exportFolderState.reusableFileKeys,
       fileStamps: exportFolderState.fileStamps,
     });
-  const saveIncomplete = (exportFolderState: ExportFolderState) => {
-    if (!keepsOtherFolder) saveRecord(exportFolderState, { isIncomplete: true, tookDurationMs: null });
-  };
+  const saveIncomplete = (exportFolderState: ExportFolderState) =>
+    saveRecord(exportFolderState, { isIncomplete: true, tookDurationMs: null });
   return {
-    /** The last export if it lies in the same folder, for the exporter: what may be kept, what has to go. */
+    /** The export before in the same folder, for the exporter: what may be kept, what has to go. */
     previousExport,
     /** The first file is about to change: from now on the folder holds an unfinished export. */
     noteWriting: () => saveIncomplete(previousExport ?? EMPTY_FOLDER_STATE),

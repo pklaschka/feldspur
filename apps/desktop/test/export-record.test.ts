@@ -81,7 +81,7 @@ describe("the record of an export that writes", () => {
     expect(store.getExportRecord(sessionId)!.fileStamps).not.toHaveProperty("Einsatz.mp4");
   });
 
-  it("leaves the record alone while an export writes into another folder", () => {
+  it("leaves the record of the folder before alone while an export writes into another one", () => {
     // Given
     finishExport("alt");
     const lastExport = store.getExportRecord(sessionId);
@@ -92,5 +92,11 @@ describe("the record of an export that writes", () => {
     // Then
     expect(exportRecordSaver.previousExport).toBeNull();
     expect(store.getExportRecord(sessionId)).toEqual(lastExport);
+    // And: what lies in the new folder is remembered as unfinished, so the next export can go on there
+    expect(store.listExportRecords(sessionId)[0]).toMatchObject({
+      dir: join(parentDir, "neu"),
+      files: ["Einsatz.docx"],
+      isIncomplete: true,
+    });
   });
 });

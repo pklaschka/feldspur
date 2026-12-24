@@ -5,6 +5,7 @@
  * The profile is deliberately small and described in the handbook (section “Metadaten (RO-Crate)”, `PROFILE_URL`):
  * - The folder is the dataset (`Dataset`) with the researchers' details, period, place and montage ID. Who was present
  *   in the field (= „Dabei waren“) is an `attendee` of the session's event, and a `contributor` unless already an author.
+ *   A contributor's role is a `Role` with `roleName` between the dataset and the person (`getContributorNodes`).
  * - Each file of the export is a `File` with purpose, format and size.
  * - Each source is a `File` with its own identifier `#quelle-…`: it is not in the folder, but carries file name,
  *   short label and SHA-256, so the original can be found and checked. Paths of one's own computer are
@@ -67,7 +68,7 @@ function setSessionDatasetFields(
   root: Node,
   description: ExportDescription,
   exportedAt: string,
-  { add, getPersonNode, getPersonNodes }: CrateGraph,
+  { add, getPersonNode, getPersonNodes, getContributorNodes }: CrateGraph,
 ): void {
   const session = description.session;
   root.name = description.title;
@@ -86,10 +87,7 @@ function setSessionDatasetFields(
   root.author = authors;
   // Whoever was present in the field contributed too (= „Dabei waren“). Authors are not named a second time; that they
   // were present says the event below.
-  const authorIds = new Set(authors.map((author) => author["@id"]));
-  const contributors = getPersonNodes([...description.contributors, ...description.presentPersons]).filter(
-    (contributor) => !authorIds.has(contributor["@id"]),
-  );
+  const contributors = getContributorNodes([...description.contributors, ...description.presentPersons], authors);
   if (contributors.length) root.contributor = contributors;
   // Keywords according to Schema.org custom as one text, separated by commas.
   if (description.keywords.length) root.keywords = description.keywords.join(", ");

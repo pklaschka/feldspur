@@ -18,6 +18,7 @@ import type {
   StaleExportReason,
   LastSessionExport,
   ExportRun,
+  SessionExportEnd,
   SessionExportOutcome,
   SessionExportOverview,
 } from "../src/shared/api.ts";
@@ -43,6 +44,7 @@ const LAST_EXPORT: LastSessionExport = {
   montageId: "FS-53SQ-KK2P-9RTA",
   fileCount: 8,
   totalSizeBytes: 2.1e9,
+  sizeBytesByKind: { sessionTranscript: 18_000 },
   tookDurationMs: 19 * 60_000,
   fileKindsInFolder: ["sessionTranscript", "documentVariables", "companionLog"],
   missingFileNames: [],
@@ -71,27 +73,34 @@ const EXPORT_RUN: ExportRun = {
   projectSessions: null,
 };
 
-const CANCELLED: SessionExportOutcome = { kind: "cancelled", exportFiles: [], targetExportDir: "/Ausgabe" };
+const EXPORT_DIR = "/Volumes/Feld/Ausgabe";
+const START_DEFAULTS = { exportDir: EXPORT_DIR, videoHeight: 720 };
+const CANCELLED: SessionExportOutcome = {
+  kind: "cancelled",
+  exportFiles: [],
+  targetExportDir: EXPORT_DIR,
+  startDefaults: START_DEFAULTS,
+};
 
 describe("the state of the room", () => {
   it("puts the running export first, then nothing to export, then one that stopped", async () => {
     const overview = await getOverview();
     const nothingTimed = { ...overview, exportability: "nothingTimed" as const };
-    expect(getExportRoomState(SESSION_ID, nothingTimed, EXPORT_RUN, CANCELLED).kind).toBe("running");
-    expect(getExportRoomState(SESSION_ID, nothingTimed, null, CANCELLED).kind).toBe("nothingToExport");
-    expect(getExportRoomState(SESSION_ID, overview, EXPORT_RUN, CANCELLED).kind).toBe("running");
-    expect(getExportRoomState(SESSION_ID, overview, null, CANCELLED).kind).toBe("stopped");
-    expect(getExportRoomState(SESSION_ID, overview, null, null).kind).toBe("neverExported");
+    expect(getExportRoomState(SESSION_ID, nothingTimed, EXPORT_RUN, CANCELLED, EXPORT_DIR).kind).toBe("running");
+    expect(getExportRoomState(SESSION_ID, nothingTimed, null, CANCELLED, EXPORT_DIR).kind).toBe("nothingToExport");
+    expect(getExportRoomState(SESSION_ID, overview, EXPORT_RUN, CANCELLED, EXPORT_DIR).kind).toBe("running");
+    expect(getExportRoomState(SESSION_ID, overview, null, CANCELLED, EXPORT_DIR).kind).toBe("stopped");
+    expect(getExportRoomState(SESSION_ID, overview, null, null, EXPORT_DIR).kind).toBe("neverExported");
   });
 
   it("stays in its usual state while another session is exported", async () => {
     const otherRun = { ...EXPORT_RUN, sessionId: "another" };
-    expect(getExportRoomState(SESSION_ID, await getOverview(), otherRun, null).kind).toBe("neverExported");
+    expect(getExportRoomState(SESSION_ID, await getOverview(), otherRun, null, EXPORT_DIR).kind).toBe("neverExported");
   });
 
   it("calls the last export stale once something changed or a file is gone, otherwise current", async () => {
     const getKind = async (lastExport: LastSessionExport) =>
-      getExportRoomState(SESSION_ID, await getOverview({ lastExport }), null, null).kind;
+      getExportRoomState(SESSION_ID, await getOverview({ lastExport }), null, null, EXPORT_DIR).kind;
     expect(await getKind(LAST_EXPORT)).toBe("current");
     expect(await getKind({ ...LAST_EXPORT, staleReasons: [{ kind: "contentChanged" }] })).toBe("stale");
     expect(await getKind({ ...LAST_EXPORT, missingFileNames: ["Viewer.html"] })).toBe("stale");
@@ -153,11 +162,17 @@ describe("the rows of the list of files", () => {
         { kind: "sessionTranscript", name: "a.docx", state: "done", sizeBytes: 18_000 },
         { kind: "montageVideo", name: "a.mp4", state: "failed", sizeBytes: null },
       ],
-      targetExportDir: "/Ausgabe",
+      targetExportDir: EXPORT_DIR,
+      startDefaults: START_DEFAULTS,
     };
     const rows = getExportFileListRows({ kind: "stopped", sessionExportOutcome }, plannedExportFiles);
-    expect(rows.map((row) => row.exportFileProgressMark)).toEqual(["inFolder", "failedToWrite"]);
-    expect(rows.every((row) => row.describesOutcome)).toBe(true);
+    // Then: every kind can still be chosen, and the two the export handled say what became of them
+    expect(rows).toHaveLength(plannedExportFiles.length);
+    expect(rows.every((row) => row.isChoosable)).toBe(true);
+    expect(rows.filter((row) => row.describesOutcome).map((row) => [row.kind, row.exportFileProgressMark])).toEqual([
+      ["sessionTranscript", "inFolder"],
+      ["montageVideo", "failedToWrite"],
+    ]);
   });
 });
 
@@ -300,6 +315,36 @@ describe("the room against the main process", () => {
     expect(cancelExportRun).toHaveBeenCalled();
   });
 
+  it.each`
+    remainingDurationMs | text
+    ${440_000}          | ${"noch etwa 7 Minuten"}
+    ${42_000}           | ${"noch etwa 40 Sekunden"}
+    ${null}             | ${"Restzeit noch unbekannt"}
+  `("says “$text” in the line of the files in the folder", async ({ remainingDurationMs, text }) => {
+    await openRoom({ exportRun: { ...EXPORT_RUN, remainingDurationMs } });
+    const line = [...document.querySelectorAll("main p")].find((note) =>
+      note.textContent?.includes("1 von 3 Dateien liegen im Ordner"),
+    );
+    expect(line?.parentElement?.textContent).toContain(text);
+  });
+
+  it("says that the time at the montage video is a place in the field day", async () => {
+    // Given: the video is rendered up to 11:09 of the session
+    const montagePosition = {
+      part: 230,
+      parts: 631,
+      plainDateTimeMs: Date.UTC(2026, 8, 14, 11, 9),
+      endPlainDateTimeMs: Date.UTC(2026, 8, 14, 13, 45),
+    };
+    const exportProgress = { ...EXPORT_RUN.exportProgress!, montagePosition };
+    // When
+    await openRoom({ exportRun: { ...EXPORT_RUN, exportProgress } });
+    // Then
+    expect(document.querySelector("main")?.textContent).toContain(
+      "Abschnitt 230 von 631 · Stelle im Einsatztag: 11:09 Uhr",
+    );
+  });
+
   it("names the session being exported at the disabled “Ausgeben”", async () => {
     // Given: another session of the project is exported
     const otherSession = PROJECT.sessions.find((session) => session.id !== SESSION_ID)!;
@@ -398,7 +443,7 @@ describe("the room against the main process", () => {
   });
 
   /** An export that failed for lack of space, with what the case says differently. */
-  const createSpaceFailure = (more: Partial<Extract<SessionExportOutcome, { kind: "failed" }>> = {}) =>
+  const createSpaceFailure = (more: Partial<Extract<SessionExportEnd, { kind: "failed" }>> = {}) =>
     ({
       kind: "failed",
       error: {
@@ -412,7 +457,7 @@ describe("the room against the main process", () => {
       targetExportDir: "/Volumes/Feld/Ausgabe",
       missingBytes: 1.2e9,
       ...more,
-    }) as const satisfies SessionExportOutcome;
+    }) as const satisfies SessionExportEnd;
   const getMainText = () => document.querySelector("main")!.textContent.replace(/\s/g, " ");
 
   it("names the system drive when space is missing there, and offers no other folder", async () => {
@@ -475,7 +520,9 @@ describe("the room against the main process", () => {
     });
     await act(settle);
     // Then
-    expect(getMainText()).toContain("Dabei wird aus dem Ordner gelöscht: Montagevideo (2,1 GB).");
+    expect(getMainText()).toContain(
+      "Die nächste Ausgabe löscht die Dateien aus dem Ordner, die kein Häkchen mehr haben: Montagevideo (2,1 GB).",
+    );
     expect(getMainText()).toContain("wird aus dem Ordner gelöscht");
     expect(getMainText()).toContain("Im Ordner fehlt eine Datei der letzten Ausgabe: 2026-09-14_Wochenmarkt.docx");
   });
@@ -511,9 +558,9 @@ describe("the room against the main process", () => {
     const showInFolder = vi.fn(async () => {});
     await openRoom({ sessionExportOverview, sessionExportOutcome: written }, { showInFolder });
     await act(settle);
-    expect(getMainText()).toContain(
-      "Der frühere Ordner Feldtag_2026-09-14_Wochenmarkt liegt noch daneben. Feldspur löscht ihn nicht.",
-    );
+    expect(getMainText()).toContain("Daneben liegt noch der frühere Ordner");
+    expect(getMainText()).toContain("Feldtag_2026-09-14_Wochenmarkt enthält einen älteren Stand.");
+    expect(getMainText()).toContain("Feldspur löscht ihn nicht.");
     // When
     await click(getButton("Früheren Ordner zeigen"));
     // Then

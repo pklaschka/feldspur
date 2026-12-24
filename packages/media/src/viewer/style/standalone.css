@@ -52,6 +52,8 @@
     /* The head: what the head of the app's window says about the session, and whose file this is. */
     & .title {
       flex: none;
+      /* Title, day and place stand on one line of writing; the symbol in the middle of it. */
+      align-items: baseline;
       gap: var(--space-3);
       flex-wrap: wrap;
       row-gap: 0;
@@ -67,6 +69,7 @@
       }
 
       & .symbol {
+        align-self: center;
         inline-size: var(--symbol-size);
         block-size: var(--symbol-size);
         filter: none;

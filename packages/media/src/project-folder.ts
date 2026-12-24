@@ -15,7 +15,7 @@
  */
 import type { DatasetInfo } from "@feldspur/core/model";
 import { MONTAGE_MODES, type MontageMode } from "@feldspur/core/montage";
-import { cleanDataset, DATASET_FIELDS, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
+import { cleanDataset, getEnteredDatasetFields, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
 import { createFieldCalendarSvg, type CalendarMark } from "./field-calendar.ts";
 import type { MontageFormat } from "./layout.ts";
 import {
@@ -27,7 +27,7 @@ import {
 } from "./methods-table.ts";
 import { MONTAGE_MODE_EXPLANATIONS } from "./montage-mode-explanation.ts";
 import { formatPresentPersonNames } from "./present-persons.ts";
-import { README_CSS, formatTableHtml } from "./readme.ts";
+import { F4_IMPORT_TEXT, README_CSS, formatTableHtml } from "./readme.ts";
 import { escapeHtml } from "./xml.ts";
 
 /** Marker in the head of a project folder's LIESMICH: by it Feldspur recognizes its folder again. */
@@ -146,8 +146,7 @@ function formatProjectFileHtml(folder: ProjectFolder): string {
  * metadata it is left out.
  */
 function formatDatasetHtml(folder: ProjectFolder): string {
-  const dataset = cleanDataset(folder.dataset);
-  const entered = DATASET_FIELDS.flatMap(({ key, label }) => (dataset[key] ? [[label, dataset[key]] as const] : []));
+  const entered = getEnteredDatasetFields(folder.dataset);
   if (!entered.length && !folder.roCrate) return "";
   const formatMultilineHtml = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
   const list = entered.length
@@ -202,6 +201,7 @@ ${PROJECT_README_MARK} content="${sessions.length}">
 ${formatDatasetHtml(folder)}
 <h2>Was in diesem Ordner liegt</h2>
 <p>Je Einsatz ein Ordner. Jeder ist für sich vollständig: Er enthält das Einsatztranskript, das Begleitprotokoll und, je nach Auswahl, Montagevideo, Viewer und eine eigene LIESMICH.</p>
+<p>${F4_IMPORT_TEXT}</p>
 ${formatFolderTableHtml(sessions)}
 ${formatProjectFileHtml(folder)}${others}
 <h2>Feldkalender</h2>

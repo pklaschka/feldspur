@@ -11,6 +11,8 @@ export const EXPORT_ERRORS = defineErrors("media/export", {
   nothingTimed: state(),
   projectFileInFolder: state(),
   originalInFolder: state<{ fileName: string }>(),
+  /** A file the export would write lies in the session's folder already, and Feldspur did not write it. */
+  foreignFileInFolder: state<{ folderName: string; fileName: string }>(),
   /** The folder the session's folder goes into is not there (a drive is unplugged). */
   exportDirMissing: outside<{ dir: string }>(),
   /** The session's folder disappeared while the export wrote into it: renamed, moved or deleted. */

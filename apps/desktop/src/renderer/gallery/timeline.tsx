@@ -17,7 +17,7 @@ import { TIMELINE_ANCHOR_STATES } from "./timeline-anchors.tsx";
 import { TIMELINE_DIARY_STATES } from "./timeline-diary.tsx";
 import { DIARY_ENTRY_WITHOUT_SCAN } from "./timeline-diary-fixture.ts";
 import { TIMELINE_DECISION_STATES } from "./timeline-decisions.tsx";
-import { TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
+import { showMeasuringAll, TIMELINE_INSPECTOR_STATES } from "./timeline-inspector.tsx";
 import { TIMELINE_OPEN_WORK_STATES } from "./timeline-open-work.tsx";
 
 const ROOM = `/session/${SESSION_ID}/timeline`;
@@ -103,6 +103,18 @@ const VIEW_WITH_EPISODES: SessionView = {
   episodeEditCount: 1,
 };
 
+/** The same session before its sound tracks are measured: no episodes yet. */
+const VIEW_WITH_PENDING_EPISODES: SessionView = {
+  ...VIEW_WITH_EPISODES,
+  episodes: null,
+  gaps: [],
+  episodeEditCount: 0,
+  analyzedCount: 0,
+};
+
+/** The same session once one recording is measured, and the others are not. */
+const VIEW_WITH_PARTLY_MEASURED_EPISODES: SessionView = { ...VIEW_WITH_EPISODES, analyzedCount: 1 };
+
 /** The 708 files of the large test project by kind: how many, and the device of the fixture they go to. */
 const MANY_FILES_BY_KIND = {
   video: { count: 479, deviceId: "tripod" },
@@ -150,6 +162,27 @@ export const TIMELINE_STATES: GalleryState[] = [
     group: "rooms/timeline",
     title: "Time axis of a session that forms episodes: the episode track with grips, gaps and loud spots",
     render: showApp(ROOM, { getSession: async () => VIEW_WITH_EPISODES }),
+  },
+  {
+    id: "timeline-episodes-pending",
+    group: "rooms/timeline",
+    title: "Time axis of a session that forms episodes: the sound tracks are not measured yet",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITH_PENDING_EPISODES }),
+  },
+  {
+    id: "timeline-episodes-partly-measured",
+    group: "rooms/timeline",
+    title: "Time axis of a session that forms episodes: the first episodes, and recordings not measured yet",
+    render: showApp(ROOM, { getSession: async () => VIEW_WITH_PARTLY_MEASURED_EPISODES }),
+  },
+  {
+    id: "timeline-episodes-measuring",
+    group: "rooms/timeline",
+    title: "Time axis of a session that forms episodes: every file is being measured",
+    render: showAfterSteps(
+      [{ click: "main button[data-measure-all]" }],
+      showMeasuringAll(VIEW_WITH_PENDING_EPISODES, ROOM),
+    ),
   },
   {
     id: "timeline-legend",

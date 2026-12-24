@@ -1,18 +1,17 @@
-import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { useId, type ReactNode, type Ref } from "react";
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
-import type { LastSessionExport, PlannedExportFile, SessionExportOverview } from "../../../../shared/api.ts";
-import { formatBytes, formatDateTime, formatLabelList } from "../../../i18n/index.ts";
+import type { LastSessionExport, SessionExportOverview } from "../../../../shared/api.ts";
+import { formatDateTime } from "../../../i18n/index.ts";
 import { Badge, CommandButton, getTooltipProps, LinkButton, Tooltip } from "../../../ui/index.ts";
 import { formatStaleReason, formatMissingFiles } from "../staleReasonText.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
 import { MontageIdText } from "../MontageIdText.tsx";
-import { EXPORT_FILE_ROWS } from "../exportFileRows.ts";
 import type { ExportRoomActions } from "../exportRoomActions.ts";
 import { isOnlyTextChanged } from "../exportRoomState.ts";
-import { formatEstimatedMinutes } from "../exportTexts.ts";
+import { formatEstimatedDuration } from "../exportTexts.ts";
+import { DeletedFilesNote } from "./DeletedFilesNote.tsx";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";
 import styles from "./LastExportCard.module.css";
 
@@ -117,21 +116,26 @@ function NextExportScopeSentence(props: {
       />
     );
   if (isOnlyTextChanged(lastExport) && isMontageVideoKept(sessionExportOverview)) {
-    const estimatedDuration = formatEstimatedMinutes(
+    const estimatedDuration = formatEstimatedDuration(
       sessionExportOverview.nextExportDurationMs ?? MINUTE_DURATION_MS,
       i18n,
     );
     return (
-      <Trans comment="Room “Ausgabe”, below the montage ID when only text changed; {writtenFileCount}, {fileCount}: numbers of files; {estimatedDuration}: like “1 Minute”">
-        {writtenFileCount} von {fileCount} Dateien werden neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa{" "}
-        {estimatedDuration}.
-      </Trans>
+      <Plural
+        comment="Room “Ausgabe”, below the montage ID when only text changed; #, {fileCount}: how many files are written of how many; {estimatedDuration}: like “1 Minute”"
+        value={writtenFileCount}
+        one={`# von ${fileCount} Dateien wird neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa ${estimatedDuration}.`}
+        other={`# von ${fileCount} Dateien werden neu geschrieben, das Montagevideo bleibt liegen. Dauert etwa ${estimatedDuration}.`}
+      />
     );
   }
   return (
-    <Trans comment="Room “Ausgabe”, below the montage ID of a stale export; {writtenFileCount}, {fileCount}: numbers of files">
-      {writtenFileCount} von {fileCount} Dateien werden neu geschrieben.
-    </Trans>
+    <Plural
+      comment="Room “Ausgabe”, below the montage ID of a stale export; #, {fileCount}: how many files are written of how many"
+      value={writtenFileCount}
+      one={`# von ${fileCount} Dateien wird neu geschrieben.`}
+      other={`# von ${fileCount} Dateien werden neu geschrieben.`}
+    />
   );
 }
 
@@ -143,7 +147,8 @@ function NextExportScopeSentence(props: {
 function RewriteAllLink(props: { renderDurationMs: number | null; isDisabled: boolean; onRewriteAll: () => void }) {
   const { i18n, t } = useLingui();
   const tooltipId = useId();
-  const rewriteDuration = props.renderDurationMs === null ? null : formatEstimatedMinutes(props.renderDurationMs, i18n);
+  const rewriteDuration =
+    props.renderDurationMs === null ? null : formatEstimatedDuration(props.renderDurationMs, i18n);
   return (
     <>
       <LinkButton disabled={props.isDisabled} onClick={props.onRewriteAll} {...getTooltipProps(tooltipId, true)}>
@@ -164,37 +169,6 @@ function RewriteAllLink(props: { renderDurationMs: number | null; isDisabled: bo
             })}
       </Tooltip>
     </>
-  );
-}
-
-/** The copies of the originals as the sentence on what is deleted names them: never the originals themselves. */
-const COPIES_OF_ORIGINALS_TEXT = msg({
-  comment: "Room “Ausgabe”, in the list of what the next export deletes from the folder",
-  message: "Kopien der Originale und der Projektdatei",
-});
-
-/**
- * What the next export deletes from the folder because it is no longer chosen, with its size; nothing while it deletes
- * nothing.
- */
-function DeletedFilesNote(props: { plannedExportFiles: readonly PlannedExportFile[] }) {
-  const { i18n, t } = useLingui();
-  const deletedFiles = props.plannedExportFiles.filter(({ nextAction }) => nextAction === "remove");
-  if (deletedFiles.length === 0) return null;
-  const deletedFileList = formatLabelList(
-    deletedFiles.map(({ kind }) => t(kind === "originals" ? COPIES_OF_ORIGINALS_TEXT : EXPORT_FILE_ROWS[kind].name)),
-    i18n.locale,
-  );
-  const deletedSize = formatBytes(
-    deletedFiles.reduce((byteSum, { sizeBytes }) => byteSum + (sizeBytes ?? 0), 0),
-    i18n.locale,
-  );
-  return (
-    <p className={styles.deletedFilesNote}>
-      <Trans comment="Room “Ausgabe”, card “Letzte Ausgabe”, above “Erneut ausgeben”; {deletedFileList}: names of files like “Montagevideo und Viewer”; {deletedSize}: like “2,1 GB”">
-        Dabei wird aus dem Ordner gelöscht: {deletedFileList} ({deletedSize}).
-      </Trans>
-    </p>
   );
 }
 

@@ -1,6 +1,6 @@
 /**
- * One row of a list of people (`PeopleField.tsx`): name, ORCID iD, the button that removes the row, and below it what
- * is wrong with the row. The ORCID field, the button and the sentence stand here together because they exist only as
+ * One row of a list of people (`PeopleField.tsx`): name, for contributors the role, ORCID iD, the button that removes the row, and below it what
+ * is wrong with the row. The fields, the button and the sentence stand here together because they exist only as
  * parts of the row and share its stylesheet.
  */
 import type { I18n } from "@lingui/core";
@@ -20,6 +20,8 @@ interface PersonRowProps {
   personProblem: PersonProblem | null;
   /** The one empty row of an empty list stays; it has no button. */
   isRemovable: boolean;
+  /** Whether the row has a field for the role in which the person contributed. */
+  hasContributorRole?: boolean;
   /** Shown in the empty name field of an empty list (“niemand eingetragen”). */
   placeholder?: string;
   onEdit: (changedFields: Partial<PersonDraft>) => void;
@@ -31,15 +33,15 @@ interface PersonRowProps {
 }
 
 /**
- * One person in a list of people: the fields for name and ORCID iD, the button that removes the row, and below them
- * what is wrong with the row. Says what is wrong once the focus leaves the row, aloud as well.
+ * One person in a list of people: the fields for name, role (contributors only) and ORCID iD, the button that removes
+ * the row, and below them what is wrong with the row. Says what is wrong once the focus leaves the row, aloud as well.
  */
 export function PersonRow(props: PersonRowProps) {
   const { i18n, t } = useLingui();
   const problemId = useId();
   const { personDraft, personProblem } = props;
   const personNumber = props.personIndex + 1;
-  const isNameWrong = personProblem === "nameless";
+  const isNameWrong = personProblem === "nameless" || personProblem === "roleNameless";
   const isOrcidWrong = personProblem === "form" || personProblem === "checksum";
   return (
     <div
@@ -64,6 +66,14 @@ export function PersonRow(props: PersonRowProps) {
           onChange={(event) => props.onEdit({ name: event.target.value })}
           onKeyDown={props.onKeyDown}
         />
+        {props.hasContributorRole && (
+          <ContributorRoleInput
+            personNumber={personNumber}
+            contributorRole={personDraft.contributorRole}
+            onChange={(contributorRole) => props.onEdit({ contributorRole })}
+            onKeyDown={props.onKeyDown}
+          />
+        )}
         <OrcidInput
           personNumber={personNumber}
           orcid={personDraft.orcid}
@@ -88,6 +98,38 @@ export function PersonRow(props: PersonRowProps) {
 function announcePersonProblem(personDraft: PersonDraft, i18n: I18n) {
   const problemOnLeave = findPersonProblem(personDraft);
   if (problemOnLeave) announce(i18n._(PERSON_PROBLEM_TEXT[problemOnLeave]));
+}
+
+/**
+ * The field for the role in which a contributor contributed (“Seminarleitung”), named with the person's place in the
+ * list: free text, may stay empty.
+ */
+function ContributorRoleInput(props: {
+  /** The person's place in the list, from 1. */
+  personNumber: number;
+  contributorRole: string;
+  onChange: (contributorRole: string) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+}) {
+  const { t } = useLingui();
+  const { personNumber } = props;
+  return (
+    <TextInput
+      className={styles.contributorRoleInput}
+      aria-label={t({
+        comment: "People of a dataset: name of the input for the role in which a contributor contributed",
+        message: `Person ${personNumber}: Rolle`,
+      })}
+      autoComplete="off"
+      placeholder={t({
+        comment: "People of a dataset: placeholder of the input for a contributor's role, e.g. “Seminarleitung”",
+        message: "Rolle",
+      })}
+      value={props.contributorRole}
+      onChange={(event) => props.onChange(event.target.value)}
+      onKeyDown={props.onKeyDown}
+    />
+  );
 }
 
 /**

@@ -4,12 +4,12 @@
  * under construction with its head, and the software that made it.
  */
 
-import type { DatasetPerson } from "./dataset.ts";
+import type { DatasetContributor, DatasetPerson } from "./dataset.ts";
 
 /** Address of the profile: the handbook section that describes it (persistent address). */
 export const PROFILE_URL = "https://purl.archive.org/feldspur#sec-ro-crate";
 /** Version of the profile; increases when what Feldspur writes into it changes. */
-const PROFILE_VERSION = "1.1";
+const PROFILE_VERSION = "1.2";
 
 /**
  * What stands in place of the license as long as none is entered: RO-Crate requires the field, Feldspur does not guess
@@ -113,7 +113,43 @@ export function createGraph(namedPeople: readonly DatasetPerson[] = []) {
   const getPersonNodes = (persons: readonly DatasetPerson[]) => [
     ...new Map(persons.map(getPersonNode).map((personRef) => [personRef["@id"], personRef])).values(),
   ];
-  return { graph, add, getFreeId, getPersonNode, getPersonNodes };
+  /**
+   * References to what stands under `contributor`. A contributor without a role is the person itself. With a role it is
+   * a node of type `Role` in between, as Schema.org describes it (https://schema.org/Role): it carries the `roleName`
+   * and repeats the property `contributor`, which leads on to the person. That way `name` of the person stays the bare
+   * name, and the role holds for this dataset only, not for the person everywhere (as `jobTitle` would).
+   *
+   * @param authorRefs The authors. They are not named a second time as contributors, unless with a role: that is said
+   *   nowhere else.
+   */
+  const getContributorNodes = (
+    contributors: readonly DatasetContributor[],
+    authorRefs: readonly { "@id": string }[] = [],
+  ) => {
+    const named = contributors.map(({ contributorRole, ...person }) => ({
+      contributorRole,
+      person,
+      personRef: getPersonNode(person),
+    }));
+    const saidElsewhereIds = new Set([
+      ...authorRefs.map((authorRef) => authorRef["@id"]),
+      ...named.flatMap(({ contributorRole, personRef }) => (contributorRole ? [personRef["@id"]] : [])),
+    ]);
+    const contributorRefs = named.flatMap(({ contributorRole, person, personRef }) => {
+      if (!contributorRole) return saidElsewhereIds.has(personRef["@id"]) ? [] : [personRef];
+      return [
+        add({
+          "@id": getFreeId(`#mitwirkung-${toSlug(person.name)}`),
+          "@type": "Role",
+          name: `${contributorRole}: ${person.name}`,
+          roleName: contributorRole,
+          contributor: personRef,
+        }),
+      ];
+    });
+    return [...new Map(contributorRefs.map((contributorRef) => [contributorRef["@id"], contributorRef])).values()];
+  };
+  return { graph, add, getFreeId, getPersonNode, getPersonNodes, getContributorNodes };
 }
 
 /**

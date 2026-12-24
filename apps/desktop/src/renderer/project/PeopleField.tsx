@@ -1,8 +1,8 @@
 /**
- * List of people for “Urheber*innen” and “Mitwirkende” of a dataset: one row per person with name and ORCID iD
- * (`PersonRow.tsx`), and below the rows “Person aus „Forschende“ hinzufügen” (`AddPersonArea.tsx`): a menu with the
+ * List of people for “Urheber*innen” and “Mitwirkende” of a dataset: one row per person with name and ORCID iD, for
+ * contributors with their role as well (`PersonRow.tsx`), and below the rows “Person aus „Forschende“ hinzufügen” (`AddPersonArea.tsx`): a menu with the
  * project's researchers, which takes over name and ORCID iD, and with the way to type in someone else. Saved is a text
- * with one person per line (`formatPeople` writes it, `parsePeople` reads it, both in `packages/media/src/dataset.ts`);
+ * with one person per line (`formatContributors` writes it, `parseContributors` reads it, both in `packages/media/src/dataset.ts`);
  * rows without a name are dropped.
  *
  * The ORCID iD is optional. If its form does not fit, the row says so once it is left, and the iD stays out of the
@@ -31,6 +31,8 @@ export interface PeopleFieldProps {
   hint?: ReactNode;
   /** The people as text, one per line. */
   peopleText: string | undefined;
+  /** Whether each row has a field for the role in which the person contributed (“Mitwirkende”). */
+  hasContributorRoles?: boolean;
   /** Called with the new text; `isComplete` is true when the change is finished by itself (a removed row). */
   onChange: (peopleText: string, isComplete: boolean) => void;
   /** In a session's details: the people of the project as text; they apply as long as nobody is entered here. */
@@ -82,6 +84,7 @@ export function PeopleField(props: PeopleFieldProps) {
             personDraft={personDraft}
             personProblem={typedRowIndex === personIndex ? null : findPersonProblem(personDraft)}
             isRemovable={personDrafts.length > 0}
+            hasContributorRole={props.hasContributorRoles}
             placeholder={personDrafts.length === 0 ? t(NOBODY) : undefined}
             onEdit={(changedFields) => editPerson(personIndex, changedFields)}
             onKeyDown={handleKeyDownAt(personIndex)}

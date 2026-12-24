@@ -365,30 +365,34 @@ export const audioAnalysis = sqliteTable("audio_analysis", {
   analyzedAt: text("analyzed_at").notNull(),
 });
 
-/** Last export per session: where, which files, with which settings and with which fingerprint. */
-export const exportRecords = sqliteTable("export_records", {
-  sessionId: text("session_id")
-    .primaryKey()
-    .references(() => sessions.id, { onDelete: "cascade" }),
-  exportedAt: text("exported_at").notNull(),
-  dir: text("dir").notNull(),
-  files: json<string[]>("files")
-    .notNull()
-    .default(sql`'[]'`),
-  durationMs: integer("duration_ms").notNull(),
-  options: json<ExportSettings>("options")
-    .notNull()
-    .default(sql`'{}'`),
-  fingerprint: json<ExportFingerprint>("fingerprint")
-    .notNull()
-    .default(sql`'{}'`),
-  montageId: text("montage_id").notNull().default(""),
-  tookDurationMs: integer("took_duration_ms"),
-  reusableFileKeys: json<ReusableFileKeys>("reusable_file_keys")
-    .notNull()
-    .default(sql`'{}'`),
-  fileStamps: json<Record<string, string>>("file_stamps")
-    .notNull()
-    .default(sql`'{}'`),
-  isIncomplete: bool("is_incomplete").notNull().default(false),
-});
+/** Last export per session and folder: which files, with which settings and with which fingerprint. */
+export const exportRecords = sqliteTable(
+  "export_records",
+  {
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => sessions.id, { onDelete: "cascade" }),
+    exportedAt: text("exported_at").notNull(),
+    dir: text("dir").notNull(),
+    files: json<string[]>("files")
+      .notNull()
+      .default(sql`'[]'`),
+    durationMs: integer("duration_ms").notNull(),
+    options: json<ExportSettings>("options")
+      .notNull()
+      .default(sql`'{}'`),
+    fingerprint: json<ExportFingerprint>("fingerprint")
+      .notNull()
+      .default(sql`'{}'`),
+    montageId: text("montage_id").notNull().default(""),
+    tookDurationMs: integer("took_duration_ms"),
+    reusableFileKeys: json<ReusableFileKeys>("reusable_file_keys")
+      .notNull()
+      .default(sql`'{}'`),
+    fileStamps: json<Record<string, string>>("file_stamps")
+      .notNull()
+      .default(sql`'{}'`),
+    isIncomplete: bool("is_incomplete").notNull().default(false),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.dir] })],
+);

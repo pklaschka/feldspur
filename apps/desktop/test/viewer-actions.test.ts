@@ -383,6 +383,19 @@ describe("Viewer: buttons « » and the timeline", () => {
     expect(getCurrentLineIndexes()).toEqual(["2"]);
   });
 
+  it.each`
+    lineSecondsList | sentence
+    ${[60]}         | ${"1 Zeile ist ausgeblendet."}
+    ${[60, 120]}    | ${"2 Zeilen sind ausgeblendet."}
+  `(
+    "says “$sentence” when their kind is hidden",
+    ({ lineSecondsList, sentence }: { lineSecondsList: number[]; sentence: string }) => {
+      showViewer("realtime", {}, lineSecondsList);
+      document.querySelector<HTMLInputElement>('#chips input[data-k="line"]')!.click();
+      expect(getElement("filtered-text").textContent).toBe(sentence);
+    },
+  );
+
   it("shows the speed with a decimal place", () => {
     const { viewer } = showViewer();
     expect(getElement("rate").textContent).toBe("Tempo 1,0×");
@@ -483,6 +496,18 @@ describe("Viewer: time of day field", () => {
     // Then: the first click selects all, a second one only places the caret
     expect(clickIntoField()).toEqual([0, 8]);
     expect(clickIntoField()).toEqual([3, 3]);
+    // And: after a jump the field is full again, so the next click selects all once more
+    typePlainTime("1005");
+    expect(clickIntoField()).toEqual([0, 8]);
+  });
+
+  it("takes back the message about a wrong time once the next one is right", () => {
+    showViewer();
+    typePlainTime("17");
+    expect(getToastText()).toBe("Der Einsatz läuft von 09:57 bis 12:27.");
+    typePlainTime("12");
+    expect(getToastText()).toBe("");
+    expect(getPlainTimeField().value).toBe("12:00:00");
   });
 
   it("plays and pauses with space, and shows the running time until someone types again", () => {
@@ -840,6 +865,80 @@ describe("Viewer in the app: folded search", () => {
     searchQuery.dispatchEvent(new Event("search", { bubbles: true }));
     await vi.waitFor(() => expect(searchField.hidden).toBe(true));
     expect(document.activeElement).toBe(getElement("search-button"));
+  });
+});
+
+describe("Viewer: space on a control", () => {
+  it.each`
+    focusedBy     | selector         | isPlaying
+    ${"pointer"}  | ${"#next-line"}  | ${true}
+    ${"pointer"}  | ${"#rate"}       | ${true}
+    ${"pointer"}  | ${"#follow"}     | ${true}
+    ${"pointer"}  | ${".lane .solo"} | ${true}
+    ${"keyboard"} | ${"#next-line"}  | ${false}
+    ${"keyboard"} | ${"#rate"}       | ${false}
+    ${"keyboard"} | ${"#follow"}     | ${false}
+    ${"keyboard"} | ${".lane .solo"} | ${false}
+  `("$selector, focused by $focusedBy: the video plays: $isPlaying", ({ focusedBy, selector, isPlaying }) => {
+    const { video } = showViewer();
+    const control = document.querySelector<HTMLElement>(selector)!;
+    // Given
+    if (focusedBy === "pointer") control.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    else pressKey("Tab");
+    control.focus();
+    // When
+    const isTaken = pressKey(" ");
+    // Then: the video has the key, or it is left to the browser, which presses the control
+    expect(!video.paused).toBe(isPlaying);
+    expect(isTaken).toBe(isPlaying);
+    // And: Firefox presses a button only when the key comes up
+    const keyUp = new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true });
+    control.dispatchEvent(keyUp);
+    expect(keyUp.defaultPrevented).toBe(isPlaying);
+  });
+});
+
+describe("Viewer: closing a dialog beside it", () => {
+  const INSIDE = 300;
+  const BESIDE = 10;
+  it.each`
+    pressedAt | releasedAt | isOpen   | what
+    ${BESIDE} | ${BESIDE}  | ${false} | ${"a click beside it"}
+    ${INSIDE} | ${BESIDE}  | ${true}  | ${"text marked and let go beside it"}
+    ${BESIDE} | ${INSIDE}  | ${true}  | ${"pressed beside it, let go inside"}
+    ${INSIDE} | ${INSIDE}  | ${true}  | ${"a click on its own edge"}
+  `("$what: open afterwards: $isOpen", ({ pressedAt, releasedAt, isOpen }) => {
+    showViewer();
+    const dialog = getElement<HTMLDialogElement>("lightbox");
+    vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(new DOMRect(200, 200, 400, 400));
+    dialog.showModal();
+    // When: the browser reports press and release at different places as a click on the dialog itself
+    dialog.dispatchEvent(new MouseEvent("pointerdown", { clientX: pressedAt, clientY: pressedAt }));
+    dialog.dispatchEvent(new MouseEvent("click", { clientX: releasedAt, clientY: releasedAt }));
+    // Then
+    expect(dialog.open).toBe(isOpen);
+  });
+});
+
+describe("Viewer: full screen on a phone", () => {
+  it.each`
+    montage               | width   | height  | isLocked
+    ${"wider than tall"}  | ${1920} | ${1080} | ${true}
+    ${"taller than wide"} | ${1080} | ${1920} | ${false}
+  `("turns to landscape for a montage $montage: $isLocked", async ({ width, height, isLocked }) => {
+    // Given: a phone that refuses, as one with the rotation lock or an iPhone may; that must stay without consequence
+    const lock = vi.fn(() => Promise.reject(new DOMException("refused", "NotSupportedError")));
+    vi.stubGlobal("screen", { orientation: { lock } });
+    const { viewer, video } = showViewer();
+    Object.assign(video, { videoWidth: width, videoHeight: height });
+    getElement("video-stage").requestFullscreen = () => Promise.resolve();
+    // When
+    viewer.run("toggleFullscreen");
+    await Promise.resolve();
+    // Then
+    await Promise.resolve();
+    expect(lock.mock.calls).toEqual(isLocked ? [["landscape"]] : []);
+    expect(getToastText()).toBe("");
   });
 });
 

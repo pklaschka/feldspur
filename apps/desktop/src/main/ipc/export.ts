@@ -172,10 +172,17 @@ function registerProjectExportDefaultsIpc(): void {
     setProjectExportDefaults(requireStore(), patch),
   );
   handle(IPC.chooseExportDir, () => askForExportDir(requireStore(), "useThisFolder"));
-  handle(IPC.getMontageVideoBytesPerHour, () =>
-    estimateMontageBytesPerHour(getMontageFormat(getProjectExportDefaults(requireStore())), getSizeFactor()),
-  );
+  handle(IPC.getMontageVideoBytesPerHour, () => {
+    const montageFormat = getMontageFormat(getProjectExportDefaults(requireStore()));
+    return estimateMontageBytesPerHour(montageFormat, getSizeFactor(montageFormat.quality));
+  });
 }
+
+/** The export of a session into the folder `dir`, as the project remembers it. */
+const findExportRecordOfDir = (sessionId: string, dir: string) =>
+  requireStore()
+    .listExportRecords(sessionId)
+    .find((exportRecord) => exportRecord.dir === dir);
 
 /** One session: what the rooms show of it, the export itself and its files. */
 function registerSessionExportIpc(): void {
@@ -186,19 +193,19 @@ function registerSessionExportIpc(): void {
     getSessionExportOverview(requireStore(), sessionId),
   );
   handle(IPC.getExportStatus, (_event, sessionId: string) => getExportStatus(requireStore(), sessionId));
-  handle(IPC.openExportFile, async (_event, sessionId: string, exportFileKind: ExportFileKind) => {
-    // Only files that belong to this export: the name comes from the export record, never a free path.
-    const lastExport = requireStore().getExportRecord(sessionId);
-    const fileName = lastExport?.files.find((name) => getExportFileKind(name) === exportFileKind);
-    if (!lastExport || !fileName) return false;
-    const path = join(lastExport.dir, fileName);
+  handle(IPC.openExportFile, async (_event, sessionId: string, dir: string, exportFileKind: ExportFileKind) => {
+    // Only files that belong to an export: folder and name come from the export records, never a free path.
+    const exportRecord = findExportRecordOfDir(sessionId, dir);
+    const fileName = exportRecord?.files.find((name) => getExportFileKind(name) === exportFileKind);
+    if (!exportRecord || !fileName) return false;
+    const path = join(exportRecord.dir, fileName);
     if (!existsSync(path)) return false;
     return (await shell.openPath(path)) === "";
   });
-  handle(IPC.showSessionExportDir, async (_event, sessionId: string) => {
-    const dir = requireStore().getExportRecord(sessionId)?.dir;
-    if (!dir || !existsSync(dir)) return false;
-    return (await shell.openPath(dir)) === "";
+  handle(IPC.showSessionExportDir, async (_event, sessionId: string, dir: string) => {
+    const exportRecord = findExportRecordOfDir(sessionId, dir);
+    if (!exportRecord || !existsSync(exportRecord.dir)) return false;
+    return (await shell.openPath(exportRecord.dir)) === "";
   });
   handle(IPC.exportSession, (event, sessionId: string, request: SessionExportRequest) =>
     exportSessionAsRequested(event.sender, sessionId, request),

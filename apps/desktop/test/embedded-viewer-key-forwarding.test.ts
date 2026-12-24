@@ -18,6 +18,7 @@ const FOCUS_PLACES = {
   plainTimeField: '<input type="text">',
   button: '<button type="button">Abspielen</button>',
   switchButton: '<button type="button" role="switch">läuft mit</button>',
+  checkbox: '<input type="checkbox">',
   slider: '<input type="range">',
 } as const satisfies Record<string, string>;
 
@@ -42,6 +43,7 @@ function isOffered(focusPlace: keyof typeof FOCUS_PLACES, key: string, modifiers
 
 afterEach(() => {
   document.body.innerHTML = "";
+  delete document.documentElement.dataset.focusOrigin;
 });
 
 describe("keys inside the embedded viewer: what is offered to the app", () => {
@@ -74,11 +76,24 @@ describe("keys inside the embedded viewer: what is offered to the app", () => {
     ${"button"}         | ${"e"}          | ${{}}                                | ${true}
     ${"button"}         | ${"ArrowRight"} | ${{}}                                | ${true}
     ${"switchButton"}   | ${" "}          | ${{}}                                | ${false}
+    ${"checkbox"}       | ${" "}          | ${{}}                                | ${false}
     ${"slider"}         | ${"ArrowRight"} | ${{}}                                | ${false}
     ${"slider"}         | ${"ArrowUp"}    | ${{}}                                | ${false}
     ${"slider"}         | ${"m"}          | ${{}}                                | ${true}
   `("$key at $focusPlace with $modifiers: offered $offered", ({ focusPlace, key, modifiers, offered }) => {
     expect(isOffered(focusPlace, key, modifiers)).toBe(offered);
+  });
+
+  it.each`
+    focusPlace        | key        | offered
+    ${"button"}       | ${" "}     | ${true}
+    ${"switchButton"} | ${" "}     | ${true}
+    ${"checkbox"}     | ${" "}     | ${true}
+    ${"button"}       | ${"Enter"} | ${false}
+    ${"searchField"}  | ${" "}     | ${false}
+  `("$key at $focusPlace after a mouse click: offered $offered", ({ focusPlace, key, offered }) => {
+    document.documentElement.dataset.focusOrigin = "pointer";
+    expect(isOffered(focusPlace, key)).toBe(offered);
   });
 
   it("offers nothing while text is being composed (dead key, input method)", () => {

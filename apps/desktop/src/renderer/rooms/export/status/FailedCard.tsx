@@ -1,7 +1,7 @@
 import { restoreFromWire } from "@feldspur/core/errors";
 import { isExportFileInFolder } from "@feldspur/media/export-files";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { ProjectExportDefaults, SessionExportOutcome } from "../../../../shared/api.ts";
 import { ErrorNote, getShownError } from "../../../errors/index.ts";
 import { formatBytes } from "../../../i18n/index.ts";
@@ -39,10 +39,10 @@ function WrittenFilesNote(props: { failedOutcome: FailedOutcome }) {
         </Trans>
       ) : (
         <Plural
-          comment="Room “Ausgabe”, card of a failed export; #: number of files of the export; {writtenFileCount}: how many were written"
-          value={fileCount}
-          one={`${writtenFileCount} von # Datei liegt schon im Ordner und bleibt dort. Am Projekt hat sich nichts geändert.`}
-          other={`${writtenFileCount} von # Dateien liegen schon im Ordner und bleiben dort. Am Projekt hat sich nichts geändert.`}
+          comment="Room “Ausgabe”, card of a failed export; #, {fileCount}: how many files were written of how many"
+          value={writtenFileCount}
+          one={`# von ${fileCount} Dateien liegt schon im Ordner. Am Projekt hat sich nichts geändert.`}
+          other={`# von ${fileCount} Dateien liegen schon im Ordner. Am Projekt hat sich nichts geändert.`}
         />
       )}
     </StatusCardNote>
@@ -61,14 +61,17 @@ export function FailedCard(props: {
   isExportBlocked: boolean;
   /** Why no export can start while another session is being exported; `undefined`: none is. */
   exportBlockedReason: string | undefined;
+  /** What the next attempt deletes from the folder; nothing while it deletes nothing. */
+  deletedFilesNote: ReactNode;
   actions: ExportRoomActions;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { failedOutcome, projectExportDefaults } = props;
+  const repeatedRequest = getRepeatedRequest(failedOutcome, projectExportDefaults);
   const exportFailureDiagnosis = diagnoseExportFailure(
     failedOutcome.error,
     // After “Dieses Mal in 540p ausgeben” the next smaller one is 360p.
-    failedOutcome.overrides?.videoHeight ?? projectExportDefaults.videoHeight,
+    repeatedRequest.overrides?.videoHeight ?? projectExportDefaults.videoHeight,
     projectExportDefaults.video,
   );
   return (
@@ -89,13 +92,14 @@ export function FailedCard(props: {
         <ErrorNote error={restoreFromWire(failedOutcome.error)} isInsideAlert />
       )}
       <WrittenFilesNote failedOutcome={failedOutcome} />
+      {props.deletedFilesNote}
       <StatusCardActions>
         {exportFailureDiagnosis.remedies.map((remedy, remedyIndex) => (
           <RemedyButton
             key={remedy}
             remedy={remedy}
             isMain={remedyIndex === 0}
-            repeatedRequest={getRepeatedRequest(failedOutcome)}
+            repeatedRequest={repeatedRequest}
             exportFailureDiagnosis={exportFailureDiagnosis}
             projectExportDefaults={projectExportDefaults}
             isExportBlocked={props.isExportBlocked}

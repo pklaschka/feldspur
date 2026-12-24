@@ -1,0 +1,8 @@
+/* The note on the last export in another folder (`ExportElsewhereNote.tsx`). */
+@layer app {
+  .exportElsewhereNote {
+    font-size: var(--text-small);
+    /* Paths have no spaces to break at. */
+    overflow-wrap: anywhere;
+  }
+}

@@ -7,8 +7,10 @@ import { showApp } from "./acting.tsx";
 import {
   createExportFiles,
   createWireError,
+  createPlannedExportFiles,
   CURRENT_OVERVIEW,
   EXPORT_DIR,
+  EXPORT_ELSEWHERE,
   HELD,
   SESSION_EXPORT_DIR,
   WRITTEN,
@@ -38,6 +40,35 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
         exportFiles: createExportFiles(3, "failed"),
         targetExportDir: EXPORT_DIR,
       },
+    }),
+  },
+  {
+    id: "export-cancelled-choice-changed",
+    group: "rooms/export",
+    title: "Ausgabe: cancelled, a file written before is no longer chosen",
+    render: showRoom({
+      projectExportDefaults: { readme: false },
+      sessionExportOverview: {
+        plannedExportFiles: createPlannedExportFiles([]).map((plannedExportFile) =>
+          plannedExportFile.kind === "readme"
+            ? { ...plannedExportFile, isChosen: false, nextAction: "remove" }
+            : plannedExportFile,
+        ),
+      },
+      sessionExportOutcome: {
+        kind: "cancelled",
+        exportFiles: createExportFiles(6, "failed"),
+        targetExportDir: EXPORT_DIR,
+      },
+    }),
+  },
+  {
+    id: "export-into-other-folder",
+    group: "rooms/export",
+    title: "Ausgabe: just finished into another folder this one time",
+    render: showRoom({
+      sessionExportOverview: { ...CURRENT_OVERVIEW, lastExport: null, lastExportElsewhere: EXPORT_ELSEWHERE },
+      sessionExportOutcome: { ...WRITTEN, dir: EXPORT_ELSEWHERE.dir },
     }),
   },
   {
@@ -72,6 +103,23 @@ export const ENDED_EXPORT_STATES: readonly GalleryState[] = [
       sessionExportOutcome: {
         kind: "failed",
         error: createWireError("media/write-check.noWriteAccess", { dir: SESSION_EXPORT_DIR }),
+        exportFiles: [],
+        targetExportDir: EXPORT_DIR,
+        missingBytes: null,
+      },
+    }),
+  },
+  {
+    id: "export-failed-foreign-file",
+    group: "rooms/export",
+    title: "Ausgabe: stopped before writing, because a file of the person's own has the name of one it would write",
+    render: showRoom({
+      sessionExportOutcome: {
+        kind: "failed",
+        error: createWireError("media/export.foreignFileInFolder", {
+          folderName: "2026-09-14_Wochenmarkt",
+          fileName: "LIESMICH.html",
+        }),
         exportFiles: [],
         targetExportDir: EXPORT_DIR,
         missingBytes: null,

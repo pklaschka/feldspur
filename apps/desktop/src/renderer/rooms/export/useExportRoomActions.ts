@@ -4,7 +4,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { getHandbookSectionUrl } from "../../../shared/handbook.ts";
-import type { SessionExportOverview } from "../../../shared/api.ts";
+import type { LastSessionExport, ProjectExportDefaults, SessionExportOverview } from "../../../shared/api.ts";
 import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { EXPORT_DIR_GONE_TEXT } from "../../i18n/index.ts";
@@ -21,6 +21,9 @@ interface ExportRoomActionsInput {
   sessionId: string;
   exportRoomState: ExportRoomState;
   sessionExportOverview: SessionExportOverview;
+  /** The export the room shows (`getShownExport`). */
+  shownExport: LastSessionExport | null;
+  projectExportDefaults: ProjectExportDefaults;
   sessionExport: ReturnType<typeof useSessionExport>;
   exportFolderCheck: ReturnType<typeof useExportFolderCheck>;
   citation: string;
@@ -28,31 +31,33 @@ interface ExportRoomActionsInput {
   onShowOpenWork: () => void;
 }
 
-/** The folder the check offers first: the one of the last export, otherwise the one the next export writes. */
-function getSuggestedCheckDir(sessionExportOverview: SessionExportOverview): string | undefined {
-  const { sessionExportDir, lastExport } = sessionExportOverview;
-  if (lastExport) return lastExport.dir;
+/** The folder the check offers first: the one of the export shown, otherwise the one the next export writes. */
+function getSuggestedCheckDir(
+  { sessionExportDir }: SessionExportOverview,
+  shownExport: LastSessionExport | null,
+): string | undefined {
+  if (shownExport) return shownExport.dir;
   return sessionExportDir ? getSessionDirPath(sessionExportDir) : undefined;
 }
 
-/** Opens what the last export of a session left on the computer; what is not there any more is said in a message. */
-function useOpenLastExportFunctions(sessionId: string) {
+/** Opens what an export of a session left on the computer; what is not there any more is said in a message. */
+function useOpenExportFunctions(sessionId: string) {
   const { t } = useLingui();
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
-  const showExportDir = () =>
-    void platform.showSessionExportDir(sessionId).then((isOpened) => {
+  const showSessionExportDir = (dir: string) =>
+    void platform.showSessionExportDir(sessionId, dir).then((isOpened) => {
       if (!isOpened) showToast({ tone: "bad", text: t(EXPORT_DIR_GONE_TEXT) });
     }, showErrorToast);
-  const openViewer = () =>
-    void platform.openExportFile(sessionId, "viewer").then((isOpened) => {
+  const openViewer = (dir: string) =>
+    void platform.openExportFile(sessionId, dir, "viewer").then((isOpened) => {
       if (!isOpened)
         showToast({
           tone: "bad",
           text: t`Feldspur kann den Viewer nicht öffnen. Vielleicht liegt er nicht mehr im Ordner.`,
         });
     }, showErrorToast);
-  return { showExportDir, openViewer };
+  return { showSessionExportDir, openViewer };
 }
 
 /**
@@ -64,9 +69,8 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
   const { t } = useLingui();
   const platform = usePlatform();
   const showErrorToast = useErrorToast();
-  const { sessionId, exportRoomState, sessionExportOverview, sessionExport, exportFolderCheck } = input;
-  const { lastExport } = sessionExportOverview;
-  const { showExportDir, openViewer } = useOpenLastExportFunctions(sessionId);
+  const { sessionId, exportRoomState, sessionExportOverview, shownExport, sessionExport, exportFolderCheck } = input;
+  const { showSessionExportDir, openViewer } = useOpenExportFunctions(sessionId);
   const isExportBlocked = sessionExport.exportRun !== null || sessionExport.isStarting;
   const stoppedOutcome = exportRoomState.kind === "stopped" ? exportRoomState.sessionExportOutcome : null;
   const canExport =
@@ -86,23 +90,27 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
     );
   useExportCommands({
     startExport: canExport
-      ? () => sessionExport.startExport(stoppedOutcome ? getRepeatedRequest(stoppedOutcome) : {})
+      ? () =>
+          sessionExport.startExport(
+            stoppedOutcome ? getRepeatedRequest(stoppedOutcome, input.projectExportDefaults) : {},
+          )
       : null,
     exportIntoOtherDir: canExportElsewhere ? () => sessionExport.startExport({ askForOtherDir: true }) : null,
     cancelExport:
       exportRoomState.kind === "running" && !exportRoomState.exportRun.isCancelling ? sessionExport.cancelExport : null,
     changeExportDir: isExportBlocked ? null : input.chooseExportDir,
-    showExportDir: lastExport ? showExportDir : null,
-    openViewer: lastExport?.fileKindsInFolder.includes("viewer") ? openViewer : null,
+    showExportDir: shownExport ? () => showSessionExportDir(shownExport.dir) : null,
+    openViewer: shownExport?.fileKindsInFolder.includes("viewer") ? () => openViewer(shownExport.dir) : null,
     copyMontageId: () => copyText(sessionExportOverview.montageId),
     copyCitation: exportRoomState.kind === "current" ? () => copyText(input.citation) : null,
     checkExportFolder: exportFolderCheck.isExportFolderCheckBusy
       ? null
-      : () => exportFolderCheck.startExportFolderCheck(getSuggestedCheckDir(sessionExportOverview)),
+      : () => exportFolderCheck.startExportFolderCheck(getSuggestedCheckDir(sessionExportOverview, shownExport)),
   });
   return {
     startExport: sessionExport.startExport,
     dismissOutcome: sessionExport.dismissOutcome,
+    showSessionExportDir,
     copyText,
     openHandbookSection: (anchor) =>
       void platform.openCitationLink(getHandbookSectionUrl(anchor)).catch(showErrorToast),

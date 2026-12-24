@@ -38,6 +38,7 @@ const REMEDIES_BY_CODE: Readonly<Record<string, readonly ExportFailureRemedy[]>>
   "media/export.pathTooLong": ["otherDir", "retry"],
   "media/export.exportDirMissing": ["otherDir", "retry"],
   "media/export.sessionExportDirGone": ["retry", "otherDir"],
+  "media/export.foreignFileInFolder": ["retry", "otherDir"],
   "media/export.originalInFolder": ["otherDir", "retry"],
   "media/export.projectFileInFolder": ["otherDir", "retry"],
 };

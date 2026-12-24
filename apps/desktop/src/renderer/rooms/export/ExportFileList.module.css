@@ -52,6 +52,16 @@
     }
   }
 
+  /* What became of a file of a stopped export: the tick stands in the line of the text. */
+  .outcome {
+    & > svg {
+      display: inline-block;
+      margin-inline-end: var(--space-1);
+      vertical-align: text-bottom;
+      color: var(--good);
+    }
+  }
+
   .failedToWrite {
     color: var(--bad);
     font-weight: var(--weight-strong);

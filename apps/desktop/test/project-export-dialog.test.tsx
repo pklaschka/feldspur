@@ -133,7 +133,7 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     await click(getBox(2));
     // Then
     expect(getSummary()).toBe("1 Einsatz, etwa 0,9 GB, etwa 10 Min.");
-    expect(getDialogButton("1 Einsatz ausgeben")).toBeDefined();
+    expect(getDialogButton("Einen Einsatz ausgeben")).toBeDefined();
 
     // When: the other too
     await click(getBox(1));
@@ -177,17 +177,21 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     await openDialog({}, { ...OVERVIEW, sessions });
     const getText = () => normalizeSpaces(getDialog()!.textContent);
     // Then
-    expect(getText()).toContain("Aus dem Ordner wird gelöscht, was nicht mehr ausgewählt ist (2,1 GB).");
+    expect(getText()).toContain(
+      "Aus den Ordnern der Einsätze löscht Feldspur die Dateien, die in den Vorgaben kein Häkchen mehr haben (2,1 GB).",
+    );
     // And: each session says its own part
     const getStates = () => getRows().map((row) => normalizeSpaces(row.querySelector("strong + span")!.textContent));
     expect(getStates()).toEqual([
-      "Ausgabe veraltet · 1 GB werden gelöscht",
-      "Ausgabe veraltet · 1,1 GB werden gelöscht",
+      "Ausgabe veraltet · löscht 1 GB an Dateien ohne Häkchen",
+      "Ausgabe veraltet · löscht 1,1 GB an Dateien ohne Häkchen",
       "Ausgabe veraltet",
     ]);
     // When, Then
     await click(getBox(0));
-    expect(getText()).toContain("Aus dem Ordner wird gelöscht, was nicht mehr ausgewählt ist (1,1 GB).");
+    expect(getText()).toContain(
+      "Aus den Ordnern der Einsätze löscht Feldspur die Dateien, die in den Vorgaben kein Häkchen mehr haben (1,1 GB).",
+    );
     expect(getStates()[0]).toBe("Ausgabe veraltet");
     await click(getBox(1));
     expect(getText()).not.toContain("gelöscht");
@@ -231,7 +235,7 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     await click(getBox(2));
 
     // When
-    await click(getDialogButton("1 Einsatz ausgeben"));
+    await click(getDialogButton("Einen Einsatz ausgeben"));
 
     // Then
     expect(exportProject).toHaveBeenCalledExactlyOnceWith({ sessionIds: ["session-2"] });

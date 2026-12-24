@@ -8,7 +8,7 @@ import { getExportFileListRows } from "./exportFileListRows.ts";
 import { MontageVideoSettings } from "./MontageVideoSettings.tsx";
 import { OriginalsCheckedRow } from "./OriginalsCheckedRow.tsx";
 import { ExportDirBar } from "./ExportDirBar.tsx";
-import { getExportRoomState, type ExportRoomState } from "./exportRoomState.ts";
+import { getExportRoomState, getShownExport, type ExportRoomState } from "./exportRoomState.ts";
 import { ExportStatusColumn } from "./ExportStatusColumn.tsx";
 import { useFailureReason } from "./status/FailedCard.tsx";
 import { useCitation } from "./useCitation.ts";
@@ -87,11 +87,13 @@ function ExportRoomFileList(props: {
   sessionExportOverview: SessionExportOverview;
   projectExportDefaults: ProjectExportDefaults;
   exportRun: ExportRun | null;
-  failureReason: string | null;
   isStarting: boolean;
   onChangeProjectExportDefaults: (patch: Partial<ProjectExportDefaults>) => void;
 }) {
   const { exportRoomState, sessionExportOverview, projectExportDefaults } = props;
+  const failureReason = useFailureReason(
+    exportRoomState.kind === "stopped" ? exportRoomState.sessionExportOutcome : null,
+  );
   return (
     <ExportFileList
       exportFileListRows={getExportFileListRows(exportRoomState, sessionExportOverview.plannedExportFiles)}
@@ -99,7 +101,7 @@ function ExportRoomFileList(props: {
       projectExportDefaults={projectExportDefaults}
       isRealtime={projectExportDefaults.realtime || !sessionExportOverview.formsEpisodes}
       montagePosition={props.exportRun?.exportProgress?.montagePosition ?? null}
-      failureReason={props.failureReason}
+      failureReason={failureReason}
       isChoiceDisabled={exportRoomState.kind === "nothingToExport" || props.isStarting}
       onChangeProjectExportDefaults={props.onChangeProjectExportDefaults}
       originalsCheckedRow={getOriginalsCheckedRow(exportRoomState)}
@@ -109,7 +111,7 @@ function ExportRoomFileList(props: {
             projectExportDefaults={projectExportDefaults}
             montageVideoSizeBytes={sessionExportOverview.montageVideoEstimate.sizeBytes}
             formsEpisodes={sessionExportOverview.formsEpisodes}
-            isAlwaysOpen={sessionExportOverview.lastExport === null}
+            isAlwaysOpen={getShownExport(exportRoomState, sessionExportOverview) === null}
             onChangeProjectExportDefaults={props.onChangeProjectExportDefaults}
           />
         )
@@ -130,12 +132,21 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
   const sessionExport = useSessionExport(sessionId);
   const exportFolderCheck = useExportFolderCheck();
   const { exportRun, sessionExportOutcome } = sessionExport;
-  const exportRoomState = getExportRoomState(sessionId, sessionExportOverview, exportRun, sessionExportOutcome);
-  const { citation, citedMoment } = useCitation(sessionView, sessionExportOverview);
+  const exportRoomState = getExportRoomState(
+    sessionId,
+    sessionExportOverview,
+    exportRun,
+    sessionExportOutcome,
+    projectExportDefaults.exportDir,
+  );
+  const shownExport = getShownExport(exportRoomState, sessionExportOverview);
+  const { citation, citedMoment } = useCitation(sessionView, sessionExportOverview, shownExport);
   const actions = useExportRoomActions({
     sessionId,
     exportRoomState,
     sessionExportOverview,
+    shownExport,
+    projectExportDefaults,
     sessionExport,
     exportFolderCheck,
     citation,
@@ -143,7 +154,6 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
     onShowOpenWork: props.onShowOpenWork,
   });
   const headingRef = useFocusOnRunChange(exportRoomState);
-  const failureReason = useFailureReason(sessionExportOutcome);
   const isExportBlocked = exportRun !== null || sessionExport.isStarting;
   const exportBlockedReason = useExportBlockedReason(exportRoomState.kind === "running" ? null : exportRun);
   return (
@@ -154,7 +164,6 @@ export function ExportRoomContent(props: ExportRoomContentProps) {
         sessionExportOverview={sessionExportOverview}
         projectExportDefaults={projectExportDefaults}
         exportRun={exportRun}
-        failureReason={failureReason}
         isStarting={sessionExport.isStarting}
         onChangeProjectExportDefaults={changeProjectExportDefaults}
       />

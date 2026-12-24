@@ -146,6 +146,28 @@
         border-radius: var(--radius-round);
         background-color: var(--panel);
       }
+
+      /* The same in Firefox, which has names of its own for the parts (only the exported file is opened there). */
+      &::-moz-range-track {
+        block-size: var(--slider-track-height);
+        border-radius: var(--radius-round);
+        background-color: var(--control-border);
+      }
+
+      &::-moz-range-progress {
+        block-size: var(--slider-track-height);
+        border-radius: var(--radius-round);
+        background-color: var(--accent);
+      }
+
+      &::-moz-range-thumb {
+        box-sizing: border-box;
+        inline-size: var(--slider-thumb-size);
+        block-size: var(--slider-thumb-size);
+        border: var(--slider-thumb-border-width) solid var(--ink-2);
+        border-radius: var(--radius-round);
+        background-color: var(--panel);
+      }
     }
   }
 

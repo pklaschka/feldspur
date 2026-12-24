@@ -196,12 +196,13 @@ describe.skipIf(!hasFFmpeg())("Erneut ausgeben", () => {
 
   it("leaves the folder an export from before v0.6 made and writes a new one next to it", async () => {
     // Given: an export whose folder has the old name
-    const id = await createSession("Früher", "2026-09-22");
+    const id = await createSession("Damals", "2026-09-22");
     const out = createExportDir(dir, "frueher");
     const first = await exportTo(id, out, ALL);
     const oldDir = join(out, "Feldtag_2026-09-22_Früher");
     renameSync(first.dir, oldDir);
     store.saveExportRecord({ ...store.getExportRecord(id)!, dir: oldDir });
+    store.updateSession(id, { title: "Früher" });
     const oldFileNames = readdirSync(oldDir).sort();
     // When
     const again = await exportTo(id, out, ALL);

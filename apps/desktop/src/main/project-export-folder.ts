@@ -10,14 +10,13 @@
  */
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
-import type { ExportSettings, FieldSession, ProjectStore } from "@feldspur/core";
+import { basename, join } from "node:path";
+import type { ExportRecord, ExportSettings, FieldSession, ProjectStore } from "@feldspur/core";
 import {
   escapeHtml,
   log,
   PROJECT_README_MARK,
   getExportSessionIds,
-  getMethodsSummary,
   getMontageFormat,
   isSamePath,
   getProjectDataset,
@@ -28,10 +27,11 @@ import {
   RO_CRATE_NAME,
   toFriendlyWriteError,
   writeViaPartFile,
+  type MethodsSessionSummary,
   type ProjectFolder,
 } from "@feldspur/media";
 import { getNowIso } from "@feldspur/core/time";
-import { getExportSettings } from "./export-settings.ts";
+import { findLastExportRecord, getSessionExportSummary } from "./export-settings.ts";
 
 /**
  * What the top of the export folder is written from: the project's defaults and the software for LIESMICH and metadata.
@@ -127,7 +127,7 @@ export function removeProjectFolderTop(store: ProjectStore, dir: string): void {
 /** The state of a session's last export, if it lies in the export folder. */
 interface ExportInFolder {
   /** Key figures of the session with the settings of the next export. */
-  methodsSummary: ReturnType<typeof getMethodsSummary>;
+  methodsSummary: MethodsSessionSummary;
   /** The session as the shared LIESMICH describes it; null if its last export is not in the folder or not current. */
   sessionInFolder: ProjectFolder["sessions"][number] | null;
 }
@@ -139,10 +139,8 @@ export function getExportInFolder(
   dir: string,
   settings: ExportSettings,
 ): ExportInFolder {
-  const lastExport = store.getExportRecord(session.id);
-  const methodsSummary = getMethodsSummary(store, session.id, getExportSettings(store, session.id, settings));
-  const isCurrent =
-    lastExport !== null && isSamePath(dirname(lastExport.dir), dir) && methodsSummary.exported === "current";
+  const { methodsSummary, lastExport } = getSessionExportSummary(store, session.id, { ...settings, exportDir: dir });
+  const isCurrent = lastExport !== null && methodsSummary.exported === "current";
   return {
     methodsSummary,
     sessionInFolder: isCurrent
@@ -159,31 +157,30 @@ export function getExportInFolder(
   };
 }
 
-/** The sessions whose last export lies in `dir`, whatever state it is in. */
-const getSessionsExportedInto = (store: ProjectStore, dir: string): FieldSession[] =>
-  store.listSessions().filter((session) => {
-    const lastExportDir = store.getExportRecord(session.id)?.dir;
-    return lastExportDir !== undefined && isSamePath(dirname(lastExportDir), dir);
+/** The sessions with an export in `dir`, whatever state it is in, each with its last one there. */
+const getSessionsExportedInto = (
+  store: ProjectStore,
+  dir: string,
+  settings: ExportSettings,
+): { session: FieldSession; exportRecord: ExportRecord }[] =>
+  store.listSessions().flatMap((session) => {
+    const exportRecord = findLastExportRecord(store, session.id, { ...settings, exportDir: dir });
+    return exportRecord ? [{ session, exportRecord }] : [];
   });
 
 /** Folders of other sessions from earlier runs: they stay, and the LIESMICH names them without describing them. */
 function getOtherSessionFolders(
   store: ProjectStore,
   dir: string,
+  settings: ExportSettings,
   sessionsInFolder: ProjectFolder["sessions"],
 ): string[] {
   const folderNames = new Set(sessionsInFolder.map((exportedSession) => exportedSession.folder.toLowerCase()));
-  return store
-    .listSessions()
-    .flatMap((session) => {
-      const lastExportDir = store.getExportRecord(session.id)?.dir;
-      return lastExportDir &&
-        isSamePath(dirname(lastExportDir), dir) &&
-        existsSync(lastExportDir) &&
-        !folderNames.has(basename(lastExportDir).toLowerCase())
-        ? [basename(lastExportDir)]
-        : [];
-    })
+  return getSessionsExportedInto(store, dir, settings)
+    .filter(
+      ({ exportRecord }) => existsSync(exportRecord.dir) && !folderNames.has(basename(exportRecord.dir).toLowerCase()),
+    )
+    .map(({ exportRecord }) => basename(exportRecord.dir))
     .sort();
 }
 
@@ -211,7 +208,7 @@ export async function writeProjectFolderTop(
     sessions: sessionsInFolder,
     roCrate: settings.roCrate,
     software,
-    others: getOtherSessionFolders(store, dir, sessionsInFolder),
+    others: getOtherSessionFolders(store, dir, settings, sessionsInFolder),
     ...(settings.originals ? { projectFile: projectFileName } : {}),
   };
   try {
@@ -249,7 +246,7 @@ export function createProjectFolderTopGuard(store: ProjectStore, dir: string, op
       const readmeHtml = findProjectReadmeHtml(dir);
       const ownFolderNames = [
         basename(sessionExportDir),
-        ...getSessionsExportedInto(store, dir).map((session) => basename(store.getExportRecord(session.id)!.dir)),
+        ...getSessionsExportedInto(store, dir, options.settings).map(({ exportRecord }) => basename(exportRecord.dir)),
       ];
       if (readmeHtml === null || !namesSessionFolder(readmeHtml, ownFolderNames)) return;
       if (isTopOfOtherProject(store, dir)) return;
@@ -265,8 +262,8 @@ export function createProjectFolderTopGuard(store: ProjectStore, dir: string, op
     restoreTop: async (): Promise<void> => {
       if (!hadTop) return;
       try {
-        const sessionsInFolder = getSessionsExportedInto(store, dir).map(
-          (session) => getExportInFolder(store, session, dir, options.settings).sessionInFolder,
+        const sessionsInFolder = getSessionsExportedInto(store, dir, options.settings).map(
+          ({ session }) => getExportInFolder(store, session, dir, options.settings).sessionInFolder,
         );
         if (sessionsInFolder.some((sessionInFolder) => sessionInFolder === null)) return;
         const foreignFile = findForeignTopFile(store, dir, options.settings);

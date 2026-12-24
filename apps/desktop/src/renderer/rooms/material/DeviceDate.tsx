@@ -161,11 +161,11 @@ function useCorrectionText(correctionDays: number, fileCount: number): string {
     ? t({
         comment:
           "Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to a later day",
-        message: `${plural(fileCount, { one: "# Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "# Tag", other: "# Tage" })} nach vorn.`,
+        message: `${plural(fileCount, { one: "# Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "einen Tag", other: "# Tage" })} nach vorn.`,
       })
     : t({
         comment:
           "Wrong date of a device's clock; {fileCount}: files of the device; {dayCount}: days they move to an earlier day",
-        message: `${plural(fileCount, { one: "# Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "# Tag", other: "# Tage" })} zurück.`,
+        message: `${plural(fileCount, { one: "# Datei des Geräts rückt", other: "Alle # Dateien des Geräts rücken" })} um ${plural(dayCount, { one: "einen Tag", other: "# Tage" })} zurück.`,
       });
 }

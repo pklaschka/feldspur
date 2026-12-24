@@ -193,6 +193,8 @@ describe("room “Vorschau”: the lead", () => {
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/decisions`);
   });
 
+  const PARTLY_MEASURED_VIEW: SessionView = { ...PREVIEW_VIEW, analyzedCount: PREVIEW_VIEW.avCount - 1 };
+
   it("offers “Zwischenzeiten überspringen” before the audio analysis, when the time axis draws no episodes yet", async () => {
     await openRoomWithFrame(ROOM, {}, { ...PREVIEW_VIEW, episodes: null });
     expect(getGapSwitch().disabled).toBe(false);
@@ -201,11 +203,12 @@ describe("room “Vorschau”: the lead", () => {
   it.each`
     sessionView                            | isShown  | what
     ${{ ...PREVIEW_VIEW, episodes: null }} | ${true}  | ${"before the audio analysis"}
+    ${PARTLY_MEASURED_VIEW}                | ${true}  | ${"while a recording is not measured"}
     ${PREVIEW_VIEW}                        | ${false} | ${"after it"}
     ${PREVIEW_VIEW_WITHOUT_EPISODES}       | ${false} | ${"in a session without episodes"}
   `("says $what whether the episodes are provisional: $isShown", async ({ sessionView, isShown }) => {
     await openRoomWithFrame(ROOM, {}, sessionView as SessionView);
-    expect(getLead().textContent!.includes("Episoden vorläufig, bis die Tonspuren ausgewertet sind")).toBe(isShown);
+    expect(getLead().textContent!.includes("Episoden vorläufig, bis die Tonspuren gemessen sind")).toBe(isShown);
   });
 
   it("locks “Zwischenzeiten überspringen” in a session without episodes and says why", async () => {

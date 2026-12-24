@@ -124,3 +124,13 @@ export const EXPORT_SPACE_NEEDS = {
 } as const satisfies Record<string, true>;
 /** What an export needs disk space for (`EXPORT_SPACE_NEEDS`). */
 export type ExportSpaceNeed = keyof typeof EXPORT_SPACE_NEEDS;
+
+/**
+ * Whether an export is what one with the project's defaults would write now (= „aktuell“, otherwise „veraltet“). The one
+ * rule for the room “Ausgabe”, the list “Offen”, the overview and “Alle Einsätze ausgeben”, from what `compareExport`
+ * found.
+ */
+export const isExportCurrent = (comparison: {
+  staleReasons: readonly unknown[];
+  missingFileNames: readonly string[];
+}): boolean => comparison.staleReasons.length === 0 && comparison.missingFileNames.length === 0;

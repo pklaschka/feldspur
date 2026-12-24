@@ -89,7 +89,7 @@ function CutChoice(props: MontageVideoSettingsProps & { caption: string }) {
       hint={
         formsEpisodes
           ? t`Echtzeit: ungeschnitten, so lang wie der Einsatz. Nach Episoden: überspringt die Zwischenzeiten.`
-          : t`Dieser Einsatz bildet keine Episoden.`
+          : t`Dieser Einsatz bildet keine Episoden. Einschalten kannst du sie auf der Zeitachse.`
       }
     >
       <Segmented

@@ -252,7 +252,7 @@ function groupMarginNotes(diaryEntries: readonly DiaryEntry[]): Map<Id, DiaryEnt
 }
 
 /**
- * “Tagebuch T-02, S. 1 (Testperson A)”: page and person of a diary entry. The first frame determines under which page
+ * “Tagebuch T-02 · S. 1 (Testperson A)”: page and person of a diary entry, the latter also on its own. The first frame determines under which page
  * the entry is listed; further images of a page count toward the page. An entry without a scan (= „Eintrag ohne Scan“)
  * names no page.
  */
@@ -260,13 +260,16 @@ function formatDiaryEntryHead(
   { sourceById, getPersonName }: SessionTranscriptEntryBasis,
   scanPages: ScanPage[],
   { frames: [firstFrame] }: DiaryEntry,
-): string {
+): Pick<SessionTranscriptEntry, "head" | "diaryDeviceAndPersonName"> {
   const firstScan = firstFrame && sourceById.get(firstFrame.sourceId);
-  if (!firstFrame || !firstScan) return "Tagebuch";
+  if (!firstFrame || !firstScan) return { head: "Tagebuch" };
   const mainScan = firstScan.mainImageId ? sourceById.get(firstScan.mainImageId) : firstScan;
-  const personName = mainScan ? getPersonName(mainScan) : "";
+  const diaryDeviceAndPersonName = mainScan ? getPersonName(mainScan) : "";
   const pageLabel = getScanAndDiaryPageLabel(getLabelledScan(firstScan, scanPages), firstFrame);
-  return `Tagebuch ${pageLabel}${personName ? ` (${personName})` : ""}`;
+  const head = `Tagebuch ${pageLabel}`;
+  return diaryDeviceAndPersonName
+    ? { head: `${head} (${diaryDeviceAndPersonName})`, diaryDeviceAndPersonName }
+    : { head };
 }
 
 /**
@@ -305,7 +308,7 @@ export function createDiaryEntryDrafts(
         kind: "diary",
         plainTimeString: `${formatHoursAndMinutes(notedAtPlainDateTimeMs)} (notiert, bezieht sich auf ca. ${formatHoursAndMinutes(startPlainDateTimeMs)}–${formatHoursAndMinutes(endPlainDateTimeMs)})`,
         plainDateTimeMs: notedAtPlainDateTimeMs,
-        head: formatDiaryEntryHead(basis, scanPages, diaryEntry),
+        ...formatDiaryEntryHead(basis, scanPages, diaryEntry),
         // Margin notes as additions below the entry, each on a line of its own, with their frames after the entry's.
         body: [
           `${formatDiaryEntryText(diaryEntry)}${contextNames.length ? ` → Kontext: ${contextNames.join("; ")}` : ""}`,

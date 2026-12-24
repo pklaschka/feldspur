@@ -31,8 +31,8 @@ export interface ExportOptions {
   /**
    * This session's last export in the same folder (#227). Whatever of its files is not created this time (such as the
    * montage video or the checksum list if they are deselected) is removed before writing, so the folder does not mix
-   * two versions. Without it the same applies to all names an export with this file name could write (e.g. after a
-   * cancelled export). Other files in the folder stay untouched.
+   * two versions. Without it, or if it did not finish, the same applies to all names an export with this file name
+   * could write. Other files in the folder stay untouched.
    */
   previousExport?: ExportFolderState;
   /** Write every file, also those that could be kept in the folder. */

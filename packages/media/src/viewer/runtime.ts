@@ -474,7 +474,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     );
     getElement("hidden-count").hidden = getElement("filtered").hidden = !uncheckedBoxes.length;
     getElement("hidden-count").textContent = `−${hiddenCount}`;
-    getElement("filtered-text").textContent = `${hiddenCount} Zeilen sind ausgeblendet.`;
+    getElement("filtered-text").textContent =
+      hiddenCount === 1 ? "1 Zeile ist ausgeblendet." : `${hiddenCount} Zeilen sind ausgeblendet.`;
   }
   getElement("show-all").addEventListener("click", () => {
     getElement("chips")
@@ -541,13 +542,28 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       big.removeAttribute("height");
       getElement("lightbox-image").replaceChildren(big);
       getElement("lightbox-caption").textContent = caption;
+      // What was marked on the page before must not reach into the dialog (Safari).
+      getSelection()?.removeAllRanges();
       getElement<HTMLDialogElement>("lightbox").showModal();
     }),
   );
   document.querySelectorAll("dialog").forEach((dialog) => {
+    const isBesideDialog = (event: MouseEvent) => {
+      const box = dialog.getBoundingClientRect();
+      const isInside =
+        event.clientX >= box.left &&
+        event.clientX <= box.right &&
+        event.clientY >= box.top &&
+        event.clientY <= box.bottom;
+      return event.target === dialog && !isInside;
+    };
+    // A click beside the dialog closes it, but only one that also began there: whoever marks text and lets go of the
+    // mouse beside the dialog has not clicked there. The browser reports that as a click on the dialog itself.
+    let didPressBeginBeside = false;
+    dialog.addEventListener("pointerdown", (event) => (didPressBeginBeside = isBesideDialog(event)));
     dialog.addEventListener("click", (event) => {
-      const target = event.target as HTMLElement;
-      if (target === dialog || target.closest("[data-close]")) dialog.close();
+      const isClickBeside = didPressBeginBeside && isBesideDialog(event);
+      if (isClickBeside || (event.target as HTMLElement).closest("[data-close]")) dialog.close();
     });
   });
   // The app has no dialog of its own for the keys: it shows its sheet “Alle Tasten” (all keys).
@@ -644,10 +660,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       soloButton.addEventListener("click", () => {
         toggleSet(state.solo, laneIndex);
         applyMix();
+        askForVideoIfNeeded();
       });
       muteButton.addEventListener("click", () => {
         toggleSet(state.mute, laneIndex);
         applyMix();
+        askForVideoIfNeeded();
       });
       labelCell.append(soloButton, muteButton);
     }
@@ -948,7 +966,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   video.addEventListener("error", () => setMissing(true));
   video.querySelector("source")?.addEventListener("error", () => setMissing(true));
-  video.addEventListener("loadedmetadata", () => {
+  function takeVideoMetadata() {
     setMissing(false);
     const duration = video.duration;
     const warn = getElement("warn");
@@ -957,10 +975,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         `Das Video ist ${formatVideoTime(duration)} lang, erwartet sind ${formatVideoTime(DURATION_SECONDS)}. Vielleicht gehört es zu einer anderen Ausgabe: Die Zeilen passen dann nicht zum Bild.`;
       warn.hidden = false;
     } else warn.hidden = true;
-    const native = getNativeTracks();
-    if (native && native.length > 1 && native.length === viewerData.audio.length) nativeOk = true;
     if (Math.abs(video.currentTime - state.time) > 0.3) video.currentTime = state.time;
-  });
+  }
+  video.addEventListener("loadedmetadata", takeVideoMetadata);
   function setPlayingUI(on: boolean) {
     state.isPlaying = on;
     getElement("video").dataset.playing = String(on);
@@ -1000,6 +1017,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   video.addEventListener("waiting", () => stopEngine());
   video.addEventListener("seeking", () => stopEngine());
   video.addEventListener("seeked", () => {
+    // After a jump the own playback is silent for a moment; many jumps in a row are no fault (`checkIsAudible`).
+    if (engine) engine.silentCheckCount = 0;
     if (!video.paused) restartEngine();
   });
   video.addEventListener("ratechange", () => applyMix());
@@ -1392,6 +1411,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       });
       showToast(`Der Einsatz läuft von ${viewerData.sessionStartText} bis ${viewerData.sessionEndText}.`);
     } else {
+      // The message about the time typed before does not fit any more.
+      hideToast();
       const targetSeconds = getSecondsAtPlainDateTimeMs(targetPlainDateTimeMs);
       // A line may begin within the typed second (a photo named after its second lies in the middle of it): the line
       // that shows this time is meant, not the one before it.
@@ -1404,7 +1425,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         );
     }
     plainTimeInput.value = toPlainTimeStringAt(state.time);
-    plainTimeInput.select();
+    selectWholePlainTime();
     return true;
   }
   /**
@@ -1417,28 +1438,41 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     else return;
     // From here on the field shows the running time, until someone goes on typing in it.
     plainTimeFieldState = "runningInFocus";
-    plainTimeInput.select();
+    selectWholePlainTime();
   }
   /** Someone works in the field: the running time leaves its text alone. */
   function holdPlainTime() {
     if (plainTimeFieldState !== "typed") plainTimeFieldState = "held";
   }
-  let isFocusFresh = false;
+  /**
+   * The whole time is selected, so the next digit replaces it. The next click into the field keeps it so: a caret in
+   * the full field (eight characters are all it takes) would leave typing without any effect, and Enter would go to
+   * the time that already stood there. Only a second click places the caret.
+   */
+  let isWholePlainTimeSelected = false;
+  function selectWholePlainTime() {
+    isWholePlainTimeSelected = true;
+    plainTimeInput.select();
+  }
   plainTimeInput.addEventListener("focus", () => {
     holdPlainTime();
-    isFocusFresh = true;
-    plainTimeInput.select();
+    selectWholePlainTime();
   });
-  // Safari takes the selection away again when the mouse button is released (WebKit bug 22691). The field would then be
-  // full, and typing would do nothing.
   plainTimeInput.addEventListener("click", () => {
-    if (isFocusFresh && plainTimeInput.selectionStart === plainTimeInput.selectionEnd) plainTimeInput.select();
-    isFocusFresh = false;
+    if (!isWholePlainTimeSelected) return;
+    isWholePlainTimeSelected = false;
+    const keepSelected = () => {
+      const isCaret = plainTimeInput.selectionStart === plainTimeInput.selectionEnd;
+      if (isCaret && plainTimeFieldState !== "typed") plainTimeInput.select();
+    };
+    keepSelected();
+    // WebKit takes the selection away only after the click (WebKit bug 22691).
+    setTimeout(keepSelected);
   });
   plainTimeInput.addEventListener("pointerdown", holdPlainTime);
   plainTimeInput.addEventListener("input", () => {
     plainTimeFieldState = "typed";
-    isFocusFresh = false;
+    isWholePlainTimeSelected = false;
     setPlainTimeError("");
   });
   plainTimeInput.addEventListener("blur", () => {
@@ -1475,7 +1509,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     toastElement.textContent = text;
     toastElement.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastElement.classList.remove("show"), TOAST_DURATION_MS) as unknown as number;
+    toastTimer = setTimeout(hideToast, TOAST_DURATION_MS) as unknown as number;
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    getElement("toast").classList.remove("show");
   }
   getElement("copy").addEventListener("click", async () => {
     const citation = `${viewerData.title} ${viewerData.date} · Uhrzeit ${toPlainTimeStringAt(state.time)} · ${formatTimeMark(state.time)} · ${viewerData.montageId}`;
@@ -1513,8 +1551,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   const toListeningGain = (sliderVolume: number) => sliderVolume ** (4 / 3);
   function applyVolume() {
     // If the viewer plays the device tracks itself, the video stays muted, otherwise the mix would be heard twice.
-    const engineOn = isEngineWanted();
-    video.muted = state.userMuted || engineOn;
+    const soundSource = findSoundSource();
+    video.muted = state.userMuted || soundSource === "ownPlayback" || soundSource === "nothing";
     video.volume = toListeningGain(state.volume);
     if (engine) engine.master.gain.value = state.userMuted ? 0 : toListeningGain(state.volume);
     getElement("mute").setAttribute("aria-pressed", String(state.userMuted));
@@ -1545,9 +1583,22 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
 
   // Full screen: image and control bar.
   const videoStage = getElement("video-stage");
+  /** Turns a phone to landscape while the video fills its screen; a montage taller than wide stays as it is held. */
+  async function turnToLandscape() {
+    if (video.videoWidth <= video.videoHeight) return;
+    const orientation = screen.orientation as { lock?: (orientation: string) => Promise<void> } | undefined;
+    // Only browsers on phones and tablets can, and not all of them (iOS): everywhere else nothing happens. Leaving
+    // full screen gives the orientation free again.
+    await orientation?.lock?.("landscape");
+  }
   function toggleFullscreen() {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-    else if (videoStage.requestFullscreen) void videoStage.requestFullscreen().catch(() => {});
+    else if (videoStage.requestFullscreen) {
+      void videoStage
+        .requestFullscreen()
+        .then(turnToLandscape)
+        .catch(() => {});
+    }
   }
   if (!document.fullscreenEnabled) getElement("fullscreen").hidden = true;
   getElement("fullscreen").addEventListener("click", toggleFullscreen);
@@ -1598,18 +1649,33 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // ───── Audio tracks ─────
   // Default: the mix (track 1), as every player plays it. Only after access is granted does the viewer play
   // the device tracks itself: read the file (readMp4), decode packets with WebCodecs, output via Web Audio in sync
-  // with the (then muted) video. Safari can handle several audio tracks itself (audioTracks).
+  // with the (then muted) video. Browsers on WebKit (Safari) can switch to another track of the video themselves
+  // (`audioTracks`), but play only one at a time; there the file is needed only for several devices together.
   interface NativeTrack {
     enabled: boolean;
   }
   const getNativeTracks = () =>
     (video as unknown as { audioTracks?: { length: number; [trackIndex: number]: NativeTrack } }).audioTracks;
-  // The browser offers the video's audio tracks itself (set as soon as the video is loaded).
-  let nativeOk = !!host;
+  /** The browser offers to switch the video's audio tracks itself, but does not do it (`switchBrowserTrack`). */
+  let isBrowserSwitchingBroken = false;
+  /**
+   * Whether the browser switches the video's audio tracks itself. Asked anew each time: WebKit fills the list step by
+   * step, also after the video has reported its length.
+   */
+  function hasBrowserTracks() {
+    const trackCount = getNativeTracks()?.length ?? 0;
+    return !host && !isBrowserSwitchingBroken && trackCount > 1 && trackCount === viewerData.audio.length;
+  }
   const canUseEngine = () =>
     typeof (window as unknown as { AudioDecoder?: unknown }).AudioDecoder === "function" &&
     typeof AudioContext === "function";
 
+  /** Two seconds of a device track, ready to play. */
+  interface DecodedBlock {
+    buffer: AudioBuffer;
+    /** Where it begins, in seconds of the video. */
+    start: number;
+  }
   /** Own audio playback of the device tracks from the granted video file. */
   interface Engine {
     file: File;
@@ -1618,8 +1684,14 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     master: GainNode;
     /** One gain node per audio track of the file (index like `info.audio`). */
     gains: GainNode[];
-    /** Decoded blocks, key “track:block”. */
-    cache: Map<string, Promise<{ buffer: AudioBuffer; start: number } | null>>;
+    /** Measures what the device tracks really give (`checkIsAudible`). */
+    meter: AnalyserNode;
+    /** Blocks requested so far, key “track:block”; `null`: the track has nothing there. */
+    cache: Map<string, Promise<DecodedBlock | null>>;
+    /** The same blocks as soon as they are decoded; one that failed never gets here. */
+    decodedBlocks: Map<string, DecodedBlock | null>;
+    /** Checks in a row (every 200 ms) that found nothing to hear where there should be something. */
+    silentCheckCount: number;
     sources: Set<AudioBufferSourceNode>;
     scheduled: Set<string>;
     /**
@@ -1634,24 +1706,37 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   // The audio is decoded and scheduled in blocks of this many seconds.
   const BLOCK = 2;
 
-  // The own playback only steps in when something really is solo or muted, and only at normal speed:
-  // it cannot go faster or slower, then the video's mix stays.
-  function isEngineWanted() {
-    return (
-      state.trackControl === "free" &&
-      !nativeOk &&
-      !!engine &&
-      (state.solo.size > 0 || state.mute.size > 0) &&
-      state.rate === 1
-    );
+  /**
+   * Where the sound comes from. `mix`: the video's first track, also when a choice of tracks cannot be played.
+   * `app`: the app plays the originals (`ViewerHost.mix`). `nothing`: every device is muted. `ownPlayback`: decoded
+   * from the granted file; only at normal speed, as it cannot go faster or slower. `browserTrack`: one device track,
+   * switched to by the browser.
+   */
+  function findSoundSource(): "mix" | "app" | "nothing" | "ownPlayback" | "browserTrack" {
+    if (state.trackControl !== "free" || (!state.solo.size && !state.mute.size)) return "mix";
+    if (host) return "app";
+    const wantedTracks = getWantedTracks();
+    if (!wantedTracks.length) return "nothing";
+    if (engine && state.rate === 1) return "ownPlayback";
+    return hasBrowserTracks() && wantedTracks.length === 1 ? "browserTrack" : "mix";
   }
+  /** Several devices together, but not all: the browser's own tracks cannot do that, only the granted file can. */
+  const isVideoFileNeeded = () =>
+    hasBrowserTracks() &&
+    !engine &&
+    state.trackControl === "free" &&
+    getWantedTracks().length > 1 &&
+    getWantedTracks().length < controllable.length;
   function createEngine(file: File, info: Mp4AudioInfo): Engine {
     const audioContext = new AudioContext({ latencyHint: "playback" });
     const master = audioContext.createGain();
     master.connect(audioContext.destination);
+    // Before the volume: a volume of zero is not a fault.
+    const meter = audioContext.createAnalyser();
+    meter.connect(master);
     const gains = info.audio.map(() => {
       const gain = audioContext.createGain();
-      gain.connect(master);
+      gain.connect(meter);
       return gain;
     });
     return {
@@ -1659,8 +1744,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       info,
       audioContext: audioContext,
       master,
+      meter,
       gains,
       cache: new Map(),
+      decodedBlocks: new Map(),
+      silentCheckCount: 0,
       sources: new Set(),
       scheduled: new Set(),
       anchor: null,
@@ -1678,7 +1766,8 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     }
     return low;
   };
-  async function decodeBlock(engine: Engine, track: Mp4AudioTrack, blockIndex: number) {
+  /** Decodes one block; `null` if the track has no packets there. Throws if the browser cannot decode it. */
+  async function decodeBlock(engine: Engine, track: Mp4AudioTrack, blockIndex: number): Promise<DecodedBlock | null> {
     const startSeconds = blockIndex * BLOCK;
     const fromIndex = findLowerBound(track.times, startSeconds);
     const toIndex = findLowerBound(track.times, startSeconds + BLOCK);
@@ -1692,10 +1781,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       to = Math.max(to, track.offsets[packetIndex]! + track.sizes[packetIndex]!);
     }
     const bytes = new Uint8Array(await engine.file.slice(from, to).arrayBuffer());
-    const decoded: AudioData[] = [];
+    // The time is noted at once: in WebKit (Safari) an `AudioData` says 0 after `close()`.
+    const decoded: { audioData: AudioData; startSeconds: number }[] = [];
     let failed: unknown = null;
     const decoder = new AudioDecoder({
-      output: (audioData) => decoded.push(audioData),
+      output: (audioData) => decoded.push({ audioData, startSeconds: audioData.timestamp / 1e6 }),
       error: (err) => (failed = err),
     });
     decoder.configure({
@@ -1717,38 +1807,80 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     }
     await decoder.flush().catch((err) => (failed = err));
     if (decoder.state !== "closed") decoder.close();
-    const keep = decoded.filter((audioData) => audioData.timestamp >= track.times[fromIndex]! * 1e6 - 500);
-    for (const chunk of decoded) if (!keep.includes(chunk)) chunk.close();
-    if (failed || !keep.length) {
-      for (const chunk of keep) chunk.close();
-      return null;
+    const chunks = decoded.filter((chunk) => chunk.startSeconds >= track.times[fromIndex]! - 0.0005);
+    const firstChunk = chunks[0];
+    if (failed || !firstChunk) {
+      for (const { audioData } of decoded) audioData.close();
+      throw failed ?? new Error("The decoder gave no audio");
     }
-    const first = keep[0]!;
-    const channels = first.numberOfChannels;
-    const frameCount = keep.reduce((frameSum, audioData) => frameSum + audioData.numberOfFrames, 0);
-    const buffer = engine.audioContext.createBuffer(channels, frameCount, first.sampleRate);
+    const { numberOfChannels, sampleRate } = firstChunk.audioData;
+    const frameCount = chunks.reduce((frameSum, { audioData }) => frameSum + audioData.numberOfFrames, 0);
+    const buffer = engine.audioContext.createBuffer(numberOfChannels, frameCount, sampleRate);
     let frameOffset = 0;
-    for (const chunk of keep) {
-      for (let channel = 0; channel < channels; channel++) {
-        const samples = new Float32Array(chunk.numberOfFrames);
-        chunk.copyTo(samples, { planeIndex: channel, format: "f32-planar" });
+    for (const { audioData } of chunks) {
+      for (let channel = 0; channel < numberOfChannels; channel++) {
+        const samples = new Float32Array(audioData.numberOfFrames);
+        audioData.copyTo(samples, { planeIndex: channel, format: "f32-planar" });
         buffer.copyToChannel(samples, channel, frameOffset);
       }
-      frameOffset += chunk.numberOfFrames;
-      chunk.close();
+      frameOffset += audioData.numberOfFrames;
     }
-    return { buffer, start: first.timestamp / 1e6 };
+    for (const { audioData } of decoded) audioData.close();
+    return { buffer, start: firstChunk.startSeconds };
   }
   function loadBlock(engine: Engine, trackIndex: number, blockIndex: number) {
     const key = `${trackIndex}:${blockIndex}`;
     let pending = engine.cache.get(key);
     if (!pending) {
-      pending = decodeBlock(engine, engine.info.audio[trackIndex]!, blockIndex).catch(() => null);
+      const decoding = decodeBlock(engine, engine.info.audio[trackIndex]!, blockIndex).then((decodedBlock) => {
+        // A block dropped from the cache meanwhile would stay here for good.
+        if (engine.cache.get(key) === decoding) engine.decodedBlocks.set(key, decodedBlock);
+        return decodedBlock;
+      });
+      pending = decoding;
       engine.cache.set(key, pending);
       // At most about one minute of audio per track in memory.
-      if (engine.cache.size > 30 * engine.info.audio.length) engine.cache.delete(engine.cache.keys().next().value!);
+      if (engine.cache.size > 30 * engine.info.audio.length) {
+        const oldestKey = engine.cache.keys().next().value!;
+        engine.cache.delete(oldestKey);
+        engine.decodedBlocks.delete(oldestKey);
+      }
     }
     return pending;
+  }
+  /** Whether a wanted track has sound around `videoSeconds`, or should have it but is not decoded. */
+  function isSoundExpected(engine: Engine, videoSeconds: number) {
+    const blockIndex = Math.floor(Math.max(0, videoSeconds) / BLOCK);
+    return getWantedTracks().some((trackIndex) => {
+      const decodedBlock = engine.decodedBlocks.get(`${trackIndex}:${blockIndex}`);
+      if (!decodedBlock) return decodedBlock === undefined;
+      const { buffer, start } = decodedBlock;
+      const nowIndex = (videoSeconds - start) * buffer.sampleRate;
+      const aroundNow = buffer
+        .getChannelData(0)
+        .subarray(Math.max(0, nowIndex - buffer.sampleRate / 10), Math.max(0, nowIndex + buffer.sampleRate / 10));
+      return aroundNow.some((sample) => Math.abs(sample) > 0.001);
+    });
+  }
+  /** After so many silent checks in a row (five seconds) the own playback counts as failed. */
+  const MAX_SILENT_CHECK_COUNT = 25;
+  /**
+   * Compares what is to be heard with what comes out. A browser that decodes nothing, or plays nothing, must not leave
+   * someone listening to silence and taking it for a quiet recording: then it is said, and the mix comes back.
+   */
+  function checkIsAudible(active: Engine, videoSeconds: number) {
+    const samples = new Float32Array(active.meter.fftSize);
+    active.meter.getFloatTimeDomainData(samples);
+    if (samples.some((sample) => sample !== 0)) active.silentCheckCount = 0;
+    else if (isSoundExpected(active, videoSeconds)) active.silentCheckCount++;
+    if (active.silentCheckCount < MAX_SILENT_CHECK_COUNT) return true;
+    active.silentCheckCount = 0;
+    // The next try decodes anew.
+    active.cache.clear();
+    active.decodedBlocks.clear();
+    hearAllTracks();
+    showToast("Dieser Browser spielt die gewählten Tonspuren nicht ab. Zu hören ist wieder die Mischung.");
+    return false;
   }
   /** Audio tracks that should be audible right now (indices in the video). */
   const getWantedTracks = () =>
@@ -1761,6 +1893,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (!active || !active.anchor) return;
     const now = active.audioContext.currentTime;
     const videoNow = active.anchor.videoSeconds + (now - active.anchor.audioSeconds);
+    if (!checkIsAudible(active, videoNow)) return;
     if (Math.abs(video.currentTime - videoNow) > 0.12 && now > active.anchor.audioSeconds + 0.3) {
       restartEngine();
       return;
@@ -1773,7 +1906,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
         const key = `${trackIndex}:${blockIndex}`;
         if (active.scheduled.has(key)) continue;
         active.scheduled.add(key);
-        void loadBlock(active, trackIndex, blockIndex).then((decoded) => {
+        const playBlock = (decoded: DecodedBlock | null) => {
           if (!decoded || active.generation !== gen || !active.anchor) return;
           const when = active.anchor.audioSeconds + (decoded.start - active.anchor.videoSeconds);
           const source = active.audioContext.createBufferSource();
@@ -1785,7 +1918,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
           else return;
           active.sources.add(source);
           source.addEventListener("ended", () => active.sources.delete(source));
-        });
+        };
+        // A block that cannot be decoded stays silent; `checkIsAudible` notices if nothing comes at all.
+        loadBlock(active, trackIndex, blockIndex).then(playBlock, () => {});
       }
   }
   function stopEngine() {
@@ -1807,12 +1942,44 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   function restartEngine() {
     stopEngine();
     const active = engine;
-    if (!active || !isEngineWanted() || video.paused) return;
+    if (!active || findSoundSource() !== "ownPlayback" || video.paused) return;
     void active.audioContext.resume().catch(() => {});
     const lead = 0.15;
     active.anchor = { audioSeconds: active.audioContext.currentTime + lead, videoSeconds: video.currentTime + lead };
     scheduleAudio();
     active.timer = setInterval(scheduleAudio, 200) as unknown as number;
+  }
+
+  let browserTrackTimer = 0;
+  /** Lets the browser play the video's audio track `wantedTrackIndex`, and only this one. */
+  function switchBrowserTrack(wantedTrackIndex: number) {
+    const browserTracks = getNativeTracks();
+    if (!hasBrowserTracks() || !browserTracks) return;
+    const isWantedTrackPlaying = () =>
+      Array.from({ length: browserTracks.length }, (_, trackIndex) => browserTracks[trackIndex]!.enabled).every(
+        (isEnabled, trackIndex) => isEnabled === (trackIndex === wantedTrackIndex),
+      );
+    clearTimeout(browserTrackTimer);
+    if (isWantedTrackPlaying()) return;
+    // The wanted one last: Safari knows only one chosen track, and switching off the chosen one chooses none.
+    const enableOnly = (enabledTrackIndex: number) => {
+      for (let trackIndex = 0; trackIndex < browserTracks.length; trackIndex++)
+        if (trackIndex !== enabledTrackIndex) browserTracks[trackIndex]!.enabled = false;
+      browserTracks[enabledTrackIndex]!.enabled = true;
+    };
+    enableOnly(wantedTrackIndex);
+    // Did the browser take it? If not, the way over the granted file remains.
+    browserTrackTimer = setTimeout(() => {
+      if (isWantedTrackPlaying()) return;
+      enableOnly(0);
+      isBrowserSwitchingBroken = true;
+      setTrackControl("mix");
+      showToast(
+        canUseEngine()
+          ? "Dieser Browser schaltet die Tonspuren nicht selbst um. Gib dafür das Video frei."
+          : "Dieser Browser schaltet die Tonspuren nicht um. Zu hören ist die Mischung.",
+      );
+    }, 1000) as unknown as number;
   }
 
   /** Applies solo and mute: buttons, labels, the browser's audio tracks or own playback. */
@@ -1828,8 +1995,12 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     // Invisible and not gone: it keeps its room, otherwise the timeline would grow and the picture shrink with S and M.
     getElement("mix-reset").style.visibility = solos.length || mutes.length ? "" : "hidden";
     const formatNames = (laneList: typeof lanes) => laneList.map((laneRow) => laneRow.lane.title).join(", ");
-    getElement("mix-state").textContent =
-      custom && state.rate !== 1 && !nativeOk
+    const soundSource = findSoundSource();
+    getElement("mix-state").textContent = isVideoFileNeeded()
+      ? canUseEngine()
+        ? "Zu hören: Mischung, das Video ist nicht freigegeben"
+        : "Zu hören: Mischung, dieser Browser spielt nur ein Gerät oder alle"
+      : soundSource === "mix" && custom && state.rate !== 1
         ? `Bei ${String(state.rate).replace(".", ",")}× ist die Mischung zu hören`
         : solos.length
           ? `Nur ${formatNames(solos)}`
@@ -1838,18 +2009,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
             : state.trackControl === "free"
               ? "Zu hören: alle Geräte"
               : "Zu hören: Mischung";
-    if (nativeOk && state.trackControl === "free") {
-      const list = getNativeTracks();
-      if (list) {
-        const want = new Set(custom ? getWantedTracks() : [0]);
-        for (let trackIndex = 0; trackIndex < list.length; trackIndex++)
-          list[trackIndex]!.enabled = want.has(trackIndex);
-      }
-    }
-    if (engine)
+    switchBrowserTrack(soundSource === "browserTrack" ? getWantedTracks()[0]! : 0);
+    if (engine) {
+      engine.silentCheckCount = 0;
       engine.gains.forEach(
         (gainNode, trackIndex) => (gainNode.gain.value = getWantedTracks().includes(trackIndex) ? 1 : 0),
       );
+    }
     host?.mix(custom ? getWantedTracks() : null);
     applyVolume();
     restartEngine();
@@ -1879,6 +2045,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (RATES.includes(playbackSettings.playbackRate)) setRate(playbackSettings.playbackRate);
     applyMix();
   }
+  /** After a choice of tracks: asks for the video if only the file can play that choice. */
+  function askForVideoIfNeeded() {
+    if (!isVideoFileNeeded()) return;
+    if (state.picked) void grantTracks(state.picked, state.pickedHandle, true);
+    else if (canUseEngine()) openTrackControlDialog(2);
+    else showToast("Dieser Browser spielt nur ein Gerät oder alle zusammen. Zu hören ist die Mischung.");
+  }
   const hearAllTracks = () => {
     state.solo.clear();
     state.mute.clear();
@@ -1906,6 +2079,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       if (!isOnlyOne) set.add(laneIndex);
     }
     applyMix();
+    askForVideoIfNeeded();
     return true;
   }
 
@@ -1938,7 +2112,21 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   function openTrackControlDialog(stepNumber: number) {
     showTrackControlStep(stepNumber);
-    const supported = nativeOk || canUseEngine();
+    // Where the browser switches the tracks itself, nothing is said about granting until it is needed.
+    const isGrantShown = !hasBrowserTracks() || stepNumber === 2 || !!engine;
+    getElement("track-control-steps").children[1]!.toggleAttribute("hidden", !isGrantShown);
+    getElement("track-control-why").hidden = !isGrantShown;
+    // Whether the browser really plays the track it switched to, the page cannot measure: the way over the file stays.
+    getElement("track-control-grant").hidden = isGrantShown || !canUseEngine();
+    getElement("track-control-limits").textContent = isGrantShown
+      ? "Bei anderem Tempo als 1× ist wieder die Mischung zu hören."
+      : [
+          controllable.length > 2 ? "Für mehrere, aber nicht alle Geräte zugleich fragt die Seite nach dem Video." : "",
+          canUseEngine() ? "Klingt ein Gerät falsch oder gar nicht, gib das Video frei." : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+    const supported = hasBrowserTracks() || canUseEngine();
     getElement("track-control-unsupported").hidden = supported;
     getElement("track-control-next").hidden = !supported;
     if (!trackControlDialog.open) trackControlDialog.showModal();
@@ -2077,10 +2265,11 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     if (await grantTracks(file, handle)) openTrackControlDialog(3);
   }
   getElement("track-control-button").addEventListener("click", () =>
-    openTrackControlDialog(state.trackControl === "free" ? 3 : 1),
+    // Straight to granting only where the browser can read the file at all.
+    openTrackControlDialog(isVideoFileNeeded() && canUseEngine() ? 2 : state.trackControl === "free" ? 3 : 1),
   );
   getElement("track-control-next").addEventListener("click", () => {
-    if (nativeOk) {
+    if (hasBrowserTracks()) {
       setTrackControl("free");
       openTrackControlDialog(3);
     } else if (state.picked) {
@@ -2089,6 +2278,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     } else openTrackControlDialog(2);
   });
   getElement("track-control-previous").addEventListener("click", () => showTrackControlStep(1));
+  getElement("track-control-grant").addEventListener("click", () => openTrackControlDialog(2));
   getElement("track-control-pick-file").addEventListener("click", async () => {
     const got = await pickVideo();
     if (got) await grantTracksAndShow(got.file, got.handle);
@@ -2350,6 +2540,34 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     "zoomIn",
     "zoomOut",
   ]);
+  /**
+   * Notes in `data-focus-origin` at the root how the control with the focus got it: after a click the space bar still
+   * belongs to the video, only a control reached with the keyboard is pressed by it. The app reads the attribute, too
+   * (`keyForwarding.ts`). `:focus-visible` does not tell: Chrome and Safari switch it on with the next key press.
+   */
+  const FOCUS_ORIGINS = { pointer: "pointer", keyboard: "keyboard" };
+  let lastInputOrigin = FOCUS_ORIGINS.keyboard;
+  const noteFocusOrigin = () => (document.documentElement.dataset.focusOrigin = lastInputOrigin);
+  addEventListener(
+    "pointerdown",
+    () => {
+      lastInputOrigin = FOCUS_ORIGINS.pointer;
+      // Also for a control that has the focus already: no `focusin` follows.
+      noteFocusOrigin();
+    },
+    { capture: true },
+  );
+  addEventListener("keydown", () => (lastInputOrigin = FOCUS_ORIGINS.keyboard), { capture: true });
+  addEventListener("focusin", noteFocusOrigin, { capture: true });
+  const PRESSED_BY_SPACE_SELECTOR = "button, summary, a, input[type=checkbox]";
+  // Firefox presses a button when the space bar comes up, whatever became of the key press.
+  let isSpaceTaken = false;
+  document.addEventListener("keyup", (event) => {
+    // Only the space bar itself ends it: another key may come up while it is still held.
+    if (event.key !== " ") return;
+    if (isSpaceTaken) event.preventDefault();
+    isSpaceTaken = false;
+  });
   document.addEventListener("keydown", (event) => {
     if (host?.handlesShortcuts || event.defaultPrevented || event.isComposing) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
@@ -2366,10 +2584,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       else if (app.dataset.context === "open") toggleContext(false);
       return;
     }
-    if (target.closest("input:not([type=range]), textarea, select")) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    // A key that belongs to the control with the focus stays there: space on a button, arrows on a slider.
-    if (key === " " && target.closest("button, summary, a")) return;
+    // A key that belongs to the control with the focus stays there: space on a button reached with the keyboard,
+    // arrows on a slider.
+    const isSpaceOnControl = key === " " && !!target.closest(PRESSED_BY_SPACE_SELECTOR);
+    if (isSpaceOnControl && document.documentElement.dataset.focusOrigin !== FOCUS_ORIGINS.pointer) return;
+    if (!isSpaceOnControl && target.closest("input:not([type=range]), textarea, select")) return;
+    if (isSpaceOnControl) isSpaceTaken = true;
     // Up and down on the position slider step by line, as everywhere on the page.
     const slider = key.startsWith("Arrow") ? target.closest("input[type=range]") : null;
     if (slider && (slider !== seekSlider || key === "ArrowLeft" || key === "ArrowRight")) return;
@@ -2386,6 +2607,9 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   });
 
   // ───── Start ─────
+  // A long page is read more slowly than the head of the video beside it: its events are over by now.
+  if (video.error) setMissing(true);
+  else if (!host && video.readyState >= HTMLMediaElement.HAVE_METADATA) takeVideoMetadata();
   // The search takes both keys; the list of the keys names the one of this computer.
   const searchModifierKey = document.getElementById("search-modifier-key");
   if (searchModifierKey && /^(Mac|iP)/.test(navigator.platform)) searchModifierKey.textContent = "⌘";

@@ -2,16 +2,15 @@ import { VOLUME_MANUAL_RANGE_DB } from "@feldspur/core/volume";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { VolumeMode, VolumeSetting } from "@feldspur/core/volume";
 import type { VolumeView } from "../../../shared/api.ts";
 import { ErrorNote, useErrorToast } from "../../errors/index.ts";
-import { getVolumeLevelsMeasurementQuery } from "../../platform/index.ts";
-import { announce, Button, Progress, Segmented, Slider, Switch } from "../../ui/index.ts";
+import { announce, Button, Segmented, Slider, Switch } from "../../ui/index.ts";
 import { formatGainDb, getVolumeSettingWith } from "./fileInspector.ts";
 import { useSessionChangeMutation } from "./useSessionChangeMutation.ts";
 import { useAllVolumeLevelsMeasureMutation, useVolumeLevelMeasureMutation } from "./useVolumeLevelMeasureMutation.ts";
+import { VolumeLevelsMeasurementProgress } from "./VolumeLevelsMeasurementProgress.tsx";
 import styles from "./VolumeControl.module.css";
 
 /** The ways a recording's volume is set (`VolumeMode`), in the words of the sidebar. */
@@ -226,36 +225,6 @@ function AllVolumeLevelsMeasurementButton(props: {
         </Trans>
       )}
     </Button>
-  );
-}
-
-/**
- * How far “Alle Dateien messen” has come: a bar, and which file of how many it measures. Before the first report of
- * the run the bar only says that something runs.
- */
-function VolumeLevelsMeasurementProgress(props: { sessionId: string }) {
-  const { t } = useLingui();
-  const { data: measurement } = useQuery(getVolumeLevelsMeasurementQuery(props.sessionId));
-  const totalCount = measurement?.total ?? 0;
-  const fileNumber = (measurement?.done ?? 0) + 1;
-  const fileName = measurement?.fileName ?? "";
-  return (
-    <div className={styles.measurementProgress}>
-      <Progress
-        label={t({
-          comment: "Name of the progress bar while “Alle Dateien messen” measures the recordings of the session",
-          message: "Pegel aller Aufnahmen",
-        })}
-        value={totalCount > 0 ? (measurement?.done ?? 0) / totalCount : undefined}
-      />
-      {fileName && (
-        <p className={styles.measurementStep}>
-          <Trans comment="While “Alle Dateien messen” runs; {fileNumber}: the recording in hand, counted from 1; {totalCount}: all recordings it measures; {fileName}: the file in hand">
-            Aufnahme {fileNumber} von {totalCount} · <span className={styles.fileName}>{fileName}</span>
-          </Trans>
-        </p>
-      )}
-    </div>
   );
 }
 

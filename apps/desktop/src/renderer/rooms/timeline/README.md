@@ -160,7 +160,8 @@ zugleich eine neue Notiz: Die Navigation trägt `opensNewNote` im `state` des Ro
 
 „Episoden zeigen“ schaltet die Episoden des Einsatzes ein (`session.episodes`, derselbe Schalter wie bisher „Episoden
 bilden“); die Zeile „Episoden“ liegt dann zwischen Lineal und Spuren. Der Hauptprozess rechnet die Episoden aus den
-Tonspuren und den Anpassungen von Hand; der Raum zeigt sie und meldet Änderungen (`moveEpisodeEdge`,
+Tonspuren und den Anpassungen von Hand; solange noch eine Aufnahme ungemessen ist, bietet die Zeile „Alle Dateien
+messen“ an (`PendingEpisodes`), auch unter schon entstandenen Episoden; der Raum zeigt sie und meldet Änderungen (`moveEpisodeEdge`,
 `addEpisodeAround`, `resetEpisodes`), jede ein Schritt im Verlauf. Die Mutation dafür (`useSessionChangeMutation`) gleicht der
 in „Material“ (`useSessionChangeMutation`); sie steht hier eigens, weil Räume keinen Code teilen und `platform` keine
 Mutationen hält.

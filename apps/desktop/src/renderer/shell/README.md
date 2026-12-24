@@ -134,7 +134,8 @@ Aufgaben selbst über `RoomEntry.getOpenWorkGroups(sessionView, context)` in `ro
   („Zeitachse · Uhren“).
 - Gezählt wird `count` jeder offenen Aufgabe (`countOpenWork`). Ausgeben geht trotzdem: die Liste sperrt nichts.
 - Material meldet fehlende Originale, die Zeitachse Uhren ohne Abgleich, nicht eingeordnete Scanseiten und offene
-  Entscheidungspunkte von „Zu entscheiden“, die Ausgabe eine veraltete letzte Ausgabe (`getExportStatusQuery`).
+  Entscheidungspunkte von „Zu entscheiden“, die Ausgabe eine letzte Ausgabe, die nicht mehr aktuell
+  ist (`getExportStatusQuery`), nach derselben Regel wie Raum, Übersicht und „Alle Einsätze ausgeben“ (`isExportCurrent`).
 - Darunter stehen die eigenen Notizen, die noch nicht erledigt sind; abhaken geht in der Liste, ein abgehakter Eintrag
   bleibt bis zum Schließen stehen. Sie zählen nicht mit („Mitschreiben und Abtippen zählt diese Liste nicht.“).
 - Ist nichts offen, sagt der Knopf „Nichts offen“ mit Haken, und die Liste führt zur Ausgabe.

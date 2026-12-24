@@ -1,14 +1,34 @@
-/* The card “Ausgabe läuft” (`RunningCard.tsx`): the bar with the lines around it, and “Abbrechen” with its note. */
+/* The card “Ausgabe läuft” (`RunningCard.tsx`): the bar with the line below it, and “Abbrechen” with its note. */
 @layer app {
   .runningCard {
+    /* Holds the longest remaining time (“noch etwa 40 Sekunden”). */
+    --remaining-duration-width: 10.5em;
+
     display: grid;
     gap: var(--space-2);
-    /* The remaining time sits right below the heading. */
-    margin-block-start: calc(-1 * var(--space-2));
   }
 
-  .progressBar {
-    margin-block-start: var(--space-2);
+  /*
+   * How many files lie in the folder, and at the other end the remaining time. The first may wrap, the second always
+   * has the same width, so nothing moves when it changes or is not known yet.
+   */
+  .runningFigures {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(var(--remaining-duration-width), max-content);
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .remainingDuration {
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+
+    &[data-known] {
+      color: var(--ink);
+      font-weight: var(--weight-strong);
+    }
   }
 
   .cancel {

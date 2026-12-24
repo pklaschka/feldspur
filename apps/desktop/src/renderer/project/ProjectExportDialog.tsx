@@ -110,7 +110,7 @@ export function ProjectExportDialog(props: {
               comment="Main button of the dialog that exports all sessions: starts with the chosen ones"
               value={chosenCount}
               _0="Einsätze ausgeben"
-              one="# Einsatz ausgeben"
+              one="Einen Einsatz ausgeben"
               other="# Einsätze ausgeben"
             />
           </Button>
@@ -137,7 +137,7 @@ export function ProjectExportDialog(props: {
   );
 }
 
-/** That the export deletes what is no longer chosen, and how much; in which sessions say their rows. Nothing while it deletes nothing. */
+/** That the export deletes files the defaults no longer include, and how much; in which sessions say their rows. Nothing while it deletes nothing. */
 function DeletedFilesNote(props: { chosenSessions: readonly ProjectExportOverviewSession[] }) {
   const { i18n } = useLingui();
   const sizesBytes = props.chosenSessions.flatMap(({ deletedSizeBytes }) => deletedSizeBytes ?? []);
@@ -148,8 +148,9 @@ function DeletedFilesNote(props: { chosenSessions: readonly ProjectExportOvervie
   );
   return (
     <p className={styles.deletedFilesNote}>
-      <Trans comment="Dialog that exports all sessions: files of an earlier export that are no longer chosen are deleted; {deletedSize}: like “2,1 GB”">
-        Aus dem Ordner wird gelöscht, was nicht mehr ausgewählt ist ({deletedSize}).
+      <Trans comment="Dialog that exports all sessions: files of an earlier export whose tick was taken away in the defaults are deleted, never sessions; {deletedSize}: like “2,1 GB”">
+        Aus den Ordnern der Einsätze löscht Feldspur die Dateien, die in den Vorgaben kein Häkchen mehr haben (
+        {deletedSize}).
       </Trans>
     </p>
   );

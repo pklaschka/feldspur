@@ -44,6 +44,7 @@ import {
   type MontageShotKind,
 } from "./montage-shots.ts";
 import { findVideoEncoder } from "./montage-encoder.ts";
+import { createRenderWorkProgress } from "./montage-render-work.ts";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
@@ -198,7 +199,10 @@ export interface MontageVideoOptions {
   workDir: string;
   /** Draws the overlays; without it the video is created without text. */
   overlay?: OverlayRenderer;
-  /** Progress in seconds of montage. */
+  /**
+   * Progress in work of rendering (`montage-render-work.ts`), without the segments taken from the cache; 0 of 0 if all
+   * of them are.
+   */
   onProgress?: (done: number, total: number) => void;
   /** Where the montage currently is (issue #199): first unfinished segment and its time of day. */
   onPosition?: (at: MontagePosition) => void;
@@ -427,6 +431,34 @@ export async function renderMontage(
     return `${path}|${stats.size}|${stats.mtimeMs}`;
   };
 
+  const getPartPath = (partKey: string) => join(cacheDir, `${partKey}.mp4`);
+  // Key of a segment in the cache, from everything that determines its look.
+  const getPartKey = async (part: MontageShot): Promise<string> => {
+    const frameCount = part.endFrame - part.startFrame;
+    const frames = options.overlay ? getOverlayFrames(part, fps) : null;
+    return createHash("sha1")
+      .update(
+        JSON.stringify({
+          v: LOOK_VERSION,
+          enc,
+          frameCount,
+          kind: part.kind,
+          videos: await Promise.all(
+            part.videos.map(async (video) => ({
+              id: await getFileId(video.source.originalPath),
+              fromMediaMs: video.fromMediaMs,
+            })),
+          ),
+          // The position in the video does not belong to the image: segments stay valid if something changes before
+          // them.
+          frames: frames?.map(({ montageMs: _montageMs, ...withoutPosition }) => withoutPosition),
+          header: frames ? header : null,
+          format,
+        }),
+      )
+      .digest("hex");
+  };
+
   // Which audio sources per shot: all running ones on top of each other or only the main source.
   // Videos without an audio track drop out (checked once per file).
   const hasSound = createSoundCheck(signal);
@@ -547,16 +579,26 @@ export async function renderMontage(
   audioDone.catch(fail);
 
   try {
-    const totalS = Math.round((shots.at(-1)?.endFrame ?? 0) / fps);
     const doneFrames = new Map<number, number>();
+    const partKeys = await Promise.all(parts.map(getPartKey));
+    // What lies in the cache takes no time: it counts as done from the start and not as work.
+    const isPartCached = await Promise.all(partKeys.map((partKey) => isFilePresent(getPartPath(partKey))));
+    for (const [partIndex, part] of parts.entries())
+      if (isPartCached[partIndex]) doneFrames.set(partIndex, part.endFrame - part.startFrame);
+    const renderWorkProgress = createRenderWorkProgress(
+      parts.filter((_, partIndex) => !isPartCached[partIndex]),
+      fps,
+    );
+    const noteDoneFrames = (part: MontageShot, partIndex: number, frameCount: number) => {
+      doneFrames.set(partIndex, frameCount);
+      renderWorkProgress.noteFrames(part, frameCount);
+    };
     const last = parts.at(-1);
     // In cards the clock stands still (see `getOverlayFrames`); only otherwise it runs on with the frames.
     const getPlainDateTimeMsAt = (shot: MontageShot, frames: number) =>
       shot.kind === "card" ? shot.startPlainDateTimeMs : shot.startPlainDateTimeMs + frames * oneFrameMs;
     const endPlainDateTimeMs = last ? getPlainDateTimeMsAt(last, last.endFrame - last.startFrame) : 0;
     const report = () => {
-      let doneCount = 0;
-      for (const frames of doneFrames.values()) doneCount += frames;
       // Report the position before the progress: whoever passes on both together thus has the new position with the
       // progress.
       const unfinishedIndex = parts.findIndex(
@@ -570,7 +612,8 @@ export async function renderMontage(
           plainDateTimeMs: getPlainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
           endPlainDateTimeMs: endPlainDateTimeMs,
         });
-      options.onProgress?.(Math.min(totalS, Math.round(doneCount / fps)), totalS);
+      const { done, total } = renderWorkProgress.getWorkSeconds();
+      options.onProgress?.(done, total);
     };
     report();
 
@@ -583,36 +626,14 @@ export async function renderMontage(
         const frameCount = part.endFrame - part.startFrame;
         const durS = (frameCount * oneFrameMs) / 1000;
         const frames = options.overlay ? getOverlayFrames(part, fps) : null;
-        const key = createHash("sha1")
-          .update(
-            JSON.stringify({
-              v: LOOK_VERSION,
-              enc,
-              frameCount,
-              kind: part.kind,
-              videos: await Promise.all(
-                part.videos.map(async (video) => ({
-                  id: await getFileId(video.source.originalPath),
-                  fromMediaMs: video.fromMediaMs,
-                })),
-              ),
-              // The position in the video does not belong to the image: segments stay valid if something changes before
-              // them.
-              frames: frames?.map(({ montageMs: _montageMs, ...withoutPosition }) => withoutPosition),
-              header: frames ? header : null,
-              format,
-            }),
-          )
-          .digest("hex");
-        const vOut = join(cacheDir, `${key}.mp4`);
+        const partKey = partKeys[partIndex]!;
+        const vOut = getPartPath(partKey);
         vFiles[partIndex] = vOut;
-        used.add(`${key}.mp4`);
+        used.add(basename(vOut));
         const what = `segment ${partIndex + 1}/${parts.length} (${durS.toFixed(1)} s, ${part.videos.length} ${part.videos.length === 1 ? "video" : "videos"})`;
-        if (await isFilePresent(vOut)) {
+        if (isPartCached[partIndex]) {
           log("montage", `${what} from the cache: ${vOut}`);
           isPartlyFromCache = true;
-          doneFrames.set(partIndex, frameCount);
-          report();
           return;
         }
 
@@ -620,6 +641,7 @@ export async function renderMontage(
           "montage",
           `${what} is being rendered: ${part.videos.map((video) => video.source.originalPath).join(", ") || "overlays only"}`,
         );
+        const partStarted = performance.now();
         const pdir = join(dir, `p${partIndex}`);
         await mkdir(pdir, { recursive: true });
         // Without video the image changes at most once per second (the time of day): then only one frame per second is
@@ -695,7 +717,8 @@ export async function renderMontage(
         // ffmpeg reports the time before the stills are stretched (`getStillTimes`): there every frame counts `fps`
         // times.
         const reportProgress = (writtenMs: number) => {
-          doneFrames.set(partIndex, Math.min(frameCount, Math.round(writtenMs / oneFrameMs) * (still ? fps : 1)));
+          const writtenFrameCount = Math.round(writtenMs / oneFrameMs) * (still ? fps : 1);
+          noteDoneFrames(part, partIndex, Math.min(frameCount, writtenFrameCount));
           report();
         };
         // Several segments run at the same time: each remembers whether it started with hardware decoding.
@@ -708,7 +731,7 @@ export async function renderMontage(
           // Otherwise once without hardware decoding, also after a stall (hanging driver). If that was not the cause,
           // this run fails too, and its error names the reason without the drivers' messages.
           log("montage", `${what}: failed with hardware decoding (${error.message}), rendering again without`);
-          doneFrames.set(partIndex, 0);
+          noteDoneFrames(part, partIndex, 0);
           report();
           await runFFmpegWithProgress(removeHwaccel(full), reportProgress, signal);
           if (hwaccel) log("montage", "hardware decoding does not work here, switched off until restart");
@@ -719,7 +742,8 @@ export async function renderMontage(
         // when the system is still creating or releasing files in the folder. The working folder is removed at the end
         // anyway.
         await rm(pdir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});
-        doneFrames.set(partIndex, frameCount);
+        noteDoneFrames(part, partIndex, frameCount);
+        renderWorkProgress.noteFinished(part, performance.now() - partStarted);
         report();
       },
       signal,

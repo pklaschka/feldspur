@@ -123,11 +123,19 @@ export interface SessionExportOverview {
   montageVideoEstimate: { sizeBytes: number; renderDurationMs: number | null };
   /** How long the next export takes with what it writes; null until this computer has rendered a montage video. */
   nextExportDurationMs: number | null;
-  /** The last export; null: never exported. */
+  /**
+   * The last export into the export folder; null: nothing of this session lies there yet. While no export folder is
+   * chosen, the last export wherever it went.
+   */
   lastExport: LastSessionExport | null;
+  /**
+   * The session's last export if it went into another folder, which is still there: the export folder was changed since,
+   * or the export went elsewhere one time. Null: there is none.
+   */
+  lastExportElsewhere: LastSessionExport | null;
 }
 
-/** The last export of a session, compared with the session and the defaults as they are now. */
+/** The last export of a session into a folder, compared with the session and the defaults as they are now. */
 export interface LastSessionExport {
   /** ISO time (UTC). */
   exportedAt: string;
@@ -136,6 +144,8 @@ export interface LastSessionExport {
   montageId: string;
   fileCount: number;
   totalSizeBytes: number;
+  /** Size per kind of file, as exported; kinds it did not hold are missing. */
+  sizeBytesByKind: Partial<Record<ExportFileKind, number>>;
   /** How long it took; null for exports from before v0.6.0. */
   tookDurationMs: number | null;
   /** Kinds of the files that lie in the folder now, for the links to them (viewer, checksum list, LIESMICH). */
@@ -199,6 +209,15 @@ export interface ExportRun {
   projectSessions: ProjectExportSession[] | null;
 }
 
+/**
+ * What the project's defaults said when an export started. How it ended says something about the next one only as long as
+ * they still say so: a new export folder is a new start.
+ */
+export interface ExportStartDefaults {
+  exportDir: string | null;
+  videoHeight: number;
+}
+
 /** What a stopped export was asked for, so that the next attempt can ask for the same. */
 export interface StoppedExportTarget {
   /** The folder this export went into. */
@@ -207,11 +226,8 @@ export interface StoppedExportTarget {
   overrides?: SessionExportOverrides;
 }
 
-/**
- * How the last export of a session ended, as far as the room still has something to say. The main process keeps it
- * until the next export of the session, `dismissSessionExportOutcome` or the project closes.
- */
-export type SessionExportOutcome =
+/** How an export of a session ended. */
+export type SessionExportEnd =
   | {
       /** Finished. */
       kind: "written";
@@ -241,6 +257,12 @@ export type SessionExportOutcome =
       /** For errors about space: how much is missing, if known. */
       missingBytes: number | null;
     } & StoppedExportTarget);
+
+/**
+ * How the last export of a session ended, as far as the room still has something to say. The main process keeps it
+ * until the next export of the session, `dismissSessionExportOutcome` or the project closes.
+ */
+export type SessionExportOutcome = SessionExportEnd & { startDefaults: ExportStartDefaults };
 
 /** How the export of one session ended in “Alle Einsätze ausgeben…” (export all sessions). */
 const PROJECT_EXPORT_SESSION_OUTCOMES = {

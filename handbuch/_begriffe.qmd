@@ -36,7 +36,7 @@ Einsatz
 
 Einsatztranskript
 : Das kombinierte Transkript eines Einsatzes: Mitschriften aller Aufnahmen, Fotos und Tagebucheinträge in zeitlicher
-  Reihenfolge, als .docx für MAXQDA mit Zeitmarken ins Montagevideo. Hieß bis Version 0.2 "Zeitgerüst".
+  Reihenfolge, als f4-Transkript (.docx) mit Zeitmarken ins Montagevideo, für f4 und MAXQDA. Hieß bis Version 0.2 "Zeitgerüst".
 
 Episode
 : Zeitraum, in dem eine Aufnahme läuft und nicht nur Stille ist.
@@ -163,6 +163,8 @@ Zeitbeleg
 
 Zeitmarke
 : Die Stelle in der Aufnahme, an der eine Zeile der Mitschrift beginnt: dort, wo du zu tippen begonnen hast.
+  Im Einsatztranskript nennt sie die Stelle im Montagevideo und steht vor der Zeile, deren Anfang sie meint, also am
+  Ende der Zeile davor.
 
 Zwischenzeit
 : Zeit zwischen zwei Episoden, in der nichts lief. Die Vorschau kann Zwischenzeiten überspringen.

@@ -78,6 +78,16 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the session's export folder", () => {
     expect(text).toContain(sentence);
   });
 
+  it.each`
+    video    | askedForMediaFile
+    ${true}  | ${true}
+    ${false} | ${false}
+  `("says how the session transcript gets into MAXQDA (montage video: $video)", ({ video, askedForMediaFile }) => {
+    const text = formatHtml(video);
+    expect(text).toContain("unter „Transkripte“ als „f4/f5-Transkript“ importiert");
+    expect(text.includes("fragt MAXQDA nach der Mediendatei")).toBe(askedForMediaFile);
+  });
+
   it("names resolution and frame rate after the montage video", () => {
     const formatReadme = (format?: MontageFormat) =>
       formatReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });

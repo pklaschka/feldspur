@@ -15,8 +15,8 @@ Vorgaben, entscheidet die App (`apps/desktop/src/main/export.ts`).
 2. **Liegen lassen** (`export-keep.ts`): Montagevideo, Dokumentvariablen und Begleitprotokoll bleiben liegen, wenn ihr
    Schlüssel (alles, was sie bestimmt) noch derselbe ist und niemand die Datei angefasst hat (Stempel aus Größe und
    Änderungszeit). Was sich nicht belegen lässt, wird neu geschrieben.
-3. **Prüfen** (`export-check.ts`, `export-space.ts`, `export-protection.ts`): Namen, Schreibrechte, offene Dateien,
-   Pfadlänge, Platz. Scheitert etwas, ist noch nichts geschrieben.
+3. **Prüfen** (`export-check.ts`, `export-space.ts`, `export-protection.ts`, `export-ownership.ts`): Namen, eigene
+   Dateien der Person mit einem Namen der Ausgabe, Schreibrechte, offene Dateien, Pfadlänge, Platz. Scheitert etwas, ist noch nichts geschrieben.
 4. **Aufräumen**: Prüfsummenliste, LIESMICH und RO-Crate der letzten Ausgabe verschwinden zuerst, denn sie
    beschrieben sonst einen gemischten Ordner; dazu übrig gebliebene Teildateien und Dateien, die nicht mehr
    ausgewählt sind.

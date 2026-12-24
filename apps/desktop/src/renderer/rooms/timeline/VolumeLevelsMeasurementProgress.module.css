@@ -1,0 +1,22 @@
+/* How far “Alle Dateien messen” has come (`VolumeLevelsMeasurementProgress.tsx`). */
+@layer app {
+  /* The bar as wide as its place, the file in hand below it. */
+  .volumeLevelsMeasurementProgress {
+    display: grid;
+    justify-self: stretch;
+    gap: var(--space-1);
+  }
+
+  .measurementStep {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .fileName {
+    color: var(--muted);
+    user-select: text;
+  }
+}

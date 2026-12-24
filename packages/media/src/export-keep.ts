@@ -30,7 +30,9 @@ const KEPT_FILES_VERSION = 1;
  * What lies in the session's export folder from an export, as the project file remembers it: which files, and what
  * tells the next export whether it may leave them there.
  */
-export type ExportFolderState = Pick<ExportRecord, "files" | "reusableFileKeys" | "fileStamps">;
+export type ExportFolderState = Pick<ExportRecord, "files" | "reusableFileKeys" | "fileStamps"> &
+  // Left out while an export runs: only its record says whether it finished.
+  Partial<Pick<ExportRecord, "isIncomplete">>;
 
 /** What `getFileStampText` says about a file that is not there. */
 export const MISSING_FILE_STAMP = "missing";

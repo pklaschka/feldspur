@@ -10,6 +10,8 @@ import {
   getExportFileKind,
   getSizeBytesFromStamp,
   getMontageFormat,
+  getMontageRenderWorkSeconds,
+  isSamePath,
   type PlannedExportFile,
   type SessionTranscript,
 } from "@feldspur/media";
@@ -21,8 +23,8 @@ import type {
 } from "../shared/api.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
-import { getExportDirState } from "./export-folder.ts";
-import { getExportStatus } from "./export-settings.ts";
+import { findExportRecordInFolder, getExportDirState, isFolder } from "./export-folder.ts";
+import { getStatusOfExport } from "./export-settings.ts";
 import { estimateExportDurationMs } from "./export-workload.ts";
 import { estimateMontageSize } from "./montage-size.ts";
 import { planSessionExport, type SessionExportPlan } from "./session-export-plan.ts";
@@ -100,13 +102,24 @@ export function getMontageIdChange(exportedMontageId: string, montageId: string)
   };
 }
 
-/** The last export of a session as the room shows it; null if it was never exported. */
+/** Size of an export per kind of file. */
+function getSizeBytesByKind(exportRecord: ExportRecord): LastSessionExport["sizeBytesByKind"] {
+  const sizeBytesByKind: LastSessionExport["sizeBytesByKind"] = {};
+  for (const fileName of exportRecord.files) {
+    const kind = getExportFileKind(fileName);
+    if (kind) sizeBytesByKind[kind] = (sizeBytesByKind[kind] ?? 0) + getExportFileSizeBytes(exportRecord, fileName);
+  }
+  return sizeBytesByKind;
+}
+
+/** An export of a session as the room shows it; null for none. */
 function getLastSessionExport(
   store: ProjectStore,
   sessionId: string,
   sessionTranscript: SessionTranscript,
+  exportRecord: ExportRecord | null,
 ): LastSessionExport | null {
-  const exportStatus = getExportStatus(store, sessionId, sessionTranscript);
+  const exportStatus = getStatusOfExport(store, sessionId, sessionTranscript, exportRecord);
   if (!exportStatus) return null;
   const { record: lastExport, staleReasons, missingFileNames } = exportStatus;
   const kindsInFolder = lastExport.files
@@ -121,6 +134,7 @@ function getLastSessionExport(
       (byteSum, fileName) => byteSum + getExportFileSizeBytes(lastExport, fileName),
       0,
     ),
+    sizeBytesByKind: getSizeBytesByKind(lastExport),
     tookDurationMs: lastExport.tookDurationMs,
     fileKindsInFolder: [...new Set(kindsInFolder)],
     missingFileNames,
@@ -129,12 +143,31 @@ function getLastSessionExport(
   };
 }
 
+/**
+ * The session's last export into the export folder, and its last one at all if that went elsewhere: a folder the person
+ * chose anew holds nothing of the session yet, whatever lies in the one before.
+ */
+function findLastExportRecords(store: ProjectStore, sessionId: string, sessionExportDir: string | null) {
+  const newestRecord = store.getExportRecord(sessionId);
+  if (sessionExportDir === null) return { recordInFolder: newestRecord, recordElsewhere: null };
+  const exportDir = dirname(sessionExportDir);
+  const recordInFolder = findExportRecordInFolder(store, sessionId, {
+    exportDir,
+    getSessionExportDir: () => sessionExportDir,
+  });
+  const isElsewhere =
+    newestRecord !== null && !isSamePath(dirname(newestRecord.dir), exportDir) && isFolder(newestRecord.dir);
+  return { recordInFolder, recordElsewhere: isElsewhere ? newestRecord : null };
+}
+
 /** Everything the room “Ausgabe” shows of a session while no export of it runs. */
 export function getSessionExportOverview(store: ProjectStore, sessionId: string): SessionExportOverview {
   const nextSessionExport = getNextSessionExport(store, sessionId);
   const { settings, sessionTranscript, sessionExportDir, exportWorkload } = nextSessionExport;
   const montageDurationMs = sessionTranscript.plan.durationMs;
+  const montageFormat = getMontageFormat(settings);
   const { montageId } = sessionTranscript.header;
+  const { recordInFolder, recordElsewhere } = findLastExportRecords(store, sessionId, sessionExportDir);
   return {
     exportability: getSessionExportability(sessionTranscript),
     sessionExportDir: sessionExportDir
@@ -151,9 +184,13 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
       sessionTranscript.entries.find((transcriptEntry) => transcriptEntry.origin)?.origin?.plainDateTimeMs ?? null,
     montageVideoEstimate: {
       sizeBytes: nextSessionExport.montageVideoBytes,
-      renderDurationMs: estimateMontageRenderDurationMs(montageDurationMs, getMontageFormat(settings)),
+      renderDurationMs: estimateMontageRenderDurationMs(
+        getMontageRenderWorkSeconds(sessionTranscript, montageFormat),
+        montageFormat,
+      ),
     },
     nextExportDurationMs: estimateExportDurationMs(exportWorkload),
-    lastExport: getLastSessionExport(store, sessionId, sessionTranscript),
+    lastExport: getLastSessionExport(store, sessionId, sessionTranscript, recordInFolder),
+    lastExportElsewhere: getLastSessionExport(store, sessionId, sessionTranscript, recordElsewhere),
   };
 }

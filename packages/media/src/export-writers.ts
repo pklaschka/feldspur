@@ -82,6 +82,7 @@ const getMontageVideoName = ({ exportNames }: ExportJob) => EXPORT_FILE_NAME_BY_
 async function writeSessionTranscript(exportJob: ExportJob): Promise<void> {
   exportJob.options.onProgress?.("sessionTranscript", 0, 1);
   const docx = await createSessionTranscriptDocx(exportJob.sessionTranscript, {
+    isMontageVideoIncluded: exportJob.options.video !== false,
     mediaFileName: getMontageVideoName(exportJob),
     ...exportJob.stills,
   });
@@ -162,6 +163,7 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
     knownChecksums: exportJob.knownChecksums,
     signal: options.signal,
     onProgress: (done, total) => options.onProgress?.("originalsCopy", done, total),
+    onCopyComplete: (path) => folder.claim(path),
     onCopyInFolder: (path) => folder.addCopy(path),
   });
   exportJob.copyResult = copyResult;
@@ -171,6 +173,7 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
       path,
       async (partPath) => {
         store.backupTo(partPath);
+        folder.claim(projectFileName);
         // Someone may have opened the earlier copy: SQLite would take the journals it left for part of the new one.
         for (const suffix of ["-wal", "-shm", "-journal"]) await rm(path + suffix, { force: true });
       },

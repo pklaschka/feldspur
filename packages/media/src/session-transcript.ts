@@ -79,7 +79,7 @@ export type SessionTranscriptEntryOrigin =
       endPlainDateTimeMs: PlainDateTimeMs;
     };
 
-/** A line of the chronology: in the document a paragraph with time mark. */
+/** A line of the chronology: in the document a paragraph (`docx.ts`). */
 export interface SessionTranscriptEntry {
   /** Position in the montage video, in ms from its start; the time mark is made from it. */
   montageMs: number;
@@ -95,6 +95,11 @@ export interface SessionTranscriptEntry {
   images: ImageRef[];
   /** Transcription: speaker, also at the front of body (“B1: …”). For the viewer, which highlights them. */
   speaker?: string;
+  /**
+   * Diary: device and person of the scan page, also in parentheses at the end of `head`. For the document, which writes
+   * them behind the text; missing if neither is known.
+   */
+  diaryDeviceAndPersonName?: string;
   /** Diary: keys of the context items the entry refers to (also at the end of body). */
   contextRefs?: string[];
   /**
@@ -405,7 +410,11 @@ export function createSessionTranscript(
   };
 }
 
-/** One line of the session transcript as text (without images), as it appears in the document. */
+/**
+ * One line of the session transcript as text (without images), its own time mark first. For the marks of the edit list,
+ * the montage ID and the fingerprint of an export. The document writes the same details in another order
+ * (`f4-transcript.ts`); this one stays as it is, or every montage ID already cited would change.
+ */
 export function formatEntryText(entry: SessionTranscriptEntry): string {
   const plainTimePrefix = entry.plainTimeString ? `Uhrzeit ${entry.plainTimeString} · ` : "";
   const head = entry.head ? `${entry.head}: ` : "";

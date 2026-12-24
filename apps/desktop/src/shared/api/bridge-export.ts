@@ -51,12 +51,18 @@ export interface ExportApi {
 
   /** Everything the room “Ausgabe” shows of a session while no export of it runs. */
   getSessionExportOverview(sessionId: string): Promise<SessionExportOverview>;
-  /** Last export compared with the session and the defaults as they are now; null = never exported. */
+  /**
+   * Last export into the project's export folder compared with the session and the defaults as they are now; null if
+   * there is none.
+   */
   getExportStatus(sessionId: string): Promise<ExportStatus | null>;
-  /** Open a file of the last export with the default program (the viewer in the browser); false if it is not there. */
-  openExportFile(sessionId: string, exportFileKind: ExportFileKind): Promise<boolean>;
-  /** Show the folder of the session's last export in the file manager; false if it is not there. */
-  showSessionExportDir(sessionId: string): Promise<boolean>;
+  /**
+   * Open a file of the session's export into the folder `dir` with the default program (the viewer in the browser); false
+   * if it is not there, or if no export of the session went into that folder.
+   */
+  openExportFile(sessionId: string, dir: string, exportFileKind: ExportFileKind): Promise<boolean>;
+  /** Show the folder `dir` of an export of the session in the file manager; false as for `openExportFile`. */
+  showSessionExportDir(sessionId: string, dir: string): Promise<boolean>;
 
   /**
    * Exports a session into its subfolder of the export folder; asks for the folder if none is chosen (and keeps it as

@@ -21,6 +21,7 @@ import {
   getBaseName,
   getProjectFileName,
 } from "./export-names.ts";
+import { getOwnFileNames } from "./export-ownership.ts";
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
 import { createSessionTranscriptForExport, getAudioMix, getChosenKinds, getMontageFormat } from "./export-settings.ts";
 import { getOutPath } from "./export-write.ts";
@@ -82,14 +83,14 @@ export function getExportNames(
   };
 }
 
-/** The files the last export left in the folder that this one does not write, by kind of what they are now. */
-export function getLeftoverFileNames(exportNames: ExportNames, lastFileNames: readonly string[]): string[] {
+/**
+ * The files the last export left in the folder that this one does not write.
+ *
+ * @param ownFileNames The files in the folder that Feldspur wrote (`getOwnFileNames`).
+ */
+export function getLeftoverFileNames(exportNames: ExportNames, ownFileNames: readonly string[]): string[] {
   const plannedFileNames = new Set([...exportNames.fileNamesByKind.values()].flat());
-  // What an export with other settings would have written here, also if no record says so (after a crash).
-  const possibleFileNames = EXPORT_FILE_KINDS_IN_WRITING_ORDER.filter((kind) => kind !== "originals").map((kind) =>
-    EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base),
-  );
-  return [...new Set([...lastFileNames, ...possibleFileNames])].filter((fileName) => !plannedFileNames.has(fileName));
+  return ownFileNames.filter((fileName) => !plannedFileNames.has(fileName));
 }
 
 /** Size of a file in bytes; null if it is not there. */
@@ -216,7 +217,9 @@ export function planExportFiles(
           state: lastExport && isSamePath(lastExport.dir, sessionExportDir) ? lastExport : undefined,
           isProtected: createProtectionCheck(store),
         };
-  const leftoverFileNames = getLeftoverFileNames(exportNames, lastFolder?.state?.files ?? []);
+  const leftoverFileNames = lastFolder
+    ? getLeftoverFileNames(exportNames, getOwnFileNames(exportNames, lastFolder.dir, lastFolder.state))
+    : [];
   const planFile = (kind: ExportFileKind): Pick<PlannedExportFile, "nextAction" | "sizeBytes"> => {
     const fileNames = exportNames.fileNamesByKind.get(kind);
     if (!lastFolder) return { nextAction: fileNames ? "write" : "none", sizeBytes: null };

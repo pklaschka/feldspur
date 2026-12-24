@@ -45,7 +45,7 @@ export function ConflictRow({ decisionPoint, isOpen, onOpen }: RowProps<"conflic
               <Plural
                 comment="Link at the end of the row of a group of similar contradictions: opens the sidebar that decides all of them alike"
                 value={fileCount}
-                one="Für # entscheiden"
+                one="Für eine entscheiden"
                 other="Für alle # entscheiden"
               />
             ) : (

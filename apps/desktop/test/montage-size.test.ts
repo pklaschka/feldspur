@@ -20,24 +20,24 @@ vi.mock("electron", () => ({
 const { learnMontageSize, getSizeFactor } = await import("../src/main/montage-size.ts");
 const { getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
 
+const sizeFactorPath = join(userData, "groessenschaetzung.json");
+
 describe("size estimate learns from the last exports", () => {
-  it("stays with the estimate without exports", () => {
-    expect(getSizeFactor()).toBe(1);
+  it("stays with the estimate without exports, also with a file from before v0.6.0", () => {
+    expect(getSizeFactor("balanced")).toBe(1);
+    writeFileSync(sizeFactorPath, JSON.stringify({ ratios: [0.65, 1.24] }));
+    expect(getSizeFactor("balanced")).toBe(1);
   });
 
   it.each`
-    ratios        | sizeFactor
-    ${[0.5, 2]}   | ${1}
-    ${[1.7, 1.7]} | ${1.7}
-  `("takes the geometric mean of $ratios, so half and twice as big cancel out", ({ ratios, sizeFactor }) => {
-    writeFileSync(join(userData, "groessenschaetzung.json"), JSON.stringify({ ratios }));
-    expect(getSizeFactor()).toBeCloseTo(sizeFactor);
-  });
-
-  it("reads the remembered factors from the user data folder and skips nonsense", () => {
-    // Given: two exports, one 1.7 times, one 1.8 times as big as estimated, plus a broken entry
-    writeFileSync(join(userData, "groessenschaetzung.json"), JSON.stringify({ ratios: [1.7, "x", 1.8, -1] }));
-    expect(getSizeFactor()).toBeCloseTo(Math.sqrt(1.7 * 1.8));
+    situation                                                | ratiosByKind                               | sizeFactor
+    ${"half and twice as big cancel out"}                    | ${{ small: [0.5, 2] }}                     | ${1}
+    ${"another level does not count next to the own one"}    | ${{ small: [1.7, 1.7], high: [0.4] }}      | ${1.7}
+    ${"without an own one, those of the other levels count"} | ${{ balanced: [0.8], high: [0.8] }}        | ${0.8}
+    ${"nonsense is skipped"}                                 | ${{ small: [1.7, "x", 1.7, -1], high: 3 }} | ${1.7}
+  `("takes the geometric mean of a level: $situation", ({ ratiosByKind, sizeFactor }) => {
+    writeFileSync(sizeFactorPath, JSON.stringify({ ratiosByKind }));
+    expect(getSizeFactor("small")).toBeCloseTo(sizeFactor);
   });
 });
 
@@ -45,7 +45,7 @@ describe.skipIf(!hasFFmpeg())("size estimate after an export", () => {
   it("remembers how far off the estimate was and then hits the real size", async () => {
     // Given: a session with a short video, no remembered factors yet
     const dir = mkdtempSync(join(tmpdir(), "feldspur-size-export-"));
-    rmSync(join(userData, "groessenschaetzung.json"), { force: true });
+    rmSync(sizeFactorPath, { force: true });
     const raw = join(dir, "roh");
     mkdirSync(raw);
     makeSyncVideo(join(raw, "C0001.MP4"), { seconds: 8, creationTime: "2026-09-14T08:18:47.000000Z" });
@@ -58,7 +58,7 @@ describe.skipIf(!hasFFmpeg())("size estimate after an export", () => {
     writeFileSync(mp4, Buffer.alloc(Math.round(before * 1.7)));
     learnMontageSize(createSessionTranscript(store, sessionId), mp4, true, DEFAULT_FORMAT);
     // Then: one factor is remembered, and the next estimate hits the real size
-    expect(JSON.parse(readFileSync(join(userData, "groessenschaetzung.json"), "utf8")).ratios).toHaveLength(1);
+    expect(JSON.parse(readFileSync(sizeFactorPath, "utf8")).ratiosByKind.balanced).toHaveLength(1);
     expect(getSessionExportOverview(store, sessionId).montageVideoEstimate.sizeBytes / statSync(mp4).size).toBeCloseTo(
       1,
       3,

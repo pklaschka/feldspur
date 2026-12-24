@@ -68,6 +68,27 @@ p {
   outline-offset: 2px;
   border-radius: 3px;
 }
+/* What is pressed, dragged or only names a control cannot be selected; the session transcript, the context, the facts
+   of the session and the text of dialogs can. Safari knows the property only with its prefix. */
+button,
+summary,
+.title .wordmark,
+.video,
+.transport,
+.timeline,
+.timeline-legend,
+.bar,
+.dialog-header h2,
+.wizard-header h2 {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.video-missing code,
+.transport input,
+.bar input {
+  -webkit-user-select: text;
+  user-select: text;
+}
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -237,7 +258,6 @@ svg.no-shrink {
   overflow: hidden;
   container-type: inline-size;
   cursor: pointer;
-  user-select: none;
   flex: none;
   box-shadow:
     0 0 0 1px rgb(0 0 0 / 0.45),
@@ -1777,6 +1797,10 @@ kbd {
   right: 33.3%;
   top: 5px;
   border-top: 2px dotted var(--rail-line);
+}
+/* Two steps only, where the browser needs no video file (Safari): the line ends at the last one. */
+.steps:has(li[hidden])::before {
+  right: 66.6%;
 }
 .steps li {
   position: relative;

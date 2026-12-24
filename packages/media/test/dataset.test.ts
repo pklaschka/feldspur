@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import {
   cleanDataset,
   getExportDescription,
+  formatContributors,
   formatPeople,
   toKeywordList,
   findLicenseUrl,
@@ -18,10 +19,13 @@ import {
   mergeDataset,
   normalizeOrcid,
   isOrcidChecksumValid,
+  parseContributors,
   parsePeople,
   getProjectDataset,
   README_NAME,
   RO_CRATE_NAME,
+  getDatasetLines,
+  getEnteredDatasetFields,
   getSessionDataset,
   setProjectDataset,
 } from "../src/dataset.ts";
@@ -78,6 +82,50 @@ describe("Dataset details", () => {
       { name: "Beispiel, Kim", orcid: "0000-0002-1694-233X" },
     ]);
     expect(formatPeople([])).toBe("");
+  });
+
+  it("keeps a contributor's role apart from the name, and leaves contributors without a role as they were", () => {
+    // Given: contributors from the UI, one with iD and role, one with a role that holds a tab, one without a role
+    const contributors = [
+      { name: "Jo Muster", orcid: "0000-0002-1825-0097", contributorRole: " Seminarleitung " },
+      { name: "Kim Beispiel", contributorRole: "Dozentin\tEthnologie" },
+      { name: "Toni Ost (Universität Beispielstadt)", contributorRole: "" },
+      { name: "", contributorRole: "Seminarleitung" },
+    ];
+    // When: they are stored as text
+    const text = formatContributors(contributors);
+    // Then: the role follows a tab; whoever has none stands there as `formatPeople` writes it
+    expect(text).toBe(
+      "Jo Muster, 0000-0002-1825-0097\tSeminarleitung\nKim Beispiel\tDozentin Ethnologie\nToni Ost (Universität Beispielstadt)",
+    );
+    // And: reading yields the same contributors
+    expect(parseContributors(text)).toEqual([
+      { name: "Jo Muster", orcid: "0000-0002-1825-0097", contributorRole: "Seminarleitung" },
+      { name: "Kim Beispiel", contributorRole: "Dozentin Ethnologie" },
+      { name: "Toni Ost (Universität Beispielstadt)" },
+    ]);
+  });
+
+  it("names the role in parentheses after the name, in the head of the outputs and in the LIESMICH", () => {
+    const dataset = {
+      creators: "Mara Beispiel, 0000-0002-1825-0097",
+      contributors:
+        "Jo Muster, 0000-0002-1694-233X\tSeminarleitung\nKim Beispiel\tDozentin\nToni Ost, 0000-0002-1825-0097",
+    };
+    expect(getDatasetLines(dataset)).toEqual([
+      ["Urheber*innen", "Mara Beispiel (ORCID 0000-0002-1825-0097)"],
+      [
+        "Mitwirkende",
+        "Jo Muster (Seminarleitung, ORCID 0000-0002-1694-233X); Kim Beispiel (Dozentin); Toni Ost (ORCID 0000-0002-1825-0097)",
+      ],
+    ]);
+    expect(getEnteredDatasetFields(dataset)).toEqual([
+      ["Urheber*innen", "Mara Beispiel, 0000-0002-1825-0097"],
+      [
+        "Mitwirkende",
+        "Jo Muster (Seminarleitung, ORCID 0000-0002-1694-233X)\nKim Beispiel (Dozentin)\nToni Ost, 0000-0002-1825-0097",
+      ],
+    ]);
   });
 
   it.each`
@@ -137,9 +185,17 @@ describe("Dataset details", () => {
       store.history.undo();
       expect(getProjectDataset(store)).toEqual({});
       store.history.redo();
+      // When: a contributor gets a role and that is undone, then only the role is gone again
+      const contributors = "Jo Muster, 0000-0002-1825-0097";
+      store.history.record("Angaben", () => setProjectDataset(store, { title: "Marktstudie", contributors }));
+      const withRole = { title: "Marktstudie", contributors: `${contributors}\tSeminarleitung` };
+      store.history.record("Angaben", () => setProjectDataset(store, withRole));
+      expect(getProjectDataset(store)).toEqual(withRole);
+      store.history.undo();
+      expect(getProjectDataset(store)).toEqual({ title: "Marktstudie", contributors });
       // When: the session overrides the title, then its own applies there
       store.updateSession(id, { dataset: { title: "Markt am Montag" } });
-      expect(getSessionDataset(store, id)).toEqual({ title: "Markt am Montag" });
+      expect(getSessionDataset(store, id)).toEqual({ title: "Markt am Montag", contributors });
     } finally {
       store.close();
     }
@@ -270,6 +326,37 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       expect(crate["@graph"].filter((node) => node["@type"] === "Person")).toHaveLength(3);
       const recording = crate["@graph"].find((node) => String(node["@id"]).startsWith("#aufnahme-"))!;
       expect(recording.agent).toEqual(maraRef);
+    });
+
+    it("puts a contributor's role between dataset and person in the metadata, never into the name", () => {
+      // Given: Jo was present and contributed with a role, Mara is an author and has a role too, Toni has none
+      const contributors = "Jo <Ost>\tSeminarleitung\nMara Beispiel\tDozentin\nToni Muster";
+      const crate = JSON.parse(
+        createRoCrateJson(getDescription({ creators: "Mara Beispiel", contributors }), {
+          exportedAt: "2026-11-27T20:00:00Z",
+          sizes: new Map(),
+        }),
+      ) as { "@graph": Record<string, unknown>[] };
+      const getNode = (id: string) => crate["@graph"].find((node) => node["@id"] === id);
+      // Then: whoever has a role is named through it, once; whoever has none directly, as before
+      expect(getNode("./")!.contributor).toEqual([
+        { "@id": "#mitwirkung-jo-ost" },
+        { "@id": "#mitwirkung-mara-beispiel" },
+        { "@id": "#person-toni-muster" },
+      ]);
+      expect(getNode("#mitwirkung-jo-ost")).toEqual({
+        "@id": "#mitwirkung-jo-ost",
+        "@type": "Role",
+        name: "Seminarleitung: Jo <Ost>",
+        roleName: "Seminarleitung",
+        contributor: { "@id": "#person-jo-ost" },
+      });
+      // And: the people carry nothing but their names, Mara as author and in her role is one person
+      expect(crate["@graph"].filter((node) => node["@type"] === "Person")).toEqual([
+        { "@id": "https://orcid.org/0000-0002-1825-0097", "@type": "Person", name: "Mara Beispiel" },
+        { "@id": "#person-jo-ost", "@type": "Person", name: "Jo <Ost>" },
+        { "@id": "#person-toni-muster", "@type": "Person", name: "Toni Muster" },
+      ]);
     });
 
     it("leaves the montage ID as it is", () => {
@@ -427,10 +514,11 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     // Given: without details
     const id = createTestSessionTranscript().header.montageId;
     expect(createTestSessionTranscript().header.dataset).toBeUndefined();
-    // When: title, two authors (one with ORCID) and a description over two lines are entered
+    // When: title, two authors (one with ORCID), a contributor with a role and a description over two lines are entered
     setProjectDataset(store, {
       title: "Marktstudie",
       creators: "Mara Beispiel 0000-0002-1825-0097\nTom Muster",
+      contributors: "Kim Beispiel\tSeminarleitung",
       description: "Erste Zeile.\nZweite Zeile.",
     });
     const sessionTranscript = createTestSessionTranscript();
@@ -438,6 +526,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     expect(sessionTranscript.header.dataset).toEqual([
       ["Titel des Datensatzes", "Marktstudie"],
       ["Urheber*innen", "Mara Beispiel (ORCID 0000-0002-1825-0097); Tom Muster"],
+      ["Mitwirkende", "Kim Beispiel (Seminarleitung)"],
       ["Beschreibung", "Erste Zeile. Zweite Zeile."],
     ]);
     expect(sessionTranscript.header.montageId).not.toBe(id);
@@ -447,9 +536,13 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
     const docx = result.files.find((file) => file.endsWith(".docx"))!;
     const xml = unzip(readFileSync(join(out, docx)))["word/document.xml"]!;
     expect(xml).toContain("Titel des Datensatzes: Marktstudie");
-    expect(
-      formatSessionTranscriptHtml(sessionTranscript, { mediaFileName: "Feldtag.mp4", stills: new Map() } as never),
-    ).toContain("Titel des Datensatzes: Marktstudie");
+    expect(xml).toContain("Mitwirkende: Kim Beispiel (Seminarleitung)");
+    const html = formatSessionTranscriptHtml(sessionTranscript, {
+      mediaFileName: "Feldtag.mp4",
+      stills: new Map(),
+    } as never);
+    expect(html).toContain("Titel des Datensatzes: Marktstudie");
+    expect(html).toContain("Kim Beispiel (Seminarleitung)");
     // When: the details are deleted again, then the ID is as before
     setProjectDataset(store, {});
     expect(createTestSessionTranscript().header.montageId).toBe(id);

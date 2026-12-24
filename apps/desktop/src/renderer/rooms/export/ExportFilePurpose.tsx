@@ -7,18 +7,18 @@ import { toPlainTimeString } from "@feldspur/core/time";
 import type { ExportSettings, MontagePosition, SessionExportOverview } from "../../../shared/api.ts";
 import { formatBytes, formatDurationShort, formatVideoHeight, VIEWER_NEEDS_VIDEO_TEXT } from "../../i18n/index.ts";
 import { LinkButton } from "../../ui/index.ts";
-import { formatEstimatedMinutes } from "./exportTexts.ts";
+import { formatEstimatedDuration } from "./exportTexts.ts";
 import styles from "./ExportFilePurpose.module.css";
 
-/** “für MAXQDA, 412 Zeilen mit Zeitmarken”: what the session transcript is for, with its number of lines. */
+/** “für f4 und MAXQDA, 412 Zeilen mit Zeitmarken”: what the session transcript is for, with its number of lines. */
 export function SessionTranscriptPurpose(props: { sessionTranscriptLineCount: number }) {
   const { sessionTranscriptLineCount } = props;
   return (
     <Plural
       comment="Room “Ausgabe”, list of files: what the session transcript is for; #: number of its lines"
       value={sessionTranscriptLineCount}
-      one="für MAXQDA, # Zeile mit Zeitmarke"
-      other="für MAXQDA, # Zeilen mit Zeitmarken"
+      one="für f4 und MAXQDA, # Zeile mit Zeitmarke"
+      other="für f4 und MAXQDA, # Zeilen mit Zeitmarken"
     />
   );
 }
@@ -50,7 +50,7 @@ export function MontageVideoPurpose(props: {
           nicht gewählt · spart etwa {savedSize}
         </Trans>
       );
-    const savedDuration = formatEstimatedMinutes(montageVideoEstimate.renderDurationMs, i18n);
+    const savedDuration = formatEstimatedDuration(montageVideoEstimate.renderDurationMs, i18n);
     return (
       <Trans comment="Room “Ausgabe”, row of the montage video while it is not chosen; {savedSize}: like “2,1 GB”; {savedDuration}: like “19 Minuten”">
         nicht gewählt · spart etwa {savedSize} und {savedDuration}
@@ -61,8 +61,8 @@ export function MontageVideoPurpose(props: {
     const { part: segmentNumber, parts: segmentCount } = props.montagePosition;
     const plainTimeString = toPlainTimeString(props.montagePosition.plainDateTimeMs, { smallestUnit: "minute" });
     return (
-      <Trans comment="Room “Ausgabe”, row of the montage video while it is rendered; {segmentNumber}, {segmentCount}: numbers; {plainTimeString}: time of day of the session like 10:41">
-        Abschnitt {segmentNumber} von {segmentCount} · rechnet gerade {plainTimeString} Uhr
+      <Trans comment="Room “Ausgabe”, row of the montage video while it is rendered; {segmentNumber}, {segmentCount}: numbers; {plainTimeString}: time of day in the session (not now, not the remaining time) up to which the video is rendered, like 10:41">
+        Abschnitt {segmentNumber} von {segmentCount} · Stelle im Einsatztag: {plainTimeString} Uhr
       </Trans>
     );
   }

@@ -6,6 +6,7 @@ import type { ReusableFileKeys, ProjectStore } from "@feldspur/core";
 import type { ExportFileKind } from "./export-files.ts";
 import { canKeepFile, getKeepableFiles, type ExportFolderState, type KeepableFiles } from "./export-keep.ts";
 import { getFileChoiceSettings, type ExportOptions } from "./export-options.ts";
+import { getOwnFileNames } from "./export-ownership.ts";
 import { getExportNames, getLeftoverFileNames, isCopyInFolder, type ExportNames } from "./export-plan.ts";
 import { getChosenKinds } from "./export-settings.ts";
 import { getMontageVideoSpaceNeeds, getOtherFilesSpaceNeed, type SpaceNeed } from "./export-space.ts";
@@ -21,12 +22,14 @@ export interface FolderPlan {
   reusableState: ExportFolderState | undefined;
   /** Of the files that can be kept (`KeepableFiles`), those that are. */
   kindsToKeep: (keyof ReusableFileKeys)[];
+  /** The files in the folder that Feldspur wrote (`getOwnFileNames`): only they may be replaced or taken out. */
+  ownFileNames: string[];
   leftoverFileNames: string[];
 }
 
 /** The files that are kept: nothing about them changed, and nobody touched them. */
 export function getKindsToKeep(
-  { exportNames, keepableFiles, reusableState }: Omit<FolderPlan, "kindsToKeep" | "leftoverFileNames">,
+  { exportNames, keepableFiles, reusableState }: Pick<FolderPlan, "exportNames" | "keepableFiles" | "reusableState">,
   outDir: string,
 ): (keyof ReusableFileKeys)[] {
   const { reusableFileKeys } = keepableFiles;
@@ -66,10 +69,12 @@ export function planFolder(
     keepableFiles,
     reusableState: options.rewriteAll ? undefined : options.previousExport,
   };
+  const ownFileNames = getOwnFileNames(exportNames, outDir, options.previousExport);
   return {
     ...basis,
     kindsToKeep: getKindsToKeep(basis, outDir),
-    leftoverFileNames: getLeftoverFileNames(exportNames, options.previousExport?.files ?? []),
+    ownFileNames,
+    leftoverFileNames: getLeftoverFileNames(exportNames, ownFileNames),
   };
 }
 

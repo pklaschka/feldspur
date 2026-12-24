@@ -76,8 +76,8 @@ export function ProjectExportSessionRow(props: {
           {deletedSize && (
             <>
               {" · "}
-              <Trans comment="Dialog that exports all sessions, after a session's name: files of its last export that are no longer chosen are deleted; {deletedSize}: like “2,1 GB”">
-                {deletedSize} werden gelöscht
+              <Trans comment="Dialog that exports all sessions, after a session's name: files of its last export whose tick was taken away in the defaults are deleted; {deletedSize}: like “2,1 GB”">
+                löscht {deletedSize} an Dateien ohne Häkchen
               </Trans>
             </>
           )}

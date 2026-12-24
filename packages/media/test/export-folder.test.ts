@@ -362,6 +362,47 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     expect(readFolder(day.outDir)).toMatchObject(folderBefore);
   });
 
+  it("does not overwrite a file the person puts into the folder while the export runs", async () => {
+    // Given: an export without LIESMICH
+    const settings = { ...DAY_SETTINGS, video: false };
+    await exportDay(day, settings);
+    const ownPath = join(day.outDir, "LIESMICH.html");
+    // When: exported with LIESMICH; meanwhile the person saves one of their own
+    const cancelledRun = exportDay(
+      day,
+      { ...settings, readme: true },
+      {
+        onFiles: (list) => {
+          if (list.some(({ state }) => state === "active")) writeFileSync(ownPath, "my own");
+        },
+      },
+    );
+    // Then: it stays, and does not count as Feldspur's
+    await expect(cancelledRun).rejects.toMatchObject({
+      code: "media/export.foreignFileInFolder",
+      params: { fileName: "LIESMICH.html" },
+    });
+    expect(readFileSync(ownPath, "utf8")).toBe("my own");
+    expect(findPartFiles(day.outDir)).toEqual([]);
+    expect(getRecord().files.toSorted()).toEqual(SMALL_FILE_NAMES.toSorted());
+  });
+
+  it("knows a file as its own even if the app crashed right after the file got its name", async () => {
+    // Given: the first export; the last state it recorded before each file got its name
+    const recordedFiles: string[][] = [];
+    await exportDay(
+      day,
+      { ...DAY_SETTINGS, video: false },
+      {
+        onFolderStateChange: ({ files }) => {
+          if (!files.every((fileName) => existsSync(join(day.outDir, fileName)))) recordedFiles.push(files);
+        },
+      },
+    );
+    // Then: each was recorded before it lay there
+    expect(recordedFiles.map((files) => files.at(-1))).toEqual(SMALL_FILE_NAMES);
+  });
+
   it("does not replace the open project file by its copy, also via a link", async () => {
     // Given: the project was opened from the session's export folder; the folder is reached by another path
     mkdirSync(day.outDir);

@@ -1,6 +1,6 @@
 import { isExportFileInFolder } from "@feldspur/media/export-files";
 import { Plural, Trans } from "@lingui/react/macro";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { SessionExportOutcome } from "../../../../shared/api.ts";
 import { CommandButton } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
@@ -8,7 +8,7 @@ import type { ExportRoomActions } from "../exportRoomActions.ts";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote } from "./StatusCard.tsx";
 
 /**
- * The card of a cancelled export: “Ausgabe abgebrochen.”, how many files lie in the folder and stay there, with a
+ * The card of a cancelled export: “Ausgabe abgebrochen.”, how many files lie in the folder already, with a
  * montage video also that rendered segments are kept for the next time, and the main button “Erneut ausgeben”. The
  * cross closes the card.
  */
@@ -16,6 +16,8 @@ export function CancelledCard(props: {
   cancelledOutcome: Extract<SessionExportOutcome, { kind: "cancelled" }>;
   /** Why no export can start while another session is being exported; `undefined`: none is. */
   exportBlockedReason: string | undefined;
+  /** What the next attempt deletes from the folder; nothing while it deletes nothing. */
+  deletedFilesNote: ReactNode;
   actions: ExportRoomActions;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -36,10 +38,10 @@ export function CancelledCard(props: {
           </Trans>
         ) : (
           <Plural
-            comment="Room “Ausgabe”, card of a cancelled export; #: number of files of the export; {writtenFileCount}: how many were written"
-            value={fileCount}
-            one={`${writtenFileCount} von # Datei liegt im Ordner und bleibt dort.`}
-            other={`${writtenFileCount} von # Dateien liegen im Ordner und bleiben dort.`}
+            comment="Room “Ausgabe”, card of a cancelled export; #, {fileCount}: how many files were written of how many"
+            value={writtenFileCount}
+            one={`# von ${fileCount} Dateien liegt schon im Ordner.`}
+            other={`# von ${fileCount} Dateien liegen schon im Ordner.`}
           />
         )}
       </p>
@@ -50,6 +52,7 @@ export function CancelledCard(props: {
           </Trans>
         </StatusCardNote>
       )}
+      {props.deletedFilesNote}
       <StatusCardActions>
         <CommandButton command={EXPORT_COMMANDS.startExport} variant="primary">
           <Trans comment="Room “Ausgabe”: main button of a session that was exported before">Erneut ausgeben</Trans>

@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode, Ref } from "react";
-import type { SessionExportOutcome, SessionView } from "../../../../shared/api.ts";
+import type { ProjectExportDefaults, SessionExportOutcome, SessionView } from "../../../../shared/api.ts";
 import { getMismatchText } from "../../../errors/index.ts";
 import { Button } from "../../../ui/index.ts";
 import { getRepeatedRequest, type ExportRoomActions } from "../exportRoomActions.ts";
@@ -45,36 +45,14 @@ function OriginalsFindingSection(props: {
   );
 }
 
-/**
- * The card of an export the check of the originals stopped before anything was written, with a border in the warning
- * colour and read out when it appears: “Die Ausgabe hält an.”, the originals without which it does not work, the ones
- * that are merely conspicuous, and the ways on: “Originale suchen…” (to the page “Originaldateien”), “Trotzdem
- * ausgeben” (only while nothing required is missing) and “Nicht ausgeben”, which closes the card.
- */
-export function HeldCard(props: {
-  heldOutcome: HeldOutcome;
-  sessionView: SessionView;
-  isExportBlocked: boolean;
-  /** Why no export can start while another session is being exported; `undefined`: none is. */
-  exportBlockedReason: string | undefined;
-  actions: ExportRoomActions;
-  headingRef: Ref<HTMLHeadingElement>;
-}) {
-  const { heldOutcome, actions } = props;
+/** The originals without which the export does not work, then the ones that are merely conspicuous. */
+function OriginalsFindingSections(props: { heldOutcome: HeldOutcome; sessionView: SessionView }) {
+  const { heldOutcome } = props;
   const { blocking, warnings } = heldOutcome.originalsCheck;
   const blockingCount = blocking.length;
   const isBlocked = blockingCount > 0;
   return (
-    <StatusCard
-      tone="warn"
-      role="alert"
-      headingRef={props.headingRef}
-      heading={
-        <Trans comment="Room “Ausgabe”: heading of the card when the check of the originals stopped the export">
-          Die Ausgabe hält an.
-        </Trans>
-      }
-    >
+    <>
       {isBlocked && (
         <OriginalsFindingSection sourceIds={blocking} heldOutcome={heldOutcome} sessionView={props.sessionView}>
           <Plural
@@ -98,13 +76,55 @@ export function HeldCard(props: {
           )}
         </OriginalsFindingSection>
       )}
+    </>
+  );
+}
+
+/**
+ * The card of an export the check of the originals stopped before anything was written, with a border in the warning
+ * colour and read out when it appears: “Die Ausgabe hält an.”, the originals without which it does not work, the ones
+ * that are merely conspicuous, and the ways on: “Originale suchen…” (to the page “Originaldateien”), “Trotzdem
+ * ausgeben” (only while nothing required is missing) and “Nicht ausgeben”, which closes the card.
+ */
+export function HeldCard(props: {
+  heldOutcome: HeldOutcome;
+  sessionView: SessionView;
+  isExportBlocked: boolean;
+  /** Why no export can start while another session is being exported; `undefined`: none is. */
+  exportBlockedReason: string | undefined;
+  projectExportDefaults: ProjectExportDefaults;
+  /** What the export deletes from the folder; nothing while it deletes nothing. */
+  deletedFilesNote: ReactNode;
+  actions: ExportRoomActions;
+  headingRef: Ref<HTMLHeadingElement>;
+}) {
+  const { heldOutcome, actions } = props;
+  const isBlocked = heldOutcome.originalsCheck.blocking.length > 0;
+  return (
+    <StatusCard
+      tone="warn"
+      role="alert"
+      headingRef={props.headingRef}
+      heading={
+        <Trans comment="Room “Ausgabe”: heading of the card when the check of the originals stopped the export">
+          Die Ausgabe hält an.
+        </Trans>
+      }
+    >
+      <OriginalsFindingSections heldOutcome={heldOutcome} sessionView={props.sessionView} />
       <StatusCardNote>
         <Trans comment="Room “Ausgabe”, card “Die Ausgabe hält an.”">Es wurde noch nichts geschrieben.</Trans>
       </StatusCardNote>
+      {props.deletedFilesNote}
       <HeldCardActions
         isBlocked={isBlocked}
         isExportBlocked={props.isExportBlocked}
-        onExportAnyway={() => actions.startExport({ ...getRepeatedRequest(heldOutcome), acceptOriginals: true })}
+        onExportAnyway={() =>
+          actions.startExport({
+            ...getRepeatedRequest(heldOutcome, props.projectExportDefaults),
+            acceptOriginals: true,
+          })
+        }
         onDismiss={actions.dismissOutcome}
       />
       <ExportBlockedNote exportBlockedReason={props.exportBlockedReason} />

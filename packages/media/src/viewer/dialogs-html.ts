@@ -19,7 +19,7 @@ function formatTrackControlPurposeHtml(): string {
       <li><span class="gain-icon tabular-digits">S·M</span><p><b>Stumm und solo schalten</b><span>An jeder Gerätespur der Zeitleiste: S nur diese Spur, M stumm.</span></p></li>
       <li style="--kind-color:var(--kind-video)"><span class="gain-icon">${formatSvg("M2 12.5h12M3.5 10V6.5M6.5 10V4M9.5 10V7.5M12.5 10V5")}</span><p><b>Sehen, welches Gerät gerade zu hören ist</b><span>Stumme Spuren sind in der Zeitleiste grau und durchgestrichen.</span></p></li>
     </ul>
-    <div class="why">
+    <div class="why" id="track-control-why">
       <p><b>Warum ein Extra-Schritt?</b> Chrome und Firefox spielen aus einer Videodatei von sich aus nur die erste Tonspur, die Mischung. Für die übrigen muss der Browser die Datei selbst lesen dürfen, und das erlaubt er nur nach einer ausdrücklichen Freigabe.</p>
       <p class="privacy"><svg class="svg-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7.5h8a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1ZM5.5 7.5V5.2a2.5 2.5 0 0 1 5 0v2.3"/></svg><span><b>Nichts verlässt diesen Rechner.</b> Diese Seite hat keinen Netzzugang. Das Video wird nur hier im Browser gelesen, nicht kopiert und nicht hochgeladen.</span></p>
     </div>
@@ -46,7 +46,7 @@ function formatTrackControlGrantHtml(mediaFileName: string): string {
       </div>
     </div>
     <p class="hint" id="track-control-wait" hidden>Das Video wird gelesen…</p>
-    <p class="hint">Chrome und Edge merken sich die Freigabe und fragen beim nächsten Öffnen nur kurz nach. In Safari ist dieser Schritt nicht nötig.</p>
+    <p class="hint">Chrome und Edge merken sich die Freigabe und fragen beim nächsten Öffnen nur kurz nach. Safari braucht sie nur, um mehrere, aber nicht alle Geräte zugleich abzuspielen.</p>
   </div>
   <div class="wizard-footer" data-step="2"><button class="button" type="button" id="track-control-previous">Zurück</button><span class="grow"></span></div>`;
 }
@@ -60,9 +60,9 @@ function formatTrackControlDoneHtml(): string {
       <dt><span class="track-button mute" aria-hidden="true">M</span></dt><dd>Diese Spur stumm schalten.</dd>
       <dt><kbd>1</kbd> … <kbd>9</kbd></dt><dd>Nur diese Tonspur, <kbd>0</kbd> oder „Alle hören“ bringt die Mischung zurück.</dd>
     </dl>
-    <p class="hint">S und M stehen jetzt an den Gerätespuren unter dem Video. Bei anderem Tempo als 1× ist wieder die Mischung zu hören.</p>
+    <p class="hint">S und M stehen jetzt an den Gerätespuren unter dem Video. <span id="track-control-limits"></span></p>
   </div>
-  <div class="wizard-footer" data-step="3"><span class="grow"></span><button class="button fill" type="button" data-close>Fertig</button></div>`;
+  <div class="wizard-footer" data-step="3"><button class="button" type="button" id="track-control-grant" hidden>Video freigeben…</button><span class="grow"></span><button class="button fill" type="button" data-close>Fertig</button></div>`;
 }
 
 /** The wizard “Erweiterte Tonspurkontrolle”. */

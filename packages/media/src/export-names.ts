@@ -105,7 +105,13 @@ function getStem(store: ProjectStore, sessionId: Id, date: string): string {
  * document name in MAXQDA (see `getDocumentVariables`). Up to v0.5 it began with “Feldtag_”; folders from then stay as
  * they are, and the next export goes into a new one.
  */
-export function getBaseName(store: ProjectStore, { input, plan }: SessionTranscript): string {
+export function getBaseName(
+  store: ProjectStore,
+  {
+    input,
+    plan,
+  }: { input: Pick<SessionTranscript["input"], "session">; plan: Pick<SessionTranscript["plan"], "montageMode"> },
+): string {
   const base = getStem(store, input.session.id, input.session.date);
   return plan.montageMode === "episodes" ? `${base}_Episoden` : base;
 }

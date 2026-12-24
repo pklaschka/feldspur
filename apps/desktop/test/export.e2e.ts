@@ -368,7 +368,7 @@ try {
     await shoot("alle-einsaetze");
 
     // When
-    await dialog.getByRole("button", { name: "1 Einsatz ausgeben" }).click();
+    await dialog.getByRole("button", { name: "Einen Einsatz ausgeben" }).click();
 
     // Then
     const outcomeDialog = page.getByRole("dialog", { name: /Einsätze? ausgegeben|ausgegeben/ });

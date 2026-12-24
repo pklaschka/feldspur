@@ -1,18 +1,33 @@
 /**
- * Small texts of the room “Ausgabe” that several of its parts write alike: an estimated duration in whole minutes,
- * the settings of the montage video as one line, and the name of each setting.
+ * Small texts of the room “Ausgabe” that several of its parts write alike: an estimated duration, how long an
+ * export took, the settings of the montage video as one line, and the name of each setting.
  */
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import { MINUTE_DURATION_MS } from "@feldspur/core/time";
+import { MINUTE_DURATION_MS, SECOND_DURATION_MS } from "@feldspur/core/time";
 import type { ExportSettings, MontageQuality } from "../../../shared/api.ts";
-import { formatVideoHeight } from "../../i18n/index.ts";
+import { formatDurationShort, formatVideoHeight } from "../../i18n/index.ts";
+
+/** Seconds are estimates too: they are given in steps of this many, and never fewer. */
+const ESTIMATED_SECONDS_STEP = 5;
+const SECONDS_PER_MINUTE = MINUTE_DURATION_MS / SECOND_DURATION_MS;
 
 /**
- * An estimated duration in whole minutes, at least one: “1 Minute”, “20 Minuten”. The sentence around it says
- * “etwa”.
+ * An estimated duration: from a minute on in whole minutes (“1 Minute”, “20 Minuten”), below in seconds in steps of five
+ * (“40 Sekunden”). The sentence around it says “etwa”.
  */
-export function formatEstimatedMinutes(durationMs: number, i18n: I18n): string {
+export function formatEstimatedDuration(durationMs: number, i18n: I18n): string {
+  const secondCount = Math.max(
+    ESTIMATED_SECONDS_STEP,
+    Math.round(durationMs / SECOND_DURATION_MS / ESTIMATED_SECONDS_STEP) * ESTIMATED_SECONDS_STEP,
+  );
+  if (secondCount < SECONDS_PER_MINUTE)
+    return i18n._(
+      msg({
+        comment: "Room “Ausgabe”: an estimated duration below a minute, inside a sentence like “Dauert etwa {…}”",
+        message: plural(secondCount, { one: "# Sekunde", other: "# Sekunden" }),
+      }),
+    );
   const minuteCount = Math.max(1, Math.round(durationMs / MINUTE_DURATION_MS));
   return i18n._(
     msg({
@@ -22,16 +37,9 @@ export function formatEstimatedMinutes(durationMs: number, i18n: I18n): string {
   );
 }
 
-/** A duration that was needed, in whole minutes with the short unit: “19 Min.”. */
-export function formatTookMinutes(durationMs: number, i18n: I18n): string {
-  const minuteCount = Math.max(1, Math.round(durationMs / MINUTE_DURATION_MS));
-  return i18n._(
-    msg({
-      comment: "Room “Ausgabe”: how long the last export took, in whole minutes, short unit; {minuteCount}: a number",
-      message: `${minuteCount} Min.`,
-    }),
-  );
-}
+/** A duration that was needed, with short units: “13 Sek.”, “19 Min.”, “1 Std., 5 Min.”; at least a second. */
+export const formatTookDuration = (durationMs: number, i18n: I18n): string =>
+  formatDurationShort(Math.max(SECOND_DURATION_MS, durationMs), i18n.locale);
 
 /** The quality levels in the middle of a line, lower case: “720p · 25 Bilder je Sekunde · ausgewogen”. */
 const MONTAGE_QUALITY_INLINE_TEXT = {

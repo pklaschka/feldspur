@@ -1,6 +1,6 @@
 /**
- * Session transcript as .docx for MAXQDA. Timestamps in the format #hh:mm:ss-z# (recognized in Zuri's test),
- * each line a paragraph of its own, images directly below their line.
+ * Session transcript as .docx for f4 and MAXQDA: an f4 transcript (`f4-transcript.ts`) with time marks of the format
+ * #hh:mm:ss-z#, each line a paragraph of its own, images directly below their line.
  *
  * Context: export of a session. `export-writers.ts` calls
  * `createSessionTranscriptDocx`. Content and order are already fixed (`SessionTranscript` from
@@ -15,12 +15,15 @@ import {
   type SessionTranscriptContext,
   type SessionTranscriptEntry,
 } from "./session-transcript.ts";
+import { getTimeMarkGuide, toF4TranscriptLine, toTextWithoutTimeMarks } from "./f4-transcript.ts";
 import { getSessionProperty } from "./export-identity.ts";
 import type { Still } from "./stills.ts";
 
 export interface DocxOptions {
   /** File name of the montage video the timestamps refer to. */
   mediaFileName: string;
+  /** Whether the montage video lies in the same folder; the text on the time marks says so if not. */
+  isMontageVideoIncluded: boolean;
   /** Stills per entry (same order as entry.images); null = cannot be displayed. */
   stills: Map<SessionTranscriptEntry, (Still | null)[]>;
   /** Stills per context item (same order as images). */
@@ -46,33 +49,57 @@ export const SESSION_TRANSCRIPT_KIND_COLOR: Partial<Record<SessionTranscriptEntr
  * Colour of a context item's heading line (like episodes: ink, neutral). Preview: --session-transcript-context-color.
  */
 export const SESSION_TRANSCRIPT_CONTEXT_COLOR = "1D2B33";
-/** Colour of the time of day after the timestamp and of the heading lines. */
+/** Colour of source and time of day behind the text and of the heading lines. */
 export const SESSION_TRANSCRIPT_PLAIN_TIME_COLOR = "5F6B73";
 
-/** One line of the chronology: timestamp, time of day, heading and text in one paragraph, its images below. */
-function toEntryParagraphs(entry: SessionTranscriptEntry, stills: (Still | null)[], width: number): Paragraph[] {
-  const runs: TextRun[] = [new TextRun({ text: `${formatTimeMark(entry.montageMs)} ` })];
-  if (entry.plainTimeString)
-    runs.push(new TextRun({ text: `Uhrzeit ${entry.plainTimeString} · `, color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR }));
-  if (entry.head) {
-    runs.push(
-      new TextRun({
-        text: entry.kind === "line" ? `${entry.head} · ` : `${entry.head}: `,
-        bold: entry.kind !== "line",
-        color: SESSION_TRANSCRIPT_KIND_COLOR[entry.kind],
-      }),
-    );
-  }
-  // Line breaks in the text as a break within the same paragraph: raw in <w:t> Word and MAXQDA read them as
-  // spaces, a paragraph of its own would get a second timestamp.
-  entry.body
-    .split(/\r?\n/)
-    .forEach((line, index) =>
-      runs.push(new TextRun({ text: line, italics: entry.kind === "card", break: index > 0 ? 1 : undefined })),
-    );
-  const out = [new Paragraph({ children: runs, spacing: { before: entry.kind === "episode" ? 240 : 60 } })];
-  out.push(...toImageParagraphs(entry.images, stills, width));
-  return out;
+/** The time mark at the end of a paragraph: where in the video the line after it begins. Nothing if none follows. */
+const toTimeMarkRuns = (nextEntry: SessionTranscriptEntry | undefined): TextRun[] =>
+  nextEntry ? [new TextRun({ text: ` ${formatTimeMark(nextEntry.montageMs)}` })] : [];
+
+/**
+ * One line of the chronology: head, text, source with time of day and the time mark in one paragraph, its images below.
+ *
+ * @param nextEntry The line after it, whose time mark ends the paragraph; undefined for the last one.
+ */
+function toEntryParagraphs(
+  entry: SessionTranscriptEntry,
+  nextEntry: SessionTranscriptEntry | undefined,
+  stills: (Still | null)[],
+  width: number,
+): Paragraph[] {
+  const { head, text, reference } = toF4TranscriptLine(entry);
+  const runs = [
+    new TextRun({ text: `${head}: `, bold: entry.kind !== "line", color: SESSION_TRANSCRIPT_KIND_COLOR[entry.kind] }),
+    // Line breaks in the text as a break within the same paragraph: raw in <w:t> Word and MAXQDA read them as
+    // spaces, and a paragraph of its own would be a line without a time mark.
+    ...text
+      .split(/\r?\n/)
+      .map(
+        (textLine, index) =>
+          new TextRun({ text: textLine, italics: entry.kind === "card", break: index > 0 ? 1 : undefined }),
+      ),
+    ...(reference
+      ? [new TextRun({ text: text ? ` ${reference}` : reference, color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR })]
+      : []),
+    ...toTimeMarkRuns(nextEntry),
+  ];
+  return [
+    new Paragraph({ children: runs, spacing: { before: entry.kind === "episode" ? 240 : 60 } }),
+    ...toImageParagraphs(entry.images, stills, width),
+  ];
+}
+
+/** Section “Chronologie”: its heading carries the time mark of the first line, each line that of the one after it. */
+function toChronologySection(entries: SessionTranscriptEntry[], options: DocxOptions, width: number): Paragraph[] {
+  return [
+    new Paragraph({
+      heading: HeadingLevel.HEADING_2,
+      children: [new TextRun({ text: "Chronologie" }), ...toTimeMarkRuns(entries[0])],
+    }),
+    ...entries.flatMap((entry, index) =>
+      toEntryParagraphs(entry, entries[index + 1], options.stills.get(entry) ?? [], width),
+    ),
+  ];
 }
 
 /** One paragraph per image; if the still is missing (null), a note pointing to the original file stands there. */
@@ -113,15 +140,19 @@ function toImageParagraphs(images: ImageRef[], stills: (Still | null)[], width: 
   return out;
 }
 
-/** A context item: heading line without timestamp, images, text with soft line breaks. */
+/** A context item: heading line without time mark, images, text with soft line breaks. */
 function toContextParagraphs(context: SessionTranscriptContext, stills: (Still | null)[], width: number): Paragraph[] {
   const out = [
     new Paragraph({
       spacing: { before: 200 },
       children: [
-        new TextRun({ text: context.head, bold: true, color: SESSION_TRANSCRIPT_CONTEXT_COLOR }),
+        new TextRun({
+          text: toTextWithoutTimeMarks(context.head),
+          bold: true,
+          color: SESSION_TRANSCRIPT_CONTEXT_COLOR,
+        }),
         ...(context.details
-          ? [new TextRun({ text: context.details, color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR })]
+          ? [new TextRun({ text: toTextWithoutTimeMarks(context.details), color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR })]
           : []),
       ],
     }),
@@ -130,7 +161,7 @@ function toContextParagraphs(context: SessionTranscriptContext, stills: (Still |
   if (context.body)
     out.push(
       new Paragraph({
-        children: context.body
+        children: toTextWithoutTimeMarks(context.body)
           .split(/\r?\n/)
           .map((line, index) => new TextRun({ text: line, break: index > 0 ? 1 : undefined })),
       }),
@@ -138,7 +169,7 @@ function toContextParagraphs(context: SessionTranscriptContext, stills: (Still |
   return out;
 }
 
-/** Section “Kontext” before the first timestamp; nothing without context (the document stays as before). */
+/** Section “Kontext” before the first time mark; nothing without context. */
 function toContextSection(sessionTranscript: SessionTranscript, options: DocxOptions, width: number): Paragraph[] {
   if (!sessionTranscript.context.length) return [];
   return [
@@ -156,7 +187,6 @@ function toContextSection(sessionTranscript: SessionTranscript, options: DocxOpt
       toContextParagraphs(contextItem, options.contextStills?.get(contextItem) ?? [], width),
     ),
     new Paragraph({ text: "" }),
-    new Paragraph({ text: "Chronologie", heading: HeadingLevel.HEADING_2 }),
   ];
 }
 
@@ -166,7 +196,17 @@ export function formatContextHeaderLine(count: number | undefined): string {
   return `Kontext: ${count} ${count === 1 ? "Stück" : "Stücke"} ohne Zeitmarke, vor der Chronologie.`;
 }
 
-/** The whole document as bytes: title, header details, section “Kontext” (if present), then chronology. */
+/** Section on how the time marks are to be read; nothing without a line, since there is no time mark then. */
+function toTimeMarkGuideSection({ entries }: SessionTranscript, options: DocxOptions): Paragraph[] {
+  if (!entries.length) return [];
+  return [
+    new Paragraph({ text: "So sind die Zeitmarken zu lesen", heading: HeadingLevel.HEADING_2 }),
+    ...getTimeMarkGuide(options.isMontageVideoIncluded).map((text) => new Paragraph({ text })),
+    new Paragraph({ text: "" }),
+  ];
+}
+
+/** The whole document as bytes: title, header details, how the time marks are to be read, section “Kontext” (if present), then “Chronologie”. */
 export async function createSessionTranscriptDocx(
   sessionTranscript: SessionTranscript,
   options: DocxOptions,
@@ -184,7 +224,6 @@ export async function createSessionTranscriptDocx(
       .map(([key, value]) => `${key}: ${value}`),
     ...(header.dataset ?? []).map(([key, value]) => `${key}: ${value}`),
     formatContextHeaderLine(header.contextCount),
-    "Zeitmarken = Stelle im Montagevideo; die Uhrzeit steht jeweils dahinter.",
   ].filter(Boolean);
   const width = options.imageWidth ?? 420;
   const document = new Document({
@@ -195,19 +234,27 @@ export async function createSessionTranscriptDocx(
     sections: [
       {
         children: [
-          new Paragraph({ text: `${header.title} · ${day}.${month}.${year}`, heading: HeadingLevel.HEADING_1 }),
+          new Paragraph({
+            text: toTextWithoutTimeMarks(`${header.title} · ${day}.${month}.${year}`),
+            heading: HeadingLevel.HEADING_1,
+          }),
           ...meta.map(
             (text) =>
               new Paragraph({
-                children: [new TextRun({ text, color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR, size: 20 })],
+                children: [
+                  new TextRun({
+                    text: toTextWithoutTimeMarks(text),
+                    color: SESSION_TRANSCRIPT_PLAIN_TIME_COLOR,
+                    size: 20,
+                  }),
+                ],
                 alignment: AlignmentType.LEFT,
               }),
           ),
           new Paragraph({ text: "" }),
+          ...toTimeMarkGuideSection(sessionTranscript, options),
           ...toContextSection(sessionTranscript, options, width),
-          ...sessionTranscript.entries.flatMap((entry) =>
-            toEntryParagraphs(entry, options.stills.get(entry) ?? [], width),
-          ),
+          ...toChronologySection(sessionTranscript.entries, options, width),
         ],
       },
     ],

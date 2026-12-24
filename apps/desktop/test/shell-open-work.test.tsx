@@ -90,6 +90,27 @@ describe("the list “Offen”", () => {
     );
   });
 
+  it.each`
+    difference                          | comparison
+    ${"the project's defaults changed"} | ${{ staleReasons: [{ kind: "settingChanged", setting: "readme", before: true, now: false }] }}
+    ${"the last export did not finish"} | ${{ staleReasons: [{ kind: "incomplete" }] }}
+    ${"an original changed"}            | ${{ staleReasons: [{ kind: "originalsChanged", sourceLabels: ["V-01"] }] }}
+    ${"files are gone from the folder"} | ${{ staleReasons: [], missingFileNames: ["LIESMICH.html"] }}
+  `("names a stale export like the room “Ausgabe” when $difference", async ({ comparison }) => {
+    // When
+    await openApp(ROOM, PROJECT, {
+      getSession: async () => VIEW_WITH_NOTHING_OPEN,
+      getExportStatus: async () => ({ ...STALE_EXPORT, ...comparison }),
+    });
+    await settle();
+    // Then
+    expect(getOpenWorkButton().textContent).toBe("1 offen");
+    expect(getGroups()).toContainEqual({
+      heading: "Ausgabe",
+      rows: [["Ausgabe vom 16.09. ist veraltet", "Erneut ausgeben"]],
+    });
+  });
+
   it("names a group of similar contradictions like its row in “Zu entscheiden”, with the count of its files", async () => {
     // Given
     const { history } = await openApp(ROOM, PROJECT, { getSession: async () => VIEW_WITH_GROUP });

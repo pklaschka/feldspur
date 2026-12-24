@@ -111,6 +111,8 @@ export interface CopyOriginalsOptions {
   knownChecksums?: ReadonlyMap<string, string>;
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
+  /** A copy is complete and checked, and gets its name next; what throws here keeps it from that. */
+  onCopyComplete?: (path: string) => void;
   /** A copy lies in the folder, complete and checked. */
   onCopyInFolder?: (path: string) => void;
 }
@@ -124,7 +126,7 @@ async function copyOriginal(
   outDir: string,
   dest: string,
   signal: AbortSignal | undefined,
-  onBytes: (bytes: number) => void,
+  { onBytes, onComplete }: { onBytes: (bytes: number) => void; onComplete: () => void },
 ): Promise<void> {
   // The folders below the session's are made as needed, but never that one: if it is gone, so are the files before.
   await stat(outDir);
@@ -147,6 +149,7 @@ async function copyOriginal(
       );
       const checksum = await computeFileSha256(partPath, { signal, onBytes: (bytes) => onBytes(writtenBytes + bytes) });
       if (checksum !== source.sha256) throw E.copyMismatch({ label: source.label, fileName: source.fileName });
+      onComplete();
     },
     signal,
   );
@@ -191,7 +194,10 @@ export async function copyOriginals(
       log("export", `original missing, no copy: ${source.label} ${source.originalPath}`);
       result.missing.push(source);
     } else {
-      await copyOriginal(source, outDir, dest, signal, (bytes) => onProgress?.(done + bytes, total));
+      await copyOriginal(source, outDir, dest, signal, {
+        onBytes: (bytes) => onProgress?.(done + bytes, total),
+        onComplete: () => options.onCopyComplete?.(path),
+      });
       log("export", `copied and checked: ${path} (${logSize(source.sizeBytes)})`);
       result.files.push(path);
       options.onCopyInFolder?.(path);

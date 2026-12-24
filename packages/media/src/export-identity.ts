@@ -37,6 +37,9 @@ function findSessionId(path: string): Id | null {
   return (customProperties && SESSION_PROPERTY_VALUE.exec(customProperties)?.[1]) || null;
 }
 
+/** Whether an Office file says that it was exported from a session. */
+export const hasSessionProperty = (path: string): boolean => findSessionId(path) !== null;
+
 /**
  * The sessions from which the files of an export in a folder say they come. Usually one; none for an export up to
  * v0.5.0, or if there is no export with this name.

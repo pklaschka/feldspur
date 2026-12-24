@@ -50,7 +50,12 @@ const EXPORT_RUN: ExportRun = {
   remainingDurationMs: null,
   projectSessions: null,
 };
-const CANCELLED: SessionExportOutcome = { kind: "cancelled", exportFiles: [], targetExportDir: "/Ausgabe" };
+const CANCELLED: SessionExportOutcome = {
+  kind: "cancelled",
+  exportFiles: [],
+  targetExportDir: "/Ausgabe",
+  startDefaults: { exportDir: "/Volumes/Feld/Ausgabe", videoHeight: 720 },
+};
 
 /** A cache in which everything about the export of session `s1` was asked for once. */
 async function createFilledCache(options: ExportStandInOptions = {}, calls: Partial<Platform> = {}) {

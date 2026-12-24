@@ -6,6 +6,7 @@
  */
 import { stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { basename } from "node:path";
 import type { ReusableFileKeys } from "@feldspur/core";
 import { createBugError } from "@feldspur/core/errors";
 import {
@@ -18,7 +19,9 @@ import {
 import { getFileStampText, getSizeBytesFromStamp, type ExportFolderState } from "./export-keep.ts";
 import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
 import type { ExportNames } from "./export-plan.ts";
+import { createForeignFileCheck } from "./export-ownership.ts";
 import { getOutPath, writeViaPartFile } from "./export-write.ts";
+import { EXPORT_ERRORS } from "./export-errors.ts";
 import { log, logSize } from "./log.ts";
 
 /** What `ExportFolder` needs to know and whom it tells. */
@@ -27,6 +30,8 @@ export interface ExportFolderOptions {
   exportNames: ExportNames;
   /** Keys of the files as this export writes them. */
   reusableFileKeys: ReusableFileKeys;
+  /** The files in the folder that Feldspur wrote (`getOwnFileNames`). */
+  ownFileNames: readonly string[];
   /** What the last export left in this folder; undefined if there was none. */
   lastExportState: ExportFolderState | undefined;
   onFiles: ((exportFiles: ExportFileProgress[]) => void) | undefined;
@@ -46,15 +51,17 @@ export class ExportFolder {
   /** Files in the folder that belong to this or the last export, with their stamps (undefined: none known). */
   readonly #stampByFileName: Map<string, string | undefined>;
   readonly #keysInFolder: ReusableFileKeys;
+  readonly #isForeignSinceStart: (fileName: string) => boolean;
 
   constructor(options: ExportFolderOptions) {
     this.#options = options;
-    const { exportNames, lastExportState } = options;
+    const { dir, exportNames, ownFileNames, lastExportState } = options;
+    this.#isForeignSinceStart = createForeignFileCheck(dir, ownFileNames);
     this.#stateByKind = new Map([...exportNames.fileNamesByKind.keys()].map((kind) => [kind, "pending"]));
     this.#stampByFileName = new Map(
-      (lastExportState?.files ?? [])
+      ownFileNames
         .filter((fileName) => existsSync(this.getPath(fileName)))
-        .map((fileName) => [fileName, lastExportState!.fileStamps[fileName]]),
+        .map((fileName) => [fileName, lastExportState?.fileStamps[fileName]]),
     );
     this.#keysInFolder = lastExportState
       ? { ...lastExportState.reusableFileKeys }
@@ -106,6 +113,25 @@ export class ExportFolder {
     return knownSizes.reduce((byteSum, sizeBytes) => byteSum + sizeBytes, 0);
   }
 
+  /** Whether a file of this name lies in the folder that is the person's, also one put there while the export runs. */
+  isForeign(fileName: string): boolean {
+    return !this.#stampByFileName.has(fileName) && this.#isForeignSinceStart(fileName);
+  }
+
+  /**
+   * To be called when a file is complete, right before it gets its name. From then on it counts as Feldspur's own, so
+   * that a crash the moment after does not leave one that nobody owns up to.
+   *
+   * @throws `media/export.foreignFileInFolder` if the person has put a file of that name there meanwhile.
+   */
+  claim(fileName: string): void {
+    if (this.isForeign(fileName))
+      throw EXPORT_ERRORS.foreignFileInFolder({ folderName: basename(this.#options.dir), fileName });
+    if (this.#stampByFileName.has(fileName)) return;
+    this.#stampByFileName.set(fileName, undefined);
+    this.reportFolderState();
+  }
+
   /** The export begins to create a kind of file. */
   start(kind: ExportFileKind): void {
     this.#setState(kind, "active");
@@ -150,6 +176,10 @@ export class ExportFolder {
    * finished files are only there if the folder still is.
    */
   endEarly(isCancelled: boolean): void {
+    // Claimed, but then not renamed.
+    for (const [fileName, fileStamp] of this.#stampByFileName)
+      if (fileStamp === undefined && !existsSync(this.getPath(fileName))) this.forget(fileName);
+    if (existsSync(this.#options.dir)) this.reportFolderState();
     for (const [kind, state] of this.#stateByKind)
       if (state === "active") this.#setState(kind, isCancelled ? "pending" : "failed");
       else if (state !== "pending" && !this.#isInFolder(kind)) this.#setState(kind, "pending");
@@ -170,7 +200,14 @@ export class ExportFolder {
     if (!fileName) throw createBugError("media/export", `File that is not part of the export: ${kind}`);
     this.start(kind);
     const path = this.getPath(fileName);
-    await writeViaPartFile(path, writePartFile, this.#options.signal);
+    await writeViaPartFile(
+      path,
+      async (partPath) => {
+        await writePartFile(partPath);
+        this.claim(fileName);
+      },
+      this.#options.signal,
+    );
     log("export", `writes ${what} ${path} (${logSize((await stat(path)).size)})`);
     this.finish(kind, "done");
   }

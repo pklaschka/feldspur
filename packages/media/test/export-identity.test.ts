@@ -25,6 +25,7 @@ describe("which session an export comes from", () => {
     const store = ProjectStore.open(":memory:");
     const sessionId = store.addSession({ title: "Wochenmarkt", date: "2026-09-14" }).id;
     const docx = await createSessionTranscriptDocx(createSessionTranscript(store, sessionId), {
+      isMontageVideoIncluded: true,
       mediaFileName: "Wochenmarkt.mp4",
       stills: new Map(),
     });

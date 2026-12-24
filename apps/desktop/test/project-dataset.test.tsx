@@ -143,6 +143,27 @@ describe("“Projekt und Datensatz”", () => {
     expect(save).toHaveBeenLastCalledWith({ creators: "Kim Beispiel" });
   });
 
+  it("has a field for the role of a contributor, not of a creator, and keeps the role apart from the name", async () => {
+    const save = await openPage();
+    // Given: only the empty row of the contributors has the field
+    const [roleInput, ...otherRoleInputs] = getScope().querySelectorAll<HTMLInputElement>('[aria-label$=": Rolle"]');
+    expect(otherRoleInputs).toEqual([]);
+    expect(roleInput!.closest("fieldset")?.textContent).toContain("Mitwirkende");
+    // When: a role is typed without a name, then it is not saved, and the row says what is missing
+    await type(roleInput!, " Seminarleitung ");
+    await leave(roleInput!);
+    expect(save).not.toHaveBeenCalledWith(expect.objectContaining({ contributors: expect.stringContaining("Sem") }));
+    expect(getScope().querySelector("[data-problem]")?.textContent).toBe("Zu dieser Rolle fehlt der Name.");
+    // When: the name follows
+    const nameInput = roleInput!.closest("[data-person]")!.querySelector("input")!;
+    await type(nameInput, "Jo Muster");
+    await leave(nameInput);
+    // Then: both are saved apart from each other, and the preview shows the role in parentheses
+    expect(save).toHaveBeenLastCalledWith({ contributors: "Jo Muster\tSeminarleitung" });
+    expect(preview()).toEqual(["Mitwirkende: Jo Muster (Seminarleitung)"]);
+    expect(getScope().querySelector("[data-problem]")).toBeNull();
+  });
+
   it("says what is wrong with an ORCID iD once its row is left, and keeps a misformed one out", async () => {
     const save = await openPage();
     const notify = vi.fn((_text: string) => {});
@@ -215,6 +236,12 @@ describe("dataset details of one session", () => {
       /^Wie im Projekt: Titel des Datensatzes: Zoobesuche: Begegnungen am Gehege · Urheber\*innen: Testperson A/,
     );
     expect(getPart().querySelectorAll("input")).toHaveLength(0);
+  });
+
+  it("names the project's contributors with their role in parentheses, not as a part of the name", async () => {
+    await openPage({}, { ...DATASET, contributors: "Jo Muster\tSeminarleitung\nKim Beispiel" });
+    await click(getButton("Für diesen Einsatz ändern"));
+    expect(getPart().textContent).toContain("Wie im Projekt: Jo Muster (Seminarleitung), Kim Beispiel");
   });
 
   it("says so when the project has nothing either", async () => {

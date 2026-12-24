@@ -9,7 +9,16 @@
  * LIESMICH (`packages/media/src/readme.ts`). The basis is always a freshly built session transcript
  * (`SessionTranscript`); nothing is stored.
  */
-import type { ExportSettings, Id, PlacementBasis, ProjectStore, Source, SourceKind } from "@feldspur/core";
+import type {
+  ExportRecord,
+  ExportSettings,
+  Id,
+  PlacementBasis,
+  ProjectStore,
+  Source,
+  SourceKind,
+} from "@feldspur/core";
+import { isExportCurrent } from "./export-files.ts";
 import { compareExport, getExportFingerprint } from "./export-state.ts";
 import { toPresentPerson, getPresentPersons, type PresentPerson } from "./present-persons.ts";
 import { createSessionTranscriptForExport } from "./export-settings.ts";
@@ -172,10 +181,16 @@ export function getMethodsNumbers(
 /**
  * A session's numbers for the settings `settings` (as the export would use them), plus the comparison with the last
  * export (`compareExport` in `packages/media/src/export-state.ts`).
+ *
+ * @param exportRecord The export to compare; without it the session's last one, whichever folder it went into.
  */
-export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: ExportSettings): MethodsSessionSummary {
+export function getMethodsSummary(
+  store: ProjectStore,
+  sessionId: Id,
+  settings: ExportSettings,
+  exportRecord: ExportRecord | null = store.getExportRecord(sessionId),
+): MethodsSessionSummary {
   const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
-  const exportRecord = store.getExportRecord(sessionId);
   const empty = sessionTranscript.plan.durationMs <= 0;
   const status =
     exportRecord && !empty
@@ -189,11 +204,11 @@ export function getMethodsSummary(store: ProjectStore, sessionId: Id, settings: 
   // Missing files weigh more than a changed state: then there is no export at all that could be cited.
   const exported = !status
     ? "none"
-    : status.missingFileNames.length
-      ? "missing"
-      : status.staleReasons.length
-        ? "stale"
-        : "current";
+    : isExportCurrent(status)
+      ? "current"
+      : status.missingFileNames.length
+        ? "missing"
+        : "stale";
   return {
     sessionId,
     ...getMethodsNumbers(sessionTranscript, settings.video),

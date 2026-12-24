@@ -18,7 +18,10 @@ export const EXPORT_STEPS = {
   stills: true,
   /** The session transcript (.docx), then document variables and companion log; 0 of 1. */
   sessionTranscript: true,
-  /** The montage video; counts seconds of the montage. */
+  /**
+   * The montage video; counts the work of rendering it (`montage-render-work.ts`), without the segments taken from the
+   * cache. 0 of 0 if all of them are.
+   */
   montageVideo: true,
   /** The viewer (.html) next to the montage video; 0 of 1. */
   viewer: true,

@@ -16,6 +16,7 @@ import {
   getBaseName,
   createSessionTranscriptForExport,
   getMontageFormat,
+  getMontageRenderWorkSeconds,
   isExportFileInFolder,
   getExportFingerprint,
   ensureSpace,
@@ -28,12 +29,22 @@ import {
   type SessionTranscript,
 } from "@feldspur/media";
 import { toFeldspurError, toWire, type FeldspurError } from "@feldspur/core/errors";
-import type { SessionExportOutcome, SessionExportOverrides } from "../shared/api.ts";
+import type {
+  ExportStartDefaults,
+  SessionExportEnd,
+  SessionExportOutcome,
+  SessionExportOverrides,
+} from "../shared/api.ts";
 import { getExportContents } from "./export-contents.ts";
 import { learnMontageRenderDuration } from "./export-duration.ts";
 import { findFormerSessionExportDir, getSessionExportDir, getMontageCacheRoot } from "./export-folder.ts";
 import { countOriginalsCheck, prepareExport } from "./export-preparation.ts";
-import { createExportProgress, WHOLE_EXPORT_RUN, type ExportRunStretch } from "./export-progress.ts";
+import {
+  createExportProgress,
+  WHOLE_EXPORT_RUN,
+  type ExportProgressReporter,
+  type ExportRunStretch,
+} from "./export-progress.ts";
 import { createExportRecordSaver } from "./export-record.ts";
 import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
 import {
@@ -43,6 +54,7 @@ import {
   type ExportRunReporter,
 } from "./export-run.ts";
 import { getExportSettings } from "./export-settings.ts";
+import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { getSizeFactor, learnMontageSize } from "./montage-size.ts";
 import { createProjectFolderTopGuard } from "./project-export-folder.ts";
 import { planSessionExport } from "./session-export-plan.ts";
@@ -96,21 +108,26 @@ function learnFromMontageVideo(
   if (montageFileName)
     learnMontageSize(sessionTranscript, join(exportResult.dir, montageFileName), settings.deviceTracks, montageFormat);
   if (exportResult.montageRenderDurationMs !== null)
-    learnMontageRenderDuration(exportResult.durationMs, montageFormat, exportResult.montageRenderDurationMs);
+    learnMontageRenderDuration(
+      getMontageRenderWorkSeconds(sessionTranscript, montageFormat),
+      montageFormat,
+      exportResult.montageRenderDurationMs,
+    );
 }
 
 /**
  * The export itself, as far as it goes well: check originals, measure missing volume levels, record the state, have
  * the files written, record the export. Cancel and errors are thrown.
  *
- * @param noteExportFiles Told how to get the files with their state, for the answer when the export ends early.
+ * @param noteExportProgress Given the progress once there is one: for the files with their state in the answer when the
+ *   export ends early, and to stop it.
  */
 async function writeSessionExport(
   exportRunReporter: ExportRunReporter,
   { store, webContents, sessionId, targetExportDir, options }: SessionExportJob,
   { runStretch = WHOLE_EXPORT_RUN, onWriting }: SessionExportSurroundings,
-  noteExportFiles: (getExportFiles: () => ExportFileProgress[]) => void,
-): Promise<SessionExportOutcome> {
+  noteExportProgress: (exportProgress: ExportProgressReporter) => void,
+): Promise<SessionExportEnd> {
   const { signal, changeExportRun } = exportRunReporter;
   const startedEpochMs = Date.now();
   requireExportDir(targetExportDir);
@@ -120,7 +137,7 @@ async function writeSessionExport(
     rewriteAll: options.rewriteAll,
   });
   const progress = createExportProgress(exportRunReporter, exportWorkload, runStretch);
-  noteExportFiles(progress.getExportFiles);
+  noteExportProgress(progress);
   const { originalsCheck, isHeld } = await prepareExport(
     store,
     sessionId,
@@ -133,6 +150,7 @@ async function writeSessionExport(
   // State at the start: whatever changes during the export goes into the next one (and makes this one stale).
   const sessionTranscript = createSessionTranscriptForExport(store, sessionId, settings);
   const dir = getSessionExportDir(store, sessionId, targetExportDir, getBaseName(store, sessionTranscript));
+  const formerSessionExportDir = findFormerSessionExportDir(store, sessionId, dir);
   const exportRecordSaver = createExportRecordSaver(store, {
     sessionId,
     dir,
@@ -163,7 +181,6 @@ async function writeSessionExport(
     },
     onFolderStateChange: exportRecordSaver.noteFolderState,
   });
-  const formerSessionExportDir = findFormerSessionExportDir(store, sessionId, dir);
   const tookDurationMs = Date.now() - startedEpochMs;
   exportRecordSaver.saveFinished(exportResult, tookDurationMs);
   learnFromMontageVideo(sessionTranscript, settings, exportResult, progress.getExportFiles());
@@ -204,7 +221,7 @@ async function getMissingBytes(
         format: getMontageFormat(settings),
         deviceTracks: settings.deviceTracks,
         cacheDir: join(getMontageCacheRoot(), sessionId),
-        sizeFactor: getSizeFactor(),
+        sizeFactor: getSizeFactor(settings.videoQuality),
       },
     );
     await ensureSpace(spaceNeeds);
@@ -231,24 +248,30 @@ export async function exportSessionInRun(
     options: { overrides },
   } = sessionExportJob;
   const { signal, changeExportRun } = exportRunReporter;
-  let getExportFiles = (): ExportFileProgress[] => [];
+  let exportProgress: ExportProgressReporter | null = null;
+  const getExportFiles = (): ExportFileProgress[] => exportProgress?.getExportFiles() ?? [];
   forgetSessionExportOutcome(sessionId);
   changeExportRun({ sessionId, exportProgress: null, originalsCheckCounts: null });
-  const sessionExportOutcome = await writeSessionExport(
+  const { exportDir, videoHeight } = getProjectExportDefaults(sessionExportJob.store);
+  const startDefaults: ExportStartDefaults = { exportDir, videoHeight };
+  const sessionExportEnd = await writeSessionExport(
     exportRunReporter,
     sessionExportJob,
     surroundings,
-    (getFiles) => (getExportFiles = getFiles),
-  ).catch(async (failure: unknown): Promise<SessionExportOutcome> => {
-    if (signal.aborted) {
-      return { kind: "cancelled", exportFiles: getExportFiles(), targetExportDir, overrides };
-    }
-    const error = toFeldspurError(failure, "main/export");
-    log("export", `failed: ${error.code}`);
-    const exportFiles = getExportFiles();
-    const missingBytes = await getMissingBytes(error, sessionExportJob, exportFiles);
-    return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, overrides, missingBytes };
-  });
+    (startedProgress) => (exportProgress = startedProgress),
+  )
+    .finally(() => exportProgress?.stop())
+    .catch(async (failure: unknown): Promise<SessionExportEnd> => {
+      if (signal.aborted) {
+        return { kind: "cancelled", exportFiles: getExportFiles(), targetExportDir, overrides };
+      }
+      const error = toFeldspurError(failure, "main/export");
+      log("export", `failed: ${error.code}`);
+      const exportFiles = getExportFiles();
+      const missingBytes = await getMissingBytes(error, sessionExportJob, exportFiles);
+      return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, overrides, missingBytes };
+    });
+  const sessionExportOutcome: SessionExportOutcome = { ...sessionExportEnd, startDefaults };
   keepSessionExportOutcome(sessionId, sessionExportOutcome);
   return sessionExportOutcome;
 }

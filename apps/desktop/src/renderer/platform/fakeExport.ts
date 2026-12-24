@@ -15,6 +15,7 @@ import type {
   PlannedExportFile,
   ProjectExportOutcome,
   ProjectExportOverview,
+  SessionExportEnd,
   SessionExportOutcome,
   SessionExportOverview,
 } from "../../shared/api.ts";
@@ -53,8 +54,8 @@ export interface ExportStandInOptions {
   projectExportOverview?: Partial<ProjectExportOverview>;
   /** The export that runs. */
   exportRun?: ExportRun;
-  /** How the last export of every session ended; also what `exportSession` answers. */
-  sessionExportOutcome?: SessionExportOutcome;
+  /** How the last export of every session ended, started with the first defaults; also what `exportSession` answers. */
+  sessionExportOutcome?: SessionExportEnd;
   /** How the last export of all sessions ended; also what `exportProject` answers. */
   projectExportOutcome?: ProjectExportOutcome;
   /** The check of an export folder that runs. */
@@ -132,6 +133,7 @@ const createSessionExportOverview = (projectExportDefaults: ProjectExportDefault
   montageVideoEstimate: { sizeBytes: MONTAGE_VIDEO_BYTES, renderDurationMs: null },
   nextExportDurationMs: null,
   lastExport: null,
+  lastExportElsewhere: null,
 });
 
 /** The calls of the check of an export folder; without anything said, all eight files are unchanged. */
@@ -151,6 +153,21 @@ const createExportFolderCheckStandIns = (
   cancelExportFolderCheck: async () => {},
 });
 
+/** An export without anything said about how it ends. */
+const WRITTEN: SessionExportEnd = {
+  kind: "written",
+  dir: `${EXPORT_DIR}/2026-09-14_Wochenmarkt`,
+  tookDurationMs: toMilliseconds({ minutes: 19 }),
+  originalsCheckCounts: null,
+  formerSessionExportDir: null,
+};
+
+/** How an export ended that started with these defaults. */
+const endExport = (
+  sessionExportEnd: SessionExportEnd,
+  { exportDir, videoHeight }: ProjectExportDefaults,
+): SessionExportOutcome => ({ ...sessionExportEnd, startDefaults: { exportDir, videoHeight } });
+
 /** Every file and folder that is opened is where the last export left it. */
 const FOUND_ON_OPENING = {
   openExportFile: async () => true,
@@ -165,7 +182,9 @@ const FOUND_ON_OPENING = {
  */
 export function createExportStandIns(options: ExportStandInOptions = {}): ExportStandIns {
   let projectExportDefaults: ProjectExportDefaults = { ...PROJECT_EXPORT_DEFAULTS, ...options.projectExportDefaults };
-  let sessionExportOutcome = options.sessionExportOutcome ?? null;
+  let sessionExportOutcome = options.sessionExportOutcome
+    ? endExport(options.sessionExportOutcome, projectExportDefaults)
+    : null;
   let projectExportOutcome = options.projectExportOutcome ?? null;
   const changeProjectExportDefaults = async (patch: Partial<ProjectExportDefaults>): Promise<ProjectExportDefaults> => {
     projectExportDefaults = { ...projectExportDefaults, ...patch };
@@ -183,13 +202,7 @@ export function createExportStandIns(options: ExportStandInOptions = {}): Export
       ...options.sessionExportOverview,
     }),
     exportSession: async () => {
-      sessionExportOutcome = options.sessionExportOutcome ?? {
-        kind: "written",
-        dir: `${EXPORT_DIR}/2026-09-14_Wochenmarkt`,
-        tookDurationMs: toMilliseconds({ minutes: 19 }),
-        originalsCheckCounts: null,
-        formerSessionExportDir: null,
-      };
+      sessionExportOutcome = endExport(options.sessionExportOutcome ?? WRITTEN, projectExportDefaults);
       return sessionExportOutcome;
     },
     getSessionExportOutcome: async () => sessionExportOutcome,

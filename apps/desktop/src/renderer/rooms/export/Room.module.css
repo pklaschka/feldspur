@@ -25,7 +25,8 @@
     /* Texts out of sight (`[data-visually-hidden]`) scroll with the room; without this they make the window scroll. */
     position: relative;
     overflow-y: auto;
-    padding: var(--space-4) var(--space-6) var(--space-6);
+    /* Less below: the finished export just fits into a window of 1280 × 800 without scrolling. */
+    padding: var(--space-4) var(--space-6) var(--space-3);
 
     /* The bar spans both columns. */
     & > header {

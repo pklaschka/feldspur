@@ -759,6 +759,36 @@ describe("migrations of the project file", () => {
     store.close();
   });
 
+  it("remember the last export per folder from stage 33 on", () => {
+    // Given: a project file of stage 32 with a last export
+    const db = new Database(file);
+    for (let stage = 0; stage < 32; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 32");
+    db.exec(`
+      INSERT INTO sessions (id, title, date, time_zone, diary_lookback_ms)
+        VALUES ('s1', 'Wochenmarkt', '2026-09-14', 'Europe/Berlin', 600000);
+      INSERT INTO export_records (session_id, exported_at, dir, files, duration_ms, options, fingerprint, took_duration_ms)
+        VALUES ('s1', '2026-09-16T16:20:00.000Z', '/Ausgabe/A', '["A.docx"]', 1000, '{"video":false,"resolve":false,"mixAudio":true,"realtime":true}',
+          '{"version":4,"content":"c","originals":{}}', 5000);
+    `);
+    db.close();
+    // When: Feldspur opens it, and an export goes into another folder
+    const store = ProjectStore.open(file);
+    const firstExport = store.getExportRecord("s1")!;
+    expect(firstExport).toMatchObject({ dir: "/Ausgabe/A", files: ["A.docx"], tookDurationMs: 5000 });
+    store.saveExportRecord({ ...firstExport, dir: "/Ausgabe/B", exportedAt: "2026-09-17T09:00:00.000Z" });
+    // Then: both are remembered, the newest is the last export
+    expect(store.listExportRecords("s1").map(({ dir }) => dir)).toEqual(["/Ausgabe/B", "/Ausgabe/A"]);
+    expect(store.getExportRecord("s1")!.dir).toBe("/Ausgabe/B");
+    // And: a new export into a folder replaces only the one there
+    store.saveExportRecord({ ...firstExport, exportedAt: "2026-09-18T09:00:00.000Z" });
+    expect(store.listExportRecords("s1").map(({ dir }) => dir)).toEqual(["/Ausgabe/A", "/Ausgabe/B"]);
+    // And: with the session they go
+    store.deleteSession("s1");
+    expect(store.listExportRecords("s1")).toEqual([]);
+    store.close();
+  });
+
   it.each`
     storedMontageFormat          | projectExportDefaults
     ${'{"height":540,"fps":15}'} | ${{ videoHeight: 540, videoFps: 15 }}
@@ -791,6 +821,30 @@ describe("migrations of the project file", () => {
       store.close();
     },
   );
+
+  it("leave the contributors as they are, only a tab in a name becomes a space (stage 32)", () => {
+    // Given: a project file of stage 31 with contributors for the project and for two sessions, one name with a tab
+    const db = new Database(file);
+    for (let stage = 0; stage < 31; stage++) db.exec(MIGRATIONS[stage]!);
+    db.pragma("user_version = 31");
+    const projectDataset = '{"title":"Markt","contributors":"Jo Muster, 0000-0002-1825-0097\\nKim (Dozentin)"}';
+    const insertMeta = db.prepare("INSERT INTO project_meta (key, value) VALUES (?, ?)");
+    insertMeta.run("name", "Alt");
+    insertMeta.run("dataset", projectDataset);
+    const insertSession = db.prepare(
+      "INSERT INTO sessions (id, title, date, time_zone, diary_lookback_ms, dataset) VALUES (?, 'Markt', '2026-09-14', 'Europe/Berlin', 600000, ?)",
+    );
+    insertSession.run("s1", JSON.stringify({ contributors: "Toni\tOst\nJo Muster", license: "CC0" }));
+    insertSession.run("s2", "{}");
+    db.close();
+    // When: Feldspur opens it
+    const store = ProjectStore.open(file);
+    // Then: nobody gets a role, and everything else is as before
+    expect(store.getMeta("dataset")).toBe(projectDataset);
+    expect(store.getSession("s1").dataset).toEqual({ contributors: "Toni Ost\nJo Muster", license: "CC0" });
+    expect(store.getSession("s2").dataset).toEqual({});
+    store.close();
+  });
 
   it.each(Array.from({ length: SCHEMA_VERSION - 1 }, (_, index) => index + 1))(
     "lift an empty file from state %i to today's without errors",

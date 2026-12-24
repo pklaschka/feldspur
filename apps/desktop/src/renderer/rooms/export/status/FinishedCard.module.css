@@ -12,6 +12,12 @@
     margin-block-start: calc(-1 * var(--space-2));
   }
 
+  /* Folder names and paths have no spaces to break at. */
+  .noteText {
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
   .montageId {
     display: flex;
     align-items: center;

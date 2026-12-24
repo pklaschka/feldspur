@@ -265,7 +265,7 @@ function getConflictGroupOpenWorkItem(
       label: msg({
         comment:
           "Link at an open work item in the list “Offen”: leads to a group of similar contradictions, decided for all alike",
-        message: plural(fileCount, { one: "Für # entscheiden", other: "Für alle # entscheiden" }),
+        message: plural(fileCount, { one: "Für eine entscheiden", other: "Für alle # entscheiden" }),
       }),
       to,
     },

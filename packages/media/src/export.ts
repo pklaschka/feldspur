@@ -8,6 +8,7 @@
  * - `export-options.ts`: what is asked for and what comes back
  * - `export-plan.ts`, `export-folder-plan.ts`, `export-names.ts`: which files, under which names, in which order
  * - `export-keep.ts`: which of them can be kept from the last export
+ * - `export-ownership.ts`: which files in the folder are Feldspur's own, and may be replaced
  * - `export-check.ts`, `export-space.ts`, `export-protection.ts`: what must hold before anything is written
  * - `export-folder.ts`, `export-write.ts`: creating each file complete, and the state of the folder
  * - `export-work-dir.ts`: the folder for intermediate files
@@ -21,7 +22,6 @@ import { rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { formatDuration, type Id, type ProjectStore } from "@feldspur/core";
 import { getSessionAppliedVolumes } from "./analyze.ts";
-import { MANIFEST_NAME, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
 import { prepareFolder } from "./export-check.ts";
 import { EXPORT_ERRORS } from "./export-errors.ts";
 import type { ExportFileKind } from "./export-files.ts";
@@ -49,16 +49,21 @@ import { toFriendlyWriteErrorIn } from "./write-check.ts";
 
 /**
  * Takes out of the folder what does not belong to this export, and what an unfinished one left. Checksum list,
- * LIESMICH and metadata go in any case and come last again: until then they would describe a folder of two exports.
+ * LIESMICH and metadata go also if they are written again, and come last: until then they would describe a folder of two
+ * exports.
  */
 async function clearFolder(
   outDir: string,
-  leftoverFileNames: readonly string[],
+  { exportNames, leftoverFileNames }: FolderPlan,
   folder: ExportFolder,
   isProtected: ProtectionCheck,
 ): Promise<void> {
   const hadOriginals = leftoverFileNames.some((fileName) => fileName.startsWith(`${ORIGINALS_DIR}/`));
-  for (const fileName of new Set([MANIFEST_NAME, README_NAME, RO_CRATE_NAME, ...leftoverFileNames])) {
+  const describingFileNames = (["checksumList", "readme", "roCrate"] as const).flatMap(
+    (kind) => exportNames.fileNamesByKind.get(kind) ?? [],
+  );
+  for (const fileName of [...describingFileNames, ...leftoverFileNames]) {
+    if (folder.isForeign(fileName)) continue;
     const path = getOutPath(outDir, fileName);
     // What lies in the folder can itself be an original or the open project file (see `export-protection.ts`).
     if (isProtected(path)) {
@@ -79,7 +84,7 @@ async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProte
   const { options, folder, outDir } = exportJob;
   options.onWriting?.();
   folder.reportFolderState();
-  await clearFolder(outDir, folderPlan.leftoverFileNames, folder, isProtected);
+  await clearFolder(outDir, folderPlan, folder, isProtected);
   folder.reportFolderState();
   // Once more, because someone may have opened and saved one of the files while the stills were made.
   const kindsToKeep: ExportFileKind[] = getKindsToKeep(folderPlan, outDir);
@@ -152,6 +157,7 @@ async function prepareExportJob(
     outDir,
     fileNamesToWrite,
     fileNamesToRemove: folderPlan.leftoverFileNames,
+    ownFileNames: folderPlan.ownFileNames,
     copies: exportNames.copies,
     projectFile: { copyName: exportNames.projectFileName, openPath: store.path },
     spaceNeeds: await getSpaceNeeds(sessionTranscript, outDir, folderPlan, fileNamesToWrite, options),
@@ -170,6 +176,7 @@ async function prepareExportJob(
       dir: outDir,
       exportNames,
       reusableFileKeys: keepableFiles.reusableFileKeys,
+      ownFileNames: folderPlan.ownFileNames,
       lastExportState: options.previousExport,
       onFiles: options.onFiles,
       onFolderStateChange: options.onFolderStateChange,

@@ -58,12 +58,9 @@ export function getDatasetLines(dataset: DatasetInfo): [string, string][] {
   return DATASET_FIELDS.flatMap(({ key, label }) => {
     const value = clean[key];
     if (!value) return [];
-    const people = key === "creators" || key === "contributors";
-    const text = people
-      ? parsePeople(value)
-          .map((person) => (person.orcid ? `${person.name} (ORCID ${person.orcid})` : person.name))
-          .join("; ")
-      : value.replace(/\s*\n\s*/g, " ");
+    // Only contributors have roles: a tab in an older text of the creators is part of a name, as everywhere else.
+    const people = key === "contributors" ? parseContributors(value) : key === "creators" ? parsePeople(value) : null;
+    const text = people ? people.map(formatContributorWithAdditions).join("; ") : value.replace(/\s*\n\s*/g, " ");
     return [[key === "title" ? "Titel des Datensatzes" : label, text]];
   });
 }
@@ -104,6 +101,21 @@ export interface DatasetPerson {
   orcid?: string;
 }
 
+/**
+ * A contributor (= „Mitwirkende“): a person, optionally with the role in which they contributed. The role never is part
+ * of the name: the name identifies the person in the metadata, and only there does the role stand on its own.
+ */
+export interface DatasetContributor extends DatasetPerson {
+  /** The role in the researchers' own words, e.g. “Seminarleitung”; missing if none is entered. */
+  contributorRole?: string;
+}
+
+/**
+ * Stands between a contributor and their role in the stored text. No stored name holds a tab: `formatPeople` turns
+ * every whitespace into a space, and migration 32 of the project file did so for older files.
+ */
+const CONTRIBUTOR_ROLE_SEPARATOR = "\t";
+
 /** ORCID iD with or without address; an “ORCID” or “ORCID iD:” in front belongs to it and not to the name. */
 const ORCID_RE = /(?:\bORCID(?:\s+iD)?\s*:?\s*)?(?:https?:\/\/orcid\.org\/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i;
 
@@ -133,6 +145,63 @@ export function formatPeople(people: readonly DatasetPerson[]): string {
     .map((person) => ({ name: person.name.replace(/\s+/g, " ").trim(), orcid: person.orcid }))
     .filter((person) => person.name)
     .map((person) => (person.orcid ? `${person.name}, ${person.orcid}` : person.name))
+    .join("\n");
+}
+
+/**
+ * Contributors one per line, each read like a person (`parsePeople`) and optionally followed by a tab and their role.
+ * Reads the text of the creators as well, which never has roles.
+ */
+export function parseContributors(text: string | undefined): DatasetContributor[] {
+  return (text ?? "").split(/\r?\n/).flatMap((line) => {
+    const [personText, ...roleTexts] = line.split(CONTRIBUTOR_ROLE_SEPARATOR);
+    const contributorRole = roleTexts.join(" ").trim();
+    return parsePeople(personText).map((person) => (contributorRole ? { ...person, contributorRole } : person));
+  });
+}
+
+/**
+ * Contributors back as text, the way `parseContributors` reads it: like `formatPeople`, a role after a tab. Without a
+ * role the text is the one `formatPeople` writes.
+ */
+export function formatContributors(contributors: readonly DatasetContributor[]): string {
+  return contributors
+    .flatMap((contributor) => {
+      const personText = formatPeople([contributor]);
+      const contributorRole = contributor.contributorRole?.replace(/\s+/g, " ").trim();
+      if (!personText) return [];
+      return [contributorRole ? personText + CONTRIBUTOR_ROLE_SEPARATOR + contributorRole : personText];
+    })
+    .join("\n");
+}
+
+/** A person with what is known besides the name in one pair of parentheses: “Jo Muster (Seminarleitung, ORCID …)”. */
+function formatContributorWithAdditions({ name, orcid, contributorRole }: DatasetContributor): string {
+  const additions = [contributorRole, orcid && `ORCID ${orcid}`].filter(Boolean);
+  return additions.length ? `${name} (${additions.join(", ")})` : name;
+}
+
+/**
+ * The entered details as pairs “field: text” for the LIESMICH, in the order of `DATASET_FIELDS` and with their line
+ * breaks: as entered, only the role of a contributor stands in parentheses after the name.
+ */
+export function getEnteredDatasetFields(dataset: DatasetInfo): [label: string, text: string][] {
+  const clean = cleanDataset(dataset);
+  return DATASET_FIELDS.flatMap(({ key, label }): [string, string][] => {
+    const text = clean[key];
+    if (!text) return [];
+    return [[label, key === "contributors" ? formatContributorsForReadme(text) : text]];
+  });
+}
+
+/** The stored text of the contributors for reading; lines without a role stay as entered. */
+function formatContributorsForReadme(contributorsText: string): string {
+  return contributorsText
+    .split(/\r?\n/)
+    .map((line) => {
+      if (!line.includes(CONTRIBUTOR_ROLE_SEPARATOR)) return line;
+      return parseContributors(line).map(formatContributorWithAdditions).join("");
+    })
     .join("\n");
 }
 
@@ -236,7 +305,10 @@ const FILE_ROLE: [RegExp, string][] = [
     /_Resolve\.fcpxml$/,
     "Schnittliste für DaVinci Resolve: dieselbe Montage ohne Einblendungen; enthält Pfade des Rechners, auf dem sie entstand",
   ],
-  [/\.docx$/, "Einsatztranskript: Mitschrift, Tagebuch und Fotos in zeitlicher Folge, mit Zeitmarken zum Video"],
+  [
+    /\.docx$/,
+    "Einsatztranskript: Mitschrift, Tagebuch und Fotos in zeitlicher Folge, als f4-Transkript mit Zeitmarken zum Montagevideo",
+  ],
 ];
 
 /**
@@ -287,7 +359,7 @@ export interface ExportDescription {
   /** Creators; without an entry the researchers on the devices. */
   creators: DatasetPerson[];
   creatorsEntered: boolean;
-  contributors: DatasetPerson[];
+  contributors: DatasetContributor[];
   /** The people entered as present in the field (= „Dabei waren“); empty: nobody entered. */
   presentPersons: PresentPerson[];
   description: string | null;
@@ -396,15 +468,12 @@ export function getExportDescription(
   // Without tail: the period is that of the session, not that of the video.
   const segments = getSessionSegments(sessionTranscript.plan);
   const creators = parsePeople(dataset.creators);
-  const entered: [string, string][] = DATASET_FIELDS.flatMap(({ key, label }) =>
-    dataset[key] ? [[label, dataset[key]]] : [],
-  );
   return {
     title: dataset.title ?? `${header.title} · ${formatGermanDate(header.date)}`,
     titleEntered: !!dataset.title,
     creators: creators.length ? creators : header.researchers.map((name) => ({ name })),
     creatorsEntered: creators.length > 0,
-    contributors: parsePeople(dataset.contributors),
+    contributors: parseContributors(dataset.contributors),
     presentPersons: (options.presentPersons ?? []).map(toPresentPerson),
     description: dataset.description ?? null,
     keywords: toKeywordList(dataset.keywords),
@@ -424,6 +493,6 @@ export function getExportDescription(
     devices: described,
     sources,
     files: options.files.map((name) => ({ name, role: getFileRole(name, options.format) })),
-    entered,
+    entered: getEnteredDatasetFields(dataset),
   };
 }

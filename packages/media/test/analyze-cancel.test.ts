@@ -66,6 +66,23 @@ describe.skipIf(!hasFFmpeg())("Cancelling analysis and level measurement", () =>
     expect(reports.at(-1)!.fileName).toBe("");
   });
 
+  it("“Alle Dateien messen” leaves out a file whose volume is set by hand, unless the session forms episodes", async () => {
+    // Given: a session whose recordings are all set by hand
+    const fresh = ProjectStore.open(":memory:");
+    const id = fresh.addSession({ title: "Pegel", date: "2026-09-14" }).id;
+    applyImport(fresh, id, await scanPaths([dir]));
+    for (const source of fresh.listSources(id)) fresh.updateSource(source.id, { volumeMode: "off" });
+    // When, Then: no level is needed for the volume
+    expect((await measureMissingVolumeLevels(fresh, id)).total).toBe(0);
+    // When: episodes are cut where every recording is quiet
+    fresh.updateSession(id, { episodes: true });
+    const { total } = await measureMissingVolumeLevels(fresh, id);
+    // Then
+    expect(total).toBeGreaterThan(0);
+    expect(fresh.listAudioAnalyses(id)).toHaveLength(total);
+    fresh.close();
+  });
+
   it("the audio analysis stops in the middle of a file without reporting it as unreadable", async () => {
     // When: the analysis is cancelled as soon as the first file is running
     const controller = new AbortController();

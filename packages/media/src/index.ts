@@ -22,6 +22,7 @@ export * from "./session-transcript.ts";
 export * from "./stills.ts";
 export * from "./docx.ts";
 export * from "./montage-shots.ts";
+export { getMontageRenderWorkSeconds } from "./montage-render-work.ts";
 export * from "./montage-size.ts";
 export * from "./montage-encoder.ts";
 export * from "./montage-video.ts";

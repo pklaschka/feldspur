@@ -1,5 +1,5 @@
 /**
- * Checks before an export writes anything: names, protected files, path length, drive, space, locked files,
+ * Checks before an export writes anything: names, protected files, files of the person, path length, drive, space, locked files,
  * permissions. If one fails, the folder and what lies in it are as before.
  *
  * Context: `exportSession` (`export.ts`) runs them once it knows which files it writes and which ones it keeps.
@@ -10,6 +10,7 @@ import { basename, dirname, resolve } from "node:path";
 import { EXPORT_ERRORS } from "./export-errors.ts";
 import { isSameFile, type ProtectionCheck } from "./export-protection.ts";
 import { ensureSpace, type SpaceNeed } from "./export-space.ts";
+import { createForeignFileCheck } from "./export-ownership.ts";
 import { getOutPath, getPartFilePath } from "./export-write.ts";
 import type { OriginalCopy } from "./originals-copy.ts";
 import { ensureFolderWritable, ensureWritable } from "./write-check.ts";
@@ -46,6 +47,8 @@ export interface FolderChecks {
   fileNamesToWrite: readonly string[];
   /** Names of the files it takes out. */
   fileNamesToRemove: readonly string[];
+  /** The files in the folder that Feldspur wrote (`getOwnFileNames`). */
+  ownFileNames: readonly string[];
   copies: readonly OriginalCopy[];
   /** Name of the project file's copy and path of the open project file. */
   projectFile: { copyName: string | null; openPath: string };
@@ -74,6 +77,17 @@ function ensureNothingProtectedOverwritten({
   }
 }
 
+/** Throws if a file the export would write lies there already and is the person's. */
+function ensureNothingForeignOverwritten({ outDir, fileNamesToWrite, ownFileNames, isProtected }: FolderChecks): void {
+  const isForeignFile = createForeignFileCheck(outDir, ownFileNames);
+  // An original in the place of its own copy is not written (`ensureNothingProtectedOverwritten`).
+  const foreignFileName = fileNamesToWrite.find(
+    (fileName) => isForeignFile(fileName) && !isProtected(getOutPath(outDir, fileName)),
+  );
+  if (foreignFileName)
+    throw EXPORT_ERRORS.foreignFileInFolder({ folderName: basename(outDir), fileName: foreignFileName });
+}
+
 /**
  * Runs all checks and creates the folder if it is missing.
  *
@@ -82,6 +96,7 @@ function ensureNothingProtectedOverwritten({
 export async function prepareFolder(folderChecks: FolderChecks): Promise<() => Promise<void>> {
   const { outDir, fileNamesToWrite, fileNamesToRemove, isProtected } = folderChecks;
   ensureNothingProtectedOverwritten(folderChecks);
+  ensureNothingForeignOverwritten(folderChecks);
   const pathsToWrite = fileNamesToWrite.map((fileName) => getOutPath(outDir, fileName));
   ensurePathLengths(pathsToWrite);
   const parentDir = dirname(resolve(outDir));

@@ -12,8 +12,9 @@ import type { CitedMoment } from "./citationText.ts";
 import { EXPORT_COMMANDS } from "./commands.ts";
 import { ExportFolderCheckLink } from "./ExportFolderCheckLink.tsx";
 import type { ExportRoomActions } from "./exportRoomActions.ts";
-import type { ExportRoomState } from "./exportRoomState.ts";
+import { goesIntoExportDir, type ExportRoomState } from "./exportRoomState.ts";
 import { CancelledCard } from "./status/CancelledCard.tsx";
+import { DeletedFilesNote } from "./status/DeletedFilesNote.tsx";
 import { FailedCard } from "./status/FailedCard.tsx";
 import { FinishedCard } from "./status/FinishedCard.tsx";
 import { HeldCard } from "./status/HeldCard.tsx";
@@ -62,37 +63,35 @@ function StoppedCard(
     sessionExportOutcome: Extract<ExportRoomState, { kind: "stopped" }>["sessionExportOutcome"];
   },
 ) {
-  const { sessionExportOutcome, actions, headingRef } = props;
+  const { sessionExportOutcome, projectExportDefaults, exportBlockedReason, actions, headingRef } = props;
+  const sharedProps = {
+    exportBlockedReason,
+    actions,
+    headingRef,
+    deletedFilesNote: goesIntoExportDir(sessionExportOutcome) && (
+      <DeletedFilesNote plannedExportFiles={props.sessionExportOverview.plannedExportFiles} />
+    ),
+  };
   if (sessionExportOutcome.kind === "held")
     return (
       <HeldCard
+        {...sharedProps}
         heldOutcome={sessionExportOutcome}
         sessionView={props.sessionView}
+        projectExportDefaults={projectExportDefaults}
         isExportBlocked={props.isExportBlocked}
-        exportBlockedReason={props.exportBlockedReason}
-        actions={actions}
-        headingRef={headingRef}
       />
     );
   if (sessionExportOutcome.kind === "failed")
     return (
       <FailedCard
+        {...sharedProps}
         failedOutcome={sessionExportOutcome}
-        projectExportDefaults={props.projectExportDefaults}
+        projectExportDefaults={projectExportDefaults}
         isExportBlocked={props.isExportBlocked}
-        exportBlockedReason={props.exportBlockedReason}
-        actions={actions}
-        headingRef={headingRef}
       />
     );
-  return (
-    <CancelledCard
-      cancelledOutcome={sessionExportOutcome}
-      exportBlockedReason={props.exportBlockedReason}
-      actions={actions}
-      headingRef={headingRef}
-    />
-  );
+  return <CancelledCard {...sharedProps} cancelledOutcome={sessionExportOutcome} />;
 }
 
 /** The card of the room's state. */
@@ -120,6 +119,7 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
           includesVideo={props.projectExportDefaults.video}
           exportBlockedReason={props.exportBlockedReason}
           openPointsNote={openPointsNote}
+          actions={actions}
           headingRef={headingRef}
         />
       );
@@ -140,6 +140,7 @@ function StatusCardOfState(props: ExportStatusColumnProps) {
       return (
         <FinishedCard
           lastExport={exportRoomState.lastExport}
+          isElsewhere={exportRoomState.isElsewhere}
           formerSessionExportDir={exportRoomState.writtenOutcome?.formerSessionExportDir ?? null}
           citation={props.citation}
           citedMoment={props.citedMoment}
@@ -158,13 +159,17 @@ function LinksOfState(props: ExportStatusColumnProps) {
       {wording}
     </ExportFolderCheckLink>
   );
+  // Without its checksum list there is nothing to check the folder against. A check that runs shows all the same.
+  const offersCheck =
+    exportFolderCheckRun !== null ||
+    ("lastExport" in exportRoomState && exportRoomState.lastExport.fileKindsInFolder.includes("checksumList"));
   if (exportRoomState.kind === "stale") {
     const kindsInFolder = new Set(exportRoomState.lastExport.fileKindsInFolder);
     return (
       <StatusLinks>
         {kindsInFolder.has("viewer") && <CommandLink command={EXPORT_COMMANDS.openViewer} icon="eye" />}
         <CommandLink command={EXPORT_COMMANDS.showExportDir} icon="folder" />
-        {(kindsInFolder.has("checksumList") || exportFolderCheckRun) &&
+        {offersCheck &&
           folderCheckLink(
             <Trans comment="Room “Ausgabe”: link below the card that checks a folder against its checksum list">
               Prüfsummen prüfen…
@@ -176,11 +181,12 @@ function LinksOfState(props: ExportStatusColumnProps) {
   if (exportRoomState.kind === "current")
     return (
       <StatusLinks>
-        {folderCheckLink(
-          <Trans comment="Room “Ausgabe”: link below the card “Der Ordner steht.” that checks the folder against its checksum list">
-            Prüfsummen der Ausgabe prüfen…
-          </Trans>,
-        )}
+        {offersCheck &&
+          folderCheckLink(
+            <Trans comment="Room “Ausgabe”: link below the card “Der Ordner steht.” that checks the folder against its checksum list">
+              Prüfsummen der Ausgabe prüfen…
+            </Trans>,
+          )}
         <CommandLink command={EXPORT_COMMANDS.exportIntoOtherDir} />
       </StatusLinks>
     );

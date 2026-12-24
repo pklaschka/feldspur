@@ -4,8 +4,11 @@ import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import type { SessionExportOverview } from "../../../../shared/api.ts";
 import { CommandButton } from "../../../ui/index.ts";
 import { EXPORT_COMMANDS } from "../commands.ts";
+import type { ExportRoomActions } from "../exportRoomActions.ts";
 import { MontageIdText } from "../MontageIdText.tsx";
-import { formatEstimatedMinutes } from "../exportTexts.ts";
+import { formatEstimatedDuration } from "../exportTexts.ts";
+import { DeletedFilesNote } from "./DeletedFilesNote.tsx";
+import { ExportElsewhereNote } from "./ExportElsewhereNote.tsx";
 import { ExportBlockedNote, StatusCard, StatusCardActions, StatusCardNote, StatusCardSection } from "./StatusCard.tsx";
 
 /**
@@ -17,7 +20,7 @@ function NextExportDurationNote(props: { sessionExportOverview: SessionExportOve
   const { nextExportDurationMs } = props.sessionExportOverview;
   if (!props.includesVideo) {
     // Without the video only small files are written: about a minute, also where nothing was learned yet.
-    const estimatedDuration = formatEstimatedMinutes(nextExportDurationMs ?? MINUTE_DURATION_MS, i18n);
+    const estimatedDuration = formatEstimatedDuration(nextExportDurationMs ?? MINUTE_DURATION_MS, i18n);
     return (
       <StatusCardNote>
         <Trans comment="Room “Ausgabe”, below “Ausgeben” while the montage video is not chosen; {estimatedDuration}: like “1 Minute”">
@@ -27,7 +30,7 @@ function NextExportDurationNote(props: { sessionExportOverview: SessionExportOve
       </StatusCardNote>
     );
   }
-  const estimatedDuration = nextExportDurationMs === null ? null : formatEstimatedMinutes(nextExportDurationMs, i18n);
+  const estimatedDuration = nextExportDurationMs === null ? null : formatEstimatedDuration(nextExportDurationMs, i18n);
   return (
     <StatusCardNote>
       {estimatedDuration ? (
@@ -44,7 +47,8 @@ function NextExportDurationNote(props: { sessionExportOverview: SessionExportOve
 }
 
 /**
- * The card of a session that was never exported (design `ordner-erste`): “Noch nicht ausgegeben.”, what the list on
+ * The card of a session of which nothing lies in the export folder (design `ordner-erste`): “Noch nicht ausgegeben.”,
+ * or for a folder chosen anew “In diesen Ordner noch nicht ausgegeben.” with where the last export lies; then what the list on
  * the left means, the montage ID of the state as it is, the main button “Ausgeben” and how long it takes.
  *
  * @param props.openPointsNote The sentence about open points of the time axis; nothing while none are open.
@@ -55,15 +59,26 @@ export function NeverExportedCard(props: {
   /** Why “Ausgeben” is off while another session is being exported; `undefined`: it is not. */
   exportBlockedReason: string | undefined;
   openPointsNote: ReactNode;
+  actions: ExportRoomActions;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
+  const { lastExportElsewhere } = props.sessionExportOverview;
   return (
     <StatusCard
       headingRef={props.headingRef}
       heading={
-        <Trans comment="Room “Ausgabe”: heading of the card of a session never exported">Noch nicht ausgegeben.</Trans>
+        lastExportElsewhere ? (
+          <Trans comment="Room “Ausgabe”: heading of the card of a session that was exported before, but not into the export folder chosen now">
+            In diesen Ordner noch nicht ausgegeben.
+          </Trans>
+        ) : (
+          <Trans comment="Room “Ausgabe”: heading of the card of a session never exported">
+            Noch nicht ausgegeben.
+          </Trans>
+        )
       }
     >
+      {lastExportElsewhere && <ExportElsewhereNote exportElsewhere={lastExportElsewhere} actions={props.actions} />}
       <p>
         <Trans comment="Room “Ausgabe”, card of a session never exported">
           Links steht, was in den Ordner kommt. Was ein Häkchen hat, wird geschrieben, alles andere lässt du weg.
@@ -83,6 +98,8 @@ export function NeverExportedCard(props: {
           </Trans>
         </StatusCardNote>
       </StatusCardSection>
+      {/* Files of Feldspur can lie in the folder although the project knows of no export there. */}
+      <DeletedFilesNote plannedExportFiles={props.sessionExportOverview.plannedExportFiles} />
       <StatusCardActions>
         <CommandButton command={EXPORT_COMMANDS.startExport} variant="primary" />
       </StatusCardActions>

@@ -26,6 +26,7 @@ import {
   getVolumeSetting,
 } from "@feldspur/core";
 import { computeEnvelope, detectIdle, packEnvelope, unpackEnvelope, type Envelope, type IdleOptions } from "./audio.ts";
+import { isRecordingWithSound } from "./probe.ts";
 import { proposeAnchors, type AnchorProposal } from "./sync.ts";
 import { getNowIso } from "@feldspur/core/time";
 import { defineErrors, type ErrorsOf, type FeldspurError, outside } from "@feldspur/core/errors";
@@ -220,7 +221,9 @@ export async function measureSource(
 
 /**
  * Measures the volume level of every audio and video source of a session that is on “automatic” and has none yet,
- * one after the other (decodes each whole file). Finds no anchor suggestions.
+ * one after the other (decodes each whole file). In a session that forms episodes those set by hand too: the same pass
+ * finds the quiet stretches the episodes are cut at. A video without an audio track has nothing to measure. Finds no
+ * anchor suggestions.
  *
  * @param options.onProgress Called before each source, with the file name, and once all are done (empty name).
  * @returns `total`: how many sources were to measure; `errors`: one per source whose file could not be read (those
@@ -232,10 +235,12 @@ export async function measureMissingVolumeLevels(
   options: { signal?: AbortSignal; onProgress?: (done: number, total: number, fileName: string) => void } = {},
 ): Promise<{ total: number; errors: FeldspurError[] }> {
   const volumeLevelDbBySourceId = getVolumeLevels(store, sessionId);
+  const formsEpisodes = store.getSession(sessionId).episodes;
   const unmeasuredSources = store
     .listSources(sessionId)
-    .filter((source) => source.kind === "audio" || source.kind === "video")
-    .filter((source) => getVolumeSetting(source).mode === "auto" && !volumeLevelDbBySourceId.has(source.id));
+    .filter(isRecordingWithSound)
+    .filter((source) => formsEpisodes || getVolumeSetting(source).mode === "auto")
+    .filter((source) => !volumeLevelDbBySourceId.has(source.id));
   const errors: FeldspurError[] = [];
   for (const [index, source] of unmeasuredSources.entries()) {
     options.signal?.throwIfAborted();
@@ -265,7 +270,10 @@ export async function getSessionAppliedVolumes(
   const volumeLevelDbBySourceId = getVolumeLevels(store, sessionId);
   if (options.measureMissing) {
     const unmeasuredSources = sources.filter(
-      (source) => getVolumeSetting(source).mode === "auto" && !volumeLevelDbBySourceId.has(source.id),
+      (source) =>
+        isRecordingWithSound(source) &&
+        getVolumeSetting(source).mode === "auto" &&
+        !volumeLevelDbBySourceId.has(source.id),
     );
     for (const [index, source] of unmeasuredSources.entries()) {
       options.signal?.throwIfAborted();

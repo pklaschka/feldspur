@@ -1,44 +1,21 @@
 /**
  * What the room “Ausgabe” reports to the list “Offen” of the session (`RoomEntry.getOpenWorkGroups`): a last export
- * that no longer matches the session.
+ * that is no longer current.
  */
 import { msg } from "@lingui/core/macro";
-import type { StaleExportReason, SessionView } from "../../../shared/api.ts";
+import { isExportCurrent } from "@feldspur/media/export-files";
+import type { SessionView } from "../../../shared/api.ts";
 import { formatDay } from "../../i18n/index.ts";
 import type { OpenWorkContext, OpenWorkGroup } from "../../platform/index.ts";
 
 /**
- * The reasons that make an export stale, as far as they say something about the session. Missing or changed originals
- * stand in the group “Material”.
- */
-const STALE_REASON_KINDS = {
-  /** An older version of Feldspur wrote the export. */
-  olderVersion: true,
-  /** The last export did not finish; the room says so itself. */
-  incomplete: false,
-  /** Something in the session changed since (times, transcript, diary, episodes, details), step by step. */
-  changeLogSteps: true,
-  transcriptLinesChanged: true,
-  deviceClockChanged: true,
-  moreChangeLogSteps: true,
-  /** The same, without a step of the change log that explains it. */
-  contentChanged: true,
-  /** Files came into the session or left it. */
-  sourcesAddedOrRemoved: true,
-  /** The project's defaults for the export changed: says nothing about the session. */
-  settingChanged: false,
-  originalsChanged: false,
-  originalsMissing: false,
-} as const satisfies Record<StaleExportReason["kind"], boolean>;
-
-/**
- * The group “Ausgabe” of the list “Offen”: “Ausgabe vom 16.09. ist veraltet” while the last export no longer matches
- * the session, leading to the room. Empty while the session was never exported, the export matches, or its state is
- * not known yet.
+ * The group “Ausgabe” of the list “Offen”: “Ausgabe vom 16.09. ist veraltet” whenever the room says so too, whatever
+ * the reason (session, defaults, originals or files gone from the folder), leading to the room. Empty while the session
+ * was never exported, has nothing to export, the export is current, or its state is not known yet.
  */
 export function getExportOpenWorkGroups(sessionView: SessionView, context: OpenWorkContext): OpenWorkGroup[] {
   const { exportStatus } = context;
-  if (!exportStatus?.staleReasons.some((staleReason) => STALE_REASON_KINDS[staleReason.kind])) return [];
+  if (!exportStatus || isExportCurrent(exportStatus)) return [];
   // The moment of the export, as a day of the computer's calendar: the researcher exported here.
   const exportPlainDate = Temporal.Instant.from(exportStatus.record.exportedAt)
     .toZonedDateTimeISO(Temporal.Now.timeZoneId())

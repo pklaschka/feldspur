@@ -6,8 +6,8 @@ import type { FieldSession, ProjectStore } from "@feldspur/core";
 import type { ProjectExportState, ProjectExportOverview, ProjectExportOverviewSession } from "../shared/api.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { getExportDirState } from "./export-folder.ts";
+import { getSessionExportSummary } from "./export-settings.ts";
 import { estimateExportDurationMs } from "./export-workload.ts";
-import { getExportInFolder } from "./project-export-folder.ts";
 import { findNothingToExportReason, getNextSessionExport, type NextSessionExport } from "./session-export-overview.ts";
 
 /**
@@ -30,13 +30,15 @@ function getDeletedBytes({ plannedExportFiles }: NextSessionExport): number | nu
 /** One session in the dialog. */
 function getProjectExportOverviewSession(store: ProjectStore, session: FieldSession): ProjectExportOverviewSession {
   const nextSessionExport = getNextSessionExport(store, session.id);
-  const { exportDir, ...settings } = getProjectExportDefaults(store);
+  const { exportDir } = getProjectExportDefaults(store);
   const nothingToExportReason = findNothingToExportReason(store, session.id, nextSessionExport.sessionTranscript);
   const isEmpty = nothingToExportReason !== null;
   const getExportState = (): ProjectExportState => {
     if (isEmpty) return "empty";
-    if (!store.getExportRecord(session.id)) return "never";
-    return exportDir && getExportInFolder(store, session, exportDir, settings).sessionInFolder ? "current" : "stale";
+    const { exported } = getSessionExportSummary(store, session.id).methodsSummary;
+    // While no export folder is chosen, starting asks for one, and into that one even a current export is written.
+    if (exported === "none" || (exported === "current" && !exportDir)) return "never";
+    return exported === "current" ? "current" : "stale";
   };
   return {
     sessionId: session.id,

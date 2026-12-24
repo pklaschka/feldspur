@@ -9,9 +9,10 @@ import type {
   ExportFileNextAction,
   ExportFileProgress,
   ExportFileState,
+  LastSessionExport,
   PlannedExportFile,
 } from "../../../shared/api.ts";
-import type { ExportRoomState } from "./exportRoomState.ts";
+import { goesIntoExportDir, type ExportRoomState } from "./exportRoomState.ts";
 
 /** How far a file of a running or ended export is, as the mark in front of its row shows it. */
 const EXPORT_FILE_PROGRESS_MARKS = {
@@ -44,7 +45,9 @@ export interface ExportFileListRow {
   kind: ExportFileKind;
   /** Whether the defaults include the file. */
   isChosen: boolean;
-  /** The mark in front of the row; `null`: a checkbox stands there, the row can be chosen. */
+  /** A checkbox stands in front of the row; otherwise, while an export runs, the mark. */
+  isChoosable: boolean;
+  /** How far the file of a running or stopped export is; `null`: no export has something to say about it. */
   exportFileProgressMark: ExportFileProgressMark | null;
   /** What the next export does with the file, where the row says so instead of a size; `null`: it shows the size. */
   announcedNextAction: Exclude<ExportFileNextAction, "none"> | null;
@@ -72,7 +75,11 @@ function getExportFileProgressMark(
 const getShownSizeBytes = ({ kind, sizeBytes, isSizeEstimated }: PlannedExportFile) =>
   kind === "montageVideo" && isSizeEstimated ? null : sizeBytes;
 
-/** The rows while files can be chosen: before the first export, and while the last one is stale. */
+/**
+ * The rows while files can be chosen, which is always but during an export.
+ *
+ * @param hasLastExport Whether there is an export in the folder the next one changes: then the rows say how.
+ */
 function getChoiceRows(plannedExportFiles: readonly PlannedExportFile[], hasLastExport: boolean): ExportFileListRow[] {
   return plannedExportFiles.map((plannedExportFile) => {
     const { nextAction } = plannedExportFile;
@@ -80,6 +87,7 @@ function getChoiceRows(plannedExportFiles: readonly PlannedExportFile[], hasLast
     return {
       kind: plannedExportFile.kind,
       isChosen: plannedExportFile.isChosen,
+      isChoosable: true,
       exportFileProgressMark: null,
       announcedNextAction,
       sizeBytes: announcedNextAction ? null : getShownSizeBytes(plannedExportFile),
@@ -88,17 +96,10 @@ function getChoiceRows(plannedExportFiles: readonly PlannedExportFile[], hasLast
   });
 }
 
-/**
- * The rows of a running or ended export: only the chosen files, each with its mark.
- *
- * @param exportFiles The files the export reports; `null` or empty before anything is written, then every file is
- *   still open.
- * @param describesOutcome Whether the export stopped and the rows say what became of each file.
- */
-function getMarkedRows(
+/** The rows of a running export: only its files, each with its mark; every one is open before anything is written. */
+function getRunningRows(
   plannedExportFiles: readonly PlannedExportFile[],
   exportFiles: readonly ExportFileProgress[] | null,
-  describesOutcome: boolean,
 ): ExportFileListRow[] {
   return plannedExportFiles
     .filter((plannedExportFile) =>
@@ -109,21 +110,70 @@ function getMarkedRows(
     .map((plannedExportFile) => {
       const exportFileProgressMark =
         getExportFileProgressMark(exportFiles ?? [], plannedExportFile.kind) ?? "notYetWritten";
-      const showsSize = describesOutcome
-        ? exportFileProgressMark === "inFolder"
-        : exportFileProgressMark !== "beingWritten";
       // What the export has just written counts; the plan still knows the file of the export before.
       const writtenSizeBytes = exportFiles?.find(({ kind }) => kind === plannedExportFile.kind)?.sizeBytes;
       return {
         kind: plannedExportFile.kind,
         isChosen: true,
+        isChoosable: false,
         exportFileProgressMark,
         announcedNextAction: null,
-        sizeBytes: showsSize ? (writtenSizeBytes ?? getShownSizeBytes(plannedExportFile)) : null,
-        describesOutcome,
+        sizeBytes:
+          exportFileProgressMark === "beingWritten" ? null : (writtenSizeBytes ?? getShownSizeBytes(plannedExportFile)),
+        describesOutcome: false,
       };
     });
 }
+
+/**
+ * The rows of a stopped export: every kind of file can be chosen for the next attempt, and those the export handled
+ * say what became of them.
+ *
+ * @param announcesDeletion Whether the next attempt goes into the folder the plan speaks of; an export into another
+ *   folder this one time does not.
+ */
+function getStoppedRows(
+  plannedExportFiles: readonly PlannedExportFile[],
+  exportFiles: readonly ExportFileProgress[],
+  announcesDeletion: boolean,
+): ExportFileListRow[] {
+  return getChoiceRows(plannedExportFiles, false).map((choiceRow, rowIndex) => {
+    const { kind, nextAction, isChosen } = plannedExportFiles[rowIndex]!;
+    const exportFileProgressMark = getExportFileProgressMark(exportFiles, kind);
+    const isDeleted = announcesDeletion && nextAction === "remove";
+    const isInFolder = exportFileProgressMark === "inFolder";
+    const writtenSizeBytes = exportFiles.find((exportFile) => exportFile.kind === kind)?.sizeBytes;
+    // That a file taken out of the choice was not written says nothing any more.
+    const describesOutcome = exportFileProgressMark !== null && (isChosen || isInFolder);
+    return {
+      ...choiceRow,
+      exportFileProgressMark,
+      announcedNextAction: isDeleted ? "remove" : null,
+      sizeBytes: isDeleted ? null : isInFolder ? (writtenSizeBytes ?? choiceRow.sizeBytes) : null,
+      describesOutcome,
+    };
+  });
+}
+
+/** The rows while the last export matches: what lies in the folder with its size, and what could be added. */
+const getCurrentRows = (
+  plannedExportFiles: readonly PlannedExportFile[],
+  { sizeBytesByKind }: LastSessionExport,
+): ExportFileListRow[] =>
+  getChoiceRows(plannedExportFiles, false).map((choiceRow) =>
+    choiceRow.isChosen ? { ...choiceRow, sizeBytes: sizeBytesByKind[choiceRow.kind] ?? null } : choiceRow,
+  );
+
+/**
+ * The rows while the project knows of no export in the folder. Files of Feldspur may lie there all the same, for example
+ * from a copy of the project; what the export deletes of them is said, everything else is new to the folder.
+ */
+const getFirstExportRows = (plannedExportFiles: readonly PlannedExportFile[]): ExportFileListRow[] =>
+  getChoiceRows(plannedExportFiles, false).map((choiceRow, rowIndex) =>
+    plannedExportFiles[rowIndex]!.nextAction === "remove"
+      ? { ...choiceRow, announcedNextAction: "remove", sizeBytes: null }
+      : choiceRow,
+  );
 
 /** The rows of the list of files in a state of the room, in the order of `EXPORT_FILE_KINDS`. */
 export function getExportFileListRows(
@@ -134,27 +184,19 @@ export function getExportFileListRows(
   const orderedFiles = plannedExportFiles.toSorted((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
   switch (exportRoomState.kind) {
     case "running":
-      return getMarkedRows(orderedFiles, exportRoomState.exportRun.exportProgress?.exportFiles ?? null, false);
+      return getRunningRows(orderedFiles, exportRoomState.exportRun.exportProgress?.exportFiles ?? null);
     case "stopped": {
       const { sessionExportOutcome } = exportRoomState;
-      // Held: nothing was written and nothing is decided; the list stays as it was, without choices to make.
-      if (sessionExportOutcome.kind === "held") return getMarkedRows(orderedFiles, null, false);
-      return getMarkedRows(orderedFiles, sessionExportOutcome.exportFiles, true);
+      // Held: nothing was written, so there is nothing to say about the files.
+      const exportFiles = sessionExportOutcome.kind === "held" ? [] : sessionExportOutcome.exportFiles;
+      return getStoppedRows(orderedFiles, exportFiles, goesIntoExportDir(sessionExportOutcome));
     }
     case "current":
-      return orderedFiles
-        .filter((plannedExportFile) => plannedExportFile.isChosen)
-        .map((plannedExportFile) => ({
-          kind: plannedExportFile.kind,
-          isChosen: true,
-          exportFileProgressMark: "inFolder",
-          announcedNextAction: null,
-          sizeBytes: plannedExportFile.sizeBytes,
-          describesOutcome: false,
-        }));
+      return getCurrentRows(orderedFiles, exportRoomState.lastExport);
     case "stale":
       return getChoiceRows(orderedFiles, true);
     case "neverExported":
+      return getFirstExportRows(orderedFiles);
     case "nothingToExport":
       return getChoiceRows(orderedFiles, false);
   }

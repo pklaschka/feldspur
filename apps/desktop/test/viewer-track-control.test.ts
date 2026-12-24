@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 /**
  * “Erweiterte Tonspurkontrolle” (advanced audio track control) of the exported HTML file
- * (`packages/media/src/viewer/runtime.ts`): which video it takes for its own. In the app's DOM stand-in, because the
- * viewer's script runs in a browser.
+ * (`packages/media/src/viewer/runtime.ts`): which video it takes for its own, and what is to be heard: its own playback
+ * of the granted file, or the audio tracks a browser on WebKit (Safari) switches itself. In the app's DOM stand-in,
+ * because the viewer's script runs in a browser.
  */
 import { ProjectStore } from "@feldspur/core";
 import { createSessionTranscript, getViewerParts } from "@feldspur/media";
 import { runViewer } from "@feldspur/media/viewer-runtime";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import type { Mp4AudioInfo, Mp4AudioTrack } from "../../../packages/media/src/viewer/mp4-audio.ts";
 import { stubHighlights } from "./stand-in-highlights.ts";
 
@@ -34,23 +35,53 @@ function getPageHtml(): string {
   return getViewerParts(sessionTranscript, { mediaFileName: "Wochenmarkt.mp4", stills: new Map() }).body;
 }
 
-/** Starts the script of the page for a montage of one minute with two audio tracks and grants access to such a video. */
-async function grantVideo(comment: string, durationSeconds = 60): Promise<boolean> {
+interface ViewerWindow {
+  feldspur: {
+    grant: (file: File, handle: null) => Promise<boolean>;
+    setTrackControl: (mode: "mix" | "free") => void;
+  };
+}
+const getViewer = () => (window as unknown as ViewerWindow).feldspur;
+
+/**
+ * Starts the script of the page for a montage of one minute with an audio track for each device after the mix.
+ *
+ * @param info What the script reads from the video file.
+ * @param prepareVideo Changes the page's `<video>` before the script starts.
+ */
+function showPage(info: Mp4AudioInfo, prepareVideo: (video: HTMLVideoElement) => void = () => {}): void {
+  const deviceNames = info.audio.slice(1).map((_, deviceIndex) => `Gerät ${deviceIndex + 1}`);
   document.body.innerHTML = getPageHtml();
   const viewerDataElement = document.getElementById("feldspur-daten")!;
   const viewerData = JSON.parse(viewerDataElement.textContent) as Record<string, unknown>;
   Object.assign(viewerData, {
     montageId: "FS-AAAA-BBBB-CCCC",
     durationMs: 60_000,
-    audio: ["Mischung aller Geräte", "Audiorekorder"],
+    audio: ["Mischung aller Geräte", ...deviceNames],
+    lanes: deviceNames.map((title, deviceIndex) => ({
+      title,
+      kind: "audio",
+      ref: false,
+      audio: deviceIndex + 1,
+      clips: [],
+    })),
   });
   viewerDataElement.textContent = JSON.stringify(viewerData);
-  const info: Mp4AudioInfo = { durationSeconds, trackCount: 3, comment, audio: [AUDIO_TRACK, AUDIO_TRACK] };
+  prepareVideo(document.querySelector("video")!);
   runViewer(() => Promise.resolve(info));
-  const { grant } = (window as unknown as { feldspur: { grant: (file: File, handle: null) => Promise<boolean> } })
-    .feldspur;
-  return grant(new File([], "Markt.mp4"), null);
 }
+
+/** Shows the page of a montage with one device and grants access to a video with this comment and length. */
+function grantVideo(comment: string, durationSeconds = 60): Promise<boolean> {
+  showPage({ durationSeconds, trackCount: 3, comment, audio: [AUDIO_TRACK, AUDIO_TRACK] });
+  return getViewer().grant(new File([], "Markt.mp4"), null);
+}
+
+const getText = (id: string) => document.getElementById(id)!.textContent;
+const getToastText = () =>
+  document.getElementById("toast")!.classList.contains("show") ? getText("toast").replaceAll("\u00a0", " ") : "";
+const clickSolo = (deviceIndex: number) =>
+  document.querySelector<HTMLElement>(`.lane[data-lane="${deviceIndex}"] .solo`)!.click();
 
 beforeEach(() => {
   stubHighlights();
@@ -60,6 +91,7 @@ beforeEach(() => {
     class {
       destination = {};
       createGain = () => ({ gain: { value: 1 }, connect: () => {} });
+      createAnalyser = () => ({ connect: () => {} });
       close = () => Promise.resolve();
     },
   );
@@ -88,11 +120,290 @@ describe("Viewer: which video “Erweiterte Tonspurkontrolle” takes", () => {
     // When
     await grantVideo("Feldspur-Montage, Montage-ID FS-DDDD-EEEE. Quellen: Ton.wav.");
     // Then
-    const getText = (id: string) => document.getElementById(id)!.textContent;
     expect(getText("track-control-error-heading")).toBe("Das ist ein anderes Video.");
     expect(getText("track-control-chosen-file")).toBe("Markt.mp4 · 0:01:00 · 2 Tonspuren · Montage-ID FS-DDDD-EEEE");
     expect(getText("track-control-expected-file")).toBe(
       "Wochenmarkt.mp4 · 0:01:00 · 2 Tonspuren · Montage-ID FS-AAAA-BBBB",
     );
+  });
+});
+
+const SAMPLE_RATE = 48_000;
+/** A minute of audio in packets of half a second. */
+const PLAYABLE_TRACK: Mp4AudioTrack = {
+  ...AUDIO_TRACK,
+  offsets: Float64Array.from({ length: 120 }, (_, packetIndex) => packetIndex),
+  sizes: new Uint32Array(120).fill(1),
+  times: Float64Array.from({ length: 120 }, (_, packetIndex) => packetIndex / 2),
+  durations: new Float64Array(120).fill(0.5),
+};
+
+/** An `AudioData` as WebKit has it: after `close()` it says that it begins at 0. */
+class WebKitAudioData {
+  numberOfChannels = 1;
+  numberOfFrames = SAMPLE_RATE / 2;
+  sampleRate = SAMPLE_RATE;
+  timestamp: number;
+  constructor(timestamp: number) {
+    this.timestamp = timestamp;
+  }
+  copyTo(samples: Float32Array) {
+    samples.fill(0.5);
+  }
+  close() {
+    this.timestamp = 0;
+  }
+}
+
+/**
+ * Stands in for the decoder and the audio output of a browser.
+ *
+ * @param canDecode Whether the decoder gives anything back.
+ * @param canPlay Whether what is started reaches the output.
+ * @returns The clock of the output, and where in it the sources were started, each with the second of its buffer.
+ */
+function stubSoundOutput({ canDecode = true, canPlay = true } = {}) {
+  const output = { currentTime: 100, starts: [] as { when: number; offset: number }[] };
+  vi.stubGlobal(
+    "AudioDecoder",
+    class {
+      static isConfigSupported = () => Promise.resolve({ supported: true });
+      state = "configured";
+      private readonly callbacks: { output: (audioData: WebKitAudioData) => void };
+      constructor(callbacks: { output: (audioData: WebKitAudioData) => void }) {
+        this.callbacks = callbacks;
+      }
+      configure() {}
+      decode({ timestamp }: { timestamp: number }) {
+        if (canDecode) this.callbacks.output(new WebKitAudioData(timestamp));
+      }
+      flush = () => Promise.resolve();
+      close() {
+        this.state = "closed";
+      }
+    },
+  );
+  vi.stubGlobal(
+    "EncodedAudioChunk",
+    class {
+      timestamp: number;
+      constructor({ timestamp }: { timestamp: number }) {
+        this.timestamp = timestamp;
+      }
+    },
+  );
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      destination = {};
+      get currentTime() {
+        return output.currentTime;
+      }
+      createGain = () => ({ gain: { value: 1 }, connect: () => {} });
+      createAnalyser = () => ({
+        fftSize: 16,
+        connect: () => {},
+        getFloatTimeDomainData: (samples: Float32Array) => samples.fill(canPlay && output.starts.length ? 0.5 : 0),
+      });
+      createBuffer = (_channelCount: number, frameCount: number, sampleRate: number) => {
+        const samples = new Float32Array(frameCount);
+        return {
+          sampleRate,
+          duration: frameCount / sampleRate,
+          copyToChannel: (source: Float32Array, _channel: number, frameOffset: number) =>
+            samples.set(source, frameOffset),
+          getChannelData: () => samples,
+        };
+      };
+      createBufferSource = () => ({
+        connect: () => {},
+        addEventListener: () => {},
+        stop: () => {},
+        disconnect: () => {},
+        start: (when: number, offset = 0) => output.starts.push({ when, offset }),
+      });
+      resume = () => Promise.resolve();
+      close = () => Promise.resolve();
+    },
+  );
+  return output;
+}
+
+/** Makes the `<video>` say that it plays at `currentTime`. */
+const letPlayAt = (currentTime: number) => (video: HTMLVideoElement) => {
+  Object.defineProperty(video, "paused", { configurable: true, get: () => false });
+  Object.defineProperty(video, "currentTime", { configurable: true, writable: true, value: currentTime });
+};
+
+/** Shows a page with one device whose video plays at second 10, grants the video and puts the device solo. */
+async function hearDeviceAlone() {
+  showPage({ durationSeconds: 60, trackCount: 3, comment: "", audio: [PLAYABLE_TRACK, PLAYABLE_TRACK] }, letPlayAt(10));
+  await getViewer().grant(new File(["x".repeat(200)], "Markt.mp4"), null);
+  clickSolo(0);
+}
+
+describe("Viewer: own playback of a device track", () => {
+  it("starts the sound where the video is, also where closed audio data forget their time (Safari)", async () => {
+    // Given: an output whose clock stands at 100 s, and a video at 10 s
+    const output = stubSoundOutput();
+    // When
+    await hearDeviceAlone();
+    await vi.waitFor(() => expect(output.starts.length).toBeGreaterThanOrEqual(2));
+    // Then: the block from second 10 is timed as if begun at 100 s, the one from second 12 two seconds after it
+    const getBlockStart = ({ when, offset }: { when: number; offset: number }) => when - offset;
+    expect(getBlockStart(output.starts[0]!)).toBeCloseTo(100);
+    expect(getBlockStart(output.starts[1]!)).toBeCloseTo(102);
+    // And: only the device is to be heard, not the mix of the video
+    expect(document.querySelector("video")!.muted).toBe(true);
+    expect(getText("mix-state")).toBe("Nur Gerät 1");
+  });
+
+  it.each`
+    fault                | canDecode | canPlay  | isMixBack
+    ${"decodes nothing"} | ${false}  | ${true}  | ${true}
+    ${"plays nothing"}   | ${true}   | ${false} | ${true}
+    ${"has no fault"}    | ${true}   | ${true}  | ${false}
+  `("a browser that $fault: says so and brings back the mix: $isMixBack", async ({ canDecode, canPlay, isMixBack }) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    onTestFinished(() => void vi.useRealTimers());
+    // Given
+    const output = stubSoundOutput({ canDecode, canPlay });
+    await hearDeviceAlone();
+    const video = document.querySelector("video")!;
+    // When: six seconds pass
+    for (let tickCount = 0; tickCount < 30; tickCount++) {
+      output.currentTime += 0.2;
+      video.currentTime += 0.2;
+      await vi.advanceTimersByTimeAsync(200);
+    }
+    // Then
+    expect(video.muted).toBe(!isMixBack);
+    expect(getToastText()).toBe(
+      isMixBack ? "Dieser Browser spielt die gewählten Tonspuren nicht ab. Zu hören ist wieder die Mischung." : "",
+    );
+    expect(getText("mix-state")).toBe(isMixBack ? "Zu hören: alle Geräte" : "Nur Gerät 1");
+  });
+
+  it("does not take the silence after each jump for a fault while someone moves through the video", async () => {
+    // Given: a device alone, playing and to be heard
+    const output = stubSoundOutput();
+    await hearDeviceAlone();
+    await vi.waitFor(() => expect(output.starts.length).toBeGreaterThan(0));
+    const video = document.querySelector("video")!;
+    // When: thirty jumps follow each other faster than the sound can start again
+    for (let jumpCount = 0; jumpCount < 30; jumpCount++) {
+      output.starts.length = 0;
+      video.currentTime += 1;
+      video.dispatchEvent(new Event("seeked"));
+    }
+    // Then: the device stays alone, nothing is said
+    expect(getToastText()).toBe("");
+    expect(getText("mix-state")).toBe("Nur Gerät 1");
+  });
+});
+
+/** The audio tracks of a video as WebKit offers them; `canSwitch`: whether it takes what is set. */
+function createBrowserTracks(trackCount: number, canSwitch = true) {
+  let enabledTrackIndex = 0;
+  return Array.from({ length: trackCount }, (_, trackIndex) => ({
+    get enabled() {
+      return enabledTrackIndex === trackIndex;
+    },
+    // Only one track at a time, as in Safari: switching off the chosen one leaves none.
+    set enabled(isEnabled: boolean) {
+      if (!canSwitch) return;
+      if (isEnabled) enabledTrackIndex = trackIndex;
+      else if (enabledTrackIndex === trackIndex) enabledTrackIndex = -1;
+    },
+  }));
+}
+
+describe("Viewer: a browser that switches the audio tracks itself (Safari)", () => {
+  beforeEach(() => void stubSoundOutput());
+  /** Shows a page whose video knew its tracks before the script began to listen. */
+  function showPageWithBrowserTracks(deviceCount: number, canSwitch = true) {
+    const browserTracks = createBrowserTracks(deviceCount + 1, canSwitch);
+    showPage(
+      {
+        durationSeconds: 60,
+        trackCount: deviceCount + 2,
+        comment: "",
+        audio: Array(deviceCount + 1).fill(AUDIO_TRACK),
+      },
+      (video) => Object.defineProperty(video, "audioTracks", { configurable: true, value: browserTracks }),
+    );
+    return () => browserTracks.map((browserTrack) => browserTrack.enabled);
+  }
+  const getStep = () => {
+    const dialog = document.querySelector<HTMLDialogElement>("#track-control")!;
+    return dialog.open ? dialog.dataset.at : null;
+  };
+
+  it("lets a single device be heard without asking for the video", () => {
+    const getEnabledTracks = showPageWithBrowserTracks(3);
+    // When: the wizard is opened and followed
+    document.getElementById("track-control-button")!.click();
+    expect(document.getElementById("track-control-why")!.hidden).toBe(true);
+    document.getElementById("track-control-next")!.click();
+    // Then: it is at the end at once
+    expect(getStep()).toBe("3");
+    // When / Then: solo switches the track, “Alle hören” back to the mix
+    clickSolo(1);
+    expect(getEnabledTracks()).toEqual([false, false, true, false]);
+    document.getElementById("mix-reset")!.click();
+    expect(getEnabledTracks()).toEqual([true, false, false, false]);
+  });
+
+  it("asks for the video once several devices, but not all, are chosen", () => {
+    const getEnabledTracks = showPageWithBrowserTracks(3);
+    getViewer().setTrackControl("free");
+    clickSolo(0);
+    expect(getStep()).toBeNull();
+    // When: a second device
+    clickSolo(2);
+    // Then: the mix plays meanwhile, and the page says so
+    expect(getStep()).toBe("2");
+    expect(getEnabledTracks()).toEqual([true, false, false, false]);
+    expect(getText("mix-state")).toBe("Zu hören: Mischung, das Video ist nicht freigegeben");
+  });
+
+  it("does not ask for the video where the browser could not read it (Safari before 26)", () => {
+    // Given: a browser that switches the tracks itself, but cannot decode audio from a file
+    vi.stubGlobal("AudioDecoder", undefined);
+    showPageWithBrowserTracks(3);
+    getViewer().setTrackControl("free");
+    // When: two of three devices
+    clickSolo(0);
+    clickSolo(2);
+    // Then: it says what this browser can do, and the button leads to the short guide, not to granting
+    expect(getStep()).toBeNull();
+    expect(getToastText()).toBe("Dieser Browser spielt nur ein Gerät oder alle zusammen. Zu hören ist die Mischung.");
+    expect(getText("mix-state")).toBe("Zu hören: Mischung, dieser Browser spielt nur ein Gerät oder alle");
+    document.getElementById("track-control-button")!.click();
+    expect(getStep()).toBe("3");
+  });
+
+  it("offers the way over the file for a browser that switches, but plays the wrong track", () => {
+    showPageWithBrowserTracks(2);
+    document.getElementById("track-control-button")!.click();
+    document.getElementById("track-control-next")!.click();
+    expect(document.getElementById("track-control-grant")!.hidden).toBe(false);
+    document.getElementById("track-control-grant")!.click();
+    expect(getStep()).toBe("2");
+  });
+
+  it("says when the browser does not take the switch, and goes the way over the file from then on", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => void vi.useRealTimers());
+    showPageWithBrowserTracks(2, false);
+    getViewer().setTrackControl("free");
+    // When
+    clickSolo(0);
+    vi.advanceTimersByTime(1000);
+    // Then
+    expect(getToastText()).toBe("Dieser Browser schaltet die Tonspuren nicht selbst um. Gib dafür das Video frei.");
+    document.getElementById("track-control-button")!.click();
+    document.getElementById("track-control-next")!.click();
+    expect(getStep()).toBe("2");
   });
 });

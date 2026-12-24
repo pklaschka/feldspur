@@ -10,6 +10,8 @@ export const PERSON_PROBLEM_TEXT = {
   form: msg`Eine ORCID iD hat 16 Zeichen in vier Blöcken, etwa 0000-0002-1825-0097. So wird sie nicht übernommen.`,
   /** An iD without a name next to it. */
   nameless: msg`Zu dieser ORCID iD fehlt der Name.`,
+  /** A role without a name next to it; it is not taken over. */
+  roleNameless: msg`Zu dieser Rolle fehlt der Name.`,
   /** The form fits, only the check digit does not: a hint, the iD is kept. */
   checksum: msg`Die Prüfziffer dieser ORCID iD stimmt nicht. Vergleiche die Ziffern mit dem ORCID-Profil.`,
 } as const satisfies Record<string, MessageDescriptor>;
@@ -17,9 +19,10 @@ export const PERSON_PROBLEM_TEXT = {
 /** What can be wrong with a row: the keys of `PERSON_PROBLEM_TEXT`. */
 export type PersonProblem = keyof typeof PERSON_PROBLEM_TEXT;
 
-/** What is wrong with a row: the form of the iD, an iD without a name, or only the iD's check digit. */
+/** What is wrong with a row: the form of the iD, an iD or a role without a name, or only the iD's check digit. */
 export function findPersonProblem(personDraft: PersonDraft): PersonProblem | null {
-  if (!personDraft.orcid.trim()) return null;
+  if (!personDraft.orcid.trim())
+    return personDraft.contributorRole.trim() && !personDraft.name.trim() ? "roleNameless" : null;
   const orcid = normalizeOrcid(personDraft.orcid);
   if (!orcid) return "form";
   if (!personDraft.name.trim()) return "nameless";
