@@ -3,6 +3,7 @@
  * clocks set by hand with what came of them, everything else as the steps of the change log.
  */
 import { type ExportRecord, ProjectStore } from "@feldspur/core";
+import { getNowIso } from "@feldspur/core/time";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { setDeviceOffsetByHand } from "../src/main/device-clock.ts";
 import { getChangeLogReasons } from "../src/main/stale-export-reasons.ts";
@@ -42,7 +43,8 @@ describe("what changed since the last export", () => {
   /** Reads the reasons for everything after `setUp`: the set-up itself ends one millisecond before the export. */
   const getReasonsAfter = async (change: () => void) => {
     await new Promise((resolve) => setTimeout(resolve, 5));
-    const exportedAt = Temporal.Now.instant().toString();
+    // To the millisecond like the change log: a finer time could lie after a step of the same millisecond.
+    const exportedAt = getNowIso();
     change();
     return getChangeLogReasons(store, sessionId, { ...LAST_EXPORT, exportedAt });
   };
