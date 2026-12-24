@@ -9,8 +9,8 @@
  * The fingerprint is deliberately cautious: better “Veraltet” (outdated) once too often than showing an old export as
  * current.
  *
- * Context: “Ausgeben” (export) step and overview. `apps/desktop/src/main/export.ts` computes the fingerprint at the
- * start of an export (`exportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
+ * Context: the room “Ausgabe” (export) and the overview. `apps/desktop/src/main/export.ts` computes the fingerprint at
+ * the start of an export (`getExportFingerprint`), afterwards stores it in the export state (`ExportRecord`) and later
  * compares with `compareExport`; `packages/media/src/methods-summary.ts` uses the same comparison for the overview.
  */
 import { createHash } from "node:crypto";
@@ -26,30 +26,26 @@ import {
   type Source,
 } from "@feldspur/core";
 import { getOpenPointTexts } from "./open-points.ts";
-import { getFileStampText } from "./export-keep.ts";
+import { getFileStampText, MISSING_FILE_STAMP } from "./export-keep.ts";
 import { getBaseName } from "./export-names.ts";
-import { formatProtocolForFingerprint, getDocumentVariables } from "./export-tables.ts";
+import { formatCompanionLogForFingerprint } from "./companion-log.ts";
+import { getDocumentVariables } from "./document-variables.ts";
 import { getSessionDataset } from "./dataset.ts";
-import {
-  createSessionTranscript,
-  formatEntryText,
-  getSessionTranscriptOptions,
-  type SessionTranscript,
-} from "./session-transcript.ts";
+import { createSessionTranscriptForExport } from "./export-settings.ts";
+import { formatEntryText, type SessionTranscript } from "./session-transcript.ts";
 
 /**
  * Method of the fingerprint. Increase when what goes into an export changes, or when field names that go into the hash
  * change. 3: fields renamed for v0.6.0 (`…PlainDateTimeMs`, `continuesSourceId`, frames with `width`/`height`, the
  * volume setting `volumeMode`/`volumeManualGainDb`/`isVolumeCompressed`); exports from before say “older version”
- * instead of “content changed”. The volume fields and the montage segments'
- * `startPlainDateTimeMs`/`endPlainDateTimeMs` joined 3 while it was unreleased: no published version wrote a 3 without
- * them. 4: the sources lost `firstPage`/`pageSpread` (migration 26); a diary scan's numbering now lives in its scan
- * pages and reaches an export only through the page labels in the entries' text, so the hashed sources differ from 3
- * even where nothing exported changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames'
- * `scanPageIndex` (before `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources'
- * `mainImageId` (before `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack
- * in the entries' images and the document name without “Feldtag_” in the document variables joined 4
- * while it was unreleased.
+ * instead of “content changed”. The volume fields and the montage segments' `startPlainDateTimeMs`/`endPlainDateTimeMs`
+ * joined 3 while it was unreleased: no published version wrote a 3 without them. 4: the sources lost
+ * `firstPage`/`pageSpread` (migration 26); a diary scan's numbering now lives in its scan pages and reaches an export
+ * only through the page labels in the entries' text, so the hashed sources differ from 3 even where nothing exported
+ * changed. The devices' `timestampsAreUTC` (before `timestampsAreUtc`, #413), the frames' `scanPageIndex` (before
+ * `page`, migration 26), the images' `diaryEntryFrame` (before `region`, #413), the sources' `mainImageId` (before
+ * `partOf`, migration 29), the header's `montageModeLabel` (before `modeLabel`), the further photos of a stack in the
+ * entries' images and the document name without “Feldtag_” in the document variables joined 4 while it was unreleased.
  */
 export const FINGERPRINT_VERSION = 4;
 
@@ -115,7 +111,7 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
       levels,
       // Companion log computed here without the applied volume; the measured volume levels go in via `levels`, the
       // state of the originals via their stamps.
-      protocol: formatProtocolForFingerprint(store, sessionTranscript),
+      protocol: formatCompanionLogForFingerprint(store, sessionTranscript),
       variables: getDocumentVariables(sessionTranscript, getBaseName(store, sessionTranscript)),
       // Open points only if there are some, so that the fingerprint of a finished session stays as before.
       ...(openPointTexts.size ? { openPoints: openPointTexts } : {}),
@@ -130,15 +126,11 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
  *
  * @param sessionTranscript The session as an export with these settings tells it, if the caller has it already.
  */
-export function exportFingerprint(
+export function getExportFingerprint(
   store: ProjectStore,
   sessionId: Id,
   settings: ExportSettings,
-  sessionTranscript: SessionTranscript = createSessionTranscript(
-    store,
-    sessionId,
-    getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
-  ),
+  sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
 ): ExportFingerprint {
   const originals: Record<string, string> = {};
   for (const source of sessionTranscript.input.sources) originals[source.id] = getFileStampText(source.originalPath);
@@ -233,7 +225,7 @@ export function compareExport(
   store: ProjectStore,
   exportRecord: ExportRecord,
   settings: ExportSettings,
-  now: ExportFingerprint = exportFingerprint(store, exportRecord.sessionId, settings),
+  now: ExportFingerprint = getExportFingerprint(store, exportRecord.sessionId, settings),
 ): ExportStatus {
   const staleReasons: StaleExportReason[] = [];
   if (exportRecord.isIncomplete) staleReasons.push({ kind: "incomplete" });
@@ -249,8 +241,8 @@ export function compareExport(
   for (const [id, stamp] of Object.entries(now.originals)) {
     const before = then.originals[id];
     if (before === undefined) continue; // new source: already part of the content
-    if (stamp === "missing" && before !== "missing") missing.push(id);
-    else if (stamp !== "missing" && stamp !== before) changed.push(id);
+    if (stamp === MISSING_FILE_STAMP && before !== MISSING_FILE_STAMP) missing.push(id);
+    else if (stamp !== MISSING_FILE_STAMP && stamp !== before) changed.push(id);
   }
   if (changed.length) staleReasons.push({ kind: "originalsChanged", sourceLabels: changed.map(getSourceLabel) });
   if (missing.length) staleReasons.push({ kind: "originalsMissing", sourceLabels: missing.map(getSourceLabel) });

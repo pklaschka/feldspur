@@ -4,7 +4,11 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
-import type { ProjectExportSessionOutcome, ProjectExportSession } from "../../shared/api.ts";
+import type {
+  ProjectExportSession,
+  ProjectExportSessionOutcome,
+  ProjectExportSessionResult,
+} from "../../shared/api.ts";
 import { formatErrorLine } from "../errors/index.ts";
 import { formatDay } from "../i18n/index.ts";
 import { Icon, LinkButton, type IconName } from "../ui/index.ts";
@@ -21,6 +25,12 @@ const OUTCOME_SIGN = {
   pending: "info",
 } as const satisfies Record<ProjectExportSessionOutcome, IconName>;
 
+/** The ends that come with nothing but their name. */
+type PlainOutcome = Exclude<
+  ProjectExportSessionResult,
+  { error: unknown } | { blockingOriginalCount: number }
+>["outcome"];
+
 /** The words for every end that has nothing more to say. */
 const OUTCOME_TEXT = {
   // lingui-set comment="Result of exporting all sessions, after a session's name: what became of it"
@@ -30,7 +40,7 @@ const OUTCOME_TEXT = {
   cancelled: msg`abgebrochen`,
   pending: msg`nicht mehr begonnen`,
   // lingui-reset
-} as const satisfies Partial<Record<ProjectExportSessionOutcome, MessageDescriptor>>;
+} as const satisfies Record<PlainOutcome, MessageDescriptor>;
 
 /**
  * The row of a session: its day and name, and what became of it.
@@ -55,7 +65,7 @@ export function ProjectExportOutcomeRow(props: {
         <span className={styles.outcome}>
           <OutcomeText session={session} />
         </span>
-        {session.outcome === "held" && !session.blocking && (
+        {session.outcome === "held" && session.blockingOriginalCount === 0 && (
           <>
             {/* The dot stays at the link before it where the line breaks. */}
             {"\u00a0· "}
@@ -75,9 +85,8 @@ export function ProjectExportOutcomeRow(props: {
 function OutcomeText(props: { session: ProjectExportSession }) {
   const { i18n } = useLingui();
   const { session } = props;
-  const { outcome, originalsCheckCounts, error } = session;
-  if (outcome === "held") {
-    const affectedCount = (originalsCheckCounts?.blockingCount ?? 0) + (originalsCheckCounts?.warningCount ?? 0);
+  if (session.outcome === "held") {
+    const affectedCount = session.blockingOriginalCount + session.warningOriginalCount;
     return (
       <>
         <Plural
@@ -90,8 +99,8 @@ function OutcomeText(props: { session: ProjectExportSession }) {
       </>
     );
   }
-  if (outcome === "failed") {
-    const errorText = formatErrorLine(error ? restoreFromWire(error) : undefined, i18n);
+  if (session.outcome === "failed") {
+    const errorText = formatErrorLine(restoreFromWire(session.error), i18n);
     return (
       <>
         <Trans comment="Result of exporting all sessions; {errorText}: one or two sentences on what went wrong">
@@ -101,7 +110,7 @@ function OutcomeText(props: { session: ProjectExportSession }) {
       </>
     );
   }
-  return i18n._(OUTCOME_TEXT[outcome]);
+  return i18n._(OUTCOME_TEXT[session.outcome]);
 }
 
 /** “Zum Einsatz”: the room “Ausgabe” of the session, which says what can be done. */

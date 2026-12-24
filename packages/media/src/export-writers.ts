@@ -27,7 +27,7 @@ import { planShots } from "./montage-shots.ts";
 import { planMontageAudioTracks, renderMontage, type MontageResult } from "./montage-video.ts";
 import { copyOriginals, readChecksumsInFolder, type CopyResult } from "./originals-copy.ts";
 import { writeViaPartFile } from "./export-write.ts";
-import { exportReadmeHtml } from "./readme.ts";
+import { formatReadmeHtml } from "./readme.ts";
 import { createRoCrateJson } from "./ro-crate.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 import { formatSessionTranscriptHtml } from "./viewer/html.ts";
@@ -53,7 +53,7 @@ export interface ExportJob {
   stills: ExportStills;
   workDir: string;
   folder: ExportFolder;
-  /** Set once the montage video is rendered; null while there is none or if it stayed in the folder. */
+  /** Set once the montage video is rendered; null while there is none or if it was kept in the folder. */
   montageResult: MontageResult | null;
   /** Set once the originals are copied. */
   copyResult: CopyResult;
@@ -120,7 +120,7 @@ async function writeViewer(exportJob: ExportJob): Promise<void> {
   const { options, sessionTranscript, format, analyses } = exportJob;
   options.onProgress?.("viewer", 0, 1);
   exportJob.folder.start("viewer");
-  // A video that stayed in the folder has the tracks it would get now.
+  // A kept video has the tracks it would get now.
   const audioTracks =
     exportJob.montageResult?.audioTracks ??
     (await planMontageAudioTracks(sessionTranscript, {
@@ -215,7 +215,7 @@ function getDescription(exportJob: ExportJob): ExportDescription {
 
 function writeReadme(exportJob: ExportJob): Promise<void> {
   const { options, exportNames, folder, copyResult } = exportJob;
-  const html = exportReadmeHtml(exportJob.sessionTranscript, {
+  const html = formatReadmeHtml(exportJob.sessionTranscript, {
     files: [
       ...folder.getFinishedFileNames(),
       README_NAME,

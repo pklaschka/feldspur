@@ -34,6 +34,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { MIGRATIONS } from "./migrations.ts";
 import { createBugError } from "../errors.ts";
+import { findSaveFailure } from "./save-failure.ts";
 
 /** Schema version this version writes (stored in the file as `PRAGMA user_version`). */
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -261,6 +262,8 @@ export const PROJECT_FILE_PROBLEMS = {
   notFeldspur: "not Feldspur",
   /** Locked by another program. */
   locked: "locked",
+  /** The file or its folder may only be read, but opening writes (a file from an older version is updated). */
+  readOnly: "read-only",
   /** SQLite refuses for another reason. */
   cannotOpen: "cannot open",
 } as const satisfies Record<string, string>;
@@ -363,6 +366,7 @@ export function checkProjectFile(path: string, options: { nativeBinding?: string
     const code = (error as { code?: string }).code ?? "";
     if (code === "SQLITE_NOTADB" || code === "SQLITE_CORRUPT") return fail("damaged", code);
     if (code === "SQLITE_BUSY" || code === "SQLITE_LOCKED") return fail("locked", code);
+    if (findSaveFailure(error) === "readOnly") return fail("readOnly", code);
     return fail("cannotOpen", (error as Error).message);
   } finally {
     db?.close();

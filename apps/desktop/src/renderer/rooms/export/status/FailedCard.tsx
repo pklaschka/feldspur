@@ -1,4 +1,5 @@
 import { restoreFromWire } from "@feldspur/core/errors";
+import { isExportFileInFolder } from "@feldspur/media/export-files";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Ref } from "react";
 import type { ProjectExportDefaults, SessionExportOutcome } from "../../../../shared/api.ts";
@@ -29,9 +30,7 @@ function SpaceFailureSentence(props: { failedOutcome: FailedOutcome }) {
 /** How much of the export lies in the folder, and that the project is untouched. */
 function WrittenFilesNote(props: { failedOutcome: FailedOutcome }) {
   const fileCount = props.failedOutcome.exportFiles.length;
-  const writtenFileCount = props.failedOutcome.exportFiles.filter(
-    ({ state }) => state === "done" || state === "kept",
-  ).length;
+  const writtenFileCount = props.failedOutcome.exportFiles.filter(isExportFileInFolder).length;
   return (
     <StatusCardNote>
       {writtenFileCount === 0 ? (
@@ -51,10 +50,10 @@ function WrittenFilesNote(props: { failedOutcome: FailedOutcome }) {
 }
 
 /**
- * The card of a failed export (design `ordner-fehler`), with a border in the bad colour and read out when it
- * appears: “Die Ausgabe ist nicht fertig geworden.”, the reason in the words of the error (for
- * lack of space only the sentence, otherwise also its details), how many files already lie in the folder, and the ways
- * out one below the other, which depend on the reason. The cross closes the card.
+ * The card of a failed export (design `ordner-fehler`), with a border in the bad colour and read out when it appears:
+ * “Die Ausgabe ist nicht fertig geworden.”, the reason in the words of the error (for lack of space only the sentence,
+ * otherwise also its details), how many files already lie in the folder, and the ways out one below the other, which
+ * depend on the reason. The cross closes the card.
  */
 export function FailedCard(props: {
   failedOutcome: FailedOutcome;

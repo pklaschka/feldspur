@@ -139,7 +139,14 @@ const createExportFolderCheckStandIns = (
   options: ExportStandInOptions,
 ): Pick<ExportStandIns, "checkExportFolder" | "getExportFolderCheckRun" | "cancelExportFolderCheck"> => ({
   checkExportFolder: async () =>
-    options.folderCheck ?? { dir: EXPORT_DIR, listed: 8, ok: 8, missing: [], changed: [], extra: [] },
+    options.folderCheck ?? {
+      dir: EXPORT_DIR,
+      listedFileCount: 8,
+      unchangedFileCount: 8,
+      missingFileNames: [],
+      changedFileNames: [],
+      unlistedFileNames: [],
+    },
   getExportFolderCheckRun: async () => options.exportFolderCheckRun ?? null,
   cancelExportFolderCheck: async () => {},
 });
@@ -201,9 +208,8 @@ export function createExportStandIns(options: ExportStandInOptions = {}): Export
       projectExportOutcome = options.projectExportOutcome ?? {
         dir: EXPORT_DIR,
         sessions: [],
-        complete: true,
+        isComplete: true,
         files: [],
-        cancelled: false,
         exportDirError: null,
       };
       return projectExportOutcome;

@@ -236,7 +236,7 @@ const PROJECT_EXPORT_SESSION_OUTCOMES = {
   unchanged: true,
   /** Nothing to export: no source has a time of day. */
   empty: true,
-  /** The originals check found something; the person decides (`originalsCheckCounts`, `blocking`). */
+  /** The originals check found something; the person decides (“Trotzdem ausgeben”). */
   held: true,
   /** An error stopped it (`error`). */
   failed: true,
@@ -249,28 +249,25 @@ const PROJECT_EXPORT_SESSION_OUTCOMES = {
 /** How the export of one session ended: a key of `PROJECT_EXPORT_SESSION_OUTCOMES`. */
 export type ProjectExportSessionOutcome = keyof typeof PROJECT_EXPORT_SESSION_OUTCOMES;
 
+/** How the export of one session ended, with what the UI says about it. */
+export type ProjectExportSessionResult =
+  | {
+      outcome: "held";
+      /** Originals that are missing or unreadable and needed: “Trotzdem ausgeben” (export anyway) does not help. */
+      blockingOriginalCount: number;
+      /** Originals that are changed or missing in a way that “Trotzdem ausgeben” may accept. */
+      warningOriginalCount: number;
+    }
+  | { outcome: "failed"; error: WireError }
+  | { outcome: Exclude<ProjectExportSessionOutcome, "held" | "failed"> };
+
 /** A session in the result of “Alle Einsätze ausgeben…” (export all sessions, issue #209). */
-export interface ProjectExportSession {
+export type ProjectExportSession = {
   sessionId: string;
   title: string;
   /** Calendar day, "2026-09-14". */
   plainDateString: string;
-  outcome: ProjectExportSessionOutcome;
-  /** Name of the subfolder if the session lies in the project folder. */
-  folder?: string;
-  /**
-   * For “held”: what the originals check found, as numbers of originals; `blockingCount` are missing or unreadable,
-   * `warningCount` changed or missing in a way that “Trotzdem ausgeben” (export anyway) may accept.
-   */
-  originalsCheckCounts?: { blockingCount: number; warningCount: number };
-  /** For “failed”: the error; the UI shows it like any error. */
-  error?: WireError;
-  /**
-   * For “held”: originals are missing without which it does not work; “Trotzdem ausgeben” (export anyway) does not help
-   * then.
-   */
-  blocking?: boolean;
-}
+} & ProjectExportSessionResult;
 
 /**
  * Result of “Alle Einsätze ausgeben…” (export all sessions): the project folder and what became of each chosen session.
@@ -281,12 +278,12 @@ export interface ProjectExportOutcome {
   /** The chosen sessions, by date. */
   sessions: ProjectExportSession[];
   /**
-   * Does every chosen session lie in the folder in its current state? Only then is there the shared LIESMICH (readme).
+   * Every chosen session lies in the folder in its current state, and the shared LIESMICH (readme) describes them; only
+   * then is there one.
    */
-  complete: boolean;
+  isComplete: boolean;
   /** Top-level files that were written (LIESMICH, metadata). */
   files: string[];
-  cancelled: boolean;
   /**
    * Why the export folder itself could not be used; null if it could. If every session is `pending`, nothing has
    * begun: the folder is gone, not writable, or holds files that are not Feldspur's own. Otherwise the sessions stand

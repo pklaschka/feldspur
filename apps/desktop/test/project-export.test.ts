@@ -86,7 +86,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     });
     // Then: the folder is complete, with one subfolder per session
     expect(getOutcomes(result)).toEqual(["written", "written"]);
-    expect(result.complete).toBe(true);
+    expect(result.isComplete).toBe(true);
     expect(readdirSync(out).sort()).toEqual([
       "2026-09-14_Wochenmarkt",
       "2026-09-15_Flohmarkt",
@@ -129,7 +129,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     // When: both are exported with originals and project file
     const result = await exportAll(store, ids, out, { ...OPTS, originals: true, roCrate: true });
     // Then: the copy of the project file lies exactly once at the top, and the LIESMICH names it
-    expect(result.complete).toBe(true);
+    expect(result.isComplete).toBe(true);
     expect(result.files).toContain("Marktstudie.feldspur");
     expect(readdirSync(out)).toContain("Marktstudie.feldspur");
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toContain("<code>Marktstudie.feldspur</code>");
@@ -168,7 +168,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     expect(getOutcomes(result)).toEqual(["unchanged", "written"]);
     expect(getDocxModifiedEpochMs(ids[0]!)).toBe(before[0]);
     expect(getDocxModifiedEpochMs(ids[1]!)).toBeGreaterThan(before[1]!);
-    expect(result.complete).toBe(true);
+    expect(result.isComplete).toBe(true);
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toContain("Nordstadt");
     store.close();
   });
@@ -184,16 +184,16 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     // Then: the check of the originals stops at this session, and the old LIESMICH is gone
     expect(getOutcomes(held)).toEqual(["unchanged", "held"]);
     expect(held.sessions[1]).toMatchObject({
-      blocking: false,
-      originalsCheckCounts: { blockingCount: 0, warningCount: 1 },
+      blockingOriginalCount: 0,
+      warningOriginalCount: 1,
     });
-    expect(held.complete).toBe(false);
+    expect(held.isComplete).toBe(false);
     expect(existsSync(join(out, "LIESMICH.html"))).toBe(false);
     // When: the finding for this session is deliberately overridden
     const done = await exportAll(store, ids, out, OPTS, { acceptOriginalsSessionIds: [ids[1]!] });
     // Then: the folder is complete
     expect(getOutcomes(done)).toEqual(["unchanged", "written"]);
-    expect(done.complete).toBe(true);
+    expect(done.isComplete).toBe(true);
     expect(existsSync(join(out, "LIESMICH.html"))).toBe(true);
     store.close();
   });
@@ -207,7 +207,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const result = await exportAll(store, [ids[0]!, empty], out, OPTS);
     // Then: the empty one does not count, and the LIESMICH names the folder of the deselected one without describing it
     expect(getOutcomes(result)).toEqual(["unchanged", "empty"]);
-    expect(result.complete).toBe(true);
+    expect(result.isComplete).toBe(true);
     const html = readFileSync(join(out, "LIESMICH.html"), "utf8");
     expect(html).toContain("Ausgabe eines Projekts mit einem Einsatz, 14.09.2026");
     expect(html).toContain("aus einer früheren Ausgabe");

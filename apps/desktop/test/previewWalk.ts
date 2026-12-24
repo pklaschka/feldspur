@@ -41,7 +41,14 @@ export async function launch(chromiumSwitches: string[] = []): Promise<RunningAp
   const app = await electron.launch({
     args: [...chromiumSwitches, ".", join(dir, "Test.feldspur"), ...sandbox],
     cwd: join(import.meta.dirname, ".."),
-    env: { ...process.env, FELDSPUR_USER_DATA: join(dir, "Benutzerordner"), LANG: "de_DE.UTF-8", LANGUAGE: "de" },
+    // The app gives a new session the computer's day: with the files' time zone it is `TODAY` at every hour.
+    env: {
+      ...process.env,
+      TZ: FIELD_TIME_ZONE,
+      FELDSPUR_USER_DATA: join(dir, "Benutzerordner"),
+      LANG: "de_DE.UTF-8",
+      LANGUAGE: "de",
+    },
   });
   await app.context().addInitScript(listenBeforeLoudspeakers);
   const page = await app.firstWindow();

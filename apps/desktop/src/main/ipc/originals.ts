@@ -1,21 +1,84 @@
 /**
- * IPC calls for the originals of the whole project (page “Originaldateien” in “Projekt und Datensatz”,
- * `apps/desktop/src/renderer/project/Originals.tsx`) and for taking a changed file as the new original. Checking,
- * searching and relinking within one session answer in `export.ts`. Relinking and taking a new version are steps of
- * the history (`../originals.ts` records them); checking only reads.
+ * IPC calls for the originals: checking, searching and relinking within one session and for the whole project (page
+ * “Originaldateien” in “Projekt und Datensatz”, `apps/desktop/src/renderer/project/Originals.tsx`), and taking a
+ * changed file as the new original. Relinking and taking a new version are steps of the history (`../originals.ts`
+ * records them); checking only reads.
  */
+import { existsSync } from "node:fs";
 import { dirname } from "node:path";
-import { dialog } from "electron";
+import { dialog, shell } from "electron";
 import { IPC } from "../../shared/api.ts";
-import { acceptNewVersion, getAllSources, searchOriginalsAmong } from "../originals.ts";
-import { trackFileCheckRun, cancelFileCheckRun } from "../file-check-run.ts";
+import {
+  acceptNewVersion,
+  checkOriginals,
+  getAllSources,
+  relinkFile,
+  searchOriginals,
+  searchOriginalsAmong,
+} from "../originals.ts";
+import { trackFileCheckRun, cancelFileCheckRun, getCurrentFileCheckRun } from "../file-check-run.ts";
 import { getProjectOriginals, checkProjectOriginals } from "../project-originals.ts";
 import { getParentWindow, requireStore, requireStillOpen, runWhileOpen } from "../state.ts";
 import { getSessionView } from "../view.ts";
 import { getNativeText } from "../native-texts.ts";
 import { handle } from "./handle.ts";
 
+/** Registers the calls for the originals: of one session, then of the whole project. */
 export function registerOriginalsIpc(): void {
+  registerSessionOriginalsIpc();
+  registerProjectOriginalsIpc();
+}
+
+/** The originals of one session: check, search in a folder, relink one by one, show one in its folder. */
+function registerSessionOriginalsIpc(): void {
+  handle(IPC.getFileCheckRun, () => getCurrentFileCheckRun());
+  handle(IPC.checkOriginals, (_event, sessionId: string, video: boolean) =>
+    trackFileCheckRun({ sessionId, task: "checking" }, (reportProgress) =>
+      checkOriginals(requireStore(), sessionId, {
+        video,
+        onProgress: (done, total, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
+      }),
+    ),
+  );
+  handle(IPC.searchOriginals, async (_event, sessionId: string) => {
+    const store = requireStore();
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
+      title: getNativeText("chooseOriginalsFolder"),
+      buttonLabel: getNativeText("searchHere"),
+      properties: ["openDirectory"],
+    });
+    const searchDir = dialogResult.filePaths[0];
+    if (dialogResult.canceled || !searchDir) return null;
+    requireStillOpen(store);
+    // The run starts once the folder is chosen: while the dialog is open, nothing runs yet.
+    const originalsSearch = await trackFileCheckRun({ sessionId, task: "searching" }, (reportProgress) =>
+      runWhileOpen(
+        store,
+        searchOriginals(store, sessionId, searchDir, (done, phase, fileName) =>
+          reportProgress({ phase, done, total: 0, fileName }),
+        ),
+      ),
+    );
+    return { sessionView: getSessionView(store, sessionId), result: originalsSearch };
+  });
+  handle(IPC.relinkOriginal, async (_event, sourceId: string) => {
+    const store = requireStore();
+    const source = store.getSource(sourceId);
+    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
+      title: getNativeText("chooseOriginalFile", { label: source.label, fileName: source.fileName }),
+      defaultPath: existsSync(dirname(source.originalPath)) ? dirname(source.originalPath) : undefined,
+      properties: ["openFile"],
+    });
+    const path = dialogResult.filePaths[0];
+    if (dialogResult.canceled || !path) return null;
+    const sessionId = await runWhileOpen(store, relinkFile(requireStillOpen(store), sourceId, path));
+    return getSessionView(store, sessionId);
+  });
+  handle(IPC.showInFolder, (_event, path: string) => shell.showItemInFolder(path));
+}
+
+/** The originals of the whole project, and a changed file taken as the new original. */
+function registerProjectOriginalsIpc(): void {
   handle(IPC.getProjectOriginals, () => getProjectOriginals(requireStore()));
 
   handle(IPC.checkProjectOriginals, async () => {

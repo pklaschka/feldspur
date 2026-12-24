@@ -6,65 +6,21 @@
  *
  * It cannot be undone and is not research data: stored outside the history in the project file.
  */
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import type { ExportRecord, ExportSettings, ReusableFileKeys, ProjectStore } from "@feldspur/core";
+import type { ExportRecord, ExportSettings, ProjectStore } from "@feldspur/core";
 import { getNowIso } from "@feldspur/core/time";
-import {
-  getExportFileKind,
-  isSamePath,
-  log,
-  type exportFingerprint,
-  type ExportFolderState,
-  type ExportResult,
-} from "@feldspur/media";
+import { isSamePath, log, type getExportFingerprint, type ExportFolderState, type ExportResult } from "@feldspur/media";
 
 /** What an export has fixed at its start; the record describes this state, whatever changes meanwhile. */
 export interface ExportStart {
   sessionId: string;
   dir: string;
   settings: ExportSettings;
-  fingerprint: ReturnType<typeof exportFingerprint>;
+  fingerprint: ReturnType<typeof getExportFingerprint>;
   montageId: string;
   montageDurationMs: number;
 }
 
-/**
- * What lies in the folder: the files this export has written or left there, and those of the export before it that it
- * has not touched yet. An untouched file keeps its key and stamp; for a file of this export only what this export says
- * counts.
- */
-function getFolderStateWithPreviousFiles(
-  dir: string,
-  exportFolderState: ExportFolderState,
-  previousExport: ExportFolderState | null,
-): ExportFolderState {
-  if (!previousExport) return exportFolderState;
-  const newFiles = new Set(exportFolderState.files);
-  const untouchedFiles = previousExport.files.filter(
-    (fileName) => !newFiles.has(fileName) && existsSync(join(dir, fileName)),
-  );
-  const newKinds = new Set(exportFolderState.files.map(getExportFileKind));
-  const getKey = (kind: keyof ReusableFileKeys) =>
-    newKinds.has(kind) ? exportFolderState.reusableFileKeys[kind] : previousExport.reusableFileKeys[kind];
-  const untouchedStamps = Object.fromEntries(
-    untouchedFiles.flatMap((fileName) => {
-      const fileStamp = previousExport.fileStamps[fileName];
-      return fileStamp === undefined ? [] : [[fileName, fileStamp]];
-    }),
-  );
-  return {
-    files: [...exportFolderState.files, ...untouchedFiles],
-    reusableFileKeys: {
-      montageVideo: getKey("montageVideo"),
-      documentVariables: getKey("documentVariables"),
-      companionLog: getKey("companionLog"),
-    },
-    fileStamps: { ...untouchedStamps, ...exportFolderState.fileStamps },
-  };
-}
-
-/** Nothing written yet. */
+/** What a folder without an earlier export holds before the first file. */
 const EMPTY_FOLDER_STATE: ExportFolderState = {
   files: [],
   reusableFileKeys: { montageVideo: null, documentVariables: null, companionLog: null },
@@ -101,18 +57,14 @@ export function createExportRecordSaver(store: ProjectStore, exportStart: Export
       fileStamps: exportFolderState.fileStamps,
     });
   const saveIncomplete = (exportFolderState: ExportFolderState) => {
-    if (keepsOtherFolder) return;
-    saveRecord(getFolderStateWithPreviousFiles(dir, exportFolderState, previousExport), {
-      isIncomplete: true,
-      tookDurationMs: null,
-    });
+    if (!keepsOtherFolder) saveRecord(exportFolderState, { isIncomplete: true, tookDurationMs: null });
   };
   return {
-    /** The last export if it lies in the same folder, for the exporter: what may stay, what has to go. */
+    /** The last export if it lies in the same folder, for the exporter: what may be kept, what has to go. */
     previousExport,
-    /** The first file is about to be written. */
-    noteWriting: () => saveIncomplete(EMPTY_FOLDER_STATE),
-    /** A file is completely written or stays. */
+    /** The first file is about to change: from now on the folder holds an unfinished export. */
+    noteWriting: () => saveIncomplete(previousExport ?? EMPTY_FOLDER_STATE),
+    /** What lies in the folder now, from this export and the one before (`onFolderStateChange` of the exporter). */
     noteFolderState: (exportFolderState: ExportFolderState) => {
       try {
         saveIncomplete(exportFolderState);

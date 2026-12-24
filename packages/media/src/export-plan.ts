@@ -14,7 +14,7 @@ import {
 } from "@feldspur/core";
 import { getKnownAppliedVolumes } from "./analyze.ts";
 import { EXPORT_FILE_KINDS, getExportFileKind, type ExportFileKind, type PlannedExportFile } from "./export-files.ts";
-import { canFileStay, getKeepableFiles, type ExportFolderState } from "./export-keep.ts";
+import { canKeepFile, getKeepableFiles, type ExportFolderState } from "./export-keep.ts";
 import {
   EXPORT_FILE_KINDS_IN_WRITING_ORDER,
   EXPORT_FILE_NAME_BY_KIND,
@@ -22,12 +22,12 @@ import {
   getProjectFileName,
 } from "./export-names.ts";
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
+import { createSessionTranscriptForExport, getAudioMix, getChosenKinds, getMontageFormat } from "./export-settings.ts";
 import { getOutPath } from "./export-write.ts";
 import type { FileState } from "./integrity.ts";
-import { toValidMontageFormat } from "./layout.ts";
 import { isSamePath } from "./same-path.ts";
 import { planOriginals, type OriginalCopy } from "./originals-copy.ts";
-import { createSessionTranscript, getSessionTranscriptOptions, type SessionTranscript } from "./session-transcript.ts";
+import type { SessionTranscript } from "./session-transcript.ts";
 
 /** What `planExportFiles` needs besides the session. */
 export interface ExportPlanOptions {
@@ -92,26 +92,6 @@ export function getLeftoverFileNames(exportNames: ExportNames, lastFileNames: re
   return [...new Set([...lastFileNames, ...possibleFileNames])].filter((fileName) => !plannedFileNames.has(fileName));
 }
 
-/** Whether the settings include a kind of file. */
-function isKindChosen(kind: ExportFileKind, settings: ExportSettings): boolean {
-  switch (kind) {
-    case "sessionTranscript":
-    case "documentVariables":
-    case "companionLog":
-      return true;
-    case "montageVideo":
-      return settings.video;
-    case "viewer":
-      return settings.video && settings.viewer;
-    case "checksumList":
-      return settings.manifest;
-    case "editList":
-      return settings.resolve;
-    default:
-      return settings[kind];
-  }
-}
-
 /** Size of a file in bytes; null if it is not there. */
 function getFileSizeBytes(path: string): number | null {
   try {
@@ -155,16 +135,16 @@ function planChosenFile(
     state?.files.includes(fileName) ? getFileSizeBytes(getOutPath(dir, fileName)) : null,
   );
   const areAllThere = sizes.length > 0 && !sizes.includes(null);
-  const staysInFolder =
+  const canBeKept =
     kind === "originals"
       ? copies.length > 0 && copies.every((copy) => isCopyInFolder(copy, dir, state))
       : kind in reusableFileKeys &&
-        canFileStay(kind as keyof ReusableFileKeys, fileNames[0]!, dir, reusableFileKeys, state);
+        canKeepFile(kind as keyof ReusableFileKeys, fileNames[0]!, dir, reusableFileKeys, state);
   // A video or copies that are created anew can come out much larger or smaller than those in the folder: the caller
   // estimates them.
-  const isSizeUnknown = !staysInFolder && (kind === "montageVideo" || kind === "originals");
+  const isSizeUnknown = !canBeKept && (kind === "montageVideo" || kind === "originals");
   return {
-    nextAction: staysInFolder ? "keep" : "write",
+    nextAction: canBeKept ? "keep" : "write",
     sizeBytes: areAllThere && !isSizeUnknown ? sizes.reduce<number>((byteSum, size) => byteSum + (size ?? 0), 0) : null,
   };
 }
@@ -183,30 +163,19 @@ function planUnchosenFile(
     : { nextAction: "none", sizeBytes: null };
 }
 
-/** What the next export would write in a session with these settings: names, and the keys of the files that can stay. */
+/** What the next export would write in a session with these settings: names, and the keys of the files that can be kept. */
 function getNextExport(
   store: ProjectStore,
   sessionId: Id,
   { settings, originalStates }: Pick<ExportPlanOptions, "settings" | "originalStates">,
-  sessionTranscript: SessionTranscript = createSessionTranscript(
-    store,
-    sessionId,
-    getSessionTranscriptOptions(store, sessionId, settings.realtime ? "realtime" : "episodes"),
-  ),
+  sessionTranscript: SessionTranscript = createSessionTranscriptForExport(store, sessionId, settings),
 ) {
-  const chosenKinds = new Set(
-    (Object.keys(EXPORT_FILE_KINDS) as ExportFileKind[]).filter((kind) => isKindChosen(kind, settings)),
-  );
-  const exportNames = getExportNames(store, sessionTranscript, chosenKinds, { hasProjectFile: true });
-  // The same as the app hands to `exportSession`; the overlays are always drawn there.
+  const exportNames = getExportNames(store, sessionTranscript, getChosenKinds(settings), { hasProjectFile: true });
+  // The app always has the overlays drawn.
   const montageVideoOptions = settings.video
     ? {
-        format: toValidMontageFormat({
-          height: settings.videoHeight,
-          fps: settings.videoFps,
-          quality: settings.videoQuality,
-        }),
-        audioMix: settings.mixAudio ? ("all" as const) : ("main" as const),
+        format: getMontageFormat(settings),
+        audioMix: getAudioMix(settings),
         deviceTracks: settings.deviceTracks,
         hasOverlays: true,
       }
@@ -226,7 +195,7 @@ function getNextExport(
  * montage video or copies of the originals are written anew, the size is null: estimating it is the caller's, because
  * it depends on what this computer learned.
  *
- * “originals” counts as `keep` if every copy can stay; the copy of the project file next to them is always fresh.
+ * “originals” counts as `keep` if every copy can be kept; the copy of the project file next to them is always fresh.
  */
 export function planExportFiles(
   store: ProjectStore,

@@ -17,7 +17,7 @@ import type {
   FolderCheck,
   ExportRun,
   ProjectExportOutcome,
-  ProjectExportSession,
+  ProjectExportSessionResult,
   ProjectExportOverview,
   ProjectExportOverviewSession,
 } from "../src/shared/api.ts";
@@ -54,9 +54,8 @@ const OVERVIEW: ProjectExportOverview = {
 const createResult = (part: Partial<ProjectExportOutcome> = {}): ProjectExportOutcome => ({
   dir: EXPORT_DIR,
   sessions: [{ sessionId: "session-2", title: "Zoo, zweiter Tag", plainDateString: "2026-09-15", outcome: "written" }],
-  complete: true,
+  isComplete: true,
   files: ["LIESMICH.html"],
-  cancelled: false,
   exportDirError: null,
   ...part,
 });
@@ -255,17 +254,18 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
   const failure = new FeldspurError({ code: "main/state.noProjectOpen", origin: "main/state", kind: "state" });
 
   it.each`
-    session                                                                             | says
-    ${{ outcome: "unchanged" }}                                                         | ${"bleibt liegen"}
-    ${{ outcome: "empty" }}                                                             | ${"noch kein Material"}
-    ${{ outcome: "held", originalsCheckCounts: { blockingCount: 2, warningCount: 1 } }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz\u00a0· Trotzdem ausgeben"}
-    ${{ outcome: "failed", error: toWire(failure) }}                                    | ${"nicht fertig geworden: "}
-    ${{ outcome: "cancelled" }}                                                         | ${"abgebrochen"}
-    ${{ outcome: "pending" }}                                                           | ${"nicht mehr begonnen"}
+    session                                                                   | says
+    ${{ outcome: "unchanged" }}                                               | ${"bleibt liegen"}
+    ${{ outcome: "empty" }}                                                   | ${"noch kein Material"}
+    ${{ outcome: "held", blockingOriginalCount: 2, warningOriginalCount: 1 }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz"}
+    ${{ outcome: "held", blockingOriginalCount: 0, warningOriginalCount: 3 }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz\u00a0· Trotzdem ausgeben"}
+    ${{ outcome: "failed", error: toWire(failure) }}                          | ${"nicht fertig geworden: "}
+    ${{ outcome: "cancelled" }}                                               | ${"abgebrochen"}
+    ${{ outcome: "pending" }}                                                 | ${"nicht mehr begonnen"}
   `("says “$says” for a session with $session.outcome", async ({ session, says }) => {
     // Given
-    const listedSession = { ...createResult().sessions[0]!, ...(session as Partial<ProjectExportSession>) };
-    const projectExportOutcome = createResult({ sessions: [listedSession], complete: false, files: [] });
+    const listedSession = { ...createResult().sessions[0]!, ...(session as ProjectExportSessionResult) };
+    const projectExportOutcome = createResult({ sessions: [listedSession], isComplete: false, files: [] });
 
     // When
     await openApp("/overview", PROJECT, createExportStandIns({ projectExportOutcome }));
@@ -278,15 +278,15 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
   });
 
   /** Two sessions, the first with this outcome. */
-  const createStoppedResult = (session: Partial<ProjectExportSession>, more: Partial<ProjectExportOutcome> = {}) => {
+  const createStoppedResult = (sessionResult: ProjectExportSessionResult, more: Partial<ProjectExportOutcome> = {}) => {
     const [writtenSession] = createResult().sessions;
-    const sessions = [{ ...writtenSession!, sessionId: "session-1", ...session }, writtenSession!];
-    return createResult({ complete: false, files: [], sessions, ...more });
+    const sessions = [{ ...writtenSession!, sessionId: "session-1", ...sessionResult }, writtenSession!];
+    return createResult({ isComplete: false, files: [], sessions, ...more });
   };
 
   it("exports a held session anyway, and everything unfinished again", async () => {
     // Given
-    const held = { outcome: "held", originalsCheckCounts: { blockingCount: 0, warningCount: 1 } } as const;
+    const held = { outcome: "held", blockingOriginalCount: 0, warningOriginalCount: 1 } as const;
     const exportProject = vi.fn(async () => null);
     const projectExportOutcome = createStoppedResult(held);
     const calls = { ...createExportStandIns({ projectExportOutcome }), exportProject };
@@ -301,7 +301,11 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
   });
 
   it("does not offer “Trotzdem ausgeben” while required originals are missing", async () => {
-    const projectExportOutcome = createStoppedResult({ outcome: "held", blocking: true });
+    const projectExportOutcome = createStoppedResult({
+      outcome: "held",
+      blockingOriginalCount: 1,
+      warningOriginalCount: 0,
+    });
     await openApp("/overview", PROJECT, createExportStandIns({ projectExportOutcome }));
     expect(getDialogButton("Trotzdem ausgeben")).toBeUndefined();
     expect(getDialogButton("Erneut ausgeben")).toBeDefined();
@@ -319,7 +323,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
   it("says why nothing began when the export folder is gone, and lets choose another one", async () => {
     // Given
     const sessions = createResult().sessions.map((session) => ({ ...session, outcome: "pending" as const }));
-    const projectExportOutcome = createResult({ complete: false, files: [], sessions, exportDirError });
+    const projectExportOutcome = createResult({ isComplete: false, files: [], sessions, exportDirError });
     const standIns = createExportStandIns({ projectExportOutcome });
     const chooseExportDir = async () => ({
       ...(await standIns.getProjectExportDefaults()),
@@ -340,7 +344,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
   });
 
   it("says that only the shared readme is missing when the folder failed after the sessions", async () => {
-    const projectExportOutcome = createResult({ complete: false, files: [], exportDirError });
+    const projectExportOutcome = createResult({ isComplete: false, files: [], exportDirError });
     await openApp("/overview", PROJECT, createExportStandIns({ projectExportOutcome }));
     expect(getDialog()?.querySelector("h1")?.textContent).toBe("Die gemeinsame LIESMICH fehlt");
     expect(getRows().map((row) => row.textContent)).toEqual(["15.09. Zoo, zweiter Tag neu geschrieben"]);
@@ -408,11 +412,11 @@ it("“Ordner prüfen…” asks for a folder from anywhere, also without a proj
 describe("the result of “Ordner prüfen…”", () => {
   const FOLDER_CHECK: FolderCheck = {
     dir: "/Volumes/Feld/Ausgabe/2026-09-14_Wochenmarkt",
-    listed: 8,
-    ok: 7,
-    changed: ["Begleitprotokoll.csv"],
-    missing: [],
-    extra: [],
+    listedFileCount: 8,
+    unchangedFileCount: 7,
+    changedFileNames: ["Begleitprotokoll.csv"],
+    missingFileNames: [],
+    unlistedFileNames: [],
   };
 
   /** Starts the check on the start page; `finish` ends it with `FOLDER_CHECK`. */

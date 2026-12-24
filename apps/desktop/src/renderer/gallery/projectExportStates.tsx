@@ -1,10 +1,10 @@
 /**
- * States of the gallery for what the project as a whole says about its exports: the page “Vorgaben für die Ausgabe”, the
- * dialog “Alle Einsätze ausgeben” and the dialog on how that ended.
+ * States of the gallery for what the project as a whole says about its exports: the page “Vorgaben für die Ausgabe”,
+ * the dialog “Alle Einsätze ausgeben” and the dialog on how that ended.
  */
 import { toWire } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
-import type { ProjectExportSession, ProjectExportOverview } from "../../shared/api.ts";
+import type { ProjectExportSession, ProjectExportSessionResult, ProjectExportOverview } from "../../shared/api.ts";
 import { createExportStandIns } from "../platform/index.ts";
 import { showAfterSteps, showApp, type Step } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
@@ -70,9 +70,12 @@ const showExportDialog = (part: Partial<ProjectExportOverview> = {}) =>
   );
 
 /** A session in the result, with its place among those of the design (0 for the first). */
-const createExportSession = (index: number, part: Partial<ProjectExportSession>): ProjectExportSession => {
+const createExportSession = (
+  index: number,
+  sessionResult: ProjectExportSessionResult = { outcome: "written" },
+): ProjectExportSession => {
   const { sessionId, title, plainDateString } = EXPORT_OVERVIEW.sessions[index]!;
-  return { sessionId, title, plainDateString, outcome: "written", ...part };
+  return { sessionId, title, plainDateString, ...sessionResult };
 };
 
 /** The states of the page “Vorgaben für die Ausgabe” and of the dialogs on exporting all sessions. */
@@ -156,11 +159,10 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
       createExportStandIns({
         projectExportOutcome: {
           dir: EXPORT_DIR,
-          complete: true,
-          cancelled: false,
+          isComplete: true,
           exportDirError: null,
           files: ["LIESMICH.html"],
-          sessions: [createExportSession(1, {}), createExportSession(2, {})],
+          sessions: [createExportSession(1), createExportSession(2)],
         },
       }),
     ),
@@ -174,12 +176,11 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
       createExportStandIns({
         projectExportOutcome: {
           dir: EXPORT_DIR,
-          complete: false,
-          cancelled: true,
+          isComplete: false,
           exportDirError: null,
           files: [],
           sessions: [
-            createExportSession(0, { outcome: "held", originalsCheckCounts: { blockingCount: 0, warningCount: 3 } }),
+            createExportSession(0, { outcome: "held", blockingOriginalCount: 0, warningOriginalCount: 3 }),
             createExportSession(1, {
               outcome: "failed",
               error: toWire(createFailure("main/state.cannotOpen", "outside")),
@@ -200,8 +201,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
       createExportStandIns({
         projectExportOutcome: {
           dir: EXPORT_DIR,
-          complete: false,
-          cancelled: false,
+          isComplete: false,
           exportDirError: createWireError("media/export.exportDirMissing", { dir: EXPORT_DIR }),
           files: [],
           sessions: [createExportSession(1, { outcome: "pending" }), createExportSession(2, { outcome: "pending" })],
@@ -218,11 +218,10 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
       createExportStandIns({
         projectExportOutcome: {
           dir: EXPORT_DIR,
-          complete: false,
-          cancelled: false,
+          isComplete: false,
           exportDirError: createWireError("media/write-check.noWriteAccess", { dir: EXPORT_DIR }),
           files: [],
-          sessions: [createExportSession(1, {}), createExportSession(2, {})],
+          sessions: [createExportSession(1), createExportSession(2)],
         },
       }),
     ),

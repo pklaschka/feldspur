@@ -1,6 +1,6 @@
 /**
- * States of the gallery for the room “Ausgabe”: the seven screens of the design (`ordner*`), a session with nothing to export, the
- * export folder not chosen or gone, the check of the folder, and the card of a running export in the rail.
+ * States of the gallery for the room “Ausgabe”: the seven screens of the design (`ordner*`), a session with nothing to
+ * export, the export folder not chosen or gone, the check of the folder, and the card of a running export in the rail.
  */
 import { toMilliseconds } from "@feldspur/core/time";
 import { createExportStandIns, type ExportStandInOptions } from "../platform/index.ts";
@@ -237,11 +237,11 @@ const FURTHER_STATES: readonly GalleryState[] = [
         sessionExportOverview: CURRENT_OVERVIEW,
         folderCheck: {
           dir: SESSION_EXPORT_DIR,
-          listed: 8,
-          ok: 6,
-          missing: ["Viewer.html"],
-          changed: ["Einsatztranskript.docx"],
-          extra: ["Notizen.txt"],
+          listedFileCount: 8,
+          unchangedFileCount: 6,
+          missingFileNames: ["Viewer.html"],
+          changedFileNames: ["Einsatztranskript.docx"],
+          unlistedFileNames: ["Notizen.txt"],
         },
       }),
     ),

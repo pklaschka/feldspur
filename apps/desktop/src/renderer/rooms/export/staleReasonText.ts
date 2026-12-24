@@ -7,7 +7,8 @@ import { msg, plural } from "@lingui/core/macro";
 import type { StaleExportReason, ExportSettingChange, ExportSettings, LastSessionExport } from "../../../shared/api.ts";
 import { formatDurationDigitsWithDays, formatLabelList, formatStepName } from "../../i18n/index.ts";
 import { EXPORT_FILE_ROWS } from "./exportFileRows.ts";
-import { formatMontageCut, formatVideoHeight, MONTAGE_QUALITY_TEXT } from "./exportTexts.ts";
+import { formatVideoHeight, MONTAGE_QUALITY_TEXT } from "../../i18n/index.ts";
+import { formatMontageCut } from "./exportTexts.ts";
 
 /** The name of each setting of an export, as the list of files and the video settings name it. */
 const SETTING_NAME = {

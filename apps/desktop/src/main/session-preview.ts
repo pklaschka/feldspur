@@ -8,6 +8,7 @@ import type { Id, MontageMode, ProjectStore } from "@feldspur/core";
 import {
   canRenderStill,
   createSessionTranscript,
+  getMontageFormat,
   getSessionTranscriptOptions,
   formatMixTrackTitle,
   getDeviceTracks,
@@ -19,7 +20,6 @@ import {
 } from "@feldspur/media";
 import type { SessionPreview } from "../shared/api.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
-import { getMontageFormat } from "./export-settings.ts";
 import { getSessionViewBasis } from "./view-basis.ts";
 import { getDiaryEntryViews } from "./view-diary.ts";
 

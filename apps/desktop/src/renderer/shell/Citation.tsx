@@ -30,7 +30,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
   const copyButtonRef = useRef<HTMLButtonElement>(null);
   const lookupMutation = useCitationLookupMutation(() => {
     // What was copied before still carries the DOI for all versions.
-    copyOutcomeHandle.clear();
+    copyOutcomeHandle.clearCopyOutcome();
     // The button that started the lookup is gone; the next step is to copy.
     copyButtonRef.current?.focus();
   });
@@ -38,7 +38,7 @@ export function Citation(props: { open: boolean; onClose: () => void }) {
     // Leaving cancels a lookup that is still running.
     if (lookupMutation.isPending) platform.cancelCitationLookup().catch(showErrorToast);
     lookupMutation.reset();
-    copyOutcomeHandle.clear();
+    copyOutcomeHandle.clearCopyOutcome();
     props.onClose();
   };
   const citationInput = citationInfo && getCitationInput(citationInfo);

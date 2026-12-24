@@ -9,6 +9,7 @@ import { useErrorToast } from "../../errors/index.ts";
 import { usePlatform } from "../../platform/index.ts";
 import { EXPORT_DIR_GONE_TEXT } from "../../i18n/index.ts";
 import { showToast } from "../../ui/index.ts";
+import { getSessionDirPath } from "./sessionDirPath.ts";
 import { getRepeatedRequest, type ExportRoomActions } from "./exportRoomActions.ts";
 import type { ExportRoomState } from "./exportRoomState.ts";
 import { useExportCommands } from "./useExportCommands.ts";
@@ -27,13 +28,11 @@ interface ExportRoomActionsInput {
   onShowOpenWork: () => void;
 }
 
-/** The whole path of the folder the next export of the session writes; `undefined` while no folder is chosen. */
-function getSessionDir(sessionExportOverview: SessionExportOverview): string | undefined {
+/** The folder the check offers first: the one of the last export, otherwise the one the next export writes. */
+function getSuggestedCheckDir(sessionExportOverview: SessionExportOverview): string | undefined {
   const { sessionExportDir, lastExport } = sessionExportOverview;
   if (lastExport) return lastExport.dir;
-  if (!sessionExportDir) return undefined;
-  const separator = sessionExportDir.parentDir.includes("\\") ? "\\" : "/";
-  return `${sessionExportDir.parentDir}${separator}${sessionExportDir.folderName}`;
+  return sessionExportDir ? getSessionDirPath(sessionExportDir) : undefined;
 }
 
 /** Opens what the last export of a session left on the computer; what is not there any more is said in a message. */
@@ -99,7 +98,7 @@ export function useExportRoomActions(input: ExportRoomActionsInput): ExportRoomA
     copyCitation: exportRoomState.kind === "current" ? () => copyText(input.citation) : null,
     checkExportFolder: exportFolderCheck.isExportFolderCheckBusy
       ? null
-      : () => exportFolderCheck.startExportFolderCheck(getSessionDir(sessionExportOverview)),
+      : () => exportFolderCheck.startExportFolderCheck(getSuggestedCheckDir(sessionExportOverview)),
   });
   return {
     startExport: sessionExport.startExport,

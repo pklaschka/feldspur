@@ -4,34 +4,26 @@
  */
 import { statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import type { ExportRecord, ExportSettings, ProjectStore } from "@feldspur/core";
+import type { ExportRecord, ProjectStore } from "@feldspur/core";
 import {
   countOriginalsBytes,
-  createSessionTranscript,
-  getBaseName,
   getExportFileKind,
-  getSessionTranscriptOptions,
-  planExportFiles,
+  getSizeBytesFromStamp,
+  getMontageFormat,
   type PlannedExportFile,
   type SessionTranscript,
 } from "@feldspur/media";
 import type { LastSessionExport, SessionExportability, SessionExportOverview } from "../shared/api.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
-import { getSessionExportDir, getExportDirState } from "./export-folder.ts";
-import { getChosenMontageMode, getExportSettings, getExportStatus, getMontageFormat } from "./export-settings.ts";
-import { estimateExportDurationMs, getExportWorkload, type ExportWorkload } from "./export-workload.ts";
-import { getExpectedOriginalStates } from "./originals.ts";
+import { getExportDirState } from "./export-folder.ts";
+import { getExportStatus } from "./export-settings.ts";
+import { estimateExportDurationMs } from "./export-workload.ts";
 import { estimateMontageSize } from "./montage-size.ts";
+import { planSessionExport, type SessionExportPlan } from "./session-export-plan.ts";
 
-/** What the next export of a session would do with the project's defaults. */
-export interface NextSessionExport {
-  settings: ExportSettings;
-  sessionTranscript: SessionTranscript;
-  /** The session's folder in the export folder; null while none is chosen. */
-  sessionExportDir: string | null;
-  plannedExportFiles: PlannedExportFile[];
-  exportWorkload: ExportWorkload;
+/** What the next export of a session would do with the project's defaults, with the sizes estimated. */
+export interface NextSessionExport extends SessionExportPlan {
   /** Estimated size of the montage video with the audio tracks per device, if chosen; also while it is not chosen. */
   montageVideoBytes: number;
   /** Size of the originals, as large as their copies. */
@@ -41,46 +33,26 @@ export interface NextSessionExport {
 /** Works out the next export of a session: what it writes where, how large and how much there is to do. */
 export function getNextSessionExport(store: ProjectStore, sessionId: string): NextSessionExport {
   const projectExportDefaults = getProjectExportDefaults(store);
-  const settings = getExportSettings(store, sessionId, projectExportDefaults);
-  const sessionTranscript = createSessionTranscript(
-    store,
-    sessionId,
-    getSessionTranscriptOptions(store, sessionId, getChosenMontageMode(settings)),
-  );
+  const sessionExportPlan = planSessionExport(store, sessionId, {
+    chosenSettings: projectExportDefaults,
+    targetExportDir: projectExportDefaults.exportDir,
+  });
+  const { settings, sessionTranscript } = sessionExportPlan;
   const sizeEstimate = estimateMontageSize(sessionTranscript, getMontageFormat(settings));
   // The defaults keep the choice of audio tracks while the montage video is off; `settings` does not.
   const montageVideoBytes = sizeEstimate.video + (projectExportDefaults.deviceTracks ? sizeEstimate.deviceTracks : 0);
   const originalsBytes = countOriginalsBytes(sessionTranscript.input.sources);
-  const { exportDir } = projectExportDefaults;
-  const sessionExportDir = exportDir
-    ? getSessionExportDir(store, sessionId, exportDir, getBaseName(store, sessionTranscript))
-    : null;
-  const lastExport = store.getExportRecord(sessionId);
   // The plan knows what lies in the folder; what does not lie there yet is estimated here.
   const estimatedBytes: Partial<Record<PlannedExportFile["kind"], number>> = {
     montageVideo: montageVideoBytes,
     originals: originalsBytes,
   };
-  const plannedExportFiles = planExportFiles(store, sessionId, {
-    settings,
-    lastExport,
-    sessionExportDir,
-    sessionTranscript,
-    originalStates: getExpectedOriginalStates(sessionTranscript.input.sources),
-  }).map((plannedFile): PlannedExportFile => {
+  const plannedExportFiles = sessionExportPlan.plannedExportFiles.map((plannedFile): PlannedExportFile => {
     const sizeBytes = estimatedBytes[plannedFile.kind];
     if (plannedFile.sizeBytes !== null || sizeBytes === undefined) return plannedFile;
     return { ...plannedFile, sizeBytes, isSizeEstimated: true };
   });
-  return {
-    settings,
-    sessionTranscript,
-    sessionExportDir,
-    plannedExportFiles,
-    exportWorkload: getExportWorkload(sessionTranscript, settings, plannedExportFiles),
-    montageVideoBytes,
-    originalsBytes,
-  };
+  return { ...sessionExportPlan, plannedExportFiles, montageVideoBytes, originalsBytes };
 }
 
 /** Whether a session has something to export, and if not, why. */
@@ -91,10 +63,10 @@ export function getSessionExportability(sessionTranscript: SessionTranscript): S
 }
 
 /** Size of a file of an export: as noted at the export, for older ones as it is now; 0 if neither is known. */
-function getExportFileBytes({ dir, fileStamps }: ExportRecord, fileName: string): number {
-  const notedBytes = Number.parseInt(fileStamps[fileName] ?? "", 10);
-  if (Number.isFinite(notedBytes)) return notedBytes;
-  return statSync(join(dir, fileName), { throwIfNoEntry: false })?.size ?? 0;
+function getExportFileSizeBytes({ dir, fileStamps }: ExportRecord, fileName: string): number {
+  return (
+    getSizeBytesFromStamp(fileStamps[fileName]) ?? statSync(join(dir, fileName), { throwIfNoEntry: false })?.size ?? 0
+  );
 }
 
 /**
@@ -129,7 +101,7 @@ function getLastSessionExport(
     montageId: lastExport.montageId,
     fileCount: lastExport.files.length,
     totalSizeBytes: lastExport.files.reduce(
-      (byteSum, fileName) => byteSum + getExportFileBytes(lastExport, fileName),
+      (byteSum, fileName) => byteSum + getExportFileSizeBytes(lastExport, fileName),
       0,
     ),
     tookDurationMs: lastExport.tookDurationMs,

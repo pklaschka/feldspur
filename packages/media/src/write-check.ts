@@ -1,7 +1,7 @@
 /**
  * Writing for the export: pre-check of existing target files and understandable messages for write errors.
  *
- * Context: “Ausgeben” (export) step, used by `exportSession` (`packages/media/src/export.ts`). The case it is
+ * Context: export of a session, used by `exportSession` (`export.ts`). The case it is
  * mainly about: an earlier export in the same folder is still open in Word, Excel or MAXQDA.
  */
 import { randomUUID } from "node:crypto";
@@ -55,8 +55,8 @@ export function toFriendlyWriteError(failure: unknown, fallbackDir = ""): unknow
 }
 
 /**
- * Like friendlyWriteError, but only for errors on files under `dir` (or without a path); a locked
- * cache or working folder is not a problem of the session's export folder. A full disk stays understandable.
+ * like toFriendlyWriteError, but only for errors on files under `dir` (or without a path); a locked cache or working
+ * folder is not a problem of the session's export folder. A full disk stays understandable.
  */
 export function toFriendlyWriteErrorIn(failure: unknown, dir: string): unknown {
   const error = failure as NodeJS.ErrnoException;

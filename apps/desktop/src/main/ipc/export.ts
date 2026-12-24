@@ -1,14 +1,14 @@
 /**
- * IPC calls for exporting: defaults, preview, state, export, the running export and how the last ones ended, checking an
- * export folder, checking and relocating originals.
+ * IPC calls for exporting: defaults, preview, state, export, the running export and how the last ones ended, checking
+ * an export folder.
  *
  * Counterparts in the UI (`apps/desktop/src/renderer/`): the rooms “Ausgabe” (`rooms/export/`) and “Vorschau”
- * (`rooms/preview/`) and the originals check (`project/Originals.tsx`). The export
- * is not an undo step: it does not change research data, only the record of the last export. Newly linked originals, on
- * the other hand, enter themselves into the history (`../originals.ts`). The export's work is in `../export.ts`.
+ * (`rooms/preview/`), “Alle Einsätze ausgeben” and the defaults (`project/ProjectExport….tsx`). The export is not an
+ * undo step: it does not change research data, only the record of the last export; a change of the defaults is one. The
+ * export's work is in `../export.ts`.
  */
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import type { ProjectExportDefaults, MontageMode, ProjectStore } from "@feldspur/core";
 import { dialog, shell, type WebContents } from "electron";
 import { getNativeText } from "../native-texts.ts";
@@ -31,7 +31,7 @@ import {
   keepProjectExportOutcome,
   requireNoExportRun,
 } from "../export-run.ts";
-import { getExportStatus, getMontageFormat } from "../export-settings.ts";
+import { getExportStatus } from "../export-settings.ts";
 import { registerOverlayBridge } from "../export-renderer-bridge.ts";
 import { getSessionPreview } from "../session-preview.ts";
 import { getSessionExportOverview } from "../session-export-overview.ts";
@@ -45,10 +45,7 @@ import {
 } from "../export-folder-check-run.ts";
 import { getSizeFactor } from "../montage-size.ts";
 import { handleUndoableChange } from "./undoable.ts";
-import { estimateMontageBytesPerHour, getExportFileKind } from "@feldspur/media";
-import { getSessionView } from "../view.ts";
-import { checkOriginals, relinkFile, searchOriginals } from "../originals.ts";
-import { trackFileCheckRun, getCurrentFileCheckRun } from "../file-check-run.ts";
+import { estimateMontageBytesPerHour, getExportFileKind, getMontageFormat } from "@feldspur/media";
 import { getCitationInfo } from "../citation.ts";
 import { formatSoftwareLine } from "../../shared/methods-table.ts";
 import { ALL_VERSIONS_DOI } from "../../shared/citation.ts";
@@ -79,7 +76,6 @@ export function registerExportIpc(): void {
   registerExportRunIpc();
   registerProjectExportIpc();
   registerExportFolderCheckIpc();
-  registerOriginalsIpc();
 }
 
 /** Label of the undo step for every change of the defaults. */
@@ -269,52 +265,4 @@ function registerExportFolderCheckIpc(): void {
     return checkExportFolder(chosenDir);
   });
   handle(IPC.cancelExportFolderCheck, () => cancelExportFolderCheck());
-}
-
-/** Originals: check, search in a folder, relink one by one, show one in its folder. */
-function registerOriginalsIpc(): void {
-  handle(IPC.getFileCheckRun, () => getCurrentFileCheckRun());
-  handle(IPC.checkOriginals, (_event, sessionId: string, video: boolean) =>
-    trackFileCheckRun({ sessionId, task: "checking" }, (reportProgress) =>
-      checkOriginals(requireStore(), sessionId, {
-        video,
-        onProgress: (done, total, fileName) => reportProgress({ phase: "checking", done, total, fileName }),
-      }),
-    ),
-  );
-  handle(IPC.searchOriginals, async (_event, sessionId: string) => {
-    const store = requireStore();
-    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: getNativeText("chooseOriginalsFolder"),
-      buttonLabel: getNativeText("searchHere"),
-      properties: ["openDirectory"],
-    });
-    const searchDir = dialogResult.filePaths[0];
-    if (dialogResult.canceled || !searchDir) return null;
-    requireStillOpen(store);
-    // The run starts once the folder is chosen: while the dialog is open, nothing runs yet.
-    const originalsSearch = await trackFileCheckRun({ sessionId, task: "searching" }, (reportProgress) =>
-      runWhileOpen(
-        store,
-        searchOriginals(store, sessionId, searchDir, (done, phase, fileName) =>
-          reportProgress({ phase, done, total: 0, fileName }),
-        ),
-      ),
-    );
-    return { sessionView: getSessionView(store, sessionId), result: originalsSearch };
-  });
-  handle(IPC.relinkOriginal, async (_event, sourceId: string) => {
-    const store = requireStore();
-    const source = store.getSource(sourceId);
-    const dialogResult = await dialog.showOpenDialog(getParentWindow(), {
-      title: getNativeText("chooseOriginalFile", { label: source.label, fileName: source.fileName }),
-      defaultPath: existsSync(dirname(source.originalPath)) ? dirname(source.originalPath) : undefined,
-      properties: ["openFile"],
-    });
-    const path = dialogResult.filePaths[0];
-    if (dialogResult.canceled || !path) return null;
-    const sessionId = await runWhileOpen(store, relinkFile(requireStillOpen(store), sourceId, path));
-    return getSessionView(store, sessionId);
-  });
-  handle(IPC.showInFolder, (_event, path: string) => shell.showItemInFolder(path));
 }

@@ -116,7 +116,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     writeFileSync(join(out, fileName), "eigene Datei");
     // When, Then
     const outcome = await exportAll();
-    expect(outcome).toMatchObject({ complete: false, exportDirError: { code: "main/project-export.foreignReadme" } });
+    expect(outcome).toMatchObject({ isComplete: false, exportDirError: { code: "main/project-export.foreignReadme" } });
     expect(outcome.sessions.map((session) => session.outcome)).toEqual(["pending", "pending"]);
     expect(getProjectExportOutcome()).toEqual(outcome);
     await exportOne(sessionIds[0]!);
@@ -134,7 +134,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     await exportOne(sessionIds[0]!, settings);
     const outcome = await exportAll(settings);
     // Then
-    expect(outcome.complete).toBe(true);
+    expect(outcome.isComplete).toBe(true);
     expect(readFileSync(join(out, "ro-crate-metadata.json"), "utf8")).toBe("vom Archiv");
     // And: with metadata of its own the export stops before it changes anything
     expect((await exportAll()).exportDirError).toMatchObject({
@@ -154,7 +154,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     const outcome = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
     // Then
     expect(outcome.sessions.map((session) => session.outcome)).toEqual(["written", "written"]);
-    expect(outcome).toMatchObject({ complete: false, files: [] });
+    expect(outcome).toMatchObject({ isComplete: false, files: [] });
     expect(outcome.exportDirError).not.toBeNull();
     expect(getProjectExportOutcome()).toEqual(outcome);
   });
@@ -167,7 +167,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     // When
     const result = await runProjectExport(store, webContents, out, { settings: SETTINGS, sessionIds });
     // Then
-    expect(result).toMatchObject({ cancelled: true, complete: false });
+    expect(result).toMatchObject({ isComplete: false });
     expect(result.sessions.map(({ outcome }) => outcome)).toEqual(["written", "pending"]);
     expect(getTopFiles()).toEqual([]);
     // And: the window was told session by session, the bar only went forward, and a reloaded one can ask for the result

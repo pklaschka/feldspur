@@ -1,6 +1,6 @@
 /**
- * How long a montage video takes (`apps/desktop/src/main/export-duration.ts`): learned from the last ones rendered, null
- * as long as nothing is known.
+ * How long a montage video takes (`apps/desktop/src/main/export-duration.ts`): learned from the last ones rendered,
+ * null as long as nothing is known.
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -30,9 +30,10 @@ export type IpcReply<R> = { ok: true; value: R } | { ok: false; error: WireError
  * - `device-clock.ts` (syncing, device clocks): the remaining `device:`
  * - `review.ts` (reviewing, diary, context, notes): `episodes:`, `waveform:`, `note:`, `diary:`, `context:`
  * - `recording-transcript.ts` (transcript lines and their import): `recording-transcript:`
- * - `export.ts` (exporting, originals of a session): `export:`, `originals:`, `shell:`
- * - `originals.ts` (originals of the whole project, taking a new version): `originals:project`,
- *   `originals:check-project`, `originals:search-project`, `originals:accept-version`
+ * - `export.ts` (exporting, the defaults for it, checking an export folder): `export:`, `export-run:`,
+ *   `export-folder-check:`
+ * - `originals.ts` (originals of a session and of the whole project, taking a new version): `originals:`,
+ *   `file-check:`, `shell:`
  *
  * Channels ending in `…:progress`, `…:state` and `…-state` are messages from the main process to the UI, not calls.
  * `overlay:` and `still:` are request and reply when drawing for the montage video (`registerOverlayBridge`,

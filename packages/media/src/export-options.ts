@@ -2,8 +2,9 @@
  * What an export is asked to do and what it answers (`exportSession`, `export.ts`).
  */
 import type { DatasetInfo, Id, ReusableFileKeys, MontageMode, Person, Source } from "@feldspur/core";
-import type { ExportFileKind, ExportFileProgress } from "./export-files.ts";
+import type { ExportFileProgress } from "./export-files.ts";
 import type { ExportFolderState } from "./export-keep.ts";
+import type { FileChoiceSettings } from "./export-settings.ts";
 import type { ExportStep } from "./export-steps.ts";
 import type { FileState } from "./integrity.ts";
 import type { MontageFormat } from "./layout.ts";
@@ -34,7 +35,7 @@ export interface ExportOptions {
    * cancelled export). Other files in the folder stay untouched.
    */
   previousExport?: ExportFolderState;
-  /** Write every file, also those that could stay in the folder. */
+  /** Write every file, also those that could be kept in the folder. */
   rewriteAll?: boolean;
   /** The originals as the check before the export found them, for the companion log. */
   originalStates?: ReadonlyMap<Id, FileState>;
@@ -104,8 +105,8 @@ export interface ExportOptions {
   /** Time of the export (ISO 8601) for the metadata; default: now. */
   exportedAt?: string;
   /**
-   * Provide images ffmpeg cannot read (PDF pages) as JPEG. In the app
-   * the UI draws them with pdf.js; without this help such cut-outs are missing.
+   * Provide images ffmpeg cannot read (PDF pages) as JPEG. In the app the UI draws them with pdf.js; without this help
+   * such cut-outs are missing.
    */
   renderImage?: (source: Source, ref: ImageRef) => Promise<Buffer | null>;
   /**
@@ -127,27 +128,20 @@ export interface ExportResult {
   reusableFileKeys: ReusableFileKeys;
   fileStamps: Record<string, string>;
   /**
-   * How long rendering the montage video took; null if there is none, it stayed in the folder, or a part of it came
+   * How long rendering the montage video took; null if there is none, it was kept in the folder, or a part of it came
    * from the cache. Only a whole one teaches the estimate how long this computer takes.
    */
   montageRenderDurationMs: number | null;
 }
 
-/** The kinds of files these options ask for. */
-export function getChosenKinds(options: ExportOptions): Set<ExportFileKind> {
-  const hasVideo = options.video !== false;
-  const isChosenByKind = {
-    sessionTranscript: true,
-    documentVariables: true,
-    companionLog: true,
-    montageVideo: hasVideo,
-    viewer: hasVideo && options.viewer === true,
-    editList: options.resolve === true,
-    originals: options.originals === true,
-    changeLog: options.changeLog !== undefined,
-    readme: options.readme === true,
-    roCrate: options.roCrate === true,
-    checksumList: options.manifest === true,
-  } satisfies Record<ExportFileKind, boolean>;
-  return new Set((Object.keys(isChosenByKind) as ExportFileKind[]).filter((kind) => isChosenByKind[kind]));
-}
+/** Which files these options ask for; without a word about it the montage video is included, the others are not. */
+export const getFileChoiceSettings = (options: ExportOptions): FileChoiceSettings => ({
+  video: options.video !== false,
+  viewer: options.viewer === true,
+  resolve: options.resolve === true,
+  originals: options.originals === true,
+  changeLog: options.changeLog !== undefined,
+  readme: options.readme === true,
+  roCrate: options.roCrate === true,
+  manifest: options.manifest === true,
+});

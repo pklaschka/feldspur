@@ -9,7 +9,7 @@ import { ProjectStore } from "@feldspur/core";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { exportSession } from "../src/export.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
-import { exportReadmeHtml } from "../src/readme.ts";
+import { formatReadmeHtml } from "../src/readme.ts";
 import type { MontageFormat } from "../src/layout.ts";
 import { MANIFEST_NAME, README_NAME } from "../src/dataset.ts";
 import { computeFileSha256 } from "../src/hash.ts";
@@ -22,7 +22,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the session's export folder", () => {
   let sessionId: string;
   const createTestSessionTranscript = () => createSessionTranscript(store, sessionId);
   const formatHtml = (video = false, software?: string) =>
-    exportReadmeHtml(createTestSessionTranscript(), {
+    formatReadmeHtml(createTestSessionTranscript(), {
       files: ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"],
       video,
       software,
@@ -80,7 +80,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the session's export folder", () => {
 
   it("names resolution and frame rate after the montage video", () => {
     const formatReadme = (format?: MontageFormat) =>
-      exportReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });
+      formatReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });
     expect(formatReadme()).toMatch(/<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<]*\(1280 × 720, 25 Bilder\/s\)<\/dd>/);
     expect(formatReadme({ height: 360, fps: 10, quality: "balanced" })).toContain("(640 × 360, 10 Bilder/s)</dd>");
     // Only another quality than the balanced one is worth a word.

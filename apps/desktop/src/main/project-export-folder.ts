@@ -235,9 +235,9 @@ export function createProjectFolderTopGuard(store: ProjectStore, dir: string, op
       log("export", `shared readme taken out of ${dir}: a session in it is exported anew`);
     },
     /**
-     * After the export: writes the top anew if there was one and every session in the folder is current. What goes wrong
-     * here does not make the session's export fail; the folder then has no shared LIESMICH, like after an export of all
-     * sessions that did not finish.
+     * After the export: writes the top anew if there was one and every session in the folder is current. What goes
+     * wrong here does not make the session's export fail; the folder then has no shared LIESMICH, like after an export
+     * of all sessions that did not finish.
      */
     restoreTop: async (): Promise<void> => {
       if (!hadTop) return;

@@ -3,15 +3,15 @@
  *
  * On request the export puts copies of the original files into the subfolder `Originale/`, one folder per device. The
  * file name begins with the source's short label (as in the companion log), so two `C0001.MP4` from different cards do
- * not collide. Each copy is read again after writing and checked against the checksum from collecting; only then it gets
- * its name (`export-write.ts`). On “Erneut ausgeben” (export again) copies stay that already belonged to the last
- * export and still have the checksum of their original; rewriting them cost half an hour for 40 GB.
+ * not collide. Each copy is read again after writing and checked against the checksum from collecting; only then it
+ * gets its name (`export-write.ts`). On “Erneut ausgeben” (export again) copies are kept that already belonged to the
+ * last export and still have the checksum of their original; rewriting them cost half an hour for 40 GB.
  *
  * `verifyFolder` checks an export folder against its `manifest-sha256.txt`: what is missing, what has changed, what has
  * been added. It needs no project and works with any folder Feldspur exported.
  *
  * Context: `exportSession` (`export.ts`) plans and copies, `apps/desktop/src/main/export.ts` passes the choice through,
- * the check is started by `apps/desktop/src/main/ipc/export.ts`.
+ * the check is run by `apps/desktop/src/main/export-folder-check-run.ts`.
  */
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
@@ -216,15 +216,15 @@ export async function pruneOriginalsDir(outDir: string): Promise<void> {
 export interface FolderCheck {
   dir: string;
   /** Number of files in the checksum list. */
-  listed: number;
+  listedFileCount: number;
   /** Of those, unchanged. */
-  ok: number;
+  unchangedFileCount: number;
   /** In the list, but not in the folder. */
-  missing: string[];
+  missingFileNames: string[];
   /** In the folder, but with a different checksum. */
-  changed: string[];
+  changedFileNames: string[];
   /** In the folder, but not in the list (e.g. added later). Not an error, only a note. */
-  extra: string[];
+  unlistedFileNames: string[];
 }
 
 /** Lines of the checksum list: `<64 hex>  <path>` (sha256sum format, also with `*` before the path). */
@@ -281,7 +281,14 @@ export async function verifyFolder(
   }
   const entries = parseManifest(text);
   if (!entries.length) throw E.manifestEmpty({ name: MANIFEST_NAME });
-  const result: FolderCheck = { dir, listed: entries.length, ok: 0, missing: [], changed: [], extra: [] };
+  const folderCheck: FolderCheck = {
+    dir,
+    listedFileCount: entries.length,
+    unchangedFileCount: 0,
+    missingFileNames: [],
+    changedFileNames: [],
+    unlistedFileNames: [],
+  };
   options.onProgress?.(0, entries.length);
   const filePaths = await findFiles(dir);
   const filePathByComparedPath = new Map(
@@ -293,19 +300,20 @@ export async function verifyFolder(
     const filePath = filePathByComparedPath.get(normalizePathForComparing(entry.path)) ?? entry.path;
     const path = join(dir, ...filePath.split("/"));
     const stats = await stat(path).catch(() => null);
-    if (!stats?.isFile()) result.missing.push(entry.path);
-    else if ((await computeFileSha256(path, { signal: options.signal })) === entry.sha) result.ok++;
-    else result.changed.push(entry.path);
+    if (!stats?.isFile()) folderCheck.missingFileNames.push(entry.path);
+    else if ((await computeFileSha256(path, { signal: options.signal })) === entry.sha)
+      folderCheck.unchangedFileCount++;
+    else folderCheck.changedFileNames.push(entry.path);
     options.onProgress?.(index + 1, entries.length);
   }
-  const listed = new Set([...entries.map((entry) => normalizePathForComparing(entry.path)), MANIFEST_NAME]);
-  result.extra = filePaths.filter(
+  const listedPaths = new Set([...entries.map((entry) => normalizePathForComparing(entry.path)), MANIFEST_NAME]);
+  folderCheck.unlistedFileNames = filePaths.filter(
     (file) =>
-      !listed.has(normalizePathForComparing(file)) && !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(file),
+      !listedPaths.has(normalizePathForComparing(file)) && !/(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i.test(file),
   );
   log(
     "export",
-    `folder checked ${dir}: ${result.ok} of ${result.listed} unchanged, ${result.missing.length} missing, ${result.changed.length} changed, ${result.extra.length} added`,
+    `folder checked ${dir}: ${folderCheck.unchangedFileCount} of ${folderCheck.listedFileCount} unchanged, ${folderCheck.missingFileNames.length} missing, ${folderCheck.changedFileNames.length} changed, ${folderCheck.unlistedFileNames.length} added`,
   );
-  return result;
+  return folderCheck;
 }

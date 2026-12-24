@@ -74,6 +74,10 @@ export const EXPORT_FILE_STATES = {
 /** State of a file during the export (`EXPORT_FILE_STATES`). */
 export type ExportFileState = keyof typeof EXPORT_FILE_STATES;
 
+/** Does a file in this state lie completely in the folder, whether just written or kept from the last export? */
+export const isExportFileInFolder = (exportFile: { state: ExportFileState }): boolean =>
+  exportFile.state === "done" || exportFile.state === "kept";
+
 /** A file of the running (or just ended) export with its state. */
 export interface ExportFileProgress {
   kind: ExportFileKind;

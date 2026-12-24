@@ -86,6 +86,31 @@ export interface OpenOptions {
 }
 
 /**
+ * Brings a project file just opened to the schema of this version, after a backup if `options` ask for one. A file from
+ * a newer version is refused; if anything fails, the file stays at its old state.
+ */
+function updateSchema(sqlite: Database.Database, path: string, options: OpenOptions): void {
+  sqlite.pragma("journal_mode = WAL");
+  sqlite.pragma("foreign_keys = ON");
+  const version = sqlite.pragma("user_version", { simple: true }) as number;
+  if (version > SCHEMA_VERSION) throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
+  if (options.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
+    try {
+      vacuumInto(sqlite, getNextBackupPath(path, "before-update"));
+    } catch (error) {
+      throw E.migrationBackupFailed({ reason: (error as Error).message }, { cause: error });
+    }
+    rotateBackups(path, "before-update");
+  }
+  // All missing stages in one transaction: if one fails, the file stays at its old state.
+  sqlite.transaction(() => {
+    for (let migrationVersion = version; migrationVersion < SCHEMA_VERSION; migrationVersion++)
+      sqlite.exec(MIGRATIONS[migrationVersion]!);
+    sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
+  })();
+}
+
+/**
  * An open project file. There is one instance per project; create via `ProjectStore.create` or `ProjectStore.open`,
  * `close()` at the end.
  */
@@ -117,29 +142,13 @@ export class ProjectStore {
   /** Open a project file and migrate it to the current state if needed. `:memory:` for tests. */
   static open(path: string, options: OpenOptions = {}): ProjectStore {
     const sqlite = new Database(path, options.nativeBinding ? { nativeBinding: options.nativeBinding } : {});
-    sqlite.pragma("journal_mode = WAL");
-    sqlite.pragma("foreign_keys = ON");
-    const version = sqlite.pragma("user_version", { simple: true }) as number;
-    if (version > SCHEMA_VERSION) {
+    try {
+      updateSchema(sqlite, path, options);
+    } catch (error) {
+      // Otherwise the file would stay open, and on Windows locked, with nobody holding it.
       sqlite.close();
-      throw E.schemaTooNew({ found: version, supported: SCHEMA_VERSION });
+      throw error;
     }
-    if (options.backupBeforeMigration && version > 0 && version < SCHEMA_VERSION) {
-      const dest = getNextBackupPath(path, "before-update");
-      try {
-        vacuumInto(sqlite, dest);
-      } catch (error) {
-        sqlite.close();
-        throw E.migrationBackupFailed({ reason: (error as Error).message }, { cause: error });
-      }
-      rotateBackups(path, "before-update");
-    }
-    // All missing stages in one transaction: if one fails, the file stays at its old state.
-    sqlite.transaction(() => {
-      for (let migrationVersion = version; migrationVersion < SCHEMA_VERSION; migrationVersion++)
-        sqlite.exec(MIGRATIONS[migrationVersion]!);
-      sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
-    })();
     const store = new ProjectStore(sqlite, path);
     if (store.getMeta("format") === undefined) store.setMeta("format", FILE_FORMAT);
     return store;

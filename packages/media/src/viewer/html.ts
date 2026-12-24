@@ -6,15 +6,15 @@
  * attaches behaviour. Everything is embedded (fonts, images, script), nothing is loaded later. The file must run in
  * every current browser, not only in Chromium (see AGENTS.md).
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls
+ * Context: export of a session. `export-writers.ts` calls
  * `formatSessionTranscriptHtml` when montage video and viewer are chosen, and writes the result as .html next to the
  * video; the basis is the same session transcript (`SessionTranscript`, `packages/media/src/session-transcript.ts`) as
  * for the .docx. This file runs in Node (main process) and builds the page; in the browser only what `getViewerScript`
- * embeds runs: `runtime.ts` (behaviour), `mp4-audio.ts` (reading audio tracks) and `tooltips.ts`. Look: `style.ts` (the same rules as in the app's room “Vorschau”), fonts:
- * `fonts.ts`. The pieces: stage with video and timeline (`stage-html.ts`), session transcript (`sheet-html.ts`) with
- * its lines (`session-transcript-entry-html.ts`), context (`context-html.ts`), dialogs (`dialogs-html.ts`), data for
- * the script (`viewer-data.ts`). Described for researchers in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer
- * (.html)”).
+ * embeds runs: `runtime.ts` (behaviour), `mp4-audio.ts` (reading audio tracks) and `tooltips.ts`. Look: `style.ts` (the
+ * same rules as in the app's room “Vorschau”), fonts: `fonts.ts`. The pieces: stage with video and timeline
+ * (`stage-html.ts`), session transcript (`sheet-html.ts`) with its lines (`session-transcript-entry-html.ts`), context
+ * (`context-html.ts`), dialogs (`dialogs-html.ts`), data for the script (`viewer-data.ts`). Described for researchers
+ * in `handbuch/_handbuch-ausgeben.qmd` (section “Viewer (.html)”).
  */
 import { type ImageRef, type SessionTranscript, type SessionTranscriptEntryOrigin } from "../session-transcript.ts";
 import { formatContextColumnHtml, getContextItemTargetByKey } from "./context-html.ts";

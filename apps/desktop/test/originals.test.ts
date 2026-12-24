@@ -10,7 +10,6 @@ import { ProjectStore } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   checkOriginals,
-  exportBlockers,
   relinkDuplicates,
   relinkFile,
   searchOriginals,
@@ -60,8 +59,8 @@ describe("relinking originals", () => {
     // Then: both are missing, the export is blocked and the analysis cannot get at the audio
     const sessionView = getSessionView(store, session.id);
     expect(sessionView.sources.map((source) => source.file)).toEqual(["missing", "missing"]);
-    expect(exportBlockers(store, session.id, false)).toEqual([photo.label]);
-    expect(exportBlockers(store, session.id, true)).toHaveLength(2);
+    expect((await checkOriginals(store, session.id, { video: false })).blocking).toEqual([photo.id]);
+    expect((await checkOriginals(store, session.id, { video: true })).blocking).toHaveLength(2);
     expect(findUnreachableSourcesForAnalysis(store, session.id).has(audio.id)).toBe(true);
 
     // When: searching the new folder, both are relinked
@@ -71,7 +70,7 @@ describe("relinking originals", () => {
     expect(store.getSource(photo.id).originalPath).toBe(join(dir, "new", "IMG_1.jpg"));
     // Then: the search has already computed the checksums, the view shows “unverändert” (unchanged)
     expect(getSessionView(store, session.id).sources.map((source) => source.file)).toEqual(["ok", "ok"]);
-    expect(exportBlockers(store, session.id, true)).toEqual([]);
+    expect((await checkOriginals(store, session.id, { video: true })).blocking).toEqual([]);
 
     // Then: it is one step in the change log, with old and new path
     const step = store.history.getChangeLog({ limit: 1 })[0]!;

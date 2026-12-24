@@ -9,7 +9,7 @@ import { formatBytes } from "../../i18n/index.ts";
 import type { ErrorTexts } from "../types.ts";
 
 /** Which space is missing, per thing the export needs it for. */
-const formatNotEnoughSpace = {
+const NOT_ENOUGH_SPACE_TEXT = {
   montageVideo: (missingSize) =>
     msg({
       comment: "The export stopped for lack of disk space; {missingSize}: how much is missing, e.g. “1,2 GB”",
@@ -76,7 +76,7 @@ export const MEDIA_TEXTS: ErrorTexts<MediaErrors> = {
     hint: msg`Vielleicht ist das Laufwerk nicht angeschlossen. Schließ es an oder wähle einen anderen Ordner.`,
   }),
   "media/export.notEnoughSpace": ({ missingBytes, forWhat }) => ({
-    title: formatNotEnoughSpace[forWhat](formatBytes(missingBytes, i18n.locale)),
+    title: NOT_ENOUGH_SPACE_TEXT[forWhat](formatBytes(missingBytes, i18n.locale)),
   }),
   "media/export.pathTooLong": {
     title: msg`Der Pfad wird für Windows zu lang.`,

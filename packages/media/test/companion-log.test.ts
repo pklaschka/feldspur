@@ -1,11 +1,11 @@
 /**
- * What the companion log (`formatProtocolCsv`, `packages/media/src/export-tables.ts`) says about each file beyond its
+ * What the companion log (`formatCompanionLogCsv`, `packages/media/src/companion-log.ts`) says about each file beyond its
  * evidence: what is still open and what became of the original. With a project in memory and without media files.
  */
 import { ExportSettings, ProjectExportDefaults, ProjectStore, type Source } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { exportFingerprint } from "../src/export-state.ts";
-import { formatProtocolCsv, type CompanionLogDetails } from "../src/export-tables.ts";
+import { getExportFingerprint } from "../src/export-state.ts";
+import { formatCompanionLogCsv, type CompanionLogDetails } from "../src/companion-log.ts";
 import { createSessionTranscript } from "../src/session-transcript.ts";
 
 const getPlainDateTimeMsAt = (hours: number, minutes = 0) => Date.UTC(2026, 8, 14, hours, minutes);
@@ -49,7 +49,7 @@ describe("Companion log", () => {
     });
   /** One column of the companion log, by the short label of the file. */
   const getColumn = (name: string, details?: CompanionLogDetails): Record<string, string> => {
-    const [head, ...rows] = formatProtocolCsv(store, createSessionTranscript(store, sessionId), details)
+    const [head, ...rows] = formatCompanionLogCsv(store, createSessionTranscript(store, sessionId), details)
       .replace(/^\uFEFF/, "")
       .trim()
       .split("\r\n")
@@ -108,7 +108,7 @@ describe("Companion log", () => {
     // Given: a scan page without an entry
     const scan = addSource("diary", recorderId, { fileName: "Tagebuch.jpg" });
     const getContent = () =>
-      exportFingerprint(store, sessionId, ExportSettings.parse(ProjectExportDefaults.parse({}))).content;
+      getExportFingerprint(store, sessionId, ExportSettings.parse(ProjectExportDefaults.parse({}))).content;
     const contentBefore = getContent();
     // When: it is marked as empty
     store.updateScanPage(scan.id, 0, { hasNoDiaryEntry: true });

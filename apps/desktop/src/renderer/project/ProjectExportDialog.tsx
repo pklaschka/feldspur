@@ -13,10 +13,10 @@ import { formatBytes } from "../i18n/index.ts";
 import { getProjectExportOverviewQuery, usePlatform } from "../platform/index.ts";
 import { Button, Dialog, Field } from "../ui/index.ts";
 import { ExportDirControl } from "./ExportDirControl.tsx";
-import { ProjectExportSessionRow } from "./ProjectExportSessionRow.tsx";
+import { isSessionChoosable, ProjectExportSessionRow } from "./ProjectExportSessionRow.tsx";
 import { ProjectExportSummary } from "./ProjectExportSummary.tsx";
 import { useProjectExportDefaults } from "./useProjectExportDefaults.ts";
-import { useIsExportRunning, useStartProjectExport } from "./useProjectExport.ts";
+import { useIsExportRunning, useStartProjectExportFunction } from "./useProjectExport.ts";
 import styles from "./ProjectExportDialog.module.css";
 
 /** What is wrong with the export folder on this computer; `null` where nothing is. */
@@ -34,10 +34,6 @@ const EXPORT_DIR_PROBLEM = {
   notChosen: null,
 } as const satisfies Record<ExportDirState, MessageDescriptor | null>;
 
-/** Whether a session has something new to write, so that it can be chosen and is from the start. */
-const isChoosable = ({ exportState }: ProjectExportOverviewSession) =>
-  exportState === "never" || exportState === "stale";
-
 /**
  * Which sessions are exported: all that can be, until the person takes one out.
  *
@@ -47,7 +43,9 @@ function useSessionChoice(sessions: readonly ProjectExportOverviewSession[]) {
   // Sessions the person took out (ids).
   const [skippedSessionIds, setSkippedSessionIds] = useState<ReadonlySet<string>>(new Set());
   return {
-    chosenSessions: sessions.filter((session) => isChoosable(session) && !skippedSessionIds.has(session.sessionId)),
+    chosenSessions: sessions.filter(
+      (session) => isSessionChoosable(session) && !skippedSessionIds.has(session.sessionId),
+    ),
     chooseSession: (sessionId: string, isChosen: boolean) =>
       setSkippedSessionIds(
         isChosen
@@ -72,7 +70,7 @@ export function ProjectExportDialog(props: {
 }) {
   const { t } = useLingui();
   const platform = usePlatform();
-  const startProjectExport = useStartProjectExport();
+  const startProjectExport = useStartProjectExportFunction();
   const isExportRunning = useIsExportRunning();
   const { data: overview, error } = useQuery({ ...getProjectExportOverviewQuery(platform), enabled: props.open });
   const { chosenSessions, chooseSession, resetChoice } = useSessionChoice(overview?.sessions ?? []);

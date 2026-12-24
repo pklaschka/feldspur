@@ -8,13 +8,14 @@ import type { ExportSettings } from "@feldspur/core";
 import { toMilliseconds } from "@feldspur/core/time";
 import {
   countOriginalsBytes,
+  getMontageFormat,
   type MontageFormat,
   type PlannedExportFile,
   type SessionTranscript,
+  isExportFileInFolder,
 } from "@feldspur/media";
 import type { ExportProgress } from "../shared/api.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
-import { getMontageFormat } from "./export-settings.ts";
 
 /** What one export of a session has to do, as far as it decides how long it takes. */
 export interface ExportWorkload {
@@ -22,7 +23,7 @@ export interface ExportWorkload {
   checkedBytes: number;
   /** Originals that are copied into the folder; 0 without copies. */
   copiedBytes: number;
-  /** The montage video, if it is rendered; null if it is not chosen or stays in the folder. */
+  /** The montage video, if it is rendered; null if it is not chosen or kept in the folder. */
   montageVideo: { montageDurationMs: number; montageFormat: MontageFormat } | null;
 }
 
@@ -41,7 +42,7 @@ const getOriginalsDurationMs = (bytes: number) => (bytes / ORIGINALS_BYTES_PER_S
  * What an export with these settings has to do.
  *
  * @param plannedExportFiles What it does with each kind of file (`planExportFiles`).
- * @param rewriteAll Also what could stay is written.
+ * @param rewriteAll Also what could be kept is written.
  */
 export function getExportWorkload(
   sessionTranscript: SessionTranscript,
@@ -111,10 +112,9 @@ const isBeforeWriting = ({ step, exportFiles }: ExportProgress) =>
 function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, number> {
   const { step, done, total, exportFiles } = exportProgress;
   const stepFraction = total > 0 ? Math.min(1, done / total) : 0;
-  const isInFolder = (exportFile: { state: string }) => exportFile.state === "done" || exportFile.state === "kept";
   const getFileFraction = (kind: "originals" | "montageVideo", ownStep: ExportProgress["step"]) => {
     const filesOfKind = exportFiles?.filter((exportFile) => exportFile.kind === kind) ?? [];
-    if (filesOfKind.length > 0 && filesOfKind.every(isInFolder)) return 1;
+    if (filesOfKind.length > 0 && filesOfKind.every(isExportFileInFolder)) return 1;
     return step === ownStep ? stepFraction : 0;
   };
   const otherFiles = exportFiles?.filter(({ kind }) => kind !== "originals" && kind !== "montageVideo") ?? [];
@@ -122,7 +122,7 @@ function getPartFractions(exportProgress: ExportProgress): Record<ExportPart, nu
     originalsCheck: step === "originalsCheck" ? stepFraction : 1,
     originalsCopy: getFileFraction("originals", "originalsCopy"),
     montageVideo: getFileFraction("montageVideo", "montageVideo"),
-    otherFiles: otherFiles.length ? otherFiles.filter(isInFolder).length / otherFiles.length : 0,
+    otherFiles: otherFiles.length ? otherFiles.filter(isExportFileInFolder).length / otherFiles.length : 0,
   };
 }
 
@@ -137,12 +137,12 @@ export interface ExportTimeProgress {
 /**
  * How far a running export is.
  *
- * @param montageVideoElapsedMs How long the montage video has been rendering; 0 before it.
+ * @param montageVideoElapsedDurationMs How long the montage video has been rendering; 0 before it.
  */
 export function getExportTimeProgress(
   exportWorkload: ExportWorkload,
   exportProgress: ExportProgress,
-  montageVideoElapsedMs: number,
+  montageVideoElapsedDurationMs: number,
 ): ExportTimeProgress {
   if (exportProgress.step === "finished") return { doneFraction: 1, remainingDurationMs: 0 };
   const partDurationsMs = getPartDurationsMs(exportWorkload);
@@ -153,26 +153,26 @@ export function getExportTimeProgress(
     totalDurationMs += partDurationsMs[part];
     doneDurationMs += partDurationsMs[part] * partFractions[part];
   }
-  const getRemainingMs = (part: ExportPart) => partDurationsMs[part] * (1 - partFractions[part]);
+  const getRemainingDurationMs = (part: ExportPart) => partDurationsMs[part] * (1 - partFractions[part]);
   const montageFraction = partFractions.montageVideo;
-  const getMontageVideoRemainingMs = (): number | null => {
+  const getMontageVideoRemainingDurationMs = (): number | null => {
     if (!exportWorkload.montageVideo || montageFraction === 1) return 0;
-    if (estimateMontageVideoDurationMs(exportWorkload) !== null) return getRemainingMs("montageVideo");
+    if (estimateMontageVideoDurationMs(exportWorkload) !== null) return getRemainingDurationMs("montageVideo");
     // Nothing learned: the speed so far, once it is worth something.
-    if (montageVideoElapsedMs < SPEED_KNOWN_AFTER_DURATION_MS || montageFraction === 0) return null;
-    return (montageVideoElapsedMs * (1 - montageFraction)) / montageFraction;
+    if (montageVideoElapsedDurationMs < SPEED_KNOWN_AFTER_DURATION_MS || montageFraction === 0) return null;
+    return (montageVideoElapsedDurationMs * (1 - montageFraction)) / montageFraction;
   };
-  const montageVideoRemainingMs = getMontageVideoRemainingMs();
+  const montageVideoRemainingDurationMs = getMontageVideoRemainingDurationMs();
   return {
     doneFraction: Math.min(1, doneDurationMs / totalDurationMs),
     remainingDurationMs:
-      montageVideoRemainingMs === null
+      montageVideoRemainingDurationMs === null
         ? null
         : Math.round(
-            montageVideoRemainingMs +
-              getRemainingMs("otherFiles") +
-              getRemainingMs("originalsCopy") +
-              (isBeforeWriting(exportProgress) ? getRemainingMs("originalsCheck") : 0),
+            montageVideoRemainingDurationMs +
+              getRemainingDurationMs("otherFiles") +
+              getRemainingDurationMs("originalsCopy") +
+              (isBeforeWriting(exportProgress) ? getRemainingDurationMs("originalsCheck") : 0),
           ),
   };
 }

@@ -3,28 +3,20 @@
  * (`getExportSettings`), whether its last export is still current (`getExportStatus`) and the key figures per session
  * for the project overview (`getOverviewSessions`). Read-only; the export itself runs in `export.ts`.
  */
-import { ExportSettings, type MontageMode, type ProjectStore } from "@feldspur/core";
+import { ExportSettings, type ProjectStore } from "@feldspur/core";
 import {
   compareExport,
-  exportFingerprint,
+  getExportFingerprint,
   getMethodsSummary,
+  getChosenMontageMode,
+  getMontageFormat,
   getSessionTranscriptOptions,
-  toValidMontageFormat,
   type ExportStatus,
-  type MontageFormat,
   type SessionTranscript,
 } from "@feldspur/media";
 import type { OverviewSession } from "../shared/api.ts";
 import { getChangeLogReasons } from "./stale-export-reasons.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
-
-/** The format that an export with these settings renders. */
-export const getMontageFormat = (settings: ExportSettings): MontageFormat =>
-  toValidMontageFormat({ height: settings.videoHeight, fps: settings.videoFps, quality: settings.videoQuality });
-
-/** The kind of montage these settings ask for; a session without episodes stays in real time all the same. */
-export const getChosenMontageMode = (settings: Pick<ExportSettings, "realtime">): MontageMode =>
-  settings.realtime ? "realtime" : "episodes";
 
 /**
  * Settings as they determine the result of one session: episode cut only if the session forms episodes, audio tracks
@@ -71,7 +63,7 @@ export function getExportStatus(
     store,
     lastExport,
     settings,
-    exportFingerprint(store, sessionId, settings, sessionTranscript),
+    getExportFingerprint(store, sessionId, settings, sessionTranscript),
   );
   return {
     ...exportStatus,

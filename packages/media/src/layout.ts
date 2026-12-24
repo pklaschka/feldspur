@@ -6,7 +6,7 @@
  * in the middle the running videos (simultaneous ones side by side) with their origin, at the bottom
  * the running audio sources. Photos and diary are in the session transcript, not in the video.
  *
- * Context: “Ausgeben” (export) step. Used by `packages/media/src/montage-video.ts` (ffmpeg),
+ * Context: export of a session. Used by `packages/media/src/montage-video.ts` (ffmpeg),
  * `packages/media/src/fcpxml.ts` (Resolve edit list) and, via `@feldspur/media/layout`, by the UI for the overlays and
  * the preview (rooms “Ausgabe” and “Vorschau”).
  * Whoever changes dimensions here changes all of them at once.

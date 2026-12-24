@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectStore, type ExportSettings } from "@feldspur/core";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { compareExport, exportFingerprint, FINGERPRINT_VERSION, getSettingChanges } from "../src/export-state.ts";
+import { compareExport, getExportFingerprint, FINGERPRINT_VERSION, getSettingChanges } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { hasFFmpeg, makePhoto } from "./fixtures.ts";
 
@@ -91,7 +91,7 @@ describe.skipIf(!hasFFmpeg())("Export state across restarts", () => {
       files: ["Feldtag.docx", "Feldtag_Begleitprotokoll.csv"],
       durationMs: 1000,
       options: settings,
-      fingerprint: exportFingerprint(store, sessionId, settings),
+      fingerprint: getExportFingerprint(store, sessionId, settings),
     });
   const getStatus = (settings = SETTINGS) => compareExport(store, store.getExportRecord(sessionId)!, settings);
   /** Close and reopen the project, as on a restart of the app. */

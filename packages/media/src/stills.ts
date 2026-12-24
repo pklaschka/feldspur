@@ -2,7 +2,7 @@
  * Stills for session transcript and montage: photos scaled down, diary frames cut out.
  * Runs via ffmpeg, the originals stay untouched.
  *
- * Context: “Ausgeben” (export) step. Called by `getStill` in `packages/media/src/export.ts` for the images in the
+ * Context: export of a session. Called by `getStill` in `export-stills.ts` for the images in the
  * session transcript. For formats ffmpeg cannot handle (PDF), `getStill` asks the UI for an
  * image instead.
  */

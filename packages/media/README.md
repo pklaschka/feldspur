@@ -10,8 +10,8 @@ Einstieg: `src/index.ts`; was auch die Oberfläche braucht, hat eigene Einstiege
 `exportSession` (`src/export.ts`) schreibt den Ordner eines Einsatzes. Welcher Ordner das ist und mit welchen
 Vorgaben, entscheidet die App (`apps/desktop/src/main/export.ts`).
 
-1. **Plan** (`export-plan.ts`, `export-folder-plan.ts`, `export-names.ts`): welche Dateien, unter welchen Namen. Der
-   Raum „Ausgabe“ zeigt denselben Plan vorher an.
+1. **Plan** (`export-settings.ts`, `export-plan.ts`, `export-folder-plan.ts`, `export-names.ts`): was die Vorgaben
+   bedeuten, welche Dateien entstehen und unter welchen Namen. Der Raum „Ausgabe“ zeigt denselben Plan vorher an.
 2. **Liegen lassen** (`export-keep.ts`): Montagevideo, Dokumentvariablen und Begleitprotokoll bleiben liegen, wenn ihr
    Schlüssel (alles, was sie bestimmt) noch derselbe ist und niemand die Datei angefasst hat (Stempel aus Größe und
    Änderungszeit). Was sich nicht belegen lässt, wird neu geschrieben.
@@ -38,3 +38,9 @@ Im Ordner liegen vielleicht auch Dateien der Forschenden. Diese Regeln binden je
 - **Nie:** Dateien mit fremden Namen, das Original einer Quelle, die offene Projektdatei, Ordner anderer Einsätze und
   der frühere Ordner eines umbenannten oder umdatierten Einsatzes. Er bleibt liegen, und die App nennt ihn.
 - **Prüfen:** `verifyFolder` (`originals-copy.ts`) vergleicht einen Ordner mit seiner Prüfsummenliste und liest nur.
+
+## Viewer ansehen, ohne auszugeben
+
+`vpx --import ./scripts/raw-imports.mjs scripts/viewer-example.ts <Ordner>` schreibt den Viewer eines erfundenen
+Einsatzes samt gezeichnetem Video in einen Ordner, zum Öffnen in jedem Browser. Für Änderungen am Aussehen der
+HTML-Datei (`src/viewer/`).

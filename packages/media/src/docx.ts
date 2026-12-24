@@ -2,7 +2,7 @@
  * Session transcript as .docx for MAXQDA. Timestamps in the format #hh:mm:ss-z# (recognized in Zuri's test),
  * each line a paragraph of its own, images directly below their line.
  *
- * Context: “Ausgeben” (export) step. `exportSession` (`packages/media/src/export.ts`) calls
+ * Context: export of a session. `export-writers.ts` calls
  * `createSessionTranscriptDocx`. Content and order are already fixed (`SessionTranscript` from
  * `packages/media/src/session-transcript.ts`); only the Word file is made from it here. The viewer shows the same lines
  * (`packages/media/src/viewer/html.ts`).

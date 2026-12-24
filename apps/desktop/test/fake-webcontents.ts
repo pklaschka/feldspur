@@ -1,6 +1,6 @@
 /**
- * Test helper for the export tests (`export-*.test.ts`, `project-export.test.ts`, `project-switch.test.ts`): stands in for the window to which
- * the main process sends progress and requests.
+ * Test helper for the export tests (`export-*.test.ts`, `project-export.test.ts`, `project-switch.test.ts`): stands in
+ * for the window to which the main process sends progress and requests.
  */
 import { EventEmitter } from "node:events";
 import type { BrowserWindow, WebContents } from "electron";

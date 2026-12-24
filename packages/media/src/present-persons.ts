@@ -1,7 +1,7 @@
 /**
- * The people who were present at a session (= „Dabei waren“), as the export names them: in the LIESMICH, in the table for
- * the methods section and in the metadata (RO-Crate). Researchers enter them in the session's details; here they are
- * only read and written out, never guessed from the devices.
+ * The people who were present at a session (= „Dabei waren“), as the export names them: in the LIESMICH, in the table
+ * for the methods section and in the metadata (RO-Crate). Researchers enter them in the session's details; here they
+ * are only read and written out, never guessed from the devices.
  */
 import type { Id, Person, ProjectStore } from "@feldspur/core";
 // Subpath instead of package root: the UI loads this file too (via `dataset.ts` and `methods-table.ts`).
@@ -21,7 +21,7 @@ export function getPresentPersons(store: ProjectStore, sessionId: Id): Person[] 
 }
 
 /** What the export says of a present person: without the remark and the id of the project. */
-export function getPresentPerson(person: Person): PresentPerson {
+export function toPresentPerson(person: Person): PresentPerson {
   return { name: person.name, short: getPersonShort(person), ...(person.orcid ? { orcid: person.orcid } : {}) };
 }
 

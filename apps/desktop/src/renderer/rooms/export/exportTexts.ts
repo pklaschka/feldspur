@@ -6,6 +6,7 @@ import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { MINUTE_DURATION_MS } from "@feldspur/core/time";
 import type { ExportSettings, MontageQuality } from "../../../shared/api.ts";
+import { formatVideoHeight } from "../../i18n/index.ts";
 
 /**
  * An estimated duration in whole minutes, at least one: “1 Minute”, “20 Minuten”. The sentence around it says
@@ -31,15 +32,6 @@ export function formatTookMinutes(durationMs: number, i18n: I18n): string {
     }),
   );
 }
-
-/** The quality levels of the montage video, as the choice names them. */
-export const MONTAGE_QUALITY_TEXT = {
-  // lingui-set comment="Room “Ausgabe”, video settings: a quality level of the montage video, on its button"
-  small: msg`Klein`,
-  balanced: msg`Ausgewogen`,
-  high: msg`Hoch`,
-  // lingui-reset
-} as const satisfies Record<MontageQuality, MessageDescriptor>;
 
 /** The quality levels in the middle of a line, lower case: “720p · 25 Bilder je Sekunde · ausgewogen”. */
 const MONTAGE_QUALITY_INLINE_TEXT = {
@@ -91,9 +83,6 @@ export function formatMontageAudio(
     }),
   );
 }
-
-/** The frame height of the montage video as its name: “720p”. Not translated. */
-export const formatVideoHeight = (videoHeight: number) => `${videoHeight}p`;
 
 /**
  * The settings of the montage video as one line: “720p · 25 Bilder je Sekunde · ausgewogen · Echtzeit · Ton aller

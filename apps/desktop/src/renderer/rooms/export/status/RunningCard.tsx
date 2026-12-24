@@ -1,3 +1,4 @@
+import { isExportFileInFolder } from "@feldspur/media/export-files";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { Ref } from "react";
 import type { ExportProgress, ExportRun } from "../../../../shared/api.ts";
@@ -27,7 +28,7 @@ function RunningCount(props: { exportProgress: ExportProgress | null }) {
     );
   }
   const fileCount = exportFiles.length;
-  const fileInFolderCount = exportFiles.filter(({ state }) => state === "done" || state === "kept").length;
+  const fileInFolderCount = exportFiles.filter(isExportFileInFolder).length;
   return (
     <Plural
       comment="Room “Ausgabe”, card “Ausgabe läuft”; #: number of files of the export; {fileInFolderCount}: how many are written"

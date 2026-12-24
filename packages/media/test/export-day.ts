@@ -15,7 +15,7 @@ import {
 import { exportSession } from "../src/export.ts";
 import type { ExportOptions, ExportResult } from "../src/export-options.ts";
 import { planExportFiles } from "../src/export-plan.ts";
-import { exportFingerprint } from "../src/export-state.ts";
+import { getExportFingerprint } from "../src/export-state.ts";
 import { applyImport, scanPaths } from "../src/import.ts";
 import { toValidMontageFormat } from "../src/layout.ts";
 import type { OverlayRenderer } from "../src/montage-video.ts";
@@ -126,7 +126,7 @@ export async function exportDay(
   options: ExportOptions = {},
 ): Promise<ExportResult> {
   const lastExport = store.getExportRecord(sessionId);
-  const fingerprint = exportFingerprint(store, sessionId, settings);
+  const fingerprint = getExportFingerprint(store, sessionId, settings);
   const saveRecord = (record: {
     files: string[];
     reusableFileKeys: ReusableFileKeys;

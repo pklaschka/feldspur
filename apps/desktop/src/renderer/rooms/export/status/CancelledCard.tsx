@@ -1,3 +1,4 @@
+import { isExportFileInFolder } from "@feldspur/media/export-files";
 import { Plural, Trans } from "@lingui/react/macro";
 import type { Ref } from "react";
 import type { SessionExportOutcome } from "../../../../shared/api.ts";
@@ -20,7 +21,7 @@ export function CancelledCard(props: {
 }) {
   const { exportFiles } = props.cancelledOutcome;
   const fileCount = exportFiles.length;
-  const writtenFileCount = exportFiles.filter(({ state }) => state === "done" || state === "kept").length;
+  const writtenFileCount = exportFiles.filter(isExportFileInFolder).length;
   const includesVideo = exportFiles.some(({ kind }) => kind === "montageVideo");
   return (
     <StatusCard

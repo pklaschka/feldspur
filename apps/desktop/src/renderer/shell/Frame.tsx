@@ -26,9 +26,9 @@ const MAIN_AREA_ID = "shell-main";
 /**
  * The frame around every page of an open project: the bar on the left with the project and its sessions (`Rail`), the
  * handle that resizes it, and next to it the page the address names. It also holds what belongs to the whole project
- * window: the skip link “Zum Inhalt springen”, the message when an export of all sessions has ended, undo and redo, the search (Ctrl+K), the session dialogs and the changes
- * the project file did not take, which each page shows in its band „Nicht gespeichert“. It remembers the last place
- * per project, so reopening the project leads back there.
+ * window: the skip link “Zum Inhalt springen”, the message when an export of all sessions has ended, undo and redo, the
+ * search (Ctrl+K), the session dialogs and the changes the project file did not take, which each page shows in its band
+ * „Nicht gespeichert“. It remembers the last place per project, so reopening the project leads back there.
  */
 export function Frame(props: { project: ProjectInfo; children: ReactNode }) {
   const { t } = useLingui();

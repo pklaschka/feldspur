@@ -5,9 +5,9 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { toPlainTimeString } from "@feldspur/core/time";
 import type { ExportSettings, MontagePosition, SessionExportOverview } from "../../../shared/api.ts";
-import { formatBytes, formatDurationShort } from "../../i18n/index.ts";
+import { formatBytes, formatDurationShort, formatVideoHeight, VIEWER_NEEDS_VIDEO_TEXT } from "../../i18n/index.ts";
 import { LinkButton } from "../../ui/index.ts";
-import { formatEstimatedMinutes, formatVideoHeight } from "./exportTexts.ts";
+import { formatEstimatedMinutes } from "./exportTexts.ts";
 import styles from "./ExportFilePurpose.module.css";
 
 /** “für MAXQDA, 412 Zeilen mit Zeitmarken”: what the session transcript is for, with its number of lines. */
@@ -96,13 +96,10 @@ export function MontageVideoPurpose(props: {
  * “Beides ausgeben” that chooses both.
  */
 export function ViewerNeedsVideoNote(props: { onChooseBoth: () => void; isDisabled: boolean }) {
+  const { t } = useLingui();
   return (
     <span className={styles.exportFilePurpose}>
-      <strong>
-        <Trans comment="Room “Ausgabe”, row of the viewer while the montage video is not chosen">
-          Der Viewer braucht das Montagevideo.
-        </Trans>
-      </strong>{" "}
+      <strong>{t(VIEWER_NEEDS_VIDEO_TEXT)}</strong>{" "}
       <LinkButton onClick={props.onChooseBoth} disabled={props.isDisabled}>
         <Trans comment="Room “Ausgabe”, row of the viewer: link that chooses montage video and viewer">
           Beides ausgeben

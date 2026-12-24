@@ -6,6 +6,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ProjectStore } from "@feldspur/core";
 import { restoreFromWire } from "@feldspur/core/errors";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { IPC, type IpcReply } from "../src/shared/api.ts";
@@ -41,6 +42,28 @@ const call = async (channel: string, ...args: unknown[]): Promise<unknown> => {
   if (reply.ok) return reply.value;
   throw restoreFromWire(reply.error);
 };
+
+describe("a project file from an older version that may only be read", () => {
+  it("says so on opening, and the open project stays open", () => {
+    // Given: an open project, and another file SQLite refuses to update
+    const openPath = requireStore().path;
+    const otherPath = join(dir, "Schreibgeschuetzt.feldspur");
+    ProjectStore.create(otherPath, { name: "Alt" }).close();
+    const refusal = Object.assign(new Error("attempt to write a readonly database"), { code: "SQLITE_READONLY" });
+    const openMock = vi.spyOn(ProjectStore, "open").mockImplementationOnce(() => {
+      throw refusal;
+    });
+    // When, Then
+    expect(() => openStore(otherPath, { create: false })).toThrow(
+      expect.objectContaining({
+        code: "main/state.cannotOpen",
+        params: { file: "Schreibgeschuetzt.feldspur", problem: "readOnly" },
+      }),
+    );
+    expect(requireStore().path).toBe(openPath);
+    openMock.mockRestore();
+  });
+});
 
 let projectCount = 0;
 let projectPath = "";

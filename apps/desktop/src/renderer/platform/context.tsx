@@ -18,8 +18,8 @@ const PlatformContext = createContext<Platform | null>(null);
 
 /**
  * Provides `Platform` and the TanStack Query cache to everything below, and keeps the cache in step with what the main
- * process says without being asked (the collecting run, the audio analysis, the file check, “Alle Dateien messen”, the running export, the check of an
- * export folder).
+ * process says without being asked (the collecting run, the audio analysis, the file check, “Alle Dateien messen”, the
+ * running export, the check of an export folder).
  */
 export function PlatformProvider(props: { platform: Platform; queryClient: QueryClient; children: ReactNode }) {
   const { platform, queryClient } = props;

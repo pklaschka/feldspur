@@ -10,11 +10,12 @@ import type { ReusableFileKeys } from "@feldspur/core";
 import { createBugError } from "@feldspur/core/errors";
 import {
   getExportFileKind,
+  isExportFileInFolder,
   type ExportFileKind,
   type ExportFileProgress,
   type ExportFileState,
 } from "./export-files.ts";
-import { getFileStampText, type ExportFolderState } from "./export-keep.ts";
+import { getFileStampText, getSizeBytesFromStamp, type ExportFolderState } from "./export-keep.ts";
 import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
 import type { ExportNames } from "./export-plan.ts";
 import { getOutPath, writeViaPartFile } from "./export-write.ts";
@@ -33,7 +34,7 @@ export interface ExportFolderOptions {
   signal: AbortSignal | undefined;
 }
 
-/** Whether a kind of file has a key under which it can stay in the folder. */
+/** Whether a kind of file has a key under which it can be kept in the folder. */
 const hasKey = (kind: ExportFileKind | null, keys: ReusableFileKeys): kind is keyof ReusableFileKeys =>
   kind !== null && kind in keys;
 
@@ -90,7 +91,7 @@ export class ExportFolder {
         kind,
         name: EXPORT_FILE_NAME_BY_KIND[kind](this.#options.exportNames.base),
         state,
-        sizeBytes: state === "done" || state === "kept" ? this.#getSizeBytes(kind) : null,
+        sizeBytes: isExportFileInFolder({ state }) ? this.#getSizeBytes(kind) : null,
       })),
     );
   }
@@ -98,10 +99,11 @@ export class ExportFolder {
   /** Size of the finished files of a kind, from the stamps they were noted with. */
   #getSizeBytes(kind: ExportFileKind): number | null {
     const sizes = (this.#finishedNamesByKind.get(kind) ?? []).map((fileName) =>
-      // “size:mtime”, or “missing”.
-      Number.parseInt(this.#stampByFileName.get(fileName) ?? "", 10),
+      getSizeBytesFromStamp(this.#stampByFileName.get(fileName)),
     );
-    return sizes.length > 0 && sizes.every(Number.isFinite) ? sizes.reduce((sum, bytes) => sum + bytes, 0) : null;
+    const knownSizes = sizes.filter((sizeBytes) => sizeBytes !== null);
+    if (sizes.length === 0 || knownSizes.length < sizes.length) return null;
+    return knownSizes.reduce((byteSum, sizeBytes) => byteSum + sizeBytes, 0);
   }
 
   /** The export begins to create a kind of file. */
@@ -120,7 +122,7 @@ export class ExportFolder {
     fileNames: readonly string[] = this.#options.exportNames.fileNamesByKind.get(kind) ?? [],
   ): void {
     this.#finishedNamesByKind.set(kind, fileNames);
-    // A file that stays keeps the stamp it was recognized by; a new one would vouch for a change made just now.
+    // A kept file has the stamp it was recognized by; a new one would vouch for a change made just now.
     for (const fileName of fileNames)
       if (state === "done" || !this.#stampByFileName.has(fileName))
         this.#stampByFileName.set(fileName, getFileStampText(this.getPath(fileName)));

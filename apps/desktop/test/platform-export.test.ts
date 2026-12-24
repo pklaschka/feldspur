@@ -188,7 +188,7 @@ describe("the running export in the cache", () => {
     setProjectExportOutcome(client, await platform.exportProject({ sessionIds: ["s1"] }));
     // Then
     expect(client.getQueryData(queries.sessionExportOutcome.queryKey)).toBeNull();
-    expect(client.getQueryData(queries.projectExportOutcome.queryKey)).toMatchObject({ complete: true });
+    expect(client.getQueryData(queries.projectExportOutcome.queryKey)).toMatchObject({ isComplete: true });
   });
 
   it("tells a started export and a started folder check apart", () => {

@@ -1,7 +1,17 @@
-/** One group of the page “Vorgaben für die Ausgabe”: its heading in small capitals and what belongs to it. */
+/**
+ * One group of the page “Vorgaben für die Ausgabe”: its heading in small capitals and what belongs to it, and what the
+ * fields of every group get.
+ */
 import { useId, type ReactNode } from "react";
+import type { ProjectExportDefaults } from "../../shared/api.ts";
 import { Caption, cx } from "../ui/index.ts";
 import styles from "./ProjectExportDefaultsGroup.module.css";
+
+/** What the fields of a group get: the defaults and the call that changes some of them. */
+export interface ProjectExportDefaultsFieldsProps {
+  projectExportDefaults: ProjectExportDefaults;
+  onChange: (patch: Partial<ProjectExportDefaults>) => void;
+}
 
 /**
  * A named group of settings.

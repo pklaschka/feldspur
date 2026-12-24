@@ -134,9 +134,9 @@ function addSessionFolders(
 }
 
 /**
- * Metadata of the project folder (issue #209): the folder is the dataset with the project's details, each
- * session folder a part (`Dataset`) with montage ID, day of export, who was present and its files. If the session folder holds its own
- * metadata, it is marked as an RO-Crate of its own (`conformsTo`, `subjectOf`); sources, devices and checksums
+ * Metadata of the project folder (issue #209): the folder is the dataset with the project's details, each session
+ * folder a part (`Dataset`) with montage ID, day of export, who was present and its files. If the session folder holds
+ * its own metadata, it is marked as an RO-Crate of its own (`conformsTo`, `subjectOf`); sources, devices and checksums
  * are then there and are not repeated here. Copies of the originals are listed individually only by the session folder.
  */
 export function createProjectRoCrateJson(

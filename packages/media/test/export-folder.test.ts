@@ -112,10 +112,10 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // Then: the folder holds exactly these files, all as the checksum list says
     expect(findPartFiles(day.outDir)).toEqual([]);
     expect(await verifyFolder(day.outDir)).toMatchObject({
-      ok: result.files.length - 1,
-      missing: [],
-      changed: [],
-      extra: [],
+      unchangedFileCount: result.files.length - 1,
+      missingFileNames: [],
+      changedFileNames: [],
+      unlistedFileNames: [],
     });
     // Then: the copy of the project file can be opened
     const copy = ProjectStore.open(join(day.outDir, "Test.feldspur"));
@@ -357,7 +357,11 @@ describe.skipIf(!hasFFmpeg())("The folder of an export", () => {
     // Then: the copy is right again, and the list holds
     expect(readFileSync(copyPath)).toEqual(content);
     expect(states.originals).toBe("done");
-    expect(await verifyFolder(day.outDir)).toMatchObject({ missing: [], changed: [], extra: [] });
+    expect(await verifyFolder(day.outDir)).toMatchObject({
+      missingFileNames: [],
+      changedFileNames: [],
+      unlistedFileNames: [],
+    });
     // When: nothing changed, then the copies stay
     await exportDay(day, settings, { onFiles: noteStates });
     expect(states.originals).toBe("kept");

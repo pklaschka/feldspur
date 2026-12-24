@@ -144,6 +144,7 @@ describe("details for development", () => {
   it.each`
     problemValues                                                       | hint
     ${{ problem: "truncated", sizeBytes: 100, expectedSizeBytes: 200 }} | ${"Die Datei ist unvollständig. Vermutlich wurde eine Kopie oder Übertragung abgebrochen."}
+    ${{ problem: "readOnly" }}                                          | ${"Die Datei oder ihr Ordner ist schreibgeschützt. Heb den Schreibschutz auf und versuch es dann erneut."}
     ${{ problem: "newerVersion" }}                                      | ${"Die Projektdatei stammt aus einer neueren Feldspur-Version."}
   `(
     "word the problem of a project file the main process names as $problemValues.problem",

@@ -119,8 +119,8 @@ function askRenderer<T>(
 }
 
 /**
- * Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). A page that is loaded anew meanwhile is asked
- * again: an export without montage video goes on through a reload and must not lose a picture to it.
+ * Has the UI draw an image section as JPEG (ffmpeg cannot read PDF pages). A page that is loaded anew meanwhile is
+ * asked again: an export without montage video goes on through a reload and must not lose a picture to it.
  */
 export function askRendererForStills(webContents: WebContents, signal: AbortSignal) {
   const askForStill = (source: { fileName: string }, imageRef: ImageRef, timeoutDurationMs?: number) =>
@@ -160,9 +160,9 @@ export function registerOverlayBridge(): void {
 }
 
 /**
- * Has the UI draw the overlays, in chunks so the IPC messages stay small. Once the page has gone away, the montage video
- * ends with `surfaceGone`, also if nothing was asked of it at that moment: a page that has just been loaded anew may not
- * listen yet, and the request would wait for nothing.
+ * Has the UI draw the overlays, in chunks so the IPC messages stay small. Once the page has gone away, the montage
+ * video ends with `surfaceGone`, also if nothing was asked of it at that moment: a page that has just been loaded anew
+ * may not listen yet, and the request would wait for nothing.
  */
 export function askRendererForOverlays(webContents: WebContents, signal: AbortSignal): OverlayRenderer {
   const askForChunk = (overlayHeader: OverlayHeader, frames: OverlayFrame[], format: MontageFormat) =>

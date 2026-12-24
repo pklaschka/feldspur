@@ -27,6 +27,10 @@ const EXPORT_STATE_TEXT = {
   }),
 } as const satisfies Record<ProjectExportState, MessageDescriptor>;
 
+/** Whether a session has something new to write, so that it can be chosen and is from the start. */
+export const isSessionChoosable = ({ exportState }: ProjectExportOverviewSession): boolean =>
+  exportState === "never" || exportState === "stale";
+
 /**
  * The row of a session. One whose export is current cannot be chosen, since nothing would be written; one without
  * material is locked.
@@ -42,14 +46,13 @@ export function ProjectExportSessionRow(props: {
   const { i18n } = useLingui();
   const { title, plainDateString, exportState, sizeBytes } = props.session;
   const { openWorkCount } = props;
-  const isWritten = exportState === "never" || exportState === "stale";
   return (
     <li className={styles.projectExportSessionRow}>
       <Checkbox
         className={styles.choice}
         checked={props.isChosen}
         disabled={exportState === "current"}
-        locked={exportState === "empty" ? "off" : undefined}
+        locked={exportState === "empty"}
         onChange={props.onChosenChange}
       >
         <strong className={styles.title}>
@@ -71,7 +74,7 @@ export function ProjectExportSessionRow(props: {
         </span>
       </Checkbox>
       <span className={styles.size}>
-        {isWritten && sizeBytes !== null ? formatExportSize(sizeBytes, i18n.locale) : "–"}
+        {isSessionChoosable(props.session) && sizeBytes !== null ? formatExportSize(sizeBytes, i18n.locale) : "–"}
       </span>
     </li>
   );
