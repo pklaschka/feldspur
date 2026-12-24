@@ -135,7 +135,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
         settings: SETTINGS,
         sessionIds: [otherSessionId],
       });
-    expect(await exportOther()).toMatchObject({ complete: true });
+    expect(await exportOther()).toMatchObject({ isComplete: true });
     const readmeHtml = readFileSync(join(out, "LIESMICH.html"), "utf8");
     // When
     const outcome = await exportAll();
@@ -152,7 +152,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
       dir: join(out, "2026-09-14_Wochenmarkt (2)"),
     });
     expect(readFileSync(join(out, "LIESMICH.html"), "utf8")).toBe(readmeHtml);
-    expect(await exportOther()).toMatchObject({ complete: true });
+    expect(await exportOther()).toMatchObject({ isComplete: true });
     otherStore.close();
   });
 

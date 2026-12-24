@@ -130,6 +130,10 @@ describe.skipIf(!hasFFmpeg())("Viewer next to the montage video", () => {
       ...getDeviceTracks(titles).map((deviceTrack) => deviceTrack.title),
     ]);
     expect(info.trackCount).toBe(info.audio.length + 1);
+    // And: the comment names the montage the video belongs to
+    expect(info.comment).toMatch(
+      new RegExp(`^Feldspur-Montage, Montage-ID ${titles.header.montageVideoId}\\. Quellen: `),
+    );
     for (const mp4Track of info.audio) {
       expect(mp4Track.codec).toBe("mp4a.40.2");
       expect(mp4Track.sampleRate).toBe(48_000);

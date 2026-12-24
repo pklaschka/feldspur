@@ -1953,8 +1953,6 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
     getElement("track-control-chosen-file").textContent = got;
     getElement("track-control-error").hidden = false;
   }
-  getElement("track-control-expected-file").textContent =
-    `${viewerData.mediaFile} · ${formatVideoTime(DURATION_SECONDS)} · ${viewerData.audio.length} Tonspuren`;
   getElement("track-control-found").textContent =
     `${viewerData.audio.length} Tonspuren gefunden: ${viewerData.audio.join(", ")}.`;
 
@@ -1984,9 +1982,50 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
 
   /**
-   * Access: checks whether `file` is the expected montage video (number of audio tracks, duration) and whether the
-   * browser can
-   * decode the audio, and then grants the individual tracks. `quiet`: without messages in the wizard (when
+   * The montage ID (its two blocks for the video) a montage video names in its comment (`formatChapterFile`); null for a
+   * montage video from before it did, undefined for a file that says nothing about it (re-encoded elsewhere).
+   */
+  function findMontageVideoId({ comment }: Mp4AudioInfo): string | null | undefined {
+    const montageComment = /^Feldspur-Montage(?:, Montage-ID (FS-\w+-\w+))?/.exec(comment);
+    return montageComment ? (montageComment[1] ?? null) : undefined;
+  }
+
+  /**
+   * Whether this is the montage video the page belongs to. Length and number of audio tracks alone do not tell: another
+   * session can have the same, and its sound would then play to this picture.
+   */
+  function isExpectedVideo(info: Mp4AudioInfo): boolean {
+    const montageVideoId = findMontageVideoId(info);
+    return (
+      (montageVideoId === undefined || montageVideoId === videoKey) &&
+      info.audio.length === viewerData.audio.length &&
+      Math.abs(info.durationSeconds - DURATION_SECONDS) <= 2
+    );
+  }
+
+  /** What the wizard says about a video, so that chosen and expected one can be compared. */
+  const formatVideoFacts = (
+    fileName: string,
+    durationSeconds: number,
+    audioTrackCount: number,
+    montageVideoId: string | null | undefined,
+  ) =>
+    [
+      fileName,
+      formatVideoTime(durationSeconds),
+      `${audioTrackCount} Tonspuren`,
+      ...(montageVideoId ? [`Montage-ID ${montageVideoId}`] : []),
+    ].join(" · ");
+  getElement("track-control-expected-file").textContent = formatVideoFacts(
+    viewerData.mediaFile,
+    DURATION_SECONDS,
+    viewerData.audio.length,
+    videoKey,
+  );
+
+  /**
+   * Access: checks whether `file` is the expected montage video (`isExpectedVideo`) and whether the browser can decode
+   * the audio, and then grants the individual tracks. `quiet`: without messages in the wizard (when
    * recognizing it again after loading). `handle` is remembered for next time, if present.
    */
   async function grantTracks(file: File, handle: FileSystemFileHandle | null, quiet = false): Promise<boolean> {
@@ -2002,15 +2041,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       info = null;
     }
     getElement("track-control-wait").hidden = true;
-    if (
-      !info ||
-      info.audio.length !== viewerData.audio.length ||
-      Math.abs(info.durationSeconds - DURATION_SECONDS) > 2
-    ) {
+    if (!info || !isExpectedVideo(info)) {
       if (!quiet)
         showTrackControlError(
           "Das ist ein anderes Video.",
-          `${file.name} · ${info ? `${formatVideoTime(info.durationSeconds)} · ${info.audio.length} Tonspuren` : "kein MP4-Video"}`,
+          info
+            ? formatVideoFacts(file.name, info.durationSeconds, info.audio.length, findMontageVideoId(info))
+            : `${file.name} · kein MP4-Video`,
         );
       return false;
     }

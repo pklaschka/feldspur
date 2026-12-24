@@ -42,12 +42,14 @@ export interface Mp4AudioTrack {
   durations: Float64Array;
 }
 
-/** Result of `readMp4Audio`. The viewer compares duration and number of audio tracks with what it expects. */
+/** Result of `readMp4Audio`. The viewer compares comment, duration and number of audio tracks with what it expects. */
 export interface Mp4AudioInfo {
   /** Length of the movie in seconds (from mvhd). */
   durationSeconds: number;
   /** Total number of tracks (image and audio). */
   trackCount: number;
+  /** The comment of the file (`formatChapterFile` writes the montage ID into it); empty if it has none. */
+  comment: string;
   audio: Mp4AudioTrack[];
 }
 
@@ -131,6 +133,11 @@ export async function readMp4Audio(
     durationSeconds =
       (version === 1 ? readUint64(moovBytes, mvhdStart + 24) : readUint32(moovBytes, mvhdStart + 16)) / movieScale;
   }
+
+  // Comment: udta → meta (4 bytes version before its boxes) → ilst → ©cmt → data (8 bytes type and language, then text).
+  const meta = findBox(moovBytes, 0, moovBytes.length, ["udta", "meta"]);
+  const commentData = meta && findBox(moovBytes, meta[0] + 4, meta[1], ["ilst", "\u00a9cmt", "data"]);
+  const comment = commentData ? new TextDecoder().decode(moovBytes.subarray(commentData[0] + 8, commentData[1])) : "";
 
   const traks = topBoxes.filter((topBox) => topBox[0] === "trak");
   const audio: Mp4AudioTrack[] = [];
@@ -312,5 +319,5 @@ export async function readMp4Audio(
       durations,
     });
   }
-  return { durationSeconds, trackCount: traks.length, audio };
+  return { durationSeconds, trackCount: traks.length, comment, audio };
 }

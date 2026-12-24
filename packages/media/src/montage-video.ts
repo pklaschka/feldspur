@@ -846,14 +846,17 @@ async function isFilePresent(path: string): Promise<boolean> {
   }
 }
 
-/** Chapters per episode and card (only with episodes), plus title and origin as metadata. */
+/**
+ * Chapters per episode and card (only with episodes), plus title and origin as metadata. By the montage ID in the
+ * comment the HTML file recognizes its video (`grantTracks` in `viewer/runtime.ts`).
+ */
 export function formatChapterFile(sessionTranscript: SessionTranscript): string {
   const escapeChapterText = (text: string) => text.replace(/[=;#\\\n]/g, (character) => `\\${character}`);
   const header = sessionTranscript.header;
   const lines = [
     ";FFMETADATA1",
     `title=${escapeChapterText(`${header.title} ${header.date}`)}`,
-    `comment=${escapeChapterText(`Feldspur-Montage. Quellen: ${header.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
+    `comment=${escapeChapterText(`Feldspur-Montage, Montage-ID ${header.montageVideoId}. Quellen: ${header.sources.join(", ")}. Zeitmarken im Einsatztranskript beziehen sich auf dieses Video.`)}`,
     `date=${escapeChapterText(header.date)}`,
   ];
   for (const segment of sessionTranscript.episodes ? getSessionSegments(sessionTranscript.plan) : []) {
