@@ -167,10 +167,9 @@ ${notes}
 | --- | --- |
 | Windows | \`Feldspur-${version}-win-x64.exe\` (Installer) |
 | macOS (Apple-Chip) | \`Feldspur-${version}-mac-arm64.dmg\` |
-| macOS (Intel) | \`Feldspur-${version}-mac-x64.dmg\` |
 | Linux | \`Feldspur-${version}-linux-x86_64.AppImage\` oder \`.tar.gz\` |
 
-Die Pakete sind noch nicht signiert: macOS fragt beim ersten Start nach („Rechtsklick → Öffnen“), Windows zeigt
+Für Macs mit Intel-Prozessor gibt es kein Paket. Die Pakete sind noch nicht signiert: macOS fragt beim ersten Start nach („Rechtsklick → Öffnen“), Windows zeigt
 eine SmartScreen-Warnung. Prüfsummen stehen in \`SHA256SUMS.txt\`. Liegt ein \`Feldspur-Handbuch-*.pdf\` bei, ist
 es das Handbuch zu genau dieser Version; die Fassung \`…-Druck.pdf\` hat 3 mm Beschnitt für die Druckerei.
 
