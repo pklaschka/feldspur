@@ -225,7 +225,7 @@ export function getOutputTable(sessions: MethodsNumbers[]): MethodsTable {
       rows.push(["", "Montagevideo", ".mp4", `${far || formatHms(output.durationMs)}, ${output.montageModeLabel}`, ""]);
   }
   return {
-    caption: "Ausgabe: Einsatztranskript und Montagevideo je Einsatz",
+    caption: `Ausgabe: Einsatztranskript und Montagevideo${sessions.length === 1 ? "" : " je Einsatz"}`,
     head: ["Einsatz", "Ausgabe", "Datei", "Umfang", "Montage-ID"],
     rows,
     footnotes: [],

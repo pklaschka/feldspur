@@ -140,4 +140,31 @@ describe("Companion log", () => {
       ),
     );
   });
+
+  it("says durations with hours, and corrections and gains with a word first, so that no cell needs an apostrophe", () => {
+    // Given: a recording of the reference device, and one of a camera whose clock is 2:47 slow
+    const reference = addSource("audio", recorderId, { durationMs: 600_000 });
+    addTime(reference, getPlainDateTimeMsAt(10));
+    store.updateDevice(cameraId, { clockOffsetMs: -167_000, offsetBasis: "manual" });
+    const late = addSource("video", cameraId, { durationMs: 60_000 });
+    addTime(late, getPlainDateTimeMsAt(10));
+    const appliedVolumes = new Map([
+      [reference.id, { gainDb: 1.1, isCompressed: true }],
+      [late.id, { gainDb: -2, isCompressed: false }],
+    ]);
+    // Then
+    expect(getColumn("Unsicherheit (h:mm:ss)")[reference.label]).toBe("± 0:00:01");
+    expect(getColumn("Im Montagevideo ab (h:mm:ss)")).toEqual({
+      [reference.label]: "0:00:00",
+      [late.label]: "0:02:47",
+    });
+    expect(getColumn("Uhrkorrektur (h:mm:ss)")).toEqual({ [reference.label]: "", [late.label]: "um +0:02:47" });
+    expect(getColumn("Lautstärke im Montagevideo", { appliedVolumes })).toEqual({
+      [reference.label]: "Anhebung 1,1 dB, Kompressor",
+      [late.label]: "Absenkung 2,0 dB",
+    });
+    expect(formatCompanionLogCsv(store, createSessionTranscript(store, sessionId), { appliedVolumes })).not.toContain(
+      "'",
+    );
+  });
 });

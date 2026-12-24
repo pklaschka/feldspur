@@ -4,7 +4,6 @@
  * `export-state.ts` hashes it.
  */
 import {
-  formatDuration,
   toPlainTimeString,
   type AppliedVolume,
   type DiaryEntry,
@@ -17,6 +16,7 @@ import { formatAppliedVolumeText } from "./analyze.ts";
 import { formatExcelCsv } from "./csv.ts";
 import type { FileState } from "./integrity.ts";
 import { getOpenPointTexts } from "./open-points.ts";
+import { formatHms } from "./methods-table.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /** The kind of one file, in words; the methods section (`methods-table.ts`) names the kinds of many. */
@@ -62,11 +62,11 @@ const COLUMN_NAMES = [
   "Person",
   "Beginn (Uhrzeit)",
   "Ende (Uhrzeit)",
-  "Unsicherheit",
+  "Unsicherheit (h:mm:ss)",
   "Zeit stammt aus",
-  "Uhrkorrektur",
+  "Uhrkorrektur (h:mm:ss)",
   EXPORT_STATE_COLUMNS.openPoints,
-  "Im Montagevideo ab",
+  "Im Montagevideo ab (h:mm:ss)",
   "Teil von",
   "setzt fort",
   "Lautstärke im Montagevideo",
@@ -127,6 +127,10 @@ function formatTimeOrigin(source: Source, sessionTranscript: SessionTranscript):
   return `Kontext, bewusst ohne Uhrzeit${restingPlace}`;
 }
 
+/** “um +0:02:47”, as the table for the methods section says it. It begins with a word: “+…” would be a formula to Excel. */
+const formatDeviceCorrection = (deviceCorrectionMs: number): string =>
+  `um ${deviceCorrectionMs < 0 ? "−" : "+"}${formatHms(Math.abs(deviceCorrectionMs))}`;
+
 /** The companion log as a table: a header row, then one row per source in the order of `input.sources`. */
 function getCompanionLogTable(
   store: ProjectStore,
@@ -157,11 +161,11 @@ function getCompanionLogTable(
       placement && placement.endPlainDateTimeMs !== placement.startPlainDateTimeMs
         ? toPlainTimeString(placement.endPlainDateTimeMs)
         : "",
-      placement ? `± ${formatDuration(placement.uncertaintyMs)}` : "",
+      placement ? `± ${formatHms(placement.uncertaintyMs)}` : "",
       formatTimeOrigin(source, sessionTranscript),
-      placement && placement.deviceCorrectionMs ? formatDuration(placement.deviceCorrectionMs, { sign: true }) : "",
+      placement && placement.deviceCorrectionMs ? formatDeviceCorrection(placement.deviceCorrectionMs) : "",
       openPointTexts.get(source.id) ?? "",
-      montageStartMs === null ? "" : formatDuration(montageStartMs),
+      montageStartMs === null ? "" : formatHms(montageStartMs),
       source.mainImageId ? (sourceLabels.get(source.mainImageId) ?? "") : "",
       source.continuesSourceId ? (sourceLabels.get(source.continuesSourceId) ?? "") : "",
       source.kind === "audio" || source.kind === "video" ? formatAppliedVolumeText(appliedVolumes.get(source.id)) : "",

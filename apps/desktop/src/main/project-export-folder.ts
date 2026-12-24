@@ -18,6 +18,7 @@ import {
   PROJECT_README_MARK,
   getExportSessionIds,
   getMethodsSummary,
+  getMontageFormat,
   isSamePath,
   getProjectDataset,
   getProjectFileName,
@@ -152,6 +153,7 @@ export function getExportInFolder(
           marks: methodsSummary.marks,
           exportedAt: lastExport.exportedAt,
           files: lastExport.files,
+          montageFormat: getMontageFormat(lastExport.options),
         }
       : null,
   };

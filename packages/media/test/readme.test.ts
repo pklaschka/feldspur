@@ -63,7 +63,7 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the session's export folder", () => {
     expect(text).toContain('<p class="cap" id="eingang">Eingang: Aufzeichnungen aus einem Einsatz (14.09.2026)</p>');
     expect(text).toContain('<td class="nw">Fotos</td>');
     expect(text).toContain('<td class="nw">Dateiname</td>');
-    expect(text).toContain('<p class="cap" id="ausgabe">Ausgabe: Einsatztranskript und Montagevideo je Einsatz</p>');
+    expect(text).toContain('<p class="cap" id="ausgabe">Ausgabe: Einsatztranskript und Montagevideo</p>');
     expect(text).toContain(`<td class="nw">${createTestSessionTranscript().header.montageId}</td>`);
     expect(text).toContain("https://purl.archive.org/feldspur#sec-methodenteil");
   });
@@ -81,13 +81,21 @@ describe.skipIf(!hasFFmpeg())("LIESMICH in the session's export folder", () => {
   it("names resolution and frame rate after the montage video", () => {
     const formatReadme = (format?: MontageFormat) =>
       formatReadmeHtml(createTestSessionTranscript(), { files: ["Feldtag.mp4", "Feldtag.docx"], video: true, format });
-    expect(formatReadme()).toMatch(/<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<]*\(1280 × 720, 25 Bilder\/s\)<\/dd>/);
+    expect(formatReadme({ height: 720, fps: 25, quality: "balanced" })).toMatch(
+      /<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<]*\(1280 × 720, 25 Bilder\/s\)<\/dd>/,
+    );
+    // Not known is not guessed.
+    expect(formatReadme()).toMatch(/<dt>Feldtag\.mp4<\/dt><dd>Montagevideo:[^<(]*<\/dd>/);
     expect(formatReadme({ height: 360, fps: 10, quality: "balanced" })).toContain("(640 × 360, 10 Bilder/s)</dd>");
     // Only another quality than the balanced one is worth a word.
     expect(formatReadme({ height: 360, fps: 10, quality: "high" })).toContain(
       "(640 × 360, 10 Bilder/s, Qualität hoch)</dd>",
     );
     expect(formatReadme({ height: 360, fps: 10, quality: "small" })).toContain("Bilder/s, Qualität klein)</dd>");
+  });
+
+  it("explains the kind of montage once", () => {
+    expect(formatHtml(true).match(/„Echtzeit“ heißt: ungeschnitten, so lang wie der Einsatz\./g)).toHaveLength(1);
   });
 
   it("names the software only if the app provides it", () => {

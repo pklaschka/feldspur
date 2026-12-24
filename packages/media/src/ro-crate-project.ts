@@ -12,6 +12,7 @@ import {
   README_NAME,
   RO_CRATE_NAME,
 } from "./dataset.ts";
+import { formatGermanDate } from "./methods-table.ts";
 import type { ProjectFolder } from "./project-folder.ts";
 import type { RoCrateOptions } from "./ro-crate.ts";
 import {
@@ -104,7 +105,7 @@ function addSessionFolders(
       .map((file) => {
         // The session folder's metadata is JSON-LD: that way a program recognizes where its description is.
         const type = file === RO_CRATE_NAME ? "application/ld+json" : findMediaType(file);
-        const role = getFileRole(file);
+        const role = getFileRole(file, session.montageFormat);
         return add({
           "@id": dir + toCrateId(file),
           "@type": "File",
@@ -116,7 +117,7 @@ function addSessionFolders(
     return add({
       "@id": dir,
       "@type": "Dataset",
-      name: `${numbers.title} · ${numbers.date}`,
+      name: `${numbers.title} · ${formatGermanDate(numbers.date)}`,
       description: `Ausgabe des Einsatzes, Montage-ID ${numbers.output.montageId} (${numbers.output.montageModeLabel})`,
       identifier: numbers.output.montageId,
       datePublished: session.exportedAt,
@@ -155,7 +156,7 @@ export function createProjectRoCrateJson(
     "@id": README_NAME,
     "@type": "File",
     name: README_NAME,
-    description: "LIESMICH des Projektordners: Einsätze, Feldkalender und Tabellen für den Methodenteil",
+    description: "LIESMICH des Ausgabeordners: Einsätze, Feldkalender und Tabellen für den Methodenteil",
     encodingFormat: "text/html",
   });
   const folders = addSessionFolders(folder, placeRef, crateGraph);
@@ -165,7 +166,7 @@ export function createProjectRoCrateJson(
           "@id": toCrateId(folder.projectFile),
           "@type": "File",
           name: folder.projectFile,
-          description: `${getFileRole(folder.projectFile)}; eine Kopie für alle Einsätze dieses Ordners`,
+          description: `${getFileRole(folder.projectFile, undefined)}; eine Kopie für alle Einsätze dieses Ordners`,
         }),
       ]
     : [];
@@ -175,7 +176,7 @@ export function createProjectRoCrateJson(
   add({
     "@id": "#ausgabe",
     "@type": "CreateAction",
-    name: "Ausgabe des Projektordners mit Feldspur",
+    name: "Ausgabe aller Einsätze mit Feldspur",
     instrument: software,
     endTime: options.exportedAt,
     result: [readme, ...project, ...folders],

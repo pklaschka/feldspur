@@ -49,6 +49,7 @@ const createSession = (dayNumber: number, patch: Partial<ProjectFolderSession> =
     },
   ],
   exportedAt: "2026-09-20T08:00:00.000Z",
+  montageFormat: { height: 360, fps: 25, quality: "balanced" },
   files: [`Feldtag_${dayNumber}.docx`, `Feldtag_${dayNumber}.mp4`, "LIESMICH.html", "manifest-sha256.txt"],
   ...patch,
 });
@@ -79,7 +80,7 @@ describe("Project folder LIESMICH", () => {
     expect(html).toContain('<a href="2026-09-14_Markt%201/LIESMICH.html">2026-09-14_Markt 1/</a>');
   });
 
-  it("says per session who was present, with short labels, and leaves the column out if nobody is entered", () => {
+  it("says per session who was present, with full names, and leaves the column out if nobody is entered", () => {
     expect(formatProjectReadmeHtml(createProjectFolder())).not.toContain("Dabei waren");
     // Given: two people on the first day, nobody entered on the second
     const html = formatProjectReadmeHtml(
@@ -97,7 +98,7 @@ describe("Project folder LIESMICH", () => {
     expect(html).toContain(
       '<th scope="col">Ordner</th><th scope="col">Dabei waren</th><th scope="col">Montage-ID</th>',
     );
-    expect(html).toContain('Markt 1/</a></td><td>TA, T&lt;B</td><td class="nw">');
+    expect(html).toContain('Markt 1/</a></td><td>Testperson A (TA), Testperson B (T&lt;B)</td><td class="nw">');
     expect(html).toContain('Markt 2/</a></td><td>–</td><td class="nw">');
     // And: the table for the methods section says it below the input
     expect(html).toContain('<p class="note">Im Feld dabei: 14.09.: TA, T&lt;B</p>');
@@ -110,6 +111,32 @@ describe("Project folder LIESMICH", () => {
     expect(html).toContain("<svg ");
     expect(html).toContain("Feldkalender: 2 Einsätze auf einer Uhrzeit-Achse");
     expect(html).toContain("Feldspur, Version 0.5.0");
+  });
+
+  it("explains each kind of montage that occurs once", () => {
+    // Given: one session in real time, one cut by episodes
+    const realtimeSession = createSession(1);
+    const episodesSession = createSession(2);
+    episodesSession.numbers = {
+      ...episodesSession.numbers,
+      output: { ...episodesSession.numbers.output, montageModeLabel: "Episoden" },
+    };
+    const formatHtml = (sessions: ProjectFolderSession[]) => formatProjectReadmeHtml(createProjectFolder({ sessions }));
+    // Then
+    expect(formatHtml([realtimeSession]).match(/“ heißt: /g)).toHaveLength(1);
+    expect(formatHtml([realtimeSession])).toContain("„Echtzeit“ heißt: ungeschnitten, so lang wie der Einsatz.");
+    expect(formatHtml([realtimeSession, episodesSession])).toContain("„Episoden“ heißt: geschnitten, ");
+  });
+
+  it("heads the output table of a single session without “je Einsatz”", () => {
+    const html = formatProjectReadmeHtml(createProjectFolder({ sessions: [createSession(1)] }));
+    expect(html).toContain("Ausgabe: Einsatztranskript und Montagevideo</p>");
+  });
+
+  it("does not call itself “Projektordner”, a word the app no longer has", () => {
+    const folder = createProjectFolder();
+    expect(formatProjectReadmeHtml(folder)).not.toContain("Projektordner");
+    expect(createProjectRoCrateJson(folder, { exportedAt: "2026-09-20T08:00:00Z" })).not.toContain("Projektordner");
   });
 
   it("gets by without script and without links to files outside", () => {
@@ -190,6 +217,12 @@ describe("Project folder metadata", () => {
     });
     expect(folder.hasPart).toContainEqual({ "@id": "2026-09-14_Markt%201/Feldtag_1.mp4" });
     expect(folder.conformsTo).toBeUndefined();
+    // And: the date reads as in the session folder's own metadata
+    expect(folder.name).toBe("Markt 1 · 14.09.2026");
+    // And: the montage video has the format it was exported in
+    expect(findNode(createProjectFolder(), "2026-09-14_Markt%201/Feldtag_1.mp4").description).toContain(
+      "(640 × 360, 25 Bilder/s)",
+    );
   });
 
   it("marks a session folder with its own metadata as an RO-Crate of its own", () => {

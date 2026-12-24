@@ -249,7 +249,7 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       expect(htmlWithoutPresentPersons).not.toMatch(/Dabei waren|Im Feld dabei|Angaben zum Datensatz/);
     });
 
-    it("is in the metadata as contributors next to the entered ones, each person once", () => {
+    it("is in the metadata at the event and as contributors next to the entered ones, each person once", () => {
       const crate = JSON.parse(
         createRoCrateJson(getDescription({ creators: "Mara Beispiel", contributors: "Jo <Ost>\nToni Muster" }), {
           exportedAt: "2026-11-27T20:00:00Z",
@@ -258,9 +258,14 @@ describe.skipIf(!hasFFmpeg())("Details in LIESMICH and metadata", () => {
       ) as { "@graph": Record<string, unknown>[] };
       const root = crate["@graph"].find((node) => node["@id"] === "./")!;
       const maraRef = { "@id": "https://orcid.org/0000-0002-1825-0097" };
-      // Then: whoever was present contributed, and the authors stay the entered ones
-      expect(root.contributor).toEqual([{ "@id": "#person-jo-ost" }, { "@id": "#person-toni-muster" }, maraRef]);
+      // Then: whoever was present contributed, but Mara is an author already and is not named twice
+      expect(root.contributor).toEqual([{ "@id": "#person-jo-ost" }, { "@id": "#person-toni-muster" }]);
       expect(root.author).toEqual([maraRef]);
+      // And: that she was present too says the event
+      expect(crate["@graph"].find((node) => node["@id"] === "#einsatz")!.attendee).toEqual([
+        maraRef,
+        { "@id": "#person-jo-ost" },
+      ]);
       // And: Mara, entered as author without ORCID iD, is the same person as the one present and the one at the device
       expect(crate["@graph"].filter((node) => node["@type"] === "Person")).toHaveLength(3);
       const recording = crate["@graph"].find((node) => String(node["@id"]).startsWith("#aufnahme-"))!;

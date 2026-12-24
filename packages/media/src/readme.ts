@@ -19,6 +19,7 @@ import {
   type ExportDescription,
 } from "./dataset.ts";
 import type { MontageFormat } from "./layout.ts";
+import { MONTAGE_MODE_EXPLANATIONS } from "./montage-mode-explanation.ts";
 import { ORIGINALS_DIR } from "./originals-copy.ts";
 import {
   getMaterialTable,
@@ -41,7 +42,7 @@ export interface ReadmeOptions {
   files: string[];
   /** Is the montage video exported too? */
   video: boolean;
-  /** Resolution and frame rate of the montage video; they follow its file name. Default 1280 × 720, 25 frames/s. */
+  /** Resolution and frame rate of the montage video; they follow its file name. Without it nothing is said of them. */
   format?: MontageFormat;
   /** Line about the software with version and DOI; the app provides it, without it the paragraph is left out. */
   software?: string;
@@ -195,7 +196,7 @@ ${formatFileList(files, getFileRoleText, options.missingOriginals ?? [])}
     options.video
       ? " Die Zeitmarke zeigt auf die Stelle im Montagevideo, das die Aufnahmen aller Geräte zeigt, gleichzeitige nebeneinander."
       : " Diese Ausgabe enthält kein Montagevideo; die Zeitmarken gelten für das Video, das zu dieser Montage gehört."
-  }</p>
+  } „${esc(header.montageModeLabel)}“ heißt: ${MONTAGE_MODE_EXPLANATIONS[sessionTranscript.plan.montageMode]}.</p>
 <p>Die Montage-ID hält die Fassung fest. Die ersten beiden Blöcke stehen für die Montage, also dafür, welche Quelle wo auf der Zeitachse liegt${options.video ? "; so sind sie auch im Video eingeblendet" : ""}. Der dritte Block steht für den Wortlaut des Einsatztranskripts. Tragen zwei Ausgaben dieselbe ID, stimmen Zeitmarken und Wortlaut überein.</p>
 
 <h2>Aus dieser Ausgabe zitieren</h2>

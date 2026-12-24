@@ -16,7 +16,7 @@ import type { Id, Person, ProjectStore, SourceKind } from "@feldspur/core";
 import { getSessionSegments } from "@feldspur/core/montage";
 import { DatasetInfo } from "@feldspur/core/model";
 import { isPlainDateString, convertPlainDateTimeMsToEpochMs } from "@feldspur/core/time";
-import { DEFAULT_FORMAT, formatText, type MontageFormat } from "./layout.ts";
+import { formatText, type MontageFormat } from "./layout.ts";
 import { toPresentPerson, type PresentPerson } from "./present-persons.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
@@ -220,7 +220,7 @@ const FILE_ROLE: [RegExp, string][] = [
   [/_Begleitprotokoll\.csv$/, "Begleitprotokoll: Herkunft, Prüfsumme und Zeitbeleg jeder Datei"],
   [
     /_Aenderungsprotokoll\.csv$/,
-    "Änderungsprotokoll: jede Änderung an diesem Einsatz mit Zeit und den Werten vorher und nachher",
+    "Änderungsprotokoll: jede Änderung an diesem Einsatz mit Zeit und den Werten vorher und nachher; ein technisches Protokoll mit den Feldnamen der Projektdatei",
   ],
   [/^manifest-sha256\.txt$/, "Prüfsummenliste: SHA-256 jeder anderen Datei im Ordner, prüfbar mit sha256sum -c"],
   [
@@ -236,10 +236,15 @@ const FILE_ROLE: [RegExp, string][] = [
   [/\.docx$/, "Einsatztranskript: Mitschrift, Tagebuch und Fotos in zeitlicher Folge, mit Zeitmarken zum Video"],
 ];
 
-/** What the file `name` is for; empty if Feldspur does not know it. The video's entry names its format (issue #250). */
-export function getFileRole(name: string, format: MontageFormat = DEFAULT_FORMAT): string {
+/**
+ * What the file `name` is for; empty if Feldspur does not know it.
+ *
+ * @param format The format the montage video was exported in; its entry names it (issue #250). undefined: not known,
+ *   then the entry says nothing about it.
+ */
+export function getFileRole(name: string, format: MontageFormat | undefined): string {
   const text = FILE_ROLE.find(([pattern]) => pattern.test(name))?.[1] ?? "";
-  return name.endsWith(".mp4") ? `${text} (${formatText(format)})` : text;
+  return format && name.endsWith(".mp4") ? `${text} (${formatText(format)})` : text;
 }
 
 /** A source as LIESMICH and metadata name it: without a path on one's own computer. */

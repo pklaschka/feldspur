@@ -14,8 +14,10 @@
  * of a session with its montage ID; the project folder carries none of its own.
  */
 import type { DatasetInfo } from "@feldspur/core/model";
+import { MONTAGE_MODES, type MontageMode } from "@feldspur/core/montage";
 import { cleanDataset, DATASET_FIELDS, README_NAME, RO_CRATE_NAME } from "./dataset.ts";
 import { createFieldCalendarSvg, type CalendarMark } from "./field-calendar.ts";
+import type { MontageFormat } from "./layout.ts";
 import {
   formatGermanDate,
   getMaterialTable,
@@ -23,7 +25,8 @@ import {
   getOutputTable,
   type MethodsNumbers,
 } from "./methods-table.ts";
-import { formatPresentPersonShorts } from "./present-persons.ts";
+import { MONTAGE_MODE_EXPLANATIONS } from "./montage-mode-explanation.ts";
+import { formatPresentPersonNames } from "./present-persons.ts";
 import { README_CSS, formatTableHtml } from "./readme.ts";
 import { escapeHtml } from "./xml.ts";
 
@@ -43,6 +46,8 @@ export interface ProjectFolderSession {
   exportedAt: string;
   /** Files in the subfolder, relative to it. */
   files: string[];
+  /** Format the montage video was exported in. */
+  montageFormat: MontageFormat;
 }
 
 /** The shared description of a project folder: the one data object for LIESMICH and metadata. */
@@ -95,12 +100,11 @@ function formatExportTime(iso: string): string {
 const toFolderFileHref = (folder: string, file: string) => `${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
 
 /**
- * The list of session folders as a table: session, folder, who was present (short labels, only if someone is entered in
- * any session), montage ID, time of export.
+ * The list of session folders as a table: session, folder, who was present (only if someone is entered in any
+ * session), montage ID, time of export.
  */
 function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): string {
-  const allPresentPersons = sessions.flatMap((session) => session.numbers.presentPersons);
-  const hasPresentPersons = allPresentPersons.length > 0;
+  const hasPresentPersons = sessions.some((session) => session.numbers.presentPersons.length > 0);
   const rows = sessions.map((session) => {
     const numbers = session.numbers;
     const name = session.files.includes(README_NAME)
@@ -109,9 +113,7 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
     return (
       `<tr><td>${esc(formatGermanDate(numbers.date))} ${esc(numbers.title)}${session.place ? `<br><span class="sub">${esc(session.place)}</span>` : ""}</td>` +
       `<td>${name}</td>` +
-      (hasPresentPersons
-        ? `<td>${esc(formatPresentPersonShorts(numbers.presentPersons, allPresentPersons)) || "–"}</td>`
-        : "") +
+      (hasPresentPersons ? `<td>${esc(formatPresentPersonNames(numbers.presentPersons)) || "–"}</td>` : "") +
       `<td class="nw"><span class="id">${esc(numbers.output.montageId)}</span></td>` +
       `<td class="nw">${esc(formatExportTime(session.exportedAt))}</td></tr>`
     );
@@ -122,6 +124,15 @@ function formatFolderTableHtml(sessions: readonly ProjectFolderSession[]): strin
     `<thead><tr><th scope="col">Einsatz</th><th scope="col">Ordner</th>${hasPresentPersons ? '<th scope="col">Dabei waren</th>' : ""}<th scope="col">Montage-ID</th><th scope="col">Ausgegeben am</th></tr></thead>` +
     `<tbody>${rows.join("")}</tbody></table></div>`
   );
+}
+
+/** What the kinds of montage in the tables mean (“Echtzeit”, “Episoden”), one sentence for each that occurs. */
+function formatMontageModesText(numbers: readonly MethodsNumbers[]): string {
+  const usedLabels = new Set(numbers.map(({ output }) => output.montageModeLabel));
+  return (Object.keys(MONTAGE_MODES) as MontageMode[])
+    .filter((montageMode) => usedLabels.has(MONTAGE_MODES[montageMode]))
+    .map((montageMode) => ` „${MONTAGE_MODES[montageMode]}“ heißt: ${MONTAGE_MODE_EXPLANATIONS[montageMode]}.`)
+    .join("");
 }
 
 /** Note on the one copy of the project file next to the session folders; empty without a copy. */
@@ -199,7 +210,7 @@ ${formatProjectFileHtml(folder)}${others}
 ${calendar}</div>
 
 <h2>Wie die Teile zusammengehören</h2>
-<p>Jeder Einsatz hat eine eigene Zeitachse und eine eigene Montage-ID. Sie hält die Fassung dieses einen Einsatzes fest, also Zeitmarken und Wortlaut. Der Projektordner fasst die Einsätze nur zusammen und trägt keine eigene ID.</p>
+<p>Jeder Einsatz hat eine eigene Zeitachse und eine eigene Montage-ID. Sie hält die Fassung dieses einen Einsatzes fest, also Zeitmarken und Wortlaut. Dieser Ordner fasst die Einsätze nur zusammen und trägt keine eigene ID.${formatMontageModesText(numbers)}</p>
 <p>Zitiert wird deshalb aus dem Ordner eines Einsatzes: Einsatz, Datum, Uhrzeit, Zeitmarke und seine Montage-ID. Ob ein Einsatzordner noch unverändert ist, zeigt dort die Prüfsummenliste, falls sie mit ausgegeben wurde.</p>
 
 <h2>Für den Methodenteil</h2>

@@ -303,10 +303,10 @@ export function getKnownAppliedVolumes(store: ProjectStore, sessionId: Id): Map<
   return toAppliedVolumes(sources, getVolumeLevels(store, sessionId));
 }
 
-/** “+12,0 dB, Kompressor” for companion log and UI. */
+/** “Anhebung 12,0 dB, Kompressor” for the companion log. It begins with a word: “+12,0 dB” would be a formula to Excel. */
 export function formatAppliedVolumeText(appliedVolume: AppliedVolume | null | undefined): string {
   if (!appliedVolume) return "unverändert";
   const { gainDb } = appliedVolume;
-  const db = `${gainDb >= 0 ? "+" : "−"}${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
+  const db = `${gainDb >= 0 ? "Anhebung" : "Absenkung"} ${Math.abs(gainDb).toFixed(1).replace(".", ",")} dB`;
   return appliedVolume.isCompressed ? `${db}, Kompressor` : db;
 }
