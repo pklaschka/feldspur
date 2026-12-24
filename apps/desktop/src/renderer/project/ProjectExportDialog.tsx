@@ -30,7 +30,7 @@ const EXPORT_DIR_PROBLEM = {
     comment: "Below the path of the export folder",
     message: "In diesen Ordner kann Feldspur nicht schreiben.",
   }),
-  // The field itself says that none is chosen; starting asks for one first.
+  // The field itself says that none is chosen; starting asks for one first, so this does not hold it up.
   notChosen: null,
 } as const satisfies Record<ExportDirState, MessageDescriptor | null>;
 
@@ -75,6 +75,7 @@ export function ProjectExportDialog(props: {
   const { data: overview, error } = useQuery({ ...getProjectExportOverviewQuery(platform), enabled: props.open });
   const { chosenSessions, chooseSession, resetChoice } = useSessionChoice(overview?.sessions ?? []);
   const chosenCount = chosenSessions.length;
+  const hasExportDirProblem = overview !== undefined && EXPORT_DIR_PROBLEM[overview.exportDirState] !== null;
   const leave = () => {
     resetChoice();
     props.onClose();
@@ -100,10 +101,15 @@ export function ProjectExportDialog(props: {
           <Button onClick={leave}>
             <Trans comment="Button that leaves a dialog without doing anything">Abbrechen</Trans>
           </Button>
-          <Button variant="primary" disabled={chosenCount === 0 || isExportRunning} onClick={start}>
+          <Button
+            variant="primary"
+            disabled={chosenCount === 0 || hasExportDirProblem || isExportRunning}
+            onClick={start}
+          >
             <Plural
               comment="Main button of the dialog that exports all sessions: starts with the chosen ones"
               value={chosenCount}
+              _0="Einsätze ausgeben"
               one="# Einsatz ausgeben"
               other="# Einsätze ausgeben"
             />
@@ -131,34 +137,21 @@ export function ProjectExportDialog(props: {
   );
 }
 
-/** That the export deletes what is no longer chosen, in how many sessions and how much; nothing while it deletes nothing. */
+/** That the export deletes what is no longer chosen, and how much; in which sessions say their rows. Nothing while it deletes nothing. */
 function DeletedFilesNote(props: { chosenSessions: readonly ProjectExportOverviewSession[] }) {
   const { i18n } = useLingui();
   const sizesBytes = props.chosenSessions.flatMap(({ deletedSizeBytes }) => deletedSizeBytes ?? []);
   if (sizesBytes.length === 0) return null;
+  const deletedSize = formatBytes(
+    sizesBytes.reduce((byteSum, bytes) => byteSum + bytes, 0),
+    i18n.locale,
+  );
   return (
     <p className={styles.deletedFilesNote}>
-      <DeletedFilesSentence
-        sessionCount={sizesBytes.length}
-        deletedSize={formatBytes(
-          sizesBytes.reduce((byteSum, bytes) => byteSum + bytes, 0),
-          i18n.locale,
-        )}
-      />
+      <Trans comment="Dialog that exports all sessions: files of an earlier export that are no longer chosen are deleted; {deletedSize}: like “2,1 GB”">
+        Aus dem Ordner wird gelöscht, was nicht mehr ausgewählt ist ({deletedSize}).
+      </Trans>
     </p>
-  );
-}
-
-/** The sentence of `DeletedFilesNote`. */
-function DeletedFilesSentence(props: { sessionCount: number; deletedSize: string }) {
-  const { sessionCount, deletedSize } = props;
-  return (
-    <Plural
-      comment="Dialog that exports all sessions: files of an earlier export that are no longer chosen are deleted; {deletedSize}: like “2,1 GB”"
-      value={sessionCount}
-      one={`Bei # Einsatz wird aus dem Ordner gelöscht, was nicht mehr ausgewählt ist (${deletedSize}).`}
-      other={`Bei # Einsätzen wird aus dem Ordner gelöscht, was nicht mehr ausgewählt ist (${deletedSize}).`}
-    />
   );
 }
 

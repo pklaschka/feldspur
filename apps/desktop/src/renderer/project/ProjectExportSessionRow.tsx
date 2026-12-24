@@ -1,9 +1,9 @@
 /** One session in the dialog “Alle Einsätze ausgeben” (`ProjectExportDialog.tsx`): its box, its state, its size. */
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { Plural, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { ProjectExportState, ProjectExportOverviewSession } from "../../shared/api.ts";
-import { formatDay, formatExportSize } from "../i18n/index.ts";
+import { formatBytes, formatDay, formatExportSize } from "../i18n/index.ts";
 import { Checkbox } from "../ui/index.ts";
 import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";
 import styles from "./ProjectExportSessionRow.module.css";
@@ -30,7 +30,7 @@ export const isSessionChoosable = ({ exportState }: ProjectExportOverviewSession
 
 /**
  * The row of a session. One whose export is current cannot be chosen, since nothing would be written; one with nothing
- * to export is locked and says why.
+ * to export is locked and says why. While chosen, the row says how much its export deletes.
  *
  * @param props.openWorkCount How much is still open in the session; nothing is said about 0.
  */
@@ -41,13 +41,14 @@ export function ProjectExportSessionRow(props: {
   onChosenChange: (isChosen: boolean) => void;
 }) {
   const { i18n } = useLingui();
-  const { title, plainDateString, exportState, nothingToExportReason, sizeBytes } = props.session;
-  const { openWorkCount } = props;
+  const { title, plainDateString, exportState, nothingToExportReason, sizeBytes, deletedSizeBytes } = props.session;
+  const { openWorkCount, isChosen } = props;
+  const deletedSize = isChosen && deletedSizeBytes !== null ? formatBytes(deletedSizeBytes, i18n.locale) : null;
   return (
     <li className={styles.projectExportSessionRow}>
       <Checkbox
         className={styles.choice}
-        checked={props.isChosen}
+        checked={isChosen}
         disabled={exportState === "current"}
         locked={exportState === "empty"}
         onChange={props.onChosenChange}
@@ -70,6 +71,14 @@ export function ProjectExportSessionRow(props: {
                 one="# Punkt offen"
                 other="# Punkte offen"
               />
+            </>
+          )}
+          {deletedSize && (
+            <>
+              {" · "}
+              <Trans comment="Dialog that exports all sessions, after a session's name: files of its last export that are no longer chosen are deleted; {deletedSize}: like “2,1 GB”">
+                {deletedSize} werden gelöscht
+              </Trans>
             </>
           )}
         </span>

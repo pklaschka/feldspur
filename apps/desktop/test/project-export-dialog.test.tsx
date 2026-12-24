@@ -138,7 +138,7 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     // When: the other too
     await click(getBox(1));
     // Then
-    expect(getDialogButton("0 Einsätze ausgeben")?.disabled).toBe(true);
+    expect(getDialogButton("Einsätze ausgeben")?.disabled).toBe(true);
 
     // When: closed and opened again
     await click(getDialogButton("Abbrechen"));
@@ -177,12 +177,18 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     await openDialog({}, { ...OVERVIEW, sessions });
     const getText = () => normalizeSpaces(getDialog()!.textContent);
     // Then
-    expect(getText()).toContain(
-      "Bei 2 Einsätzen wird aus dem Ordner gelöscht, was nicht mehr ausgewählt ist (2,1 GB).",
-    );
+    expect(getText()).toContain("Aus dem Ordner wird gelöscht, was nicht mehr ausgewählt ist (2,1 GB).");
+    // And: each session says its own part
+    const getStates = () => getRows().map((row) => normalizeSpaces(row.querySelector("strong + span")!.textContent));
+    expect(getStates()).toEqual([
+      "Ausgabe veraltet · 1 GB werden gelöscht",
+      "Ausgabe veraltet · 1,1 GB werden gelöscht",
+      "Ausgabe veraltet",
+    ]);
     // When, Then
     await click(getBox(0));
-    expect(getText()).toContain("Bei 1 Einsatz wird aus dem Ordner gelöscht, was nicht mehr ausgewählt ist (1,1 GB).");
+    expect(getText()).toContain("Aus dem Ordner wird gelöscht, was nicht mehr ausgewählt ist (1,1 GB).");
+    expect(getStates()[0]).toBe("Ausgabe veraltet");
     await click(getBox(1));
     expect(getText()).not.toContain("gelöscht");
   });
@@ -196,6 +202,8 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     };
     await openDialog({ getProjectExportOverview: async () => overview, chooseExportDir });
     expect(getDialog()?.textContent).toContain("Feldspur findet diesen Ordner nicht.");
+    // And: nothing can start into it
+    expect(getDialogButton("2 Einsätze ausgeben")?.disabled).toBe(true);
 
     // When
     await click(getDialogButton("Ändern…"));
@@ -203,6 +211,17 @@ describe("the dialog “Alle Einsätze ausgeben”", () => {
     // Then
     expect(getDialog()?.querySelector<HTMLInputElement>("input[readonly]")?.value).toBe("/Volumes/Neu");
     expect(getDialog()?.textContent).not.toContain("Feldspur findet diesen Ordner nicht.");
+    expect(getDialogButton("2 Einsätze ausgeben")?.disabled).toBe(false);
+  });
+
+  it.each`
+    exportDirState   | isDisabled
+    ${"notWritable"} | ${true}
+    ${"notChosen"}   | ${false}
+  `("with the folder $exportDirState the main button is off: $isDisabled", async ({ exportDirState, isDisabled }) => {
+    // “notChosen” does not hold it up: the main process asks for a folder first.
+    await openDialog({}, { ...OVERVIEW, exportDirState });
+    expect(getDialogButton("2 Einsätze ausgeben")?.disabled).toBe(isDisabled);
   });
 
   it("exports the chosen sessions, closes, and shows how it ended", async () => {

@@ -197,15 +197,15 @@ msgstr "{choiceCount, plural, =2 {Neither of the two} other {None of them}}"
 msgid "{choiceCount, plural, =2 {Zwei Zeitbelege nennen verschiedene Uhrzeiten.} other {Zeitbelege nennen verschiedene Uhrzeiten.}}"
 msgstr "{choiceCount, plural, =2 {Two pieces of time evidence name different times.} other {Pieces of time evidence name different times.}}"
 
+#. Main button of the dialog that exports all sessions: starts with the chosen ones
+#: apps/desktop/src/renderer/project/ProjectExportDialog.tsx
+msgid "{chosenCount, plural, =0 {Einsätze ausgeben} one {# Einsatz ausgeben} other {# Einsätze ausgeben}}"
+msgstr "{chosenCount, plural, =0 {Export field sessions} one {Export # field session} other {Export # field sessions}}"
+
 #. In the bar shown while files are chosen; #: how many
 #: apps/desktop/src/renderer/rooms/material/SelectionBar.tsx
 msgid "{chosenCount, plural, one {# Datei gewählt} other {# Dateien gewählt}}"
 msgstr "{chosenCount, plural, one {# file chosen} other {# files chosen}}"
-
-#. Main button of the dialog that exports all sessions: starts with the chosen ones
-#: apps/desktop/src/renderer/project/ProjectExportDialog.tsx
-msgid "{chosenCount, plural, one {# Einsatz ausgeben} other {# Einsätze ausgeben}}"
-msgstr "{chosenCount, plural, one {Export # field session} other {Export # field sessions}}"
 
 #. Dialog that exports all sessions: how many are chosen; size and duration follow after a comma
 #: apps/desktop/src/renderer/project/ProjectExportSummary.tsx
@@ -336,6 +336,11 @@ msgstr "{decisionPointCount, plural, one {<0># source</0> without a time, {label
 #: apps/desktop/src/renderer/rooms/timeline/openWork.ts
 msgid "{decisionPointCount, plural, one {<0># Widerspruch</0>, {labelsText}} other {<0># Widersprüche</0>, {labelsText}}}"
 msgstr "{decisionPointCount, plural, one {<0># conflict</0>, {labelsText}} other {<0># conflicts</0>, {labelsText}}}"
+
+#. Dialog that exports all sessions, after a session's name: files of its last export that are no longer chosen are deleted; {deletedSize}: like “2,1 GB”
+#: apps/desktop/src/renderer/project/ProjectExportSessionRow.tsx
+msgid "{deletedSize} werden gelöscht"
+msgstr "{deletedSize} will be deleted"
 
 #. Message after an export folder was checked while another page was open; #: number of files
 #: apps/desktop/src/renderer/rooms/export/useExportFolderCheck.ts
@@ -1204,11 +1209,6 @@ msgstr "{seconds} s"
 #: apps/desktop/src/renderer/project/SessionDateRange.tsx
 msgid "{sessionCount, plural, one {# Einsatz} other {# Einsätze}}"
 msgstr "{sessionCount, plural, one {# field session} other {# field sessions}}"
-
-#. Dialog that exports all sessions: files of an earlier export that are no longer chosen are deleted; {deletedSize}: like “2,1 GB”
-#: apps/desktop/src/renderer/project/ProjectExportDialog.tsx
-msgid "{sessionCount, plural, one {Bei # Einsatz wird aus dem Ordner gelöscht, was nicht mehr ausgewählt ist ({deletedSize}).} other {Bei # Einsätzen wird aus dem Ordner gelöscht, was nicht mehr ausgewählt ist ({deletedSize}).}}"
-msgstr "{sessionCount, plural, one {In # field session, files that are no longer selected will be deleted from the folder ({deletedSize}).} other {In # field sessions, files that are no longer selected will be deleted from the folder ({deletedSize}).}}"
 
 #. Search, below “nothing found”: what was searched; #: how many sessions
 #: apps/desktop/src/renderer/shell/SearchResults.tsx
@@ -2617,6 +2617,11 @@ msgstr "No still image could be read from {fileName}."
 #: apps/desktop/src/renderer/rooms/timeline/FileActions.tsx
 msgid "Aus dem Einsatz nehmen"
 msgstr "Take out of the field session"
+
+#. Dialog that exports all sessions: files of an earlier export that are no longer chosen are deleted; {deletedSize}: like “2,1 GB”
+#: apps/desktop/src/renderer/project/ProjectExportDialog.tsx
+msgid "Aus dem Ordner wird gelöscht, was nicht mehr ausgewählt ist ({deletedSize})."
+msgstr "What is no longer selected is deleted from the folder ({deletedSize})."
 
 #. Button beside the tiles of a stack of photos: the photo shown becomes a subject of its own again
 #: apps/desktop/src/renderer/rooms/transcription/photo/PhotoStackActions.tsx
