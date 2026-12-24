@@ -1524,12 +1524,13 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
       getElement("play").focus();
     }
   });
+  // Held rather than looked up again: the timer can run out after the page is gone.
+  const toastElement = getElement("toast");
   let toastTimer = 0;
   /** How long a message of the viewer stays, in ms: long enough to look up from the field and read a sentence. */
   const TOAST_DURATION_MS = 6000;
   function showToast(text: string) {
     if (host?.showMessage && !document.fullscreenElement) return host.showMessage(text);
-    const toastElement = getElement("toast");
     toastElement.textContent = text;
     toastElement.classList.add("show");
     clearTimeout(toastTimer);
@@ -1537,7 +1538,7 @@ export function runViewer(readMp4: typeof readMp4Audio, host?: ViewerHost): void
   }
   function hideToast() {
     clearTimeout(toastTimer);
-    getElement("toast").classList.remove("show");
+    toastElement.classList.remove("show");
   }
   getElement("copy").addEventListener("click", async () => {
     // With a plain space before “Uhr”: the text goes into other documents, where one that does not break is not found
