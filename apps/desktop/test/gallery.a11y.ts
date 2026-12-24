@@ -7,6 +7,8 @@
  *   vp run gallery                                 (Linux without a display: xvfb-run -a …)
  *   FELDSPUR_GALLERY_ONLY=material-,project- …     only states whose id starts with one of these
  *   FELDSPUR_GALLERY_WINDOWS=2 …                   windows checking side by side (default: one per core, at most 4)
+ *   FELDSPUR_GALLERY_SHARD=2/3 …                   only the second of three equal parts of the views (the CI spreads
+ *                                                  the run over several jobs this way)
  *   FELDSPUR_GALLERY_SHOTS=<folder> …              stores an image of every state
  *   FELDSPUR_DESIGN_COMPARE=<folder> …             stores, for every state with `design`, its design screen
  *                                                  (docs/redesign/entwurf) and the state side by side, German, light
@@ -43,6 +45,17 @@ const only = (process.env.FELDSPUR_GALLERY_ONLY ?? "").split(",").filter(Boolean
 // One window per core, at most four. Measured on 4 cores with 270 views: 1 window 110 s, 2 windows 60 s, 4 windows 38
 // s.
 const windows = Number(process.env.FELDSPUR_GALLERY_WINDOWS) || Math.min(4, cpus().length);
+
+/** The part of the views this run checks: `index` of `count` equal parts, counted from 1. Without the variable, all. */
+function getShard(): { index: number; count: number } {
+  const value = process.env.FELDSPUR_GALLERY_SHARD;
+  if (!value) return { index: 1, count: 1 };
+  const [index, count] = value.split("/").map(Number);
+  if (!Number.isInteger(index) || !Number.isInteger(count) || index! < 1 || index! > count!)
+    throw new Error(`FELDSPUR_GALLERY_SHARD is “${value}”, expected for example 2/3`);
+  return { index: index!, count: count! };
+}
+const shard = getShard();
 
 /** One view to check: a state (empty for the overview) in a language and color scheme. */
 interface View {
@@ -89,12 +102,14 @@ async function getViews(page: Page): Promise<View[]> {
   if (compare)
     return matching.filter(({ design }) => design).map((state) => ({ ...state, lang: "de", scheme: "light" }));
   const chosen = only.length ? matching : [{ id: "", design: "" }, ...matching];
-  return (["light", "dark"] as const).flatMap((scheme) =>
+  const views = (["light", "dark"] as const).flatMap((scheme) =>
     (["de", "en"] as const).flatMap((lang) =>
       // The overview itself exists only in German.
       chosen.filter(({ id }) => id || lang === "de").map((state) => ({ ...state, lang, scheme })),
     ),
   );
+  // Every n-th view, so that each part gets its share of every room, language and color scheme.
+  return views.filter((_, position) => position % shard.count === shard.index - 1);
 }
 
 /**
@@ -231,4 +246,7 @@ if (findings.length || unexpected.length) {
   process.exit(1);
 }
 if (compare) console.log(`design comparison: ${runs} images in ${compare}`);
-else console.log(`state gallery ok: ${runs} views without findings in ${windows} windows`);
+else {
+  const part = shard.count > 1 ? ` (part ${shard.index} of ${shard.count})` : "";
+  console.log(`state gallery ok: ${runs} views without findings in ${windows} windows${part}`);
+}
