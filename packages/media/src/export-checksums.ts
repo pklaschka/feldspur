@@ -1,0 +1,82 @@
+/**
+ * The checksums of an export: which ones it knows without reading a file again, and what its checksum list
+ * (`manifest-sha256.txt`) says. The list names every file as Feldspur wrote it, never as it lies there after the
+ * person saved it: otherwise the next export would take their work for Feldspur's and replace it
+ * (`findChangedFile` in `export-check.ts` believes the list).
+ *
+ * Context: the writers (`export-writers.ts`) note checksums on the way and write the list last.
+ */
+import { createHash } from "node:crypto";
+import { MANIFEST_NAME } from "./dataset.ts";
+import type { ExportFileKind } from "./export-files.ts";
+import type { ExportJob } from "./export-job.ts";
+import { isFileUntouched, type ExportFolderState } from "./export-keep.ts";
+import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
+import type { ExportNames } from "./export-plan.ts";
+import { isSameFile } from "./export-protection.ts";
+import { computeFileSha256 } from "./hash.ts";
+import { log } from "./log.ts";
+import { readChecksumsInFolder } from "./originals-copy.ts";
+
+/**
+ * Checksums of copies in the folder that need not be read again: as the last export's list states them, if neither the
+ * list nor the copy was touched since. Must be read before the export removes the list.
+ */
+export async function getKnownChecksums(
+  outDir: string,
+  { copies }: ExportNames,
+  reusableState: ExportFolderState | undefined,
+): Promise<Map<string, string>> {
+  if (!reusableState || !copies.length || !isFileUntouched(outDir, MANIFEST_NAME, reusableState)) return new Map();
+  const checksums = await readChecksumsInFolder(outDir);
+  return new Map([...checksums].filter(([path]) => isFileUntouched(outDir, path, reusableState)));
+}
+
+/** Notes the checksum of a file this export has just written from `data`, without reading the file. */
+export function noteWrittenChecksum(
+  { exportNames, checksumByFileName }: ExportJob,
+  kind: ExportFileKind,
+  data: string | Uint8Array,
+): void {
+  checksumByFileName.set(
+    EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base),
+    createHash("sha256").update(data).digest("hex"),
+  );
+}
+
+/** Notes the checksum of a file kept in the folder while it is still as it was recognized; not of the montage video. */
+export async function noteKeptChecksum(exportJob: ExportJob, kind: ExportFileKind): Promise<void> {
+  if (kind === "montageVideo" || !exportJob.exportNames.fileNamesByKind.has("checksumList")) return;
+  const fileName = EXPORT_FILE_NAME_BY_KIND[kind](exportJob.exportNames.base);
+  const { folder, options, checksumByFileName } = exportJob;
+  const checksum = await computeFileSha256(folder.getPath(fileName), { signal: options.signal });
+  if (!folder.isChanged(fileName)) checksumByFileName.set(fileName, checksum);
+}
+
+/**
+ * The text of the checksum list: checksums of all finished files, in sha256sum format (checkable with `sha256sum -c`).
+ * Reads only the files whose checksum is not known yet (montage video, copy of the project file).
+ */
+export async function getChecksumListText(exportJob: ExportJob): Promise<string> {
+  const { options, folder, exportNames, checksumByFileName } = exportJob;
+  // Copies of the originals were just checked against their checksum: do not read them a second time. Except an
+  // original that is its own copy: nobody compared it.
+  const checkedChecksums = new Map(
+    exportNames.copies
+      .filter((copy) => !isSameFile(copy.source.originalPath, folder.getPath(copy.path)))
+      .map((copy) => [copy.path, copy.source.sha256]),
+  );
+  const fileNames = folder.getFinishedFileNames();
+  const lines: string[] = [];
+  for (const [index, fileName] of fileNames.entries()) {
+    options.onProgress?.("checksumList", index, fileNames.length);
+    const knownChecksum = checkedChecksums.get(fileName) ?? checksumByFileName.get(fileName);
+    const checksum = knownChecksum ?? (await computeFileSha256(folder.getPath(fileName), { signal: options.signal }));
+    // The montage video or the copy of the project file, saved by someone while this export went on: what Feldspur
+    // wrote is gone, and the list must not vouch for what lies there now (`checksumByFileName`).
+    if (knownChecksum === undefined && folder.isChanged(fileName))
+      log("export", `not in the checksum list, changed since it was written: ${fileName}`);
+    else lines.push(`${checksum}  ${fileName}`);
+  }
+  return `${lines.join("\n")}\n`;
+}

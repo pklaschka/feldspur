@@ -260,6 +260,42 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
     expect(getRecord()).toEqual(recordBefore);
   });
 
+  it("stops at a file the person puts where the export has just taken its own out", async () => {
+    // Given: an export with LIESMICH
+    const settings = { ...DAY_SETTINGS, video: false, readme: true };
+    await exportDay(day, settings);
+    const readmePath = join(day.outDir, README_FILE_NAME);
+    // When: exported again; once the old LIESMICH is taken out, the person saves one of their own under its name
+    const nextExport = exportDay(day, settings, {
+      onFolderStateChange: (folderState) => {
+        day.store.saveExportRecord({ ...getRecord(), ...folderState, isIncomplete: true });
+        if (!folderState.files.includes(README_FILE_NAME)) writeFileSync(readmePath, "meine Fassung");
+      },
+    });
+    // Then: it is theirs, although the last export had a file of that name
+    await expect(nextExport).rejects.toMatchObject({
+      code: "media/export.foreignFileInFolder",
+      params: { folderName: basename(day.outDir), fileName: README_FILE_NAME },
+    });
+    expect(readFileSync(readmePath, "utf8")).toBe("meine Fassung");
+    // And: the next export stops at it as well
+    await expect(exportDay(day, settings)).rejects.toMatchObject({ code: "media/export.foreignFileInFolder" });
+    expect(readFileSync(readmePath, "utf8")).toBe("meine Fassung");
+  });
+
+  it("stops at a file the person puts into a new folder right before the first file is written", async () => {
+    // Given: nothing exported yet. When: the person saves their own LIESMICH there in the moment the export begins to write
+    const settings = { ...DAY_SETTINGS, video: false, readme: true };
+    const readmePath = join(day.outDir, README_FILE_NAME);
+    const firstExport = exportDay(day, settings, { onWriting: () => writeFileSync(readmePath, "meine Fassung") });
+    // Then: it is neither taken out with the files that describe the folder nor replaced
+    await expect(firstExport).rejects.toMatchObject({
+      code: "media/export.foreignFileInFolder",
+      params: { folderName: basename(day.outDir), fileName: README_FILE_NAME },
+    });
+    expect(readFileSync(readmePath, "utf8")).toBe("meine Fassung");
+  });
+
   it("does not take its own new file for a changed one after a crash right after the file got its name", async () => {
     // Given: a finished export, and one after it of which the project file knows every step
     const settings = { ...DAY_SETTINGS, video: false };
@@ -305,23 +341,20 @@ describe.skipIf(!hasFFmpeg())("A file of the last export that someone changed si
   });
 
   it("still stops at a file changed while an export was trying to replace it", async () => {
-    // Given: a finished export, and one after it that finds the session transcript held by Word: the person saves
-    // their notes there and cancels
+    // Given: a finished export, and one after it during which the person saves their notes in the session transcript
+    // in the last moment, when its place is already claimed in the project file
     const settings = { ...DAY_SETTINGS, video: false };
     await exportDay(day, settings);
     const transcriptPath = join(day.outDir, TRANSCRIPT_NAME);
-    const controller = new AbortController();
-    const cancelledExport = exportDay(day, settings, {
-      signal: controller.signal,
+    const stoppedExport = exportDay(day, settings, {
       onFolderStateChange: (folderState) => {
         day.store.saveExportRecord({ ...getRecord(), ...folderState, isIncomplete: true });
         if (!folderState.files.includes(TRANSCRIPT_NAME) || TRANSCRIPT_NAME in folderState.fileStamps) return;
         writeFileSync(transcriptPath, "meine Notizen");
-        controller.abort();
       },
     });
-    await expect(cancelledExport).rejects.toMatchObject({ name: "AbortError" });
-    // Then
+    // Then: this export stops at it, and so does the next one
+    await expect(stoppedExport).rejects.toMatchObject(getStopAt(TRANSCRIPT_NAME));
     await expect(exportDay(day, settings)).rejects.toMatchObject(getStopAt(TRANSCRIPT_NAME));
     expect(readFileSync(transcriptPath, "utf8")).toBe("meine Notizen");
   });

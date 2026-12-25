@@ -10,19 +10,23 @@
  * - `export-keep.ts`: which of them can be kept from the last export
  * - `export-ownership.ts`: which files in the folder are Feldspur's own, and may be replaced
  * - `export-check.ts`, `export-space.ts`, `export-protection.ts`: what must hold before anything is written
- * - `export-folder.ts`, `export-write.ts`: creating each file complete, and the state of the folder
+ * - `export-clear.ts`: taking out what no longer belongs to the export
+ * - `export-folder.ts`, `export-folder-inventory.ts`, `export-write.ts`: creating each file complete, the state of the
+ *   folder, and the guard of what the person changed in it
  * - `export-work-dir.ts`: the folder for intermediate files
- * - `export-writers.ts`: one function per kind of file; `companion-log.ts`, `document-variables.ts` and
- *   `export-stills.ts` make some of the content
+ * - `export-job.ts`, `export-writers.ts`, `export-checksums.ts`: what an export works with, one function per kind of
+ *   file, and what the checksum list says; `companion-log.ts`, `document-variables.ts` and `export-stills.ts` make some
+ *   of the content
  *
  * What the UI has to draw (overlays, PDF pages) comes in as a callback (`overlay`, `renderImage`).
  */
 import { existsSync } from "node:fs";
-import { rm } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname } from "node:path";
 import { formatDuration, type Id, type ProjectStore } from "@feldspur/core";
 import { getSessionAppliedVolumes } from "./analyze.ts";
 import { prepareFolder } from "./export-check.ts";
+import { getKnownChecksums, noteKeptChecksum } from "./export-checksums.ts";
+import { clearFolder, getFileNamesToClear } from "./export-clear.ts";
 import { EXPORT_ERRORS } from "./export-errors.ts";
 import type { ExportFileKind } from "./export-files.ts";
 import {
@@ -33,60 +37,18 @@ import {
   type FolderPlan,
 } from "./export-folder-plan.ts";
 import { ExportFolder } from "./export-folder.ts";
+import type { ExportJob } from "./export-job.ts";
 import { getBaseName } from "./export-names.ts";
 import { getFileChoiceSettings, type ExportOptions, type ExportResult } from "./export-options.ts";
 import { createProtectionCheck, type ProtectionCheck } from "./export-protection.ts";
 import { getChosenKinds } from "./export-settings.ts";
 import { renderExportStills } from "./export-stills.ts";
 import { createWorkDir, removeWorkDir } from "./export-work-dir.ts";
-import { EXPORT_FILE_WRITERS, getKnownChecksums, noteKeptChecksum, type ExportJob } from "./export-writers.ts";
-import { getOutPath, removeLeftPartFiles } from "./export-write.ts";
+import { EXPORT_FILE_WRITERS } from "./export-writers.ts";
 import { DEFAULT_FORMAT } from "./layout.ts";
 import { log, logSince } from "./log.ts";
-import { ORIGINALS_DIR, pruneOriginalsDir } from "./originals-copy.ts";
 import { createSessionTranscript, type SessionTranscript } from "./session-transcript.ts";
 import { toFriendlyWriteErrorIn } from "./write-check.ts";
-
-/**
- * The files `clearFolder` takes out: what does not belong to this export, and checksum list, LIESMICH and metadata also
- * if they are written again, because until then they would describe a folder of two exports. Never a file of the
- * person's, an original or the open project file (see `export-protection.ts`).
- */
-function getFileNamesToClear(
-  outDir: string,
-  { exportNames, leftoverFileNames }: FolderPlan,
-  folder: ExportFolder,
-  isProtected: ProtectionCheck,
-): string[] {
-  const describingFileNames = (["checksumList", "readme", "roCrate"] as const).flatMap(
-    (kind) => exportNames.fileNamesByKind.get(kind) ?? [],
-  );
-  return [...describingFileNames, ...leftoverFileNames].filter((fileName) => {
-    if (folder.isForeign(fileName)) return false;
-    if (!isProtected(getOutPath(outDir, fileName))) return true;
-    log("export", `stays because it is an original or the open project file: ${fileName}`);
-    return false;
-  });
-}
-
-/** Takes out of the folder what does not belong to this export, and what an unfinished one left. */
-async function clearFolder(
-  outDir: string,
-  fileNamesToClear: readonly string[],
-  { leftoverFileNames }: FolderPlan,
-  folder: ExportFolder,
-): Promise<void> {
-  const hadOriginals = leftoverFileNames.some((fileName) => fileName.startsWith(`${ORIGINALS_DIR}/`));
-  for (const fileName of fileNamesToClear) {
-    folder.requireUnchanged(fileName);
-    await rm(getOutPath(outDir, fileName), { force: true, maxRetries: 3, retryDelay: 100 });
-    folder.forget(fileName);
-  }
-  log("export", `cleared away what is not included this time: ${leftoverFileNames.join(", ") || "nothing"}`);
-  await removeLeftPartFiles(outDir);
-  await removeLeftPartFiles(join(outDir, ORIGINALS_DIR), { recursive: true });
-  if (hadOriginals) await pruneOriginalsDir(outDir);
-}
 
 /** Writes all files into the prepared folder, one kind after the other. */
 async function writeFolder(exportJob: ExportJob, folderPlan: FolderPlan, isProtected: ProtectionCheck): Promise<void> {

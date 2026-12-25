@@ -131,6 +131,23 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     expect(readFolder(sessionExportDir)).toEqual(ownFiles);
   });
 
+  it("writes where its record says, after a rename in upper and lower case only and the person's own folder", async () => {
+    // Given: an export, the session renamed in case only and exported again, then the folder made the person's own
+    const sessionExportDir = await exportTo(out);
+    store.updateSession(sessionId, { title: "wochenmarkt" });
+    expect(await exportTo(out)).toBe(sessionExportDir);
+    rmSync(sessionExportDir, { recursive: true });
+    mkdirSync(sessionExportDir);
+    writeFileSync(join(sessionExportDir, "Notiz.txt"), "my own");
+    // When
+    const newDir = await exportTo(out);
+    // Then: next to it also where “…_wochenmarkt” would be another folder, and the record names the written folder
+    expect(basename(newDir)).toBe("2026-09-14_wochenmarkt (2)");
+    expect(getLastExports().roomDir).toBe(newDir);
+    expect(readdirSync(out).toSorted()).toEqual([basename(sessionExportDir), basename(newDir)]);
+    expect(await exportTo(out)).toBe(newDir);
+  });
+
   it.each`
     whatHappened                  | keepFile
     ${"was emptied"}              | ${() => false}

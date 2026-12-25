@@ -16,15 +16,17 @@ Vorgaben, entscheidet die App (`apps/desktop/src/main/export.ts`).
    Schlüssel (alles, was sie bestimmt) noch derselbe ist und niemand die Datei angefasst hat (Stempel aus Größe und
    Änderungszeit). Was sich nicht belegen lässt, wird neu geschrieben.
 3. **Prüfen** (`export-check.ts`, `export-space.ts`, `export-protection.ts`, `export-ownership.ts`): Namen, eigene
-   Dateien der Person mit einem Namen der Ausgabe, Schreibrechte, offene Dateien, Pfadlänge, Platz. Scheitert etwas, ist noch nichts geschrieben.
-4. **Aufräumen**: Prüfsummenliste, LIESMICH und RO-Crate der letzten Ausgabe verschwinden zuerst, denn sie
-   beschrieben sonst einen gemischten Ordner; dazu übrig gebliebene Teildateien und Dateien, die nicht mehr
-   ausgewählt sind.
-5. **Schreiben** (`export-writers.ts` in der Reihenfolge von `EXPORT_FILE_KINDS_IN_WRITING_ORDER`): jede Datei als
-   Teildatei (`….feldspur-teil.mp4`) neben ihrem Platz, erst vollständig umbenannt (`export-write.ts`). Unter einem
-   endgültigen Namen liegt deshalb nie eine halbe Datei. LIESMICH, Metadaten und Prüfsummenliste kommen zuletzt.
-6. **Merken** (`export-folder.ts`): Was gerade im Ordner liegt, geht nach jeder Datei an die App und in die
-   Projektdatei. Auch nach Abbruch oder Absturz weiß die nächste Ausgabe, was da ist.
+   Dateien der Person mit einem Namen der Ausgabe, seither geänderte Dateien, Schreibrechte, offene Dateien,
+   Pfadlänge, Platz. Scheitert etwas, ist noch nichts geschrieben.
+4. **Aufräumen** (`export-clear.ts`): Prüfsummenliste, LIESMICH und RO-Crate der letzten Ausgabe verschwinden
+   zuerst, denn sie beschrieben sonst einen gemischten Ordner; dazu übrig gebliebene Teildateien und Dateien, die
+   nicht mehr ausgewählt sind.
+5. **Schreiben** (`export-writers.ts` in der Reihenfolge von `EXPORT_FILE_KINDS_IN_WRITING_ORDER`, womit sie
+   arbeiten: `export-job.ts`): jede Datei als Teildatei (`….feldspur-teil.mp4`) neben ihrem Platz, erst vollständig
+   umbenannt (`export-write.ts`). Unter einem endgültigen Namen liegt deshalb nie eine halbe Datei. LIESMICH,
+   Metadaten und Prüfsummenliste (`export-checksums.ts`) kommen zuletzt.
+6. **Merken** (`export-folder.ts`, `export-folder-inventory.ts`): Was gerade im Ordner liegt, geht nach jeder Datei
+   an die App und in die Projektdatei. Auch nach Abbruch oder Absturz weiß die nächste Ausgabe, was da ist.
 
 ## Was eine Ausgabe anfassen darf
 
@@ -38,50 +40,99 @@ Im Ordner liegen vielleicht auch Dateien der Forschenden. Diese Regeln binden je
   Projekt keine Ausgabe in diesem Ordner, sagt es der Ordner: seine Prüfsummenliste oder das, was Feldspur in seine
   Dateien schreibt. Liegt unter einem Namen der Ausgabe eine andere Datei, hält die Ausgabe an
   (`media/export.foreignFileInFolder`). Dazu kommen eigene Teildateien und leere Ordner unter `Originale/`.
-- **Seither geändert:** Eine Datei aus dem Stand der letzten Ausgabe, die jemand seither geändert oder durch eine
-  eigene gleichen Namens ersetzt hat, wird weder neu geschrieben noch entfernt (Notizen im Einsatztranskript, Arbeit
-  in der Kopie der Projektdatei): Die Ausgabe hält an und nennt die Datei (`media/export.changedFileInFolder`), wie
-  bei einer fremden Datei. Wer sie umbenennt, woanders hinlegt oder löscht, kann erneut ausgeben. Als geändert gilt
-  eine Datei, wenn ihre Größe oder ihre Änderungszeit vom Stempel der letzten Ausgabe abweicht
-  (`ExportRecord.fileStamps`, `isFileChangedSince` in `export-keep.ts`); bei der Zeit zählen erst mehr als zwei
-  Sekunden, weil FAT-Laufwerke sie gröber melden, als sie gesetzt wurde. Geprüft wird vor der ersten Änderung im
-  Ordner (`ensureNothingChangedLost` in `export-check.ts`, und nach den Standbildern noch einmal für das, was
-  entfernt wird). Ein abweichender Stempel allein hält nicht an, wenn die Prüfsummenliste im Ordner
-  (`manifest-sha256.txt`) für die Datei bürgt (`findChangedFile`): Die Datei wird gelesen, und steht sie mit genau
-  dieser Prüfsumme in der Liste, liegt sie da, wie eine Ausgabe sie geschrieben hat. So halten ein ohne
-  Änderungszeiten kopierter oder zurückgespielter Ordner, ein FAT-Laufwerk nach der Zeitumstellung und ein Projekt
-  aus einer älteren Sicherung (sein Stand kennt die Ausgabe im Ordner nicht) die Ausgabe nicht an. Die Liste darf
-  älter sein als die letzte Ausgabe; sie selbst steht nicht in sich und zählt, solange sie nichts als Prüfsummen
-  enthält. Fehlt die Liste oder nennt sie eine der Dateien nicht, wird nichts gelesen, und die Ausgabe hält an.
-  Gelesen wird vor der ersten Änderung (Schritt „Prüfsummenliste“ im Fortschritt, abbrechbar), später nicht mehr:
-  Eine Datei, für die die Liste gebürgt hat und die danach noch gespeichert wird, hält an. Für eine verbürgte Datei
-  gilt von da an der Stempel, den sie beim Lesen hatte (`ExportFolder`), damit sie nach einem Abbruch nicht wieder
-  als geändert gilt: Die Liste ist dann schon entfernt. Verbürgte Dateien werden trotzdem neu geschrieben und
-  verlieren ihren Schlüssel zum Liegenlassen: Die Liste sagt nicht, aus welchem Stand des Projekts sie stammen. Kennt der Stand
-  für eine Datei gar keinen Stempel (Projekt aus der Zeit vor der Ausgabe), nennt die Liste sie aber mit einer anderen
-  Prüfsumme, gilt sie ebenfalls als geändert. Damit die Liste nie für die Arbeit eines Menschen bürgt, steht darin,
-  was Feldspur geschrieben hat, nicht, was am Ende daliegt: Wer Notizen ins Einsatztranskript speichert, während noch
-  das Montagevideo entsteht, dessen Datei meldet die Prüfung als geändert (`ExportJob.checksumByFileName`).
-  Montagevideo und Kopie der Projektdatei fehlen in diesem Fall in der Liste. Einer Liste, die nicht von der Ausgabe
-  stammt, glaubt Feldspur nicht. Eine Kopie eines Originals mit gleicher Größe und eine Datei, die während der Ausgabe geändert
-  wird, zeigen sich erst, unmittelbar bevor ihr Platz belegt würde (`ExportFolder.claim`): Dann endet die Ausgabe
-  dort unvollständig, die Datei bleibt, wie sie ist. Eine gelöschte Datei hält nicht an, sie wird neu geschrieben;
-  ebenso wenig eine Datei, die ohnehin liegen bleibt (eine Kopie eines Originals mit neuer Änderungszeit und gleichem
-  Inhalt).
-- **Grenze:** Ohne Stempel und ohne Prüfsummenliste lässt sich nichts erkennen (Stand aus einer älteren Version; Datei, deren Platz eine
-  abgestürzte Ausgabe schon belegt hatte: `claim` nimmt den alten Stempel zurück, damit Feldspurs neue Datei nach
-  einem Absturz nicht als geändert gilt); eine solche Datei wird wie bisher neu geschrieben oder entfernt. Endet die
-  Ausgabe ohne Absturz zwischen `claim` und dem Umbenennen (abgebrochen; alte Datei in einem anderen Programm
-  geöffnet), bekommt die alte Datei ihren Stempel zurück (`endEarly`). Keinen
-  Stempel haben auch die gemeinsamen Dateien von „Alle Einsätze ausgeben“ oben im Ausgabeordner. Eine Änderung, die
-  die Größe lässt und in den zwei Sekunden nach der Ausgabe geschieht, bleibt unerkannt. Umgekehrt gilt eine Datei
-  als geändert, die nur eine neue Änderungszeit bekommen hat (kopiert ohne Zeiten, aus einer Sicherung
-  zurückgespielt), wenn die Ausgabe keine Prüfsummenliste hat oder die Liste fehlt (nach einer unvollständigen
-  Ausgabe: sie wird als Erstes entfernt). Ebenso die Kopie der Projektdatei, die jemand nur geöffnet hat: SQLite
-  schreibt dabei die ersten Bytes der Datei neu, ihre Prüfsumme stimmt dann nicht mehr.
+- **Seither geändert:** Auch eine eigene Datei wird weder ersetzt noch entfernt, wenn jemand sie seit der letzten
+  Ausgabe geändert hat (Notizen im Einsatztranskript, Arbeit in der Kopie der Projektdatei): Die Ausgabe hält an und
+  nennt die Datei (`media/export.changedFileInFolder`). Wie das geprüft wird, steht im nächsten Abschnitt.
 - **Nie:** Dateien mit fremden Namen, das Original einer Quelle, die offene Projektdatei, Ordner anderer Einsätze und
   der frühere Ordner eines umbenannten oder umdatierten Einsatzes. Er bleibt liegen, und die App nennt ihn.
 - **Prüfen:** `verifyFolder` (`originals-copy.ts`) vergleicht einen Ordner mit seiner Prüfsummenliste und liest nur.
+
+## Schutz dessen, was Menschen geändert haben
+
+**Die Regel:** Eine Ausgabe ersetzt oder entfernt nur Dateien, die Feldspur selbst geschrieben hat, und davon keine,
+die jemand seither geändert hat. Liegt eine fremde oder geänderte Datei im Weg, hält die Ausgabe an und nennt sie; die
+Datei bleibt, wie sie ist. Wer sie umbenennt, woanders hinlegt oder löscht, kann erneut ausgeben. Ein Halt zu viel
+kostet einen Handgriff, eine ersetzte Datei die Arbeit eines Menschen. Wo sich eine Änderung nicht erkennen lässt,
+steht unten unter „Grenzen“.
+
+**Die zwei Fragen an jede Datei, die im Weg liegt:**
+
+| Frage                               | Beleg                                                                                                                                                             | Wo                                        | Sonst                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------- |
+| Hat Feldspur die Datei geschrieben? | Der Stand der letzten Ausgabe in der Projektdatei nennt sie (`ExportRecord.files`). Ohne Stand: die Prüfsummenliste im Ordner oder ein Kennzeichen in der Datei.  | `getOwnFileNames` (`export-ownership.ts`) | `media/export.foreignFileInFolder` |
+| Liegt sie noch so da?               | Ihr Stempel aus Größe und Änderungszeit ist der, den die Ausgabe vermerkt hat (`ExportRecord.fileStamps`); bei der Zeit zählen erst mehr als zwei Sekunden (FAT). | `isFileChangedSince` (`export-keep.ts`)   | `media/export.changedFileInFolder` |
+
+Originale und die offene Projektdatei fasst die Ausgabe gar nicht an, auch wenn sie den Namen einer ihrer Dateien
+haben (`export-protection.ts`).
+
+**Wann geprüft wird.** Eine Ausgabe dauert mit Montagevideo Stunden, und in dieser Zeit wird im Ordner gearbeitet.
+Geprüft wird deshalb nicht einmal, sondern vor jedem Schritt, der etwas ersetzt oder entfernt:
+
+1. **Vor der ersten Änderung** (`prepareFolder` in `export-check.ts`): alles, was geschrieben oder herausgenommen
+   wird. Scheitert das, ist der Ordner unberührt.
+2. **Vor dem Herausnehmen** (`getFileNamesToClear` und `clearFolder` in `export-clear.ts`): nach den Standbildern
+   alle Dateien noch einmal, dann jede unmittelbar vor dem Löschen. Herausgenommen wird nur, was beim Start als
+   eigene Datei dalag.
+3. **Vor jedem Umbenennen** (`ExportFolderInventory.claim` in `export-folder-inventory.ts`, gerufen über
+   `beforeReplacing` in `export-write.ts`): wenn die neue Datei fertig als Teildatei daliegt, und vor jedem
+   weiteren Versuch, falls ein anderes Programm die alte festhält. Liegt auf einem Platz, der beim Start frei war
+   oder den die Ausgabe selbst geräumt hat, inzwischen eine Datei, ist sie fremd.
+4. **Nach dem Umbenennen** wird nicht nachgesehen, was daliegt: Die neue Datei bekommt den Stempel, den ihre
+   Teildatei hatte. Wer im selben Augenblick speichert, dessen Datei gilt bei der nächsten Ausgabe als geändert.
+
+Der Bestand (`ExportFolderInventory`) führt dabei für jede Datei im Ordner ihren Stempel. Nach jeder Datei geht er in
+die Projektdatei (`ExportFolder.reportFolderState`), sodass die nächste Ausgabe auch nach Abbruch oder Absturz weiß,
+was Feldspurs ist.
+
+**Wenn der Stempel abweicht, die Datei aber unverändert ist** (Ordner ohne Änderungszeiten kopiert oder aus einer
+Sicherung zurückgespielt, FAT-Laufwerk nach der Zeitumstellung, Projekt aus einer älteren Sicherung): Dann entscheidet
+die Prüfsummenliste im Ordner (`findChangedFile` in `export-check.ts`). Die Datei wird gelesen; steht sie mit genau
+dieser Prüfsumme in der Liste, liegt sie da, wie eine Ausgabe sie geschrieben hat, und die Ausgabe hält nicht an.
+
+- Gelesen wird nur vor der ersten Änderung (Schritt „Prüfsummenliste“ im Fortschritt, abbrechbar). Fehlt die Liste
+  oder nennt sie eine der Dateien nicht, wird nichts gelesen, und die Ausgabe hält an.
+- Die Liste selbst steht nicht in sich; sie zählt, solange sie nichts als Prüfsummen enthält. Einer Liste, die der
+  Stand der letzten Ausgabe nicht nennt (jemand hat sie selbst erzeugt), glaubt Feldspur nicht.
+- Kennt der Stand für eine Datei gar keinen Stempel, nennt die Liste sie aber mit einer anderen Prüfsumme, gilt sie
+  als geändert.
+- Für eine verbürgte Datei gilt von da an der Stempel, den sie beim Lesen hatte: Die Liste wird als Erstes
+  herausgenommen, und nach einem Abbruch soll die Datei nicht wieder als geändert gelten. Verbürgte Dateien werden
+  trotzdem neu geschrieben, denn die Liste sagt nicht, aus welchem Stand des Projekts sie stammen.
+
+**Damit die Liste nie für die Arbeit eines Menschen bürgt,** nennt sie jede Datei so, wie Feldspur sie geschrieben
+hat, nicht so, wie sie am Ende daliegt (`export-checksums.ts`, `ExportJob.checksumByFileName`). Wer Notizen ins
+Einsatztranskript speichert, während das Montagevideo noch entsteht, dessen Datei meldet „Prüfsummen einer Ausgabe
+prüfen…“ als geändert, und die nächste Ausgabe hält an ihr an. Montagevideo und Kopie der Projektdatei sind zu groß,
+um ihre Prüfsumme beim Schreiben zu merken: Wurden sie während der Ausgabe geändert, fehlen sie in der Liste.
+
+**Wenn eine Ausgabe vorzeitig endet.** Vor dem Umbenennen nimmt `claim` den Stempel der alten Datei zurück und
+vermerkt das in der Projektdatei: Stürzt die App unmittelbar nach dem Umbenennen ab, gälte Feldspurs neue Datei sonst
+als geändert. Endet die Ausgabe ohne Absturz dazwischen (abgebrochen; alte Datei in einem anderen Programm geöffnet;
+Halt an dieser Datei), bekommt die alte Datei ihren Stempel zurück (`settleClaims`).
+
+**Was nicht anhält:** eine gelöschte Datei (sie wird neu geschrieben) und eine Datei, die ohnehin liegen bleibt (eine
+Kopie eines Originals mit neuer Änderungszeit und gleichem Inhalt).
+
+**Grenzen.** Hier lässt sich eine Änderung nicht erkennen, oder die Ausgabe hält an, obwohl niemand etwas geändert
+hat:
+
+- _Kein Stempel und keine Prüfsummenliste:_ Stand aus einer älteren Version; Datei, deren Platz eine abgestürzte
+  Ausgabe schon belegt, aber noch nicht ersetzt hatte. Eine solche Datei wird wie bisher neu geschrieben oder
+  entfernt.
+- _Die gemeinsamen Dateien von „Alle Einsätze ausgeben“_ oben im Ausgabeordner (LIESMICH, Metadaten, Kopie der
+  Projektdatei) haben keinen Stempel und werden ersetzt (`apps/desktop/src/main/project-export-folder.ts`).
+- _Gleiche Größe binnen zwei Sekunden_ nach der Ausgabe geändert: bleibt unerkannt.
+- _Zwischen der letzten Prüfung und dem Umbenennen oder Löschen selbst_ liegt kein Warten mehr, aber auch kein
+  Schloss: Wer genau dann speichert, verliert seine Fassung.
+- _Halt ohne Änderung:_ Eine Datei, die nur eine neue Änderungszeit bekommen hat, hält an, wenn die Ausgabe keine
+  Prüfsummenliste hat oder die Liste fehlt (nach einer unvollständigen Ausgabe: Sie wird als Erstes entfernt).
+  Ebenso die Kopie der Projektdatei, die jemand nur geöffnet hat: SQLite schreibt dabei die ersten Bytes neu. Nach
+  dem Öffnen einer älteren Sicherung halten Dateien an, die deren Stand nicht kennt und für die die Liste nicht
+  bürgt.
+
+**Tests:** `test/export-changed-files.test.ts` (geändert vor und während der Ausgabe), `test/export-stamp-off.test.ts`
+(Stempel weicht ab, Liste bürgt), `test/export-folder-stamps.test.ts` und `test/export-project-copy-race.test.ts` (die
+Augenblicke um das Umbenennen), `test/export-ownership.test.ts` (wem eine Datei gehört).
 
 ## Viewer ansehen, ohne auszugeben
 

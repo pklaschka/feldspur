@@ -10,7 +10,7 @@ import { getOwnFileNames } from "./export-ownership.ts";
 import { getExportNames, getLeftoverFileNames, isCopyInFolder, type ExportNames } from "./export-plan.ts";
 import { getChosenKinds } from "./export-settings.ts";
 import { getMontageVideoSpaceNeeds, getOtherFilesSpaceNeed, type SpaceNeed } from "./export-space.ts";
-import type { ExportJob } from "./export-writers.ts";
+import type { ExportJob } from "./export-job.ts";
 import { DEFAULT_FORMAT } from "./layout.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 

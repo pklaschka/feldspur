@@ -118,7 +118,8 @@ export function getSessionExportDir(
     for (const { dir } of store.listExportRecords(otherSession.id)) takenPathKeys.add(toPathKey(dir));
   }
   const basePathKey = toPathKey(join(targetExportDir, baseName));
-  const ownExport = store.listExportRecords(sessionId).find((exportRecord) => {
+  const ownExportRecords = store.listExportRecords(sessionId);
+  const ownExport = ownExportRecords.find((exportRecord) => {
     const { dir } = exportRecord;
     const pathKey = toPathKey(dir);
     const isNamedLikeSession =
@@ -131,7 +132,10 @@ export function getSessionExportDir(
   });
   if (ownExport) return ownExport.dir;
   for (let attempt = 1; ; attempt++) {
-    const dir = join(targetExportDir, attempt === 1 ? baseName : `${baseName} (${attempt})`);
+    const newDir = join(targetExportDir, attempt === 1 ? baseName : `${baseName} (${attempt})`);
+    // As the session's record spells the folder, if it has one: the record goes on under that spelling
+    // (`createExportRecordSaver`), and where upper and lower case differ (Linux) another spelling is another folder.
+    const dir = ownExportRecords.find((exportRecord) => isSamePath(exportRecord.dir, newDir))?.dir ?? newDir;
     if (!takenPathKeys.has(toPathKey(dir)) && !isForeignFolder({ dir, baseName, sessionId })) return dir;
   }
 }

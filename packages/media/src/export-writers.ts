@@ -2,105 +2,40 @@
  * Writes the files of an export, one function per kind (`EXPORT_FILE_WRITERS`). Each creates its file completely in the
  * export folder (`export-folder.ts`); in which order is told by `EXPORT_FILE_KINDS_IN_WRITING_ORDER`.
  *
- * Context: called by `exportSession` (`export.ts`). The content of each file comes from its own module.
+ * Context: called by `exportSession` (`export.ts`) with what the export works with (`ExportJob` in `export-job.ts`). The
+ * content of each file comes from its own module, the checksums from `export-checksums.ts`.
  */
-import { createHash } from "node:crypto";
 import { rm, stat, writeFile } from "node:fs/promises";
-import type { AppliedVolume, AudioAnalysis, Id, Person, ProjectStore } from "@feldspur/core";
 import { getNowIso } from "@feldspur/core/time";
 import { unpackEnvelope } from "./audio.ts";
-import { getExportDescription, MANIFEST_NAME, README_NAME, type ExportDescription } from "./dataset.ts";
+import { getExportDescription, README_NAME, type ExportDescription } from "./dataset.ts";
 import { createSessionTranscriptDocx } from "./docx.ts";
+import { getChecksumListText, noteWrittenChecksum } from "./export-checksums.ts";
 import type { ExportFileKind } from "./export-files.ts";
-import type { ExportFolder } from "./export-folder.ts";
-import { isFileUntouched, type ExportFolderState, type KeepableFiles } from "./export-keep.ts";
 import { getSessionProperty } from "./export-identity.ts";
+import type { ExportJob } from "./export-job.ts";
+import { isFileUntouched } from "./export-keep.ts";
 import { EXPORT_FILE_NAME_BY_KIND } from "./export-names.ts";
-import type { ExportOptions } from "./export-options.ts";
-import type { ExportNames } from "./export-plan.ts";
-import { isSameFile } from "./export-protection.ts";
-import type { ExportStills } from "./export-stills.ts";
+import { writeViaPartFile } from "./export-write.ts";
 import { createMontageFcpxml } from "./fcpxml.ts";
-import { computeFileSha256 } from "./hash.ts";
-import type { MontageFormat } from "./layout.ts";
 import { log } from "./log.ts";
 import { planShots } from "./montage-shots.ts";
-import { planMontageAudioTracks, renderMontage, type MontageResult } from "./montage-video.ts";
-import { copyOriginals, readChecksumsInFolder, type CopyResult } from "./originals-copy.ts";
-import { writeViaPartFile } from "./export-write.ts";
+import { planMontageAudioTracks, renderMontage } from "./montage-video.ts";
+import { copyOriginals } from "./originals-copy.ts";
 import { formatReadmeHtml } from "./readme.ts";
 import { createRoCrateJson } from "./ro-crate.ts";
-import type { SessionTranscript } from "./session-transcript.ts";
 import { formatSessionTranscriptHtml } from "./viewer/html.ts";
 import { createXlsx } from "./xlsx.ts";
 
-/** Everything the writers need: the state of the session at the start of the export, and where it goes. */
-export interface ExportJob {
-  store: ProjectStore;
-  outDir: string;
-  options: ExportOptions;
-  /** The options with their defaults. */
-  format: MontageFormat;
-  sessionTranscript: SessionTranscript;
-  persons: Person[];
-  analyses: AudioAnalysis[];
-  appliedVolumes: Map<Id, AppliedVolume | null>;
-  exportNames: ExportNames;
-  keepableFiles: KeepableFiles;
-  /** What the last export left in this folder; undefined if there was none or everything is to be written anew. */
-  reusableState: ExportFolderState | undefined;
-  /** Checksums of the last export's copies nobody touched since (`getKnownChecksums`). */
-  knownChecksums: ReadonlyMap<string, string>;
-  stills: ExportStills;
-  workDir: string;
-  folder: ExportFolder;
-  /** Set once the montage video is rendered; null while there is none or if it was kept in the folder. */
-  montageResult: MontageResult | null;
-  /** Set once the originals are copied. */
-  copyResult: CopyResult;
-  /**
-   * Checksums of the files as this export left them, by name, as far as they are known without reading a large file.
-   * The person may save one of them while the montage video is still rendered: the checksum list then names the file
-   * Feldspur wrote, not theirs. Otherwise the next export would take their work for Feldspur's and replace it.
-   */
-  checksumByFileName: Map<string, string>;
-}
-
-/**
- * Checksums of copies in the folder that need not be read again: as the last export's list states them, if neither the
- * list nor the copy was touched since. Must be read before the export removes the list.
- */
-export async function getKnownChecksums(
-  outDir: string,
-  { copies }: ExportNames,
-  reusableState: ExportFolderState | undefined,
-): Promise<Map<string, string>> {
-  if (!reusableState || !copies.length || !isFileUntouched(outDir, MANIFEST_NAME, reusableState)) return new Map();
-  const checksums = await readChecksumsInFolder(outDir);
-  return new Map([...checksums].filter(([path]) => isFileUntouched(outDir, path, reusableState)));
-}
-
 /** Writes text or bytes as the file of a kind. */
 async function writeData(
-  { exportNames, folder, checksumByFileName }: ExportJob,
+  exportJob: ExportJob,
   kind: ExportFileKind,
   what: string,
   data: string | Uint8Array,
 ): Promise<void> {
-  await folder.writeFile(kind, what, (partPath) => writeFile(partPath, data));
-  checksumByFileName.set(
-    EXPORT_FILE_NAME_BY_KIND[kind](exportNames.base),
-    createHash("sha256").update(data).digest("hex"),
-  );
-}
-
-/** Notes the checksum of a file kept in the folder while it is still as it was recognized; not of the montage video. */
-export async function noteKeptChecksum(exportJob: ExportJob, kind: ExportFileKind): Promise<void> {
-  if (kind === "montageVideo" || !exportJob.exportNames.fileNamesByKind.has("checksumList")) return;
-  const fileName = EXPORT_FILE_NAME_BY_KIND[kind](exportJob.exportNames.base);
-  const { folder, options, checksumByFileName } = exportJob;
-  const checksum = await computeFileSha256(folder.getPath(fileName), { signal: options.signal });
-  if (!folder.isChanged(fileName)) checksumByFileName.set(fileName, checksum);
+  await exportJob.folder.writeFile(kind, what, (partPath) => writeFile(partPath, data));
+  noteWrittenChecksum(exportJob, kind, data);
 }
 
 const getMontageVideoName = ({ exportNames }: ExportJob) => EXPORT_FILE_NAME_BY_KIND.montageVideo(exportNames.base);
@@ -204,6 +139,8 @@ async function writeOriginals(exportJob: ExportJob): Promise<void> {
         folder.claim(projectFileName);
         // Someone may have opened the earlier copy: SQLite would take the journals it left for part of the new one.
         for (const suffix of ["-wal", "-shm", "-journal"]) await rm(path + suffix, { force: true });
+        // Once more: removing them took a moment in which the person may have saved the copy.
+        folder.claim(projectFileName);
       },
     });
     // Written anew every time, also when all copies stay: its stamp must not be the one of the copy it replaced.
@@ -277,30 +214,10 @@ async function writeRoCrate(exportJob: ExportJob): Promise<void> {
   await writeData(exportJob, "roCrate", "metadata", json);
 }
 
-/** At the very end: checksums of all other files, in sha256sum format (checkable with `sha256sum -c`). */
+/** At the very end: the checksums of all other files (`getChecksumListText`). */
 async function writeChecksumList(exportJob: ExportJob): Promise<void> {
-  const { options, folder, exportNames, checksumByFileName } = exportJob;
-  folder.start("checksumList");
-  // Copies of the originals were just checked against their checksum: do not read them a second time. Except an
-  // original that is its own copy: nobody compared it.
-  const checkedChecksums = new Map(
-    exportNames.copies
-      .filter((copy) => !isSameFile(copy.source.originalPath, folder.getPath(copy.path)))
-      .map((copy) => [copy.path, copy.source.sha256]),
-  );
-  const fileNames = folder.getFinishedFileNames();
-  const lines: string[] = [];
-  for (const [index, fileName] of fileNames.entries()) {
-    options.onProgress?.("checksumList", index, fileNames.length);
-    const knownChecksum = checkedChecksums.get(fileName) ?? checksumByFileName.get(fileName);
-    const checksum = knownChecksum ?? (await computeFileSha256(folder.getPath(fileName), { signal: options.signal }));
-    // The montage video or the copy of the project file, saved by someone while this export went on: what Feldspur
-    // wrote is gone, and the list must not vouch for what lies there now (`checksumByFileName`).
-    if (knownChecksum === undefined && folder.isChanged(fileName))
-      log("export", `not in the checksum list, changed since it was written: ${fileName}`);
-    else lines.push(`${checksum}  ${fileName}`);
-  }
-  await writeData(exportJob, "checksumList", "checksum list", `${lines.join("\n")}\n`);
+  exportJob.folder.start("checksumList");
+  await writeData(exportJob, "checksumList", "checksum list", await getChecksumListText(exportJob));
 }
 
 /** How each kind of file of an export is written. */
