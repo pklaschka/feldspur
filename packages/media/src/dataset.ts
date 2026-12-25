@@ -243,7 +243,7 @@ export function toKeywordList(text: string | undefined): string[] {
 /**
  * Known licences: short name (as typed), address and full German name. Case does not matter. The names are those of the
  * German licence texts (`<address>legalcode.de`, “Creative Commons … Public License”): since 4.0 it is “Share Alike”
- * there, no longer “Weitergabe unter gleichen Bedingungen”.
+ * there, no longer “Weitergabe unter gleichen Bedingungen”. Compared with those texts on 25 December 2026.
  */
 const LICENSES: { pattern: RegExp; url: string; fullName: string }[] = [
   {

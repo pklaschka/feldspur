@@ -225,7 +225,7 @@ export interface ExportRun {
   /** Null while it cannot be said. */
   remainingDurationMs: number | null;
   /** Only for kind `project`: the chosen sessions in order and how each ended so far (`pending`: not yet). */
-  projectSessions: ProjectExportSession[] | null;
+  projectSessions: SessionInProjectExportOutcome[] | null;
 }
 
 /**
@@ -245,8 +245,8 @@ export interface StoppedExportTarget {
   overrides?: SessionExportOverrides;
 }
 
-/** How an export of a session ended. */
-export type SessionExportEnd =
+/** How an export of a session ended, before `SessionExportOutcome` adds what the defaults said at its start. */
+export type SessionExportOutcomeWithoutStartDefaults =
   | {
       /** Finished. */
       kind: "written";
@@ -286,10 +286,10 @@ export type SessionExportEnd =
  * How the last export of a session ended, as far as the room still has something to say. The main process keeps it
  * until the next export of the session, `dismissSessionExportOutcome` or the project closes.
  */
-export type SessionExportOutcome = SessionExportEnd & { startDefaults: ExportStartDefaults };
+export type SessionExportOutcome = SessionExportOutcomeWithoutStartDefaults & { startDefaults: ExportStartDefaults };
 
 /** How the export of one session ended in “Alle Einsätze ausgeben…” (export all sessions). */
-const PROJECT_EXPORT_SESSION_OUTCOMES = {
+const PROJECT_EXPORT_SESSION_OUTCOME_KINDS = {
   /** Newly exported. */
   written: true,
   /** Already in the folder in its current state; nothing was written. */
@@ -306,29 +306,30 @@ const PROJECT_EXPORT_SESSION_OUTCOMES = {
   pending: true,
 } as const satisfies Record<string, true>;
 
-/** How the export of one session ended: a key of `PROJECT_EXPORT_SESSION_OUTCOMES`. */
-export type ProjectExportSessionOutcome = keyof typeof PROJECT_EXPORT_SESSION_OUTCOMES;
+/** In which way the export of one session ended: a key of `PROJECT_EXPORT_SESSION_OUTCOME_KINDS`. */
+export type ProjectExportSessionOutcomeKind = keyof typeof PROJECT_EXPORT_SESSION_OUTCOME_KINDS;
 
 /** How the export of one session ended, with what the UI says about it. */
-export type ProjectExportSessionResult =
+export type ProjectExportSessionOutcome =
   | {
-      outcome: "held";
+      kind: "held";
       /** Originals that are missing or unreadable and needed: “Trotzdem ausgeben” (export anyway) does not help. */
       blockingOriginalCount: number;
       /** Originals that are changed or missing in a way that “Trotzdem ausgeben” may accept. */
       warningOriginalCount: number;
     }
-  | { outcome: "failed"; error: WireError }
-  | { outcome: "empty"; nothingToExportReason: NothingToExportReason }
-  | { outcome: Exclude<ProjectExportSessionOutcome, "held" | "failed" | "empty"> };
+  | { kind: "failed"; error: WireError }
+  | { kind: "empty"; nothingToExportReason: NothingToExportReason }
+  | { kind: Exclude<ProjectExportSessionOutcomeKind, "held" | "failed" | "empty"> };
 
 /** A session in the result of “Alle Einsätze ausgeben…” (export all sessions, issue #209). */
-export type ProjectExportSession = {
+export interface SessionInProjectExportOutcome {
   sessionId: string;
   title: string;
   /** Calendar day, "2026-09-14". */
   plainDateString: string;
-} & ProjectExportSessionResult;
+  outcome: ProjectExportSessionOutcome;
+}
 
 /**
  * Result of “Alle Einsätze ausgeben…” (export all sessions): the project folder and what became of each chosen session.
@@ -337,7 +338,7 @@ export interface ProjectExportOutcome {
   /** The project folder. */
   dir: string;
   /** The chosen sessions, by date. */
-  sessions: ProjectExportSession[];
+  sessions: SessionInProjectExportOutcome[];
   /**
    * Every chosen session lies in the folder in its current state, and the shared LIESMICH (readme) describes them; only
    * then is there one.
@@ -375,7 +376,7 @@ const PROJECT_EXPORT_STATES = {
 export type ProjectExportState = keyof typeof PROJECT_EXPORT_STATES;
 
 /** A session in the dialog “Alle Einsätze ausgeben”. */
-export interface ProjectExportOverviewSession {
+export interface SessionInProjectExportOverview {
   sessionId: string;
   title: string;
   /** Calendar day, "2026-09-14". */
@@ -403,7 +404,7 @@ export interface ProjectExportOverview {
   exportDir: string | null;
   exportDirState: ExportDirState;
   /** All sessions of the project, by date. */
-  sessions: ProjectExportOverviewSession[];
+  sessions: SessionInProjectExportOverview[];
 }
 
 /**

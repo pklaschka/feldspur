@@ -4,7 +4,11 @@
  */
 import { toWire } from "@feldspur/core/errors";
 import { toMilliseconds } from "@feldspur/core/time";
-import type { ProjectExportSession, ProjectExportSessionResult, ProjectExportOverview } from "../../shared/api.ts";
+import type {
+  SessionInProjectExportOutcome,
+  ProjectExportSessionOutcome,
+  ProjectExportOverview,
+} from "../../shared/api.ts";
 import { createExportStandIns } from "../platform/index.ts";
 import { showAfterSteps, showApp, type Step } from "./acting.tsx";
 import { createFailure } from "./errors.tsx";
@@ -76,10 +80,10 @@ const showExportDialog = (part: Partial<ProjectExportOverview> = {}) =>
 /** A session in the result, with its place among those of the design (0 for the first). */
 const createExportSession = (
   index: number,
-  sessionResult: ProjectExportSessionResult = { outcome: "written" },
-): ProjectExportSession => {
+  outcome: ProjectExportSessionOutcome = { kind: "written" },
+): SessionInProjectExportOutcome => {
   const { sessionId, title, plainDateString } = EXPORT_OVERVIEW.sessions[index]!;
-  return { sessionId, title, plainDateString, ...sessionResult };
+  return { sessionId, title, plainDateString, outcome };
 };
 
 /** The states of the page “Vorgaben für die Ausgabe” and of the dialogs on exporting all sessions. */
@@ -186,13 +190,13 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
           pathToFix: null,
           files: [],
           sessions: [
-            createExportSession(0, { outcome: "held", blockingOriginalCount: 0, warningOriginalCount: 3 }),
+            createExportSession(0, { kind: "held", blockingOriginalCount: 0, warningOriginalCount: 3 }),
             createExportSession(1, {
-              outcome: "failed",
+              kind: "failed",
               error: toWire(createFailure("main/state.cannotOpen", "outside")),
             }),
-            createExportSession(2, { outcome: "cancelled" }),
-            createExportSession(3, { outcome: "pending" }),
+            createExportSession(2, { kind: "cancelled" }),
+            createExportSession(3, { kind: "pending" }),
           ],
         },
       }),
@@ -211,7 +215,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
           exportDirError: createWireError("media/export.exportDirMissing", { dir: EXPORT_DIR }),
           pathToFix: null,
           files: [],
-          sessions: [createExportSession(1, { outcome: "pending" }), createExportSession(2, { outcome: "pending" })],
+          sessions: [createExportSession(1, { kind: "pending" }), createExportSession(2, { kind: "pending" })],
         },
       }),
     ),
@@ -250,7 +254,7 @@ export const PROJECT_EXPORT_GALLERY_STATES: readonly GalleryState[] = [
           }),
           pathToFix: `${EXPORT_DIR}/LIESMICH.html`,
           files: [],
-          sessions: [createExportSession(1, { outcome: "pending" }), createExportSession(2, { outcome: "pending" })],
+          sessions: [createExportSession(1, { kind: "pending" }), createExportSession(2, { kind: "pending" })],
         },
       }),
     ),

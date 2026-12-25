@@ -7,7 +7,7 @@ import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { ExportDirState, ProjectExportOverviewSession } from "../../shared/api.ts";
+import type { ExportDirState, SessionInProjectExportOverview } from "../../shared/api.ts";
 import { ErrorNote } from "../errors/index.ts";
 import { formatBytes } from "../i18n/index.ts";
 import { getProjectExportOverviewQuery, usePlatform } from "../platform/index.ts";
@@ -39,7 +39,7 @@ const EXPORT_DIR_PROBLEM = {
  *
  * @returns `chosenSessions`; `chooseSession(sessionId, isChosen)`; `resetChoice()`, for when the dialog closes.
  */
-function useSessionChoice(sessions: readonly ProjectExportOverviewSession[]) {
+function useSessionChoice(sessions: readonly SessionInProjectExportOverview[]) {
   // Sessions the person took out (ids).
   const [skippedSessionIds, setSkippedSessionIds] = useState<ReadonlySet<string>>(new Set());
   return {
@@ -138,7 +138,7 @@ export function ProjectExportDialog(props: {
 }
 
 /** That the export deletes files the defaults no longer include, and how much; in which sessions say their rows. Nothing while it deletes nothing. */
-function DeletedFilesNote(props: { chosenSessions: readonly ProjectExportOverviewSession[] }) {
+function DeletedFilesNote(props: { chosenSessions: readonly SessionInProjectExportOverview[] }) {
   const { i18n } = useLingui();
   const sizesBytes = props.chosenSessions.flatMap(({ deletedSizeBytes }) => deletedSizeBytes ?? []);
   if (sizesBytes.length === 0) return null;

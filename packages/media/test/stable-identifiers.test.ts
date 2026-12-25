@@ -120,8 +120,8 @@ describe("identifiers that leave the app", () => {
 
   it("keep the fingerprint of the export within one FINGERPRINT_VERSION", () => {
     const fingerprint = getExportFingerprint(store, SESSION_ID, SETTINGS);
-    expect(fingerprint.version).toBe(8);
-    expect(fingerprint.content).toBe("db88ebedf5a4c3076552d607be9c96281a57c453ebef74bbb29fe7703d08ab98");
+    expect(fingerprint.version).toBe(9);
+    expect(fingerprint.content).toBe("e6732e99c1921424c0da99e2e08eb38bfcb2358faee1be393c15651524d705d2");
   });
 
   it("keep both for a time typed by hand, whose clock was stored as “true” before migration 22", () => {
@@ -139,7 +139,7 @@ describe("identifiers that leave the app", () => {
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-W7J4");
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "82b3c12798ba11a87d35f1e7cba86dd75d28ef64b106c672678d57b03dc77597",
+      "cfed0d7b6506c1d0a587e60e111933ca0cba110a2e6fe522985528d3d879d237",
     );
   });
 
@@ -157,7 +157,7 @@ describe("identifiers that leave the app", () => {
     const sessionTranscript = createSessionTranscript(store, SESSION_ID, { montageMode: "realtime", episodes: false });
     expect(sessionTranscript.header.montageId).toBe("FS-7UWC-EXRN-KU5Z");
     expect(getExportFingerprint(store, SESSION_ID, SETTINGS).content).toBe(
-      "db88ebedf5a4c3076552d607be9c96281a57c453ebef74bbb29fe7703d08ab98",
+      "e6732e99c1921424c0da99e2e08eb38bfcb2358faee1be393c15651524d705d2",
     );
   });
 
@@ -179,7 +179,7 @@ describe("identifiers that leave the app", () => {
     "say nothing about the settings %j, which are compared on their own",
     (settings) => {
       expect(getExportFingerprint(store, SESSION_ID, { ...SETTINGS, ...settings }).content).toBe(
-        "db88ebedf5a4c3076552d607be9c96281a57c453ebef74bbb29fe7703d08ab98",
+        "e6732e99c1921424c0da99e2e08eb38bfcb2358faee1be393c15651524d705d2",
       );
     },
   );

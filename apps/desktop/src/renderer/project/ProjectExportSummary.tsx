@@ -1,7 +1,7 @@
 /** The sum at the foot of the dialog “Alle Einsätze ausgeben” (`ProjectExportDialog.tsx`). */
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ProjectExportOverviewSession } from "../../shared/api.ts";
+import type { SessionInProjectExportOverview } from "../../shared/api.ts";
 import { formatDurationShort, formatExportSize } from "../i18n/index.ts";
 import styles from "./ProjectExportSummary.module.css";
 
@@ -16,7 +16,7 @@ const sumIfKnown = (values: readonly (number | null)[]): number | null =>
  * @param props.isExportRunning Whether an export runs already.
  */
 export function ProjectExportSummary(props: {
-  chosenSessions: readonly ProjectExportOverviewSession[];
+  chosenSessions: readonly SessionInProjectExportOverview[];
   isExportRunning: boolean;
 }) {
   // The paragraph stays and only its text changes, so screen readers announce the new sum.
@@ -47,7 +47,7 @@ function SumWithoutSize(props: { chosenCountText: string; exportDurationMs: numb
 }
 
 /** How many sessions are chosen, how large their exports become and, where known, how long they take. */
-function ChosenSum(props: { chosenSessions: readonly ProjectExportOverviewSession[] }) {
+function ChosenSum(props: { chosenSessions: readonly SessionInProjectExportOverview[] }) {
   const { i18n, t } = useLingui();
   const { chosenSessions } = props;
   const chosenCount = chosenSessions.length;

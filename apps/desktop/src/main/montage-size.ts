@@ -22,7 +22,8 @@ import { getLearnedRatio, learnRatio } from "./learned-ratios.ts";
  * By which factor the real size of the picture differs from the base estimate on this computer: what exports in this
  * quality level taught, otherwise what those in other levels did; 1 without exports.
  */
-export const getSizeFactor = (quality: MontageQuality): number => getLearnedRatio("montagePictureSize", quality) ?? 1;
+export const getLearnedPictureSizeFactor = (quality: MontageQuality): number =>
+  getLearnedRatio("montagePictureSize", quality) ?? 1;
 
 /** Estimated size in bytes in the format `format` (resolution, frame rate, quality), with the learned factor. */
 export function estimateMontageSize(
@@ -32,7 +33,7 @@ export function estimateMontageSize(
   video: number;
   deviceTracks: number;
 } {
-  return estimateMontageBytes(sessionTranscript, format, { sizeFactor: getSizeFactor(format.quality) });
+  return estimateMontageBytes(sessionTranscript, format, { sizeFactor: getLearnedPictureSizeFactor(format.quality) });
 }
 
 /** After an export: compare the video's real size with the estimate and update the factor. */
@@ -52,7 +53,7 @@ export function learnMontageSize(
     learnRatio("montagePictureSize", format.quality, actualPictureBytes / baseEstimate.picture);
     log(
       "export",
-      `montage video size: estimated ${estimatedBytes} B, actual ${actualBytes} B, factor of the picture (${format.quality}) now ${getSizeFactor(format.quality).toFixed(2)}`,
+      `montage video size: estimated ${estimatedBytes} B, actual ${actualBytes} B, factor of the picture (${format.quality}) now ${getLearnedPictureSizeFactor(format.quality).toFixed(2)}`,
     );
   } catch {
     // Only an estimate: if learning fails, the old factor stays.

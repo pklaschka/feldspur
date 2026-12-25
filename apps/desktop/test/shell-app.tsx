@@ -69,7 +69,7 @@ export function createSessionView(sessionId: string, more: Partial<SessionView> 
     gaps: [],
     episodeEditCount: 0,
     analyzedCount: 0,
-    avCount: 0,
+    recordingWithSoundCount: 0,
     projectDataset: {},
   };
   return { ...emptySessionView, ...more };

@@ -17,7 +17,7 @@ import {
   getBaseName,
   createSessionTranscriptForExport,
   getMontageFormat,
-  getMontageRenderWorkSeconds,
+  getMontageRenderWorkMs,
   getExportFileKind,
   getExportFingerprint,
   exportSession,
@@ -30,7 +30,7 @@ import {
 import { toFeldspurError, toWire } from "@feldspur/core/errors";
 import type {
   ExportStartDefaults,
-  SessionExportEnd,
+  SessionExportOutcomeWithoutStartDefaults,
   SessionExportOutcome,
   SessionExportOverrides,
 } from "../shared/api.ts";
@@ -120,7 +120,7 @@ function learnFromMontageVideo(
     learnMontageSize(sessionTranscript, join(exportResult.dir, montageFileName), settings.deviceTracks, montageFormat);
   if (exportResult.montageRenderDurationMs !== null)
     learnMontageRenderDuration(
-      getMontageRenderWorkSeconds(sessionTranscript, montageFormat),
+      getMontageRenderWorkMs(sessionTranscript, montageFormat),
       montageFormat,
       exportResult.montageRenderDurationMs,
     );
@@ -137,7 +137,7 @@ async function writeSessionExport(
   { store, webContents, sessionId, targetExportDir, options }: SessionExportJob,
   { runStretch = WHOLE_EXPORT_RUN, onWriting }: SessionExportSurroundings,
   exportTrace: ExportTrace,
-): Promise<SessionExportEnd> {
+): Promise<SessionExportOutcomeWithoutStartDefaults> {
   const { abortSignal, changeExportRun } = exportRunReporter;
   const startedEpochMs = Date.now();
   requireExportDir(targetExportDir);
@@ -224,9 +224,14 @@ export async function exportSessionInRun(
   changeExportRun({ sessionId, exportProgress: null, originalsCheckCounts: null });
   const { exportDir, videoHeight } = getProjectExportDefaults(sessionExportJob.store);
   const startDefaults: ExportStartDefaults = { exportDir, videoHeight };
-  const sessionExportEnd = await writeSessionExport(exportRunReporter, sessionExportJob, surroundings, exportTrace)
+  const outcomeWithoutStartDefaults = await writeSessionExport(
+    exportRunReporter,
+    sessionExportJob,
+    surroundings,
+    exportTrace,
+  )
     .finally(() => exportTrace.exportProgress?.stop())
-    .catch(async (failure: unknown): Promise<SessionExportEnd> => {
+    .catch(async (failure: unknown): Promise<SessionExportOutcomeWithoutStartDefaults> => {
       if (abortSignal.aborted) {
         return { kind: "cancelled", exportFiles: getExportFiles(), targetExportDir, overrides };
       }
@@ -239,7 +244,7 @@ export async function exportSessionInRun(
       const pathToFix = findPathToFix(error, { targetExportDir, sessionExportDir: exportTrace.sessionExportDir });
       return { kind: "failed", error: toWire(error), exportFiles, targetExportDir, overrides, missingBytes, pathToFix };
     });
-  const sessionExportOutcome: SessionExportOutcome = { ...sessionExportEnd, startDefaults };
+  const sessionExportOutcome: SessionExportOutcome = { ...outcomeWithoutStartDefaults, startDefaults };
   keepSessionExportOutcome(sessionId, sessionExportOutcome);
   return sessionExportOutcome;
 }

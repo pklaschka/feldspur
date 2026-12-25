@@ -48,9 +48,6 @@ export interface CompanionLogDetails {
   originalStates?: ReadonlyMap<Id, FileState>;
 }
 
-/** Columns that say how the session stood at the export, not where a file comes from. */
-const EXPORT_STATE_COLUMNS = { originalState: "Original bei der Ausgabe", openWork: "Offene Punkte" } as const;
-
 /** The columns every companion log has, in their order. */
 const COLUMN_NAMES = [
   "Kurzzeichen",
@@ -58,7 +55,7 @@ const COLUMN_NAMES = [
   "Datei",
   "Originalpfad (letzter Ordner und Datei)",
   "SHA-256",
-  EXPORT_STATE_COLUMNS.originalState,
+  "Original bei der Ausgabe",
   "Gerät",
   "Person",
   "Beginn (Uhrzeit)",
@@ -66,7 +63,7 @@ const COLUMN_NAMES = [
   "Unsicherheit (h:mm:ss)",
   "Zeit stammt aus",
   "Uhrkorrektur (h:mm:ss)",
-  EXPORT_STATE_COLUMNS.openWork,
+  "Offene Punkte",
   "Im Montagevideo ab (h:mm:ss)",
   "Teil von",
   "setzt fort",
@@ -188,22 +185,3 @@ export const formatCompanionLogCsv = (
   sessionTranscript: SessionTranscript,
   details?: CompanionLogDetails,
 ): string => formatExcelCsv(getCompanionLogTable(store, sessionTranscript, details));
-
-/**
- * The companion log as it goes into the fingerprint (`export-state.ts`): with the kinds as they are stored and without
- * the columns on the state at the export, so that the fingerprint of a session stays what it was before they came. The
- * fingerprint takes in the open work and the originals on its own.
- */
-export function formatCompanionLogForFingerprint(store: ProjectStore, sessionTranscript: SessionTranscript): string {
-  const [head = [], ...rows] = getCompanionLogTable(store, sessionTranscript);
-  const stateColumnNames: readonly string[] = Object.values(EXPORT_STATE_COLUMNS);
-  const kindColumnIndex = head.indexOf("Art");
-  const withStoredKinds = rows.map((row, rowIndex) =>
-    row.with(kindColumnIndex, sessionTranscript.input.sources[rowIndex]!.kind),
-  );
-  return formatExcelCsv(
-    [head, ...withStoredKinds].map((row) =>
-      row.filter((_cell, columnIndex) => !stateColumnNames.includes(head[columnIndex]!)),
-    ),
-  );
-}

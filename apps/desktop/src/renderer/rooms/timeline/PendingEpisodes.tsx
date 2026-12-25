@@ -84,7 +84,7 @@ function PendingEpisodesText({ sessionView }: { sessionView: SessionView }) {
         </Trans>
       </p>
     );
-  const recordingCount = sessionView.avCount;
+  const recordingCount = sessionView.recordingWithSoundCount;
   const unmeasuredCount = recordingCount - sessionView.analyzedCount;
   return (
     <p>

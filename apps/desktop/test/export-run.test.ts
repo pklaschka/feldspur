@@ -3,6 +3,7 @@
  * (`export-progress.ts`, `export-workload.ts`) and the requests to the window (`export-renderer-bridge.ts`). Without
  * ffmpeg: the work of the export is made up.
  */
+import { toMilliseconds } from "@feldspur/core/time";
 import { DEFAULT_FORMAT, type ExportFileProgress } from "@feldspur/media";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { fakePowerSaveBlocker } from "./power-blocker.ts";
@@ -171,7 +172,7 @@ describe("how far an export is", () => {
     checkedBytes: 0,
     copiedBytes: 0,
     imageCount: 0,
-    montageVideo: { renderWorkSeconds: 600, montageFormat: DEFAULT_FORMAT },
+    montageVideo: { renderWorkMs: toMilliseconds({ minutes: 10 }), montageFormat: DEFAULT_FORMAT },
   };
   const createFiles = (montageVideo: ExportFileProgress["state"]): ExportFileProgress[] => [
     { kind: "sessionTranscript", name: "Einsatz.docx", state: "done", sizeBytes: 18_000 },

@@ -210,7 +210,10 @@ describe("room “Vorschau”: the lead", () => {
     expect(history.location.pathname).toBe(`/session/${SESSION_ID}/timeline/decisions`);
   });
 
-  const PARTLY_MEASURED_VIEW: SessionView = { ...PREVIEW_VIEW, analyzedCount: PREVIEW_VIEW.avCount - 1 };
+  const PARTLY_MEASURED_VIEW: SessionView = {
+    ...PREVIEW_VIEW,
+    analyzedCount: PREVIEW_VIEW.recordingWithSoundCount - 1,
+  };
 
   it("offers “Zwischenzeiten überspringen” before the audio analysis, when the time axis draws no episodes yet", async () => {
     await openRoomWithFrame(ROOM, {}, { ...PREVIEW_VIEW, episodes: null });

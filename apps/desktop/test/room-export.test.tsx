@@ -18,7 +18,7 @@ import type {
   StaleExportReason,
   LastSessionExport,
   ExportRun,
-  SessionExportEnd,
+  SessionExportOutcomeWithoutStartDefaults,
   SessionExportOutcome,
   SessionExportOverview,
 } from "../src/shared/api.ts";
@@ -446,7 +446,9 @@ describe("the room against the main process", () => {
   });
 
   /** An export that failed for lack of space, with what the case says differently. */
-  const createSpaceFailure = (more: Partial<Extract<SessionExportEnd, { kind: "failed" }>> = {}) =>
+  const createSpaceFailure = (
+    more: Partial<Extract<SessionExportOutcomeWithoutStartDefaults, { kind: "failed" }>> = {},
+  ) =>
     ({
       kind: "failed",
       error: {
@@ -461,7 +463,7 @@ describe("the room against the main process", () => {
       missingBytes: 1.2e9,
       pathToFix: null,
       ...more,
-    }) as const satisfies SessionExportEnd;
+    }) as const satisfies SessionExportOutcomeWithoutStartDefaults;
   const getMainText = () => document.querySelector("main")!.textContent.replace(/\s/g, " ");
 
   it("names the system drive when space is missing there, and offers no other folder", async () => {

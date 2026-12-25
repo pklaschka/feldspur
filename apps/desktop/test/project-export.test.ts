@@ -70,8 +70,8 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     settings: ProjectExportDefaults,
     more: { software?: string; acceptOriginalsSessionIds?: string[] } = {},
   ) => runProjectExport(store, openExportWindow(setWindow).webContents, out, { settings, sessionIds, ...more });
-  const getOutcomes = (projectExport: { sessions: { outcome: string }[] }) =>
-    projectExport.sessions.map((session) => session.outcome);
+  const getOutcomes = (projectExport: { sessions: { outcome: { kind: string } }[] }) =>
+    projectExport.sessions.map(({ outcome }) => outcome.kind);
 
   it("writes one folder per session and above it a LIESMICH with all montage IDs", async () => {
     // Given: two sessions and a title for the dataset
@@ -183,10 +183,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const held = await exportAll(store, ids, out, OPTS);
     // Then: the check of the originals stops at this session, and the old LIESMICH is gone
     expect(getOutcomes(held)).toEqual(["unchanged", "held"]);
-    expect(held.sessions[1]).toMatchObject({
-      blockingOriginalCount: 0,
-      warningOriginalCount: 1,
-    });
+    expect(held.sessions[1]).toMatchObject({ outcome: { blockingOriginalCount: 0, warningOriginalCount: 1 } });
     expect(held.isComplete).toBe(false);
     expect(existsSync(join(out, "LIESMICH.html"))).toBe(false);
     // When: the finding for this session is deliberately overridden
@@ -207,7 +204,7 @@ describe.skipIf(!hasFFmpeg())("export all sessions", () => {
     const result = await exportAll(store, [ids[0]!, empty], out, OPTS);
     // Then: the empty one does not count, and the LIESMICH names the folder of the deselected one without describing it
     expect(getOutcomes(result)).toEqual(["unchanged", "empty"]);
-    expect(result.sessions[1]).toMatchObject({ nothingToExportReason: "noMaterial" });
+    expect(result.sessions[1]).toMatchObject({ outcome: { nothingToExportReason: "noMaterial" } });
     expect(result.isComplete).toBe(true);
     const html = readFileSync(join(out, "LIESMICH.html"), "utf8");
     expect(html).toContain("Ausgabe eines Projekts mit einem Einsatz, 14.09.2026");

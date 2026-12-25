@@ -5,7 +5,7 @@
 import type { ExportSettings, ProjectStore } from "@feldspur/core";
 import { getAudioMixSetting, getMontageFormat, getPresentPersons, getSessionDataset } from "@feldspur/media";
 import { formatSessionChangeLogCsv } from "./changelog.ts";
-import { getSizeFactor } from "./montage-size.ts";
+import { getLearnedPictureSizeFactor } from "./montage-size.ts";
 
 /** What the exporter in `packages/media` is told to write for these settings, with the state at the start. */
 export function getExportContents(store: ProjectStore, sessionId: string, settings: ExportSettings) {
@@ -30,6 +30,6 @@ export function getExportContents(store: ProjectStore, sessionId: string, settin
     dataset: getSessionDataset(store, sessionId),
     presentPersons: getPresentPersons(store, sessionId),
     // The check for space reckons with what this computer learned, like the size shown before.
-    montageSizeFactor: getSizeFactor(settings.videoQuality),
+    montageSizeFactor: getLearnedPictureSizeFactor(settings.videoQuality),
   };
 }

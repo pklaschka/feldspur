@@ -5,9 +5,9 @@ import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type {
-  ProjectExportSession,
+  SessionInProjectExportOutcome,
+  ProjectExportSessionOutcomeKind,
   ProjectExportSessionOutcome,
-  ProjectExportSessionResult,
 } from "../../shared/api.ts";
 import { formatErrorLine } from "../errors/index.ts";
 import { formatDay } from "../i18n/index.ts";
@@ -24,13 +24,13 @@ const OUTCOME_SIGN = {
   failed: "warning",
   cancelled: "close",
   pending: "info",
-} as const satisfies Record<ProjectExportSessionOutcome, IconName>;
+} as const satisfies Record<ProjectExportSessionOutcomeKind, IconName>;
 
 /** The ends that come with nothing but their name. */
 type PlainOutcome = Exclude<
-  ProjectExportSessionResult,
+  ProjectExportSessionOutcome,
   { error: unknown } | { blockingOriginalCount: number } | { nothingToExportReason: unknown }
->["outcome"];
+>["kind"];
 
 /** The words for every end that has nothing more to say. */
 const OUTCOME_TEXT = {
@@ -49,15 +49,16 @@ const OUTCOME_TEXT = {
  * @param props.onExportAnyway “Trotzdem ausgeben”: exports although originals are missing or changed.
  */
 export function ProjectExportOutcomeRow(props: {
-  session: ProjectExportSession;
+  session: SessionInProjectExportOutcome;
   isExportRunning: boolean;
   onExportAnyway: () => void;
 }) {
   const { i18n } = useLingui();
   const { session } = props;
+  const { outcome } = session;
   return (
-    <li className={styles.projectExportOutcomeRow} data-outcome={session.outcome}>
-      <Icon name={OUTCOME_SIGN[session.outcome]} />
+    <li className={styles.projectExportOutcomeRow} data-outcome={outcome.kind}>
+      <Icon name={OUTCOME_SIGN[outcome.kind]} />
       <p className={styles.sentence}>
         <strong>
           {formatDay(session.plainDateString, i18n.locale)} {session.title}
@@ -65,7 +66,7 @@ export function ProjectExportOutcomeRow(props: {
         <span className={styles.outcome}>
           <OutcomeText session={session} />
         </span>
-        {session.outcome === "held" && session.blockingOriginalCount === 0 && (
+        {outcome.kind === "held" && outcome.blockingOriginalCount === 0 && (
           <>
             {/* The dot stays at the link before it where the line breaks. */}
             {"\u00a0· "}
@@ -82,11 +83,11 @@ export function ProjectExportOutcomeRow(props: {
 }
 
 /** What became of the session; where the person has to decide or repair something, with the way there. */
-function OutcomeText(props: { session: ProjectExportSession }) {
+function OutcomeText(props: { session: SessionInProjectExportOutcome }) {
   const { i18n } = useLingui();
-  const { session } = props;
-  if (session.outcome === "held") {
-    const affectedCount = session.blockingOriginalCount + session.warningOriginalCount;
+  const { sessionId, outcome } = props.session;
+  if (outcome.kind === "held") {
+    const affectedCount = outcome.blockingOriginalCount + outcome.warningOriginalCount;
     return (
       <>
         <Plural
@@ -95,23 +96,23 @@ function OutcomeText(props: { session: ProjectExportSession }) {
           one="hält an: # Original fehlt oder ist geändert"
           other="hält an: # Originale fehlen oder sind geändert"
         />{" "}
-        <SessionLink sessionId={session.sessionId} />
+        <SessionLink sessionId={sessionId} />
       </>
     );
   }
-  if (session.outcome === "failed") {
-    const errorText = formatErrorLine(restoreFromWire(session.error), i18n);
+  if (outcome.kind === "failed") {
+    const errorText = formatErrorLine(restoreFromWire(outcome.error), i18n);
     return (
       <>
         <Trans comment="Result of exporting all sessions; {errorText}: one or two sentences on what went wrong">
           nicht fertig geworden: {errorText}
         </Trans>{" "}
-        <SessionLink sessionId={session.sessionId} />
+        <SessionLink sessionId={sessionId} />
       </>
     );
   }
-  if (session.outcome === "empty") return i18n._(NOTHING_TO_EXPORT_TEXT[session.nothingToExportReason]);
-  return i18n._(OUTCOME_TEXT[session.outcome]);
+  if (outcome.kind === "empty") return i18n._(NOTHING_TO_EXPORT_TEXT[outcome.nothingToExportReason]);
+  return i18n._(OUTCOME_TEXT[outcome.kind]);
 }
 
 /** “Zum Einsatz”: the room “Ausgabe” of the session, which says what can be done. */

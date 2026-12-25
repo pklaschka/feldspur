@@ -12,7 +12,7 @@ import type {
   LastSessionExport,
   ExportRun,
   PlannedExportFile,
-  SessionExportEnd,
+  SessionExportOutcomeWithoutStartDefaults,
 } from "../../shared/api.ts";
 import type { ExportStandInOptions } from "../platform/index.ts";
 import { SESSION_ID, VIEW } from "./fixtures.ts";
@@ -145,7 +145,7 @@ export const createWireError = (code: string, params: WireError["params"]): Wire
 });
 
 /** An export that just finished, with two originals missing. */
-export const WRITTEN: Extract<SessionExportEnd, { kind: "written" }> = {
+export const WRITTEN: Extract<SessionExportOutcomeWithoutStartDefaults, { kind: "written" }> = {
   kind: "written",
   dir: SESSION_EXPORT_DIR,
   tookDurationMs: toMilliseconds({ minutes: 19 }),
@@ -176,7 +176,7 @@ export const EXPORT_ELSEWHERE: LastSessionExport = {
 };
 
 /** An export that stopped at the montage video for lack of space; three files are written. */
-export const NO_SPACE: Extract<SessionExportEnd, { kind: "failed" }> = {
+export const NO_SPACE: Extract<SessionExportOutcomeWithoutStartDefaults, { kind: "failed" }> = {
   kind: "failed",
   error: createWireError("media/export.notEnoughSpace", { missingBytes: 1.2e9, forWhat: "montageVideo" }),
   exportFiles: createExportFiles(3, "failed"),
@@ -188,7 +188,7 @@ export const NO_SPACE: Extract<SessionExportEnd, { kind: "failed" }> = {
 const [FIRST_SOURCE, SECOND_SOURCE] = VIEW.sources;
 
 /** An export the originals check holds: one file is gone, one has changed. */
-export const HELD: SessionExportEnd = {
+export const HELD: SessionExportOutcomeWithoutStartDefaults = {
   kind: "held",
   targetExportDir: EXPORT_DIR,
   originalsCheck: {

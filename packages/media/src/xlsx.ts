@@ -39,12 +39,18 @@ function formatSheetXml(rows: Cell[][]): string {
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
 }
 
+/**
+ * Marks a property of an Office file as a custom one, whose name the file itself defines. Fixed by the file format:
+ * every custom property of every Office file carries this same id (`FMTID_UserDefinedProperties`).
+ */
+const CUSTOM_PROPERTY_FORMAT_ID = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}";
+
 /** The part of an Office file with its custom properties. */
 function formatCustomPropertiesXml(documentProperties: readonly DocumentProperty[]): string {
-  // The number of a property begins at 2, and all custom ones share this format id.
+  // The file format reserves the numbers 0 and 1.
   const properties = documentProperties.map(
     ({ name, value }, index) =>
-      `<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="${index + 2}" name="${escapeXml(name)}"><vt:lpwstr>${escapeXml(value)}</vt:lpwstr></property>`,
+      `<property fmtid="${CUSTOM_PROPERTY_FORMAT_ID}" pid="${index + 2}" name="${escapeXml(name)}"><vt:lpwstr>${escapeXml(value)}</vt:lpwstr></property>`,
   );
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">${properties.join("")}</Properties>`;

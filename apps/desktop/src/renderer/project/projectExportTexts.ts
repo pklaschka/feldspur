@@ -15,7 +15,7 @@ export const NOTHING_TO_EXPORT_TEXT = {
 
 /** Whether the export folder could not be used at all, so that no session was begun. */
 export const isNotBegun = ({ exportDirError, sessions }: ProjectExportOutcome): boolean =>
-  exportDirError !== null && sessions.every(({ outcome }) => outcome === "pending");
+  exportDirError !== null && sessions.every(({ outcome }) => outcome.kind === "pending");
 
 /** What the export of all sessions came to, in one line, untranslated. */
 export function getProjectExportOutcomeTitle(projectExportOutcome: ProjectExportOutcome): MessageDescriptor {

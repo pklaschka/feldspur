@@ -59,7 +59,7 @@ export function getSessionView(
     ...getEpisodeAndGapViews(basis),
     episodeEditCount: session.episodes ? store.listEpisodeEdits(sessionId).length : 0,
     analyzedCount: basis.analyses.length,
-    avCount: basis.input.sources.filter(isRecordingWithSound).length,
+    recordingWithSoundCount: basis.input.sources.filter(isRecordingWithSound).length,
     projectDataset: getProjectDataset(store),
   };
 }

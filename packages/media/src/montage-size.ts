@@ -93,7 +93,7 @@ interface MontageBytesEstimate {
  * water or leaves need at the same quality, so without a learned factor half or twice as much is possible.
  *
  * @param options.shots The shots of the montage, if they are known already.
- * @param options.sizeFactor What this computer learned about the image (`getSizeFactor` in the app); 1 without it.
+ * @param options.sizeFactor What this computer learned about the image (`getLearnedPictureSizeFactor` in the app); 1 without it.
  * @param options.platform For tests; by default the system Feldspur runs on.
  */
 export function estimateMontageBytes(
@@ -129,7 +129,7 @@ export function estimateMontageBytes(
  * Approximate size of one hour of montage video in bytes, with video running all the time and the mix as the only
  * audio track (“etwa 0,6 GB je Stunde” on the page “Vorgaben für die Ausgabe”).
  *
- * @param sizeFactor What this computer learned about the image (`getSizeFactor` in the app); 1 without it.
+ * @param sizeFactor What this computer learned about the image (`getLearnedPictureSizeFactor` in the app); 1 without it.
  */
 export function estimateMontageBytesPerHour(format: MontageFormat, sizeFactor: number): number {
   const kbps = getVideoKbps(format) * sizeFactor + MIX_KBPS;

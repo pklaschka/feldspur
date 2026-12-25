@@ -15,7 +15,7 @@ import type {
   PlannedExportFile,
   ProjectExportOutcome,
   ProjectExportOverview,
-  SessionExportEnd,
+  SessionExportOutcomeWithoutStartDefaults,
   SessionExportOutcome,
   SessionExportOverview,
 } from "../../shared/api.ts";
@@ -58,7 +58,7 @@ export interface ExportStandInOptions {
   /** The export that runs. */
   exportRun?: ExportRun;
   /** How the last export of every session ended, started with the first defaults; also what `exportSession` answers. */
-  sessionExportOutcome?: SessionExportEnd;
+  sessionExportOutcome?: SessionExportOutcomeWithoutStartDefaults;
   /** How the last export of all sessions ended; also what `exportProject` answers. */
   projectExportOutcome?: ProjectExportOutcome;
   /** The folder the person picks for one export; missing: the dialog is cancelled. */
@@ -196,7 +196,7 @@ function createOneTimeExportDirStandIns(
 }
 
 /** An export without anything said about how it ends. */
-const WRITTEN: SessionExportEnd = {
+const WRITTEN: SessionExportOutcomeWithoutStartDefaults = {
   kind: "written",
   dir: `${EXPORT_DIR}/2026-09-14_Wochenmarkt`,
   tookDurationMs: toMilliseconds({ minutes: 19 }),
@@ -206,9 +206,9 @@ const WRITTEN: SessionExportEnd = {
 
 /** How an export ended that started with these defaults. */
 const endExport = (
-  sessionExportEnd: SessionExportEnd,
+  outcomeWithoutStartDefaults: SessionExportOutcomeWithoutStartDefaults,
   { exportDir, videoHeight }: ProjectExportDefaults,
-): SessionExportOutcome => ({ ...sessionExportEnd, startDefaults: { exportDir, videoHeight } });
+): SessionExportOutcome => ({ ...outcomeWithoutStartDefaults, startDefaults: { exportDir, videoHeight } });
 
 /** Every file and folder that is opened is where the last export left it. */
 const FOUND_ON_OPENING = {

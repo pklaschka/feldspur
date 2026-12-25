@@ -612,7 +612,7 @@ export async function renderMontage(
           plainDateTimeMs: getPlainDateTimeMsAt(openPart, doneFrames.get(unfinishedIndex) ?? 0),
           endPlainDateTimeMs: endPlainDateTimeMs,
         });
-      const { done, total } = renderWorkProgress.getWorkSeconds();
+      const { done, total } = renderWorkProgress.getWorkMs();
       options.onProgress?.(done, total);
     };
     report();

@@ -53,7 +53,7 @@ import {
   getCurrentExportFolderCheckRun,
   requireNoExportFolderCheck,
 } from "../export-folder-check-run.ts";
-import { getSizeFactor } from "../montage-size.ts";
+import { getLearnedPictureSizeFactor } from "../montage-size.ts";
 import { handleUndoableChange } from "./undoable.ts";
 import { estimateMontageBytesPerHour, getExportFileKind, getMontageFormat, isSamePath } from "@feldspur/media";
 import { getCitationInfo } from "../citation.ts";
@@ -241,7 +241,7 @@ function registerProjectExportDefaultsIpc(): void {
   handle(IPC.chooseExportDir, () => askForExportDir(requireStore(), "useThisFolder"));
   handle(IPC.getMontageVideoBytesPerHour, () => {
     const montageFormat = getMontageFormat(getProjectExportDefaults(requireStore()));
-    return estimateMontageBytesPerHour(montageFormat, getSizeFactor(montageFormat.quality));
+    return estimateMontageBytesPerHour(montageFormat, getLearnedPictureSizeFactor(montageFormat.quality));
   });
 }
 

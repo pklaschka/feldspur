@@ -75,16 +75,16 @@ function replayFieldDay(): { elapsedSeconds: number; shownSeconds: number | null
       checkedBytes: 0,
       copiedBytes: 0,
       imageCount: 0,
-      montageVideo: { renderWorkSeconds: renderWorkProgress.getWorkSeconds().total, montageFormat: FORMAT },
+      montageVideo: { renderWorkMs: renderWorkProgress.getWorkMs().total, montageFormat: FORMAT },
     },
     WHOLE_EXPORT_RUN,
   );
-  progress.reportStep("montageVideo", 0, renderWorkProgress.getWorkSeconds().total);
+  progress.reportStep("montageVideo", 0, renderWorkProgress.getWorkMs().total);
   const startedEpochMs = Date.now();
   const shown = segments.map(({ segment, durationMs }) => {
     vi.advanceTimersByTime(durationMs);
     renderWorkProgress.noteFinished(segment, durationMs);
-    const { done, total } = renderWorkProgress.getWorkSeconds();
+    const { done, total } = renderWorkProgress.getWorkMs();
     progress.reportStep("montageVideo", done, total);
     const elapsedSeconds = (Date.now() - startedEpochMs) / SECOND_DURATION_MS;
     const { remainingDurationMs } = changeExportRun.mock.lastCall![0];

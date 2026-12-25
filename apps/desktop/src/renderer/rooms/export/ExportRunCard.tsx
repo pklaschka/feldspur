@@ -20,7 +20,7 @@ function ExportRunTitle(props: { exportRun: ExportRun }) {
     );
   if (exportRun.kind === "project" && exportRun.projectSessions) {
     const sessionCount = exportRun.projectSessions.length;
-    const endedCount = exportRun.projectSessions.filter(({ outcome }) => outcome !== "pending").length;
+    const endedCount = exportRun.projectSessions.filter(({ outcome }) => outcome.kind !== "pending").length;
     const sessionNumber = Math.min(sessionCount, endedCount + 1);
     return (
       <Trans comment="Title of the small card in the bar on the left while all sessions are exported; both are numbers">

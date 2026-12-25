@@ -3,7 +3,7 @@
  * the export folder, and for each session whether it needs exporting, how large and how long. Read-only.
  */
 import type { FieldSession, ProjectStore } from "@feldspur/core";
-import type { ProjectExportState, ProjectExportOverview, ProjectExportOverviewSession } from "../shared/api.ts";
+import type { ProjectExportState, ProjectExportOverview, SessionInProjectExportOverview } from "../shared/api.ts";
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { getExportDirState } from "./export-folder.ts";
 import { getSessionExportSummary } from "./export-settings.ts";
@@ -28,7 +28,7 @@ function getDeletedBytes({ plannedExportFiles }: NextSessionExport): number | nu
 }
 
 /** One session in the dialog. */
-function getProjectExportOverviewSession(store: ProjectStore, session: FieldSession): ProjectExportOverviewSession {
+function getSessionInProjectExportOverview(store: ProjectStore, session: FieldSession): SessionInProjectExportOverview {
   const { exportDir } = getProjectExportDefaults(store);
   const nextSessionExport = getNextSessionExport(store, session.id, exportDir);
   const nothingToExportReason = findNothingToExportReason(store, session.id, nextSessionExport.sessionTranscript);
@@ -61,6 +61,6 @@ export function getProjectExportOverview(store: ProjectStore): ProjectExportOver
     sessions: store
       .listSessions()
       .toSorted((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
-      .map((session) => getProjectExportOverviewSession(store, session)),
+      .map((session) => getSessionInProjectExportOverview(store, session)),
   };
 }

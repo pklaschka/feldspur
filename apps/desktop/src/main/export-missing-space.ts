@@ -17,7 +17,7 @@ import {
 } from "@feldspur/media";
 import { getMontageCacheRoot } from "./export-folder.ts";
 import { getExportSettings } from "./export-settings.ts";
-import { getSizeFactor } from "./montage-size.ts";
+import { getLearnedPictureSizeFactor } from "./montage-size.ts";
 
 /** The export that stopped: which session, into which export folder, with which settings asked for. */
 interface StoppedSessionExport {
@@ -62,7 +62,7 @@ export async function getMissingBytes(
         format: getMontageFormat(settings),
         deviceTracks: settings.deviceTracks,
         cacheDir: join(getMontageCacheRoot(), sessionId),
-        sizeFactor: getSizeFactor(settings.videoQuality),
+        sizeFactor: getLearnedPictureSizeFactor(settings.videoQuality),
       },
     );
     await ensureSpace(spaceNeeds);

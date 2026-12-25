@@ -17,9 +17,9 @@ import type {
   FolderCheck,
   ExportRun,
   ProjectExportOutcome,
-  ProjectExportSessionResult,
+  ProjectExportSessionOutcome,
   ProjectExportOverview,
-  ProjectExportOverviewSession,
+  SessionInProjectExportOverview,
 } from "../src/shared/api.ts";
 import { click, closeApps, getToasts, openApp, settle } from "./shell-app.tsx";
 
@@ -29,8 +29,8 @@ afterEach(closeApps);
 const EXPORT_DIR = "/Volumes/Feld/Ausgabe";
 
 const createOverviewSession = (
-  part: Partial<ProjectExportOverviewSession> & { sessionId: string },
-): ProjectExportOverviewSession => ({
+  part: Partial<SessionInProjectExportOverview> & { sessionId: string },
+): SessionInProjectExportOverview => ({
   title: `Einsatz ${part.sessionId}`,
   plainDateString: "2026-09-14",
   exportState: "never",
@@ -60,7 +60,9 @@ const OVERVIEW: ProjectExportOverview = {
 
 const createResult = (part: Partial<ProjectExportOutcome> = {}): ProjectExportOutcome => ({
   dir: EXPORT_DIR,
-  sessions: [{ sessionId: "session-2", title: "Zoo, zweiter Tag", plainDateString: "2026-09-15", outcome: "written" }],
+  sessions: [
+    { sessionId: "session-2", title: "Zoo, zweiter Tag", plainDateString: "2026-09-15", outcome: { kind: "written" } },
+  ],
   isComplete: true,
   files: ["LIESMICH.html"],
   exportDirError: null,
@@ -285,20 +287,20 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
   const failure = new FeldspurError({ code: "main/state.noProjectOpen", origin: "main/state", kind: "state" });
 
   it.each`
-    session                                                                   | says
-    ${{ outcome: "unchanged" }}                                               | ${"bleibt liegen"}
-    ${{ outcome: "empty", nothingToExportReason: "noMaterial" }}              | ${"noch kein Material"}
-    ${{ outcome: "empty", nothingToExportReason: "nothingTimed" }}            | ${"nichts hat eine Uhrzeit"}
-    ${{ outcome: "empty", nothingToExportReason: "onlyContext" }}             | ${"nur Kontext, nichts auf der Zeitachse"}
-    ${{ outcome: "empty", nothingToExportReason: "onlyPauses" }}              | ${"nichts gehört mehr zu einer Episode"}
-    ${{ outcome: "held", blockingOriginalCount: 2, warningOriginalCount: 1 }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz"}
-    ${{ outcome: "held", blockingOriginalCount: 0, warningOriginalCount: 3 }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz\u00a0· Trotzdem ausgeben"}
-    ${{ outcome: "failed", error: toWire(failure) }}                          | ${"nicht fertig geworden: "}
-    ${{ outcome: "cancelled" }}                                               | ${"abgebrochen"}
-    ${{ outcome: "pending" }}                                                 | ${"nicht mehr begonnen"}
-  `("says “$says” for a session with $session.outcome", async ({ session, says }) => {
+    outcome                                                                | says
+    ${{ kind: "unchanged" }}                                               | ${"bleibt liegen"}
+    ${{ kind: "empty", nothingToExportReason: "noMaterial" }}              | ${"noch kein Material"}
+    ${{ kind: "empty", nothingToExportReason: "nothingTimed" }}            | ${"nichts hat eine Uhrzeit"}
+    ${{ kind: "empty", nothingToExportReason: "onlyContext" }}             | ${"nur Kontext, nichts auf der Zeitachse"}
+    ${{ kind: "empty", nothingToExportReason: "onlyPauses" }}              | ${"nichts gehört mehr zu einer Episode"}
+    ${{ kind: "held", blockingOriginalCount: 2, warningOriginalCount: 1 }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz"}
+    ${{ kind: "held", blockingOriginalCount: 0, warningOriginalCount: 3 }} | ${"hält an: 3 Originale fehlen oder sind geändert Zum Einsatz\u00a0· Trotzdem ausgeben"}
+    ${{ kind: "failed", error: toWire(failure) }}                          | ${"nicht fertig geworden: "}
+    ${{ kind: "cancelled" }}                                               | ${"abgebrochen"}
+    ${{ kind: "pending" }}                                                 | ${"nicht mehr begonnen"}
+  `("says “$says” for a session with $outcome.kind", async ({ outcome, says }) => {
     // Given
-    const listedSession = { ...createResult().sessions[0]!, ...(session as ProjectExportSessionResult) };
+    const listedSession = { ...createResult().sessions[0]!, outcome };
     const projectExportOutcome = createResult({ sessions: [listedSession], isComplete: false, files: [] });
 
     // When
@@ -312,15 +314,15 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
   });
 
   /** Two sessions, the first with this outcome. */
-  const createStoppedResult = (sessionResult: ProjectExportSessionResult, more: Partial<ProjectExportOutcome> = {}) => {
+  const createStoppedResult = (outcome: ProjectExportSessionOutcome, more: Partial<ProjectExportOutcome> = {}) => {
     const [writtenSession] = createResult().sessions;
-    const sessions = [{ ...writtenSession!, sessionId: "session-1", ...sessionResult }, writtenSession!];
+    const sessions = [{ ...writtenSession!, sessionId: "session-1", outcome }, writtenSession!];
     return createResult({ isComplete: false, files: [], sessions, ...more });
   };
 
   it("exports a held session anyway, and everything unfinished again", async () => {
     // Given
-    const held = { outcome: "held", blockingOriginalCount: 0, warningOriginalCount: 1 } as const;
+    const held = { kind: "held", blockingOriginalCount: 0, warningOriginalCount: 1 } as const;
     const exportProject = vi.fn(async () => null);
     const projectExportOutcome = createStoppedResult(held);
     const calls = { ...createExportStandIns({ projectExportOutcome }), exportProject };
@@ -336,7 +338,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
 
   it("does not offer “Trotzdem ausgeben” while required originals are missing", async () => {
     const projectExportOutcome = createStoppedResult({
-      outcome: "held",
+      kind: "held",
       blockingOriginalCount: 1,
       warningOriginalCount: 0,
     });
@@ -356,7 +358,7 @@ describe("how “Alle Einsätze ausgeben” ended", () => {
 
   it("says why nothing began when the export folder is gone, and lets choose another one", async () => {
     // Given
-    const sessions = createResult().sessions.map((session) => ({ ...session, outcome: "pending" as const }));
+    const sessions = createResult().sessions.map((session) => ({ ...session, outcome: { kind: "pending" as const } }));
     const projectExportOutcome = createResult({ isComplete: false, files: [], sessions, exportDirError });
     const standIns = createExportStandIns({ projectExportOutcome });
     const chooseExportDir = async () => ({

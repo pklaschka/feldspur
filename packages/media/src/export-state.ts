@@ -25,10 +25,9 @@ import {
   type ProjectStore,
   type Source,
 } from "@feldspur/core";
-import { getOpenWorkTexts } from "./open-work.ts";
 import { getFileStampText, MISSING_FILE_STAMP } from "./export-keep.ts";
 import { getBaseName } from "./export-names.ts";
-import { formatCompanionLogForFingerprint } from "./companion-log.ts";
+import { formatCompanionLogCsv } from "./companion-log.ts";
 import { getDocumentVariables } from "./document-variables.ts";
 import { getSessionDataset } from "./dataset.ts";
 import { createSessionTranscriptForExport } from "./export-settings.ts";
@@ -54,8 +53,9 @@ import { formatEntryText, type SessionTranscript } from "./session-transcript.ts
  * head of a line stands once more after a line break. Again only the form is new.
  * 8: the metadata (RO-Crate) follows the recommendations of RO-Crate 1.2: address of Feldspur, montage ID as a node,
  * size of every source, links from the dataset to recordings and export. Again only the form is new.
+ * 9: the companion log goes into the hash as it is written, with its open work, no longer in the form it had before 4.
  */
-export const FINGERPRINT_VERSION = 8;
+export const FINGERPRINT_VERSION = 9;
 
 /** JSON with Maps as sorted entries and without functions, so the same state yields the same text. */
 function toStableJson(value: unknown): string {
@@ -86,7 +86,6 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
   const presentPersonIds = persons
     .filter((person) => presentSessionIdsByPerson.get(person.id)?.includes(sessionId))
     .map((person) => person.id);
-  const openWorkTexts = getOpenWorkTexts(store, sessionTranscript);
   return getSha256(
     toStableJson({
       base: getBaseName(store, sessionTranscript),
@@ -117,12 +116,10 @@ function getContentHash(store: ProjectStore, sessionId: Id, sessionTranscript: S
       devices: sessionTranscript.input.devices,
       persons,
       levels,
-      // Companion log computed here without the applied volume; the measured volume levels go in via `levels`, the
-      // state of the originals via their stamps.
-      protocol: formatCompanionLogForFingerprint(store, sessionTranscript),
+      // With the open work of every file, but without the applied volume and the state of the originals: the measured
+      // volume levels go in via `levels`, the originals via their stamps.
+      companionLog: formatCompanionLogCsv(store, sessionTranscript),
       variables: getDocumentVariables(sessionTranscript, getBaseName(store, sessionTranscript)),
-      // Open work only if there is some, so that the fingerprint of a finished session stays as before.
-      ...(openWorkTexts.size ? { openWork: openWorkTexts } : {}),
       ...(Object.keys(dataset).length ? { dataset } : {}),
       ...(presentPersonIds.length ? { present: presentPersonIds } : {}),
     }),

@@ -69,10 +69,10 @@ export interface SessionView {
   gaps: GapView[];
   /** Number of manual adjustments (boundaries moved, mini episodes). */
   episodeEditCount: number;
-  /** This many of the `avCount` recordings are already analysed. */
+  /** This many of the `recordingWithSoundCount` recordings are already analysed. */
   analyzedCount: number;
   /** Number of audio and video sources that have sound; a video without an audio track does not count. */
-  avCount: number;
+  recordingWithSoundCount: number;
   /**
    * Dataset details for the whole project (issue #206). The session details show them as defaults below the fields the
    * session can override.

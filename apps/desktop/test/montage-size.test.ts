@@ -17,16 +17,16 @@ vi.mock("electron", () => ({
   ipcMain: { on: () => {}, handle: () => {} },
   powerSaveBlocker: fakePowerSaveBlocker(),
 }));
-const { learnMontageSize, getSizeFactor } = await import("../src/main/montage-size.ts");
+const { learnMontageSize, getLearnedPictureSizeFactor } = await import("../src/main/montage-size.ts");
 const { getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
 
 const sizeFactorPath = join(userData, "groessenschaetzung.json");
 
 describe("size estimate learns from the last exports", () => {
   it("stays with the estimate without exports, also with a file from before v0.6.0", () => {
-    expect(getSizeFactor("balanced")).toBe(1);
+    expect(getLearnedPictureSizeFactor("balanced")).toBe(1);
     writeFileSync(sizeFactorPath, JSON.stringify({ ratios: [0.65, 1.24] }));
-    expect(getSizeFactor("balanced")).toBe(1);
+    expect(getLearnedPictureSizeFactor("balanced")).toBe(1);
   });
 
   it.each`
@@ -37,7 +37,7 @@ describe("size estimate learns from the last exports", () => {
     ${"nonsense is skipped"}                                 | ${{ small: [1.7, "x", 1.7, -1], high: 3 }} | ${1.7}
   `("takes the geometric mean of a level: $situation", ({ ratiosByKind, sizeFactor }) => {
     writeFileSync(sizeFactorPath, JSON.stringify({ ratiosByKind }));
-    expect(getSizeFactor("small")).toBeCloseTo(sizeFactor);
+    expect(getLearnedPictureSizeFactor("small")).toBeCloseTo(sizeFactor);
   });
 });
 

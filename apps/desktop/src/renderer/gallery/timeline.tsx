@@ -39,7 +39,7 @@ const VIEW_WITHOUT_POSITIONS: SessionView = {
 const VIEW_WITHOUT_FILES: SessionView = {
   ...VIEW,
   analyzedCount: 0,
-  avCount: 0,
+  recordingWithSoundCount: 0,
   sources: [],
   allDevices: [],
   devices: [],

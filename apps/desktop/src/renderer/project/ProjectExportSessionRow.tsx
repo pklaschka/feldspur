@@ -2,7 +2,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { ProjectExportState, ProjectExportOverviewSession } from "../../shared/api.ts";
+import type { ProjectExportState, SessionInProjectExportOverview } from "../../shared/api.ts";
 import { formatBytes, formatDay, formatExportSize } from "../i18n/index.ts";
 import { Checkbox } from "../ui/index.ts";
 import { NOTHING_TO_EXPORT_TEXT } from "./projectExportTexts.ts";
@@ -25,7 +25,7 @@ const EXPORT_STATE_TEXT = {
 } as const satisfies Record<Exclude<ProjectExportState, "empty">, MessageDescriptor>;
 
 /** Whether a session has something new to write, so that it can be chosen and is from the start. */
-export const isSessionChoosable = ({ exportState }: ProjectExportOverviewSession): boolean =>
+export const isSessionChoosable = ({ exportState }: SessionInProjectExportOverview): boolean =>
   exportState === "never" || exportState === "stale";
 
 /**
@@ -35,7 +35,7 @@ export const isSessionChoosable = ({ exportState }: ProjectExportOverviewSession
  * @param props.openWorkCount How much is still open in the session; nothing is said about 0.
  */
 export function ProjectExportSessionRow(props: {
-  session: ProjectExportOverviewSession;
+  session: SessionInProjectExportOverview;
   isChosen: boolean;
   openWorkCount: number;
   onChosenChange: (isChosen: boolean) => void;

@@ -27,7 +27,7 @@ const VIEW_BEFORE: SessionView = {
 };
 const VIEW_AFTER: SessionView = {
   ...VIEW_BEFORE,
-  analyzedCount: VIEW.avCount,
+  analyzedCount: VIEW.recordingWithSoundCount,
   episodes: [
     {
       index: 1,
@@ -99,15 +99,15 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
 
   it.each`
     unmeasuredCount | sentence
-    ${1}            | ${`Eine von ${VIEW.avCount} Aufnahmen ist noch nicht gemessen. Die Episoden können sich noch ändern.`}
-    ${2}            | ${`2 von ${VIEW.avCount} Aufnahmen sind noch nicht gemessen. Die Episoden können sich noch ändern.`}
+    ${1}            | ${`Eine von ${VIEW.recordingWithSoundCount} Aufnahmen ist noch nicht gemessen. Die Episoden können sich noch ändern.`}
+    ${2}            | ${`2 von ${VIEW.recordingWithSoundCount} Aufnahmen sind noch nicht gemessen. Die Episoden können sich noch ändern.`}
   `(
     "still offers to measure below the episodes while $unmeasuredCount recordings are missing",
     async ({ unmeasuredCount, sentence }: { unmeasuredCount: number; sentence: string }) => {
       // Given: some recordings are measured, so there are episodes already
       const { measureVolumeLevels, finish } = await openTimeline({
         ...VIEW_AFTER,
-        analyzedCount: VIEW.avCount - unmeasuredCount,
+        analyzedCount: VIEW.recordingWithSoundCount - unmeasuredCount,
       });
       expect(getMain().querySelector('[aria-label*="Episode 1"]')).not.toBeNull();
       expect(getMain().textContent).toContain(sentence);
@@ -146,7 +146,7 @@ describe("the row “Episoden” before the sound tracks are measured", () => {
     measureButton.focus();
     await click(measureButton);
     const failed = toWire(createFailure("main/ipc/sync.volumeLevelsNotMeasured", "outside", { count: 1, total: 2 }));
-    await finish({ sessionView: { ...VIEW_AFTER, analyzedCount: VIEW.avCount - 1 }, failed });
+    await finish({ sessionView: { ...VIEW_AFTER, analyzedCount: VIEW.recordingWithSoundCount - 1 }, failed });
     expect(getMeasureButton()).toBeDefined();
     expect(document.activeElement).toBe(getMeasureButton());
   });

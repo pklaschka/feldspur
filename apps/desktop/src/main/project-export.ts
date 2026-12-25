@@ -25,8 +25,8 @@ import {
 } from "@feldspur/media";
 import type {
   ProjectExportOutcome,
-  ProjectExportSession,
-  ProjectExportSessionResult,
+  SessionInProjectExportOutcome,
+  ProjectExportSessionOutcome,
   SessionExportOutcome,
 } from "../shared/api.ts";
 import { exportSessionInRun } from "./export.ts";
@@ -107,16 +107,16 @@ function getRunStretch(chosenSessions: readonly ChosenSession[], sessionIndex: n
 }
 
 /** How the export of a session ended, as the result of all sessions names it. */
-function toProjectExportSessionResult(sessionExportOutcome: SessionExportOutcome): ProjectExportSessionResult {
+function toProjectExportSessionOutcome(sessionExportOutcome: SessionExportOutcome): ProjectExportSessionOutcome {
   switch (sessionExportOutcome.kind) {
     case "written":
     case "cancelled":
-      return { outcome: sessionExportOutcome.kind };
+      return { kind: sessionExportOutcome.kind };
     case "failed":
-      return { outcome: "failed", error: sessionExportOutcome.error };
+      return { kind: "failed", error: sessionExportOutcome.error };
     case "held": {
       const { blocking, warnings } = sessionExportOutcome.originalsCheck;
-      return { outcome: "held", blockingOriginalCount: blocking.length, warningOriginalCount: warnings.length };
+      return { kind: "held", blockingOriginalCount: blocking.length, warningOriginalCount: warnings.length };
     }
   }
 }
@@ -139,7 +139,7 @@ async function exportSessionIntoFolder(
   exportRunReporter: ExportRunReporter,
   { store, webContents, dir, options, chosenSessions }: ProjectExportJob,
   sessionIndex: number,
-): Promise<ProjectExportSessionResult> {
+): Promise<ProjectExportSessionOutcome> {
   const { session } = chosenSessions[sessionIndex]!;
   try {
     const { methodsSummary, sessionInFolder } = getExportInFolder(store, session, dir, options.settings);
@@ -150,9 +150,9 @@ async function exportSessionIntoFolder(
         getExportSettings(store, session.id, options.settings),
       );
       const nothingToExportReason = findNothingToExportReason(store, session.id, sessionTranscript);
-      return { outcome: "empty", nothingToExportReason: nothingToExportReason ?? "noMaterial" };
+      return { kind: "empty", nothingToExportReason: nothingToExportReason ?? "noMaterial" };
     }
-    if (sessionInFolder) return { outcome: "unchanged" };
+    if (sessionInFolder) return { kind: "unchanged" };
     const sessionExportOutcome = await exportSessionInRun(
       exportRunReporter,
       {
@@ -172,9 +172,9 @@ async function exportSessionIntoFolder(
       },
       { runStretch: getRunStretch(chosenSessions, sessionIndex) },
     );
-    return toProjectExportSessionResult(sessionExportOutcome);
+    return toProjectExportSessionOutcome(sessionExportOutcome);
   } catch (error) {
-    return { outcome: "failed", error: toWire(toFeldspurError(error, "main/project-export")) };
+    return { kind: "failed", error: toWire(toFeldspurError(error, "main/project-export")) };
   }
 }
 
@@ -188,17 +188,17 @@ async function exportSessionIntoFolder(
  */
 function checkSessionsInFolder(
   { store, dir, options }: ProjectExportJob,
-  projectSessions: readonly ProjectExportSession[],
+  projectSessions: readonly SessionInProjectExportOutcome[],
 ): {
   sessionsInFolder: ProjectFolder["sessions"];
-  checkedSessions: ProjectExportSession[];
+  checkedSessions: SessionInProjectExportOutcome[];
   unfinishedCount: number;
 } {
   const sessionById = new Map(store.listSessions().map((session) => [session.id, session]));
   const sessionsInFolder: ProjectFolder["sessions"] = [];
   let unfinishedCount = 0;
   const checkedSessions = projectSessions.map((projectSession) => {
-    if (projectSession.outcome === "empty") return projectSession;
+    if (projectSession.outcome.kind === "empty") return projectSession;
     const session = sessionById.get(projectSession.sessionId);
     const sessionInFolder = session && getExportInFolder(store, session, dir, options.settings).sessionInFolder;
     if (sessionInFolder) {
@@ -206,9 +206,12 @@ function checkSessionsInFolder(
       return projectSession;
     }
     unfinishedCount++;
-    const wasInFolder = projectSession.outcome === "written" || projectSession.outcome === "unchanged";
+    const wasInFolder = projectSession.outcome.kind === "written" || projectSession.outcome.kind === "unchanged";
     return wasInFolder
-      ? { ...projectSession, outcome: "failed" as const, error: toWire(E.sessionChangedDuringExport()) }
+      ? {
+          ...projectSession,
+          outcome: { kind: "failed" as const, error: toWire(E.sessionChangedDuringExport()) },
+        }
       : projectSession;
   });
   return { sessionsInFolder, checkedSessions, unfinishedCount };
@@ -238,9 +241,9 @@ async function exportSessionsIntoFolder(
   let projectSessions = getPendingSessions(chosenSessions);
   for (const [sessionIndex] of chosenSessions.entries()) {
     if (abortSignal.aborted) break;
-    const sessionResult = await exportSessionIntoFolder(exportRunReporter, projectExportJob, sessionIndex);
+    const outcome = await exportSessionIntoFolder(exportRunReporter, projectExportJob, sessionIndex);
     projectSessions = projectSessions.map((projectSession, index) =>
-      index === sessionIndex ? { ...projectSession, ...sessionResult } : projectSession,
+      index === sessionIndex ? { ...projectSession, outcome } : projectSession,
     );
     changeExportRun({ sessionId: null, exportProgress: null, originalsCheckCounts: null, projectSessions });
   }
@@ -275,12 +278,12 @@ function toExportDirFailure(
 }
 
 /** The chosen sessions as they stand before the first one is exported. */
-const getPendingSessions = (chosenSessions: readonly ChosenSession[]): ProjectExportSession[] =>
+const getPendingSessions = (chosenSessions: readonly ChosenSession[]): SessionInProjectExportOutcome[] =>
   chosenSessions.map(({ session }) => ({
     sessionId: session.id,
     title: session.title,
     plainDateString: session.date,
-    outcome: "pending",
+    outcome: { kind: "pending" },
   }));
 
 /** The whole export of all sessions within its run. A folder that cannot be used is an outcome, too. */

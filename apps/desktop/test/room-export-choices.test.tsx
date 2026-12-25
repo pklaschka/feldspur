@@ -20,7 +20,7 @@ import {
 import { PROJECT, SESSION_ID, VIEW } from "../src/renderer/gallery/fixtures.ts";
 import { setLocale } from "../src/renderer/i18n/index.ts";
 import { createExportStandIns, resetRoomStores, type ExportStandInOptions } from "../src/renderer/platform/index.ts";
-import type { ExportRun, LastSessionExport, SessionExportEnd } from "../src/shared/api.ts";
+import type { ExportRun, LastSessionExport, SessionExportOutcomeWithoutStartDefaults } from "../src/shared/api.ts";
 import { click, closeApps, openApp, settle } from "./shell-app.tsx";
 
 beforeEach(() => setLocale("de"));
@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 const CURRENT_EXPORT = CURRENT_OVERVIEW!.lastExport!;
-const CANCELLED: SessionExportEnd = {
+const CANCELLED: SessionExportOutcomeWithoutStartDefaults = {
   kind: "cancelled",
   exportFiles: createExportFiles(3, "failed"),
   targetExportDir: EXPORT_DIR,
@@ -351,7 +351,7 @@ describe("“Einmalig in anderen Ordner ausgeben…”", () => {
     // Given
     await openRoom({
       sessionExportOverview: { oneTimeExportDir: OTHER_DIR },
-      sessionExportOutcome: { ...NO_SPACE, targetExportDir: OTHER_DIR } as SessionExportEnd,
+      sessionExportOutcome: { ...NO_SPACE, targetExportDir: OTHER_DIR } as SessionExportOutcomeWithoutStartDefaults,
       chosenOneTimeExportDir: OTHER_DIR,
     });
     expect(getMainText()).toContain("Die Ausgabe ist nicht fertig geworden.");
@@ -418,7 +418,7 @@ describe("“Prüfsummen einer Ausgabe prüfen…”", () => {
 });
 
 describe("a file in the folder that stops the export", () => {
-  const createFailure = (pathToFix: string | null): SessionExportEnd => ({
+  const createFailure = (pathToFix: string | null): SessionExportOutcomeWithoutStartDefaults => ({
     kind: "failed",
     error: createWireError("media/export.foreignFileInFolder", {
       folderName: "2026-09-14_Wochenmarkt",

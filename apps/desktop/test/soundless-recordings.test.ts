@@ -48,7 +48,7 @@ describe("videos without an audio track", () => {
     // When
     const sessionView = getSessionView(store, sessionId);
     // Then
-    expect(sessionView.avCount).toBe(0);
+    expect(sessionView.recordingWithSoundCount).toBe(0);
     expect(sessionView.episodes).toHaveLength(1);
     expect(areEpisodesProvisional(sessionView)).toBe(false);
   });
@@ -66,7 +66,7 @@ describe("videos without an audio track", () => {
     // When
     const sessionView = getSessionView(store, sessionId);
     // Then: only the one with sound counts
-    expect(sessionView).toMatchObject({ avCount: 1, analyzedCount: 0, episodes: null });
+    expect(sessionView).toMatchObject({ recordingWithSoundCount: 1, analyzedCount: 0, episodes: null });
     expect(areEpisodesProvisional(sessionView)).toBe(true);
   });
 });

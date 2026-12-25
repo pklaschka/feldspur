@@ -10,7 +10,7 @@ import {
   getExportFileKind,
   getSizeBytesFromStamp,
   getMontageFormat,
-  getMontageRenderWorkSeconds,
+  getMontageRenderWorkMs,
   isSamePath,
   type PlannedExportFile,
   type SessionTranscript,
@@ -197,7 +197,7 @@ export function getSessionExportOverview(store: ProjectStore, sessionId: string)
     montageVideoEstimate: {
       sizeBytes: nextSessionExport.montageVideoBytes,
       renderDurationMs: estimateMontageRenderDurationMs(
-        getMontageRenderWorkSeconds(sessionTranscript, montageFormat),
+        getMontageRenderWorkMs(sessionTranscript, montageFormat),
         montageFormat,
       ),
     },

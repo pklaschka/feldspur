@@ -4,11 +4,11 @@
  * about how long the rest takes (a field day of nine hours can hold one hour of video).
  *
  * Context: `renderMontage` (`montage-video.ts`) reports its progress in this measure, the app estimates the duration
- * with it (`apps/desktop/src/main/export-duration.ts`, `export-workload.ts`). The unit is one second of montage in which
+ * with it (`apps/desktop/src/main/export-duration.ts`, `export-workload.ts`). The unit is one millisecond of montage in which
  * one video runs; resolution and frame rate are not part of it (`getPictureScale`).
  */
 import type { MontageFormat } from "./layout.ts";
-import { type MontageShot, planShots } from "./montage-shots.ts";
+import { getFrameDurationMs, type MontageShot, planShots } from "./montage-shots.ts";
 import type { SessionTranscript } from "./session-transcript.ts";
 
 /**
@@ -23,29 +23,26 @@ const STILL_RENDER_WORK = 0.05;
  */
 const FURTHER_VIDEO_RENDER_WORK = 0.5;
 
-/** Work of rendering `frameCount` frames of a shot, in seconds of montage with one running video. */
-function getShotRenderWorkSeconds(
+/** Work of rendering `frameCount` frames of a shot, in milliseconds of montage with one running video. */
+function getShotRenderWorkMs(
   shot: MontageShot,
   frameCount: number,
   fps: number,
   stillRenderWork = STILL_RENDER_WORK,
 ): number {
   const videoCount = shot.videos.length;
-  const workPerSecond = videoCount === 0 ? stillRenderWork : 1 + (videoCount - 1) * FURTHER_VIDEO_RENDER_WORK;
-  return (frameCount / fps) * workPerSecond;
+  const renderWorkPerMs = videoCount === 0 ? stillRenderWork : 1 + (videoCount - 1) * FURTHER_VIDEO_RENDER_WORK;
+  return frameCount * getFrameDurationMs(fps) * renderWorkPerMs;
 }
 
 const countFrames = (shot: MontageShot) => shot.endFrame - shot.startFrame;
 
-const sumRenderWorkSeconds = (shots: readonly MontageShot[], fps: number, stillRenderWork?: number) =>
-  shots.reduce(
-    (workSeconds, shot) => workSeconds + getShotRenderWorkSeconds(shot, countFrames(shot), fps, stillRenderWork),
-    0,
-  );
+const sumRenderWorkMs = (shots: readonly MontageShot[], fps: number, stillRenderWork?: number) =>
+  shots.reduce((workMs, shot) => workMs + getShotRenderWorkMs(shot, countFrames(shot), fps, stillRenderWork), 0);
 
-/** Work of rendering the whole montage video, in seconds of montage with one running video. */
-export const getMontageRenderWorkSeconds = (sessionTranscript: SessionTranscript, { fps }: MontageFormat): number =>
-  sumRenderWorkSeconds(planShots(sessionTranscript, fps), fps);
+/** Work of rendering the whole montage video, in milliseconds of montage with one running video. */
+export const getMontageRenderWorkMs = (sessionTranscript: SessionTranscript, { fps }: MontageFormat): number =>
+  sumRenderWorkMs(planShots(sessionTranscript, fps), fps);
 
 /** From this many finished segments with and as many without video on, their own times say how they compare. */
 const MEASURED_FROM_SEGMENT_COUNT = 3;
@@ -58,20 +55,18 @@ const MEASURED_FROM_SEGMENT_COUNT = 3;
  * @param segmentsToRender The segments that do not come from the cache.
  */
 export function createRenderWorkProgress(segmentsToRender: readonly MontageShot[], fps: number) {
-  const totalWorkSeconds = sumRenderWorkSeconds(segmentsToRender, fps);
+  const totalWorkMs = sumRenderWorkMs(segmentsToRender, fps);
   const doneFrameCounts = new Map<MontageShot, number>();
   const finished = {
-    withVideo: { segmentCount: 0, workSeconds: 0, durationMs: 0 },
-    withoutVideo: { segmentCount: 0, workSeconds: 0, durationMs: 0 },
+    withVideo: { segmentCount: 0, workMs: 0, durationMs: 0 },
+    withoutVideo: { segmentCount: 0, workMs: 0, durationMs: 0 },
   };
   const getStillRenderWork = () => {
     const { withVideo, withoutVideo } = finished;
     if (Math.min(withVideo.segmentCount, withoutVideo.segmentCount) < MEASURED_FROM_SEGMENT_COUNT)
       return STILL_RENDER_WORK;
-    // `workSeconds` of the segments without video counts them as if a second of them were a whole second of work.
-    return (
-      withoutVideo.durationMs / withoutVideo.workSeconds / Math.max(1e-6, withVideo.durationMs / withVideo.workSeconds)
-    );
+    // `workMs` of the segments without video counts them as if a video ran in them.
+    return withoutVideo.durationMs / withoutVideo.workMs / Math.max(1e-6, withVideo.durationMs / withVideo.workMs);
   };
   return {
     /** Notes how many frames of a segment are rendered so far. */
@@ -81,20 +76,19 @@ export function createRenderWorkProgress(segmentsToRender: readonly MontageShot[
       doneFrameCounts.set(segment, countFrames(segment));
       const finishedKind = segment.videos.length ? finished.withVideo : finished.withoutVideo;
       finishedKind.segmentCount++;
-      finishedKind.workSeconds += getShotRenderWorkSeconds(segment, countFrames(segment), fps, 1);
+      finishedKind.workMs += getShotRenderWorkMs(segment, countFrames(segment), fps, 1);
       finishedKind.durationMs += durationMs;
     },
     /** The work done and the whole work; 0 of 0 if there is nothing to render. */
-    getWorkSeconds: (): { done: number; total: number } => {
+    getWorkMs: (): { done: number; total: number } => {
       const stillRenderWork = getStillRenderWork();
-      const measuredTotal = sumRenderWorkSeconds(segmentsToRender, fps, stillRenderWork);
+      const measuredTotal = sumRenderWorkMs(segmentsToRender, fps, stillRenderWork);
       const measuredDone = [...doneFrameCounts].reduce(
-        (workSeconds, [segment, frameCount]) =>
-          workSeconds + getShotRenderWorkSeconds(segment, frameCount, fps, stillRenderWork),
+        (workMs, [segment, frameCount]) => workMs + getShotRenderWorkMs(segment, frameCount, fps, stillRenderWork),
         0,
       );
       const doneRenderWorkFraction = measuredTotal > 0 ? Math.min(1, measuredDone / measuredTotal) : 0;
-      return { done: totalWorkSeconds * doneRenderWorkFraction, total: totalWorkSeconds };
+      return { done: totalWorkMs * doneRenderWorkFraction, total: totalWorkMs };
     },
   };
 }

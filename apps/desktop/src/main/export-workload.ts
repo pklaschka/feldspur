@@ -5,11 +5,11 @@
  * counts with fixed values.
  */
 import type { ExportSettings } from "@feldspur/core";
-import { SECOND_DURATION_MS, toMilliseconds } from "@feldspur/core/time";
+import { toMilliseconds } from "@feldspur/core/time";
 import {
   countOriginalsBytes,
   getMontageFormat,
-  getMontageRenderWorkSeconds,
+  getMontageRenderWorkMs,
   getPictureScale,
   type MontageFormat,
   type PlannedExportFile,
@@ -29,8 +29,8 @@ export interface ExportWorkload {
   imageCount: number;
   /** The montage video, if it is rendered; null if it is not chosen or kept in the folder. */
   montageVideo: {
-    /** The work of rendering it (`getMontageRenderWorkSeconds`). */
-    renderWorkSeconds: number;
+    /** The work of rendering it (`getMontageRenderWorkMs`). */
+    renderWorkMs: number;
     montageFormat: MontageFormat;
   } | null;
 }
@@ -39,9 +39,9 @@ export interface ExportWorkload {
 const OTHER_FILES_DURATION_MS = toMilliseconds({ seconds: 4 });
 /** Making one still. */
 const STILL_DURATION_MS = toMilliseconds({ milliseconds: 200 });
-/** Reading or copying originals. */
-const ORIGINALS_BYTES_PER_SECOND = 150e6;
-/** Rendering time per second of rendering work for the bar, while this computer has not learned its own. */
+/** Reading or copying originals: 150 MB in a second. */
+const ORIGINALS_BYTES_PER_MS = 150e6 / toMilliseconds({ seconds: 1 });
+/** Rendering time in proportion to the rendering work for the bar, while this computer has not learned its own. */
 const UNLEARNED_RENDER_RATIO = 0.5;
 /**
  * Once this much of the rendering work is done, its speed so far says something about the rest. Not a time: a field day
@@ -51,7 +51,7 @@ const SPEED_KNOWN_AFTER_WORK_FRACTION = 0.1;
 /** From this much of the rendering work on, only the speed so far counts and no longer what earlier exports taught. */
 const ONLY_SPEED_COUNTS_AFTER_WORK_FRACTION = 0.5;
 
-const getOriginalsDurationMs = (bytes: number) => (bytes / ORIGINALS_BYTES_PER_SECOND) * 1000;
+const getOriginalsDurationMs = (bytes: number) => bytes / ORIGINALS_BYTES_PER_MS;
 
 /**
  * What an export with these settings has to do.
@@ -80,7 +80,7 @@ export function getExportWorkload(
       0,
     ),
     montageVideo: isWritten("montageVideo")
-      ? { renderWorkSeconds: getMontageRenderWorkSeconds(sessionTranscript, montageFormat), montageFormat }
+      ? { renderWorkMs: getMontageRenderWorkMs(sessionTranscript, montageFormat), montageFormat }
       : null,
   };
 }
@@ -90,17 +90,12 @@ const getOtherFilesDurationMs = ({ imageCount }: ExportWorkload) =>
 
 /** A rough duration of rendering for the bar, while this computer has not learned it. */
 const getUnlearnedRenderDurationMs = ({ montageVideo }: ExportWorkload) =>
-  montageVideo
-    ? montageVideo.renderWorkSeconds *
-      SECOND_DURATION_MS *
-      getPictureScale(montageVideo.montageFormat) *
-      UNLEARNED_RENDER_RATIO
-    : 0;
+  montageVideo ? montageVideo.renderWorkMs * getPictureScale(montageVideo.montageFormat) * UNLEARNED_RENDER_RATIO : 0;
 
 /** How long the montage video takes; 0 if none is rendered, null while this computer has not learned it. */
 function estimateMontageVideoDurationMs({ montageVideo }: ExportWorkload): number | null {
   if (!montageVideo) return 0;
-  return estimateMontageRenderDurationMs(montageVideo.renderWorkSeconds, montageVideo.montageFormat);
+  return estimateMontageRenderDurationMs(montageVideo.renderWorkMs, montageVideo.montageFormat);
 }
 
 /**
@@ -185,8 +180,8 @@ function getMontageVideoRemainingDurationMs(
 ): number | null {
   if (!montageVideo || montageFraction === 1) return 0;
   // While it is rendered, the work that is left is known exactly: segments from the cache are not part of it.
-  const renderWorkSeconds = step === "montageVideo" ? total : montageVideo.renderWorkSeconds;
-  const learnedDurationMs = estimateMontageRenderDurationMs(renderWorkSeconds, montageVideo.montageFormat);
+  const renderWorkMs = step === "montageVideo" ? total : montageVideo.renderWorkMs;
+  const learnedDurationMs = estimateMontageRenderDurationMs(renderWorkMs, montageVideo.montageFormat);
   if (montageFraction < SPEED_KNOWN_AFTER_WORK_FRACTION)
     return learnedDurationMs === null ? null : learnedDurationMs * (1 - montageFraction);
   const durationBySpeedMs = elapsedDurationMs / montageFraction;
