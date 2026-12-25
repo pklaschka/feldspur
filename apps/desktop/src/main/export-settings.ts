@@ -77,20 +77,23 @@ export function findLastExportRecord(
 }
 
 /**
- * An export compared with the session and the project's defaults as they are now; null for none. That the content
- * changed is said with the steps of the change log, where they explain it.
+ * An export of the session compared with the session and the project's defaults as they are now; null if there is none.
+ * That the content changed is said with the steps of the change log, where they explain it.
  *
- * @param sessionTranscript The session as an export with the defaults tells it.
- * @param lastExport The export to compare.
+ * @param lastExport The export to compare, null for none; left out, it is the session's last one (`findLastExportRecord`).
+ * @param givenSessionTranscript The session as an export with the defaults tells it; left out, it is made here, and a
+ *   session that has nothing to export any more gives null: the list “Offen” then has nothing to say about its export.
  */
-export function getStatusOfExport(
+export function getExportStatus(
   store: ProjectStore,
   sessionId: string,
-  sessionTranscript: SessionTranscript,
-  lastExport: ExportRecord | null,
+  lastExport: ExportRecord | null = findLastExportRecord(store, sessionId),
+  givenSessionTranscript?: SessionTranscript,
 ): ExportStatus | null {
   if (!lastExport) return null;
   const settings = getExportSettings(store, sessionId);
+  const sessionTranscript = givenSessionTranscript ?? createSessionTranscriptForExport(store, sessionId, settings);
+  if (!givenSessionTranscript && sessionTranscript.plan.durationMs <= 0) return null;
   const exportStatus = compareExport(
     store,
     lastExport,
@@ -105,18 +108,6 @@ export function getStatusOfExport(
       return changeLogReasons.length ? changeLogReasons : [staleReason];
     }),
   };
-}
-
-/**
- * The session's last export (`findLastExportRecord`) compared with the session and the project's defaults as they are
- * now, for the list “Offen”; null if there is none, or if the session no longer has anything to export.
- */
-export function getExportStatus(store: ProjectStore, sessionId: string): ExportStatus | null {
-  const lastExport = findLastExportRecord(store, sessionId);
-  if (!lastExport) return null;
-  const sessionTranscript = createSessionTranscriptForExport(store, sessionId, getExportSettings(store, sessionId));
-  if (sessionTranscript.plan.durationMs <= 0) return null;
-  return getStatusOfExport(store, sessionId, sessionTranscript, lastExport);
 }
 
 /**

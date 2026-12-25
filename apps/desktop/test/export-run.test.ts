@@ -156,8 +156,8 @@ describe("the running export", () => {
 
   it("keeps how exports ended per session until that is dismissed or the project closes", () => {
     // Given
-    exportRunModule.keepSessionExportOutcome("s1", CANCELLED);
-    exportRunModule.keepSessionExportOutcome("s2", CANCELLED);
+    exportRunModule.setSessionExportOutcome("s1", CANCELLED);
+    exportRunModule.setSessionExportOutcome("s2", CANCELLED);
     // When, Then
     exportRunModule.forgetSessionExportOutcome("s1");
     expect(exportRunModule.getSessionExportOutcome("s1")).toBeNull();

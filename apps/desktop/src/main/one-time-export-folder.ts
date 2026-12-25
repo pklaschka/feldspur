@@ -38,8 +38,8 @@ export function getOneTimeExportFolder(store: ProjectStore, sessionId: string): 
   return isProjectExportFolder(store, oneTimeExportFolder.folder) ? null : oneTimeExportFolder.folder;
 }
 
-/** Keeps the folder for the session's next export. */
-export function keepOneTimeExportFolder(sessionId: string, folder: string): void {
+/** Sets the folder for the session's next export, in memory only. */
+export function setOneTimeExportFolder(sessionId: string, folder: string): void {
   oneTimeExportFolders.set(sessionId, { folder, isSetAside: false });
 }
 

@@ -33,7 +33,7 @@ import { exportSessionInRun } from "./export.ts";
 import { findPathToFix } from "./export-path-to-fix.ts";
 import { setAsideOneTimeExportFolders } from "./one-time-export-folder.ts";
 import type { ExportRunStretch } from "./export-progress.ts";
-import { keepProjectExportOutcome, trackExportRun, type ExportRunReporter } from "./export-run.ts";
+import { setProjectExportOutcome, trackExportRun, type ExportRunReporter } from "./export-run.ts";
 import { getExportSettings } from "./export-settings.ts";
 import { estimateExportDurationMs, getExportWeightMs, type ExportWorkload } from "./export-workload.ts";
 import { planSessionExport } from "./session-export-plan.ts";
@@ -332,13 +332,13 @@ export async function runProjectExport(
     { exportRunKind: "project", sessionId: null, projectSessions: getPendingSessions(chosenSessions) },
     webContents,
     async (exportRunReporter) => {
-      keepProjectExportOutcome(null);
+      setProjectExportOutcome(null);
       const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders(options.sessionIds, folder);
       const projectExportJob = { store, webContents, folder, options, chosenSessions };
       const projectExportOutcome = await exportProjectInRun(exportRunReporter, projectExportJob).finally(
         takeUpOneTimeExportFolders,
       );
-      keepProjectExportOutcome(projectExportOutcome);
+      setProjectExportOutcome(projectExportOutcome);
       return projectExportOutcome;
     },
   );

@@ -60,7 +60,7 @@ vi.mock("../src/main/project-export-defaults.ts", () => {
   };
 });
 const { registerExportIpc } = await import("../src/main/ipc/export.ts");
-const { getSessionExportOutcome, keepSessionExportOutcome } = await import("../src/main/export-run.ts");
+const { getSessionExportOutcome, setSessionExportOutcome } = await import("../src/main/export-run.ts");
 const { closeStore, openStore, requireStore, setWindow } = await import("../src/main/state.ts");
 const { getOneTimeExportFolder } = await import("../src/main/one-time-export-folder.ts");
 registerExportIpc();
@@ -161,14 +161,14 @@ describe("exporting over IPC", () => {
     await invoke(IPC.exportSession, "s1", { targetExportFolder: DEFAULT_FOLDER });
     expect(getLastJob()).toMatchObject({ sessionId: "s1", targetExportFolder: DEFAULT_FOLDER });
     const archiveFolder = join(userData, "Archiv");
-    keepSessionExportOutcome("s1", {
+    setSessionExportOutcome("s1", {
       outcomeKind: "failed",
       targetExportFolder: archiveFolder,
     } as SessionExportOutcome);
     await invoke(IPC.exportSession, "s1", { targetExportFolder: archiveFolder });
     expect(getLastJob()).toMatchObject({ sessionId: "s1", targetExportFolder: archiveFolder });
     // When, Then: a finished export elsewhere is no reason to write there again
-    keepSessionExportOutcome("s1", {
+    setSessionExportOutcome("s1", {
       outcomeKind: "written",
       folder: join(archiveFolder, "Einsatz"),
     } as SessionExportOutcome);
@@ -177,7 +177,7 @@ describe("exporting over IPC", () => {
 
   it("forgets how an export stopped when the same folder is chosen again, not when it is another one", async () => {
     // Given: an export into the folder for one time failed
-    keepSessionExportOutcome("s1", { outcomeKind: "failed", targetExportFolder: OTHER_FOLDER } as SessionExportOutcome);
+    setSessionExportOutcome("s1", { outcomeKind: "failed", targetExportFolder: OTHER_FOLDER } as SessionExportOutcome);
     // When, Then
     electron.chosenFolder = join(userData, "Archiv");
     await invoke(IPC.chooseOneTimeExportFolder, "s1");
@@ -230,7 +230,7 @@ describe("exporting over IPC", () => {
     const ownPath = join(userData, "LIESMICH.html");
     writeFileSync(ownPath, "my own");
     const keepFailure = (sessionId: string, pathToFix: string | null) =>
-      keepSessionExportOutcome(sessionId, { outcomeKind: "failed", pathToFix } as SessionExportOutcome);
+      setSessionExportOutcome(sessionId, { outcomeKind: "failed", pathToFix } as SessionExportOutcome);
     keepFailure("s1", ownPath);
     keepFailure("s2", null);
     // When, Then

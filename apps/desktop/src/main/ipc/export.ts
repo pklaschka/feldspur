@@ -30,7 +30,7 @@ import {
   getCurrentExportRun,
   getProjectExportOutcome,
   getSessionExportOutcome,
-  keepProjectExportOutcome,
+  setProjectExportOutcome,
   requireNoExportRun,
 } from "../export-run.ts";
 import { getExportStatus } from "../export-settings.ts";
@@ -39,7 +39,7 @@ import {
   forgetOneTimeExportFolder,
   getOneTimeExportFolder,
   isProjectExportFolder,
-  keepOneTimeExportFolder,
+  setOneTimeExportFolder,
   takeUpOneTimeExportFolder,
 } from "../one-time-export-folder.ts";
 import { registerOverlayBridge } from "../export-renderer-bridge.ts";
@@ -195,7 +195,7 @@ async function askForOneTimeExportFolder(sessionId: string): Promise<OneTimeExpo
     isSamePath(sessionExportOutcome.targetExportFolder, chosenFolder)
   )
     forgetSessionExportOutcome(sessionId);
-  keepOneTimeExportFolder(sessionId, chosenFolder);
+  setOneTimeExportFolder(sessionId, chosenFolder);
   return "chosen";
 }
 
@@ -297,7 +297,7 @@ function registerExportRunIpc(): void {
     takeUpOneTimeExportFolder(sessionId);
   });
   handle(IPC.getProjectExportOutcome, () => getProjectExportOutcome());
-  handle(IPC.dismissProjectExportOutcome, () => keepProjectExportOutcome(null));
+  handle(IPC.dismissProjectExportOutcome, () => setProjectExportOutcome(null));
 }
 
 /** “Alle Einsätze ausgeben” (export all sessions) in the overview (issue #209), and the readme it writes. */

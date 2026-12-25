@@ -51,8 +51,8 @@ import { createExportRecordSaver } from "./export-record.ts";
 import { askRendererForOverlays, askRendererForStills } from "./export-renderer-bridge.ts";
 import {
   forgetSessionExportOutcome,
-  keepProjectExportOutcome,
-  keepSessionExportOutcome,
+  setProjectExportOutcome,
+  setSessionExportOutcome,
   trackExportRun,
   type ExportRunReporter,
 } from "./export-run.ts";
@@ -267,7 +267,7 @@ export async function exportSessionInRun(
       };
     });
   const sessionExportOutcome: SessionExportOutcome = { ...outcomeWithoutStartDefaults, startDefaults };
-  keepSessionExportOutcome(sessionId, sessionExportOutcome);
+  setSessionExportOutcome(sessionId, sessionExportOutcome);
   return sessionExportOutcome;
 }
 
@@ -286,7 +286,7 @@ export async function runSessionExport(sessionExportJob: SessionExportJob): Prom
     webContents,
     async (exportRunReporter) => {
       // What the last export of all sessions said about each session no longer holds once one of them is exported.
-      keepProjectExportOutcome(null);
+      setProjectExportOutcome(null);
       const projectFolderTopGuard = createProjectFolderTopGuard(store, targetExportFolder, options);
       const takeUpOneTimeExportFolders = setAsideOneTimeExportFolders([sessionId], targetExportFolder);
       const sessionExportOutcome = await exportSessionInRun(exportRunReporter, sessionExportJob, {

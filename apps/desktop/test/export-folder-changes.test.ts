@@ -32,7 +32,7 @@ vi.mock("electron", () => ({
 }));
 const { runSessionExport } = await import("../src/main/export.ts");
 const { abortExport, getSessionExportOutcome } = await import("../src/main/export-run.ts");
-const { getOneTimeExportFolder, keepOneTimeExportFolder } = await import("../src/main/one-time-export-folder.ts");
+const { getOneTimeExportFolder, setOneTimeExportFolder } = await import("../src/main/one-time-export-folder.ts");
 const { setWindow } = await import("../src/main/state.ts");
 const { getExportStatus, getOverviewSessions } = await import("../src/main/export-settings.ts");
 const { runProjectExport } = await import("../src/main/project-export.ts");
@@ -468,7 +468,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     await exportTo(out);
     setProjectExportDefaults(store, { ...SETTINGS, readme: false, exportFolder: out });
     // When
-    keepOneTimeExportFolder(sessionId, otherOut);
+    setOneTimeExportFolder(sessionId, otherOut);
     // Then: folder, last export and what happens to each file are about the other folder
     const overview = getSessionExportOverview(store, sessionId);
     expect(overview).toMatchObject({
@@ -496,7 +496,7 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
   it("keeps the folder for this one time while the export there failed or went elsewhere", async () => {
     // Given: a folder that is gone again, like an unplugged drive
     const goneFolder = join(folder, `ausgabe-${testNumber}-weg`);
-    keepOneTimeExportFolder(sessionId, goneFolder);
+    setOneTimeExportFolder(sessionId, goneFolder);
     expect(getSessionExportOverview(store, sessionId)).toMatchObject({ exportFolderReadiness: "missing" });
     // When
     await expect(exportTo(goneFolder)).rejects.toThrow("exportFolderMissing");
@@ -506,6 +506,16 @@ describe.skipIf(!hasFFmpeg())("Export while folders and names change", () => {
     // When: it becomes the export folder for good, then nothing is one-time about it
     setProjectExportDefaults(store, { ...SETTINGS, exportFolder: goneFolder });
     expect(getOneTimeExportFolder(store, sessionId)).toBeNull();
+  });
+
+  it("still knows the last export in the room, but not under “Offen”, once the session has nothing to export", async () => {
+    // Given: an exported session
+    const sessionExportFolder = await exportTo(out);
+    // When: all of its files are deleted from the project
+    for (const source of store.listSources(sessionId)) store.deleteSource(source.id);
+    // Then: the room still leads to the folder of the export, “Offen” has nothing to say about it
+    expect(getSessionExportOverview(store, sessionId).exportability).not.toBe("exportable");
+    expect(getLastExports()).toMatchObject({ roomFolder: sessionExportFolder, openWorkFolder: undefined });
   });
 
   it("says everywhere that a newly chosen export folder holds no export yet", async () => {

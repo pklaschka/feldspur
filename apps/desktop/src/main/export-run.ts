@@ -85,7 +85,7 @@ function keepAwake(webContents: WebContents): () => void {
 
 /**
  * Runs an export as the one that runs: says that it starts, passes on what the work reports, and says that it is over,
- * also when it fails. How it ended must be kept before the work resolves (`keepSessionExportOutcome`), because the UI
+ * also when it fails. How it ended must be set before the work resolves (`setSessionExportOutcome`), because the UI
  * asks for it as soon as it hears that the run is over.
  *
  * @param newRun What is exported.
@@ -159,8 +159,8 @@ let lastProjectExportOutcome: ProjectExportOutcome | null = null;
 export const getSessionExportOutcome = (sessionId: string): SessionExportOutcome | null =>
   sessionExportOutcomes.get(sessionId) ?? null;
 
-/** Keeps how the export of a session ended until the next one, or until the note about it is closed. */
-export function keepSessionExportOutcome(sessionId: string, sessionExportOutcome: SessionExportOutcome): void {
+/** Sets how the export of a session ended, in memory only, until the next one, or until the note about it is closed. */
+export function setSessionExportOutcome(sessionId: string, sessionExportOutcome: SessionExportOutcome): void {
   sessionExportOutcomes.set(sessionId, sessionExportOutcome);
 }
 
@@ -173,10 +173,10 @@ export function forgetSessionExportOutcome(sessionId: string): void {
 export const getProjectExportOutcome = (): ProjectExportOutcome | null => lastProjectExportOutcome;
 
 /**
- * Keeps how the export of all sessions ended; null: a new export starts, of all sessions or of one, or the dialog about
+ * Sets how the export of all sessions ended, in memory only; null: a new export starts, of all sessions or of one, or the dialog about
  * it was closed.
  */
-export function keepProjectExportOutcome(projectExportOutcome: ProjectExportOutcome | null): void {
+export function setProjectExportOutcome(projectExportOutcome: ProjectExportOutcome | null): void {
   lastProjectExportOutcome = projectExportOutcome;
 }
 

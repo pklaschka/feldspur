@@ -34,7 +34,7 @@ const { abortExport, getCurrentExportRun, getProjectExportOutcome, getSessionExp
   await import("../src/main/export-run.ts");
 const { setProjectExportDefaults } = await import("../src/main/project-export-defaults.ts");
 const { runProjectExport } = await import("../src/main/project-export.ts");
-const { getOneTimeExportFolder, keepOneTimeExportFolder, takeUpOneTimeExportFolder } =
+const { getOneTimeExportFolder, setOneTimeExportFolder, takeUpOneTimeExportFolder } =
   await import("../src/main/one-time-export-folder.ts");
 const { getSessionExportOverview } = await import("../src/main/session-export-overview.ts");
 const { setWindow } = await import("../src/main/state.ts");
@@ -294,7 +294,7 @@ describe.skipIf(!hasFFmpeg())("the shared top of the export folder", () => {
     mkdirSync(dirname(ownPath), { recursive: true });
     writeFileSync(ownPath, "my own");
     const oneTimeFolder = createExportFolder(folder, `einmalig-${projectCount}`);
-    for (const sessionId of sessionIds) keepOneTimeExportFolder(sessionId, oneTimeFolder);
+    for (const sessionId of sessionIds) setOneTimeExportFolder(sessionId, oneTimeFolder);
     // When: all sessions are exported
     const parentFoldersWhileRunning = new Set<string | undefined>();
     const { webContents } = openExportWindow(setWindow, (exportRun) => {

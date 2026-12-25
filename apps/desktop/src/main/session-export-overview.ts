@@ -24,7 +24,7 @@ import type {
 import { getProjectExportDefaults } from "./project-export-defaults.ts";
 import { estimateMontageRenderDurationMs } from "./export-duration.ts";
 import { findExportRecordInFolder, getExportFolderReadiness, isFolder } from "./export-folder.ts";
-import { getStatusOfExport } from "./export-settings.ts";
+import { getExportStatus } from "./export-settings.ts";
 import { estimateExportDurationMs } from "./export-workload.ts";
 import { getOneTimeExportFolder } from "./one-time-export-folder.ts";
 import { estimateMontageSize } from "./montage-size.ts";
@@ -132,7 +132,7 @@ function getLastSessionExport(
   sessionTranscript: SessionTranscript,
   exportRecord: ExportRecord | null,
 ): LastSessionExport | null {
-  const exportStatus = getStatusOfExport(store, sessionId, sessionTranscript, exportRecord);
+  const exportStatus = getExportStatus(store, sessionId, exportRecord, sessionTranscript);
   if (!exportStatus) return null;
   const { record: lastExport, staleReasons, missingFileNames } = exportStatus;
   const exportFileKindsInFolder = lastExport.files
@@ -175,14 +175,21 @@ function findLastExportRecords(store: ProjectStore, sessionId: string, sessionEx
 
 /** Everything the room “Ausgabe” shows of a session while no export of it runs. */
 export function getSessionExportOverview(store: ProjectStore, sessionId: string): SessionExportOverview {
+  // 1. Determine the target folder: the one chosen for this one time, otherwise the project's export folder.
   const oneTimeExportFolder = getOneTimeExportFolder(store, sessionId);
   const targetExportFolder = oneTimeExportFolder ?? getProjectExportDefaults(store).exportFolder;
+
+  // 2. Plan the next export into it: its settings, files and sizes.
   const nextSessionExport = getNextSessionExport(store, sessionId, targetExportFolder);
   const { settings, sessionTranscript, sessionExportFolder, exportWorkload } = nextSessionExport;
   const montageDurationMs = sessionTranscript.plan.durationMs;
   const montageFormat = getMontageFormat(settings);
   const { montageId } = sessionTranscript.header;
+
+  // 3. Find the last export: the one in the target folder, and the newest one if that lies elsewhere.
   const { recordInFolder, recordElsewhere } = findLastExportRecords(store, sessionId, sessionExportFolder);
+
+  // 4. Put together what the room shows, with estimates for the next export and the last one compared with the session.
   return {
     exportability: getSessionExportability(sessionTranscript),
     oneTimeExportFolder,
